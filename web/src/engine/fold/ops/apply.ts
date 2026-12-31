@@ -1,0 +1,1034 @@
+// Applies operations to a flat state (contract §5). Every fold ends in
+// state.rebuild: new crease segments are added in paper coordinates, the
+// crease pattern folds itself, and the layer order is solved with a
+// preference per pair. The simple folds follow Arkin, Bender, Demaine et al.,
+// "When can you fold a map?" (2004): the moving part is the top layer under
+// the moving point and every layer hinged to it, reflected across the line
+// and placed above (valley) or below (mountain) the stationary stack.
+
+import { bi, type Bi } from '../../../core/i18n';
+import {
+  type Affine,
+  add,
+  area,
+  applyA,
+  bbox,
+  clipConvex,
+  clipLineToConvex,
+  dist,
+  EPS,
+  interiorPoint,
+  type Line,
+  lineThrough,
+  mid,
+  mul,
+  near,
+  perp,
+  pointInOrOn,
+  pointInPolygon,
+  reflect,
+  side,
+  sub,
+  unit,
+} from '../geom';
+import { clipToSilhouette, flapFaces, innerPaper, paperPoint, resolveLine, resolvePoint } from '../resolve';
+import { facesAt, faceAffines, foldedPoly, foldedToPaper, isFolded, mapFrame, paperPoly, paperToFolded, rebuild, type RebuildContext } from '../state';
+import { type Assign, type CreaseSpec, type Crease, FoldError, type FlatState, type LayerSel, type LineRef, type Mark, type PointRef, type Op, type OpPlan, type Tag, type Vec2 } from '../types';
+
+export interface Applied {
+  state: FlatState;
+  plan: OpPlan;
+}
+
+const N = (s: FlatState) => s.FV.length;
+
+// ── Moving sets ───────────────────────────────────────────────────────────
+
+/** Faces with a part strictly on the moving side (sign) of the line. */
+const hasPart = (s: FlatState, f: number, l: Line, sg: number) => foldedPoly(s, f).some((q) => side(l, q) * sg > 1e-9);
+
+/**
+ * The faces that move: the seeds and every face hinged to them on the moving
+ * side (adjacent through an edge that has a part on the moving side).
+ */
+export function closure(s: FlatState, l: Line, sg: number, seeds: number[]): Set<number> {
+  const out = new Set<number>();
+  const stack = seeds.filter((f) => hasPart(s, f, l, sg));
+  for (const f of stack) out.add(f);
+  const faceEdges: number[][] = s.FV.map(() => []);
+  s.EF.forEach((F, e) => F.forEach((f) => faceEdges[f].push(e)));
+  while (stack.length) {
+    const f = stack.pop()!;
+    for (const e of faceEdges[f]) {
+      const F = s.EF[e];
+      if (F.length < 2) continue;
+      const g = F[0] === f ? F[1] : F[0];
+      if (out.has(g)) continue;
+      const [a, b] = s.EV[e];
+      if (side(l, s.Vf[a]) * sg > 1e-9 || side(l, s.Vf[b]) * sg > 1e-9) {
+        out.add(g);
+        stack.push(g);
+      }
+    }
+  }
+  return out;
+}
+
+/** The seed faces of a layer selection at the moving point (`pp`: its paper point, when it names one). */
+function seedsFor(s: FlatState, q: Vec2, layers: LayerSel | undefined, l: Line, sg: number, pp?: Vec2): number[] {
+  if (layers === 'all') {
+    const all: number[] = [];
+    for (let f = 0; f < N(s); f++) if (hasPart(s, f, l, sg)) all.push(f);
+    return all;
+  }
+  if (layers && typeof layers === 'object' && 'flap' in layers) return flapFaces(s, layers.flap).filter((f) => hasPart(s, f, l, sg));
+  let at = facesAt(s, q).filter((f) => hasPart(s, f, l, sg));
+  if (!at.length) at = facesAt(s, q, false).filter((f) => hasPart(s, f, l, sg));
+  if (!at.length) throw new FoldError(`there is no paper under the moving point (${q[0].toFixed(3)}, ${q[1].toFixed(3)})`);
+  if (layers && typeof layers === 'object' && 'behind' in layers) return [at[at.length - 1]];
+  if (layers && typeof layers === 'object' && 'top' in layers) return at.slice(0, layers.top);
+  if (pp) {
+    // A paper point names its own layer: the topmost face that holds it.
+    const own = at.filter((f) => pointInOrOn(pp, paperPoly(s, f), 1e-7));
+    if (own.length) return [own[0]];
+  }
+  return [at[0]];
+}
+
+// ── Crease placement ──────────────────────────────────────────────────────
+
+/** The fold line's segments over the moving faces, in paper coordinates, with the face each lies on. */
+function creaseSegments(s: FlatState, l: Line, moving: Set<number>): { f: number; a: Vec2; b: Vec2; fa: Vec2; fb: Vec2 }[] {
+  const out: { f: number; a: Vec2; b: Vec2; fa: Vec2; fb: Vec2 }[] = [];
+  const aff = faceAffines(s);
+  for (const f of moving) {
+    const poly = foldedPoly(s, f);
+    const seg = clipLineToConvex(l, poly);
+    if (!seg || dist(seg[0], seg[1]) < 1e-9) continue;
+    const crosses = poly.some((q) => side(l, q) > 1e-9) && poly.some((q) => side(l, q) < -1e-9);
+    if (!crosses) {
+      // The line runs along an edge of the face: a crease only if the face across it stays.
+      const e = edgeAlong(s, f, seg);
+      if (e < 0) continue;
+      const F = s.EF[e];
+      if (F.length < 2) continue;
+      const g = F[0] === f ? F[1] : F[0];
+      if (moving.has(g)) continue;
+    }
+    const inv = invertAff(aff[f]);
+    out.push({ f, a: applyA(inv, seg[0]), b: applyA(inv, seg[1]), fa: seg[0], fb: seg[1] });
+  }
+  return out;
+}
+
+function edgeAlong(s: FlatState, f: number, seg: [Vec2, Vec2]): number {
+  const F = s.FV[f];
+  for (let i = 0; i < F.length; i++) {
+    const a = F[i];
+    const b = F[(i + 1) % F.length];
+    const ln = lineThrough(s.Vf[a], s.Vf[b]);
+    if (Math.abs(side(ln, seg[0])) < 1e-7 && Math.abs(side(ln, seg[1])) < 1e-7) {
+      const e = s.EV.findIndex(([x, y]) => (x === a && y === b) || (x === b && y === a));
+      if (e >= 0) return e;
+    }
+  }
+  return -1;
+}
+
+function invertAff(m: Affine): Affine {
+  const d = m[0] * m[3] - m[1] * m[2];
+  const a = m[3] / d;
+  const b = -m[1] / d;
+  const c = -m[2] / d;
+  const dd = m[0] / d;
+  return [a, b, c, dd, -(a * m[4] + c * m[5]), -(b * m[4] + dd * m[5])];
+}
+
+/** A paper point of the part that stays: inside a face, on the stationary side of the line. */
+function anchorFor(s: FlatState, l: Line, sg: number, moving: Set<number>): Vec2 {
+  let best: Vec2 | null = null;
+  let bestA = 0;
+  for (let f = 0; f < N(s); f++) {
+    const poly = foldedPoly(s, f);
+    const keep = moving.has(f) ? clipConvex(poly, l, sg > 0 ? -1 : 1) : poly;
+    if (keep.length < 3) continue;
+    const a = Math.abs(area(keep));
+    if (a > bestA + 1e-12) {
+      bestA = a;
+      best = foldedToPaper(s, f, interiorPoint(keep));
+    }
+  }
+  if (!best) throw new FoldError('nothing stays in place: the fold line does not cross the paper');
+  return best;
+}
+
+/** The assignment that makes face f fold toward the viewer (valley) or away (mountain). */
+/** Every layer at a point (strictly inside faces, else touching), that reaches the moving side. */
+function allAt(s: FlatState, q: Vec2, l: Line, sg: number): number[] {
+  let at = facesAt(s, q).filter((f) => hasPart(s, f, l, sg));
+  if (!at.length) at = facesAt(s, q, false).filter((f) => hasPart(s, f, l, sg));
+  return at;
+}
+
+const assignFor = (s: FlatState, f: number, kind: 'valley' | 'mountain'): 'M' | 'V' => (s.up[f] === (kind === 'valley') ? 'V' : 'M');
+
+/** Did the new face move (its parent moved and it lay on the moving side)? */
+function movedFaces(ctx: RebuildContext, l: Line, sg: number, moving: Set<number>): boolean[] {
+  return ctx.parent.map((p, f) => moving.has(p) && side(l, paperToFolded(ctx.prev, ctx.inner[f])) * sg > 0);
+}
+
+function oldOrder(ctx: RebuildContext, pf: number, pg: number): number {
+  if (pf === pg) return 0;
+  const v = ctx.prevAbove.get(pf * N(ctx.prev) + pg);
+  return v === undefined ? 0 : v ? 1 : -1;
+}
+
+// ── Marks ─────────────────────────────────────────────────────────────────
+
+function extent(segs: { fa: Vec2; fb: Vec2 }[], l: Line): [Vec2, Vec2] | null {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const sg of segs)
+    for (const q of [sg.fa, sg.fb]) {
+      const t = (q[0] - l.p[0]) * l.d[0] + (q[1] - l.p[1]) * l.d[1];
+      lo = Math.min(lo, t);
+      hi = Math.max(hi, t);
+    }
+  if (!(hi > lo)) return null;
+  return [add(l.p, mul(l.d, lo)), add(l.p, mul(l.d, hi))];
+}
+
+function arrowMarks(from: Vec2, l: Line, symbol: Mark['symbol'], label: Bi): Mark {
+  const to = reflect(l, from);
+  return { symbol, a: from, b: to, bend: side(l, from) > 0 ? -1 : 1, label };
+}
+
+const LABELS = {
+  valleyLine: bi('Линия долины: здесь бумага сгибается к вам, а складка остаётся впадиной.', 'Valley line: the paper folds toward you here, and the crease forms a trough.'),
+  mountainLine: bi('Линия горы: здесь бумага сгибается от вас, а складка остаётся гребнем.', 'Mountain line: the paper folds away from you here, and the crease forms a ridge.'),
+  arrowValley: bi('Стрелка складки долиной: эта часть ложится поверх, к вам.', 'Valley fold arrow: this part folds over, toward you.'),
+  arrowMountain: bi('Стрелка складки горой: эта часть уходит назад, за бумагу.', 'Mountain fold arrow: this part folds behind, away from you.'),
+  foldUnfold: bi('Сложите и разверните: на бумаге останется линия складки.', 'Fold and unfold: the paper keeps a crease line.'),
+  turnOver: bi('Переверните модель на другую сторону.', 'Turn the model over.'),
+  rotate: bi('Поверните модель в плоскости стола на указанный угол.', 'Rotate the model on the table by the angle shown.'),
+  push: bi('Надавите здесь: слои уходят внутрь.', 'Push here: the layers go inside.'),
+  open: bi('Раскройте слои в направлении стрелки.', 'Open the layers in the direction of the arrow.'),
+  landmark: bi('Опорная точка: сюда совмещается складка.', 'Landmark: the fold lines up with this point.'),
+};
+
+// ── Generic fold by a line ────────────────────────────────────────────────
+
+interface LineFold {
+  line: Line;
+  sg: number;
+  moving: Set<number>;
+  segs: ReturnType<typeof creaseSegments>;
+  anchor: Vec2;
+  q: Vec2;
+}
+
+function prepareLineFold(s: FlatState, lineRef: LineRef, movingRef: PointRef, layers: LayerSel | undefined, allAtPoint = false): LineFold {
+  const line = resolveLine(s, lineRef);
+  const q = resolvePoint(s, movingRef);
+  const d = side(line, q);
+  if (Math.abs(d) < 1e-9) throw new FoldError('the moving point lies on the fold line, so it is not clear which side moves');
+  const sg = Math.sign(d);
+  const seeds = allAtPoint ? allAt(s, q, line, sg) : seedsFor(s, q, layers, line, sg, paperPoint(s, movingRef));
+  if (!seeds.length) throw new FoldError('no layer under the moving point reaches the fold line side that moves');
+  const moving = closure(s, line, sg, seeds);
+  const segs = creaseSegments(s, line, moving);
+  if (!segs.length) throw new FoldError('the fold line does not cross the layers that move');
+  const anchor = anchorFor(s, line, sg, moving);
+  return { line, sg, moving, segs, anchor, q };
+}
+
+function tagNewCrease(s: FlatState, name: string | undefined, segs: { a: Vec2; b: Vec2 }[], line: [Vec2, Vec2] | null): Record<string, Tag> {
+  if (!name) return s.tags;
+  return { ...s.tags, [name]: { kind: 'crease', segs: segs.map((x) => [x.a, x.b] as [Vec2, Vec2]), line: line ?? [segs[0].a, segs[0].b] } };
+}
+
+function finish(s: FlatState, next: FlatState, stepIdx: number, anchor: Vec2, tags: Record<string, Tag>): FlatState {
+  return { ...next, tags, step: s.step, history: [...s.history, { step: stepIdx, anchor }] };
+}
+
+function simpleFold(s: FlatState, op: Extract<Op, { op: 'valley' | 'mountain' | 'foldUnfold' }>, stepIdx: number): Applied {
+  const kind: 'valley' | 'mountain' = op.op === 'foldUnfold' ? (op.as ?? 'valley') : op.op;
+  const lf = prepareLineFold(s, op.line, op.moving, op.layers);
+  const pre = op.op === 'foldUnfold';
+  const added: Crease[] = lf.segs.map((x) => {
+    const as = assignFor(s, x.f, kind);
+    return pre ? { a: x.a, b: x.b, as: 'F' as Assign, pre: as, step: stepIdx, tag: op.name } : { a: x.a, b: x.b, as, step: stepIdx, tag: op.name };
+  });
+  const dir = kind === 'valley' ? 1 : -1;
+  let movedIdx: boolean[] = [];
+  const next = rebuild(s, [...s.creases, ...added], {
+    anchor: lf.anchor,
+    step: stepIdx,
+    prefer: (f, g, ctx) => {
+      if (!movedIdx.length) movedIdx = pre ? ctx.parent.map(() => false) : movedFaces(ctx, lf.line, lf.sg, lf.moving);
+      const mf = movedIdx[f];
+      const mg = movedIdx[g];
+      const pf = ctx.parent[f];
+      const pg = ctx.parent[g];
+      if (mf && mg) return -oldOrder(ctx, pf, pg);
+      if (mf !== mg) return mf ? dir : -dir;
+      return oldOrder(ctx, pf, pg);
+    },
+  });
+  const ext = extent(lf.segs, lf.line);
+  const tags = tagNewCrease(s, op.name, lf.segs, ext);
+  const from = movingFrom(s, lf);
+  const marks: Mark[] = [];
+  if (ext) marks.push({ symbol: kind === 'valley' ? 'valley-line' : 'mountain-line', a: ext[0], b: ext[1], label: kind === 'valley' ? LABELS.valleyLine : LABELS.mountainLine });
+  marks.push(arrowMarks(from, lf.line, pre ? 'arrow-fold-unfold' : kind === 'valley' ? 'arrow-valley' : 'arrow-mountain', pre ? LABELS.foldUnfold : kind === 'valley' ? LABELS.arrowValley : LABELS.arrowMountain));
+  const moved = movedAfter(s, next, lf);
+  return {
+    state: finish(s, next, stepIdx, lf.anchor, tags),
+    plan: {
+      marks,
+      anim: { kind: 'rigid', axis: ext ?? [lf.line.p, add(lf.line.p, lf.line.d)], moving: moved, dir, angle: pre ? 0 : 180, back: pre },
+      words: pre ? bi('Сложите и разверните', 'Fold and unfold') : kind === 'valley' ? bi('Сложите долиной', 'Valley fold') : bi('Сложите горой', 'Mountain fold'),
+    },
+  };
+}
+
+/** The point the arrow starts from: the moving point, or the farthest point of the moving part. */
+function movingFrom(s: FlatState, lf: LineFold): Vec2 {
+  let best = lf.q;
+  let bd = Math.abs(side(lf.line, lf.q));
+  for (const f of lf.moving)
+    for (const q of foldedPoly(s, f)) {
+      const d = side(lf.line, q) * lf.sg;
+      if (d > bd + 1e-9) {
+        bd = d;
+        best = q;
+      }
+    }
+  // Prefer the given point when it is a real landmark (a corner): arrows read from it.
+  return Math.abs(side(lf.line, lf.q)) > 0.25 * bd ? lf.q : best;
+}
+
+/** The faces of the new state that moved (for rigid animation). */
+function movedAfter(prev: FlatState, next: FlatState, lf: LineFold): number[] {
+  const out: number[] = [];
+  for (let f = 0; f < next.FV.length; f++) {
+    const ip = innerPaper(next, f);
+    const before = paperToFolded(prev, ip);
+    const after = applyA(faceAffines(next)[f], ip);
+    if (side(lf.line, before) * lf.sg > 0 && !near(before, after, 1e-6)) out.push(f);
+  }
+  return out;
+}
+
+// ── Composite folds by a line ─────────────────────────────────────────────
+
+type Pref = (f: number, g: number, ctx: RebuildContext) => number;
+
+/** Fold with unassigned creases along a line through every layer of the flap at the moving point. */
+function reverseFold(s: FlatState, op: Extract<Op, { op: 'insideReverse' | 'outsideReverse' | 'sink' }>, stepIdx: number): Applied {
+  const layers: LayerSel | undefined = 'flap' in op && op.flap ? { flap: op.flap } : undefined;
+  const lf = prepareLineFold(s, op.line, op.moving, layers, !layers);
+  const inside = op.op === 'insideReverse' || (op.op === 'sink' && op.mode === 'open') || (op.op === 'sink' && op.mode === 'closed');
+  const added: Crease[] = lf.segs.map((x) => ({ a: x.a, b: x.b, as: 'U' as Assign, step: stepIdx, tag: 'name' in op ? op.name : undefined }));
+  // Existing folded creases inside the moving part turn over with it: their assignment is solved again.
+  added.push(...insideCreases(s, lf, stepIdx));
+  // Inner side of each moving face: the faces above the middle of the flap turn their moved part down.
+  const ranks = [...lf.moving].sort((a, b) => s.z[a] - s.z[b]);
+  const midRank = (ranks.length - 1) / 2;
+  const upper = new Set(ranks.filter((_, i) => i > midRank));
+  let movedIdx: boolean[] = [];
+  const prefer: Pref = (f, g, ctx) => {
+    if (!movedIdx.length) movedIdx = movedFaces(ctx, lf.line, lf.sg, lf.moving);
+    const pf = ctx.parent[f];
+    const pg = ctx.parent[g];
+    if (pf === pg && movedIdx[f] !== movedIdx[g]) {
+      const m = movedIdx[f] ? f : g;
+      const towardInside = upper.has(ctx.parent[m]) ? -1 : 1; // moved piece below an upper face, above a lower one
+      const want = inside ? towardInside : -towardInside;
+      return m === f ? want : -want;
+    }
+    return oldOrder(ctx, pf, pg);
+  };
+  const next = rebuild(s, [...s.creases, ...added], { anchor: lf.anchor, step: stepIdx, prefer });
+  const ext = extent(lf.segs, lf.line);
+  const tags = tagNewCrease(s, 'name' in op ? op.name : undefined, lf.segs, ext);
+  const from = movingFrom(s, lf);
+  const symbol = op.op === 'insideReverse' ? 'inside-reverse' : op.op === 'outsideReverse' ? 'outside-reverse' : op.mode === 'open' ? 'sink-open' : 'sink-closed';
+  const marks: Mark[] = [];
+  if (ext) marks.push({ symbol: 'mountain-line', a: ext[0], b: ext[1], label: LABELS.mountainLine });
+  if (ext) marks.push({ symbol: 'valley-line', a: ext[0], b: ext[1], label: bi('Складка проходит через все слои клапана.', 'The crease goes through every layer of the flap.') });
+  marks.push({ ...arrowMarks(from, lf.line, op.op === 'outsideReverse' ? 'arrow-mountain' : 'arrow-push', LABELS.push), symbol });
+  const words =
+    op.op === 'insideReverse'
+      ? bi('Выверните внутрь', 'Inside-reverse fold')
+      : op.op === 'outsideReverse'
+        ? bi('Выверните наружу', 'Outside-reverse fold')
+        : op.mode === 'open'
+          ? bi('Утопите (открытое утапливание)', 'Open sink')
+          : bi('Утопите (закрытое утапливание)', 'Closed sink');
+  return {
+    state: finish(s, next, stepIdx, lf.anchor, tags),
+    plan: { marks, anim: { kind: op.op === 'sink' && op.mode === 'closed' ? 'crossfade' : 'solver', axis: ext ?? undefined, moving: movedAfter(s, next, lf), dir: 1 }, words },
+  };
+}
+
+/** Folded creases between two moving faces that lie on the moving side: they are solved again. */
+function insideCreases(s: FlatState, lf: LineFold, stepIdx: number, as: Assign = 'U', filter?: (f: number, g: number) => boolean): Crease[] {
+  const out: Crease[] = [];
+  s.EV.forEach(([a, b], e) => {
+    const F = s.EF[e];
+    if (F.length < 2 || !isFolded(s.EA[e])) return;
+    if (!lf.moving.has(F[0]) || !lf.moving.has(F[1])) return;
+    const sa = side(lf.line, s.Vf[a]) * lf.sg;
+    const sb = side(lf.line, s.Vf[b]) * lf.sg;
+    if (sa < -1e-9 || sb < -1e-9 || (sa < 1e-9 && sb < 1e-9)) return;
+    if (filter && !filter(F[0], F[1])) return;
+    // Only the part on the moving side.
+    let pa = s.V[a];
+    let pb = s.V[b];
+    if (sa < 1e-9 || sb < 1e-9) {
+      /* the edge touches the line at one end: whole edge is on the moving side */
+    }
+    out.push({ a: pa, b: pb, as, step: stepIdx });
+    pa = pb;
+  });
+  return out;
+}
+
+function squashFold(s: FlatState, op: Extract<Op, { op: 'squash' }>, stepIdx: number): Applied {
+  const lf = prepareLineFold(s, op.line, op.moving, undefined, true);
+  const added: Crease[] = lf.segs.map((x) => ({ a: x.a, b: x.b, as: 'U' as Assign, step: stepIdx, tag: op.name }));
+  // The flap opens: the folded edges that join its upper half to its lower half lie flat afterwards.
+  const ranks = [...lf.moving].sort((a, b) => s.z[a] - s.z[b]);
+  const midRank = (ranks.length - 1) / 2;
+  const upper = new Set(ranks.filter((_, i) => i > midRank));
+  added.push(...insideCreases(s, lf, stepIdx, 'F', (f, g) => upper.has(f) !== upper.has(g)));
+  const next = rebuild(s, [...s.creases, ...added], { anchor: lf.anchor, step: stepIdx, prefer: (f, g, ctx) => oldOrder(ctx, ctx.parent[f], ctx.parent[g]) });
+  const ext = extent(lf.segs, lf.line);
+  const from = movingFrom(s, lf);
+  const marks: Mark[] = [];
+  if (ext) marks.push({ symbol: 'valley-line', a: ext[0], b: ext[1], label: LABELS.valleyLine });
+  marks.push({ symbol: 'squash', a: from, b: ext ? mid(ext[0], ext[1]) : reflect(lf.line, from), label: bi('Расплющите: раскройте клапан и прижмите его симметрично.', 'Squash: open the flap and press it flat, symmetrically.') });
+  return {
+    state: finish(s, next, stepIdx, lf.anchor, tagNewCrease(s, op.name, lf.segs, ext)),
+    plan: { marks, anim: { kind: 'solver', moving: movedAfter(s, next, lf), dir: 1 }, words: bi('Расплющите', 'Squash fold') },
+  };
+}
+
+// ── Collapse and its macros ───────────────────────────────────────────────
+
+/** A crease spec turned into paper segments on the faces it crosses. */
+function specSegments(s: FlatState, spec: CreaseSpec, stepIdx: number, defaultAs: Assign): Crease[] {
+  const line = resolveLine(s, spec.line);
+  let lo = -Infinity;
+  let hi = Infinity;
+  const from = spec.from ? resolvePoint(s, spec.from) : line.seg?.[0];
+  const to = spec.to ? resolvePoint(s, spec.to) : line.seg?.[1];
+  if (from && to && (spec.from || spec.to || line.seg)) {
+    const t1 = (from[0] - line.p[0]) * line.d[0] + (from[1] - line.p[1]) * line.d[1];
+    const t2 = (to[0] - line.p[0]) * line.d[0] + (to[1] - line.p[1]) * line.d[1];
+    lo = Math.min(t1, t2);
+    hi = Math.max(t1, t2);
+  }
+  let faces: number[];
+  if (spec.side) {
+    const q = resolvePoint(s, spec.side);
+    const sg = Math.sign(side(line, q)) || 1;
+    faces = [...closure(s, line, sg, seedsFor(s, q, spec.layers ?? 'top', line, sg))];
+  } else if (spec.layers === undefined || spec.layers === 'all') {
+    faces = s.FV.map((_, f) => f);
+  } else {
+    const mq = from && to ? mid(from, to) : line.p;
+    faces = seedsFor(s, mq, spec.layers, line, 1).concat(seedsFor(s, mq, spec.layers, line, -1));
+  }
+  const aff = faceAffines(s);
+  const out: Crease[] = [];
+  for (const f of new Set(faces)) {
+    const seg = clipLineToConvex(line, foldedPoly(s, f));
+    if (!seg) continue;
+    let [a, b] = seg;
+    const ta = (a[0] - line.p[0]) * line.d[0] + (a[1] - line.p[1]) * line.d[1];
+    const tb = (b[0] - line.p[0]) * line.d[0] + (b[1] - line.p[1]) * line.d[1];
+    const ca = Math.max(Math.min(ta, tb), lo);
+    const cb = Math.min(Math.max(ta, tb), hi);
+    if (cb - ca < 1e-9) continue;
+    a = add(line.p, mul(line.d, ca));
+    b = add(line.p, mul(line.d, cb));
+    const inv = invertAff(aff[f]);
+    const as: Assign = spec.assign ? (s.up[f] === (spec.assign === 'V') ? 'V' : 'M') : defaultAs;
+    out.push({ a: applyA(inv, a), b: applyA(inv, b), as, step: stepIdx });
+  }
+  return out;
+}
+
+function largestFacePoint(s: FlatState): Vec2 {
+  let best = 0;
+  let ba = -1;
+  for (let f = 0; f < N(s); f++) {
+    const a = Math.abs(area(paperPoly(s, f)));
+    if (a > ba) {
+      ba = a;
+      best = f;
+    }
+  }
+  return interiorPoint(paperPoly(s, best));
+}
+
+function collapseOp(s: FlatState, op: Extract<Op, { op: 'collapse' }>, stepIdx: number): Applied {
+  let added: Crease[] = [];
+  if (op.creases === 'all-existing') {
+    // Every precrease folds; the assignment it was made with is a preference, because a collapse may turn some over.
+    added = s.creases.filter((c) => c.as === 'F').map((c) => ({ ...c, as: 'U' as Assign, step: stepIdx }));
+  } else {
+    for (const spec of op.creases) added.push(...specSegments(s, spec, stepIdx, 'U').map((c) => inheritPre(s, c)));
+  }
+  for (const spec of op.flatten ?? []) added.push(...specSegments(s, spec, stepIdx, 'F'));
+  const anchor = op.fixed ? (paperPoint(s, op.fixed) ?? anchorAt(s, resolvePoint(s, op.fixed))) : largestFacePoint(s);
+  const next = rebuild(s, [...s.creases, ...added], { anchor, step: stepIdx, prefer: (f, g, ctx) => preByCrease(ctx, f, g) || oldOrder(ctx, ctx.parent[f], ctx.parent[g]) });
+  const marks: Mark[] = added
+    .filter((c) => c.as !== 'F')
+    .map((c) => ({ symbol: c.as === 'M' ? 'mountain-line' : 'valley-line', a: paperToFolded(s, c.a), b: paperToFolded(s, c.b) }) as Mark);
+  return {
+    state: finish(s, next, stepIdx, anchor, s.tags),
+    plan: { marks, anim: { kind: 'solver' }, words: bi('Сложите по намеченным линиям', 'Collapse along the creases') },
+  };
+}
+
+/** A new crease along a precrease keeps the assignment the precrease was made with (as a preference). */
+function inheritPre(s: FlatState, c: Crease): Crease {
+  if (c.as !== 'U') return c;
+  const ln = lineThrough(c.a, c.b);
+  const m = mid(c.a, c.b);
+  for (const o of s.creases) {
+    if (o.as !== 'F' || !o.pre) continue;
+    if (Math.abs(side(ln, o.a)) > 1e-7 || Math.abs(side(ln, o.b)) > 1e-7) continue;
+    const ol = lineThrough(o.a, o.b);
+    const t = (x: Vec2) => (x[0] - o.a[0]) * ol.d[0] + (x[1] - o.a[1]) * ol.d[1];
+    const tb = t(o.b);
+    if (t(m) > Math.min(0, tb) - 1e-9 && t(m) < Math.max(0, tb) + 1e-9) return { ...c, pre: o.pre };
+  }
+  return c;
+}
+
+/** The order two faces adjacent across a precrease prefer, from the assignment the precrease was made with. */
+function preByCrease(ctx: RebuildContext, f: number, g: number): number {
+  const e = ctx.edgeBetween(f, g);
+  if (e < 0) return 0;
+  const pre = ctx.source[e]?.pre;
+  if (!pre) return 0;
+  // A valley seen from the side f shows the viewer brings g up toward the viewer.
+  const gUp = ctx.up[f] === (pre === 'V');
+  return gUp ? -1 : 1;
+}
+
+function anchorAt(s: FlatState, q: Vec2): Vec2 {
+  const fs = facesAt(s, q);
+  if (!fs.length) throw new FoldError('the fixed point of the collapse is not on the paper');
+  return foldedToPaper(s, fs[fs.length - 1], q);
+}
+
+/**
+ * Try crease sets in order; the first that folds flat wins. When a set fails
+ * at a vertex because the creases there do not fold flat, the precreases at
+ * that vertex that lie on one of the operation's lines are added one by one
+ * (a petal fold carries its hinge through the layer behind, for example).
+ */
+function firstThatFolds(s: FlatState, sets: Crease[][], anchor: Vec2, stepIdx: number, prefer: Pref, lines: Line[] = []): { next: FlatState; added: Crease[] } {
+  let err: unknown;
+  const debug = typeof process !== 'undefined' && process.env?.FOLD_DEBUG;
+  for (const base of sets) {
+    let added = base;
+    for (let round = 0; round < 6; round++) {
+      try {
+        return { next: rebuild(s, [...s.creases, ...added], { anchor, step: stepIdx, prefer }), added };
+      } catch (e) {
+        if (debug) console.log('crease set failed:', (e as Error).message, added.length);
+        err = e;
+        const m = /paper point \(([-\d.]+), ([-\d.]+)\)/.exec((e as Error).message);
+        if (!m || !lines.length) break;
+        const X: Vec2 = [Number(m[1]), Number(m[2])];
+        const have = (a: Vec2, b: Vec2) => added.some((c) => (near(c.a, a, 1e-6) && near(c.b, b, 1e-6)) || (near(c.a, b, 1e-6) && near(c.b, a, 1e-6)));
+        const extra: Crease[] = [];
+        s.EV.forEach(([a, b], ei) => {
+          if (s.EA[ei] !== 'F') return;
+          const pa = s.V[a];
+          const pb = s.V[b];
+          if (!near(pa, X, 2e-3) && !near(pb, X, 2e-3)) return;
+          const fa = s.Vf[a];
+          const fb = s.Vf[b];
+          if (!lines.some((l) => Math.abs(side(l, fa)) < 1e-7 && Math.abs(side(l, fb)) < 1e-7)) return;
+          if (have(pa, pb)) return;
+          extra.push({ a: pa, b: pb, as: 'U', step: stepIdx });
+        });
+        if (!extra.length) break;
+        added = [...added, ...extra];
+      }
+    }
+  }
+  throw err instanceof Error ? err : new FoldError('no crease set folds flat', stepIdx);
+}
+
+/** Faces reachable from the seeds through edges that have a part inside the region (an intersection of half-planes). */
+function closureIn(s: FlatState, seeds: number[], planes: { l: Line; sg: number }[], edgeOk: (e: number) => boolean = () => true): Set<number> {
+  const inside = (a: Vec2, b: Vec2): boolean => {
+    let t0 = 0;
+    let t1 = 1;
+    for (const { l, sg } of planes) {
+      const sa = side(l, a) * sg;
+      const sb = side(l, b) * sg;
+      if (sa <= 1e-9 && sb <= 1e-9) return false;
+      if (sa < 1e-9 || sb < 1e-9) {
+        const t = sa / (sa - sb);
+        if (sa < sb) t0 = Math.max(t0, t);
+        else t1 = Math.min(t1, t);
+      }
+    }
+    return t1 - t0 > 1e-6;
+  };
+  const faceIn = (f: number) => {
+    let poly = foldedPoly(s, f);
+    for (const { l, sg } of planes) poly = clipConvex(poly, l, sg > 0 ? 1 : -1);
+    return poly.length >= 3 && Math.abs(area(poly)) > 1e-10;
+  };
+  const out = new Set(seeds.filter(faceIn));
+  const stack = [...out];
+  const faceEdges: number[][] = s.FV.map(() => []);
+  s.EF.forEach((F, e) => F.forEach((f) => faceEdges[f].push(e)));
+  while (stack.length) {
+    const f = stack.pop()!;
+    for (const e of faceEdges[f]) {
+      const F = s.EF[e];
+      if (F.length < 2) continue;
+      const g = F[0] === f ? F[1] : F[0];
+      if (out.has(g) || !edgeOk(e)) continue;
+      const [a, b] = s.EV[e];
+      if (inside(s.Vf[a], s.Vf[b])) {
+        out.add(g);
+        stack.push(g);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Paper segments of a line over a set of faces, inside a region of half-planes:
+ * the line's pieces across faces it cuts, and the existing edges that lie on it
+ * next to a face of the set.
+ */
+function segsIn(s: FlatState, l: Line, faces: Iterable<number>, planes: { l: Line; sg: number }[]): { a: Vec2; b: Vec2 }[] {
+  const aff = faceAffines(s);
+  const set = new Set(faces);
+  const out: { a: Vec2; b: Vec2 }[] = [];
+  const inRegion = (q: Vec2) => planes.every((p) => side(p.l, q) * p.sg > -1e-9);
+  for (const f of set) {
+    const poly = foldedPoly(s, f);
+    const crosses = poly.some((q) => side(l, q) > 1e-9) && poly.some((q) => side(l, q) < -1e-9);
+    if (!crosses) continue;
+    let clipped = poly;
+    for (const p of planes) clipped = clipConvex(clipped, p.l, p.sg > 0 ? 1 : -1);
+    if (clipped.length < 3) continue;
+    const seg = clipLineToConvex(l, clipped);
+    if (!seg || dist(seg[0], seg[1]) < 1e-9) continue;
+    const inv = invertAff(aff[f]);
+    out.push({ a: applyA(inv, seg[0]), b: applyA(inv, seg[1]) });
+  }
+  s.EV.forEach(([a, b], e) => {
+    if (s.EA[e] === 'B') return;
+    if (!s.EF[e].some((f) => set.has(f))) return;
+    const pa = s.Vf[a];
+    const pb = s.Vf[b];
+    if (Math.abs(side(l, pa)) > 1e-7 || Math.abs(side(l, pb)) > 1e-7) return;
+    if (!inRegion(mid(pa, pb))) return;
+    out.push({ a: s.V[a], b: s.V[b] });
+  });
+  return out;
+}
+
+function petalFold(s: FlatState, op: Extract<Op, { op: 'petal' }>, stepIdx: number): Applied {
+  const line = resolveLine(s, op.line);
+  const q = resolvePoint(s, op.moving);
+  const sg = Math.sign(side(line, q));
+  if (!sg) throw new FoldError('petal fold: the moving point lies on the hinge line');
+  const at = facesAt(s, q).length ? facesAt(s, q) : facesAt(s, q, false);
+  const top = at[0];
+  if (top === undefined) throw new FoldError('petal fold: no paper under the moving point');
+  const sideLines = op.sides.map((l) => resolveLine(s, l));
+  const below = { l: line as Line, sg };
+  // The top layer below the hinge (it may be several faces joined flat).
+  const topOnly = closureIn(s, [top], [below], (e) => s.EA[e] === 'F');
+  // Each side: the part of the top layer beyond its side line, and the layers hinged to it there.
+  const hingeMid = (() => {
+    const seg = clipToSilhouette(s, line);
+    return seg ? mid(seg[0], seg[1]) : line.p;
+  })();
+  const sideRegions = sideLines.map((sl) => ({ l: sl as Line, sg: -Math.sign(side(sl, hingeMid)) || 1 }));
+  const sideFaces = sideRegions.map((r) => closureIn(s, [...topOnly], [below, r]));
+  const U = (segs: { a: Vec2; b: Vec2 }[]) => segs.map((x) => ({ a: x.a, b: x.b, as: 'U' as Assign, step: stepIdx, tag: op.name }));
+  const all = new Set([...topOnly, ...sideFaces.flatMap((x) => [...x])]);
+  const hingeTop = segsIn(s, line, topOnly, []);
+  const hingeAll = segsIn(s, line, all, []);
+  const kites = sideLines.flatMap((sl, i) => segsIn(s, sl, new Set([...topOnly, ...sideFaces[i]]), [below]));
+  const moving = closure(s, line, sg, [top]);
+  const lf: LineFold = { line, sg, moving, segs: creaseSegments(s, line, topOnly), anchor: anchorFor(s, line, sg, moving), q };
+  if (typeof process !== 'undefined' && process.env?.FOLD_DEBUG) console.log('petal', { top, topOnly: [...topOnly], sides: sideFaces.map((x) => [...x]), hingeTop: hingeTop.length, kites: kites.length });
+  // The folded edges that join the top layer to the layers behind its sides open flat: the raw edges swing in.
+  const spines: Crease[] = [];
+  s.EV.forEach(([a, b], e) => {
+    const F = s.EF[e];
+    if (F.length < 2 || !isFolded(s.EA[e])) return;
+    const inTop = topOnly.has(F[0]) || topOnly.has(F[1]);
+    const inSide = sideFaces.some((sf) => (sf.has(F[0]) && !topOnly.has(F[0])) || (sf.has(F[1]) && !topOnly.has(F[1])));
+    if (!inTop || !inSide) return;
+    if (side(line, mid(s.Vf[a], s.Vf[b])) * sg <= 1e-9) return;
+    spines.push({ a: s.V[a], b: s.V[b], as: 'F', step: stepIdx });
+  });
+  const sets = [
+    [...U(hingeTop), ...U(kites), ...spines],
+    [...U(hingeTop), ...U(kites)],
+    [...U(hingeAll), ...U(kites)],
+  ];
+  const { next } = firstThatFolds(
+    s,
+    sets,
+    lf.anchor,
+    stepIdx,
+    (f, g, ctx) => {
+      // The lifted flap lies on top of everything; the rest keeps its order.
+      const mf = movedLift(ctx, line, sg, topOnly, f);
+      const mg = movedLift(ctx, line, sg, topOnly, g);
+      if (mf !== mg) return mf ? 1 : -1;
+      return oldOrder(ctx, ctx.parent[f], ctx.parent[g]);
+    },
+    [line, ...sideLines],
+  );
+  const ext = extent(hingeTop.map((x) => ({ fa: paperToFolded(s, x.a), fb: paperToFolded(s, x.b) })), line);
+  const marks: Mark[] = [];
+  if (ext) marks.push({ symbol: 'valley-line', a: ext[0], b: ext[1], label: LABELS.valleyLine });
+  for (const sl of sideLines) if (sl.seg) marks.push({ symbol: 'mountain-line', a: sl.seg[0], b: sl.seg[1], label: LABELS.mountainLine });
+  marks.push({ symbol: 'petal', a: q, b: reflect(line, q), bend: side(line, q) > 0 ? -1 : 1, label: bi('Складка «лепесток»: поднимите верхний слой, бока сложатся внутрь.', 'Petal fold: lift the top layer; its sides fold inward.') });
+  return {
+    state: finish(s, next, stepIdx, lf.anchor, tagNewCrease(s, op.name, hingeTop, ext)),
+    plan: { marks, anim: { kind: 'solver', moving: movedAfter(s, next, lf), dir: 1 }, words: bi('Сложите «лепесток»', 'Petal fold') },
+  };
+}
+
+function movedLift(ctx: RebuildContext, line: Line, sg: number, top: Set<number>, f: number): boolean {
+  return top.has(ctx.parent[f]) && side(line, paperToFolded(ctx.prev, ctx.inner[f])) * sg > 0;
+}
+
+/** Segments of a line over the given faces, restricted to the moving side of a hinge. */
+function clipSegs(s: FlatState, l: Line, faces: Set<number>, hinge: Line, sg: number): { a: Vec2; b: Vec2 }[] {
+  const aff = faceAffines(s);
+  const out: { a: Vec2; b: Vec2 }[] = [];
+  for (const f of faces) {
+    const poly = clipConvex(foldedPoly(s, f), hinge, sg > 0 ? 1 : -1);
+    if (poly.length < 3) continue;
+    const seg = clipLineToConvex(l, poly);
+    if (!seg || dist(seg[0], seg[1]) < 1e-9) continue;
+    const inv = invertAff(aff[f]);
+    out.push({ a: applyA(inv, seg[0]), b: applyA(inv, seg[1]) });
+  }
+  return out;
+}
+
+function rabbitEarOp(s: FlatState, op: Extract<Op, { op: 'rabbitEar' }>, stepIdx: number): Applied {
+  const q = resolvePoint(s, op.moving);
+  const lines = op.lines.map((l) => resolveLine(s, l));
+  for (const l of lines) if (!l.seg) throw new FoldError('rabbit ear: give each crease with its two ends, as L.through(a, b)');
+  const at = facesAt(s, q);
+  if (!at.length) throw new FoldError('rabbit ear: no paper under the moving point');
+  // The layers: by default the top layer under the point and the layers hinged to it inside the triangle.
+  const tri = hull(lines.flatMap((l) => l.seg!));
+  const inTri = (f: number) => {
+    const c = interiorPoint(foldedPoly(s, f));
+    return pointInPolygon(c, tri) || foldedPoly(s, f).every((p) => pointInPolygon(p, tri) || distToPoly(p, tri) < 1e-7);
+  };
+  const layers = op.layers ?? 'top';
+  let faces = new Set<number>();
+  if (layers === 'all') for (let f = 0; f < N(s); f++) faces.add(f);
+  else {
+    const start = typeof layers === 'object' && 'top' in layers ? at.slice(0, layers.top) : [at[0]];
+    faces = new Set(start);
+    // Faces glued to the start faces by folded edges inside the triangle move with them.
+    let grew = true;
+    while (grew) {
+      grew = false;
+      s.EF.forEach((F, e) => {
+        if (F.length < 2) return;
+        const [a, b] = s.EV[e];
+        const m = mid(s.Vf[a], s.Vf[b]);
+        if (!pointInPolygon(m, tri)) return;
+        if (faces.has(F[0]) !== faces.has(F[1]) && isFolded(s.EA[e]) && inTri(faces.has(F[0]) ? F[1] : F[0])) {
+          faces.add(F[0]);
+          faces.add(F[1]);
+          grew = true;
+        }
+      });
+    }
+  }
+  const added: Crease[] = [];
+  const aff = faceAffines(s);
+  for (const l of lines) {
+    const [p0, p1] = l.seg!;
+    for (const f of faces) {
+      const seg = clipLineToConvex(l, foldedPoly(s, f));
+      if (!seg) continue;
+      const t = (x: Vec2) => (x[0] - p0[0]) * l.d[0] + (x[1] - p0[1]) * l.d[1];
+      const L0 = 0;
+      const L1 = t(p1);
+      const a = Math.max(Math.min(t(seg[0]), t(seg[1])), Math.min(L0, L1));
+      const b = Math.min(Math.max(t(seg[0]), t(seg[1])), Math.max(L0, L1));
+      if (b - a < 1e-9) continue;
+      const inv = invertAff(aff[f]);
+      added.push({ a: applyA(inv, add(p0, mul(l.d, a))), b: applyA(inv, add(p0, mul(l.d, b))), as: 'U', step: stepIdx });
+    }
+  }
+  const anchor = largestFacePoint(s);
+  const next = rebuild(s, [...s.creases, ...added], { anchor, step: stepIdx, prefer: (f, g, ctx) => oldOrder(ctx, ctx.parent[f], ctx.parent[g]) });
+  const marks: Mark[] = lines.map((l, i) => ({ symbol: i === 2 ? 'mountain-line' : 'valley-line', a: l.seg![0], b: l.seg![1] }) as Mark);
+  marks.push({ symbol: 'rabbit-ear', a: q, b: lines[2].seg![1], label: bi('«Заячье ухо»: три складки сходятся в одной точке, клапан встаёт и ложится набок.', 'Rabbit ear: three creases meet at one point; the flap stands up and lies to one side.') });
+  return { state: finish(s, next, stepIdx, anchor, s.tags), plan: { marks, anim: { kind: 'solver' }, words: bi('Сложите «заячье ухо»', 'Rabbit-ear fold') } };
+}
+
+function hull(points: Vec2[]): Vec2[] {
+  const P = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o: Vec2, a: Vec2, b: Vec2) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo: Vec2[] = [];
+  for (const p of P) {
+    while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop();
+    lo.push(p);
+  }
+  const up: Vec2[] = [];
+  for (let i = P.length - 1; i >= 0; i--) {
+    const p = P[i];
+    while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop();
+    up.push(p);
+  }
+  lo.pop();
+  up.pop();
+  return lo.concat(up);
+}
+
+function distToPoly(p: Vec2, poly: Vec2[]): number {
+  let m = Infinity;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % poly.length];
+    const ab = sub(b, a);
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * ab[0] + (p[1] - a[1]) * ab[1]) / (ab[0] * ab[0] + ab[1] * ab[1] || 1)));
+    m = Math.min(m, dist(p, add(a, mul(ab, t))));
+  }
+  return m;
+}
+
+function doubleFold(s: FlatState, op: Extract<Op, { op: 'crimp' | 'pleat' }>, stepIdx: number): Applied {
+  const lineA = resolveLine(s, op.lineA);
+  const lineB = resolveLine(s, op.lineB);
+  const q = resolvePoint(s, op.moving);
+  const sgA = Math.sign(side(lineA, q));
+  if (!sgA) throw new FoldError(`${op.op}: the moving point lies on the first line`);
+  const crimpIt = op.op === 'crimp';
+  const layers: LayerSel | undefined = op.op === 'crimp' ? (op.flap ? { flap: op.flap } : 'all') : op.layers;
+  const seeds = crimpIt && layers === 'all' ? allAt(s, q, lineA, sgA) : seedsFor(s, q, layers, lineA, sgA, paperPoint(s, op.moving));
+  const moving = closure(s, lineA, sgA, seeds);
+  const segA = creaseSegments(s, lineA, moving);
+  const segB = creaseSegments(s, lineB, moving);
+  if (!segA.length || !segB.length) throw new FoldError(`${op.op}: both lines must cross the layers that move`);
+  const added: Crease[] = [];
+  for (const x of segA) added.push({ a: x.a, b: x.b, as: crimpIt ? 'U' : assignFor(s, x.f, 'valley'), step: stepIdx });
+  for (const x of segB) added.push({ a: x.a, b: x.b, as: crimpIt ? 'U' : assignFor(s, x.f, 'mountain'), step: stepIdx });
+  const anchor = anchorFor(s, lineA, sgA, moving);
+  const next = rebuild(s, [...s.creases, ...added], { anchor, step: stepIdx, prefer: (f, g, ctx) => oldOrder(ctx, ctx.parent[f], ctx.parent[g]) });
+  const ea = extent(segA, lineA);
+  const eb = extent(segB, lineB);
+  const marks: Mark[] = [];
+  if (ea) marks.push({ symbol: 'valley-line', a: ea[0], b: ea[1], label: LABELS.valleyLine });
+  if (eb) marks.push({ symbol: 'mountain-line', a: eb[0], b: eb[1], label: LABELS.mountainLine });
+  if (ea && eb) marks.push({ symbol: crimpIt ? 'crimp' : 'pleat', a: mid(ea[0], ea[1]), b: mid(eb[0], eb[1]), label: crimpIt ? bi('Ступенька через все слои клапана: две обратные складки подряд.', 'A crimp through every layer of the flap: two reverse folds in a row.') : bi('Складка-гармошка: долина и гора рядом.', 'A pleat: a valley and a mountain side by side.') });
+  return { state: finish(s, next, stepIdx, anchor, s.tags), plan: { marks, anim: { kind: 'solver' }, words: crimpIt ? bi('Сложите ступеньку', 'Crimp') : bi('Сложите гармошку', 'Pleat') } };
+}
+
+function swivelOp(s: FlatState, op: Extract<Op, { op: 'swivel' }>, stepIdx: number): Applied {
+  return collapseLike(s, [
+    { line: op.lineFrom, side: op.moving },
+    { line: op.lineTo, side: op.moving },
+  ], stepIdx, 'swivel', bi('Сложите поворотом', 'Swivel fold'), bi('Поворотная складка: клапан поворачивается вокруг точки.', 'Swivel fold: the flap turns around a point.'));
+}
+
+function collapseLike(s: FlatState, specs: CreaseSpec[], stepIdx: number, symbol: Mark['symbol'], words: Bi, label: Bi): Applied {
+  const added = specs.flatMap((sp) => specSegments(s, sp, stepIdx, 'U'));
+  const anchor = largestFacePoint(s);
+  const next = rebuild(s, [...s.creases, ...added], { anchor, step: stepIdx, prefer: (f, g, ctx) => oldOrder(ctx, ctx.parent[f], ctx.parent[g]) });
+  const marks: Mark[] = added.map((c) => ({ symbol: 'valley-line', a: paperToFolded(s, c.a), b: paperToFolded(s, c.b) }) as Mark);
+  if (marks.length) marks.push({ symbol, a: marks[0].a, b: marks[0].b, label });
+  return { state: finish(s, next, stepIdx, anchor, s.tags), plan: { marks, anim: { kind: 'solver' }, words } };
+}
+
+function unfoldOp(s: FlatState, op: Extract<Op, { op: 'unfold' }>, stepIdx: number): Applied {
+  const last = op.step ?? s.history[s.history.length - 1]?.step;
+  if (last === undefined) throw new FoldError('unfold: there is no fold to undo');
+  const h = [...s.history].reverse().find((x) => x.step === last);
+  const changed = s.creases.filter((c) => c.step === last && isFolded(c.as));
+  if (!changed.length) throw new FoldError(`unfold: step ${last + 1} left no folded crease`);
+  const added = changed.map((c) => ({ ...c, as: 'F' as Assign, pre: c.as === 'U' ? undefined : (c.as as 'M' | 'V'), step: last }));
+  const anchor = h?.anchor ?? largestFacePoint(s);
+  const next = rebuild(s, [...s.creases, ...added], { anchor, step: stepIdx, prefer: (f, g, ctx) => -oldOrder(ctx, ctx.parent[f], ctx.parent[g]) });
+  const marks: Mark[] = [];
+  for (const c of changed.slice(0, 1)) {
+    const a = paperToFolded(s, c.a);
+    const b = paperToFolded(s, c.b);
+    const far = paperToFolded(next, c.a);
+    marks.push({ symbol: 'arrow-open', a: mid(a, b), b: add(mid(a, b), mul(perp(unit(sub(b, a))), 0.15)), label: LABELS.open });
+    void far;
+  }
+  return { state: finish(s, next, stepIdx, anchor, s.tags), plan: { marks, anim: { kind: 'solver' }, words: bi('Разверните', 'Unfold') } };
+}
+
+function frameOp(s: FlatState, m: Affine, plan: OpPlan): Applied {
+  return { state: mapFrame(s, m), plan };
+}
+
+function centerOf(s: FlatState): Vec2 {
+  const [a, b] = bbox(s.Vf);
+  return mid(a, b);
+}
+
+function tagOp(s: FlatState, op: Extract<Op, { op: 'tag' }>): FlatState {
+  const sel = op.sel;
+  let t: Tag;
+  if ('flapAt' in sel) {
+    const q = resolvePoint(s, sel.flapAt);
+    let faces: number[];
+    const polys: Vec2[][] = [];
+    if (sel.hinge) {
+      const h = resolveLine(s, sel.hinge);
+      const sg = Math.sign(side(h, q)) || 1;
+      faces = [...closure(s, h, sg, facesAt(s, q))];
+      for (const f of faces) {
+        const kept = clipConvex(foldedPoly(s, f), h, sg > 0 ? 1 : -1);
+        if (kept.length >= 3) polys.push(kept.map((x) => foldedToPaper(s, f, x)));
+      }
+    } else {
+      faces = facesAt(s, q);
+      for (const f of faces) polys.push(paperPoly(s, f));
+    }
+    if (!polys.length) throw new FoldError(`tag('${op.name}'): no flap at that point`);
+    // The tip: the folded vertex of the flap farthest from the hinge (or from the model's centre).
+    const ref: Line | null = sel.hinge ? resolveLine(s, sel.hinge) : null;
+    const c = centerOf(s);
+    let tip: Vec2 = polys[0][0];
+    let best = -Infinity;
+    for (const f of faces)
+      for (const v of s.FV[f]) {
+        const p = s.Vf[v];
+        const d = ref ? Math.abs(side(ref, p)) : dist(p, c);
+        if (d > best + 1e-9) {
+          best = d;
+          tip = s.V[v];
+        }
+      }
+    t = { kind: 'flap', polys, tip };
+  } else if ('crease' in sel) {
+    const l = resolveLine(s, sel.crease);
+    const segs: [Vec2, Vec2][] = [];
+    s.EV.forEach(([a, b], e) => {
+      if (s.EA[e] === 'B') return;
+      if (Math.abs(side(l, s.Vf[a])) < 1e-7 && Math.abs(side(l, s.Vf[b])) < 1e-7) segs.push([s.V[a], s.V[b]]);
+    });
+    if (!segs.length) throw new FoldError(`tag('${op.name}'): no crease lies on that line`);
+    t = { kind: 'crease', segs, line: l.seg ?? clipToSilhouette(s, l) ?? [l.p, add(l.p, l.d)] };
+  } else if ('vertex' in sel) {
+    const pp = paperPoint(s, sel.vertex);
+    if (pp) t = { kind: 'vertex', p: pp };
+    else {
+      const q = resolvePoint(s, sel.vertex);
+      const fs = facesAt(s, q, false);
+      if (!fs.length) throw new FoldError(`tag('${op.name}'): the vertex is not on the paper`);
+      t = { kind: 'vertex', p: foldedToPaper(s, fs[0], q) };
+    }
+  } else {
+    // A region drawn in the current folded frame: every face under it (top layer).
+    const polys: Vec2[][] = [];
+    for (let f = 0; f < N(s); f++) {
+      const c = interiorPoint(foldedPoly(s, f));
+      if (pointInPolygon(c, sel.region)) polys.push(paperPoly(s, f));
+    }
+    t = { kind: 'region', polys };
+  }
+  return { ...s, tags: { ...s.tags, [op.name]: t } };
+}
+
+/** Applies one operation. */
+export function applyOp(s: FlatState, op: Op, stepIdx: number): Applied {
+  switch (op.op) {
+    case 'valley':
+    case 'mountain':
+    case 'foldUnfold':
+      return simpleFold(s, op, stepIdx);
+    case 'unfold':
+      return unfoldOp(s, op, stepIdx);
+    case 'turnOver': {
+      const [a, b] = bbox(s.Vf);
+      const vertical = (op.axis ?? 'vertical') === 'vertical';
+      const m: Affine = vertical ? [-1, 0, 0, 1, a[0] + b[0], 0] : [1, 0, 0, -1, 0, a[1] + b[1]];
+      const c = centerOf(s);
+      return frameOp(s, m, {
+        marks: [{ symbol: 'turn-over', a: [c[0] - 0.15, a[1] - 0.06], b: [c[0] + 0.15, a[1] - 0.06], label: LABELS.turnOver }],
+        anim: { kind: 'turn', turnAxis: vertical ? 'vertical' : 'horizontal', deg: 180 },
+        words: bi('Переверните', 'Turn over'),
+      });
+    }
+    case 'rotate': {
+      const c = centerOf(s);
+      const r = (op.deg * Math.PI) / 180;
+      const cos = Math.cos(r);
+      const sin = Math.sin(r);
+      const m: Affine = [cos, sin, -sin, cos, c[0] - cos * c[0] + sin * c[1], c[1] - sin * c[0] - cos * c[1]];
+      return frameOp(s, m, {
+        marks: [{ symbol: 'rotate', a: c, value: op.deg, label: LABELS.rotate }],
+        anim: { kind: 'rotate', deg: op.deg },
+        words: bi(`Поверните на ${Math.abs(op.deg)}°`, `Rotate by ${Math.abs(op.deg)}°`),
+      });
+    }
+    case 'tag':
+      return { state: tagOp(s, op), plan: { marks: [], anim: { kind: 'none' }, words: bi('', '') } };
+    case 'insideReverse':
+    case 'outsideReverse':
+    case 'sink':
+      return reverseFold(s, op, stepIdx);
+    case 'squash':
+      return squashFold(s, op, stepIdx);
+    case 'petal':
+      return petalFold(s, op, stepIdx);
+    case 'rabbitEar':
+      return rabbitEarOp(s, op, stepIdx);
+    case 'crimp':
+    case 'pleat':
+      return doubleFold(s, op, stepIdx);
+    case 'swivel':
+      return swivelOp(s, op, stepIdx);
+    case 'collapse':
+      return collapseOp(s, op, stepIdx);
+    case 'openOut':
+    case 'spreadSquash': {
+      const faces = new Set(flapFaces(s, op.region));
+      const added = s.creases
+        .filter((c) => isFolded(c.as))
+        .filter((c) => {
+          const m = mid(c.a, c.b);
+          return [...faces].some((f) => pointInPolygon(m, paperPoly(s, f)) || distToPoly(m, paperPoly(s, f)) < 1e-7);
+        })
+        .map((c) => ({ ...c, as: 'F' as Assign, pre: c.as === 'U' ? undefined : (c.as as 'M' | 'V'), step: stepIdx }));
+      const anchor = largestFacePoint(s);
+      const next = rebuild(s, [...s.creases, ...added], { anchor, step: stepIdx, prefer: (f, g, ctx) => oldOrder(ctx, ctx.parent[f], ctx.parent[g]) });
+      return { state: finish(s, next, stepIdx, anchor, s.tags), plan: { marks: [], anim: { kind: 'solver' }, words: op.op === 'openOut' ? bi('Раскройте', 'Open out') : bi('Раскройте и расплющите', 'Spread and squash') } };
+    }
+    case 'cut':
+      throw new FoldError('cut: straight cuts are allowed only in the fold-and-cut lessons, which use fold.task with a cut tool');
+    case 'repeat':
+      return { state: s, plan: { marks: [{ symbol: op.behind ? 'repeat-behind' : 'repeat', value: op.times ?? 1, label: op.note }], anim: { kind: 'none' }, words: op.note ?? bi('Повторите', 'Repeat') } };
+  }
+}
+
+export { EPS };
