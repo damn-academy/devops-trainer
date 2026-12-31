@@ -24,7 +24,7 @@ export const ringGlider: ModelDef = {
     'The ring wing is a well-known principle: the heavy leading edge moves the centre of gravity forwards, while the light trailing edge works like a tail, so the ring flies steadily without tumbling. Such gliders have long been folded at schools, including in the NASA JPL lesson “The Ring Wing Glider”. Our sequence is worked out for an A4 sheet without glue: the bottom edge is folded to the centre crease and the resulting band is turned up once more, so the leading edge gains four layers over an eighth of the height, and one end of the strip slides into the pocket of the other. In the Gilad Aharoni database (giladorigami.com) and in the search we found ring gliders that start with a diagonal fold or use glue; no matching sequence turned up.',
   ),
   catalog: { category: 'action', tags: ['glider', 'ring', 'flying', 'physics'], occasions: ['children', 'party'], sheets: 1, bases: [], techniques: ['origami.precrease', 'origami.valley', 'origami.lock', 'origami.paper-airplane-cg'] },
-  paper: { shape: 'rect', ratio: Math.SQRT2, sizeCm: [21, 30], front: 'paper.white', back: 'paper.white', kinds: ['printer'] },
+  paper: { shape: 'rect', ratio: Math.SQRT2, sizeCm: [21, 30], front: 'paper.sky', back: 'paper.navy', kinds: ['printer'] },
   difficulty: 2,
   minutes: 5,
   steps: [
@@ -66,8 +66,10 @@ export const ringGlider: ModelDef = {
     },
   ],
   final: {
-    shaping: [{ kind: 'inflate' }],
-    view: { yaw: -30, pitch: 15 },
+    // The strip bent into a closed ring: eleven bends across it make a twelve-sided hoop
+    // whose two ends meet, as when one end is tucked into the band of the other.
+    shaping: Array.from({ length: 11 }, (_, i) => ({ kind: 'bend' as const, line: L.now([((i + 1) * Math.SQRT2) / 12, 0], [((i + 1) * Math.SQRT2) / 12, 1]), angle: 75 })),
+    view: { yaw: 0, pitch: 72 },
     action: { kind: 'fly', frames: [[{ kind: 'open', region: 'model', angle: 60 }], [{ kind: 'inflate' }]] },
   },
   expect: {

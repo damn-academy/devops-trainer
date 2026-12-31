@@ -72,8 +72,8 @@ export const banger: ModelDef = {
     },
     {
       do: [
-        valley({ line: O5(P.mid('left'), cross, P.center(), 0), moving: P.mid('left'), layers: 'all' }),
-        valley({ line: O5(P.mid('right'), cross, P.center(), 1), moving: P.mid('right'), layers: 'all' }),
+        valley({ line: O5(P.mid('left'), cross, P.center(), 0), moving: P.mid('left'), layers: 'all', name: 'end-l' }),
+        valley({ line: O5(P.mid('right'), cross, P.center(), 1), moving: P.mid('right'), layers: 'all', name: 'end-r' }),
       ],
       say: bi(
         'Опустите левую половину трапеции вниз так, чтобы её верхний край лёг вдоль поперечной складки. Так же опустите правую половину. Линии сгиба начинаются в середине верхнего края.',
@@ -91,9 +91,10 @@ export const banger: ModelDef = {
     },
   ],
   final: {
-    // The moment after the bang: the inner pocket has swung out of the long side.
-    shaping: [{ kind: 'spread', flap: 'pocket-l', angle: 140 }],
-    view: { yaw: 0, pitch: 10 },
+    // Mid-snap: the back half has swung out about its end fold and shows its white inside
+    // beside the red triangle that the hand holds, as the pocket does when it bangs.
+    shaping: [{ kind: 'hinge', crease: 'end-r', angle: 30 }],
+    view: { yaw: 0, pitch: 15 },
     action: { kind: 'flap', frames: [] },
   },
   expect: {

@@ -105,7 +105,7 @@ export const tato: ModelDef = {
       check: bi('Открытой осталась только одна сторона, верхняя.', 'Only one side, the top one, is still open.'),
     },
     {
-      do: [tag('first-flap', { flapAt: P.paper(0.05, 0.7) }), valley({ line: g4(), moving: P.now(0.9, 0.97), layers: 'all', under: 'first-flap' })],
+      do: [tag('first-flap', { flapAt: P.paper(0.05, 0.7) }), valley({ line: g4(), moving: P.now(0.9, 0.97), layers: 'all', under: 'first-flap', name: 't4' })],
       say: bi(
         'Вложите в середину то, что хотите хранить. Сложите последнюю часть по складке от левого верхнего угла, но перед тем как прогладить, приподнимите край первого клапана и заведите под него конец последнего. Так все четыре клапана сцепятся по кругу.',
         'Put whatever you want to keep in the middle. Fold the last part along the crease from the top left corner, but before you crease it, lift the edge of the first flap and slide the end of the last one under it. Now all four flaps lock in a ring.',
@@ -123,7 +123,17 @@ export const tato: ModelDef = {
     },
   ],
   final: {
-    view: { yaw: 0, pitch: 30 },
+    // The purse as it is being opened: the third flap is lifted a little off the stack, so the
+    // closed pinwheel still shows and the white inside of the flap shows under its edge. The
+    // third flap is the one whose rigid turn passes no other flap (the harness collision check);
+    // the flaps lie in a ring, so lifting the locked fourth flap or the first would need the paper
+    // to bend. Contents (a second sheet inside) cannot be shown: a rigid turn (hinge) takes the
+    // smallest loose part of the paper as its flap, and that would be the contents.
+    shaping: [
+      { kind: 'hinge', crease: 't3', angle: 145 },
+      { kind: 'stand', at: P.paper(0.5, 0.5) },
+    ],
+    view: { yaw: 0, pitch: 35 },
   },
   expect: {
     // Hand check: the lines y = 2x, y = (1 − x)/2, y = 2x − 1 and y = 1 − x/2
