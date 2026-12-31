@@ -5,7 +5,7 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
 import { use } from '../../../../engine/fold/ops';
-import { NARROW_LOWER, TURN_HEAD, hornsStep, muzzleStep, pollStep, tipsStep } from './_horned';
+import { NARROW_LOWER, TURN_HEAD, hornsStep, muzzleStep, tipsStep } from './_horned';
 import { square } from './_kit';
 
 export const cow: ModelDef = {
@@ -39,7 +39,6 @@ export const cow: ModelDef = {
     ),
     TURN_HEAD,
     muzzleStep(0.15),
-    pollStep(0.79),
   ],
-  expect: { flat: { silhouette: [[0.272,0.4162],[0.3833,0.685],[0.5045,0.6863],[0.5468,0.7199],[0.5547,0.6875],[0.5504,0.79],[0.5298,0.79],[0.5143,0.7266],[0.3713,0.7534],[0.3656,0.7821],[0.3576,0.79],[0.1424,0.79],[0.1344,0.7821],[0.1287,0.7534],[-0.0143,0.7266],[-0.0298,0.79],[-0.0504,0.79],[-0.0547,0.6875],[-0.0468,0.7199],[-0.0045,0.6863],[0.1167,0.685],[0.228,0.4162]] } },
+  expect: { flat: { silhouette: [[0.272,0.4162],[0.3844,0.6876],[0.3656,0.7821],[0.3287,0.8186],[0.5143,0.8534],[0.5547,0.6875],[0.5474,0.8596],[0.5045,0.8937],[0.25,0.8964],[-0.0045,0.8937],[-0.0474,0.8596],[-0.0547,0.6875],[-0.0143,0.8534],[0.1713,0.8186],[0.1344,0.7821],[0.1156,0.6876],[0.228,0.4162]] } },
 };
