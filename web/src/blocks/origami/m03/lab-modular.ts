@@ -53,7 +53,7 @@ export const labModular: Lesson = {
       'fold.photo',
       { model: 'origami.model.sonobe-octahedron-12' },
       bi('Сравните свою звезду с эталоном камерой телефона. Снимок никуда не отправляется, а оценка не влияет на прогресс.', 'Compare your star with the reference using your phone camera. The picture goes nowhere, and no grade affects your progress.'),
-      bi('Положите модель на однотонный фон, нажмите «Открыть камеру» и совместите белый контур эталона с моделью: контур можно перетащить, а ползунки «Размер контура» и «Поворот контура» подгоняют его.', 'Lay the model on a plain background, press “Open camera” and match the white outline of the reference with the model: the outline can be dragged, and the “Outline size” and “Outline rotation” sliders adjust it.'),
+      bi('Положите модель на однотонный фон, нажмите «Открыть камеру» и совместите белый контур эталона с моделью: контур можно перетащить, а ползунки «Размер контура» и «Поворот контура» подгоняют его.', 'Lay the model on a plain background, press “Open the camera” and match the white outline of the reference with the model: the outline can be dragged, and the “Outline size” and “Outline rotation” sliders adjust it.'),
       bi('Пирамиды звезды должны быть одинаковой высоты. Если одна пирамида ниже, клапан в ней вставлен не до конца.', 'The star’s pyramids should all be the same height. If one pyramid is lower, a tab in it is not pushed fully home.'),
     ),
     ...widget(
