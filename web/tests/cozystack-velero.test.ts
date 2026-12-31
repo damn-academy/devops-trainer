@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Kube, type Obj } from '../src/engine/cozystack-kw/client';
 import { s3store } from '../src/engine/cozystack-kw/apps/s3store';
-import { readArchive } from '../src/engine/cozystack-kw/state/backup-archive';
+import { readArchive, resourceArchive } from '../src/engine/cozystack-kw/state/backup-archive';
 import { veleroDriver, veleroState } from '../src/engine/cozystack-kw/state/velero';
 import { startBackups } from '../src/engine/cozystack-kw/state/backups';
 
@@ -323,5 +323,26 @@ describe('Plan jobs of Cozystack 1.8.0', () => {
       expect(jobs.map((j: Obj) => j.metadata.name)).toEqual([`billing-nightly-${at / 60_000}`]);
       expect(jobs[0].spec).toEqual({ applicationRef: { apiGroup: 'apps.cozystack.io', kind: 'VMInstance', name: 'billing' }, backupClassName: 'cozy-default', planRef: { name: 'billing-nightly' } });
     } finally { emulator.stop(); }
+  });
+});
+
+// A namespace of a nested tenant makes the path of a HelmRelease longer than the
+// 100 bytes of a ustar name: Go's archive/tar (Velero) splits it into the prefix field.
+describe('the resource archive', () => {
+  it('keeps a path longer than 100 bytes whole, in the ustar prefix and name fields', async () => {
+    const long = 'resources/helmreleases.helm.toolkit.fluxcd.io/namespaces/tenant-vellum-nordline/vm-instance-legacy.json';
+    expect(long.length).toBeGreaterThan(100);
+    const blob = await resourceArchive({ [long]: '{"a":1}', 'metadata/version': '1' });
+    expect(await readArchive(blob)).toEqual({ [long]: '{"a":1}', 'metadata/version': '1' });
+    const tar = new Uint8Array(await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    const field = (start: number, length: number) => new TextDecoder().decode(tar.subarray(start, start + length)).replace(/\0.*$/s, '');
+    expect([field(345, 155), field(0, 100)]).toEqual(['resources/helmreleases.helm.toolkit.fluxcd.io/namespaces/tenant-vellum-nordline', 'vm-instance-legacy.json']);
+  });
+});
+
+describe('the resource archive, past the ustar prefix', () => {
+  it('names a path that does not split with a PAX extended header', async () => {
+    const long = `resources/secrets/namespaces/tenant-vellum-nordline/${'s'.repeat(120)}`;
+    expect(await readArchive(await resourceArchive({ [long]: 'x', 'metadata/version': '1' }))).toEqual({ [long]: 'x', 'metadata/version': '1' });
   });
 });

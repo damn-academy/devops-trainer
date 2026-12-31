@@ -11,7 +11,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, TypedFact } from '../../../../engine/cozystack-kw/lab-types';
-import { commandsOf } from './cmd';
+import { commandsOf } from '../../labs/cmd';
 import { NS, ACADEMY, app, connections, isTrue, typedOk, BROKERS_QUOTA, ensureQuotaAtLeast } from './apps-common';
 
 const RABBITMQ_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1

@@ -97,6 +97,24 @@ export function treeRun(p: Params, broken: Set<string>): Frame<TreeState>[] {
     `The super-admin of academy creates the child tenant \`teama\` with a quota of ${cpuEn(n)} and the \`tenant-academy-teama\` namespace. These CPUs come out of academy’s quota and are marked at the right end of its bar, and academy keeps ${ACADEMY_CPU - n} for its own applications.`,
   ), 'teama', { teama: true, teamaCpu: n });
 
+  // The order of teama comes before academy's ingress: the ingress switch jumps to the step of the new
+  // ingress, and the order made after it vanished from teama at that step (persona p32 Нино, 31.12.2026).
+  const need = ORDER_CPU[String(p.order)] ?? 1;
+  if (need > n) {
+    push('order', cap(
+      `Администратор teama заказывает Postgres \`big\`, которому нужен лимит в ${cpuRu(need)}, а квота teama — ${cpuRu(n)}. Cozystack принимает объект и создаёт HelmRelease, но квота \`tenant-quota\` в \`tenant-academy-teama\` не пропускает под, и через 10${NB}минут HelmRelease завершится ошибкой ожидания.`,
+      `A teama administrator orders Postgres \`big\`, which needs a limit of ${cpuEn(need)}, while the quota of teama is ${cpuEn(n)}. Cozystack accepts the object and creates the HelmRelease, but the quota \`tenant-quota\` in \`tenant-academy-teama\` rejects the pod, and the HelmRelease times out after 10${NB}minutes.`,
+    ), 'quota-teama', { order: 'refused' }, {
+      tool: `$ kubectl get events -n tenant-academy-teama --sort-by=.lastTimestamp | grep exceeded\n8m49s   Warning   FailedCreate   job/postgres-big-1-initdb   Error creating: pods "postgres-big-1-initdb-jdrsv" is forbidden: exceeded quota: tenant-quota, requested: limits.cpu=${need},…,requests.cpu=${need * 100}m,…, used: limits.cpu=0,…,requests.cpu=0,…, limited: limits.cpu=${n},…,requests.cpu=${n * 100}m,…`,
+      note: cap('Приложение больше квоты своего тенанта: объект принят, а поды отклонены квотой тенанта teama.', 'The application is larger than its tenant’s quota: the object is accepted, and the pods are rejected by the quota of the teama tenant.'),
+    });
+  } else {
+    push('order', cap(
+      `Администратор тенанта teama заказывает Postgres, которому нужен лимит в ${cpuRu(need)}. Квота teama — ${cpuRu(n)}, поды проходят, и шкала teama заполняется. Шкала academy при этом не меняется: процессоры teama уже вычтены из неё при создании дочернего тенанта.`,
+      `The administrator of the teama tenant orders a Postgres that needs a limit of ${cpuEn(need)}. The quota of teama is ${cpuEn(n)}, the pods get through, and the bar of teama fills. Academy’s bar does not change: the CPUs of teama were taken out of it when the child tenant was created.`,
+    ), 'app-teama', { order: 'ok', teamaUsed: need });
+  }
+
   const owner = own ? 'tenant-academy' : 'tenant-root';
   const gate: Spot = own ? 'ingress-academy' : 'ingress-root';
   if (own) {
@@ -114,21 +132,6 @@ export function treeRun(p: Params, broken: Set<string>): Frame<TreeState>[] {
     `The ingress in the \`${owner}\` namespace passes the request to the application in the \`tenant-academy-teama\` namespace. The teama tenant did not have to set up an entry point of its own: it inherited one from its ancestor.`,
   ), 'teama', { at: 'teama', from: gate });
 
-  const need = ORDER_CPU[String(p.order)] ?? 1;
-  if (need > n) {
-    push('order', cap(
-      `Администратор teama заказывает Postgres \`big\`, которому нужен лимит в ${cpuRu(need)}, а квота teama — ${cpuRu(n)}. Cozystack принимает объект и создаёт HelmRelease, но квота \`tenant-quota\` в \`tenant-academy-teama\` не пропускает под, и через 10${NB}минут HelmRelease завершится ошибкой ожидания.`,
-      `A teama administrator orders Postgres \`big\`, which needs a limit of ${cpuEn(need)}, while the quota of teama is ${cpuEn(n)}. Cozystack accepts the object and creates the HelmRelease, but the quota \`tenant-quota\` in \`tenant-academy-teama\` rejects the pod, and the HelmRelease times out after 10${NB}minutes.`,
-    ), 'quota-teama', { order: 'refused' }, {
-      tool: `$ kubectl get events -n tenant-academy-teama --sort-by=.lastTimestamp | grep exceeded\n8m49s   Warning   FailedCreate   job/postgres-big-1-initdb   Error creating: pods "postgres-big-1-initdb-jdrsv" is forbidden: exceeded quota: tenant-quota, requested: limits.cpu=${need},…,requests.cpu=${need * 100}m,…, used: limits.cpu=0,…,requests.cpu=0,…, limited: limits.cpu=${n},…,requests.cpu=${n * 100}m,…`,
-      note: cap('Приложение больше квоты своего тенанта: объект принят, а поды отклонены квотой тенанта teama.', 'The application is larger than its tenant’s quota: the object is accepted, and the pods are rejected by the quota of the teama tenant.'),
-    });
-  } else {
-    push('order', cap(
-      `Администратор тенанта teama заказывает Postgres, которому нужен лимит в ${cpuRu(need)}. Квота teama — ${cpuRu(n)}, поды проходят, и шкала teama заполняется. Шкала academy при этом не меняется: процессоры teama уже вычтены из неё при создании дочернего тенанта.`,
-      `The administrator of the teama tenant orders a Postgres that needs a limit of ${cpuEn(need)}. The quota of teama is ${cpuEn(n)}, the pods get through, and the bar of teama fills. Academy’s bar does not change: the CPUs of teama were taken out of it when the child tenant was created.`,
-    ), 'app-teama', { order: 'ok', teamaUsed: need });
-  }
   // The super-admin's second child tenant comes last, so the picture keeps every other knob.
   if (broken.has('toobig')) {
     const r = remaining(n, true);
@@ -373,6 +376,8 @@ export const treeScene: Scene<TreeState> = {
   done: bi('Дерево выросло. Теперь двигайте квоту teama, закажите большую базу и включите ingress в academy.', 'The tree has grown. Now move the quota of teama, order the large database and turn on the ingress of academy.'),
   cardUnderStage: true,
   compactPhone: true,
+  // The lesson sends the learner to the ingress switch: folded on a phone, it was not found (persona p32 Нино, 31.12.2026).
+  controlsOpen: true,
   scrollOnPhone: true,
   run: treeRun,
   draw: (g, f, v) => draw(g, f, v),

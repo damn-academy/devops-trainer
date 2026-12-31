@@ -170,6 +170,8 @@ export interface Scene<S> {
   cardUnderStage?: boolean;
   /** On a phone: knobs fold into one line above the drawing, and only the step buttons stick to the top. */
   compactPhone?: boolean;
+  /** On a phone the folded knobs start open: the text above the drawing sends the learner to one of them. */
+  controlsOpen?: boolean;
   /** On a phone: the drawing keeps its natural size and scrolls sideways (a drawn scene that does not fold). */
   scrollOnPhone?: boolean;
 }
@@ -203,6 +205,7 @@ export const L = {
   stoppedAt: bi('Остановилось', 'Stopped'),
   legend: bi('Как читать схему', 'How to read the diagram'),
   hint: bi('Нажмите на любой элемент схемы, и появится карточка с его объяснением.', 'Tap or click any element of the diagram to open a card that explains it.'),
+  wide: bi('Схема шире экрана: листайте её вбок. Она открывается на том месте, где идёт текущий шаг.', 'The diagram is wider than the screen: swipe it sideways. It opens at the place of the current step.'),
   done: bi('Просмотр завершён. Можно продолжить сравнивать параметры.', 'Walkthrough complete. You can continue comparing parameters.'),
   /** The completion line of a run that stopped: the scene's own `done` may describe the run that went through. */
   doneStopped: (step: number): Bi => bi(
@@ -365,7 +368,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
   let complete = restored && frames.every((_, i) => runs.get(firstRun)!.has(i));
   let narrow = false;
   let breaksOpen = !scene.breaksAfter;
-  let foldOpen = false;
+  let foldOpen = !!scene.controlsOpen;
   /** On a phone the sticky caption folds to a few lines; the learner opens it for the current step. */
   let capOpen = false;
   let capStep = -1;
@@ -380,11 +383,18 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       return { label: t(a.label), run: () => act(a) };
     }
     if (kind === 'knob') {
-      const [id, raw] = rest.split('=');
+      // `knob:ax=2;ay=1`: a drag that sets two knobs at once (a point on a plane); the first is the change, the rest come with it.
+      const parts = rest.split(';').map((x) => x.split('='));
+      const valueOf = (k: Knob, raw: string | undefined): Val => (raw === undefined ? p[k.id] : k.kind === 'range' ? Number(raw) : k.kind === 'toggle' ? raw === 'true' : raw);
+      const [id, raw] = parts[0];
       const k = scene.knobs.find((x) => x.id === id && !x.hidden);
       if (!k) return null;
-      const value: Val = raw === undefined ? p[id] : k.kind === 'range' ? Number(raw) : k.kind === 'toggle' ? raw === 'true' : raw;
-      return { label: t(k.label), run: () => api.change({ kind: 'param', id, value }) };
+      const patch: Params = {};
+      for (const [pid, praw] of parts.slice(1)) {
+        const pk = scene.knobs.find((x) => x.id === pid && !x.hidden);
+        if (pk) patch[pid] = valueOf(pk, praw);
+      }
+      return { label: t(k.label), run: () => api.change({ kind: 'param', id, value: valueOf(k, raw) }, parts.length > 1 ? patch : undefined) };
     }
     return null;
   };
@@ -665,7 +675,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     const c = scene.cards[card];
     const extra = scene.cardExtra?.(card, frames[index], p, api);
     wrapEl.append(h('div.dx-card', { tabindex: -1, role: 'region', 'aria-label': t(c.title) },
-      h('div.dx-card-head', {}, h('h4', {}, t(c.title)), h('button.btn.ghost.small', { type: 'button', 'aria-label': t(L.close), onclick: () => { card = null; render(); } }, '✕')),
+      h('div.dx-card-head', {}, h('h3', {}, t(c.title)), h('button.btn.ghost.small', { type: 'button', 'aria-label': t(L.close), onclick: () => { card = null; render(); } }, '✕')),
       h('p', {}, ...inline(t(c.what))),
       h('p', {}, h('strong', {}, `${t(c.whoLabel ?? L.cardWho)}. `), ...inline(t(c.who))),
       c.see ? h('p', {}, h('strong', {}, `${t(L.cardSee)}: `), h('code', {}, c.see)) : null,
@@ -680,7 +690,8 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     clear(wrapEl);
     wrapEl.classList.toggle('dx-narrow', narrow);
     const f = frames[index];
-    wrapEl.append(h('header.dx-head', {}, h('h3', {}, t(title)), h('p.dx-summary', {}, ...renderInline(t(scene.summaryFor?.(p) ?? scene.summary)))));
+    // Level 2: a diagram often follows the lesson title directly, and a level 3 heading skipped a level (accessibility review C2, ДОС-9/2).
+    wrapEl.append(h('header.dx-head', {}, h('h2', {}, t(title)), h('p.dx-summary', {}, ...renderInline(t(scene.summaryFor?.(p) ?? scene.summary)))));
 
     // Knobs, grouped by the part of the system they change.
     const groups = new Map<string, HTMLElement[]>();
@@ -760,7 +771,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       wrapEl.append(h('div.dx-ask', { role: 'group', 'aria-label': t(L.predict) },
         h('p.dx-ask-title', {}, t(L.predict)),
         h('p', {}, ...inline(t(a.prompt))),
-        h('div.dx-ask-opts', {}, ...a.options.map((o) => h('button.btn.option', { type: 'button', 'data-dx-key': `ask-${o.id}`, onclick: () => answer(o.id) }, t(o.text)))),
+        h('div.dx-ask-opts', {}, ...a.options.map((o) => h('button.btn.option', { type: 'button', 'data-dx-key': `ask-${o.id}`, onclick: () => answer(o.id) }, ...inline(t(o.text))))),
         h('button.btn.ghost.small', { type: 'button', onclick: () => { const ap = pending!.apply; pending = null; ap(); render(); resumeAfterAsk(); } }, t(L.skip))));
     } else if (verdict) {
       const { ask, choice, right } = verdict;
@@ -768,8 +779,8 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       const was = ask.options.find((o) => o.id === right);
       wrapEl.append(h(`div.dx-ask.dx-verdict.${choice === right ? 'ok' : 'err'}`, { role: 'status' },
         h('p.dx-ask-title', {}, t(choice === right ? L.right : L.wrong)),
-        h('p', {}, h('strong', {}, `${t(L.youSaid)}: `), t(said?.text)),
-        h('p', {}, h('strong', {}, `${t(L.happened)}: `), t(was?.text)),
+        h('p', {}, h('strong', {}, `${t(L.youSaid)}: `), ...inline(t(said?.text))),
+        h('p', {}, h('strong', {}, `${t(L.happened)}: `), ...inline(t(was?.text))),
         h('p', {}, ...inline(t(ask.why)))));
     }
 
@@ -813,7 +824,20 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       if (scroll) stage.svg.setAttribute('style', `width:${size.w}px;max-width:none`);
       else stage.svg.removeAttribute('style');
     }
-    if (!stage) wrapEl.append(h(`div.dx-stage${scroll ? '.dx-scroll' : ''}`, {}, svg));
+    if (scroll) wrapEl.append(h('p.dx-hint.dx-wide', {}, t(L.wide)));
+    if (!stage) {
+      const box = h(`div.dx-stage${scroll ? '.dx-scroll' : ''}`, {}, svg);
+      wrapEl.append(box);
+      // A drawing wider than the phone opened at its left edge, and the element the step was about
+      // could be off screen (review round 29.12.2026, ДОС-5/1): the drawing scrolls to the focus of the frame.
+      const at = scroll && f.focus ? g.querySelector<SVGGraphicsElement>(`[data-card="${f.focus.replace(/"/g, '')}"]`) : null;
+      if (at && typeof at.getBBox === 'function') {
+        const bb = at.getBBox();
+        // A focus wider than the screen opens at its start: centred, it cut the start of the bar labels
+        // of «Квоты родителя, клиента и заказа» (personas p32 Нино and p33 Аушра, 31.12.2026).
+        box.scrollLeft = Math.max(0, Math.min(bb.x + bb.width / 2 - box.clientWidth / 2, bb.x - 8));
+      }
+    }
     wrapEl.append(h('p.dx-hint', {}, t(L.hint)));
     if (scene.cardUnderStage) cardEl();
 

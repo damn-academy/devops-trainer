@@ -26,7 +26,7 @@ export function referenceAnswer(source: QuizItem, given?: unknown): HTMLElement 
     case 'order': item.steps.forEach((step, i) => add(`${i + 1}. ${t(step.text)}`)); break;
     case 'match': item.pairs.forEach(pair => { add(`${t(pair.left)} → ${t(pair.right)}`); if (pair.why) root.append(renderMd(t(pair.why))); }); break;
     case 'fill-command': for (const answer of item.answers ?? []) root.append(h('pre', {}, answer)); break;
-    case 'bugfind': item.bug.forEach(line => { add(`${line}. ${item.code.split('\n')[line - 1]}`); if (item.why[line]) root.append(renderMd(t(item.why[line]))); }); break;
+    case 'bugfind': item.bug.forEach(line => { add(`${line}. ${t(item.code).split('\n')[line - 1]}`); if (item.why[line]) root.append(renderMd(t(item.why[line]))); }); break;
     case 'label': item.diagram.slots.forEach((slot, i) => { const label = item.labels.find(l => l.id === slot.answer); if (label) add(`${i + 1}. ${t(label.text)}`); }); break;
     // A fixed math item shows its reference; a generated one depends on the variant, and its prompt already holds the numbers.
     case 'math': if (item.spec && 'value' in item.spec) { const v = item.spec.value; root.append(h('pre', {}, typeof v === 'string' ? v : Array.isArray(v) ? v.map((x) => (Array.isArray(x) ? `[${x.join(', ')}]` : x)).join(', ') : '')); } break;

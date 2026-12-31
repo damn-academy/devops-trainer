@@ -57,6 +57,10 @@ export interface DragSpec {
   targets: DropTarget[];
   /** Restrict the drag to one axis. */
   axis?: 'x' | 'y';
+  /** Do not draw a ring for every target while dragging (a grid of targets is its own picture). */
+  quiet?: boolean;
+  /** The object stays in place while dragged, and the drag only picks a target (rotating a 3D view). */
+  still?: boolean;
 }
 
 export interface Obj {

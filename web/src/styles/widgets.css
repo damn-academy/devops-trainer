@@ -279,7 +279,10 @@
 .q-term { background: var(--term-bg); color: var(--term-fg); padding: 10px 12px; border-radius: var(--r); font-size: 0.85rem; white-space: pre-wrap; margin: 0 0 10px; }
 .q-program { background: var(--surface); color: var(--ink); font-family: var(--font-mono); padding: 10px 12px; border-radius: var(--r); font-size: 0.85rem; white-space: pre; overflow-x: auto; margin: 0 0 10px; border: 1px solid var(--line); }
 .q-predict { font-family: var(--font-mono); font-size: 0.86rem; }
-.q-code { list-style: none; padding: 0; margin: 0; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+/* A line wider than the screen scrolls with the whole list instead of being cut off; the grid makes every line as wide as the widest one, so a picked line is highlighted across the scroll (proofreading C2, 30.12.2026). */
+.q-code-scroll { border: 1px solid var(--line); border-radius: var(--r); overflow-x: auto; }
+.q-code-scroll:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.q-code { list-style: none; padding: 0; margin: 0; display: grid; min-width: 100%; width: max-content; }
 .q-codeline { display: grid; grid-template-columns: 34px 1fr; width: 100%; text-align: left; border: 0; background: var(--bg); padding: 3px 8px 3px 0; cursor: pointer; font: 0.86rem/1.5 var(--font-mono); color: var(--ink); }
 .q-codeline:hover { background: var(--bg-2); }
 .q-codeline[aria-pressed='true'] { background: var(--highlight); }
@@ -396,3 +399,14 @@
 .lab-real-panel { display: grid; gap: 8px; padding: 10px 0; }
 .lab-node { margin: 0 0 6px; }
 .goal-engine { margin: 4px 0; color: var(--muted); }
+
+/* A match list shows its choice whole in its face, wrapped and with code; the native list lies over the
+   face, transparent, so it opens, takes the keyboard and is read aloud as before (personas p32, p34, 31.12.2026). */
+.q-pick { position: relative; display: block; min-width: 0; }
+.q-pick-face { display: block; position: relative; min-height: 2.4em; box-sizing: border-box; font: 0.95rem/1.4 var(--font-ui); color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r); padding: 8px 30px 8px 10px; overflow-wrap: anywhere; }
+.q-pick-face::after { content: '▾'; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.q-pick-face.q-pick-empty { color: var(--muted); }
+.q-match-row .q-pick select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.q-match-row .q-pick select:disabled { cursor: default; }
+.q-pick:focus-within .q-pick-face { outline: 2px solid var(--focus); outline-offset: 2px; }
+.q-pick:has(select:disabled) .q-pick-face { opacity: 0.8; }

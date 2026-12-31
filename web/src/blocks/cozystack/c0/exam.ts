@@ -122,7 +122,7 @@ const vmTask = (id: string, disk: string, vm: string): ExamTask => {
     ['cozy.vmdisk', 'cozy.vminstance', 'cozy.storage-class-local-replicated'],
     [
       goal('disk', bi(`Диск VMDisk \`${disk}\` в классе \`replicated\` наполнен и готов (Ready).`, `The \`${disk}\` VMDisk in the \`replicated\` class is filled and Ready.`), (c) => ok(d(c)) && diskClass(c) === 'replicated', [
-        { if: (c) => !!d(c) && diskClass(c) === 'local', say: bi('Диск создан в классе `local`: такой том лежит на одном узле, и машина не сможет уйти с этого узла живой миграцией. Поле `storageClass` менять нельзя, поэтому диск придётся создать заново.', 'The disk was created in the `local` class: such a volume sits on one node, and the machine cannot leave that node by live migration. The `storageClass` field cannot be changed, so the disk has to be created again.') },
+        { if: (c) => !!d(c) && diskClass(c) === 'local', say: bi('Диск создан в классе `local`: для диска заказывается том в режиме ReadWriteMany, а этот класс такой том не выдаёт, поэтому диск не наполнится и машина не запустится. Поле `storageClass` менять нельзя, поэтому диск придётся создать заново.', 'The disk was created in the `local` class: a disk asks for a ReadWriteMany volume, and this class does not provide one, so the disk will not fill and the machine will not start. The `storageClass` field cannot be changed, so the disk has to be created again.') },
       ]),
       goal('vm', bi(`Машина VMInstance \`${vm}\` с типом \`u1.small\` и диском \`${disk}\` готова (Ready) и работает.`, `The \`${vm}\` VMInstance with the \`u1.small\` type and the \`${disk}\` disk is Ready and running.`), (c) => {
         const a = m(c);
@@ -235,8 +235,8 @@ const stuckTask = (id: string, name: string, file: string): ExamTask => {
     id,
     6,
     bi(
-      `Команда маршрутизации прислала манифест своей базы \`${name}\`: он лежит в домашней папке, в файле \`${file}\`. Отправьте его командой \`kubectl apply -f ${file}\` от имени администратора платформы. База не станет готовой: найдите причину и исправьте заказ так, чтобы база заработала в тенанте \`exam\`. Квоту тенанта не меняйте. Исправить заказ можно любым способом, в том числе удалить его и отправить исправленный манифест заново: засчитывается готовая база \`${name}\`, а не то, как вы к ней пришли.`,
-      `The routing team sent the manifest of its \`${name}\` database: it is in your home directory, in the \`${file}\` file. Send it with \`kubectl apply -f ${file}\` as the platform administrator. The database will not become ready: find the cause and fix the order so that the database works in the \`exam\` tenant. Do not change the tenant quota. You may fix the order any way you like, including deleting it and sending the corrected manifest again: what counts is a ready \`${name}\` database, not how you got there.`,
+      `Команда маршрутизации прислала манифест своей базы \`${name}\`: он лежит в домашней папке, в файле \`${file}\`. Отправьте его командой \`kubectl apply -f ${file}\` от имени администратора кластера. База не станет готовой: найдите причину и исправьте заказ так, чтобы база заработала в тенанте \`exam\`. Квоту тенанта не меняйте. Исправить заказ можно любым способом, в том числе удалить его и отправить исправленный манифест заново: засчитывается готовая база \`${name}\`, а не то, как вы к ней пришли.`,
+      `The routing team sent the manifest of its \`${name}\` database: it is in your home directory, in the \`${file}\` file. Send it with \`kubectl apply -f ${file}\` as the cluster administrator. The database will not become ready: find the cause and fix the order so that the database works in the \`exam\` tenant. Do not change the tenant quota. You may fix the order any way you like, including deleting it and sending the corrected manifest again: what counts is a ready \`${name}\` database, not how you got there.`,
     ),
     ['cozy.app-diagnosis', 'cozy.tenant-quota'],
     [
@@ -271,7 +271,7 @@ const EXAM_QUIZ: QuizItem[] = [
     options(
       [bi('Платформа сама разворачивает базу, ведёт реплики и переключает их при сбое', 'The platform deploys the database, runs the replicas and fails over by itself'), bi('Это и есть управляемая услуга: обслуживание остаётся заботой платформы, а клиент описывает, что ему нужно.', 'That is what a managed service is: the upkeep stays the platform’s concern, and the client describes what it needs.')],
       [bi('Вход на сервер базы по SSH, чтобы настроить её под себя', 'SSH access to the database server to tune it'), bi('Управляемая услуга, наоборот, не даёт клиенту сервера, который надо обслуживать.', 'A managed service, on the contrary, gives the client no server to look after.')],
-      [bi('Базу без квоты, потому что услуги каталога квоту не расходуют', 'A database without a quota, because catalog services do not use the quota'), bi('Экземпляры базы из каталога — такие же поды тенанта, и квота тенанта считает их ресурсы.', 'The instances of a catalog database are pods of the tenant like any other, and the tenant quota counts their resources.')],
+      [bi('Отдельную базу без квоты тенанта, потому что услуги каталога квоту не расходуют', 'A separate database outside the tenant quota, because catalog services do not use the quota'), bi('Экземпляры базы из каталога — такие же поды тенанта, и квота тенанта считает их ресурсы.', 'The instances of a catalog database are pods of the tenant like any other, and the tenant quota counts their resources.')],
     ),
     ['cozy.managed-service'],
   ),
@@ -281,7 +281,7 @@ const EXAM_QUIZ: QuizItem[] = [
     bi('Контроллеры Flux на кластере платформы остановились на час, а всё остальное работает. Что происходит в это время?', 'The Flux controllers on the platform cluster stopped for an hour, and everything else works. What happens during that time?'),
     options(
       [bi('Работающие базы и машины отвечают, а новые заказы не разворачиваются', 'Running databases and machines keep serving, but new orders are not deployed'), bi('Flux ставит и обновляет чарты, то есть лежит на пути управления. Поды приложений работают без него под присмотром kubelet и операторов.', 'Flux installs and upgrades charts, so it sits on the control path. Application pods run without it, looked after by the kubelet and the operators.')],
-      [bi('Все приложения клиентов останавливаются, потому что их больше никто не обслуживает', 'All client applications stop, because nobody looks after them any more'), bi('Остановка Flux не трогает уже работающие поды: их запускает и перезапускает не Flux, а kubelet на узлах.', 'Stopping Flux does not touch pods that already run: the kubelet on the nodes starts and restarts them, not Flux.')],
+      [bi('Все приложения клиентов останавливаются через несколько минут, потому что их подами больше никто не занимается', 'All client applications stop within minutes, because nobody looks after their pods any more'), bi('Остановка Flux не трогает уже работающие поды: их запускает и перезапускает не Flux, а kubelet на узлах.', 'Stopping Flux does not touch pods that already run: the kubelet on the nodes starts and restarts them, not Flux.')],
       [bi('API отклоняет новые заказы с ошибкой', 'The API rejects new orders with an error'), bi('Заказ принимает cozystack-api, и Flux ему для этого не нужен. Заказ будет создан, но не станет готовым, пока Flux не вернётся.', 'Orders are accepted by cozystack-api, which does not need Flux for that. The order is created but does not become ready until Flux is back.')],
     ),
     ['cozy.flux'],
@@ -303,7 +303,7 @@ const EXAM_QUIZ: QuizItem[] = [
     options(
       [bi('Вариант платформы с окончанием `-generic`, рассчитанный на готовый кластер без Talos', 'A platform variant ending in `-generic`, made for an existing cluster without Talos'), bi('Варианты различаются набором пакетов, и у вариантов `-generic` он рассчитан на кластер, который поставили без Talos.', 'Variants differ in their set of packages, and the `-generic` ones are made for a cluster installed without Talos.')],
       [bi('Тот же вариант, что и для Talos: платформа сама поймёт, где работает', 'The same variant as for Talos: the platform works out where it runs by itself'), bi('Вариант задаёт, какие пакеты платформа ставит, и сама она его не выбирает.', 'The variant sets which packages the platform installs, and the platform does not pick it by itself.')],
-      [bi('Сначала переустановить серверы на Talos: без него Cozystack не ставится', 'Reinstall the servers on Talos first: Cozystack does not install without it'), bi('Варианты `-generic` ставят платформу на готовый кластер, и переустановка не нужна.', 'The `-generic` variants install the platform on an existing cluster, and no reinstall is needed.')],
+      [bi('Сначала переустановить все серверы кластера на Talos Linux: без него Cozystack не ставится', 'Reinstall every server of the cluster on Talos Linux first: Cozystack does not install without it'), bi('Варианты `-generic` ставят платформу на готовый кластер, и переустановка не нужна.', 'The `-generic` variants install the platform on an existing cluster, and no reinstall is needed.')],
     ),
     ['cozy.variant'],
   ),
@@ -334,7 +334,7 @@ const EXAM_QUIZ: QuizItem[] = [
     options(
       [bi('Отказ `forbidden`: уровень `view` только читает приложения', 'A `forbidden` rejection: the `view` level only reads applications'), bi('Уровень `view` видит приложения и их состояние, а заказывать и удалять их может уровень `admin` и выше.', 'The `view` level sees applications and their state, while ordering and deleting them takes the `admin` level or higher.')],
       [bi('Удалит, если эту базу заказал он сам', 'It deletes the database if the user ordered it themselves'), bi('Права в тенанте задаёт уровень доступа, а не то, кто создал объект.', 'Permissions in a tenant come from the access level, not from who created the object.')],
-      [bi('Удалит после подтверждения администратора тенанта', 'It deletes it after the tenant administrator confirms'), bi('Шага подтверждения в API нет: запрос либо разрешён ролью, либо отклонён.', 'The API has no confirmation step: a request is either allowed by a role or rejected.')],
+      [bi('Удалит, но только после того, как администратор тенанта подтвердит удаление', 'It deletes the database, but only after the tenant administrator confirms the deletion'), bi('Шага подтверждения в API нет: запрос либо разрешён ролью, либо отклонён.', 'The API has no confirmation step: a request is either allowed by a role or rejected.')],
     ),
     ['cozy.access-level'],
   ),
@@ -352,11 +352,11 @@ const EXAM_QUIZ: QuizItem[] = [
   // module 5: virtual machines
   mcq(
     'cozy.q.exam-vm-class',
-    bi('Диск машины по ошибке заказали в классе `local`, и при обслуживании узла машина не переезжает. Как это исправить?', 'A machine’s disk was ordered in the `local` class by mistake, and the machine does not move during node maintenance. How do you fix it?'),
+    bi('Диск машины по ошибке заказали в классе `local`, и машина так и не запустилась: заявка тома осталась в Pending. Как это исправить?', 'A machine’s disk was ordered in the `local` class by mistake, and the machine never started: the volume claim stayed Pending. How do you fix it?'),
     options(
-      [bi('Заказать новый диск в классе `replicated`, например копией старого, и пересоздать машину с ним', 'Order a new `replicated` disk, for example a copy of the old one, and recreate the machine'), bi('Класс у созданного диска не меняется, а CDI может наполнить новый диск копией другого диска.', 'The class of an existing disk cannot be changed, and CDI can fill a new disk with a copy of another disk.')],
+      [bi('Заказать новый диск в классе `replicated` из того же образа и пересоздать машину с ним', 'Order a new `replicated` disk from the same image and recreate the machine with it'), bi('Класс у созданного диска не меняется, а класс `replicated` выдаёт том ReadWriteMany.', 'The class of an existing disk cannot be changed, and `replicated` provides a ReadWriteMany volume.')],
       [bi('Поменять в VMDisk поле `storageClass` на `replicated`', 'Change the `storageClass` field of the VMDisk to `replicated`'), bi('Класс хранения задаётся при создании диска, и потом его не меняют.', 'The storage class is set when the disk is created and is not changed afterwards.')],
-      [bi('Включить в VMInstance живую миграцию, чтобы машина переехала сама', 'Turn on live migration in the VMInstance so the machine moves by itself'), bi('Платформа уже задаёт машинам стратегию `LiveMigrateIfPossible`. Мешает том, который лежит на одном узле.', 'The platform already gives machines the `LiveMigrateIfPossible` strategy. What stands in the way is a volume that sits on one node.')],
+      [bi('Включить в VMInstance живую миграцию, чтобы машина переехала сама', 'Turn on live migration in the VMInstance so the machine moves by itself'), bi('Миграция переносит работающую машину, а эта не запустилась. Мешает том: класс `local` не выдаёт ReadWriteMany.', 'Migration moves a running machine, and this one never started. The volume is the problem: `local` does not provide ReadWriteMany.')],
     ),
     ['cozy.vmdisk', 'cozy.storage-class-local-replicated'],
   ),
@@ -366,7 +366,7 @@ const EXAM_QUIZ: QuizItem[] = [
     options(
       [bi('На под virt-launcher машины', 'The machine’s virt-launcher pod'), bi('Машина работает внутри пода virt-launcher, поэтому её ресурсы на узле — это ресурсы этого пода.', 'The machine runs inside the virt-launcher pod, so its resources on the node are that pod’s resources.')],
       [bi('На объект VMInstance', 'The VMInstance object'), bi('VMInstance — заказ приложения. Ресурсы узла занимает не он, а под, который по нему запускает KubeVirt.', 'A VMInstance is an application order. It is not what takes the node’s resources: the pod KubeVirt starts for it is.')],
-      [bi('На объект DataVolume диска', 'The disk’s DataVolume object'), bi('DataVolume описывает том диска и его наполнение, а не работающую машину.', 'A DataVolume describes the disk’s volume and how it is filled, not the running machine.')],
+      [bi('На объект DataVolume диска машины', 'The machine disk’s DataVolume object'), bi('DataVolume описывает том диска и его наполнение, а не работающую машину.', 'A DataVolume describes the disk’s volume and how it is filled, not the running machine.')],
     ),
     ['cozy.virt-launcher'],
   ),
@@ -376,7 +376,7 @@ const EXAM_QUIZ: QuizItem[] = [
     bi('Команде нужен PostgreSQL для одного сервиса. Один инженер предлагает заказать свой кластер Kubernetes и поставить в него оператор, другой — заказать Postgres из каталога. Что выбрать?', 'A team needs PostgreSQL for one service. One engineer suggests ordering its own Kubernetes cluster and installing an operator in it, another suggests ordering Postgres from the catalog. Which do you choose?'),
     options(
       [bi('Postgres из каталога: оператор и реплики обслуживает платформа', 'Catalog Postgres: the platform looks after the operator and replicas'), bi('Свой кластер нужен, когда команде нужен свой API Kubernetes. Для одной базы он добавляет команде заботу о кластере и операторе.', 'An own cluster is for a team that needs its own Kubernetes API. For a single database it only adds a cluster and an operator for the team to look after.')],
-      [bi('Свой кластер: иначе база будет видна другим тенантам', 'An own cluster: otherwise the database is visible to other tenants'), bi('Приложения тенанта отделены от других тенантов и без своего кластера.', 'A tenant’s applications are kept apart from other tenants without an own cluster too.')],
+      [bi('Свой кластер: иначе база из каталога будет видна другим тенантам', 'An own cluster: otherwise the catalog database is visible to other tenants'), bi('Приложения тенанта отделены от других тенантов и без своего кластера.', 'A tenant’s applications are kept apart from other tenants without an own cluster too.')],
       [bi('Свой кластер: Postgres из каталога работает без реплик', 'An own cluster: catalog Postgres runs without replicas'), bi('У Postgres из каталога число экземпляров задаёт поле `replicas`.', 'The number of instances of catalog Postgres is set by the `replicas` field.')],
     ),
     ['cozy.tenant-kubernetes', 'cozy.managed-service'],
@@ -398,7 +398,7 @@ const EXAM_QUIZ: QuizItem[] = [
     options(
       [bi('Через ingress тенанта, свой или унаследованный, с адресом от MetalLB', 'Through the tenant’s ingress, own or inherited, with an address from MetalLB'), bi('Метка пространства имён тенанта говорит, чьим ingress он пользуется, а внешний адрес этого ingress объявляет MetalLB.', 'A label of the tenant’s namespace says whose ingress it uses, and MetalLB announces the external address of that ingress.')],
       [bi('Напрямую на адрес пода сервиса внутри сети кластера', 'Straight to the address of the service’s pod in the cluster network'), bi('Адреса подов внутренние и меняются при каждом перезапуске пода, снаружи до них не дойти.', 'Pod addresses are internal and change on every restart, so they cannot be reached from outside.')],
-      [bi('Через API-сервер кластера платформы, который проксирует запрос', 'Through the platform cluster’s API server, which proxies the request'), bi('API-сервер принимает запросы к API, а пользовательский трафик сервисов через него не идёт.', 'The API server takes requests to the API, and the services’ user traffic does not pass through it.')],
+      [bi('Через API-сервер кластера платформы, который проксирует запрос к поду сервиса', 'Through the platform cluster’s API server, which proxies the request to the service’s pod'), bi('API-сервер принимает запросы к API, а пользовательский трафик сервисов через него не идёт.', 'The API server takes requests to the API, and the services’ user traffic does not pass through it.')],
     ),
     ['cozy.tenant-ingress', 'cozy.metallb'],
   ),
@@ -408,7 +408,7 @@ const EXAM_QUIZ: QuizItem[] = [
     options(
       [bi('Ключи доступа пользователя бакета, которого перечисляет поле `users` манифеста', 'The access keys of a bucket user listed in the `users` field of the manifest'), bi('Платформа выдаёт ключи каждому пользователю бакета, а файлы хранит SeaweedFS и отдаёт их по S3.', 'The platform gives keys to every bucket user, and SeaweedFS keeps the files and serves them over S3.')],
       [bi('Том PVC, который нужно подключить к поду выгрузки', 'A PVC to mount into the export pod'), bi('Бакет — не том: к нему подключаются по сети по протоколу S3.', 'A bucket is not a volume: you connect to it over the network with S3.')],
-      [bi('Пароль администратора тенанта, под которым команда входит в консоль', 'The password of the tenant administrator the team signs in with'), bi('Доступ к бакету дают ключи его пользователей, а не учётная запись администратора.', 'Access to a bucket comes from its users’ keys, not from the administrator’s account.')],
+      [bi('Пароль администратора тенанта, под которым вся команда входит в консоль платформы', 'The password of the tenant administrator the whole team signs in to the platform console with'), bi('Доступ к бакету дают ключи его пользователей, а не учётная запись администратора.', 'Access to a bucket comes from its users’ keys, not from the administrator’s account.')],
     ),
     ['cozy.bucket'],
   ),
@@ -428,7 +428,7 @@ const EXAM_QUIZ: QuizItem[] = [
     bi('Приложение `ledger` в тенанте `exam` уже десять минут не переходит в состояние Ready. С чего начать поиск причины?', 'The `ledger` application in the `exam` tenant has not been Ready for ten minutes. Where do you start looking for the cause?'),
     options(
       [bi('С условий приложения и его HelmRelease, а потом перейти к событиям и подам', 'With the application’s conditions and its HelmRelease, then go on to events and pods'), bi('Сообщения условий и статус HelmRelease обычно уже называют причину, например нехватку квоты или хук, который завершился ошибкой.', 'The condition messages and the HelmRelease status usually name the cause already, for example a lack of quota or a hook that failed.')],
-      [bi('Удалить приложение и заказать его снова с тем же манифестом', 'Delete the application and order it again with the same manifest'), bi('Повторный заказ остановится по той же причине, а данные пропадут вместе с удалённым приложением.', 'A new order stops for the same reason, and the data is lost with the deleted application.')],
+      [bi('Удалить приложение, дождаться, пока оно исчезнет, и заказать его снова с тем же манифестом', 'Delete the application, wait until it is gone and order it again with the same manifest'), bi('Повторный заказ остановится по той же причине, а данные пропадут вместе с удалённым приложением.', 'A new order stops for the same reason, and the data is lost with the deleted application.')],
       [bi('Сразу открыть журнал пода базы командой `kubectl logs`', 'Open the database pod’s log with `kubectl logs` right away'), bi('Команда `kubectl logs` тенантам не разрешена, а причина чаще видна выше, в условиях и HelmRelease.', 'Tenants may not use `kubectl logs`, and the cause is more often visible higher up, in the conditions and the HelmRelease.')],
     ),
     ['cozy.app-diagnosis'],

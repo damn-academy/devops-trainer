@@ -4,7 +4,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, LabSetup, PrepareStep, TypedFact } from '../../../../engine/cozystack-kw/lab-types';
-import { psqlQueries } from './cmd';
+import { psqlQueries } from '../../labs/cmd';
 import { NS as TENANT_NS, TENANT_ACADEMY } from '../../c0/labs/common';
 
 export { NS, TENANT_ACADEMY, app, isTrue, livePods, release, typedOk } from '../../c0/labs/common';

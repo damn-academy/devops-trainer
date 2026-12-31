@@ -29,6 +29,8 @@ h1, h2, h3, h4 {
   letter-spacing: -0.005em;
   margin: 1.6em 0 0.5em;
   text-wrap: balance;
+  /* A long name in a title (ApplicationDefinition) breaks on a 320 px screen instead of widening the page (ДОС-5/3, C2). */
+  overflow-wrap: break-word;
 }
 h1 { font-size: clamp(2rem, 4.2vw + 0.6rem, 2.95rem); font-weight: 650; letter-spacing: -0.015em; margin-top: 0.4em; }
 h2 { font-size: 1.7rem; }
@@ -58,6 +60,11 @@ pre[data-wide] { scrollbar-width: thin; }
 pre[data-wide="right"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent); }
 pre[data-wide="left"] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - var(--fade-left, 3rem)), transparent); mask-image: linear-gradient(to left, #000 calc(100% - var(--fade-left, 3rem)), transparent); }
 pre[data-wide="left right"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-left, 3rem), #000 calc(100% - 3rem), transparent); mask-image: linear-gradient(to right, transparent, #000 var(--fade-left, 3rem), #000 calc(100% - 3rem), transparent); }
+/* The lines of a «find the line» question scroll and fade the same way (v10 Н-1). */
+.q-code-scroll[data-wide] { scrollbar-width: thin; }
+.q-code-scroll[data-wide="right"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent); }
+.q-code-scroll[data-wide="left"] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - var(--fade-left, 3rem)), transparent); mask-image: linear-gradient(to left, #000 calc(100% - var(--fade-left, 3rem)), transparent); }
+.q-code-scroll[data-wide="left right"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-left, 3rem), #000 calc(100% - 3rem), transparent); mask-image: linear-gradient(to right, transparent, #000 var(--fade-left, 3rem), #000 calc(100% - 3rem), transparent); }
 /* On a phone a long inline command wraps instead of pushing the page sideways. */
 @media (max-width: 640px) {
   :not(pre) > code { white-space: normal; overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }

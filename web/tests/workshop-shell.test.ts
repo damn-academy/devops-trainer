@@ -151,4 +151,43 @@ describe('workshop shell', () => {
     m.dispose();
     root.remove();
   });
+
+  it('shows a queue of the parts that have arrived and the next one once it arrives (C2 ticket labs)', async () => {
+    vi.useFakeTimers();
+    setLang('en');
+    const state = { saved: false, typed: [] as string[], announced: [] as string[], disposed: 0 };
+    let arrived = 1;
+    const stage = { ...fakeStage(state), arrived: (i: number) => i < arrived };
+    const def: WorkshopDef<Facts> = {
+      landing: { title: bi('Т', 'Title'), intro: bi('И', 'Intro'), note: bi('З', 'Note'), start: bi('Начать', 'Start') },
+      parts: [
+        { id: 'one', title: bi('Один', 'First ticket'), minutes: '0–5', body: [], goals: [{ id: 'saved', text: bi('С', 'Save'), hint: bi('ru', 'Save it.'), check: (f) => f.saved }] },
+        { id: 'two', title: bi('Два', 'Second ticket'), minutes: '5–9', body: [], goals: [{ id: 'never', text: bi('Н', 'Never'), hint: bi('ru', 'No.'), check: () => false }] },
+      ],
+      stage: () => stage,
+      typeLabel: bi('Ввести', 'Type it'),
+      goalsNote: bi('Цели', 'Goals tick themselves.'),
+      recap: () => ({ rows: [], lessons: [] }),
+      partKey: 'test.queue',
+      describe: 'test',
+      queue: { title: bi('О', 'Ticket queue'), open: bi('о', 'open'), closed: bi('з', 'closed'), waiting: bi('ж', 'The next ticket arrives soon.'), left: bi('е', 'Tickets still in the queue: {n}') },
+    };
+    const root = document.createElement('div');
+    const m = mountWorkshop(root, def);
+    root.querySelector<HTMLButtonElement>('.cl-start')!.click();
+    await flush();
+    const items = () => [...root.querySelectorAll('.cl-queue-item')].map((b) => b.textContent);
+    expect(items()).toEqual(['1First ticketopen']);
+    expect(root.querySelector('.cl-queue-note')?.textContent).toBe('Tickets still in the queue: 1');
+    expect(root.querySelector('.cl-next')).toBeNull();
+    state.saved = true;
+    await vi.advanceTimersByTimeAsync(2100);
+    expect(items()).toEqual(['1First ticketclosed']);
+    expect(root.querySelector('.cl-queue-note')?.textContent).toBe('The next ticket arrives soon.');
+    arrived = 2;
+    await vi.advanceTimersByTimeAsync(2100);
+    expect(items()).toEqual(['1First ticketclosed', '2Second ticketopen']);
+    expect(root.querySelector('.cl-part-title')?.textContent).toBe('2. Second ticket');
+    m.dispose();
+  });
 });
