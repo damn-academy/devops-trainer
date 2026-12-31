@@ -7,8 +7,11 @@
 import type { SourceLink, Sources } from '../../core/types';
 import { P8_MODEL_SOURCES } from './models/tessellations/sources';
 import { M08_SOURCES } from './m08/sources';
+import { P1_MODEL_SOURCES } from './models/traditional/sources';
 
 export const ORIGAMI_SOURCES: Record<string, SourceLink> = {
+  // The traditional models (package P1).
+  ...P1_MODEL_SOURCES,
   // Folding and design.
   'lang-ods': { title: 'Robert J. Lang, Origami Design Secrets, 2nd ed., CRC Press, 2011', url: 'https://langorigami.com/publication/origami-design-secrets-2nd-edition/' },
   'demaine-gfa': { title: 'Erik D. Demaine, Joseph O’Rourke, Geometric Folding Algorithms, Cambridge University Press, 2007', url: 'https://erikdemaine.org/papers/GeometricFoldingAlgorithms/' },
