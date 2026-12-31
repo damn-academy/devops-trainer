@@ -18,7 +18,9 @@ export const barkingDog: ModelDef = {
     'Голова пса с висячими ушами: когда вы сжимаете нижние уголки, пасть раскрывается, и пёс будто бы лает.',
     'A dog’s head with floppy ears: when you squeeze the lower corners together, the mouth opens and the dog seems to bark.',
   ),
-  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.') },
+  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.'),
+    sources: ['gilad-db'],
+  },
   designNote: bi(
     'Пасть устроена так же, как рот говорящей рыбы: базовая форма «водяная бомбочка» раскрывается посередине основания, когда её нижние углы сводят друг к другу. Уши — это передние клапаны, отогнутые по линиям от вершины к точкам основания на восьмой части его длины от углов. При таком наклоне каждый уголок выходит за основание примерно на четверть высоты треугольника и висит сбоку от пасти, не закрывая её. Вершину мы убираем назад, чтобы лоб стал плоским. В базе Гилада Аарони (giladorigami.com) есть «лающая собака» Рананы Бенджамин и лающий пёс Пола Джексона; их схемы мы не видели и не использовали, а наша модель держится на механике «водяной бомбочки», и совпадающей последовательности поиск не нашёл.',
     'The mouth works like the talking fish’s: the waterbomb base opens at the middle of its base when its lower corners are pushed together. The ears are the front flaps, turned out along lines from the apex to points on the base an eighth of its length from the corners. At this slope each corner sticks out past the base by about a quarter of the triangle’s height and hangs beside the mouth without covering it. We tuck the apex behind to make the forehead flat. The Gilad Aharoni database (giladorigami.com) lists a barking dog by Ranana Benjamin and one by Paul Jackson; we have not seen or used their diagrams, our model relies on the waterbomb mechanism, and the search found no matching sequence.',
@@ -78,9 +80,8 @@ export const barkingDog: ModelDef = {
     },
   ],
   final: {
-    shaping: [{ kind: 'open', region: 'mouth', angle: 35 }],
     view: { yaw: 0, pitch: 10 },
-    action: { kind: 'talk', frames: 16 },
+    action: { kind: 'talk', frames: [] },
   },
   expect: {
     // Hand check, in the engine's frame (the waterbomb base apex up at (0.25, 0.75),

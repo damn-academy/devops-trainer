@@ -32,7 +32,7 @@ export interface FoldTaskProps {
   prompt: Bi;
   paper?: { shape: string; ratio?: number; front?: string; back?: string };
   start?: { model?: string; step?: number; ops?: unknown[] };
-  goal: { ops: unknown[] };
+  goal: { ops: unknown[] } | { model: string; step: number };
   hints?: Bi[];
   allow?: { mirror?: boolean; turnOver?: boolean; rotate?: boolean };
 }

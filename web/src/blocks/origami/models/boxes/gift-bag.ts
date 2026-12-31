@@ -17,7 +17,9 @@ export const giftBag: ModelDef = {
     'Пакет с квадратным дном и складками по бокам, как у магазинного, из одного листа A4: в него помещается небольшой подарок или открытка.',
     'A bag with a square bottom and side gussets like a shop bag, from one A4 sheet: it holds a small gift or a card.',
   ),
-  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.') },
+  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.'),
+    sources: [],
+  },
   designNote: bi(
     'Размеры пакета выведены из листа: стороны листа складываются к середине, поэтому окружность трубки равна длине листа, а боковые складки глубиной в восьмую часть длины делают дно квадратным, 7,5 на 7,5\u00a0см. Клапан дна высотой в четверть листа длиннее половины ширины дна, и поэтому его половинки заходят друг на друга и держат дно. Шов посередине пакета соединяют полоской клея или скотча: без этого трубка расходится. Поиск по сети показал, что такое устройство пакета с клеевым швом и квадратным дном общеизвестно и описано во многих инструкциях; наш вариант рассчитан для листа A4.',
     'The bag’s dimensions follow from the sheet: the sides of the sheet fold to the middle, so the tube’s circumference equals the sheet’s length, and side gussets one eighth of the length deep make the bottom square, 7.5 by 7.5\u00a0cm. The bottom flap, a quarter of the sheet high, is longer than half the bottom’s width, so its halves overlap and hold the bottom. The seam down the middle of the bag is joined with a strip of glue or tape: without it the tube comes apart. A web search showed that this bag construction, with a glued seam and a square bottom, is well known and described in many tutorials; our version is worked out for an A4 sheet.',
@@ -86,7 +88,10 @@ export const giftBag: ModelDef = {
       ),
     },
   ],
-  final: { shaping: [{ kind: 'open', region: 'tube', angle: 90 }, { kind: 'open', region: 'bottom', angle: 90 }], view: { yaw: 30, pitch: 20 } },
+  final: {
+    shaping: [{ kind: 'inflate' }],
+    view: { yaw: 30, pitch: 20 },
+  },
   expect: {
     // Hand check: the sides fold to x = √2/2, leaving a tube [√2/4, 3√2/4] ×
     // [0, 1], √2/2 ≈ 0.7071 wide; the rim folds the top eighth back, leaving a

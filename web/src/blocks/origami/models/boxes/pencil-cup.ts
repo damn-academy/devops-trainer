@@ -18,7 +18,9 @@ export const pencilCup: ModelDef = {
     'Треугольный стаканчик для ручек и карандашей из листа A4, который держится без клея: конец полосы вставляется в карман её начала.',
     'A triangular holder for pens and pencils from an A4 sheet that holds together without glue: the end of the strip slides into a pocket at its start.',
   ),
-  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.') },
+  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.'),
+    sources: [],
+  },
   designNote: bi(
     'Треугольник выбран потому, что это единственный многоугольник, который не перекашивается без дна: три стенки по 7,5\u00a0см держат форму сами. Полоса сложена вдвое, поэтому на каждом её конце есть карман между слоями, и четвёртая четверть уходит в этот карман целиком. Загнутый край сверху делает кромку жёсткой и прячет срез бумаги. Поиск по сети показал стаканчики из треугольных призм, склеенных из нескольких листов, но стаканчика из одной полосы с концом, вставленным в карман, среди найденных нет.',
     'A triangle was chosen because it is the only polygon that does not skew without a bottom: three walls of 7.5\u00a0cm keep their shape by themselves. The strip is doubled, so each end has a pocket between the layers, and the fourth quarter goes into that pocket entirely. The edge turned down at the top makes the rim stiff and hides the cut edge of the paper. A web search showed cups made of triangular prisms glued from several sheets, but none from a single strip with its end slipped into a pocket.',
@@ -70,11 +72,7 @@ export const pencilCup: ModelDef = {
     },
   ],
   final: {
-    shaping: [
-      { kind: 'bend', line: 'w1', angle: 120 },
-      { kind: 'bend', line: 'w2', angle: 120 },
-      { kind: 'bend', line: 'w3', angle: 120 },
-    ],
+    shaping: [{ kind: 'inflate' }],
     view: { yaw: 30, pitch: 25 },
   },
   expect: {

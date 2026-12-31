@@ -19,6 +19,7 @@ export const wallet: ModelDef = {
   origin: {
     kind: 'course',
     note: bi('Модель придумана для курса как упражнение на складки к опорным линиям.', 'Designed for the course as an exercise in folding to reference lines.'),
+    sources: [],
   },
   designNote: bi(
     'Кошелёк спроектирован от назначения: карточка 8,5 на 5,4\u00a0см должна войти в боковой карман, а купюра — в длинное отделение. Лист A4 делится только пополам и на четверти, поэтому каждая складка ложится к краю или к уже сделанной складке, и точность не зависит от глаза. Поиск по сети показал, что кошельки из листа, у которого края сложены к середине, а затем лист сложен пополам, описаны во многих инструкциях без указания автора; наш кошелёк опирается на этот общеизвестный приём, а размеры рассчитаны для курса.',
@@ -97,7 +98,9 @@ export const wallet: ModelDef = {
       ),
     },
   ],
-  final: { shaping: [{ kind: 'open', region: 'spine', angle: 70 }], view: { yaw: 20, pitch: 25 } },
+  final: {
+    view: { yaw: 20, pitch: 25 },
+  },
   expect: {
     // Hand check: the hems leave a strip [0, √2] × [0.25, 0.75]; the ends fold
     // to x = √2/2, giving √2/2 × 0.5; the book fold halves it to √2/4 × 0.5.

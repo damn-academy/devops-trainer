@@ -85,9 +85,8 @@ export const flappingBird: ModelDef = {
     },
   ],
   final: {
-    shaping: [{ kind: 'curl', region: 'wings', angle: 40 }],
     view: { yaw: 0, pitch: 20 },
-    action: { kind: 'flap', frames: 16 },
+    action: { kind: 'flap', frames: [] },
   },
   expect: {
     // Hand check, in the engine's frame (the diamond upright, M = (0.25, 0.396),

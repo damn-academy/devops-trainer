@@ -12,8 +12,8 @@ export const masuWithLid: ModelDef = {
   id: 'origami.model.masu-with-lid',
   title: bi('Масу с крышкой', 'Masu box with a lid'),
   blurb: bi(
-    'Две масу, одна чуть больше другой: большая надевается на меньшую как крышка, и получается настоящая коробка для подарка.',
-    'Two masu boxes, one slightly larger than the other: the larger one slips over the smaller as a lid, and you get a real gift box.',
+    'Две масу, одна чуть больше другой: большая надевается на меньшую как крышка, и получается настоящая коробка для подарка. Коробку складывают теми же шагами из листа, сторона которого на 3–5\u00a0% меньше, чем у листа крышки: для листа крышки 15,5\u00a0см подойдёт лист 15\u00a0см.',
+    'Two masu boxes, one slightly larger than the other: the larger one slips over the smaller as a lid, and you get a real gift box. The box is folded with the same steps from a sheet 3–5\u00a0% smaller than the lid’s: for a 15.5\u00a0cm lid sheet a 15\u00a0cm sheet fits.',
   ),
   origin: {
     kind: 'traditional',
@@ -32,10 +32,6 @@ export const masuWithLid: ModelDef = {
       id: 'box',
       title: bi('Коробка', 'The box'),
       paper: { shape: 'square', sizeCm: [15, 30], front: 'paper.crimson', back: 'paper.white' },
-      note: bi(
-        'Коробку складывают теми же шагами из листа, сторона которого на 3–5\u00a0% меньше, чем у листа крышки: для листа крышки 15,5\u00a0см подойдёт лист 15\u00a0см.',
-        'The box is folded with the same steps from a sheet 3–5\u00a0% smaller than the lid’s: for a 15.5\u00a0cm lid sheet a 15\u00a0cm sheet fits.',
-      ),
     },
   ],
   steps: [...MASU_STEPS],

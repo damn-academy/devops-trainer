@@ -84,12 +84,8 @@ export const craneGlider: ModelDef = {
     },
   ],
   final: {
-    shaping: [
-      { kind: 'open', region: 'wings', angle: 110 },
-      { kind: 'curl', region: 'wingtips', angle: 20 },
-    ],
     view: { yaw: -35, pitch: 20 },
-    action: { kind: 'fly', frames: 24 },
+    action: { kind: 'fly', frames: [] },
   },
   expect: {
     // Hand check: the tip of the kite lands on the centre, so the blunt nose

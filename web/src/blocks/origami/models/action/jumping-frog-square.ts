@@ -4,9 +4,10 @@ import { mountain, turnOver, use, valley } from '../../../../engine/fold/ops';
 import { O1, O2 } from '../../../../engine/fold/axioms';
 import { P } from '../../../../engine/fold/refs';
 
-// Jumping frog from a square, on the waterbomb base. In the base the triangle
-// has its long edge on x = 1 and its point (the head) at (0.5, 0.5); the
-// back half of the triangle becomes a zigzag spring.
+// Jumping frog from a square, on the waterbomb base. The base ends with its
+// point up: the long edge lies on y = 0.25 from x = -0.25 to 0.75 and the
+// point (the head) is at (0.25, 0.75); the back half of the triangle becomes
+// a zigzag spring.
 
 const head = P.center();
 
@@ -34,8 +35,8 @@ export const jumpingFrogSquare: ModelDef = {
         valley({ line: O2(P.corner('bl'), head), moving: P.corner('bl') }),
       ],
       say: bi(
-        'Сделайте передние лапки: загните нижний правый угол верхнего клапана к острию треугольника, затем так же загните верхний правый угол.',
-        'Make the front feet: fold the lower right corner of the top flap to the point of the triangle, then fold the upper right corner the same way.',
+        'Сделайте передние лапки: загните левый нижний угол верхнего клапана к острию треугольника, затем так же загните правый нижний угол.',
+        'Make the front feet: fold the bottom left corner of the top flap up to the point of the triangle, then fold the bottom right corner the same way.',
       ),
       check: bi('Сверху лежит ромб, а нижние слои треугольника остались на месте.', 'A diamond lies on top, and the lower layers of the triangle stay in place.'),
       mistakes: [
@@ -49,39 +50,38 @@ export const jumpingFrogSquare: ModelDef = {
       ],
     },
     {
-      do: [turnOver({ axis: 'horizontal' })],
+      do: [turnOver({ axis: 'vertical' })],
       say: bi('Переверните лягушку на спину.', 'Turn the frog onto its back.'),
       check: bi('Сверху гладкий треугольник без ромба.', 'A smooth triangle without the diamond faces up.'),
     },
     {
       do: [
-        valley({ line: O1(P.now(0.75, 0), P.now(0.75, 1)), moving: P.now(0.95, 0.5), layers: 'all', name: 'spring-a' }),
-        mountain({ line: O1(P.now(0.625, 0), P.now(0.625, 1)), moving: P.now(0.6, 0.48), layers: { top: 6 }, name: 'spring-b' }),
+        valley({ line: O1(P.now(-0.25, 0.5), P.now(0.75, 0.5)), moving: P.now(0.25, 0.3), layers: 'all', name: 'spring-a' }),
+        mountain({ line: O1(P.now(-0.25, 0.625), P.now(0.75, 0.625)), moving: P.now(0.23, 0.65), layers: { top: 6 }, name: 'spring-b' }),
       ],
       say: bi(
-        'Сделайте пружину. Перегните всю заднюю половину треугольника влево, положив длинную сторону на острие головы, а затем отогните половину этого пакета обратно вправо, так чтобы длинная сторона вернулась к первому сгибу.',
-        'Make the spring. Fold the whole back half of the triangle to the left, laying the long side on the point of the head, then fold half of that stack back to the right so that the long side returns to the first fold.',
+        'Сделайте пружину. Перегните всю заднюю половину треугольника вверх, положив длинную сторону на острие головы, а затем отогните половину этого пакета обратно вниз, так чтобы длинная сторона вернулась к первому сгибу.',
+        'Make the spring. Fold the whole back half of the triangle up, laying the long side on the point of the head, then fold half of that stack back down so that the long side returns to the first fold.',
       ),
       check: bi('Треугольник стал короче вдвое, а сзади видна толстая гармошка.', 'The triangle is half as long, and a thick zigzag shows at the back.'),
     },
     {
-      do: [turnOver({ axis: 'horizontal' })],
+      do: [turnOver({ axis: 'vertical' })],
       say: bi('Переверните лягушку лапками вверх. Нажмите пальцем на край гармошки и отпустите.', 'Turn the frog feet up. Press the edge of the zigzag with your finger and let go.'),
       check: bi('Лягушка стоит на пружине, а при нажатии на зад подпрыгивает.', 'The frog stands on its spring and jumps when you press its back end.'),
     },
   ],
   final: {
-    shaping: [{ kind: 'bend', region: 'spring', angle: 30 }],
     view: { yaw: -40, pitch: 30 },
-    action: { kind: 'jump', frames: 18 },
+    action: { kind: 'jump', frames: [] },
   },
   expect: {
-    // Hand check: the base triangle has its point at (0.5, 0.5) and its long
-    // edge on x = 1. The first spring fold at x = 0.75 mirrors the back half,
-    // whose long edge lands on x = 0.5 at full height; the second fold at
-    // x = 0.625 sends the part of that stack left of 0.625 back to the right,
-    // so its edge, one unit long, ends on x = 0.75. Left of 0.625 only the
-    // narrow front triangle remains.
-    flat: { silhouette: [[0.5, 0.5], [0.625, 0.625], [0.625, 0.875], [0.75, 1], [0.75, 0], [0.625, 0.125], [0.625, 0.375]], tol: 0.01 },
+    // Hand check: the base triangle has its point at (0.25, 0.75) and its long
+    // edge on y = 0.25. The first spring fold at y = 0.5 mirrors the back half,
+    // whose long edge lands on y = 0.75 at full width; the second fold at
+    // y = 0.625 sends the part of that stack above 0.625 back down, so its
+    // edge, one unit long, ends on y = 0.5. Above 0.625 only the narrow front
+    // triangle of the head remains.
+    flat: { silhouette: [[-0.1250, 0.6250], [0.1250, 0.6250], [0.2500, 0.7500], [0.3750, 0.6250], [0.6250, 0.6250], [0.7500, 0.5000], [-0.2500, 0.5000]], tol: 0.01 },
   },
 };

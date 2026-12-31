@@ -30,7 +30,11 @@ export const tatoOctagon: ModelDef = {
     'Тато из восьмиугольника: восемь клапанов закручиваются вертушкой вокруг середины, и получается плоский кошелёк, похожий на цветок.',
     'A tato from an octagon: eight flaps twist like a pinwheel round the middle and make a flat purse that looks like a flower.',
   ),
-  origin: { kind: 'course', sources: ['tato-wiki', 'gilad-tato'] },
+  origin: {
+    kind: 'course',
+    note: bi('Восьмиугольный тато придуман для курса как продолжение квадратного тато: восемь клапанов запирают друг друга по кругу.', 'The octagonal tato was designed for the course as a sequel to the square tato: eight flaps lock each other in a ring.'),
+    sources: ['tato-wiki', 'gilad-tato'],
+  },
   designNote: bi(
     'Модель курса, восьмиугольное продолжение нашего тато из квадрата. В квадрате сгиб идёт из угла к середине противоположной стороны, а в восьмиугольнике мы перебрали варианты в симуляторе и выбрали сгиб к середине третьей по счёту стороны: только при нём восемь линий вырезают правильный восьмиугольник, а все клапаны целиком ложатся внутрь него. Центральный восьмиугольник занимает треть площади листа. Соседний вариант, к середине четвёртой стороны, даёт рваный контур, потому что клапаны выходят за край. Восьмиугольные тато в базе Гилада Аарони есть у разных авторов, но устроены иначе; модели с такой разметкой мы там не нашли.',
     'A course model, the octagonal sequel to our square tato. In the square the fold runs from a corner to the middle of the opposite side; for the octagon we tried the options in the simulator and chose the fold to the middle of the third side: only with it do the eight lines cut out a regular octagon and every flap lies wholly inside it. The central octagon takes a third of the sheet’s area. The next option, to the middle of the fourth side, gives a ragged outline because the flaps stick out past the edge. Gilad Aharoni’s database lists octagonal tato by several authors built differently; we found no model with this layout there.',
@@ -91,7 +95,6 @@ export const tatoOctagon: ModelDef = {
     },
   ],
   final: {
-    shaping: [{ kind: 'curl', region: 'flaps', angle: 10 }],
     view: { yaw: 0, pitch: 30 },
   },
   expect: {

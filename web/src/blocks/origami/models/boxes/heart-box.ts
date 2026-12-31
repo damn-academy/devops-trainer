@@ -20,7 +20,9 @@ export const heartBox: ModelDef = {
     'Сердце из одного квадрата с кармашком на обороте, в который помещается записка, открытка или плоская шоколадка.',
     'A heart from one square with a pocket on the back that holds a note, a card or a flat bar of chocolate.',
   ),
-  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.') },
+  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.'),
+    sources: ['gilad-db'],
+  },
   designNote: bi(
     'Сердце складывается из полосы, а не из базовой формы, поэтому в нём всего девять складок и каждая идёт к краю или к отмеченной точке. Полоса получается из квадрата так, что нижний край заходит под верхний подгиб, и между ними остаётся карман шириной во весь квадрат. Концы полосы поднимаются под углом 45° и дают острый низ сердца, а маленькие складки на углах округляют две верхние доли. Из квадрата 20\u00a0см выходит сердце шириной 15\u00a0см, и в его карман входит открытка 10 на 7\u00a0см. В базе Гилада Аарони есть два авторских сердца с карманом, Мишель Тейт и Фрэнсиса Оу; их схем мы не видели, поэтому совпадение не исключено и требует сверки.',
     'The heart is folded from a strip rather than from a base, so it has only nine folds, and each goes to an edge or to a marked point. The strip is made from the square so that the bottom edge goes under the top hem and leaves a pocket as wide as the square between them. The ends of the strip rise at 45° and make the pointed bottom of the heart, and small folds at the corners round the two upper lobes. A 20\u00a0cm square gives a heart 15\u00a0cm wide, and a 10 by 7\u00a0cm card fits its pocket. Gilad Aharoni’s database lists two authored hearts with a pocket, by Michelle Tait and by Francis Ow; we have not seen their diagrams, so a match is not ruled out and needs checking.',
@@ -100,7 +102,9 @@ export const heartBox: ModelDef = {
       ),
     },
   ],
-  final: { shaping: [{ kind: 'open', region: 'pocket', angle: 10 }], view: { yaw: 0, pitch: 10 } },
+  final: {
+    view: { yaw: 0, pitch: 10 },
+  },
   expect: {
     // Hand check: the strip [0, 1] × [0.375, 0.75]; the 45° folds from
     // (0.5, 0.375) leave a point and raise the ends to y = 0.875, between

@@ -19,7 +19,9 @@ export const jumpingStar: ModelDef = {
     'Восьмиконечная звезда со спрятанной внутри пружиной: если нажать на её край и соскользнуть пальцем, она подпрыгивает и раскрывается.',
     'An eight-pointed star with a spring hidden inside: press its edge and slide your finger off, and it jumps up and opens.',
   ),
-  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.') },
+  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.'),
+    sources: ['gilad-db'],
+  },
   designNote: bi(
     'Звезда получается из «блинчика»: кончик каждого клапана отгибается обратно наружу по линии, которая проходит через точки на трёх четвертях пути от центра к двум соседним углам квадрата. Кончик при этом выходит за край квадрата маленьким треугольником, и вместе с углами «блинчика» получается восемь лучей. Пружина устроена как у прыгающей лягушки: звезду складывают пополам, а сложенную половину отворачивают обратно к линии сгиба, и получается зигзаг из трёх слоёв, который распрямляется, когда палец соскальзывает с края. В базе Гилада Аарони (giladorigami.com) мы нашли прыгающих лягушек и звёзды-сюрикены, но не прыгающую звезду с такой пружиной.',
     'The star comes from a blintz: the tip of each flap is turned back out along a line through the points three quarters of the way from the centre to two neighbouring corners of the square. The tip then comes out past the edge of the square as a small triangle, and together with the corners of the blintz this gives eight points. The spring works like a jumping frog’s: the star is folded in half and the folded half is turned back to the fold line, which makes a three-layer zigzag that straightens when the finger slides off the edge. In the Gilad Aharoni database (giladorigami.com) we found jumping frogs and throwing stars, but no jumping star with such a spring.',
@@ -85,9 +87,9 @@ export const jumpingStar: ModelDef = {
     },
   ],
   final: {
-    shaping: [{ kind: 'open', region: 'spring', angle: 30 }],
+    shaping: [{ kind: 'inflate' }],
     view: { yaw: -25, pitch: 25 },
-    action: { kind: 'jump', frames: 20 },
+    action: { kind: 'jump', frames: [[{ kind: 'open', region: 'model', angle: 60 }], [{ kind: 'inflate' }]] },
   },
   expect: {
     // Hand check: the star is the blintz diamond (area 0.5) plus four tips of

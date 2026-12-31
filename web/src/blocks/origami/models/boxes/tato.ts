@@ -1,6 +1,6 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { collapse, foldUnfold, unfold, valley } from '../../../../engine/fold/ops';
+import { collapse, foldUnfold, valley } from '../../../../engine/fold/ops';
 import { O1 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
@@ -31,7 +31,11 @@ export const tato: ModelDef = {
     'Японский плоский кошелёк-вертушка из одного квадрата: четыре клапана заходят друг за друга по кругу и держат внутри нитки, монеты или записку.',
     'A flat Japanese pinwheel purse from one square: four flaps overlap one another in a ring and hold thread, coins or a note inside.',
   ),
-  origin: { kind: 'course', sources: ['tato-wiki', 'gilad-tato'] },
+  origin: {
+    kind: 'course',
+    note: bi('Тато из квадрата придуман для курса в традиции японских тато, плоских кошельков с замком из клапанов по кругу.', 'The square tato was designed for the course in the tradition of Japanese tato, flat purses closed by a ring of flaps.'),
+    sources: ['tato-wiki', 'gilad-tato'],
+  },
   designNote: bi(
     'Модель курса в традиции японских тато. Традиционные тато складывают по-разному, и мы не нашли открытого источника с точной последовательностью, поэтому разметка своя: каждая линия сгиба идёт из угла квадрата в середину стороны. Четыре такие линии вырезают в середине квадрат площадью в пятую часть листа, а свободный угол каждого клапана ложится точно в вершину этого квадрата, так что внутри не остаётся ни щелей, ни торчащих концов. Это удобный повод показать на уроке, как из одних середин сторон получается квадрат площадью 1/5. Замок традиционный: последний клапан заводится под первый.',
     'A course model in the tradition of Japanese tato. Traditional tato are folded in many ways and we found no open source with an exact sequence, so the layout is our own: every fold line runs from a corner of the square to the middle of a side. Four such lines cut out a central square a fifth of the sheet in area, and the free corner of every flap lands exactly on a corner of that square, so no gaps or loose ends remain. This gives the lesson a neat way to show how the midpoints alone produce a square of area 1/5. The lock is traditional: the last flap goes under the first.',
@@ -119,7 +123,6 @@ export const tato: ModelDef = {
     },
   ],
   final: {
-    shaping: [{ kind: 'curl', region: 'flaps', angle: 10 }],
     view: { yaw: 0, pitch: 30 },
   },
   expect: {

@@ -16,7 +16,9 @@ export const traySquare: ModelDef = {
     'Низкий квадратный лоток с жёсткой кромкой для скрепок, ключей или конфет, который поднимается из квадрата по сетке складок.',
     'A low square tray with a stiff rim for paper clips, keys or sweets, raised from a square along a grid of creases.',
   ),
-  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.') },
+  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.'),
+    sources: ['gilad-db'],
+  },
   designNote: bi(
     'Лоток собран из двух известных приёмов: сетки четыре на четыре, по которой поднимают стенки, и подгиба кромки, который делает край жёстким. Угловые клетки сетки складываются по диагонали и ложатся на стенки, поэтому лоток держит форму без клея. Высота стенки равна восьмой части стороны листа, так что из квадрата 20\u00a0см выходит лоток 10 на 10\u00a0см глубиной 2,5\u00a0см. Поиск по сети и по записям базы Гилада Аарони показал традиционные и авторские лотки, в том числе «простой лоток» в книге Ника Робинсона, но той же последовательности с подгибом по сетке среди найденных описаний нет.',
     'The tray combines two familiar techniques: a four-by-four grid along which the walls rise, and a turned-in hem that makes the edge stiff. The corner squares of the grid fold diagonally and lie against the walls, so the tray keeps its shape without glue. The wall height is an eighth of the sheet’s side, so a 20\u00a0cm square gives a 10 by 10\u00a0cm tray 2.5\u00a0cm deep. A search of the web and of Gilad Aharoni’s database entries showed traditional and authored trays, including a simple tray in a book by Nick Robinson, but none of the descriptions found uses the same sequence with a hem on the grid.',
@@ -87,7 +89,10 @@ export const traySquare: ModelDef = {
       ),
     },
   ],
-  final: { shaping: [{ kind: 'open', region: 'walls', angle: 90 }], view: { yaw: 30, pitch: 40 } },
+  final: {
+    shaping: [{ kind: 'inflate' }],
+    view: { yaw: 30, pitch: 40 },
+  },
   expect: {
     // Hand check: each hem folds one eighth of the side inwards, so the outline
     // is the square [0.125, 0.875]², side 0.75.

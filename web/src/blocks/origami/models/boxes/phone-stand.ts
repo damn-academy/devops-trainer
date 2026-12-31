@@ -17,7 +17,9 @@ export const phoneStand: ModelDef = {
     'Треугольная подставка из листа A4, которая держит телефон под удобным для просмотра углом и складывается за пять минут.',
     'A triangular stand from an A4 sheet that holds a phone at a comfortable viewing angle and takes five minutes to fold.',
   ),
-  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.') },
+  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.'),
+    sources: [],
+  },
   designNote: bi(
     'Подставка рассчитана как треугольник из трёх отрезков полосы: основание в три восьмых длины листа и две грани по две восьмых. По теореме косинусов грань, на которую опирается телефон, отходит от стола примерно на 41°. Четыре слоя бумаги делают полосу жёсткой, а короткая губа на конце основания упирается в нижний край телефона. Все деления получаются складыванием пополам, поэтому линейка не нужна. Поиск по сети показал много треугольных подставок из листа A4, сложенного вдоль; той же разбивки полосы среди найденных описаний нет.',
     'The stand is a triangle made of three segments of the strip: a base three eighths of the sheet’s length and two faces of two eighths each. By the law of cosines, the face the phone leans on rises from the table at about 41°. Four layers of paper make the strip stiff, and a short lip at the end of the base catches the bottom edge of the phone. Every division comes from folding in half, so no ruler is needed. A web search showed many triangular stands from an A4 sheet folded lengthwise; none of the descriptions found uses the same division of the strip.',
@@ -69,11 +71,7 @@ export const phoneStand: ModelDef = {
     },
   ],
   final: {
-    shaping: [
-      { kind: 'bend', line: 'lip', angle: 90 },
-      { kind: 'bend', line: 'base-end', angle: 139 },
-      { kind: 'bend', line: 'apex', angle: 83 },
-    ],
+    shaping: [{ kind: 'inflate' }],
     view: { yaw: 35, pitch: 15 },
   },
   expect: {

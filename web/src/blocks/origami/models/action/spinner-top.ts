@@ -22,7 +22,9 @@ export const spinnerTop: ModelDef = {
     'Восьмиугольный волчок из одного листа на оси из зубочистки: если закрутить его пальцами, он долго вращается на столе.',
     'An eight-sided top from one sheet on a toothpick axle: twist it between your fingers and it spins on the table for a long time.',
   ),
-  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.') },
+  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.'),
+    sources: ['gilad-db'],
+  },
   designNote: bi(
     'Волчку нужен тяжёлый ровный край и прочный центр. Двойной «блинчик» даёт восемь слоёв в центре, поэтому зубочистка держится в нём плотно и не расшатывает отверстие. Углы квадрата мы убираем назад по линиям на четверти стороны от каждого угла, и получается восьмиугольник, у которого масса распределена почти как у круга, а загнутые углы утяжеляют край. В базе Гилада Аарони (giladorigami.com) есть многомодульные волчки и традиционный волчок из нескольких листов; одноделка из двойного «блинчика» с обрезанными углами нам там не встретилась.',
     'A top needs a heavy, even rim and a strong centre. The double blintz gives eight layers at the centre, so the toothpick sits tightly and does not work the hole loose. We fold the corners of the square behind along lines a quarter of the side from each corner, which gives an octagon whose mass is spread almost like a disc’s, and the folded corners weight the rim. The Gilad Aharoni database (giladorigami.com) lists modular tops and a traditional top from several sheets; we did not come across a single-sheet top from a double blintz with folded corners there.',
@@ -82,7 +84,7 @@ export const spinnerTop: ModelDef = {
   ],
   final: {
     view: { yaw: 0, pitch: 55 },
-    action: { kind: 'spin', frames: 24 },
+    action: { kind: 'spin', frames: [] },
   },
   expect: {
     // Hand check: the double blintz is a square of side 0.5 (area 0.25); each

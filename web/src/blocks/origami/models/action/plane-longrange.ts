@@ -60,8 +60,8 @@ export const planeLongrange: ModelDef = {
     },
     {
       do: [
-        valley({ line: O5(upperEnd, axis, P.corner('tr'), 1), moving: upperEnd, layers: 'all' }),
         valley({ line: O5(lowerEnd, axis, P.corner('br'), 0), moving: lowerEnd, layers: 'all' }),
+        valley({ line: O5(upperEnd, axis, P.corner('tr'), 1), moving: upperEnd, layers: 'all' }),
       ],
       say: bi(
         'Загните новые правые углы на среднюю складку. Линии сгиба начинаются в середине переднего края, и углы ложатся поверх острия отогнутого треугольника, прижимая его.',
@@ -96,9 +96,8 @@ export const planeLongrange: ModelDef = {
     },
   ],
   final: {
-    shaping: [{ kind: 'open', region: 'wings', angle: 120 }],
     view: { yaw: -30, pitch: 20 },
-    action: { kind: 'fly', frames: 24 },
+    action: { kind: 'fly', frames: [] },
   },
   expect: {
     // Hand check: after the second corner folds the outline is the pentagon

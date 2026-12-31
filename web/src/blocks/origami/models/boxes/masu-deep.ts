@@ -92,15 +92,7 @@ export const masuDeep: ModelDef = {
     },
   ],
   final: {
-    shaping: [
-      // The walls overlap if they are folded flat, so they are raised in 3D:
-      // the two long sides first, then the ends with the blintz flaps folded in.
-      { kind: 'bend', line: 'w-bl', angle: 90 },
-      { kind: 'bend', line: 'w-tr', angle: 90 },
-      { kind: 'bend', line: 'w-tl', angle: 90 },
-      { kind: 'bend', line: 'w-br', angle: 90 },
-      { kind: 'open', region: 'walls', angle: 90 },
-    ],
+    shaping: [{ kind: 'inflate' }],
     view: { yaw: 35, pitch: 30 },
   },
   expect: {

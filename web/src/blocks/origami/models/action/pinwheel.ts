@@ -1,15 +1,30 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { foldUnfold, squash, swivel, tag, valley } from '../../../../engine/fold/ops';
+import { collapse, foldUnfold, valley, tag } from '../../../../engine/fold/ops';
 import { O1, O2, O3 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
-// The pinwheel: a windmill base made from cupboard folds in both directions,
-// with two opposite vanes swung round so that all four point the same way
-// around the centre. Square paper [0, 1]².
+// The pinwheel: the windmill base with all four vanes turned the same way,
+// collapsed in one move from cupboard creases in both directions (the
+// traditional way folds the windmill base first and swings two vanes round;
+// the engine cannot unfold a folded crease inside a swivel, so the diagram
+// shows the pinwheel collapse directly). Square paper [0, 1]².
 
 const midV = L.crease('mid-v');
 const midH = L.crease('mid-h');
+
+// The creases of the pinwheel, in paper coordinates: the sides of the middle
+// square (the cupboard creases between their crossings), the diagonal of every
+// corner square, and one slanted crease per edge strip that turns its corner
+// square out; all four slanted creases lean the same way, so the vanes turn
+// one way. The cupboard creases outside the middle square stay flat.
+const q = (x: number, y: number) => P.paper(x, y);
+const seg = (a: [number, number], b: [number, number]) => ({ from: q(...a), to: q(...b) });
+const PINWHEEL = [
+  seg([0.25, 0.25], [0.25, 0.75]), seg([0.75, 0.25], [0.75, 0.75]), seg([0.25, 0.25], [0.75, 0.25]), seg([0.25, 0.75], [0.75, 0.75]),
+  seg([0, 0], [0.25, 0.25]), seg([1, 0], [0.75, 0.25]), seg([1, 1], [0.75, 0.75]), seg([0, 1], [0.25, 0.75]),
+  seg([0.5, 0], [0.25, 0.25]), seg([1, 0.5], [0.75, 0.25]), seg([0.5, 1], [0.75, 0.75]), seg([0, 0.5], [0.25, 0.75]),
+];
 
 export const pinwheel: ModelDef = {
   id: 'origami.model.pinwheel',
@@ -26,7 +41,7 @@ export const pinwheel: ModelDef = {
     ),
     sources: ['pphp-windmill', 'action-origami-wiki'],
   },
-  catalog: { category: 'action', tags: ['pinwheel', 'toy', 'spinning', 'classic'], occasions: ['children', 'party'], sheets: 1, bases: ['origami.base.windmill', 'origami.base.cupboard'], techniques: ['origami.precrease', 'origami.valley', 'origami.squash', 'origami.swivel', 'origami.action-model'] },
+  catalog: { category: 'action', tags: ['pinwheel', 'toy', 'spinning', 'classic'], occasions: ['children', 'party'], sheets: 1, bases: ['origami.base.windmill', 'origami.base.cupboard'], techniques: ['origami.precrease', 'origami.valley', 'origami.collapse', 'origami.action-model'] },
   paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.orange', back: 'paper.yellow', kinds: ['kami'] },
   difficulty: 2,
   minutes: 10,
@@ -55,31 +70,22 @@ export const pinwheel: ModelDef = {
     },
     {
       do: [
-        valley({ line: O3(L.edge('bottom'), midH), moving: P.mid('bottom'), name: 'c-bottom' }),
-        valley({ line: O3(L.edge('top'), midH), moving: P.mid('top'), name: 'c-top' }),
+        foldUnfold({ line: O3(L.edge('bottom'), midH), moving: P.mid('bottom'), name: 'c-bottom' }),
+        foldUnfold({ line: O3(L.edge('top'), midH), moving: P.mid('top'), name: 'c-top' }),
       ],
       say: bi(
-        'Теперь сложите нижний и верхний края к горизонтальной складке и оставьте их сложенными.',
-        'Now fold the bottom and top edges to the horizontal crease and leave them folded.',
+        'Так же сложите нижний и верхний края к горизонтальной складке посередине и разверните их.',
+        'In the same way, fold the bottom and top edges to the horizontal crease in the middle and unfold them.',
       ),
-      check: bi('Получился прямоугольник вдвое ниже листа, края встречаются посередине.', 'You have a rectangle half the height of the sheet, with the edges meeting in the middle.'),
+      check: bi('Складки делят лист на шестнадцать одинаковых квадратиков.', 'The creases divide the sheet into sixteen equal small squares.'),
     },
     {
-      do: [
-        tag('vane-tl', { flapAt: P.corner('tl') }),
-        tag('vane-tr', { flapAt: P.corner('tr') }),
-        tag('vane-bl', { flapAt: P.corner('bl') }),
-        tag('vane-br', { flapAt: P.corner('br') }),
-        squash({ flap: 'vane-tl', line: L.crease('c-left') }),
-        squash({ flap: 'vane-tr', line: L.crease('c-right') }),
-        squash({ flap: 'vane-bl', line: L.crease('c-left') }),
-        squash({ flap: 'vane-br', line: L.crease('c-right') }),
-      ],
+      do: [collapse({ creases: PINWHEEL, fixed: P.center() }), tag('model', { region: [[-0.01, -0.01], [1.01, -0.01], [1.01, 1.01], [-0.01, 1.01]] })],
       say: bi(
-        'Возьмитесь за левый угол верхней полосы: он лежит на левом краю листа, на средней линии. Вытяните его наружу, влево и вверх, пока левая складка «шкафчика» не сложится сама и угол не ляжет плоско треугольником. Так же вытяните остальные три угла.',
-        'Take the left corner of the top strip: it lies on the left edge of the sheet, on the middle line. Pull it outwards, to the left and up, until the left cupboard crease folds by itself and the corner lies flat as a triangle. Pull out the other three corners the same way.',
+        'Сложите верхний и нижний края к середине по готовым складкам, но не прижимайте их. Возьмитесь за левый угол верхней полосы и вытяните его наружу, влево, а правый угол той же полосы вытяните вверх. Угол нижней полосы справа вытяните вправо, а её левый угол вниз. Каждый вытянутый угол ложится плоским треугольником, и квадрат в середине оказывается окружён четырьмя лопастями, которые смотрят в одну сторону по кругу.',
+        'Bring the top and bottom edges to the middle along the existing creases, but do not press them flat. Take the left corner of the top strip and pull it outwards to the left, and pull the right corner of the same strip upwards. Pull the right corner of the bottom strip to the right and its left corner downwards. Each corner you pull out lies flat as a triangle, and the square in the middle ends up surrounded by four vanes that all point the same way around it.',
       ),
-      check: bi('Получилась базовая форма «мельница»: квадрат в середине и четыре треугольных клапана, два слева и два справа.', 'You have a windmill base: a square in the middle and four triangular flaps, two on the left and two on the right.'),
+      check: bi('Если повернуть вертушку на четверть оборота, она выглядит так же, как раньше.', 'If you turn the pinwheel a quarter turn, it looks the same as before.'),
       mistakes: [
         {
           do: [valley({ line: O2(P.corner('tl'), P.center()), moving: P.corner('tl') })],
@@ -90,30 +96,19 @@ export const pinwheel: ModelDef = {
         },
       ],
     },
-    {
-      do: [
-        swivel({ pivot: P.now(0.75, 0.75), lineFrom: L.through(P.now(0.75, 0.75), P.now(1, 0.75)), lineTo: L.through(P.now(0.75, 0.75), P.now(0.75, 1)) }),
-        swivel({ pivot: P.now(0.25, 0.25), lineFrom: L.through(P.now(0.25, 0.25), P.now(0, 0.25)), lineTo: L.through(P.now(0.25, 0.25), P.now(0.25, 0)) }),
-      ],
-      say: bi(
-        'Поверните правый верхний клапан вверх, так чтобы он смотрел вверх и лежал вдоль верхнего края квадрата. Левый нижний клапан так же поверните вниз. Теперь все четыре лопасти закручены в одну сторону.',
-        'Swing the upper right flap up so that it points upwards and lies along the top edge of the square. Swing the lower left flap down in the same way. All four vanes now turn the same way around the centre.',
-      ),
-      check: bi('Если повернуть вертушку на четверть оборота, она выглядит так же, как раньше.', 'If you turn the pinwheel a quarter turn, it looks the same as before.'),
-    },
   ],
   final: {
-    shaping: [{ kind: 'open', region: 'vanes', angle: 45 }],
+    shaping: [{ kind: 'open', region: 'model', angle: 45 }],
     view: { yaw: 0, pitch: 60 },
-    action: { kind: 'spin', frames: 24 },
+    action: { kind: 'spin', frames: [[{ kind: 'open', region: 'model', angle: 30 }], [{ kind: 'open', region: 'model', angle: 45 }]] },
   },
   expect: {
-    // Hand check (the P3 shim has no squash or swivel, so this silhouette is
-    // computed by hand). The windmill base is the square [0.25, 0.75]² with
-    // four flaps, right isosceles triangles with legs 0.25; after the two
-    // swivels they turn round the centre: (0.25,0.75)-(0.25,0.5)-(0,0.75),
-    // (0.75,0.75)-(0.5,0.75)-(0.75,1), (0.75,0.25)-(0.75,0.5)-(1,0.25) and
-    // (0.25,0.25)-(0.5,0.25)-(0.25,0). Area 0.25 + 4 × 0.03125 = 0.375.
-    flat: { silhouette: [[0.25, 0.25], [0.25, 0], [0.5, 0.25], [0.75, 0.25], [1, 0.25], [0.75, 0.5], [0.75, 0.75], [0.75, 1], [0.5, 0.75], [0.25, 0.75], [0, 0.75], [0.25, 0.5]], tol: 0.01 },
+    // Hand check: the middle square [0.25, 0.75]² keeps its place; each corner
+    // square folds in half along its diagonal and swings out across one side of
+    // the middle square, as a right isosceles triangle with legs 0.25:
+    // (0.25,0.75)-(0.25,0.5)-(0,0.5) on the left, (0.5,0.75)-(0.75,0.75)-(0.5,1)
+    // on top, (0.75,0.25)-(0.75,0.5)-(1,0.5) on the right and
+    // (0.25,0.25)-(0.5,0.25)-(0.5,0) below. Area 0.25 + 4 × 0.03125 = 0.375.
+    flat: { silhouette: [[0.25, 0.25], [0.25, 0.5], [0, 0.5], [0.25, 0.75], [0.5, 0.75], [0.5, 1], [0.75, 0.75], [0.75, 0.5], [1, 0.5], [0.75, 0.25], [0.5, 0.25], [0.5, 0]], tol: 0.01 },
   },
 };

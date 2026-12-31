@@ -18,7 +18,11 @@ export const envelopeSquare: ModelDef = {
     'Конверт из квадрата, который закрывается без клея: кончик клапана обхватывает нижний край и держит его.',
     'An envelope from a square that closes without glue: the tip of the flap wraps round the bottom edge and holds it.',
   ),
-  origin: { kind: 'course', sources: ['gilad-envelope'] },
+  origin: {
+    kind: 'course',
+    note: bi('Квадратный конверт собран для курса из простых приёмов традиционных конвертов, но модели с такой последовательностью сгибов в базе Гилада Аарони нет.', 'The square envelope was put together for the course from simple moves of traditional envelopes; Gilad Aharoni’s database has no model with this sequence.'),
+    sources: ['gilad-envelope'],
+  },
   designNote: bi(
     'Модель курса. Мы собрали её из самых простых приёмов: три угла в центр, сгиб пополам по второй диагонали и обхват нижнего края кончиком верхнего клапана, который заменяет клей. В базе Гилада Аарони много традиционных конвертов из квадрата, и эти приёмы встречаются в них по отдельности; модели с тем же порядком складок мы там не нашли, поэтому называем конверт своим.',
     'A course model. We built it from the simplest moves: three corners to the centre, a fold in half along the other diagonal, and the tip of the top flap wrapped round the bottom edge in place of glue. Gilad Aharoni’s database has many traditional envelopes from a square and these moves appear in them separately; we found no model with the same sequence there, so we call this envelope our own.',

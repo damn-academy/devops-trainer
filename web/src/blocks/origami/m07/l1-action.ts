@@ -73,7 +73,7 @@ export const action: Lesson = {
       id: 'origami.m07.predict-neck',
       prompt: bi('Перед вами базовая форма «птица». Какой будет модель после следующего шага, когда нижний правый клапан поднимут внутренней обратной складкой?', 'Here is the bird base. What will the model look like after the next step, when the lower right flap is lifted with an inside reverse fold?'),
       model: 'origami.model.flapping-bird',
-      step: 1,
+      step: 14,
       explain: bi('Внутренняя обратная складка выворачивает клапан между слоями тела, поэтому шея поднимается вверх, но остаётся зажатой между двумя половинами тела. Если бы клапан сложили долиной, он лёг бы поверх тела и шея не держалась бы.', 'An inside reverse fold turns the flap between the layers of the body, so the neck rises but stays held between the two halves of the body. Had the flap been valley-folded, it would lie on top of the body and the neck would not hold.'),
     }),
     text(

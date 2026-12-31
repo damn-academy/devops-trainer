@@ -26,8 +26,6 @@ export const P3_MODEL_SOURCES: Record<string, SourceLink> = {
   'pphp-jumping-frog': pphp('The Jumping Frog', 'historyofthejumpingfrog'),
   'gilad-masu': gilad('Masu+Traditional', 'Masu box, Traditional'),
   'gilad-masu-lid': gilad('Masu+lid+Traditional', 'Masu box with divider and lid, Traditional'),
-  'gilad-sanbo': gilad('Sanbo+Traditional', 'Sanbo, Traditional'),
-  'gilad-star-box': gilad('Star+box+Traditional', 'Star box, Traditional'),
   'gilad-tato': gilad('Tato+Traditional', 'Pinwheel tato, Traditional'),
   'gilad-envelope': gilad('Envelope+Traditional', 'Envelope, Traditional'),
   'gilad-talking-crow': gilad('Talking+crow', 'Talking crow, Makoto Yamaguchi'),

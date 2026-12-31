@@ -24,7 +24,11 @@ export const envelopeHeart: ModelDef = {
     'Сердце из одного квадрата с кармашком, в котором прячется записка: его складывают за пять минут, а держится оно без клея.',
     'A heart from one square with a pocket that hides a note: it takes five minutes to fold and holds without glue.',
   ),
-  origin: { kind: 'course', sources: ['gilad-db'] },
+  origin: {
+    kind: 'course',
+    note: bi('Сердце с кармашком для записки придумано для курса на основе распространённого приёма простых бумажных сердец.', 'The heart with a pocket for a note was designed for the course on top of a move common to simple paper hearts.'),
+    sources: ['gilad-db'],
+  },
   designNote: bi(
     'Модель курса. Простых сердец из квадрата много, и нижний угол, поднятый к верхнему краю, встречается в них часто; мы добавили к этому приёму кармашек. Записка вкладывается под нижний клапан, а боковые сгибы, которые превращают полосу в сердце, заходят поверх кармашка и запирают её. Пропорции подобраны так, что обе лопасти выходят квадратными, а их углы сгибаются назад на одну шестую ширины лопасти. В базе Гилада Аарони мы не нашли сердца-конверта с таким кармашком.',
     'A course model. There are many simple hearts from a square, and the bottom corner raised to the top edge is a common move in them; we added a pocket to this move. The note goes under the bottom flap, and the side folds that turn the band into a heart close over the pocket and lock it. The proportions make both lobes square, and their corners fold back by a sixth of the lobe width. We found no heart envelope with this pocket in Gilad Aharoni’s database.',

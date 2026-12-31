@@ -15,7 +15,9 @@ export const cardHolder: ModelDef = {
     'Визитница с двумя карманами из одного квадрата: в каждый входит стопка визитных карточек, а боковые складки не дают им выпасть.',
     'A card holder with two pockets from one square: each takes a stack of business cards, and the side folds keep them from falling out.',
   ),
-  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.') },
+  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.'),
+    sources: ['gilad-db'],
+  },
   designNote: bi(
     'Визитница рассчитана под карточку 8,5 на 5,5\u00a0см. Из квадрата со стороной 22\u00a0см после всех складок остаётся квадрат 11 на 11\u00a0см, а карманы шириной 11 и глубиной 5,5\u00a0см открываются к середине, так что карточка входит в карман длинной стороной вдоль кармана. Боковые четверти ложатся поверх карманов с обратной стороны и прижимают их края, поэтому визитница держит форму без клея. Поиск по сети показал много визитниц с двумя карманами из квадрата, а в базе Гилада Аарони есть авторская визитница Боба Фёлкера из квадрата; её схемы мы не видели, поэтому совпадение с ней не исключено и требует сверки.',
     'The holder is sized for an 8.5 by 5.5\u00a0cm card. A 22\u00a0cm square leaves a square of 11 by 11\u00a0cm after all the folds, and the pockets, 11\u00a0cm wide and 5.5\u00a0cm deep, open towards the middle, so a card goes in with its long side along the pocket. The side quarters lie over the pockets from the back and press their edges down, so the holder keeps its shape without glue. A web search showed many two-pocket card holders from a square, and Gilad Aharoni’s database lists an authored square card holder by Bob Voelker; we have not seen its diagram, so a match with it is not ruled out and needs checking.',
@@ -70,7 +72,9 @@ export const cardHolder: ModelDef = {
       check: bi('Визитница готова: это квадрат в четверть листа, сзади у него сходятся два края, а спереди посередине открываются два кармана.', 'The holder is done: it is a square a quarter of the sheet, two edges meet on its back, and two pockets open in the middle of its front.'),
     },
   ],
-  final: { shaping: [{ kind: 'open', region: 'pockets', angle: 15 }], view: { yaw: 0, pitch: 30 } },
+  final: {
+    view: { yaw: 0, pitch: 30 },
+  },
   expect: {
     // Hand check: the pocket folds leave [0, 1] × [0.25, 0.75]; the side
     // folds narrow it to [0.25, 0.75]: a square of side 0.5.

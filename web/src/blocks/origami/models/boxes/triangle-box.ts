@@ -81,7 +81,10 @@ export const triangleBox: ModelDef = {
       ),
     },
   ],
-  final: { shaping: [{ kind: 'open', region: 'flaps', angle: 180 }, { kind: 'open', region: 'walls', angle: 90 }], view: { yaw: 30, pitch: 35 } },
+  final: {
+    shaping: [{ kind: 'inflate' }],
+    view: { yaw: 30, pitch: 35 },
+  },
   expect: {
     // Hand check: the folded vertices v1, v3, v5 leave the triangle on v0,
     // v2, v4, an equilateral triangle of side 0.866 (√3/2).

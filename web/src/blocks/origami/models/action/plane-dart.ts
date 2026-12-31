@@ -1,6 +1,6 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { foldUnfold, mountain, valley } from '../../../../engine/fold/ops';
+import { foldUnfold, mountain, valley, tag } from '../../../../engine/fold/ops';
 import { O1, O3, O5 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
@@ -84,7 +84,7 @@ export const planeDart: ModelDef = {
       do: [
         valley({ line: O3(L.crease('edge-bottom'), L.crease('axis'), 1), moving: P.now(0.4738, 0.6718), layers: { top: 4 } }),
         mountain({ line: O3(L.crease('edge-top'), L.crease('axis'), 1), moving: P.now(0.4738, 0.6718), layers: 'all' }),
-      ],
+      tag('model', { region: [[0.3436, -0.0692], [0.5625, -0.0692], [0.5625, 1.01], [0.3436, 1.01]] })],
       say: bi(
         'Загните верхнее крыло: опустите его наклонный внешний край на нижний край киля, то есть на сгиб самолёта, так чтобы линия сгиба начиналась у самого носа. Затем загните так же второе крыло назад, на другую сторону.',
         'Fold the front wing: bring its slanted outer edge down onto the bottom edge of the keel, that is onto the plane’s fold, so that the fold line starts at the very nose. Then fold the second wing the same way, backwards onto the other side.',
@@ -105,9 +105,9 @@ export const planeDart: ModelDef = {
     },
   ],
   final: {
-    shaping: [{ kind: 'open', region: 'wings', angle: 90 }],
+    shaping: [{ kind: 'open', region: 'model', angle: 45 }],
     view: { yaw: -30, pitch: 15 },
-    action: { kind: 'fly', frames: 24 },
+    action: { kind: 'fly', frames: [[{ kind: 'open', region: 'model', angle: 10 }], [{ kind: 'open', region: 'model', angle: 45 }]] },
   },
   expect: {
     // Hand check: the wing line runs from the nose at 11.25° to the keel, so it

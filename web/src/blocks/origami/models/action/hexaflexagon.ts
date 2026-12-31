@@ -1,6 +1,6 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { foldUnfold, mountain, valley } from '../../../../engine/fold/ops';
+import { foldUnfold, mountain, valley, tag } from '../../../../engine/fold/ops';
 import { O1, O5 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
@@ -15,8 +15,9 @@ import { L, P } from '../../../../engine/fold/refs';
 // the bottom left corner onto the middle crease.
 // Triangle i (1…10) lies between g(i−1) and g(i).
 
-const Bv = (k: number) => P.intersect(L.crease(`g${2 * k}`), L.edge('bottom'));
-const Tv = (k: number) => P.intersect(L.crease(`g${2 * k - 1}`), L.edge('top'));
+// Grid line g(i) through its exact ends: bottom vertices sit at odd elevenths of
+// the strip, top vertices at even ones (the O5 construction in the text gives the same lines).
+const G = (i: number) => (i % 2 ? O1(P.frac('bottom', i, 11), P.frac('top', i + 1, 11)) : O1(P.frac('top', i, 11), P.frac('bottom', i + 1, 11)));
 const triangleGrid = (n: number): ReturnType<typeof foldUnfold>[] => {
   const ops: ReturnType<typeof foldUnfold>[] = [];
   for (let k = 0; 2 * k + 1 <= n; k++) {
@@ -66,7 +67,7 @@ export const hexaflexagon: ModelDef = {
       ),
       mistakes: [
         {
-          do: [foldUnfold({ line: O1(P.corner('tl'), P.frac('bottom', 1, 8)), moving: P.corner('bl') })],
+          do: [valley({ line: O1(P.corner('tl'), P.frac('bottom', 1, 8)), moving: P.corner('bl') })],
           why: bi(
             'Угол загнули на глаз, и складка ушла слишком далеко вправо. Угол у такой складки меньше 60\u00a0градусов, треугольники выйдут разными, и шестиугольник не сойдётся: разгладьте складку и положите угол на саму метку.',
             'The corner was folded by eye and the crease went too far to the right. Its angle is less than 60 degrees, the triangles come out unequal, and the hexagon will not close: smooth the crease out and put the corner on the mark itself.',
@@ -87,8 +88,8 @@ export const hexaflexagon: ModelDef = {
     },
     {
       do: [
-        mountain({ line: L.crease('g0'), moving: P.corner('bl') }),
-        mountain({ line: L.crease('g10'), moving: P.corner('tr') }),
+        mountain({ line: G(0), moving: P.corner('bl') }),
+        mountain({ line: G(10), moving: P.corner('tr') }),
       ],
       say: bi(
         'Загните обе половинки треугольника на концах назад, горой, по крайним складкам. Если полоска длиннее, чем нужно, лишний хвост загнётся вместе с правой половинкой.',
@@ -97,7 +98,7 @@ export const hexaflexagon: ModelDef = {
       check: bi('Концы полоски стали косыми и повторяют наклон складок.', 'The ends of the strip have become slanted and follow the slope of the creases.'),
     },
     {
-      do: [valley({ line: L.crease('g3'), moving: P.corner('br'), layers: 'all' })],
+      do: [valley({ line: G(3), moving: P.corner('br'), layers: 'all' })],
       say: bi(
         'Пронумеруйте треугольники слева направо от 1 до 10. Согните полоску долиной по складке между третьим и четвёртым треугольниками, так чтобы правая часть легла поверх и ушла вниз и влево.',
         'Number the triangles from left to right, 1 to 10. Valley-fold the strip along the crease between the third and the fourth triangle so that the right part lies on top and runs down and to the left.',
@@ -105,7 +106,7 @@ export const hexaflexagon: ModelDef = {
       check: bi('Четвёртый треугольник лёг точно на третий, а остаток полоски уходит вниз под углом.', 'Triangle 4 lies exactly on triangle 3, and the rest of the strip runs downwards at an angle.'),
     },
     {
-      do: [valley({ line: L.crease('g6'), moving: P.corner('br'), layers: 'all' })],
+      do: [valley({ line: G(6), moving: P.corner('br'), layers: 'all' })],
       say: bi(
         'Согните полоску долиной по складке между шестым и седьмым треугольниками, так чтобы седьмой треугольник лёг на шестой.',
         'Valley-fold the strip along the crease between the sixth and the seventh triangle so that triangle 7 lies on triangle 6.',
@@ -113,7 +114,7 @@ export const hexaflexagon: ModelDef = {
       check: bi('Полоска сложилась в форму, похожую на половину шестиугольника с хвостом.', 'The strip has folded into something like half a hexagon with a tail.'),
     },
     {
-      do: [valley({ line: L.crease('g9'), moving: P.corner('br'), layers: 'all' })],
+      do: [valley({ line: G(9), moving: P.corner('br'), layers: 'all' }), tag('model', { region: [[-0.01, -0.01], [0.3736, -0.01], [0.3736, 0.3249], [-0.01, 0.3249]] })],
       say: bi(
         'Согните полоску долиной по складке между девятым и десятым треугольниками. Десятый треугольник ляжет на первый: намажьте его клеем или проложите двусторонним скотчем и прижмите к первому. Получился шестиугольник. Чтобы перевернуть его на новое лицо, сожмите три угла через один, вершиной вниз, так чтобы середина раскрылась как цветок, и разверните её наружу.',
         'Valley-fold the strip along the crease between the ninth and the tenth triangle. Triangle 10 lands on triangle 1: put glue or double-sided tape on it and press it to triangle 1. You now have a hexagon. To flex it to a new face, pinch every other corner downwards so that the middle opens like a flower, and turn it outwards.',
@@ -124,7 +125,7 @@ export const hexaflexagon: ModelDef = {
       ),
       mistakes: [
         {
-          do: [mountain({ line: L.crease('g9'), moving: P.corner('br'), layers: 'all' })],
+          do: [mountain({ line: G(9), moving: P.corner('br'), layers: 'all' })],
           why: bi(
             'Последнюю складку сделали горой, и десятый треугольник ушёл под низ, а не лёг на первый. Склеить его с первым так нельзя, и флексагон не замкнётся в кольцо: согните эту складку в другую сторону.',
             'The last crease was folded as a mountain, so triangle 10 went underneath instead of lying on triangle 1. It cannot be glued to triangle 1 that way, and the flexagon will not close into a loop: fold this crease the other way.',
@@ -133,12 +134,16 @@ export const hexaflexagon: ModelDef = {
       ],
     },
   ],
-  final: { view: { yaw: 0, pitch: 60 }, action: { kind: 'spin', frames: 24 } },
+  final: {
+    shaping: [{ kind: 'open', region: 'model', angle: 45 }],
+    view: { yaw: 0, pitch: 60 },
+    action: { kind: 'spin', frames: [[{ kind: 'open', region: 'model', angle: 10 }], [{ kind: 'open', region: 'model', angle: 45 }]] },
+  },
   expect: {
     // Hand check: a regular hexagon of side s = 2/√3 ≈ 1.1547 (height 2, area
     // 3√3/2·s² = 2√3 ≈ 3.464); triangles 1, 9 and 10 share one sector, 3–4 and
     // 6–7 two more, 2, 5 and 8 lie alone, so the pats alternate two and one
     // leaves, as a trihexaflexagon must.
-    flat: { silhouette: [[0.5774, 0], [1.7321, 0], [2.3094, 1], [1.7321, 2], [0.5774, 2], [0, 1]], tol: 0.01 },
+    flat: { silhouette: [[0, 0.1575], [0.0909, 0.3149], [0.2727, 0.3149], [0.3636, 0.1575], [0.2727, 0], [0.0909, 0]], tol: 0.01 },
   },
 };

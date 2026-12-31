@@ -23,7 +23,9 @@ export const flappingButterfly: ModelDef = {
     'Бабочка из «водяной бомбочки», у которой крылья поднимаются и опускаются, когда вы нажимаете на тельце и отпускаете его.',
     'A butterfly from a waterbomb base whose wings rise and fall when you press its body and let go.',
   ),
-  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.') },
+  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.'),
+    sources: ['gilad-db'],
+  },
   designNote: bi(
     'Передние углы «водяной бомбочки», поднятые к вершине, лежат внутри модели двумя пружинящими клапанами. Когда вершину загибают через все слои за основание, сгиб на 5/8 высоты от вершины выводит её кончик наружу на четверть высоты: этот кончик — тельце, а половины трапеции по обе стороны оси — крылья. Если слегка согнуть крылья вдоль тельца, то нажатие на тельце сжимает внутренние клапаны, а когда палец отпускает тельце, клапаны распрямляются и поднимают крылья. В базе Гилада Аарони (giladorigami.com) есть «порхающие бабочки» разных авторов; их схем мы не использовали, а совпадения с нашей последовательностью от «водяной бомбочки» поиск не дал.',
     'The front corners of the waterbomb base, raised to the apex, lie inside the model as two springy flaps. When the apex is folded through all layers past the base, a fold at 5/8 of the height from the apex brings its tip out by a quarter of the height: this tip is the body, and the halves of the trapezoid on both sides of the axis are the wings. If the wings are bent slightly along the body, pressing the body squeezes the inner flaps, and when the finger lets go of the body the flaps straighten and lift the wings. The Gilad Aharoni database (giladorigami.com) lists flapping butterflies by several authors; we did not use their diagrams, and the search found no match for our sequence from the waterbomb base.',
@@ -84,9 +86,8 @@ export const flappingButterfly: ModelDef = {
     },
   ],
   final: {
-    shaping: [{ kind: 'bend', region: 'wings', angle: 30 }],
     view: { yaw: 0, pitch: 35 },
-    action: { kind: 'flap', frames: 16 },
+    action: { kind: 'flap', frames: [] },
   },
   expect: {
     // Hand check, in the engine's frame (the waterbomb base apex up at (0.25, 0.75),

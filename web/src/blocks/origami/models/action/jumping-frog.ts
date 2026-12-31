@@ -4,13 +4,13 @@ import { collapse, foldUnfold, turnOver, valley } from '../../../../engine/fold/
 import { O1, O2 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
-// Jumping frog from a 1 : 2 rectangle lying landscape ([0, 2] × [0, 1]).
+// Jumping frog from a 1 : 2 rectangle lying landscape ([0, 1] × [0, 0.5]).
 // The right square becomes the head (a waterbomb collapse), the left square
 // becomes the body, and a Z-pleat under the body is the spring.
 
 // After the collapse every crease of the head lies on top of another one, so
 // the point of the head is given by its position: the body never moves, and
-// the head triangle has its base on x = 1 and its point at (1.5, 0.5).
+// the head triangle has its base on x = 0.5 and its point at (0.75, 0.25).
 const apex = P.now(0.75, 0.25);
 
 export const jumpingFrog: ModelDef = {
@@ -34,7 +34,7 @@ export const jumpingFrog: ModelDef = {
       do: [
         foldUnfold({ line: O1(P.frac('bottom', 1, 2), P.corner('tr')), moving: P.corner('br'), name: 'head-diag-a' }),
         foldUnfold({ line: O1(P.frac('top', 1, 2), P.corner('br')), moving: P.corner('tr'), name: 'head-diag-b' }),
-        foldUnfold({ line: O1(P.frac('bottom', 3, 4), P.frac('top', 3, 4)), moving: P.corner('br'), name: 'head-mid' }),
+        foldUnfold({ line: O1(P.frac('bottom', 3, 4), P.frac('top', 3, 4)), moving: P.corner('br'), name: 'head-mid', as: 'mountain' }),
       ],
       say: bi(
         'Положите лист горизонтально цветной стороной вверх. Правая половина листа — квадрат, из него получится голова. Наметьте обе диагонали этого квадрата: сложите лист так, чтобы правый край лёг на верхний, разверните, затем так, чтобы правый край лёг на нижний, и снова разверните. Потом наметьте горой вертикальную линию через точку, где пересеклись диагонали.',
@@ -52,7 +52,7 @@ export const jumpingFrog: ModelDef = {
       ],
     },
     {
-      do: [collapse({ creases: [L.crease('head-diag-a'), L.crease('head-diag-b'), L.crease('head-mid')] })],
+      do: [collapse({ creases: [{ line: L.crease('head-diag-a') }, { line: L.crease('head-diag-b') }, { line: L.crease('head-mid') }], fixed: P.corner('bl') })],
       say: bi(
         'Сложите голову: надавите на середину вертикальной складки сверху и снизу, чтобы её концы ушли внутрь, и уложите правый край на линию, где начинается квадрат. Это базовая форма «водяная бомбочка» на конце листа.',
         'Collapse the head: push the middle of the vertical crease in from the top and the bottom so that its ends go inside, and lay the right edge on the line where the square begins. This is a waterbomb base at the end of the sheet.',
@@ -102,14 +102,14 @@ export const jumpingFrog: ModelDef = {
     },
   ],
   final: {
-    shaping: [{ kind: 'bend', region: 'spring', angle: 30 }],
+    shaping: [{ kind: 'inflate' }],
     view: { yaw: -40, pitch: 30 },
-    action: { kind: 'jump', frames: 18 },
+    action: { kind: 'jump', frames: [[{ kind: 'open', region: 'model', angle: 60 }], [{ kind: 'inflate' }]] },
   },
   expect: {
-    // Hand check: the waterbomb turns the right square into a triangle with its
-    // base on x = 1 and its point at (1.5, 0.5); the zigzag pleat at x = 0.5 and
-    // x = 0.75 shortens the body to [0.5, 1] × [0, 1].
-    flat: { silhouette: [[0.5, 0], [1, 0], [1.5, 0.5], [1, 1], [0.5, 1]], tol: 0.01 },
+    // Hand check (sheet [0, 1] × [0, 0.5]): the waterbomb turns the right square
+    // into a triangle with its base on x = 0.5 and its point at (0.75, 0.25); the
+    // zigzag pleat at x = 0.25 and x = 0.375 shortens the body to [0.25, 0.5] × [0, 0.5].
+    flat: { silhouette: [[0.2500, 0.5000], [0.5000, 0.5000], [0.7500, 0.2500], [0.5000, 0], [0.2500, 0]], tol: 0.01 },
   },
 };

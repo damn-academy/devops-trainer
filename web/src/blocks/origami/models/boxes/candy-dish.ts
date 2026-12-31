@@ -81,7 +81,10 @@ export const candyDish: ModelDef = {
       ),
     },
   ],
-  final: { shaping: [{ kind: 'open', region: 'pockets', angle: 80 }, { kind: 'inflate' }], view: { yaw: 20, pitch: 45 } },
+  final: {
+    shaping: [{ kind: 'inflate' }],
+    view: { yaw: 20, pitch: 45 },
+  },
   expect: {
     // Hand check: the first blintz leaves a square of side √2/2 on its corner,
     // the second (the edge midpoints to the centre) a square of side 1/2 with

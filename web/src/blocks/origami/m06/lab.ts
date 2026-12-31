@@ -40,12 +40,11 @@ export const lab: Lesson = {
     text('stand-t', 'Последней сложите подставку для телефона. Поставьте на неё телефон и посмотрите, держит ли она его под углом, при котором удобно читать экран. Если подставка проседает, проверьте, плотно ли прижат её упор.', 'Last, fold the phone stand. Put a phone on it and see whether it holds the phone at an angle that is comfortable for reading the screen. If the stand sags, check that its rest is pressed firmly.', 'practice'),
     player('stand-p', 'origami.model.phone-stand', { mode: 'learn' }),
     photo('stand-photo', 'origami.model.phone-stand'),
-    ...more('star', 'origami.model.star-box', 'Звёздная коробка с острыми лучами по краю подходит для конфет на праздничном столе.', 'The star box with sharp points around its rim suits sweets on a festive table.'),
     ...more('hex', 'origami.model.hexagonal-box', 'Шестиугольная коробка складывается по тем же правилам, что масу, только из шестиугольника, и у неё шесть стенок.', 'The hexagonal box follows the same rules as the masu, only from a hexagon, and it has six walls.'),
     ...more('env', 'origami.model.envelope-square', 'Квадратный конверт закрывается замком по кругу, как в уроке о тато.', 'The square envelope closes with a lock in a ring, as in the tato lesson.'),
     ...more('wallet', 'origami.model.wallet', 'Кошелёк из листа A4 держит купюры и карточки и складывается без клея.', 'The wallet from an A4 sheet holds notes and cards and is folded without glue.'),
     ...more('cup', 'origami.model.pencil-cup', 'Стаканчик-органайзер стоит на столе сам и держит карандаши.', 'The organiser cup stands on the desk by itself and holds pencils.'),
-    ...more('heart', 'origami.model.heart-box', 'Коробка-сердце — самая сложная модель модуля, подарочная коробочка с крышкой в форме сердца.', 'The heart box is the hardest model of the module, a gift box with a heart-shaped lid.'),
+    ...more('heart', 'origami.model.heart-box', 'Сердце с кармашком — самая сложная модель модуля: в кармашек на обороте помещается записка или открытка.', 'The heart with a pocket is the hardest model of the module: the pocket on its back holds a note or a card.'),
     callout(
       'done',
       'note',

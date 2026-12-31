@@ -88,9 +88,8 @@ export const banger: ModelDef = {
     },
   ],
   final: {
-    shaping: [{ kind: 'open', region: 'pocket', angle: 120 }],
     view: { yaw: 0, pitch: 10 },
-    action: { kind: 'flap', frames: 12 },
+    action: { kind: 'flap', frames: [] },
   },
   expect: {
     // Hand check: the trapezoid (0,.5)-(.5,0)-(.914,0)-(1.414,.5) folds its ends

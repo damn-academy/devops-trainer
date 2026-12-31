@@ -16,7 +16,9 @@ export const ringGlider: ModelDef = {
     'Бумажное кольцо с тяжёлым передним краем, которое плавно летит через всю комнату, если толкнуть его вперёд.',
     'A paper ring with a heavy leading edge that glides smoothly across the room when you push it forwards.',
   ),
-  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.') },
+  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.'),
+    sources: ['gilad-db'],
+  },
   designNote: bi(
     'Кольцевое крыло — известный принцип: тяжёлый передний край смещает центр тяжести вперёд, а лёгкий задний край работает как хвостовое оперение, поэтому кольцо летит устойчиво и не кувыркается. Такие планеры давно складывают в школах, в том числе по учебному занятию NASA JPL «The Ring Wing Glider». Наша последовательность рассчитана на лист A4 без клея: нижний край загибается к средней складке, а полученная полоса ещё раз поднимается вверх, так что передний край набирает четыре слоя на восьмой части высоты, а один конец полосы вставляется в карман другого. В базе Гилада Аарони (giladorigami.com) и в поиске мы нашли кольцевые планеры с диагональным первым сгибом и с клеем; совпадающей последовательности не нашлось.',
     'The ring wing is a well-known principle: the heavy leading edge moves the centre of gravity forwards, while the light trailing edge works like a tail, so the ring flies steadily without tumbling. Such gliders have long been folded at schools, including in the NASA JPL lesson “The Ring Wing Glider”. Our sequence is worked out for an A4 sheet without glue: the bottom edge is folded to the centre crease and the resulting band is turned up once more, so the leading edge gains four layers over an eighth of the height, and one end of the strip slides into the pocket of the other. In the Gilad Aharoni database (giladorigami.com) and in the search we found ring gliders that start with a diagonal fold or use glue; no matching sequence turned up.',
@@ -64,9 +66,9 @@ export const ringGlider: ModelDef = {
     },
   ],
   final: {
-    shaping: [{ kind: 'curl', region: 'strip', radius: 0.225 }],
+    shaping: [{ kind: 'inflate' }],
     view: { yaw: -30, pitch: 15 },
-    action: { kind: 'fly', frames: 24 },
+    action: { kind: 'fly', frames: [[{ kind: 'open', region: 'model', angle: 60 }], [{ kind: 'inflate' }]] },
   },
   expect: {
     // Hand check: the bottom edge to the middle puts the band fold at y = 0.25,

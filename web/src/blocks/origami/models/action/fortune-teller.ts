@@ -1,6 +1,6 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { foldUnfold, turnOver, use, valley } from '../../../../engine/fold/ops';
+import { foldUnfold, turnOver, use, valley, tag } from '../../../../engine/fold/ops';
 import { O2, O3 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
@@ -59,7 +59,7 @@ export const fortuneTeller: ModelDef = {
       do: [
         foldUnfold({ line: O3(L.crease('q-b'), L.crease('q-t')), moving: P.intersect(L.crease('q-b'), L.crease('q-l')), layers: 'all', name: 'half-h' }),
         foldUnfold({ line: O3(L.crease('q-l'), L.crease('q-r')), moving: P.intersect(L.crease('q-b'), L.crease('q-l')), layers: 'all', name: 'half-v' }),
-      ],
+      tag('model', { region: [[0.24, 0.24], [0.76, 0.24], [0.76, 0.76], [0.24, 0.76]] })],
       say: bi(
         'Сложите квадрат пополам по горизонтали, хорошо прогладьте и разверните. Затем так же сложите и разверните его по вертикали. Эти две складки помогут кармашкам раскрываться.',
         'Fold the square in half horizontally, crease firmly and unfold. Then fold and unfold it vertically in the same way. These two creases let the pockets open.',
@@ -68,9 +68,9 @@ export const fortuneTeller: ModelDef = {
     },
   ],
   final: {
-    shaping: [{ kind: 'open', region: 'pockets', angle: 70 }],
+    shaping: [{ kind: 'open', region: 'model', angle: 45 }],
     view: { yaw: 20, pitch: 35 },
-    action: { kind: 'talk', frames: 16 },
+    action: { kind: 'talk', frames: [[{ kind: 'open', region: 'model', angle: 10 }], [{ kind: 'open', region: 'model', angle: 45 }]] },
   },
   expect: {
     // Hand check: the blintz square (vertices at the edge midpoints) has side

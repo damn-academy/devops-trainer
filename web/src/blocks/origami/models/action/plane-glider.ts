@@ -22,7 +22,11 @@ export const planeGlider: ModelDef = {
     'Самолёт с тупым носом и широкими прямыми крыльями: он летит медленно и долго, если пустить его плавно, без замаха.',
     'A plane with a blunt nose and wide straight wings: it flies slowly and for a long time when launched gently, without a big swing.',
   ),
-  origin: { kind: 'course', sources: ['paper-plane-wiki', 'nasa-cg', 'nasa-cp'] },
+  origin: {
+    kind: 'course',
+    note: bi('Планер придуман для курса как противоположность «стреле»: у него тупой нос и широкие крылья, поэтому он летит медленно и далеко.', 'The glider was designed for the course as the opposite of the dart: it has a blunt nose and wide wings, so it flies slowly and far.'),
+    sources: ['paper-plane-wiki', 'nasa-cg', 'nasa-cp'],
+  },
   designNote: bi(
     'Модель придумана для курса как противоположность «стреле»: тот же нос из двух загнутых углов, но острие отогнуто назад до точки, где сошлись углы, а крылья сложены параллельно килю на трёх восьмых высоты листа. Так крылья становятся вдвое шире, центр давления сдвигается к середине, а тройной слой бумаги у носа держит центр тяжести впереди него. Тупой нос встречается у многих бумажных самолётов, а в курсе планер нужен, чтобы сравнить его полёт с полётом «стрелы» и увидеть, как ширина крыла и положение центра тяжести меняют траекторию.',
     'The model was designed for the course as the opposite of the dart: the same nose of two folded corners, but its tip is folded back to the point where the corners met, and the wings are folded parallel to the keel at three eighths of the sheet’s height. This makes the wings twice as wide and moves the centre of pressure towards the middle, while the triple layer at the nose keeps the centre of gravity ahead of it. Blunt noses are common on paper planes; in the course the glider is there to compare its flight with the dart’s and to see how wing width and the centre of gravity change the flight path.',
@@ -95,9 +99,8 @@ export const planeGlider: ModelDef = {
     },
   ],
   final: {
-    shaping: [{ kind: 'open', region: 'wings', angle: 100 }],
     view: { yaw: -30, pitch: 20 },
-    action: { kind: 'fly', frames: 24 },
+    action: { kind: 'fly', frames: [] },
   },
   expect: {
     // Hand check: the nose edge stands at x = √2 − 1/4 ≈ 1.164 and reaches down

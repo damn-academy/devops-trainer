@@ -19,7 +19,11 @@ export const envelopeLetter: ModelDef = {
     'Лист A4 с вашим письмом складывается в длинный конверт, который держится закрытым без клея и марки-наклейки.',
     'An A4 sheet with your letter on it folds into a long envelope that stays shut without glue or a sticker.',
   ),
-  origin: { kind: 'course', sources: ['gilad-envelope'] },
+  origin: {
+    kind: 'course',
+    note: bi('Конверт из листа A4 придуман для курса: острый клапан складывается как нос бумажного самолёта и сам запирает конверт.', 'The A4 envelope was designed for the course: its pointed flap is folded like the nose of a paper plane and locks the envelope by itself.'),
+    sources: ['gilad-envelope'],
+  },
   designNote: bi(
     'Модель курса. Острый клапан складывается так же, как нос бумажного самолёта, корпус — сгибом правого края к основанию клапана, а замок получается сам: кончик клапана заходит за край корпуса примерно на девять миллиметров и обхватывает его. Мы проверили, что этот запас зависит только от пропорций листа A4 (1 : √2), поэтому замок работает на любом листе этого формата. Письма-конверты известны давно, а в базе Гилада Аарони есть десятки складных писем; модели с таким замком мы там не нашли.',
     'A course model. The pointed flap is folded like the nose of a paper plane, the body by folding the right edge to the base of the flap, and the lock comes by itself: the tip of the flap reaches about nine millimetres past the edge of the body and wraps round it. We checked that this margin depends only on the proportions of A4 (1 : √2), so the lock works on any sheet of this format. Letters that fold into envelopes are old, and Gilad Aharoni’s database lists dozens of letter folds; we found no model with this lock there.',

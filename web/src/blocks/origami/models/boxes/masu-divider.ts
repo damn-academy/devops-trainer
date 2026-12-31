@@ -37,7 +37,7 @@ export const masuDivider: ModelDef = {
     use('origami.base.waterbomb'),
   ],
   final: {
-    shaping: [{ kind: 'spread', flap: 'all', angle: 90 }],
+    shaping: [{ kind: 'inflate' }],
     view: { yaw: 45, pitch: 40 },
   },
   expect: {

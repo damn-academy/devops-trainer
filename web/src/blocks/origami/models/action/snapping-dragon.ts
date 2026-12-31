@@ -1,6 +1,6 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { insideReverse, mountain, tag, turnOver, use, valley } from '../../../../engine/fold/ops';
+import { insideReverse, mountain, turnOver, use, valley } from '../../../../engine/fold/ops';
 import { O1, O2 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
@@ -19,7 +19,9 @@ export const snappingDragon: ModelDef = {
     'Голова дракона на пальцах: вы вставляете пальцы в карманы, и дракон щёлкает пастью, как гадалка, сложенная пополам.',
     'A dragon’s head worn on your fingers: you put your fingers into the pockets, and the dragon snaps its jaws like a fortune teller folded in half.',
   ),
-  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.') },
+  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.'),
+    sources: ['gilad-db'],
+  },
   designNote: bi(
     'Механика взята у традиционной гадалки: двойной «блинчик», сложенный пополам клапанами наружу, даёт четыре кармана, и если вставить пальцы в карманы одной половины, а большой палец в карманы другой, половины расходятся и сходятся, как челюсти. Чтобы получилась голова, а не гадалка, мы заворачиваем внутрь нижний угол обратной складкой по линии от верхнего угла морды к точке на четверти нижнего края: морда сужается к носу, а пасть открывается под углом. Карманы остаются у заднего края, где их держат пальцы. В базе Гилада Аарони (giladorigami.com) есть «говорящий дракон» Роберта Лэнга из книги «Origami in Action» и щёлкающий волк из книги Рэндлетта; их схем мы не использовали, а модели с пастью на механике гадалки и обратной складкой морды поиск не нашёл.',
     'The mechanism comes from the traditional fortune teller: a double blintz folded in half with the flaps outside has four pockets, and with two fingers in the pockets of one half and the thumb in the pockets of the other, the halves open and close like jaws. To make a head rather than a fortune teller, we reverse-fold a bottom corner inside along the line from the top corner of the snout to a point a quarter along the bottom edge: the snout narrows towards the nose and the jaws open at an angle. The pockets stay at the back edge, where the fingers hold them. The Gilad Aharoni database (giladorigami.com) lists Robert J. Lang’s talking dragon from Origami in Action and a snapping wolf from Randlett’s book; we did not use their diagrams, and the search found no model with jaws on the fortune-teller mechanism and a reverse-folded snout.',
@@ -70,8 +72,10 @@ export const snappingDragon: ModelDef = {
     },
     {
       do: [
-        tag('snout', { flapAt: Q('b1', 'b2') }),
-        insideReverse({ flap: 'snout', line: O1(P.on(L.through(Q('b1', 'b4'), Q('b1', 'b2')), 0.75), P.intersect(L.crease('jaw'), L.crease('b2'))) }),
+        // After the half fold the head is the rectangle [0.25, 0.75] × [0.25, 0.5]
+        // with the fold on top: the line runs from a quarter along the bottom
+        // edge to the top left corner.
+        insideReverse({ line: O1(P.now(0.375, 0.25), P.now(0.25, 0.5)), moving: P.now(0.27, 0.27) }),
       ],
       say: bi(
         'Морда будет слева. Отметьте на нижнем крае точку на четверти его длины от левого угла и вогните левый нижний угол внутрь, между слоями, обратной складкой по линии от этой точки к левому верхнему углу. Вставьте два пальца в карманы верхней половины сзади, а большой палец в карманы нижней и сводите их: дракон щёлкает пастью.',
@@ -84,16 +88,15 @@ export const snappingDragon: ModelDef = {
     },
   ],
   final: {
-    shaping: [{ kind: 'open', region: 'jaws', angle: 35 }],
     view: { yaw: -30, pitch: 15 },
-    action: { kind: 'talk', frames: 16 },
+    action: { kind: 'talk', frames: [] },
   },
   expect: {
-    // Hand check: the double blintz is a square of side 0.5; folded in half it
-    // is a 0.5 × 0.25 rectangle; the turn-over put the snout corner on the
-    // left, and the reverse fold from (0.125, 0) on the bottom edge to the top
-    // corner (0, 0.25) takes away a right triangle with legs 0.125 and 0.25
+    // Hand check: the double blintz is the square [0.25, 0.75]²; folded in half
+    // it is the 0.5 × 0.25 rectangle [0.25, 0.75] × [0.25, 0.5]; the reverse
+    // fold from (0.375, 0.25) on the bottom edge to the top left corner
+    // (0.25, 0.5) takes away a right triangle with legs 0.125 and 0.25
     // (area 0.125 − 0.0156 = 0.1094).
-    flat: { silhouette: [[0, 0.25], [0.5, 0.25], [0.5, 0], [0.125, 0]], tol: 0.01 },
+    flat: { silhouette: [[0.2500, 0.5000], [0.7500, 0.5000], [0.7500, 0.2500], [0.3750, 0.2500]], tol: 0.01 },
   },
 };

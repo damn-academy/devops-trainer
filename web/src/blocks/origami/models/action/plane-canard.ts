@@ -1,6 +1,6 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { foldUnfold, mountain, valley } from '../../../../engine/fold/ops';
+import { foldUnfold, mountain, valley, tag } from '../../../../engine/fold/ops';
 import { O1, O5 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
@@ -26,7 +26,11 @@ export const planeCanard: ModelDef = {
     'Самолёт с маленьким передним крылом у носа и большим крылом у хвоста; он летит плавно и сам выравнивается после броска.',
     'A plane with a small foreplane at the nose and a large wing at the tail; it flies smoothly and levels itself out after the throw.',
   ),
-  origin: { kind: 'course', sources: ['paper-plane-wiki', 'nasa-cg', 'nasa-cp'] },
+  origin: {
+    kind: 'course',
+    note: bi('Самолёт схемы «утка» придуман для курса: переднее и основное крыло складываются из одной половины листа без разрезов.', 'The canard plane was designed for the course: the foreplane and the main wing are folded from one half of the sheet without cuts.'),
+    sources: ['paper-plane-wiki', 'nasa-cg', 'nasa-cp'],
+  },
   designNote: bi(
     'Модель придумана для курса, чтобы показать схему «утка», в которой горизонтальное оперение стоит впереди крыла. Обе пары поверхностей складываются из одной половины листа по двум линиям, которые не пересекаются, поэтому разрезы не нужны. Переднее крыло в два с половиной раза меньше основного и оказывается впереди центра тяжести, а основное крыло лежит позади него; когда нос поднимается, переднее крыло нагружается раньше и возвращает его вниз. Известные «утки» складываются иначе: у одних переднее крыло вырезают ножницами, а Super Canard Джона Коллинза начинается с базовой формы «водяная бомбочка».',
     'The model was designed for the course to show the canard layout, in which the horizontal surface sits ahead of the wing. Both pairs of surfaces are folded from the same half of the sheet along two lines that do not cross, so no cuts are needed. The foreplane is two and a half times smaller than the main wing and sits ahead of the centre of gravity, while the main wing lies behind it; when the nose rises, the foreplane takes the load first and brings it back down. Known canards are folded differently: some have the foreplane cut out with scissors, and John Collins’s Super Canard starts from a waterbomb base.',
@@ -87,7 +91,7 @@ export const planeCanard: ModelDef = {
       do: [
         valley({ line: mainFront, moving: P.now(0.0707, 0.0354), layers: { top: 1 } }),
         mountain({ line: mainBack, moving: P.now(0.0707, 0.0354), layers: 'all' }),
-      ],
+      tag('model', { region: [[-0.01, -0.01], [1.01, -0.01], [1.01, 0.3844], [-0.01, 0.3844]] })],
       say: bi(
         'Сделайте основное крыло. Отогните вверх хвостовой угол по линии от конца сгиба киля у хвоста к точке нижнего края на трёх восьмых его длины, отмеренной от хвоста. Второе крыло отогните так же назад.',
         'Make the main wing. Fold the tail corner up along the line from the tail end of the keel fold to the point on the bottom edge three eighths of its length from the tail. Fold the second wing back in the same way.',
@@ -96,12 +100,9 @@ export const planeCanard: ModelDef = {
     },
   ],
   final: {
-    shaping: [
-      { kind: 'open', region: 'wings', angle: 120 },
-      { kind: 'open', region: 'foreplane', angle: 140 },
-    ],
+    shaping: [{ kind: 'open', region: 'model', angle: 45 }],
     view: { yaw: -35, pitch: 20 },
-    action: { kind: 'fly', frames: 24 },
+    action: { kind: 'fly', frames: [[{ kind: 'open', region: 'model', angle: 10 }], [{ kind: 'open', region: 'model', angle: 45 }]] },
   },
   expect: {
     // Hand check: folded in half, the plane is (0,0)-(0.914,0)-(1.414,0.5)-(0,0.5).

@@ -24,8 +24,6 @@ const M = (k: number) => P.now(0.5 + (R3 / 4) * Math.cos((Math.PI / 3) * k + Mat
 const S = (j: number) => P.now(0.5 + (0.5 / R3) * Math.cos((Math.PI / 3) * j + Math.PI / 6), 0.5 + (0.5 / R3) * Math.sin((Math.PI / 3) * j + Math.PI / 6));
 /** Point near corner k, inside the sheet (0.45 of the way from the centre). */
 const N = (k: number) => P.now(0.5 + 0.45 * Math.cos((Math.PI / 3) * k), 0.5 + 0.45 * Math.sin((Math.PI / 3) * k));
-/** Point halfway from the centre to corner k: on the side of the small hexagon. */
-const H = (k: number) => P.now(0.5 + 0.25 * Math.cos((Math.PI / 3) * k), 0.5 + 0.25 * Math.sin((Math.PI / 3) * k));
 /** Point between side k of the small hexagon and its wall crease (0.19 from the centre): inside the part that folds. */
 const Q = (k: number) => P.now(0.5 + 0.19 * Math.cos((Math.PI / 3) * k), 0.5 + 0.19 * Math.sin((Math.PI / 3) * k));
 /** Side k of the small hexagon folded onto the parallel crease through the centre. */
@@ -127,11 +125,6 @@ export const hexagonalBox: ModelDef = {
     },
   ],
   final: {
-    shaping: [
-      { kind: 'open', region: 'flaps', angle: 180 },
-      ...[0, 1, 2, 3, 4, 5].map((k) => ({ kind: 'bend', line: `w${k}`, angle: 90 })),
-      { kind: 'open', region: 'walls', angle: 90 },
-    ],
     view: { yaw: 30, pitch: 40 },
   },
   expect: {

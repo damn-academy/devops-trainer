@@ -17,7 +17,9 @@ export const basket: ModelDef = {
     'Корзинка из прямоугольного листа, у которой концы полосы сходятся над квадратным дном и запираются друг в друге, образуя ручку.',
     'A basket from a rectangular sheet whose strip ends meet over a square bottom and lock into each other to form the handle.',
   ),
-  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.') },
+  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.'),
+    sources: [],
+  },
   designNote: bi(
     'Корзинка рассчитана из длины полосы. Дно занимает треть длины, а каждый конец — тоже треть, поэтому концы, наклонённые внутрь под углом около 50° к дну, заходят друг на друга примерно на седьмую часть длины и запираются: конец вставляется в карман между основным слоем и загнутыми краями другого конца. Загнутые к середине длинные края делают полосу вдвое толще и становятся низкими стенками по бокам дна. Поиск по сети показал корзинки с отдельной или приклеенной ручкой, но корзинки из одной полосы с запирающимися концами среди найденных описаний нет.',
     'The basket is worked out from the length of the strip. The bottom takes a third of the length and each end another third, so the ends, leaning inwards at about 50° to the bottom, overlap by about a seventh of the length and lock: one end slides into the pocket between the main layer and the folded edges of the other end. The long edges folded to the middle make the strip twice as thick and become low walls at the sides of the bottom. A web search showed baskets with a separate or glued handle, but none of the descriptions found is made from one strip with locking ends.',
@@ -68,11 +70,7 @@ export const basket: ModelDef = {
     },
   ],
   final: {
-    shaping: [
-      { kind: 'open', region: 'side-walls', angle: 90 },
-      { kind: 'bend', line: 'base-l', angle: 130 },
-      { kind: 'bend', line: 'base-r', angle: 130 },
-    ],
+    shaping: [{ kind: 'inflate' }],
     view: { yaw: 30, pitch: 20 },
   },
   expect: {

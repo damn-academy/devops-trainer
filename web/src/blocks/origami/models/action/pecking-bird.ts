@@ -18,7 +18,9 @@ export const peckingBird: ModelDef = {
     'Птичка из базовой формы «воздушный змей», которая клюёт, когда вы постукиваете пальцем по её хвосту.',
     'A bird from a kite base that pecks when you tap its tail with your finger.',
   ),
-  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.') },
+  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.'),
+    sources: ['gilad-db'],
+  },
   designNote: bi(
     'Птичка устроена как качели. «Воздушный змей», сложенный пополам по оси, лежит на сгибе, а узкий конец, вогнутый обратной складкой под прямым углом к оси, уходит вниз и становится шеей с клювом. Птичка опирается на кончик клюва и на заднюю часть сгиба; точка поворота лежит там, где шея отходит от тела, поэтому лёгкий удар по хвосту поднимает клюв, а под весом шеи он падает обратно и стучит по столу. Сгиб шеи проходит через точку на 0,35 длины оси от узкого конца: так шея выходит примерно на треть длины тела, и птичка не опрокидывается. В базе Гилада Аарони (giladorigami.com) есть «клюющая птица» Пола Джексона; его схемы мы не видели и не использовали, а наша модель из «воздушного змея» с одной обратной складкой совпадений в поиске не дала.',
     'The bird works like a seesaw. The kite base folded in half along its axis lies on its fold, and the narrow point, reverse-folded at a right angle to the axis, goes down and becomes the neck with the beak. The bird rests on the beak tip and on the back part of the fold; the pivot is where the neck leaves the body, so a light tap on the tail lifts the beak, and the weight of the neck brings it back down to knock on the table. The neck fold passes through a point 0.35 of the axis from the narrow point: the neck then comes out at about a third of the body’s length, and the bird does not tip over. The Gilad Aharoni database (giladorigami.com) lists a pecking bird by Paul Jackson; we have not seen or used his diagrams, and our kite-base model with a single reverse fold found no match in the search.',
@@ -63,7 +65,7 @@ export const peckingBird: ModelDef = {
   ],
   final: {
     view: { yaw: -15, pitch: 5 },
-    action: { kind: 'flap', frames: 16 },
+    action: { kind: 'flap', frames: [] },
   },
   expect: {
     // Hand check (kite along the diagonal (0, 0)–(1, 1); the mountain fold leaves

@@ -21,7 +21,9 @@ export const pyramidBox: ModelDef = {
     'Четырёхгранная пирамидка из одного квадрата, которой накрывают маленький подарок: углы листа загнуты к вершине, и поэтому нижний край у неё сложен вдвое и жёсткий.',
     'A four-sided pyramid from one square that covers a small gift: the corners of the sheet are folded up towards the tip, so the bottom edge is doubled and stiff.',
   ),
-  origin: { kind: 'course', note: bi('Модель придумана для курса на основе базовой формы «квадрат».', 'Designed for the course on the preliminary base.') },
+  origin: { kind: 'course', note: bi('Модель придумана для курса на основе базовой формы «квадрат».', 'Designed for the course on the preliminary base.'),
+    sources: ['gilad-db'],
+  },
   designNote: bi(
     'Базовая форма «квадрат» уже содержит пирамиду: если раскрыть её и поставить на открытый конец, четыре грани сходятся в центре листа. Мешают ей стоять свободные углы листа, которые расходятся внизу. Поэтому открытый конец каждой половины загибается вверх, к закрытой вершине: углы листа ложатся на грани снаружи, нижний край становится сгибом, а не свободными краями, и пирамидка держит форму без клея. Высота пирамидки из квадрата 20\u00a0см около 5\u00a0см. Поиск по сети и по записям базы Гилада Аарони показал авторские пирамиды, например Томо Огавы, но их схем мы не видели; той же последовательности из базовой формы «квадрат» среди найденных описаний нет.',
     'The preliminary base already contains a pyramid: opened and stood on its open end, it has four faces that meet at the centre of the sheet. What stops it from standing are the loose corners of the sheet spreading at the bottom. So the open end of each half folds up to the closed point: the corners lie on the faces from outside, the bottom edge becomes a fold instead of loose edges, and the pyramid keeps its shape without glue. A 20\u00a0cm square gives a pyramid about 5\u00a0cm high. A search of the web and of Gilad Aharoni’s database entries showed authored pyramids, for example by Tomo Ogawa, but we have not seen their diagrams; none of the descriptions found uses the same sequence from the preliminary base.',
@@ -61,7 +63,10 @@ export const pyramidBox: ModelDef = {
       ),
     },
   ],
-  final: { shaping: [{ kind: 'open', region: 'faces', angle: 90 }, { kind: 'inflate' }], view: { yaw: 30, pitch: 20 } },
+  final: {
+    shaping: [{ kind: 'inflate' }],
+    view: { yaw: 30, pitch: 20 },
+  },
   expect: {
     // Hand check: both halves fold along the horizontal diagonal through the
     // side corners, which leaves the right triangle under the closed point:

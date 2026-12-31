@@ -77,9 +77,9 @@ export const talkingCrow: ModelDef = {
     },
   ],
   final: {
-    shaping: [{ kind: 'spread', region: 'body', angle: 30 }],
+    shaping: [{ kind: 'inflate' }],
     view: { yaw: 30, pitch: 10 },
-    action: { kind: 'talk', frames: 16 },
+    action: { kind: 'talk', frames: [[{ kind: 'inflate' }]] },
   },
   expect: {
     // Hand check: the folded kite is (0,0)-(1,1)-(0.414,1). The neck line x = 0.3

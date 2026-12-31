@@ -75,9 +75,9 @@ export const talkingFish: ModelDef = {
     },
   ],
   final: {
-    shaping: [{ kind: 'open', region: 'mouth', angle: 40 }],
+    shaping: [{ kind: 'inflate' }],
     view: { yaw: -20, pitch: 20 },
-    action: { kind: 'talk', frames: 16 },
+    action: { kind: 'talk', frames: [[{ kind: 'inflate' }]] },
   },
   expect: {
     // Hand check (waterbomb in the frame apex (0, 0.5), base x = 0.5): the body

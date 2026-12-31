@@ -20,7 +20,11 @@ export const envelopeCd: ModelDef = {
     'Квадратный конверт для компакт-диска или открытки из длинного листа: держится закрытым без клея.',
     'A square sleeve for a compact disc or a card from a long sheet: it stays closed without glue.',
   ),
-  origin: { kind: 'course', sources: ['gilad-envelope'] },
+  origin: {
+    kind: 'course',
+    note: bi('Конверт для диска придуман для курса: лист 1 : 2 складывается в квадратный конверт, который держится без клея.', 'The disc sleeve was designed for the course: a 1 : 2 sheet folds into a square sleeve that holds without glue.'),
+    sources: ['gilad-envelope'],
+  },
   designNote: bi(
     'Модель курса. Пропорции листа 1 : 2 подобраны так, чтобы корпус после сгибов к средней линии и кармана получился квадратным, а свисающая часть верхней половины оказалась такой высоты, чтобы обхватить нижний край и лечь на обороте во всю высоту конверта. Похожие конверты для дисков в базе Гилада Аарони складывают из квадрата или A4 с заправкой клапана; модели с таким обхватом мы там не нашли.',
     'A course model. The 1 : 2 proportions are chosen so that the body, after folding the long edges to the centre line and making the pocket, comes out square, and the part of the top half that hangs down is exactly high enough to wrap round the bottom edge and lie on the back over the whole height of the sleeve. Similar disc sleeves in Gilad Aharoni’s database are folded from a square or A4 with a tucked flap; we found no model with this wrap there.',

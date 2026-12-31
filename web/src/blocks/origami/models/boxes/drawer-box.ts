@@ -17,7 +17,9 @@ export const drawerBox: ModelDef = {
     'Пенал из двух одинаковых листов: из одного складывается ящик, из другого чехол, в котором ящик выдвигается, как в спичечном коробке.',
     'A pencil box from two identical sheets: one becomes the drawer and the other the sleeve in which the drawer slides like a matchbox.',
   ),
-  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.') },
+  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.'),
+    sources: [],
+  },
   designNote: bi(
     'Ящик и чехол складываются из одинаковых листов, и поэтому чехол сам выходит чуть больше ящика: ящик занимает две трети длины листа и восьмую часть его ширины в высоту, а чехол обнимает его по четырём продольным складкам, сделанным по самому ящику. Двойные торцевые стенки держат ящик без клея, а за загнутый край торца его удобно выдвигать. Из листов 15 на 22,5\u00a0см выходит пенал длиной 15\u00a0см для карандашей и ручек. Поиск по сети показал коробки с ящиком из двух квадратов, а не пенал из двух прямоугольников с такой разметкой.',
     'The drawer and the sleeve are folded from identical sheets, so the sleeve naturally comes out slightly larger than the drawer: the drawer takes two thirds of the sheet’s length and an eighth of its width in height, and the sleeve wraps it along four lengthwise creases made around the drawer itself. Double end walls hold the drawer together without glue, and the turned-in end gives a grip for pulling it out. Sheets of 15 by 22.5\u00a0cm give a 15\u00a0cm pencil box for pencils and pens. A web search showed drawer boxes from two squares, not a pencil box from two rectangles marked out this way.',
@@ -82,10 +84,6 @@ export const drawerBox: ModelDef = {
     },
   ],
   final: {
-    shaping: [
-      { kind: 'open', region: 'walls', angle: 90 },
-      { kind: 'open', region: 'ends', angle: 90 },
-    ],
     view: { yaw: 35, pitch: 30 },
   },
   expect: {

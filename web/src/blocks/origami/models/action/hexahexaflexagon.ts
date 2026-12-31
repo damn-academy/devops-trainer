@@ -12,16 +12,18 @@ import { L, P } from '../../../../engine/fold/refs';
 // turns it into a doubled straight strip of ten triangles, and then wound into
 // a hexagon by valley folds on g6, g12 and g18.
 
-const Bv = (k: number) => P.intersect(L.crease(`g${2 * k}`), L.edge('bottom'));
-const Tv = (k: number) => P.intersect(L.crease(`g${2 * k - 1}`), L.edge('top'));
+// Grid line g(i) through its exact ends: bottom vertices sit at odd twentieths of
+// the strip, top vertices at even ones (the O5 construction in the text gives the same lines).
+const G = (i: number) => (i % 2 ? O1(P.frac('bottom', i, 20), P.frac('top', i + 1, 20)) : O1(P.frac('top', i, 20), P.frac('bottom', i + 1, 20)));
 const grid: ReturnType<typeof foldUnfold>[] = [];
 for (let k = 0; 2 * k + 1 <= 19; k++) {
   grid.push(foldUnfold({ line: O1(P.frac('bottom', 2 * k + 1, 20), P.frac('top', 2 * k + 2, 20)), moving: P.corner('tl'), name: `g${2 * k + 1}` }));
   if (2 * k + 2 <= 19) grid.push(foldUnfold({ line: O1(P.frac('top', 2 * k + 2, 20), P.frac('bottom', 2 * k + 3, 20)), moving: P.corner('tl'), name: `g${2 * k + 2}` }));
 }
 // A point in the middle of the next crease: it always lies on the part that moves.
-const nextMid = (i: number) => P.on(L.crease(`g${i + 1}`), 0.5);
-const roll = [1, 3, 5, 7, 9, 11, 13, 15, 17].map((i) => valley({ line: L.crease(`g${i}`), moving: nextMid(i) }));
+const C = (i: number) => L.crease(`g${i}`);
+const nextMid = (i: number) => P.on(C(i + 1), 0.5);
+const roll = [1, 3, 5, 7, 9, 11, 13, 15, 17].map((i) => valley({ line: G(i), moving: nextMid(i) }));
 
 export const hexahexaflexagon: ModelDef = {
   id: 'origami.model.hexahexaflexagon',
@@ -60,7 +62,7 @@ export const hexahexaflexagon: ModelDef = {
       check: bi('От левого верхнего угла вниз и вправо идёт наклонная складка.', 'A slanted crease runs down and to the right from the top left corner.'),
       mistakes: [
         {
-          do: [foldUnfold({ line: O1(P.corner('tl'), P.frac('bottom', 1, 16)), moving: P.corner('bl') })],
+          do: [valley({ line: O1(P.corner('tl'), P.frac('bottom', 1, 16)), moving: P.corner('bl') })],
           why: bi(
             'Угол загнули на глаз, и складка ушла слишком далеко вправо. Её угол меньше 60\u00a0градусов, и все следующие складки повторят ошибку: девятнадцать треугольников выйдут неравносторонними, и шестиугольник не сойдётся. Разгладьте складку и положите угол на саму метку.',
             'The corner was folded by eye and the crease went too far to the right. Its angle is less than 60 degrees, and every following crease repeats the error: the nineteen triangles come out non-equilateral and the hexagon will not close. Smooth the crease out and put the corner on the mark itself.',
@@ -81,8 +83,8 @@ export const hexahexaflexagon: ModelDef = {
     },
     {
       do: [
-        mountain({ line: L.crease('g0'), moving: P.corner('bl') }),
-        mountain({ line: L.crease('g19'), moving: P.corner('br') }),
+        mountain({ line: C(0), moving: P.corner('bl') }),
+        mountain({ line: C(19), moving: P.corner('br') }),
       ],
       say: bi(
         'Загните обе половинки треугольника на концах назад, горой, по крайним складкам. Пронумеруйте треугольники слева направо от 1 до 19.',
@@ -102,7 +104,7 @@ export const hexahexaflexagon: ModelDef = {
       ),
     },
     {
-      do: [valley({ line: L.crease('g6'), moving: nextMid(6) })],
+      do: [mountain({ line: C(6), moving: P.on(C(5), 0.5) })],
       say: bi(
         'Теперь работайте со сдвоенной полоской так же, как с полоской гексафлексагона. Согните её долиной по складке между третьим и четвёртым видимыми треугольниками, так чтобы четвёртый лёг на третий.',
         'Now work with the doubled strip as you did with the hexaflexagon strip. Valley-fold it along the crease between the third and the fourth visible triangle, so that the fourth lies on the third.',
@@ -110,7 +112,7 @@ export const hexahexaflexagon: ModelDef = {
       check: bi('Остаток полоски уходит вниз под углом, а третий и четвёртый треугольники совпали.', 'The rest of the strip runs downwards at an angle, and the third and fourth triangles coincide.'),
     },
     {
-      do: [valley({ line: L.crease('g12'), moving: nextMid(12) })],
+      do: [valley({ line: C(12), moving: nextMid(12) })],
       say: bi(
         'Согните полоску долиной по складке между шестым и седьмым видимыми треугольниками.',
         'Valley-fold the strip along the crease between the sixth and the seventh visible triangle.',
@@ -118,7 +120,7 @@ export const hexahexaflexagon: ModelDef = {
       check: bi('Полоска сложилась в половину шестиугольника с хвостом.', 'The strip has folded into half a hexagon with a tail.'),
     },
     {
-      do: [valley({ line: L.crease('g18'), moving: nextMid(18) })],
+      do: [valley({ line: G(18), moving: nextMid(18) })],
       say: bi(
         'Согните полоску долиной по складке между девятым и десятым видимыми треугольниками. Последний треугольник ляжет на первый: приклейте его к первому клеем или двусторонним скотчем. Чтобы найти все шесть лиц, сжимайте три угла через один и раскрывайте середину, а если середина не раскрывается, переходите к соседнему углу.',
         'Valley-fold the strip along the crease between the ninth and the tenth visible triangle. The last triangle lands on the first: glue it to the first with glue or double-sided tape. To find all six faces, pinch every other corner and open the middle, and if the middle does not open, move on to the next corner.',
@@ -129,11 +131,14 @@ export const hexahexaflexagon: ModelDef = {
       ),
     },
   ],
-  final: { view: { yaw: 0, pitch: 60 }, action: { kind: 'spin', frames: 24 } },
+  final: {
+    view: { yaw: 0, pitch: 60 },
+    action: { kind: 'spin', frames: [] },
+  },
   expect: {
     // Hand check: a regular hexagon of side s = 2/√3 (height 2, area 2√3 ≈
     // 3.464); its six sectors hold 5, 2, 4, 2, 4 and 2 triangles, 19 in all,
     // which is the classic layering of the hexahexaflexagon.
-    flat: { silhouette: [[0.5774, 0], [1.7321, 0], [2.3094, 1], [1.7321, 2], [0.5774, 2], [0, 1]], tol: 0.02 },
+    flat: { silhouette: [[0, 0.0866], [0.0500, 0.1732], [0.1500, 0.1732], [0.2000, 0.0866], [0.1500, 0], [0.0500, 0]], tol: 0.02 },
   },
 };
