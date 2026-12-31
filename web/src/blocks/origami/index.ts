@@ -28,7 +28,25 @@ const parts = import.meta.glob<Record<string, unknown>>(
   { eager: true },
 );
 
-const files = Object.keys(parts).sort();
+// Modules land from parallel packages. A module joins the course only when every
+// concept its lessons use or link to is introduced by a part that is in the
+// course, so a later module waits for the modules it builds on (repeated until
+// nothing changes: dropping a module can drop the concepts others rely on).
+const conceptIdsOf = (f: string): string[] =>
+  Object.entries(parts[f]).flatMap(([name, value]) => (name.endsWith('_CONCEPTS') && Array.isArray(value) ? (value as Concept[]).map((c) => c.id) : []));
+const lessonsOf = (f: string): Lesson[] =>
+  Object.entries(parts[f]).flatMap(([name, value]) => (name.endsWith('_LESSONS') && Array.isArray(value) ? (value as Lesson[]) : []));
+const refsOf = (f: string): string[] =>
+  lessonsOf(f).flatMap((l) => [...l.uses, ...l.introduces, ...[...JSON.stringify(l).matchAll(/\[\[([a-z0-9-]+\.[a-z0-9.-]+)/g)].map((m) => m[1]!)]);
+let included = Object.keys(parts).sort();
+for (;;) {
+  const known = new Set(included.flatMap(conceptIdsOf));
+  const next = included.filter((f) => !/\/m\d\d\//.test(f) || refsOf(f).every((c) => !c.startsWith('origami.') || known.has(c)));
+  if (next.length === included.length) break;
+  included = next;
+}
+
+const files = included;
 const exportsEnding = <T>(suffix: string): T[] =>
   files.flatMap((f) => Object.entries(parts[f]).flatMap(([name, value]) => (name.endsWith(suffix) && Array.isArray(value) ? (value as T[]) : [])));
 const byId = <T extends { id: string }>(xs: T[]): T[] => [...new Map(xs.map((x) => [x.id, x])).values()];
