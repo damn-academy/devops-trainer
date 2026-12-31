@@ -65,16 +65,16 @@ export const labLizard: Lesson = {
     ),
     text(
       'fold-intro',
-      'Ящерица курса сложена из базы, спроектированной так же, как ваша. Складывайте по схеме и сверяйтесь с эталоном после каждого шага; если ваша модель выглядит иначе, галерея ошибок покажет самые частые промахи этого шага.',
-      'The course’s lizard is folded from a base designed the same way as yours. Fold by the diagram and compare with the reference after every step; if your model looks different, the mistake gallery shows the most common slips of that step.',
+      'Ящерица курса спроектирована тем же методом, но по более простому дереву: у неё нет туловища, все шесть клапанов растут из одной точки и имеют разную длину. Хвост длиной 0,8 стороны стоит в углу напротив короткой головы, задние лапы в двух других углах, а передние на краях рядом с головой. Каждая сторона четырёх треугольников упаковки — активный путь, поэтому треугольники складываются заячьими ушами, и такую базу легко сложить руками. Складывайте по схеме и сверяйтесь с эталоном после каждого шага.',
+      'The course’s lizard is designed by the same method but from a simpler tree: it has no body, all six flaps grow from one point and have different lengths. The tail, 0.8 of the side long, stands in the corner opposite the short head, the hind legs in the other two corners and the front legs on the edges next to the head. Every side of the four triangles of the packing is an active path, so the triangles fold as rabbit ears, and such a base is easy to fold by hand. Fold by the diagram and compare with the reference after every step.',
       'practice',
     ),
     player('fold', 'origami.model.design-lizard'),
     selfcheck('check', 'origami.model.design-lizard'),
     note(
       'summary',
-      'Вы прошли путь проектировщика: дерево, упаковка кругов с рекой туловища, активные пути и молекулы, тень базы и складывание. Сравните свою упаковку с той, из которой сложена ящерица курса: если ваша расстановка дала больший масштаб, ваша ящерица из того же листа выйдет крупнее.',
-      'You have walked the designer’s path: the tree, the packing of circles with the river of the body, active paths and molecules, the shadow of the base and the folding. Compare your packing with the one the course’s lizard is folded from: if your arrangement gave a larger scale, your lizard will come out bigger from the same sheet.',
+      'Вы прошли путь проектировщика: дерево, упаковка кругов с рекой туловища, активные пути и молекулы, тень базы и складывание. Сравните свою упаковку с упаковкой ящерицы курса: река туловища стоит бумаги, и поэтому ваша ящерица с туловищем выходит из того же листа мельче, зато похожа на настоящую.',
+      'You have walked the designer’s path: the tree, the packing of circles with the river of the body, active paths and molecules, the shadow of the base and the folding. Compare your packing with the course lizard’s: the river of the body costs paper, so your lizard with a body comes out smaller from the same sheet but looks like a real one.',
     ),
   ],
 };

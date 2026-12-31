@@ -13,8 +13,8 @@ export const labOneCut: Lesson = {
   block: 'origami',
   title: bi('Практика: звезда, снежинка и «2027» одним разрезом', 'Practice: a star, a snowflake and “2027” with one cut'),
   summary: bi(
-    'Вы вырезаете одним разрезом пятиконечную звезду по схеме из каталога, шестилучевую снежинку и цифры года, складки для которых строит модель из урока о теореме.',
-    'You cut out with one cut a five-pointed star by a catalogue diagram, a six-pointed snowflake and the digits of the year, whose creases the model of the theorem lesson builds.',
+    'Вы вырезаете одним разрезом восьмилучевую звезду по схеме из каталога, шестилучевую снежинку и цифры года, складки для которых строит модель из урока о теореме.',
+    'You cut out with one cut an eight-pointed star by a catalogue diagram, a six-pointed snowflake and the digits of the year, whose creases the model of the theorem lesson builds.',
   ),
   introduces: [],
   uses: ['origami.fold-and-cut-theorem', 'origami.straight-skeleton', 'origami.fold-and-cut-practice'],
@@ -36,6 +36,13 @@ export const labOneCut: Lesson = {
       'The snowflake is folded from the same kind of symmetry as the star, only with six points. Fold the square in half along the diagonal, then fold the triangle in half once more to mark the middle of the long side. From that middle, divide the 180° angle into three equal parts of 60°: fold the right part over first, then the left part on top of it, lining the edges up by eye so that you get a sharp wedge with nothing sticking out. Fold the wedge in half once more along its axis, and you hold one twelfth of a circle.\n\nNow draw one straight line across the wedge with the pencil: from a point on one edge to a point on the other, not perpendicular to the axis but at a slant. Cut along the line and unfold the lower part. Every crease of the wedge reflected the cut like a mirror, so one straight line turned into twelve segments, and together they form a six-pointed star. The steeper the slant of the cut, the sharper the points.',
       'practice',
     ),
+    text(
+      'snow-hex',
+      'Квадрат делится на шесть равных углов только на глаз, а у шестиугольного листа все нужные линии уже есть: они проходят через центр и через вершины или середины сторон. Ниже та же снежинка из шестиугольника, сложенная точно; вырезать шестиугольник из квадрата можно по линейке и транспортиру.',
+      'A square divides into six equal angles only by eye, while a hexagonal sheet already has every line you need: they pass through the centre and through the vertices or the side middles. Below is the same snowflake from a hexagon, folded exactly; you can cut a hexagon out of a square with a ruler and a protractor.',
+      'practice',
+    ),
+    player('snow-player', 'origami.model.design-snowflake-one-cut'),
     ...design(
       'digits',
       { mode: 'cut', shape: 'free', task: { kind: 'cut', id: 'origami.m16.t-cut-digit', prompt: bi('Нарисуйте цифру 2 или 7 одним многоугольником не меньше чем из восьми сторон и постройте её складки.', 'Draw the digit 2 or 7 as one polygon with at least eight sides and build its creases.'), minSides: 8, convex: false } },
@@ -69,8 +76,8 @@ export const labPopup: Lesson = {
   block: 'origami',
   title: bi('Практика: открытка-раскладушка', 'Practice: a pop-up card'),
   summary: bi(
-    'Вы складываете открытку-раскладушку по схеме из каталога, а затем проектируете на модели свою лестницу из ступенек и делаете её из бумаги.',
-    'You fold a pop-up card by the catalogue diagram, then design a staircase of steps of your own on the model and make it from paper.',
+    'Вы делаете открытку-раскладушку с одной ступенькой, а затем проектируете на модели свою лестницу из ступенек и делаете её из бумаги.',
+    'You make a pop-up card with one step, then design a staircase of steps of your own on the model and make it from paper.',
   ),
   introduces: [],
   uses: ['origami.kirigami'],
@@ -80,12 +87,16 @@ export const labPopup: Lesson = {
   sections: [
     text(
       'intro',
-      'Для открытки возьмите лист плотной бумаги формата A5 или половину листа A4: тонкая бумага не удержит ступеньки, и они просядут. Понадобятся ножницы или макетный нож, линейка и карандаш. Сначала сложите открытку по схеме, чтобы руки запомнили, как выдавливается ступенька, а потом спроектируйте свою.',
-      'For the card take a sheet of thick paper of size A5 or half a sheet of A4: thin paper will not hold the steps, and they will sag. You will need scissors or a craft knife, a ruler and a pencil. First fold the card by the diagram so that your hands learn how a step is pushed out, then design your own.',
+      'Для открытки возьмите лист плотной бумаги формата A5 или половину листа A4: тонкая бумага не удержит ступеньки, и они просядут. Понадобятся ножницы или макетный нож, линейка и карандаш. Сначала сделайте открытку с одной ступенькой, чтобы руки запомнили, как выдавливается ступенька, а потом спроектируйте свою.',
+      'For the card take a sheet of thick paper of size A5 or half a sheet of A4: thin paper will not hold the steps, and they will sag. You will need scissors or a craft knife, a ruler and a pencil. First make a card with one step so that your hands learn how a step is pushed out, then design your own.',
       'practice',
     ),
-    player('card-player', 'origami.model.design-popup-card'),
-    selfcheck('card-check', 'origami.model.design-popup-card'),
+    text(
+      'one-step',
+      'Начните с одной ступеньки. Сложите лист пополам поперёк и, не разворачивая, сделайте от сгиба два параллельных надреза длиной 3\u00a0см на расстоянии 4\u00a0см друг от друга. Отогните полоску между надрезами вперёд и назад по линии, соединяющей концы надрезов, чтобы наметить складку, и разверните открытку до прямого угла. Продавите полоску внутрь: её середина уйдёт от сгиба, и полоска встанет ступенькой из двух граней, вертикальной и горизонтальной. Закройте открытку и прогладьте: ступенька должна сложиться внутрь без заломов. Глубина ступеньки равна месту второго сгиба, а высота — длине надреза минус эта глубина, и в живой модели ниже это видно на ползунках.',
+      'Start with one step. Fold the sheet in half crosswise and, without unfolding it, make two parallel cuts 3\u00a0cm long from the fold, 4\u00a0cm apart. Fold the strip between the cuts forwards and back along the line joining the ends of the cuts to crease it, and open the card to a right angle. Push the strip inwards: its middle moves away from the fold, and the strip stands up as a step of two faces, a vertical and a horizontal one. Close the card and press it: the step must fold inside without creasing. The depth of the step equals where the second fold is, and its height equals the cut length minus that depth, and the living model below shows this on its sliders.',
+      'practice',
+    ),
     ...design(
       'own-stairs',
       { mode: 'kirigami', scene: 'popup-steps' },
