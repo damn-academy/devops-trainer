@@ -14,7 +14,7 @@ export function stage3d(label: string): { el: HTMLElement; canvas: HTMLCanvasEle
   let yaw = -0.7, pitch = 0.6, zoom = 1;
   let faces: Face[] = [];
   let projected: { poly: [number, number][]; tag?: string }[] = [];
-  const el = h('div.fd-3d-wrap', {}, canvas, h('p.fd-hint', {}, t(bi('Перетащите модель, чтобы повернуть её; колесо мыши или клавиши + и − приближают.', 'Drag the model to turn it; the mouse wheel or the + and − keys zoom.'))));
+  const el = h('div.fd-3d-wrap', {}, canvas, h('p.fd-hint', {}, t(bi('Перетащите модель мышью, чтобы повернуть её; колесо мыши или клавиши + и − приближают и отдаляют модель.', 'Drag the model to turn it; the mouse wheel or the + and − keys zoom in and out.'))));
   const draw = (fs: Faces) => { faces = fs; render(); };
   type Faces = Face[];
   function render() {

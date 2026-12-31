@@ -51,7 +51,7 @@ export function gridMode(c: ModeCtx): ModeApi {
   let show225 = !!c.props.grid225;
   const st = status();
   const cd = card();
-  const svg = gridSvg(n, n, t(bi('Сетка box pleating с квадратами клапанов', 'Box-pleating grid with the squares of the flaps')));
+  const svg = gridSvg(n, n, t(bi('Сетка для коробчатого складывания с квадратами клапанов', 'Box-pleating grid with the squares of the flaps')));
   const side = h('div.fd-side');
   function update() {
     const rep = gridReport(tree, place, n, unit);
@@ -70,7 +70,7 @@ export function gridMode(c: ModeCtx): ModeApi {
       const r = unit * leafEdge(tree, id);
       const p = place[id];
       const sq = s('rect.fd-flapsq' + (bad.has(id) ? '.fd-bad' : ''), { x: gx(p[0] - r), y: gy(p[1] + r, n), width: 2 * r * CELL, height: 2 * r * CELL });
-      sq.addEventListener('click', () => cd.show(name(tree, id), [bi(`Квадрат этого клапана: полуширина ${fmtNum(r, 1)} клетки, то есть длина клапана ${fmtNum(leafEdge(tree, id), 1)} × ${fmtNum(unit, 1)} клетки на единицу. Бумага внутри квадрата уйдёт на клапан.`, `The square of this flap: half-width ${fmtNum(r, 1)} cells, that is the flap length ${fmtNum(leafEdge(tree, id), 1)} × ${fmtNum(unit, 1)} cells per unit. The paper inside the square goes into the flap.`)]));
+      sq.addEventListener('click', () => cd.show(name(tree, id), [bi(`Полуширина квадрата этого клапана равна ${fmtNum(r, 1)} клетки, то есть длине клапана ${fmtNum(leafEdge(tree, id), 1)}, умноженной на ${fmtNum(unit, 1)} клетки на единицу длины дерева. Бумага внутри квадрата уйдёт на клапан.`, `The half-width of this flap's square is ${fmtNum(r, 1)} cells, that is the flap length ${fmtNum(leafEdge(tree, id), 1)} times ${fmtNum(unit, 1)} cells per tree unit. The paper inside the square goes into the flap.`)]));
       svg.append(sq);
     }
     for (const o of rep.overlaps) svg.append(s('line.fd-overlap', { x1: gx(place[o.a][0]), y1: gy(place[o.a][1], n), x2: gx(place[o.b][0]), y2: gy(place[o.b][1], n) }));
@@ -80,15 +80,15 @@ export function gridMode(c: ModeCtx): ModeApi {
       dot.addEventListener('pointerdown', (e) => drag(e as PointerEvent, id));
       svg.append(dot, s('text.fd-label', { x: gx(p[0]), y: gy(p[1], n) - 9, 'text-anchor': 'middle' }, t(name(tree, id))));
     }
-    if (rep.outside.length) st.set(bi('Кончик клапана должен стоять в узле сетки на листе.', 'A flap tip must stand on a grid point of the sheet.'), 'err');
+    if (rep.outside.length) st.set(bi('Кончик одного из клапанов не попал в узел сетки на листе, а он должен стоять точно в узле.', 'A flap tip must stand on a grid point of the sheet.'), 'err');
     else if (rep.overlaps.length) {
       const o = rep.overlaps[0];
       st.set(bi(`Квадраты «${t(name(tree, o.a), 'ru')}» и «${t(name(tree, o.b), 'ru')}» перекрываются: по большей из двух осей между ними ${fmtNum(cheb(place[o.a], place[o.b]), 1)} клетки, а нужно ${fmtNum(o.need * n, 1)}.`, `The squares “${t(name(tree, o.a), 'en')}” and “${t(name(tree, o.b), 'en')}” overlap: along the larger of the two axes there are ${fmtNum(cheb(place[o.a], place[o.b]), 1)} cells between them, and ${fmtNum(o.need * n, 1)} are needed.`), 'err');
-    } else st.set(bi(`Перекрытий нет. На единицу длины дерева приходится ${fmtNum(unit, 1)} клетки из ${n}, масштаб базы ${fmtNum(unit / n)}.`, `No overlaps. One tree unit takes ${fmtNum(unit, 1)} of ${n} cells; the scale of the base is ${fmtNum(unit / n)}.`), 'ok');
+    } else st.set(bi(`Квадраты не перекрываются. На единицу длины дерева приходится ${fmtNum(unit, 1)} клетки из ${n}, так что масштаб базы равен ${fmtNum(unit / n)}.`, `No overlaps. One tree unit takes ${fmtNum(unit, 1)} of ${n} cells; the scale of the base is ${fmtNum(unit / n)}.`), 'ok');
     side.replaceChildren(
       h('p', {}, t(bi('Длины клапанов в клетках сетки:', 'Flap lengths in grid cells:'))),
       h('table', {}, ...ids.map((id) => h('tr', {}, h('td', {}, t(name(tree, id))), h('td', {}, fmtNum(unit * leafEdge(tree, id), 1))))),
-      h('p.fd-legend', {}, t(bi('Квадрат — бумага клапана, бледные квадратные кольца — реки. Расстояние считается по большей из двух осей, поэтому круги стали квадратами.', 'A square is the paper of a flap, the pale square rings are rivers. Distance is measured along the larger of the two axes, which is why the circles became squares.'))),
+      h('p.fd-legend', {}, t(bi('Квадрат изображает бумагу клапана, а бледные квадратные кольца изображают реки. Расстояние здесь считается по большей из двух осей, поэтому круги стали квадратами.', 'A square is the paper of a flap, the pale square rings are rivers. Distance is measured along the larger of the two axes, which is why the circles became squares.'))),
     );
     if (task) {
       const ok = !rep.overlaps.length && !rep.outside.length;
@@ -116,7 +116,7 @@ export function gridMode(c: ModeCtx): ModeApi {
     toggle(bi('Сетка 22,5°', '22.5° grid'), show225, (v) => { show225 = v; update(); }),
   );
   if (!task) controls.append(slider(bi('Клеток на единицу длины дерева', 'Cells per tree unit'), 0.5, n / 2, 0.5, unit, (v) => { unit = v; update(); }, (v) => fmtNum(v, 1)).el);
-  else controls.append(h('p.fd-hint', {}, t(bi(`На единицу длины дерева здесь приходится ${fmtNum(unit, 1)} клетки: такое расположение существует, его нужно найти.`, `Here one tree unit takes ${fmtNum(unit, 1)} cells: such a layout exists, and you need to find it.`))));
+  else controls.append(h('p.fd-hint', {}, t(bi(`На единицу длины дерева здесь приходится ${fmtNum(unit, 1)} клетки. Расположение клапанов без перекрытий при таком масштабе существует, и его нужно найти.`, `Here one tree unit takes ${fmtNum(unit, 1)} cells: such a layout exists, and you need to find it.`))));
   c.host.append(st.el, h('div.fd-row', {}, svg, side), controls, cd.el);
   cd.clear();
   update();
@@ -171,7 +171,7 @@ export function graftMode(c: ModeCtx): ModeApi {
     host.replaceChildren(svg);
     const square = W === H;
     st.set(strips.length
-      ? bi(`Привито полос: ${strips.length}. Лист теперь ${W} × ${H} клеток${square ? '' : ', и он перестал быть квадратом: добавьте полосу и поперёк'}. Каждая полоса складывается в складку-ступеньку, которая в модели даёт чешую, пояс или лишнюю точку для перекраски, а клапаны стали короче: ${fmtNum(unit / Math.max(W, H))} стороны листа на единицу вместо ${fmtNum(unit / n)}.`, `Strips grafted: ${strips.length}. The sheet is now ${W} × ${H} cells${square ? '' : ', and it is no longer a square: add a strip across as well'}. Each strip folds into a pleat that gives the model a scale, a band or an extra point for a colour change, and the flaps got shorter: ${fmtNum(unit / Math.max(W, H))} of the side per unit instead of ${fmtNum(unit / n)}.`)
+      ? bi(`Привито полос: ${strips.length}. Теперь лист состоит из ${W} × ${H} клеток${square ? '' : ' и перестал быть квадратом, поэтому добавьте полосу и в поперечном направлении'}. Каждая полоса складывается в складку-молнию, которая даёт модели чешую, пояс или лишний уголок для смены цвета. Клапаны при этом стали короче: ${fmtNum(unit / Math.max(W, H))} стороны листа на единицу вместо ${fmtNum(unit / n)}.`, `Strips grafted: ${strips.length}. The sheet is now ${W} × ${H} cells${square ? '' : ', and it is no longer a square: add a strip across as well'}. Each strip folds into a pleat that gives the model a scale, a band or an extra point for a colour change, and the flaps got shorter: ${fmtNum(unit / Math.max(W, H))} of the side per unit instead of ${fmtNum(unit / n)}.`)
       : bi('Щёлкните линию сетки, чтобы вставить там полосу бумаги. Щелчок по полосе убирает её.', 'Click a grid line to insert a strip of paper there. A click on a strip removes it.'), strips.length ? 'ok' : '');
     if (task) {
       const ok = strips.length >= task.strips && strips.every((x) => x.w === task.width);
@@ -182,7 +182,7 @@ export function graftMode(c: ModeCtx): ModeApi {
     slider(bi('Ширина новой полосы, клеток', 'Width of a new strip, cells'), 0.5, 3, 0.5, width, (v) => { width = v; }, (v) => fmtNum(v, 1)).el,
     button(bi('Убрать все полосы', 'Remove all strips'), () => { strips = []; update(); }),
   );
-  c.host.append(st.el, host, controls, h('p.fd-legend', {}, t(bi('Пунктир — складка долиной на краю полосы, штрихпунктир — складка горой в её середине: вместе они складывают полосу ступенькой.', 'The dashed line is the valley fold at the edge of a strip, the dash-dot line the mountain fold in its middle: together they fold the strip into a pleat.'))), cd.el);
+  c.host.append(st.el, host, controls, h('p.fd-legend', {}, t(bi('Пунктир показывает сгиб долиной на краю полосы, а штрихпунктир показывает сгиб горой в её середине. Вместе эти два сгиба складывают полосу ступенькой.', 'The dashed line is the valley fold at the edge of a strip, the dash-dot line the mountain fold in its middle: together they fold the strip into a pleat.'))), cd.el);
   cd.clear();
   update();
   return { dispose() {}, describe: () => `graft: ${strips.length} strips` };
@@ -215,19 +215,19 @@ export function colourMode(c: ModeCtx): ModeApi {
       }
     }
     const cnt = reversed.size;
-    st.set(cnt ? bi(`Клапанов другого цвета: ${cnt}. Тёмная полоса у края показывает кромку, которую загибают на клапан до сборки базы.`, `Flaps of the other colour: ${cnt}. The dark band at the edge shows the hem folded over the flap before the base is collapsed.`) : bi('Щёлкните клапан, чтобы вывернуть его другой стороной бумаги.', 'Click a flap to turn it to the other side of the paper.'));
+    st.set(cnt ? bi(`Клапанов другого цвета: ${cnt}. Тёмная полоса у края показывает кромку, которую загибают на клапан, прежде чем складывать базу.`, `Flaps of the other colour: ${cnt}. The dark band at the edge shows the hem folded over the flap before the base is collapsed.`) : bi('Щёлкните клапан, чтобы вывернуть его другой стороной бумаги.', 'Click a flap to turn it to the other side of the paper.'));
   }
   function pick(id: string) {
     chosen = id;
     if (onEdge(id)) {
       if (reversed.has(id)) reversed.delete(id); else reversed.add(id);
-      cd.show(name(tree, id), [bi('Кончик этого клапана лежит на краю листа. Если до сборки загнуть край полосой в одну клетку, на клапане окажется обратная сторона бумаги, а раскладка не изменится, потому что кромка уходит внутрь квадрата клапана.', 'The tip of this flap lies on the edge of the sheet. If the edge is folded over as a strip one cell wide before collapsing, the flap shows the back of the paper, and the layout does not change, because the hem goes inside the square of the flap.')]);
+      cd.show(name(tree, id), [bi('Кончик этого клапана лежит на краю листа. Если до складывания базы загнуть край полосой шириной в одну клетку, на клапане окажется обратная сторона бумаги, а раскладка не изменится, потому что кромка уходит внутрь квадрата клапана.', 'The tip of this flap lies on the edge of the sheet. If the edge is folded over as a strip one cell wide before collapsing, the flap shows the back of the paper, and the layout does not change, because the hem goes inside the square of the flap.')]);
     } else {
       cd.show(name(tree, id), [bi('Кончик этого клапана лежит внутри листа, и края бумаги рядом нет. Чтобы вывернуть такой клапан, нужна лишняя бумага: полоса, привитая вокруг него, или другая раскладка, в которой его кончик выходит на край.', 'The tip of this flap lies inside the sheet, with no edge of the paper nearby. Turning such a flap needs extra paper: a strip grafted round it, or another layout in which its tip reaches the edge.')]);
     }
     update();
   }
-  c.host.append(st.el, svg, h('p.fd-legend', {}, t(bi('Светлые квадраты — лицевая сторона бумаги, тёмные — обратная. Красная рамка — клапан, который нельзя вывернуть без лишней бумаги.', 'Light squares show the front of the paper, dark ones the back. A red outline marks a flap that cannot be turned without extra paper.'))), cd.el);
+  c.host.append(st.el, svg, h('p.fd-legend', {}, t(bi('Светлые квадраты показывают лицевую сторону бумаги, а тёмные показывают обратную. Красной рамкой обведён клапан, который нельзя вывернуть без лишней бумаги.', 'Light squares show the front of the paper, dark ones the back. A red outline marks a flap that cannot be turned without extra paper.'))), cd.el);
   cd.clear();
   update();
   return { dispose() {}, describe: () => `colour: ${reversed.size} reversed` };

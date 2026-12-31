@@ -245,7 +245,7 @@ function report(g: CpGraph, gv: number, index?: number): VertexReport {
       ok: false,
       theorem: 'parity',
       message: bi2(
-        `В ${where.ru} сходится нечётное число складок (${cs.length}), а плоская вершина всегда собирает чётное.`,
+        `В ${where.ru} сходится нечётное число линий сгиба (${cs.length}), а в вершине, которая складывается плоско, их всегда чётное число.`,
         `An odd number of creases (${cs.length}) meets at ${where.en}, and a flat vertex always gathers an even number.`,
       ),
     };
@@ -260,7 +260,7 @@ function report(g: CpGraph, gv: number, index?: number): VertexReport {
       ok: false,
       theorem: 'kawasaki',
       message: bi2(
-        `В ${where.ru} нарушена теорема Кавасаки: углы через один дают в сумме ${deg(even)}° и ${deg(odd)}°, а должны давать по 180°.`,
+        `В ${where.ru} нарушена теорема Кавасаки: углы, взятые через один, дают в сумме ${deg(even)}° и ${deg(odd)}°, а каждая из сумм должна быть равна 180°.`,
         `Kawasaki's theorem fails at ${where.en}: the alternate angles add up to ${deg(even)}° and ${deg(odd)}°, and each sum must be 180°.`,
       ),
     };
@@ -272,7 +272,7 @@ function report(g: CpGraph, gv: number, index?: number): VertexReport {
       ok: false,
       theorem: 'maekawa',
       message: bi2(
-        `В ${where.ru} нарушена теорема Маэкавы: гор ${m.m}, долин ${m.v}, а их число должно отличаться ровно на два.`,
+        `В ${where.ru} нарушена теорема Маэкавы: сгибов горой здесь ${m.m}, сгибов долиной ${m.v}, а эти числа должны отличаться ровно на два.`,
         `Maekawa's theorem fails at ${where.en}: there are ${m.m} mountains and ${m.v} valleys, and their numbers must differ by exactly two.`,
       ),
     };
@@ -284,7 +284,7 @@ function report(g: CpGraph, gv: number, index?: number): VertexReport {
       ok: false,
       theorem: 'big-little-big',
       message: bi2(
-        `В ${where.ru} нарушено правило «большой — малый — большой»: самый узкий угол между двумя широкими ограничен складками одного вида, и слои упрутся друг в друга.`,
+        `В ${where.ru} нарушено правило «большой — малый — большой»: самый узкий угол между двумя более широкими ограничен сгибами одного направления, оба горой или оба долиной, и слои упрутся друг в друга.`,
         `The big–little–big rule fails at ${where.en}: the narrow angle between two wider ones is bounded by two creases of the same kind, so the layers would collide.`,
       ),
     };
@@ -303,7 +303,7 @@ function report(g: CpGraph, gv: number, index?: number): VertexReport {
     ok: false,
     theorem: 'layers',
     message: bi2(
-      `В ${where.ru} складки нельзя уложить: теоремы Маэкавы и Кавасаки выполнены, но при любом порядке слоёв бумага проходит сквозь себя.`,
+      `В ${where.ru} сгибы нельзя сложить плоско: теоремы Маэкавы и Кавасаки выполнены, но при любом порядке слоёв бумага проходит сквозь саму себя.`,
       `The creases at ${where.en} cannot be laid flat: Maekawa's and Kawasaki's theorems hold, but in every layer order the paper passes through itself.`,
     ),
   };
@@ -363,7 +363,7 @@ export function globalFlat(def: CpDef): GlobalResult {
     return {
       ok: null,
       reason: `more than ${GLOBAL_LIMIT} creases`,
-      message: bi2('Не удалось проверить за отведённое время: в узоре слишком много складок.', 'Could not check within the time limit: the pattern has too many creases.'),
+      message: bi2('Проверка не уложилась в отведённое время, потому что в узоре слишком много линий сгиба.', 'Could not check within the time limit: the pattern has too many creases.'),
       ms: now() - t0,
     };
   }
@@ -382,7 +382,7 @@ export function globalFlat(def: CpDef): GlobalResult {
       theorem: 'layers',
       reason,
       message: bi2(
-        'Каждая вершина складывается сама по себе, но весь лист плоско не сложить: при любом порядке слоёв какая-то часть бумаги проходит сквозь другую.',
+        'Каждая вершина по отдельности складывается плоско, но весь лист плоско не складывается: при любом порядке слоёв какая-то часть бумаги проходит сквозь другую.',
         'Every vertex folds on its own, but the whole sheet does not fold flat: in every layer order some part of the paper passes through another.',
       ),
       ms: now() - t0,

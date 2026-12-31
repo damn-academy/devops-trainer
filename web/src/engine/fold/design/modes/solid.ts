@@ -27,18 +27,18 @@ export function rigidMode(c: ModeCtx): ModeApi {
     const ratio = m.footprint / m.flat;
     const lens = miuraEdgeLengths(theta, gamma);
     const drift = Math.max(...lens.map((l) => Math.abs(l - 1)));
-    counter.textContent = t(bi(`Площадь, которую лист занимает на столе: ${fmtNum(ratio * 100, 0)}% от развёрнутого. Длины рёбер граней отличаются от бумажных не больше чем на ${fmtNum(drift, 6)}.`, `Area the sheet takes on the table: ${fmtNum(ratio * 100, 0)}% of the unfolded sheet. Edge lengths of the faces differ from the paper ones by at most ${fmtNum(drift, 6)}.`));
-    st.set(bi(`Угол складывания ${fmtNum((theta * 180) / Math.PI, 0)}°. Каждая грань остаётся плоским параллелограммом, а весь лист движется одной ручкой: это жёсткое складывание с одной степенью свободы.`, `Fold angle ${fmtNum((theta * 180) / Math.PI, 0)}°. Every face stays a flat parallelogram, and the whole sheet moves with one handle: rigid folding with one degree of freedom.`), 'ok');
+    counter.textContent = t(bi(`Сложенный лист занимает на столе ${fmtNum(ratio * 100, 0)}% площади развёрнутого листа. Длины рёбер граней отличаются от бумажных не больше чем на ${fmtNum(drift, 6)}.`, `The folded sheet covers ${fmtNum(ratio * 100, 0)}% of the area of the unfolded sheet. Edge lengths of the faces differ from the paper ones by at most ${fmtNum(drift, 6)}.`));
+    st.set(bi(`Угол складывания равен ${fmtNum((theta * 180) / Math.PI, 0)}°. Каждая грань остаётся плоским параллелограммом, а весь лист движется от одной ручки: это жёсткое складывание с одной степенью свободы.`, `The fold angle is ${fmtNum((theta * 180) / Math.PI, 0)}°. Every face stays a flat parallelogram, and the whole sheet moves with one handle: this is rigid folding with one degree of freedom.`), 'ok');
     if (task) {
       const ok = ratio <= task.maxArea + 1e-9;
       c.report({ pass: ok, score: ok ? 1 : 0, seen: `area ${ratio.toFixed(3)}` });
     }
   }
   stage.canvas.addEventListener('click', (e) => {
-    if (stage.pick(e.clientX, e.clientY)) cd.show(bi('Грань', 'Face'), [bi('Эта грань — жёсткий параллелограмм: при складывании он только поворачивается вокруг своих складок и не гнётся. Поэтому складку Миуры можно сделать из жести или солнечных панелей.', 'This face is a rigid parallelogram: while folding it only turns about its creases and does not bend. That is why Miura-ori can be made of sheet metal or solar panels.')]);
+    if (stage.pick(e.clientX, e.clientY)) cd.show(bi('Грань', 'Face'), [bi('Грань складки Миуры не гнётся: при складывании этот параллелограмм только поворачивается вокруг своих линий сгиба. Поэтому складку Миуры можно сделать из жести или из солнечных панелей.', 'This face is a rigid parallelogram: while folding it only turns about its creases and does not bend. That is why Miura-ori can be made of sheet metal or solar panels.')]);
   });
   const controls = h('div.fd-controls', {},
-    slider(bi('Угол складки', 'Fold angle'), 0, 89, 1, Math.round((theta * 180) / Math.PI), (v) => { theta = (v * Math.PI) / 180; update(); }, (v) => `${v}°`).el,
+    slider(bi('Угол складывания', 'Fold angle'), 0, 89, 1, Math.round((theta * 180) / Math.PI), (v) => { theta = (v * Math.PI) / 180; update(); }, (v) => `${v}°`).el,
     slider(bi('Наклон параллелограмма', 'Parallelogram slant'), 45, 85, 1, gamma, (v) => { gamma = v; update(); }, (v) => `${v}°`).el,
     slider(bi('Столбцы', 'Columns'), 2, 12, 2, cols, (v) => { cols = v; update(); }, (v) => String(v)).el,
     slider(bi('Ряды', 'Rows'), 2, 10, 1, rows, (v) => { rows = v; update(); }, (v) => String(v)).el,
@@ -68,8 +68,8 @@ export function yoshimuraMode(c: ModeCtx): ModeApi {
     stage.draw(y.tris.map((tr): Face => ({ pts: tr.pts, fill: strainColour(tr.strain), tag: tr.strain.toFixed(4) })));
     const maxS = Math.max(...y.tris.map((tr) => Math.abs(tr.strain)));
     st.set(comp === 0
-      ? bi('Цилиндр стоит в форме, где все треугольники равны бумажным: грани белые, бумага не растянута и не сжата.', 'The cylinder stands in the shape where all triangles equal the paper ones: the faces are white, the paper is neither stretched nor compressed.')
-      : bi(`Сжатие ${fmtNum(comp * 100, 0)}%. Чтобы цилиндр стал ниже, наклонные стороны треугольников должны укоротиться на ${fmtNum(maxS * 100, 1)}%, а бумага этого не умеет: узор Ёсимуры не складывается жёстко и возникает в оболочке скачком, при потере устойчивости.`, `Compression ${fmtNum(comp * 100, 0)}%. For the cylinder to get lower, the slanted sides of the triangles must shorten by ${fmtNum(maxS * 100, 1)}%, which paper cannot do: the Yoshimura pattern does not fold rigidly and appears in a shell suddenly, when it buckles.`), comp === 0 ? 'ok' : 'warn');
+      ? bi('Цилиндр не сжат, и все его треугольники равны треугольникам на развёртке: грани белые, потому что бумага не растянута и не сжата.', 'The cylinder stands in the shape where all triangles equal the paper ones: the faces are white, the paper is neither stretched nor compressed.')
+      : bi(`Цилиндр сжат на ${fmtNum(comp * 100, 0)}%. Чтобы он стал ниже, наклонные стороны треугольников должны укоротиться на ${fmtNum(maxS * 100, 1)}%, а бумага так сжиматься не может. Поэтому узор Ёсимуры не складывается жёстко и возникает в оболочке скачком, когда она теряет устойчивость.`, `The cylinder is compressed by ${fmtNum(comp * 100, 0)}%. For the cylinder to get lower, the slanted sides of the triangles must shorten by ${fmtNum(maxS * 100, 1)}%, which paper cannot do: the Yoshimura pattern does not fold rigidly and appears in a shell suddenly, when it buckles.`), comp === 0 ? 'ok' : 'warn');
     stage.el.hidden = flat;
     cp.style.display = flat ? '' : 'none';
     if (flat) drawFlat();
@@ -87,18 +87,18 @@ export function yoshimuraMode(c: ModeCtx): ModeApi {
         cp.append(s('line.fd-crease.fd-m', { x1: x, y1: y0, x2: x - w / 2, y2: y0 - hh }));
       }
     }
-    cp.append(s('text.fd-label', { x: 230, y: 16, 'text-anchor': 'middle' }, t(bi('Пунктир — долины по кольцам, штрихпунктир — горы по диагоналям ромбов.', 'Dashed lines are valleys along the rings, dash-dot lines mountains along the diagonals of the diamonds.'))));
+    cp.append(s('text.fd-label', { x: 230, y: 16, 'text-anchor': 'middle' }, t(bi('Пунктир показывает сгибы долиной по кольцам, а штрихпунктир показывает сгибы горой по диагоналям ромбов.', 'Dashed lines are valleys along the rings, dash-dot lines mountains along the diagonals of the diamonds.'))));
   }
   stage.canvas.addEventListener('click', (e) => {
     const tag = stage.pick(e.clientX, e.clientY);
     if (tag !== undefined) {
       const v = Number(tag);
-      cd.show(bi('Треугольная грань', 'Triangular face'), [bi(`Наклонная сторона этой грани ${v < 0 ? 'сжата' : v > 0 ? 'растянута' : 'не изменилась'}${v ? ` на ${fmtNum(Math.abs(v) * 100, 1)}%` : ''}. Синий цвет — сжатие, красный — растяжение, белый — бумага без деформации.`, `The slanted side of this face is ${v < 0 ? 'compressed' : v > 0 ? 'stretched' : 'unchanged'}${v ? ` by ${fmtNum(Math.abs(v) * 100, 1)}%` : ''}. Blue means compression, red stretching, white paper without strain.`)]);
+      cd.show(bi('Треугольная грань', 'Triangular face'), [bi(`Наклонная сторона этой грани ${v < 0 ? 'сжата' : v > 0 ? 'растянута' : 'не изменилась'}${v ? ` на ${fmtNum(Math.abs(v) * 100, 1)}%` : ''}. Синим цветом показано сжатие, красным показано растяжение, а белым показана бумага без деформации.`, `The slanted side of this face is ${v < 0 ? 'compressed' : v > 0 ? 'stretched' : 'unchanged'}${v ? ` by ${fmtNum(Math.abs(v) * 100, 1)}%` : ''}. Blue means compression, red stretching, white paper without strain.`)]);
     }
   });
   const controls = h('div.fd-controls', {},
     slider(bi('Сжатие', 'Compression'), 0, 0.6, 0.01, 0, (v) => { comp = v; update(); }, (v) => `${Math.round(v * 100)}%`).el,
-    slider(bi('Граней по кругу', 'Faces round'), 4, 12, 1, sides, (v) => { sides = v; update(); }, (v) => String(v)).el,
+    slider(bi('Число граней по окружности', 'Faces around'), 4, 12, 1, sides, (v) => { sides = v; update(); }, (v) => String(v)).el,
     toggle(bi('Показать узор', 'Show the pattern'), false, (v) => { flat = v; update(); }),
   );
   c.host.append(st.el, stage.el, cp, controls, cd.el);
@@ -146,7 +146,7 @@ export function kirigamiMode(c: ModeCtx): ModeApi {
         return { pts: q.pts, fill: si >= 0 && blocks[si] ? 'oklch(0.62 0.18 25)' : q.tone ? FRONT : BACK, tag: q.tag };
       }));
       const bad = blocks.some(Boolean);
-      st.set(bad ? bi('Одна из ступенек глубже половины открытки: в закрытом виде она высунется за край, и открытку не закрыть. Такая ступенька подсвечена красным.', 'One of the steps is deeper than half the card: closed, it would stick out past the edge, and the card would not close. That step is highlighted in red.') : bi(`Ступенек: ${steps.length}. Каждая — свой шарнирный параллелограмм, и все они встают одновременно, когда открытку раскрывают.`, `Steps: ${steps.length}. Each is its own parallelogram linkage, and they all stand up at once when the card opens.`), bad ? 'warn' : 'ok');
+      st.set(bad ? bi('Одна из ступенек глубже половины открытки: в закрытом виде она высунется за край, и открытка не закроется. Такая ступенька подсвечена красным.', 'One of the steps is deeper than half the card: closed, it would stick out past the edge, and the card would not close. That step is highlighted in red.') : bi(`Ступенек в открытке: ${steps.length}. Каждая ступенька работает как отдельный шарнирный параллелограмм, и все они встают одновременно, когда открытку раскрывают.`, `Steps in the card: ${steps.length}. Each is its own parallelogram linkage, and they all stand up at once when the card opens.`), bad ? 'warn' : 'ok');
       metric.textContent = '';
       controls.append(slider(bi('Раскрытие', 'Opening'), 0, 180, 1, phi, (v) => { phi = v; update(); }, (v) => `${v}°`).el);
       steps.forEach((sp, i) => controls.append(slider(bi(`Ступенька ${i + 1}: место сгиба`, `Step ${i + 1}: bend position`), 0.05, 0.7, 0.01, sp.d, (v) => { steps = steps.map((x, k) => (k === i ? { ...x, d: v } : x)); update(); }).el));
@@ -157,11 +157,11 @@ export function kirigamiMode(c: ModeCtx): ModeApi {
       const k = 10 / (6 * Math.SQRT2);
       for (const sq of r.squares) {
         const el = s('polygon.fd-rsq' + (sq.sign > 0 ? '.fd-cw' : ''), { points: sq.pts.map(([x, y]) => `${(x * k + 0.6).toFixed(3)},${(10 - y * k - 0.6).toFixed(3)}`).join(' ') });
-        el.addEventListener('click', () => cd.show(bi('Квадрат решётки', 'Square of the lattice'), [bi(`Этот квадрат поворачивается ${sq.sign > 0 ? 'против часовой стрелки' : 'по часовой стрелке'}, а его соседи — в обратную сторону. Квадраты связаны только уголками, поэтому, поворачиваясь, они раздвигают решётку сразу в обе стороны.`, `This square turns ${sq.sign > 0 ? 'anticlockwise' : 'clockwise'}, and its neighbours the other way. The squares are joined only at their corners, so as they turn they push the lattice apart in both directions at once.`)]));
+        el.addEventListener('click', () => cd.show(bi('Квадрат решётки', 'Square of the lattice'), [bi(`Этот квадрат поворачивается ${sq.sign > 0 ? 'против часовой стрелки' : 'по часовой стрелке'}, а его соседи поворачиваются в обратную сторону. Квадраты связаны только уголками, поэтому, поворачиваясь, они раздвигают решётку сразу в обе стороны.`, `This square turns ${sq.sign > 0 ? 'anticlockwise' : 'clockwise'}, and its neighbours the other way. The squares are joined only at their corners, so as they turn they push the lattice apart in both directions at once.`)]));
         flat.append(el);
       }
       const grow = r.size / 6;
-      metric.textContent = t(bi(`Длина решётки ${fmtNum(grow * 100, 0)}% от исходной, ширина тоже ${fmtNum(grow * 100, 0)}%: растягиваясь в длину, решётка расширяется и в ширину.`, `Length of the lattice ${fmtNum(grow * 100, 0)}% of the original, width also ${fmtNum(grow * 100, 0)}%: stretched lengthwise, the lattice widens too.`));
+      metric.textContent = t(bi(`Длина решётки составляет ${fmtNum(grow * 100, 0)}% от исходной, и ширина тоже составляет ${fmtNum(grow * 100, 0)}%: растягиваясь в длину, решётка расширяется и в ширину.`, `The lattice is ${fmtNum(grow * 100, 0)}% of its original length and also ${fmtNum(grow * 100, 0)}% of its original width: stretched lengthwise, the lattice widens too.`));
       st.set(bi(`Квадраты повёрнуты на ${alpha}°. Обычный материал при растяжении сужается, а эта решётка из разрезов расширяется: так ведут себя ауксетики.`, `The squares are turned by ${alpha}°. An ordinary material narrows when stretched, while this lattice of cuts widens: that is how auxetic materials behave.`), 'ok');
       controls.append(slider(bi('Растяжение', 'Stretch'), 0, 45, 1, alpha, (v) => { alpha = v; update(); }, (v) => `${v}°`).el);
     }
