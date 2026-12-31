@@ -126,10 +126,9 @@ export function onFlap(n: number, sq: SquareMap, box: [Vec2, Vec2], axis: 'x' | 
 export const collapseStage = (n: number, squares: CraneSquare[], fixed: Vec2, slits: Slit[] = [], extra: CollapseCP['creases'] = []): Op =>
   collapse({ cp: stageCp(n, squares, slits, extra), fixed: P.paper(fixed[0], fixed[1]) });
 
-/** Fold and unfold one square along the segment from unit point a to b, moving the unit point `mv`. */
-export function precrease(m: SquareMap, a: Vec2, b: Vec2, mv: Vec2): Op {
+/** Fold and unfold one square along the segment from unit point a to b, moving the unit point `mv`; the ends stop the fraction `e` of the segment short of the edge. */
+export function precrease(m: SquareMap, a: Vec2, b: Vec2, mv: Vec2, e = 0.004): Op {
   // The ends stop just short of the edge, so that an end on a slit still lies on the paper.
-  const e = 0.004;
   const A = m(a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e);
   const B = m(b[0] + (a[0] - b[0]) * e, b[1] + (a[1] - b[1]) * e);
   const M = m(mv[0], mv[1]);
@@ -137,6 +136,6 @@ export function precrease(m: SquareMap, a: Vec2, b: Vec2, mv: Vec2): Op {
 }
 
 /** The two middle lines of a square (valley from the side up); the unit points name the halves that move. */
-export const middles = (m: SquareMap, mvH: Vec2 = [0.5, 0.1], mvV: Vec2 = [0.1, 0.5]): Op[] => [precrease(m, [0, 0.5], [1, 0.5], mvH), precrease(m, [0.5, 0], [0.5, 1], mvV)];
+export const middles = (m: SquareMap, mvH: Vec2 = [0.5, 0.1], mvV: Vec2 = [0.1, 0.5], e?: number): Op[] => [precrease(m, [0, 0.5], [1, 0.5], mvH, e), precrease(m, [0.5, 0], [0.5, 1], mvV, e)];
 /** The two diagonals of a square; the unit points name the halves that move. */
-export const diagonals = (m: SquareMap, mv1: Vec2 = [0.1, 0.6], mv2: Vec2 = [0.1, 0.1]): Op[] => [precrease(m, [0, 0], [1, 1], mv1), precrease(m, [0, 1], [1, 0], mv2)];
+export const diagonals = (m: SquareMap, mv1: Vec2 = [0.1, 0.6], mv2: Vec2 = [0.1, 0.1], e?: number): Op[] => [precrease(m, [0, 0], [1, 1], mv1, e), precrease(m, [0, 1], [1, 0], mv2, e)];
