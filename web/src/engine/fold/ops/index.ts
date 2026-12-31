@@ -2,7 +2,7 @@
 // returns data; ops/apply.ts folds it.
 
 import type { Bi } from '../../../core/i18n';
-import type { CollapseCP, CreaseSpec, CurveDef, FoldArgs, LayerSel, LineRef, Op, PointRef, StepDef, TagSelector, UseStep, WeaveArgs } from '../types';
+import type { CollapseCP, CollapsePull, CreaseSpec, CurveDef, FoldArgs, LayerSel, LineRef, Op, PointRef, StepDef, TagSelector, UseStep, WeaveArgs } from '../types';
 
 /** Use the steps of a base or another model (`use('origami.base.bird')`). */
 export const use = (id: string, upTo?: number): UseStep => (upTo === undefined ? { use: id } : { use: id, upTo });
@@ -37,7 +37,7 @@ export const openOut = (region: string): Op => ({ op: 'openOut', region });
 export const spreadSquash = (region: string): Op => ({ op: 'spreadSquash', region });
 /** Fold along the given creases at once (or every precrease, `'all-existing'`); `fixed` stays in place. */
 /** Collapse along named creases, along every precrease ('all-existing'), or along a crease pattern in paper coordinates (`cp`). */
-export const collapse = (a: { creases?: CreaseSpec[] | 'all-existing'; cp?: CollapseCP; fixed?: PointRef; order?: number; flatten?: CreaseSpec[] }): Op => ({ op: 'collapse', ...a });
+export const collapse = (a: { creases?: CreaseSpec[] | 'all-existing'; cp?: CollapseCP; fixed?: PointRef; order?: number; flatten?: CreaseSpec[]; pull?: CollapsePull[] }): Op => ({ op: 'collapse', ...a });
 /** A straight cut through every layer along `line`; the paper on the side of `keep` stays. */
 /**
  * A cut through every layer. With `line` and `keep`: a straight cut across the whole model, and the

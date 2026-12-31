@@ -1,7 +1,7 @@
 // Generated from the P6 reference description; the 2D diagram and the 3D fold come from these steps.
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { mountain, valley } from '../../../../engine/fold/ops';
+import { mountain, rotate, valley } from '../../../../engine/fold/ops';
 import { O1, O2 } from '../../../../engine/fold/axioms';
 import { P, L } from '../../../../engine/fold/refs';
 
@@ -75,11 +75,16 @@ export const moth: ModelDef = {
       say: bi("Отогните так же назад правую сторону.", "Mountain-fold the right side behind in the same way."),
       check: bi("Модель симметрична, бока убраны назад одинаково.", "The model is symmetrical, and both sides are tucked behind equally."),
     },
+    {
+      do: [rotate({ deg: -135 })],
+      say: bi("Поверните мотылька так, чтобы голова оказалась сверху, а крылья смотрели вниз и в стороны, как у ночной бабочки, которая сидит на стене.", "Turn the moth so that its head is at the top and the wings point down and outwards, like a moth resting on a wall."),
+      check: bi("Светлое тело сверху, два серых крыла расходятся вниз треугольником. Мотылёк готов.", "The pale body is at the top, and two grey wings spread downwards in a triangle. The moth is finished."),
+    },
   ],
   final: {
     view: { yaw: 0, pitch: 0 },
   },
   expect: {
-    flat: { silhouette: [[-0, 0.25], [0.17143, 0.82143], [0.23529, 0.94118], [0.36957, 0.5], [0.5, 0.5], [0.5, 0.36957], [0.94118, 0.23529], [0.82143, 0.17143], [0.25, -0], [-0, -0]], tol: 0.01 },
+    flat: { silhouette: [[0.4706, 1.1361], [0.2938, 0.9593], [0.011, 0.434], [-0.0285, 0.3042], [0.3784, 0.5212], [0.4706, 0.429], [0.5628, 0.5212], [0.9697, 0.3042], [0.9302, 0.434], [0.6474, 0.9593]], tol: 0.01 },
   },
 };

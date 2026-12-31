@@ -1,5 +1,5 @@
 import { bi } from '../../../../core/i18n';
-import type { ModelDef } from '../../../../engine/fold/types';
+import type { ModelDef, Shaping } from '../../../../engine/fold/types';
 import { foldUnfold, valley } from '../../../../engine/fold/ops';
 import { O1, O4 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
@@ -10,6 +10,13 @@ import { L, P } from '../../../../engine/fold/refs';
 // the walls of a triangular tube; the fourth slides into the pocket between
 // the two layers of the first quarter and locks the tube without glue. Pens
 // stand on the desk inside the tube.
+
+// The sheet is [0, 1] × [0, 1/√2]. Halved at y = 1/(2√2) and with the rim folded at 3/8
+// of the half height, a vertical line crosses four bands of paper: upright, reversed by the
+// rim, upright again (reversed twice) and reversed by the halving.
+const H = Math.SQRT1_2;
+const RIM = (3 / 8) * H;
+const BANDS: [number, number, number][] = [[0, RIM, 1], [RIM, H / 2, -1], [H / 2, H - RIM, 1], [H - RIM, H, -1]];
 
 export const pencilCup: ModelDef = {
   id: 'origami.model.pencil-cup',
@@ -72,8 +79,17 @@ export const pencilCup: ModelDef = {
     },
   ],
   final: {
-    shaping: [{ kind: 'inflate' }],
-    view: { yaw: 30, pitch: 25 },
+    // The three cross creases fold the strip into a triangular tube; the fourth quarter
+    // lies outside the first. The strip is two layers with a rim, so each crease is named
+    // band by band, and in the bands that lie reversed the same turn has the other sign.
+    // The tube stands on the raw edges of the sheet, so the rim is at the top.
+    shaping: [
+      ...[0.25, 0.5, 0.75].flatMap((x, i) =>
+        BANDS.map(([y0, y1, sign]): Shaping => ({ kind: 'fold', crease: { from: P.paper(x, y0), to: P.paper(x, y1) }, angle: sign * [-118, -118, -128][i] })),
+      ),
+      { kind: 'stand', on: [P.paper(0.125, 0), P.paper(0.375, 0), P.paper(0.625, 0)] },
+    ],
+    view: { yaw: 90, pitch: 25 },
   },
   expect: {
     // Hand check: the lengthwise half leaves [0, √2] × [0, 0.5]; the rim folds

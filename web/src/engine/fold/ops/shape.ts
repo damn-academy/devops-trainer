@@ -19,7 +19,12 @@
 //                         the solver finds the rest (rigid-origami style)
 //   bend(line, angle, region|flap)  as above, but the line creases only the region's faces
 //   stand(at)             the finished pose turns so the face at paper point `at` lies on
-//                         the ground and the rest of the model stands above it
+//                         the ground and the rest of the model stands above it;
+//   stand(on: [p, q, r])  ... so the three paper points end on the ground (edges, fins);
+//   stand(up: {from, to}) ... so the paper segment ends vertical, the lowest point on the ground
+//   cone(region, turns, height)  a strip end lying flat is wound into a cone that stands on the
+//                         sheet where the strip leaves the rest of the model (the tips of the
+//                         Fröbel star); the strip winds `turns` times and rises by `height`
 //   sim (R-P8-4)          the crease pattern folds from the flat sheet to `percent` of its
 //                         fold angles (every crease or the tagged ones, with `assign` overrides)
 //
@@ -28,9 +33,9 @@
 import type { FlatState, LineRef, PointRef, Shaping, ShapingSim, Vec2 } from '../types';
 import { faceAffines, rebuild } from '../state';
 import { paperPoint, resolveLine } from '../resolve';
-import { applyA, clipLineToConvex, interiorPoint, invertA, pointInPolygon, segDistance, side, type Line } from '../geom';
+import { applyA, area, clipLineToConvex, interiorPoint, invertA, pointInPolygon, segDistance, side, type Line } from '../geom';
 import { Sim } from '../solver/core';
-import { anglesIn, foldedPose, simInput, stateMesh } from '../solver/mesh';
+import { anglesIn, foldedPose, GAP, simInput, stateMesh } from '../solver/mesh';
 import { solvePose, type Pose } from '../solver';
 
 export type { ShapingSim } from '../types';
@@ -59,8 +64,13 @@ export function facesOfTag(s: FlatState, name: string | undefined): Set<number> 
 
 /** Adds a crease along a folded line through every layer (a bend line), returning the new state. */
 function addLine(s: FlatState, l: Line, only?: Set<number>, tag?: string): FlatState {
+  return addLines(s, [l], only, tag);
+}
+
+/** Adds creases along several folded lines that do not cross each other, with one rebuild. */
+function addLines(s: FlatState, lines: Line[], only?: Set<number>, tag?: string): FlatState {
   const aff = faceAffines(s);
-  const added = s.FV.flatMap((F, f) => {
+  const added = lines.flatMap((l) => s.FV.flatMap((F, f) => {
     if (only && only.size && !only.has(f)) return [];
     const folded = F.map((v) => s.Vf[v]);
     const seg = clipLineToConvex(l, folded);
@@ -74,10 +84,21 @@ function addLine(s: FlatState, l: Line, only?: Set<number>, tag?: string): FlatS
     const b = applyA(inv, seg[1]);
     if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6) return [];
     return [{ a, b, as: 'F' as const, step: s.step, tag }];
-  });
+  }));
   if (!added.length) return s;
   const anchor = interiorPoint(s.FV[0].map((v) => s.V[v]));
-  return rebuild(s, [...s.creases, ...added], { anchor, step: s.step });
+  // Splitting faces keeps every pair of layers in its old order, woven cycles included.
+  return rebuild(s, [...s.creases, ...added], {
+    anchor,
+    step: s.step,
+    prefer: (f, g, ctx) => {
+      const pf = ctx.parent[f];
+      const pg = ctx.parent[g];
+      if (pf === pg) return 0;
+      const v = ctx.prevAbove.get(pf * ctx.prev.FV.length + pg);
+      return v === undefined ? 0 : v ? 1 : -1;
+    },
+  });
 }
 
 /** Direction from a flap's hinge to its tip in the folded frame, and its length. */
@@ -108,8 +129,14 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
     return { ...pose, state: s0 };
   }
   let s = s0;
+  const puffs = (shaping as Shaping[]).filter((x) => x.kind === 'puff');
+  if (puffs.length) {
+    if (puffs.length < shaping.length) throw new Error('shaping puff cannot be combined with other shaping kinds');
+    return puffPose(s, puffs);
+  }
   // Bend lines become creases first, so the mesh has hinges there.
   const bends: { line: Line; deg: number; zone?: string }[] = [];
+  const cones: { sh: Shaping; ax: StripAxis }[] = [];
   for (const sh of shaping as Shaping[]) {
     if (sh.kind === 'bend') {
       if (!sh.line) throw new Error('shaping bend needs a line');
@@ -117,6 +144,9 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
       const zone = sh.region ?? sh.flap;
       s = addLine(s, line, zone ? facesOfTag(s, zone) : undefined);
       bends.push({ line, deg: sh.angle ?? 90, zone });
+    } else if (sh.kind === 'cone') {
+      if (!sh.line) throw new Error('shaping cone needs a line across the strip where the cone starts');
+      cones.push({ sh, ax: stripAxis(s, facesOfTag(s, sh.region ?? sh.flap), resolveLine(s, sh.line as LineRef)) });
     } else if (sh.kind === 'curl') {
       const faces = facesOfTag(s, sh.flap ?? sh.region);
       const tag = s.tags[(sh.flap ?? sh.region)!];
@@ -132,13 +162,45 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
     }
   }
   const mesh = stateMesh(s);
+  // The vertices on the sides of slits may be welded in the solve: the thin strip a slit cuts
+  // away (a removed region whose area is under a thousandth of its perimeter) leaves edges and
+  // sliver triangles too small for the bar-and-hinge model.
+  const strips = (s.removed ?? []).filter((r) => {
+    let per = 0;
+    for (let i = 0; i < r.length; i++) per += Math.hypot(r[(i + 1) % r.length][0] - r[i][0], r[(i + 1) % r.length][1] - r[i][1]);
+    return Math.abs(area(r)) < 1e-3 * per;
+  });
+  // The sides of a slit also run on as flat seam creases across the faces it split, half a kerf from the paper beside them.
+  const seams = s.creases.filter((c) => c.seam);
+  const onStrip = (p: Vec2) => strips.some((r) => r.some((a, i) => segDistance(p, a, r[(i + 1) % r.length]) < 1e-7)) || seams.some((c) => segDistance(p, c.a, c.b) < 1e-7);
+  const weldable = strips.length ? Uint8Array.from(mesh.paper, (p) => (onStrip(p) ? 1 : 0)) : undefined;
   const start = foldedPose(s, mesh);
+  if (cones.length) {
+    // Cones change no fold and leave the flat state as it is: the mesh of each strip end is cut
+    // into short pieces, the folded pose stays, and only the strip ends are wound.
+    if (cones.length < shaping.length) throw new Error('shaping cone cannot be combined with other shaping kinds');
+    let m: ConeMesh = { paper: [...mesh.paper], tris: Array.from(mesh.tris), faceOf: Array.from(mesh.faceOf), pos: Array.from(start) };
+    for (const c of cones) m = refineStrip(s, m, facesOfTag(s, c.sh.region ?? c.sh.flap), c.ax);
+    const positions = Float32Array.from(m.pos);
+    for (const c of cones) windCone(s, m, positions, c.sh, c.ax);
+    return {
+      positions,
+      tris: Uint32Array.from(m.tris),
+      faceOf: Uint32Array.from(m.faceOf),
+      vertexCount: s.V.length,
+      paper: m.paper,
+      strain: 0,
+      angleError: 0,
+      steps: 0,
+      state: s,
+    };
+  }
   const flat = anglesIn(s, mesh);
   // The start pose keeps the layers a gap apart, so a flat fold measures a
   // little less than ±π there. Folds no shaping changes keep that measured
   // angle; targeting ±π (or opening every fold a little) would swing whole
   // flaps through the layers stacked on them.
-  const probe = new Sim(simInput(mesh, start, flat));
+  const probe = new Sim({ ...simInput(mesh, start, flat), weldable });
   const theta0 = Float64Array.from(flat, (t, h) => (t ? probe.measuredOf(h, t) : t));
   const target = Float64Array.from(theta0);
   const changed = new Uint8Array(target.length);
@@ -223,7 +285,7 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
   }
   // Keep a little gap at the folds a shaping changed, so stacked layers stay apart.
   for (let h = 0; h < target.length; h++) if (changed[h]) target[h] = Math.max(-Math.PI * 0.985, Math.min(Math.PI * 0.985, target[h]));
-  const sim2 = new Sim(simInput(mesh, start, theta0));
+  const sim2 = new Sim({ ...simInput(mesh, start, theta0), weldable });
   // Crease angles move whole walls and gussets a long way: those solves ramp in more stages
   // and run until the angles arrive, not only until the sheet slows down.
   const rigid = (shaping as Shaping[]).some((x) => x.kind === 'fold');
@@ -236,7 +298,7 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
   if (rigid) for (let k = 0; k < 20 && sim2.angleError() > 0.03; k++) sim2.run(1000, 0, 1000);
   const positions = Float32Array.from(sim2.pos);
   for (const sh of shaping as Shaping[]) if (sh.kind === 'twist') twistRegion(s, mesh.paper, positions, sh);
-  for (const sh of shaping as Shaping[]) if (sh.kind === 'stand') standOn(s, mesh.paper, mesh.tris, mesh.faceOf, positions, sh.at);
+  for (const sh of shaping as Shaping[]) if (sh.kind === 'stand') standOn(s, mesh.paper, mesh.tris, mesh.faceOf, positions, sh);
   return {
     positions,
     tris: mesh.tris,
@@ -248,6 +310,382 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
     steps: sim2.steps,
     state: s,
   };
+}
+
+/**
+ * The pose of a flat stack swollen in place (shaping kind 'puff'): no fold changes and no layer
+ * moves past another, so a wrapped stack such as the lucky star keeps its wraps. Each vertex of
+ * the puffed faces keeps its place in the outline of their stack (its convex hull in the folded
+ * frame), rises or sinks by its layer's side of the middle of the stack, most at the centre of
+ * the outline, and moves towards the centre by the dent, most in the middle of a side.
+ */
+function puffPose(s: FlatState, puffs: Shaping[]): ShapedPose {
+  const base = stateMesh(s);
+  const start0 = foldedPose(s, base);
+  const zones = puffs.map((sh) => {
+    const zone = sh.region ?? sh.flap;
+    const faces = zone && zone !== 'sheet' ? facesOfTag(s, zone) : new Set(s.FV.map((_, f) => f));
+    if (!faces.size) throw new Error('shaping puff: the region holds no faces');
+    return faces;
+  });
+  // The faces that swell are cut into small triangles, so their middles can rise; a face is flat,
+  // so the new points take their folded place from the affine map of their triangle.
+  const all = new Set(zones.flatMap((z) => [...z]));
+  const mesh = subdivide(base, start0, all, PUFF_SPLIT);
+  const start = mesh.pos;
+  const positions = Float32Array.from(start);
+  for (let i = 0; i < puffs.length; i++) {
+    const sh = puffs[i];
+    const faces = zones[i];
+    const verts = new Set<number>();
+    for (let t = 0; t < mesh.faceOf.length; t++) if (faces.has(mesh.faceOf[t])) for (let k = 0; k < 3; k++) verts.add(mesh.tris[3 * t + k]);
+    const hull = convexHull([...verts].map((v): Vec2 => [start[3 * v], start[3 * v + 1]]));
+    if (hull.length < 3) throw new Error('shaping puff: the region has no area in the folded state');
+    const c = hull.reduce((a, p) => [a[0] + p[0] / hull.length, a[1] + p[1] / hull.length], [0, 0]);
+    const radii = hull.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1]));
+    const H = (sh.height ?? 0.35) * (radii.reduce((a, r) => a + r, 0) / radii.length);
+    const dent = sh.dent ?? 0.25;
+    let zlo = Infinity, zhi = -Infinity;
+    for (const v of verts) {
+      zlo = Math.min(zlo, start[3 * v + 2]);
+      zhi = Math.max(zhi, start[3 * v + 2]);
+    }
+    const zmid = (zlo + zhi) / 2;
+    const half = Math.max((zhi - zlo) / 2, 1e-9);
+    const squash = Math.min(half, 0.1 * H);
+    // The corner directions of the outline, for the dent.
+    const cornerAng = hull.map((p) => Math.atan2(p[1] - c[1], p[0] - c[0]));
+    for (const v of verts) {
+      const d: Vec2 = [start[3 * v] - c[0], start[3 * v + 1] - c[1]];
+      const r = Math.hypot(d[0], d[1]);
+      if (r < 1e-12) {
+        positions[3 * v + 2] = zmid + ((start[3 * v + 2] - zmid) / half) * (squash + H);
+        continue;
+      }
+      const ang = Math.atan2(d[1], d[0]);
+      // The outline's edge in this direction: the hull edge whose corner angles bracket it.
+      let R = r;
+      let side = 0;
+      for (let i = 0; i < hull.length; i++) {
+        const a = hull[i], b = hull[(i + 1) % hull.length];
+        const hit = rayHit(c, [d[0] / r, d[1] / r], a, b);
+        if (hit === null) continue;
+        R = Math.max(hit, 1e-12);
+        // How far from the nearer corner along the side, 0 at a corner and 1 in the middle.
+        const span = angleBetween(cornerAng[i], cornerAng[(i + 1) % hull.length]);
+        const off = Math.min(angleBetween(cornerAng[i], ang), angleBetween(ang, cornerAng[(i + 1) % hull.length]));
+        side = span > 1e-9 ? Math.min(1, (2 * off) / span) : 0;
+        break;
+      }
+      const t = Math.min(1, r / R);
+      const k = 1 - dent * side * t;
+      positions[3 * v] = c[0] + d[0] * k;
+      positions[3 * v + 1] = c[1] + d[1] * k;
+      // The layers keep their order but close up to a thin core, so the swelling, not the layer
+      // gaps of the flat view, gives the stack its thickness.
+      const u = (start[3 * v + 2] - zmid) / half;
+      positions[3 * v + 2] = zmid + u * (squash + H * Math.sqrt(Math.max(0, 1 - t * t)));
+    }
+  }
+  return { positions, tris: Uint32Array.from(mesh.tris), faceOf: Uint32Array.from(mesh.faceOf), vertexCount: s.V.length, paper: mesh.paper, strain: 0, angleError: 0, steps: 0, state: s };
+}
+
+/** How many pieces each edge of a swelling triangle is cut into. */
+const PUFF_SPLIT = 8;
+
+/**
+ * The mesh with every triangle of `faces` cut into n × n triangles. Points are shared by paper
+ * position, so neighbouring triangles stay joined; the first vertices are the mesh's own.
+ */
+function subdivide(m: { paper: Vec2[]; tris: Uint32Array; faceOf: Uint32Array }, pos: ArrayLike<number>, faces: Set<number>, n: number): { paper: Vec2[]; tris: number[]; faceOf: number[]; pos: number[] } {
+  const paper = [...m.paper];
+  const P = Array.from(pos);
+  const index = new Map<string, number>();
+  const keyOf = (p: Vec2) => `${p[0].toFixed(9)},${p[1].toFixed(9)}`;
+  paper.forEach((p, i) => index.set(keyOf(p), i));
+  const tris: number[] = [];
+  const faceOf: number[] = [];
+  for (let t = 0; t < m.faceOf.length; t++) {
+    const [a, b, c] = [m.tris[3 * t], m.tris[3 * t + 1], m.tris[3 * t + 2]];
+    if (!faces.has(m.faceOf[t])) {
+      tris.push(a, b, c);
+      faceOf.push(m.faceOf[t]);
+      continue;
+    }
+    // Barycentric grid point (i, j): i steps towards b, j towards c.
+    const at = (i: number, j: number): number => {
+      if (i === 0 && j === 0) return a;
+      if (i === n && j === 0) return b;
+      if (i === 0 && j === n) return c;
+      const wa = (n - i - j) / n, wb = i / n, wc = j / n;
+      const q: Vec2 = [wa * m.paper[a][0] + wb * m.paper[b][0] + wc * m.paper[c][0], wa * m.paper[a][1] + wb * m.paper[b][1] + wc * m.paper[c][1]];
+      const k = keyOf(q);
+      const hit = index.get(k);
+      if (hit !== undefined) return hit;
+      const v = paper.length;
+      paper.push(q);
+      for (let d = 0; d < 3; d++) P.push(wa * P[3 * a + d] + wb * P[3 * b + d] + wc * P[3 * c + d]);
+      index.set(k, v);
+      return v;
+    };
+    for (let i = 0; i < n; i++)
+      for (let j = 0; i + j < n; j++) {
+        tris.push(at(i, j), at(i + 1, j), at(i, j + 1));
+        faceOf.push(m.faceOf[t]);
+        if (i + j < n - 1) {
+          tris.push(at(i + 1, j), at(i + 1, j + 1), at(i, j + 1));
+          faceOf.push(m.faceOf[t]);
+        }
+      }
+  }
+  return { paper, tris, faceOf, pos: P };
+}
+
+/** The distance along the ray from `o` in direction `d` (a unit vector) to the segment a–b, or null when it misses. */
+function rayHit(o: Vec2, d: Vec2, a: Vec2, b: Vec2): number | null {
+  const ex = b[0] - a[0], ey = b[1] - a[1];
+  const den = d[0] * ey - d[1] * ex;
+  if (Math.abs(den) < 1e-15) return null;
+  const wx = a[0] - o[0], wy = a[1] - o[1];
+  const t = (wx * ey - wy * ex) / den;
+  const u = (wx * d[1] - wy * d[0]) / den;
+  return t > 0 && u >= -1e-9 && u <= 1 + 1e-9 ? t : null;
+}
+
+/** The angle from a to b counter-clockwise, in [0, 2π). */
+function angleBetween(a: number, b: number): number {
+  const x = (b - a) % (2 * Math.PI);
+  return x < 0 ? x + 2 * Math.PI : x;
+}
+
+/** The convex hull of points, counter-clockwise (monotone chain). */
+function convexHull(pts: Vec2[]): Vec2[] {
+  const P = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  if (P.length < 3) return P;
+  const cross = (o: Vec2, a: Vec2, b: Vec2) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo: Vec2[] = [];
+  for (const p of P) {
+    while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], p) <= 1e-12) lo.pop();
+    lo.push(p);
+  }
+  const hi: Vec2[] = [];
+  for (let i = P.length - 1; i >= 0; i--) {
+    const p = P[i];
+    while (hi.length >= 2 && cross(hi[hi.length - 2], hi[hi.length - 1], p) <= 1e-12) hi.pop();
+    hi.push(p);
+  }
+  return lo.slice(0, -1).concat(hi.slice(0, -1));
+}
+
+const CONE_SEGMENTS = 32;
+
+interface StripAxis {
+  /** The middle of the strip's end that joins the rest of the model, in the folded frame. */
+  base: Vec2;
+  /** Unit direction along the strip, away from the rest of the model. */
+  dir: Vec2;
+  len: number;
+  /** Half the strip's width. */
+  half: number;
+  /** +1 when the strip lies on top of the paper under it (the cone rises towards the viewer), -1 below. */
+  side: 1 | -1;
+}
+
+/** The axis of a strip lying flat that starts at `start` (a line across it) and runs away from it. */
+function stripAxis(s: FlatState, faces: Set<number>, start: Line): StripAxis {
+  if (!faces.size) throw new Error('shaping cone: the region holds no paper');
+  const pts: Vec2[] = [];
+  for (const f of faces) for (const v of s.FV[f]) pts.push(s.Vf[v]);
+  const n = Math.hypot(start.d[0], start.d[1]);
+  const e0: Vec2 = [start.d[0] / n, start.d[1] / n];
+  let dir: Vec2 = [-e0[1], e0[0]];
+  const along = (p: Vec2) => (p[0] - start.p[0]) * dir[0] + (p[1] - start.p[1]) * dir[1];
+  const mean = pts.reduce((t, p) => t + along(p), 0) / pts.length;
+  if (mean < 0) dir = [-dir[0], -dir[1]];
+  const e: Vec2 = [-dir[1], dir[0]];
+  const across = (p: Vec2) => (p[0] - start.p[0]) * e[0] + (p[1] - start.p[1]) * e[1];
+  const len = Math.max(...pts.map(along));
+  const a0 = Math.min(...pts.map(across));
+  const a1 = Math.max(...pts.map(across));
+  const mid = (a0 + a1) / 2;
+  const base: Vec2 = [start.p[0] + e[0] * mid, start.p[1] + e[1] * mid];
+  // Above or below the paper it lies on: compare stacking ranks with the faces it overlaps.
+  const others = s.FV.map((_, f) => f).filter((f) => !faces.has(f));
+  let above = 0;
+  let below = 0;
+  for (const f of faces)
+    for (const g of others) {
+      const q = interiorPoint(s.FV[g].map((v) => s.Vf[v]));
+      if (!pointInPolygon(q, s.FV[f].map((v) => s.Vf[v]))) continue;
+      if (s.z[f] > s.z[g]) above++;
+      else below++;
+    }
+  return { base, dir, len, half: (a1 - a0) / 2, side: below > above ? -1 : 1 };
+}
+
+interface ConeMesh {
+  paper: Vec2[];
+  tris: number[];
+  faceOf: number[];
+  pos: number[];
+}
+
+/**
+ * Cuts the triangles of a strip into pieces CONE_SEGMENTS times shorter along its axis, so the
+ * strip can be wound smoothly. The new vertices take the height of their face in the pose.
+ */
+function refineStrip(s: FlatState, m: ConeMesh, faces: Set<number>, ax: StripAxis): ConeMesh {
+  const aff = faceAffines(s);
+  const key = (p: Vec2) => `${Math.round(p[0] * 1e9)},${Math.round(p[1] * 1e9)}`;
+  const index = new Map<string, number>();
+  m.paper.forEach((p, i) => index.set(key(p), i));
+  const out: ConeMesh = { paper: [...m.paper], tris: [], faceOf: [], pos: [...m.pos] };
+  const step = ax.len / CONE_SEGMENTS;
+  for (let t = 0; t < m.faceOf.length; t++) {
+    const f = m.faceOf[t];
+    const ids = [m.tris[3 * t], m.tris[3 * t + 1], m.tris[3 * t + 2]];
+    if (!faces.has(f)) {
+      out.tris.push(...ids);
+      out.faceOf.push(f);
+      continue;
+    }
+    const z = (ids.reduce((a, i) => a + m.pos[3 * i + 2], 0)) / 3;
+    const u = (p: Vec2) => {
+      const q = applyA(aff[f], p);
+      return ((q[0] - ax.base[0]) * ax.dir[0] + (q[1] - ax.base[1]) * ax.dir[1]) / step;
+    };
+    const tri = ids.map((i) => m.paper[i]);
+    const us = tri.map(u);
+    const lo = Math.floor(Math.min(...us) + 1e-9);
+    const hi = Math.ceil(Math.max(...us) - 1e-9);
+    for (let k = lo; k < hi; k++) {
+      let poly = clipHalf(tri, u, k, 1);
+      poly = clipHalf(poly, u, k + 1, -1);
+      if (poly.length < 3) continue;
+      const vid = poly.map((p) => {
+        const kk = key(p);
+        let i = index.get(kk);
+        if (i === undefined) {
+          i = out.paper.length;
+          index.set(kk, i);
+          out.paper.push(p);
+          const q = applyA(aff[f], p);
+          out.pos.push(q[0], q[1], z);
+        }
+        return i;
+      });
+      for (let j = 1; j + 1 < vid.length; j++) {
+        if (vid[0] === vid[j] || vid[j] === vid[j + 1] || vid[0] === vid[j + 1]) continue;
+        out.tris.push(vid[0], vid[j], vid[j + 1]);
+        out.faceOf.push(f);
+      }
+    }
+  }
+  return out;
+}
+
+/** Keeps the part of a convex polygon where sign·(u − c) ≥ 0 (u affine on the plane). */
+function clipHalf(poly: Vec2[], u: (p: Vec2) => number, c: number, sign: number): Vec2[] {
+  const out: Vec2[] = [];
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % poly.length];
+    const da = sign * (u(a) - c);
+    const db = sign * (u(b) - c);
+    if (da >= -1e-12) out.push(a);
+    if ((da > 1e-12 && db < -1e-12) || (da < -1e-12 && db > 1e-12)) {
+      const k = da / (da - db);
+      out.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]);
+    }
+  }
+  return out;
+}
+
+/**
+ * Winds a strip end into a cone after the solve: the strip runs round an axis that stands on
+ * the sheet beside the strip's base, rising and narrowing with every turn, and its width lies
+ * along the cone's slant, so the turns sit one above the other without crossing.
+ */
+function windCone(s: FlatState, mesh: ConeMesh, pos: Float32Array, sh: Shaping, ax: StripAxis): void {
+  const paper = mesh.paper;
+  const faces = facesOfTag(s, sh.region ?? sh.flap);
+  const turns = sh.turns ?? 2;
+  const H = sh.height ?? ax.half * 2 * (turns + 1) * 1.3;
+  // The radius at the base: the strip's length is spent on the turns of a narrowing circle.
+  const r0 = ax.len / (Math.PI * turns);
+  const e: Vec2 = [-ax.dir[1], ax.dir[0]];
+  // The flat frame of the mesh: the start pose keeps the sheet in z = 0 up to the layer gaps.
+  // The vertices of the strip: those of the triangles of its faces.
+  // Their folded positions come from the face each triangle belongs to, so points on the
+  // sheet's edge are found as well.
+  const inside = paper.map(() => false);
+  const folded: (Vec2 | null)[] = paper.map(() => null);
+  const aff = faceAffines(s);
+  for (let t = 0; t < mesh.faceOf.length; t++) {
+    const f = mesh.faceOf[t];
+    if (!faces.has(f)) continue;
+    for (let k = 0; k < 3; k++) {
+      const v = mesh.tris[3 * t + k];
+      inside[v] = true;
+      folded[v] ??= applyA(aff[f], paper[v]);
+    }
+  }
+  // The axis of the cone stands beside the base, on the side of +e, so the strip starts along dir.
+  const A: Vec2 = [ax.base[0] + e[0] * r0, ax.base[1] + e[1] * r0];
+  const z0 = (() => {
+    let z = 0;
+    let n = 0;
+    paper.forEach((_, i) => {
+      if (!inside[i]) return;
+      z += pos[3 * i + 2];
+      n++;
+    });
+    return n ? z / n : 0;
+  })();
+  // The cone rises clear of every layer of the model before it winds, so its turns pass over
+  // the knot and the neighbouring strips.
+  let top = -Infinity;
+  for (let i = 0; i < paper.length; i++) top = Math.max(top, ax.side * mesh.pos[3 * i + 2]);
+  const clear = top - ax.side * z0 + 3 * GAP;
+  const blend = 3 / CONE_SEGMENTS;
+  paper.forEach((_, i) => {
+    if (!inside[i]) return;
+    const q = folded[i];
+    if (!q) return;
+    const u = (q[0] - ax.base[0]) * ax.dir[0] + (q[1] - ax.base[1]) * ax.dir[1];
+    const v = (q[0] - ax.base[0]) * e[0] + (q[1] - ax.base[1]) * e[1];
+    const t = Math.max(0, Math.min(1, u / ax.len));
+    if (t <= 1e-9) return;
+    // The layers of a doubled strip keep their distance along the cone's normal: the upper
+    // layer winds outside.
+    const lift = (pos[3 * i + 2] - z0) * ax.side * 1.5;
+    const r = r0 * (1 - 0.85 * t);
+    // Angle measured from -e (the base lies at A - r0·e), turning towards dir.
+    const phi = 2 * Math.PI * turns * t * (1 - 0.425 * t) / (1 - 0.425);
+    const rx = -e[0] * Math.cos(phi) + ax.dir[0] * Math.sin(phi);
+    const ry = -e[1] * Math.cos(phi) + ax.dir[1] * Math.sin(phi);
+    const h = H * t;
+    // The width lies along the slant: outward-down at -v, inward-up at +v.
+    const slant = Math.hypot(r0, H) || 1;
+    const sx = (-rx * r0) / slant;
+    const sy = (-ry * r0) / slant;
+    const sz = H / slant;
+    const nr = H / slant;
+    const nz = r0 / slant;
+    let x = A[0] + rx * (r + nr * lift) + sx * v;
+    let y = A[1] + ry * (r + nr * lift) + sy * v;
+    let z = z0 + ax.side * (clear + h + sz * (v + ax.half) + nz * lift);
+    if (t < blend) {
+      // The first segment joins the flat strip to the first turn.
+      const k = t / blend;
+      x = pos[3 * i] * (1 - k) + x * k;
+      y = pos[3 * i + 1] * (1 - k) + y * k;
+      z = pos[3 * i + 2] * (1 - k) + z * k;
+    }
+    pos[3 * i] = x;
+    pos[3 * i + 1] = y;
+    pos[3 * i + 2] = z;
+  });
 }
 
 /** Turns the vertices of a region about its own axis (hinge → tip) by `deg`. */
@@ -311,31 +749,69 @@ function creaseSegments(s: FlatState, sh: Shaping): [Vec2, Vec2][] {
 }
 
 /**
- * Turns the pose so that the face holding paper point `at` lies in the plane z = 0 and the
- * rest of the model is above it (the model stands on that face), over the spot where it lay.
+ * Turns the pose so that the model stands: by default on the face holding paper point `at`
+ * (that face lies in the plane z = 0 and the rest of the model is above it); with `on`, on
+ * three paper points that end on the ground (a tube or fins resting on their bottom edges);
+ * with `up`, so that the paper segment from → to ends vertical, pointing up, and the lowest
+ * point of the model touches the ground. The model stays over the spot where it lay.
  */
-function standOn(s: FlatState, paper: Vec2[], tris: Uint32Array, faceOf: Uint32Array, pos: Float32Array, at: PointRef | undefined): void {
-  if (!at) throw new Error('shaping stand needs a paper point `at`');
-  const q = paperPoint(s, at);
-  if (!q) throw new Error('shaping stand: `at` must be a paper point');
-  let tri = -1;
-  for (let t = 0; t < faceOf.length && tri < 0; t++) {
-    const poly = [0, 1, 2].map((k) => paper[tris[3 * t + k]]);
-    if (pointInPolygon(q, poly) || pointInPolygon(q, poly.slice().reverse())) tri = t;
-  }
-  if (tri < 0) throw new Error('shaping stand: `at` is not on the paper');
+function standOn(s: FlatState, paper: Vec2[], tris: Uint32Array, faceOf: Uint32Array, pos: Float32Array, sh: Shaping): void {
   const P3 = (i: number): [number, number, number] => [pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]];
-  const [A, B, C] = [0, 1, 2].map((k) => P3(tris[3 * tri + k]));
-  const u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]];
-  const v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
-  let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-  const nl = Math.hypot(n[0], n[1], n[2]) || 1;
-  n = n.map((x) => x / nl);
-  // The model must end above the face: its centroid lies on the side the new +z points to.
+  // Where a paper point is in the pose: inside the triangle that holds it, by its barycentric weights.
+  const at3 = (ref: PointRef, what: string): [number, number, number] => {
+    const q = paperPoint(s, ref);
+    if (!q) throw new Error(`shaping stand: ${what} must be a paper point`);
+    for (let t = 0; t < faceOf.length; t++) {
+      const [ia, ib, ic] = [0, 1, 2].map((k) => tris[3 * t + k]);
+      const [a, b, c] = [paper[ia], paper[ib], paper[ic]];
+      const d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+      if (Math.abs(d) < 1e-14) continue;
+      const wa = ((b[1] - c[1]) * (q[0] - c[0]) + (c[0] - b[0]) * (q[1] - c[1])) / d;
+      const wb = ((c[1] - a[1]) * (q[0] - c[0]) + (a[0] - c[0]) * (q[1] - c[1])) / d;
+      const wc = 1 - wa - wb;
+      if (wa < -1e-9 || wb < -1e-9 || wc < -1e-9) continue;
+      const [A, B, C] = [P3(ia), P3(ib), P3(ic)];
+      return [0, 1, 2].map((k) => wa * A[k] + wb * B[k] + wc * C[k]) as [number, number, number];
+    }
+    throw new Error(`shaping stand: ${what} is not on the paper`);
+  };
+  const sub3 = (p: number[], q: number[]) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+  const cross = (u: number[], v: number[]) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const unit = (v: number[]) => {
+    const l = Math.hypot(v[0], v[1], v[2]);
+    if (l < 1e-12) throw new Error('shaping stand: the given points do not fix a direction (they coincide or lie on one line)');
+    return v.map((x) => x / l);
+  };
   const N = pos.length / 3;
   const c = [0, 0, 0];
   for (let i = 0; i < N; i++) for (let k = 0; k < 3; k++) c[k] += pos[3 * i + k] / N;
-  if ((c[0] - A[0]) * n[0] + (c[1] - A[1]) * n[1] + (c[2] - A[2]) * n[2] < 0) n = n.map((x) => -x);
+  // n: the direction that ends as +z; ground: a point that ends at z = 0 (undefined: the lowest point).
+  let n: number[];
+  let ground: number[] | undefined;
+  if (sh.up) {
+    n = unit(sub3(at3(sh.up.to, '`up.to`'), at3(sh.up.from, '`up.from`')));
+  } else {
+    let A: number[], B: number[], C: number[];
+    if (sh.on) {
+      if (sh.on.length !== 3) throw new Error('shaping stand: `on` takes three paper points');
+      [A, B, C] = sh.on.map((r, i) => at3(r, `on[${i}]`));
+    } else {
+      if (!sh.at) throw new Error('shaping stand needs a paper point `at`, three points `on` or a segment `up`');
+      const q = paperPoint(s, sh.at);
+      if (!q) throw new Error('shaping stand: `at` must be a paper point');
+      let tri = -1;
+      for (let t = 0; t < faceOf.length && tri < 0; t++) {
+        const poly = [0, 1, 2].map((k) => paper[tris[3 * t + k]]);
+        if (pointInPolygon(q, poly) || pointInPolygon(q, poly.slice().reverse())) tri = t;
+      }
+      if (tri < 0) throw new Error('shaping stand: `at` is not on the paper');
+      [A, B, C] = [0, 1, 2].map((k) => P3(tris[3 * tri + k]));
+    }
+    n = unit(cross(sub3(B, A), sub3(C, A)));
+    // The model must end above the ground plane: its centroid lies on the side the new +z points to.
+    if ((c[0] - A[0]) * n[0] + (c[1] - A[1]) * n[1] + (c[2] - A[2]) * n[2] < 0) n = n.map((x) => -x);
+    ground = A;
+  }
   // Rotation taking n to +z (Rodrigues about n × z).
   const ax = [n[1], -n[0], 0];
   const sn = Math.hypot(ax[0], ax[1]);
@@ -349,10 +825,10 @@ function standOn(s: FlatState, paper: Vec2[], tris: Uint32Array, faceOf: Uint32A
   };
   const out: number[][] = [];
   for (let i = 0; i < N; i++) out.push(rot([pos[3 * i] - c[0], pos[3 * i + 1] - c[1], pos[3 * i + 2] - c[2]]));
-  const ground = rot([A[0] - c[0], A[1] - c[1], A[2] - c[2]])[2];
+  const z0 = ground ? rot(sub3(ground, c))[2] : Math.min(...out.map((p) => p[2]));
   for (let i = 0; i < N; i++) {
     pos[3 * i] = out[i][0] + c[0];
     pos[3 * i + 1] = out[i][1] + c[1];
-    pos[3 * i + 2] = out[i][2] - ground;
+    pos[3 * i + 2] = out[i][2] - z0;
   }
 }

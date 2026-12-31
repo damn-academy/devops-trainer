@@ -101,7 +101,12 @@ export const wallet: ModelDef = {
   ],
   final: {
     shaping: [
-      { kind: 'spread', flap: 'cover', angle: 130 },
+      // The wallet lies open like a book on the table, its spine opened to a shallow V.
+      { kind: 'fold', crease: { from: P.paper(0.5, 0), to: P.paper(0.5, Math.SQRT1_2) }, angle: 35 },
+      // The two card pockets lift a little off the inside, so their openings show.
+      { kind: 'fold', crease: { from: P.paper(0.25, 0), to: P.paper(0.25, Math.SQRT1_2) }, angle: 150 },
+      { kind: 'fold', crease: { from: P.paper(0.75, 0), to: P.paper(0.75, Math.SQRT1_2) }, angle: 150 },
+      { kind: 'stand', at: P.paper(0.6, Math.SQRT1_2 / 2) },
     ],
     view: { yaw: 20, pitch: 25 },
   },

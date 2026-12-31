@@ -119,13 +119,13 @@ export const MASU_STEPS: ModelDef['steps'] = [
 ];
 
 /** The four copies of a paper segment under the symmetries of the raised masu (both diagonals and the half turn). */
-function aroundBox(a: Vec2, b: Vec2): [Vec2, Vec2][] {
+export function aroundBox(a: Vec2, b: Vec2): [Vec2, Vec2][] {
   const maps = [(p: Vec2): Vec2 => p, (p: Vec2): Vec2 => [p[1], p[0]], (p: Vec2): Vec2 => [1 - p[0], 1 - p[1]], (p: Vec2): Vec2 => [1 - p[1], 1 - p[0]]];
   return maps.map((m) => [m(a), m(b)]);
 }
 
 /** `fold` shapings for a crease piece and its copies in the other three corners or walls. */
-function folds(a: Vec2, b: Vec2, angle: number): Shaping[] {
+export function folds(a: Vec2, b: Vec2, angle: number): Shaping[] {
   return aroundBox(a, b).map(([p, q]) => ({ kind: 'fold', crease: { from: P.paper(...p), to: P.paper(...q) }, angle }));
 }
 

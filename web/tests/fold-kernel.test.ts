@@ -15,10 +15,13 @@ import { kite } from '../src/blocks/origami/models/bases/kite';
 import { preliminary } from '../src/blocks/origami/models/bases/preliminary';
 import { expandSteps, registerModels } from '../src/engine/fold/seq';
 import { L, P } from '../src/engine/fold/refs';
-import { convexSeams, facesAt, initialState, interiorPaperOf, isSeam, pieceAt } from '../src/engine/fold/state';
+import { convexSeams, facesAt, foldedToPaper, initialState, interiorPaperOf, isSeam, pieceAt } from '../src/engine/fold/state';
 import { timeline } from '../src/engine/fold/seq';
 import { froebelStar } from '../src/blocks/origami/models/new-year/froebel-star';
 import { wovenHeart } from '../src/blocks/origami/models/new-year/woven-heart';
+import { paperHat } from '../src/blocks/origami/models/traditional/paper-hat';
+import { paperBoat } from '../src/blocks/origami/models/traditional/paper-boat';
+import { house } from '../src/blocks/origami/models/traditional/house';
 import type { FlatState, Op, PaperDef, Vec2 } from '../src/engine/fold/types';
 
 const PAPER: PaperDef = { shape: 'square', sizeCm: [15, 15], front: 'paper.red', back: 'paper.white' };
@@ -707,7 +710,7 @@ describe('several sheets and weaving', () => {
   });
 
   it('draws a ring of four woven strips, each on top in its own cell', () => {
-    const s = timeline(froebelStar).final;
+    const s = timeline(froebelStar).steps[3].after;
     const fw = 1 / 25;
     const cells: Vec2[] = [[0.5 - fw / 2, fw / 2], [0.5 - (3 * fw) / 2, fw / 2], [0.5 - (3 * fw) / 2, (3 * fw) / 2], [0.5 - fw / 2, (3 * fw) / 2]];
     const tops = cells.map((q) => sheetsAt(s, q)[0]);
@@ -715,11 +718,98 @@ describe('several sheets and weaving', () => {
     for (const q of cells) expect(sheetsAt(s, q).length).toBe(4);
   });
 
+  it('threads a folded strip under a fold of another sheet as the stacks of a fold say, and keeps the woven cycle', () => {
+    // The second square of the Fröbel star: four strip ends are folded over the knot, the last
+    // one under the first. In every cell the strip folded last over it is on top, and the one
+    // folded before it lies next: red over green, blue over red, yellow over blue and green
+    // over yellow, a cycle that one stacking rank per face could not draw.
+    const s = timeline(froebelStar).steps[7].after;
+    const fw = 1 / 25;
+    const x0 = 0.5 - 2 * fw;
+    const at = (i: number, j: number): Vec2 => [x0 + (i + 0.5) * fw, (j + 0.5) * fw];
+    expect(sheetsAt(s, at(0, 0)).slice(0, 2)).toEqual([0, 3]);
+    expect(sheetsAt(s, at(1, 0)).slice(0, 2)).toEqual([1, 0]);
+    expect(sheetsAt(s, at(1, 1)).slice(0, 2)).toEqual([2, 1]);
+    expect(sheetsAt(s, at(0, 1)).slice(0, 2)).toEqual([3, 2]);
+    for (const q of [at(0, 0), at(1, 0), at(1, 1), at(0, 1)]) expect(sheetsAt(s, q).length).toBe(6);
+  });
+
+  it('refuses stacks that name a point off the paper', () => {
+    const s = run(initialState(strips), [half(0), half(1)]);
+    const op = valley({ line: L.now([0.3, 0], [0.3, 1]), moving: P.now(0.1, w / 2), layers: { top: 1 }, stacks: [[P.sheet(0, 0.2, 0.5), P.sheet(1, 0.2, w / 2)]] });
+    expect(() => applyOp(s, op, 2)).toThrow(/stacks/);
+  });
+
+  it('folds the eight flat points of the star and winds its eight cones on both faces', async () => {
+    const tl = timeline(froebelStar);
+    const s = tl.final;
+    // Every point step folds a strip and slides it between the layers its stacks name.
+    expect(tl.steps.length).toBe(froebelStar.steps.length);
+    const { shapePose } = await import('../src/engine/fold/ops/shape');
+    const pose = shapePose(s, froebelStar.final!.shaping!);
+    let up = 0;
+    let down = 0;
+    for (let i = 2; i < pose.positions.length; i += 3) {
+      if (pose.positions[i] > 0.05) up++;
+      if (pose.positions[i] < -0.05) down++;
+    }
+    expect(up).toBeGreaterThan(20);
+    expect(down).toBeGreaterThan(20);
+  });
+
   it('keeps both sheets through slits and weaves a heart with one outline', () => {
     const s = timeline(wovenHeart).final;
     expect(s.pieces?.length).toBe(2);
     const loops = silhouette(s).loops;
     expect(loops.length).toBe(1);
+  });
+});
+
+describe('fold kernel: cone shaping', () => {
+  const strip: PaperDef = { shape: 'strip', ratio: 10, sizeCm: [20, 2], front: 'paper.red', back: 'paper.red' };
+  const w = 1 / 10;
+
+  it('winds a strip end into a cone that rises from the start line and keeps the rest flat', async () => {
+    const s = run([tag('end', { region: [[0.3, -0.01], [1.01, -0.01], [1.01, w + 0.01], [0.3, w + 0.01]] })], initialState(strip));
+    const { shapePose } = await import('../src/engine/fold/ops/shape');
+    const pose = shapePose(s, [{ kind: 'cone', region: 'end', line: L.now([0.3, 0], [0.3, w]), turns: 2 }]);
+    const n = pose.positions.length / 3;
+    const pos = (i: number): [number, number, number] => [pose.positions[3 * i], pose.positions[3 * i + 1], pose.positions[3 * i + 2]];
+    let top = 0;
+    for (let i = 0; i < n; i++) {
+      const [x, , z] = pos(i);
+      const px = pose.paper[i][0];
+      if (px < 0.3 - 1e-9) {
+        // The part before the start line stays where it lay (positions are 32-bit floats).
+        close(z, 0, 1e-6);
+        close(x, px, 1e-6);
+      }
+      top = Math.max(top, z);
+    }
+    expect(top).toBeGreaterThan(2 * w);
+    // The cone stays near the start line: its turns are no wider than the strip's length allows.
+    for (let i = 0; i < n; i++) if (pose.paper[i][0] > 0.3) expect(Math.hypot(pos(i)[0] - 0.3, pos(i)[1] - w / 2)).toBeLessThan(0.7 / Math.PI + w);
+    // The wound strip does not pass through itself.
+    const tris: [number, number, number][] = [];
+    const face: number[] = [];
+    for (let t = 0; t < pose.tris.length / 3; t++) {
+      tris.push([pose.tris[3 * t], pose.tris[3 * t + 1], pose.tris[3 * t + 2]]);
+      face.push(pose.faceOf[t]);
+    }
+    const ids = new Map<string, number>();
+    const paper = pose.paper.map((q) => {
+      const k = `${Math.round(q[0] * 1e7)},${Math.round(q[1] * 1e7)}`;
+      if (!ids.has(k)) ids.set(k, ids.size);
+      return ids.get(k)!;
+    });
+    const all = Array.from({ length: n }, (_, i) => pos(i));
+    expect(collisions({ pos: all, paper, tris, face }, undefined, 1)).toEqual([]);
+  });
+
+  it('needs the line where the cone starts', async () => {
+    const s = run([tag('end', { region: [[0.3, -0.01], [1.01, -0.01], [1.01, w + 0.01], [0.3, w + 0.01]] })], initialState(strip));
+    const { shapePose } = await import('../src/engine/fold/ops/shape');
+    expect(() => shapePose(s, [{ kind: 'cone', region: 'end' }])).toThrow(/line/);
   });
 });
 
@@ -780,5 +870,61 @@ describe('fold kernel: frog base petals (R-NYF-1)', () => {
     // The page took the right half of the folded-down petal unit to the left of the spine.
     const xs = next.Vf.map((v) => v[0]);
     expect(Math.max(...xs)).toBeLessThan(AX + 1e-6);
+  });
+});
+
+describe('collapse that the hands make by pulling (paper boat)', () => {
+  it('opens the second square into the same flat boat as a reverse fold of the right-angle corner, with two open arrows', () => {
+    registerModels([paperHat, paperBoat]);
+    const steps = expandSteps(paperBoat.steps);
+    const ops = steps.flatMap((x) => x.def.do);
+    const pullAt = ops.findIndex((o) => o.op === 'collapse' && !!o.pull);
+    expect(pullAt).toBeGreaterThan(0);
+    let s = initialState(paperBoat.paper);
+    let tri = s;
+    let plan: ReturnType<typeof applyOp>['plan'] | undefined;
+    ops.slice(0, pullAt + 1).forEach((op, i) => {
+      if (i === pullAt - 2) tri = s;
+      const r = applyOp(s, op, i);
+      if (i === pullAt) plan = r.plan;
+      s = r.state;
+    });
+    expect(plan!.marks.filter((m) => m.symbol === 'arrow-open')).toHaveLength(2);
+    // The triangle before the second square, with its right-angle corner pushed in at 2/3 of the altitude.
+    const W = Math.SQRT1_2;
+    const S = 0.5 - W / 2;
+    const k = 2 / 3;
+    const RX = S + k * (W / 4);
+    const RY = W / 2 - k * (W / 4);
+    const reversed = applyOp(tri, insideReverse({ line: L.now([RX, RY], [RX + 0.1, RY + 0.1]), moving: P.now(S + 0.015, W / 2 - 0.015) }), pullAt - 2).state;
+    expect(statesEqual(s, reversed).equal).toBe(true);
+  });
+});
+
+describe('house roof: one layer swings about a hinge while the corner of both layers turns inside (P1 item 14)', () => {
+  // Weaver 1893, p. 8: the stacks after the barn collapse, top first, as paper points of each layer.
+  const stackAt = (s: FlatState, q: Vec2): string[] =>
+    facesAt(s, q).map((f) => foldedToPaper(s, f, q)).map((p) => `${p[0].toFixed(2)},${p[1].toFixed(2)}`);
+  it('folds the barn and then the house with the layer order of the 1893 diagram', () => {
+    const steps = expandSteps(house.steps);
+    const ops = steps.flatMap((x) => x.def.do);
+    const barnAt = ops.findIndex((o) => o.op === 'collapse');
+    let s = initialState(house.paper);
+    ops.slice(0, barnAt + 1).forEach((op, i) => {
+      s = applyOp(s, op, i).state;
+    });
+    // Left half of the roof: front corner, front lower-left triangle, front column 3, back column 3.
+    expect(stackAt(s, [0.7, 0.3])).toEqual(['0.95,0.55', '0.80,0.70', '0.70,0.70', '0.70,0.30']);
+    // Right half of the roof: back corner over the back lower-left triangle.
+    expect(stackAt(s, [0.8, 0.3])).toEqual(['0.95,0.45', '0.80,0.30']);
+    // The walls: the front lower-right square turned over onto column 3; the back alone on the right.
+    expect(stackAt(s, [0.6, 0.1])).toEqual(['0.90,0.90', '0.60,0.90', '0.60,0.10']);
+    expect(stackAt(s, [0.9, 0.1])).toEqual(['0.90,0.10']);
+    ops.slice(barnAt + 1).forEach((op, i) => {
+      s = applyOp(s, op, barnAt + 1 + i).state;
+    });
+    // The left corner reversed inside: front, front corner, back corner, back.
+    expect(stackAt(s, [0.1, 0.3])).toEqual(['0.10,0.70', '0.05,0.65', '0.05,0.35', '0.10,0.30']);
+    expect(checkExpect(s, house.expect!).failures).toEqual([]);
   });
 });

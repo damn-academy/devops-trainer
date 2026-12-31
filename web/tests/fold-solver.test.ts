@@ -5,7 +5,7 @@
 // leaves the flat state, and assembly maps are collision-free and colourable.
 
 import { describe, expect, it } from 'vitest';
-import { Sim } from '../src/engine/fold/solver/core';
+import { Sim, weldMap } from '../src/engine/fold/solver/core';
 import { foldedPose, GAP, stateMesh } from '../src/engine/fold/solver/mesh';
 import { collisions } from '../src/engine/fold/collide';
 import { keyframes, layerCheck, cpGraph, solvePose } from '../src/engine/fold/solver';
@@ -269,6 +269,27 @@ describe('shaping', () => {
     expect(zmax).toBeGreaterThan(0.2);
   });
 
+  it('stands a shaped model on three paper points or with a segment upright (stand on, stand up; R-B3D-1)', () => {
+    const { states } = fold([foldUnfold({ line: L.diag('a'), moving: P.corner('br'), layers: 'all', name: 'd' })]);
+    const corner = (pose: ReturnType<typeof shapePose>, x: number, y: number) => {
+      const i = pose.paper.findIndex((p) => Math.abs(p[0] - x) < 1e-9 && Math.abs(p[1] - y) < 1e-9);
+      return [pose.positions[3 * i], pose.positions[3 * i + 1], pose.positions[3 * i + 2]];
+    };
+    const zs = (pose: ReturnType<typeof shapePose>) => Array.from({ length: pose.paper.length }, (_, i) => pose.positions[3 * i + 2]);
+    // A tent: the two halves stand at 90° on their tips tl and br and on the hinge end bl.
+    const tent = shapePose(states[1], [{ kind: 'fold', crease: 'd', angle: 90 }, { kind: 'stand', on: [P.corner('tl'), P.corner('br'), P.corner('bl')] }]);
+    for (const [x, y] of [[0, 1], [1, 0], [0, 0]]) expect(Math.abs(corner(tent, x, y)[2])).toBeLessThan(1e-6);
+    expect(Math.min(...zs(tent))).toBeGreaterThan(-1e-6);
+    expect(corner(tent, 1, 1)[2]).toBeGreaterThan(0.3);
+    // The hinge upright: bl at the bottom on the ground, tr straight above it.
+    const up = shapePose(states[1], [{ kind: 'fold', crease: 'd', angle: 90 }, { kind: 'stand', up: { from: P.corner('bl'), to: P.corner('tr') } }]);
+    const [b, t] = [corner(up, 0, 0), corner(up, 1, 1)];
+    expect(Math.hypot(t[0] - b[0], t[1] - b[1])).toBeLessThan(1e-6);
+    expect(t[2] - b[2]).toBeCloseTo(Math.SQRT2, 3);
+    expect(Math.min(...zs(up))).toBeCloseTo(0, 9);
+    expect(() => shapePose(states[1], [{ kind: 'stand', on: [P.corner('tl'), P.corner('tl'), P.corner('bl')] }])).toThrow(/do not fix a direction/);
+  });
+
   it('opens a flat fold with inflate', () => {
     const { states } = fold([valley({ line: L.diag('a'), moving: P.corner('br') })]);
     const pose = shapePose(states[1], [{ kind: 'inflate' }]);
@@ -363,5 +384,62 @@ describe('fold.sim helpers', () => {
     expect([r.m, r.v, r.maekawa, r.kawasaki]).toEqual([3, 1, true, true]);
     expect(scoreCurve([[0, 0.2], [0.3, 0.35], [0.6, 0.45], [1, 0.5]]).score).toBe(1);
     expect(scoreCurve([[0.3, 0.3], [0.5, 0.5]]).score).toBe(0);
+  });
+});
+
+describe('shaping on a sheet with slits', () => {
+  // The strip a slit cuts away is a thousandth of the sheet wide: its sides leave edges a few
+  // ten-thousandths long and sliver triangles. The solve welds them, so a pose that changes no
+  // fold stays where the flat state put it (before the weld the strain reached 40 and the angle
+  // error 63 radians on this model).
+  it('keeps the connected cranes of Imoseyama together when no fold changes', async () => {
+    const { imoseyama } = await import('../src/blocks/origami/models/traditional/imoseyama');
+    const { timeline } = await import('../src/engine/fold/seq');
+    const s = timeline(imoseyama).final;
+    expect(s.removed?.length).toBeGreaterThan(0);
+    const tagged: FlatState = { ...s, tags: { ...s.tags, R: { kind: 'region', polys: [[[0.5, 0], [1, 0], [1, 0.5], [0.5, 0.5]]] } } };
+    const pose = shapePose(tagged, [{ kind: 'spread', region: 'R', angle: 0 }]);
+    expect(pose.strain).toBeLessThan(0.1);
+    expect(pose.angleError).toBeLessThan(1.5);
+  });
+
+  it('welds the vertices on the sides of a slit and leaves the rest of the sheet alone', () => {
+    // Two triangles side by side; vertices 1 and 2 are 0.0004 apart on a slit's side.
+    const rest = Float64Array.from([0, 0, 0, 0.5, 0, 0, 0.5, 0.0004, 0, 0, 0.5, 0, 0.5004, 0.5, 0]);
+    const tris = Uint32Array.from([0, 1, 3, 1, 2, 3, 2, 4, 3]);
+    expect(Array.from(weldMap(rest, tris, 1.5e-3))).toEqual([0, 1, 2, 3, 4]);
+    expect(Array.from(weldMap(rest, tris, 1.5e-3, [0, 1, 1, 0, 0]))).toEqual([0, 1, 1, 3, 4]);
+  });
+});
+
+describe('shaping puff', () => {
+  // inflate and bend run the bar-and-hinge solve, which unwinds a wrapped stack (R-NYF-3); puff
+  // swells the stack in place and dents the sides of its outline.
+  it('swells the wrapped pentagon of the lucky star into a five-pointed star without moving its layers', async () => {
+    const { starLucky } = await import('../src/blocks/origami/models/new-year/star-lucky');
+    const { timeline } = await import('../src/engine/fold/seq');
+    const s = timeline(starLucky).final;
+    const pose = shapePose(s, starLucky.final!.shaping!);
+    expect(pose.state).toBe(s);
+    const P = pose.positions;
+    let zlo = Infinity, zhi = -Infinity, xlo = Infinity, xhi = -Infinity;
+    for (let i = 0; i < P.length; i += 3) {
+      expect(Number.isFinite(P[i] + P[i + 1] + P[i + 2])).toBe(true);
+      zlo = Math.min(zlo, P[i + 2]); zhi = Math.max(zhi, P[i + 2]);
+      xlo = Math.min(xlo, P[i]); xhi = Math.max(xhi, P[i]);
+    }
+    // Puffy: the star is at least a third as thick as it is wide.
+    expect((zhi - zlo) / (xhi - xlo)).toBeGreaterThan(0.33);
+    // A corner of the pentagon stays where it was; the middle of a side dents towards the centre.
+    const flat = foldedPose(s, stateMesh(s));
+    const n0 = flat.length / 3;
+    let cx = 0, cy = 0;
+    for (let i = 0; i < n0; i++) { cx += flat[3 * i] / n0; cy += flat[3 * i + 1] / n0; }
+    let far = 0, farNow = 0;
+    for (let i = 0; i < n0; i++) {
+      const r = Math.hypot(flat[3 * i] - cx, flat[3 * i + 1] - cy);
+      if (r > far) { far = r; farNow = Math.hypot(P[3 * i] - cx, P[3 * i + 1] - cy); }
+    }
+    expect(Math.abs(farNow - far)).toBeLessThan(0.01 * far + 1e-9);
   });
 });

@@ -1,6 +1,7 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
 import { use } from '../../../../engine/fold/ops';
+import { P } from '../../../../engine/fold/refs';
 
 // A cross divider for the masu: a waterbomb base whose four flaps, spread at
 // right angles, split the box into four compartments. The divider sheet is a
@@ -37,8 +38,18 @@ export const masuDivider: ModelDef = {
     use('origami.base.waterbomb'),
   ],
   final: {
-    shaping: [{ kind: 'inflate' }],
-    view: { yaw: 45, pitch: 40 },
+    // The four flaps spread to a cross: each diagonal stays folded, so every flap is a
+    // doubled triangle (a fin), and the middle lines open to right angles between the fins.
+    // The fins stand on their bottom edges (corner to edge middle), with the centre of the
+    // sheet on top of the vertical line where they meet.
+    shaping: [
+      { kind: 'fold', crease: { from: P.paper(0, 0), to: P.paper(1, 1) }, angle: 176 },
+      { kind: 'fold', crease: { from: P.paper(1, 0), to: P.paper(0, 1) }, angle: 176 },
+      { kind: 'fold', crease: { from: P.paper(0.5, 0), to: P.paper(0.5, 1) }, angle: -90 },
+      { kind: 'fold', crease: { from: P.paper(0, 0.5), to: P.paper(1, 0.5) }, angle: 90 },
+      { kind: 'stand', on: [P.paper(0, 0), P.paper(1, 0), P.paper(1, 1)] },
+    ],
+    view: { yaw: 30, pitch: 30 },
   },
   expect: {
     // Hand check: the waterbomb base of the unit square is a right isosceles
