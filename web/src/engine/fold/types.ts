@@ -205,7 +205,7 @@ export interface UseStep {
 
 export type Step = StepDef | UseStep;
 
-export type ShapingKind = 'spread' | 'curl' | 'inflate' | 'open' | 'twist' | 'bend' | 'fold' | 'stand' | 'cone';
+export type ShapingKind = 'spread' | 'curl' | 'inflate' | 'open' | 'twist' | 'bend' | 'fold' | 'stand' | 'cone' | 'place';
 
 export interface Shaping {
   kind: ShapingKind;
@@ -232,6 +232,17 @@ export interface Shaping {
   on?: [PointRef, PointRef, PointRef];
   /** kind 'stand' upright: a paper segment that ends vertical, `to` above `from`; the lowest point of the model touches the ground. */
   up?: { from: PointRef; to: PointRef };
+  /**
+   * kind 'stand' and 'place' in a multi-sheet model: the sheet (index into `paper.sheets`) the
+   * shaping moves; the other sheets stay where they are. Without it, `stand` moves the whole pose.
+   */
+  sheet?: number;
+  /**
+   * kind 'place': after the solve and every `stand`, the sheet moves without turning so that its
+   * paper point `from` lands on `to`, a paper point of another sheet, shifted by `offset`
+   * (x, y, z in sheet units, z up). A drawer goes into its sleeve, a divider into its box.
+   */
+  move?: { from: PointRef; to: PointRef; offset?: [number, number, number] };
   /** cone: how many times the strip winds round the cone, and the cone's height (sheet units). */
   turns?: number;
   height?: number;
@@ -268,7 +279,11 @@ export interface FinalDef {
 export interface ExpectDef {
   /** The final flat state before shaping. */
   /** The outline after the last step, and the holes inside it (a fold-and-cut model that ends unfolded). */
-  flat: { silhouette: Vec2[]; holes?: Vec2[][]; tol?: number };
+  /**
+   * `others`: the outlines of further pieces lying apart from the first (a multi-sheet model whose
+   * sheets end separately, as a drawer and its sleeve), compared together with `silhouette`.
+   */
+  flat: { silhouette: Vec2[]; holes?: Vec2[][]; others?: Vec2[][]; tol?: number };
   /** Tracked points by name: `P.vertex(name)` or a tagged vertex, and where they must end. */
   points?: Record<string, Vec2>;
   layersAt?: { at: Vec2; count: number }[];

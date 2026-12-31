@@ -337,7 +337,7 @@ export function checkExpect(s: FlatState, expect: ExpectDef & { pose?: ExpectPos
   const sil = silhouette(s);
   const tol = expect.flat.tol ?? 0.01;
   // The outline and the holes are compared together: a hole the model does not declare, or one it lacks, shows as distance.
-  const target = [...polySegs(expect.flat.silhouette), ...(expect.flat.holes ?? []).flatMap(polySegs)];
+  const target = [...polySegs(expect.flat.silhouette), ...(expect.flat.others ?? []).flatMap(polySegs), ...(expect.flat.holes ?? []).flatMap(polySegs)];
   const { motion, distance } = bestMotion(sil.segs, target);
   const holes = sil.loops.filter((l) => area(l) < 0).length;
   const want = expect.flat.holes?.length ?? 0;

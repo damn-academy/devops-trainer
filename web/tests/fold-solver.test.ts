@@ -425,3 +425,35 @@ describe('shaping keeps folded layers on their side', () => {
     expect(new Set(sides).size).toBe(1);
   });
 });
+
+describe('shaping places the sheets of a multi-sheet model', () => {
+  it('slides the drawer into its sleeve and keeps the drawer where it stood', async () => {
+    const { timeline } = await import('../src/engine/fold/seq');
+    const { drawerBox } = await import('../src/blocks/origami/models/boxes/drawer-box');
+    const end = timeline(drawerBox).final;
+    const shaping = drawerBox.final!.shaping as Parameters<typeof shapePose>[1];
+    const box = (p: ReturnType<typeof shapePose>, k: number) => {
+      const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+      for (let i = 0; i < p.paper.length; i++) {
+        if ((p.paper[i][0] > 1.5 ? 1 : 0) !== k) continue;
+        for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], p.positions[3 * i + a]); hi[a] = Math.max(hi[a], p.positions[3 * i + a]); }
+      }
+      return { lo, hi };
+    };
+    const placed = shapePose(end, shaping);
+    const unplaced = shapePose(end, shaping.filter((x) => x.kind !== 'place'));
+    const drawer = box(placed, 0), sleeve = box(placed, 1);
+    // The drawer does not move: only the sheet `place` names does.
+    expect(box(unplaced, 0)).toEqual(drawer);
+    // Without the placement the sleeve stands apart; with it the sleeve wraps the drawer's
+    // cross-section and leaves the drawer half pulled out.
+    expect(box(unplaced, 1).lo[1]).toBeGreaterThan(drawer.hi[1]);
+    expect(sleeve.lo[1]).toBeLessThan(drawer.lo[1]);
+    expect(sleeve.hi[1]).toBeGreaterThan(drawer.hi[1]);
+    expect(sleeve.lo[2]).toBeLessThan(drawer.lo[2] + 1e-6);
+    expect(sleeve.hi[2]).toBeGreaterThan(drawer.hi[2]);
+    expect(sleeve.lo[0]).toBeGreaterThan(drawer.lo[0] + 0.2);
+    expect(sleeve.lo[0]).toBeLessThan(drawer.hi[0]);
+  });
+});
+
