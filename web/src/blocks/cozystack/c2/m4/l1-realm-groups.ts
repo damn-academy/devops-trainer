@@ -17,11 +17,12 @@ import { BLOCK, VERIFIED, c1Link, figure, mcq, options, quiz, S, src, summary, t
 export const REALM_QUIZ: QuizItem[] = [
   mcq(
     'cozy.q.c2-realm-off',
-    bi('На платформе «Веллума» в пакете платформы оставлено значение по умолчанию `authentication.oidc.enabled: false`. Какие группы Keycloak получит новый тенант `nordline`?', 'On Vellum’s platform the platform package keeps the default `authentication.oidc.enabled: false`. Which Keycloak groups does a new tenant `nordline` get?'),
+    // Persona p32 Нино: Vellum's own platform runs with Keycloak (module 1, lab-stuck-package, module 4), so the question is about another one.
+    bi('Платформенная команда «Веллума» поставила для пробы обновлений отдельную тестовую платформу и оставила в её пакете платформы значение по умолчанию `authentication.oidc.enabled: false`. Какие группы Keycloak получит новый тенант `trial` на этой тестовой платформе?', 'Vellum’s platform team set up a separate test platform to try upgrades on and left the default `authentication.oidc.enabled: false` in its platform package. Which Keycloak groups does a new tenant `trial` get on this test platform?'),
     options(
       [bi('Никаких, потому что чарт тенанта создаёт группы, только когда OIDC включён', 'None: the tenant chart creates groups only when OIDC is on'), bi('Шаблон групп в чарте тенанта стоит под условием `oidc-enabled`, а без OIDC на платформе нет ни Keycloak, ни realm `cozy`. Доступ тогда выдают только через файлы kubeconfig.', 'The group template of the tenant chart is guarded by `oidc-enabled`, and without OIDC the platform has neither Keycloak nor the `cozy` realm. Access is then given only through kubeconfigs.')],
       [bi('Четыре группы уровней доступа, которые появятся в Keycloak, когда его включат', 'Four access-level groups that appear in Keycloak once it is switched on'), bi('Чарт не создаёт объектов про запас. Группы появятся при первом обновлении тенанта после включения OIDC.', 'The chart does not create objects in advance. The groups appear at the tenant’s first upgrade after OIDC is switched on.')],
-      [bi('Одну группу `tenant-vellum-nordline`', 'One group `tenant-vellum-nordline`'), bi('Групп всегда четыре, по одной на уровень, и только при включённом OIDC.', 'There are always four groups, one per level, and only with OIDC on.')],
+      [bi('Одну группу `tenant-trial`', 'One group `tenant-trial`'), bi('Групп всегда четыре, по одной на уровень, и только при включённом OIDC.', 'There are always four groups, one per level, and only with OIDC on.')],
     ),
     ['cozy.keycloak-realm', 'cozy.tenant-groups'],
   ),
@@ -55,36 +56,36 @@ const CLIENT = `$ kcadm.sh get clients -r cozy -q clientId=kubernetes --fields c
   "defaultClientScopes" : [ "web-origins", "acr", "roles", "profile", "kubernetes-client", "groups", "basic", "email" ]
 } ]`;
 
-/** stand-c2-2026-12-24/09: the groups of a new tenant, as objects and in the realm. */
-const GROUPS = `$ kubectl get keycloakrealmgroups -n tenant-acme
-NAME                      STATUS
-tenant-acme-admin         OK
-tenant-acme-super-admin   OK
-tenant-acme-use           OK
-tenant-acme-view          OK
+/**
+ * stand-c2-2026-12-24/09: the groups of a new tenant, as objects and in the realm; names replaced with the
+ * course's (tenant-acme → tenant-vellum-nordline, persona p32 Нино: examples from another tree), and … marks
+ * the groups of the other tenants left out of the realm's list.
+ */
+const GROUPS = `$ kubectl get keycloakrealmgroups -n tenant-vellum-nordline
+NAME                                 STATUS
+tenant-vellum-nordline-admin         OK
+tenant-vellum-nordline-super-admin   OK
+tenant-vellum-nordline-use           OK
+tenant-vellum-nordline-view          OK
 
 $ kcadm.sh get groups -r cozy --fields name
 [ {
   "name" : "cozystack-cluster-admin"
 }, {
-  "name" : "tenant-acme-admin"
+…
 }, {
-  "name" : "tenant-acme-super-admin"
+  "name" : "tenant-vellum-nordline-admin"
 }, {
-  "name" : "tenant-acme-use"
+  "name" : "tenant-vellum-nordline-super-admin"
 }, {
-  "name" : "tenant-acme-view"
+  "name" : "tenant-vellum-nordline-use"
 }, {
-  "name" : "tenant-root-admin"
+  "name" : "tenant-vellum-nordline-view"
 }, {
-  "name" : "tenant-root-super-admin"
-}, {
-  "name" : "tenant-root-use"
-}, {
-  "name" : "tenant-root-view"
+…
 } ]`;
 
-/** stand-c2-2026-12-24/09: two people of the customer as KeycloakRealmUser objects. */
+/** stand-c2-2026-12-24/09: two people of the customer as KeycloakRealmUser objects; names replaced with the course's (acme → nordline). */
 const USERS = `$ cat users.yaml
 apiVersion: v1.edp.epam.com/v1
 kind: KeycloakRealmUser
@@ -92,12 +93,12 @@ metadata: {name: ann, namespace: cozy-keycloak}
 spec:
   realmRef: {kind: ClusterKeycloakRealm, name: keycloakrealm-cozy}
   username: ann
-  email: ann@acme.example.net
+  email: ann@nordline.example.net
   enabled: true
   emailVerified: true
-  groups: [tenant-acme-view]
+  groups: [tenant-vellum-nordline-view]
 ---
-# bob is the same with groups: [tenant-acme-admin]
+# bob is the same with groups: [tenant-vellum-nordline-admin]
 
 $ kubectl apply -f users.yaml
 keycloakrealmuser.v1.edp.epam.com/ann created
@@ -110,7 +111,7 @@ bob    OK
 
 $ kcadm.sh get users/<id of ann>/groups -r cozy --fields name
 [ {
-  "name" : "tenant-acme-view"
+  "name" : "tenant-vellum-nordline-view"
 } ]`;
 
 export const realmGroups: Lesson = {
@@ -130,7 +131,7 @@ export const realmGroups: Lesson = {
   sections: [
     text(
       'hook',
-      'В очереди платформенной команды «Веллума» два обращения о доступе. «Аналитика» наняла трёх человек и просит руководителю право смотреть, аналитику право пользоваться, а инженеру право администрировать. Администратор Nordline просит пустить подрядчика, но только в тенант `dev`. Чтобы закрыть оба обращения, не раздав лишнего, нужно знать, где на платформе хранятся люди и их группы и как группа превращается в права. К концу модуля вы будете выдавать и забирать доступ через группы Keycloak, проверять его вопросом к API-серверу и выбирать кубконфиг для человека и для программы; это проверят лабораторная и тест модуля.',
+      'В очереди платформенной команды «Веллума» два обращения о доступе. «Аналитика» наняла трёх человек и просит руководителю право смотреть, аналитику право пользоваться, а инженеру право администрировать. Администратор Nordline просит пустить подрядчика, но только в тенант `dev`. Чтобы закрыть оба обращения, не раздав лишнего, нужно знать, где на платформе хранятся люди и их группы и как группа превращается в права. К концу модуля вы будете выдавать и забирать доступ через группы Keycloak, проверять его вопросом к API-серверу и выбирать файл kubeconfig для человека и для программы; это проверят лабораторная и тест модуля.',
       'Vellum’s platform team has two access tickets in its queue. Analytics hired three people and asks for view access for the lead, use access for the analyst and admin access for the engineer. Nordline’s administrator asks to let a contractor in, but only into the tenant `dev`. To close both tickets without handing out too much, you need to know where the platform keeps people and their groups and how a group becomes permissions. By the end of the module you will grant and revoke access through Keycloak groups, check it by asking the API server and choose a kubeconfig for a person and for a program; the lab and the module quiz check this.',
       'hook',
     ),

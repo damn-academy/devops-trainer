@@ -59,8 +59,8 @@ $ kubectl auth can-i --as=bob --as-group=tenant-vellum-nordline-admin --as-group
 no
 [exit code 1]`;
 
-/** workshop-2026-12-23/13-access-checks.txt: a subresource. */
-const LOG = `$ kubectl auth can-i get pods --subresource=log -n tenant-cozycourse --as=erin@example.org --as-group=tenant-cozycourse-admin --as-group=system:authenticated
+/** workshop-2026-12-23/13-access-checks.txt: a subresource; names replaced with the course's (tenant-cozycourse → tenant-vellum-nordline, erin@example.org → dev@nordline.example.net; persona p32 Нино). */
+const LOG = `$ kubectl auth can-i get pods --subresource=log -n tenant-vellum-nordline --as=dev@nordline.example.net --as-group=tenant-vellum-nordline-admin --as-group=system:authenticated
 no
 [exit code 1]`;
 

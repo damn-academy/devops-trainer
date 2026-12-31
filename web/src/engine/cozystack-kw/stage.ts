@@ -75,6 +75,9 @@ const L = {
   reached: bi('Цель достигнута', 'Goal reached'),
   greeting: bi('Наберите \x1b[1mhelp\x1b[0m, чтобы увидеть команды этого терминала.', 'Type \x1b[1mhelp\x1b[0m for the commands of this terminal.'),
   nowAs: bi('Теперь команды выполняются от имени', 'Commands now run as'),
+  // Persona p32 Нино (31.12.2026): a user switched off in Keycloak stays chosen, and the line says why their commands fail.
+  disabledAs: (name: string) => bi(`Пользователь ${name} выключен в Keycloak (enabled: false): Keycloak не даёт ему войти и не продлевает его токен, поэтому kubectl от его имени не получит доступа.`, `The user ${name} is disabled in Keycloak (enabled: false): Keycloak lets him neither log in nor refresh his token, so kubectl gets no access as him.`),
+  goneAs: (name: string) => bi(`Пользователь ${name} удалён из Keycloak, и выбрать его больше нельзя.`, `The user ${name} was deleted from Keycloak and can no longer be chosen.`),
   laid: bi('Заготовки этой лабораторной в домашней папке:', 'This lab’s drafts in your home folder:'), // ru-review
   kept: bi('Уже начатые вами в этой лабораторной файлы оставлены как есть:', 'Files you already started in this lab are left as they are:'), // ru-review
   moved: bi('Файл прошлой работы с тем же именем сохранён как', 'The file of an earlier lab with the same name is kept as'), // ru-review
@@ -340,15 +343,38 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       void import('./obs/panel').then(({ mountMonitoring }) => stops.push(mountMonitoring(monitoringBox, p!.tab, identity)));
       const who = h('select', { id: `ckl-who-${o.lab.id}` }) as HTMLSelectElement;
       // The list follows the realm: a user put into Keycloak appears at once, a deleted one goes.
+      // The chosen user's state as last shown, so that a switch-off or a deletion is said once in the terminal.
+      let shownDisabled = !!p!.findIdentity(p!.identity)?.disabled;
       const fillWho = () => {
         clear(who);
         const offered = p!.identitiesFor(o.lab.id);
-        if (!offered.some((i) => i.id === p!.identity)) { const cur = p!.findIdentity(p!.identity); if (cur) offered.push(cur); }
+        if (!offered.some((i) => i.id === p!.identity)) {
+          const cur = p!.findIdentity(p!.identity);
+          if (cur) offered.push(cur);
+          else if (p!.identity.startsWith('kc:') && offered.length) {
+            // A deleted Keycloak user: the list and the terminal move together to the lab's first identity,
+            // so the list never shows one user while the commands run as another.
+            pane?.notice(`\x1b[2m${t(L.goneAs(p!.identity.slice(3)))}\x1b[0m`);
+            p!.identity = offered[0].id as IdentityId;
+            window.dispatchEvent(new Event('cozystack-identity'));
+            consoleView?.reload();
+            pane?.notice(`\x1b[2m${t(L.nowAs)} ${identity().user}\x1b[0m`);
+          }
+        }
         for (const i of offered) who.append(h('option', { value: i.id }, identityLabel(i)));
         who.value = p!.identity;
+        const cur = p!.findIdentity(p!.identity);
+        if (!!cur?.disabled !== shownDisabled) {
+          shownDisabled = !!cur?.disabled;
+          if (cur?.disabled) pane?.notice(`\x1b[2m${t(L.disabledAs(cur.name ?? cur.user))}\x1b[0m`);
+        }
       };
       fillWho();
-      const onIdentities = () => { if (document.activeElement !== who) fillWho(); };
+      // A list with the focus is not rebuilt under the learner's hand (an open list would close);
+      // it catches up as soon as it loses the focus, so no stale label keeps a user's old groups.
+      let pendingFill = false;
+      const onIdentities = () => { if (document.activeElement !== who) fillWho(); else pendingFill = true; };
+      who.addEventListener('blur', () => { if (pendingFill) { pendingFill = false; fillWho(); } });
       window.addEventListener('cozystack-identities', onIdentities);
       stops.push(() => window.removeEventListener('cozystack-identities', onIdentities));
       contextLabel = h('span.ckl-context', { 'aria-label': t(bi('Контекст Kubernetes', 'Kubernetes context')) }, shell?.contexts.current ?? 'management'); // ru-review
@@ -389,6 +415,9 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
         window.dispatchEvent(new Event('cozystack-identity'));
         consoleView?.reload();
         pane?.notice(`\x1b[2m${t(L.nowAs)} ${identity().user}\x1b[0m`);
+        const chosen = identity();
+        shownDisabled = !!chosen.disabled;
+        if (chosen.disabled) pane?.notice(`\x1b[2m${t(L.disabledAs(chosen.name ?? chosen.user))}\x1b[0m`);
         // The list keeps the keyboard otherwise, and letters typed next pick
         // other identities instead of reaching the terminal (personas C1, 17.12.2026).
         // A name typed into the closed list changes it at its first letter, so the

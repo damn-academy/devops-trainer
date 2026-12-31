@@ -39,9 +39,10 @@ export const IDENTITY_LABELS: Record<string, ReturnType<typeof bi>> = {
 };
 
 /** The option text of an identity in the stage's list; a Keycloak user is named with its groups. */
-export function identityLabel(i: { id: string; user: string; groups: string[]; name?: string }): string {
+export function identityLabel(i: { id: string; user: string; groups: string[]; name?: string; disabled?: boolean }): string {
   if (i.id.startsWith('kc:')) {
     const groups = i.groups.filter((g) => g !== 'system:authenticated');
+    if (i.disabled) return `${i.name ?? i.user} — ${t(bi('пользователь Keycloak, выключен (enabled: false)', 'Keycloak user, disabled (enabled: false)'))}`;
     return `${i.name ?? i.user} — ${t(bi('пользователь Keycloak', 'Keycloak user'))}${groups.length ? ` (${groups.join(', ')})` : ''}`;
   }
   return `${i.user} — ${t(IDENTITY_LABELS[i.id] ?? bi(i.id, i.id))}`;

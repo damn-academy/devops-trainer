@@ -126,13 +126,38 @@ const WHERE = field('c2-offboard-where', bi('Где останется архи�
   wrong: bi('Прочтите `spec.driverMetadata` объекта Backup последней копии базы, где названо, куда стратегия пишет архив.', 'Read `spec.driverMetadata` of the Backup object of the database’s last backup: it names where the strategy writes the archive.'),
 });
 
+/**
+ * The parts of a right answer about the machine's backup. Persona p32 Нино (31.12.2026): answers that named the
+ * namespace by its name, or said that the Backup's finalizer has Velero delete the copy with the tenant, were refused
+ * for want of the words «в пространстве имён». The answer is right when it names the backup (or Velero), says it is
+ * deleted, and gives the reason: where the Backup object lives (its namespace or the tenant) or what deletes the copy
+ * (the finalizer, a DeleteBackupRequest, Velero).
+ */
+const WHY_PARTS = {
+  backup: /(backup|cop(y|ies)|копи|velero)/i,
+  deleted: /(удал|delet|уход|уйд|исчез|gone|goes|go away|removed|disappear|vanish|destroy)/i,
+  where: /(пространств\S* имён|namespace|pilot-dev|(лежит|хранится|находится)\s+(\S+\s+)?в\s+(\S+\s+)?тенант|(lives|sits|is kept)\s+in\s+(the\s+)?(\S+\s+)?tenant)/i,
+  how: /(финализатор|finali[sz]er|DeleteBackupRequest|velero)/i,
+  kept: /(не\s+удал|не\s+исчез|останется\s+в|пережив|not\s+(be\s+)?delet|survive|stays|is kept|remains)/i,
+};
+const whyMissing = (v: string) => ({
+  backup: !WHY_PARTS.backup.test(v),
+  deleted: !WHY_PARTS.deleted.test(v) || WHY_PARTS.kept.test(v),
+  reason: !(WHY_PARTS.where.test(v) || WHY_PARTS.how.test(v)),
+});
+
 const WHY = field('c2-offboard-why', bi('Почему копии машины `legacy` после удаления тенанта не останется?', 'Why is no backup of the machine `legacy` left after the tenant is deleted?'), {
   placeholder: bi('объект Backup лежит в…', 'the Backup object lives in…'),
-  // ПРА-5/6: the key reason, that the Backup object lives in the tenant's namespace and is deleted with it.
-  // ENG-4/1 (r09a): the English forms the course itself teaches («goes with the tenant») count as the Russian «уйдёт» does.
-  accept: (v) => /(backup|cop(y|ies)|копи)/i.test(v) && /(пространств\S* имён|namespace)/i.test(v) && /(удал|delet|уход|уйд|исчез|gone|goes|go away|removed|disappear|vanish|destroy)/i.test(v),
+  // ПРА-5/6 and ENG-4/1 (r09a): the content counts, not the wording; the English forms the course teaches count as the Russian ones do.
+  accept: (v) => { const m = whyMissing(v); return !m.backup && !m.deleted && !m.reason; },
   right: bi('Объект Backup `legacy-1` лежит в пространстве имён `tenant-vellum-pilot-dev` и удаляется вместе с ним, а его финализатор создаёт запрос DeleteBackupRequest, по которому Velero удаляет копию машины вместе с данными в хранилище.', 'The Backup object `legacy-1` lives in the namespace `tenant-vellum-pilot-dev` and is deleted with it, and its finalizer creates a DeleteBackupRequest, by which Velero deletes the machine’s backup together with its data in the storage.'),
-  wrong: bi('Назовите, в каком пространстве имён лежит объект Backup машины и что с ним станет, когда тенант удалят.', 'Name the namespace the machine’s Backup object lives in and what happens to it when the tenant is deleted.'),
+  // The answer is told what it lacks.
+  wrong: (v) => {
+    const m = whyMissing(v);
+    if (m.backup) return bi('Ответ должен говорить о копии машины: об объекте Backup `legacy-1` или о копии в Velero.', 'The answer should be about the machine’s backup: the Backup object `legacy-1` or the backup in Velero.');
+    if (m.deleted) return bi('Скажите, что станет с объектом Backup и копией, когда тенант удалят.', 'Say what happens to the Backup object and the backup when the tenant is deleted.');
+    return bi('Объясните, почему копия удалится: где лежит объект Backup машины или что удаляет копию в Velero.', 'Explain why the backup is deleted: where the machine’s Backup object lives, or what deletes the backup in Velero.');
+  },
 });
 
 const wrongPath = (f: CozyStepFacts) => {
@@ -245,7 +270,7 @@ export const offboard: CozyLab = {
         {
           id: 'saved',
           text: bi('Найдено, где лежит архив базы, и названо, почему копии машины не останется', 'You found where the database’s archive lives and explained why no backup of the machine is left'),
-          hint: bi('Выведите объект Backup базы `db` в виде YAML и найдите в `spec.driverMetadata` ключ `cnpg.io/destination-path`.', 'Print the Backup object of the database `db` as YAML and find the key `cnpg.io/destination-path` in its `spec.driverMetadata`.'),
+          hint: bi('Выведите объект Backup базы `db` в виде YAML и найдите в `spec.driverMetadata` ключ `cnpg.io/destination-path`. Для машины прочтите объект Backup в `tenant-vellum-pilot-dev`: в каком пространстве имён он лежит и что делает его финализатор.', 'Print the Backup object of the database `db` as YAML and find the key `cnpg.io/destination-path` in its `spec.driverMetadata`. For the machine, read the Backup object in `tenant-vellum-pilot-dev`: which namespace it lives in and what its finalizer does.'),
           check: (f) => readArchive(f.c) && filled('c2-offboard-where') && filled('c2-offboard-why'),
         },
       ],

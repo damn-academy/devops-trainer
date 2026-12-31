@@ -28,9 +28,10 @@ const sawChart = (c: CozyFacts) => kubectlTyped(c, (k) => readsResource(k, APPDE
 const readDefinition = (c: CozyFacts) => kubectlTyped(c, (k) => readsResource(k, APPDEF)).length > 0;
 /** The learner read the HelmRelease of orders with its labels. */
 // ПРА-4/1: the label in any output form (--show-labels, describe, -o yaml, -o json or a jsonpath of the labels),
-// or a selection by that label whose output names the HelmRelease postgres-orders.
+// or a selection by the application's name or kind label whose output names the HelmRelease postgres-orders
+// (persona p32 Нино: `-l apps.cozystack.io/application.kind=Postgres` did not count).
 const sawLabels = (c: CozyFacts) => kubectlTyped(c, (k) => readsResource(k, HR) && (k.ns === ORDERS_NS || k.flags.has('all-namespaces')), [/apps\.cozystack\.io\/application\.name"?\s*[=:]\s*"?orders\b/]).length > 0
-  || kubectlTyped(c, (k) => readsResource(k, HR) && (k.ns === ORDERS_NS || k.flags.has('all-namespaces')) && (k.flags.get('selector') ?? []).some((l) => /(^|,)apps\.cozystack\.io\/application\.name=orders(,|$)/.test(l)), [/\bpostgres-orders\b/]).length > 0;
+  || kubectlTyped(c, (k) => readsResource(k, HR) && (k.ns === ORDERS_NS || k.flags.has('all-namespaces')) && (k.flags.get('selector') ?? []).some((l) => /(^|,)apps\.cozystack\.io\/application\.(name=orders|kind=Postgres)(,|$)/.test(l)), [/\bpostgres-orders\b/]).length > 0;
 /** A read of a HelmRelease named orders, without the prefix: kubectl answers NotFound. */
 const unprefixed = (c: CozyFacts) => kubectlTyped(c, (k) => readsResource(k, HR) && k.args.slice(1).some((a) => a === 'orders' || a.endsWith('/orders')), [/NotFound|not found/]).length > 0;
 const sawOperatorRelease = (c: CozyFacts) => kubectlTyped(c, (k) => readsResource(k, HR) && (k.ns === 'cozy-postgres-operator' || k.flags.has('all-namespaces')), [/postgres-operator\s+.*True/]).length > 0

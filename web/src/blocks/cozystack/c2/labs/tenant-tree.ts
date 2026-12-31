@@ -118,10 +118,14 @@ const refusal = (c: CozyFacts | undefined) => {
 };
 const number = (v: string) => cores(v.replace(/\s|cpu|cores?|процессор\S*|ядер|ядра/gi, ''));
 
+/** The learner printed the quotas of `tenant-vellum` with the pool's line. */
+const quotasRead = (c: CozyFacts) => kubectlTyped(c, (k) => readsQuota(k) && k.ns === VELLUM, ['tenant-quota-allocated']).length > 0;
+
 const POOL = field('c2-tree-pool', bi('Сколько процессоров в пуле `tenant-quota-allocated` тенанта `vellum`?', 'How many CPUs are there in the pool `tenant-quota-allocated` of the tenant `vellum`?'), {
   placeholder: bi('число процессоров', 'number of CPUs'),
   accept: (v, f) => { const p = pool(f?.c); return p !== undefined && number(v) === p; },
-  right: (f) => bi(`Пул \`vellum\` — ${pool(f?.c)}\u00a0${pluralRu(pool(f?.c) ?? 0, ['процессор', 'процессора', 'процессоров'])}: квота \`vellum\` минус квоты его дочерних тенантов. Столько \`vellum\` может ещё раздать или занять своими подами.`, `The pool of \`vellum\` is ${pool(f?.c)} CPU${pool(f?.c) === 1 ? '' : 's'}: the quota of \`vellum\` minus the quotas of its child tenants. That is what \`vellum\` can still hand out or use for its own pods.`),
+  // Persona p32 Нино: a right number typed before the quotas were printed left the goal unticked without a word.
+  right: (f) => { const b = bi(`Пул \`vellum\` — ${pool(f?.c)}\u00a0${pluralRu(pool(f?.c) ?? 0, ['процессор', 'процессора', 'процессоров'])}: квота \`vellum\` минус квоты его дочерних тенантов. Столько \`vellum\` может ещё раздать или занять своими подами.`, `The pool of \`vellum\` is ${pool(f?.c)} CPU${pool(f?.c) === 1 ? '' : 's'}: the quota of \`vellum\` minus the quotas of its child tenants. That is what \`vellum\` can still hand out or use for its own pods.`); return f && !quotasRead(f.c) ? bi(`${b.ru} Цель отметится, когда вы выведете квоты командой \`kubectl get resourcequota -n tenant-vellum\`.`, `${b.en} The goal ticks once you print the quotas with \`kubectl get resourcequota -n tenant-vellum\`.`) : b; },
   wrong: bi('Выведите квоты пространства имён `tenant-vellum` командой `kubectl get resourcequota -n tenant-vellum` и возьмите лимит `limits.cpu` из строки `tenant-quota-allocated`, после косой черты.', 'Print the quotas of the namespace `tenant-vellum` with `kubectl get resourcequota -n tenant-vellum` and take the `limits.cpu` limit of the line `tenant-quota-allocated`, after the slash.'),
 });
 
@@ -189,8 +193,8 @@ export const tenantTree: CozyLab = {
       minutes: '12–22',
       body: [
         bi(
-          'Дочерние тенанты клиент создаёт сам. Переключитесь на роль суперадминистратора Nordline (`ops@nordline.example.net`) в списке над терминалом, откройте `nano dev.yaml` и впишите в `namespace` пространство имён тенанта Nordline: родителя тенанта задаёт пространство имён, в котором его заказали. Примените файл и выведите тенанты Nordline командой `kubectl get tenants -n tenant-vellum-nordline`. Затем попробуйте прочесть тенанты `vellum` командой `kubectl get tenants -n tenant-vellum` и посмотрите, что ответит API-сервер.',
-          'The customer creates its child tenants itself. Switch to the role of Nordline’s super-admin (`ops@nordline.example.net`) in the list above the terminal, open `nano dev.yaml` and type the namespace of the Nordline tenant into `namespace`: the namespace where a tenant is ordered sets its parent. Apply the file and list Nordline’s tenants with `kubectl get tenants -n tenant-vellum-nordline`. Then try to read the tenants of `vellum` with `kubectl get tenants -n tenant-vellum` and see what the API server answers.',
+          'Дочерние тенанты клиент создаёт сам. Переключитесь на роль суперадминистратора Nordline (`ops@nordline.example.net`) в списке над терминалом, откройте `nano dev.yaml` и впишите в `namespace` пространство имён тенанта Nordline: родителя тенанта задаёт пространство имён, в котором его заказали. Примените файл и выведите тенанты Nordline командой `kubectl get tenants -n tenant-vellum-nordline`. Пространство имён, которое получил новый тенант, видно в его статусе: `kubectl get tenants -n tenant-vellum-nordline dev -o yaml`, поле `status.namespace`. Командой `kubectl get ns` его не прочесть, потому что пространства имён — объекты уровня кластера, а роли тенанта на них прав не дают. Затем попробуйте прочесть тенанты `vellum` командой `kubectl get tenants -n tenant-vellum` и посмотрите, что ответит API-сервер.',
+          'The customer creates its child tenants itself. Switch to the role of Nordline’s super-admin (`ops@nordline.example.net`) in the list above the terminal, open `nano dev.yaml` and type the namespace of the Nordline tenant into `namespace`: the namespace where a tenant is ordered sets its parent. Apply the file and list Nordline’s tenants with `kubectl get tenants -n tenant-vellum-nordline`. The namespace the new tenant got is shown in its status: `kubectl get tenants -n tenant-vellum-nordline dev -o yaml`, field `status.namespace`. `kubectl get ns` cannot read it, because namespaces are cluster-scoped objects and the tenant roles grant no rights on them. Then try to read the tenants of `vellum` with `kubectl get tenants -n tenant-vellum` and see what the API server answers.',
         ),
       ],
       goals: [
@@ -209,8 +213,8 @@ export const tenantTree: CozyLab = {
       minutes: '22–30',
       body: [
         bi(
-          'Вернитесь к роли суперадминистратора `vellum`. Когда у тенанта появляются дочерние тенанты, контроллер квот тенантов считает его собственный пул, то есть квоту тенанта за вычетом квот дочерних тенантов. Он записывает пул во вторую квоту пространства имён, `tenant-quota-allocated`. Выведите квоты `tenant-vellum` и впишите в поле, сколько процессоров в пуле.',
-          'Switch back to the role of the `vellum` super-admin. Once a tenant has child tenants, the quota controller computes its own pool: the tenant’s quota minus the quotas of its child tenants. It writes the pool into the namespace’s second quota, `tenant-quota-allocated`. Print the quotas of `tenant-vellum` and type into the field how many CPUs the pool holds.',
+          'Вернитесь к роли суперадминистратора `vellum`. Когда у тенанта появляются дочерние тенанты, контроллер квот тенантов считает его собственный пул, то есть квоту тенанта за вычетом квот дочерних тенантов. Он записывает пул во вторую квоту пространства имён, `tenant-quota-allocated`. Выведите квоты `tenant-vellum` и впишите в поле, сколько процессоров в пуле: это лимит `limits.cpu` после косой черты, а рядом стоящий `requests.cpu` в милли-процессорах выводится из него коэффициентом, о котором пойдёт речь в модуле 3.',
+          'Switch back to the role of the `vellum` super-admin. Once a tenant has child tenants, the quota controller computes its own pool: the tenant’s quota minus the quotas of its child tenants. It writes the pool into the namespace’s second quota, `tenant-quota-allocated`. Print the quotas of `tenant-vellum` and type into the field how many CPUs the pool holds: that is the `limits.cpu` limit after the slash, while the `requests.cpu` next to it, in millicores, is derived from it by a ratio that module 3 explains.',
         ),
         POOL,
       ],
@@ -219,7 +223,7 @@ export const tenantTree: CozyLab = {
           id: 'pool',
           text: bi('Назван пул `vellum` по процессору', 'The CPU pool of `vellum` is named'),
           hint: bi('Наберите `kubectl get resourcequota -n tenant-vellum`.', 'Type `kubectl get resourcequota -n tenant-vellum`.'),
-          check: (f) => filled('c2-tree-pool') && kubectlTyped(f.c, (k) => readsQuota(k) && k.ns === VELLUM, ['tenant-quota-allocated']).length > 0,
+          check: (f) => filled('c2-tree-pool') && quotasRead(f.c),
         },
       ],
     },

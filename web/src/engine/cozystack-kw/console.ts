@@ -40,6 +40,8 @@ export function consoleHost(tab: CozystackTab, identity: () => Identity, record?
   return {
     async fetch(path, init = {}) {
       const who = identity();
+      // A Keycloak user switched off with enabled: false gets no token (shell.ts loginRefused).
+      if (who.disabled && /^\/apis?(\/|$)/.test(path)) return json(401, { kind: 'Status', apiVersion: 'v1', status: 'Failure', message: 'Unauthorized', reason: 'Unauthorized', code: 401 });
       const observed = await observabilityResponse(tab, who, path, init.signal);
       if (observed) return observed;
       if (record && /^\/apis?(\/|$)/.test(path)) {

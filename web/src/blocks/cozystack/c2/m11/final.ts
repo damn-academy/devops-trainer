@@ -38,7 +38,7 @@ Close when HelmRelease postgres-reports becomes Ready.`),
   },
   mcq(
     'cozy.q.c2-m11f-toobig',
-    bi(`Клиент пишет, что «дочерний тенант не создаётся, хотя у нас 8\u00a0процессоров». Что ответить, прочитав этот отказ?\n\n\`\`\`\n${TOOBIG}\n\`\`\``, `A customer writes: “the child tenant is not created, though we have 8 CPUs”. What do you answer after reading this refusal?\n\n\`\`\`\n${TOOBIG}\n\`\`\``),
+    bi(`Клиент пишет, что «дочерний тенант не создаётся, хотя у нас 8\u00a0процессоров». Что ответить, прочитав этот отказ?\n\n\`\`\`wrap\n${TOOBIG}\n\`\`\``, `A customer writes: “the child tenant is not created, though we have 8 CPUs”. What do you answer after reading this refusal?\n\n\`\`\`wrap\n${TOOBIG}\n\`\`\``),
     options(
       [bi('Свободно 5\u00a0процессоров: 2 отданы другим дочерним тенантам, 1 занят пулом. Уменьшить заказ до 5 или увеличить квоту родителя', '5 CPUs are free: 2 went to other child tenants, 1 is used by the pool. Shrink the order to 5 or raise the parent’s quota'), bi('Сообщение само раскладывает квоту родителя на отданное дочерним тенантам, занятое и остаток, так что ответ берётся прямо из него.', 'The message itself splits the parent’s quota into what is given to child tenants, what is used and the remainder, so the answer comes straight from it.')],
       [bi('Передать обращение администратору платформы, потому что в кластере не хватает процессоров', 'Hand the ticket to the platform administrator, because the cluster itself lacks free CPUs'), bi('Это отказ квоты тенанта, а не нехватка железа, и разбирает его оператор платформы.', 'This is a tenant quota refusal, not a hardware shortage, and the platform operator works it.')],

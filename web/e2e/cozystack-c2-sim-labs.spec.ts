@@ -347,3 +347,31 @@ for (const lang of LANGS) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 }
+
+// Persona walk p32 Нино (reviews/C2/round-2026-12-29/p32-nino.ru.md): on a 390 px phone the toobig refusal of lesson 17
+// and of the module 3 quiz ran past the screen edge in one line, and the remainder it names (5) was out of sight.
+// The refusal now wraps inside the screen.
+for (const lesson of ['refusals', 'm3-final']) {
+  for (const lang of LANGS) {
+    test(`the toobig refusal wraps on a phone, its remainder in sight (${lesson}, ${lang})`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(`/${lang}/lesson/cozystack-platform-operator.${lesson}`);
+      const pre = page.locator('pre', { hasText: 'exceeds the remaining "cpu" quota of 5' }).first();
+      await pre.scrollIntoViewIfNeeded();
+      expect(await pre.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      const box = await pre.boundingBox();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+      // The words with the remainder and the parent's quota lie inside the screen.
+      const inside = await pre.evaluate((el) => ['quota of 5', 'it allows 8'].every((s) => {
+        const node = [...el.querySelectorAll('*'), el].flatMap((e) => [...e.childNodes]).find((n) => n.nodeType === 3 && n.textContent!.includes(s))!;
+        const r = document.createRange();
+        const at = node.textContent!.indexOf(s);
+        r.setStart(node, at); r.setEnd(node, at + s.length);
+        return [...r.getClientRects()].every((b) => b.left >= 0 && b.right <= window.innerWidth);
+      }));
+      expect(inside).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    });
+  }
+}

@@ -52,6 +52,12 @@ export interface Identity {
   groups: string[];
   /** The name the stage shows when it differs from the API user (a Keycloak user's username). */
   name?: string;
+  /**
+   * A Keycloak user switched off with `enabled: false`: Keycloak refuses their login and the
+   * refresh of their token (TokenManager «User disabled», AbstractUsernameFormAuthenticator
+   * «Account is disabled»), so kubectl gets no credentials for them (keycloak.ts realmIdentities).
+   */
+  disabled?: boolean;
 }
 
 export const IDENTITIES: Identity[] = [

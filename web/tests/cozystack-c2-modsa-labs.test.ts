@@ -49,6 +49,8 @@ describe('c2.quota-tickets', () => {
   it('ПРА-5/1: the disk does not count when the database shop of Nordline was shrunk or deleted', () => {
     const g = goal('c2.quota-tickets', 'disk-loaded');
     const c = base();
+    // p32: the ticket also needs Nordline's quota at the agreed 7 CPUs.
+    c.tenants = tree();
     c.dataVolumes = [{ ns: 'tenant-vellum-nordline', name: 'vm-disk-legacy', phase: 'Succeeded', progress: '100.0%' } as never];
     c.apps = [app('Postgres', 'shop', 'tenant-vellum-nordline', { replicas: 1, resourcesPreset: 't1.medium' })];
     expect(g.check(step(c))).toBe(false);
