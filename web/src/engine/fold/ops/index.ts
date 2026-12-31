@@ -39,7 +39,13 @@ export const spreadSquash = (region: string): Op => ({ op: 'spreadSquash', regio
 /** Collapse along named creases, along every precrease ('all-existing'), or along a crease pattern in paper coordinates (`cp`). */
 export const collapse = (a: { creases?: CreaseSpec[] | 'all-existing'; cp?: CollapseCP; fixed?: PointRef; order?: number; flatten?: CreaseSpec[] }): Op => ({ op: 'collapse', ...a });
 /** A straight cut through every layer along `line`; the paper on the side of `keep` stays. */
-export const cut = (a: { line: LineRef; keep: PointRef }): Op => ({ op: 'cut', ...a });
+/**
+ * A cut through every layer. With `line` and `keep`: a straight cut across the whole model, and the
+ * side holding `keep` stays. With `from` and `to`: a slit between the two points (the line through
+ * them unless `line` is given), through every layer it crosses; nothing falls off.
+ */
+export const cut = (a: { line: LineRef; keep: PointRef } | { from: PointRef; to: PointRef; line?: LineRef }): Op =>
+  'keep' in a ? { op: 'cut', ...a } : { op: 'cut', line: a.line ?? { k: 'O1', p: a.from, q: a.to }, from: a.from, to: a.to };
 /** Score a curve on the flat sheet (curved-crease lessons); the sheet stays flat. */
 export const score = (a: { curve: CurveDef; as: 'valley' | 'mountain'; name?: string }): Op => ({ op: 'score', ...a });
 /** The repeat symbol: the step's folds are drawn once and marked to be repeated (the folds themselves are still written). */

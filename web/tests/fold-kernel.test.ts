@@ -8,6 +8,7 @@ import { collisions, convexOverlap, flatPose, reverseSide, rigidPose } from '../
 import { area, lineAngle, lineThrough, reflect, side } from '../src/engine/fold/geom';
 import { applyOp } from '../src/engine/fold/ops/apply';
 import { collapse, cut, foldUnfold, insideReverse, mountain, outsideReverse, petal, rabbitEar, rotate, squash, tag, turnOver, unfold, valley } from '../src/engine/fold/ops';
+import { statesEqual } from '../src/engine/fold/check/state-equal';
 import { bird } from '../src/blocks/origami/models/bases/bird';
 import { kite } from '../src/blocks/origami/models/bases/kite';
 import { preliminary } from '../src/blocks/origami/models/bases/preliminary';
@@ -501,5 +502,70 @@ describe('fold kernel: flaps that only touch do not collide (P1 item 16)', () =>
     s = r.state;
     expect(r.plan.anim.kind).toBe('rigid');
     for (let k = 1; k < 16; k++) expect(collisions(rigidPose(s, r.plan.anim, k / 16), undefined, 1)).toEqual([]);
+
+describe('fold kernel: precreases, segments, pockets and slits (P1, P2, P3, P11)', () => {
+  const SPLIT = 1 - Math.SQRT1_2;
+  const petalBase: Op[] = [
+    valley({ line: L.diag('b'), moving: P.corner('tr') }),
+    valley({ line: O2(P.corner('br'), P.corner('bl')), moving: P.corner('br') }),
+    valley({ line: O2(P.corner('tl'), P.corner('bl')), moving: P.corner('tl') }),
+  ];
+  const petalLine = () => O1(P.now(0.5, 0.5), P.now(SPLIT, 0));
+
+  it('a squash along a precreased line folds as it does without the precrease (P2 item 28)', () => {
+    const sq = squash({ moving: P.now(0.2, 0.05), line: petalLine() });
+    const plain = run([...petalBase, sq]);
+    const pre = run([...petalBase, foldUnfold({ line: petalLine(), moving: P.now(0.2, 0.05) }), sq]);
+    expect(statesEqual(plain, pre).equal).toBe(true);
+    // The precrease stays where the squash left the paper flat.
+    expect(pre.creases.filter((c) => c.as === 'F').length).toBeGreaterThan(plain.creases.filter((c) => c.as === 'F').length - 1);
+  });
+
+  it('after a precrease through all layers, inside and outside reverse folds differ (R-P11-4)', () => {
+    const tri = run([valley({ line: L.diag('b'), moving: P.corner('tr') })]);
+    const line = L.now([0.6, 0], [0.8, 0.4]);
+    const marked = run([foldUnfold({ line, moving: P.corner('br'), layers: 'all' })], tri);
+    const inside = run([insideReverse({ line, moving: P.corner('br') })], marked);
+    const outside = run([outsideReverse({ line, moving: P.corner('br') })], marked);
+    expect(statesEqual(inside, outside).equal).toBe(false);
+    expect(statesEqual(inside, run([insideReverse({ line, moving: P.corner('br') })], tri)).equal).toBe(true);
+  });
+
+  it('a fold-and-unfold from the edge of the sheet creases only the segment (P3 item 5)', () => {
+    const s = run([foldUnfold({ line: L.now([0.5, 0], [0.5, 1]), moving: P.corner('bl'), from: P.mid('bottom'), to: P.paper(0.5, 0.05) })]);
+    const marks = s.creases.filter((c) => c.as === 'F');
+    expect(marks.length).toBe(1);
+    expect(Math.max(marks[0].a[1], marks[0].b[1])).toBeCloseTo(0.05, 9);
+    expect(s.FV.length).toBe(1);
+  });
+
+  it('a pocket opens one layer at a time: flatten along a folded edge with { top: 1 }, or a paper segment as F (P1 item 15)', () => {
+    const book = run([valley({ line: L.now([0.5, 0], [0.5, 1]), moving: P.now(0.2, 0.5) }), valley({ line: L.now([0.75, 0], [0.75, 1]), moving: P.now(0.9, 0.5), layers: 'all' })]);
+    expect(layers(book, [0.6, 0.5])).toBe(4);
+    const top = run([collapse({ flatten: [{ line: L.now([0.75, 0], [0.75, 1]), layers: { top: 1 } }], fixed: P.now(0.6, 0.5) })], book);
+    const both = run([collapse({ flatten: [{ line: L.now([0.75, 0], [0.75, 1]) }], fixed: P.now(0.6, 0.5) })], book);
+    const cp = run([collapse({ cp: { creases: [{ a: [0.75, 0], b: [0.75, 1], assign: 'F' }] }, fixed: P.now(0.6, 0.5) })], book);
+    // One page turned back: three layers stay near the spine and one reaches out to the edge.
+    expect(layers(top, [0.6, 0.5])).toBe(3);
+    expect(layers(top, [0.9, 0.5])).toBe(1);
+    expect(layers(both, [0.6, 0.5])).toBe(2);
+    expect(layers(both, [0.9, 0.5])).toBe(2);
+    expect(statesEqual(top, cp).equal).toBe(true);
+  });
+
+  it('a slit lets the paper on one side fold alone, and a slit inside the sheet keeps it whole (P1 item 19)', () => {
+    const where = (s: FlatState, p: Vec2) => s.Vf[s.V.findIndex((v) => Math.hypot(v[0] - p[0], v[1] - p[1]) < 1e-6)];
+    const slit = run([cut({ from: P.now(-0.1, 0.5), to: P.now(0.6, 0.5) })]);
+    const s = run([valley({ line: L.now([0.3, 0], [0.3, 1]), moving: P.now(0.1, 0.8) })], slit);
+    expect(where(s, [0, 1])[0]).toBeCloseTo(0.6, 9);
+    expect(where(s, [0, 0])[0]).toBeCloseTo(0, 9);
+    const inner = run([cut({ from: P.now(0.3, 0.5), to: P.now(0.7, 0.5) })]);
+    // The sheet keeps its outline, with a hole as wide as the kerf.
+    const loops = silhouette(inner).loops.map((l) => area(l)).sort((a, b) => b - a);
+    expect(loops.length).toBe(2);
+    expect(Math.abs(loops[0])).toBeCloseTo(1, 9);
+    expect(Math.abs(loops[1])).toBeLessThan(1e-3);
+    expect(layers(inner, [0.5, 0.5])).toBe(0);
+    expect(layers(inner, [0.2, 0.5])).toBe(1);
   });
 });

@@ -120,13 +120,16 @@ export type Op =
   | { op: 'openOut'; region: string }
   | { op: 'spreadSquash'; region: string }
   | { op: 'collapse'; creases?: CreaseSpec[] | 'all-existing'; cp?: CollapseCP; fixed?: PointRef; order?: number; flatten?: CreaseSpec[] }
-  | { op: 'cut'; line: LineRef; keep: PointRef; from?: PointRef; to?: PointRef }
+  | { op: 'cut'; line: LineRef; keep?: PointRef; from?: PointRef; to?: PointRef }
   | { op: 'score'; curve: CurveDef; as: 'valley' | 'mountain'; name?: string }
   | { op: 'repeat'; times?: number; behind?: boolean; note?: Bi };
 
-/** A crease pattern given directly in paper coordinates; assignments as seen from the side that faced up at step 0. */
+/**
+ * A crease pattern given directly in paper coordinates; assignments as seen from the side that faced up at step 0.
+ * 'F' flattens that paper segment (a pocket opened one layer at a time); the other creases on the same line stay.
+ */
 export interface CollapseCP {
-  creases: { a: Vec2; b: Vec2; assign: 'M' | 'V' | 'U' }[];
+  creases: { a: Vec2; b: Vec2; assign: 'M' | 'V' | 'U' | 'F' }[];
 }
 
 /** A curve scored on the flat sheet (curved-crease lessons); angles in degrees, counter-clockwise from +x. */
