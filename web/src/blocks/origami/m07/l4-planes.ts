@@ -19,7 +19,7 @@ export const PLANES_QUIZ: QuizItem[] = [
     bi('Самолёт после броска сразу пикирует в пол. Крылья ровные, нос не помят. Что исправить?', 'Right after the throw the plane dives into the floor. The wings are even and the nose is not crushed. What should you fix?'),
     options(
       [bi('Слегка отогнуть вверх задние края крыльев.', 'Bend the trailing edges of the wings up slightly.'), bi('Отогнутые вверх задние края работают рулями высоты: воздух давит на них сверху, хвост опускается, а нос поднимается.', 'Trailing edges bent up work as elevators: the air presses on them from above, the tail goes down and the nose goes up.')],
-      [bi('Добавить скрепку на нос.', 'Add a paper clip to the nose.'), bi('Скрепка сдвинет центр тяжести ещё дальше вперёд, и нос перевесит сильнее: самолёт будет пикировать круче.', 'A clip moves the centre of gravity even farther forward, and the nose gets heavier still: the plane will dive more steeply.')],
+      [bi('Добавить скрепку на нос, чтобы самолёт стал тяжелее спереди.', 'Add a paper clip to the nose to make the plane heavier in front.'), bi('Скрепка сдвинет центр тяжести ещё дальше вперёд, и нос перевесит сильнее: самолёт будет пикировать круче.', 'A clip moves the centre of gravity even farther forward, and the nose gets heavier still: the plane will dive more steeply.')],
       [bi('Бросать сильнее.', 'Throw harder.'), bi('Сильный бросок даёт только большую скорость; самолёт, который не сбалансирован, всё равно опустит нос, только быстрее.', 'A harder throw only gives more speed; a plane that is not trimmed will still drop its nose, just faster.')],
     ),
     ['origami.paper-airplane-cg'],
@@ -115,7 +115,7 @@ export const planes: Lesson = {
       'Планер устроен иначе, чем «стрела»: у него широкие крылья и тупой нос. Его бросают не резко, а плавно, почти горизонтально, и он не мчится, а медленно планирует. Журавль-планёр — модель курса, в которой журавль летит на собственных крыльях. Баланс у обоих настраивают так же, как у «стрелы»: рулями высоты на задних краях крыльев и, если нужно, скрепкой на носу.',
       'The glider is built differently from the dart: it has wide wings and a blunt nose. You throw it not hard but smoothly, almost level, and instead of rushing it glides slowly. The crane glider is a course model in which a crane flies on its own wings. Both are trimmed the same way as the dart: with elevators on the trailing edges of the wings and, if needed, a paper clip on the nose.',
     ),
-    player('glider', 'origami.model.plane-glider', { mode: 'diagram' }),
+    player('glider-player', 'origami.model.plane-glider', { mode: 'diagram' }),
     player('crane-glider', 'origami.model.crane-glider', { mode: 'diagram' }),
     callout(
       'test-flight',

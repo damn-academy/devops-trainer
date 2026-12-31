@@ -33,7 +33,7 @@ export const L1_QUIZ: QuizItem[] = [
       bi('12, по числу рёбер октаэдра', '12, the number of the octahedron\'s edges'),
       [bi('8, по числу граней', '8, the number of faces'), bi('Восемь граней дадут восемь пирамидок, но каждую пирамидку складывают три модуля, а каждый модуль участвует в двух пирамидках: модулей столько, сколько рёбер.', 'Eight faces give eight pyramids, but each pyramid is made by three units, and each unit takes part in two pyramids: there are as many units as edges.')],
       [bi('6, по числу вершин', '6, the number of vertices'), bi('Вершин у октаэдра шесть, но модуль Сонобе привязан к ребру, а не к вершине.', 'The octahedron has six vertices, but a Sonobe unit belongs to an edge, not to a vertex.')],
-      [bi('24, по два на ребро', '24, two per edge'), bi('На одно ребро приходится один модуль: два кармана и два клапана модуля входят в пирамидки обеих соседних граней.', 'One unit goes to one edge: its two pockets and two tabs serve both neighbouring faces.')],
+      [bi('24, по два модуля на каждое ребро октаэдра', '24, two units on every edge of the octahedron'), bi('На одно ребро приходится один модуль: два кармана и два клапана модуля входят в пирамидки обеих соседних граней.', 'One unit goes to one edge: its two pockets and two tabs serve both neighbouring faces.')],
     ),
     ['origami.platonic-solids', 'origami.sonobe-unit'],
   ),
@@ -82,8 +82,8 @@ export const L1: Lesson = {
     solids('look', { mode: 'count', solids: ['cube', 'tetrahedron', 'octahedron', 'dodecahedron', 'icosahedron'] }),
     text(
       'table',
-      'Вот что получается у всех пяти тел. У тетраэдра 4 вершины, 6 рёбер и 4 грани; у куба 8 вершин, 12 рёбер и 6 граней; у октаэдра 6 вершин, 12 рёбер и 8 граней; у додекаэдра 20 вершин, 30 рёбер и 12 граней; у икосаэдра 12 вершин, 30 рёбер и 20 граней. В этом списке видны пары: у куба и октаэдра одинаковое число рёбер, а вершины и грани меняются местами, и то же у додекаэдра с икосаэдром. Почему так выходит, объясняет урок о звёздчатых формах в конце модуля.',
-      'Here is what the five solids give. The tetrahedron has 4 vertices, 6 edges and 4 faces; the cube 8 vertices, 12 edges and 6 faces; the octahedron 6 vertices, 12 edges and 8 faces; the dodecahedron 20 vertices, 30 edges and 12 faces; the icosahedron 12 vertices, 30 edges and 20 faces. The list shows pairs: the cube and the octahedron have the same number of edges while their vertices and faces swap, and so do the dodecahedron and the icosahedron. Why that happens is explained by the lesson on stellated forms at the end of the module.',
+      'Вот что получается у всех пяти тел. У тетраэдра 4 вершины, 6 рёбер и 4 грани; у куба 8 вершин, 12 рёбер и 6 граней; у октаэдра 6 вершин, 12 рёбер и 8 граней; у додекаэдра 20 вершин, 30 рёбер и 12 граней; у икосаэдра 12 вершин, 30 рёбер и 20 граней. В этом списке видны пары: у куба и октаэдра одинаковое число рёбер, а вершины и грани меняются местами, и то же у додекаэдра с икосаэдром. Почему так выходит, объясняет последний урок модуля.',
+      'Here is what the five solids give. The tetrahedron has 4 vertices, 6 edges and 4 faces; the cube 8 vertices, 12 edges and 6 faces; the octahedron 6 vertices, 12 edges and 8 faces; the dodecahedron 20 vertices, 30 edges and 12 faces; the icosahedron 12 vertices, 30 edges and 20 faces. The list shows pairs: the cube and the octahedron have the same number of edges while their vertices and faces swap, and so do the dodecahedron and the icosahedron. Why that happens is explained in the last lesson of the module.',
     ),
     text(
       'units',

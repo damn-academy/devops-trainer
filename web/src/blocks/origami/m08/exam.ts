@@ -51,7 +51,7 @@ export const EXAM_M08: Exam = {
       options(
         bi('15 модулей, по одному на ребро; 10 пирамидок, каждая из трёх модулей; каждый модуль входит в две пирамидки.', '15 units, one per edge; 10 pyramids of three units each; every unit belongs to two pyramids.'),
         [bi('10 модулей, по одному на грань; каждый модуль сам образует пирамидку.', '10 units, one per face; each unit forms a pyramid by itself.'), bi('Модуль Сонобе ложится на ребро, а пирамидку образуют три модуля; одному модулю пирамидку не закрыть.', 'A Sonobe unit lies along an edge, and a pyramid is formed by three units; one unit cannot close a pyramid.')],
-        [bi('7 модулей, по одному на вершину; вокруг каждой вершины пирамидки сходятся к модулю.', '7 units, one per vertex; round each vertex the pyramids meet at a unit.'), bi('Вершин семь, но модуль привязан к ребру, а не к вершине.', 'There are seven vertices, but a unit belongs to an edge, not a vertex.')],
+        [bi('7 модулей, по одному на вершину; вокруг каждой вершины пирамидки сходятся к модулю, который стоит в её центре.', '7 units, one per vertex; round each vertex the pyramids meet at the unit that stands at its centre.'), bi('Вершин семь, но модуль привязан к ребру, а не к вершине.', 'There are seven vertices, but a unit belongs to an edge, not a vertex.')],
       ),
       ['origami.euler-formula', 'origami.sonobe-unit'],
     ), { pool: 'map' }),

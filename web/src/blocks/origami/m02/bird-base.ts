@@ -68,7 +68,7 @@ export const birdBase: Lesson = {
     text(
       'flapping',
       'Если узкие нижние клапаны базы «птица» не сужать, а сразу вывернуть вверх внутренними обратными складками, а на одном из них сделать голову, получится машущая птица. Возьмите её за низ шеи и потяните за хвост, и крылья начнут махать. Эта модель тоже традиционная, она известна по изданиям 1880-х годов. Подробно модели с движением разбираются в модуле 7, а машущую птицу можно сложить уже сейчас: она есть в каталоге.',
-      'If you do not narrow the lower flaps of the bird base but turn them straight up with inside reverse folds, and make the head on one of them, you get the flapping bird. Hold it below the neck and pull the tail, and the wings start flapping. This model is traditional too, known from publications of the 1880s. Module 7 covers action models in detail, and the flapping bird can be folded right now: it is in the catalogue.',
+      'If you do not narrow the lower flaps of the bird base but turn them straight up with inside reverse folds, and make the head on one of them, you get the flapping bird. Hold it below the neck and pull the tail, and the wings start flapping. This model is traditional too, known from publications of the 1880s. Module 7 covers models that move in detail, and the flapping bird can be folded right now: it is in the catalogue.',
     ),
     ...player('flapping-player', 'origami.model.flapping-bird'),
     text(

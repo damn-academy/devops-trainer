@@ -27,7 +27,7 @@ export const STARS_QUIZ: QuizItem[] = [
     options(
       [bi('Восемь: каждый угол многоугольника становится одним лучом.', 'Eight: each corner of the polygon becomes one point.'), bi('Приём работает с каждым углом по отдельности, поэтому у звезды столько лучей, сколько углов у листа: четыре у квадрата, пять у пятиугольника, шесть у шестиугольника и восемь у восьмиугольника.', 'The technique works on each corner separately, so the star has as many points as the sheet has corners: four for a square, five for a pentagon, six for a hexagon and eight for an octagon.')],
       [bi('Четыре, как у звезды из квадрата.', 'Four, like the star from a square.'), bi('Четыре луча у звезды из квадрата потому, что у квадрата четыре угла. У восьмиугольника углов восемь.', 'The star from a square has four points because a square has four corners. An octagon has eight.')],
-      [bi('Шестнадцать: у каждого угла получается по два луча.', 'Sixteen: each corner gives two points.'), bi('Каждый угол даёт один кончик, который отгибают наружу. Два луча с одного угла этот приём не даёт.', 'Each corner gives one tip, which is turned outwards. This technique does not give two points per corner.')],
+      [bi('Шестнадцать: каждый угол многоугольника даёт по два луча, справа и слева.', 'Sixteen: each corner of the polygon gives two points, one on each side.'), bi('Каждый угол даёт один кончик, который отгибают наружу. Два луча с одного угла этот приём не даёт.', 'Each corner gives one tip, which is turned outwards. This technique does not give two points per corner.')],
     ),
     ['origami.pentagon-from-square', 'origami.hexagon-from-square'],
   ),

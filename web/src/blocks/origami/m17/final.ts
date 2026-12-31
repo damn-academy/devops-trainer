@@ -49,7 +49,7 @@ export const FINAL_QUIZ: QuizItem[] = [
     ),
     options(
       [bi('Узор Креслинга.', 'The Kresling pattern.'), bi('Башенка Креслинга бистабильна: она устойчиво стоит и раскрытой, и сложенной, и держит обе высоты сама, потому что между ними лежит барьер энергии.', 'A Kresling tower is bistable: it stands stably both open and folded and holds both heights by itself, because an energy barrier lies between them.')],
-      [bi('Узор Миуры.', 'The Miura pattern.'), bi('Лист Миуры складывается жёстко и плавно, у него нет двух защёлкивающихся состояний, поэтому промежуточную высоту без опоры он не удержит.', 'A Miura sheet folds rigidly and smoothly; it has no two snapping states, so it will not hold a height without support.')],
+      [bi('Узор Миуры, как у солнечных панелей.', 'The Miura pattern, as on solar panels.'), bi('Лист Миуры складывается жёстко и плавно, у него нет двух защёлкивающихся состояний, поэтому промежуточную высоту без опоры он не удержит.', 'A Miura sheet folds rigidly and smoothly; it has no two snapping states, so it will not hold a height without support.')],
       [bi('Гармошка.', 'An accordion.'), bi('Гармошка складывается в любом положении и ни одного из них не держит сама.', 'An accordion folds to any position and holds none of them by itself.')],
     ),
     ['origami.kresling', 'origami.metamaterial', 'origami.miura-ori'],

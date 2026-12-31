@@ -1,30 +1,42 @@
 // The exam of module 4, origami.exam.m04 (plan §7 module 4, §10): folding the
 // wedge of a pentagon virtually, predicting a snowflake from a cut (critical),
 // reading a step of a star diagram and a question on building an angle. Pools give a retake
-// after 24 hours another variant. The fold-widget tasks use the exam task kind
-// that mounts a `fold.*` widget and reads its result, requested from P0 in
-// arts/origami/build/requests.md (item 10, props of item 17); until
-// core/types.ts has it, `foldTask` casts the task to ExamTask.
+// after 24 hours another variant. The fold tasks go through the exam board of
+// P14 (exams/adapter.ts): the board mounts each `fold.*` widget in exam mode,
+// and the task is a `real` task whose goal reads the widget's result. The cut
+// predictions ask for the last step of a cut snowflake model, the unfolding.
 
 import { bi, type Bi } from '../../../core/i18n';
-import type { Exam, ExamTask } from '../../../core/types';
-import { PENTAGON_CUTS, PENTAGON_START, PENTAGON_WEDGE } from './goals';
+import type { ConceptId, Exam } from '../../../core/types';
+import { snowflakeCutHexagon } from '../models/new-year/snowflake-cut-hexagon';
+import { snowflakeCutSquare } from '../models/new-year/snowflake-cut-square';
+import { PENTAGON_START, PENTAGON_WEDGE } from './goals';
 import { mcq, options } from './shared';
 
-/** A task that mounts a fold widget and is scored by the widget's result (requests.md item 10). */
+import { toExam } from '../exams/adapter';
+import type { FoldTask } from '../exams/types';
+
+/** A fold task of the exam: the exam board (exams/board.ts) mounts the engine widget in exam mode and reads its `x.fold.result`. */
 interface FoldWidgetTask {
   id: string;
   weight: number;
   critical?: boolean;
   pool?: string;
-  kind: 'widget';
-  widget: string;
+  widget: 'fold.task' | 'fold.predict' | 'fold.assembly';
   props: Record<string, unknown>;
+  title: Bi;
   prompt: Bi;
+  goal: Bi;
+  concepts: ConceptId[];
 }
-const foldTask = (t: FoldWidgetTask): ExamTask => t as unknown as ExamTask;
+const foldTask = ({ widget, props, critical, pool, ...t }: FoldWidgetTask): FoldTask => ({
+  ...t,
+  ...(critical ? { critical } : {}),
+  ...(pool ? { pool } : {}),
+  fold: { widget: 'fold.widget', mount: widget, props },
+});
 
-export const M04_EXAM: Exam = {
+export const M04_EXAM: Exam = toExam({
   id: 'origami.exam.m04',
   block: 'origami',
   title: bi('Экзамен модуля 4: многоугольники, звёзды и снежинки', 'Module 4 exam: polygons, stars and snowflakes'),
@@ -42,8 +54,10 @@ export const M04_EXAM: Exam = {
   tasks: [
     foldTask({
       id: 'pentagon-wedge',
+      title: bi('Клин для пятиугольника', 'The wedge for a pentagon'),
+      goal: bi('Лист свёрнут в клин в 36° и лежит так же, как в образце.', 'The sheet is rolled into a 36° wedge and lies as in the reference.'),
+      concepts: ['origami.pentagon-from-square'],
       weight: 30,
-      kind: 'widget',
       widget: 'fold.task',
       props: {
         start: { sheet: 'square', ops: PENTAGON_START },
@@ -55,28 +69,34 @@ export const M04_EXAM: Exam = {
     }),
     foldTask({
       id: 'cut-hexagon',
+      title: bi('Снежинка из шестиугольника', 'A snowflake from a hexagon'),
+      goal: bi('Выбрана снежинка, которая получится после развёртывания.', 'The snowflake that appears after unfolding is chosen.'),
+      concepts: ['origami.fold-and-cut-practice', 'origami.hexagon-from-square'],
       weight: 30,
       critical: true,
       pool: 'cut',
-      kind: 'widget',
       widget: 'fold.predict',
-      props: { model: 'origami.model.snowflake-cut-hexagon', step: 'last', cut: 'described', show: 'unfolded' },
+      props: { model: 'origami.model.snowflake-cut-hexagon', step: snowflakeCutHexagon.steps.length - 1 },
       prompt: bi('Шестиугольник сложен в клин в 30°, и на клине нарисован разрез. Выберите снежинку, которая получится, когда лист развернут.', 'A hexagon is folded into a 30° wedge, and a cut is drawn on the wedge. Choose the snowflake that appears when the sheet is unfolded.'),
     }),
     foldTask({
       id: 'cut-pentagon',
+      title: bi('Снежинка из квадрата', 'A snowflake from a square'),
+      goal: bi('Выбрана снежинка, которая получится после развёртывания.', 'The snowflake that appears after unfolding is chosen.'),
+      concepts: ['origami.fold-and-cut-practice'],
       weight: 30,
       critical: true,
       pool: 'cut',
-      kind: 'widget',
       widget: 'fold.predict',
-      props: { start: { sheet: 'square', ops: PENTAGON_WEDGE }, op: PENTAGON_CUTS.decagon, show: 'unfolded', choices: [PENTAGON_CUTS.decagon, PENTAGON_CUTS.pentagon, PENTAGON_CUTS.star] },
-      prompt: bi('Половина квадрата свёрнута в клин в 36°, и на клине нарисован разрез. Выберите фигуру, которая получится, когда лист развернут.', 'Half a square is rolled into a 36° wedge, and a cut is drawn on the wedge. Choose the shape that appears when the sheet is unfolded.'),
+      props: { model: 'origami.model.snowflake-cut-square', step: snowflakeCutSquare.steps.length - 1 },
+      prompt: bi('Квадрат сложен в клин в 30°, и клин разрезан одним косым резом. Выберите снежинку, которая получится, когда лист развернут.', 'A square is folded into a 30° wedge, and the wedge is cut with one slanting cut. Choose the snowflake that appears when the sheet is unfolded.'),
     }),
     foldTask({
       id: 'star-diagram',
+      title: bi('Последний шаг звезды', 'The last step of the star'),
+      goal: bi('Выбран рисунок, который показывает модель после шага.', 'The picture showing the model after the step is chosen.'),
+      concepts: ['origami.pentagon-from-square'],
       weight: 25,
-      kind: 'widget',
       widget: 'fold.predict',
       props: { model: 'origami.model.star-five', step: 5 },
       prompt: bi('Перед вами последний шаг схемы пятиконечной звезды: вершину каждого треугольника отгибают наружу по отмеченной линии. Выберите, как будет выглядеть модель после этого шага.', 'Here is the last step of the five-point star diagram: the tip of each triangle is turned outwards along the marked line. Choose what the model will look like after this step.'),
@@ -114,4 +134,4 @@ export const M04_EXAM: Exam = {
       ),
     },
   ],
-};
+});

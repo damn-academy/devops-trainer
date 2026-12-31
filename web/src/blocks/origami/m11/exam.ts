@@ -61,7 +61,7 @@ const DEV_B = mcq(
       bi('Сфера неразвёртывающаяся, поэтому на мяче бумага обязательно пойдёт морщинами.', 'A sphere is not developable, so on a ball the paper is bound to wrinkle.'),
     ],
     [
-      bi('Коробку-седло, похожую на гипар.', 'A saddle-shaped box like a hypar.'),
+      bi('Коробку-седло, похожую на гипар, если обернуть её целиком одним листом.', 'A saddle-shaped box like a hypar, wrapped whole in one sheet.'),
       bi('Седло неразвёртывающееся: даже гипару, чтобы приблизиться к нему, нужны мелкие лишние складки.', 'A saddle is not developable: even the hypar needs small extra creases to approach it.'),
     ],
   ),

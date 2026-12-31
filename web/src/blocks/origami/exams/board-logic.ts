@@ -40,6 +40,8 @@ export function widgetProps(id: string, fold: FoldItem, prompt: Bi = bi('', ''))
     case 'fold.design':
       // fold.design (package P10) solves a packing in its exam mode `tasks` and reports facts.design[id].
       return [{ widget: fold.widget, props: { id, mode: 'tasks', tasks: [{ kind: 'pack', id, prompt, tree: designTree(fold.tree), minScale: fold.minScale }] } }];
+    case 'fold.widget':
+      return [{ widget: fold.mount, props: { ...fold.props, id, mode } }];
   }
 }
 

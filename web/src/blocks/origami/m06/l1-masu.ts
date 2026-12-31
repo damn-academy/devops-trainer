@@ -38,7 +38,7 @@ export const MASU_QUIZ: QuizItem[] = [
         bi('Расстояние между складками у обеих одинаковое, но слои стенок лежат внутри складок, поэтому крышка изнутри уже, чем коробка снаружи.', 'The distance between the creases is the same in both, but the wall layers lie inside the creases, so the lid is narrower inside than the box is outside.'),
       ],
       [bi('Крышка сядет плотно, потому что листы одинаковые.', 'The lid fits snugly, because the sheets are the same.'), bi('Одинаковые листы дают одинаковые складки, а толщину слоёв в стенках это не учитывает.', 'Identical sheets give identical creases, and that leaves out the thickness of the layers in the walls.')],
-      [bi('Крышка будет болтаться, потому что она выше коробки.', 'The lid wobbles because it is taller than the box.'), bi('Высота крышки не влияет на то, насколько свободно она сидит: это решает ширина.', 'The height of the lid does not decide how loosely it sits: the width does.')],
+      [bi('Крышка наденется, но будет болтаться, потому что она выше коробки.', 'The lid goes on but wobbles, because it is taller than the box.'), bi('Высота крышки не влияет на то, насколько свободно она сидит: это решает ширина.', 'The height of the lid does not decide how loosely it sits: the width does.')],
     ),
     ['origami.box-lid-scaling'],
   ),

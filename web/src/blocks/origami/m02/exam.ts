@@ -27,7 +27,7 @@ export const M02_EXAM: Exam = {
       options(
         [B('Предварительная форма.', 'The preliminary base.'), B('Диагонали-долины и средние линии-горы собирают лист в квадрат с четырьмя клапанами: это предварительная форма.', 'Valley diagonals and mountain middle lines collapse the sheet into a square with four flaps: this is the preliminary base.')],
         [B('Бомбочка.', 'The waterbomb base.'), B('С цветной стороны бомбочка выглядит наоборот: средние линии долины, диагонали горы. Это та же предварительная форма, вывернутая наизнанку, поэтому важно, с какой стороны смотреть.', 'Seen from the coloured side, the waterbomb base looks the other way round: middle lines valleys, diagonals mountains. It is the same preliminary base turned inside out, so the side you look from matters.')],
-        [B('Воздушный змей.', 'The kite base.'), B('У змея нет следов средних линий: две стороны кладут на одну диагональ.', 'The kite has no middle-line creases: two sides are laid on one diagonal.')],
+        [B('Воздушный змей, у которого две стороны легли на диагональ.', 'The kite base, with two sides laid on the diagonal.'), B('У змея нет следов средних линий: две стороны кладут на одну диагональ.', 'The kite has no middle-line creases: two sides are laid on one diagonal.')],
       ), ['origami.preliminary-base', 'origami.waterbomb-base'])),
     q('base-b', 15, 'base', mcq('origami.x.m02-base-b',
       B('Развёрнутая база показывает след одной диагонали и два следа, которые идут от одного её конца и делят пополам углы между диагональю и сторонами. Какая это база?', 'An unfolded base shows the crease of one diagonal and two creases that run from one of its ends and halve the angles between the diagonal and the sides. Which base is it?'),

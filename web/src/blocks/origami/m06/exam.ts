@@ -116,7 +116,7 @@ export const M06_EXAM: Exam = {
         options(
           [bi('Заправить кончик четвёртого угла под первый загнутый угол.', 'Tuck the tip of the fourth corner under the first folded corner.'), bi('Тогда замок замкнётся в кольцо, и верхнего клапана, который можно поднять, не останется.', 'Then the lock closes into a ring, and no top flap is left that could be lifted.')],
           [bi('Прогладить все складки сильнее.', 'Crease all the folds harder.'), bi('Сильная складка без замка всё равно раскрывается.', 'A hard crease without a lock still springs open.')],
-          [bi('Загнуть четвёртый угол горой назад.', 'Mountain-fold the fourth corner backwards.'), bi('Тогда центр конверта останется открытым.', 'Then the centre of the envelope stays open.')],
+          [bi('Загнуть четвёртый угол горой назад, за обратную сторону конверта.', 'Mountain-fold the fourth corner backwards, behind the back of the envelope.'), bi('Тогда центр конверта останется открытым.', 'Then the centre of the envelope stays open.')],
         ),
         ['origami.tato', 'origami.lock'],
       ),
