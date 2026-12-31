@@ -167,6 +167,12 @@ export interface Lesson {
    * KaTeX (engine/mathcheck/tex.ts), which loads only on such lessons.
    */
   math?: boolean;
+  /**
+   * Concepts of a later lesson that this lesson shows on a model without
+   * defining them (a «preliminary meeting», csmath plan §3 rule 2): the
+   * course's order check lets their terms appear here, and nothing else.
+   */
+  previews?: ConceptId[];
 }
 
 interface SectionBase {

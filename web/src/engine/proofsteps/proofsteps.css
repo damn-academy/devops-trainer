@@ -35,3 +35,7 @@
 .ps-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .ps-goals ul { list-style: none; padding: 0; margin: 0; }
 .ps-goals li.done { color: var(--c-ok); }
+
+/* Exam mode: only the verdict, no hints about which line is wrong. */
+.ps[data-exam] .ps-why, .ps[data-exam] .ps-explain, .ps[data-exam] .ps-score { display: none; }
+.ps[data-exam] .ps-block.bad, .ps[data-exam] .ps-step.bad, .ps[data-exam] .ps-fline.bad, .ps[data-exam] .ps-chain li.bad { border-color: inherit; background: none; }
