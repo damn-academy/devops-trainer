@@ -22,7 +22,7 @@
 import { bi, type Bi } from '../../core/i18n';
 import type { ConceptId, ExamTask, Exam, ExplainerReg, Level, PlacementTask, QuizItem, QuizOption, Section, TextSection } from '../../core/types';
 import type { CodeExamProps } from '../../engine/code/exam-widget';
-import type { CodeTask, TestSpec } from '../../engine/code/types';
+import type { CodeTask, Limits, TestSpec } from '../../engine/code/types';
 import type { CodeGoal, CodeWidgetProps } from '../../engine/code/widget';
 import { mountScene, type Scene } from '../deep/explainers/kit';
 
@@ -69,12 +69,16 @@ export interface CsTask {
   goals?: CodeGoal[];
   layers?: string[];
   readOnly?: boolean;
+  /** Time of one run or one call; a short limit makes an endless loop show up in seconds, not after the default five per call. */
+  limits?: Limits;
+  /** Time of the whole check. */
+  totalMs?: number;
 }
 
 /** Every variant of a starter (both page languages when it has two). */
 export const starters = (t: CsTask): string[] => (typeof t.starter === 'string' ? [t.starter] : [t.starter.ru, t.starter.en]);
 
-export const taskOf = (t: CsTask): CodeTask | undefined => (t.tests ? { id: t.id, lang: 'python', tests: t.tests, ...(t.layers ? { layers: t.layers } : {}) } : undefined);
+export const taskOf = (t: CsTask): CodeTask | undefined => (t.tests ? { id: t.id, lang: 'python', tests: t.tests, ...(t.layers ? { layers: t.layers } : {}), ...(t.limits ? { limits: t.limits } : {}), ...(t.totalMs ? { totalMs: t.totalMs } : {}) } : undefined);
 
 export function editorProps(t: CsTask, trace: CsTask['trace'] = t.trace ?? 'simple'): CodeWidgetProps {
   const task = taskOf(t);
@@ -89,6 +93,7 @@ export function editorProps(t: CsTask, trace: CsTask['trace'] = t.trace ?? 'simp
     ...(t.stdin ? { stdin: t.stdin } : {}),
     ...(t.layers ? { layers: t.layers } : {}),
     ...(t.readOnly ? { readOnly: true } : {}),
+    ...(t.limits ? { limits: t.limits } : {}),
     trace,
   };
 }

@@ -98,8 +98,10 @@ const GEN = 'def gen(rng, i):\n    used = round(rng.uniform(0.5, 5), 2)\n    tot
  * A formula answer may differ from the month-by-month count by one only when
  * log(total/used)/log(1 + rate) is a whole number up to rounding error: then
  * the two ways round the boundary month differently, and both are right.
+ * A mismatch is explained in both page languages (a dict with `ru` and `en`):
+ * the English «expected 30 months, got 29» puzzled a learner (UX round of 31.12.2026).
  */
-const CHECKER = "import math\ndef check(args, got, expect):\n    used, total, rate = args\n    if got == expect:\n        return True\n    x = math.log(total / used) / math.log(1 + rate) if total > used else 0\n    if abs(x - round(x)) < 1e-9 and isinstance(got, int) and abs(got - expect) <= 1:\n        return True\n    return 'expected ' + str(expect) + ' months, got ' + repr(got)\n";
+const CHECKER = "import math\ndef check(args, got, expect):\n    used, total, rate = args\n    if got == expect:\n        return True\n    x = math.log(total / used) / math.log(1 + rate) if total > used else 0\n    if abs(x - round(x)) < 1e-9 and isinstance(got, int) and abs(got - expect) <= 1:\n        return True\n    return {'ru': 'Эталон насчитал месяцев: ' + str(expect) + ', а функция вернула ' + repr(got) + '.', 'en': 'The reference counted ' + str(expect) + ' months, but the function returned ' + repr(got) + '.'}\n";
 
 const fixed = (fn: string) => ({
   kind: 'values' as const,
@@ -127,6 +129,8 @@ const FORMULA_TESTS: TestSpec[] = [
 
 const LOOP_PASS = [MONTHS_REF, 'def months_to_fill(used, total, rate):\n    n = 0\n    while used * (1 + rate) ** n < total:\n        n += 1\n    return n\n'];
 const LOOP_FAIL = [
+  // The learner's endless loop: the volume is multiplied by rate, shrinks towards zero and never reaches total.
+  'def months_to_fill(used, total, rate):\n    n = 0\n    v = used\n    while v < total:\n        v = v * rate\n        n = n + 1\n    return n\n',
   'def months_to_fill(used, total, rate):\n    n = 0\n    v = used\n    while v < total:\n        v = v + used * rate\n        n = n + 1\n    return n\n',
   'def months_to_fill(used, total, rate):\n    n = 1\n    v = used\n    while v < total:\n        v = v * (1 + rate)\n        n = n + 1\n    return n\n',
 ];
@@ -143,49 +147,60 @@ const FORMULA_FAIL = [
 
 const LOOP_PROMPT = bi(
   'Напишите функцию `months_to_fill(used, total, rate)`. Сейчас занято `used` терабайт из `total`, и каждый месяц объём умножается на `1 + rate`. Функция возвращает наименьшее целое число месяцев n, при котором объём станет не меньше `total`. Если хранилище уже заполнено, функция возвращает 0. Считайте месяц за месяцем в цикле. Проверка сравнит ответ с эталоном на примерах и на 50 случайных входах.',
-  'Write a function `months_to_fill(used, total, rate)`: `used` terabytes of `total` are taken now, and every month the volume is multiplied by `1 + rate`. The function returns the smallest whole number of months n after which the volume is at least `total`. If the storage is already full, the answer is 0. Count month by month, with a loop. The check compares the answer with a reference on examples and on 50 random inputs.',
+  'Write a function `months_to_fill(used, total, rate)`. `used` terabytes of `total` are taken now, and every month the volume is multiplied by `1 + rate`. The function returns the smallest whole number of months n after which the volume is at least `total`. If the storage is already full, the function returns 0. Count month by month, with a loop. The check compares the answer with a reference on examples and on 50 random inputs.',
 );
 const FORMULA_PROMPT = bi(
-  'Теперь напишите `months_formula(used, total, rate)`, которая возвращает то же число без цикла, одной формулой с логарифмом: n — наименьшее целое число, для которого n ≥ log(total/used) / log(1 + rate). Округлить вверх до целого помогает `math.ceil`. Проверка разберёт синтаксическое дерево функции и убедится, что цикла в ней нет.',
-  'Now write `months_formula(used, total, rate)`, which returns the same number without a loop, with one formula with a logarithm: n is the smallest whole number with n ≥ log(total/used) / log(1 + rate). `math.ceil` rounds up to a whole number. The check parses the syntax tree of the function and makes sure it has no loop.',
+  'Теперь напишите функцию `months_formula(used, total, rate)`, которая возвращает то же число без цикла, одной формулой с логарифмом: n — наименьшее целое число, для которого n ≥ ln(total/used) / ln(1 + rate). Натуральный логарифм ln в Python записывается как `math.log`, а округляет число вверх до целого функция `math.ceil`. Обе функции входят в модуль `math`, и первая строка заготовки `import math` подключает этот модуль. Проверка разберёт синтаксическое дерево функции и убедится, что цикла в ней нет.',
+  'Now write a function `months_formula(used, total, rate)` that returns the same number without a loop, with one formula with a logarithm: n is the smallest whole number with n ≥ ln(total/used) / ln(1 + rate). In Python the natural logarithm ln is written `math.log`, and the function `math.ceil` rounds a number up to a whole one. Both functions belong to the module `math`, and the first line of the starter, `import math`, makes this module available. The check parses the syntax tree of the function and makes sure it has no loop.',
 );
+
+/**
+ * One call gets two seconds and the whole check twenty: the reference needs a few hundred steps at
+ * most, so an endless loop is reported in seconds rather than after 40 (UX round of 31.12.2026).
+ */
+const LAB_LIMITS = { limits: { timeMs: 2000 }, totalMs: 20_000 };
+
+/** The last lines of every starter: «Запустить» prints the answer for the module's storage, so a run is never empty. */
+const CALL = (fn: string, ru: boolean) => `\n# ${ru ? 'для рабочей задачи модуля: 28' : 'for the module problem: 28'}\nprint(${fn}(1.2, 10, 0.08))\n`;
 
 export const LAB_LOOP_BEGINNER: CsTask = {
   id: 'csmath.m00.lab-loop-b',
   title: bi('Месяц за месяцем', 'Month by month'),
   prompt: LOOP_PROMPT,
   starter: {
-    ru: 'def months_to_fill(used, total, rate):\n    n = 0          # сколько месяцев прошло\n    v = used       # объём сейчас\n    while v < total:\n        v = ...    # объём через месяц\n        n = ...    # прошёл ещё один месяц\n    return n\n',
-    en: 'def months_to_fill(used, total, rate):\n    n = 0          # how many months have passed\n    v = used       # the volume now\n    while v < total:\n        v = ...    # the volume a month later\n        n = ...    # one more month has passed\n    return n\n',
+    ru: 'def months_to_fill(used, total, rate):\n    n = 0      # прошло месяцев\n    v = used   # объём сейчас\n    while v < total:\n        # объём через месяц:\n        v = ...\n        # прошёл ещё месяц:\n        n = ...\n    return n\n' + CALL('months_to_fill', true),
+    en: 'def months_to_fill(used, total, rate):\n    n = 0      # months passed\n    v = used   # the volume now\n    while v < total:\n        # the volume a month later:\n        v = ...\n        # one more month passed:\n        n = ...\n    return n\n' + CALL('months_to_fill', false),
   },
   tests: LOOP_TESTS,
   pass: LOOP_PASS,
   fail: LOOP_FAIL,
+  ...LAB_LIMITS,
 };
 
 export const LAB_LOOP_EXPERIENCED: CsTask = {
   ...LAB_LOOP_BEGINNER,
   id: 'csmath.m00.lab-loop-x',
-  starter: 'def months_to_fill(used, total, rate):\n    pass\n',
+  starter: { ru: 'def months_to_fill(used, total, rate):\n    pass\n' + CALL('months_to_fill', true), en: 'def months_to_fill(used, total, rate):\n    pass\n' + CALL('months_to_fill', false) },
 };
 
 export const LAB_FORMULA_BEGINNER: CsTask = {
   id: 'csmath.m00.lab-formula-b',
-  title: bi('Одной строкой', 'In one line'),
+  title: bi('Одной формулой', 'With one formula'),
   prompt: FORMULA_PROMPT,
   starter: {
-    ru: 'import math\n\ndef months_formula(used, total, rate):\n    if used >= total:\n        return 0\n    x = ...        # log(total/used) / log(1 + rate)\n    return ...     # наименьшее целое, не меньшее x\n',
-    en: 'import math\n\ndef months_formula(used, total, rate):\n    if used >= total:\n        return 0\n    x = ...        # log(total/used) / log(1 + rate)\n    return ...     # the smallest whole number not below x\n',
+    ru: 'import math  # math.log и math.ceil\n\ndef months_formula(used, total, rate):\n    if used >= total:\n        return 0\n    # ln(total/used) и ln(1 + rate):\n    a = ...  # math.log(...)\n    b = ...  # math.log(...)\n    x = a / b\n    # x, округлённое вверх:\n    return ...  # math.ceil(...)\n' + CALL('months_formula', true),
+    en: 'import math  # math.log and math.ceil\n\ndef months_formula(used, total, rate):\n    if used >= total:\n        return 0\n    # ln(total/used) and ln(1 + rate):\n    a = ...  # math.log(...)\n    b = ...  # math.log(...)\n    x = a / b\n    # x rounded up:\n    return ...  # math.ceil(...)\n' + CALL('months_formula', false),
   },
   tests: FORMULA_TESTS,
   pass: FORMULA_PASS,
   fail: FORMULA_FAIL,
+  ...LAB_LIMITS,
 };
 
 export const LAB_FORMULA_EXPERIENCED: CsTask = {
   ...LAB_FORMULA_BEGINNER,
   id: 'csmath.m00.lab-formula-x',
-  starter: 'import math\n\ndef months_formula(used, total, rate):\n    pass\n',
+  starter: { ru: 'import math\n\ndef months_formula(used, total, rate):\n    pass\n' + CALL('months_formula', true), en: 'import math\n\ndef months_formula(used, total, rate):\n    pass\n' + CALL('months_formula', false) },
 };
 
 // ── exam ──
