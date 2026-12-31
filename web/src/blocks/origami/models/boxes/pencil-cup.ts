@@ -82,10 +82,13 @@ export const pencilCup: ModelDef = {
     // The three cross creases fold the strip into a triangular tube; the fourth quarter
     // lies outside the first. The strip is two layers with a rim, so each crease is named
     // band by band, and in the bands that lie reversed the same turn has the other sign.
-    // The engine cannot yet stand the tube on its bottom edge (requests.md, R-B3D-1).
-    shaping: [0.25, 0.5, 0.75].flatMap((x, i) =>
-      BANDS.map(([y0, y1, sign]): Shaping => ({ kind: 'fold', crease: { from: P.paper(x, y0), to: P.paper(x, y1) }, angle: sign * [-118, -118, -128][i] })),
-    ),
+    // The tube stands on the raw edges of the sheet, so the rim is at the top.
+    shaping: [
+      ...[0.25, 0.5, 0.75].flatMap((x, i) =>
+        BANDS.map(([y0, y1, sign]): Shaping => ({ kind: 'fold', crease: { from: P.paper(x, y0), to: P.paper(x, y1) }, angle: sign * [-118, -118, -128][i] })),
+      ),
+      { kind: 'stand', on: [P.paper(0.125, 0), P.paper(0.375, 0), P.paper(0.625, 0)] },
+    ],
     view: { yaw: 90, pitch: 25 },
   },
   expect: {
