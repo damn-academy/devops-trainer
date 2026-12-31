@@ -203,8 +203,8 @@ export interface Shaping {
    * segment (its pieces between crease-pattern vertices), limited to `region`/`flap` if
    * given. A folded crease keeps its direction and stays folded by `angle` (180 flat,
    * 90 half open, 0 open); a negative angle swings it to the other side. A flat crease or
-   * precrease folds in the crease-pattern sense: positive is a valley seen from the paper's
-   * front side (as assignment V), negative a mountain.
+   * precrease folds in the crease-pattern sense: positive is a valley seen from the side
+   * that faced up at step 0 (as assignment V), negative a mountain.
    */
   crease?: string | { from: PointRef; to: PointRef };
   /** kind 'stand': a paper point of the face the shaped model rests on; the pose turns so that face lies on the ground with the rest above it. */

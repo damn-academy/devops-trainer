@@ -3,7 +3,8 @@
 // A composite step is cross-faded by the player until its keyframes are ready:
 // the first call for a step starts the solve in the worker and returns null.
 
-import type { Frame, SolverAnimator } from '../anim';
+import { restFrame, type Frame, type SolverAnimator } from '../anim';
+import type { ShapedPose } from '../ops/shape';
 import type { FlatState, OpPlan, Vec2 } from '../types';
 import { foldedToPaper } from '../state';
 import { animateAsync } from './client';
@@ -32,9 +33,7 @@ function entryFor(before: FlatState, after: FlatState, plan: OpPlan): Entry {
     animateAsync(before, after, plan.anim, 16)
       .then((a) => {
         entry.anim = a;
-        const byFace: number[][] = after.FV.map(() => []);
-        for (let t = 0; t < a.faceOf.length; t++) byFace[a.faceOf[t]].push(t);
-        entry.byFace = byFace;
+        entry.byFace = facesOfMesh(after.FV.length, a.faceOf);
       })
       .catch(() => {
         entry.failed = true;
@@ -52,6 +51,38 @@ function bary(p: Vec2, a: Vec2, b: Vec2, c: Vec2): [number, number, number] {
   return [u, v, 1 - u - v];
 }
 
+/** A point of face f of `state` (folded coordinates q) placed by a solved mesh. */
+function meshPoint(state: FlatState, mesh: { paper: Vec2[]; tris: Uint32Array }, byFace: number[][], pos: ArrayLike<number>, f: number, q: Vec2): [number, number, number] {
+  const anim = mesh;
+  const paper = foldedToPaper(state, f, q);
+  const tris = byFace[f] ?? [];
+  let best: [number, number, number] = [1, 0, 0];
+  let bt = tris[0] ?? 0;
+  let worst = -Infinity;
+  for (const t of tris) {
+    const w = bary(paper, anim.paper[anim.tris[3 * t]], anim.paper[anim.tris[3 * t + 1]], anim.paper[anim.tris[3 * t + 2]]);
+    const m = Math.min(w[0], w[1], w[2]);
+    if (m > worst) {
+      worst = m;
+      best = w;
+      bt = t;
+    }
+    if (m >= -1e-9) break;
+  }
+  const ia = 3 * anim.tris[3 * bt], ib = 3 * anim.tris[3 * bt + 1], ic = 3 * anim.tris[3 * bt + 2];
+  return [
+    best[0] * pos[ia] + best[1] * pos[ib] + best[2] * pos[ic],
+    best[0] * pos[ia + 1] + best[1] * pos[ib + 1] + best[2] * pos[ic + 1],
+    best[0] * pos[ia + 2] + best[1] * pos[ib + 2] + best[2] * pos[ic + 2],
+  ];
+}
+
+function facesOfMesh(faces: number, faceOf: ArrayLike<number>): number[][] {
+  const byFace: number[][] = Array.from({ length: faces }, () => []);
+  for (let t = 0; t < faceOf.length; t++) byFace[faceOf[t]].push(t);
+  return byFace;
+}
+
 /** The player's solver animator: a frame of `after`'s faces placed by the solver's keyframes. */
 export const frameAnimator: SolverAnimator = (before, after, plan, p, stepIndex): Frame | null => {
   const e = entryFor(before, after, plan);
@@ -60,36 +91,35 @@ export const frameAnimator: SolverAnimator = (before, after, plan, p, stepIndex)
   const byFace = e.byFace;
   const pos = Float32Array.from(anim.at(p));
   return {
-    layers: [
-      {
-        state: after,
-        alpha: 1,
-        point(f, q) {
-          const paper = foldedToPaper(after, f, q);
-          const tris = byFace[f] ?? [];
-          let best: [number, number, number] = [1, 0, 0];
-          let bt = tris[0] ?? 0;
-          let worst = -Infinity;
-          for (const t of tris) {
-            const w = bary(paper, anim.paper[anim.tris[3 * t]], anim.paper[anim.tris[3 * t + 1]], anim.paper[anim.tris[3 * t + 2]]);
-            const m = Math.min(w[0], w[1], w[2]);
-            if (m > worst) {
-              worst = m;
-              best = w;
-              bt = t;
-            }
-            if (m >= -1e-9) break;
-          }
-          const ia = 3 * anim.tris[3 * bt], ib = 3 * anim.tris[3 * bt + 1], ic = 3 * anim.tris[3 * bt + 2];
-          return [
-            best[0] * pos[ia] + best[1] * pos[ib] + best[2] * pos[ic],
-            best[0] * pos[ia + 1] + best[1] * pos[ib + 1] + best[2] * pos[ic + 1],
-            best[0] * pos[ia + 2] + best[1] * pos[ib + 2] + best[2] * pos[ic + 2],
-          ];
-        },
-      },
-    ],
+    layers: [{ state: after, alpha: 1, point: (f, q) => meshPoint(after, anim, byFace, pos, f, q) }],
     highlightLayer: 0,
     step: stepIndex,
   };
 };
+
+/**
+ * The frame of a model's shaped ending (final.shaping): the faces of the shaped state placed
+ * by the solved pose. `p` in [0, 1] moves every point from the flat last state to that pose.
+ */
+export function shapedFrame(pose: ShapedPose, p = 1, step = -1): Frame {
+  const state = pose.state;
+  const byFace = facesOfMesh(state.FV.length, pose.faceOf);
+  const flat = restFrame(state).layers[0];
+  const k = p <= 0 ? 0 : p >= 1 ? 1 : p * p * (3 - 2 * p);
+  return {
+    layers: [
+      {
+        state,
+        alpha: 1,
+        point(f, q) {
+          const to = meshPoint(state, pose, byFace, pose.positions, f, q);
+          if (k >= 1) return to;
+          const from = flat.point(f, q);
+          return [from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k, from[2] + (to[2] - from[2]) * k];
+        },
+      },
+    ],
+    highlightLayer: 0,
+    step,
+  };
+}

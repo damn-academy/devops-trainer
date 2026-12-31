@@ -133,7 +133,8 @@ function folds(a: Vec2, b: Vec2, angle: number): Shaping[] {
  * The masu raised from its last flat state, named by paper segments of the bottom-left
  * quarter (unit square, the floor corner at (1/4, 1/2)). Angles follow the `fold` shaping:
  * a folded crease keeps its direction and stays folded by the angle, a flat crease folds
- * as a valley (positive) or mountain (negative) seen from the crimson front.
+ * as a valley (positive) or mountain (negative) seen from the white side, which faced up
+ * at step 0: the walls rise towards it, so it ends inside the box.
  */
 export const MASU_RAISED: Shaping[] = [
   // The long walls rise off the floor; the tip of the corner folded inside them lies on the floor.

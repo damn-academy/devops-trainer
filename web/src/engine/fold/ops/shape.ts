@@ -14,7 +14,8 @@
 //   fold(crease, angle)   the hinges of a crease (a tag or a paper segment, optionally only in
 //                         a region or flap) go to `angle` degrees: a folded crease keeps its
 //                         direction (180 stays folded, 90 half open, negative swings over), a
-//                         flat precrease folds as a valley of the paper's front when positive;
+//                         flat precrease folds as a valley (assignment V, seen from the side
+//                         that faced up at step 0) when positive;
 //                         the solver finds the rest (rigid-origami style)
 //   bend(line, angle, region|flap)  as above, but the line creases only the region's faces
 //   stand(at)             the finished pose turns so the face at paper point `at` lies on
@@ -207,7 +208,7 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
         target[h] = Math.sign(theta0[h]) * (deg >= 0 ? 1 : -1) * Math.abs(deg) * DEG;
       } else {
         // A flat crease folds in the crease-pattern sense: positive is a valley seen from the
-        // paper's front (assignment V, a negative solver angle), negative a mountain.
+        // side that faced up at step 0 (assignment V, a negative solver angle), negative a mountain.
         target[h] = -deg * DEG;
       }
       changed[h] = 1;
@@ -306,7 +307,7 @@ function creaseSegments(s: FlatState, sh: Shaping): [Vec2, Vec2][] {
 
 /**
  * Turns the pose so that the face holding paper point `at` lies in the plane z = 0 and the
- * rest of the model is above it (the model stands on that face), centred over the origin.
+ * rest of the model is above it (the model stands on that face), over the spot where it lay.
  */
 function standOn(s: FlatState, paper: Vec2[], tris: Uint32Array, faceOf: Uint32Array, pos: Float32Array, at: PointRef | undefined): void {
   if (!at) throw new Error('shaping stand needs a paper point `at`');
@@ -345,8 +346,8 @@ function standOn(s: FlatState, paper: Vec2[], tris: Uint32Array, faceOf: Uint32A
   for (let i = 0; i < N; i++) out.push(rot([pos[3 * i] - c[0], pos[3 * i + 1] - c[1], pos[3 * i + 2] - c[2]]));
   const ground = rot([A[0] - c[0], A[1] - c[1], A[2] - c[2]])[2];
   for (let i = 0; i < N; i++) {
-    pos[3 * i] = out[i][0];
-    pos[3 * i + 1] = out[i][1];
+    pos[3 * i] = out[i][0] + c[0];
+    pos[3 * i + 1] = out[i][1] + c[1];
     pos[3 * i + 2] = out[i][2] - ground;
   }
 }
