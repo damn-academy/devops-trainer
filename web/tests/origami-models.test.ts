@@ -45,6 +45,8 @@ const CALIB_REF_MS = 100;
 let SPEED = 1;
 let TIME_LIMIT_MS = BASE_LIMIT_MS;
 const TRI_LIMIT = 4000;
+/** One model's test, with the retimed overruns; the timeline limit is what the test checks, not this. */
+const MODEL_TEST_TIMEOUT_MS = 30_000;
 const SAMPLES = 16;
 /** Ops that only change the view: a step made only of these needs no `check`. */
 const VIEW_OPS = new Set(['turnOver', 'rotate', 'tag', 'repeat']);
@@ -422,13 +424,13 @@ describe('origami models: every diagram folds (§9)', () => {
       const r = foldTest(m);
       rows.push(r);
       expect(r.failures).toEqual([]);
-    });
+    }, MODEL_TEST_TIMEOUT_MS);
     for (const alt of m.alternatives ?? [])
       (REVERSE_PENDING.has(alt.id) ? it.fails : it)(`${m.id} / ${alt.id}`, () => {
         const r = foldTest(m, alt);
         rows.push(r);
         expect(r.failures).toEqual([]);
-      });
+      }, MODEL_TEST_TIMEOUT_MS);
   }
 });
 
