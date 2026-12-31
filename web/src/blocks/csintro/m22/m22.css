@@ -1,0 +1,16 @@
+/* Module 22 of csintro: the SQL practice on the library of Bregenz-on-Lethe. */
+.m22-sql { display: flex; flex-direction: column; gap: 8px; font: 14px var(--font-ui); min-width: 0; }
+.m22-sql h4 { margin: 0; font-size: 14px; }
+.m22-prompt { margin: 0; }
+.m22-tables { margin: 0; padding-left: 1.2em; font-size: 13px; color: var(--ink-2); }
+.m22-tables code { font-family: var(--font-mono); }
+.m22-editor { width: 100%; box-sizing: border-box; min-height: 5.5em; font: 13px/1.45 var(--font-mono); color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r, 6px); padding: 6px 8px; resize: vertical; }
+.m22-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.m22-status { margin: 0; min-height: 1.4em; }
+.m22-status.is-ok { color: var(--c-ok); }
+.m22-status.is-bad { color: var(--c-err, var(--c-warn)); }
+.m22-result { overflow-x: auto; max-width: 100%; }
+.m22-result table { border-collapse: collapse; font: 12px var(--font-mono); }
+.m22-result th, .m22-result td { border: 1px solid var(--line-2); padding: 3px 8px; text-align: left; white-space: nowrap; }
+.m22-result th { background: var(--bg-2); font-weight: 600; }
+.m22-result caption { caption-side: top; text-align: left; font: 12px var(--font-ui); color: var(--muted); padding-bottom: 4px; }
