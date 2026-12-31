@@ -62,8 +62,8 @@ export const kirigamiLesson: Lesson = {
         'The model shows a card with one step. Start with the card closed and open it with the slider to a right angle, watching the strip between the cuts. Then change where the strip is bent and see how the step’s height and depth flow into each other while their sum stays equal to the length of the cut. Then switch to the “Staircase” scene and see how the steps rest on one another.',
       ),
       bi(
-        'Ползунок «Раскрытие» открывает открытку от 0° до 180°. Ползунок «Место сгиба» передвигает складку на полоске, а «Длина надреза» меняет надрезы; размеры ступеньки подписаны прямо на гранях. Список «Сцена» переключает одну ступеньку, лестницу и решётку из квадратов; перетаскивание вращает модель.',
-        'The “Opening” slider opens the card from 0° to 180°. The “Bend position” slider moves the crease on the strip, and “Cut length” changes the cuts; the step’s dimensions are labelled right on its faces. The “Scene” list switches between one step, the staircase and the lattice of squares; dragging rotates the model.',
+        'Ползунок «Раскрытие» открывает открытку от 0° до 180°. Ползунок «Место сгиба» передвигает складку на полоске, а «Длина разреза» меняет надрезы; размеры ступеньки выводятся под моделью. Список «Сцена» переключает одну ступеньку, лестницу и решётку из квадратов; перетаскивание вращает модель.',
+        'The “Opening” slider opens the card from 0° to 180°. The “Bend position” slider moves the crease on the strip, and “Cut length” changes the cuts; the step’s dimensions are shown under the model. The “Scene” list switches between one step, the staircase and the lattice of squares; dragging rotates the model.',
       ),
     ),
     text(
@@ -79,8 +79,8 @@ export const kirigamiLesson: Lesson = {
         'Now the model shows a sheet cut into squares that hold on to each other by their corners. Pull the sheet by its right edge with the slider and watch neighbouring squares: they turn in opposite directions, and the sheet spreads both in length and in width.',
       ),
       bi(
-        'Ползунок «Растяжение» поворачивает квадраты от 0° до 90°. Счётчики под моделью показывают длину и ширину листа по сравнению с исходными; щелчок по квадрату подсвечивает, в какую сторону он поворачивается.',
-        'The “Stretch” slider turns the squares from 0° to 90°. The counters under the model show the sheet’s length and width compared with the original; a click on a square highlights which way it turns.',
+        'Ползунок «Растяжение» поворачивает квадраты от 0° до 45°: при 45° решётка раскрыта полностью. Счётчики под моделью показывают длину и ширину листа по сравнению с исходными; щелчок по квадрату открывает карточку о том, в какую сторону он поворачивается.',
+        'The “Stretch” slider turns the squares from 0° to 45°: at 45° the lattice is fully open. The counters under the model show the sheet’s length and width compared with the original; a click on a square opens a card saying which way it turns.',
       ),
     ),
     quiz('quiz-1', 'origami.q.m16-popup-step'),

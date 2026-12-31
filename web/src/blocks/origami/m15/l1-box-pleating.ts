@@ -68,7 +68,7 @@ export const boxPleatingLesson: Lesson = {
       ),
       bi(
         'Узлы перетаскиваются мышью или пальцем и прилипают к пересечениям сетки. Красная заливка показывает пару квадратов, которые наложились. Справа выводится масштаб базы m и длина каждого клапана в долях стороны листа. Кнопка «Подобрать» расставляет узлы сама, чтобы масштаб получился наибольшим.',
-        'Drag the nodes with the mouse or a finger; they snap to grid intersections. A red fill marks a pair of squares that overlap. The panel on the right shows the scale of the base m and the length of every flap as a fraction of the sheet side. The “Optimise” button places the nodes itself to get the largest scale.',
+        'Drag the nodes with the mouse or a finger; they snap to grid intersections. A red fill marks a pair of squares that overlap. The panel on the right shows the scale of the base m and the length of every flap as a fraction of the sheet side. The “Fit” button places the nodes itself to get the largest scale.',
       ),
     ),
     text(

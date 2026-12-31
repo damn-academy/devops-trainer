@@ -50,7 +50,7 @@ const PRESETS: Record<PresetId, () => Tree> = {
   star8: () => star(8),
   bird: () => ({
     nodes: [N('n1', [0.5, 0.62]), N('n2', [0.5, 0.42]), N('head', [0.5, 0.9], L.head), N('lw', [0.15, 0.7], L.lw), N('rw', [0.85, 0.7], L.rw), N('ll', [0.35, 0.12], L.ll), N('rl', [0.65, 0.12], L.rl), N('tail', [0.5, 0.1], L.tail)],
-    edges: [E('n1', 'n2', 0.5), E('n1', 'head', 1), E('n1', 'lw', 1), E('n1', 'rw', 1), E('n2', 'll', 1), E('n2', 'rl', 1), E('n2', 'tail', 1)],
+    edges: [E('n1', 'n2', 0.5), E('n1', 'head', 1), E('n1', 'lw', 1.2), E('n1', 'rw', 1.2), E('n2', 'll', 1), E('n2', 'rl', 1), E('n2', 'tail', 1)],
   }),
   lizard: () => {
     const f = legs('n1', [0.5, 0.65], 1, [L.lf, L.rf], 0.05);
