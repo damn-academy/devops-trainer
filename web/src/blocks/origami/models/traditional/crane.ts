@@ -145,15 +145,22 @@ export const crane: ModelDef = {
       ['Голова смотрит вниз и вперёд, а её слои по-прежнему охватывают шею с двух сторон.', 'The head points down and forwards, and its layers still wrap the neck on both sides.'],
     ),
     st(
-      valley({ line: WING, moving: P.corner('bl') }),
+      valley({ line: WING, moving: P.corner('bl'), name: 'wing-front' }),
       ['Опустите переднее крыло вниз по линии верха тела.', 'Fold the front wing down along the top of the body.'],
       ['Крыло лежит вниз, а шея и хвост остались стоять.', 'The wing lies down, and the neck and the tail still stand up.'],
     ),
     st(turnOver(), ['Переверните модель.', 'Turn the model over.']),
-    st(valley({ line: WING, moving: P.corner('tr') }), ['Опустите второе крыло так же.', 'Fold the second wing down in the same way.'], ['Оба крыла опущены на одну высоту.', 'Both wings are down at the same height.']),
+    st(valley({ line: WING, moving: P.corner('tr'), name: 'wing-back' }), ['Опустите второе крыло так же.', 'Fold the second wing down in the same way.'], ['Оба крыла опущены на одну высоту.', 'Both wings are down at the same height.']),
     st(turnOver(), ['Переверните журавля и потяните крылья в стороны, чтобы спина приподнялась.', 'Turn the crane over: pull the wings apart, and the back rises.']),
   ],
-  final: { view: { yaw: 30, pitch: 20 } },
+  final: {
+    shaping: [
+      { kind: 'hinge', crease: 'wing-front', angle: 90 },
+      { kind: 'hinge', crease: 'wing-back', angle: 90 },
+      { kind: 'stand', up: { from: P.mid('bottom'), to: P.center() } },
+    ],
+    view: { yaw: 30, pitch: 20 },
+  },
   expect: {
     flat: {
       silhouette: [[0.4928, 0.4441], [0.4927, 0.4741], [0.5023, 0.5195], [0.5259, 0.5241], [0.6499, 0.4001], [0.6171, 0.5757], [0.6289, 0.604], [0.8711, 0.604], [0.8829, 0.5757], [0.8501, 0.4001], [1.0354, 0.5854], [1.0239, 0.5576], [0.8257, 0.2687], [0.75, 0.3], [0.6743, 0.2687], [0.5158, 0.4998]],

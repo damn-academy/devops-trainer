@@ -51,7 +51,7 @@ export const IMOSEYAMA: HistoryCard = {
   title: bi('Связанные журавли «Имосеяма»', 'Imoseyama, the linked cranes'),
   proper: true,
   kind: 'traditional',
-  models: ['imoseyama', 'linked-cranes-imoseyama', 'senbazuru-imoseyama', 'linked-cranes', 'hanamiguruma', 'ehiroi'],
+  models: ['imoseyama', 'linked-cranes-imoseyama', 'senbazuru-imoseyama', 'linked-cranes', 'hanamiguruma', 'ehiroi', 'inazuma'],
   year: 1797,
   when: bi('1797', '1797'),
   mapNode: 'senbazuru',

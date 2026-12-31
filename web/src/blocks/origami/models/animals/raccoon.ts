@@ -1,42 +1,71 @@
-// Raccoon (raccoon): a head from a triangle, package P5. Geometry placed on the
-// course simulator; P.paper points are where each fold line meets the paper.
+// Raccoon (raccoon): a two-colour head from a triangle, pass 2 of the animals
+// category. The black mask and the nose are the inside of the paper, uncovered
+// by folding the chins of the two layers up and back; the ears are folded last.
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { pleat, valley } from '../../../../engine/fold/ops';
-import { O1 } from '../../../../engine/fold/axioms';
-import { P } from '../../../../engine/fold/refs';
-import { TRIANGLE, courseOrigin, designNote, square } from './_kit';
-
-const BL = P.corner('bl'), TR = P.corner('tr'), BR = P.corner('br');
+import { courseOrigin, designNote2, square } from './_kit';
+import { valley } from '../../../../engine/fold/ops';
+import { L, P } from '../../../../engine/fold/refs';
+import { chinToTop, flapAcross, triangleInside } from './_faces';
 
 export const raccoon: ModelDef = {
   id: 'origami.model.raccoon',
   title: bi('Енот', 'Raccoon'),
-  blurb: bi('Енот с острыми ушами и вытянутой мордочкой с чёрным носом.', 'A raccoon with pointed ears and a long face with a black nose.'),
+  blurb: bi(
+    'Серая морда енота с чёрной маской вокруг глаз, серой полоской на переносице, острыми ушами и чёрным носом.',
+    'A grey raccoon face with a black mask around the eyes, a grey stripe down the nose, pointed ears and a black nose.',
+  ),
   origin: courseOrigin('Модель курса damn.academy.', 'A damn.academy course model.'),
-  catalog: { category: 'animals', tags: ['raccoon', 'face'], occasions: ['children'], sheets: 1, techniques: ['origami.valley', 'origami.mountain', 'origami.pleat'] },
+  catalog: { category: 'animals', tags: ['raccoon', 'face', 'forest'], occasions: ['children'], sheets: 1, techniques: ['origami.valley'] },
   paper: square('paper.grey', ['kami'], [15, 25], 'paper.black'),
   difficulty: 2,
-  minutes: 10,
-  designNote: designNote(
-    'Вариант курса: голова из треугольника, уши сложены от макушки к боковому краю по линии, которая задаёт их наклон, а нос сделан гармошкой на переднем слое. Положение каждой линии подобрано на симуляторе курса, а форма проверена тестом складываемости.',
-    'A course variant: a head from a triangle, with the ears folded from the top of the head to the side edge along a line that sets their slant, and the nose made as a pleat on the front layer. Every line was placed on the course simulator, and the shape is checked by the fold test.',
+  minutes: 12,
+  designNote: designNote2(
+    'Модель придумана для курса во втором проходе по категории: первая голова енота из треугольника читалась как морда волка или собаки, потому что у неё не было маски. Теперь маска выходит наружу чёрной изнанкой: подбородок переднего слоя поднимают к макушке, его вершину отгибают вниз, и серый треугольник делит чёрное на два пятна с полоской на переносице, как у енота; серую мордочку и чёрный нос даёт подбородок заднего слоя, а острые уши складывают последними. Так же устроена панда курса, но у енота другие цвета и острые серые уши вместо круглых чёрных. Каждая линия проверена складыванием на движке курса.',
+    'Designed for the course in the second pass over the category: the first raccoon head from a triangle read as a wolf’s or a dog’s face because it had no mask. Now the mask is the black back of the paper: the chin of the front layer is lifted to the top of the head, its point is folded back down, and the grey triangle splits the black into two patches with a stripe down the nose, as a raccoon has; the chin of the back layer gives the grey muzzle and the black nose, and the pointed ears are folded last. The course panda is built the same way, but the raccoon has other colours and pointed grey ears instead of round black ones. Every line was checked by folding on the course engine.',
     true,
   ),
   steps: [
-    TRIANGLE,
+    triangleInside('чёрной', 'black'),
+    chinToTop(
+      'Поднимите подбородок только переднего слоя к середине макушки и прогладьте складку поперёк морды. Нижняя половина морды станет чёрной.',
+      'Lift the chin of the front layer only to the middle of the top edge and crease across the face. The lower half of the face turns black.',
+      'Вершина переднего слоя лежит точно в середине макушки, а задний слой внизу остался на месте.',
+      'The point of the front layer lies exactly at the middle of the top edge, and the back layer below has stayed where it was.',
+    ),
+    flapAcross(
+      0.3,
+      [0.95, 0.03],
+      'Отогните вершину чёрного треугольника вниз так, чтобы она легла чуть ниже его основания. Серый треугольник встанет посередине, и чёрное станет маской вокруг глаз с серой полоской на переносице.',
+      'Fold the point of the black triangle down so that it lies a little below the triangle’s base. A grey triangle sits in the middle, and the black becomes a mask around the eyes with a grey stripe down the nose.',
+      'По бокам от серого треугольника видны две одинаковые половины маски, а его вершина смотрит вниз.',
+      'The two matching halves of the mask show on either side of the grey triangle, and its point faces down.',
+    ),
+    flapAcross(
+      -0.03,
+      [0.01, 0.985],
+      'Поднимите подбородок заднего слоя, чтобы его вершина коснулась серого треугольника. Подбородок станет серой мордочкой.',
+      'Lift the chin of the back layer so that its point touches the grey triangle. The chin becomes a grey muzzle.',
+      'Низ головы стал прямым, а мордочка встречается с серой полоской на переносице.',
+      'The bottom of the head is now straight, and the muzzle meets the grey stripe down the nose.',
+    ),
+    flapAcross(
+      0.1,
+      [0.01, 0.985],
+      'Отогните самый кончик мордочки вниз: под ним покажется чёрный изнаночный треугольник, это нос.',
+      'Fold the very tip of the muzzle down: a black triangle of the back of the paper shows under it, and this is the nose.',
+      'Под маской виден маленький чёрный нос, направленный вниз.',
+      'A small black nose pointing down shows under the mask.',
+    ),
     {
-      do: [valley({ line: O1(P.paper(0.2563, 0.1503), P.paper(0.6276, 0.0265)), moving: BL }), valley({ line: O1(P.paper(0.8497, 0.7437), P.paper(0.9735, 0.3724)), moving: TR })],
-      say: bi('Сложите левый и правый углы вверх долиной: складка идёт от макушки к боковому краю, а углы ложатся выше макушки. Так получается голова с острыми ушами.', 'Valley-fold the left and right corners up: the crease runs from the top of the head to the side edge, and the corners land above the top of the head. This gives a head with pointed ears.'),
-      check: bi('Оба уха одинаковые и стоят симметрично относительно середины.', 'Both ears are the same and sit symmetrically about the middle.'),
-      mistakes: [{ do: [valley({ line: O1(P.paper(0.2563, 0.1503), P.paper(0.6276, 0.0265)), moving: BL })], why: bi('Сложено только одно ухо. Сложите второй угол так же, по зеркальной линии, иначе голова получится кривой.', 'Only one ear is folded. Fold the other corner the same way along the mirrored line, or the head will come out lopsided.') }],
-    },
-    {
-      do: [pleat({ moving: BR, lineA: O1(P.paper(0.9076, 0.0308), P.paper(0.9692, 0.0924)), lineB: O1(P.paper(0.9630, 0.0123), P.paper(0.9877, 0.0370)) })],
-      say: bi('Сложите нижний угол только переднего слоя гармошкой: по верхней линии долиной вверх, по нижней, ближе к углу, горой назад. Задний слой остаётся на месте, а гармошка делает нос.', 'Pleat the bottom corner of the front layer only: valley-fold it up along the upper line and mountain-fold it back along the lower line, nearer the corner. The back layer stays where it is, and the pleat makes the nose.'),
-      check: bi('Задний слой по-прежнему заканчивается острым углом, а на переднем видна ступенька с ровным краем.', 'The back layer still ends in a sharp corner, and the front layer shows a step with a straight edge.'),
+      do: [valley({ line: L.now([-0.06, 0.5], [0.09, 0.203]), moving: P.corner('tr') }), valley({ line: L.now([1.06, 0.5], [0.91, 0.203]), moving: P.corner('bl') })],
+      say: bi(
+        'Сложите оба верхних угла через все слои вверх долиной по линии от верхнего края к боковому: углы встанут над макушкой острыми серыми ушами.',
+        'Valley-fold both top corners up through all layers along the line from the top edge to the side edge: the corners stand above the top of the head as pointed grey ears.',
+      ),
+      check: bi('Над макушкой стоят два одинаковых острых уха, наклонённых к середине.', 'Two matching pointed ears stand above the top of the head, leaning towards the middle.'),
     },
   ],
-  expect: { flat: { silhouette: [[0.7785, 0.5000], [0.2215, 0.5000], [0.1930, 0.7000], [0.0429, 0.5000], [0.2929, 0.0000], [0.5000, -0.2071], [0.7071, 0.0000], [0.9571, 0.5000], [0.8070, 0.7000]] } },
+  expect: { flat: { silhouette: [[0.9548, 0.5], [0.0452, 0.5], [0.0273, 0.6184], [-0.06, 0.5], [0.0901, 0.2028], [0.3229, -0.03], [0.6771, -0.03], [0.9099, 0.2028], [1.06, 0.5], [0.9727, 0.6184]] } },
 };

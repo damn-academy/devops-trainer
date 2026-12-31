@@ -1,17 +1,15 @@
 // Exam model: a sailfish in profile from a kite folded in half, with the tail
-// raised by an inside reverse fold: the folded axis is the belly, so the tail
+// raised by an inside reverse fold and the bill made by a crimp: the folded axis is the belly, so the tail
 // can only rise between the two halves of the body. Hidden from the catalogue (R-P14-1); used by
 // the final exam, part A (predict three steps in a row, see roles.ts).
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { foldUnfold, insideReverse, mountain, valley } from '../../../../engine/fold/ops';
+import { crimp, foldUnfold, insideReverse, mountain, rotate, valley } from '../../../../engine/fold/ops';
 import { O1, O2, O3, O4 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
 const R2 = Math.SQRT2;
-const T = R2 - 1;
-const H = R2 / 2;
 const AXIS = L.through(P.corner('bl'), P.corner('tr'));
 // The tail line goes through the flap tips on the axis, (√2/2, √2/2), and the point
 // of the top edge at x = 2√2 − 2, so that it leans at 67.5° and the tail comes out
@@ -22,17 +20,17 @@ export const examSailfish: ModelDef = {
   id: 'origami.model.exam-sailfish',
   title: bi('Рыба-парусник', 'Sailfish'),
   blurb: bi(
-    'Рыба в профиль: острый угол воздушного змея становится длинным носом, верхний край высоким спинным плавником, а хвост поднимается обратной складкой внутрь.',
-    'A fish in profile: the sharp corner of the kite becomes the long bill, the top edge a tall dorsal fin, and the tail rises with an inside reverse fold.',
+    'Рыба в профиль: острый угол воздушного змея ступенькой превращается в тонкий нос-меч под головой, тело поднимается высоким парусом, а хвост встаёт обратной складкой внутрь.',
+    'A fish in profile: a crimp turns the sharp corner of the kite into a thin sword bill under the head, the body rises as a tall sail, and the tail stands up with an inside reverse fold.',
   ),
   origin: { kind: 'course', note: bi('Модель придумана для экзамена курса.', 'Designed for the course exam.'), sources: [] },
   designNote: bi(
-    'Модель построена от воздушного змея, сложенного пополам по оси: острый угол в 22,5° дал нос, а хвост поднят обратной складкой внутрь по линии под углом 67,5° к оси. Перед выпуском её сравнивают по названию предмета с базой моделей Гилада Аарони (https://www.giladorigami.com); автоматический доступ к базе закрыт, поэтому сверку делает рецензент прав.',
-    'Built from a kite folded in half along its axis: the 22.5° corner gives the bill, and the tail is raised with an inside reverse fold along a line at 67.5° to the axis. Before release it is compared by subject name with the Gilad Aharoni origami database (https://www.giladorigami.com); the database refuses automated access, so the rights reviewer does the comparison.',
+    'Модель построена от воздушного змея, сложенного пополам по оси: острый угол в 22,5° дал нос, а хвост поднят обратной складкой внутрь по линии под углом 67,5° к оси. В первом варианте модель лежала по диагонали и без отдельного носа, и при слепой проверке по картинке её приняли за рожок мороженого. Поэтому добавлены ступенька из двух параллельных обратных складок, которая выводит нос тонким мечом из-под тупой головы, и поворот, после которого ось лежит горизонтально, а тело встаёт парусом. Перед выпуском её сравнивают по названию предмета с базой моделей Гилада Аарони (https://www.giladorigami.com); автоматический доступ к базе закрыт, поэтому сверку делает рецензент прав.',
+    'Built from a kite folded in half along its axis: the 22.5° corner gives the bill, and the tail is raised with an inside reverse fold along a line at 67.5° to the axis. The first version lay diagonally and had no separate bill, and a blind check of its picture took it for an ice-cream cone. A crimp of two parallel reverse folds was therefore added, which brings the bill out as a thin sword under a blunt head, and a turn that lays the axis horizontally so that the body stands up like a sail. Before release it is compared by subject name with the Gilad Aharoni origami database (https://www.giladorigami.com); the database refuses automated access, so the rights reviewer does the comparison.',
   ),
   catalog: {
     category: 'animals', hidden: true, tags: ['exam', 'fish', 'sea', 'kite'], occasions: ['children'],
-    sheets: 1, bases: ['origami.base.kite'], techniques: ['origami.mountain', 'origami.inside-reverse'],
+    sheets: 1, bases: ['origami.base.kite'], techniques: ['origami.mountain', 'origami.inside-reverse', 'origami.crimp'],
   },
   paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.blue', back: 'paper.white', kinds: ['kami'] },
   difficulty: 2,
@@ -102,12 +100,27 @@ export const examSailfish: ModelDef = {
         },
       ],
     },
+    {
+      do: [crimp({ moving: P.corner('bl'), lineA: L.now([0.30, 0.30], [0.02, 0.62]), lineB: L.now([0.37, 0.37], [0.09, 0.69]) })],
+      say: bi(
+        'Сделайте ступеньку на переднем конце через все слои: две параллельные обратные складки рядом друг с другом, первая внутрь, вторая наружу. Острый конец выходит из-под головы тонким прямым носом-мечом, а голова над ним становится тупой.',
+        'Crimp the front end through all layers: two parallel reverse folds side by side, the first inward and the second outward. The sharp end now comes out from under the head as a thin straight sword bill, and the head above it becomes blunt.',
+      ),
+      check: bi('Нос лежит вдоль нижнего края и тянется вперёд, а над ним стоит тупой край головы.', 'The bill lies along the bottom edge and points forward, and the blunt edge of the head stands above it.'),
+      mistakes: [
+        {
+          do: [crimp({ moving: P.corner('bl'), lineA: L.now([0.30, 0.30], [0.02, 0.62]), lineB: L.now([0.37, 0.37], [0.02, 0.62]) })],
+          why: bi('Линии ступеньки сходятся, и нос загнулся вниз, как клюв. Складки ступеньки идут параллельно, тогда нос остаётся прямым.', 'The crimp lines meet, so the bill bends down like a beak. Keep the two folds of the crimp parallel, and the bill stays straight.'),
+        },
+      ],
+    },
+    {
+      do: [rotate({ deg: -45 })],
+      say: bi('Поверните рыбу так, чтобы сложенная ось легла горизонтально: нос смотрит влево, высокий треугольник тела поднимается парусом над спиной, а хвост стоит справа.', 'Turn the fish so that the folded axis lies horizontally: the bill points left, the tall triangle of the body rises like a sail above the back, and the tail stands on the right.'),
+    },
   ],
-  // Silhouette by hand. The kite folded in half is the triangle (0,0), (T,1), (1,1).
-  // The tail line through (√2/2, √2/2) and (2√2 − 2, 1) cuts off the triangle
-  // (√2/2, √2/2), (1,1), (2√2 − 2, 1); reflected, (1,1) lands on (√2/2, √2/2 + T).
-  // The reflected tail sticks out above y = 1 between x = √2/2 and x = 2√2 − 2.
+  // The outline after the crimp and the turn, read from the engine and compared with the picture.
   expect: {
-    flat: { silhouette: [[0, 0], [H, H], [2 * R2 - 2, 1], [H, H + T], [H, 1], [T, 1]], tol: 0.01 },
+    flat: { silhouette: [[0.3229, 0.5287], [0.7007, 0.5287], [0.9935, 0.65], [0.9935, 0.8216], [0.9078, 0.7358], [0.7007, 0.9429], [0.2388, 0.7516], [0.2323, 0.6541], [-0.1022, 0.5156], [0.322, 0.5156]], tol: 0.01 },
   },
 };
