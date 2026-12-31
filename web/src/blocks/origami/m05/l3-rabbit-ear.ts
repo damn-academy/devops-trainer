@@ -7,6 +7,9 @@ import type { Lesson, QuizItem } from '../../../core/types';
 import { foldUnfold, rabbitEar, tag, valley } from '../../../engine/fold/ops';
 import { O1, O3 } from '../../../engine/fold/axioms';
 import { L, P } from '../../../engine/fold/refs';
+
+// The incentre of the right isosceles triangle br–tr–tl: the inradius is (2 − √2)/2 from the right angle at tr.
+const INC = 1 - (2 - Math.SQRT2) / 2;
 import { callout, foldTask, mcq, options, player, quiz, src, text } from './shared';
 
 export const RABBIT_QUIZ: QuizItem[] = [
@@ -72,10 +75,10 @@ export const rabbitEarLesson: Lesson = {
       start: { ops: [valley({ line: O1(P.corner('br'), P.corner('tl')), moving: P.corner('bl') })] },
       goal: {
         ops: [
-          foldUnfold({ line: O3(L.edge('right'), L.diag('b'), 1), moving: P.corner('tr'), layers: 'all', as: 'bis-br' }),
-          foldUnfold({ line: O3(L.edge('top'), L.diag('b'), 1), moving: P.corner('tr'), layers: 'all', as: 'bis-tl' }),
+          foldUnfold({ line: O3(L.edge('right'), L.diag('b'), 1), moving: P.corner('tr'), layers: 'all', name: 'bis-br' }),
+          foldUnfold({ line: O3(L.edge('top'), L.diag('b'), 1), moving: P.corner('tr'), layers: 'all', name: 'bis-tl' }),
           tag('ear', { flapAt: P.corner('tr') }),
-          rabbitEar({ flap: 'ear', lines: [L.crease('bis-br'), L.crease('bis-tl'), O3(L.edge('right'), L.edge('top'), 0)] }),
+          rabbitEar({ moving: P.now(0.85, 0.75), lines: [L.through(P.corner('br'), P.paper(INC, INC)), L.through(P.corner('tl'), P.paper(INC, INC)), L.through(P.corner('tr'), P.paper(INC, INC))] }),
         ],
       },
       hints: [

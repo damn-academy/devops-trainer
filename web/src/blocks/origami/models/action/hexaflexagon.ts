@@ -20,8 +20,8 @@ const Tv = (k: number) => P.intersect(L.crease(`g${2 * k - 1}`), L.edge('top'));
 const triangleGrid = (n: number): ReturnType<typeof foldUnfold>[] => {
   const ops: ReturnType<typeof foldUnfold>[] = [];
   for (let k = 0; 2 * k + 1 <= n; k++) {
-    ops.push(foldUnfold({ line: O5(k === 0 ? P.corner('tl') : Tv(k), L.edge('bottom'), Bv(k), 0), moving: P.corner('tl'), as: `g${2 * k + 1}` }));
-    if (2 * k + 2 <= n) ops.push(foldUnfold({ line: O5(Bv(k), L.edge('top'), Tv(k + 1), 1), moving: P.corner('tl'), as: `g${2 * k + 2}` }));
+    ops.push(foldUnfold({ line: O1(P.frac('bottom', 2 * k + 1, 11), P.frac('top', 2 * k + 2, 11)), moving: P.corner('tl'), name: `g${2 * k + 1}` }));
+    if (2 * k + 2 <= n) ops.push(foldUnfold({ line: O1(P.frac('top', 2 * k + 2, 11), P.frac('bottom', 2 * k + 3, 11)), moving: P.corner('tl'), name: `g${2 * k + 2}` }));
   }
   return ops;
 };
@@ -47,7 +47,7 @@ export const hexaflexagon: ModelDef = {
   minutes: 15,
   steps: [
     {
-      do: [foldUnfold({ line: O1(P.mid('left'), P.mid('right')), moving: P.corner('tl'), name: 'mid' })],
+      do: [foldUnfold({ line: O1(P.mid('left'), P.mid('right')), moving: P.corner('tl'), name: 'mid', from: P.mid('left'), to: P.on(L.through(P.mid('left'), P.mid('right')), 0.05) })],
       say: bi(
         'Возьмите полоску, длина которой примерно в 6,35 раза больше высоты, например 4\u00a0см на 25,4\u00a0см. Сложите её пополам вдоль, верхний край к нижнему, прогладьте только у левого конца и разверните.',
         'Take a strip about 6.35 times as long as it is high, for example 4\u00a0cm by 25.4\u00a0cm. Fold it in half lengthwise, top edge to bottom edge, crease only near the left end and unfold.',

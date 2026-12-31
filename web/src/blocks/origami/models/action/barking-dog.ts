@@ -5,8 +5,10 @@ import { O1, O4 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
 const C = P.center();
-const LC = P.intersect(L.crease('base'), L.crease('sideL'));
-const RC = P.intersect(L.crease('base'), L.crease('sideR'));
+// After the waterbomb base (apex up) the front-left flap ends in the corner br
+// and the front-right flap in the corner bl.
+const LC = P.corner('br');
+const RC = P.corner('bl');
 const axis = L.through(C, P.mid('bottom'));
 
 export const barkingDog: ModelDef = {
@@ -28,10 +30,10 @@ export const barkingDog: ModelDef = {
   steps: [
     use('origami.base.waterbomb'),
     {
-      do: [tag('base', { crease: L.edge('bottom') }), tag('sideL', { crease: L.through(C, P.corner('bl')) }), tag('sideR', { crease: L.through(C, P.corner('br')) })],
+      do: [tag('mouth', { vertex: P.mid('bottom') })],
       say: bi(
-        'Сложите базовую форму «водяная бомбочка» и положите её вершиной вверх. Вершина станет лбом пса, а середина основания — его пастью.',
-        'Fold a waterbomb base and lay it with the apex at the top. The apex will become the dog’s forehead and the middle of the base its mouth.',
+        'Базовая форма «водяная бомбочка» лежит вершиной вверх. Её вершина станет лбом пса, а середина основания станет его пастью.',
+        'The waterbomb base lies with its apex at the top. The apex will become the dog’s forehead, and the middle of the base will become its mouth.',
       ),
       check: bi('Перед вами треугольник с двумя клапанами спереди и двумя сзади.', 'You see a triangle with two flaps at the front and two at the back.'),
     },
@@ -47,10 +49,10 @@ export const barkingDog: ModelDef = {
       ),
       mistakes: [
         {
-          do: [valley({ line: O1(C, P.on(L.through(LC, RC), 0.5)), moving: LC, layers: { top: 1 } })],
+          do: [valley({ line: O1(C, P.on(L.through(LC, RC), 0.375)), moving: LC, layers: { top: 1 } })],
           why: bi(
-            'Сгиб провели к середине основания, и клапан лёг поверх пасти, не выйдя за край. Ушей не видно, а пасть закрыта бумагой: разверните клапан и проведите сгиб к точке у самого угла.',
-            'The fold was taken to the middle of the base, so the flap lies over the mouth without coming past the edge. No ears show and the mouth is covered with paper: unfold the flap and take the fold to the point near the corner.',
+            'Сгиб провели слишком близко к середине основания, и клапан лёг поверх пасти: ухо свисает посередине морды, а не сбоку, и закрывает пасть. Разверните клапан и проведите сгиб к точке у самого угла.',
+            'The fold was taken too close to the middle of the base, so the flap lies over the mouth: the ear hangs in the middle of the face instead of at the side and covers the mouth. Unfold the flap and take the fold to the point near the corner.',
           ),
         },
       ],
@@ -81,10 +83,12 @@ export const barkingDog: ModelDef = {
     action: { kind: 'talk', frames: 16 },
   },
   expect: {
-    // Hand check (frame apex (0, 0.5), base x = 0.5): the ear line runs from
-    // the apex to (0.5, 0.875) in direction (0.8, 0.6), so the corner (0.5, 1)
-    // reflects to (0.62, 0.84) and the reflected edge crosses the base at
-    // y = 0.5 + 0.34·0.5/0.62 = 0.7742; the apex fold x = 0.125 shifts all by −0.125.
-    flat: { silhouette: [[0, 0.375], [0, 0.625], [0.375, 1], [0.375, 0.875], [0.495, 0.84], [0.375, 0.7742], [0.375, 0.2258], [0.495, 0.16], [0.375, 0.125], [0.375, 0]], tol: 0.01 },
+    // Hand check, in the engine's frame (the waterbomb base apex up at (0.25, 0.75),
+    // the base on y = 0.25 from x = -0.25 to 0.75). The left ear line runs from
+    // the apex to (-0.125, 0.25), so the corner (-0.25, 0.25) reflects to
+    // (-0.09, 0.13) and the ear hangs 0.12 below the base; the right ear is its
+    // mirror image. The apex fold y = 0.625 (a quarter of the way down the axis)
+    // takes the top off the triangle.
+    flat: { silhouette: [[0.1250, 0.6250], [0.3750, 0.6250], [0.7500, 0.2500], [0.6250, 0.2500], [0.5900, 0.1300], [0.5242, 0.2500], [-0.0242, 0.2500], [-0.0900, 0.1300], [-0.1250, 0.2500], [-0.2500, 0.2500]], tol: 0.01 },
   },
 };

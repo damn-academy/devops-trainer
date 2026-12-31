@@ -97,7 +97,7 @@ export const planes: Lesson = {
       id: 'origami.m07.task-dart',
       prompt: bi('Загните правый верхний и правый нижний углы к средней складке так, чтобы линии сгиба прошли через середину правого края.', 'Fold the top right and bottom right corners to the centre crease so that the fold lines pass through the middle of the right edge.'),
       paper: { shape: 'a4', front: 'paper.white', back: 'paper.white' },
-      start: { ops: [foldUnfold({ line: O1(P.mid('left'), P.mid('right')), moving: P.corner('tl'), as: 'axis' })] },
+      start: { ops: [foldUnfold({ line: O1(P.mid('left'), P.mid('right')), moving: P.corner('tl'), name: 'axis' })] },
       goal: {
         ops: [
           valley({ line: O5(P.corner('tr'), L.crease('axis'), P.mid('right'), 1), moving: P.corner('tr') }),

@@ -30,7 +30,7 @@ export const peckingBird: ModelDef = {
   steps: [
     use('origami.base.kite'),
     {
-      do: [mountain({ line: A, moving: P.corner('tl'), layers: 'all' })],
+      do: [mountain({ line: A, moving: P.now(0.7, 0.3), layers: 'all' })],
       say: bi(
         'Сложите змея пополам горой по его оси, отведя одну половину назад, так чтобы загнутые клапаны оказались снаружи. Положите фигуру сгибом вниз, узким концом влево.',
         'Mountain-fold the kite in half along its axis, taking one half backwards, so that the folded flaps end up outside. Lay the shape with the fold at the bottom and the narrow point on the left.',
@@ -40,7 +40,7 @@ export const peckingBird: ModelDef = {
     {
       do: [
         tag('neck', { flapAt: P.corner('bl') }),
-        insideReverse({ flap: 'neck', line: O3(A, O4(P.on(A, 0.35), A), 1) }),
+        insideReverse({ flap: 'neck', line: O3(A, O4(P.on(A, 0.35), A), 1), moving: P.corner('bl') }),
       ],
       say: bi(
         'Отметьте на нижнем сгибе точку на трети его длины от острого конца. Вогните острый конец внутрь, между половинками, обратной складкой по линии, которая идёт от этой точки вверх и вправо под углом 45\u00a0градусов к сгибу, так чтобы конец вышел вниз под прямым углом к телу. Поставьте птичку на клюв и на задний конец сгиба и легонько стукните пальцем по хвосту: она клюнет.',
@@ -52,7 +52,7 @@ export const peckingBird: ModelDef = {
       ),
       mistakes: [
         {
-          do: [tag('neck', { flapAt: P.corner('bl') }), insideReverse({ flap: 'neck', line: O3(A, O4(P.on(A, 0.35), A), 0) })],
+          do: [tag('neck', { flapAt: P.corner('bl') }), insideReverse({ flap: 'neck', line: O3(A, O4(P.on(A, 0.35), A), 0), moving: P.corner('bl') })],
           why: bi(
             'Обратную складку провели наклоном в другую сторону, и шея поднялась вверх, а не ушла вниз. Птичке не на что опереться передом, и она не клюёт: разверните складку и вогните конец вниз.',
             'The reverse fold was sloped the other way, so the neck went up instead of down. The bird has nothing to rest its front on and does not peck: unfold and push the point downwards.',
@@ -66,10 +66,11 @@ export const peckingBird: ModelDef = {
     action: { kind: 'flap', frames: 16 },
   },
   expect: {
-    // Hand check (kite along the diagonal (0, 0)–(1, 1), half-kite (0, 0),
-    // (0.4142, 1), (1, 1)): the neck line is x = 0.35, so the tip (0, 0) goes to
-    // (0.7, 0) and the edge point (0.35, 0.845) stays; the reflected edge from
-    // (0.7, 0) to (0.35, 0.845) meets the axis at (0.495, 0.495). Shifted by −0.35 in x.
-    flat: { silhouette: [[0, 0.845], [0.0642, 1], [0.65, 1], [0.145, 0.495], [0.35, 0], [0, 0.35]], tol: 0.01 },
+    // Hand check (kite along the diagonal (0, 0)–(1, 1); the mountain fold leaves
+    // the half-kite (0, 0), (0.4142, 1), (1, 1) in front): the neck line is
+    // x = 0.35, so the tip (0, 0) goes to (0.7, 0) and the edge point
+    // (0.35, 0.845) stays; the reflected edge from (0.7, 0) to (0.35, 0.845)
+    // meets the diagonal at (0.495, 0.495).
+    flat: { silhouette: [[0.3500, 0.8450], [0.4142, 1], [1, 1], [0.4950, 0.4950], [0.7000, 0], [0.3500, 0.3500]], tol: 0.01 },
   },
 };

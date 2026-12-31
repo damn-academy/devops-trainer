@@ -70,8 +70,8 @@ export const pleatCrimpSwivel: Lesson = {
       paper: { shape: 'square', front: 'paper.orange', back: 'paper.white' },
       goal: {
         ops: [
-          foldUnfold({ line: O1(P.mid('bottom'), P.mid('top')), moving: P.corner('br'), as: 'axis' }),
-          foldUnfold({ line: O3(L.edge('right'), L.crease('axis')), moving: P.corner('br'), as: 'quarter' }),
+          foldUnfold({ line: O1(P.mid('bottom'), P.mid('top')), moving: P.corner('br'), name: 'axis' }),
+          foldUnfold({ line: O3(L.edge('right'), L.crease('axis')), moving: P.corner('br'), name: 'quarter' }),
           valley({ line: L.crease('axis'), moving: P.corner('br'), layers: 'all' }),
           valley({ line: L.crease('quarter'), moving: P.corner('br'), layers: { top: 1 } }),
         ],

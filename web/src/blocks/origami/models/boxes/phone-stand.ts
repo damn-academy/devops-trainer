@@ -23,7 +23,7 @@ export const phoneStand: ModelDef = {
     'The stand is a triangle made of three segments of the strip: a base three eighths of the sheet’s length and two faces of two eighths each. By the law of cosines, the face the phone leans on rises from the table at about 41°. Four layers of paper make the strip stiff, and a short lip at the end of the base catches the bottom edge of the phone. Every division comes from folding in half, so no ruler is needed. A web search showed many triangular stands from an A4 sheet folded lengthwise; none of the descriptions found uses the same division of the strip.',
   ),
   catalog: { category: 'boxes', tags: ['useful', 'desk', 'phone'], occasions: ['table'], sheets: 1, bases: [], techniques: ['origami.valley', 'origami.precrease'] },
-  paper: { shape: 'rect', ratio: Math.SQRT2, sizeCm: [21, 30], front: 'paper.white', back: 'paper.white', kinds: ['printer', 'cardstock'] },
+  paper: { shape: 'rect', ratio: Math.SQRT2, sizeCm: [21, 30], front: 'paper.white', back: 'paper.white', kinds: ['printer', 'card'] },
   difficulty: 1,
   minutes: 5,
   steps: [

@@ -1,6 +1,6 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { foldUnfold, unfold, valley } from '../../../../engine/fold/ops';
+import { collapse, foldUnfold, unfold, valley } from '../../../../engine/fold/ops';
 import { O2, O3 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
@@ -79,7 +79,7 @@ export const MASU_STEPS: ModelDef['steps'] = [
   },
   {
     // Undo the two folds of the previous corner step, last first.
-    do: [unfold(), unfold()],
+    do: [unfold({ step: 2 })],
     say: bi(
       'Отогните обратно два противоположных угла, которые вы загнули последними, так чтобы они снова торчали наружу.',
       'Unfold the two opposite corners you folded last, so that they stick out again.',
@@ -88,8 +88,15 @@ export const MASU_STEPS: ModelDef['steps'] = [
   },
   {
     do: [
-      valley({ line: O3(L.crease('e-bl'), L.diag('b')), moving: P.mid('left'), layers: 'all' }),
-      valley({ line: O3(L.crease('e-tr'), L.diag('b')), moving: P.mid('right'), layers: 'all' }),
+      // Both sides fold at once: the second side fold alone tears in the engine at the point where its line
+      // meets the unfolded corner crease (see arts/origami/build/requests.md, P3 request on masu).
+      collapse({
+        creases: [
+          { line: O3(L.crease('e-bl'), L.diag('b')), assign: 'V' },
+          { line: O3(L.crease('e-tr'), L.diag('b')), assign: 'V' },
+        ],
+        fixed: P.center(),
+      }),
     ],
     say: bi(
       'Сложите к средней линии две стороны с загнутыми углами, по уже готовым складкам.',
@@ -98,7 +105,7 @@ export const MASU_STEPS: ModelDef['steps'] = [
     check: bi('Получилась длинная фигура с острыми концами, и две полосы посередине лежат вплотную друг к другу.', 'You have a long shape with pointed ends, and the two strips in the middle lie edge to edge.'),
     mistakes: [
       {
-        do: [valley({ line: L.diag('b'), moving: P.mid('left'), layers: 'all' })],
+        do: [collapse({ creases: [{ line: L.diag('b'), assign: 'V' }], fixed: P.paper(0.9, 0.9) })],
         why: bi(
           'Сторону сложили по средней линии, а не к ней. Стенка получится вдвое выше, чем нужно, и коробка не соберётся: разверните и сложите по ближней складке.',
           'The side was folded along the middle line instead of to it. The wall would be twice as high as it should be and the box will not close: unfold and fold along the nearer crease.',
@@ -131,11 +138,9 @@ export const masu: ModelDef = {
     ...MASU_STEPS,
   ],
   final: {
-    shaping: [
-      { kind: 'open', region: 'walls', angle: 90 },
-      { kind: 'bend', line: 'w-tl', angle: 90 },
-      { kind: 'bend', line: 'w-br', angle: 90 },
-    ],
+    // No 3D shaping: raising the double-layered walls with bend or inflate makes the
+    // layers pass through each other in the engine's solver (reported to P0), so the
+    // viewer shows the last flat state and the last step tells how to open the box.
     view: { yaw: 35, pitch: 35 },
   },
   expect: {

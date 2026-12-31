@@ -88,8 +88,8 @@ export const accuracy: Lesson = {
       paper: { shape: 'square', front: 'paper.crimson', back: 'paper.white' },
       goal: {
         ops: [
-          foldUnfold({ line: O2(P.corner('bl'), P.corner('tr')), moving: P.corner('bl'), as: 'diag-a' }),
-          foldUnfold({ line: O2(P.corner('br'), P.corner('tl')), moving: P.corner('br'), as: 'diag-b' }),
+          foldUnfold({ line: O2(P.corner('bl'), P.corner('tr')), moving: P.corner('bl'), name: 'diag-a' }),
+          foldUnfold({ line: O2(P.corner('br'), P.corner('tl')), moving: P.corner('br'), name: 'diag-b' }),
           valley({ line: O2(P.corner('bl'), P.center()), moving: P.corner('bl') }),
           valley({ line: O2(P.corner('br'), P.center()), moving: P.corner('br') }),
           valley({ line: O2(P.corner('tr'), P.center()), moving: P.corner('tr') }),

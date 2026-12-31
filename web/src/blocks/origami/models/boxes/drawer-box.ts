@@ -23,7 +23,7 @@ export const drawerBox: ModelDef = {
     'The drawer and the sleeve are folded from identical sheets, so the sleeve naturally comes out slightly larger than the drawer: the drawer takes two thirds of the sheet’s length and an eighth of its width in height, and the sleeve wraps it along four lengthwise creases made around the drawer itself. Double end walls hold the drawer together without glue, and the turned-in end gives a grip for pulling it out. Sheets of 15 by 22.5\u00a0cm give a 15\u00a0cm pencil box for pencils and pens. A web search showed drawer boxes from two squares, not a pencil box from two rectangles marked out this way.',
   ),
   catalog: { category: 'boxes', tags: ['box', 'drawer', 'desk', 'useful'], occasions: ['gift-wrap', 'table'], sheets: 2, bases: ['origami.base.cupboard'], techniques: ['origami.valley', 'origami.precrease', 'origami.lock'] },
-  paper: { shape: 'rect', ratio: 1.5, sizeCm: [15, 30], front: 'paper.blue', back: 'paper.white', kinds: ['kami', 'kraft', 'cardstock'], start: 'colour-up' },
+  paper: { shape: 'rect', ratio: 1.5, sizeCm: [15, 30], front: 'paper.blue', back: 'paper.white', kinds: ['kami', 'kraft', 'card'], start: 'colour-up' },
   difficulty: 3,
   minutes: 20,
   steps: [

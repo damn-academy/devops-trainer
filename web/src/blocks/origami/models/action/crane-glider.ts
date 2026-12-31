@@ -13,8 +13,10 @@ import { L, P } from '../../../../engine/fold/refs';
 
 const keel = L.through(P.center(), P.corner('tr'));
 // The wing root runs parallel to the keel through the corner of the blunt
-// nose, X = (0.146, 0.354), which lies 0.146 from the keel.
-const wingRoot = L.through(P.now(0.1464, 0.3536), P.now(0.6464, 0.8536));
+// nose, X = (0.146, 0.354), which lies 0.146 from the keel. X is named as a
+// paper point so the line passes exactly through the corner of the nose.
+const X = P.paper((2 - Math.SQRT2) / 4, Math.SQRT2 / 4);
+const wingRoot = L.through(X, P.now((2 - Math.SQRT2) / 4 + 0.5, Math.SQRT2 / 4 + 0.5));
 
 export const craneGlider: ModelDef = {
   id: 'origami.model.crane-glider',
@@ -23,7 +25,11 @@ export const craneGlider: ModelDef = {
     'Планер из квадрата с длинным утяжелённым носом и широкими треугольными крыльями: в полёте он похож на журавля с вытянутой шеей.',
     'A glider from a square with a long weighted nose and wide triangular wings: in flight it looks like a crane with its neck stretched out.',
   ),
-  origin: { kind: 'course', sources: ['paper-plane-wiki', 'nasa-cg', 'nasa-cp'] },
+  origin: {
+    kind: 'course',
+    note: bi('Модель придумана для курса.', 'Designed for the course.'),
+    sources: ['paper-plane-wiki', 'nasa-cg', 'nasa-cp'],
+  },
   designNote: bi(
     'Модель придумана для курса как самолёт из квадрата, а не из листа A4. Узкий угол базовой формы «воздушный змей» загнут назад до центра листа: так нос получается тупым и тяжёлым, а центр тяжести уходит вперёд. Корень крыла проходит через угол затупленного носа параллельно килю, поэтому крыло получается треугольным и начинается сразу за носом, как у журавля, у которого крылья растут от основания шеи. Модель стоит на третьем уровне сложности, потому что линию корня крыла нужно провести точно через этот угол, иначе крылья выйдут разными.',
     'The model was designed for the course as a plane from a square rather than from an A4 sheet. The narrow point of the kite base is folded back to the centre of the sheet, which makes the nose blunt and heavy and moves the centre of gravity forward. The wing root runs through the corner of the blunt nose parallel to the keel, so the wing is triangular and starts right behind the nose, like a crane whose wings grow from the base of its neck. The model is rated difficulty three because the wing-root line has to pass exactly through that corner, or the wings come out unequal.',
@@ -68,7 +74,7 @@ export const craneGlider: ModelDef = {
       check: bi('Крылья треугольные: у носа они начинаются острием, у хвоста шире всего, и оба лежат точно одно на другом.', 'The wings are triangles: they start in a point at the nose, are widest at the tail, and lie exactly on top of each other.'),
       mistakes: [
         {
-          do: [valley({ line: L.through(P.now(0.1464, 0.3536), P.now(0.8, 0.8)), moving: P.now(0.4, 0.8), layers: { top: 2 } })],
+          do: [valley({ line: L.through(X, P.now(0.8, 0.8)), moving: P.now(0.4, 0.8), layers: { top: 2 } })],
           why: bi(
             'Линия корня крыла сходится с килем к хвосту. Корпус у хвоста стал слишком узким, и второе крыло не совпадёт с первым: проведите линию параллельно килю.',
             'The wing-root line converges with the keel towards the tail. The body has become too narrow at the tail, and the second wing will not match the first: draw the line parallel to the keel.',

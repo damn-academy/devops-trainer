@@ -1,6 +1,6 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { tag, turnOver, use, valley } from '../../../../engine/fold/ops';
+import { turnOver, use, valley } from '../../../../engine/fold/ops';
 import { O2, O4 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
@@ -10,8 +10,10 @@ import { L, P } from '../../../../engine/fold/refs';
 // the two halves of the trapezoid above and below the axis are the wings.
 
 const C = P.center();
-const LC = P.intersect(L.crease('base'), L.crease('sideL'));
-const RC = P.intersect(L.crease('base'), L.crease('sideR'));
+// After the waterbomb base (apex up) the front-left flap ends in the corner br
+// and the front-right flap in the corner bl.
+const LC = P.corner('br');
+const RC = P.corner('bl');
 const axis = L.through(C, P.mid('bottom'));
 
 export const flappingButterfly: ModelDef = {
@@ -32,11 +34,6 @@ export const flappingButterfly: ModelDef = {
   minutes: 8,
   steps: [
     use('origami.base.waterbomb'),
-    {
-      do: [tag('base', { crease: L.edge('bottom') }), tag('sideL', { crease: L.through(C, P.corner('bl')) }), tag('sideR', { crease: L.through(C, P.corner('br')) })],
-      say: bi('Сложите базовую форму «водяная бомбочка» и положите её вершиной вверх.', 'Fold a waterbomb base and lay it with the apex at the top.'),
-      check: bi('Перед вами треугольник с двумя клапанами спереди и двумя сзади.', 'You see a triangle with two flaps at the front and two at the back.'),
-    },
     {
       do: [
         valley({ line: O2(LC, C), moving: LC, layers: { top: 1 } }),
@@ -92,10 +89,10 @@ export const flappingButterfly: ModelDef = {
     action: { kind: 'flap', frames: 16 },
   },
   expect: {
-    // Hand check (frame apex (0, 0.5), base x = 0.5, mirrored by the turn):
-    // the body fold x = 0.3125 sends the apex to x = 0.625, past the base by
-    // 0.125; the fold spans y 0.1875…0.8125, the base 0…1, the tip is 0.25
-    // wide where it crosses the base. Mirrored and shifted so the tip is x = 0.
-    flat: { silhouette: [[0, 0.5], [0.125, 0.625], [0.125, 1], [0.3125, 0.8125], [0.3125, 0.1875], [0.125, 0], [0.125, 0.375]], tol: 0.01 },
+    // Hand check, in the engine's frame (the waterbomb base apex up at (0.25, 0.75),
+    // the base on y = 0.25 from x = -0.25 to 0.75, then turned over): the body
+    // fold y = 0.4375 sends the apex to y = 0.125, 0.125 past the base, so the
+    // tip shows below the base between x = 0.125 and 0.375.
+    flat: { silhouette: [[-0.0625, 0.4375], [0.5625, 0.4375], [0.7500, 0.2500], [0.3750, 0.2500], [0.2500, 0.1250], [0.1250, 0.2500], [-0.2500, 0.2500]], tol: 0.01 },
   },
 };

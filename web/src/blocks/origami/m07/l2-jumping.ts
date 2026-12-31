@@ -80,7 +80,7 @@ export const jumping: Lesson = {
       goal: {
         ops: [
           valley({ line: O1(P.frac('bottom', 1, 4), P.frac('top', 1, 4)), moving: P.corner('bl') }),
-          valley({ line: O1(P.frac('bottom', 3, 8), P.frac('top', 3, 8)), moving: P.corner('bl'), layers: { top: 1 } }),
+          valley({ line: O1(P.frac('bottom', 3, 8), P.frac('top', 3, 8)), moving: P.now(0.45, 0.25), layers: { top: 1 } }),
         ],
       },
       hints: [

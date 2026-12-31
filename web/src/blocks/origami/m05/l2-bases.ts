@@ -73,7 +73,7 @@ export const bases: Lesson = {
       paper: { shape: 'square', front: 'paper.blue', back: 'paper.white' },
       goal: {
         ops: [
-          foldUnfold({ line: O1(P.mid('bottom'), P.mid('top')), moving: P.corner('bl'), as: 'axis' }),
+          foldUnfold({ line: O1(P.mid('bottom'), P.mid('top')), moving: P.corner('bl'), name: 'axis' }),
           valley({ line: O3(L.edge('left'), L.crease('axis')), moving: P.corner('bl') }),
           valley({ line: O3(L.edge('right'), L.crease('axis')), moving: P.corner('br') }),
         ],

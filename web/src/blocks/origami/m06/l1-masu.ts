@@ -4,7 +4,7 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem, Sources } from '../../../core/types';
-import { use, valley } from '../../../engine/fold/ops';
+import { valley } from '../../../engine/fold/ops';
 import { O2 } from '../../../engine/fold/axioms';
 import { L, P } from '../../../engine/fold/refs';
 import { callout, foldTask, howto, live, mcq, options, photo, player, quiz, src, text } from '../m05/shared';
@@ -92,7 +92,7 @@ export const masu: Lesson = {
         'Here is a blintz. Valley-fold the lower right side to the centre of the sheet, then the upper left side to the centre. Both folds go through all the layers.',
       ),
       paper: { shape: 'square', front: 'paper.crimson', back: 'paper.white' },
-      start: { ops: [use('origami.base.blintz')] },
+      start: { model: 'origami.base.blintz', step: 4 },
       goal: {
         ops: [
           valley({ line: O2(edgeMid(P.mid('bottom'), P.mid('right')), P.center()), moving: P.now(0.72, 0.3) }),

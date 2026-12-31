@@ -26,7 +26,7 @@ export const jumpingFrog: ModelDef = {
     'The frog with a waterbomb head at one end of a rectangle and a zigzag spring first appeared in Shari Lewis and Lillian Oppenheimer’s Folding Paper Toys (1963). Our course version is simpler: the long edges of the body are not folded in, and the spring is made in a single operation from accurately measured quarters of the sheet, so the frog takes five steps from a 1\u00a0:\u00a02 sheet. We checked Gilad Aharoni’s database: it lists many jumping frogs from rectangles, and ours follows the same scheme, so we name its source.',
   ),
   catalog: { category: 'action', tags: ['frog', 'animal', 'jumping', 'toy'], occasions: ['children', 'party'], sheets: 1, bases: ['origami.base.waterbomb'], techniques: ['origami.precrease', 'origami.collapse', 'origami.valley', 'origami.pleat', 'origami.action-model'] },
-  paper: { shape: 'rect', ratio: 2, sizeCm: [7.5, 15], front: 'paper.green', back: 'paper.white', kinds: ['printer', 'cardstock'] },
+  paper: { shape: 'rect', ratio: 2, sizeCm: [7.5, 15], front: 'paper.green', back: 'paper.white', kinds: ['printer', 'card'] },
   difficulty: 2,
   minutes: 8,
   steps: [

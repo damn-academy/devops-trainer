@@ -4,7 +4,6 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { use } from '../../../engine/fold/ops';
 import { callout, foldTask, mcq, options, player, quiz, src, text } from '../m05/shared';
 
 export const DIVIDERS_QUIZ: QuizItem[] = [
@@ -74,8 +73,8 @@ export const dividers: Lesson = {
         'Collapse the precreased sheet into the waterbomb base: a triangle with the centre of the sheet at the apex and the corners of the sheet at the bottom corners.',
       ),
       paper: { shape: 'square', front: 'paper.gold', back: 'paper.white' },
-      start: { model: 'origami.model.masu-divider', step: 2 },
-      goal: { ops: [use('origami.base.waterbomb')] },
+      start: { model: 'origami.base.waterbomb', step: 3 },
+      goal: { model: 'origami.base.waterbomb', step: 4 },
       hints: [
         bi('Средние линии — горы, поэтому середины сторон уходят внутрь, а диагонали-долины выходят наружу.', 'The middle lines are mountains, so the midpoints of the sides go inwards, while the valley diagonals come outwards.'),
         bi('Если получился квадрат, а не треугольник, это «предварительная» форма: переверните лист и сводите середины сторон, а не углы.', 'If you get a square rather than a triangle, that is the preliminary base: turn the sheet over and bring together the midpoints of the sides, not the corners.'),

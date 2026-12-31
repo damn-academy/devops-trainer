@@ -85,10 +85,10 @@ export const collapseLesson: Lesson = {
       paper: { shape: 'square', front: 'paper.red', back: 'paper.white' },
       goal: {
         ops: [
-          foldUnfold({ line: O2(P.corner('bl'), P.corner('tr')), moving: P.corner('bl'), as: 'diag-a' }),
-          foldUnfold({ line: O2(P.corner('br'), P.corner('tl')), moving: P.corner('br'), as: 'diag-b' }),
-          foldUnfold({ line: O1(P.mid('left'), P.mid('right')), moving: P.corner('bl'), as: 'middle' }),
-          collapse({ creases: [L.diag('a'), L.diag('b'), L.through(P.mid('left'), P.mid('right'))] }),
+          foldUnfold({ line: O2(P.corner('bl'), P.corner('tr')), moving: P.corner('bl'), name: 'diag-a' }),
+          foldUnfold({ line: O2(P.corner('br'), P.corner('tl')), moving: P.corner('br'), name: 'diag-b' }),
+          foldUnfold({ line: O1(P.mid('left'), P.mid('right')), moving: P.corner('bl'), name: 'middle' }),
+          collapse({ creases: [{ line: L.diag('a') }, { line: L.diag('b') }, { line: L.through(P.mid('left'), P.mid('right')) }] }),
         ],
       },
       hints: [

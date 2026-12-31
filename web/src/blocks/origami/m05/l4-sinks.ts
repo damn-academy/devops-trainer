@@ -4,14 +4,14 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { foldUnfold, sink, use } from '../../../engine/fold/ops';
+import { foldUnfold, sink } from '../../../engine/fold/ops';
 import { O1 } from '../../../engine/fold/axioms';
 import { L, P } from '../../../engine/fold/refs';
 import { callout, foldTask, mcq, options, quiz, src, text } from './shared';
 
 // The sink line crosses the preliminary base 40% of the way from the closed
 // tip (the centre of the sheet) to its side corners (the midpoints of the sides).
-const sinkLine = () => O1(P.on(L.through(P.center(), P.mid('bottom')), 0.4), P.on(L.through(P.center(), P.mid('left')), 0.4));
+const sinkLine = () => O1(P.on(L.through(P.center(), P.mid('bottom')), 0.4), P.on(L.through(P.center(), P.mid('top')), 0.4));
 
 export const SINKS_QUIZ: QuizItem[] = [
   mcq(
@@ -74,11 +74,11 @@ export const sinks: Lesson = {
         'Here is a preliminary base. Sink its tip with an open sink along the line two fifths of the way from the tip to the side corners.',
       ),
       paper: { shape: 'square', front: 'paper.gold', back: 'paper.white' },
-      start: { ops: [use('origami.base.preliminary')] },
+      start: { model: 'origami.base.preliminary', step: 6 },
       goal: {
         ops: [
-          foldUnfold({ line: sinkLine(), moving: P.center(), layers: 'all', as: 'sink-line' }),
-          sink({ point: P.center(), line: L.crease('sink-line'), mode: 'open' }),
+          foldUnfold({ line: sinkLine(), moving: P.center(), layers: 'all', name: 'sink-line' }),
+          sink({ moving: P.center(), line: L.crease('sink-line'), mode: 'open' }),
         ],
       },
       hints: [
@@ -99,11 +99,11 @@ export const sinks: Lesson = {
         'Sink the tip of the preliminary base with a closed sink along the same line. Compare the result with the open sink: from outside they look the same, and the difference is in the layers inside.',
       ),
       paper: { shape: 'square', front: 'paper.gold', back: 'paper.white' },
-      start: { ops: [use('origami.base.preliminary')] },
+      start: { model: 'origami.base.preliminary', step: 6 },
       goal: {
         ops: [
-          foldUnfold({ line: sinkLine(), moving: P.center(), layers: 'all', as: 'sink-line' }),
-          sink({ point: P.center(), line: L.crease('sink-line'), mode: 'closed' }),
+          foldUnfold({ line: sinkLine(), moving: P.center(), layers: 'all', name: 'sink-line' }),
+          sink({ moving: P.center(), line: L.crease('sink-line'), mode: 'closed' }),
         ],
       },
     }, ['intermediate', 'experienced']),

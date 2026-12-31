@@ -16,8 +16,8 @@ const Bv = (k: number) => P.intersect(L.crease(`g${2 * k}`), L.edge('bottom'));
 const Tv = (k: number) => P.intersect(L.crease(`g${2 * k - 1}`), L.edge('top'));
 const grid: ReturnType<typeof foldUnfold>[] = [];
 for (let k = 0; 2 * k + 1 <= 19; k++) {
-  grid.push(foldUnfold({ line: O5(k === 0 ? P.corner('tl') : Tv(k), L.edge('bottom'), Bv(k), 0), moving: P.corner('tl'), as: `g${2 * k + 1}` }));
-  if (2 * k + 2 <= 19) grid.push(foldUnfold({ line: O5(Bv(k), L.edge('top'), Tv(k + 1), 1), moving: P.corner('tl'), as: `g${2 * k + 2}` }));
+  grid.push(foldUnfold({ line: O1(P.frac('bottom', 2 * k + 1, 20), P.frac('top', 2 * k + 2, 20)), moving: P.corner('tl'), name: `g${2 * k + 1}` }));
+  if (2 * k + 2 <= 19) grid.push(foldUnfold({ line: O1(P.frac('top', 2 * k + 2, 20), P.frac('bottom', 2 * k + 3, 20)), moving: P.corner('tl'), name: `g${2 * k + 2}` }));
 }
 // A point in the middle of the next crease: it always lies on the part that moves.
 const nextMid = (i: number) => P.on(L.crease(`g${i + 1}`), 0.5);
@@ -44,7 +44,7 @@ export const hexahexaflexagon: ModelDef = {
   minutes: 30,
   steps: [
     {
-      do: [foldUnfold({ line: O1(P.mid('left'), P.mid('right')), moving: P.corner('tl'), name: 'mid' })],
+      do: [foldUnfold({ line: O1(P.mid('left'), P.mid('right')), moving: P.corner('tl'), name: 'mid', from: P.mid('left'), to: P.on(L.through(P.mid('left'), P.mid('right')), 0.05) })],
       say: bi(
         'Возьмите полоску, длина которой примерно в 11,55 раза больше высоты: например, 2,5\u00a0см на 28,9\u00a0см, она помещается по длине листа A4. Сложите её пополам вдоль, прогладьте только у левого конца и разверните.',
         'Take a strip about 11.55 times as long as it is high: for example 2.5\u00a0cm by 28.9\u00a0cm, which fits along an A4 sheet. Fold it in half lengthwise, crease only near the left end and unfold.',

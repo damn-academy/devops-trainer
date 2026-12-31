@@ -4,19 +4,24 @@ import { insideReverse, tag, use } from '../../../../engine/fold/ops';
 import { O3, O4 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
-// The flapping bird on the bird base. In the base the two narrow lower flaps
-// (corners br and tl) point to (0, 1), the wings (corners bl and tr) point to
-// (0.707, 0.293), and every edge midpoint lies at M = (0.354, 0.646), where
-// the lower flaps are hinged. The neck and the tail are reverse-folded from
-// M so that they point out to the sides at 45° above the width line.
+// The flapping bird on the bird base. In the engine's bird base (FOLD-ENGINE
+// bases/bird.ts) the long diamond stands upright: the wings (corners br and tl)
+// point up, the two narrow lower flaps (corners tr on the right, bl on the
+// left) point down to (0.25, -0.104), and every edge midpoint lies at
+// M = (0.25, 0.396) on the axis, where the lower flaps are hinged. The neck and
+// the tail are reverse-folded from M so that they point out to the sides at 45°
+// above the width line.
 
-const axis = L.through(P.corner('br'), P.corner('bl'));
-const width = O4(P.mid('bottom'), axis);
-// Each lower flap swings out over its own side vertex: the flap on the
-// (0.5, 0.793) side turns from 135° to 0°, the flap on the (0.207, 0.5) side
-// turns from 135° to 270°.
-const neckLine = O3(O3(axis, width, 1), width, 0); // 67.5°
+const axis = L.through(P.corner('bl'), P.corner('br'));
+const M = P.mid('bottom');
+const width = O4(M, axis); // horizontal through M
+// A flap pointing down (270°) and reflected in a line at angle φ points to 2φ − 270°:
+// the right flap goes to 45° with φ = 157.5°, the left flap to 135° with φ = 22.5°.
+const neckLine = O3(O3(axis, width, 1), width, 1); // 157.5°
 const tailLine = O3(O3(axis, width, 0), width, 0); // 22.5°
+// The neck tip lands at (0.604, 0.750); the head line runs horizontally 0.0707 below it
+// (given by position: after the tail fold the corner bl no longer lies on the axis).
+const headLine = L.now([0.4, 0.6789], [0.7, 0.6789]);
 
 export const flappingBird: ModelDef = {
   id: 'origami.model.flapping-bird',
@@ -41,8 +46,8 @@ export const flappingBird: ModelDef = {
     use('origami.base.bird'),
     {
       do: [
-        tag('neck', { flapAt: P.corner('br') }),
-        insideReverse({ flap: 'neck', line: neckLine }),
+        tag('neck', { flapAt: P.corner('tr') }),
+        insideReverse({ flap: 'neck', line: neckLine, moving: P.corner('tr') }),
       ],
       say: bi(
         'Сделайте шею: вогните одну узкую ножку обратным сгибом внутрь, между крыльями, так чтобы она вышла в сторону и поднялась под углом 45° к горизонтали. Сгиб начинается там, где ножка соединяется с крыльями.',
@@ -51,7 +56,7 @@ export const flappingBird: ModelDef = {
       check: bi('Одна ножка торчит вбок и вверх между крыльями, вторая пока смотрит вниз.', 'One leg sticks out sideways and upwards between the wings, and the other still points down.'),
       mistakes: [
         {
-          do: [insideReverse({ flap: 'neck', line: O3(axis, width, 0) })],
+          do: [tag('neck', { flapAt: P.corner('tr') }), insideReverse({ flap: 'neck', line: O3(axis, width, 1), moving: P.corner('tr') })],
           why: bi(
             'Ножку отогнули горизонтально. У такой птицы шея и хвост не будут тянуть крылья, и они перестанут махать: сделайте сгиб круче, чтобы ножка поднялась.',
             'The leg was folded out horizontally. On such a bird the neck and tail cannot pull the wings, so they will not flap: make the fold steeper so that the leg rises.',
@@ -61,16 +66,16 @@ export const flappingBird: ModelDef = {
     },
     {
       do: [
-        tag('tail', { flapAt: P.corner('tl') }),
-        insideReverse({ flap: 'tail', line: tailLine }),
+        tag('tail', { flapAt: P.corner('bl') }),
+        insideReverse({ flap: 'tail', line: tailLine, moving: P.corner('bl') }),
       ],
       say: bi('Так же вогните вторую ножку в другую сторону: это хвост.', 'Push the second leg out to the other side in the same way: this is the tail.'),
       check: bi('Шея и хвост расходятся в стороны симметрично, как буква V.', 'The neck and the tail spread out to the sides symmetrically, like the letter V.'),
     },
     {
       do: [
-        tag('head', { flapAt: P.corner('br') }),
-        insideReverse({ flap: 'head', line: O4(P.now(0.7536, 0.6464), axis) }),
+        tag('head', { flapAt: P.corner('tr') }),
+        insideReverse({ flap: 'head', line: headLine, moving: P.corner('tr') }),
       ],
       say: bi(
         'Сделайте голову: вогните кончик шеи обратным сгибом внутрь, так чтобы он смотрел вниз. Отступите от кончика примерно на пятую часть длины шеи.',
@@ -85,15 +90,13 @@ export const flappingBird: ModelDef = {
     action: { kind: 'flap', frames: 16 },
   },
   expect: {
-    // Hand check (the P3 shim does not model the layers of the bird base’s
-    // lower flaps, so this silhouette is computed by hand). Each lower flap is
-    // the narrow triangle between the tip A = (0,1), M and a side vertex; its
-    // spine is the outer edge. The neck line (67.5° through M) meets the edge
-    // A–(0.5,0.793) at X = (0.427,0.823) and sends A to (0.854,0.646); the tail
-    // line (22.5°) meets A–(0.207,0.5) at (0.177,0.573) and sends A to
-    // (0.354,0.146). The head line, perpendicular to the axis through
-    // (0.754,0.646), sends the neck tip to (0.754,0.746). The wings keep the
-    // upper triangle (0.207,0.5)-(0.5,0.793)-(0.707,0.293).
-    flat: { silhouette: [[0.1768, 0.5732], [0.3536, 0.6464], [0.4268, 0.8232], [0.7536, 0.6879], [0.7536, 0.7464], [0.7828, 0.6757], [0.7536, 0.6464], [0.5607, 0.6464], [0.7071, 0.2929], [0.3536, 0.4393], [0.3536, 0.1464]], tol: 0.01 },
+    // Hand check, in the engine's frame (the diamond upright, M = (0.25, 0.396),
+    // the lower flaps' tip B = (0.25, -0.104)). The neck line (157.5° through M)
+    // reflects B to M + (0.354, 0.354) = (0.604, 0.750); the tail line (22.5°)
+    // reflects B to (-0.104, 0.750). The head line y = 0.679 reflects the neck
+    // tip to (0.604, 0.608). The wings keep the upper half of the diamond, with
+    // the top at (0.25, 0.896) and the side vertices at y = 0.396; the folded
+    // legs cut it at (0.104, 0.543) and (0.396, 0.543).
+    flat: { silhouette: [[-0.1036, 0.7500], [0.1036, 0.5429], [0.2500, 0.8964], [0.3964, 0.5429], [0.5325, 0.6789], [0.5741, 0.6789], [0.6036, 0.6078], [0.5619, 0.6494], [0.4268, 0.3232], [0.2500, 0.3964], [0.0732, 0.3232]], tol: 0.01 },
   },
 };

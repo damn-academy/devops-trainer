@@ -18,10 +18,17 @@ export const talkingCrow: ModelDef = {
     'Ворона с длинной шеей и клювом из двух створок: если сжимать голову у основания клюва, ворона открывает и закрывает клюв, будто каркает.',
     'A crow with a long neck and a two-part beak: squeeze the head where the beak starts, and the crow opens and closes its beak as if cawing.',
   ),
-  origin: { kind: 'course', sources: ['gilad-talking-crow', 'action-origami-wiki'] },
+  origin: {
+    kind: 'course',
+    note: bi(
+      'Модель придумана для курса. Говорящая ворона Макото Ямагути складывается по-другому.',
+      'Designed for the course. Makoto Yamaguchi’s talking crow is folded differently.',
+    ),
+    sources: ['gilad-talking-crow', 'action-origami-wiki'],
+  },
   designNote: bi(
-    'Модель придумана для курса. Традиционная говорящая ворона тоже существует, её приводит, например, Макото Ямагути в книге «Let’s Enjoy Origami», но она складывается через сборку клюва по диагональным складкам. Наша ворона проще: базовая форма «воздушный змей», сложенная пополам, и два обратных сгиба внутрь, каждый под прямым углом к предыдущему направлению. Клюв состоит из двух половин узкого треугольника, поэтому он раскрывается, когда сжимают складку у его основания.',
-    'The model was designed for the course. A traditional talking crow exists as well, given for example by Makoto Yamaguchi in Let’s Enjoy Origami, but it forms the beak by collapsing diagonal creases. Our crow is simpler: a kite base folded in half and two inside reverse folds, each at a right angle to the previous direction. The beak is made of the two halves of the narrow triangle, so it opens when the fold at its base is squeezed.',
+    'Модель придумана для курса. Говорящую ворону придумал и Макото Ямагути: в базе оригами Гилада Ахарони она записана за ним, со ссылками на книги «Let’s Enjoy Origami» (с. 34) и «Origami in English» (с. 46) и на журнал ORU (№ 12). Клюв у вороны Ямагути собирается по диагональным складкам. Наша ворона проще: «воздушный змей» складывают пополам и делают два обратных сгиба, каждый под прямым углом к предыдущему направлению. Клюв образуют две половинки узкого треугольника, поэтому он раскрывается, когда сжимают складку у его основания.',
+    'The model was designed for the course. Makoto Yamaguchi also designed a talking crow: Gilad Aharoni’s origami database credits it to him, citing Let’s Enjoy Origami (p. 34), Origami in English (p. 46) and ORU no. 12. Yamaguchi’s crow forms the beak by collapsing diagonal creases. Our crow is simpler: a kite base is folded in half and given two inside reverse folds, each at a right angle to the previous direction. The beak is made of the two halves of the narrow triangle, so it opens when the fold at its base is squeezed.',
   ),
   catalog: { category: 'action', tags: ['bird', 'animal', 'talking', 'crow'], occasions: ['children', 'party'], sheets: 1, bases: ['origami.base.kite'], techniques: ['origami.valley', 'origami.mountain', 'origami.inside-reverse', 'origami.action-model'] },
   paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.black', back: 'paper.white', kinds: ['kami'] },
@@ -40,7 +47,7 @@ export const talkingCrow: ModelDef = {
     {
       do: [
         tag('neck', { flapAt: P.corner('bl') }),
-        insideReverse({ flap: 'neck', line: O1(P.now(0.3, 0.3), P.now(0.3, 0.725)) }),
+        insideReverse({ flap: 'neck', line: O1(P.now(0.3, 0.3), P.now(0.3, 0.725)), moving: P.corner('bl') }),
       ],
       say: bi(
         'Сделайте шею: вогните узкий конец внутрь обратным сгибом, так чтобы он поднялся над спиной под прямым углом к ней. Линия сгиба начинается на спине чуть ближе к кончику, чем на трети её длины.',
@@ -49,7 +56,7 @@ export const talkingCrow: ModelDef = {
       check: bi('Шея стоит прямо над спиной, а её половинки лежат по обе стороны тела.', 'The neck stands straight up from the back, and its halves lie on both sides of the body.'),
       mistakes: [
         {
-          do: [insideReverse({ flap: 'neck', line: O1(P.now(0.3, 0.3), P.now(0.05, 0.12)) })],
+          do: [tag('neck', { flapAt: P.corner('bl') }), insideReverse({ flap: 'neck', line: O1(P.now(0.3, 0.3), P.now(0.05, 0.12)), moving: P.corner('bl') })],
           why: bi(
             'Сгиб получился слишком пологим, и шея ушла вперёд вдоль спины. Голове не хватит места для клюва: разверните и сделайте сгиб круче, чтобы шея поднялась вверх.',
             'The fold is too shallow, and the neck has gone forward along the back. The head has no room for a beak: unfold it and make the fold steeper so that the neck rises.',
@@ -60,7 +67,7 @@ export const talkingCrow: ModelDef = {
     {
       do: [
         tag('beak', { flapAt: P.corner('bl') }),
-        insideReverse({ flap: 'beak', line: O1(P.now(0.512, 0.0), P.now(0.512, 0.2)) }),
+        insideReverse({ flap: 'beak', line: O1(P.now(0.512, 0.0), P.now(0.512, 0.2)), moving: P.corner('bl') }),
       ],
       say: bi(
         'Сделайте голову и клюв: на верхнем конце шеи вогните кончик вторым обратным сгибом внутрь, так чтобы он смотрел вперёд, в сторону, откуда шея начинается.',

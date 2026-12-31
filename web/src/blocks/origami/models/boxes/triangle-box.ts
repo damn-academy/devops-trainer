@@ -11,8 +11,10 @@ import { L, P } from '../../../../engine/fold/refs';
 // fold to the centre and give an equilateral triangle; its edges fold to the
 // centre and back and mark the walls; the three flaps then open, the walls
 // rise, and the flaps wrap over the walls into the box.
-const v = [P.now(1, 0.5), P.now(0.75, 0.933), P.now(0.25, 0.933), P.now(0, 0.5), P.now(0.25, 0.067), P.now(0.75, 0.067)];
-const C = P.intersect(L.crease('d03'), L.crease('d14'));
+// The hexagon's vertices as paper points (v0 at 0°, counter-clockwise), so they follow the paper through folds.
+const v = [0, 1, 2, 3, 4, 5].map((i) => P.corner(`v${i}`));
+// The centre of the sheet: the crossing of the two creases of step 1, named as a paper point so folds cannot hide it.
+const C = P.center();
 
 export const triangleBox: ModelDef = {
   id: 'origami.model.triangle-box',
@@ -21,7 +23,7 @@ export const triangleBox: ModelDef = {
     'Коробочка с треугольным дном из шестиугольного листа, которая собирается так же, как масу, только с тремя стенками вместо четырёх.',
     'A little box with a triangular bottom from a hexagonal sheet, assembled the same way as the masu, only with three walls instead of four.',
   ),
-  origin: { kind: 'course', note: bi('Модель придумана для курса как трёхсторонний вариант масу.', 'Designed for the course as a three-sided version of the masu.') },
+  origin: { kind: 'course', note: bi('Модель придумана для курса как трёхсторонний вариант масу.', 'Designed for the course as a three-sided version of the masu.'), sources: ['gilad-db'] },
   designNote: bi(
     'Идея масу перенесена с квадрата на правильный шестиугольник. Если загнуть к центру три вершины через одну, получается равносторонний треугольник, а три клапана сходятся в центре, как четыре клапана у «блинчика». Стенки отмечаются складками на половине расстояния от края до центра, поэтому высота стенки равна половине радиуса вписанной окружности, а клапаны, загнутые через стенки, доходят до центра дна и запирают коробку. Поиск по сети показал треугольные коробки других конструкций, например на странице Эрика Демейна, но коробки из шестиугольника по схеме масу среди найденных описаний нет.',
     'The masu idea is moved from the square to the regular hexagon. Folding every other vertex to the centre gives an equilateral triangle, and three flaps meet at the centre like the four flaps of the blintz. The walls are marked by creases halfway from the edge to the centre, so the wall height is half the radius of the inscribed circle, and the flaps folded over the walls reach the centre of the bottom and lock the box. A web search showed triangular boxes of other constructions, for example on Erik Demaine’s page, but none of the descriptions found is a masu-style box from a hexagon.',

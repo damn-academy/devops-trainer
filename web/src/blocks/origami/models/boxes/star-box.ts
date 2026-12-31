@@ -43,7 +43,7 @@ export const starBox: ModelDef = {
     ),
     sources: ['gilad-star-box', 'kasahara-omnibus-1988'],
   },
-  catalog: { category: 'boxes', tags: ['box', 'star', 'classic', 'dish'], occasions: ['new-year', 'table', 'gift-wrap'], sheets: 1, bases: ['origami.base.preliminary'], techniques: ['origami.preliminary-base', 'origami.squash', 'origami.book-fold', 'origami.open-out'] },
+  catalog: { category: 'boxes', tags: ['box', 'star', 'classic', 'dish'], occasions: ['new-year', 'table', 'gift-wrap'], sheets: 1, bases: ['origami.base.preliminary'], techniques: ['origami.preliminary-base', 'origami.squash', 'origami.valley'] },
   paper: { shape: 'square', sizeCm: [15, 25], front: 'paper.gold', back: 'paper.white', kinds: ['kami', 'washi'] },
   difficulty: 3,
   minutes: 15,

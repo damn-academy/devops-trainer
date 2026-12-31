@@ -19,7 +19,9 @@ const V = (k: number) => P.now(0.5 + 0.5 * Math.cos(ang(k)), 0.5 + 0.5 * Math.si
 const Mid = (k: number) => P.now(0.5 + 0.25 * (Math.cos(ang(k)) + Math.cos(ang(k + 1))), 0.5 + 0.25 * (Math.sin(ang(k)) + Math.sin(ang(k + 1))));
 /** A point near corner k, inside the sheet. */
 const N = (k: number) => P.now(0.5 + 0.47 * Math.cos(ang(k)), 0.5 + 0.47 * Math.sin(ang(k)));
-const blade = (k: number) => valley({ line: L.through(V(k), Mid(k + 2)), moving: N(k + 1), layers: 'all', as: `t${k}` });
+/** A point on the diameter through the middle of side k, a short pinch in from the edge. */
+const Near = (k: number) => P.now(0.5 + 0.38 * (Math.cos(ang(k)) + Math.cos(ang(k + 1))) / 2 / Math.cos(Math.PI / 8), 0.5 + 0.38 * (Math.sin(ang(k)) + Math.sin(ang(k + 1))) / 2 / Math.cos(Math.PI / 8));
+const blade = (k: number) => valley({ line: L.through(V(k), Mid(k + 2)), moving: N(k + 1), layers: 'all', name: `t${k}` });
 
 export const tatoOctagon: ModelDef = {
   id: 'origami.model.tato-octagon',
@@ -33,13 +35,13 @@ export const tatoOctagon: ModelDef = {
     'Модель курса, восьмиугольное продолжение нашего тато из квадрата. В квадрате сгиб идёт из угла к середине противоположной стороны, а в восьмиугольнике мы перебрали варианты в симуляторе и выбрали сгиб к середине третьей по счёту стороны: только при нём восемь линий вырезают правильный восьмиугольник, а все клапаны целиком ложатся внутрь него. Центральный восьмиугольник занимает треть площади листа. Соседний вариант, к середине четвёртой стороны, даёт рваный контур, потому что клапаны выходят за край. Восьмиугольные тато в базе Гилада Аарони есть у разных авторов, но устроены иначе; модели с такой разметкой мы там не нашли.',
     'A course model, the octagonal sequel to our square tato. In the square the fold runs from a corner to the middle of the opposite side; for the octagon we tried the options in the simulator and chose the fold to the middle of the third side: only with it do the eight lines cut out a regular octagon and every flap lies wholly inside it. The central octagon takes a third of the sheet’s area. The next option, to the middle of the fourth side, gives a ragged outline because the flaps stick out past the edge. Gilad Aharoni’s database lists octagonal tato by several authors built differently; we found no model with this layout there.',
   ),
-  catalog: { category: 'boxes', tags: ['tato', 'purse', 'pinwheel', 'octagon', 'flower'], occasions: ['gift-wrap', 'new-year', 'birthday'], sheets: 1, bases: [], techniques: ['origami.pinch', 'origami.octagon-from-square', 'origami.twist-lock', 'origami.tuck'] },
+  catalog: { category: 'boxes', tags: ['tato', 'purse', 'pinwheel', 'octagon', 'flower'], occasions: ['gift-wrap', 'new-year', 'birthday'], sheets: 1, bases: [], techniques: ['origami.reference-point', 'origami.landmark', 'origami.tato', 'origami.lock'] },
   paper: { shape: 'octagon', sizeCm: [18, 30], front: 'paper.green', back: 'paper.gold', kinds: ['kami', 'washi'] },
   difficulty: 4,
   minutes: 20,
   steps: [
     {
-      do: [0, 1, 2, 3].map((k) => foldUnfold({ line: O1(Mid(k), Mid(k + 4)), moving: N(k + 1), layers: 'all', as: `m${k}` })),
+      do: [0, 1, 2, 3, 4, 5, 6, 7].map((k) => foldUnfold({ line: O1(Mid(k), Mid(k + 4)), moving: N(k + 1), layers: 'all', from: Mid(k), to: Near(k) })),
       say: bi(
         'Положите восьмиугольник белой стороной вверх. Сложите его пополам так, чтобы одна сторона легла на противоположную, прижмите сгиб только у краёв и разверните. Повторите для трёх других пар сторон: теперь отмечены середины всех восьми сторон.',
         'Lay the octagon white side up. Fold it in half so that one side lies on the opposite side, pinch the fold only at the edges and unfold. Repeat for the three other pairs of sides: the middles of all eight sides are now marked.',
@@ -47,29 +49,21 @@ export const tatoOctagon: ModelDef = {
       check: bi('На каждой из восьми сторон есть отметка посередине.', 'Each of the eight sides has a mark at its middle.'),
     },
     {
-      do: [0, 1, 2, 3, 4, 5, 6, 7].map((k) => foldUnfold({ line: L.through(V(k), Mid(k + 2)), moving: N(k + 1), layers: 'all', as: `p${k}` })),
+      do: [blade(0)],
       say: bi(
-        'Наметьте восемь линий вертушки, пока все отметки видны. Выберите любой угол и отсчитайте от него стороны против часовой стрелки: первая, вторая, третья. Сложите лист по линии от угла к отметке на середине третьей стороны, прогладьте и разверните. Сделайте такую же складку от каждого из восьми углов.',
-        'Mark the eight pinwheel lines while all the marks are visible. Pick any corner and count the sides from it counter-clockwise: first, second, third. Fold the sheet along the line from the corner to the mark in the middle of the third side, crease and unfold. Make the same crease from each of the eight corners.',
+        'Выберите любой угол и отсчитайте от него стороны против часовой стрелки: первая, вторая, третья. Сложите лист по линии от этого угла к отметке на середине третьей стороны, так чтобы два угла, которые линия отсекает, легли внутрь.',
+        'Pick any corner and count the sides from it counter-clockwise: first, second, third. Fold the sheet along the line from this corner to the mark in the middle of the third side, so that the two corners the line cuts off go inwards.',
       ),
-      check: bi('Восемь складок очерчивают в середине правильный восьмиугольник.', 'Eight creases outline a regular octagon in the middle.'),
+      check: bi('Сложенный клапан закрывает два угла, а сгиб упирается в середину стороны.', 'The folded flap covers two corners, and the fold ends at the middle of a side.'),
       mistakes: [
         {
-          do: [foldUnfold({ line: L.through(V(0), Mid(3)), moving: N(1), layers: 'all' })],
+          do: [valley({ line: L.through(V(0), Mid(3)), moving: N(1), layers: 'all' })],
           why: bi(
             'Складка доведена до середины четвёртой стороны. Клапаны выйдут за контур, и вместо ровного восьмиугольника получится рваная звезда: ведите складку к третьей стороне.',
             'The crease runs to the middle of the fourth side. The flaps would stick out of the outline, and instead of a neat octagon you would get a ragged star: run the crease to the third side.',
           ),
         },
       ],
-    },
-    {
-      do: [blade(0)],
-      say: bi(
-        'Сложите лист по одной из намеченных складок, так чтобы два угла, которые она отсекает, легли внутрь.',
-        'Fold the sheet along one of the marked creases, so that the two corners it cuts off go inwards.',
-      ),
-      check: bi('Сложенный клапан закрывает два угла, а сгиб упирается в середину стороны.', 'The folded flap covers two corners, and the fold ends at the middle of a side.'),
     },
     {
       do: [blade(1), blade(2), blade(3)],
@@ -94,15 +88,6 @@ export const tatoOctagon: ModelDef = {
         'Put a coin, thread or a note in the middle. Fold the last flap, but before you crease it, lift the edge of the first flap and slide the end of the last one under it. The pinwheel closes and holds by itself.',
       ),
       check: bi('Получился ровный восьмиугольник втрое меньше листа по площади, и все восемь клапанов сцеплены по кругу.', 'You have a neat octagon a third of the sheet in area, and all eight flaps lock in a ring.'),
-      mistakes: [
-        {
-          do: [valley({ line: L.through(V(7), Mid(9)), moving: N(8), layers: { top: 1 } })],
-          why: bi(
-            'Последний клапан положили поверх первого. Тато выглядит закрытым, но раскроется от первого прикосновения: приподнимите первый клапан и заведите последний под него.',
-            'The last flap was laid on top of the first. The tato looks closed but opens at the first touch: lift the first flap and slide the last one under it.',
-          ),
-        },
-      ],
     },
   ],
   final: {

@@ -24,7 +24,7 @@ export const pencilCup: ModelDef = {
     'A triangle was chosen because it is the only polygon that does not skew without a bottom: three walls of 7.5\u00a0cm keep their shape by themselves. The strip is doubled, so each end has a pocket between the layers, and the fourth quarter goes into that pocket entirely. The edge turned down at the top makes the rim stiff and hides the cut edge of the paper. A web search showed cups made of triangular prisms glued from several sheets, but none from a single strip with its end slipped into a pocket.',
   ),
   catalog: { category: 'boxes', tags: ['useful', 'desk', 'organiser'], occasions: ['table'], sheets: 1, bases: [], techniques: ['origami.valley', 'origami.precrease', 'origami.lock'] },
-  paper: { shape: 'rect', ratio: Math.SQRT2, sizeCm: [21, 30], front: 'paper.green', back: 'paper.white', kinds: ['printer', 'cardstock'], start: 'colour-up' },
+  paper: { shape: 'rect', ratio: Math.SQRT2, sizeCm: [21, 30], front: 'paper.green', back: 'paper.white', kinds: ['printer', 'card'], start: 'colour-up' },
   difficulty: 2,
   minutes: 8,
   steps: [

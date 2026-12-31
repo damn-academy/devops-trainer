@@ -1,14 +1,15 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
 import { mountain, use, valley } from '../../../../engine/fold/ops';
-import { O1 } from '../../../../engine/fold/axioms';
-import { P } from '../../../../engine/fold/refs';
+import { L, P } from '../../../../engine/fold/refs';
 
 // A pyramid box (a pyramid-shaped cover for a small gift) from the
-// preliminary base. In the folded frame the preliminary base lies as the
-// square [0.5, 1] × [0, 0.5]: the closed point (the centre of the sheet) is at
-// (0.5, 0.5), the open point (the four corners) at (1, 0), the side corners
-// at (0.5, 0) and (1, 0.5). The open point of the front flap folds up to the
+// preliminary base. The engine's preliminary base ends as a diamond with the
+// closed point (the centre of the sheet) at the top, (0.25, 0.6036), the open
+// point (the four corners) at the bottom, (0.25, −0.1036), and the side
+// corners (the middles of the edges) at (−0.1036, 0.25) and (0.6036, 0.25).
+// The fold line joins the side corners, where the middles of the bottom and
+// the right edge of the sheet lie. The open point of the front flap folds up to the
 // closed point, and the back flap repeats the fold behind with a mountain
 // fold along the same line, so no turn-over is needed. Opened, the four faces of the base form a pyramid,
 // and the corners folded up onto the faces turn its bottom edge into a fold.
@@ -32,7 +33,7 @@ export const pyramidBox: ModelDef = {
   steps: [
     use('origami.base.preliminary'),
     {
-      do: [valley({ line: O1(P.now(0.5, 0), P.now(1, 0.5)), moving: P.now(0.95, 0.05), layers: { top: 2 }, name: 'rim-front' })],
+      do: [valley({ line: L.through(P.mid('bottom'), P.mid('right')), moving: P.now(0.25, -0.05), layers: { top: 2 }, name: 'rim-front' })],
       say: bi(
         'Положите базовую форму «квадрат» открытым концом к себе. Поднимите открытый конец верхнего слоя к закрытой вершине: складка пройдёт через два боковых угла. Прогладьте её.',
         'Lay the preliminary base with its open end towards you. Lift the open end of the top layer up to the closed point: the fold runs through the two side corners. Crease it.',
@@ -40,7 +41,7 @@ export const pyramidBox: ModelDef = {
       check: bi('Передняя половина стала треугольником, и загнутый конец лежит точно на закрытой вершине.', 'The front half has become a triangle, and the folded end lies exactly on the closed point.'),
       mistakes: [
         {
-          do: [valley({ line: O1(P.now(0.5, 0), P.now(1, 0.5)), moving: P.now(0.95, 0.05), layers: 'all' })],
+          do: [valley({ line: L.through(P.mid('bottom'), P.mid('right')), moving: P.now(0.25, -0.05), layers: 'all' })],
           why: bi(
             'Загнули сразу все слои, и задняя половина ушла вместе с передней. Пирамидка не раскроется: разверните и поднимите только два передних слоя.',
             'All the layers were folded together, and the back half went with the front one. The pyramid will not open: unfold and lift only the two front layers.',
@@ -49,7 +50,7 @@ export const pyramidBox: ModelDef = {
       ],
     },
     {
-      do: [mountain({ line: O1(P.now(0.5, 0), P.now(1, 0.5)), moving: P.now(0.95, 0.05), layers: 'all', name: 'rim-back' })],
+      do: [mountain({ line: L.through(P.mid('bottom'), P.mid('right')), moving: P.now(0.25, -0.05), layers: 'all', name: 'rim-back' })],
       say: bi(
         'Повторите складку сзади: отогните открытый конец заднего слоя назад и вверх к закрытой вершине по той же линии. Затем разведите четыре грани, поставьте форму на нижний край и поправьте рёбра пирамиды пальцами.',
         'Repeat the fold behind: fold the open end of the back layer backwards and up to the closed point along the same line. Then spread the four faces, stand the form on its bottom edge and shape the edges of the pyramid with your fingers.',
@@ -62,9 +63,10 @@ export const pyramidBox: ModelDef = {
   ],
   final: { shaping: [{ kind: 'open', region: 'faces', angle: 90 }, { kind: 'inflate' }], view: { yaw: 30, pitch: 20 } },
   expect: {
-    // Hand check: the preliminary base is the square [0.5, 1] × [0, 0.5]; both
-    // halves fold along the diagonal through the side corners, which leaves
-    // the right triangle on the closed point: (0.5, 0), (1, 0.5), (0.5, 0.5).
-    flat: { silhouette: [[0.5, 0], [0.5, 0.5], [0, 0.5]], tol: 0.01 },
+    // Hand check: both halves fold along the horizontal diagonal through the
+    // side corners, which leaves the right triangle under the closed point:
+    // (−0.1036, 0.25), (0.6036, 0.25), (0.25, 0.6036); the folded ends reach
+    // up from y = −0.1036 to exactly the closed point at y = 0.6036.
+    flat: { silhouette: [[-0.1036, 0.25], [0.6036, 0.25], [0.25, 0.6036]], tol: 0.01 },
   },
 };
