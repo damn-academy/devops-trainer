@@ -10,11 +10,13 @@ import { applyOp } from '../src/engine/fold/ops/apply';
 import { collapse, cut, foldUnfold, insideReverse, mountain, outsideReverse, petal, rabbitEar, rotate, squash, tag, turnOver, unfold, use, valley, weave } from '../src/engine/fold/ops';
 import { statesEqual } from '../src/engine/fold/check/state-equal';
 import { bird } from '../src/blocks/origami/models/bases/bird';
+import { blintz } from '../src/blocks/origami/models/bases/blintz';
 import { frog } from '../src/blocks/origami/models/bases/frog';
 import { kite } from '../src/blocks/origami/models/bases/kite';
 import { preliminary } from '../src/blocks/origami/models/bases/preliminary';
 import { expandSteps, registerModels } from '../src/engine/fold/seq';
 import { L, P } from '../src/engine/fold/refs';
+import { resolveLine } from '../src/engine/fold/resolve';
 import { convexSeams, facesAt, foldedToPaper, initialState, interiorPaperOf, isSeam, paperToFolded, pieceAt } from '../src/engine/fold/state';
 import { timeline } from '../src/engine/fold/seq';
 import { froebelStar } from '../src/blocks/origami/models/new-year/froebel-star';
@@ -1004,5 +1006,36 @@ describe('house roof: one layer swings about a hinge while the corner of both la
     // The left corner reversed inside: front, front corner, back corner, back.
     expect(stackAt(s, [0.1, 0.3])).toEqual(['0.10,0.70', '0.05,0.65', '0.05,0.35', '0.10,0.30']);
     expect(checkExpect(s, house.expect!).failures).toEqual([]);
+  });
+});
+
+describe('L.crease on a crease whose ends fold onto one point (a diagonal of a blintzed sheet)', () => {
+  // All four corners of the blintzed sheet lie at its centre, so both ends of the diagonal 'diag-a'
+  // land on one point. The line must run along the folded diagonal and not fall back to an arbitrary direction.
+  registerModels([blintz]);
+  const precreased = (): FlatState =>
+    run([foldUnfold({ line: O1(P.now(0.5, 0), P.now(0.5, 1)), moving: P.now(0.8, 0.5), layers: 'all', name: 'axis' })], run([...expandSteps([{ use: 'origami.base.blintz' }]).flatMap((x) => x.def.do), turnOver()]));
+  it('finds the diagonal where the folded sheet holds it', () => {
+    const s = precreased();
+    for (const tag of ['diag-a', 'diag-b']) {
+      const ln = resolveLine(s, L.crease(tag));
+      const [a, b] = ln.seg!;
+      close(Math.hypot(b[0] - a[0], b[1] - a[1]), Math.SQRT1_2);
+      close(Math.abs(ln.d[0] * ln.d[1]), 0.5);
+      close(side(ln, [0.5, 0.5]), 0);
+    }
+  });
+  it('collapses the blintzed sheet into a square base along both diagonals and one axis', () => {
+    const base = run([collapse({ creases: [{ line: L.crease('diag-a'), assign: 'V' }, { line: L.crease('diag-b'), assign: 'V' }, { line: L.crease('axis'), assign: 'M' }] })], precreased());
+    // A square with half the blintzed sheet's side: a quarter of its area, every point under eight layers.
+    const loops = silhouette(base).loops;
+    expect(loops.length).toBe(1);
+    expect(loops[0].length).toBe(4);
+    close(outlineArea(base), 0.125);
+    const [lo, hi] = [0, 1].map((k) => loops[0].reduce((m, p) => (k ? Math.max(m, p[0]) : Math.min(m, p[0])), k ? -Infinity : Infinity));
+    const [ylo, yhi] = [0, 1].map((k) => loops[0].reduce((m, p) => (k ? Math.max(m, p[1]) : Math.min(m, p[1])), k ? -Infinity : Infinity));
+    expect(layers(base, [(lo + hi) / 2 + 0.01, (ylo + yhi) / 2 + 0.02])).toBe(8);
+    // Folding both diagonals the same way as the axis breaks Maekawa's rule at the centre.
+    expect(() => run([collapse({ creases: [{ line: L.crease('diag-a'), assign: 'V' }, { line: L.crease('diag-b'), assign: 'V' }, { line: L.crease('axis'), assign: 'V' }] })], precreased())).toThrow();
   });
 });

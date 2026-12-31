@@ -267,7 +267,25 @@ function resolveLineExact(s: FlatState, l: LineRef): RLine {
       // Where the crease's first segment is now.
       const [a, b] = t.segs[0];
       const fa = paperToFolded(s, a);
-      const fb = paperToFolded(s, b);
+      let fb = paperToFolded(s, b);
+      // Both ends of the first segment can land on one point: a diagonal of a blintzed sheet has its
+      // two corners folded to the centre. The crease then runs to the farthest image of a vertex on it.
+      const images: Vec2[] = [];
+      for (const [c, d] of t.segs) {
+        for (const v of [c, d, ...s.V.filter((v) => onSegment(v, c, d))]) images.push(paperToFolded(s, v));
+      }
+      const degenerate = Math.hypot(fb[0] - fa[0], fb[1] - fa[1]) < 1e-9;
+      if (degenerate) {
+        let best = 0;
+        for (const q of images) {
+          const dq = Math.hypot(q[0] - fa[0], q[1] - fa[1]);
+          if (dq > best) {
+            best = dq;
+            fb = q;
+          }
+        }
+        if (best < 1e-9) throw new FoldError(`L.crease('${l.tag}'): the crease has folded down to a single point`);
+      }
       let lo = fa;
       let hi = fb;
       const ln = lineThrough(fa, fb);
@@ -280,6 +298,12 @@ function resolveLineExact(s: FlatState, l: LineRef): RLine {
           if (tq < tl) lo = q;
           if (tq > th) hi = q;
         }
+      }
+      for (const q of degenerate ? images : []) {
+        if (Math.abs(side(ln, q)) > 1e-6) continue;
+        const tq = (q[0] - fa[0]) * ln.d[0] + (q[1] - fa[1]) * ln.d[1];
+        if (tq < (lo[0] - fa[0]) * ln.d[0] + (lo[1] - fa[1]) * ln.d[1]) lo = q;
+        if (tq > (hi[0] - fa[0]) * ln.d[0] + (hi[1] - fa[1]) * ln.d[1]) hi = q;
       }
       return { ...ln, seg: [lo, hi] };
     }
@@ -360,3 +384,15 @@ export function topFaceAt(s: FlatState, q: Vec2): number {
 }
 
 export const samePoint = (a: Vec2, b: Vec2): boolean => near(a, b, 1e-7);
+
+/** Whether the point v lies on the segment c–d, strictly between its ends. */
+function onSegment(v: Vec2, c: Vec2, d: Vec2): boolean {
+  const ex = d[0] - c[0];
+  const ey = d[1] - c[1];
+  const len2 = ex * ex + ey * ey;
+  if (len2 < 1e-18) return false;
+  const cross = (v[0] - c[0]) * ey - (v[1] - c[1]) * ex;
+  if (Math.abs(cross) > 1e-9 * Math.sqrt(len2)) return false;
+  const t = ((v[0] - c[0]) * ex + (v[1] - c[1]) * ey) / len2;
+  return t > 1e-9 && t < 1 - 1e-9;
+}
