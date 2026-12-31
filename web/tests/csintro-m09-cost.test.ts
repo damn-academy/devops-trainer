@@ -26,6 +26,7 @@ describe('module 9 tasks on real Python', () => {
       }
       for (const [i, src] of (t.fail ?? []).entries()) {
         const r = await R.check(task, src, 'csintro-seed');
+        if (process.env.CS_DEBUG) console.log(t.id, 'wrong', i, JSON.stringify(r.tests.filter((x) => !x.pass).map((x) => [x.id, x.error?.type, x.error?.message?.slice(0, 160), x.cases.find((c) => !c.pass)?.say])).slice(0, 600));
         if (r.pass) issues.push(`wrong ${i} passes`);
         if (r.tests.some((x) => x.error?.type === 'TaskError')) issues.push(`wrong ${i} breaks the task: ${JSON.stringify(r.tests.map((x) => x.error))}`);
       }
