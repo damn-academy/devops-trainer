@@ -21,8 +21,8 @@ export const octopus: ModelDef = {
   title: bi('Осьминог', 'Octopus'),
   blurb: bi('Осьминог с круглой головой и восемью ногами, разведёнными в стороны.', 'An octopus with a round head and eight legs spread out to the sides.'),
   origin: courseOrigin('Модель курса damn.academy.', 'A damn.academy course model.'),
-  catalog: { category: 'animals', tags: ['octopus', 'sea'], occasions: ['children'], sheets: 1, cuts: true, techniques: ['origami.valley', 'origami.mountain'] },
-  paper: square('paper.purple'),
+  catalog: { category: 'animals', tags: ['octopus', 'sea'], occasions: ['children'], sheets: 1, techniques: ['origami.valley', 'origami.mountain'] },
+  paper: { ...square('paper.purple'), cuts: true },
   difficulty: 2,
   minutes: 15,
   designNote: designNote2(
