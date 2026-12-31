@@ -523,14 +523,16 @@ describe('fold kernel: precreases, segments, pockets and slits (P1, P2, P3, P11)
     expect(pre.creases.filter((c) => c.as === 'F').length).toBeGreaterThan(plain.creases.filter((c) => c.as === 'F').length - 1);
   });
 
-  it('after a precrease through all layers, inside and outside reverse folds differ (R-P11-4)', () => {
+  it('after a precrease through all layers, a reverse fold behaves as without it (R-P11-4)', () => {
     const tri = run([valley({ line: L.diag('b'), moving: P.corner('tr') })]);
     const line = L.now([0.6, 0], [0.8, 0.4]);
     const marked = run([foldUnfold({ line, moving: P.corner('br'), layers: 'all' })], tri);
     const inside = run([insideReverse({ line, moving: P.corner('br') })], marked);
-    const outside = run([outsideReverse({ line, moving: P.corner('br') })], marked);
-    expect(statesEqual(inside, outside).equal).toBe(false);
     expect(statesEqual(inside, run([insideReverse({ line, moving: P.corner('br') })], tri)).equal).toBe(true);
+    // The outside reverse is not possible on this line; the precrease must not turn it into
+    // a copy of the inside reverse, so it is refused with and without the precrease.
+    expect(() => run([outsideReverse({ line, moving: P.corner('br') })], tri)).toThrow(/not an outside reverse/);
+    expect(() => run([outsideReverse({ line, moving: P.corner('br') })], marked)).toThrow(/not an outside reverse/);
   });
 
   it('a fold-and-unfold from the edge of the sheet creases only the segment (P3 item 5)', () => {
