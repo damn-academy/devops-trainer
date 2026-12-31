@@ -284,6 +284,21 @@ export class Sim {
     this.dt = (1 / (2 * Math.PI * maxFreq)) * 0.9;
   }
 
+  /**
+   * Per hinge, the largest fold angle the hinge may reach (0: no limit). A hinge past its limit
+   * gets a stiff spring back: two layers folded almost flat onto each other may close, but the
+   * moving layer must not swing through the other one to its far side.
+   */
+  private limit: Float64Array | null = null;
+
+  /** Limit an input hinge to |angle| <= lim on the side of its current fold (see `limit`). */
+  setLimit(src: number, lim: number): void {
+    const i = this.hingeOf[src];
+    if (i < 0) return;
+    if (!this.limit) this.limit = new Float64Array(this.theta.length);
+    this.limit[i] = lim;
+  }
+
   /** Welded vertices take the position and velocity of their representative. */
   private syncFollowers(): void {
     const p = this.pos, v = this.vel, rep = this.rep;
@@ -381,7 +396,11 @@ export class Sim {
       const h2 = Math.sqrt(Math.abs(v2x * v2x + v2y * v2y + v2z * v2z - pr2 * pr2));
       if (h1 < 1e-6 || h2 < 1e-6) continue;
       const c1 = pr1 / cl, c2 = pr2 / cl;
-      const ang = this.hK[i] * (this.target[i] - this.theta[i]);
+      let ang = this.hK[i] * (this.target[i] - this.theta[i]);
+      const lim = this.limit ? this.limit[i] : 0;
+      if (lim && Math.abs(this.theta[i]) > lim && Math.sign(this.theta[i]) === Math.sign(this.target[i])) {
+        ang -= Math.sign(this.theta[i]) * this.hK[i] * LIMIT_STIFFNESS * (Math.abs(this.theta[i]) - lim);
+      }
       const t1 = 3 * this.hT1[i], t2 = 3 * this.hT2[i];
       // port: on a sheet with slits, a wing lower than the weld distance is taken as that high, so
       // the torque of a sliver triangle beside a slit does not turn into a force that throws it around.
@@ -493,6 +512,9 @@ export class Sim {
     return i >= 0 ? this.theta[i] : 0;
   }
 }
+
+/** How much stiffer than the hinge's own spring the spring back past a limit is. */
+const LIMIT_STIFFNESS = 40;
 
 function clamp(x: number): number {
   return x < -1 ? -1 : x > 1 ? 1 : x;

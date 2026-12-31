@@ -1,47 +1,77 @@
-// Otter (otter): a head from a triangle, package P5. Geometry placed on the
-// course simulator; P.paper points are where each fold line meets the paper.
+// Otter (otter): a two-colour head from a triangle, pass 2 of the animals
+// category. A pleat on the chin shows a broad white muzzle under a brown nose,
+// the chin is cut off flat, and the side corners become small ears.
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { mountain, pleat, valley } from '../../../../engine/fold/ops';
-import { O1 } from '../../../../engine/fold/axioms';
-import { P } from '../../../../engine/fold/refs';
-import { TRIANGLE, courseOrigin, designNote, square } from './_kit';
-
-const BL = P.corner('bl'), TR = P.corner('tr'), BR = P.corner('br');
+import { mountain, valley } from '../../../../engine/fold/ops';
+import { L, P } from '../../../../engine/fold/refs';
+import { courseOrigin, designNote2, square } from './_kit';
+import { flapAcross, triangleInside } from './_faces';
 
 export const otter: ModelDef = {
   id: 'origami.model.otter',
   title: bi('Выдра', 'Otter'),
-  blurb: bi('Выдра с крошечными ушами и круглой мордочкой.', 'An otter with tiny ears and a round face.'),
+  blurb: bi(
+    'Выдра с плоской коричневой головой, широкой белой мордой, коричневым носом и маленькими ушами по бокам.',
+    'An otter with a flat brown head, a broad white muzzle, a brown nose and small ears at the sides.',
+  ),
   origin: courseOrigin('Модель курса damn.academy.', 'A damn.academy course model.'),
-  catalog: { category: 'animals', tags: ['otter', 'face'], occasions: ['children'], sheets: 1, techniques: ['origami.valley', 'origami.mountain', 'origami.pleat'] },
+  catalog: { category: 'animals', tags: ['otter', 'face'], occasions: ['children'], sheets: 1, techniques: ['origami.valley', 'origami.mountain'] },
   paper: square('paper.brown', ['kami'], [15, 25], 'paper.white'),
   difficulty: 2,
   minutes: 12,
-  designNote: designNote(
-    'Вариант курса: голова из треугольника, уши сложены от макушки к боковому краю по линии, которая задаёт их наклон, а нос сделан гармошкой на переднем слое. Положение каждой линии подобрано на симуляторе курса, а форма проверена тестом складываемости.',
-    'A course variant: a head from a triangle, with the ears folded from the top of the head to the side edge along a line that sets their slant, and the nose made as a pleat on the front layer. Every line was placed on the course simulator, and the shape is checked by the fold test.',
+  designNote: designNote2(
+    'Модель придумана для курса во втором проходе по категории: первая выдра из треугольника читалась как мордочка лисы, потому что у неё был острый подбородок и не было светлой морды. Теперь подбородок переднего слоя поднимают и отгибают его вершину обратно вниз: белая изнанка ложится широкой мордой, а коричневая вершина становится носом. Подбородок заднего слоя отгибают назад, и низ головы становится плоским, а боковые углы складывают внутрь и выворачивают обратно, и они становятся маленькими ушами по бокам головы. Каждая линия проверена складыванием на движке курса.',
+    'Designed for the course in the second pass over the category: the first otter from a triangle read as a fox’s face because it had a pointed chin and no light muzzle. Now the chin of the front layer is lifted and its point folded back down: the white inside lies as a broad muzzle, and the brown point becomes the nose. The chin of the back layer is folded behind so that the bottom of the head becomes flat, and the side corners are folded in and turned back out, so that they become small ears at the sides of the head. Every line was checked by folding on the course engine.',
     true,
   ),
   steps: [
-    TRIANGLE,
+    triangleInside('белой', 'white'),
+    flapAcross(
+      0.06,
+      [0.985, 0.01],
+      'Поднимите подбородок только переднего слоя вверх по горизонтальной линии, которая лежит выше подбородка примерно на треть высоты головы.',
+      'Lift the chin of the front layer only up along a horizontal line about a third of the head’s height above the chin.',
+      'На морде стоит белый треугольник вершиной вверх, а под ним белеет подбородок заднего слоя.',
+      'A white triangle stands point up on the face, and the white chin of the back layer shows below it.',
+    ),
+    flapAcross(
+      0.22,
+      [0.95, 0.03],
+      'Отогните вершину белого треугольника обратно вниз так, чтобы она легла чуть ниже его основания. Коричневая вершина станет носом.',
+      'Fold the point of the white triangle back down so that it lies a little below the triangle’s base. The brown point becomes the nose.',
+      'Коричневый нос смотрит вниз посередине белой морды.',
+      'The brown nose points down in the middle of the white muzzle.',
+    ),
     {
-      do: [valley({ line: O1(P.paper(0.1428, 0.0962), P.paper(0.2814, 0.017)), moving: BL }), valley({ line: O1(P.paper(0.9038, 0.8572), P.paper(0.983, 0.7185)), moving: TR })],
-      say: bi('Сложите левый и правый углы вверх долиной: складка идёт от макушки к боковому краю, а углы ложатся выше макушки. Так получается голова с крошечными ушами.', 'Valley-fold the left and right corners up: the crease runs from the top of the head to the side edge, and the corners land above the top of the head. This gives a head with tiny ears.'),
-      check: bi('Оба уха одинаковые и стоят симметрично относительно середины.', 'Both ears are the same and sit symmetrically about the middle.'),
-      mistakes: [{ do: [valley({ line: O1(P.paper(0.1428, 0.0962), P.paper(0.2814, 0.017)), moving: BL })], why: bi('Сложено только одно ухо. Сложите второй угол так же, по зеркальной линии, иначе голова получится кривой.', 'Only one ear is folded. Fold the other corner the same way along the mirrored line, or the head will come out lopsided.') }],
+      do: [mountain({ line: L.now([-0.3, -0.04], [1.3, -0.04]), moving: P.paper(0.03, 0.95), layers: 'all' })],
+      say: bi('Отогните подбородок назад горой по прямой линии чуть ниже основания белого треугольника.', 'Mountain-fold the chin behind along a straight line a little below the base of the white triangle.'),
+      check: bi('Низ головы стал прямым краем, а белая морда доходит до него.', 'The bottom of the head is a straight edge now, and the white muzzle reaches down to it.'),
     },
     {
-      do: [mountain({ line: O1(P.paper(0.3869, 0.3021), P.paper(0.8859, 0.4413)), moving: BL }), mountain({ line: O1(P.paper(0.6979, 0.6132), P.paper(0.5587, 0.1141)), moving: TR })],
-      say: bi('Отогните кончики ушей назад горой, совсем немного: острые углы уйдут за ухо, и уши станут округлыми.', 'Mountain-fold the tips of the ears behind, just a little: the sharp corners go behind the ear, and the ears become rounded.'),
-      check: bi('Кончики обоих ушей срезаны одинаково и спрятаны сзади.', 'The tips of both ears are cut off by the same amount and tucked behind.'),
+      do: [valley({ line: L.now([0.14, 0.6], [0.14, -0.3]), moving: P.corner('tr') }), valley({ line: L.now([0.86, 0.6], [0.86, -0.3]), moving: P.corner('bl') })],
+      say: bi('Сложите оба верхних угла через все слои на голову по вертикальным линиям.', 'Fold both top corners through all layers onto the head along vertical lines.'),
+      check: bi('Кончики обоих углов лежат на лбу и почти встречаются посередине.', 'The tips of both corners lie on the forehead and almost meet in the middle.'),
     },
     {
-      do: [pleat({ moving: BR, lineA: O1(P.paper(0.8015, 0.0662), P.paper(0.9338, 0.1985)), lineB: O1(P.paper(0.9206, 0.0265), P.paper(0.9735, 0.0794)) })],
-      say: bi('Сложите нижний угол только переднего слоя гармошкой: по верхней линии долиной вверх, по нижней, ближе к углу, горой назад. Задний слой остаётся на месте, а гармошка делает нос.', 'Pleat the bottom corner of the front layer only: valley-fold it up along the upper line and mountain-fold it back along the lower line, nearer the corner. The back layer stays where it is, and the pleat makes the nose.'),
-      check: bi('Задний слой по-прежнему заканчивается острым углом, а на переднем видна ступенька с ровным краем.', 'The back layer still ends in a sharp corner, and the front layer shows a step with a straight edge.'),
+      do: [valley({ line: L.now([0.24, 0.6], [0.24, -0.3]), moving: P.paper(0.97, 0.9), layers: { top: 2 } })],
+      say: bi('Выверните левый угол обратно наружу по вертикальной линии правее первой складки.', 'Turn the left corner back out along a vertical line to the right of the first fold.'),
+      check: bi('Левый угол торчит в сторону вровень с макушкой.', 'The left corner sticks out to the side level with the top of the head.'),
+    },
+    {
+      do: [valley({ line: L.now([0.76, 0.6], [0.76, -0.3]), moving: P.paper(0.1, 0.03), layers: { top: 2 } })],
+      say: bi('Так же выверните правый угол.', 'Turn the right corner out in the same way.'),
+      check: bi('Оба угла торчат по бокам одинаково.', 'Both corners stick out at the sides alike.'),
+    },
+    {
+      do: [
+        mountain({ line: L.now([0.04, 0.6], [0.04, 0.3]), moving: P.corner('tr'), layers: 'all' }),
+        mountain({ line: L.now([0.96, 0.6], [0.96, 0.3]), moving: P.corner('bl'), layers: 'all' }),
+      ],
+      say: bi('Отогните назад кончики обоих торчащих углов, чтобы остались маленькие уши.', 'Fold the tips of both sticking-out corners behind, so that small ears are left.'),
+      check: bi('По бокам головы остались два маленьких одинаковых уха.', 'Two small matching ears are left at the sides of the head.'),
     },
   ],
-  expect: { flat: { silhouette: [[0.9302, 0.5000], [0.0697, 0.5000], [0.0829, 0.5512], [0.0608, 0.5637], [-0.0471, 0.5000], [0.0130, 0.2799], [0.5000, -0.2071], [0.9871, 0.2800], [1.0471, 0.5000], [0.9391, 0.5636], [0.9170, 0.5512]] } },
+  expect: { flat: { silhouette: [[0.04, 0.5], [0.04, 0.4529], [0.14, 0.3529], [0.14, 0.1529], [0.3329, -0.04], [0.6671, -0.04], [0.86, 0.1529], [0.86, 0.3529], [0.96, 0.4529], [0.96, 0.5]] } },
 };

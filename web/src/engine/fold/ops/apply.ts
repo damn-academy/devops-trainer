@@ -429,13 +429,16 @@ function simpleFold(s: FlatState, op: Extract<Op, { op: 'valley' | 'mountain' | 
   if (ext) marks.push({ symbol: kind === 'valley' ? 'valley-line' : 'mountain-line', a: ext[0], b: ext[1], label: kind === 'valley' ? LABELS.valleyLine : LABELS.mountainLine });
   marks.push(arrowMarks(from, lf.line, pre ? 'arrow-fold-unfold' : kind === 'valley' ? 'arrow-valley' : 'arrow-mountain', pre ? LABELS.foldUnfold : kind === 'valley' ? LABELS.arrowValley : LABELS.arrowMountain));
   const moved = movedAfter(s, seamed, lf);
+  // A fold of the top layers that ends between other layers (a mountain tuck of the top layer
+  // behind itself, R-NYF-5) cannot turn rigidly: it would pass through the layers it ends above.
+  const tucked = !pre && moved.length > 0 && ['inside', 'mixed'].includes(reverseSide(seamed, moved));
   return {
     state: finish(s, seamed, stepIdx, lf.anchor, tags),
     plan: {
       marks,
       // A tuck slides the moving part beneath a flap that lies on top of it: a rigid
       // turn would pass through that flap, so the solver animates it (hands lift the flap).
-      anim: { kind: under || wish.size || swung ? 'solver' : 'rigid', axis: ext ?? [lf.line.p, add(lf.line.p, lf.line.d)], moving: moved, dir, angle: pre ? 0 : 180, back: pre },
+      anim: { kind: under || wish.size || swung || tucked ? 'solver' : 'rigid', axis: ext ?? [lf.line.p, add(lf.line.p, lf.line.d)], moving: moved, dir, angle: pre ? 0 : 180, back: pre },
       words: pre ? bi('Сложите и разверните', 'Fold and unfold') : kind === 'valley' ? bi('Сложите долиной', 'Valley fold') : bi('Сложите горой', 'Mountain fold'),
     },
   };
@@ -530,6 +533,7 @@ function reverseFold(s: FlatState, op: Extract<Op, { op: 'insideReverse' | 'outs
   const own = !layers && paperPoint(s, op.moving) !== undefined;
   const lf = prepareLineFold(s, op.line, op.moving, layers, !layers && !own);
   if (layers) restrictToFlap(s, lf, flapFaces(s, (op as { flap?: string }).flap!));
+  else if (own && op.op !== 'sink') withFlapPartner(s, lf);
   const inside = op.op === 'insideReverse' || (op.op === 'sink' && op.mode === 'open') || (op.op === 'sink' && op.mode === 'closed');
   const added: Crease[] = lf.segs.map((x) => ({ a: x.a, b: x.b, as: 'U' as Assign, step: stepIdx, tag: 'name' in op ? op.name : undefined }));
   // Existing folded creases inside the moving part turn over with it: their assignment is solved again.
@@ -597,6 +601,31 @@ function reverseFold(s: FlatState, op: Extract<Op, { op: 'insideReverse' | 'outs
     state,
     plan: { marks, anim: { kind: op.op === 'sink' && op.mode === 'closed' ? 'crossfade' : 'solver', axis: ext ?? undefined, moving: moved, dir: 1 }, words },
   };
+}
+
+/**
+ * A reverse fold goes through every layer of the flap. A paper point names its own
+ * layer, and the closure on the moving side finds the layers hinged to it there; the
+ * other half of a flap doubled over (a triangle folded in half, a strip folded
+ * lengthwise) is joined to it only at the far spine, so it is missing. When the
+ * moving set holds a single layer at the point, the layers there that share a folded
+ * edge with it join the fold (R-NYF-6: the colour change at a two-layer tip).
+ */
+function withFlapPartner(s: FlatState, lf: LineFold): void {
+  const at = allAt(s, lf.q, lf.line, lf.sg);
+  const mine = at.filter((f) => lf.moving.has(f));
+  if (mine.length !== 1 || at.length < 2) return;
+  const partners = at.filter(
+    (g) => !lf.moving.has(g) && s.EF.some((F, e) => F.length === 2 && isFolded(s.EA[e]) && ((F[0] === g && lf.moving.has(F[1])) || (F[1] === g && lf.moving.has(F[0])))),
+  );
+  if (!partners.length) return;
+  const seeds = [...lf.moving, ...partners];
+  const moving = sandwiched(s, lf.line, lf.sg, closure(s, lf.line, lf.sg, seeds), seeds);
+  const segs = creaseSegments(s, lf.line, moving);
+  if (!segs.length) return;
+  lf.moving = moving;
+  lf.segs = segs;
+  lf.anchor = anchorFor(s, lf.line, lf.sg, moving);
 }
 
 /**
@@ -1400,7 +1429,13 @@ function tagOp(s: FlatState, op: Extract<Op, { op: 'tag' }>): FlatState {
     if (sel.hinge) {
       const h = resolveLine(s, sel.hinge);
       const sg = Math.sign(side(h, q)) || 1;
-      faces = [...closure(s, h, sg, facesAt(s, q))];
+      // A flap tip lies on the outline of its faces, where the strict test finds none: a paper
+      // point names the faces that hold it, and a folded point falls back to the faces it touches.
+      const pp = paperPoint(s, sel.flapAt);
+      let seeds = facesAt(s, q);
+      if (pp) seeds = facesAt(s, q, false).filter((f) => pointInOrOn(pp, paperPoly(s, f), 1e-7));
+      else if (!seeds.length) seeds = facesAt(s, q, false);
+      faces = [...closure(s, h, sg, seeds)];
       for (const f of faces) {
         const kept = clipConvex(foldedPoly(s, f), h, sg > 0 ? 1 : -1);
         if (kept.length >= 3) polys.push(kept.map((x) => foldedToPaper(s, f, x)));
