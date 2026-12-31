@@ -6,7 +6,7 @@
 // persona round 24.12.2026). Keyboard focus still scrolls the control out from
 // under the sticky step bar. The browser case is e2e/explainer-predict-click.spec.ts.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mountScene, type Scene } from '../src/blocks/deep/explainers/kit';
+import { halfSeen, mountScene, type Scene } from '../src/blocks/deep/explainers/kit';
 import { bi } from '../src/core/i18n';
 import { orderScene } from '../src/blocks/cozystack/c0/m4/explainers/order';
 
@@ -75,7 +75,7 @@ function mountTiny(sc: Scene<{ k: number }>) {
   return host;
 }
 const step = (host: HTMLElement) => host.querySelector('.dx-count')!.textContent;
-const inView = () => seen.forEach((cb) => cb([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver));
+const inView = () => seen.forEach((cb) => cb([{ isIntersecting: true, intersectionRatio: 1, intersectionRect: { height: 400 }, rootBounds: { height: 800 } } as IntersectionObserverEntry], {} as IntersectionObserver));
 
 describe('opt-in autoplay and first-touch mark', () => {
   afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); document.documentElement.removeAttribute('data-calm'); seen = []; });
@@ -160,5 +160,22 @@ describe('opt-in autoplay and first-touch mark', () => {
     expect(host.querySelector('.dx-touch')).toBeNull();
     const host2 = mountTiny(tiny({ firstTouch: 'knob-n' }));
     expect(host2.querySelector('[data-dx-key="knob-n"]')!.classList.contains('dx-touch')).toBe(true);
+  });
+});
+
+describe('autoplay counts a tall model as seen', () => {
+  const entry = (ratio: number, shown: number, view = 800) => ({ isIntersecting: ratio > 0, intersectionRatio: ratio, intersectionRect: { height: shown } as DOMRectReadOnly, rootBounds: { height: view } as DOMRectReadOnly });
+  it('a host of ordinary height starts at half of itself in view', () => {
+    expect(halfSeen(entry(0.5, 300))).toBe(true);
+    expect(halfSeen(entry(0.3, 180))).toBe(false);
+  });
+  it('a host 2000 px tall on an 800 px phone starts once it fills half the screen', () => {
+    // 2000 px host: at most 800 px are ever visible, a ratio of 0.4 — below the old 0.5 threshold.
+    expect(halfSeen(entry(0.4, 800))).toBe(true);
+    expect(halfSeen(entry(0.2, 400))).toBe(true);
+    expect(halfSeen(entry(0.1, 200))).toBe(false);
+  });
+  it('an entry out of view never counts', () => {
+    expect(halfSeen(entry(0, 0))).toBe(false);
   });
 });

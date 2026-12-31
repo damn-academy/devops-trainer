@@ -233,6 +233,20 @@ export const L = {
   touch: bi('Нажмите сюда', 'Press here'),
 };
 
+/** Visibility steps the autoplay observer reports at: a tall host never reaches half its own height in view. */
+const SEEN_STEPS = [0, 0.1, 0.2, 0.3, 0.4, 0.5];
+/**
+ * A model counts as seen when half of it is in view, or when it covers half the viewport: a host
+ * taller than twice the screen (a square drawing on a phone) never shows half of itself
+ * (review of track B, 31.12.2026).
+ */
+export const halfSeen = (e: Pick<IntersectionObserverEntry, 'isIntersecting' | 'intersectionRatio' | 'intersectionRect' | 'rootBounds'>): boolean => {
+  if (!e.isIntersecting) return false;
+  if (e.intersectionRatio >= 0.5) return true;
+  const view = e.rootBounds?.height ?? (typeof window !== 'undefined' ? window.innerHeight : 0);
+  return view > 0 && e.intersectionRect.height >= view / 2;
+};
+
 /** How long a caption stays on screen while playing: about 45 ms per character, 3–14 s. */
 export function readMs(text: string): number {
   return Math.min(14000, Math.max(3000, 45 * text.length));
@@ -937,7 +951,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     schedule();
   };
   const io = scene.autoplay && typeof IntersectionObserver !== 'undefined'
-    ? new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { startAutoplay(); io?.disconnect(); } }, { threshold: 0.5 })
+    ? new IntersectionObserver((es) => { if (es.some(halfSeen)) { startAutoplay(); io?.disconnect(); } }, { threshold: SEEN_STEPS })
     : null;
 
   /** A new prediction is brought into view: under the bar when the bar is stuck, inside the window when it is below. */
