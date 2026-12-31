@@ -211,6 +211,9 @@ const SOLVE: Record<string, Solver> = {
   },
   async 'catalog-type-batch'(h) {
     await refusedType(h, 'tenant-vellum-batch', 'worker', 'batch.c3');
+    // p36 №22: cpu and memory without sockets get the chart's own message (v1.8.0 vm-instance/templates/vm.yaml:19–21).
+    expect((await h.run(`kubectl patch vminstances.apps.cozystack.io -n tenant-vellum-batch worker --type merge -p '{"spec":{"instanceType":"","resources":{"cpu":3,"memory":"5Gi"}}}'`)).code).toBe(0);
+    await h.until('the chart asks for a complete resources block', async () => (await h.run('kubectl get hr -n tenant-vellum-batch vm-instance-worker -o yaml')).out.includes('Either instanceType or resources (cpu, sockets, memory) must be specified'), 600_000);
     expect((await h.run(`kubectl patch vminstances.apps.cozystack.io -n tenant-vellum-batch worker --type merge -p '{"spec":{"instanceType":"","resources":{"cpu":3,"sockets":1,"memory":"5Gi"}}}'`)).code).toBe(0);
   },
 
@@ -221,6 +224,9 @@ const SOLVE: Record<string, Solver> = {
 
   async 'e-audit'(h) {
     expect((await h.run('kubectl explain postgres.spec.audit')).out).toMatch(/Enable PostgreSQL auditing/);
+    // p35 №12: Rafael's path, auditing set by hand through the preload list and the server parameters, counts as well.
+    expect((await h.run(`kubectl patch postgres -n tenant-vellum-treasury journal --type merge -p '{"spec":{"postgresql":{"sharedPreloadLibraries":["pgaudit"],"parameters":{"max_connections":"100","pgaudit.log":"ddl,role","log_connections":"on","log_disconnections":"on"}}}}'`)).code).toBe(0);
+    await h.until('the hand-made audit is ready', async () => /^journal\s+True/m.test((await h.run('kubectl get postgres -n tenant-vellum-treasury')).out) && /pgaudit\.log/.test((await h.run('kubectl get cluster.postgresql.cnpg.io -n tenant-vellum-treasury postgres-journal -o yaml')).out), 900_000);
     expect((await h.run(`kubectl patch postgres -n tenant-vellum-treasury journal --type merge -p '{"spec":{"audit":{"enabled":true}}}'`)).code).toBe(0);
   },
   async 'e-prewarm'(h) {
@@ -231,7 +237,14 @@ const SOLVE: Record<string, Solver> = {
     expect((await h.run('kubectl explain redis.spec.tls')).out).toMatch(/Enable TLS for Redis and Sentinel connections/);
     expect((await h.run(`kubectl patch redis -n tenant-vellum-sessions tokens --type merge -p '{"spec":{"tls":{"enabled":true}}}'`)).code).toBe(0);
     // v1.8.0: the order takes the change and the release fails; TLS is chosen at creation.
-    await h.until('the release refuses TLS on the running Redis', async () => (await h.run('kubectl get hr -n tenant-vellum-sessions redis-tokens -o yaml')).out.includes('TLS cannot be enabled or disabled on an existing RedisFailover'), 600_000);
+    // jsonpath, not -o yaml: YAML folds the long message across lines.
+    await h.until('the release refuses TLS on the running Redis', async () => (await h.run(`kubectl get hr -n tenant-vellum-sessions redis-tokens -o jsonpath='{.status.conditions[?(@.type=="Ready")].message}'`)).out.includes('TLS cannot be enabled or disabled on an existing RedisFailover'), 600_000)
+      .catch(async (e) => { console.log('redis-tokens HelmRelease:', (await h.run('kubectl get hr -n tenant-vellum-sessions redis-tokens -o yaml')).out); throw e; });
+    // p36 №23: the message is the refusal alone, as golden stand-c2-2026-12-30/09-redis-backup-plan-tls.txt:173 shows it
+    // (the API server of kube.wasm leaves out the «"object": » the stand's API server prints before the rule's message).
+    const ready = (await h.run(`kubectl get hr -n tenant-vellum-sessions redis-tokens -o jsonpath='{.status.conditions[?(@.type=="Ready")].message}'`)).out;
+    expect(ready).not.toMatch(/VMServiceScrape|no matches for kind|Error from server/);
+    expect(ready).toMatch(/^Helm upgrade failed for release tenant-vellum-sessions\/redis-tokens with chart redis@\S+: RedisFailover\.databases\.spotahome\.com "redis-tokens" is invalid: spec: Invalid value: (?:"object": )?TLS cannot be enabled or disabled on an existing RedisFailover; create a new one/);
     expect((await h.run('kubectl delete redis -n tenant-vellum-sessions tokens --wait=true --timeout=300s')).code).toBe(0);
     await h.until('the old Redis is gone', async () => (await h.run('kubectl get redisfailovers -n tenant-vellum-sessions redis-tokens')).code !== 0, 600_000);
     await apply(h, 'tokens-tls.yaml', `apiVersion: apps.cozystack.io/v1alpha1

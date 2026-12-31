@@ -89,5 +89,9 @@ describe('a refused object of a release reads as Helm reports it', () => {
     ].join('\n');
     expect(helmApplyError(stderr)).toBe('RedisFailover.databases.spotahome.com "redis-tokens" is invalid: spec: Invalid value: "object": TLS cannot be enabled or disabled on an existing RedisFailover; create a new one');
     expect(helmApplyError('Error from server (Forbidden): admission webhook denied the request')).toBe('admission webhook denied the request');
+    // The aggregate line kubectl prints for several errors of one apply.
+    const aggregate = '[resource mapping not found for name: "redis-tokens" namespace: "tenant-vellum-sessions" from "STDIN": no matches for kind "VMServiceScrape" in version "operator.victoriametrics.com/v1beta1"\nensure CRDs are installed first, Error from server (Invalid): RedisFailover.databases.spotahome.com "redis-tokens" is invalid: spec: Invalid value: "object": TLS cannot be enabled or disabled on an existing RedisFailover; create a new one]';
+    expect(helmApplyError(aggregate)).toMatch(/^RedisFailover\.databases\.spotahome\.com "redis-tokens" is invalid: .*create a new one$/);
+    expect(helmApplyError('error: [no matches for kind "VMServiceScrape" in version "operator.victoriametrics.com/v1beta1", Error from server (Invalid): X is invalid]')).toBe('X is invalid');
   });
 });

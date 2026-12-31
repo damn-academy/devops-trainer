@@ -610,7 +610,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
             if (/no matches for kind|ensure CRDs are installed/.test(line)) skipped.push(line.replace(/^error: /, '').trim());
             else if (line.trim()) onLog(`${key}: ${line}`);
           }
-          if (r.code !== 0 && (!skipped.length || /Error from server/.test(r.stderr)) && bundle.charts[chartName].files) throw new Error(helmApplyError(r.stderr || r.stdout) || 'Helm apply failed');
+          if (r.code !== 0 && (!skipped.length || /Error from server/.test(r.stderr)) && bundle.charts[chartName].files) throw new Error(helmApplyError(r.stderr || r.stdout) || r.stderr || r.stdout || 'Helm apply failed');
         }
       };
       const remove = async (set: string[]) => {
@@ -863,8 +863,12 @@ export function hookJobResult(job: Obj | undefined, name: string): { done: boole
  * «Helm upgrade failed for release …: RedisFailover.databases.spotahome.com "redis-tokens" is invalid: spec: …».
  */
 export function helmApplyError(out: string): string {
-  return out
-    .split('\n')
+  // kubectl prints several errors of one apply as one aggregate, «[error one, error two]», which may span lines.
+  let text = out.trim().replace(/^error: /, '');
+  if (text.startsWith('[') && text.endsWith(']')) text = text.slice(1, -1);
+  return text
+    .split(/\n|, (?=Error from server|error when|resource mapping not found|unable to recognize|no matches for kind)/)
+    .map((l) => l.replace(/^error: /, ''))
     .filter((l) => l.trim() && !/no matches for kind|ensure CRDs are installed/.test(l))
     .map((l) => l.replace(/^Error from server(?: \([A-Za-z]+\))?: (?:error when (?:creating|applying patch|patching|replacing) [^:]*: )?/, ''))
     .join('\n')
