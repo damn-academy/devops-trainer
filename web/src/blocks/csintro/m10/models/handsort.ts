@@ -32,7 +32,7 @@ const T = {
   swapped: bi('Коробки {a} и {b} поменялись местами: теперь {a} стоит на месте {pa}, а {b} — на месте {pb}.', 'Boxes {a} and {b} have swapped places: {a} now stands in place {pa}, and {b} in place {pb}.'),
   notYet: bi('Коробки пока стоят не по порядку. {pairs} Взвесьте эти пары и поменяйте местами те, где тяжёлая коробка стоит левее.', 'The boxes are not in order yet. {pairs} Weigh these pairs and swap those where the heavier box stands on the left.'),
   pair: bi('Коробка {a} на месте {pa} тяжелее коробки {b} на месте {pb}.', 'Box {a} in place {pa} is heavier than box {b} in place {pb}.'),
-  morePairs: bi('Таких пар соседей ещё {n}.', '{n} more such pairs of neighbours.'),
+  morePairs: bi('Всего таких пар соседей {n}.', 'There are {n} such pairs of neighbours in all.'),
   solved: bi('Коробки стоят от лёгкой к тяжёлой. Вы сделали {n}. Сортировке выбором на восьми коробках всегда нужно 28 сравнений, а сортировке вставками на этом начальном порядке понадобилось бы {ins}.', 'The boxes stand from the lightest to the heaviest. You made {n}. Selection sort always needs 28 comparisons on eight boxes, and insertion sort would have needed {ins} on this starting order.'),
   weight: bi('вес {w}', 'weight {w}'),
   place: bi('место {p}', 'place {p}'),
@@ -150,14 +150,14 @@ function mountHand(el: HTMLElement, ctx: WidgetCtx): Mounted {
 
   function drawBalance() {
     const tilt = pans ? (pans.heavy === pans.left.id ? -1 : 1) : 0;
-    const W = 220, H = 96, cx = W / 2, top = 26, arm = 80, dy = tilt * 14;
+    const W = 240, H = 104, cx = W / 2, top = 34, arm = 84, dy = tilt * 14;
     const lx = cx - arm, rx = cx + arm, ly = top - dy, ry = top + dy;
     const pan = (x: number, y: number, b: Box | undefined) => s('g', {},
       s('line', { x1: x, y1: y, x2: x - 20, y2: y + 26, class: 'm10-bal-string' }),
       s('line', { x1: x, y1: y, x2: x + 20, y2: y + 26, class: 'm10-bal-string' }),
       s('rect', { x: x - 26, y: y + 26, width: 52, height: 8, rx: 3, class: 'm10-bal-pan' }),
-      b ? s('rect', { x: x - 15, y: y + 2, width: 30, height: 24, rx: 4, class: `m10-bal-box${pans && pans.heavy === b.id ? ' is-heavy' : ' is-light'}` }) : null,
-      b ? s('text', { x, y: y + 19, 'text-anchor': 'middle', class: 'm10-bal-t' }, b.letter) : null);
+      b ? s('rect', { x: x - 17, y: y - 2, width: 34, height: 28, rx: 4, class: `m10-bal-box${pans && pans.heavy === b.id ? ' is-heavy' : ' is-light'}` }) : null,
+      b ? s('text', { x, y: y + 18, 'text-anchor': 'middle', class: 'm10-bal-t' }, b.letter) : null);
     const svg = s('svg.m10-bal', { viewBox: `0 0 ${W} ${H}` },
       s('polygon', { points: `${cx - 14},${H - 4} ${cx + 14},${H - 4} ${cx},${top + 4}`, class: 'm10-bal-stand' }),
       s('line', { x1: lx, y1: ly, x2: rx, y2: ry, class: 'm10-bal-beam' }),
@@ -168,8 +168,10 @@ function mountHand(el: HTMLElement, ctx: WidgetCtx): Mounted {
 
   function pick(id: number) {
     if (solved) return;
-    if (picked.includes(id)) picked = picked.filter((x) => x !== id);
-    else picked = [...picked.slice(-1), id];
+    // A tap after a full pair starts a new pair, so the next pair can begin with a box of the last one.
+    if (picked.length === 2) picked = [id];
+    else if (picked.includes(id)) picked = [];
+    else picked = [...picked, id];
     swapHint = false;
     const [a, b] = picked.map((x) => box(x).letter);
     scale.textContent = picked.length === 2 ? t(fmt(T.two, { a, b })) : picked.length === 1 ? t(fmt(T.one, { a })) : t(T.start);
@@ -215,7 +217,7 @@ function mountHand(el: HTMLElement, ctx: WidgetCtx): Mounted {
     const bad = row.map((_, i) => i).filter((i) => i > 0 && row[i - 1].weight > row[i].weight);
     if (bad.length) {
       const shown = bad.slice(0, 2).map((i) => t(fmt(T.pair, { a: row[i - 1].letter, pa: i, b: row[i].letter, pb: i + 1 })));
-      if (bad.length > 2) shown.push(t(fmt(T.morePairs, { n: bad.length - 2 })));
+      if (bad.length > 2) shown.push(t(fmt(T.morePairs, { n: bad.length })));
       scale.textContent = t(fmt(T.notYet, { pairs: shown.join(' ') }));
       return;
     }

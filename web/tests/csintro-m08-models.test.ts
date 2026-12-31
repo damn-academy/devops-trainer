@@ -6,6 +6,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { boxesRun } from '../src/blocks/csintro/m08/models/boxes';
 import { rulerRun, slicePositions, WORD } from '../src/blocks/csintro/m08/models/ruler';
+import type { Params } from '../src/blocks/deep/explainers/kit';
 import { LAB } from '../src/blocks/csintro/m08/tasks';
 import { taskOf } from '../src/blocks/csintro/shared';
 import { createNodeRunner, type NodeRunner } from '../src/engine/code/node';
@@ -19,7 +20,8 @@ describe('models', () => {
     expect(sl[sl.length - 1].state.result).toBe("''");
   });
   it('every setting is one frame that already shows its result', () => {
-    for (const p of [{ mode: 'index', a: 0 }, { mode: 'index', a: -1 }, { mode: 'slice', a: 4, b: 8 }, { mode: 'step', step: '2' }]) {
+    const settings: Params[] = [{ mode: 'index', a: 0 }, { mode: 'index', a: -1 }, { mode: 'slice', a: 4, b: 8 }, { mode: 'step', step: '2' }];
+    for (const p of settings) {
       const f = rulerRun(p, new Set());
       expect(f.length).toBe(1);
       expect(f[0].state.result).not.toBeNull();

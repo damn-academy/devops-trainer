@@ -29,7 +29,7 @@
 .m10-hand-legend li { display: flex; align-items: center; gap: 6px; }
 .m10-swatch { display: inline-block; width: 18px; height: 18px; border: 2px solid var(--line-2); border-radius: 4px; background: var(--bg-2); }
 .m10-hand-mid { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-start; }
-.m10-balance { flex: 0 0 auto; width: 200px; }
+.m10-balance { flex: 0 0 auto; width: 240px; }
 .m10-bal { width: 100%; height: auto; display: block; }
 .m10-bal-beam { stroke: var(--ink-2); stroke-width: 4; stroke-linecap: round; transition: all 300ms ease; }
 .m10-bal-string { stroke: var(--muted); stroke-width: 1.5; }
@@ -38,7 +38,7 @@
 .m10-bal-box { stroke: var(--line-2); stroke-width: 1.5; fill: var(--bg-2); }
 .m10-bal-box.is-heavy { fill: var(--c-warn-bg); }
 .m10-bal-box.is-light { fill: var(--c-ok-bg); }
-.m10-bal-t { font: 600 15px var(--font-ui); fill: var(--ink); }
+.m10-bal-t { font: 600 17px var(--font-ui); fill: var(--ink); }
 .m10-hand-side { flex: 1 1 240px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .m10-hand-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .m10-hand-buttons .btn { min-height: 44px; }
@@ -52,5 +52,5 @@
 .m10-logbox.is-empty .m10-log { list-style: none; padding-left: 0; color: var(--muted); }
 @media (max-width: 480px) {
   .m10-shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 10px; }
-  .m10-balance { width: 170px; }
+  .m10-balance { width: 200px; }
 }
