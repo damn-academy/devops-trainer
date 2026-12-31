@@ -23,13 +23,15 @@ interface Def {
   weight: number;
   pool: string;
   critical?: boolean;
+  /** A step the lessons never asked about: the share of transfer the exam linter wants. */
+  beyond?: boolean;
   title: Bi;
   prompt: Bi;
   goal: Bi;
   concepts: ConceptId[];
   fold: FoldItem;
 }
-const task = ({ critical, ...t }: Def): FoldTask => ({ ...t, ...(critical ? { critical } : {}) });
+const task = ({ critical, beyond, ...t }: Def): FoldTask => ({ ...t, ...(critical ? { critical } : {}), ...(beyond ? { beyond } : {}) });
 const pick = (props: Record<string, unknown>): FoldItem => ({ widget: 'fold.widget', mount: 'fold.pick', props });
 
 export const M01_EXAM: Exam = toExam({
@@ -118,6 +120,7 @@ export const M01_EXAM: Exam = toExam({
       id: 'predict-a',
       weight: 20,
       pool: 'predict',
+      beyond: true,
       title: bi('Шаг стаканчика', 'A step of the cup'),
       prompt: bi('Перед вами шаг схемы стаканчика. Выберите рисунок с его результатом.', 'Here is a step of the cup diagram. Choose the picture of its result.'),
       goal: PICK_GOAL,
@@ -128,6 +131,7 @@ export const M01_EXAM: Exam = toExam({
       id: 'predict-b',
       weight: 20,
       pool: 'predict',
+      beyond: true,
       title: bi('Шаг тюльпана', 'A step of the tulip'),
       prompt: bi('Перед вами шаг схемы тюльпана. Выберите рисунок с его результатом.', 'Here is a step of the tulip diagram. Choose the picture of its result.'),
       goal: PICK_GOAL,
