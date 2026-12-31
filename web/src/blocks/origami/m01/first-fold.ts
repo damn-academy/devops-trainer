@@ -25,8 +25,8 @@ export const firstFold: Lesson = {
   block: BLOCK,
   title: bi('Первая модель: долина и гора', 'The first model: valley and mountain'),
   summary: bi(
-    'В этом уроке вы сложите бумажный стаканчик. Лист на экране показывает каждое движение, а вы повторяете его на своём листе. По пути вы узнаете две складки, из которых состоит любая модель: долину, когда бумагу сгибают к себе, и гору, когда её сгибают от себя.',
-    'In this lesson you fold a paper cup. The sheet on the screen shows every movement, and you repeat it on your own sheet. On the way you learn the two folds every model is made of: the valley, when the paper bends towards you, and the mountain, when it bends away from you.',
+    'В этом уроке вы сложите бумажный стаканчик. Лист на экране показывает каждое движение, а вы повторяете его на своём листе. По пути вы узнаете две складки, из которых состоит любая модель: долину, когда часть листа кладут поверх листа, и гору, когда её убирают под лист.',
+    'In this lesson you fold a paper cup. The sheet on the screen shows every movement, and you repeat it on your own sheet. On the way you learn the two folds every model is made of: the valley, when part of the sheet is laid over it, and the mountain, when it is taken under it.',
   ),
   introduces: ['origami.sheet', 'origami.valley', 'origami.mountain', 'origami.crease'],
   uses: [],
@@ -50,18 +50,18 @@ export const firstFold: Lesson = {
     w('valley-mountain', 'fold.vm', {}, 'look'),
     text(
       'try-intro',
-      `Теперь сложите стаканчик сами. Положите квадрат перед собой белой стороной вверх. Лист на экране ведёт вас по шагам: мигающая точка показывает, за что взяться, вторая точка показывает, куда это положить, а потом вы выбираете, положить эту часть поверх листа или убрать под лист. Каждое движение повторяйте на своём листе, а каждый сгиб проглаживайте ногтем: на бумаге останется [[origami.crease|линия сгиба]], и по ней лист потом легко сложится снова.`,
-      `Now fold the cup yourself. Lay the square in front of you white side up. The sheet on the screen takes you step by step: a blinking point shows what to take hold of, a second point shows where to put it, and then you choose whether that part goes over the sheet or under it. Repeat every movement on your own sheet and run a fingernail along every fold: the paper keeps a [[origami.crease|crease]], and the sheet folds along it easily again later.`,
+      `Теперь сложите стаканчик сами. Положите квадрат перед собой белой стороной вверх. Лист на экране ведёт вас по шагам: мигающая точка показывает, за что взяться, вторая точка показывает, куда это положить, а потом вы выбираете, положить эту часть поверх листа или убрать под лист. Каждое движение повторяйте на своём листе, а каждый сгиб проглаживайте ногтем: на бумаге останется [[origami.crease|линия сгиба]], и по ней лист потом легко сложится снова. В конце встретится слово «клапан»: так называют свободный уголок бумаги, который можно отогнуть, а передний клапан лежит ближе к вам.`,
+      `Now fold the cup yourself. Lay the square in front of you white side up. The sheet on the screen takes you step by step: a blinking point shows what to take hold of, a second point shows where to put it, and then you choose whether that part goes over the sheet or under it. Repeat every movement on your own sheet and run a fingernail along every fold: the paper keeps a [[origami.crease|crease]], and the sheet folds along it easily again later. Near the end you will meet the word “flap”: it is a free corner of paper that you can fold back, and the front flap is the one nearer to you.`,
       'try',
     ),
     w('fold-cup', 'fold.task', { id: 'origami.first-fold.cup', start: 'square', goal: { model: CUP, step: 'last' } }, 'try'),
     text(
       'after-cup',
-      'Сожмите свой бумажный стаканчик пальцами с боков, и между передней и задней стенками откроется место для воды. Все складки стаканчика были долинами, поэтому на схеме каждая из них нарисована пунктиром. Гору тоже стоит один раз сложить руками. Возьмите новый квадрат и сложите его горой по диагонали. На столе гору удобно делать так: переверните лист, сложите его долиной и переверните обратно.',
-      'Squeeze your paper cup at the sides with your fingers, and a space for water opens between its front and back walls. Every fold of the cup was a valley, so the diagram draws each of them as a dashed line. A mountain is worth folding by hand once too. Take a new square and fold it as a mountain along the diagonal. On a table a mountain is easiest like this: turn the sheet over, fold it as a valley and turn it back.',
+      'Сожмите свой бумажный стаканчик пальцами с боков, и между передней и задней стенками откроется место для воды. Все складки стаканчика были долинами, поэтому на схеме каждая из них нарисована пунктиром. Гору тоже стоит один раз сложить руками. Возьмите ещё один квадрат или разверните стаканчик и разгладьте лист, а затем сложите квадрат горой по диагонали. На столе гору удобно делать так: переверните лист, сложите его долиной и переверните обратно.',
+      'Squeeze your paper cup at the sides with your fingers, and a space for water opens between its front and back walls. Every fold of the cup was a valley, so the diagram draws each of them as a dashed line. A mountain is worth folding by hand once too. Take another square, or open the cup out and smooth the sheet, and then fold the square as a mountain along the diagonal. On a table a mountain is easiest like this: turn the sheet over, fold it as a valley and turn it back.',
       'exit',
     ),
-    w('fold-mountain', 'fold.task', { id: 'origami.first-fold.mountain', start: 'square', goal: { ops: [mountain({ line: DIAG, moving: P.paper(0.1, 0.1) })] } }, 'exit'),
+    w('fold-mountain', 'fold.task', { id: 'origami.first-fold.mountain', prompt: bi('Положите квадрат белой стороной вверх и сложите его по диагонали горой: угол уходит назад, под лист, и ложится на противоположный угол. Мигающая точка покажет, какой угол взять.', 'Lay the square white side up and fold it along the diagonal as a mountain: a corner goes back, under the sheet, and lands on the opposite corner. A blinking point shows which corner to take.'), start: 'square', goal: { ops: [mountain({ line: DIAG, moving: P.paper(0.1, 0.1) })] } }, 'exit'),
     w(
       'pick-mountain-symbol',
       'fold.pick',
@@ -76,7 +76,7 @@ export const firstFold: Lesson = {
           },
           {
             pic: { ops: [valley({ line: MID, moving: P.paper(0.5, 0.1) })], as: 'diagram' },
-            why: bi('Здесь линия из одинаковых штрихов и стрелка с залитым наконечником: нижняя половина ложится сверху, к вам. Это долина.', 'Here the line is of equal dashes and the arrow has a filled head: the bottom half comes over the top, towards you. That is a valley.'),
+            why: bi('Здесь линия из одинаковых штрихов и стрелка с залитым наконечником: нижняя половина ложится поверх листа. Это долина.', 'Here the line is of equal dashes and the arrow has a filled head: the bottom half is laid over the sheet. That is a valley.'),
           },
           {
             pic: { ops: [valley({ line: DIAG, moving: P.paper(0.1, 0.1) })], as: 'diagram' },

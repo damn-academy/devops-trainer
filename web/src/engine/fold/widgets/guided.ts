@@ -58,12 +58,12 @@ const T = {
   wrongPoint: bi('Это другая точка. Нужна та, что мигает оранжевым.', 'That is another point. You need the one blinking orange.'),
   dropMiss: bi('Угол нужно отпустить на мигающей точке. Попробуйте ещё раз.', 'Let go of the corner on the blinking point. Try again.'),
   wrongValley: bi(
-    'Не туда: так часть листа ушла бы назад, под лист, а в этом шаге она ложится сверху, к вам. Это долина: сгибайте к себе.',
-    'Not this way: the part of the sheet would go back, under the sheet, but in this step it comes over the top, towards you. This is a valley: bend it towards you.',
+    'Не туда: так часть листа ушла бы назад, под лист, а в этом шаге её кладут поверх листа. Это долина: выберите «Поверх листа».',
+    'Not this way: the part of the sheet would go back, under the sheet, but in this step it is laid over the sheet. This is a valley: choose “Over the sheet”.',
   ),
   wrongMountain: bi(
-    'Не туда: так часть листа легла бы сверху, к вам, а в этом шаге она уходит назад, за лист. Это гора: сгибайте от себя.',
-    'Not this way: the part of the sheet would come over the top, towards you, but in this step it goes back, behind the sheet. This is a mountain: bend it away from you.',
+    'Не туда: так часть листа легла бы поверх листа, а в этом шаге её убирают назад, под лист. Это гора: выберите «Под лист».',
+    'Not this way: the part of the sheet would be laid over the sheet, but in this step it goes back, under the sheet. This is a mountain: choose “Under the sheet”.',
   ),
   doneValley: bi(
     'Получилось. На схеме этот шаг нарисован так: пунктир — линия сгиба долиной, стрелка с залитым наконечником показывает, куда ложится бумага.',
@@ -80,6 +80,7 @@ const T = {
   repeatPaper: bi('Повторите то же на своём листе и проглаживайте сгиб ногтем.', 'Do the same on your own sheet and crease the fold with a fingernail.'),
   next: bi('Следующий шаг ›', 'Next step ›'),
   again: bi('Начать сначала', 'Start again'),
+  turnIt: bi('Модель на экране можно покрутить мышью или пальцем и рассмотреть со всех сторон.', 'You can turn the model on the screen with the mouse or a finger and look at it from every side.'),
   finished: bi('Готово: вы сложили всё, что требовало задание.', 'Finished: you have folded everything the task asked for.'),
   free: bi('Сложить самостоятельно, без подсказок', 'Fold on my own, without guidance'),
   diagram: bi('Так этот шаг рисуют на схеме: лист перед движением и стрелка, которая показывает движение.', 'This is how a diagram draws the step: the sheet before the movement and an arrow that shows the movement.'),
@@ -248,7 +249,7 @@ export function buildGuided(root: HTMLElement, g: GuideSpec, ctx: WidgetCtx, o: 
   );
   root.append(
     ...([
-      o.prompt ? h('p', { class: 'fold-task-prompt' }, t(o.prompt)) : null,
+      o.prompt && !(tl.model.id.startsWith('origami.inline.') && g.to - g.from === 1) ? h('p', { class: 'fold-task-prompt' }, t(o.prompt)) : null,
       bar,
       h('div', { class: 'fold-watch' }, stage.el, picBox),
       choices,
@@ -391,14 +392,17 @@ export function buildGuided(root: HTMLElement, g: GuideSpec, ctx: WidgetCtx, o: 
       counter.textContent = t(T.stepOf(total, total));
       say.textContent = t(g.to >= tl.steps.length && !tl.model.id.startsWith('origami.inline.') ? T.finishedModel(tl.model.title) : T.finished);
       stage.orbitEnabled = true;
-      instr.textContent = '';
+      instr.textContent = t(T.turnIt);
+      picLabel.textContent = '';
+      pic.replaceChildren();
       instr.className = 'fold-guide-instr ok';
       o.onSolved?.();
       return;
     }
     counter.textContent = t(T.stepOf(i - g.from + 1, total));
     const st = step();
-    say.textContent = t(st.def.say);
+    // An inline model's step says only «along the marked line»; the task's own prompt says it better.
+    say.textContent = t(o.prompt && tl.model.id.startsWith('origami.inline.') && g.to - g.from === 1 ? o.prompt : st.def.say);
     instr.className = 'fold-guide-instr';
     const p = planOf(st);
     if (p.do === 'fold') {
