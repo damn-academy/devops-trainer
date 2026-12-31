@@ -1,7 +1,7 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { valley, mountain, foldUnfold, rotate } from '../../../../engine/fold/ops';
-import { O1, O2 } from '../../../../engine/fold/axioms';
+import { valley, mountain, rotate } from '../../../../engine/fold/ops';
+import { O1 } from '../../../../engine/fold/axioms';
 import { P, L } from '../../../../engine/fold/refs';
 
 // Jarl Torvind: a viking chieftain from an imaginary northern fjord.
@@ -9,17 +9,84 @@ import { P, L } from '../../../../engine/fold/refs';
 // never by any comic, film or game viking: no braids, no wings, no named helmet.
 
 const c = P.corner;
-type Pt = Parameters<typeof L.through>[0];
-const on = (p: Pt, q: Pt, t: number) => P.on(L.through(p, q), t);
-const axis = L.diag('a');
-const a = (t: number) => P.on(axis, t);
+/** A segment in the frame of the turned triangle: the long fold on top at y = 0.5, the point at (0.5, -0.207). */
+const seg = (a: [number, number], b: [number, number]) => L.now(a, b);
+
+/** The helmet: the triangle, its corners folded down, the horns and the brim with the nose guard. */
+const helmet = [
+  {
+    do: [valley({ line: L.diag('b'), moving: c('tr'), layers: 'all' }), rotate({ deg: 45 })],
+    say: bi(
+      'Положите квадрат охристой стороной вверх и сложите его пополам по диагонали, перенося правый верхний угол на левый нижний. Поверните треугольник длинной складкой вверх, прямым углом вниз.',
+      'Lay the square ochre side up and fold it in half along the diagonal, taking the top right corner onto the bottom left one. Turn the triangle with its long fold at the top and the right angle at the bottom.',
+    ),
+    check: bi('Перед вами серебристый треугольник остриём вниз, а его длинный сгиб лежит сверху горизонтально.', 'You have a silver triangle pointing down, with its long fold lying horizontally at the top.'),
+  },
+  {
+    do: [valley({ line: O1(P.now(0.5, 0.5), P.now(0.146, 0.146)), moving: c('tl'), layers: 'all' })],
+    say: bi(
+      'Сложите левый угол треугольника вниз, к нижнему острию, всеми слоями. Сгиб пройдёт от середины верхнего края к середине левой стороны.',
+      'Fold the left corner of the triangle down to the bottom point through all the layers. The fold runs from the middle of the top edge to the middle of the left side.',
+    ),
+    check: bi('Левый угол лёг точно на нижнее острие, а слева появился прямой угол.', 'The left corner lies exactly on the bottom point, and a right angle has appeared on the left.'),
+  },
+  {
+    do: [valley({ line: O1(P.now(0.5, 0.5), P.now(0.854, 0.146)), moving: c('br'), layers: 'all' })],
+    say: bi('Так же сложите вниз правый угол. Получился квадрат, стоящий на углу.', 'Fold the right corner down in the same way. You now have a square standing on a corner.'),
+    check: bi('Два клапана встречаются на вертикальной середине, их кончики лежат на нижнем острие.', 'The two flaps meet on the vertical middle, and their tips lie on the bottom point.'),
+  },
+  {
+    do: [valley({ line: seg([0.5, 0.2], [0.252, 0.04]), moving: c('tl'), layers: { top: 1 } })],
+    say: bi(
+      'Поднимите кончик левого клапана вверх и наружу косым сгибом. Сгиб начинается на середине чуть ниже уровня боковых углов и уходит вниз влево к середине нижней левой стороны клапана. Кончик выйдет за край шлема и станет левым рогом.',
+      'Fold the tip of the left flap up and outwards with a slanting fold. The fold starts on the middle a little below the level of the side corners and runs down to the left, to the middle of the flap\'s lower left side. The tip comes out beyond the edge of the helmet and becomes the left horn.',
+    ),
+    check: bi('Слева над краем шлема торчит острый рог, направленный вверх и наружу.', 'A sharp horn sticks out above the edge of the helmet on the left, pointing up and outwards.'),
+    mistakes: [
+      {
+        do: [valley({ line: seg([0.5, 0.05], [0.323, -0.031]), moving: c('tl'), layers: { top: 1 } })],
+        why: bi(
+          'Сгиб начат слишком низко, поэтому кончик клапана остался внутри шлема и рога не видно. Разверните кончик и начните сгиб выше, почти у боковых углов.',
+          'The fold starts too low, so the tip of the flap stays inside the helmet and no horn shows. Unfold the tip and start the fold higher, almost level with the side corners.',
+        ),
+      },
+    ],
+  },
+  {
+    do: [valley({ line: seg([0.5, 0.2], [0.748, 0.04]), moving: c('br'), layers: { top: 1 } })],
+    say: bi('Так же поднимите кончик правого клапана: получится правый рог.', 'Fold the tip of the right flap up in the same way to make the right horn.'),
+    check: bi('Два рога одинаковы и расходятся от шлема в стороны и вверх.', 'The two horns match and spread up and out from the helmet.'),
+  },
+  {
+    do: [valley({ line: seg([0, 0.02], [1, 0.02]), moving: c('tr'), layers: { top: 1 } })],
+    say: bi(
+      'Поднимите передний слой нижнего острия вверх по горизонтали, проходящей чуть выше нижних углов рогов. Задний слой оставьте висеть внизу: это борода.',
+      'Fold the front layer of the bottom point up along a horizontal line just above the lower corners of the horns. Leave the back layer hanging down: this is the beard.',
+    ),
+    check: bi(
+      'Над бородой лежит охристый треугольник остриём вверх, а внизу висит охристая борода.',
+      'An ochre triangle pointing up lies above the beard, and the ochre beard hangs below.',
+    ),
+  },
+  {
+    do: [valley({ line: seg([0, 0.15], [1, 0.15]), moving: c('tr'), layers: { top: 1 } })],
+    say: bi(
+      'Отогните кончик этого треугольника обратно вниз так, чтобы он опустился на бороду. Охристая полоса станет краем шлема, а серебристый кончик — наносником.',
+      'Fold the tip of this triangle back down so that it drops onto the beard. The ochre band becomes the rim of the helmet, and the silver tip becomes the nose guard.',
+    ),
+    check: bi(
+      'Под охристым краем шлема посередине торчит вниз серебристый наносник, а под ним продолжается борода.',
+      'A silver nose guard points down from the middle of the ochre rim, and the beard continues below it.',
+    ),
+  },
+];
 
 export const jarlTorvind: ModelDef = {
   id: 'origami.model.jarl-torvind',
   title: bi('Ярл Торвинд: рогатый шлем', 'Jarl Torvind: horned helmet'),
   blurb: bi(
-    'Голова викинга в стальном шлеме с наносником, с двумя светлыми рогами и бородой клином: пять шагов из квадрата.',
-    'A viking head in a steel helmet with a nose guard, two pale horns and a wedge of beard: five steps from a square.',
+    'Голова викинга в остроконечном серебристом шлеме с наносником, с двумя рогами и рыжей бородой клином: девять шагов из квадрата.',
+    'A viking head in a pointed silver helmet with a nose guard, two horns and a wedge of ginger beard: nine steps from a square.',
   ),
   origin: {
     kind: 'course',
@@ -27,8 +94,8 @@ export const jarlTorvind: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Модель начинается с треугольника, сложенного пополам по диагонали. Кончик верхнего слоя, отогнутый вниз, открывает серебристую сторону и вместе с вершиной даёт ромб шлема с наносником. Два нижних угла сложены вверх через все слои по линиям из середины основания, поэтому они поднимаются выше шлема светлыми рогами, а их клапаны внизу сходятся клином бороды. Узнаваемость держится на рогах, поднятых по бокам шлема. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
-    'The model starts from a triangle folded in half along the diagonal. The tip of the top layer, folded down, shows the silver side and together with the apex forms the diamond of the helmet with its nose guard. The two bottom corners are folded up through all layers along lines from the middle of the base, so they rise above the helmet as pale horns, and their flaps meet below as a wedge of beard. The character is recognised by the horns rising at the sides of the helmet. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
+    'Модель начинается с треугольника, сложенного пополам по диагонали; боковые углы опускаются к нижнему острию, как в традиционном бумажном шлеме кабуто. Дальше последовательность своя. Кончики клапанов отгибаются вверх и наружу так, что выходят за край шлема рогами. Передний слой нижнего острия поднимается и отгибается обратно: охристая полоса становится краем шлема, а серебристый кончик наносником. Задний слой остаётся висеть внизу охристым клином бороды, поэтому голова читается как викинг, а не как самурай. Первая версия, по словам слепого зрителя, походила на тюльпан, поэтому во втором проходе модель переделана; результат проверен рендером настоящего движка. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
+    'The model starts from a triangle folded in half along the diagonal, and the side corners go down to the bottom point, as in the traditional paper kabuto helmet. From there the sequence is our own. The tips of the flaps are folded up and outwards so that they come out beyond the edge of the helmet as horns. The front layer of the bottom point is folded up and back down: the ochre band becomes the rim of the helmet, and the silver tip becomes the nose guard. The back layer stays hanging below as an ochre wedge of beard, so the head reads as a viking rather than a samurai. A blind viewer said the first version looked like a tulip, so the second pass redesigned the model; the result was checked on a render of the real engine. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
   ),
   catalog: {
     hidden: true,
@@ -37,170 +104,70 @@ export const jarlTorvind: ModelDef = {
     occasions: ['children', 'party'],
     sheets: 1,
     bases: [],
-    techniques: ['origami.valley', 'origami.colour-change'],
+    techniques: ['origami.valley', 'origami.mountain', 'origami.colour-change'],
   },
-  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.silver', back: 'paper.ivory', start: 'colour-up', kinds: ['kami', 'foil'] },
+  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.silver', back: 'paper.ochre', kinds: ['kami', 'foil'] },
   difficulty: 1,
-  minutes: 5,
+  minutes: 8,
   steps: [
+    ...helmet,
     {
-      do: [rotate({ deg: 45 })],
+      do: [mountain({ line: seg([0.146, 0.26], [0.26, 0.146]), moving: P.now(0.15, 0.146), layers: 'all' })],
       say: bi(
-        'Положите квадрат серебристой стороной вверх и поверните его углом к себе. Серебристая сторона станет шлемом, светлая — рогами и бородой.',
-        'Lay the square silver side up and turn it so that a corner points towards you. The silver side becomes the helmet, and the pale side becomes the horns and the beard.',
+        'Отогните назад левый боковой угол шлема, который выглядывает из-под рога, чтобы край шлема стал ровным.',
+        'Fold behind the left side corner of the helmet that peeks out under the horn, so that the edge of the helmet is even.',
       ),
+      check: bi('Слева под рогом больше не торчит угол шлема.', 'The corner of the helmet no longer sticks out under the horn on the left.'),
     },
     {
-      do: [valley({ line: L.diag('b'), moving: c('bl') })],
+      do: [mountain({ line: seg([0.854, 0.26], [0.74, 0.146]), moving: P.now(0.85, 0.146), layers: 'all' })],
       say: bi(
-        'Поднимите нижний угол к верхнему и сложите квадрат пополам по диагонали. Получился треугольник вершиной вверх, спереди он светлый.',
-        'Bring the bottom corner up to the top corner and fold the square in half along the diagonal. You now have a triangle pointing up, pale at the front.',
+        'Так же отогните назад правый боковой угол. Остроконечный шлем, как у древних северных воинов, готов.',
+        'Fold the right side corner behind in the same way. The pointed helmet of the ancient northern warriors is finished.',
       ),
       check: bi(
-        'Два угла сошлись наверху точно один на другом, а основание треугольника лежит горизонтально.',
-        'The two corners meet exactly on top of each other at the top, and the base of the triangle lies level.',
-      ),
-    },
-    {
-      do: [valley({ line: O2(c('bl'), a(0.625)), moving: c('bl') })],
-      say: bi(
-        'Отогните вниз только верхний слой вершины так, чтобы угол лёг на середину треугольника на четверть его высоты выше основания. Открылась серебристая сторона: вместе с вершиной она образует ромб шлема, а нижняя половина ромба станет наносником.',
-        'Fold only the top layer of the apex down so that its corner lands on the middle of the triangle a quarter of its height above the base. The silver side shows: together with the apex it forms the diamond of the helmet, and the lower half of the diamond becomes the nose guard.',
-      ),
-      check: bi(
-        'В верхней части треугольника серебристый ромб, а нижний его угол смотрит вниз, на середину основания.',
-        'A silver diamond sits in the upper part of the triangle, and its lower corner points down towards the middle of the base.',
-      ),
-      mistakes: [
-        {
-          do: [valley({ line: O2(c('bl'), a(0.625)), moving: c('bl'), layers: 'all' })],
-          why: bi(
-            'Вершина сложена вместе с задним слоем, поэтому треугольник стал короче, а шлема не видно. Разверните сгиб и опустите только передний слой.',
-            'The apex was folded together with the back layer, so the triangle became shorter and there is no helmet. Undo the fold and bring down only the front layer.',
-          ),
-        },
-      ],
-    },
-    {
-      do: [valley({ line: O1(P.center(), on(c('tl'), c('tr'), 1 / 3)), moving: c('tl'), layers: 'all' })],
-      say: bi(
-        'Сложите левый нижний угол вверх через все слои по линии от середины основания к точке на левой стороне треугольника, на трети её длины от угла. Угол поднимется выше шлема и станет левым рогом.',
-        'Fold the bottom left corner up through all layers along a line from the middle of the base to a point on the left side of the triangle, a third of its length from the corner. The corner rises above the helmet and becomes the left horn.',
-      ),
-      check: bi(
-        'Светлый острый рог торчит вверх слева от шлема, а его нижний край идёт от середины основания.',
-        'A pale pointed horn sticks up to the left of the helmet, and its lower edge runs from the middle of the base.',
-      ),
-    },
-    {
-      do: [valley({ line: O1(P.center(), on(c('br'), c('tr'), 1 / 3)), moving: c('br'), layers: 'all' })],
-      say: bi(
-        'Так же сложите правый нижний угол. Два клапана сходятся внизу клином, это борода ярла, а над шлемом стоят два рога. Ярл готов.',
-        'Fold the bottom right corner in the same way. The two flaps meet below in a wedge, which is the jarl\'s beard, and two horns stand above the helmet. The jarl is finished.',
-      ),
-      check: bi(
-        'Рога одинаковой высоты, а борода заканчивается острым углом точно под наносником.',
-        'The horns are the same height, and the beard ends in a sharp point right below the nose guard.',
+        'Шлем остроконечный, рога расходятся из-под его краёв, а под наносником висит борода.',
+        'The helmet is pointed, the horns spread from under its edges, and the beard hangs below the nose guard.',
       ),
     },
   ],
   alternatives: [
     {
       id: 'origami.model.jarl-torvind.v2',
-      title: bi('Ярл Торвинд: шлем с наносником', 'Jarl Torvind: helmet with a nose guard'),
+      title: bi('Ярл Торвинд: шлем с плоским куполом', 'Jarl Torvind: helmet with a flat dome'),
       blurb: bi(
-        'Тот же ярл с наносником, у которого кончик отогнут вверх, и с бородой, срезанной ровным краем.',
-        'The same jarl with a nose guard whose tip is turned up, and a beard trimmed to a straight edge.',
+        'Тот же ярл, у которого острая макушка шлема отогнута назад, поэтому купол становится плоским, а боковые углы шлема видны из-под рогов.',
+        'The same jarl with the sharp top of the helmet folded behind, so the dome is flat, and the side corners of the helmet show under the horns.',
       ),
       note: bi(
-        'Версия посложнее: перед основными сгибами нужна точная диагональная складка, кончик наносника складывается одним верхним слоем, а борода подрезается через все слои.',
-        'A harder version: the main folds need an accurate diagonal crease first, the tip of the nose guard is folded in the top layer only, and the beard is trimmed through all layers.',
+        'Восемь шагов: вместо подгибания боковых углов макушка отгибается назад через все слои, и сгиб должен пройти точно по горизонтали.',
+        'Eight steps: instead of tucking the side corners, the top is folded behind through all the layers, and the fold must run exactly horizontally.',
       ),
       difficulty: 2,
       minutes: 8,
       steps: [
+        ...helmet,
         {
-          do: [rotate({ deg: 45 })],
+          do: [mountain({ line: seg([0.36, 0.4], [0.64, 0.4]), moving: P.now(0.5, 0.49), layers: 'all' })],
           say: bi(
-            'Положите квадрат серебристой стороной вверх и поверните его углом к себе.',
-            'Lay the square silver side up and turn it so that a corner points towards you.',
+            'Отогните острую макушку шлема назад по горизонтали. Купол станет плоским сверху, и шлем викинга готов.',
+            'Fold the sharp top of the helmet behind along a horizontal line. The dome becomes flat on top, and the viking\'s helmet is finished.',
           ),
-        },
-        {
-          do: [foldUnfold({ line: L.diag('b'), moving: c('bl'), layers: 'all', as: 'valley' as const })],
-          say: bi(
-            'Сложите квадрат пополам по горизонтальной диагонали, совместив нижний и верхний углы, и разверните. Складка поможет точно найти середину основания.',
-            'Fold the square in half along the horizontal diagonal, bringing the bottom and top corners together, and unfold. The crease helps you find the middle of the base exactly.',
+          check: bi(
+            'Серебристый шлем с плоским верхом и двумя рогами сидит над охристой бородой, а посередине вниз смотрит наносник.',
+            'The silver helmet with a flat top and two horns sits above the ochre beard, and the nose guard points down in the middle.',
           ),
-          check: bi('Поперёк квадрата от угла до угла идёт одна складка.', 'One crease runs across the square from corner to corner.'),
-        },
-        {
-          do: [valley({ line: L.diag('b'), moving: c('bl') })],
-          say: bi(
-            'Снова поднимите нижний угол к верхнему и сложите по той же складке. Получился треугольник вершиной вверх.',
-            'Bring the bottom corner up to the top corner again and fold along the same crease. You now have a triangle pointing up.',
-          ),
-          check: bi('Углы сошлись наверху точно один на другом.', 'The corners meet exactly on top of each other at the top.'),
-        },
-        {
-          do: [valley({ line: O2(c('bl'), a(0.625)), moving: c('bl') })],
-          say: bi(
-            'Отогните вниз только верхний слой вершины так, чтобы угол лёг на середину треугольника на четверть его высоты выше основания. Открылся серебристый ромб шлема.',
-            'Fold only the top layer of the apex down so that its corner lands on the middle of the triangle a quarter of its height above the base. The silver diamond of the helmet appears.',
-          ),
-          check: bi('В верхней части треугольника серебристый ромб.', 'A silver diamond sits in the upper part of the triangle.'),
-        },
-        {
-          do: [valley({ line: O2(c('bl'), a(0.705)), moving: on(c('bl'), c('br'), 0.02) })],
-          say: bi(
-            'Отогните нижний кончик ромба обратно вверх, примерно на десятую часть его высоты. Под ним открылась светлая сторона, и наносник получил загнутый кончик.',
-            'Fold the lower tip of the diamond back up, about a tenth of its height. The pale side shows beneath it, and the nose guard gets a turned-up tip.',
-          ),
-          check: bi('Нижний угол ромба срезан, а на его месте светлый треугольник.', 'The lower corner of the diamond is cut off, and a pale triangle sits in its place.'),
-          mistakes: [
-            {
-              do: [valley({ line: O2(c('bl'), a(0.705)), moving: on(c('bl'), c('br'), 0.02), layers: 'all' })],
-              why: bi(
-                'Кончик сложен вместе со всеми слоями под ним, и сгиб прошёл через всю модель. Разверните его и отогните только кончик ромба.',
-                'The tip was folded together with all the layers under it, and the fold went through the whole model. Undo it and fold back only the tip of the diamond.',
-              ),
-            },
-          ],
-        },
-        {
-          do: [valley({ line: O1(P.center(), on(c('tl'), c('tr'), 1 / 3)), moving: c('tl'), layers: 'all' })],
-          say: bi(
-            'Сложите левый нижний угол вверх через все слои по линии от середины основания к точке на левой стороне, на трети её длины от угла. Поднялся левый рог.',
-            'Fold the bottom left corner up through all layers along a line from the middle of the base to a point on the left side, a third of its length from the corner. The left horn rises.',
-          ),
-          check: bi('Слева от шлема торчит вверх светлый рог.', 'A pale horn sticks up to the left of the helmet.'),
-        },
-        {
-          do: [valley({ line: O1(P.center(), on(c('br'), c('tr'), 1 / 3)), moving: c('br'), layers: 'all' })],
-          say: bi(
-            'Так же сложите правый нижний угол. Клапаны сошлись внизу клином бороды.',
-            'Fold the bottom right corner in the same way. The flaps meet below in a wedge of beard.',
-          ),
-          check: bi('Рога одинаковой высоты, борода заканчивается острым углом.', 'The horns are the same height, and the beard ends in a sharp point.'),
-        },
-        {
-          do: [mountain({ line: O2(P.center(), a(0.56)), moving: on(P.center(), c('tr'), 0.01), layers: 'all' })],
-          say: bi(
-            'Отогните назад самый кончик бороды через все слои. Борода станет короче и закончится ровным краем, а ярл готов.',
-            'Fold the very tip of the beard behind through all layers. The beard becomes shorter and ends in a straight edge, and the jarl is finished.',
-          ),
-          check: bi('Внизу борода срезана коротким ровным краем.', 'At the bottom the beard ends in a short straight edge.'),
         },
       ],
       final: { view: { yaw: 0, pitch: 15 } },
       expect: {
-        flat: { silhouette: /* sil:origami.model.jarl-torvind.v2 */ [[0.0286, 0.7357], [0.0757, 1.0657], [0.197, 0.9041], [0.5, 1.2071], [0.803, 0.9041], [0.9243, 1.0657], [0.9714, 0.7357], [0.5849, 0.5424], [0.4151, 0.5424]], tol: 0.01 },
+        flat: { silhouette: /* sil:origami.model.jarl-torvind.v2 */ [[0.5, -0.2071], [0.8536, 0.1464], [0.8056, 0.1944], [0.8709, 0.3678], [0.7066, 0.2934], [0.6, 0.4], [0.4, 0.4], [0.2934, 0.2934], [0.1291, 0.3678], [0.1944, 0.1944], [0.1464, 0.1464]], tol: 0.01 },
       },
     },
   ],
   final: { view: { yaw: 0, pitch: 15 } },
   expect: {
-    flat: { silhouette: /* sil:origami.model.jarl-torvind */ [[0.0286, 0.7357], [0.0757, 1.0657], [0.197, 0.9041], [0.5, 1.2071], [0.803, 0.9041], [0.9243, 1.0657], [0.9714, 0.7357], [0.5, 0.5]], tol: 0.01 },
+    flat: { silhouette: /* sil:origami.model.jarl-torvind */ [[0.5, -0.094], [0.8159, 0.2219], [0.8709, 0.3678], [0.7066, 0.2934], [0.5, 0.5], [0.2934, 0.2934], [0.1291, 0.3678], [0.1841, 0.2219]], tol: 0.01 },
   },
 };
 
@@ -210,8 +177,8 @@ export const jarlTorvindGallery = {
   name: bi('Ярл Торвинд', 'Jarl Torvind'),
   archetype: bi('викинг в рогатом шлеме с бородой', 'a viking in a horned helmet with a beard'),
   recognisedBy: bi(
-    'Викинга узнают по серебристому шлему с наносником и двум светлым рогам, поднятым по бокам.',
-    'The viking is recognised by the silver helmet with a nose guard and the two pale horns rising at its sides.',
+    'Викинга узнают по серебристому шлему с наносником, по двум рогам, которые расходятся из-под его краёв, и по рыжей бороде клином.',
+    'The viking is recognised by the silver helmet with a nose guard, the two horns spreading from under its edges and the wedge of ginger beard.',
   ),
   rightsCheck: bi(
     'Шлем с наносником и рогами — общий образ викинга из книжной иллюстрации и театра; у ярла нет кос, крыльев и примет какого-либо героя комиксов, фильмов или игр, а имя придумано для курса.',

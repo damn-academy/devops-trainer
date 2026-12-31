@@ -6,7 +6,10 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
 import { cpModel } from '../tessellations/build';
+import { between, curvedShaping, raysFrom } from './curve-pose';
 import { PAPER, squareFrame, scoreArc, type Step } from '../tessellations/cp-lib';
+
+const F = squareFrame();
 
 export const curvedLens: ModelDef = cpModel({
   slug: 'curved-lens',
@@ -28,8 +31,8 @@ export const curvedLens: ModelDef = cpModel({
   segs: [],
   after: () => [
     {
-      do: [],
-      say: bi("Сложите обе дуги долинами понемногу, на весу, сводя углы листа за дугами навстречу друг другу. Не прижимайте бумагу к столу: середина линзы выгнется вдоль диагонали, части листа за дугами поднимутся, и модель станет похожа на лодочку.", "Fold both arcs as valleys a little at a time, in the air, bringing the corners beyond the arcs towards each other. Do not press the paper to the table: the middle of the lens bends along the diagonal, the parts beyond the arcs rise, and the model looks like a boat."),
+      do: curvedShaping(F, [...raysFrom(F, [1, 0], between(90, 180, 10)), ...raysFrom(F, [0, 1], between(270, 360, 10))], [{ tag: 'pose-arc1', c: [1, 0], r: 1, from: 90, to: 180, mv: 'V' }, { tag: 'pose-arc2', c: [0, 1], r: 1, from: 270, to: 360, mv: 'V' }]) as never[],
+      say: bi("Сложите обе дуги долинами понемногу, на весу, сводя углы листа за дугами навстречу друг другу. Не прижимайте бумагу к столу: середина линзы выгнется вдоль диагонали, части листа за дугами поднимутся, и модель станет похожа на лодочку. Тонкие прямые на схеме показывают, вдоль каких линий бумага изгибается между дугами; их не продавливают, они появляются сами.", "Fold both arcs as valleys a little at a time, in the air, bringing the corners beyond the arcs towards each other. Do not press the paper to the table: the middle of the lens bends along the diagonal, the parts beyond the arcs rise, and the model looks like a boat. The thin straight lines on the diagram show where the paper bends between the arcs; do not crease them, they appear by themselves."),
       check: bi("Лист больше не лежит плоско: он изогнут вдоль складок и держит форму сам.", "The sheet no longer lies flat: it is curved along the creases and keeps its shape by itself."),
     } as Step,
   ],

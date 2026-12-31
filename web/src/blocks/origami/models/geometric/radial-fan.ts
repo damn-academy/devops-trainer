@@ -34,6 +34,7 @@ export const radialFan: ModelDef = cpModel({
   frame: squareFrame(),
   precrease: fanPrecrease,
   segs: SEGS,
+  final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.6 }], view: { yaw: 30, pitch: 30 } },
   collapse: {
     say: bi("Сложите лучи гармошкой, начиная от нижнего края: долина, гора, долина и так до левого края. Прижмите все складки у угла, и лист соберётся в узкий веер.", "Pleat the rays starting from the bottom edge: valley, mountain, valley and so on to the left edge. Press all the creases at the corner, and the sheet gathers into a narrow fan."),
     check: bi("Лист собрался в узкий клин с углом 11,25° у вершины, а противоположный угол листа торчит из него длинным лучом.", "The sheet has gathered into a narrow wedge with an 11.25° angle at the tip, and the opposite corner of the sheet sticks out of it as a long ray."),

@@ -78,6 +78,7 @@ export const miuraOri: ModelDef = cpModel({
   frame: squareFrame(),
   precrease: (book) => squareGridSteps(book, 4, 'vertical'),
   segs: SEGS,
+  final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.4 }], view: { yaw: 30, pitch: 30 } },
   edges: { say: bi("Сложите и разверните семь зигзагов поперёк листа: каждый проходит через три вертикальные складки, поднимаясь и опускаясь на половину полосы. Зигзаги через один складывайте горой и долиной.", "Fold and unfold seven zigzags across the sheet: each crosses the three vertical creases, rising and falling by half a strip. Fold every other zigzag as a mountain and the rest as valleys."), check: bi("Лист покрыт рядами одинаковых параллелограммов, а зигзаги в соседних рядах повторяют друг друга.", "The sheet is covered with rows of equal parallelograms, and the zigzags of neighbouring rows repeat each other.") },
   collapse: {
     say: bi("Сожмите лист сразу в двух направлениях: зигзаги сложатся гармошкой, а вертикальные складки на каждом зигзаге сменят направление сами. Если тянуть за противоположные углы, лист раскроется так же одним движением.", "Squeeze the sheet in both directions at once: the zigzags fold like an accordion, and the vertical creases change direction at every zigzag on their own. Pulled by opposite corners, the sheet opens in the same single motion."),

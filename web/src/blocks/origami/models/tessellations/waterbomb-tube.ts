@@ -4,6 +4,7 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
 import { cpModel } from './build';
+import { tagAll } from '../geometric/curve-pose';
 import { PAPER, type Seg, grid, rectFrame, waterbombPrecrease } from './cp-lib';
 
 // The collapse pattern in grid units of 1/8: [x1, y1, x2, y2, mountain or valley].
@@ -33,7 +34,7 @@ const SEGS: readonly Seg[] = grid(8, RAW);
 // The folded flat silhouette computed by the same folder.
 const SILHOUETTE: [number, number][] = [[-0.125, 0.125], [0, 0.25], [0.125, 0.125], [0, 0]];
 
-export const waterbombTube: ModelDef = cpModel({
+export const waterbombTube: ModelDef = tagAll(cpModel({
   slug: 'waterbomb-tube',
   title: bi("Бомбочковый цилиндр", "Waterbomb tube"),
   blurb: bi("Бомбочковая тесселяция на полосе 2 : 1, свёрнутая в трубу, которая сжимается и пружинит.", "The waterbomb tessellation on a 2 : 1 strip, rolled into a tube that squashes and springs back."),
@@ -49,6 +50,6 @@ export const waterbombTube: ModelDef = cpModel({
     say: bi("Переложите складки: горизонтальные — горы, диагональные — долины, и сложите полосу ряд за рядом в бомбочки, как в бомбочковой тесселяции. Потом раскройте сложенную полосу наполовину и сведите её короткие края: бомбочки встанут пирамидками по кругу, и полоса замкнётся в трубу, а края соединяются, если вставить крайний ряд пирамидок в соседний.", "Reassign the creases: horizontals as mountains, diagonals as valleys, and collapse the strip row by row into waterbombs, as in the waterbomb tessellation. Then open the folded strip halfway and bring its short edges together: the waterbombs stand up as little pyramids round a circle and the strip closes into a tube; join the edges by tucking the end row of pyramids into the next."),
     check: bi("Полоса собралась в плотный треугольник из восьми бомбочек.", "The strip has gathered into a dense triangle of eight waterbombs."),
   },
-  final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.3 }], view: { yaw: 25, pitch: 20 } },
+  final: { shaping: [{ kind: 'open', region: 'all', angle: 120 }], view: { yaw: 25, pitch: 20 } },
   silhouette: SILHOUETTE,
-});
+}));

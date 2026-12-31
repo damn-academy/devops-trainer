@@ -8,11 +8,12 @@
 
 import { describe, expect, it } from 'vitest';
 import { foldFlat, silhouette } from '../src/engine/fold/design/flatfold';
-import { clearTimelineCache, timeline } from '../src/engine/fold/seq';
+import { clearTimelineCache, registerModels, timeline } from '../src/engine/fold/seq';
+import { blintz } from '../src/blocks/origami/models/bases/blintz';
 import type { Vec2 } from '../src/engine/fold/types';
 import { DESIGN_MODELS } from '../src/blocks/origami/models/design';
 import { pieces } from '../src/blocks/origami/models/design/kit';
-import { bpBeetlePattern, bpLatticePattern, lizardLayout, lizardPattern, star8Pattern, striderPattern, turtlePattern } from '../src/blocks/origami/models/design/patterns';
+import { bpBeetlePattern, bpLatticePattern, lizardLayout, lizardPattern, striderPattern, turtlePattern } from '../src/blocks/origami/models/design/patterns';
 import { rabbitTiling } from '../src/engine/fold/design/rabbit';
 
 
@@ -71,6 +72,7 @@ function sameShape(a0: Vec2[], b0: Vec2[], tol: number) {
 }
 
 describe('design models fold', () => {
+  registerModels([blintz]);
   for (const m of DESIGN_MODELS) {
     it(m.id, () => {
       clearTimelineCache();
@@ -88,7 +90,7 @@ describe('design models fold', () => {
 
 describe('design patterns', () => {
   const SQ: Vec2[] = [[0, 0], [1, 0], [1, 1], [0, 1]];
-  const cases = { 'design-lizard': lizardPattern, 'design-water-strider': striderPattern, 'design-sea-turtle': turtlePattern, 'design-star8': star8Pattern, 'design-bp-beetle': bpBeetlePattern };
+  const cases = { 'design-lizard': lizardPattern, 'design-water-strider': striderPattern, 'design-sea-turtle': turtlePattern, 'design-bp-beetle': bpBeetlePattern };
   for (const [slug, f] of Object.entries(cases)) {
     it(`${slug}: the pattern folds flat in the design engine and gives the declared shape`, () => {
       const fd = foldFlat({ boundary: SQ, creases: pieces(f()) });

@@ -1,7 +1,7 @@
 // Generated from the P6 reference description; the 2D diagram and the 3D fold come from these steps.
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { mountain, valley } from '../../../../engine/fold/ops';
+import { mountain, rotate, valley } from '../../../../engine/fold/ops';
 import { O1, O2 } from '../../../../engine/fold/axioms';
 import { P, L } from '../../../../engine/fold/refs';
 
@@ -82,11 +82,16 @@ export const cicada: ModelDef = {
       say: bi("Отогните так же назад правую сторону.", "Mountain-fold the right side behind in the same way."),
       check: bi("Модель симметрична, бока убраны назад одинаково.", "The model is symmetrical, and both sides are tucked behind equally."),
     },
+    {
+      do: [rotate({ deg: -135 })],
+      say: bi("Поверните цикаду так, чтобы полосы на голове оказались сверху, а крылья смотрели вниз и в стороны. Так цикада сидит на стволе дерева.", "Turn the cicada so that the bands on its head are at the top and the wings point down and outwards. This is how a cicada sits on a tree trunk."),
+      check: bi("Голова с белыми полосами сверху, два зелёных крыла расходятся вниз. Цикада готова.", "The head with its white bands is at the top, and two green wings spread downwards. The cicada is finished."),
+    },
   ],
   final: {
     view: { yaw: 0, pitch: 0 },
   },
   expect: {
-    flat: { silhouette: [[0.15, 0.2], [0.15, 0.5625], [0.46154, 0.69231], [0.38235, 0.5], [0.5, 0.5], [0.5, 0.38235], [0.69231, 0.46154], [0.5625, 0.15], [0.2, 0.15]], tol: 0.01 },
+    flat: { silhouette: [[0.3858, 0.7693], [0.1295, 0.5129], [0.258, 0.2009], [0.338, 0.3928], [0.4212, 0.3096], [0.5043, 0.3928], [0.5843, 0.2009], [0.7128, 0.5129], [0.4565, 0.7693]], tol: 0.01 },
   },
 };

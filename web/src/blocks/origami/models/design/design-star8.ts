@@ -1,66 +1,71 @@
-// The eight-pointed star base of module 14: eight equal flaps from the
-// corners and the side middles at scale 0.25, folded by the universal
-// molecule of the whole square.
+// The eight-pointed star of module 14: the blintz base with its four flaps
+// folded back out. Four rays are flaps, the other four are the corners of
+// the square, so the lesson can compare a ray that costs a whole flap with
+// a ray that comes for free.
 
 import { bi } from '../../../../core/i18n';
 import { L, P } from '../../../../engine/fold/refs';
-import { foldUnfold } from '../../../../engine/fold/ops';
-import type { ModelDef } from '../../../../engine/fold/types';
-import { assigned, collapseDesign } from './kit';
-import { star8Pattern } from './patterns';
+import { use, valley } from '../../../../engine/fold/ops';
+import type { ModelDef, Vec2 } from '../../../../engine/fold/types';
 
-export const STAR8_CODE = 'VVVVMMVVVVVMMMMMMVVVMVVMVMMVVMMVMVVMVMMVMVVM';
+const now = (a: Vec2, b: Vec2) => L.now(a, b);
 
 export const designStar8: ModelDef = {
   id: 'origami.model.design-star8',
-  title: bi('Восьмилучевая база', 'Eight-flap star base'),
+  title: bi('Восьмиконечная звезда', 'Eight-pointed star'),
   blurb: bi(
-    'Восемь одинаковых клапанов из углов и середин сторон: база, на которой видно, во что обходится каждый лишний клапан.',
-    'Eight equal flaps from the corners and the side middles: a base that shows what every extra flap costs.',
+    'Звезда из базовой формы «блинчик»: четыре луча дают отогнутые клапаны, а ещё четыре луча дают углы квадрата.',
+    'A star from the blintz base: four rays come from flaps folded back out, and four more come from the corners of the square.',
   ),
   origin: {
     kind: 'course',
-    note: bi('Спроектирована в курсе damn.academy методом дерева и универсальной молекулой.', 'Designed in the damn.academy course by the tree method and the universal molecule.'),
-    sources: ['lang-ods', 'demaine-gfa'],
+    note: bi('Модель собрана для курса damn.academy из базовой формы «блинчик».', 'Put together for the damn.academy course from the blintz base.'),
+    sources: [],
   },
   designNote: bi(
-    'Дерево — звезда из восьми рёбер одной длины, кончики стоят в углах и серединах сторон, масштаб 0,25. Активный многоугольник — весь квадрат. Его стороны сдвигаются внутрь на ½ − √2/4 ≈ 0,146, середины соседних сторон становятся активными, четыре угловых треугольника складываются заячьими ушами с общей точкой биссектрис в (¼, ¼), а внутренний квадрат стягивается в центр. Все складки идут под углами, кратными 22,5°.',
-    'The tree is a star of eight equal edges, the tips stand in the corners and the side middles, scale 0.25. The active polygon is the whole square. Its sides move in by ½ − √2/4 ≈ 0.146, the middles of neighbouring sides become active, the four corner triangles fold as rabbit ears whose bisectors meet at (¼, ¼), and the inner square shrinks to the centre. Every crease runs at a multiple of 22.5°.',
+    'Четыре угла листа складываются к центру, и получается квадрат вдвое меньше листа с четырьмя клапанами. Каждый клапан отгибается обратно наружу по линии, проведённой на трети его высоты от сгиба, поэтому кончик выступает за край квадрата тоже на треть высоты клапана. Отогнутые кончики показывают изнанку бумаги, а углы квадрата остаются лицевого цвета, так что лучи чередуют цвета. Клапанами здесь служат только четыре луча из восьми, и в этом отличие звезды от базы с восемью клапанами, которую упаковывают в уроке: там каждому лучу нужна своя доля листа. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение с авторскими моделями проводит рецензент прав перед выпуском.',
+    'The four corners of the sheet are folded to the centre, which gives a square half the size of the sheet with four flaps. Each flap is folded back out along a line a third of its height from the fold, so the tip sticks out past the edge of the square by a third of the flap’s height as well. The folded tips show the back of the paper, while the corners of the square keep the front colour, so the rays alternate in colour. Only four of the eight rays are flaps here, and this is what separates the star from the eight-flap base packed in the lesson, where every ray needs its own share of the sheet. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) for matches with designers’ models before release.',
   ),
   catalog: {
     category: 'design',
-    tags: ['star', 'base', 'tree-method', '22-5'],
+    tags: ['star', 'blintz'],
     occasions: ['new-year'],
     sheets: 1,
-    techniques: ['origami.circle-packing', 'origami.active-path', 'origami.molecule', 'origami.uniaxial-base'],
+    bases: ['origami.base.blintz'],
+    techniques: ['origami.valley'],
     hidden: true,
   },
-  paper: { shape: 'square', sizeCm: [20, 35], front: 'paper.crimson', back: 'paper.white', kinds: ['kami'] },
-  difficulty: 4,
-  minutes: 35,
+  paper: { shape: 'square', sizeCm: [15, 25], front: 'paper.crimson', back: 'paper.white', kinds: ['kami'] },
+  difficulty: 1,
+  minutes: 8,
   steps: [
+    use('origami.base.blintz'),
     {
-      do: [foldUnfold({ line: L.diag('a'), moving: P.corner('br') }), foldUnfold({ line: L.diag('b'), moving: P.corner('bl') })],
+      do: [
+        valley({ line: now([2 / 3, 0], [0, 2 / 3]), moving: P.corner('bl') }),
+        valley({ line: now([1 / 3, 1], [1, 1 / 3]), moving: P.corner('tr') }),
+      ],
       say: bi(
-        'Положите квадрат белой стороной вверх. Сложите и разверните обе диагонали.',
-        'Lay the square white side up. Fold and unfold both diagonals.',
+        'Возьмите два противоположных клапана. Отогните каждый обратно наружу по линии, которая идёт параллельно его сгибу на трети высоты клапана.',
+        'Take two opposite flaps. Fold each of them back out along a line that runs parallel to its fold, a third of the way up the flap.',
       ),
-      check: bi('Диагонали пересекаются в центре листа.', 'The diagonals cross in the centre of the sheet.'),
+      check: bi(
+        'Кончики двух клапанов выступают за края квадрата и показывают белую сторону бумаги.',
+        'The tips of the two flaps stick out past the edges of the square and show the white side of the paper.',
+      ),
     },
     {
-      do: [foldUnfold({ line: L.through(P.mid('left'), P.mid('right')), moving: P.corner('bl') }), foldUnfold({ line: L.through(P.mid('bottom'), P.mid('top')), moving: P.corner('bl') })],
-      say: bi('Сложите лист пополам снизу вверх и разверните, затем слева направо и разверните.', 'Fold the sheet in half bottom to top and unfold, then left to right and unfold.'),
-      check: bi('Восемь складок расходятся из центра через равные углы в 45°.', 'Eight creases radiate from the centre at equal angles of 45°.'),
-    },
-    {
-      do: [collapseDesign(assigned(star8Pattern(), STAR8_CODE))],
-      say: bi(
-        'Наметьте ромб, вершины которого лежат на средних линиях на 0,146 стороны от краёв, и в каждом угловом треугольнике биссектрисы до точки (¼, ¼) с перпендикулярами из неё к краям. Затем сложите базу целиком: восемь клапанов собираются вокруг одной оси.',
-        'Crease the diamond whose vertices lie on the midlines 0.146 of the side from the edges, and in each corner triangle the bisectors up to the point (¼, ¼) with the perpendiculars from it to the edges. Then collapse the whole base: eight flaps gather around one axis.',
+      do: [
+        valley({ line: now([1 / 3, 0], [1, 2 / 3]), moving: P.corner('br') }),
+        valley({ line: now([0, 1 / 3], [2 / 3, 1]), moving: P.corner('tl') }),
+      ],
+      say: bi('Так же отогните два оставшихся клапана.', 'Fold the other two flaps back out in the same way.'),
+      check: bi(
+        'Получилась восьмиконечная звезда: четыре белых луча из клапанов чередуются с четырьмя красными лучами из углов квадрата.',
+        'The result is an eight-pointed star: four white rays from the flaps alternate with four red rays from the corners of the square.',
       ),
-      check: bi('Все восемь клапанов одной длины.', 'All eight flaps have the same length.'),
     },
   ],
   final: { view: { yaw: 20, pitch: 30 } },
-  expect: { flat: { silhouette: [[0, 0], [0.25, 0], [0.25, 0.3964], [0, 0.1464]], tol: 0.01 } },
+  expect: { flat: { silhouette: /* sil */ [[0.6667,0.8333],[0.5,1],[0.3333,0.8333],[0.1667,0.8333],[0.1667,0.6667],[0,0.5],[0.1667,0.3333],[0.1667,0.1667],[0.3333,0.1667],[0.5,0],[0.6667,0.1667],[0.8333,0.1667],[0.8333,0.3333],[1,0.5],[0.8333,0.6667],[0.8333,0.8333]], tol: 0.01 } },
 };

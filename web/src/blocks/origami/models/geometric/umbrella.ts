@@ -35,6 +35,7 @@ export const umbrella: ModelDef = cpModel({
   frame: polygonFrame(32, -90 - 180 / 32, 'circle'),
   precrease: umbrellaPrecrease,
   segs: SEGS,
+  final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.15 }], view: { yaw: 30, pitch: 30 } },
   collapse: {
     say: bi("Переложите складки: пять долин и три горы в порядке, который показывает схема. Сведите все сектора вместе, как спицы закрывающегося зонтика.", "Reassign the creases: five valleys and three mountains in the order the diagram shows. Bring all the sectors together like the ribs of a closing umbrella."),
     check: bi("Круг сложился в один сектор с углом 45°, и все восемь слоёв лежат друг на друге.", "The circle has folded into a single 45° sector with all eight layers on one another."),
