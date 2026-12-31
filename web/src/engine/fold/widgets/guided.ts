@@ -355,17 +355,10 @@ export function buildGuided(root: HTMLElement, g: GuideSpec, ctx: WidgetCtx, o: 
     }
   }
 
-  function hint(text: string, near?: Vec2): void {
+  /** A bubble at the bottom of the stage, so the paper it talks about stays in view. */
+  function hint(text: string, _near?: Vec2): void {
     bubble.textContent = text;
     bubble.hidden = false;
-    const p = near ? stage.project(at3(near)) : null;
-    if (p) {
-      bubble.style.left = `${Math.max(8, Math.min(stage.el.clientWidth - 248, p[0] - 120))}px`;
-      bubble.style.top = `${Math.max(8, p[1] < stage.el.clientHeight / 2 ? p[1] + 24 : p[1] - 24 - 90)}px`;
-    } else {
-      bubble.style.left = '8px';
-      bubble.style.top = '8px';
-    }
   }
 
   // ── Steps ──────────────────────────────────────────────────────────────

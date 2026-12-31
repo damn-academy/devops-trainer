@@ -46,6 +46,8 @@ export interface PickProps {
   figure?: Pic;
   options: PickOption[];
   explain?: Bi;
+  /** 'exam': no reasons, no second try; the board reads the recorded result. */
+  mode?: 'lesson' | 'exam';
 }
 
 const T = {
@@ -74,7 +76,13 @@ export async function drawPic(p: Pic): Promise<string> {
   const tl: Timeline = timeline(model);
   if (p.as === 'diagram') return renderStep(tl, tl.steps.length - 1, { lang: L, hideResult: true, number: undefined });
   let s = tl.final;
-  if (p.as === 'unfolded') s = applyOp(s, unfold({ all: true }), tl.steps.length).state;
+  if (p.as === 'unfolded') {
+    try {
+      s = applyOp(s, unfold({ all: true }), tl.steps.length).state;
+    } catch {
+      /* nothing folded: the sheet is already open */
+    }
+  }
   if (p.as === 'behind') s = fromBehind(s);
   return renderState(s, { front: model.paper.front, back: model.paper.back, lang: L });
 }
@@ -90,6 +98,7 @@ export function mountPick(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): M
   const verdict = h('p', { class: 'fold-pick-verdict', 'aria-live': 'polite' });
   const againBtn = h('button', { type: 'button', class: 'btn small ghost', hidden: true, onclick: () => reset() }, t(T.again)) as HTMLButtonElement;
   root.append(...([h('p', { class: 'fold-pick-prompt' }, t(p.prompt)), fig, list, verdict, againBtn].filter(Boolean) as HTMLElement[]));
+  const exam = p.mode === 'exam' || !!ctx.exam;
   let answered = false;
   let disposed = false;
   const buttons: HTMLButtonElement[] = [];
@@ -130,13 +139,19 @@ export function mountPick(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): M
       b.classList.add(p.options[j].correct ? 'is-right' : m === n ? 'is-wrong' : 'is-other');
       b.setAttribute('aria-checked', String(m === n));
       b.setAttribute('aria-disabled', 'true');
-      if (m === n || p.options[j].correct) whys[m].hidden = false;
+      if (!exam && (m === n || p.options[j].correct)) whys[m].hidden = false;
     });
-    verdict.textContent = `${t(ok ? T.right : T.wrong)}${p.explain ? ` ${t(p.explain)}` : ''}`;
-    verdict.className = `fold-pick-verdict ${ok ? 'ok' : 'err'}`;
+    if (exam) {
+      // In an exam the choice is recorded and only the chosen option is marked, without the verdict.
+      buttons.forEach((b) => b.classList.remove('is-right', 'is-wrong', 'is-other'));
+      buttons[n].classList.add('is-chosen');
+    } else {
+      verdict.textContent = `${t(ok ? T.right : T.wrong)}${p.explain ? ` ${t(p.explain)}` : ''}`;
+      verdict.className = `fold-pick-verdict ${ok ? 'ok' : 'err'}`;
+    }
     if (p.id) ctx.record({ kind: 'x.fold.result', id: p.id, score: ok ? 1 : 0, solved: ok, folds: 0 });
-    if (ok && !ctx.exam) ctx.complete();
-    if (!ok && !ctx.exam) againBtn.hidden = false;
+    if (ok && !exam) ctx.complete();
+    if (!ok && !exam) againBtn.hidden = false;
   }
 
   function reset(): void {

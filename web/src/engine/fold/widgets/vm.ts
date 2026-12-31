@@ -29,12 +29,12 @@ const T = {
   valley: bi('Долина', 'Valley'),
   mountain: bi('Гора', 'Mountain'),
   valleySay: bi(
-    'Нижнюю половину листа поднимают к себе, и бумага прогибается впадиной, буквой V. На схеме такую складку рисуют пунктиром, а стрелка с залитым наконечником показывает, что бумага ложится сверху.',
-    'The bottom half of the sheet is lifted towards you, and the paper dips into a trough, a V. A diagram draws this fold as a dashed line, and an arrow with a filled head shows that the paper comes over the top.',
+    'Правую половину листа поднимают к себе, и бумага прогибается впадиной, буквой V. На схеме такую складку рисуют пунктиром, а стрелка с залитым наконечником показывает, что бумага ложится сверху.',
+    'The right half of the sheet is lifted towards you, and the paper dips into a trough, a V. A diagram draws this fold as a dashed line, and an arrow with a filled head shows that the paper comes over the top.',
   ),
   mountainSay: bi(
-    'Нижнюю половину листа уводят от себя, назад, и бумага встаёт гребнем, буквой Λ. На схеме такую складку рисуют штрихом с двумя точками, а стрелка с полым наконечником показывает, что бумага уходит за лист.',
-    'The bottom half of the sheet is taken away from you, behind, and the paper rises into a ridge, a Λ. A diagram draws this fold as a dash and two dots, and an arrow with a hollow head shows that the paper goes behind the sheet.',
+    'Правую половину листа уводят от себя, назад, и бумага встаёт гребнем, буквой Λ. На схеме такую складку рисуют штрихом с двумя точками, а стрелка с полым наконечником показывает, что бумага уходит за лист.',
+    'The right half of the sheet is taken away from you, behind, and the paper rises into a ridge, a Λ. A diagram draws this fold as a dash and two dots, and an arrow with a hollow head shows that the paper goes behind the sheet.',
   ),
   flip: bi('Перевернуть оба листа', 'Turn both sheets over'),
   unflip: bi('Вернуть листы как было', 'Turn the sheets back'),
@@ -58,7 +58,7 @@ interface Panel {
 /** The sheet with one crease across the middle, unfolded: both halves bend about it. */
 function creasedSheet(paper: PaperDef): FlatState {
   const s0 = initialState(paper);
-  return applyOp(s0, foldUnfold({ line: { k: 'now', a: [0, 0.5], b: [1, 0.5] }, moving: { k: 'now', x: 0.5, y: 0.2 }, as: 'valley' }), 0).state;
+  return applyOp(s0, foldUnfold({ line: { k: 'now', a: [0.5, 0], b: [0.5, 1] }, moving: { k: 'now', x: 0.8, y: 0.5 }, as: 'valley' }), 0).state;
 }
 
 /**
@@ -78,11 +78,12 @@ function bentFrame(s: FlatState, kind: 'valley' | 'mountain', a: number, turn: n
         ...layer,
         point: (f, q): Vec3 => {
           const p = layer.point(f, q);
-          const d = p[1] - 0.5;
-          const y = 0.5 + d * Math.cos(a);
+          // Bend about the crease x = 0.5: both halves rise (valley) or sink (mountain).
+          const d = p[0] - 0.5;
+          const x0 = d * Math.cos(a);
           const z = p[2] + sg * Math.abs(d) * Math.sin(a);
-          const x0 = p[0] - 0.5;
-          return [0.5 + x0 * Math.cos(b) - z * Math.sin(b), y, x0 * Math.sin(b) + z * Math.cos(b)];
+          // Turn over about the crease line itself: the V becomes a Λ.
+          return [0.5 + x0 * Math.cos(b) - z * Math.sin(b), p[1], x0 * Math.sin(b) + z * Math.cos(b)];
         },
       },
     ],
@@ -90,7 +91,7 @@ function bentFrame(s: FlatState, kind: 'valley' | 'mountain', a: number, turn: n
 }
 
 function diagramOf(kind: 'valley' | 'mountain', paper: PaperDef): string {
-  const op = (kind === 'valley' ? valley : mountain)({ line: { k: 'now', a: [0, 0.5], b: [1, 0.5] }, moving: { k: 'now', x: 0.5, y: 0.1 } });
+  const op = (kind === 'valley' ? valley : mountain)({ line: { k: 'now', a: [0.5, 0], b: [0.5, 1] }, moving: { k: 'now', x: 0.9, y: 0.5 } });
   const model = { id: `origami.inline.vm-${kind}`, title: bi('', ''), paper, steps: [{ do: [op], say: bi('', '') }] } as unknown as ModelDef;
   try {
     return renderStep(timeline(model), 0, { lang: lang(), hideResult: true });
@@ -117,7 +118,7 @@ export function mountVm(el: HTMLElement, rawProps: unknown, _ctx: WidgetCtx): Mo
     const stage = new Stage({ paint, label: t(T.stage(kind === 'valley' ? T.valley : T.mountain)) });
     stage.orbitEnabled = false;
     // Low and a little from the side, so the V and the Λ read in profile.
-    stage.setView(0.5, -1.15);
+    stage.setView(0.18, -1.32);
     stage.frameOn([sheet]);
     const icon = h('span', { class: 'fold-vm-icon' });
     const title = h('h4', { class: 'fold-vm-title' });
@@ -151,7 +152,7 @@ export function mountVm(el: HTMLElement, rawProps: unknown, _ctx: WidgetCtx): Mo
     if (!t0) t0 = now;
     const k = ((now - t0) / 3200) % 1;
     // Bend up to 55°, hold, open, hold: a slow breath.
-    const a = still ? 0.75 : 0.96 * (k < 0.35 ? Math.sin((k / 0.35) * Math.PI / 2) : k < 0.6 ? 1 : k < 0.9 ? Math.cos(((k - 0.6) / 0.3) * Math.PI / 2) : 0);
+    const a = still ? 0.6 : 0.75 * (k < 0.35 ? Math.sin((k / 0.35) * Math.PI / 2) : k < 0.6 ? 1 : k < 0.9 ? Math.cos(((k - 0.6) / 0.3) * Math.PI / 2) : 0);
     const dt = turnGoal - turn;
     turn = Math.abs(dt) < 0.01 ? turnGoal : turn + Math.sign(dt) * 0.025;
     for (const p of panels) p.stage.show(bentFrame(sheet, p.kind, a * 0.96, still ? turnGoal : turn));

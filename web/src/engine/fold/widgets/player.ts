@@ -208,6 +208,7 @@ function buildLoop(root: HTMLElement, model: ModelDef, tl: Timeline): { dispose(
   const v = model.final?.view;
   if (v) stage.setView(((v.yaw ?? 0) * Math.PI) / 180, -((v.pitch ?? 30) * Math.PI) / 180);
   stage.frameOn([tl.start, ...tl.steps.map((s) => s.after)]);
+  stage.zoomBy(1.5);
   root.append(h('div', { class: 'fold-loop' }, stage.el));
   const N = tl.steps.length;
   const durs = tl.steps.map((s) => stepDuration(s) * 700);
@@ -440,7 +441,7 @@ class BuildView {
     );
     const tools = h('div', { class: 'fold-tools' }, this.behindBtn, o.onBack ? btn(T.toDiagram, 'ghost', o.onBack) : null);
     this.check = h('p', { class: 'fold-check small' });
-    this.desc = h('p', { class: 'fold-describe muted small' });
+    this.desc = h('p', { class: 'fold-describe visually-hidden' });
     this.pic = h('div', { class: 'fold-step-pic fold-step-pic-watch' });
     this.self = h('div', { class: 'fold-selfcheck-host' });
     const text = h('div', { class: 'fold-text', id: `${o.id}-text` }, this.check, this.desc);

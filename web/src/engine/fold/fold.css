@@ -122,7 +122,7 @@
 .fold-guide-mark:focus-visible { outline: 3px solid var(--focus); }
 @keyframes fold-pulse { from { transform: scale(0.6); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .fold-guide-mark.is-target::after { animation: none; } }
-.fold-guide-bubble { position: absolute; z-index: 3; width: 240px; max-width: calc(100% - 16px); padding: 10px 12px; border-radius: 10px; background: var(--surface); color: var(--ink); border: 2px solid var(--c-err, crimson); box-shadow: 0 4px 14px rgb(0 0 0 / 0.2); font-size: 0.95rem; line-height: 1.35; }
+.fold-guide-bubble { position: absolute; z-index: 3; left: 8px; right: 8px; bottom: 8px; max-width: 520px; margin: 0 auto; padding: 10px 12px; border-radius: 10px; background: var(--surface); color: var(--ink); border: 2px solid var(--c-err, crimson); box-shadow: 0 4px 14px rgb(0 0 0 / 0.2); font-size: 0.95rem; line-height: 1.35; }
 .fold-guide-choices { display: flex; flex-wrap: wrap; gap: 10px; }
 .fold-guide-choice { min-height: 56px; display: inline-flex; align-items: center; gap: 10px; font-size: 1.02rem; padding: 8px 18px; flex: 1 1 200px; justify-content: center; }
 .fold-guide-valley .fold-icon { color: rgb(41, 107, 217); }
@@ -162,6 +162,10 @@
 .fold-pick-option.is-right { border-color: var(--c-ok, green); box-shadow: inset 0 0 0 1px var(--c-ok, green); }
 .fold-pick-option.is-wrong { border-color: var(--c-err, crimson); box-shadow: inset 0 0 0 1px var(--c-err, crimson); }
 .fold-pick-option.is-other { opacity: 0.6; }
+.fold-pick-option.is-chosen { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .fold-pick-verdict { margin: 0; min-height: 1.4em; }
 .fold-pick-verdict.ok { color: var(--c-ok, green); font-weight: 600; }
 .fold-pick-verdict.err { color: var(--c-err, crimson); }
+
+/* The hidden attribute must win over the display of buttons and panels. */
+.fold-task [hidden], .fold-pick [hidden], .fold-vm-wrap [hidden], .fold-player [hidden] { display: none !important; }
