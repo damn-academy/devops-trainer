@@ -434,8 +434,12 @@ describe('fold kernel: bird base legs and kite ends', () => {
   it('a valley of the back layers of a leg, under its front layers, cannot turn without passing through them', () => {
     const s0 = birdBase();
     const r = applyOp(s0, narrowRight(false), s0.step);
+    // The moved layers end between other layers, so the engine animates the fold with the solver (R-NYF-5) ...
+    expect(r.plan.anim.kind).toBe('solver');
+    // ... because a rigid turn would pass through the front layers.
+    const rigid = { ...r.plan.anim, kind: 'rigid' as const };
     const free = (hinges: 'common' | 'layers') => {
-      for (let t = 1; t < 16; t++) if (collisions(rigidPose(r.state, r.plan.anim, t / 16, undefined, hinges), undefined, 1).length) return false;
+      for (let t = 1; t < 16; t++) if (collisions(rigidPose(r.state, rigid, t / 16, undefined, hinges), undefined, 1).length) return false;
       return true;
     };
     expect(free('common') || free('layers')).toBe(false);
