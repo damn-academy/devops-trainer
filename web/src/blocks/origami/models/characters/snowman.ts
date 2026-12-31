@@ -49,15 +49,15 @@ function neckSteps(s: Shape): StepDef[] {
       do: [collapse({ cp: { creases: neckCP(uB, n) }, fixed: P.paper(0.05, W / 2) })],
       say: first
         ? bi(
-            'Ниже середины полоски сложите поперёк неё гармошку: согните верхнюю часть вниз, а потом снова вверх, чтобы ступенька между сгибами была шириной примерно в четверть ширины полоски. Не прижимая гармошку, сузьте её с обоих краёв: на каждом краю загните уголки гармошки под углом 45 градусов так, чтобы сгибы начинались почти от середины её ширины. Передние уголки ложатся на лицевую сторону и открывают чёрную изнанку, задние уходят назад, а средний слой гармошки поворачивается между ними. Теперь прижмите всё: контур сужается и делит снеговика на шары, а чёрные треугольники спереди стали шарфом.',
-            'Below the middle of the strip fold a pleat across it: bend the upper part down and then up again, so that the step between the folds is about a quarter of the width of the strip. Without pressing the pleat flat, narrow it at both edges: at each edge fold the corners of the pleat in at 45 degrees, with the folds starting almost halfway across it. The front corners lie on the front and show the black side, the back corners go behind, and the middle layer of the pleat swivels between them. Now press everything flat: the outline pinches in and divides the snowman into balls, and the black triangles at the front become a scarf.',
+            'Ниже середины полоски сложите поперёк неё складку-молнию: согните верхнюю часть вниз, а потом снова вверх, так чтобы ступенька между двумя сгибами была шириной примерно в четверть ширины полоски. Пока складка не прижата, сузьте её с обоих краёв: на каждом краю загните уголки складки под углом 45 градусов так, чтобы сгибы начинались почти от середины её ширины. Передние уголки ложатся на лицевую сторону и открывают чёрную изнанку, задние уголки уходят назад, а средний слой складки поворачивается между ними. Теперь прижмите всю складку. Контур фигуры сузится и разделит снеговика на шары, а чёрные треугольники спереди станут шарфом.',
+            'Below the middle of the strip, fold a pleat across it: fold the upper part down and then back up, so that the step between the two folds is about a quarter of the width of the strip. Before you press the pleat flat, narrow it at both edges: at each edge, fold the corners of the pleat in at 45 degrees, with the folds starting almost halfway across it. The front corners lie on the front and show the black side, the back corners go behind, and the middle layer of the pleat swivels between them. Now press the whole pleat flat. The outline pinches in and divides the snowman into balls, and the black triangles at the front become a scarf.',
           )
         : bi(
-            'Выше первой гармошки, примерно на две трети длины полоски, сложите вторую гармошку чуть уже первой и так же сузьте её края. Между гармошками окажется средний шар, над второй гармошкой голова, а чёрные треугольники второй гармошки станут шарфом под головой.',
+            'Выше первой складки-молнии, примерно на двух третях длины полоски, сложите вторую складку-молнию, чуть уже первой, и так же сузьте её края. Между двумя складками окажется средний шар, над второй складкой окажется голова, а чёрные треугольники второй складки станут шарфом под головой.',
             'Above the first pleat, about two thirds of the way along the strip, fold a second pleat a little narrower than the first and narrow its edges in the same way. The middle ball lies between the pleats, the head is above the second pleat, and the black triangles of the second pleat become a scarf below the head.',
           ),
       check: bi(
-        'Контур сужается у гармошки с обеих сторон одинаково, спереди видны чёрные треугольники.',
+        'У складки-молнии контур фигуры сужается одинаково с обеих сторон, а спереди видны чёрные треугольники.',
         'The outline pinches in equally on both sides at the pleat, and black triangles show at the front.',
       ),
     });
@@ -75,16 +75,16 @@ function snowmanSteps(s: Shape): StepDef[] {
     {
       do: [rotate({ deg: 90 })],
       say: bi(
-        'Положите полоску белой стороной вверх и поверните её вертикально, длинной стороной от себя.',
-        'Lay the strip white side up and turn it upright, with a long side pointing away from you.',
+        'Положите полоску белой стороной вверх и поверните её так, чтобы она лежала перед вами вертикально.',
+        'Lay the strip white side up and turn it so that it lies upright in front of you.',
       ),
     },
     ...neckSteps(s),
     {
       do: [valley({ line: Hl(hatLine), moving: P.now(0.5, top - 0.005), layers: 'all' })],
       say: bi(
-        'Сложите верхний край вниз полоской примерно в треть ширины фигуры. Открывшаяся чёрная полоса станет шляпой.',
-        'Fold the top edge down as a band about a third of the width of the figure. The black band that appears becomes the hat.',
+        'Согните верхний край фигуры вниз через все слои, так чтобы отогнутая полоса была шириной примерно в треть ширины фигуры. Чёрная изнанка, которая при этом откроется, станет шляпой.',
+        'Fold the top edge of the figure down through all the layers, making a band about a third of the width of the figure. The black band that appears becomes the hat.',
       ),
       check: bi('Наверху лежит чёрная полоса во всю ширину головы.', 'A black band the full width of the head lies at the top.'),
     },
@@ -94,7 +94,7 @@ function snowmanSteps(s: Shape): StepDef[] {
             'Отогните назад левый верхний угол фигуры по косой линии, которая начинается на левом краю головы, немного ниже шляпы, и выходит на верхний край. Голова сверху закруглится, а шляпа станет уже головы и сузится кверху.',
             'Fold the upper left corner of the figure behind along a slanted line that starts on the left edge of the head, a little below the hat, and runs to the top edge. The top of the head becomes rounded, and the hat becomes narrower than the head and tapers towards the top.',
           ),
-      check: bi('Левый бок шляпы и верх головы слева скошены.', 'The left side of the hat and the top left of the head now slope.'),
+      check: bi('Левый край шляпы и левая часть макушки теперь скошены.', 'The left side of the hat and the top left of the head now slope.'),
     },
     {
       do: [mountain({ line: L.now([X1, brimY], [X1 - s.crown, newTop]), moving: P.now(X1 - 0.003, newTop - 0.003), layers: 'all' })],
@@ -107,7 +107,7 @@ function snowmanSteps(s: Shape): StepDef[] {
         'Отогните назад левый нижний угол туловища широким скосом, чтобы нижний шар стал круглее.',
         'Fold the lower left corner of the body behind as a wide bevel, so that the bottom ball becomes rounder.',
       ),
-      check: bi('Слева внизу угол срезан наискосок.', 'The lower left corner is cut off at a slant.'),
+      check: bi('Левый нижний угол туловища срезан наискосок.', 'The lower left corner of the body is cut off at a slant.'),
     },
     {
       do: [mountain({ line: L.now([X1, bottom + s.hem], [X1 - s.hem, bottom]), moving: P.now(X1 - 0.003, bottom + 0.003), layers: 'all' })],
@@ -116,8 +116,8 @@ function snowmanSteps(s: Shape): StepDef[] {
         'Fold the lower right corner behind in the same way. The snowman in its hat and scarf is finished.',
       ),
       check: bi(
-        'Сверху чёрная шляпа, под ней круглая голова, под головой контур сужается и видны чёрные треугольники шарфа, внизу большое круглое туловище.',
-        'The black hat is on top with the round head below it; under the head the outline pinches in and the black triangles of the scarf show; the big round body is at the bottom.',
+        'Сверху сидит чёрная шляпа, а под ней круглая голова. Под головой контур сужается и видны чёрные треугольники шарфа, а внизу стоит большое круглое туловище.',
+        'The black hat sits on top, with the round head below it. Under the head, the outline pinches in and the black triangles of the scarf show, and the big round body stands at the bottom.',
       ),
     },
   ];
@@ -130,8 +130,8 @@ export const snowman: ModelDef = {
   id: 'origami.model.snowman',
   title: bi('Снеговик', 'Snowman'),
   blurb: bi(
-    'Снеговик во весь рост: круглое туловище, голова поменьше, чёрная шляпа и чёрный шарф под головой. Его складывают из длинной полоски, и шею даёт гармошка, суженная по краям.',
-    'A full-length snowman: a round body, a smaller head, a black hat and a black scarf below the head. It is folded from a long strip, and the neck is a pleat narrowed at its edges.',
+    'Снеговик стоит во весь рост: у него круглое туловище, голова поменьше, чёрная шляпа и чёрный шарф под головой. Его складывают из длинной полоски, а шею образует складка-молния, суженная по краям.',
+    'A full-length snowman with a round body, a smaller head, a black hat and a black scarf below the head. It is folded from a long strip, and the neck is a pleat narrowed at its edges.',
   ),
   origin: {
     kind: 'course',
@@ -139,8 +139,8 @@ export const snowman: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Схему придумали для курса и проверили складыванием на движке: каждый шаг ложится плоско, а итоговый силуэт сверен с картинкой. Снеговика узнают по контуру, который сужается между шарами, поэтому талия здесь главная деталь. Её дают гармошка поперёк полоски и уголки, загнутые по краям гармошки под 45 градусов. Передние уголки открывают чёрную сторону и становятся шарфом, а средний слой гармошки поворачивается между ними, поэтому эти уголки складывают одним движением. Верхний край, сложенный вниз, даёт чёрную шляпу. Скосы назад начинаются ниже шляпы, поэтому они закругляют верх головы и делают шляпу уже головы, а скосы внизу закругляют нижний шар. Голова меньше туловища, поэтому чёрные треугольники гармошки оказываются под головой, на месте шарфа. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
-    'The diagram was designed for the course and checked by folding it on the engine: every step lies flat, and the final silhouette was compared with the picture. A snowman is recognised by an outline that pinches in between the balls, so the waist is the key detail here. It comes from a pleat across the strip and corners folded in at 45 degrees at the edges of the pleat. The front corners show the black side and become a scarf, and the middle layer of the pleat swivels between them, so these corners are folded in one movement. The top edge, folded down, gives the black hat. The bevels behind start below the hat, so they round the top of the head and make the hat narrower than the head, and the bevels at the bottom round the lower ball. The head is smaller than the body, so the black triangles of the pleat sit below the head, where a scarf would be. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
+    'Снеговика узнают по контуру, который сужается между шарами, поэтому талия здесь главная деталь. Талию образуют складка-молния поперёк полоски и уголки, загнутые по краям складки под углом 45 градусов. Передние уголки открывают чёрную сторону и становятся шарфом, а средний слой складки поворачивается между ними, поэтому все уголки складывают одним движением. Верхний край, сложенный вниз, даёт чёрную шляпу. Скосы назад начинаются ниже шляпы, поэтому они закругляют верх головы и делают шляпу уже головы, а скосы внизу закругляют нижний шар. Голова меньше туловища, поэтому чёрные треугольники складки оказываются под головой, на месте шарфа. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'A snowman is recognised by an outline that pinches in between the balls, so the waist is the key detail here. It comes from a pleat across the strip and corners folded in at 45 degrees at the edges of the pleat. The front corners show the black side and become a scarf, and the middle layer of the pleat swivels between them, so these corners are folded in one movement. The top edge, folded down, gives the black hat. The bevels behind start below the hat, so they round the top of the head and make the hat narrower than the head, and the bevels at the bottom round the lower ball. The head is smaller than the body, so the black triangles of the pleat sit below the head, where a scarf would be. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   catalog: {
     hidden: true,
@@ -166,7 +166,7 @@ export const snowman: ModelDef = {
       difficulty: 3,
       minutes: 12,
       note: bi(
-        'Две гармошки вместо одной делят полоску на три шара, которые уменьшаются снизу вверх, а вторая гармошка даёт чёрные треугольники под головой.',
+        'Две складки-молнии вместо одной делят полоску на три шара, которые уменьшаются снизу вверх, а вторая складка даёт чёрные треугольники под головой.',
         'Two pleats instead of one divide the strip into three balls that get smaller from the bottom up, and the second pleat gives black triangles below the head.',
       ),
       steps: snowmanSteps(TALL),
@@ -188,8 +188,8 @@ export const snowmanGallery = {
     'The snowman is recognised by the white outline pinching in between the balls, the black hat, narrower than the head, and the black scarf below the head.',
   ),
   rightsCheck: bi(
-    'Снеговик — общий зимний образ; силуэт не повторяет ни одного персонажа из фильмов или мультфильмов.',
-    'The snowman is a shared winter figure; the silhouette copies no character from films or cartoons.',
+    'Снеговик принадлежит к общим зимним образам, а наш силуэт не повторяет ни одного персонажа из фильмов или мультфильмов.',
+    'The snowman is a shared winter figure, and our silhouette copies no character from films or cartoons.',
   ),
   models: ['origami.model.snowman', 'origami.model.snowman.v2'],
 };

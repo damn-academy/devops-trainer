@@ -6,8 +6,8 @@ export const platonicCube = modularModel({
   slug: 'platonic-cube',
   title: bi('Куб из граней', 'Cube of faces'),
   blurb: bi(
-    'Шесть квадратных граней, двенадцать скрепок и плавники вдоль каждого ребра.',
-    'Six square faces, twelve clips and a fin along every edge.',
+    'Куб собирают из шести квадратных граней на двенадцати скрепках, и вдоль каждого ребра стоит плавник.',
+    'The cube is assembled from six square faces with twelve clips, and a fin stands along every edge.',
   ),
   note: bi(
     'Противоположные грани куба не соприкасаются, поэтому трёх цветов достаточно: каждый цвет занимает пару противоположных граней.',

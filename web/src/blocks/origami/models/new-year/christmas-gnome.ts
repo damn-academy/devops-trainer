@@ -23,13 +23,13 @@ export const christmasGnome: ModelDef = {
   id: 'origami.model.christmas-gnome',
   title: bi('Рождественский гном', 'Christmas gnome'),
   blurb: bi(
-    'Гном в высоком красном колпаке, из-под которого видны только красный нос и большая белая борода. Борода и нос получаются из воздушного змея сменой цвета.',
+    'Гном в высоком красном колпаке, из-под которого видны только красный нос и большая белая борода. Борода и нос получаются из базовой формы «воздушный змей» за счёт смены цвета.',
     'A gnome in a tall red hat, with only a red nose and a big white beard showing beneath it. The beard and the nose come from a kite by colour change.',
   ),
   origin: {
     kind: 'course',
     note: bi(
-      'Модель придумана для курса на основе воздушного змея: колпак получается из красного треугольника над клапанами, борода из самих клапанов, а нос из их уголков.',
+      'Модель придумана для курса на основе базовой формы «воздушный змей»: колпак получается из красного треугольника над клапанами, борода из самих клапанов, а нос из их уголков.',
       'Designed for the course on the kite: the hat is the red triangle above the flaps, the beard is the flaps themselves, and the nose comes from their corners.',
     ),
     sources: [],
@@ -46,8 +46,8 @@ export const christmasGnome: ModelDef = {
   difficulty: 1,
   minutes: 5,
   designNote: bi(
-    'Воздушного змея складывают от нижнего угла, поэтому белые клапаны закрывают низ квадрата, а над ними остаётся красный треугольник. Его стороны отгибают назад к средней линии, и колпак становится высоким и узким; те же сгибы срезают широкие углы змея, так что борода получается самой широкой посередине. Нижний угол уходит назад до центра квадрата, а внутренние уголки клапанов отгибаются наружу и открывают красный нос под колпаком. Модель придумана для курса после того, как ангел из того же змея не читался: голова ангела оставалась острым углом. Все шаги проверены на движке складывания, а вид спереди сверен с контуром в ожидании модели.',
-    'The kite is folded from the bottom corner, so the white flaps cover the lower part of the square and a red triangle is left above them. Its sides are folded behind to the centre line, and the hat becomes tall and narrow; the same folds cut off the wide corners of the kite, so the beard is widest in the middle. The bottom corner goes behind as far as the centre of the square, and the inner corners of the flaps are folded outward to show a red nose beneath the hat. The model was designed for the course after an angel from the same kite did not read as one, because the angel’s head stayed a sharp point. Every step was checked on the folding engine, and the front view was compared with the outline in the model’s expectation.',
+    'Базовую форму «воздушный змей» складывают от нижнего угла, поэтому белые клапаны закрывают низ квадрата, а над ними остаётся красный треугольник. Его стороны отгибают назад к средней линии, и колпак становится высоким и узким; те же сгибы срезают широкие углы змея, так что борода получается самой широкой посередине. Нижний угол уходит назад до центра квадрата, а внутренние уголки клапанов отгибаются наружу и открывают красный нос под колпаком.',
+    'The kite is folded from the bottom corner, so the white flaps cover the lower part of the square and a red triangle is left above them. Its sides are folded behind to the centre line, and the hat becomes tall and narrow; the same folds cut off the wide corners of the kite, so the beard is widest in the middle. The bottom corner goes behind as far as the centre of the square, and the inner corners of the flaps are folded outward to show a red nose beneath the hat.',
   ),
   steps: [
     {
@@ -56,7 +56,7 @@ export const christmasGnome: ModelDef = {
         'Положите квадрат красной стороной вверх и поверните его так, чтобы он стоял на углу. Сложите левый угол к правому и разверните: вертикальная диагональ станет средней линией гнома.',
         'Lay the square red side up and turn it to stand on a corner. Fold the left corner to the right corner and unfold: the vertical diagonal becomes the gnome’s centre line.',
       ),
-      check: bi('Диагональ идёт от нижнего угла к верхнему.', 'The diagonal runs from the bottom corner to the top corner.'),
+      check: bi('Диагональная линия сгиба идёт от нижнего угла квадрата к верхнему.', 'The diagonal runs from the bottom corner to the top corner.'),
     },
     {
       do: [
@@ -64,7 +64,7 @@ export const christmasGnome: ModelDef = {
         valley({ line: O1(P.corner('bl'), P.paper(Math.SQRT2 - 1, 1)), moving: P.corner('tl') }),
       ],
       say: bi(
-        'Сложите обе нижние стороны к средней линии, как для воздушного змея. Сгибы начинаются в нижнем углу, а белые клапаны ложатся рядом друг с другом и закрывают нижнюю часть квадрата.',
+        'Сложите обе нижние стороны к средней линии, как для базовой формы «воздушный змей». Сгибы начинаются в нижнем углу, а белые клапаны ложатся рядом друг с другом и закрывают нижнюю часть квадрата.',
         'Fold both lower edges to the centre line, as for a kite. The folds start at the bottom corner, and the white flaps lie side by side and cover the lower part of the square.',
       ),
       check: bi(
@@ -78,7 +78,7 @@ export const christmasGnome: ModelDef = {
             mountain({ line: O1(P.corner('bl'), P.paper(Math.SQRT2 - 1, 1)), moving: P.corner('tl') }),
           ],
           why: bi(
-            'Стороны ушли назад, и спереди не видно белых клапанов, из которых получится борода. Разверните их и сложите вперёд долиной.',
+            'Стороны отогнули назад, поэтому спереди не видно белых клапанов, из которых получится борода. Разверните стороны и согните их вперёд долиной.',
             'The edges went behind, so the white flaps that will become the beard are not on the front. Unfold them and fold them forward as valleys.',
           ),
         },
@@ -109,7 +109,7 @@ export const christmasGnome: ModelDef = {
         {
           do: [valley({ line: O2(P.corner('bl'), P.center()), moving: P.corner('bl'), layers: 'all' })],
           why: bi(
-            'Угол сложен вперёд, и на бороде появился красный треугольник. Разверните его и отогните назад, за фигуру.',
+            'Угол сложили вперёд, и на бороде появился красный треугольник. Разверните угол и отогните его назад, за фигуру.',
             'The corner was folded forward, so a red triangle appeared on the beard. Unfold it and fold it behind the figure.',
           ),
         },
@@ -121,7 +121,7 @@ export const christmasGnome: ModelDef = {
         valley({ line: L.now([0.5, NOSE_Y], [0.5 - NOSE, HAT_BASE]), moving: P.corner('tl'), layers: { top: 1 } }),
       ],
       say: bi(
-        'Внутренние уголки обоих клапанов лежат на средней линии прямо под колпаком. Отогните каждый уголок наружу по короткой линии, которая идёт от верхнего края клапана рядом с серединой вниз к средней линии. Под уголками откроется красная сторона бумаги, и из-под колпака выглянет красный нос.',
+        'Внутренние уголки обоих клапанов лежат на средней линии под самым колпаком. Отогните каждый уголок наружу по короткой линии, которая идёт от верхнего края клапана рядом с серединой вниз к средней линии. Под уголками откроется красная сторона бумаги, и из-под колпака выглянет красный нос.',
         'The inner corners of both flaps lie on the centre line right under the hat. Fold each corner outward along a short line that runs from the flap’s top edge, close to the middle, down to the centre line. The red side of the paper shows under the corners, and a red nose peeks out from under the hat.',
       ),
       check: bi(

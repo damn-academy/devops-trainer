@@ -310,11 +310,11 @@ function gridSay(n: number, count: number, level: number, which: 'both' | 'verti
     );
   if (level === 0)
     return bi(
-      `Сложите лист пополам ${dir.ru} долиной и разверните. Эти складки — оси сетки, от них вы будете отсчитывать все остальные.`,
+      `Согните лист долиной пополам ${dir.ru} и разогните. Эти линии сгиба служат осями сетки, и от них вы будете отсчитывать все остальные.`,
       `Fold the sheet in half ${dir.en} with a valley fold and unfold. These creases are the axes of the grid; every other crease is counted from them.`,
     );
   return bi(
-    `Разделите каждую полосу пополам: подведите край или уже готовую складку к соседней складке, сгладьте новую складку долиной и разверните. Так появляются ещё ${count} ${count === 1 ? 'складка' : count < 5 ? 'складки' : 'складок'} ${dir.ru}.`,
+    `Разделите каждую полосу пополам: подведите край или готовую линию сгиба к соседней линии, прогладьте новый сгиб долиной и разогните. Так на листе прибавится ещё ${count} ${count === 1 ? 'сгиб' : count < 5 ? 'сгиба' : 'сгибов'} ${dir.ru}.`,
     `Halve every strip: bring an edge or an existing crease to the next crease, flatten the new crease as a valley and unfold. This adds ${count} more crease${count === 1 ? '' : 's'} ${dir.en}.`,
   );
 }
@@ -322,7 +322,7 @@ function gridSay(n: number, count: number, level: number, which: 'both' | 'verti
 function gridCheck(n: number, strips: number, which: 'both' | 'vertical' | 'horizontal'): Bi {
   const cells = which === 'both' ? bi(`Лист разделён на ${strips} × ${strips} одинаковых клеток`, `The sheet is divided into ${strips} × ${strips} equal cells`) : bi(`Лист разделён на ${strips} одинаковых полос`, `The sheet is divided into ${strips} equal strips`);
   void n;
-  return bi(`${cells}, и все складки лежат долинами на той стороне, что сейчас смотрит на вас.`, `${cells}, and all the creases are valleys on the side now facing you.`);
+  return bi(`${cells}, и на стороне, которая сейчас обращена к вам, все сгибы выглядят долинами.`, `${cells}, and all the creases are valleys on the side now facing you.`);
 }
 
 /**
@@ -347,7 +347,7 @@ export function hexGridSteps(book: RefBook, div: number): Step[] {
   steps.push({
     do: make([0]),
     say: bi(
-      'Сложите шестиугольник пополам через каждую пару противоположных вершин и разверните. Три складки пересекутся в центре под углом 60°.',
+      'Сложите шестиугольник пополам через каждую пару противоположных вершин и разверните. Три линии сгиба пересекутся в центре под углом 60°.',
       'Fold the hexagon in half through each pair of opposite corners and unfold. The three creases cross at the centre at 60°.',
     ),
     check: bi('На листе три диагонали, и они делят его на шесть одинаковых правильных треугольников.', 'The sheet has three diagonals that divide it into six equal equilateral triangles.'),
@@ -356,10 +356,10 @@ export function hexGridSteps(book: RefBook, div: number): Step[] {
   steps.push({
     do: make([-half, half]),
     say: bi(
-      'Подведите каждую вершину шестиугольника к центру и разверните. Новые складки параллельны сторонам и проходят посередине между центром и стороной.',
+      'Согните каждую вершину шестиугольника к центру и разогните. Новые линии сгиба идут параллельно сторонам и проходят посередине между центром и стороной.',
       'Bring each corner of the hexagon to the centre and unfold. The new creases run parallel to the edges, halfway between the centre and the edge.',
     ),
-    check: bi('Каждая диагональ теперь пересечена складками посередине каждой из своих половин.', 'Each diagonal is now crossed by creases at the middle of each of its halves.'),
+    check: bi('Теперь каждую диагональ пересекают линии сгиба в середине каждой из её половин.', 'Each diagonal is now crossed by creases at the middle of each of its halves.'),
   } as Step);
   const rest = Array.from({ length: 2 * div - 1 }, (_, i) => i - div + 1).filter((k) => k !== 0 && Math.abs(k) !== half);
   steps.push({
@@ -367,7 +367,7 @@ export function hexGridSteps(book: RefBook, div: number): Step[] {
     say:
       div % 3 === 0
         ? bi(
-            `Разделите каждую полосу между параллельными складками на ${div / 2 === 3 ? 'три' : 'шесть'} равные части в трёх направлениях: отметьте трети на сторонах, сложите и разверните.`,
+            `Разделите каждую полосу между параллельными линиями сгиба на ${div / 2 === 3 ? 'три равные части' : 'шесть равных частей'} в трёх направлениях: отметьте трети на сторонах, согните и разогните.`,
             `Divide every strip between parallel creases into ${div / 2 === 3 ? 'three' : 'six'} equal parts in all three directions: mark the thirds on the edges, fold and unfold.`,
           )
         : bi('Разделите каждую полосу пополам в трёх направлениях.', 'Halve every strip in all three directions.'),
@@ -431,18 +431,18 @@ export function waterbombPrecrease(H: number) {
       {
         do: horizontals,
         say: bi(
-          'Разделите лист горизонтальными складками на полосы шириной в одну восьмую ширины листа: сначала пополам, потом края к средней складке, потом каждую полосу ещё раз пополам. Складки делайте горами: при сборке все они останутся горами.',
+          'Наметьте горизонтальные сгибы, которые разделят лист на полосы шириной в одну восьмую ширины листа: сначала согните лист пополам, потом согните края к средней линии, потом каждую полосу ещё раз пополам. Все эти сгибы намечайте горой, потому что при сборке они останутся горами.',
           'Divide the sheet with horizontal creases into strips one eighth of the sheet width high: first in half, then the edges to the middle crease, then every strip in half again. Make the creases mountains: they all stay mountains in the collapse.',
         ),
-        check: bi('Лист разделён горизонтальными складками на одинаковые узкие полосы.', 'The sheet is divided by horizontal creases into equal narrow strips.'),
+        check: bi('Горизонтальные линии сгиба делят лист на одинаковые узкие полосы.', 'The sheet is divided by horizontal creases into equal narrow strips.'),
       } as Step,
       {
         do: diags,
         say: bi(
-          'Сложите и разверните диагонали под углом 45° в обе стороны так, чтобы они проходили через каждую вторую горизонтальную складку в точках, отстоящих друг от друга на четверть ширины листа. Каждая диагональ идёт от края до края.',
+          'Наметьте диагональные сгибы под углом 45° в обе стороны так, чтобы они пересекали каждую вторую горизонтальную линию сгиба в точках, отстоящих друг от друга на четверть ширины листа. Каждая диагональ идёт от края до края.',
           'Fold and unfold diagonals at 45° both ways so that they cross every second horizontal crease at points a quarter of the sheet width apart. Each diagonal runs from edge to edge.',
         ),
-        check: bi('Диагонали образуют косую сетку из квадратов, и в каждом квадрате посередине проходит горизонтальная складка.', 'The diagonals form a slanted grid of squares, and a horizontal crease runs through the middle of each square.'),
+        check: bi('Диагонали образуют косую сетку из квадратов, и в каждом квадрате посередине проходит горизонтальная линия сгиба.', 'The diagonals form a slanted grid of squares, and a horizontal crease runs through the middle of each square.'),
       } as Step,
     ];
   };

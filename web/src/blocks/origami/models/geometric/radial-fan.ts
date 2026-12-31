@@ -25,7 +25,7 @@ const SILHOUETTE: [number, number][] = [[0, 0], [1.1796, 0.2346], [1.4142, 0], [
 export const radialFan: ModelDef = cpModel({
   slug: 'radial-fan',
   title: bi("Веер", "Fan"),
-  blurb: bi("Восемь равных секторов из одного угла листа, сложенных гармошкой: веер, построенный делением угла пополам.", "Eight equal sectors from one corner of the sheet, pleated like an accordion: a fan built by halving angles."),
+  blurb: bi("Восемь равных секторов, расходящихся из одного угла листа, складывают гармошкой, и получается веер, построенный делением угла пополам.", "Eight equal sectors spreading from one corner of the sheet are pleated like an accordion into a fan built by halving angles."),
   origin: { kind: 'mathematical', note: bi("Узор задан геометрией: прямой угол делится пополам три раза подряд, и получившиеся лучи складываются попеременно горой и долиной.", "Geometry fixes the pattern: the right angle is halved three times in a row, and the rays are folded alternately mountain and valley."), sources: ["math-folding"] },
   catalog: { category: 'geometric', tags: ["radial", "pleat", "beginner"], occasions: ["children", "party"], sheets: 1, bases: [], techniques: ["origami.pleat"] },
   paper: { shape: 'square', sizeCm: [15, 25], front: PAPER.crimson, back: PAPER.white, kinds: ['kami'] } as ModelDef['paper'],
@@ -36,7 +36,7 @@ export const radialFan: ModelDef = cpModel({
   segs: SEGS,
   final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.6 }], view: { yaw: 30, pitch: 30 } },
   collapse: {
-    say: bi("Сложите лучи гармошкой, начиная от нижнего края: долина, гора, долина и так до левого края. Прижмите все складки у угла, и лист соберётся в узкий веер.", "Pleat the rays starting from the bottom edge: valley, mountain, valley and so on to the left edge. Press all the creases at the corner, and the sheet gathers into a narrow fan."),
+    say: bi("Сложите лист гармошкой по лучам, начиная от нижнего края: первый луч долиной, второй горой, третий снова долиной и так до левого края. Прижмите все сгибы у угла, и лист соберётся в узкий веер.", "Pleat the rays starting from the bottom edge: valley, mountain, valley and so on to the left edge. Press all the creases at the corner, and the sheet gathers into a narrow fan."),
     check: bi("Лист собрался в узкий клин с углом 11,25° у вершины, а противоположный угол листа торчит из него длинным лучом.", "The sheet has gathered into a narrow wedge with an 11.25° angle at the tip, and the opposite corner of the sheet sticks out of it as a long ray."),
   },
   silhouette: SILHOUETTE,

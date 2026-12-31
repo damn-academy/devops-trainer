@@ -26,14 +26,14 @@ const figureSteps = [
   {
     do: [insideReverse({ line: seg([0.25, 0.3], [0.25 + LEG[0], 0.3 + LEG[1]]), moving: c('bl') })],
     say: bi(
-      'Поверните птичью базовую форму разрезом вниз. Внизу лежат две узкие ножки, одна поверх другой. Отведите переднюю ножку влево внутренним обратным сгибом: раскройте слои и вдавите ножку между ними по косой линии, которая идёт от развилки вверх и немного вправо.',
-      'Turn the bird base with the split end down. Two narrow legs lie at the bottom, one on top of the other. Swing the front leg to the left with an inside reverse fold: open the layers and push the leg in between them along a slanting line that runs from the fork upwards and slightly to the right.',
+      'Положите базовую форму «птица» разрезом вниз. Внизу лежат две узкие ножки, одна поверх другой. Отведите переднюю ножку влево внутренней обратной складкой: раскройте слои и вдавите ножку между ними по косой линии, которая идёт от развилки вверх и немного вправо.',
+      'Lay the bird base with the split end down. Two narrow legs lie at the bottom, one on top of the other. Swing the front leg to the left with an inside reverse fold: open the layers and push the leg in between them along a slanting line that runs from the fork upwards and slightly to the right.',
     ),
     check: bi('Передняя ножка отошла влево и смотрит вниз наискосок.', 'The front leg has moved to the left and points down at a slant.'),
   },
   {
     do: [insideReverse({ line: seg([0.25, 0.3], [0.25 - LEG[0], 0.3 + LEG[1]]), moving: c('tr') })],
-    say: bi('Так же отведите вправо заднюю ножку. Титан встал, широко расставив ноги.', 'Swing the back leg to the right in the same way. The titan now stands with its legs set wide apart.'),
+    say: bi('Так же отведите вправо заднюю ножку, и титан встанет, широко расставив ноги.', 'Swing the back leg to the right in the same way. The titan now stands with its legs set wide apart.'),
     check: bi('Ноги расходятся от развилки одинаково, а между ними видна щель.', 'The legs spread equally from the fork, with a gap between them.'),
   },
   {
@@ -42,7 +42,7 @@ const figureSteps = [
       mountain({ line: seg([0.04, 0.4], [0.46, 0.4]), moving: c('br'), layers: { bottom: 1 } }),
     ],
     say: bi(
-      'Опустите передний длинный клапан вниз по линии между боковыми углами, а задний клапан так же опустите назад. Боковые углы станут широкими плечами.',
+      'Согните передний длинный клапан вниз по линии между боковыми углами, а задний клапан так же согните вниз за модель. Боковые углы станут широкими плечами.',
       'Fold the front long flap down along the line between the side corners, and fold the back flap down behind in the same way. The side corners become broad shoulders.',
     ),
     check: bi('Над плечами остался невысокий треугольник, а длинные клапаны свисают вниз между ног.', 'A low triangle remains above the shoulders, and the long flaps hang down between the legs.'),
@@ -53,7 +53,7 @@ const figureSteps = [
       mountain({ line: seg([0.5, 0.14], [0.04, 0.33]), moving: c('br'), layers: { bottom: 1 } }),
     ],
     say: bi(
-      'Поднимите передний клапан вверх и влево косым сгибом, который идёт от левого края у пояса вверх вправо и не доходит до плеч. Кончик клапана выйдет над левым плечом: это рука. Задний клапан поднимите так же назад и вправо, это вторая рука.',
+      'Поднимите передний клапан вверх и влево косым сгибом, который идёт от левого края у пояса вверх вправо и не доходит до плеч. Кончик клапана выйдет над левым плечом и станет рукой. Задний клапан так же поднимите вправо за моделью, и он станет второй рукой.',
       'Fold the front flap up and to the left with a slanting fold that runs from the left side at the waist up to the right and stays below the shoulders. The tip of the flap comes out above the left shoulder: this is an arm. Fold the back flap up behind and to the right in the same way for the second arm.',
     ),
     check: bi('Обе руки подняты, их кончики торчат над плечами по обе стороны от верхнего угла.', 'Both arms are raised, and their tips stick out above the shoulders on either side of the top point.'),
@@ -84,10 +84,10 @@ const headSteps = [
   {
     do: [foldUnfold({ line: horizontal, moving: c('tl'), layers: 'all', as: 'valley' })],
     say: bi(
-      'Положите квадрат серебряной стороной вверх, сложите его пополам снизу вверх и разверните. Складка отметит среднюю линию.',
+      'Положите квадрат серебряной стороной вверх, сложите его пополам снизу вверх и разверните. Сгиб наметит среднюю линию.',
       'Lay the square silver side up, fold it in half from bottom to top and unfold. The crease marks the middle line.',
     ),
-    check: bi('Посередине листа идёт одна горизонтальная складка.', 'One horizontal crease runs across the middle of the sheet.'),
+    check: bi('Посередине листа идёт горизонтальная линия сгиба.', 'One horizontal crease runs across the middle of the sheet.'),
   },
   {
     do: [valley({ line: O2(c('tl'), P.mid('left')), moving: c('tl') })],
@@ -127,12 +127,12 @@ const headSteps = [
   {
     do: [mountain({ line: leftSide(0.12), moving: P.mid('left'), layers: 'all' })],
     say: bi('Отогните левый край назад примерно на одну восьмую ширины.', 'Fold the left edge behind by about an eighth of the width.'),
-    check: bi('Левый край стал ровным тёмно-синим, щель доходит до него.', 'The left edge is now a straight navy edge, and the slit runs up to it.'),
+    check: bi('Левый край стал ровным и тёмно-синим, а серебряная щель доходит до самого края.', 'The left edge is now a straight navy edge, and the slit runs up to it.'),
   },
   {
     do: [mountain({ line: rightSide(0.12), moving: P.mid('right'), layers: 'all' })],
     say: bi('Так же отогните назад правый край.', 'Fold the right edge behind in the same way.'),
-    check: bi('Голова стала прямоугольной и шире, чем выше.', 'The head is rectangular now and wider than it is tall.'),
+    check: bi('Голова стала прямоугольной, и её ширина теперь больше высоты.', 'The head is rectangular now and wider than it is tall.'),
   },
   {
     do: [
@@ -153,8 +153,8 @@ const headSteps = [
         layers: 'all',
       }),
     ],
-    say: bi('Так же срежьте правый верхний угол. Голова титана готова.', 'Cut off the top right corner in the same way. The titan’s head is finished.'),
-    check: bi('Голова прямоугольная, верхние углы срезаны одинаково, посередине идёт серебряная щель.', 'The head is rectangular, the top corners are cut off evenly, and a silver slit runs across the middle.'),
+    say: bi('Так же отогните назад правый верхний угол. Голова титана готова.', 'Fold the top right corner behind in the same way. The titan’s head is finished.'),
+    check: bi('Голова получилась прямоугольной, оба верхних угла срезаны одинаково, а посередине идёт серебряная щель.', 'The head is rectangular, the top corners are cut off evenly, and a silver slit runs across the middle.'),
   },
 ];
 
@@ -171,8 +171,8 @@ export const bastionTitan: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Основная модель — фигура в полный рост из птичьей базовой формы. Две узкие ножки разведены внутренними обратными сгибами, длинные клапаны опущены, и боковые углы становятся плечами, а затем каждый клапан поднят косым сгибом в сторону, так что его кончик выходит над плечом поднятой рукой. Последний сгиб делает плоской голову, которая остаётся между руками. Раньше основной моделью была голова, и слепой зритель увидел в ней кошелёк, а прежняя фигура из первой сборки читалась как бесформенный многоугольник, поэтому во втором проходе фигура построена заново, а в третьем у неё появились руки, без которых она походила на ракету. Голова осталась во второй и третьей версиях. Она сложена из «шкафчика»: верхний и нижний края сложены к средней линии, а их срезы отогнуты обратно на узкую полоску, поэтому посередине появляется серебряная смотровая щель. Бока отогнуты назад, чтобы голова стала прямоугольной, а верхние углы срезаны, как у стальной брони. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
-    'The main model is a full figure from the bird base. The two narrow legs are swung apart with inside reverse folds, and the long flaps are folded down, so the side corners become the shoulders; each flap is then raised to one side with a slanting fold, so its tip comes out above a shoulder as a raised arm. The last fold makes the head between the arms flat on top. The head used to be the main model, and a blind viewer saw a wallet in it, while the earlier figure from the first build read as a shapeless polygon, so the second pass built the figure anew, and the third pass gave it arms, without which it looked like a rocket. The head remains as the second and third versions. It starts from a cupboard fold: the top and bottom edges go to the middle line, and their raw edges are folded back by a narrow strip, so a silver visor slit appears in the middle. The sides are folded behind to make the head rectangular, and the top corners are cut off like steel armour. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
+    'Основная модель изображает титана в полный рост и складывается из базовой формы «птица». Две узкие ножки разведены внутренними обратными складками, длинные клапаны согнуты вниз, и боковые углы становятся плечами. Затем каждый клапан поднят косым сгибом в сторону, так что его кончик выходит над плечом поднятой рукой: без рук фигура походила бы на ракету. Последний сгиб делает плоской голову, которая остаётся между руками. Во второй и третьей версиях модели складывается только голова титана. Её складывают, как «шкаф»: верхний и нижний края сгибают к средней линии, а их срезы отгибают обратно на узкую полоску, поэтому посередине появляется серебряная смотровая щель. Бока отогнуты назад, чтобы голова стала прямоугольной, а верхние углы срезаны, как у стальной брони. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'The main model is a full figure of the titan folded from the bird base. The two narrow legs are swung apart with inside reverse folds, and the long flaps are folded down, so the side corners become the shoulders. Each flap is then raised to one side with a slanting fold, so its tip comes out above a shoulder as a raised arm; without arms the figure would look like a rocket. The last fold makes the head between the arms flat on top. The second and third versions of the model fold only the titan’s head. It starts as a cupboard fold: the top and bottom edges go to the middle line, and their raw edges are folded back by a narrow strip, so a silver visor slit appears in the middle. The sides are folded behind to make the head rectangular, and the top corners are cut off like steel armour. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   catalog: {
     hidden: true,
@@ -196,8 +196,8 @@ export const bastionTitan: ModelDef = {
       difficulty: 1,
       minutes: 8,
       note: bi(
-        'Простая версия: квадратная тёмно-синяя голова титана с узкой серебряной смотровой щелью и срезанными верхними углами, девять шагов.',
-        'The simple version: the titan\'s boxy navy head with a narrow silver visor slit and bevelled top corners, nine steps.',
+        'Это простая версия: квадратная тёмно-синяя голова титана с узкой серебряной смотровой щелью и срезанными верхними углами, которая складывается за девять шагов.',
+        'The simple version: the titan\'s boxy navy head with a narrow silver visor slit and bevelled top corners, folded in nine steps.',
       ),
       steps: headSteps,
       final: { view: { yaw: 0, pitch: 15 } },
@@ -209,8 +209,8 @@ export const bastionTitan: ModelDef = {
       difficulty: 2,
       minutes: 10,
       note: bi(
-        'Та же голова, у которой срезаны и нижние углы, поэтому снизу появляется тяжёлая стальная челюсть: одиннадцать шагов.',
-        'The same head with its bottom corners cut off as well, which gives it a heavy steel jaw: eleven steps.',
+        'Та же голова, у которой срезаны и нижние углы, поэтому снизу появляется тяжёлая стальная челюсть. Голова складывается за одиннадцать шагов.',
+        'The same head with its bottom corners cut off as well, which gives it a heavy steel jaw. It is folded in eleven steps.',
       ),
       steps: [
         ...headSteps,
@@ -222,7 +222,7 @@ export const bastionTitan: ModelDef = {
               layers: 'all',
             }),
           ],
-          say: bi('Срежьте назад левый нижний угол таким же косым сгибом, как верхние.', 'Cut the bottom left corner off behind with the same slanting fold as the top ones.'),
+          say: bi('Отогните назад левый нижний угол таким же косым сгибом, как верхние углы.', 'Fold the bottom left corner behind with the same slanting fold as the top ones.'),
           check: bi('Левый нижний угол срезан наискосок.', 'The bottom left corner is cut off at an angle.'),
         },
         {
@@ -233,7 +233,7 @@ export const bastionTitan: ModelDef = {
               layers: 'all',
             }),
           ],
-          say: bi('Так же срежьте правый нижний угол. Голова с челюстью готова.', 'Cut off the bottom right corner in the same way. The head with a jaw is finished.'),
+          say: bi('Так же отогните назад правый нижний угол. Голова с челюстью готова.', 'Fold the bottom right corner behind in the same way. The head with a jaw is finished.'),
           check: bi('Все четыре угла срезаны одинаково, и голова похожа на восьмигранную стальную коробку со смотровой щелью.', 'All four corners are cut off evenly, and the head looks like an eight-sided steel box with a visor slit.'),
         },
       ],
@@ -253,7 +253,7 @@ export const bastionTitanGallery = {
     'The full-figure titan is recognised by its flat square head, broad shoulders, raised arms and legs set wide apart, and the titan\'s head by the narrow silver visor slit and bevelled armour corners.',
   ),
   rightsCheck: bi(
-    'Квадратная голова со смотровой щелью — общий облик роботов в жанре; у Бастиона своя тёмно-сине-серебряная гамма, нет рогов-антенн и эмблем известных роботов, имя придумано для курса.',
+    'Квадратная голова со смотровой щелью давно стала общим обликом роботов в этом жанре; у Бастиона своя тёмно-сине-серебряная гамма, нет рогов-антенн и эмблем известных роботов, а имя придумано для курса.',
     'A boxy head with a visor slit is the common look of genre robots; Bastion has its own navy and silver scheme, no antenna horns or emblems of known robots, and the name was invented for the course.',
   ),
   models: ['origami.model.bastion-titan', 'origami.model.bastion-titan.v2', 'origami.model.bastion-titan.v3'],

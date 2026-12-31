@@ -77,7 +77,7 @@ const SILHOUETTE: [number, number][] = [[0, 0.1179], [0.3148, 0.2292], [0.3519, 
 export const miuraMap: ModelDef = cpModel({
   slug: 'miura-map',
   title: bi("Карта Миуры", "Miura map"),
-  blurb: bi("Лист формата A4, сложенный узором Миуры, как карта, которая раскрывается за два угла и складывается обратно без ошибок.", "An A4 sheet folded in the Miura pattern, like a map that opens by two corners and folds back without mistakes."),
+  blurb: bi("Лист формата A4 складывают по узору Миуры, и он работает как карта, которая раскрывается, если потянуть за два угла, и складывается обратно без ошибок.", "An A4 sheet folded in the Miura pattern, like a map that opens by two corners and folds back without mistakes."),
   origin: { kind: 'mathematical', note: bi("Узор назван по имени японского астрофизика Корё Миуры, который его описал. Японский аппарат Space Flyer Unit, который работал на орбите с марта 1995 по январь 1996 года, раскрыл в космосе панель, сложенную по этому узору.", "The pattern is named after the Japanese astrophysicist Koryo Miura, who described it. The Japanese Space Flyer Unit, in orbit from March 1995 to January 1996, deployed a panel folded in this pattern."), sources: ["miura-fold", "jaxa-sfu"] },
   catalog: { category: 'tessellations', tags: ["miura", "map", "deployable"], occasions: ["gift-wrap"], sheets: 1, bases: [], techniques: ["origami.pleat", "origami.miura-ori"] },
   paper: { shape: 'rect', ratio: Math.SQRT1_2, sizeCm: [21, 30], front: PAPER.crimson, back: PAPER.white, kinds: ['kami'] } as ModelDef['paper'],
@@ -87,7 +87,7 @@ export const miuraMap: ModelDef = cpModel({
   precrease: (book) => squareGridSteps(book, 6, 'vertical'),
   segs: SEGS,
   final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.4 }], view: { yaw: 30, pitch: 30 } },
-  edges: { say: bi("Сложите и разверните пять зигзагов вдоль листа: каждый пересекает пять поперечных складок и поднимается и опускается на половину полосы. Зигзаги через один складывайте горой и долиной.", "Fold and unfold five zigzags along the sheet: each crosses the five cross creases, rising and falling by half a strip. Fold every other zigzag as a mountain and the rest as valleys."), check: bi("Лист покрыт шестью рядами по шесть параллелограммов.", "The sheet is covered with six rows of six parallelograms.") },
+  edges: { say: bi("Наметьте вдоль листа пять сгибов-зигзагов: каждый пересекает пять поперечных линий сгиба, поднимаясь и опускаясь на половину полосы. Зигзаги намечайте через один горой и долиной.", "Fold and unfold five zigzags along the sheet: each crosses the five cross creases, rising and falling by half a strip. Fold every other zigzag as a mountain and the rest as valleys."), check: bi("Лист покрыт шестью рядами по шесть параллелограммов.", "The sheet is covered with six rows of six parallelograms.") },
   collapse: {
     say: bi("Сожмите лист сразу вдоль и поперёк, пока он не сложится в стопку размером с одну клетку. Чтобы раскрыть карту, потяните за два противоположных угла.", "Squeeze the sheet lengthwise and crosswise at once until it folds into a stack the size of one cell. To open the map, pull two opposite corners."),
     check: bi("Карта сложилась в стопку размером с одну клетку и раскрывается одним движением.", "The map has folded into a one-cell stack and opens in one motion."),

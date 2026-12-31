@@ -22,16 +22,16 @@ export const candle: ModelDef = {
   paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.red', back: 'paper.white', kinds: ['kami'] },
   difficulty: 1,
   minutes: 4,
-  designNote: bi('Свеча сложена как полоса с клапанами встык; верхние уголки клапанов отгибаются наружу и открывают белую изнанку, а верхние углы столбика отгибаются назад и сужают белое пятно в острый язычок пламени. Перед выпуском проверена база моделей Гилада Аарони (giladorigami.com): в ней есть свечи Таико Нивы, Норико Нагаты, Джона Монтролла и Ханнеке ван дер Круит. База даёт названия и источники, а не схемы, поэтому совпадение сверялось по названиям, авторам и материалу.', 'The candle is folded as a strip with flaps meeting edge to edge; the upper corners of the flaps are folded outwards to show the white reverse side, and the top corners of the column are folded behind to narrow the white patch to a pointed flame. Before release the Gilad Aharoni database (giladorigami.com) was checked: it lists candles by Niwa Taiko, Nagata Noriko, John Montroll and Hanneke van der Kruit. The database gives titles and sources rather than diagrams, so the comparison was made by title, designer and paper.'),
+  designNote: bi('Свеча сложена как полоса с клапанами встык; верхние уголки клапанов отгибаются наружу и открывают белую изнанку, а верхние углы столбика отгибаются назад и сужают белое пятно в острый язычок пламени. Перед публикацией модель сверили с базой моделей Гилада Аарони (giladorigami.com): в ней есть свечи Таико Нивы, Норико Нагаты, Джона Монтролла и Ханнеке ван дер Круит.', 'The candle is folded as a strip with flaps meeting edge to edge; the upper corners of the flaps are folded outwards to show the white reverse side, and the top corners of the column are folded behind to narrow the white patch to a pointed flame. Before publication the model was checked against Gilad Aharoni’s origami database (giladorigami.com): it lists candles by Niwa Taiko, Nagata Noriko, John Montroll and Hanneke van der Kruit.'),
   steps: [
     {
       do: [foldUnfold({ line: O2(P.corner('bl'), P.corner('br')), moving: P.corner('bl'), as: 'valley' })],
       say: bi('Положите квадрат белой стороной вверх. Сложите его пополам, совместив левый край с правым, и разверните.', 'Lay the square white side up. Fold it in half, bringing the left edge to the right edge, and unfold it.'),
-      check: bi('Посередине квадрата осталась вертикальная складка.', 'A vertical crease is left down the middle of the square.'),
+      check: bi('Посередине квадрата осталась вертикальная линия сгиба.', 'A vertical crease is left down the middle of the square.'),
     },
     {
       do: [valley({ line: O2(P.mid('left'), P.center()), moving: P.mid('left') }), valley({ line: O2(P.mid('right'), P.center()), moving: P.mid('right') })],
-      say: bi('Сложите левый и правый края к средней линии. Получится цветной столбик свечи.', 'Fold the left and right edges to the centre crease. This gives the coloured column of the candle.'),
+      say: bi('Сложите левый и правый края к средней линии сгиба, и получится цветной столбик свечи.', 'Fold the left and right edges to the centre crease. This gives the coloured column of the candle.'),
       check: bi('Клапаны встречаются встык посередине, и столбик целиком цветной.', 'The flaps meet edge to edge in the middle, and the column is coloured all over.'),
     },
     {

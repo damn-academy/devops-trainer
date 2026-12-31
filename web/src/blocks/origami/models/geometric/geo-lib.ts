@@ -29,7 +29,7 @@ export function yoshimuraPrecrease(book: RefBook): Step[] {
     {
       do: hs,
       say: bi(
-        'Разделите лист тремя горизонтальными складками-долинами на четыре равные полосы: сначала пополам, потом каждую половину пополам.',
+        'Наметьте три горизонтальных сгиба долиной, которые разделят лист на четыре равные полосы: сначала согните лист пополам, потом каждую половину ещё раз пополам.',
         'Divide the sheet with three horizontal valley creases into four equal strips: first in half, then each half in half.',
       ),
       check: bi('Лист разделён на четыре одинаковые горизонтальные полосы.', 'The sheet is divided into four equal horizontal strips.'),
@@ -37,7 +37,7 @@ export function yoshimuraPrecrease(book: RefBook): Step[] {
     {
       do: slants,
       say: bi(
-        'Сложите горами наклонные складки под углом 60° к нижнему краю, в обе стороны, через точки, которые делят нижний край на четыре части. Каждая наклонная складка проходит через пересечения горизонтальных складок с соседними наклонными, так что лист покрывается равносторонними треугольниками.',
+        'Наметьте горой наклонные сгибы под углом 60° к нижнему краю, в обе стороны, через точки, которые делят нижний край на четыре части. Каждый наклонный сгиб проходит через точки, где горизонтальные сгибы пересекают соседние наклонные, так что лист покрывается равносторонними треугольниками.',
         'Fold the slanted mountain creases at 60° to the bottom edge, both ways, through the points that divide the bottom edge into four. Each slanted crease runs through the crossings of the horizontals with its neighbours, so the sheet is covered with equilateral triangles.',
       ),
       check: bi('Весь лист покрыт одинаковыми равносторонними треугольниками, и в каждом ряду они стоят попеременно вершиной вверх и вниз.', 'The whole sheet is covered with equal equilateral triangles that alternate point up and point down in each row.'),
@@ -61,7 +61,7 @@ export function kreslingPrecrease(book: RefBook): Step[] {
     {
       do: hs,
       say: bi(
-        'Разделите полосу двумя горизонтальными складками-горами на три равных яруса будущей башни.',
+        'Наметьте два горизонтальных сгиба горой, которые разделят полосу на три равных яруса будущей башни.',
         'Divide the strip with two horizontal mountain creases into three equal storeys of the future tower.',
       ),
       check: bi('Полоса разделена на три одинаковых яруса.', 'The strip is divided into three equal storeys.'),
@@ -69,15 +69,15 @@ export function kreslingPrecrease(book: RefBook): Step[] {
     {
       do: longs,
       say: bi(
-        'Сложите долинами длинные наклонные складки: каждая поднимается на один ярус, сдвигаясь вправо на полторы шестых ширины. Отметьте шестые части на нижнем краю и ведите складки через них.',
+        'Наметьте долиной длинные наклонные сгибы: каждый поднимается на один ярус и при этом сдвигается вправо на полторы шестых ширины полосы. Отметьте шестые части на нижнем краю и ведите сгибы через эти отметки.',
         'Fold the long slanted valley creases: each rises one storey while moving right by one and a half sixths of the width. Mark the sixths on the bottom edge and run the creases through them.',
       ),
-      check: bi('Длинные наклонные складки параллельны и проходят через отметки шестых частей.', 'The long slanted creases are parallel and pass through the sixth marks.'),
+      check: bi('Длинные наклонные сгибы параллельны друг другу и проходят через отметки шестых частей.', 'The long slanted creases are parallel and pass through the sixth marks.'),
     } as Step,
     {
       do: shorts,
       say: bi(
-        'Сложите горами короткие наклонные складки: каждая поднимается на ярус, сдвигаясь вправо на половину шестой части. Вместе с длинными они делят каждый ярус на одинаковые косые треугольники.',
+        'Наметьте горой короткие наклонные сгибы: каждый поднимается на один ярус и сдвигается вправо на половину шестой части. Вместе с длинными сгибами они делят каждый ярус на одинаковые косые треугольники.',
         'Fold the short slanted mountain creases: each rises one storey while moving right by half a sixth. Together with the long ones they divide each storey into equal slanted triangles.',
       ),
       check: bi('Каждый ярус разделён на одинаковые косые треугольники, и в соседних ярусах узор сдвинут.', 'Every storey is divided into equal slanted triangles, and the pattern shifts from storey to storey.'),
@@ -109,15 +109,15 @@ export function fanPrecrease(book: RefBook): Step[] {
         'Разделите пополам каждую из двух половин угла: подведите нижний край к диагонали, сложите и разверните, затем подведите левый край к диагонали.',
         'Halve each of the two halves of the angle: bring the bottom edge to the diagonal, fold and unfold, then bring the left edge to the diagonal.',
       ),
-      check: bi('Три складки делят угол на четыре равные части по 22,5°.', 'Three creases divide the angle into four equal parts of 22.5°.'),
+      check: bi('Три линии сгиба делят угол на четыре равные части по 22,5°.', 'Three creases divide the angle into four equal parts of 22.5°.'),
     } as Step,
     {
       do: [op(1, 0, 2), op(3, 2, 4), op(5, 4, 6), op(7, 6, 8)],
       say: bi(
-        'Ещё раз разделите пополам каждую из четырёх частей, подводя соседние складки друг к другу. Все складки сходятся в левом нижнем углу.',
+        'Ещё раз разделите пополам каждую из четырёх частей, подводя соседние линии сгиба друг к другу. Все сгибы сходятся в левом нижнем углу.',
         'Halve each of the four parts once more by bringing neighbouring creases together. All the creases meet at the bottom-left corner.',
       ),
-      check: bi('Семь складок делят прямой угол на восемь равных частей, и все они выходят из одного угла.', 'Seven creases divide the right angle into eight equal parts, all leaving from one corner.'),
+      check: bi('Семь линий сгиба делят прямой угол на восемь равных частей, и все они выходят из одного угла.', 'Seven creases divide the right angle into eight equal parts, all leaving from one corner.'),
     } as Step,
   ];
 }
@@ -132,12 +132,12 @@ export function umbrellaPrecrease(book: RefBook): Step[] {
   return [
     {
       do: ops.slice(0, 1).concat(ops.slice(2, 3)),
-      say: bi('Сложите круг пополам и разверните, затем ещё раз пополам поперёк первой складки и разверните.', 'Fold the circle in half and unfold, then in half again across the first crease and unfold.'),
-      check: bi('Две складки пересекаются в центре круга под прямым углом.', 'Two creases cross at the centre of the circle at a right angle.'),
+      say: bi('Сложите круг пополам и разверните, затем ещё раз пополам поперёк первого сгиба и разверните.', 'Fold the circle in half and unfold, then in half again across the first crease and unfold.'),
+      check: bi('Две линии сгиба пересекаются в центре круга под прямым углом.', 'Two creases cross at the centre of the circle at a right angle.'),
     } as Step,
     {
       do: [ops[1], ops[3]],
-      say: bi('Разделите пополам каждый из четырёх прямых углов: сложите круг так, чтобы соседние складки совпали, и разверните.', 'Halve each of the four right angles: fold the circle so that neighbouring creases meet, and unfold.'),
+      say: bi('Разделите пополам каждый из четырёх прямых углов: сложите круг так, чтобы соседние линии сгиба совпали, и разверните.', 'Halve each of the four right angles: fold the circle so that neighbouring creases meet, and unfold.'),
       check: bi('Четыре диаметра делят круг на восемь одинаковых секторов.', 'Four diameters divide the circle into eight equal sectors.'),
     } as Step,
   ];
@@ -150,11 +150,11 @@ export function vertexPrecrease(book: RefBook, v: Xy, rays: readonly (readonly [
     {
       do: rays.map((r, i) => markSegment(book, `ray${i}`, r)),
       say: bi(
-        'Сложите и разверните четыре складки, которые выходят из одной точки к краям листа: вправо, вверх под углом 60°, влево под углом 160° и вниз под углом 280°. Сгибайте каждую только от общей точки до края.',
+        'Наметьте четыре сгиба, которые выходят из одной точки к краям листа: вправо, вверх под углом 60°, влево под углом 160° и вниз под углом 280°. Каждый сгиб проглаживайте только от общей точки до края.',
         'Fold and unfold four creases leaving one point for the edges: right, up at 60°, left at 160° and down at 280°. Crease each only from the common point to the edge.',
       ),
       check: bi(
-        'Четыре складки выходят из одной точки, и углы между соседними складками равны 60°, 100°, 120° и 80°: суммы углов через один — по 180°.',
+        'Четыре линии сгиба выходят из одной точки, и углы между соседними линиями равны 60°, 100°, 120° и 80°, так что углы, взятые через один, в сумме дают по 180°.',
         'Four creases leave one point, and the angles between neighbours are 60°, 100°, 120° and 80°: the sums of every other angle are 180° each.',
       ),
     } as Step,
@@ -190,26 +190,26 @@ export function ringSteps(book: RefBook, n: number, a0: number, kind: { ru: stri
       do: radii,
       say: even
         ? bi(
-            `Сложите ${kind.acc} пополам через каждую пару противоположных вершин долиной и разверните. Все складки пересекутся в центре.`,
+            `Согните ${kind.acc} долиной пополам через каждую пару противоположных вершин и разогните. Все линии сгиба пересекутся в центре.`,
             `Fold the ${kind.en} in half through each pair of opposite corners with a valley fold and unfold. All the creases cross at the centre.`,
           )
         : bi(
-        `Сложите долинами отрезки от центра ${kind.ru} к каждой вершине: подведите сторону к соседней стороне так, чтобы складка прошла через вершину и центр, и сгибайте только до центра.`,
+        `Наметьте долиной сгибы от центра ${kind.ru} к каждой вершине: подведите сторону к соседней стороне так, чтобы сгиб прошёл через вершину и центр, и проглаживайте его только до центра.`,
         `Fold valley creases from the centre of the ${kind.en} to every corner: bring an edge onto the next edge so that the crease passes through the corner and the centre, and crease only as far as the centre.`,
       ),
-      check: bi(`Из центра ${kind.ru} к каждой вершине идёт складка-долина.`, `A valley crease runs from the centre of the ${kind.en} to every corner.`),
+      check: bi(`Из центра ${kind.ru} к каждой вершине идёт сгиб долиной.`, `A valley crease runs from the centre of the ${kind.en} to every corner.`),
     } as Step,
     {
       do: mountains,
       say: bi(
-        'Разделите каждый отрезок от центра до вершины на восемь частей и сложите горами четыре кольца через нечётные отметки, считая от центра: первую, третью, пятую и седьмую. Каждое кольцо параллельно краю листа, и сгибать его нужно только между соседними складками-радиусами.',
+        'Разделите каждый отрезок от центра до вершины на восемь частей и наметьте горой четыре кольца через нечётные отметки, считая от центра: первую, третью, пятую и седьмую. Каждое кольцо параллельно краю листа, и сгибать его нужно только между соседними радиальными сгибами.',
         'Divide every segment from the centre to a corner into eight and fold four mountain rings through the odd marks counted from the centre: the first, third, fifth and seventh. Each ring is parallel to the edge of the sheet, and you crease it only between neighbouring radius creases.',
       ),
       check: bi('На листе четыре кольца-горы, вложенные одно в другое и параллельные краю.', 'The sheet has four mountain rings nested one in another and parallel to the edge.'),
     } as Step,
     {
       do: valleys,
-      say: bi('Сложите долинами три кольца через чётные отметки: вторую, четвёртую и шестую. Теперь горы и долины чередуются от края до центра.', 'Fold three valley rings through the even marks: the second, fourth and sixth. Mountains and valleys now alternate from the edge to the centre.'),
+      say: bi('Наметьте долиной три кольца через чётные отметки: вторую, четвёртую и шестую. Теперь горы и долины чередуются от края до центра.', 'Fold three valley rings through the even marks: the second, fourth and sixth. Mountains and valleys now alternate from the edge to the centre.'),
       check: bi('Кольца-горы и кольца-долины чередуются, и между соседними кольцами одинаковое расстояние.', 'Mountain and valley rings alternate with equal spacing between neighbours.'),
     } as Step,
   ];

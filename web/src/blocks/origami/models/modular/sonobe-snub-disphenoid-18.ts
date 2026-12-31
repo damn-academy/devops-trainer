@@ -10,8 +10,8 @@ export const sonobeSnubDisphenoid18 = modularModel({
     'A deltahedron of twelve triangles that cannot be turned a third of a full turn onto itself: it has no three-fold axis at all.',
   ),
   note: bi(
-    'Пятый выпуклый дельтаэдр. Его координаты выражаются через корень кубического уравнения, а собирать его удобнее всего по сборочной карте, потому что вершины здесь двух видов.',
-    'The fifth convex deltahedron. Its coordinates involve the root of a cubic equation, and it is easiest to assemble from the assembly map, because its vertices are of two kinds.',
+    'Это пятый выпуклый дельтаэдр. Его координаты выражаются через корень кубического уравнения, а собирать его удобнее всего по сборочной карте, потому что вершины здесь двух видов.',
+    'This is the fifth convex deltahedron. Its coordinates involve the root of a cubic equation, and it is easiest to assemble from the assembly map, because its vertices are of two kinds.',
   ),
   polyhedron: POLY.snubDisphenoid(),
   scheme: 'edge',

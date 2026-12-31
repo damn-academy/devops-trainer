@@ -10,8 +10,8 @@ export const sonobeOctahedron12 = modularModel({
     'An octahedron with a pyramid on each of its eight faces: the classic Sonobe star, which works in three colours with no two alike next to each other.',
   ),
   note: bi(
-    'Двенадцать рёбер октаэдра — двенадцать модулей. Раскраска в три цвета, при которой у каждой пирамидки три разных цвета, существует, и восьмая часть курса учит её находить.',
-    'The octahedron\'s twelve edges are twelve units. A three-colouring in which every pyramid has three different colours exists, and the eighth part of the course teaches how to find it.',
+    'На двенадцать рёбер октаэдра уходит двенадцать модулей. Раскраска в три цвета, при которой у каждой пирамидки три разных цвета, существует, и восьмая часть курса учит её находить.',
+    'The octahedron\'s twelve edges take twelve units. A three-colouring in which every pyramid has three different colours exists, and the eighth part of the course teaches how to find it.',
   ),
   polyhedron: POLY.octahedron(),
   scheme: 'edge',

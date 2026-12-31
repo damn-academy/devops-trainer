@@ -24,15 +24,15 @@ const blintzBody = [
   {
     do: [foldUnfold({ line: diagonal, moving: c('br'), layers: 'all', as: 'valley' })],
     say: bi(
-      'Положите квадрат серой стороной вверх и сложите его пополам по диагонали, а затем разверните. Складка покажет центр листа.',
+      'Положите квадрат серой стороной вверх и сложите его пополам по диагонали, а затем разверните. Намеченный сгиб пройдёт через центр листа.',
       'Lay the square grey side up, fold it in half along a diagonal and unfold. The crease marks the centre of the sheet.',
     ),
-    check: bi('Через лист от угла до угла идёт одна диагональная складка.', 'One diagonal crease runs across the sheet from corner to corner.'),
+    check: bi('Через лист от угла до угла идёт одна диагональная линия сгиба.', 'One diagonal crease runs across the sheet from corner to corner.'),
   },
   {
     do: [valley({ line: O2(c('tl'), X), moving: c('tl') })],
     say: bi('Сложите левый верхний угол точно в центр листа.', 'Fold the top left corner exactly to the centre of the sheet.'),
-    check: bi('Кончик угла лежит на диагональной складке посередине листа.', 'The tip of the corner lies on the diagonal crease in the middle of the sheet.'),
+    check: bi('Кончик угла лежит на диагональном сгибе посередине листа.', 'The tip of the corner lies on the diagonal crease in the middle of the sheet.'),
   },
   {
     do: [valley({ line: O2(c('tr'), X), moving: c('tr') })],
@@ -47,7 +47,7 @@ const blintzBody = [
   {
     do: [valley({ line: O2(c('bl'), X), moving: c('bl') })],
     say: bi(
-      'Сложите в центр последний угол. Получился квадрат вдвое меньше, у которого четыре кармана сходятся в центре.',
+      'Сложите в центр последний угол. Получился «блинчик», то есть квадрат вдвое меньше исходного, у которого четыре уголка сходятся в центре.',
       'Fold the last corner to the centre. You now have a square half the size, with four flaps meeting at the centre.',
     ),
     check: bi('Лист снова квадратный, спереди он целиком оранжевый, а все четыре угла сошлись в центре.', 'The sheet is square again, all orange at the front, and all four corners meet at the centre.'),
@@ -59,7 +59,7 @@ const blintzBody = [
   {
     do: [turnOver({ axis: 'vertical' })],
     say: bi(
-      'Переверните модель. Гладкая оранжевая сторона станет корпусом дроида, а клапаны остались сзади: из них выйдут руки, нога и забрало.',
+      'Переверните модель. Гладкая оранжевая сторона станет корпусом дроида, а клапаны оказались сзади, и из них выйдут руки, нога и забрало.',
       'Turn the model over. The smooth orange side becomes the body of the droid, and the flaps are now behind it: they will give the arms, the foot and the visor.',
     ),
   },
@@ -78,8 +78,8 @@ export const pipDroid: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Дроид сложен из «конвертика»: четыре угла сложены в центр, модель перевёрнута, и кончики клапанов, спрятанных сзади, вытянуты наружу как руки и нога. Верхний клапан выведен над корпусом и опущен на лицевую сторону, поэтому забрало получается серым, цвета изнанки. Узнаваемость держится на приземистом корпусе-бочонке, широком забрале и одной ноге. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
-    'The droid starts from a blintz: the four corners go to the centre, the model is turned over, and the tips of the flaps hidden behind are pulled out as the arms and the foot. The top flap is brought out above the body and laid down over the front, so the visor shows the grey reverse side. The character is recognised by the squat barrel body, the wide visor and the single foot. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
+    'Дроид начинается с «блинчика»: четыре угла сложены в центр, модель перевёрнута, а кончики клапанов, спрятанных сзади, вытянуты наружу и стали руками и ногой. Верхний клапан выведен над корпусом и опущен на лицевую сторону, поэтому забрало получается серым, цвета изнанки. Дроида узнают по приземистому корпусу-бочонку, широкому забралу и одной ноге. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'The droid starts from a blintz: the four corners go to the centre, the model is turned over, and the tips of the flaps hidden behind are pulled out as the arms and the foot. The top flap is brought out above the body and laid down over the front, so the visor shows the grey reverse side. The character is recognised by the squat barrel body, the wide visor and the single foot. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   catalog: {
     hidden: true,
@@ -98,7 +98,7 @@ export const pipDroid: ModelDef = {
     {
       do: [mountain({ line: across(c('tl'), 0.35), moving: tip('tl') })],
       say: bi(
-        'Найдите сзади левый клапан и отогните его кончик назад и наружу так, чтобы он выступил за левый край корпуса. Это левая рука.',
+        'Найдите сзади левый клапан и отогните его кончик назад и наружу так, чтобы он выступил за левый край корпуса. Этот кончик станет левой рукой.',
         'Find the left flap behind and fold its tip back and outwards so that it sticks out past the left side of the body. This is the left arm.',
       ),
       check: bi('Слева из-за корпуса выглядывает оранжевый треугольник.', 'An orange triangle sticks out from behind the left side of the body.'),
@@ -114,13 +114,13 @@ export const pipDroid: ModelDef = {
     },
     {
       do: [mountain({ line: across(c('br'), 0.35), moving: tip('br') })],
-      say: bi('Так же выведите наружу правый клапан: получится правая рука.', 'Bring out the right flap in the same way to make the right arm.'),
+      say: bi('Так же выведите наружу правый клапан, и получится правая рука.', 'Bring out the right flap in the same way to make the right arm.'),
       check: bi('Обе руки выступают по бокам одинаково.', 'Both arms stick out at the sides by the same amount.'),
     },
     {
       do: [mountain({ line: across(c('bl'), 0.3), moving: tip('bl') })],
       say: bi(
-        'Выведите нижний клапан вниз чуть меньше, чем руки: это нога, на которой дроид катится.',
+        'Выведите нижний клапан вниз, но чуть меньше, чем руки. Этот клапан станет ногой, на которой дроид катится.',
         'Bring the bottom flap down a little less than the arms: this is the foot the droid rolls on.',
       ),
       check: bi('Под корпусом посередине выступает небольшой треугольник.', 'A small triangle sticks out in the middle below the body.'),
@@ -136,7 +136,7 @@ export const pipDroid: ModelDef = {
     {
       do: [valley({ line: topEdge, moving: tip('tr') })],
       say: bi(
-        'Опустите этот треугольник вниз по верхнему краю корпуса. Он ляжет на лицевую сторону серой изнанкой: это забрало дроида.',
+        'Опустите этот треугольник вниз по верхнему краю корпуса. Треугольник ляжет на лицевую сторону серой изнанкой и станет забралом дроида.',
         'Fold this triangle down along the top edge of the body. It lands on the front with its grey side showing: this is the droid’s visor.',
       ),
       check: bi('Сверху на корпусе лежит серый треугольник вершиной вниз.', 'A grey triangle lies on top of the body, pointing down.'),
@@ -144,12 +144,12 @@ export const pipDroid: ModelDef = {
     {
       do: [mountain({ line: across(P.mid('top'), 0.78), moving: P.mid('top'), layers: 'all' })],
       say: bi('Отогните назад левый верхний угол корпуса, чтобы купол дроида стал покатым.', 'Fold the top left corner of the body behind so that the droid’s dome is rounded.'),
-      check: bi('Левый верхний угол срезан наискосок, забрало осталось на месте.', 'The top left corner is cut off at an angle, and the visor stays in place.'),
+      check: bi('Левый верхний угол срезан наискосок, а забрало осталось на месте.', 'The top left corner is cut off at an angle, and the visor stays in place.'),
     },
     {
       do: [mountain({ line: across(P.mid('right'), 0.78), moving: P.mid('right'), layers: 'all' })],
       say: bi('Так же отогните назад правый верхний угол. Дроид готов.', 'Fold the top right corner behind in the same way. The droid is finished.'),
-      check: bi('Купол срезан с обеих сторон одинаково, по бокам торчат руки, внизу нога.', 'The dome is cut off evenly on both sides, the arms stick out at the sides and the foot below.'),
+      check: bi('Купол срезан с обеих сторон одинаково, по бокам торчат руки, а внизу видна нога.', 'The dome is cut off evenly on both sides, the arms stick out at the sides and the foot below.'),
     },
   ],
   final: { view: { yaw: 0, pitch: 15 } },
@@ -161,15 +161,15 @@ export const pipDroid: ModelDef = {
       difficulty: 3,
       minutes: 20,
       note: bi(
-        'Та же основа, но у дроида появляются серые клешни, глаза-линзы, носок на ноге и скруглённый корпус: двадцать шагов и точная отмерка.',
-        'The same start, but the droid gains grey grippers, two lens eyes, a toe on the foot and a rounded body: twenty steps and precise measuring.',
+        'Дроид складывается так же, но получает серые клешни, глаза-линзы, носок на ноге и скруглённый корпус. В этом варианте двадцать шагов, и отмерять сгибы нужно точно.',
+        'The droid starts the same way but gains grey grippers, two lens eyes, a toe on the foot and a rounded body. This version has twenty steps and needs precise measuring.',
       ),
       steps: [
         ...blintzBody,
         {
           do: [mountain({ line: across(c('tl'), 0.37), moving: tip('tl') })],
-          say: bi('Выведите кончик левого заднего клапана наружу: это левая рука.', 'Bring the tip of the left back flap outwards: this is the left arm.'),
-          check: bi('Слева выступает оранжевый треугольник.', 'An orange triangle sticks out on the left.'),
+          say: bi('Выведите кончик левого заднего клапана наружу, и он станет левой рукой.', 'Bring the tip of the left back flap outwards to make the left arm.'),
+          check: bi('Слева из-за корпуса выступает оранжевый треугольник.', 'An orange triangle sticks out on the left.'),
         },
         {
           do: [mountain({ line: across(c('br'), 0.37), moving: tip('br') })],
@@ -187,7 +187,7 @@ export const pipDroid: ModelDef = {
         {
           do: [valley({ line: O2(tip('br'), on(X, c('br'), 0.92)), moving: tip('br') })],
           say: bi('Так же сделайте клешню на правой руке.', 'Make the gripper on the right arm in the same way.'),
-          check: bi('Обе клешни одинаковы.', 'Both grippers are the same size.'),
+          check: bi('Обе клешни получились одинаковыми.', 'Both grippers are the same size.'),
         },
         {
           do: [mountain({ line: across(c('tr'), 0.47), moving: tip('tr') })],
@@ -196,7 +196,7 @@ export const pipDroid: ModelDef = {
         },
         {
           do: [valley({ line: topEdge, moving: tip('tr') })],
-          say: bi('Опустите треугольник на лицевую сторону по верхнему краю: появится серое забрало.', 'Fold the triangle down over the front along the top edge: the grey visor appears.'),
+          say: bi('Опустите треугольник на лицевую сторону по верхнему краю корпуса, и появится серое забрало.', 'Fold the triangle down over the front along the top edge of the body, and the grey visor appears.'),
           check: bi('На корпусе лежит серый треугольник вершиной вниз.', 'A grey triangle lies on the body, pointing down.'),
         },
         {
@@ -218,8 +218,8 @@ export const pipDroid: ModelDef = {
         },
         {
           do: [mountain({ line: across(c('bl'), 0.33), moving: tip('bl') })],
-          say: bi('Выведите нижний клапан вниз: это нога.', 'Bring the bottom flap down: this is the foot.'),
-          check: bi('Под корпусом выступает треугольник.', 'A triangle sticks out below the body.'),
+          say: bi('Выведите нижний клапан вниз, и он станет ногой.', 'Bring the bottom flap down to make the foot.'),
+          check: bi('Под корпусом посередине выступает треугольник ноги.', 'A triangle sticks out below the body.'),
         },
         {
           do: [valley({ line: O2(tip('bl'), on(X, c('bl'), 0.9)), moving: tip('bl') })],
@@ -229,22 +229,22 @@ export const pipDroid: ModelDef = {
         {
           do: [mountain({ line: across(P.mid('top'), 0.78), moving: P.mid('top'), layers: 'all' })],
           say: bi('Отогните назад левый верхний угол корпуса.', 'Fold the top left corner of the body behind.'),
-          check: bi('Левый верх купола срезан наискосок.', 'The top left of the dome is cut off at an angle.'),
+          check: bi('Левый верхний угол купола срезан наискосок.', 'The top left of the dome is cut off at an angle.'),
         },
         {
           do: [mountain({ line: across(P.mid('right'), 0.78), moving: P.mid('right'), layers: 'all' })],
-          say: bi('Отогните назад правый верхний угол.', 'Fold the top right corner behind.'),
+          say: bi('Так же отогните назад правый верхний угол корпуса.', 'Fold the top right corner of the body behind in the same way.'),
           check: bi('Купол срезан с обеих сторон одинаково.', 'The dome is cut off evenly on both sides.'),
         },
         {
           do: [mountain({ line: across(P.mid('left'), 0.88), moving: P.mid('left'), layers: 'all' })],
           say: bi('Отогните назад кончик левого нижнего угла, чтобы бочонок стал округлым и снизу.', 'Fold the tip of the bottom left corner behind, so that the barrel is rounded at the bottom too.'),
-          check: bi('Левый нижний угол чуть срезан.', 'The bottom left corner is slightly cut off.'),
+          check: bi('Левый нижний угол корпуса немного срезан.', 'The bottom left corner is slightly cut off.'),
         },
         {
           do: [mountain({ line: across(P.mid('bottom'), 0.88), moving: P.mid('bottom'), layers: 'all' })],
           say: bi('Так же отогните правый нижний угол. Дроид с клешнями готов.', 'Fold the bottom right corner behind in the same way. The droid with grippers is finished.'),
-          check: bi('Корпус скруглён на всех четырёх углах, руки с клешнями и нога с носком выступают.', 'The body is rounded at all four corners, and the arms with grippers and the foot with its toe stick out.'),
+          check: bi('Корпус скруглён на всех четырёх углах, а по бокам и снизу выступают руки с клешнями и нога с носком.', 'The body is rounded at all four corners, and the arms with grippers and the foot with its toe stick out.'),
         },
       ],
       final: { view: { yaw: 0, pitch: 15 } },
@@ -263,7 +263,7 @@ export const pipDroidGallery = {
     'The droid is recognised by the squat orange barrel body, the wide grey visor and the single foot under the body.',
   ),
   rightsCheck: bi(
-    'У Пипа нет бело-синего купола, панелей и линз киношных дроидов: он оранжевый, с одним забралом во всю ширину и руками по бокам, а имя придумано для курса.',
+    'У Пипа нет бело-синего купола, панелей и линз, как у дроидов из фильмов. Он оранжевый, с одним забралом во всю ширину и руками по бокам, а имя придумано для курса.',
     'Pip has no white-and-blue dome, panels or lenses of film droids: it is orange, with one visor across the whole face and arms at the sides, and the name was invented for the course.',
   ),
   models: ['origami.model.pip-droid', 'origami.model.pip-droid.v2'],

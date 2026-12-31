@@ -15,12 +15,12 @@ const SPLIT = 1 - Math.SQRT1_2;
 export const kusudamaFlowerPetal: ModelDef = {
   id: 'origami.unit.kusudama-flower-petal',
   title: bi('Лепесток цветочной кусудамы', 'Flower kusudama petal'),
-  blurb: bi('Лепесток из одного квадрата с двумя расплющенными клапанами; пять лепестков склеивают в цветок.', 'A petal from one square with two squashed flaps; five petals are glued into a flower.'),
+  blurb: bi('Лепесток складывают из одного квадрата, раскрывая и расплющивая два клапана, а пять таких лепестков склеивают в цветок.', 'The petal is folded from one square with two squashed flaps, and five petals are glued into a flower.'),
   origin: {
     kind: 'traditional',
     note: bi(
-      'Лепесток цветочной кусудамы давно распространяется в сообществе оригами без имени автора: его показывают многие руководства, и ни одно не называет того, кто его придумал. Курс рисует лепесток своим движком по общеизвестной последовательности складок.',
-      'The flower kusudama petal has long circulated in the origami community without an author’s name: many tutorials show it, and none names who devised it. The course draws the petal with its own engine from the well-known sequence of folds.',
+      'Лепесток цветочной кусудамы давно распространяется в сообществе оригами без имени автора: его показывают многие руководства, и ни одно не называет того, кто его придумал. Курс рисует лепесток своими средствами по общеизвестной последовательности шагов.',
+      'The flower kusudama petal has long circulated in the origami community without an author’s name: many tutorials show it, and none names who devised it. The course draws the petal with its own tools from the well-known sequence of folds.',
     ),
     sources: ['wiki-kusudama', 'planetjune-kusudama'],
   },
@@ -48,7 +48,7 @@ export const kusudamaFlowerPetal: ModelDef = {
       mistakes: [
         {
           do: [valley({ line: O2(P.corner('br'), P.corner('tl')), moving: P.corner('br') })],
-          why: bi('Острый угол сложен не к прямому углу, а к другому острому, и треугольник просто сложился пополам. Разверните его и ведите углы к верхней вершине.', 'The sharp corner was folded to the other sharp corner instead of the right angle, and the triangle simply folded in half. Unfold it and take the corners to the top point.'),
+          why: bi('Острый угол сложен не к прямому углу, а к другому острому, и треугольник сложился пополам. Разогните угол и сложите оба острых угла к верхней вершине.', 'The sharp corner was folded to the other sharp corner instead of the right angle, and the triangle folded in half. Unfold it and take both sharp corners to the top point.'),
         },
       ],
     },
@@ -58,11 +58,11 @@ export const kusudamaFlowerPetal: ModelDef = {
         foldUnfold({ line: O1(P.now(0.5, 0.5), P.now(0, SPLIT)), moving: P.now(0.05, 0.2) }),
       ],
       say: bi(
-        'Наметьте линии будущих сгибов. Загните каждый клапан так, чтобы его средний край лёг на боковую сторону квадрата, прогладьте сгиб и разверните клапан обратно.',
-        'Mark the lines of the coming folds. Fold each flap so that its middle edge lies on the side of the square, crease the fold, and unfold the flap again.',
+        'Теперь наметьте сгибы для следующего шага. Согните каждый клапан так, чтобы его средний край лёг на боковую сторону квадрата, прогладьте сгиб и верните клапан на место.',
+        'Now precrease for the next step. Fold each flap so that its middle edge lies on the side of the square, crease the fold, and unfold the flap again.',
       ),
       check: bi(
-        'Каждый клапан пересекает складка, которая идёт от боковой вершины квадрата и делит угол клапана пополам.',
+        'Каждый клапан пересекает намеченный сгиб, который идёт от боковой вершины квадрата и делит угол клапана пополам.',
         'A crease crosses each flap, running from the side point of the square and splitting the flap’s corner in half.',
       ),
     },
@@ -71,12 +71,12 @@ export const kusudamaFlowerPetal: ModelDef = {
         squash({ moving: P.now(0.2, 0.05), line: O1(P.now(0.5, 0.5), P.now(SPLIT, 0)) }),
         squash({ moving: P.now(0.05, 0.2), line: O1(P.now(0.5, 0.5), P.now(0, SPLIT)) }),
       ],
-      say: bi('Раскройте каждый клапан как кармашек и расплющите его по намеченной складке так, чтобы средний край клапана лёг на боковую сторону квадрата. Клапан ляжет ровным ромбом.', 'Open each flap like a little pocket and squash it along the marked crease, so that the flap’s middle edge lies on the side of the square. The flap lies flat as an even kite.'),
-      check: bi('На квадрате лежат два ромба, и острый кончик каждого выступает за край квадрата.', 'Two kites lie on the square, and the sharp tip of each sticks out past the edge of the square.'),
+      say: bi('Приподнимите каждый клапан, раскройте его кармашек и расплющите по намеченному сгибу так, чтобы средний край клапана лёг на боковую сторону квадрата. Клапан ляжет ровным ромбом.', 'Lift each flap, open its pocket and squash it along the precrease, so that the flap’s middle edge lies on the side of the square. The flap lies flat as an even kite.'),
+      check: bi('На квадрате лежат два ромба, и острый кончик каждого ромба выступает за край квадрата.', 'Two kites lie on the square, and the sharp tip of each sticks out past the edge of the square.'),
     },
     {
       do: [valley({ line: L.now([0.2, 0], [0.8, 0]), moving: P.now(0.5, -0.15) }), valley({ line: L.now([0, 0.2], [0, 0.8]), moving: P.now(-0.15, 0.5) })],
-      say: bi('Загните выступающий кончик каждого ромба вперёд по краю квадрата.', 'Fold the sticking-out tip of each kite forwards along the edge of the square.'),
+      say: bi('Согните выступающий кончик каждого ромба вперёд по краю квадрата.', 'Fold the sticking-out tip of each kite forwards along the edge of the square.'),
       check: bi('Кончики больше не выступают, и на месте каждого ромба лежит треугольник с загнутым уголком.', 'The tips no longer stick out, and where each kite was there is a triangle with a folded corner.'),
       mistakes: [
         {

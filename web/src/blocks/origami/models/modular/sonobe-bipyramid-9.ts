@@ -6,12 +6,12 @@ export const sonobeBipyramid9 = modularModel({
   slug: 'sonobe-bipyramid-9',
   title: bi('Треугольная бипирамида из девяти модулей', 'Triangular bipyramid of nine units'),
   blurb: bi(
-    'Две треугольные пирамиды, сложенные основаниями, и пирамидка Сонобе на каждой из шести граней.',
-    'Two triangular pyramids joined at their bases, with a Sonobe pyramid on each of the six faces.',
+    'Две треугольные пирамиды соединяют основаниями, и на каждой из шести граней встаёт пирамидка Сонобе.',
+    'Two triangular pyramids are joined at their bases, and a Sonobe pyramid rises on each of the six faces.',
   ),
   note: bi(
-    'Второй из восьми выпуклых дельтаэдров, многогранников, все грани которых — равносторонние треугольники. Девять рёбер дают девять модулей.',
-    'The second of the eight convex deltahedra, the polyhedra whose faces are all equilateral triangles. Nine edges give nine units.',
+    'Это второй из восьми выпуклых дельтаэдров, то есть многогранников, у которых все грани — равносторонние треугольники. Девять рёбер дают девять модулей.',
+    'This is the second of the eight convex deltahedra, the polyhedra whose faces are all equilateral triangles. Nine edges give nine units.',
   ),
   polyhedron: POLY.triangularBipyramid(),
   scheme: 'edge',

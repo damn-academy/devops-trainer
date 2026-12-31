@@ -26,7 +26,7 @@ const narrowed: Step[] = [
       mistakes: [
         {
           do: [valley({ line: O2(P.on(L.through(P.mid('top'), P.center()), Math.SQRT2 - 1), P.on(L.through(P.corner('tr'), P.center()), Math.sqrt(2 - Math.SQRT2))), moving: P.on(L.through(P.mid('top'), P.center()), Math.SQRT2 - 1), layers: 'all' })],
-          why: bi("Вместе с передним слоем сложились и задние, и сзади края уже не сложить отдельно. Разверните и захватите только два передних слоя.", "The back layers have been folded together with the front one, so the back edges can no longer be folded on their own. Unfold and take only the two front layers."),
+          why: bi("Вместе с передним слоем сложились и задние, и сзади края уже не сложить отдельно. Разверните сгиб и захватите только два передних слоя.", "The back layers have been folded together with the front one, so the back edges can no longer be folded on their own. Unfold and take only the two front layers."),
         },
       ],
     },
@@ -55,11 +55,11 @@ const narrowed: Step[] = [
 const halve: Step = {
   do: [mountain({ line: N([0.25, -1], [0.25, 2]), moving: P.now(0.3, 0.5), layers: 'all' })],
   say: bi(
-    'Сложите модель пополам вдоль вертикальной средней линии складкой горой: правую половину отогните назад за левую.',
+    'Сложите модель пополам по вертикальной средней линии сгибом горой, то есть отогните правую половину назад, за левую.',
     'Fold the model in half along the vertical centre line with a mountain fold: fold the right half back behind the left one.',
   ),
   check: bi(
-    'Получился узкий треугольник: прямой сгиб справа, широкий угол слева, узкие клапаны внизу.',
+    'Получился узкий треугольник, у которого прямой сгиб находится справа, широкий угол слева, а узкие клапаны внизу.',
     'You have a narrow triangle: the straight fold on the right, the wide corner on the left and the narrow flaps at the bottom.',
   ),
 };
@@ -67,11 +67,11 @@ const halve: Step = {
 const lieDown: Step = {
   do: [rotate({ deg: 90 })],
   say: bi(
-    'Поверните модель на четверть оборота против часовой стрелки, чтобы сгиб лёг сверху горизонтально. Сгиб станет спиной единорога, широкий конец слева — задней ногой, узкие клапаны справа — шеей и передней ногой.',
+    'Поверните модель на четверть оборота против часовой стрелки, чтобы сгиб лёг сверху горизонтально. Сгиб станет спиной единорога, широкий конец слева станет задней ногой, а узкие клапаны справа станут шеей и передней ногой.',
     'Turn the model a quarter turn anticlockwise so that the fold lies horizontally at the top. The fold becomes the unicorn\'s back, the wide end on the left becomes the hind leg, and the narrow flaps on the right become the neck and the front leg.',
   ),
   check: bi(
-    'Спина лежит сверху ровно, оба узких клапана смотрят вправо.',
+    'Спина лежит сверху прямой линией, а оба узких клапана смотрят вправо.',
     'The back lies straight at the top, and both narrow flaps point to the right.',
   ),
 };
@@ -79,11 +79,11 @@ const lieDown: Step = {
 const frontLeg: Step = {
   do: [insideReverse({ line: N([0.3, 0.5], [0.42, 0.38]), moving: P.corner('tr') })],
   say: bi(
-    'Опустите передний узкий клапан вниз внутренним обратным сгибом: раскройте его слои, вдавите кончик между ними по косой линии чуть правее середины спины и снова сожмите. Клапан встанет почти вертикально и станет передней ногой.',
+    'Опустите передний узкий клапан вниз внутренней обратной складкой. Для этого раскройте его слои, вдавите кончик между ними по косой линии чуть правее середины спины и снова сожмите. Клапан встанет почти вертикально и станет передней ногой.',
     'Lower the front narrow flap with an inside reverse fold: open its layers, push the tip in between them along a slanted line just right of the middle of the back and press them together again. The flap stands almost upright and becomes the front leg.',
   ),
   check: bi(
-    'Передняя нога смотрит прямо вниз, а второй узкий клапан по-прежнему лежит вправо.',
+    'Передняя нога смотрит отвесно вниз, а второй узкий клапан по-прежнему лежит вправо.',
     'The front leg points straight down, and the second narrow flap still lies to the right.',
   ),
 };
@@ -91,18 +91,18 @@ const frontLeg: Step = {
 const neck: Step = {
   do: [insideReverse({ line: N([0.33, 0.5], [0.19, 0.38]), moving: P.corner('bl') })],
   say: bi(
-    'Поднимите второй узкий клапан вверх тоже внутренним обратным сгибом, по линии, которая идёт от спины над передней ногой вниз и влево. Клапан встанет почти вертикально над передней ногой: это шея, и внутри неё открылась цветная сторона, похожая на гриву.',
+    'Поднимите второй узкий клапан вверх тоже внутренней обратной складкой, по линии, которая идёт от спины над передней ногой вниз и влево. Клапан встанет почти вертикально над передней ногой и станет шеей, а внутри неё откроется цветная сторона бумаги, похожая на гриву.',
     'Raise the second narrow flap with an inside reverse fold too, along a line that runs from the back above the front leg down and to the left. The flap stands almost upright above the front leg: this is the neck, and the coloured side inside it shows like a mane.',
   ),
   check: bi(
-    'Шея поднимается над передней ногой и немного наклонена вперёд, складка у её основания одинакова спереди и сзади.',
+    'Шея поднимается над передней ногой и немного наклонена вперёд, а сгиб у её основания выглядит одинаково спереди и сзади.',
     'The neck rises above the front leg and leans slightly forwards, and the crease at its base is the same at the front and at the back.',
   ),
   mistakes: [
     {
       do: [valley({ line: N([0.33, 0.5], [0.19, 0.38]), moving: P.corner('bl'), layers: 'all' })],
       why: bi(
-        'Клапан поднят простым сгибом вместе со всеми слоями: шея легла поверх туловища, а цветная грива осталась спрятанной внутри. Разверните сгиб, раскройте слои клапана и вдавите его внутрь, между половинками туловища.',
+        'Клапан подняли простым сгибом вместе со всеми слоями, поэтому шея легла поверх туловища, а цветная грива осталась спрятанной внутри. Разверните сгиб, раскройте слои клапана и вдавите его внутрь, между половинками туловища.',
         'The flap was raised with a plain fold through all the layers: the neck lies on top of the body, and the coloured mane stays hidden inside. Undo the fold, open the layers of the flap and push it inwards, between the halves of the body.',
       ),
     },
@@ -124,7 +124,7 @@ const hindLeg: Step = {
 const headAndHorn = (a: number, b: number): Step => ({
   do: [crimp({ moving: P.corner('bl'), lineA: N([0.2, a], [0.42, a + 0.08]), lineB: N([0.2, b], [0.42, b + 0.08]) })],
   say: bi(
-    'Сложите голову ступенькой у верха шеи: две обратные складки подряд через все слои, по двум параллельным косым линиям. Между ними получится белая голова, вытянутая вперёд и вниз, а кончик шеи над ней снова поднимется вверх цветным рогом.',
+    'У верха шеи сложите голову двойной обратной складкой, то есть сделайте через все слои две обратные складки подряд по двум параллельным косым линиям. Между этими линиями получится белая голова, вытянутая вперёд и вниз, а кончик шеи над ней снова поднимется вверх цветным рогом.',
     'Crimp the head near the top of the neck: two reverse folds in a row through all the layers, along two parallel slanted lines. Between them you get a white head reaching forwards and down, and the tip of the neck above it rises up again as a coloured horn.',
   ),
   check: bi(
@@ -136,11 +136,11 @@ const headAndHorn = (a: number, b: number): Step => ({
 const kneeStep: Step = {
   do: [insideReverse({ line: N([0.25, 0.31], [0.45, 0.23]), moving: P.corner('tr') })],
   say: bi(
-    'Согните переднюю ногу в колене внутренним обратным сгибом: на середине ноги вдавите её нижнюю часть между слоями так, чтобы копыто поднялось вперёд. Единорог встанет на дыбы.',
+    'Согните переднюю ногу в колене внутренней обратной складкой. Для этого на середине ноги вдавите её нижнюю часть между слоями так, чтобы копыто поднялось вперёд. Единорог встанет на дыбы.',
     'Bend the front leg at the knee with an inside reverse fold: halfway down the leg, push its lower part in between the layers so that the hoof rises forwards. The unicorn rears up.',
   ),
   check: bi(
-    'Передняя нога согнута в колене, копыто поднято вперёд над землёй.',
+    'Передняя нога согнута в колене, а копыто поднято вперёд над землёй.',
     'The front leg is bent at the knee, and the hoof is raised forwards above the ground.',
   ),
 };
@@ -149,7 +149,7 @@ export const moonglintUnicorn: ModelDef = {
   id: 'origami.model.moonglint-unicorn',
   title: bi('Лунный Блик: единорог', 'Moonglint: unicorn'),
   blurb: bi(
-    'Белый единорог в профиль: стоит на двух ногах, у него цветная шея, похожая на гриву, белая голова и острый цветной рог. Складывается из базовой формы «птица».',
+    'Белый единорог стоит в профиль на двух ногах, и у него цветная шея, похожая на гриву, белая голова и острый цветной рог. Складывается из базовой формы «птица».',
     'A white unicorn in profile: it stands on two legs and has a coloured neck like a mane, a white head and a sharp coloured horn. It folds from the bird base.',
   ),
   origin: {
@@ -161,8 +161,8 @@ export const moonglintUnicorn: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Модель переделана во втором проходе: прежний единорог из узкого ромба читался как сидящая собака или лама, потому что у него не было ног. Теперь базовую форму «птица» сужают, как для цапли, складывают пополам и кладут на бок: один узкий клапан опускается передней ногой, второй поднимается шеей, а широкий конец складывается задней ногой. Шея после внутреннего обратного сгиба показывает цветную сторону бумаги, поэтому выглядит гривой. Ступенька у верха шеи даёт белую голову, а кончик над ней снова становится цветным и торчит рогом. Положение каждой складки подобрано на движке курса и проверено тестом складываемости. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
-    'The model was redesigned in the second pass: the earlier unicorn from a narrow diamond read as a sitting dog or a llama, because it had no legs. Now the bird base is narrowed as for the heron, folded in half and laid on its side: one narrow flap goes down as the front leg, the other rises as the neck, and the wide end folds into the hind leg. After its inside reverse fold the neck shows the coloured side of the paper, so it looks like a mane. A crimp at the top of the neck gives the white head, and the tip above it turns coloured again and sticks up as the horn. Every fold was placed on the course engine and checked by the fold test. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
+    'Базовую форму «птица» сужают, как для цапли, складывают пополам и кладут на бок: один узкий клапан опускается передней ногой, второй поднимается шеей, а широкий конец складывается задней ногой. Ноги здесь важны: без них единорог похож на сидящую собаку или ламу. Шея после внутренней обратной складки показывает цветную сторону бумаги, поэтому выглядит гривой. Двойная обратная складка у верха шеи даёт белую голову, а кончик над ней снова становится цветным и торчит рогом. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'The bird base is narrowed as for the heron, folded in half and laid on its side: one narrow flap goes down as the front leg, the other rises as the neck, and the wide end folds into the hind leg. The legs matter here: without them a unicorn looks like a sitting dog or a llama. After its inside reverse fold the neck shows the coloured side of the paper, so it looks like a mane. A crimp at the top of the neck gives the white head, and the tip above it turns coloured again and sticks up as the horn. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   catalog: {
     hidden: true,
@@ -186,8 +186,8 @@ export const moonglintUnicorn: ModelDef = {
         'The same unicorn, but the front leg is bent at the knee, and it rears up.',
       ),
       note: bi(
-        'Версия на один шаг длиннее: в конце переднюю ногу сгибают в колене ещё одним внутренним обратным сгибом.',
-        'A version one step longer: at the end the front leg is bent at the knee with one more inside reverse fold.',
+        'Этот вариант на один шаг длиннее основного, потому что в конце переднюю ногу сгибают в колене ещё одной внутренней обратной складкой.',
+        'This version is one step longer: at the end, the front leg is bent at the knee with one more inside reverse fold.',
       ),
       difficulty: 3,
       minutes: 22,

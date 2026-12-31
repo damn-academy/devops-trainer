@@ -22,8 +22,8 @@ const SILHOUETTE: [number, number][] = [[0.5, 0.375], [0.9076, 0.717], [1.2913, 
 export const flatVertex: ModelDef = cpModel({
   slug: 'flat-vertex',
   title: bi("Плоская вершина", "Flat-foldable vertex"),
-  blurb: bi("Четыре складки из одной точки, которые складываются плоско только при правильных углах и правильных горах и долинах.", "Four creases from one point that fold flat only with the right angles and the right mountains and valleys."),
-  origin: { kind: 'mathematical', note: bi("Учебный узор: одна вершина с четырьмя складками, углы которой подобраны так, чтобы лист сложился плоско. Почему это работает, объясняет модуль о плоской складываемости.", "A teaching pattern: one vertex with four creases whose angles are chosen so that the sheet folds flat. The module on flat foldability explains why it works."), sources: ["math-folding"] },
+  blurb: bi("Четыре линии сгиба выходят из одной точки, и лист складывается плоско, только если углы между ними подобраны верно, а горы и долины расставлены правильно.", "Four creases leave one point, and the sheet folds flat only if the angles between them are right and the mountains and valleys are placed correctly."),
+  origin: { kind: 'mathematical', note: bi("Это учебный узор из одной вершины с четырьмя линиями сгиба, углы между которыми подобраны так, чтобы лист сложился плоско. Почему это работает, объясняет модуль о плоской складываемости.", "This is a teaching pattern: one vertex with four creases whose angles are chosen so that the sheet folds flat. The module on flat foldability explains why it works."), sources: ["math-folding"] },
   catalog: { category: 'geometric', tags: ["vertex", "math", "beginner"], occasions: ["table"], sheets: 1, bases: [], techniques: ["origami.collapse"] },
   paper: { shape: 'square', sizeCm: [15, 15], front: PAPER.crimson, back: PAPER.white, kinds: ['kami'] } as ModelDef['paper'],
   difficulty: 1,
@@ -33,8 +33,8 @@ export const flatVertex: ModelDef = cpModel({
   segs: SEGS,
   final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.6 }], view: { yaw: 30, pitch: 30 } },
   collapse: {
-    say: bi("Сложите все четыре складки одновременно: три долины и одну гору, которая лежит между углами 60° и 100°. Лист ляжет плоско, а все складки сойдутся в общей точке.", "Fold all four creases at once: three valleys and one mountain, the one lying between the 60° and 100° angles. The sheet lies flat with all creases meeting at the common point."),
-    check: bi("Лист лежит плоско, все четыре складки сходятся в одной точке, и ни один слой не перекручен.", "The sheet lies flat, all four creases meet at one point, and no layer is twisted."),
+    say: bi("Сложите лист по всем четырём намеченным сгибам одновременно: три сгиба сложите долиной, а сгиб между углами 60° и 100° сложите горой. Лист ляжет плоско, а все сгибы сойдутся в общей точке.", "Fold all four creases at once: three valleys and one mountain, the one lying between the 60° and 100° angles. The sheet lies flat with all creases meeting at the common point."),
+    check: bi("Лист лежит плоско, все четыре сгиба сходятся в одной точке, и ни один слой не перекручен.", "The sheet lies flat, all four creases meet at one point, and no layer is twisted."),
   },
   silhouette: SILHOUETTE,
 });

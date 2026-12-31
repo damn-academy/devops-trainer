@@ -27,8 +27,8 @@ const SILHOUETTE: [number, number][] = [[0, 0], [0, 0.375], [1, 0.375], [1, 0]];
 export const pleatSteps: ModelDef = cpModel({
   slug: 'pleat-steps',
   title: bi("Ступеньки", "Pleat steps"),
-  blurb: bi("Узкие складки-ступеньки, разделённые широкими полосами: лист становится рельефной лестницей.", "Narrow pleats separated by wide bands: the sheet turns into a relief staircase."),
-  origin: { kind: 'mathematical', note: bi("Ступеньки — гармошка, у которой между узкими складками оставлены широкие гладкие полосы. Из таких ступенек строятся повороты и тесселяции.", "Pleat steps are accordion pleats with wide flat bands left between narrow pleats. Twists and tessellations are built from such steps."), sources: ["lang-twists"] },
+  blurb: bi("Узкие ступеньки разделены широкими гладкими полосами, и лист становится похож на рельефную лестницу.", "Narrow pleats are separated by wide flat bands, and the sheet looks like a relief staircase."),
+  origin: { kind: 'mathematical', note: bi("Ступеньки — это гармошка, в которой между узкими сгибами оставлены широкие гладкие полосы. Из таких ступенек строятся повороты и тесселяции.", "Pleat steps are accordion pleats with wide flat bands left between narrow pleats. Twists and tessellations are built from such steps."), sources: ["lang-twists"] },
   catalog: { category: 'tessellations', tags: ["pleat", "grid", "relief"], occasions: ["table"], sheets: 1, bases: [], techniques: ["origami.pleat", "origami.grid"] },
   paper: { shape: 'square', sizeCm: [15, 25], front: PAPER.crimson, back: PAPER.white, kinds: ['kami'] } as ModelDef['paper'],
   difficulty: 1,
@@ -37,7 +37,7 @@ export const pleatSteps: ModelDef = cpModel({
   precrease: (book) => squareGridSteps(book, 16, 'horizontal'),
   segs: SEGS,
   collapse: {
-    say: bi("Сложите пять ступенек: в каждой паре соседних складок нижняя — долина, верхняя — гора, а между парами оставьте по две гладкие полосы. Прижмите каждую ступеньку так, чтобы узкая полоса легла под широкую.", "Fold five steps: in each pair of neighbouring creases the lower one is a valley and the upper one a mountain, and leave two flat strips between the pairs. Press each step so that the narrow strip lies under the wide band."),
+    say: bi("Сложите пять ступенек: в каждой паре соседних сгибов нижний сложите долиной, а верхний горой, и между парами оставьте по две гладкие полосы. Прижмите каждую ступеньку так, чтобы узкая полоса легла под широкую.", "Fold five steps: in each pair of neighbouring creases the lower one is a valley and the upper one a mountain, and leave two flat strips between the pairs. Press each step so that the narrow strip lies under the wide band."),
     check: bi("Лист стал короче на пять узких полос, а на лицевой стороне видны пять ровных ступенек одинаковой высоты.", "The sheet is shorter by five narrow strips, and five even steps of the same height show on the front."),
   },
   silhouette: SILHOUETTE,

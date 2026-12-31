@@ -16,7 +16,7 @@ export const giftBox: ModelDef = {
   id: 'origami.model.gift-box',
   title: bi('Подарок с лентой', 'Gift box with a ribbon'),
   blurb: bi(
-    'Красная коробка, перевязанная крест-накрест золотой лентой, если смотреть на неё сверху. Лента — это изнанка бумаги, которая остаётся видна между уголками.',
+    'Красная коробка, перевязанная крест-накрест золотой лентой, если смотреть на неё сверху. Ленту образует изнанка бумаги, которая остаётся видна между уголками.',
     'A red box tied crosswise with a gold ribbon, seen from above. The ribbon is the back of the paper, which stays visible between the corners.',
   ),
   origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.'), sources: [] },
@@ -32,8 +32,8 @@ export const giftBox: ModelDef = {
   difficulty: 1,
   minutes: 4,
   designNote: bi(
-    'Модель построена на смене цвета. Четыре угла складываются к центру, но не доходят до него, и между ними остаётся крест из изнанки; затем четыре вершины получившегося ромба уходят назад на центр, и контур становится квадратом, по которому лента проходит от середины одной стороны к середине другой. Это блинц с промежутком, поэтому похожие приёмы могут найтись у многих авторов; модели-подарки в базе Гилада Аарони (giladorigami.com) нужно сверить вручную, потому что сайт закрыт для автоматических запросов.',
-    'The model is built on colour change. The four corners are folded towards the centre but stop short of it, so a cross of the back colour stays between them; then the four points of the resulting diamond go behind onto the centre, and the outline becomes a square across which the ribbon runs from the middle of one side to the middle of the other. This is a blintz with a gap, so similar moves may exist in many designers’ work; gift models in the Gilad Aharoni database (giladorigami.com) need to be compared by hand, because the site refuses automated requests.',
+    'Модель построена на смене цвета. Четыре угла складываются к центру, но не доходят до него, и между ними остаётся крест из изнанки; затем четыре вершины получившегося ромба уходят назад на центр, и контур становится квадратом, по которому лента проходит от середины одной стороны к середине другой. Модель складывается как «блинчик» с промежутком между углами, а такой приём встречается у многих авторов. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'The model is built on colour change. The four corners are folded towards the centre but stop short of it, so a cross of the back colour stays between them; then the four points of the resulting diamond go behind onto the centre, and the outline becomes a square across which the ribbon runs from the middle of one side to the middle of the other. This is a blintz with a gap, a move found in many designers’ work. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   steps: [
     {
@@ -60,7 +60,7 @@ export const giftBox: ModelDef = {
             valley({ line: O2(P.corner('tl'), P.center()), moving: P.corner('tl') }),
           ],
           why: bi(
-            'Углы доведены до самого центра, и лента пропала: красные треугольники сомкнулись. Разверните их и сложите снова, оставив промежуток.',
+            'Углы довели до самого центра, красные треугольники сомкнулись, и лента пропала. Разверните углы и сложите их снова, оставив промежуток.',
             'The corners went all the way to the centre, and the ribbon has disappeared because the red triangles meet. Unfold them and fold them again, leaving a gap.',
           ),
         },
@@ -97,7 +97,7 @@ export const giftBox: ModelDef = {
             valley({ line: L.now([0.75, 0], [0.75, 1]), moving: P.mid('right'), layers: 'all' }),
           ],
           why: bi(
-            'Вершины сложены вперёд, и красные треугольники закрыли ленту на крышке. Разверните их и отогните назад.',
+            'Вершины сложили вперёд, и красные треугольники закрыли ленту на крышке. Разверните вершины и отогните их назад.',
             'The points were folded to the front, so red triangles cover the ribbon on the lid. Unfold them and fold them behind.',
           ),
         },

@@ -17,8 +17,8 @@ export const garlandFlag: ModelDef = {
   id: 'origami.model.garland-flag',
   title: bi('Гирлянда из флажков', 'Garland of flags'),
   blurb: bi(
-    'Четыре треугольных флажка из одной полоски: их вырезают двумя резами по сложенной полоске, а белую кромку загибают на нитку.',
-    'Four triangular flags from one strip: two cuts across the folded strip make them, and a white hem is folded over the thread.',
+    'Гирлянда из четырёх треугольных флажков, вырезанных из одной полоски. Сложенную полоску разрезают двумя резами, а белую кромку загибают на нитку.',
+    'A garland of four triangular flags cut from one strip. Two cuts across the folded strip make the flags, and a white hem is folded over the thread.',
   ),
   origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.'), sources: [] },
   catalog: {
@@ -33,8 +33,8 @@ export const garlandFlag: ModelDef = {
   difficulty: 1,
   minutes: 6,
   designNote: bi(
-    'Гирлянда складывается из полоски 10:3. Полоска дважды складывается пополам, и два прямых реза по нижним углам сложенной стопки дают на каждом сгибе выемку между флажками, а на концах полоски скошенные края. После того как полоску развернули, верхнюю кромку загибают на нитку цветом изнанки, и флажки держатся на нитке без клея. Приём с резом по сложенной бумаге тот же, что у бумажных снежинок и хоровода человечков; самостоятельных моделей-гирлянд по названию в базе Гилада Аарони (giladorigami.com) нужно сверить вручную, потому что сайт закрыт для автоматических запросов.',
-    'The garland is folded from a 10:3 strip. The strip is folded in half twice, and two straight cuts across the bottom corners of the folded stack make a notch between flags at every fold and a slanted end at both ends of the strip. Once the strip is opened, the top edge is folded over the thread so that it shows the colour of the back, and the flags stay on the thread without glue. Cutting through folded paper is the same idea as in paper snowflakes and chains of paper dolls; garland models listed by title in the Gilad Aharoni database (giladorigami.com) need to be compared by hand, because the site refuses automated requests.',
+    'Гирлянда складывается из полоски 10:3. Полоска дважды складывается пополам, и два прямых реза по нижним углам сложенной стопки дают на каждом сгибе выемку между флажками, а на концах полоски скошенные края. После того как полоску развернули, верхнюю кромку загибают на нитку цветом изнанки, и флажки держатся на нитке без клея. Приём с резом по сложенной бумаге тот же, что у бумажных снежинок и хоровода человечков. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'The garland is folded from a 10:3 strip. The strip is folded in half twice, and two straight cuts across the bottom corners of the folded stack make a notch between flags at every fold and a slanted end at both ends of the strip. Once the strip is opened, the top edge is folded over the thread so that it shows the colour of the back, and the flags stay on the thread without glue. Cutting through folded paper is the same idea as in paper snowflakes and chains of paper dolls. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   steps: [
     {
@@ -48,10 +48,10 @@ export const garlandFlag: ModelDef = {
     {
       do: [valley({ line: O2(P.corner('bl'), P.mid('bottom')), moving: P.paper(0.45, 0.1), layers: 'all' })],
       say: bi(
-        'Сложите полоску пополам ещё раз, тоже справа налево. Теперь это стопка из четырёх слоёв шириной в четверть полоски, и каждый слой станет одним флажком.',
+        'Сложите полоску пополам ещё раз, тоже справа налево. Теперь полоска сложена в стопку из четырёх слоёв шириной в четверть полоски, и каждый слой станет одним флажком.',
         'Fold the strip in half once more, again from right to left. It is now a stack of four layers a quarter of the strip wide, and each layer will become one flag.',
       ),
-      check: bi('Стопка почти квадратная, сгибы лежат и слева, и справа.', 'The stack is almost square, with folds on both the left and the right.'),
+      check: bi('Стопка почти квадратная, и сгибы теперь есть и слева, и справа.', 'The stack is almost square, with folds on both the left and the right.'),
     },
     {
       do: [cut({ line: O1(P.now(0, APEX), P.now(0.125, 0)), keep: P.now(0.15, 0.2) })],
@@ -63,7 +63,7 @@ export const garlandFlag: ModelDef = {
       mistakes: [
         {
           do: [cut({ line: O1(P.now(0, 0.28), P.now(0.125, 0)), keep: P.now(0.15, 0.2) })],
-          why: bi('Рез начат у самого верха и разрежет кромку, на которой держится гирлянда: флажки распадутся. Начинайте рез на трети высоты от верха.', 'The cut starts at the very top and will cut through the hem that holds the garland together, so the flags will fall apart. Start the cut a third of the height from the top.'),
+          why: bi('Рез начали у самого верха, и он разрежет кромку, на которой держится гирлянда, так что флажки распадутся. Начинайте рез на трети высоты от верха.', 'The cut starts at the very top and will cut through the hem that holds the garland together, so the flags will fall apart. Start the cut a third of the height from the top.'),
         },
       ],
     },

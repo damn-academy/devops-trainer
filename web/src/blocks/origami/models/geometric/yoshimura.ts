@@ -55,7 +55,7 @@ export const yoshimura: ModelDef = tagAll(cpModel({
   slug: 'yoshimura',
   title: bi("Узор Ёсимуры", "Yoshimura pattern"),
   blurb: bi("Лист из равносторонних треугольников, который складывается в плоскую стопку, а приоткрытый выгибается сводом.", "A sheet of equilateral triangles that folds into a flat stack and arches into a vault when half open."),
-  origin: { kind: 'mathematical', note: bi("Узор назван по имени японского инженера Ёсимару Ёсимуры, который в 1955 году описал ромбические вмятины, появляющиеся на тонкой цилиндрической оболочке, когда её сжимают вдоль оси. Эти вмятины ложатся ровно по такому узору складок.", "The pattern is named after the Japanese engineer Yoshimaru Yoshimura, who in 1955 described the diamond-shaped dents that appear on a thin cylindrical shell squeezed along its axis. The dents follow this very crease pattern."), sources: ["yoshimura-1955", "yoshimura-buckling"] },
+  origin: { kind: 'mathematical', note: bi("Узор назван по имени японского инженера Ёсимару Ёсимуры, который в 1955 году описал ромбические вмятины, появляющиеся на тонкой цилиндрической оболочке, когда её сжимают вдоль оси. Эти вмятины ложатся точно по такому узору линий сгиба.", "The pattern is named after the Japanese engineer Yoshimaru Yoshimura, who in 1955 described the diamond-shaped dents that appear on a thin cylindrical shell squeezed along its axis. The dents follow this very crease pattern."), sources: ["yoshimura-1955", "yoshimura-buckling"] },
   catalog: { category: 'geometric', tags: ["yoshimura", "engineering", "triangle-grid"], occasions: ["table"], sheets: 1, bases: [], techniques: ["origami.pleat", "origami.collapse"] },
   paper: { shape: 'rect', ratio: Math.sqrt(3) / 2, sizeCm: [20, 30], front: PAPER.crimson, back: PAPER.white, kinds: ['kami'] } as ModelDef['paper'],
   difficulty: 3,
@@ -64,7 +64,7 @@ export const yoshimura: ModelDef = tagAll(cpModel({
   precrease: yoshimuraPrecrease,
   segs: SEGS,
   collapse: {
-    say: bi("Сожмите лист сверху вниз, чтобы горизонтальные складки-долины ушли внутрь, а наклонные горы вышли наружу: треугольники лягут друг на друга, и лист сложится в один треугольник.", "Squeeze the sheet from top to bottom so that the horizontal valleys sink in and the slanted mountains stand out: the triangles stack on one another, and the sheet folds into a single triangle."),
+    say: bi("Сожмите лист сверху вниз, чтобы горизонтальные сгибы долиной ушли внутрь, а наклонные сгибы горой вышли наружу: треугольники лягут друг на друга, и лист сложится в один треугольник.", "Squeeze the sheet from top to bottom so that the horizontal valleys sink in and the slanted mountains stand out: the triangles stack on one another, and the sheet folds into a single triangle."),
     check: bi("Весь лист сложился в стопку размером с один треугольник, и если её приоткрыть, полосы выгибаются сводом.", "The whole sheet has folded into a stack the size of one triangle, and when half opened the strips arch into a vault."),
   },
   final: { shaping: [{ kind: 'open', region: 'all', angle: 140 }], view: { yaw: 30, pitch: 25 } },
