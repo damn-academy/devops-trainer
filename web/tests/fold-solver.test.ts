@@ -218,6 +218,27 @@ describe('shaping', () => {
     expect(() => shapePose(flat, [{ kind: 'fold', crease: { from: P.paper(0, 0.3), to: P.paper(1, 0.3) }, angle: 90 }])).toThrow();
   });
 
+  it('folds a precrease through a two-layer stack together with sense viewer', () => {
+    // A book fold, then a precrease through both layers: the layers face opposite ways,
+    // so the crease-pattern sense would fold them apart, and the viewer's sense folds them together.
+    const { states } = fold([
+      valley({ line: L.through(P.mid('bottom'), P.mid('top')), moving: P.corner('bl') }),
+      foldUnfold({ line: L.through(P.paper(0.5, 0.5), P.paper(1, 0.5)), moving: P.corner('br'), layers: 'all', name: 'h' }),
+    ]);
+    const s = states[2];
+    const asPose = (p: ReturnType<typeof shapePose>) => ({
+      pos: Array.from({ length: p.positions.length / 3 }, (_, i) => [p.positions[3 * i], p.positions[3 * i + 1], p.positions[3 * i + 2]] as [number, number, number]),
+      tris: Array.from({ length: p.tris.length / 3 }, (_, t) => [p.tris[3 * t], p.tris[3 * t + 1], p.tris[3 * t + 2]] as [number, number, number]),
+      face: Array.from(p.faceOf),
+      paper: p.paper.map((_, i) => i),
+    });
+    const together = shapePose(s, [{ kind: 'fold', crease: 'h', angle: 80, sense: 'viewer' }]);
+    expect(together.angleError).toBeLessThan(0.05);
+    expect(collisions(asPose(together), undefined, 1, 3 * GAP)).toHaveLength(0);
+    const apart = shapePose(s, [{ kind: 'fold', crease: 'h', angle: 80 }]);
+    expect(apart.angleError > 0.3 || collisions(asPose(apart), undefined, 1, 3 * GAP).length > 0).toBe(true);
+  });
+
   it('bends only the faces of a region or flap (bend with region)', () => {
     // The sheet is creased down the middle, so its left half is a face of its own.
     const { states } = fold([

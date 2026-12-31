@@ -207,6 +207,8 @@ export interface Shaping {
    * that faced up at step 0 (as assignment V), negative a mountain.
    */
   crease?: string | { from: PointRef; to: PointRef };
+  /** kind 'fold' on flat creases: 'viewer' takes positive as a valley seen by the viewer of the flat model in every layer (as bend), so a stack folds together. */
+  sense?: 'pattern' | 'viewer';
   /** kind 'stand': a paper point of the face the shaped model rests on; the pose turns so that face lies on the ground with the rest above it. */
   at?: PointRef;
 }
