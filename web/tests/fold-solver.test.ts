@@ -6,7 +6,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { Sim } from '../src/engine/fold/solver/core';
-import { foldedPose, stateMesh } from '../src/engine/fold/solver/mesh';
+import { foldedPose, GAP, stateMesh } from '../src/engine/fold/solver/mesh';
+import { collisions } from '../src/engine/fold/collide';
 import { keyframes, layerCheck, cpGraph, solvePose } from '../src/engine/fold/solver';
 import { shapePose } from '../src/engine/fold/ops/shape';
 import { applyOp } from '../src/engine/fold/ops/apply';
@@ -137,6 +138,39 @@ describe('shaping', () => {
     const { states } = fold(PRELIMINARY.slice(0, 2));
     const simmed = shapePose(states[2], [{ kind: 'sim', creases: 'all', percent: 0.4 }]);
     expect(simmed.steps).toBeGreaterThan(0);
+  });
+
+  it('keeps a stack of layers apart in its pose and when it is bent (P3: masu, wallet)', () => {
+    // A blintz folded in half: corners tucked between layers of the stack.
+    const c = P.center();
+    const { states } = fold([
+      valley({ line: O2(P.corner('bl'), c), moving: P.corner('bl') }),
+      valley({ line: O2(P.corner('br'), c), moving: P.corner('br') }),
+      valley({ line: O2(P.corner('tr'), c), moving: P.corner('tr') }),
+      valley({ line: O2(P.corner('tl'), c), moving: P.corner('tl') }),
+      valley({ line: L.through(P.mid('left'), P.mid('right')), moving: P.mid('top'), layers: 'all' }),
+    ]);
+    const s = states[states.length - 1];
+    const asPose = (p: ReturnType<typeof shapePose>) => {
+      const ids = new Map<string, number>();
+      return {
+        pos: Array.from({ length: p.positions.length / 3 }, (_, i) => [p.positions[3 * i], p.positions[3 * i + 1], p.positions[3 * i + 2]] as [number, number, number]),
+        tris: Array.from({ length: p.tris.length / 3 }, (_, t) => [p.tris[3 * t], p.tris[3 * t + 1], p.tris[3 * t + 2]] as [number, number, number]),
+        face: Array.from(p.faceOf),
+        paper: p.paper.map((q) => {
+          const k = `${Math.round(q[0] * 1e7)},${Math.round(q[1] * 1e7)}`;
+          if (!ids.has(k)) ids.set(k, ids.size);
+          return ids.get(k)!;
+        }),
+      };
+    };
+    // Folds no shaping changes keep their angle: the stack stays as it lay.
+    expect(collisions(asPose(shapePose(s, [])), undefined, 1, 3 * GAP)).toHaveLength(0);
+    for (const angle of [20, 60]) {
+      const bent = shapePose(s, [{ kind: 'bend', line: L.through(P.now(0.5, 0), P.now(0.5, 1)), angle }]);
+      expect(bent.angleError).toBeLessThan(0.1);
+      expect(collisions(asPose(bent), undefined, 1, 3 * GAP)).toHaveLength(0);
+    }
   });
 
   it('opens a flat fold with inflate', () => {

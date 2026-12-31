@@ -262,7 +262,14 @@ const overlap = (a: Node | { lo: Vec3; hi: Vec3 }, b: Node | { lo: Vec3; hi: Vec
   a.lo[0] <= b.hi[0] + tol && b.lo[0] <= a.hi[0] + tol && a.lo[1] <= b.hi[1] + tol && b.lo[1] <= a.hi[1] + tol && a.lo[2] <= b.hi[2] + tol && b.lo[2] <= a.hi[2] + tol;
 
 /** Every pair of non-neighbouring triangles that come closer than the tolerance (up to `limit` pairs). */
-export function collisions(pose: Pose, tol = COLLIDE_TOL, limit = 16): Collision[] {
+/**
+ * Self-intersections of a pose. `thickness` (default 0) is the paper
+ * thickness the pose stands for: a triangle that pokes through another's
+ * plane by no more than that is contact inside the paper, not a crossing.
+ * Solver poses keep stacked layers a gap apart only approximately (their
+ * hinges have no thickness), so their check passes a few layer gaps.
+ */
+export function collisions(pose: Pose, tol = COLLIDE_TOL, limit = 16, thickness = 0): Collision[] {
   const n = pose.tris.length;
   if (n < 2) return [];
   const boxes = pose.tris.map((_, i) => triBox(pose, i));
@@ -281,7 +288,7 @@ export function collisions(pose: Pose, tol = COLLIDE_TOL, limit = 16): Collision
     if (a.some((x) => b.includes(x))) return;
     const A = pose.tris[i].map((k) => pose.pos[k]) as [Vec3, Vec3, Vec3];
     const B = pose.tris[j].map((k) => pose.pos[k]) as [Vec3, Vec3, Vec3];
-    const hit = trianglesIntersect(A, B, tol);
+    const hit = trianglesIntersect(A, B, tol, thickness);
     if (hit) out.push({ a: i, b: j, faceA: pose.face[i], faceB: pose.face[j], at: hit });
   };
   const walk = (x: Node, y: Node) => {
@@ -322,7 +329,7 @@ const cross3 = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[
  * `tol` to each other's plane everywhere) intersect when their projections
  * overlap by more than `tol`.
  */
-export function trianglesIntersect(A: [Vec3, Vec3, Vec3], B: [Vec3, Vec3, Vec3], tol = COLLIDE_TOL): Vec3 | null {
+export function trianglesIntersect(A: [Vec3, Vec3, Vec3], B: [Vec3, Vec3, Vec3], tol = COLLIDE_TOL, thickness = 0): Vec3 | null {
   const nB = unit3(cross3(sub3(B[1], B[0]), sub3(B[2], B[0])));
   const nA = unit3(cross3(sub3(A[1], A[0]), sub3(A[2], A[0])));
   if (!nA || !nB) return null;
@@ -333,6 +340,11 @@ export function trianglesIntersect(A: [Vec3, Vec3, Vec3], B: [Vec3, Vec3, Vec3],
   // Separated by a plane: no intersection (allowing the tolerance as a gap).
   if (dA.every((d) => d > -tol) || dA.every((d) => d < tol)) return null;
   if (dB.every((d) => d > -tol) || dB.every((d) => d < tol)) return null;
+  if (thickness > 0) {
+    // How far each triangle pokes through the other's plane: the smaller of its two sides.
+    const poke = (d: number[]) => Math.min(Math.max(...d), -Math.min(...d));
+    if (Math.min(poke(dA), poke(dB)) <= thickness) return null;
+  }
   const L = cross3(nA, nB);
   const ln = Math.hypot(L[0], L[1], L[2]);
   if (ln < 1e-12) return null;

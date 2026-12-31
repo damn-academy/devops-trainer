@@ -9,6 +9,7 @@
 import type { Assign, Crease, FlatState, Vec2 } from '../types';
 import { faceAtPaper, faceAffines } from '../state';
 import { applyA } from '../geom';
+import { convexOverlap } from '../collide';
 import type { SimEdge, SimInput } from './core';
 
 export interface Mesh {
@@ -126,8 +127,29 @@ export const GAP = 0.002;
  * state of the same sheet: every mesh vertex goes where its paper point lies
  * in `s`, raised by the stacking rank of its face times the layer gap.
  */
+/**
+ * Local stacking heights: a face lies one layer above the highest face under
+ * it that it overlaps. The order is the state's, but a face is not lifted by
+ * layers elsewhere in the model, so the mesh tilts less at shared vertices.
+ */
+export function localHeights(s: FlatState): number[] {
+  const order = s.z.map((_, f) => f).sort((a, b) => s.z[a] - s.z[b]);
+  const poly = s.FV.map((F) => F.map((v) => s.Vf[v]));
+  const h = new Array<number>(s.FV.length).fill(0);
+  order.forEach((f, i) => {
+    let top = -1;
+    for (let j = 0; j < i; j++) {
+      const g = order[j];
+      if (h[g] > top && convexOverlap(poly[f], poly[g])) top = h[g];
+    }
+    h[f] = top + 1;
+  });
+  return h;
+}
+
 export function foldedPose(s: FlatState, m: Mesh, gap = GAP): Float64Array {
   const aff = faceAffines(s);
+  const lh = localHeights(s);
   const out = new Float64Array(m.paper.length * 3);
   // Height of a vertex: the mean rank of the faces of `m` around it, so a
   // folded edge sits between its layers.
@@ -141,7 +163,7 @@ export function foldedPose(s: FlatState, m: Mesh, gap = GAP): Float64Array {
       const a = m.paper[m.tris[3 * tri]], b = m.paper[m.tris[3 * tri + 1]], c = m.paper[m.tris[3 * tri + 2]];
       const g: Vec2 = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3];
       const f = faceAtPaper(s, g);
-      z = f < 0 ? 0 : s.z[f] * gap;
+      z = f < 0 ? 0 : lh[f] * gap;
       faceZ.set(mf, z);
     }
     return z;
@@ -153,11 +175,41 @@ export function foldedPose(s: FlatState, m: Mesh, gap = GAP): Float64Array {
       zCnt[m.tris[3 * t + k]]++;
     }
   }
+  // Paper has thickness: a fold wraps the layers between its two faces, so its
+  // edge lies outside the folds nested in it. Each vertex on a folded edge moves
+  // away from the edge's faces by half their height difference, so nested
+  // hinges do not meet on one line.
+  const push = m.paper.map(() => [0, 0] as Vec2);
+  s.EV.forEach(([a, b], e) => {
+    if (s.EA[e] !== 'M' && s.EA[e] !== 'V' && s.EA[e] !== 'U') return;
+    const F = s.EF[e];
+    if (F.length < 2) return;
+    const dh = Math.abs(lh[F[0]] - lh[F[1]]);
+    if (!dh) return;
+    const pa = s.Vf[a], pb = s.Vf[b];
+    const dx = pb[0] - pa[0], dy = pb[1] - pa[1];
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-12) return;
+    let nx = -dy / len, ny = dx / len;
+    // Away from the faces: both lie on one side of a flat fold.
+    const c = s.FV[F[0]].reduce((acc, v) => [acc[0] + s.Vf[v][0], acc[1] + s.Vf[v][1]], [0, 0]).map((x) => x / s.FV[F[0]].length);
+    if ((c[0] - pa[0]) * nx + (c[1] - pa[1]) * ny > 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+    const k = (dh / 2) * gap;
+    m.paper.forEach((p, i) => {
+      if (onSeg(p, s.V[a], s.V[b])) {
+        push[i][0] += nx * k;
+        push[i][1] += ny * k;
+      }
+    });
+  });
   m.paper.forEach((p, i) => {
     const f = faceAtPaper(s, p);
     const q = f < 0 ? p : applyA(aff[f], p);
-    out[3 * i] = q[0];
-    out[3 * i + 1] = q[1];
+    out[3 * i] = q[0] + push[i][0];
+    out[3 * i + 1] = q[1] + push[i][1];
     out[3 * i + 2] = zCnt[i] ? zSum[i] / zCnt[i] : 0;
   });
   return out;

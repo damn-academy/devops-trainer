@@ -27,6 +27,7 @@ import { cpFromState, globalFlat } from '../src/engine/fold/check/cp';
 import { checkExpect, type PoseInput } from '../src/engine/fold/check/shape';
 import { statesEqual } from '../src/engine/fold/check/state-equal';
 import { collisions, type Pose, rigidPose } from '../src/engine/fold/collide';
+import { GAP } from '../src/engine/fold/solver/mesh';
 import { type Affine, applyA, area } from '../src/engine/fold/geom';
 import { loadAllModels, slugOf } from '../src/engine/fold/models';
 import { applyOp } from '../src/engine/fold/ops/apply';
@@ -250,7 +251,8 @@ function foldTest(m: ModelDef, alt?: AlternativeDef): Row {
     try {
       const { pose, input } = poseOfShaping(end, final.shaping as AnyShaping[]);
       poseInput = input;
-      const hit = collisions(pose, undefined, 1);
+      // Solver poses stand for paper a few layer gaps thick (their hinges have no thickness).
+      const hit = collisions(pose, undefined, 1, 3 * GAP);
       if (hit.length) failures.push(`the shaped ending: faces ${hit[0].faceA} and ${hit[0].faceB} pass through each other`);
     } catch (e) {
       failures.push(`the shaped ending does not compute: ${(e as Error).message}`);
