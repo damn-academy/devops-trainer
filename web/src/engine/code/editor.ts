@@ -1,0 +1,109 @@
+// The runner's editor: CodeMirror 6 (MIT) with the language of the task,
+// auto-indent, bracket matching, history, Tab for indentation and the line
+// highlight of the step tracer. Tab inserts an indent, so the keyboard way
+// out of the editor is Escape and then Tab within two seconds (a built-in
+// of CodeMirror; the page names the combination next to the editor, ДОС-1).
+
+import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+import { javascript } from '@codemirror/lang-javascript';
+import { python } from '@codemirror/lang-python';
+import { bracketMatching, defaultHighlightStyle, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language';
+import { Compartment, EditorState, StateEffect, StateField, type Extension } from '@codemirror/state';
+import { Decoration, EditorView, drawSelection, highlightActiveLine, keymap, lineNumbers, type DecorationSet } from '@codemirror/view';
+import type { LangId } from './types';
+
+function langExt(lang: LangId): Extension {
+  if (lang === 'python') return [python(), indentUnit.of('    ')];
+  if (lang === 'typescript') return [javascript({ typescript: true }), indentUnit.of('  ')];
+  if (lang === 'javascript') return [javascript(), indentUnit.of('  ')];
+  return [];
+}
+
+/** Highlight of the line the tracer stands on (and of an error line). */
+const setMark = StateEffect.define<{ line: number; kind: 'step' | 'error' } | null>();
+const markField = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(deco, tr) {
+    deco = deco.map(tr.changes);
+    for (const e of tr.effects) {
+      if (!e.is(setMark)) continue;
+      if (!e.value) deco = Decoration.none;
+      else {
+        const n = Math.min(Math.max(1, e.value.line), tr.state.doc.lines);
+        const line = tr.state.doc.line(n);
+        deco = Decoration.set([Decoration.line({ class: e.value.kind === 'step' ? 'code-step-line' : 'code-error-line' }).range(line.from)]);
+      }
+    }
+    return deco;
+  },
+  provide: (f) => EditorView.decorations.from(f),
+});
+
+export interface CodeEditor {
+  view: EditorView;
+  get(): string;
+  set(text: string): void;
+  setLang(lang: LangId): void;
+  mark(line: number | null, kind?: 'step' | 'error'): void;
+  insert(text: string): void;
+  focus(): void;
+  destroy(): void;
+}
+
+export function createEditor(host: HTMLElement, opts: { doc: string; lang: LangId; label: string; onChange?(text: string): void; onRun?(): void; readOnly?: boolean }): CodeEditor {
+  const language = new Compartment();
+  const run = keymap.of([
+    {
+      key: 'Mod-Enter',
+      run: () => {
+        opts.onRun?.();
+        return true;
+      },
+    },
+  ]);
+  const view = new EditorView({
+    parent: host,
+    state: EditorState.create({
+      doc: opts.doc,
+      extensions: [
+        lineNumbers(),
+        history(),
+        drawSelection(),
+        highlightActiveLine(),
+        indentOnInput(),
+        bracketMatching(),
+        syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+        run,
+        keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
+        language.of(langExt(opts.lang)),
+        markField,
+        EditorState.readOnly.of(!!opts.readOnly),
+        EditorView.contentAttributes.of({ 'aria-label': opts.label, spellcheck: 'false', autocapitalize: 'off', autocorrect: 'off' }),
+        EditorView.updateListener.of((u) => {
+          if (u.docChanged) opts.onChange?.(u.state.doc.toString());
+        }),
+      ],
+    }),
+  });
+  return {
+    view,
+    get: () => view.state.doc.toString(),
+    set: (text) => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } }),
+    setLang: (lang) => view.dispatch({ effects: language.reconfigure(langExt(lang)) }),
+    mark(line, kind = 'step') {
+      view.dispatch({ effects: setMark.of(line ? { line, kind } : null) });
+      if (line) {
+        const n = Math.min(Math.max(1, line), view.state.doc.lines);
+        view.dispatch({ effects: EditorView.scrollIntoView(view.state.doc.line(n).from, { y: 'nearest' }) });
+      }
+    },
+    insert(text) {
+      if (text === '\t') {
+        indentWithTab.run?.(view);
+      } else view.dispatch(view.state.replaceSelection(text));
+      view.focus();
+    },
+    focus: () => view.focus(),
+    destroy: () => view.destroy(),
+  };
+}
