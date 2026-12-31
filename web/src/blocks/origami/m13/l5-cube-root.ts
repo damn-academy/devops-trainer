@@ -28,8 +28,8 @@ export const CUBE_QUIZ: QuizItem[] = [
     bi('Какая операция в способе Мессера делает то, что недоступно циркулю?', 'Which operation in Messer’s method does what the compass cannot?'),
     opts(
       bi('Складка, которая кладёт угол на левый край и точку на складку t2 одновременно', 'The fold that lays the corner on the left edge and a point on the fold t2 at the same time'),
-      [bi('Деление листа на трети', 'Dividing the sheet into thirds'), bi('Трети — рациональные доли, их строят и циркуль с линейкой, и операции О1–О4.', 'Thirds are rational fractions; compass and straightedge construct them, and so do O1–O4.')],
-      [bi('Перпендикуляр из угла к складке', 'The perpendicular from the corner to the fold'), bi('Перпендикуляр — операция О4, она слабее циркуля. Он только отмечает, куда пришёл угол.', 'The perpendicular is operation O4, weaker than the compass. It only marks where the corner went.')],
+      [bi('Деление листа на трети горизонтальными складками t1 и t2, после которого отношение отрезков равно ∛2', 'Dividing the sheet into thirds with the horizontal folds t1 and t2, after which the ratio of the segments is ∛2'), bi('Трети — рациональные доли, их строят и циркуль с линейкой, и операции О1–О4.', 'Thirds are rational fractions; compass and straightedge construct them, and so do O1–O4.')],
+      [bi('Перпендикуляр из угла к складке, который отмечает на левом крае точку, делящую его в отношении ∛2', 'The perpendicular from the corner to the fold, which marks on the left edge the point dividing it in the ratio ∛2'), bi('Перпендикуляр — операция О4, она слабее циркуля. Он только отмечает, куда пришёл угол.', 'The perpendicular is operation O4, weaker than the compass. It only marks where the corner went.')],
     ),
     ['origami.doubling-cube', 'origami.o6'],
   ),

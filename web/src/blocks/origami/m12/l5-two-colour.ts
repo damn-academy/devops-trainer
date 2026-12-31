@@ -12,10 +12,10 @@ export const TWO_COLOUR_QUIZ: QuizItem[] = [
   mcq(
     'origami.q.two-colour-why',
     bi('Почему грани плоско сложенного узора всегда раскрашиваются в два цвета так, что соседние грани разного цвета?', 'Why can the faces of a flat-folded pattern always be coloured in two colours with neighbours differing?'),
-    bi('Каждая грань в сложенной модели лежит лицом вверх или лицом вниз, а складка переворачивает бумагу, поэтому соседи через складку лежат по-разному.', 'Each face of the folded model lies face up or face down, and a crease turns the paper over, so neighbours across a crease lie differently.'),
+    bi('Складка переворачивает бумагу, поэтому соседние через неё грани лежат одна лицом вверх, а другая лицом вниз.', 'A crease turns the paper over, so the faces on its two sides lie one face up and the other face down.'),
     [
       [bi('Потому что у бумаги две стороны разного цвета.', 'Because paper has two sides of different colours.'), bi('Раскраска граней не связана с цветом бумаги: она получается и на листе, одинаковом с обеих сторон. Дело в том, как лежит каждая грань в сложенной модели.', 'The colouring of faces has nothing to do with the paper’s colour: it works on a sheet that is the same on both sides. What matters is how each face lies in the folded model.')],
-      [bi('Потому что горы и долины чередуются вокруг каждой вершины.', 'Because mountains and valleys alternate round every vertex.'), bi('Горы и долины вокруг вершины не чередуются: по теореме Маэкавы одних на две больше, чем других.', 'Mountains and valleys do not alternate round a vertex: by Maekawa’s theorem there are two more of one kind.')],
+      [bi('Потому что горы и долины всегда чередуются вокруг каждой вершины, и раскраска граней повторяет это чередование.', 'Because mountains and valleys always alternate round every vertex, and the colouring of faces repeats that alternation.'), bi('Горы и долины вокруг вершины не чередуются: по теореме Маэкавы одних на две больше, чем других.', 'Mountains and valleys do not alternate round a vertex: by Maekawa’s theorem there are two more of one kind.')],
     ],
     ['origami.two-colourability'],
   ),
@@ -24,8 +24,8 @@ export const TWO_COLOUR_QUIZ: QuizItem[] = [
     bi('Назначение гор и долин известно, и каждая вершина складывается. Чего ещё не хватает, чтобы сложить весь лист?', 'The assignment is known, and every vertex folds. What is still missing to fold the whole sheet?'),
     bi('Порядка слоёв: какой слой лежит над каким там, где модель перекрывает саму себя.', 'The layer order: which layer lies above which where the model overlaps itself.'),
     [
-      [bi('Ничего: если складываются все вершины, складывается и лист.', 'Nothing: if every vertex folds, the sheet folds.'), bi('Вершины проверяются по отдельности, а слои далёких вершин могут лечь друг на друга и помешать один другому.', 'Vertices are checked one at a time, while the layers of distant vertices can land on each other and get in each other’s way.')],
-      [bi('Порядка шагов, в котором складывают линии.', 'The order of steps in which the lines are folded.'), bi('Порядок шагов нужен рукам, но о том, складывается ли лист, говорит порядок слоёв в готовой модели.', 'The order of steps matters to the hands, but whether the sheet folds depends on the layer order of the finished model.')],
+      [bi('Ничего: если складываются все вершины, складывается и весь лист, потому что лист состоит из вершин.', 'Nothing: if every vertex folds, the whole sheet folds, because the sheet is made of its vertices.'), bi('Вершины проверяются по отдельности, а слои далёких вершин могут лечь друг на друга и помешать один другому.', 'Vertices are checked one at a time, while the layers of distant vertices can land on each other and get in each other’s way.')],
+      [bi('Порядка шагов, в котором складывают линии, потому что от него зависит, какая складка ляжет сверху.', 'The order of steps in which the lines are folded, because it decides which fold ends up on top.'), bi('Порядок шагов нужен рукам, но о том, складывается ли лист, говорит порядок слоёв в готовой модели.', 'The order of steps matters to the hands, but whether the sheet folds depends on the layer order of the finished model.')],
     ],
     ['origami.layer-order'],
   ),

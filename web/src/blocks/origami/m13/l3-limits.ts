@@ -34,7 +34,7 @@ export const LIMITS_QUIZ: QuizItem[] = [
     opts(
       bi('О5: складка через точку, которая кладёт другую точку на линию', 'O5: the fold through a point that lays another point on a line'),
       [bi('О2: точку на точку', 'O2: a point onto a point'), bi('О2 строит серединный перпендикуляр, то есть прямую, и пересечения окружности с прямой не ищет.', 'O2 constructs a perpendicular bisector, that is, a straight line, and does not look for where a circle meets a line.')],
-      [bi('О6: две точки на две линии', 'O6: two points onto two lines'), bi('О6 сильнее циркуля: она решает кубические уравнения, а циркуль с линейкой только квадратные.', 'O6 is stronger than the compass: it solves cubic equations, while compass and straightedge solve only quadratics.')],
+      [bi('О6: две точки на две линии одновременно, как в складке Белох для кубических уравнений', 'O6: two points onto two lines at once, as in Beloch’s fold for cubic equations'), bi('О6 сильнее циркуля: она решает кубические уравнения, а циркуль с линейкой только квадратные.', 'O6 is stronger than the compass: it solves cubic equations, while compass and straightedge solve only quadratics.')],
     ),
     ['origami.o5', 'origami.ruler-compass-limits'],
     bi('Складка через точку q сохраняет расстояние до q, поэтому образ точки p лежит на окружности с центром q. Операция О5 находит пересечение этой окружности с линией.', 'A fold through q keeps the distance to q, so the image of p lies on the circle centred at q. Operation O5 finds where that circle meets the line.'),

@@ -29,7 +29,7 @@ export const CP_READING_QUIZ: QuizItem[] = [
     bi('Получится тот же треугольник, только с другой стороны листа: лист как будто перевернули.', 'The same triangle comes out, only from the other side of the sheet: as if the sheet were turned over.'),
     [
       [bi('Лист перестанет складываться.', 'The sheet stops folding.'), bi('Гора с одной стороны листа — это долина с другой, поэтому замена всех линий сразу ничего не ломает.', 'A mountain seen from one side is a valley from the other, so swapping all lines at once breaks nothing.')],
-      [bi('Получится предварительная базовая форма.', 'The preliminary base comes out.'), bi('Для предварительной формы нужны другие линии: обе средние линии и одна диагональ, а не обе диагонали и одна средняя линия.', 'The preliminary base needs other lines: both midlines and one diagonal, not both diagonals and one midline.')],
+      [bi('Получится предварительная базовая форма, потому что треугольник и квадрат различаются только назначением гор и долин.', 'The preliminary base comes out, because the triangle and the square differ only in which lines are mountains and which are valleys.'), bi('Для предварительной формы нужны другие линии: обе средние линии и одна диагональ, а не обе диагонали и одна средняя линия.', 'The preliminary base needs other lines: both midlines and one diagonal, not both diagonals and one midline.')],
     ],
     ['origami.mv-assignment'],
   ),

@@ -28,7 +28,7 @@ export const BELOCH_QUIZ: QuizItem[] = [
     opts(
       bi('Её условие сводится к кубическому уравнению, а циркуль и линейка решают только квадратные', 'Its condition comes down to a cubic equation, while compass and straightedge solve only quadratics'),
       [bi('Она даёт больше решений, и среди них легче найти нужное', 'It gives more solutions, and it is easier to find the right one among them'), bi('Дело не в числе решений, а в их природе: корни кубического уравнения в общем случае не записываются квадратными корнями.', 'The point is not the number of solutions but their nature: roots of a cubic are in general not written with square roots.')],
-      [bi('Она работает с двумя точками сразу, а циркуль только с одной', 'It works with two points at once, while the compass works with one'), bi('Циркуль тоже использует две точки, центр и точку на окружности. Сила О6 в том, что два условия вместе дают уравнение третьей степени.', 'The compass also uses two points, the centre and a point on the circle. The power of O6 is that the two conditions together give an equation of the third degree.')],
+      [bi('Она работает с двумя точками сразу, а циркуль только с одной, поэтому складка достигает вдвое большего числа построений', 'It works with two points at once, while the compass works with only one, so a fold reaches twice as many constructions'), bi('Циркуль тоже использует две точки, центр и точку на окружности. Сила О6 в том, что два условия вместе дают уравнение третьей степени.', 'The compass also uses two points, the centre and a point on the circle. The power of O6 is that the two conditions together give an equation of the third degree.')],
     ),
     ['origami.beloch-fold', 'origami.o6'],
   ),

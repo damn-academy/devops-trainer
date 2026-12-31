@@ -29,7 +29,7 @@ export const TRISECTION_QUIZ: QuizItem[] = [
     opts(
       bi('Тогда образ точки на l2 — середина отрезка между образами угла и точки на l1, и треугольники в доказательстве получаются равными', 'Then the image of the point on l2 is the midpoint between the images of the corner and of the point on l1, and the triangles of the proof come out congruent'),
       [bi('Иначе у операции О6 не будет решений', 'Otherwise operation O6 has no solutions'), bi('Решения у О6 есть и при другой высоте l2, но линия через образ угла уже не делит угол на равные части.', 'O6 has solutions for other heights of l2 too, but the line through the corner’s image no longer divides the angle equally.')],
-      [bi('Так проще складывать руками, а на результат это не влияет', 'It is easier to fold by hand, and it does not affect the result'), bi('Влияет: доказательство опирается на то, что расстояния от угла до l2 и от l2 до l1 равны.', 'It does: the proof rests on the distances from the corner to l2 and from l2 to l1 being equal.')],
+      [bi('Так проще складывать руками: полосу между l1 и нижним краем делят пополам одной складкой, а на сам результат трисекции это никак не влияет', 'It is easier to fold by hand: the strip between l1 and the bottom edge is halved with one fold, and it has no effect at all on the final result of the trisection'), bi('Влияет: доказательство опирается на то, что расстояния от угла до l2 и от l2 до l1 равны.', 'It does: the proof rests on the distances from the corner to l2 and from l2 to l1 being equal.')],
     ),
     ['origami.angle-trisection'],
   ),

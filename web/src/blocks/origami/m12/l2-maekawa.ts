@@ -27,7 +27,7 @@ export const MAEKAWA_QUIZ: QuizItem[] = [
     bi('У вершины три горы и одна долина. Можно ли сказать, что она сложится плоско?', 'A vertex has three mountains and one valley. Can we say it folds flat?'),
     bi('Нет: теорема Маэкавы говорит, что без такой разницы вершина не сложится, но не обещает, что сложится с ней.', 'No: Maekawa’s theorem says a vertex cannot fold without that difference, but does not promise it folds with it.'),
     [
-      [bi('Да: разница в две складки — это условие плоской складываемости.', 'Yes: a difference of two is the condition for flat folding.'), bi('Разница в две складки необходима, но недостаточна: углы между складками тоже должны подходить, и об этом следующий урок.', 'The difference of two is necessary but not sufficient: the angles between the creases must fit too, which is the next lesson.')],
+      [bi('Да: разница в две складки — это условие плоской складываемости, и других условий для одной вершины теорема не ставит.', 'Yes: a difference of two is the condition for flat folding, and the theorem sets no other condition for a single vertex.'), bi('Разница в две складки необходима, но недостаточна: углы между складками тоже должны подходить, и об этом следующий урок.', 'The difference of two is necessary but not sufficient: the angles between the creases must fit too, which is the next lesson.')],
       [bi('Да, при любых углах, если складок четыре.', 'Yes, at any angles, if there are four creases.'), bi('Число складок не спасает от неподходящих углов: вершина из четырёх складок под 0°, 50°, 150° и 300° не сложится ни при каком назначении.', 'The number of creases does not save a vertex from bad angles: four creases at 0°, 50°, 150° and 300° fold under no assignment.')],
     ],
     ['origami.maekawa'],

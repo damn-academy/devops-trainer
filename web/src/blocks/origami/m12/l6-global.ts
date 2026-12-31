@@ -15,18 +15,18 @@ export const GLOBAL_QUIZ: QuizItem[] = [
     bi('Каждая вершина узора прошла все три проверки. Что можно сказать о листе целиком?', 'Every vertex of a pattern passed all three checks. What can be said of the whole sheet?'),
     bi('Пока ничего определённого: лист может не сложиться, если слои далёких вершин мешают друг другу.', 'Nothing definite yet: the sheet may not fold if the layers of distant vertices get in each other’s way.'),
     [
-      [bi('Лист сложится: проверки вершин и есть проверка листа.', 'The sheet will fold: checking the vertices is checking the sheet.'), bi('Проверки вершин смотрят на маленький кружок вокруг каждой вершины и не видят, как лягут друг на друга слои из разных частей листа.', 'The vertex checks look at a small disc round each vertex and cannot see how layers from different parts of the sheet will stack.')],
-      [bi('Лист точно не сложится, если вершин больше десяти.', 'The sheet certainly will not fold if it has more than ten vertices.'), bi('Число вершин само по себе ничего не решает: складка Миуры из сотни вершин складывается целиком.', 'The number of vertices decides nothing by itself: a Miura fold with a hundred vertices folds as a whole.')],
+      [bi('Лист сложится: проверки вершин и есть проверка листа, ведь каждая складка начинается и кончается в вершине.', 'The sheet will fold: checking the vertices is checking the sheet, since every crease starts and ends at a vertex.'), bi('Проверки вершин смотрят на маленький кружок вокруг каждой вершины и не видят, как лягут друг на друга слои из разных частей листа.', 'The vertex checks look at a small disc round each vertex and cannot see how layers from different parts of the sheet will stack.')],
+      [bi('Лист точно не сложится, если вершин в нём больше десяти, потому что тогда слои всегда мешают друг другу.', 'The sheet certainly will not fold if it has more than ten vertices, because then the layers always get in each other’s way.'), bi('Число вершин само по себе ничего не решает: складка Миуры из сотни вершин складывается целиком.', 'The number of vertices decides nothing by itself: a Miura fold with a hundred vertices folds as a whole.')],
     ],
     ['origami.local-vs-global'],
   ),
   mcq(
     'origami.q.global-np',
     bi('Что доказали Маршалл Берн и Барри Хейс в 1996 году?', 'What did Marshall Bern and Barry Hayes prove in 1996?'),
-    bi('Что в общем случае задача о плоской складываемости узора NP-трудна, то есть быстрого способа решить её для любого узора, по-видимому, нет.', 'That flat-foldability of a crease pattern is NP-hard in general, so there is, as far as anyone knows, no fast method for every pattern.'),
+    bi('Что в общем случае задача NP-трудна: быстрого способа проверить любой узор, по-видимому, нет.', 'That the problem is NP-hard in general: there seems to be no fast way to check every pattern.'),
     [
       [bi('Что ни один узор с сотней вершин не складывается плоско.', 'That no pattern with a hundred vertices folds flat.'), bi('Они говорили о трудности проверки, а не о том, что узоры не складываются: большие узоры прекрасно складываются, трудно бывает доказать это заранее.', 'They spoke about how hard checking is, not about patterns failing to fold: large patterns fold fine; proving it in advance is what can be hard.')],
-      [bi('Что теорем Маэкавы и Кавасаки достаточно для любого узора.', 'That the theorems of Maekawa and Kawasaki suffice for any pattern.'), bi('Наоборот, их результат показывает, что локальных теорем не хватает и для всего листа нужна проверка другого рода.', 'Quite the opposite: their result shows that local theorems are not enough and the whole sheet needs a check of another kind.')],
+      [bi('Что теорем Маэкавы и Кавасаки достаточно, чтобы проверить любой узор, если проверить каждую его вершину.', 'That the theorems of Maekawa and Kawasaki are enough to check any pattern, provided each of its vertices is checked.'), bi('Наоборот, их результат показывает, что локальных теорем не хватает и для всего листа нужна проверка другого рода.', 'Quite the opposite: their result shows that local theorems are not enough and the whole sheet needs a check of another kind.')],
     ],
     ['origami.np-hard-flat-folding'],
   ),
