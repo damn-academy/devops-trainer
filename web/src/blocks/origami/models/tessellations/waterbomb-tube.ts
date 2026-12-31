@@ -49,6 +49,6 @@ export const waterbombTube: ModelDef = cpModel({
     say: bi("Переложите складки: горизонтальные — горы, диагональные — долины, и сложите полосу ряд за рядом в бомбочки, как в бомбочковой тесселяции. Потом раскройте сложенную полосу наполовину и сведите её короткие края: бомбочки встанут пирамидками по кругу, и полоса замкнётся в трубу, а края соединяются, если вставить крайний ряд пирамидок в соседний.", "Reassign the creases: horizontals as mountains, diagonals as valleys, and collapse the strip row by row into waterbombs, as in the waterbomb tessellation. Then open the folded strip halfway and bring its short edges together: the waterbombs stand up as little pyramids round a circle and the strip closes into a tube; join the edges by tucking the end row of pyramids into the next."),
     check: bi("Полоса собралась в плотный треугольник из восьми бомбочек.", "The strip has gathered into a dense triangle of eight waterbombs."),
   },
-  final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.55 }], view: { yaw: 25, pitch: 20 } } as ModelDef['final'],
+  final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.55 }], view: { yaw: 25, pitch: 20 } } as unknown as ModelDef['final'], // kind 'sim' waits for R-P8-4
   silhouette: SILHOUETTE,
 });

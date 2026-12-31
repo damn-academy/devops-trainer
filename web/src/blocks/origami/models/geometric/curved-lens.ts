@@ -1,0 +1,38 @@
+// Model «Линза из двух дуг» (Curved lens), category `geometric`, package P8.
+// A curved-crease model: the creases are scored, not folded flat (R-P8-3), and
+// the final shape comes from the solver (`final.shaping` kind `sim`, R-P8-4).
+// The flat state the fold test compares is the scored sheet itself.
+
+import { bi } from '../../../../core/i18n';
+import type { ModelDef } from '../../../../engine/fold/types';
+import { cpModel } from '../tessellations/build';
+import { PAPER, squareFrame, scoreArc, type Step } from '../tessellations/cp-lib';
+
+export const curvedLens: ModelDef = cpModel({
+  slug: 'curved-lens',
+  title: bi("Линза из двух дуг", "Curved lens"),
+  blurb: bi("Две дуги соединяют противоположные углы квадрата и образуют линзу: когда их складывают, лист выгибается лодочкой.", "Two arcs join opposite corners of the square and form a lens: when they are folded, the sheet bends into a boat."),
+  origin: { kind: 'mathematical', note: bi("Две дуги одного радиуса между противоположными углами образуют линзу, и форму модели задаёт геометрия кривой складки: бумага по обе стороны каждой дуги изгибается вдоль прямых линий.", "Two arcs of equal radius between opposite corners form a lens, and the geometry of curved creases fixes the shape of the model: the paper on both sides of each arc bends along straight lines."), sources: ["curved-crease-2008"] },
+  catalog: { category: 'geometric', tags: ["curved", "lens", "boat"], occasions: ['table'], sheets: 1, bases: [], techniques: ['origami.curved-crease'] },
+  paper: { shape: 'square', sizeCm: [15, 25], front: PAPER.crimson, back: PAPER.white, kinds: ['kami'] } as ModelDef['paper'],
+  difficulty: 3,
+  minutes: 30,
+  frame: squareFrame(),
+  precrease: (book) => [
+    {
+      do: [scoreArc(book, 'arc1', [1, 0], 1, 90, 180, 'V'), scoreArc(book, 'arc2', [0, 1], 1, 270, 360, 'V')],
+      say: bi("Продавите две дуги из левого нижнего угла в правый верхний. Центр первой дуги — правый нижний угол, второй — левый верхний, а радиус обеих равен стороне листа, поэтому дуги удобно провести циркулем из полоски картона длиной в сторону листа.", "Score two arcs from the bottom-left corner to the top-right one. The first arc is centred on the bottom-right corner and the second on the top-left one, and both have a radius equal to the side of the sheet, so a compass made of a cardboard strip as long as the side draws them easily."),
+      check: bi("Две дуги сходятся в противоположных углах листа и вместе образуют линзу вдоль диагонали.", "Two arcs meet at opposite corners of the sheet and together outline a lens along the diagonal."),
+    } as Step,
+  ],
+  segs: [],
+  after: () => [
+    {
+      do: [],
+      say: bi("Сложите обе дуги долинами понемногу, на весу, сводя углы листа за дугами навстречу друг другу. Не прижимайте бумагу к столу: середина линзы выгнется вдоль диагонали, части листа за дугами поднимутся, и модель станет похожа на лодочку.", "Fold both arcs as valleys a little at a time, in the air, bringing the corners beyond the arcs towards each other. Do not press the paper to the table: the middle of the lens bends along the diagonal, the parts beyond the arcs rise, and the model looks like a boat."),
+      check: bi("Лист больше не лежит плоско: он изогнут вдоль складок и держит форму сам.", "The sheet no longer lies flat: it is curved along the creases and keeps its shape by itself."),
+    } as Step,
+  ],
+  final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.6 }], view: { yaw: 30, pitch: 30 } } as unknown as ModelDef['final'], // kind 'sim' waits for R-P8-4
+  silhouette: [[0, 0], [1, 0], [1, 1], [0, 1]],
+});

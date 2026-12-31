@@ -32,7 +32,7 @@ export const M10_CONCEPTS: Concept[] = [
     'origami.twist',
     ['поворот', 'twist fold'],
     [
-      'Поворот — приём, при котором многоугольник в середине листа поворачивается относительно остального листа, а вокруг него ложатся складки-ступеньки, по одной от каждой стороны. Ступеньки отходят от сторон многоугольника не под прямым углом, и именно этот наклон заставляет центр повернуться, когда лист складывают.',
+      'Поворот — приём, при котором многоугольник в середине листа поворачивается относительно остального листа, а вокруг него ложатся складки-ступеньки, по одной от каждой стороны. Ступеньки отходят от сторон многоугольника не под прямым углом, и этот наклон заставляет центр повернуться, когда лист складывают.',
       'A twist fold is a move in which a polygon in the middle of the sheet turns relative to the rest of the sheet while pleats lie round it, one from each side. The pleats leave the sides of the polygon at a slant, not at a right angle, and this slant is what makes the centre turn when the sheet is folded.',
     ],
     { scan: false, forms: { ru: ['поворота', 'повороту', 'поворотом', 'повороте', 'повороты', 'поворотов', 'поворотами', 'поворотах'], en: ['twist folds', 'twist'] } },

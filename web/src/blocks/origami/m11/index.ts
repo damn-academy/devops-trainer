@@ -2,7 +2,7 @@
 // §7). Three theory lessons (the hypar; the curved crease with rulings and
 // developable surfaces; concentric circles with the work of Huffman and of
 // the Demaines), one practice lesson on real paper (hypar, concentric circles,
-// curved box, shell), the final lesson with the module quiz and the exam
+// curved lens, shell), the final lesson with the module quiz and the exam
 // origami.exam.m11. The module's own living model is the widget
 // origami.m11.rulings of lesson origami.curved.
 //

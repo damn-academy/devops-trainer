@@ -29,6 +29,6 @@ export const hyparPentagon: ModelDef = cpModel({
       check: bi("Лист больше не лежит плоско: кольца остались слегка сложенными, а поверхность изогнулась и держит форму сама.", "The sheet no longer lies flat: the rings stay slightly folded, and the surface is curved and keeps its shape by itself."),
     },
   ],
-  final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.7 }], view: { yaw: 35, pitch: 25 } } as ModelDef['final'],
+  final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.7 }], view: { yaw: 35, pitch: 25 } } as unknown as ModelDef['final'], // kind 'sim' waits for R-P8-4
   silhouette: [[0.5, 1.0], [0.0245, 0.6545], [0.2061, 0.0955], [0.7939, 0.0955], [0.9755, 0.6545]],
 });
