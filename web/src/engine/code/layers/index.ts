@@ -7,4 +7,6 @@
 //   import '../../../blocks/aiml/pylab/layer';        // pylab.notebook
 //
 import '../../../blocks/csintro/layer'; // csintro: the game against an honest player (layer:csintro.dialog)
+import '../../../blocks/csintro/m07/layer'; // csintro.canvas: turtle graphics (layer:csintro.canvas, layer:csintro.way)
+import '../../../blocks/csintro/m08/layer'; // csintro.pure: the input stays unchanged (layer:csintro.pure)
 export {};
