@@ -11,10 +11,12 @@ import { foldFlat, silhouette } from '../src/engine/fold/design/flatfold';
 import { silhouette as foldedOutline } from '../src/engine/fold/check/shape';
 import { clearTimelineCache, registerModels, timeline } from '../src/engine/fold/seq';
 import { blintz } from '../src/blocks/origami/models/bases/blintz';
+import { frog } from '../src/blocks/origami/models/bases/frog';
+import { preliminary } from '../src/blocks/origami/models/bases/preliminary';
 import type { Vec2 } from '../src/engine/fold/types';
 import { DESIGN_MODELS } from '../src/blocks/origami/models/design';
 import { pieces } from '../src/blocks/origami/models/design/kit';
-import { bpBeetlePattern, bpLatticePattern, lizardLayout, lizardPattern, striderPattern, turtlePattern } from '../src/blocks/origami/models/design/patterns';
+import { bpBeetlePattern, bpLatticePattern, lizardLayout, striderPattern, turtlePattern } from '../src/blocks/origami/models/design/patterns';
 import { rabbitTiling } from '../src/engine/fold/design/rabbit';
 
 
@@ -73,7 +75,7 @@ function sameShape(a0: Vec2[], b0: Vec2[], tol: number) {
 }
 
 describe('design models fold', () => {
-  registerModels([blintz]);
+  registerModels([blintz, preliminary, frog]);
   for (const m of DESIGN_MODELS) {
     it(m.id, () => {
       clearTimelineCache();
@@ -91,7 +93,8 @@ describe('design models fold', () => {
 
 describe('design patterns', () => {
   const SQ: Vec2[] = [[0, 0], [1, 0], [1, 1], [0, 1]];
-  const cases = { 'design-lizard': lizardPattern, 'design-water-strider': striderPattern, 'design-sea-turtle': turtlePattern, 'design-bp-beetle': bpBeetlePattern };
+  // The lizard folds from the frog base; its designed packing is tested below.
+  const cases = { 'design-water-strider': striderPattern, 'design-sea-turtle': turtlePattern, 'design-bp-beetle': bpBeetlePattern };
   for (const [slug, f] of Object.entries(cases)) {
     it(`${slug}: the pattern folds flat in the design engine and gives the declared shape`, () => {
       const fd = foldFlat({ boundary: SQ, creases: pieces(f()) });

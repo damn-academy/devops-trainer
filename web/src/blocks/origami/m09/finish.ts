@@ -57,7 +57,7 @@ The paper itself ages too. Rosin sizing, in use since the middle of the 19th cen
       `Volume on a photo is read from shadows, so the light goes to the side: soft light from a window works best. A flash from the front removes the shadows, and the model turns flat. The background is plain and contrasting: a light model is shot on dark, a dark one on light. A flat model is shot from above, and a 3D one in three-quarter view, from about the height of its middle, so that both the face and the side show.
 
 A phone camera will do if you come closer and do not use digital zoom. Below is the course check: point the camera at your model, and the outline of the reference lies over the frame and shows where your shape has drifted from the diagram.`),
-    photo('photo-owl', 'origami.model.owl'),
+    photo('photo-lynx', 'origami.model.lynx'),
     quiz('quiz', 'origami.q.finish-photo'),
   ],
   sources: src([S9.sizing, S9.wetFolding]),
