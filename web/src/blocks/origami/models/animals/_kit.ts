@@ -79,3 +79,13 @@ export const TRIANGLE: StepDef = {
   ),
   check: bi('Углы совпали, и края обоих слоёв лежат точно друг на друге.', 'The corners meet, and the edges of both layers lie exactly on top of each other.'),
 };
+
+/** The check sentence of the models redesigned in the second pass: Gilad Aharoni's site refuses automated requests, so the comparison is left to the manual check in a browser. */
+const GILAD_PENDING: Bi = bi(
+  'Сверить эту модель с базой Гилада Аарони во втором проходе не удалось: сайт отклоняет автоматические запросы, поэтому сравнение с авторскими моделями той же темы проводится вручную в браузере перед выпуском курса.',
+  'This model could not be compared with Gilad Aharoni’s database in the second pass, because the site refuses automated requests; the comparison with designers’ models of the same subject is made by hand in a browser before the course is released.',
+);
+
+/** The design note of a model redesigned in the second pass. */
+export const designNote2 = (ru: string, en: string, face = false): Bi =>
+  face ? bi(`${ru} ${FACE_TRADITION.ru} ${GILAD_PENDING.ru}`, `${en} ${FACE_TRADITION.en} ${GILAD_PENDING.en}`) : bi(`${ru} ${GILAD_PENDING.ru}`, `${en} ${GILAD_PENDING.en}`);
