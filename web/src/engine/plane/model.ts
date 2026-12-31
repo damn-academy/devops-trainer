@@ -149,7 +149,7 @@ export function planeObjects<S>(m: PlaneModel<S>, f: Frame<S>, v: View): Obj[] {
   const b = box ?? { x: 0, y: 0, w: size.w, h: size.h };
   const rot = m.rotate;
   const planeObj: Obj = {
-    key: PLANE_KEY, kind: 'plane', x: b.x, y: b.y, w: b.w, h: b.h, props,
+    key: PLANE_KEY, kind: 'plane', x: b.x, y: b.y, w: b.w, h: b.h, props: props as Record<string, unknown>,
     ...(rot ? { card: 'plane', drag: { alt: `knob:${rot.yaw}`, still: true, quiet: true, targets: rotTargets(b, v.p, rot) } } : {}),
   };
   const placed = place([planeObj], KINDS).get(PLANE_KEY)!;

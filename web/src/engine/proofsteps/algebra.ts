@@ -176,6 +176,7 @@ export function varsOf(e: Expr, bound: Set<string> = new Set()): Set<string> {
     if (x.k === 'var') { if (!b.has(x.name)) out.add(x.name); }
     else if (x.k === 'neg') walk(x.a, b);
     else if (x.k === 'bin') { walk(x.a, b); walk(x.b, b); }
+    else if (x.k === 'num') return;
     else if (x.name === 'sum' && x.args[0]?.k === 'var') {
       const nb = new Set(b).add(x.args[0].name);
       walk(x.args[1], b); walk(x.args[2], b); walk(x.args[3], nb);
