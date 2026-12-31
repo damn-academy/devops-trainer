@@ -245,11 +245,17 @@ for (const lang of LANGS) {
     const out = await stage.evaluate((el) => {
       const right = el.getBoundingClientRect().right;
       const bad: string[] = [];
-      for (const tr of el.querySelectorAll<HTMLElement>('table.csim-bg tr')) {
+      const rows = [...el.querySelectorAll<HTMLElement>('tr')].filter((tr) => tr.querySelector('td.csim-num'));
+      if (rows.length < 20) bad.push(`only ${rows.length} background lines`);
+      for (const tr of rows) {
         for (const td of tr.querySelectorAll<HTMLElement>('td')) {
           const r = td.getBoundingClientRect();
           if (r.width < 1 || r.right > right + 1 || r.right > window.innerWidth) bad.push(`${tr.textContent?.trim().slice(0, 40)} → ${td.textContent?.trim()}`);
         }
+        // A button on the screen is what a tap at its centre reaches, not a box that clips it.
+        const btn = tr.querySelector<HTMLElement>('button')!;
+        const r = btn.getBoundingClientRect();
+        if (r.top > 0 && r.bottom < window.innerHeight && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) !== btn) bad.push(`${tr.textContent?.trim().slice(0, 40)} → button hidden`);
       }
       return bad;
     });
