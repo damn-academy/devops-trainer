@@ -78,7 +78,7 @@ export const examSnapper: ModelDef = {
       ],
     },
     {
-      do: [tag('mouth', { flapAt: P.corner('tl') }), valley({ line: O2(P.corner('tl'), P.corner('br')), moving: P.corner('tl'), layers: 'all' })],
+      do: [tag('mouth', { flapAt: P.corner('tl') }), valley({ line: O2(P.corner('tl'), P.corner('br')), moving: P.corner('tl'), layers: 'all', name: 'half' })],
       say: bi(
         'Сложите фигуру пополам долиной по линии от середины губ к середине длинного края, совместив левый угол с правым. Губы оказываются снаружи, а сжимая фигуру сзади, вы открываете рот.',
         'Fold the figure in half with a valley fold along the line from the middle of the lips to the middle of the long edge, bringing the left corner to the right one. The lips stay outside, and squeezing the figure from behind opens the mouth.',
@@ -93,12 +93,14 @@ export const examSnapper: ModelDef = {
     },
   ],
   final: {
+    // The mouth opens by 35°: the half fold opens, and the lips keep their own folds.
+    shaping: [{ kind: 'fold', crease: 'half', angle: 145 }],
     action: {
       kind: 'talk',
       frames: [
-        [{ kind: 'open', region: 'mouth', angle: 0 }],
-        [{ kind: 'open', region: 'mouth', angle: 35 }],
-        [{ kind: 'open', region: 'mouth', angle: 0 }],
+        [{ kind: 'fold', crease: 'half', angle: 178 }],
+        [{ kind: 'fold', crease: 'half', angle: 145 }],
+        [{ kind: 'fold', crease: 'half', angle: 178 }],
       ],
     },
   },

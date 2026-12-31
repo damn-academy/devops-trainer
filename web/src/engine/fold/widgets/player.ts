@@ -2,16 +2,25 @@
 // that folds the paper step by step (FOLD-ENGINE.md §7).
 //
 // Props: { model: id, start?: step, mode?: 'diagram' | 'build' | 'learn' | 'exam', alternative?: id }
-// (and `def`, an inline ModelDef, for previews and tests).
+// (and `def`, an inline ModelDef, for previews and tests). Instead of a model:
+// - `ops` (with `unfoldAtEnd`): a bare op list folded as one step per op;
+// - `ops` with `compare`: the reference and a copy with one fold off (compare.ts);
+// - `project`: the key of the final project's record in localStorage (module 19);
+//   the player folds the model text the step editor saved there and writes back
+//   whether every step folds (`checks.steps`) and the first one that does not.
 
 import { h, calm } from '../../../core/dom';
 import { bi, lang, t, type Bi } from '../../../core/i18n';
 import type { Mounted, WidgetCtx, WidgetReg } from '../../../core/types';
 import { frameAt, setSolverAnimator, stepDuration } from '../anim';
+import { unfold } from '../ops/index';
 import { timeline } from '../seq';
-import type { ModelDef, Timeline, TimelineStep } from '../types';
+import type { Frame } from '../anim';
+import { FoldError, type ModelDef, type Op, type PaperDef, type Shaping, type ShapingSim, type StepDef, type Timeline, type TimelineStep } from '../types';
 import { Stage } from '../view3d/stage';
 import { assemblyWidget, describeText, findModel, paintOf, selfcheckMount, stateSvg, stepDescriber, stepRenderer } from '../view3d/support';
+import { mountCompare, type CompareSpec } from './compare';
+import { PROJECT_TEXT, projectModel, writeProjectChecks } from './project';
 import '../fold.css';
 
 export interface PlayerProps {
@@ -22,7 +31,46 @@ export interface PlayerProps {
   start?: number;
   mode?: 'diagram' | 'build' | 'learn' | 'exam';
   alternative?: string;
+  /** A bare op list instead of a model. */
+  ops?: Op[];
+  /** With `ops`: add a last step that opens the sheet out. */
+  unfoldAtEnd?: boolean;
+  /** With `ops`: show the reference beside a copy with one fold off. */
+  compare?: CompareSpec;
+  paper?: Partial<PaperDef>;
+  /** The localStorage key of the final project's record (module 19). */
+  project?: string;
 }
+
+const OPS_PAPER: PaperDef = { shape: 'square', sizeCm: [15, 15], front: 'paper.crimson', back: 'paper.white' };
+
+const SAY: Record<string, Bi> = {
+  valley: bi('Сложите складкой долиной по отмеченной линии.', 'Valley fold along the marked line.'),
+  mountain: bi('Сложите складкой горой по отмеченной линии.', 'Mountain fold along the marked line.'),
+  foldUnfold: bi('Сложите по отмеченной линии и разверните: на листе останется след.', 'Fold along the marked line and unfold: a crease stays on the sheet.'),
+  cut: bi('Разрежьте все слои по отмеченной линии.', 'Cut through every layer along the marked line.'),
+  turnOver: bi('Переверните модель.', 'Turn the model over.'),
+  rotate: bi('Поверните модель.', 'Rotate the model.'),
+  unfold: bi('Разверните лист и посмотрите, что получилось.', 'Unfold the sheet and look at the result.'),
+};
+const SAY_ANY = bi('Сделайте отмеченную складку.', 'Make the marked fold.');
+
+/** A bare op list as a model: one step per op, and an opening step at the end when asked. */
+export function opsModel(p: Pick<PlayerProps, 'ops' | 'unfoldAtEnd' | 'paper'>): ModelDef {
+  const steps: StepDef[] = (p.ops ?? []).map((op) => ({ do: [op], say: SAY[op.op] ?? SAY_ANY }));
+  if (p.unfoldAtEnd) steps.push({ do: [unfold({ all: true })], say: SAY.unfold });
+  const key = JSON.stringify([p.ops, p.unfoldAtEnd ?? false]);
+  let hash = 2166136261;
+  for (let i = 0; i < key.length; i++) hash = Math.imul(hash ^ key.charCodeAt(i), 16777619) >>> 0;
+  return {
+    id: `origami.inline.ops-${hash.toString(36)}`,
+    title: bi('Складки по порядку', 'The folds in order'),
+    paper: { ...OPS_PAPER, ...(p.paper ?? {}) },
+    steps,
+  } as unknown as ModelDef;
+}
+
+
 
 const T = {
   loading: bi('Загружаю модель…', 'Loading the model…'),
@@ -92,10 +140,47 @@ export function mountPlayer(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx):
   root.append(h('p', { class: 'muted small' }, t(T.loading)));
   let inner: { dispose(): void; describe(): string } | null = null;
   let disposed = false;
-  findModel(props)
+  if (props.ops && props.compare) {
+    root.replaceChildren();
+    try {
+      inner = mountCompare(root, props.ops, props.compare, { unfoldAtEnd: props.unfoldAtEnd, paper: props.paper }) as { dispose(): void; describe(): string };
+    } catch (e) {
+      root.replaceChildren(h('p', { class: 'err' }, (e as Error).message));
+    }
+    return {
+      dispose() {
+        disposed = true;
+        inner?.dispose();
+        root.remove();
+      },
+      describe: () => inner?.describe() ?? '',
+    };
+  }
+  const source: Promise<ModelDef | null> = props.project
+    ? projectModel(props.project)
+    : props.ops
+      ? Promise.resolve(opsModel(props))
+      : findModel(props);
+  source
     .then((model) => {
       if (disposed) return;
-      const tl = timeline(model, props.alternative);
+      if (!model) {
+        root.replaceChildren(h('p', { class: 'fold-note' }, t(PROJECT_TEXT.empty)));
+        return;
+      }
+      let tl: Timeline;
+      try {
+        tl = timeline(model, props.alternative);
+      } catch (e) {
+        if (props.project && e instanceof FoldError) {
+          const n = (e.step ?? 0) + 1;
+          writeProjectChecks(props.project, false, n);
+          root.replaceChildren(h('p', { class: 'err' }, t(PROJECT_TEXT.failed(n, e.message))));
+          return;
+        }
+        throw e;
+      }
+      if (props.project) writeProjectChecks(props.project, true);
       root.replaceChildren();
       inner = buildPlayer(root, model, tl, props, ctx);
     })
@@ -234,10 +319,17 @@ class BuildView {
   private legend: HTMLElement;
   private o: BuildOpts;
   private onKey: (e: KeyboardEvent) => void;
+  /** The model's 3D ending (final.shaping), solved in the worker when the paper first reaches the end. */
+  private shaping: (Shaping | ShapingSim)[] | undefined;
+  private shaped: ((p: number) => Frame) | null = null;
+  private shapeAsked = false;
+  private shapeShownAt = 0;
+  private disposed = false;
 
-  constructor(host: HTMLElement, _model: ModelDef, tl: Timeline, o: BuildOpts) {
+  constructor(host: HTMLElement, model: ModelDef, tl: Timeline, o: BuildOpts) {
     this.tl = tl;
     this.o = o;
+    this.shaping = model.final?.shaping;
 
     const N = tl.steps.length;
     this.stage = new Stage({ paint: o.paint, label: t(T.stage) });
@@ -371,6 +463,7 @@ class BuildView {
   private setT(v: number): void {
     const N = this.tl.steps.length;
     this.t = Math.max(0, Math.min(N, v));
+    if (this.t < N) this.shapeShownAt = 0;
     if (!this.raf) this.goal = this.t;
     this.slider.value = String(this.t);
     this.render();
@@ -386,12 +479,41 @@ class BuildView {
     if (this.creaseOn) {
       const s = cur >= N ? this.tl.final : atRest && cur > 0 ? this.tl.steps[cur - 1].after : step.after;
       this.stage.showCreases(s, atRest && cur > 0 ? cur - 1 : cur);
-    } else this.stage.show(frameAt(this.tl, this.t));
+    } else if (cur >= N && atRest && this.shapedNow()) this.showShaped();
+    else this.stage.show(frameAt(this.tl, this.t));
     if (step) this.stage.frameOn([step.before, step.after]);
     if (cur !== this.shownStep) {
       this.shownStep = cur;
       this.showText(cur, atRest);
     }
+  }
+
+  /** Whether the shaped ending is ready to show; starts its solve the first time it is asked for. */
+  private shapedNow(): boolean {
+    if (!this.shaping?.length) return false;
+    if (this.shaped) return true;
+    if (!this.shapeAsked) {
+      this.shapeAsked = true;
+      const shaping = this.shaping;
+      Promise.all([import('../solver/client'), import('../solver/player')])
+        .then(([c, m]) => c.shapeAsync(this.tl.final, shaping).then((pose) => {
+          if (this.disposed) return;
+          this.shaped = (p) => m.shapedFrame(pose, p, this.tl.steps.length - 1);
+          this.shapeShownAt = 0;
+          this.render();
+        }))
+        .catch(() => undefined);
+    }
+    return false;
+  }
+
+  /** The shaped ending: the flat last state rises into its 3D pose over a second, then stays. */
+  private showShaped(): void {
+    const now = performance.now();
+    if (!this.shapeShownAt) this.shapeShownAt = now;
+    const p = Math.min(1, (now - this.shapeShownAt) / 1000);
+    this.stage.show(this.shaped!(p));
+    if (p < 1) requestAnimationFrame(() => !this.disposed && this.render());
   }
 
   private showText(cur: number, atRest: boolean): void {
@@ -506,6 +628,7 @@ class BuildView {
   }
 
   dispose(): void {
+    this.disposed = true;
     this.stop();
     this.unmountSelfcheck();
     this.el.removeEventListener('keydown', this.onKey);

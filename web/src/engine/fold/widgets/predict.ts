@@ -5,23 +5,38 @@
 // look the same as the answer are dropped, so every option differs visibly.
 // Graded like a single-choice question; with an `id` the result goes out as
 // an `x.fold.result` event for exam boards.
+//
+// A second form asks about an op drawn on a given state instead of a model's
+// step (request P2-17c): { start: { sheet, ops }, op, choices: Op[], show:
+// 'unfolded' }. The options are the states each op of `choices` gives, opened
+// out when `show` is 'unfolded'; after the answer every option shows the op
+// that produced it, so the learner sees why the others differ.
 
 import { h } from '../../../core/dom';
 import { bi, t, type Bi } from '../../../core/i18n';
-import type { WidgetReg } from '../../../core/types';
+import type { WidgetCtx, WidgetReg } from '../../../core/types';
 import { bbox, pointInPolygon } from '../geom';
 import { renderState, renderStep } from '../notation/render';
-import { foldedPoly } from '../state';
+import { applyOp } from '../ops/apply';
+import { unfold } from '../ops/index';
+import { foldedPoly, initialState } from '../state';
 import { foldSteps, mistakeState } from '../seq';
-import type { FlatState, Op, Timeline, Vec2 } from '../types';
+import type { FlatState, Op, PaperDef, Timeline, Vec2 } from '../types';
 import { loadTimeline, mountAsync, paperOf } from './selfcheck';
 
 interface PredictProps {
   id?: string;
   mode?: 'learn' | 'exam';
-  model: string;
-  /** The step whose result is asked (index into the expanded steps). */
-  step: number;
+  model?: string;
+  /** The step whose result is asked (index into the expanded steps), or 'last'. */
+  step?: number | 'last';
+  /** The op form: the state to start from (a sheet and the ops folded on it). */
+  start?: { sheet?: 'square' | Partial<PaperDef>; ops?: Op[] };
+  /** The op form: the op drawn on the start state, and the ops whose results are the options. */
+  op?: Op;
+  choices?: Op[];
+  /** 'unfolded': the options show the sheet opened out. */
+  show?: 'unfolded' | 'folded';
   alternative?: string;
   prompt?: Bi;
   explain?: Bi;
@@ -121,14 +136,99 @@ const L = {
   chosen: bi('Ответ выбран; его можно изменить до конца экзамена.', 'Answer chosen; you can change it until the exam ends.'),
 };
 
+const OP_WHY = {
+  right: bi('Верно: такую фигуру даёт разрез, нарисованный на клине. Под каждым вариантом показан разрез, который к нему ведёт.', 'Right: the cut drawn on the wedge gives this shape. Under each option you see the cut that leads to it.'),
+  wrong: bi('Эту фигуру даёт другой разрез: он нарисован под рисунком. Сравните, где он начинается и где кончается.', 'A different cut gives this shape: it is drawn under the picture. Compare where it starts and where it ends.'),
+  made: bi('Этот вариант даёт такой разрез', 'This option comes from this cut'),
+  prompt: bi('Что получится, когда лист развернут? Выберите рисунок.', 'What appears when the sheet is unfolded? Pick the drawing.'),
+};
+
+const DEFAULT_PAPER: PaperDef = { shape: 'square', sizeCm: [15, 15], front: 'paper.crimson', back: 'paper.white' };
+
+/** The options of the op form: the state each choice gives, opened out when asked, in a stable shuffled order. */
+export function opCandidates(p: Pick<PredictProps, 'start' | 'op' | 'choices' | 'show'>): { start: FlatState; paper: PaperDef; options: { op: Op; state: FlatState; correct: boolean }[] } {
+  const sheet = p.start?.sheet;
+  const paper: PaperDef = { ...DEFAULT_PAPER, ...(typeof sheet === 'object' ? sheet : {}) };
+  let start = initialState(paper);
+  (p.start?.ops ?? []).forEach((op, k) => (start = applyOp(start, op, k).state));
+  const key = (o: Op) => JSON.stringify(o);
+  const choices = p.choices?.length ? p.choices : p.op ? [p.op] : [];
+  const n = (p.start?.ops ?? []).length;
+  const options = choices.map((op) => {
+    let st = applyOp(start, op, n).state;
+    if (p.show === 'unfolded') st = applyOp(st, unfold({ all: true }), n + 1).state;
+    return { op, state: st, correct: !!p.op && key(op) === key(p.op) };
+  });
+  const rnd = shuffleSeed(key(p.op ?? choices[0] ?? { op: 'unfold' }));
+  for (let k = options.length - 1; k > 0; k--) {
+    const j = Math.floor(rnd() * (k + 1));
+    [options[k], options[j]] = [options[j], options[k]];
+  }
+  return { start, paper, options };
+}
+
+/** An op drawn on a state: the marks the engine makes for it. */
+function opDrawing(start: FlatState, op: Op, paper: PaperDef, size: number, frame?: [Vec2, Vec2]): string {
+  const marks = foldSteps(start, [{ def: { do: [op], say: bi('', '') } }], start.step)[0].plans.flatMap((pl) => pl.marks);
+  return renderState(start, { front: paper.front, back: paper.back, marks, size, ...(frame ? { frame } : {}) });
+}
+
+function mountOpForm(root: HTMLElement, p: PredictProps, ctx: WidgetCtx, exam: boolean): void {
+  const { start, paper, options } = opCandidates(p);
+  const frame = bbox(options.flatMap((c) => c.state.Vf));
+  const startFrame = bbox(start.Vf);
+  const status = h('div', { role: 'status' });
+  let answered = false;
+  let firstScore: number | null = null;
+  const made: HTMLElement[] = [];
+  const opts = options.map((c, k) => {
+    const b = h('button', { type: 'button', class: 'fold-opt', 'aria-pressed': 'false', 'aria-label': t(L.option(k + 1)) });
+    b.innerHTML = renderState(c.state, { front: paper.front, back: paper.back, frame, size: 220 });
+    b.append(h('span', {}, t(L.option(k + 1))));
+    b.addEventListener('click', () => choose(k));
+    const m = h('figure', { class: 'fold-fig', hidden: true });
+    m.innerHTML = opDrawing(start, c.op, paper, 160, startFrame);
+    m.append(h('figcaption', { class: 'fold-note' }, t(OP_WHY.made)));
+    made.push(m);
+    return h('div', {}, b, m);
+  });
+  const buttons = opts.map((d) => d.firstChild as HTMLButtonElement);
+  const choose = (k: number) => {
+    if (answered && !exam) return;
+    const c = options[k];
+    buttons.forEach((b, j) => b.setAttribute('aria-pressed', String(j === k)));
+    if (firstScore === null) firstScore = c.correct ? 1 : 0;
+    if (p.id) ctx.record({ kind: 'x.fold.result', id: p.id, score: exam ? (c.correct ? 1 : 0) : firstScore, solved: c.correct });
+    if (exam) {
+      status.textContent = t(L.chosen);
+      return;
+    }
+    buttons[k].classList.add(c.correct ? 'ok' : 'bad');
+    status.replaceChildren(h('p', {}, t(c.correct ? OP_WHY.right : OP_WHY.wrong)));
+    if (c.correct) {
+      answered = true;
+      made.forEach((m) => (m.hidden = false));
+      if (p.explain) status.append(h('p', {}, t(p.explain)));
+      ctx.complete();
+    } else status.append(h('p', { class: 'fold-note' }, t(L.again)));
+  };
+  const fig = h('figure', { class: 'fold-fig' });
+  fig.innerHTML = p.op ? opDrawing(start, p.op, paper, 320) : renderState(start, { front: paper.front, back: paper.back, size: 320 });
+  root.replaceChildren(h('p', {}, t(p.prompt ?? (p.show === 'unfolded' ? OP_WHY.prompt : L.prompt))), fig, h('div', { class: 'fold-grid' }, opts), status);
+}
+
 export const predictWidget: WidgetReg = {
   id: 'fold.predict',
   mount(el, props, ctx) {
     const p = props as PredictProps;
     const exam = p.mode === 'exam' || !!ctx.exam;
     return mountAsync(el, async (root) => {
+      if (!p.model) {
+        mountOpForm(root, p, ctx, exam);
+        return;
+      }
       const tl = await loadTimeline(p.model, p.alternative);
-      const i = Math.max(0, Math.min(tl.steps.length - 1, p.step));
+      const i = p.step === 'last' ? tl.steps.length - 1 : Math.max(0, Math.min(tl.steps.length - 1, Number(p.step) || 0));
       const paper = paperOf(tl);
       const cands = predictCandidates(tl, i);
       const frame = bbox(cands.flatMap((c) => c.state.Vf));

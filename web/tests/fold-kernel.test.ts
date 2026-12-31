@@ -15,7 +15,7 @@ import { kite } from '../src/blocks/origami/models/bases/kite';
 import { preliminary } from '../src/blocks/origami/models/bases/preliminary';
 import { expandSteps, registerModels } from '../src/engine/fold/seq';
 import { L, P } from '../src/engine/fold/refs';
-import { facesAt, initialState, interiorPaperOf, pieceAt } from '../src/engine/fold/state';
+import { convexSeams, facesAt, initialState, interiorPaperOf, isSeam, pieceAt } from '../src/engine/fold/state';
 import { timeline } from '../src/engine/fold/seq';
 import { froebelStar } from '../src/blocks/origami/models/new-year/froebel-star';
 import { wovenHeart } from '../src/blocks/origami/models/new-year/woven-heart';
@@ -632,6 +632,41 @@ describe('fold kernel: precreases, segments, pockets and slits (P1, P2, P3, P11)
   });
 });
 
+describe('fold kernel: collapse of an unassigned box-pleated lattice (P10 item 8)', () => {
+  it('collapses the 5 × 5 lattice with every crease unassigned in a few seconds', async () => {
+    // The layer search is synchronous and cannot be interrupted inside the test process, so the
+    // collapse runs in its own node process, bundled with Vite, and is stopped after 60 s.
+    const { build } = await import('vite');
+    const { spawnSync } = await import('node:child_process');
+    const { mkdirSync, writeFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const root = join(__dirname, '..');
+    const res = (await build({
+      configFile: false,
+      root,
+      logLevel: 'silent',
+      ssr: { noExternal: true },
+      build: { ssr: join(__dirname, 'fold-lattice.run.ts'), write: false, minify: false },
+    })) as { output: { type: string; code?: string }[] } | { output: { type: string; code?: string }[] }[];
+    const chunk = (Array.isArray(res) ? res[0] : res).output.find((o) => o.type === 'chunk');
+    const dir = join(root, 'test-results', 'fold-lattice');
+    mkdirSync(dir, { recursive: true });
+    const file = join(dir, 'run.mjs');
+    writeFileSync(file, chunk?.code ?? '');
+    const run = spawnSync(process.execPath, [file], { encoding: 'utf8', timeout: 60000 });
+    expect(run.signal, 'the collapse did not finish within 60 s').toBeNull();
+    expect(run.status, run.stderr).toBe(0);
+    const r = JSON.parse(run.stdout.trim().split('\n').pop() ?? '{}') as { ms: number; faces: number; unassigned: number; w: number; h: number };
+    // About 1.7 s in the build pod; the bound leaves room for slower CI runners.
+    expect(r.ms).toBeLessThan(10000);
+    expect(r.faces).toBe(128);
+    // Every crease folds: the solved layer order assigned each one mountain or valley.
+    expect(r.unassigned).toBe(0);
+    expect(r.w).toBeCloseTo(0.125, 6);
+    expect(r.h).toBeCloseTo(0.125, 6);
+  }, 90000);
+});
+
 describe('several sheets and weaving', () => {
   const w = 1 / 16;
   const strips: PaperDef = {
@@ -685,6 +720,39 @@ describe('several sheets and weaving', () => {
     expect(s.pieces?.length).toBe(2);
     const loops = silhouette(s).loops;
     expect(loops.length).toBe(1);
+  });
+});
+
+describe('non-convex sheets', () => {
+  // The tritetraflexagon net: two rows of three squares, the lower row shifted right by two.
+  const zigzag: PaperDef = { shape: 'custom', polygon: [[0, 0.2], [0.4, 0.2], [0.4, 0], [1, 0], [1, 0.2], [0.6, 0.2], [0.6, 0.4], [0, 0.4]], sizeCm: [5, 25], front: 'paper.yellow', back: 'paper.purple' };
+
+  it('cuts a non-convex sheet into convex faces along its rows with a seam that is not drawn', () => {
+    const s = initialState(zigzag);
+    expect(s.FV.length).toBe(2);
+    expect(s.FV.map((F) => Math.round(Math.abs(area(F.map((v) => s.V[v]))) * 1e4) / 1e4).sort()).toEqual([0.12, 0.12]);
+    const seams = s.EV.map((_, e) => e).filter((e) => isSeam(s, e));
+    expect(seams.length).toBe(1);
+    expect(s.EV[seams[0]].map((v) => s.V[v][1])).toEqual([0.2, 0.2]);
+    // An L (one reflex corner) and a convex sheet.
+    expect(convexSeams([[0, 0], [1, 0], [1, 0.5], [0.5, 0.5], [0.5, 1], [0, 1]])).toHaveLength(1);
+    expect(convexSeams([[0, 0], [1, 0], [1, 1], [0, 1]])).toHaveLength(0);
+  });
+
+  it('folds the zigzag into the tetraflexagon square', () => {
+    const s = run(
+      [
+        foldUnfold({ line: L.through(P.paper(0.2, 0.2), P.paper(0.2, 0.4)), moving: P.paper(0.1, 0.3), name: 'x1' }),
+        foldUnfold({ line: L.through(P.paper(0.4, 0.2), P.paper(0.4, 0.4)), moving: P.paper(0.1, 0.3), name: 'x2' }),
+        foldUnfold({ line: L.through(P.paper(0.6, 0), P.paper(0.6, 0.2)), moving: P.paper(0.9, 0.1), name: 'x3' }),
+        foldUnfold({ line: L.through(P.paper(0.8, 0), P.paper(0.8, 0.2)), moving: P.paper(0.9, 0.1), name: 'x4' }),
+        mountain({ line: L.crease('x2'), moving: P.paper(0.1, 0.3) }),
+        valley({ line: L.crease('x4'), moving: P.paper(0.9, 0.1) }),
+      ],
+      initialState(zigzag),
+    );
+    const rep = checkExpect(s, { flat: { silhouette: [[0.4, 0], [0.8, 0], [0.8, 0.4], [0.4, 0.4]], tol: 0.01 } });
+    expect(rep.failures).toEqual([]);
   });
 });
 

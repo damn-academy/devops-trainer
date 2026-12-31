@@ -188,7 +188,7 @@ export interface UseStep {
 
 export type Step = StepDef | UseStep;
 
-export type ShapingKind = 'spread' | 'curl' | 'inflate' | 'open' | 'twist' | 'bend';
+export type ShapingKind = 'spread' | 'curl' | 'inflate' | 'open' | 'twist' | 'bend' | 'fold' | 'stand';
 
 export interface Shaping {
   kind: ShapingKind;
@@ -198,10 +198,26 @@ export interface Shaping {
   angle?: number;
   radius?: number;
   deg?: number;
+  /**
+   * kind 'fold': the crease whose hinges go to `angle` degrees: a crease tag, or a paper
+   * segment (its pieces between crease-pattern vertices), limited to `region`/`flap` if
+   * given. A folded crease keeps its direction and stays folded by `angle` (180 flat,
+   * 90 half open, 0 open); a negative angle swings it to the other side. A flat crease or
+   * precrease folds in the crease-pattern sense: positive is a valley seen from the side
+   * that faced up at step 0 (as assignment V), negative a mountain.
+   */
+  crease?: string | { from: PointRef; to: PointRef };
+  /** kind 'fold' on flat creases: 'viewer' takes positive as a valley seen by the viewer of the flat model in every layer (as bend), so a stack folds together. */
+  sense?: 'pattern' | 'viewer';
+  /** kind 'stand': a paper point of the face the shaped model rests on; the pose turns so that face lies on the ground with the rest above it. */
+  at?: PointRef;
 }
 
+/** How the picture of a model's 3D ending is taken (catalogue and model page). */
 export interface ViewDef {
+  /** Turn about the vertical axis, degrees: 0 looks from the sheet's bottom edge, positive towards its right edge. */
   yaw?: number;
+  /** Tilt from straight above, degrees: 0 looks down on the table, 90 along it. */
   pitch?: number;
   zoom?: number;
 }

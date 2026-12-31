@@ -11,7 +11,7 @@ import { collisions } from '../src/engine/fold/collide';
 import { keyframes, layerCheck, cpGraph, solvePose } from '../src/engine/fold/solver';
 import { shapePose } from '../src/engine/fold/ops/shape';
 import { applyOp } from '../src/engine/fold/ops/apply';
-import { collapse, foldUnfold, turnOver, valley } from '../src/engine/fold/ops';
+import { collapse, foldUnfold, tag, turnOver, valley } from '../src/engine/fold/ops';
 import { O2 } from '../src/engine/fold/axioms';
 import { L, P } from '../src/engine/fold/refs';
 import { initialState } from '../src/engine/fold/state';
@@ -171,6 +171,102 @@ describe('shaping', () => {
       expect(bent.angleError).toBeLessThan(0.1);
       expect(collisions(asPose(bent), undefined, 1, 3 * GAP)).toHaveLength(0);
     }
+  });
+
+  it('folds a crease to a set angle: a flat precrease either way, a folded crease part open (fold)', () => {
+    const { states } = fold([foldUnfold({ line: L.diag('a'), moving: P.corner('br'), layers: 'all', name: 'd' })]);
+    const flat = states[1];
+    const zs = (p: ReturnType<typeof shapePose>) => {
+      let lo = Infinity, hi = -Infinity;
+      for (let i = 2; i < p.positions.length; i += 3) { lo = Math.min(lo, p.positions[i]); hi = Math.max(hi, p.positions[i]); }
+      return [lo, hi];
+    };
+    // By tag and by paper segment the same hinges fold; valley and mountain go to opposite sides.
+    const byTag = shapePose(flat, [{ kind: 'fold', crease: 'd', angle: 90 }]);
+    const bySeg = shapePose(flat, [{ kind: 'fold', crease: { from: P.corner('bl'), to: P.corner('tr') }, angle: 90 }]);
+    const mountain = shapePose(flat, [{ kind: 'fold', crease: 'd', angle: -90 }]);
+    for (const p of [byTag, bySeg, mountain]) {
+      expect(p.angleError).toBeLessThan(0.05);
+      expect(p.strain).toBeLessThan(0.01);
+    }
+    // The signed dihedral between the halves, with normals taken on the paper's front side.
+    const dihedral = (p: ReturnType<typeof shapePose>) => {
+      const vtx = (q: [number, number]) => p.paper.findIndex((r) => Math.abs(r[0] - q[0]) < 1e-9 && Math.abs(r[1] - q[1]) < 1e-9);
+      const at = (i: number) => [p.positions[3 * i], p.positions[3 * i + 1], p.positions[3 * i + 2]];
+      const sub = (u: number[], v: number[]) => u.map((x, k) => x - v[k]);
+      const cross = (u: number[], v: number[]) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const dot = (u: number[], v: number[]) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+      const [bl, tr, br, tl] = ([[0, 0], [1, 1], [1, 0], [0, 1]] as [number, number][]).map((q) => at(vtx(q)));
+      const e = sub(tr, bl);
+      // Counter-clockwise in paper coordinates on both sides: bl → br → tr and bl → tr → tl.
+      const n1 = cross(sub(br, bl), sub(tr, bl));
+      const n2 = cross(sub(tr, bl), sub(tl, bl));
+      return (Math.atan2(dot(cross(n1, n2), e) / Math.hypot(...e), dot(n1, n2)) * 180) / Math.PI;
+    };
+    expect(Math.abs(Math.abs(dihedral(byTag)) - 90)).toBeLessThan(3);
+    expect(dihedral(bySeg)).toBeCloseTo(dihedral(byTag), 1);
+    expect(Math.sign(dihedral(mountain))).toBe(-Math.sign(dihedral(byTag)));
+    expect(Math.max(...zs(byTag).map(Math.abs))).toBeGreaterThan(0.2);
+    // A folded crease keeps its direction: 90 opens the folded half to a right angle.
+    const { states: f } = fold([valley({ line: L.diag('a'), moving: P.corner('br'), name: 'd' })]);
+    const half = shapePose(f[1], [{ kind: 'fold', crease: 'd', angle: 90 }]);
+    expect(half.angleError).toBeLessThan(0.05);
+    // Positive is the crease pattern's valley: the folded crease bends the way its assignment says.
+    const assigned = f[1].creases.find((c) => c.tag === 'd')!.as;
+    expect(Math.sign(dihedral(half))).toBe(assigned === 'V' ? Math.sign(dihedral(byTag)) : -Math.sign(dihedral(byTag)));
+    expect(Math.max(...zs(half).map(Math.abs))).toBeGreaterThan(0.2);
+    expect(() => shapePose(flat, [{ kind: 'fold', crease: { from: P.paper(0, 0.3), to: P.paper(1, 0.3) }, angle: 90 }])).toThrow();
+  });
+
+  it('folds a precrease through a two-layer stack together with sense viewer', () => {
+    // A book fold, then a precrease through both layers: the layers face opposite ways,
+    // so the crease-pattern sense would fold them apart, and the viewer's sense folds them together.
+    const { states } = fold([
+      valley({ line: L.through(P.mid('bottom'), P.mid('top')), moving: P.corner('bl') }),
+      foldUnfold({ line: L.through(P.paper(0.5, 0.5), P.paper(1, 0.5)), moving: P.corner('br'), layers: 'all', name: 'h' }),
+    ]);
+    const s = states[2];
+    const asPose = (p: ReturnType<typeof shapePose>) => ({
+      pos: Array.from({ length: p.positions.length / 3 }, (_, i) => [p.positions[3 * i], p.positions[3 * i + 1], p.positions[3 * i + 2]] as [number, number, number]),
+      tris: Array.from({ length: p.tris.length / 3 }, (_, t) => [p.tris[3 * t], p.tris[3 * t + 1], p.tris[3 * t + 2]] as [number, number, number]),
+      face: Array.from(p.faceOf),
+      paper: p.paper.map((_, i) => i),
+    });
+    const together = shapePose(s, [{ kind: 'fold', crease: 'h', angle: 80, sense: 'viewer' }]);
+    expect(together.angleError).toBeLessThan(0.05);
+    expect(collisions(asPose(together), undefined, 1, 3 * GAP)).toHaveLength(0);
+    const apart = shapePose(s, [{ kind: 'fold', crease: 'h', angle: 80 }]);
+    expect(apart.angleError > 0.3 || collisions(asPose(apart), undefined, 1, 3 * GAP).length > 0).toBe(true);
+  });
+
+  it('bends only the faces of a region or flap (bend with region)', () => {
+    // The sheet is creased down the middle, so its left half is a face of its own.
+    const { states } = fold([
+      foldUnfold({ line: L.through(P.mid('bottom'), P.mid('top')), moving: P.corner('bl'), layers: 'all' }),
+      tag('left', { region: [[0, 0], [0.5, 0], [0.5, 1], [0, 1]] }),
+    ]);
+    const s = states[2];
+    const bent = shapePose(s, [{ kind: 'bend', line: L.through(P.paper(0, 0.5), P.paper(1, 0.5)), angle: 30, region: 'left' }]);
+    const added = bent.state.EV.filter(([a, b]) => Math.abs(bent.state.V[a][1] - 0.5) < 1e-9 && Math.abs(bent.state.V[b][1] - 0.5) < 1e-9);
+    expect(added.length).toBeGreaterThan(0);
+    for (const [a, b] of added) expect(Math.max(bent.state.V[a][0], bent.state.V[b][0])).toBeLessThanOrEqual(0.5 + 1e-9);
+  });
+
+  it('stands a shaped model on a face (stand)', () => {
+    const { states } = fold([foldUnfold({ line: L.diag('a'), moving: P.corner('br'), layers: 'all', name: 'd' })]);
+    const at = P.paper(0.2, 0.8);
+    const stood = shapePose(states[1], [{ kind: 'fold', crease: 'd', angle: 90 }, { kind: 'stand', at }]);
+    // The half with the corner tl lies on the ground, the other half rises above it.
+    let zmin = Infinity, zmax = -Infinity;
+    for (let i = 0; i < stood.paper.length; i++) {
+      const z = stood.positions[3 * i + 2];
+      zmin = Math.min(zmin, z);
+      zmax = Math.max(zmax, z);
+      // The tl half of the diagonal bl–tr is the triangle y ≥ x.
+      if (stood.paper[i][1] > stood.paper[i][0] - 1e-6) expect(Math.abs(z)).toBeLessThan(0.01);
+    }
+    expect(zmin).toBeGreaterThan(-0.01);
+    expect(zmax).toBeGreaterThan(0.2);
   });
 
   it('opens a flat fold with inflate', () => {

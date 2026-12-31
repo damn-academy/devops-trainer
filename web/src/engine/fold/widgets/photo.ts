@@ -13,11 +13,15 @@ import { AiError } from '../../ai/client';
 import { ai, ERRORS } from '../../ai/service';
 import { renderFinal, renderSilhouette } from '../notation/render';
 import type { Timeline } from '../types';
+import { timeline } from '../seq';
+import { PROJECT_TEXT, projectModel } from './project';
 import { loadTimeline, mountAsync, paperOf } from './selfcheck';
 
 interface PhotoProps {
-  model: string;
+  model?: string;
   alternative?: string;
+  /** The final project's record key (module 19): the model comes from the step editor's text. */
+  project?: string;
 }
 
 const L = {
@@ -75,7 +79,15 @@ export const photoWidget: WidgetReg = {
   mount(el, props) {
     const p = props as PhotoProps;
     return mountAsync(el, async (root) => {
-      const tl = await loadTimeline(p.model, p.alternative);
+      let tl: Timeline;
+      if (p.project) {
+        const m = await projectModel(p.project);
+        if (!m) {
+          root.replaceChildren(h('p', { class: 'fold-note' }, t(PROJECT_TEXT.empty)));
+          return;
+        }
+        tl = timeline(m);
+      } else tl = await loadTimeline(p.model ?? '', p.alternative);
       let stream: MediaStream | null = null;
       const stage = h('div', { class: 'fold-photo-stage', style: 'position:relative;width:100%;max-width:520px;aspect-ratio:3/4;background:#222;border-radius:var(--r,8px);overflow:hidden;touch-action:none' });
       const video = h('video', { playsinline: true, muted: true, autoplay: true, style: 'width:100%;height:100%;object-fit:cover' }) as HTMLVideoElement;

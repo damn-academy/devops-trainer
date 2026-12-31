@@ -11,14 +11,23 @@
 //                         degrees towards the viewer (negative: away)
 //   curl(flap|region, radius)  six parallel bends across the flap, so it curls with that radius
 //   twist(region, deg)    the region turns by `deg` about its axis after the solve
+//   fold(crease, angle)   the hinges of a crease (a tag or a paper segment, optionally only in
+//                         a region or flap) go to `angle` degrees: a folded crease keeps its
+//                         direction (180 stays folded, 90 half open, negative swings over), a
+//                         flat precrease folds as a valley (assignment V, seen from the side
+//                         that faced up at step 0) when positive;
+//                         the solver finds the rest (rigid-origami style)
+//   bend(line, angle, region|flap)  as above, but the line creases only the region's faces
+//   stand(at)             the finished pose turns so the face at paper point `at` lies on
+//                         the ground and the rest of the model stands above it
 //   sim (R-P8-4)          the crease pattern folds from the flat sheet to `percent` of its
 //                         fold angles (every crease or the tagged ones, with `assign` overrides)
 //
 // The solver runs only when shaping is asked for: import this module lazily.
 
-import type { FlatState, LineRef, Shaping, ShapingSim, Vec2 } from '../types';
+import type { FlatState, LineRef, PointRef, Shaping, ShapingSim, Vec2 } from '../types';
 import { faceAffines, rebuild } from '../state';
-import { resolveLine } from '../resolve';
+import { paperPoint, resolveLine } from '../resolve';
 import { applyA, clipLineToConvex, interiorPoint, invertA, pointInPolygon, segDistance, side, type Line } from '../geom';
 import { Sim } from '../solver/core';
 import { anglesIn, foldedPose, simInput, stateMesh } from '../solver/mesh';
@@ -100,13 +109,14 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
   }
   let s = s0;
   // Bend lines become creases first, so the mesh has hinges there.
-  const bends: { line: Line; deg: number }[] = [];
+  const bends: { line: Line; deg: number; zone?: string }[] = [];
   for (const sh of shaping as Shaping[]) {
     if (sh.kind === 'bend') {
       if (!sh.line) throw new Error('shaping bend needs a line');
       const line = resolveLine(s, sh.line as LineRef);
-      s = addLine(s, line);
-      bends.push({ line, deg: sh.angle ?? 90 });
+      const zone = sh.region ?? sh.flap;
+      s = addLine(s, line, zone ? facesOfTag(s, zone) : undefined);
+      bends.push({ line, deg: sh.angle ?? 90, zone });
     } else if (sh.kind === 'curl') {
       const faces = facesOfTag(s, sh.flap ?? sh.region);
       const tag = s.tags[(sh.flap ?? sh.region)!];
@@ -168,10 +178,12 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
   }
   // Bends: valley as the viewer sees it, so the sign depends on which side of the paper faces up.
   for (const b of bends) {
+    const zone = b.zone ? facesOfTag(s, b.zone) : null;
     mesh.hinges.forEach((hg, h) => {
       const p = s.Vf[hg.a], q = s.Vf[hg.b];
       if (Math.abs(side(b.line, p)) > 1e-7 || Math.abs(side(b.line, q)) > 1e-7) return;
       if (theta0[h]) return;
+      if (zone && !zone.has(faceL(h)) && !zone.has(faceR(h))) return;
       const f = faceL(h);
       const towardViewer = b.deg >= 0;
       const valleyInPaper = s.up[f] === towardViewer;
@@ -179,16 +191,52 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
       changed[h] = 1;
     });
   }
+  // Crease angles: the hinges on the named crease or paper segment go to the given angle.
+  for (const sh of shaping as Shaping[]) {
+    if (sh.kind !== 'fold') continue;
+    const segs = creaseSegments(s, sh);
+    const zone = sh.region ?? sh.flap ? facesOfTag(s, sh.region ?? sh.flap) : null;
+    let hit = 0;
+    mesh.hinges.forEach((hg, h) => {
+      const p = mesh.paper[hg.a], q = mesh.paper[hg.b];
+      if (!segs.some(([a, b]) => onSeg(p, a, b) && onSeg(q, a, b))) return;
+      if (zone && !zone.has(faceL(h)) && !zone.has(faceR(h))) return;
+      const deg = sh.angle ?? 90;
+      if (theta0[h]) {
+        // A folded crease keeps its direction: the angle says how far it stays folded
+        // (180 flat, 90 half open, 0 open); a negative angle swings it to the other side.
+        target[h] = Math.sign(theta0[h]) * (deg >= 0 ? 1 : -1) * Math.abs(deg) * DEG;
+      } else if (sh.sense === 'viewer') {
+        // As bend: positive is a valley as the viewer of the flat model sees this layer, so a
+        // stack whose layers face both ways folds together.
+        const valleyInPaper = s.up[faceL(h)] === deg >= 0;
+        target[h] = (valleyInPaper ? -1 : 1) * Math.abs(deg) * DEG;
+      } else {
+        // A flat crease folds in the crease-pattern sense: positive is a valley seen from the
+        // side that faced up at step 0 (assignment V, a negative solver angle), negative a mountain.
+        target[h] = -deg * DEG;
+      }
+      changed[h] = 1;
+      hit++;
+    });
+    if (!hit) throw new Error(`shaping fold: no crease of the pattern lies on ${typeof sh.crease === 'string' ? `"${sh.crease}"` : 'the given segment'}`);
+  }
   // Keep a little gap at the folds a shaping changed, so stacked layers stay apart.
   for (let h = 0; h < target.length; h++) if (changed[h]) target[h] = Math.max(-Math.PI * 0.985, Math.min(Math.PI * 0.985, target[h]));
   const sim2 = new Sim(simInput(mesh, start, theta0));
-  for (let k = 1; k <= 8; k++) {
-    for (let h = 0; h < target.length; h++) sim2.setTarget(h, theta0[h] + ((target[h] - theta0[h]) * k) / 8);
-    sim2.run(600, 1e-4, 150);
+  // Crease angles move whole walls and gussets a long way: those solves ramp in more stages
+  // and run until the angles arrive, not only until the sheet slows down.
+  const rigid = (shaping as Shaping[]).some((x) => x.kind === 'fold');
+  const stages = rigid ? 24 : 8;
+  for (let k = 1; k <= stages; k++) {
+    for (let h = 0; h < target.length; h++) sim2.setTarget(h, theta0[h] + ((target[h] - theta0[h]) * k) / stages);
+    sim2.run(rigid ? 1500 : 600, 1e-4, 150);
   }
   sim2.run(1500, 5e-5, 150);
+  if (rigid) for (let k = 0; k < 20 && sim2.angleError() > 0.03; k++) sim2.run(1000, 0, 1000);
   const positions = Float32Array.from(sim2.pos);
   for (const sh of shaping as Shaping[]) if (sh.kind === 'twist') twistRegion(s, mesh.paper, positions, sh);
+  for (const sh of shaping as Shaping[]) if (sh.kind === 'stand') standOn(s, mesh.paper, mesh.tris, mesh.faceOf, positions, sh.at);
   return {
     positions,
     tris: mesh.tris,
@@ -235,5 +283,76 @@ function twistRegion(s: FlatState, paper: Vec2[], pos: Float32Array, sh: Shaping
     pos[3 * i] = c[0] + x * co + cx * si + ux * d * (1 - co);
     pos[3 * i + 1] = c[1] + y * co + cy * si + uy * d * (1 - co);
     pos[3 * i + 2] = c[2] + z * co + cz * si + uz * d * (1 - co);
+  }
+}
+
+function onSeg(q: Vec2, a: Vec2, b: Vec2, eps = 1e-7): boolean {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const l = Math.hypot(dx, dy);
+  if (l < 1e-12) return false;
+  if (Math.abs((dx * (q[1] - a[1]) - dy * (q[0] - a[0])) / l) > eps) return false;
+  const t = ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (l * l);
+  return t > -eps && t < 1 + eps;
+}
+
+/** The paper segments a fold shaping names: the creases with its tag, or one paper segment. */
+function creaseSegments(s: FlatState, sh: Shaping): [Vec2, Vec2][] {
+  const c = sh.crease;
+  if (!c) throw new Error('shaping fold needs a crease (a tag or { from, to })');
+  if (typeof c === 'string') {
+    const segs = s.creases.filter((x) => x.tag === c).map((x): [Vec2, Vec2] => [x.a, x.b]);
+    if (!segs.length) throw new Error(`shaping fold: no crease tagged "${c}"`);
+    return segs;
+  }
+  const a = paperPoint(s, c.from);
+  const b = paperPoint(s, c.to);
+  if (!a || !b) throw new Error('shaping fold: the segment ends must be paper points');
+  return [[a, b]];
+}
+
+/**
+ * Turns the pose so that the face holding paper point `at` lies in the plane z = 0 and the
+ * rest of the model is above it (the model stands on that face), over the spot where it lay.
+ */
+function standOn(s: FlatState, paper: Vec2[], tris: Uint32Array, faceOf: Uint32Array, pos: Float32Array, at: PointRef | undefined): void {
+  if (!at) throw new Error('shaping stand needs a paper point `at`');
+  const q = paperPoint(s, at);
+  if (!q) throw new Error('shaping stand: `at` must be a paper point');
+  let tri = -1;
+  for (let t = 0; t < faceOf.length && tri < 0; t++) {
+    const poly = [0, 1, 2].map((k) => paper[tris[3 * t + k]]);
+    if (pointInPolygon(q, poly) || pointInPolygon(q, poly.slice().reverse())) tri = t;
+  }
+  if (tri < 0) throw new Error('shaping stand: `at` is not on the paper');
+  const P3 = (i: number): [number, number, number] => [pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]];
+  const [A, B, C] = [0, 1, 2].map((k) => P3(tris[3 * tri + k]));
+  const u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]];
+  const v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
+  let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const nl = Math.hypot(n[0], n[1], n[2]) || 1;
+  n = n.map((x) => x / nl);
+  // The model must end above the face: its centroid lies on the side the new +z points to.
+  const N = pos.length / 3;
+  const c = [0, 0, 0];
+  for (let i = 0; i < N; i++) for (let k = 0; k < 3; k++) c[k] += pos[3 * i + k] / N;
+  if ((c[0] - A[0]) * n[0] + (c[1] - A[1]) * n[1] + (c[2] - A[2]) * n[2] < 0) n = n.map((x) => -x);
+  // Rotation taking n to +z (Rodrigues about n × z).
+  const ax = [n[1], -n[0], 0];
+  const sn = Math.hypot(ax[0], ax[1]);
+  const co = n[2];
+  const rot = (p: number[]): number[] => {
+    if (sn < 1e-12) return co > 0 ? p : [p[0], -p[1], -p[2]];
+    const k = [ax[0] / sn, ax[1] / sn, 0];
+    const d = k[0] * p[0] + k[1] * p[1];
+    const cr = [k[1] * p[2], -k[0] * p[2], k[0] * p[1] - k[1] * p[0]];
+    return [0, 1, 2].map((i) => p[i] * co + cr[i] * sn + k[i] * d * (1 - co));
+  };
+  const out: number[][] = [];
+  for (let i = 0; i < N; i++) out.push(rot([pos[3 * i] - c[0], pos[3 * i + 1] - c[1], pos[3 * i + 2] - c[2]]));
+  const ground = rot([A[0] - c[0], A[1] - c[1], A[2] - c[2]])[2];
+  for (let i = 0; i < N; i++) {
+    pos[3 * i] = out[i][0] + c[0];
+    pos[3 * i + 1] = out[i][1] + c[1];
+    pos[3 * i + 2] = out[i][2] - ground;
   }
 }
