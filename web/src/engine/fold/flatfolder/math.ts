@@ -15,6 +15,12 @@ export const M = {     // MATH
         // larger integers are encoded as two 16-bit UTF16 code units:
         // 1: the top 15 bits of the 31-bit integer + the highest bit
         // 2: the bottom 16 bits of the 31-bit integer
+        // port: fast path for small integers (the same string, without the array).
+        if (Array.isArray(A) && A.length <= 4) {
+            let small = true;
+            for (let i = 0; i < A.length; i++) { if (!(A[i] >= 0 && A[i] < 0x8000)) { small = false; break; } }
+            if (small) { return String.fromCharCode.apply(null, A); }
+        }
         const B = [];
         for (const a of A) {
             if (a >= 0x8000) {         // 2^15
@@ -27,10 +33,20 @@ export const M = {     // MATH
         }
         return B.join("");
     },
-    encode_order_pair: ([a, b]) => M.encode((a < b) ? [a, b] : [b, a]),
+    encode_order_pair: (P) => {
+        // port: fast path for the common case of two small indices.
+        const a = P[0], b = P[1];
+        const lo = a < b ? a : b, hi = a < b ? b : a;
+        if (lo >= 0 && hi < 0x8000) { return String.fromCharCode(lo, hi); }
+        return M.encode([lo, hi]);
+    },
     decode: (S) => {
         // Decodes a (possibly not welformed) string of UTF16 code points into
         // an array of integers, as encoded in the encoding method above
+        if (S.length == 2) {    // port: fast path for a pair of small indices
+            const a = S.charCodeAt(0), b = S.charCodeAt(1);
+            if (a < 0x8000 && b < 0x8000) { return [a, b]; }
+        }
         const B = [];
         for (let i = 0; i < S.length; i++) {
             let a = S.charCodeAt(i);
