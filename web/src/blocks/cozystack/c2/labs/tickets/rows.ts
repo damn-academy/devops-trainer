@@ -27,7 +27,7 @@
 // customer's data deleted) says so and how to start the queue again (ПРА-11/2).
 
 import { bi, pluralRu, type Bi } from '../../../../../core/i18n';
-import type { CozyFacts, LabSetup, PrepareStep } from '../../../../../engine/cozystack-kw/lab-types';
+import type { CozyFacts, LabSetup, PrepareStep, TypedFact } from '../../../../../engine/cozystack-kw/lab-types';
 import { quotaNumber } from '../../../../../engine/cozystack-kw/facts-c2';
 import { readsEvents, readsResource } from '../../../labs/cmd';
 import { field, filled } from '../field';
@@ -573,6 +573,9 @@ spec:
 
 // ── 9. «Руководитель не может открыть консоль машины» ──
 
+/** The console's line in kubectl auth can-i --list (golden 02: the use level lists it, view does not). */
+const CONSOLE_RULE = /virtualmachineinstances\.subresources\.kubevirt\.io\/console|virtualmachineinstances\/console/;
+
 export interface ConsoleNames { id: string; ns: string; user: string; email: string; vm: string; who: Bi }
 export function consoleTicket(n: ConsoleNames): TicketDef {
   const view = `${n.ns}-view`, use = `${n.ns}-use`;
@@ -601,7 +604,11 @@ spec:
     - name: ${n.vm}
 `;
   const tooMuch = (c: CozyFacts) => groupsOf(c, n.user).filter((g) => g === `${n.ns}-admin` || g === `${n.ns}-super-admin`);
-  return {
+  const isManager = (user: string) => user === n.user || user === n.email || user.endsWith(`#${n.user}`);
+  /** A line that lists every right of the view level: --list with the view group, or as the manager while he is in it. */
+  const viewList = (x: TypedFact) => /\bauth\s+can-i\b/.test(x.line) && /--list\b/.test(x.line)
+    && (new RegExp(`--as-group[= ]${view}(\\s|$)`).test(x.line) || (x.who === `kc:${n.user}` && !/--as\b|--as=/.test(x.line)));
+  const ticket: TicketDef = {
     row: 9, id: n.id, goldens: ['stand-c2-2026-12-24/02-access-groups.txt'],
     touches: [n.ns, 'cozy-keycloak'],
     title: bi('«Руководитель видит машину, а войти в неё не может»', '“The manager sees the machine but cannot get into it”'),
@@ -611,20 +618,46 @@ spec:
     ),
     prepare: {
       prepare: [...keycloakFor(n.ns), realmUser(n.user, n.email, [view]), { wait: { args: ['keycloakrealmusers', '-n', 'cozy-keycloak'], match: `^${n.user}\\s+OK`, timeoutSec: 300 } }, disk, vm],
-      async setup(s) { await untilApp(s, 'vminstances', n.vm, n.ns); },
+      async setup(s) {
+        // Started again: the manager goes back to the view group, as the ticket found him (p33 Аушра: he stayed in use).
+        if (s.again) {
+          await s.kubectl(['patch', 'keycloakrealmuser', n.user, '-n', 'cozy-keycloak', '--type=merge', '-p', JSON.stringify({ spec: { groups: [view] } })]);
+          await s.until(bi('Руководитель возвращается в группу просмотра', 'The manager goes back to the view group'), async () => (await s.kubectl(['get', 'keycloakrealmuser', n.user, '-n', 'cozy-keycloak', '-o', 'jsonpath={.spec.groups}'])).stdout.trim() === JSON.stringify([view]), 120_000);
+        }
+        await untilApp(s, 'vminstances', n.vm, n.ns);
+      },
     },
-    read: (c, since) => (c.accessChecks ?? []).some((a) => a.at >= since && !a.allowed && (a.groups.includes(view) || a.user === n.user || a.user === n.email) && /virtualmachineinstances/.test(a.resource) && a.via === 'sar')
-      || typedSince(c, since).some((x) => /subresource: console/.test(x.out) && x.out.includes(view) && /allowed: false/.test(x.out)),
+    // The cause is read when an answer of the API server shows that the manager's level does not open the
+    // console: a SubjectAccessReview about the console subresource for him or his view group (whatever
+    // output format printed it), the full list of the view level's rights (kubectl auth can-i --list),
+    // which has no console line, or virtctl console refused as oskar. A single kubectl auth can-i about
+    // the console does not count: on Cozystack 1.8.0 it answers «no» on every level, admin too, because
+    // kubectl finds no resource virtualmachineinstances in the group subresources.kubevirt.io and asks
+    // about a resource of no group (golden stand-c2-2026-12-24/02:68–79; kubectl cani.go resourceFor;
+    // the role cozy:tenant:use:base of packages/system/cozystack-basics/templates/clusterroles.yaml grants
+    // virtualmachineinstances/console in subresources.kubevirt.io).
+    read: (c, since) => (c.accessChecks ?? []).some((a) => a.at >= since && a.via === 'sar' && !a.allowed && (a.groups.includes(view) || isManager(a.user)) && /virtualmachineinstances/.test(a.resource))
+      || typedSince(c, since).some((x) => /subresource: console/.test(x.out) && x.out.includes(view) && /allowed: false/.test(x.out))
+      || typedSince(c, since).some((x) => viewList(x) && /Resources\s+Non-Resource URLs/.test(x.out) && !CONSOLE_RULE.test(x.out))
+      || typedSince(c, since).some((x) => x.who === `kc:${n.user}` && /\bvirtctl\b/.test(x.line) && /cannot get resource "virtualmachineinstances\/console"/.test(x.out)),
     fixed: (c) => groupsOf(c, n.user).includes(use) && !tooMuch(c).length && !aboveGroups(groupsOf(c, n.user), n.ns).length,
-    why: (c) => {
+    why: (c, since) => {
       if (tooMuch(c).length) return bi(`В группе \`${tooMuch(c)[0]}\` руководитель сможет заказывать и удалять приложения, а клиент просил только консоль. Нужен самый низкий уровень, с которого консоль открывается.`, `In the group \`${tooMuch(c)[0]}\` the manager could order and delete applications, while the customer asked only for the console. The lowest level that opens the console is the one needed.`);
       if (aboveGroups(groupsOf(c, n.user), n.ns).length) return bi('Группа тенанта над клиентом даёт права на чужие тенанты компании.', 'A group of the tenant above the customer gives permissions in other tenants of the company.');
+      // Only the single can-i form was asked: its «no» says nothing here, and the learner is told why.
+      if (!ticket.read(c, since) && typedSince(c, since).some((x) => /\bauth\s+can-i\b/.test(x.line) && /console/.test(x.line) && !/--list/.test(x.line))) {
+        return bi(
+          'Короткий вопрос о подресурсе `console` отвечает «no» на любом уровне, даже `admin`: kubectl не находит ресурса `virtualmachineinstances` в группе `subresources.kubevirt.io` и спрашивает API-сервер о ресурсе без группы. Уровни сравнивает SubjectAccessReview с подресурсом `console`, такой же, каким спрашивает сама консоль, или полный список прав уровня.',
+          'A short question about the `console` subresource answers “no” on every level, even `admin`: kubectl finds no resource `virtualmachineinstances` in the group `subresources.kubevirt.io` and asks the API server about a resource of no group. The levels are compared by a SubjectAccessReview with the `console` subresource, the same one the console itself asks, or by the full list of a level’s rights.',
+        );
+      }
       return undefined;
     },
     goal: bi(`Проверено, что уровень \`${n.user}\` не открывает консоль, и руководитель получил уровень, который её открывает`, `You checked that \`${n.user}\`’s level does not open the console, and the manager got the level that does`),
     hint: bi('Спросите API-сервер так, как спрашивает сама консоль, от имени группы руководителя, и сравните ответ для разных уровней.', 'Ask the API server the way the console itself asks, on behalf of the manager’s group, and compare the answer for different levels.'),
-    answer: bi(`Вход в машину открывает консоль, то есть подресурс \`console\` ресурса \`virtualmachineinstances\`. Спросите API-сервер о нём от имени \`${n.user}\` с группой \`${view}\`, затем с группой \`${use}\`, и дайте руководителю самый низкий уровень, с которого консоль открывается.`, `Getting into the machine means its console, the \`console\` subresource of \`virtualmachineinstances\`. Ask the API server about it as \`${n.user}\` with the group \`${view}\`, then with the group \`${use}\`, and give the manager the lowest level that opens the console.`),
+    answer: bi(`Вход в машину открывает консоль, то есть подресурс \`console\` ресурса \`virtualmachineinstances\` в группе \`subresources.kubevirt.io\`. Спросите API-сервер о нём так, как спрашивает сама консоль, объектом SubjectAccessReview от имени \`${n.user}\` с группой \`${view}\`, затем с группой \`${use}\`, или сравните полные списки прав этих уровней. Короткий вопрос kubectl о подресурсе здесь не поможет: он отвечает «no» на любом уровне. Дайте руководителю самый низкий уровень, с которого консоль открывается.`, `Getting into the machine means its console, the \`console\` subresource of \`virtualmachineinstances\` in the group \`subresources.kubevirt.io\`. Ask the API server about it the way the console itself asks, with a SubjectAccessReview as \`${n.user}\` with the group \`${view}\`, then with the group \`${use}\`, or compare the full lists of rights of these levels. kubectl’s short question about the subresource does not help here: it answers “no” on every level. Give the manager the lowest level that opens the console.`),
   };
+  return ticket;
 }
 
 // ── 10. «NATS пропал из маркетплейса…» ──

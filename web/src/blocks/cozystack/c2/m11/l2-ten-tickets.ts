@@ -57,7 +57,7 @@ export const TICKETS_QUIZ: QuizItem[] = [
     kind: 'match',
     prompt: bi('Сопоставьте обращение клиента с местом, где оператор платформы увидит причину.', 'Match each customer ticket with the place where the platform operator sees its cause.'),
     pairs: [
-      { id: 'disk', left: bi('«Диск машины не загружается»', '“The machine’s disk never finishes importing”'), right: bi('условие DataVolume `Running=False` с причиной `ErrExceededQuota`', 'the DataVolume condition `Running=False` with the reason `ErrExceededQuota`') },
+      { id: 'disk', left: bi('«Диск машины не загружается»', '“The machine’s disk never finishes importing”'), right: bi('предупреждение `ErrExceededQuota` о DataVolume в событиях пространства имён', 'an `ErrExceededQuota` warning about the DataVolume in the namespace’s events') },
       { id: 'nightly', left: bi('«Ночные копии не делаются»', '“Nightly backups are not made”'), right: bi('журнал `backup-controller` с «could not parse cron»', 'the `backup-controller` log with “could not parse cron”') },
       { id: 'console', left: bi('«Руководитель не может открыть консоль машины»', '“The manager cannot open the machine’s console”'), right: bi('SubjectAccessReview на подресурс `console` с ответом `false`', 'a SubjectAccessReview on the `console` subresource answering `false`') },
       { id: 'node', left: bi('«Рабочий узел на другой версии»', '“A worker node is on another version”'), right: bi('версии KamajiControlPlane и MachineDeployment', 'the versions of the KamajiControlPlane and the MachineDeployment') },
@@ -100,12 +100,13 @@ export const tenTickets: Lesson = {
     ),
     text(
       'table',
-      `| № | Что пишет клиент | Где видна причина | Причина | Как закрыть |
+      `<!-- table: cards -->
+| № | Что пишет клиент | Где видна причина | Причина | Как закрыть |
 | --- | --- | --- | --- | --- |
 | 1 | «Не могу создать тенант для подрядчика» | \`kubectl auth can-i create tenants.apps.cozystack.io\` от имени пользователя и его групп | у пользователя уровень \`admin\`, а тенанты создаёт только \`super-admin\` | перенести пользователя в группу \`super-admin\` с согласия клиента или создать тенант силами оператора платформы |
 | 2 | «Дочерний тенант не создаётся, хотя квоты много» | сообщение отказа с остатком квоты, отданным дочерним тенантам и занятым пулом | большая часть квоты родителя уже отдана дочерним тенантам | назвать клиенту остаток из сообщения и уменьшить заказ или увеличить квоту родителя |
 | 3 | «Обновление базы висит полчаса» | события задания \`preflight\` с \`exceeded quota\` | заданию проверки перед обновлением не хватает процессора в квоте | освободить или увеличить квоту, после чего HelmRelease сам повторит обновление |
-| 4 | «Диск машины не загружается» | условие DataVolume \`Running=False\` с причиной \`ErrExceededQuota\` | загрузчику CDI не хватает квоты | увеличить квоту в пределах пула, и загрузка завершится |
+| 4 | «Диск машины не загружается» | предупреждение \`ErrExceededQuota\` о DataVolume в событиях пространства имён клиента (условие DataVolume \`Running=False\` видно только администратору кластера) | загрузчику CDI не хватает квоты | увеличить квоту в пределах пула, и загрузка завершится |
 | 5 | «Бакет Ready, а ключей нет» | нет \`tenantsecret\` \`bucket-<имя>-<пользователь>-credentials\` | бакет заказан в новом тенанте до того, как появилось его собственное хранилище | изменить заказ бакета, и секрет с ключами появится |
 | 6 | «Мы удалили базу, верните» | RestoreJob с отказом «target Postgres application not found» | восстановлению нужна существующая цель | заказать пустое приложение той же мажорной версии и с томом не меньше прежнего и восстановить в него копию |
 | 7 | «Ночные копии не делаются» | журнал \`backup-controller\` с «could not parse cron» или BackupJob с \`BackupClassNotFound\` | неверный cron в плане или неверный класс в заказе | исправить план или пересоздать заказ с классом \`cozy-default\` |
@@ -114,12 +115,13 @@ export const tenTickets: Lesson = {
 | 10 | «NATS пропал из маркетплейса, а наш NATS работает, и мы не можем его удалить» | \`packages.cozystack.io "cozystack.nats-application" not found\` и вид \`nats\` вне API | коллега внёс пакет в \`disabledPackages\` и удалил объект \`Package\` | убрать пакет из списка, и вид вернётся в каталог вместе с заказом клиента |
 | 11 | «Базе с внешним доступом не выдали адрес» | сообщение HelmRelease с \`exceeded quota: tenant-quota, requested: services.loadbalancers=1\` | в квоте тенанта задан ключ \`services.loadbalancers\`, и адреса пула в ней кончились | увеличить \`services.loadbalancers\` в объекте Tenant на столько адресов, сколько нужно клиенту, после чего HelmRelease сам повторит установку |
 | 12 | «Наш домен перестал открываться» | метка \`namespace.cozystack.io/ingress\` пространства имён клиента и адрес Service \`<имя>-ingress-controller\` названного в ней тенанта | запись DNS домена клиента не указывает на адрес ingress, через который публикуется его тенант | назвать клиенту адрес этого ingress, а запись DNS он заводит сам |`,
-      `| # | What the customer writes | Where the cause shows | Cause | How to close it |
+      `<!-- table: cards -->
+| # | What the customer writes | Where the cause shows | Cause | How to close it |
 | --- | --- | --- | --- | --- |
 | 1 | “I cannot create a tenant for a contractor” | \`kubectl auth can-i create tenants.apps.cozystack.io\` as the user and their groups | the user has the \`admin\` level, and only \`super-admin\` creates tenants | move the user into the \`super-admin\` group with the customer’s consent, or have the platform operator create the tenant |
 | 2 | “A child tenant is not created, though there is plenty of quota” | the refusal message with the remainder, what is given to child tenants and what the pool uses | most of the parent’s quota is already given to its child tenants | tell the customer the remainder from the message and shrink the order or raise the parent’s quota |
 | 3 | “The database upgrade has hung for half an hour” | the events of the \`preflight\` job with \`exceeded quota\` | the pre-upgrade check job lacks CPU in the quota | free or raise the quota, and the HelmRelease retries the upgrade by itself |
-| 4 | “The machine’s disk never finishes importing” | the DataVolume condition \`Running=False\` with the reason \`ErrExceededQuota\` | the CDI importer lacks quota | raise the quota within the pool, and the import completes |
+| 4 | “The machine’s disk never finishes importing” | an \`ErrExceededQuota\` warning about the DataVolume in the events of the customer’s namespace (the DataVolume condition \`Running=False\` is visible to the cluster administrator only) | the CDI importer lacks quota | raise the quota within the pool, and the import completes |
 | 5 | “The bucket is Ready, but there are no keys” | no \`tenantsecret\` \`bucket-<name>-<user>-credentials\` | the bucket was ordered in a new tenant before its own storage existed | change the bucket order, and the secret with the keys appears |
 | 6 | “We deleted the database, bring it back” | a RestoreJob with the refusal “target Postgres application not found” | a restore needs an existing target | order an empty application of the same major version with a volume no smaller than before, and restore the backup into it |
 | 7 | “Nightly backups are not made” | the \`backup-controller\` log with “could not parse cron”, or a BackupJob with \`BackupClassNotFound\` | a wrong cron in the plan or a wrong class in the order | fix the plan, or recreate the order with the class \`cozy-default\` |

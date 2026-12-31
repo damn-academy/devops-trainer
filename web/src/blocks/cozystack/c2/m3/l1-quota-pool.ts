@@ -68,8 +68,8 @@ export const quotaPool: Lesson = {
   block: BLOCK,
   title: bi('Квота, пул и коэффициенты', 'Quota, pool and ratios'),
   summary: bi(
-    'Квота тенанта превращается в ResourceQuota `tenant-quota`. Процессор становится лимитами и запросами, поделёнными на коэффициент 10, память становится лимитами и равными им запросами, а счётчики объектов переходят без изменений. Как только у тенанта появляются дочерние тенанты, контроллер создаёт вторую квоту, `tenant-quota-allocated`, то есть пул, равный квоте за вычетом их квот.',
-    'A tenant’s quota becomes the ResourceQuota `tenant-quota`: CPU becomes limits and requests divided by a ratio of 10, memory becomes limits and equal requests, and object counts go over unchanged. As soon as a tenant has child tenants, the controller creates a second quota, `tenant-quota-allocated`, a pool equal to the quota minus the child tenants’ quotas.',
+    'Квота тенанта превращается в ResourceQuota `tenant-quota`. Процессор переходит в лимиты как есть, а в запросы — поделённым на коэффициент 10; память становится лимитами и равными им запросами, а счётчики объектов переходят без изменений. Как только у тенанта появляются дочерние тенанты, контроллер создаёт вторую квоту, `tenant-quota-allocated`, то есть пул, равный квоте за вычетом их квот.',
+    'A tenant’s quota becomes the ResourceQuota `tenant-quota`: CPU goes into the limits as it is and into the requests divided by a ratio of 10, memory becomes limits and equal requests, and object counts go over unchanged. As soon as a tenant has child tenants, the controller creates a second quota, `tenant-quota-allocated`, a pool equal to the quota minus the child tenants’ quotas.',
   ),
   introduces: ['cozy.allocation-ratio', 'cozy.quota-pool'],
   uses: ['cozy.tenant-quota', 'cozy.hierarchical-quota', 'cozy.tenant', 'k8s.resources'],

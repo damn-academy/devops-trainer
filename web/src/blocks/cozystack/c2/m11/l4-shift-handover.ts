@@ -9,6 +9,7 @@ import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';
 import { BLOCK, VERIFIED, mcq, options, quiz, src, summary, text } from '../shared';
 import { OPS } from '../sources-ops';
+import { simLab } from '../sim/section';
 
 export const HANDOVER_QUIZ: QuizItem[] = [
   // A question after the list of what the record answers (review round 29.12.2026, МЕТ-6/1, ЭКС/48).
@@ -103,6 +104,8 @@ export const shiftHandover: Lesson = {
       'For the ticket about the missing NATS such an answer may read: “The NATS application was temporarily taken out of the platform catalog, which is why your NATS stopped showing in the console and could not be deleted. NATS itself ran all along, and the data was not affected. We returned the application to the catalog, and your NATS is visible and managed as usual again.” Inside the team the analysis is recorded in detail, including who changed the package list and why, so that it does not happen again.',
     ),
     quiz('check-customer', 'cozy.q.c2-hand-customer'),
+    // The learner writes an answer of their own, in English, judged by a rubric (p33 Аушра: module 11 had choices only).
+    simLab('c2.customer-note'),
     summary(
       'Запись для следующей смены называет обращение, проверенное и его результат, сделанные изменения с согласием и сроком возврата, оставшиеся шаги и признак закрытия. Ответ клиенту простыми словами говорит, что случилось и что сделано, без внутренних имён платформы, без сведений о других клиентах и без поиска виноватого, а подробный разбор остаётся внутри команды.',
       'The record for the next shift names the ticket, what was checked and its result, the changes made with consent and a revert date, the remaining steps and the closing condition. The answer to the customer says in plain words what happened and what was done, without internal platform names, without information about other customers and without looking for someone to blame, while the detailed analysis stays inside the team.',

@@ -49,3 +49,18 @@ it('gives the lab lesson no command hints', () => {
   const l = M11_LESSONS.find((x) => x.id.endsWith('.lab-tickets'))!;
   for (const s of l.sections) if (s.kind === 'text') expect(s.body.ru, s.id).not.toMatch(/kubectl/);
 });
+
+it('asks for an English answer to the customer and judges it by the rubric (p33 Аушра)', async () => {
+  const { CUSTOMER_NOTE, NOTE_SAMPLE, noteMissing } = await import('../src/blocks/cozystack/c2/sim/customer-note');
+  const { C2_SIM_LABS } = await import('../src/blocks/cozystack/c2/sim');
+  expect(C2_SIM_LABS['c2.customer-note']).toBe(CUSTOMER_NOTE as unknown);
+  const l = M11_LESSONS.find((x) => x.id.endsWith('.shift-handover'))!;
+  expect(l.sections.some((s) => s.kind === 'widget' && (s.props as { lab?: string }).lab === 'c2.customer-note')).toBe(true);
+  expect(noteMissing(NOTE_SAMPLE)).toEqual([]);
+  // The shift record pasted as it is: internal names and no plain cause.
+  const record = 'Nordline, the disk legacy in nordline-dev has not been loading since 10:40. DataVolume condition Running=False, reason ErrExceededQuota: the CDI importer lacked CPU in the tenant quota. The CPU quota of tenant-vellum-nordline-dev was raised from 2 to 3. Close when the DataVolume reaches Succeeded.';
+  expect(noteMissing(record).map((m) => m.en).join(' ')).toMatch(/internal platform names .*datavolume/);
+  // In Russian, or without what was done, it is not the answer the lesson asks for.
+  expect(noteMissing('Ваш диск legacy не загружался, потому что в квоте не хватило процессора. Мы увеличили квоту, и диск загрузился. Можно запускать машину.').map((m) => m.en).join(' ')).toMatch(/in English/);
+  expect(noteMissing('Your disk legacy did not finish loading in the morning. The CPU quota of your project had no room for it. It is fine now and the disk has loaded.').map((m) => m.en).join(' ')).toMatch(/what was done/);
+});

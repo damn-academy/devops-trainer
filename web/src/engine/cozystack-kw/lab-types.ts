@@ -192,6 +192,8 @@ export interface TypedFact {
   context?: string;
   /** The home file the line's output redirection wrote (path from home) and its content afterwards. */
   wrote?: { path: string; content: string };
+  /** The SubjectAccessReviews the line created from a file and the API server's answers, whatever the output format printed. */
+  reviews?: { user: string; groups: string[]; resourceAttributes: Record<string, string>; allowed: boolean }[];
 }
 
 export interface ConsoleFact {

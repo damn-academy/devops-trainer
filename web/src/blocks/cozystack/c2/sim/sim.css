@@ -12,6 +12,19 @@
 .csim-table th, .csim-table td { text-align: left; padding: .15rem .4rem; border-bottom: 1px solid var(--line); }
 .csim-table tr[data-bg] td { color: var(--ink-2); background: var(--bg); }
 .csim-num { text-align: right; font-variant-numeric: tabular-nums; }
+/* The background table «До шторма» fits a phone: each line becomes two rows of a grid, the count on the
+   left, the rule on top, the severity and state below it and the «Фон» button on the right (p33 Аушра). */
+.csim-bgwrap { container-type: inline-size; }
+@container (max-width: 34rem) {
+  .csim-bg, .csim-bg tbody { display: block; }
+  .csim-bg tr { display: grid; grid-template-columns: 2.4rem auto minmax(0, 1fr) auto; grid-template-areas: "num rule rule btn" "num sev state btn"; align-items: center; gap: .1rem .4rem; padding: .3rem 0; border-bottom: 1px solid var(--line); }
+  .csim-bg td { border: 0; padding: 0; min-width: 0; }
+  .csim-bg td:nth-child(1) { grid-area: num; }
+  .csim-bg td:nth-child(2) { grid-area: rule; overflow-wrap: anywhere; font-weight: 600; }
+  .csim-bg td:nth-child(3) { grid-area: sev; }
+  .csim-bg td:nth-child(4) { grid-area: state; }
+  .csim-bg td:nth-child(5) { grid-area: btn; }
+}
 .csim-views { display: flex; gap: .4rem; margin-bottom: .4rem; }
 .csim-list { display: flex; flex-direction: column; gap: .2rem; }
 .csim-rulehead { margin: .4rem 0 0; font-weight: 600; font-size: .85rem; }

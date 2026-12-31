@@ -151,6 +151,22 @@ describe('the alert storm model', () => {
     expect(journalMissing(solved().journal.replace('03:09', 'ночью')).map((m) => m.ru).join(' ')).toMatch(/время/);
   });
 
+  it('accepts an entry that says the node’s facts across sentences and rejects «fix it myself» (p33 Аушра)', () => {
+    const tail = ' HelmRelease keycloak в cozy-keycloak не готов по собственной ошибке, его я чиню сам. Удаление клиента pilot держит tenant-vellum-pilot-dev, где остался объект с финализатором.';
+    // The numbered entry of the walk: the node, its address, the time and the alerts in one sentence, the hand-over in the next.
+    const list = '1. Сеть: узел srv3 (10.0.0.13), с 03:09 горят OVNMemberNotConnected и NodeNetworkInterfaceFlapping, участник кластера OVN на нём не на связи с остальными. Передала администратору платформы.\n2. HelmRelease keycloak в cozy-keycloak не готов по собственной ошибке, чиню сама.\n3. Удаление клиента pilot держит tenant-vellum-pilot-dev, где остался объект с финализатором.';
+    expect(journalMissing(list)).toEqual([]);
+    expect(journalMissing('В 03:09 узел srv3 (10.0.0.13) потерял связь с кластером OVN, от него пришло тринадцать оповещений. Эту причину я передала администратору платформы.' + tail)).toEqual([]);
+    expect(journalMissing('Since 03:09 the node srv3 (10.0.0.13) has lost its connection to the OVN cluster. I handed it over to the platform administrator. The HelmRelease keycloak is not ready by its own error and I fix it myself. The offboarding of pilot is held by tenant-vellum-pilot-dev with a finalizer left in it.')).toEqual([]);
+    // «Fix it myself»: the node repaired by the operator, the administrator named only for another cause.
+    const self = journalMissing('В 03:09 узел srv3 (10.0.0.13) потерял связь с кластером OVN, и я перезапустил его сам. HelmRelease keycloak в cozy-keycloak не готов, это передано администратору платформы. Удаление клиента pilot держит tenant-vellum-pilot-dev, где остался объект с финализатором.');
+    expect(self.map((m) => m.ru).join(' ')).toMatch(/узел и его сеть чинит он/);
+    // The node and the administrator in different causes: not a hand-over of the node.
+    expect(journalMissing('В 03:09 узел srv3 (10.0.0.13) потерял связь с кластером OVN. HelmRelease keycloak в cozy-keycloak не готов, передала администратору платформы. Удаление клиента pilot держит tenant-vellum-pilot-dev, где остался объект с финализатором.').map((m) => m.ru).join(' ')).toMatch(/передачи причины на узле/);
+    // No two colons in a row in the goal's message.
+    expect(journalMissing('srv3 03:09 keycloak pilot-dev').map((m) => m.ru).join('; ')).not.toMatch(/:\s/);
+  });
+
   it('declines Russian numbers of alerts (КОР-1/1)', () => {
     expect([1, 2, 5, 21, 11, 22].map(alertsRu)).toEqual(['1 оповещение', '2 оповещения', '5 оповещений', '21 оповещение', '11 оповещений', '22 оповещения']);
   });
