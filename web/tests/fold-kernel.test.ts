@@ -10,12 +10,14 @@ import { applyOp } from '../src/engine/fold/ops/apply';
 import { collapse, crimp, cut, foldUnfold, insideReverse, mountain, outsideReverse, petal, rabbitEar, rotate, squash, tag, turnOver, unfold, use, valley, weave } from '../src/engine/fold/ops';
 import { statesEqual } from '../src/engine/fold/check/state-equal';
 import { bird } from '../src/blocks/origami/models/bases/bird';
+import { blintz } from '../src/blocks/origami/models/bases/blintz';
 import { frog } from '../src/blocks/origami/models/bases/frog';
 import { kite } from '../src/blocks/origami/models/bases/kite';
 import { preliminary } from '../src/blocks/origami/models/bases/preliminary';
 import { expandSteps, registerModels } from '../src/engine/fold/seq';
 import { L, P } from '../src/engine/fold/refs';
-import { convexSeams, facesAt, foldedToPaper, initialState, interiorPaperOf, isSeam, paperToFolded, pieceAt } from '../src/engine/fold/state';
+import { resolveLine } from '../src/engine/fold/resolve';
+import { convexSeams, faceAtPaper, facesAt, foldedToPaper, initialState, interiorPaperOf, isSeam, paperToFolded, pieceAt } from '../src/engine/fold/state';
 import { timeline } from '../src/engine/fold/seq';
 import { facesOfTag } from '../src/engine/fold/ops/shape';
 import { froebelStar } from '../src/blocks/origami/models/new-year/froebel-star';
@@ -1143,6 +1145,70 @@ describe('house roof: one layer swings about a hinge while the corner of both la
     // The left corner reversed inside: front, front corner, back corner, back.
     expect(stackAt(s, [0.1, 0.3])).toEqual(['0.10,0.70', '0.05,0.65', '0.05,0.35', '0.10,0.30']);
     expect(checkExpect(s, house.expect!).failures).toEqual([]);
+  });
+});
+
+describe('L.crease on a crease whose ends fold onto one point (a diagonal of a blintzed sheet)', () => {
+  // All four corners of the blintzed sheet lie at its centre, so both ends of the diagonal 'diag-a'
+  // land on one point. The line must run along the folded diagonal and not fall back to an arbitrary direction.
+  registerModels([blintz]);
+  const precreased = (): FlatState =>
+    run([foldUnfold({ line: O1(P.now(0.5, 0), P.now(0.5, 1)), moving: P.now(0.8, 0.5), layers: 'all', name: 'axis' })], run([...expandSteps([{ use: 'origami.base.blintz' }]).flatMap((x) => x.def.do), turnOver()]));
+  it('finds the diagonal where the folded sheet holds it', () => {
+    const s = precreased();
+    for (const tag of ['diag-a', 'diag-b']) {
+      const ln = resolveLine(s, L.crease(tag));
+      const [a, b] = ln.seg!;
+      close(Math.hypot(b[0] - a[0], b[1] - a[1]), Math.SQRT1_2);
+      close(Math.abs(ln.d[0] * ln.d[1]), 0.5);
+      close(side(ln, [0.5, 0.5]), 0);
+    }
+  });
+  it('collapses the blintzed sheet into a square base along both diagonals and one axis', () => {
+    const base = run([collapse({ creases: [{ line: L.crease('diag-a'), assign: 'V' }, { line: L.crease('diag-b'), assign: 'V' }, { line: L.crease('axis'), assign: 'M' }] })], precreased());
+    // A square with half the blintzed sheet's side: a quarter of its area, every point under eight layers.
+    const loops = silhouette(base).loops;
+    expect(loops.length).toBe(1);
+    expect(loops[0].length).toBe(4);
+    close(outlineArea(base), 0.125);
+    const [lo, hi] = [0, 1].map((k) => loops[0].reduce((m, p) => (k ? Math.max(m, p[0]) : Math.min(m, p[0])), k ? -Infinity : Infinity));
+    const [ylo, yhi] = [0, 1].map((k) => loops[0].reduce((m, p) => (k ? Math.max(m, p[1]) : Math.min(m, p[1])), k ? -Infinity : Infinity));
+    expect(layers(base, [(lo + hi) / 2 + 0.01, (ylo + yhi) / 2 + 0.02])).toBe(8);
+    // Folding both diagonals the same way as the axis breaks Maekawa's rule at the centre.
+    expect(() => run([collapse({ creases: [{ line: L.crease('diag-a'), assign: 'V' }, { line: L.crease('diag-b'), assign: 'V' }, { line: L.crease('axis'), assign: 'V' }] })], precreased())).toThrow();
+  });
+});
+
+describe('collapse with a preferred layer order (stack)', () => {
+  // A blintzed sheet collapsed flaps outside into a square base (as for the sanbo): the crease
+  // pattern allows two blintz flaps either against their own faces or wrapped round the outside.
+  registerModels([blintz]);
+  const precreased = (): FlatState =>
+    run([foldUnfold({ line: O1(P.now(0.5, 0), P.now(0.5, 1)), moving: P.now(0.8, 0.5), layers: 'all', name: 'axis' })], run(expandSteps([{ use: 'origami.base.blintz' }]).flatMap((x) => x.def.do)));
+  const creases = [{ line: L.crease('diag-a'), assign: 'M' as const }, { line: L.crease('diag-b'), assign: 'M' as const }, { line: L.crease('axis'), assign: 'V' as const }];
+  // Flap halves (corners (1, 0) and (1, 1)) and the sheet faces they are hinged to.
+  const pairs: [Vec2, Vec2][] = [[[0.75, 0.08], [0.58, 0.25]], [[0.75, 0.92], [0.58, 0.75]]];
+  /** How many layers lie between a flap and its own face where the flap is. */
+  const between = (s: FlatState, flap: Vec2, own: Vec2): number => {
+    const f = faceAtPaper(s, flap), g = faceAtPaper(s, own);
+    const at = facesAt(s, paperToFolded(s, flap));
+    expect(at).toContain(g);
+    const [lo, hi] = [Math.min(s.z[f], s.z[g]), Math.max(s.z[f], s.z[g])];
+    return at.filter((h) => s.z[h] > lo && s.z[h] < hi).length;
+  };
+  it('wraps a flap round the other layers when nothing says otherwise', () => {
+    const s = run([collapse({ creases })], precreased());
+    expect(pairs.some(([a, b]) => between(s, a, b) > 0)).toBe(true);
+  });
+  it('keeps each flap against its own face when stack asks for it', () => {
+    const inner: Vec2[][] = [[[0.25, 0.25], [0.5, 0.5], [0.25, 0.75], [0, 0.5]], [[0, 0], [0.5, 0], [0, 0.5]], [[0.5, 0], [0.5, 0.5], [0.25, 0.25]], [[0, 0.5], [0.5, 1], [0, 1]], [[0.5, 0.5], [0.5, 1], [0.25, 0.75]]];
+    const stack = [
+      { above: inner.slice(0, 3), below: [[[0.5, 0], [1, 0], [0.75, 0.25]] as Vec2[]] },
+      { above: [inner[0], ...inner.slice(3)], below: [[[0.75, 0.75], [1, 1], [0.5, 1]] as Vec2[]] },
+    ];
+    const s = run([collapse({ creases, stack })], precreased());
+    for (const [a, b] of pairs) expect(between(s, a, b)).toBe(0);
+    close(outlineArea(s), 0.125);
   });
 });
 
