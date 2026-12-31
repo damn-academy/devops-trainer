@@ -78,7 +78,7 @@ export const beloch: Lesson = {
       'lill-live',
       'origami.lill-live',
       bi(
-        'Нажимайте «Шаг вперёд»: схема покажет путь Лилля, затем путь корня и складку Белох. Переключатель «Уравнение» меняет уравнение; в пункте «своё уравнение» появляются ползунки коэффициентов. Если у уравнения три корня, ползунок «Какой корень показать» переключает их. Щелчок по любому элементу открывает карточку.',
+        'Нажимайте «Шаг вперёд», и схема покажет путь Лилля, затем путь корня и складку Белох. Переключатель «Уравнение» меняет уравнение; в пункте «своё уравнение» появляются ползунки коэффициентов. Если у уравнения три корня, ползунок «Какой корень показать» переключает их. Щелчок по любому элементу открывает карточку.',
         'Press «Step forward»: the diagram shows Lill’s path, then the root’s path and Beloch’s fold. The «Equation» switch changes the equation; under «your own equation» sliders for the coefficients appear. If the equation has three roots, the «Which root to show» slider switches between them. Clicking any element opens its card.',
       ),
       bi(

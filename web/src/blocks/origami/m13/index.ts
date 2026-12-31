@@ -4,7 +4,8 @@
 // tasks. The course index (blocks/origami/index.ts) wires these in.
 
 import { bi } from '../../../core/i18n';
-import type { CourseModule, Exam, Lesson, QuizItem } from '../../../core/types';
+import type { CourseModule, Exam, Lesson, QuizItem, WidgetReg } from '../../../core/types';
+import { foldExamWidget } from '../m12/exam-widget';
 import { M13_EXAM } from './exam';
 import { FINAL_QUIZ, m13Final } from './final';
 import { axioms, AXIOMS_QUIZ } from './l1-axioms';
@@ -26,6 +27,8 @@ export const M13_LESSONS: Lesson[] = [axioms, haga, limits, trisection, cubeRoot
 export const M13_QUIZ: QuizItem[] = [...AXIOMS_QUIZ, ...HAGA_QUIZ, ...LIMITS_QUIZ, ...TRISECTION_QUIZ, ...CUBE_QUIZ, ...BELOCH_QUIZ, ...HEPTAGON_QUIZ, ...FINAL_QUIZ];
 
 export const M13_EXAMS: Exam[] = [M13_EXAM];
+/** The exam's in-tab widget, registered here too so the exam works while module 12 waits for its prerequisites. */
+export const M13_WIDGETS: WidgetReg[] = [foldExamWidget];
 
 export const M13_MODULE: CourseModule = {
   title: bi('Модуль 13. Построения складыванием', 'Module 13. Constructions by folding'),

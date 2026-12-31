@@ -1,13 +1,14 @@
 // The last lesson of module 12: the module quiz (4–6 items, at least two
 // kinds, an application item) and the way to the exam origami.exam.m12.
 // The exam runs the crease-pattern tasks in the tab (Exam.inTab with the
-// widget fold.exam, request R-P9-4), which reports facts.fold[<task id>].
+// widget origami.fold-exam, request R-P9-4), which reports facts.fold[<task id>].
 
 import { bi, type Bi } from '../../../core/i18n';
 import type { Exam, ExamTask, Facts, Lesson, QuizItem } from '../../../core/types';
 import { mcq, quiz, text } from './shared';
 import { S12, src } from './sources';
 import { EXAM_TASKS } from './tasks';
+import { FOLD_EXAM_WIDGET, foldFact } from './exam-widget';
 
 export const M12_FINAL_QUIZ: QuizItem[] = [
   {
@@ -109,7 +110,7 @@ export const m12Final: Lesson = {
   ],
 };
 
-/** A task of the exam judged by the fold.exam widget: solved when facts.fold[id].solved is true. */
+/** A task of the exam judged by the in-tab widget: solved when the machine `fold` reports it solved. */
 const foldTask = (id: string, prompt: Bi, weight: number, critical = false): ExamTask => ({
   id,
   weight,
@@ -117,13 +118,7 @@ const foldTask = (id: string, prompt: Bi, weight: number, critical = false): Exa
   kind: 'real',
   real: {
     prompt,
-    goals: [
-      {
-        id: `${id}.solved`,
-        label: bi('Задача решена', 'The task is solved'),
-        check: { when: (f: Facts) => Boolean((f.fold as Record<string, { solved?: boolean }> | undefined)?.[id]?.solved) },
-      },
-    ],
+    goals: [{ id: `${id}.solved`, label: bi('Задача решена', 'The task is solved'), on: 'fold', check: { when: (f: Facts) => foldFact(f, id)?.solved === true } }],
   },
 });
 
@@ -140,11 +135,11 @@ export const M12_EXAM: Exam = {
   allowedDocs: [],
   tasks: EXAM_TASKS.map((t, i) => foldTask(t.id, t.prompt, 1, i === 0)),
   inTab: {
-    widget: 'fold.exam',
+    widget: FOLD_EXAM_WIDGET,
     props: { cp: EXAM_TASKS },
     how: [
-      bi('Задачи открываются в окне над этим списком, по одной.', 'The tasks open in the panel above this list, one at a time.'),
-      bi('Решите задачу на узоре и нажмите «Готово»: результат сразу попадает в протокол экзамена.', 'Solve the task on the pattern and press “Done”: the result goes straight into the exam record.'),
+      bi('Задачи открываются над этим списком по одной, и к следующей ведёт кнопка «Следующая задача».', 'The tasks open above this list one at a time, and the “Next task” button leads to the next one.'),
+      bi('В задачах на назначение и на достраивание вершины нажмите «Проверить», а в остальных щёлкните ответ на узоре. Ответ сразу попадает в протокол экзамена, и до конца экзамена его можно изменить.', 'In the tasks on assigning and on completing a vertex press “Check”, and in the others click the answer on the pattern. The answer goes straight into the exam record and can be changed until the exam ends.'),
     ],
   },
   explain: [

@@ -366,7 +366,7 @@ describe('module 13 lessons, quiz and exam', () => {
 
   it('the exam reads fold facts: unsolved fails, solved passes, too many folds fails the critical task', () => {
     const [exam] = M13_EXAMS;
-    expect(exam.inTab?.widget).toBe('fold.exam');
+    expect(exam.inTab?.widget).toBe('origami.fold-exam');
     expect((exam.inTab?.props as { construct: { id: string }[] }).construct.map((t) => t.id)).toEqual(EXAM_TASKS.map((t) => t.id));
     expect(exam.tasks.some((t) => t.critical)).toBe(true);
     expect((exam.explain ?? []).length).toBeGreaterThan(0);
@@ -383,6 +383,28 @@ describe('module 13 lessons, quiz and exam', () => {
         if (g.id === 'minimal') expect(when(facts({ solved: true, folds: ref + 1 }))).toBe(false);
         expect(when({ machines: { fold: facts({ solved: true, folds: ref }) } } as unknown as Facts)).toBe(true);
       }
+    }
+  });
+});
+
+// ── The engine's own construction board agrees (request R-P9-5) ──────────
+
+import { goalReached, runConstruct, startBoard } from '../src/engine/fold/check/construct';
+
+describe('module 13 tasks on the engine board', () => {
+  for (const task of M13_TASKS) {
+    it(task.id, () => {
+      expect(goalReached(startBoard(task), task.goal)).toBe(false);
+      const r = runConstruct(task);
+      expect(r.error, JSON.stringify(r.error)).toBeUndefined();
+      expect(r.reached).toBe(true);
+      expect(r.folds).toBe(task.reference.length);
+    });
+  }
+  it('accepts the alternative sequences', () => {
+    for (const [id, steps] of Object.entries(ALTERNATIVES)) {
+      const task = M13_TASKS.find((t) => t.id === id)!;
+      expect(runConstruct(task, steps).reached, id).toBe(true);
     }
   });
 });

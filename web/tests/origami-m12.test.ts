@@ -268,3 +268,38 @@ describe('module 12 lessons', () => {
     expect(bad).toEqual([]);
   });
 });
+
+// ── The engine's own checks agree (request R-P9-5) ───────────────────────
+
+import { globalFlat, localFlat } from '../src/engine/fold/check/cp';
+
+describe('module 12 tasks on the engine checks', () => {
+  const withAs = (cp: CpDef, as: Assign[]): CpDef => ({ ...cp, creases: cp.creases.map((c, i) => [c[0], c[1], as[i]] as [number, number, Assign]) });
+  for (const task of M12_CP_TASKS) {
+    it(task.id, () => {
+      if (task.kind === 'assign') {
+        const done = withAs(task.cp, task.reference);
+        expect(localFlat(done).ok).toBe(true);
+        if (task.scope === 'global') expect(globalFlat(done).ok).not.toBe(false);
+        for (const alt of solutions(task.cp, 8)) expect(localFlat(withAs(task.cp, alt)).ok).toBe(true);
+      } else if (task.kind === 'find' && task.target === 'crease') {
+        expect(localFlat(task.cp).ok).toBe(false);
+        for (const c of task.answer) {
+          const fixed: CpDef =
+            task.fix === 'remove'
+              ? { ...task.cp, creases: task.cp.creases.filter((_, i) => i !== c) }
+              : withAs(task.cp, asOf(task.cp).map((a, i) => (i === c ? flip(a) : a)));
+          expect(localFlat(fixed).ok, `crease ${c}`).toBe(true);
+        }
+      } else if (task.kind === 'find' && task.target === 'vertex') {
+        const bad = localFlat(task.cp);
+        expect(bad.ok).toBe(false);
+      } else if (task.kind === 'complete') {
+        const done = withAs(addCreases(task.cp, task.vertex, task.reference.addDeg), task.reference.assign);
+        expect(localFlat(done).ok).toBe(true);
+      } else if (task.kind === 'read') {
+        expect(localFlat(task.cp).ok).toBe(true);
+      }
+    });
+  }
+});

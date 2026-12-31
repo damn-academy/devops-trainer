@@ -76,7 +76,7 @@ export const twoColour: Lesson = {
       'Ползунок «Насколько сложено» складывает узор от плоского листа до готового поворота. Модель вращается мышью или пальцем. Кнопка «Просвет» включает полупрозрачную бумагу, повторное нажатие выключает её.',
       'The “How far folded” slider folds the pattern from the flat sheet to the finished twist. The model rotates with the mouse or a finger. The “X-ray” button turns on translucent paper, and pressing it again turns it off.',
     ),
-    simWidget('look-twist', { cp: squareTwist('MMMM', 'VMVMVMVM'), slider: true, xray: true }),
+    simWidget('look-twist', { cp: squareTwist('MMMM', 'VMVMVMVM'), slider: true }),
     text(
       'try-intro',
       'try',

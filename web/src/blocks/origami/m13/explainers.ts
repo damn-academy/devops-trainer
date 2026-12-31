@@ -93,7 +93,7 @@ function hagaRun(p: Params): Frame<HS>[] {
 
 export const hagaScene: Scene<HS> = {
   id: 'origami.haga-live',
-  title: bi('Теорема Хаги: куда приходит сложенный край', 'Haga’s theorem: where the folded edge lands'),
+  title: bi('Теорема Хаги и место, куда приходит сложенный край', 'Haga’s theorem and where the folded edge lands'),
   summary: bi(
     'Квадрат со стороной 1. Правый нижний угол C кладут на точку P верхнего края; оранжевая штриховая линия — сгиб, бледно-оранжевый многоугольник — перевёрнутый клапан, а синяя линия — сложенный нижний край, который отмечает точку Q на левом крае. Ползунок двигает P, и подпись сравнивает измеренное положение Q с формулой Хаги.',
     'A square with side 1. The bottom right corner C is laid on a point P of the top edge; the orange dashed line is the fold, the pale orange polygon is the turned-over flap, and the blue line is the folded bottom edge, which marks the point Q on the left edge. The slider moves P, and the caption compares the measured position of Q with Haga’s formula.',
@@ -104,7 +104,7 @@ export const hagaScene: Scene<HS> = {
     { cls: 'og-sw-edge', text: bi('синяя линия: сложенный нижний край', 'blue line: the folded bottom edge') },
   ],
   knobs: [
-    { id: 'x', label: bi('Где лежит точка P: расстояние до правого верхнего угла', 'Where P lies: the distance to the top right corner'), kind: 'range', default: 0.5, min: 0.1, max: 1, step: 0.05, format: (v) => v.toFixed(2) },
+    { id: 'x', label: bi('Где лежит точка P: расстояние до правого верхнего угла', 'Where P lies: the distance to the top right corner'), kind: 'range', default: 0.5, min: 1 / 12, max: 1, step: 1 / 60, format: (v) => v.toFixed(3) },
   ],
   asks: [
     {
@@ -137,7 +137,7 @@ export const hagaScene: Scene<HS> = {
     g.append(el('P', hagaScene, '', s0(X(geo.P), 'og-dot og-dot-p'), text(X(geo.P)[0], X(geo.P)[1] - 10, st >= 2 ? 'P = C′' : 'P', 'dx-big', 0, 'middle')));
     // The distance x along the top edge.
     g.append(line([X(geo.P)[0], oy - 18], [ox + side, oy - 18], 'og-dim'));
-    g.append(text((X(geo.P)[0] + ox + side) / 2, oy - 24, `x = ${nf2(f.state.x)}`, 'dx-small', 0, 'middle'));
+    g.append(text((X(geo.P)[0] + ox + side) / 2, oy - 24, `x = ${t(nf2(f.state.x))}`, 'dx-small', 0, 'middle'));
     if (st >= 3) {
       g.append(el('Q', hagaScene, '', s0(X(geo.Q), 'og-dot og-dot-q'), text(X(geo.Q)[0] - 10, X(geo.Q)[1] + 4, 'Q', 'dx-big', 0, 'end')));
       g.append(line([ox - 22, oy], [ox - 22, X(geo.Q)[1]], 'og-dim'));
@@ -277,7 +277,7 @@ export const lillScene: Scene<LS> = {
     if (stage >= 1) {
       g.append(el('root', lillScene, '', path(poly([[0, 0], geo.R1, geo.R2, geo.T]), 'og-edge'),
         text(X(geo.R1)[0] + 6, X(geo.R1)[1] - 6, 'R1', 'dx-small'), text(X(geo.R2)[0] + 6, X(geo.R2)[1] - 6, 'R2', 'dx-small')));
-      g.append(text(ox, oy + H + 18, `${eqText(a)}   x = ${nf2(r)}`, 'dx-small dx-mono'));
+      g.append(text(ox, oy + H + 18, `${eqText(a)}   x = ${t(nf2(r))}`, 'dx-small dx-mono'));
     }
     if (stage >= 2) {
       const d: P2 = [geo.R2[0] - geo.R1[0], geo.R2[1] - geo.R1[1]];

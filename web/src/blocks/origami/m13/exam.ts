@@ -1,26 +1,16 @@
 // Module exam of module 13 (origami.exam.m13). It runs in the tab: the
-// widget fold.exam shows one virtual sheet per task (props.construct, the
+// widget origami.fold-exam shows one virtual sheet per task (props.construct, the
 // tasks of EXAM_TASKS) and reports, for the machine `fold`, the facts
 // `fold[<task id>] = { solved, folds }`. The goals below read them. Tasks
 // that share a pool are variants; the critical task is a point in no more
 // folds than the reference solution.
 
 import { bi, type Bi } from '../../../core/i18n';
-import type { Exam, ExamExplain, ExamTask, Facts, RealGoal } from '../../../core/types';
+import type { Exam, ExamExplain, ExamTask, RealGoal } from '../../../core/types';
 import { EXAM_TASKS } from './tasks';
+import { FOLD_EXAM_WIDGET, foldFact } from '../m12/exam-widget';
 
-/** The state of one construction as fold.exam reports it. */
-export interface FoldFact {
-  solved: boolean;
-  folds: number;
-}
-
-/** The construction facts of a task, whether `check` sees the machine `fold` or all machines. */
-export function foldFact(f: Facts, taskId: string): FoldFact | undefined {
-  const own = f.fold as Record<string, FoldFact> | undefined;
-  const all = (f.machines as Record<string, Facts> | undefined)?.fold?.fold as Record<string, FoldFact> | undefined;
-  return (own ?? all)?.[taskId];
-}
+export { foldFact };
 
 const byId = (id: string) => {
   const t = EXAM_TASKS.find((x) => x.id === id);
@@ -42,14 +32,18 @@ const minimal = (taskId: string, label: Bi): RealGoal => {
     label,
     on: 'fold',
     check: {
-      when: (f) => { const s = foldFact(f, taskId); return !!s && s.solved && s.folds <= limit; },
-      fail: [{ if: (f) => { const s = foldFact(f, taskId); return !!s && s.solved && s.folds > limit; }, say: bi(`Точка построена, но складок больше, чем нужно: эталонное решение обходится ${limit} складками.`, `The point is built, but with more folds than needed: the reference solution takes ${limit} folds.`), concept: 'origami.huzita-justin' }],
+      when: (f) => { const s = foldFact(f, taskId); return !!s && s.solved && (s.folds ?? Infinity) <= limit; },
+      fail: [{ if: (f) => { const s = foldFact(f, taskId); return !!s && s.solved && (s.folds ?? Infinity) > limit; }, say: bi(`Точка построена, но складок больше, чем нужно: эталонное решение обходится ${limit} складками.`, `The point is built, but with more folds than needed: the reference solution takes ${limit} folds.`), concept: 'origami.huzita-justin' }],
     },
   };
 };
 
+/** Exam task id → the construction it shows, so the widget shows the variants the attempt drew. */
+const TASK_OF: Record<string, string> = {};
+
 const real = (id: string, weight: number, taskId: string, goals: RealGoal[], extra: Partial<ExamTask> = {}): ExamTask => {
   const t = byId(taskId);
+  TASK_OF[id] = taskId;
   return { id, weight, kind: 'real', real: { prompt: t.prompt, concepts: t.concepts, goals }, ...extra } as ExamTask;
 };
 
@@ -110,12 +104,12 @@ export const M13_EXAM: Exam = {
   tasks: M13_EXAM_TASKS,
   explain: M13_EXAM_EXPLAIN,
   inTab: {
-    widget: 'fold.exam',
-    props: { construct: EXAM_TASKS },
+    widget: FOLD_EXAM_WIDGET,
+    props: { construct: EXAM_TASKS, taskOf: TASK_OF },
     how: [
-      bi('Над задачами открыт лист той задачи, которую вы выбрали; переключайтесь между задачами вкладками над листом.', 'Above the tasks is the sheet of the task you selected; switch between tasks with the tabs above the sheet.'),
+      bi('Задачи открываются над этим списком по одной, у каждой свой лист, и к следующей ведёт кнопка «Следующая задача».', 'The tasks open above this list one at a time, each on its own sheet, and the “Next task” button leads to the next one.'),
       bi('Складывайте, как в уроках: выберите операцию и щёлкните точки и линии. Кнопка «Отменить» убирает последнюю складку, и в задаче на минимальное решение считаются складки, которые остались на листе.', 'Fold as in the lessons: choose an operation and click points and lines. «Undo» removes the last fold, and the minimal-solution task counts the folds left on the sheet.'),
-      bi('Задача засчитывается, как только цель появилась на листе; кнопка «Сдать экзамен» внизу фиксирует результат.', 'A task counts as soon as its goal appears on the sheet; the «Submit the exam» button at the bottom records the result.'),
+      bi('Задача засчитывается, как только цель появилась на листе, а кнопка «Сдать практику» внизу фиксирует результат.', 'A task counts as soon as its goal appears on the sheet, and the “Submit the practice” button at the bottom records the result.'),
     ],
   },
 };

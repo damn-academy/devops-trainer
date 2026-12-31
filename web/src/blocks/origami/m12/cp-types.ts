@@ -4,100 +4,20 @@
 // with it. The widget draws the pattern, lets the learner act (assign
 // mountain and valley, click a crease or a vertex, add a crease, choose the
 // folded result) and judges the result with the engine's checks: any
-// assignment that folds flat is accepted, never one fixed answer. The props
-// shape is filed as request R-P9-1 in arts/origami/build/requests.md; until
-// the engine exports it from engine/fold/types.ts, the type lives here.
+// assignment that folds flat is accepted, never one fixed answer. The task
+// types live in the engine (engine/fold/check/types.ts, request R-P9-1).
 //
 // Helpers below build the patterns from angles, so that every coordinate is
 // computed, not typed by hand. The module test (tests/origami-m12.test.ts)
-// checks every task with an independent single-vertex solver: the reference
-// assignment folds, the untouched pattern does not count, and the answer of
-// a «find» task is the only one that repairs the pattern.
+// checks every task with the engine's checks and an independent single-vertex
+// solver: the reference assignment folds, the untouched pattern does not
+// count, and the answer of a «find» task is the only one that repairs it.
 
-import type { Bi } from '../../../core/i18n';
-import type { ConceptId } from '../../../core/types';
+import type { CpAssign, CpDef, Pt } from '../../../engine/fold/check/types';
 
-export type Pt = [number, number];
-/** M mountain, V valley, U unassigned (the learner assigns it), B border-like flat line that is drawn but is not a fold. */
-export type Assign = 'M' | 'V' | 'U';
-
-/** A crease pattern in paper coordinates; the default sheet is the unit square [0,1]×[0,1]. */
-export interface CpDef {
-  /** The sheet outline, counter-clockwise. Default: the unit square. */
-  boundary?: Pt[];
-  vertices: Pt[];
-  /** Creases as [from, to, assignment] over `vertices`. */
-  creases: [number, number, Assign][];
-}
-
-interface CpTaskBase {
-  id: string;
-  title: Bi;
-  /** The situation and what to do, in full sentences. */
-  prompt: Bi;
-  /** Graduated hints, shown one by one on request (beginner level shows the first at once). */
-  hints?: Bi[];
-  /** Shown after the task is solved: why the answer is right, in terms of the theorems. */
-  explain: Bi;
-  concepts: ConceptId[];
-  /** 1 easy … 5 hard; the series in the practice lesson goes up by it. */
-  level: 1 | 2 | 3 | 4 | 5;
-  cp: CpDef;
-}
-
-/**
- * Assign mountain or valley to every crease marked U so that the pattern
- * folds flat. Creases given as M or V are locked. `scope: 'vertex'` checks
- * the interior vertices one by one (Maekawa, Kawasaki, big–little–big and a
- * layer order around each vertex); `scope: 'global'` also asks the layer
- * solver for the whole sheet.
- */
-export interface CpAssignTask extends CpTaskBase {
-  kind: 'assign';
-  scope: 'vertex' | 'global';
-  /** A reference solution in crease order (every crease, locked ones included); the test checks that it folds. */
-  reference: Assign[];
-}
-
-/**
- * Click the crease (or vertex) that keeps the pattern from folding flat.
- * `fix` says how the answer repairs it: flipping the crease's assignment,
- * or removing the crease. Any crease of `answer` is accepted.
- */
-export interface CpFindTask extends CpTaskBase {
-  kind: 'find';
-  target: 'crease' | 'vertex';
-  fix: 'flip' | 'remove' | 'none';
-  /** Crease indices (target crease) or vertex indices (target vertex). */
-  answer: number[];
-}
-
-/**
- * Complete a vertex: from vertex `vertex` add `missing` creases (snapped to
- * directions every `snapDeg` degrees, or through existing points), then
- * assign every U crease, so that the vertex folds flat. Accepted by the
- * check, so every valid completion counts.
- */
-export interface CpCompleteTask extends CpTaskBase {
-  kind: 'complete';
-  vertex: number;
-  missing: number;
-  snapDeg: number;
-  /** One valid completion: directions of the new creases in degrees and the full assignment after them. */
-  reference: { addDeg: number[]; assign: Assign[] };
-}
-
-/**
- * Read the pattern and choose what it folds into. Each option is a crease
- * pattern too; the widget shows the folded result of every option (the
- * engine's `collapse`), so the learner compares shapes, not drawings.
- */
-export interface CpReadTask extends CpTaskBase {
-  kind: 'read';
-  options: { id: string; label: Bi; model?: string; cp?: CpDef; correct?: boolean; why?: Bi }[];
-}
-
-export type CpTaskDef = CpAssignTask | CpFindTask | CpCompleteTask | CpReadTask;
+export type { CpAssignTask, CpCompleteTask, CpDef, CpFindTask, CpReadTask, CpTaskDef, Pt } from '../../../engine/fold/check/types';
+/** M mountain, V valley, U unassigned. */
+export type Assign = CpAssign;
 
 // ── Builders ─────────────────────────────────────────────────────────────
 

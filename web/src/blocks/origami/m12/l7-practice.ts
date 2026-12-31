@@ -8,7 +8,7 @@ import { cpWidget, howto, simWidget, text } from './shared';
 import { S12, src } from './sources';
 import { PRACTICE_TASKS, PRELIMINARY, WATERBOMB, squareTwist } from './tasks';
 
-const print = (id: string, cp: unknown): WidgetSection => ({ id, kind: 'widget', step: 'practice', widget: 'fold.print', props: { cp, kind: 'crease-pattern' } });
+const print = (id: string, model: string): WidgetSection => ({ id, kind: 'widget', step: 'practice', widget: 'fold.print', props: { model, show: 'cp' } });
 
 export const m12Practice: Lesson = {
   id: 'origami.m12.practice',
@@ -39,15 +39,14 @@ export const m12Practice: Lesson = {
     text(
       'paper-intro',
       'practice',
-      'Теперь перейдите от экрана к настоящей бумаге. Для каждой модели ниже есть узор складок, который можно распечатать, и та же модель, сложенная движком, чтобы сверить результат. Складывать по узору удобно так: сначала проложите каждую линию отдельно и разверните лист, затем переложите каждую складку в её сторону, горы от себя, долины к себе, и только потом сведите все складки вместе. Такое сведение по заготовленным складкам вы делали в пятом модуле.\n\nПервые две модели — знакомые базовые формы, и вы узнаете их по узору. Третья — квадратный поворот: у него четыре вершины, и сводить их нужно одновременно, поворачивая центральный квадрат. Если поворот не ложится, проверьте по узору вершину, где бумага сопротивляется, теми же правилами, что в задачах.',
-      'Now move from the screen to real paper. For each model below there is a crease pattern to print and the same model folded by the engine, to compare the result. Folding from a pattern goes best like this: first crease each line separately and unfold the sheet, then re-crease each line its own way, mountains away from you and valleys towards you, and only then bring all the creases together. You did this kind of collapse along prepared creases in module 5.\n\nThe first two models are familiar bases, and you will recognise them from the pattern. The third is the square twist: it has four vertices, and they must be brought together at once while the central square turns. If the twist does not lie flat, check the vertex where the paper resists by the same rules as in the tasks.',
+      'Теперь перейдите от экрана к настоящей бумаге. Для каждой модели ниже есть та же модель, сложенная движком, чтобы сверить результат, а узоры двух базовых форм можно ещё и распечатать в натуральную величину. Складывать по узору удобно так: сначала проложите каждую линию отдельно и разверните лист, затем переложите каждую складку в её сторону, горы от себя, долины к себе, и только потом сведите все складки вместе. Такое сведение по заготовленным складкам вы делали в пятом модуле.\n\nПервые две модели — знакомые базовые формы, и вы узнаете их по узору. Третья — квадратный поворот: его узор вы перенесёте на лист с модели, развернув её ползунком, а вершин у него четыре, и сводить их нужно одновременно, поворачивая центральный квадрат. Если поворот не ложится, проверьте по узору вершину, где бумага сопротивляется, теми же правилами, что в задачах.',
+      'Now move from the screen to real paper. For each model below there is the same model folded by the engine, to compare the result, and the patterns of the two bases can also be printed at full size. Folding from a pattern goes best like this: first crease each line separately and unfold the sheet, then re-crease each line its own way, mountains away from you and valleys towards you, and only then bring all the creases together. You did this kind of collapse along prepared creases in module 5.\n\nThe first two models are familiar bases, and you will recognise them from the pattern. The third is the square twist: you copy its pattern onto the sheet from the model unfolded with the slider, and it has four vertices, and they must be brought together at once while the central square turns. If the twist does not lie flat, check the vertex where the paper resists by the same rules as in the tasks.',
       ['Три модели по узору', 'Three models from a pattern'],
     ),
-    print('paper-waterbomb-print', WATERBOMB),
+    print('paper-waterbomb-print', 'origami.base.waterbomb'),
     simWidget('paper-waterbomb-sim', { cp: WATERBOMB, slider: true }, 'practice'),
-    print('paper-preliminary-print', PRELIMINARY),
+    print('paper-preliminary-print', 'origami.base.preliminary'),
     simWidget('paper-preliminary-sim', { cp: PRELIMINARY, slider: true }, 'practice'),
-    print('paper-twist-print', squareTwist('MMMM', 'VMVMVMVM')),
     simWidget('paper-twist-sim', { cp: squareTwist('MMMM', 'VMVMVMVM'), slider: true }, 'practice'),
     text(
       'after',

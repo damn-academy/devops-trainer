@@ -72,10 +72,10 @@ export const kawasaki: Lesson = {
     ),
     howto(
       'look-howto',
-      'Перетащите конец подсвеченной складки вдоль края листа. Строка под моделью показывает суммы углов с нечётными и с чётными номерами. Ползунок «Насколько сложено» складывает вершину.',
-      'Drag the end of the highlighted crease along the edge of the sheet. The line under the model shows the sums of the odd and the even angles. The “How far folded” slider folds the vertex.',
+      'Перетащите конец любой складки вдоль края листа. Строка под моделью показывает суммы углов с нечётными и с чётными номерами. Ползунок «Насколько сложено» складывает вершину.',
+      'Drag the end of any crease along the edge of the sheet. The line under the model shows the sums of the odd and the even angles. The “How far folded” slider folds the vertex.',
     ),
-    simWidget('look-vertex', { cp: radial([0, 50, 150, 300], 'VMMM'), edit: 'angle', movable: [3], readout: ['kawasaki'], slider: true }),
+    simWidget('look-vertex', { cp: radial([0, 50, 150, 300], 'VMMM'), edit: 'angle', readout: ['kawasaki'], slider: true }),
     why(
       'history',
       'Теорему называют по имени японского математика Тосикадзу Кавасаки, хотя сам он называл её теоремой Хусими. Почти одновременно, в конце 1970-х и начале 1980-х, её нашли Стюарт Робертсон и Жак Жюстен, а частный случай четырёх складок в те же годы независимо заметили Кодзи Хусими и Дэвид Хаффман, тот самый, что придумал код Хаффмана и криволинейные складки из модуля 11. Ещё раньше, в 1966 году, этот случай опубликовал С. Мурата.',
