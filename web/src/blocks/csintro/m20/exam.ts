@@ -10,7 +10,7 @@
 import { bi } from '../../../core/i18n';
 import type { Exam, ExamTask, QuizItem } from '../../../core/types';
 import { examTab, examTask, mcq, options, predict } from '../shared';
-import { EXAM_AST, EXAM_POSTFIX, EXAM_STACK, EXAM_TASKS } from './tasks';
+import { EXAM_AST, EXAM_AST_B, EXAM_POSTFIX, EXAM_STACK, EXAM_TASKS } from './tasks';
 
 const PROG_A = 'LOAD c9\nSUB c4\nSTORE t0\nLOAD c20\nSUB t0\nSTORE result\nHALT\n';
 const PROG_B = 'LOAD c7\nADD c8\nSUB c5\nSTORE result\nHALT\n';
@@ -89,6 +89,7 @@ export const EXAM_M20: Exam = {
     quizTask('csintro.exam.m20.e-sem-a', 'sem', 20),
     quizTask('csintro.exam.m20.e-sem-b', 'sem', 20),
     examTask(EXAM_AST, { weight: 10, beyond: true, pool: 'beyond', prompt: EXAM_AST.prompt, solutionTokens: ['ast.parse', 'body', 'op'] }),
+    examTask(EXAM_AST_B, { weight: 10, beyond: true, pool: 'beyond', prompt: EXAM_AST_B.prompt, solutionTokens: ['ast.parse', 'body', 'left', 'right'] }),
   ],
   explain: [
     {

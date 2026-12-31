@@ -151,7 +151,7 @@ export const TOKENS: CsTask = {
 
 const PARSE_STARTER = {
   ru: "def parse(toks):\n    toks = list(toks)\n\n    def peek():\n        return toks[0] if toks else None\n\n    def factor():\n        tok = toks.pop(0)\n        if tok == '(':\n            node = expr()\n            toks.pop(0)          # закрывающая скобка\n            return node\n        return int(tok)\n\n    def term():\n        node = factor()\n        # пока следующая лексема * или /: снять её, прочитать\n        # следующий множитель и собрать кортеж (знак, node, множитель)\n        ...\n        return node\n\n    def expr():\n        node = term()\n        while peek() in ('+', '-'):\n            op = toks.pop(0)\n            node = (op, node, term())\n        return node\n\n    return expr()\n\n\nprint(parse(['2', '+', '3', '*', '4']))\nprint(parse(['8', '/', '4', '/', '2']))\n",
-  en: "def parse(toks):\n    toks = list(toks)\n\n    def peek():\n        return toks[0] if toks else None\n\n    def factor():\n        tok = toks.pop(0)\n        if tok == '(':\n            node = expr()\n            toks.pop(0)          # the closing bracket\n            return node\n        return int(tok)\n\n    def term():\n        node = factor()\n        # while the next token is * or /: take it off, read the next\n        # factor and build the tuple (sign, node, factor)\n        ...\n        return node\n\n    def expr():\n        node = term()\n        while peek() in ('+', '-'):\n            op = toks.pop(0)\n            node = (op, node, term())\n        return node\n\n    return expr()\n\n\nprint(parse(['2', '+', '3', '*', '4']))\nprint(parse(['8', '/', '4', '/', '2']))\n",
+  en: "def parse(toks):\n    toks = list(toks)\n\n    def peek():\n        return toks[0] if toks else None\n\n    def factor():\n        tok = toks.pop(0)\n        if tok == '(':\n            node = expr()\n            toks.pop(0)          # the closing bracket\n            return node\n        return int(tok)\n\n    def term():\n        node = factor()\n        # while the following token is * or /: take it off, read the next\n        # factor and build the tuple (sign, node, factor)\n        ...\n        return node\n\n    def expr():\n        node = term()\n        while peek() in ('+', '-'):\n            op = toks.pop(0)\n            node = (op, node, term())\n        return node\n\n    return expr()\n\n\nprint(parse(['2', '+', '3', '*', '4']))\nprint(parse(['8', '/', '4', '/', '2']))\n",
 };
 
 export const PARSE: CsTask = {
@@ -283,7 +283,7 @@ export const FUNCTIONAL: CsTask = {
     'The function `heavy_total(shelf, limit)` gets a list of goods `(name, count, price)` and computes the value of only those whose price is greater than `limit`. In the starter it is written in the imperative style. Rewrite it in the functional style: without loops and without a variable that accumulates the sum, from `sum`, `map`, `filter` and `lambda` or from a generator inside `sum`. The check compares the answers on 60 random shelves and makes sure the function has no `for` or `while` loop.'),
   starter: "def heavy_total(shelf, limit):\n    total = 0\n    for name, count, price in shelf:\n        if price > limit:\n            total = total + count * price\n    return total\n\n\nprint(heavy_total([('a', 3, 120), ('b', 5, 40), ('c', 2, 310)], 100))\n",
   tests: [
-    { kind: 'values', id: 'example', fn: 'heavy_total', cases: [{ args: [[['a', 3, 120], ['b', 5, 40], ['c', 2, 310]], 100], expect: 980 }, { args: [[], 10], expect: 0 }] },
+    { kind: 'values', id: 'example', fn: 'heavy_total', cases: [{ args: [[['a', 3, 120], ['b', 5, 40], ['c', 2, 310]], 100], expect: 980 }, { args: [[], 10], expect: 0 }, { args: [[['a', 2, 100], ['b', 1, 150]], 100], expect: 150 }] },
     { kind: 'property', id: 'random', fn: 'heavy_total', ref: FUNC_REF, gen: "def gen(rng, i):\n    shelf = [(rng.choice('abcdefg'), rng.randint(0, 9), rng.randint(1, 400)) for _ in range(rng.randint(0, 8))]\n    return [shelf, rng.randint(0, 300)]\n", count: 60 },
     { kind: 'structure', id: 'noloop', rules: [{ rule: 'loop', must: false, fn: 'heavy_total', say: bi('В функциональном стиле нет циклов `for` и `while`: сумму собирают `sum` и `map` или генератор внутри `sum`.', 'The functional style has no `for` or `while` loops: the sum is built by `sum` and `map` or by a generator inside `sum`.') }] },
   ],
@@ -432,6 +432,23 @@ export const EXAM_AST: CsTask = {
 
 export const PLACE_EVAL: CsTask = { ...EVALUATE, id: 'csintro-m20-pl-evaluate' };
 
-export const EXAM_TASKS: CsTask[] = [EXAM_POSTFIX, EXAM_STACK, EXAM_AST];
+const PARTS_REF = "import ast\n\n\ndef root_parts(text):\n    node = ast.parse(text, mode='eval').body\n    return (type(node.left).__name__, type(node.right).__name__)\n";
+
+export const EXAM_AST_B: CsTask = {
+  id: 'csintro-m20-exam-ast-parts',
+  title: bi('Части корня в дереве Python', 'The parts of the root in Python’s tree'),
+  prompt: bi(
+    'У Python есть свой разборщик в модуле `ast`, которого в уроках не было. Прочитайте в справке описание функции `ast.parse` и узлов `Expression` и `BinOp` и напишите `root_parts(text)`: для выражения из чисел, знаков и скобок она возвращает кортеж из имён классов левого и правого ребёнка корня. Для `2 * 3 + 4` ответ `(\'BinOp\', \'Constant\')`, потому что слева стоит умножение, а справа число.',
+    'Python has its own parser in the module `ast`, which the lessons did not cover. Read the description of the function `ast.parse` and of the nodes `Expression` and `BinOp` in the documentation and write `root_parts(text)`: for an expression of numbers, signs and brackets it returns a tuple of the class names of the root’s left and right children. For `2 * 3 + 4` the answer is `(\'BinOp\', \'Constant\')`, because the multiplication stands on the left and a number on the right.'),
+  starter: 'import ast\n\n\ndef root_parts(text):\n    ...\n\n\nprint(root_parts(\'2 * 3 + 4\'))\n',
+  tests: [
+    { kind: 'values', id: 'example', fn: 'root_parts', cases: [{ args: ['2 * 3 + 4'], expect: tup('BinOp', 'Constant') }, { args: ['8 - (2 - 1)'], expect: tup('Constant', 'BinOp') }, { args: ['5 + 6'], expect: tup('Constant', 'Constant') }] },
+    { kind: 'property', id: 'random', fn: 'root_parts', ref: PARTS_REF, gen: `${EXPR_TEXT}\ndef gen(rng, i):\n    return [expr_text(rng, rng.randint(2, 6), '+-*/', 1, 30)]\n`, count: 40 },
+  ],
+  pass: [PARTS_REF],
+  fail: ["def root_parts(text):\n    return ('BinOp', 'Constant')\n"],
+};
+
+export const EXAM_TASKS: CsTask[] = [EXAM_POSTFIX, EXAM_STACK, EXAM_AST, EXAM_AST_B];
 
 export const M20_TASK_LIST: CsTask[] = [SEMANTICS_PLAY, CDIV, TOKENS, PARSE, EVALUATE, DIS_PLAY, COMPILE_SUM, PARADIGMS_PLAY, FUNCTIONAL, LAB_CALC, LAB_COMPILE, ...EXAM_TASKS, PLACE_EVAL];
