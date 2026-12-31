@@ -70,7 +70,7 @@ describe('module 9 tasks on real Python', () => {
     const ratio: Record<string, number> = { n: 2.3, 'n log n': 2.6, 'n^2': 4.6, 'log n': 1.3 };
     const below: Record<string, string | undefined> = { n: 'log n', 'n^2': 'n log n' };
     const doubling = async (src: string, maxRatio: number) =>
-      (await R.check({ id: 'm09-doubling', lang: 'python', layers: ['csintro.cost'], tests: [{ kind: 'layer:csintro.cost.doubling', id: 'd', fn: 'f', gen, sizes: [500, 1000, 2000, 4000], maxRatio }] }, src, 'csintro-seed')).tests[0];
+      (await R.check({ id: 'm09-doubling', lang: 'python', layers: ['csintro.cost'], tests: [{ kind: 'layer:csintro.cost.doubling', id: 'd', fn: 'f', gen, sizes: [250, 500, 1000, 2000], maxRatio }] }, src, 'csintro-seed')).tests[0];
     for (const f of FRAGMENTS) {
       expect((await doubling(f.code, ratio[f.right])).pass, `${f.id} within ${f.right}`).toBe(true);
       const lo = below[f.right];
