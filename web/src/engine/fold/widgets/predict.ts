@@ -11,6 +11,13 @@
 // 'unfolded' }. The options are the states each op of `choices` gives, opened
 // out when `show` is 'unfolded'; after the answer every option shows the op
 // that produced it, so the learner sees why the others differ.
+//
+// A model whose last steps cut the folded sheet and unfold it (request
+// P2-17d): asked about the unfolding (`step: 'last'`), the wrong options are
+// the sheets those cuts give when one of them is made as its recorded mistake
+// or left out, each folded on to the asked step. With `cut: 'described'` the
+// figure shows the folded sheet before the first cut with every cut drawn on
+// it, rather than the diagram of the last step.
 
 import { h } from '../../../core/dom';
 import { bi, t, type Bi } from '../../../core/i18n';
@@ -37,6 +44,8 @@ interface PredictProps {
   choices?: Op[];
   /** 'unfolded': the options show the sheet opened out. */
   show?: 'unfolded' | 'folded';
+  /** The model form: 'described' draws the cuts of the model's last steps on the folded sheet before them. */
+  cut?: 'described';
   alternative?: string;
   prompt?: Bi;
   explain?: Bi;
@@ -75,6 +84,7 @@ const WHY = {
   mirror: bi('Это зеркальное отражение верного результата: складку сделали на другой стороне модели.', 'This is the mirror image of the right result: the fold was made on the other side of the model.'),
   swap: bi('Здесь сложили наоборот: горой вместо долины или долиной вместо горы, поэтому бумага ушла не на ту сторону.', 'Here the fold went the other way, a mountain for a valley or a valley for a mountain, so the paper went to the wrong side.'),
   skip: bi('Так модель выглядит до шага: складка ещё не сделана.', 'This is the model before the step: the fold has not been made yet.'),
+  cutLeft: bi('Такой лист получится, если пропустить один из резов: на развёртке нет узора, который он даёт.', 'This is the sheet you get if one of the cuts is left out: the unfolded sheet lacks the pattern that cut makes.'),
   right: bi('Верно: так модель выглядит после шага.', 'Right: this is how the model looks after the step.'),
 };
 
@@ -88,11 +98,43 @@ function shuffleSeed(key: string): () => number {
   };
 }
 
+const cutOnly = (ops: Op[]) => ops.length > 0 && ops.every((op) => op.op === 'cut' || op.op === 'unfold');
+
+/** The steps that cut or unfold the sheet and lead up to step i (with it), in order. */
+export function cutRun(tl: Timeline, i: number): number[] {
+  const run: number[] = [];
+  for (let j = i; j >= 0 && cutOnly(tl.steps[j].def.do); j--) run.unshift(j);
+  return run.some((j) => tl.steps[j].def.do.some((op) => op.op === 'cut')) ? run : [];
+}
+
+/** The state of step i when step j (in the cut run before it) is made as `ops` instead, the steps after it unchanged. */
+function carried(tl: Timeline, j: number, i: number, ops: Op[]): FlatState {
+  const defs = tl.steps.slice(j, i + 1).map((st, k) => ({ def: k === 0 ? { ...st.def, do: ops } : st.def }));
+  return foldSteps(tl.steps[j].before, defs, j)[defs.length - 1].after;
+}
+
 /** The options of a prediction: the answer and up to three visibly different wrong states, in a stable shuffled order. */
 export function predictCandidates(tl: Timeline, i: number, max = 4): Candidate[] {
   const st = tl.steps[i];
   const right: Candidate = { state: st.after, correct: true, why: WHY.right };
   const wrong: Candidate[] = [];
+  // Cuts before the asked unfolding: each cut made as its mistake, then each cut left out.
+  const run = cutRun(tl, i).filter((j) => j < i);
+  for (const j of run)
+    (tl.steps[j].def.mistakes ?? []).forEach((m) => {
+      try {
+        wrong.push({ state: carried(tl, j, i, m.do), correct: false, why: m.why });
+      } catch {
+        /* a mistake that cannot be folded is not an option */
+      }
+    });
+  for (const j of run)
+    if (tl.steps[j].def.do.every((op) => op.op === 'cut'))
+      try {
+        wrong.push({ state: carried(tl, j, i, []), correct: false, why: WHY.cutLeft });
+      } catch {
+        /* the sheet without this cut may not fold on */
+      }
   (st.def.mistakes ?? []).forEach((m, k) => {
     try {
       wrong.push({ state: mistakeState(tl, i, k), correct: false, why: m.why });
@@ -165,6 +207,13 @@ export function opCandidates(p: Pick<PredictProps, 'start' | 'op' | 'choices' | 
     [options[k], options[j]] = [options[j], options[k]];
   }
   return { start, paper, options };
+}
+
+/** The folded sheet before the first of the cut steps, with the cut of every one of them drawn on it. */
+export function describedCuts(tl: Timeline, cuts: number[], paper: { front: string; back: string }, size = 320): string {
+  const start = tl.steps[cuts[0]].before;
+  const marks = cuts.flatMap((j) => tl.steps[j].plans.flatMap((pl) => pl.marks));
+  return renderState(start, { front: paper.front, back: paper.back, marks, size });
 }
 
 /** An op drawn on a state: the marks the engine makes for it. */
@@ -261,7 +310,8 @@ export const predictWidget: WidgetReg = {
         } else status.append(h('p', { class: 'fold-note' }, t(L.again)));
       };
       root.replaceChildren(h('p', {}, t(p.prompt ?? L.prompt)), h('figure', { class: 'fold-fig' }), h('div', { class: 'fold-grid' }, opts), status);
-      (root.children[1] as HTMLElement).innerHTML = renderStep(tl, i, { ...paper, hideResult: true });
+      const cuts = p.cut === 'described' ? cutRun(tl, i).filter((j) => tl.steps[j].def.do.some((op) => op.op === 'cut')) : [];
+      (root.children[1] as HTMLElement).innerHTML = cuts.length ? describedCuts(tl, cuts, paper) : renderStep(tl, i, { ...paper, hideResult: true });
     });
   },
 };
