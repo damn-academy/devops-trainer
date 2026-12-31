@@ -181,7 +181,7 @@ export const AUTOMATA: Lesson = {
         'csmath.automata-invariants.table',
         bi('Процесс начинается с пары (a, b) = (6, 15) и за шаг заменяет её на (a + 3, b − 3) или на (a − 6, b + 9). Наблюдались состояния (6, 15), (9, 12), (3, 21), (6, 18). Какое свойство служит инвариантом этого процесса?', 'A process starts with the pair (a, b) = (6, 15) and in one step replaces it by (a + 3, b − 3) or by (a − 6, b + 9). The states (6, 15), (9, 12), (3, 21), (6, 18) were observed. Which property is an invariant of this process?'),
         options(
-          bi('a и b делятся на 3', 'a and b are divisible by 3'),
+          [bi('a и b делятся на 3', 'a and b are divisible by 3'), bi('Верно: в начале 6 и 15 делятся на 3, а оба перехода прибавляют к a и b числа, кратные 3, поэтому делимость сохраняется на каждом шаге.', 'Right: 6 and 15 are divisible by 3 at the start, and both transitions add multiples of 3 to a and b, so the divisibility is kept at every step.')],
           [bi('a + b = 21', 'a + b = 21'), bi('Второй переход увеличивает сумму на 3, поэтому в состоянии (3, 21) сумма уже равна 24.', 'The second transition changes the sum by +3: in (3, 21) the sum is already 24.')],
           [bi('b > a', 'b > a'), bi('Неравенство верно в состоянии (9, 12), но два перехода первого вида из (6, 15) дают (12, 9).', 'It holds in (9, 12), but two first-kind transitions from (6, 15) give (12, 9).')],
         ),
