@@ -5,7 +5,7 @@ import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
 import { foldUnfold, use } from '../../../../engine/fold/ops';
 import { O1 } from '../../../../engine/fold/axioms';
-import { L, P } from '../../../../engine/fold/refs';
+import { P } from '../../../../engine/fold/refs';
 
 export const kusudamaSonobe12: ModelDef = {
   id: 'origami.model.kusudama-sonobe-12',
@@ -26,16 +26,12 @@ export const kusudamaSonobe12: ModelDef = {
   minutes: 40,
   units: { unit: 'origami.unit.sonobe', count: 12, colours: ['paper.red', 'paper.gold', 'paper.green'], assembly: { polyhedron: 'sonobe-12', colouring: 'three-colour' } },
   steps: [
+    use('origami.unit.sonobe'),
     {
-      do: [use('origami.unit.sonobe')],
-      say: bi('Сложите двенадцать модулей Сонобе, по четыре модуля трёх цветов: каждый модуль станет общим ребром двух соседних пирамид.', 'Fold twelve Sonobe units, four in each of three colours: each unit becomes the shared edge of two neighbouring pyramids.'),
-      check: bi('Все двенадцать модулей одинаковы, и у каждого клапаны согнуты в одну сторону.', 'All twelve units are the same, and on each of them the tabs are creased the same way.'),
-    },
-    {
-      do: [foldUnfold({ line: O1(P.on(L.through(P.mid('left'), P.mid('right')), 0.75), P.on(L.through(P.mid('left'), P.mid('right')), 0.25)), moving: P.on(L.edge('bottom'), 0.25), layers: 'all', as: 'valley' })],
+      do: [foldUnfold({ line: O1(P.paper(0.75, 0.5), P.paper(0.25, 0.5)), moving: P.frac('bottom', 1, 4), layers: 'all', as: 'valley' })],
       say: bi('Согните модуль гладкой стороной вверх по диагонали среднего квадрата, от одного тупого угла к другому, и разверните. По этой линии модуль потом согнётся в ребро пирамиды.', 'With the smooth side up, crease the unit along the diagonal of its middle square, from one blunt corner to the other, and unfold it. Later the unit bends along this line into the edge of a pyramid.'),
       check: bi('Средний квадрат разделён линией сгиба на два треугольника, а клапаны остались согнутыми, как были.', 'A crease divides the middle square into two triangles, and the tabs remain creased as before.'),
-      mistakes: [{ do: [foldUnfold({ line: O1(P.on(L.edge('bottom'), 0.25), P.on(L.edge('top'), 0.25)), moving: P.on(L.through(P.mid('left'), P.mid('right')), 0.75), layers: 'all', as: 'valley' })], why: bi('Сгиб прошёл по длинной диагонали, от острого угла к острому, и разрезал клапаны пополам. Модуль с такой складкой не встанет ребром пирамиды; разгладьте его и согните между тупыми углами.', 'The crease runs along the long diagonal, from sharp corner to sharp corner, and cuts the tabs in half. A unit creased like this will not stand as the edge of a pyramid; flatten it and crease between the blunt corners.') }],
+      mistakes: [{ do: [foldUnfold({ line: O1(P.frac('bottom', 1, 4), P.frac('top', 3, 4)), moving: P.paper(0.75, 0.5), layers: 'all', as: 'valley' })], why: bi('Сгиб прошёл по длинной диагонали, от острого угла к острому, и разрезал клапаны пополам. Модуль с такой складкой не встанет ребром пирамиды; разгладьте его и согните между тупыми углами.', 'The crease runs along the long diagonal, from sharp corner to sharp corner, and cuts the tabs in half. A unit creased like this will not stand as the edge of a pyramid; flatten it and crease between the blunt corners.') }],
     },
   ],
   final: { view: { yaw: 25, pitch: 20 } },

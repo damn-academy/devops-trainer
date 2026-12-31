@@ -24,11 +24,7 @@ export const kusudamaSonobe6: ModelDef = {
   minutes: 25,
   units: { unit: 'origami.unit.sonobe', count: 6, colours: ['paper.red', 'paper.gold', 'paper.blue'], assembly: { polyhedron: 'sonobe-6' } },
   steps: [
-    {
-      do: [use('origami.unit.sonobe')],
-      say: bi('Сложите шесть модулей Сонобе: лучше по два модуля трёх цветов, тогда противоположные грани куба выйдут одного цвета. Каждый модуль складывается по своей схеме, а сборку показывает следующий экран.', 'Fold six Sonobe units, preferably two units in each of three colours, so that opposite faces of the cube come out the same colour. Each unit follows its own diagram, and the next screen shows the assembly.'),
-      check: bi('У каждого модуля посередине квадрат, а по краям два треугольных клапана, согнутых вдоль и развёрнутых обратно.', 'Every unit has a square in the middle and two triangular tabs at its ends, creased and unfolded again.'),
-    },
+    use('origami.unit.sonobe'),
   ],
   final: { view: { yaw: 25, pitch: 20 } },
   expect: {
