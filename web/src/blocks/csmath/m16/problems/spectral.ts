@@ -6,7 +6,7 @@
 // picks parameters from a seed, computes the reference exactly and carries a
 // SymPy check (tests/mathcheck-gen.test.ts, tests/mathcheck-sympy.test.ts).
 
-import { bi } from '../../../../core/i18n';
+import { bi, pluralRu } from '../../../../core/i18n';
 import type { MathGenerator } from '../../../../engine/mathcheck/gen';
 import type { Pick } from '../../../../engine/mathcheck/rng';
 import { frac } from '../../m13/problems/vectors';
@@ -256,7 +256,7 @@ export const storage: MathGenerator = {
     const m = 100 * pk.int(2, 9), n = 100 * pk.int(2, 9), k = pk.int(5, 40);
     const ref = String(k * (m + n + 1));
     return {
-      vars: { m: `${m}`, n: `${n}`, k: `${k}` },
+      vars: { m: `${m}`, n: `${n}`, k: `${k}`, kn: pluralRu(k, ['слагаемого', 'слагаемых', 'слагаемых']) },
       spec: { type: 'number', value: ref, exact: true, mistakes: [{ id: 'no-sigma', answer: String(k * (m + n)), why: bi('Кроме столбца uᵢ и строки vᵢᵀ каждое слагаемое хранит число σᵢ: на слагаемое приходится m + n + 1 чисел.', 'Besides the column uᵢ and the row vᵢᵀ, each term stores the number σᵢ: a term takes m + n + 1 numbers.') }] },
       sympy: { params: { m, n, k }, ref },
       difficulty: { steps: 2, magnitude: 3 },

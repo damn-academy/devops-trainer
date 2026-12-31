@@ -21,8 +21,8 @@ const INVERSE: ExamTask[] = [
 ];
 
 const POWER: ExamTask[] = [
-  mathTask(E('euler'), math(E('euler-q'), bi('Найдите {a}^{k} mod {n}.', 'Find {a}^{k} mod {n}.'), X.eulerBig, { concepts: ['csmath.euler-theorem', 'csmath.euler-phi'] }), { weight: 20, critical: true, pool: 'power' }),
-  mathTask(E('fermat'), math(E('fermat-q'), bi('Число {p} простое. Найдите {a}^{k} mod {p}.', 'The number {p} is prime. Find {a}^{k} mod {p}.'), X.fermatBig, { concepts: ['csmath.fermat-little'] }), { weight: 20, critical: true, pool: 'power' }),
+  mathTask(E('euler'), math(E('euler-q'), bi('Найдите {a}{kS} mod {n}.', 'Find {a}{kS} mod {n}.'), X.eulerBig, { concepts: ['csmath.euler-theorem', 'csmath.euler-phi'] }), { weight: 20, critical: true, pool: 'power' }),
+  mathTask(E('fermat'), math(E('fermat-q'), bi('Число {p} простое. Найдите {a}{kS} mod {p}.', 'The number {p} is prime. Find {a}{kS} mod {p}.'), X.fermatBig, { concepts: ['csmath.fermat-little'] }), { weight: 20, critical: true, pool: 'power' }),
 ];
 
 const SYSTEM: ExamTask[] = [
@@ -35,9 +35,9 @@ const PROOF = [
   proofTask(E('proof-crt'), CRT_UNIQUE.steps, bi('Единственность в китайской теореме', 'Uniqueness in the Chinese theorem'), bi('В редакторе «Единственность в китайской теореме» докажите, что при НОД(m, n) = 1 из x ≡ y по модулям m и n следует x ≡ y (mod m·n). Запишите доказательство шагами; у каждого шага выберите обоснование и шаги, на которые он опирается.', 'In the editor “Uniqueness in the Chinese theorem”, prove that with gcd(m, n) = 1, x ≡ y modulo m and modulo n implies x ≡ y (mod m·n). Write the proof in steps; for every step choose the justification and the steps it rests on.'), { weight: 20, pool: 'proof', concepts: ['csmath.crt'] }),
 ];
 
-const BUCKETS = mathTask(E('buckets'), math(E('buckets-q'), bi('Ключи кратны {s}, таблица на {m} корзин, номер корзины — ключ mod {m}. Сколько корзин займут ключи, если их очень много?', 'The keys are multiples of {s}, the table has {m} buckets, and the bucket number is key mod {m}. How many buckets will the keys take if there are very many of them?'), G.bucketsUsed, { concepts: ['csmath.hash-modular', 'csmath.gcd'] }), { weight: 10 });
+const BUCKETS = mathTask(E('buckets'), math(E('buckets-q'), bi('Ключи кратны {s}, таблица на {m} {mn}, номер корзины — ключ mod {m}. Сколько корзин займут ключи, если их очень много?', 'The keys are multiples of {s}, the table has {m} buckets, and the bucket number is key mod {m}. How many buckets will the keys take if there are very many of them?'), G.bucketsUsed, { concepts: ['csmath.hash-modular', 'csmath.gcd'] }), { weight: 10 });
 
-const BEYOND = mathTask(E('beyond'), math(E('beyond-q'), bi('В уроках такого не было. Найдите последние две цифры числа {a}^({b}^{c}), то есть {a} в степени {b}^{c}. Подсказка: φ(100) = 40, поэтому сначала найдите остаток показателя {b}^{c} при делении на 40.', 'The lessons had no such task. Find the last two digits of the number {a}^({b}^{c}), that is, {a} to the power {b}^{c}. Hint: φ(100) = 40, so first find the remainder of the exponent {b}^{c} on division by 40.'), X.towerDigits, { concepts: ['csmath.euler-theorem', 'csmath.fast-exponentiation'] }), { weight: 10, beyond: true });
+const BEYOND = mathTask(E('beyond'), math(E('beyond-q'), bi('В уроках такого не было. Найдите последние две цифры числа {a} в степени {b}{cS}. Подсказка: φ(100) = 40, поэтому сначала найдите остаток показателя {b}{cS} при делении на 40.', 'The lessons had no such task. Find the last two digits of the number {a} to the power {b}{cS}. Hint: φ(100) = 40, so first find the remainder of the exponent {b}{cS} on division by 40.'), X.towerDigits, { concepts: ['csmath.euler-theorem', 'csmath.fast-exponentiation'] }), { weight: 10, beyond: true });
 
 export const M06_EXAM: Exam = {
   id: 'csmath.exam.m06',
@@ -64,7 +64,7 @@ export const M06_EXAM: Exam = {
     },
     {
       id: E('explain-power'),
-      prompt: bi('Как посчитать 7^1000003 mod 13, не делая миллиона умножений?', 'How can 7^1000003 mod 13 be computed without a million multiplications?'),
+      prompt: bi('Как посчитать 7¹⁰⁰⁰⁰⁰³ mod 13, не делая миллиона умножений?', 'How can 7¹⁰⁰⁰⁰⁰³ mod 13 be computed without a million multiplications?'),
       keyPoints: [
         bi('13 простое и не делит 7, поэтому по малой теореме Ферма 7¹² ≡ 1 (mod 13), и показатель можно заменить его остатком при делении на 12.', '13 is prime and does not divide 7, so by Fermat’s little theorem 7¹² ≡ 1 (mod 13), and the exponent can be replaced by its remainder on division by 12.'),
         bi('Оставшуюся степень считают быстрым возведением: возведение в квадрат и умножение по битам показателя с остатком после каждого шага.', 'The remaining power is computed by fast exponentiation: squaring and multiplying along the bits of the exponent with the remainder taken after every step.'),

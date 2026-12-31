@@ -8,7 +8,7 @@
 // of points in a 97 × 97 square, and P, 2P, 3P, … jump across it with no
 // visible order — the discrete logarithm on a curve.
 
-import { bi, fmt, type Bi } from '../../../core/i18n';
+import { bi, fmt, pluralRu, type Bi } from '../../../core/i18n';
 import type { Frame } from '../../deep/explainers/kit';
 import type { PlaneModel } from '../../../engine/plane/model';
 import type { PlaneItem } from '../../../engine/scene/plane';
@@ -174,7 +174,7 @@ export const ecAddModel: PlaneModel<EcState> = {
     const s = f.state;
     if (s.field) {
       const last = s.multiples[s.multiples.length - 1];
-      return fmt(bi('Над полем из 97 остатков у кривой {c} точек и ещё точка на бесконечности. Модель взяла P = ({x}; {y}) с порядком {o}: столько раз нужно прибавить P, чтобы вернуться в O. Точка {k}P = ({u}; {w}).', 'Over the field of 97 remainders the curve has {c} points plus the point at infinity. The model took P = ({x}, {y}) of order {o}: that is how many times P must be added to come back to O. The point {k}P = ({u}, {w}).'), { c: String(s.cloud.length), x: String(s.multiples[0]?.[0] ?? ''), y: String(s.multiples[0]?.[1] ?? ''), o: String(s.order), k: String(s.multiples.length), u: String(last?.[0] ?? ''), w: String(last?.[1] ?? '') });
+      return fmt(bi('Над полем из 97 остатков у кривой {c} {cn} и ещё точка на бесконечности. Модель взяла P = ({x}; {y}) с порядком {o}: столько раз нужно прибавить P, чтобы вернуться в O. Точка {k}P = ({u}; {w}).', 'Over the field of 97 remainders the curve has {c} points plus the point at infinity. The model took P = ({x}, {y}) of order {o}: that is how many times P must be added to come back to O. The point {k}P = ({u}, {w}).'), { c: String(s.cloud.length), cn: pluralRu(s.cloud.length, ['точка', 'точки', 'точек']), x: String(s.multiples[0]?.[0] ?? ''), y: String(s.multiples[0]?.[1] ?? ''), o: String(s.order), k: String(s.multiples.length), u: String(last?.[0] ?? ''), w: String(last?.[1] ?? '') });
     }
     if (s.singular) return fmt(bi('4a³ + 27b² = 0: у кривой особая точка S = ({x}; 0), в которой у неё нет касательной. Прямая через особую точку и ещё одну точку не пересекает кривую в третьей, и сложение ломается.', '4a³ + 27b² = 0: the curve has a singular point S = ({x}, 0) with no tangent. A line through the singular point and one more point does not meet the curve at a third point, and addition breaks.'), { x: r2(s.singular[0]) });
     if (!s.sum) return bi('P и Q стоят друг над другом: прямая через них вертикальна и третьей точки на кривой нет. Тогда P + Q = O, точка на бесконечности, а Q = −P.', 'P and Q are one above the other: the line through them is vertical and has no third point on the curve. Then P + Q = O, the point at infinity, and Q = −P.');

@@ -6,7 +6,7 @@
 // степени двойки» replaces m by the next power of two, as tables that double
 // their size do.
 
-import { bi, fmt, t } from '../../../core/i18n';
+import { bi, fmt, pluralRu, t } from '../../../core/i18n';
 import '../../deep/explainers/explainers.css';
 import { el, rect, text, type Frame, type Params, type Scene } from '../../deep/explainers/kit';
 import { bucketLoads, gcd } from './logic';
@@ -38,13 +38,13 @@ export function bucketRun(p: Params, broken: Set<string>): Frame<BucketState>[] 
   const g = gcd(m, step);
   const half = Math.floor(m / 4);
   return [
-    { id: 'start', caption: fmt(bi('Таблица на {m} корзин. Ключи 0, {s}, {s2}, … падают в корзину номер «ключ mod {m}».', 'A table of {m} buckets. The keys 0, {s}, {s2}, … fall into the bucket numbered “key mod {m}”.'), { m: String(m), s: String(step), s2: String(2 * step) }), focus: 'buckets', state: st(0) },
-    { id: 'some', caption: fmt(bi('Упало {k} ключей, занято корзин: {u}.', '{k} keys have fallen, and {u} buckets are taken.'), { k: String(half), u: String(st(half).used) }), focus: 'buckets', state: st(half) },
+    { id: 'start', caption: fmt(bi('Таблица на {m} {mn}. Ключи 0, {s}, {s2}, … падают в корзину номер «ключ mod {m}».', 'A table of {m} buckets. The keys 0, {s}, {s2}, … fall into the bucket numbered “key mod {m}”.'), { m: String(m), mn: pluralRu(m, ['корзину', 'корзины', 'корзин']), s: String(step), s2: String(2 * step) }), focus: 'buckets', state: st(0) },
+    { id: 'some', caption: fmt(bi('Упало {k} {kn}, занято корзин: {u}.', '{k} keys have fallen, and {u} buckets are taken.'), { k: String(half), kn: pluralRu(half, ['ключ', 'ключа', 'ключей']), u: String(st(half).used) }), focus: 'buckets', state: st(half) },
     {
       id: 'all',
       caption: g === 1
-        ? fmt(bi('Упало {k} ключей, и заняты все {m} корзин, по {l} ключа в каждой: НОД({s}, {m}) = 1, и шаг {s} обходит все остатки.', '{k} keys have fallen, and all {m} buckets are taken, {l} keys in each: gcd({s}, {m}) = 1, and the step {s} goes through every remainder.'), { k: String(keys), m: String(m), l: String(keys / m), s: String(step) })
-        : fmt(bi('Упало {k} ключей, но занято только {u} корзин из {m}: НОД({s}, {m}) = {g}, поэтому все ключи попадают в корзины с номерами, кратными {g}. Доля занятых — 1/{g}, и в каждой занятой корзине в {g} раз больше ключей, чем могло бы быть.', '{k} keys have fallen, but only {u} of {m} buckets are taken: gcd({s}, {m}) = {g}, so every key lands in a bucket whose number is a multiple of {g}. The share taken is 1/{g}, and each taken bucket holds {g} times as many keys as it could.'), { k: String(keys), u: String(m / g), m: String(m), s: String(step), g: String(g) }),
+        ? fmt(bi('Упало {k} {kn}, и заняты все {m} {mn}, по {l} {ln} в каждой: НОД({s}, {m}) = 1, и шаг {s} обходит все остатки.', '{k} keys have fallen, and all {m} buckets are taken, {l} keys in each: gcd({s}, {m}) = 1, and the step {s} goes through every remainder.'), { k: String(keys), kn: pluralRu(keys, ['ключ', 'ключа', 'ключей']), m: String(m), mn: pluralRu(m, ['корзина', 'корзины', 'корзин']), l: String(keys / m), ln: pluralRu(keys / m, ['ключу', 'ключа', 'ключей']), s: String(step) })
+        : fmt(bi('Упало {k} {kn}, но занято только {u} {un} из {m}: НОД({s}, {m}) = {g}, поэтому все ключи попадают в корзины с номерами, кратными {g}. Доля занятых — 1/{g}, и в каждой занятой корзине в {g} {gn} больше ключей, чем могло бы быть.', '{k} keys have fallen, but only {u} of {m} buckets are taken: gcd({s}, {m}) = {g}, so every key lands in a bucket whose number is a multiple of {g}. The share taken is 1/{g}, and each taken bucket holds {g} times as many keys as it could.'), { k: String(keys), kn: pluralRu(keys, ['ключ', 'ключа', 'ключей']), u: String(m / g), un: pluralRu(m / g, ['корзина', 'корзины', 'корзин']), m: String(m), s: String(step), g: String(g), gn: pluralRu(g, ['раз', 'раза', 'раз']) }),
       focus: 'count',
       state: st(keys),
     },
@@ -100,12 +100,12 @@ export const bucketScene: Scene<BucketState> = {
     bk.append(text(x0, y0 + H + 16, '0', 'dx-small dx-mono dx-muted'), text(x0 + W, y0 + H + 16, String(s.m - 1), 'dx-small dx-mono dx-muted', 0, 'end'));
     g.append(bk);
     const tx = nw ? 20 : x0 + W + 30, ty = nw ? y0 + H + 50 : 60;
-    g.append(el('count', bucketScene, f.focus === 'count' ? 'dx-focus' : '', text(tx, ty, t(fmt(bi('занято: {u} из {m}', 'taken: {u} of {m}'), { u: String(s.used), m: String(s.m) })), 'dx-big'), text(tx, ty + 28, t(fmt(bi('доля занятых: {p} %', 'share taken: {p}%'), { p: String(Math.round((1000 * s.used) / s.m) / 10).replace('.', t(bi(',', '.'))) })), 'dx-small'), text(tx, ty + 52, t(fmt(bi('НОД({s}, {m}) = {g}', 'gcd({s}, {m}) = {g}'), { s: String(s.step), m: String(s.m), g: String(gcd(s.step, s.m)) })), 'dx-small dx-mono')));
+    g.append(el('count', bucketScene, f.focus === 'count' ? 'dx-focus' : '', text(tx, ty, t(fmt(bi('занято: {u} из {m}', 'taken: {u} of {m}'), { u: String(s.used), un: pluralRu(s.used, ['корзина', 'корзины', 'корзин']), m: String(s.m) })), 'dx-big'), text(tx, ty + 28, t(fmt(bi('доля занятых: {p} %', 'share taken: {p}%'), { p: String(Math.round((1000 * s.used) / s.m) / 10).replace('.', t(bi(',', '.'))) })), 'dx-small'), text(tx, ty + 52, t(fmt(bi('НОД({s}, {m}) = {g}', 'gcd({s}, {m}) = {g}'), { s: String(s.step), m: String(s.m), g: String(gcd(s.step, s.m)) })), 'dx-small dx-mono')));
   },
   delta(_p, next, c) {
     const s = next[next.length - 1]?.state;
     if (!s || c.kind !== 'param') return null;
-    return fmt(bi('Теперь занято {u} корзин из {m}.', 'Now {u} of {m} buckets are taken.'), { u: String(s.used), m: String(s.m) });
+    return fmt(bi('Теперь занято {u} {un} из {m}.', 'Now {u} of {m} buckets are taken.'), { u: String(s.used), un: pluralRu(s.used, ['корзина', 'корзины', 'корзин']), m: String(s.m) });
   },
   done: bi('При m = 1000 и шаге 8 заняты 125 корзин: это рабочая задача модуля. Переключите m на 1009 и убедитесь, что заняты все. Затем включите поломку и посмотрите, что случится с таблицей на 1009 корзин, когда она вырастет до 1024.', 'With m = 1000 and step 8, 125 buckets are taken: this is the working problem of the module. Switch m to 1009 and see that all are taken. Then turn on the break and watch what happens to the 1009-bucket table when it grows to 1024.'),
 };

@@ -6,7 +6,7 @@
 // other group has exactly p strings when p is prime, so p divides aᵖ − a.
 // The break «p составное» takes p = 4 or 6, and groups of 2 or 3 appear.
 
-import { bi, fmt, t } from '../../../core/i18n';
+import { bi, fmt, pluralRu, t } from '../../../core/i18n';
 import '../../deep/explainers/explainers.css';
 import { el, rect, text, type Frame, type Params, type Scene } from '../../deep/explainers/kit';
 import { necklaces } from './logic';
@@ -39,12 +39,12 @@ export function necklaceRun(prm: Params, broken: Set<string>): Frame<NecklaceSta
   const st = (shown: number): NecklaceState => ({ p, a, groups, shown, composite });
   const total = a ** p;
   return [
-    { id: 'strings', caption: fmt(bi('Строк из {p} бусин {a} цветов: цвет каждой бусины выбирают по очереди из {a}, поэтому строк {a}{sp} = {total}.', 'Strings of {p} beads in {a} colours: the colour of each bead is chosen in turn out of {a}, so there are {a}{sp} = {total} strings.'), { p: String(p), a: String(a), sp: sup(p), total: String(total) }), focus: 'groups', state: st(-1) },
+    { id: 'strings', caption: fmt(bi('Строк из {p} {pn} {a} цветов: цвет каждой бусины выбирают по очереди из {a}, поэтому строк {a}{sp} = {total}.', 'Strings of {p} beads in {a} colours: the colour of each bead is chosen in turn out of {a}, so there are {a}{sp} = {total} strings.'), { p: String(p), pn: pluralRu(p, ['бусины', 'бусин', 'бусин']), a: String(a), sp: sup(p), total: String(total) }), focus: 'groups', state: st(-1) },
     { id: 'mono', caption: fmt(bi('Свяжем концы строки в кольцо. Одноцветные кольца при повороте не меняются, их {m}: по одному на цвет.', 'Join the ends of each string into a ring. One-colour rings do not change when turned, and there are {m} of them: one per colour.'), { m: String(mono) }), focus: 'mono', state: st(mono) },
     {
       id: 'rest',
       caption: !composite
-        ? fmt(bi('Каждое из остальных колец даёт ровно {p} разных строк — по одной на поворот. Значит, {total} − {a} = {d} строк делятся на кучки по {p}: {a}{sp} − {a} делится на {p}. Это малая теорема Ферма.', 'Each of the other rings gives exactly {p} different strings, one per rotation. So the {total} − {a} = {d} strings split into heaps of {p}: {a}{sp} − {a} is divisible by {p}. This is Fermat’s little theorem.'), { p: String(p), sp: sup(p), total: String(total), a: String(a), d: String(total - a) })
+        ? fmt(bi('Каждое из остальных колец даёт ровно {p} {pd} — по одной на поворот. Значит, {total} − {a} = {d} {dn} делятся на кучки по {p}: {a}{sp} − {a} делится на {p}. Это малая теорема Ферма.', 'Each of the other rings gives exactly {p} different strings, one per rotation. So the {total} − {a} = {d} strings split into heaps of {p}: {a}{sp} − {a} is divisible by {p}. This is Fermat’s little theorem.'), { p: String(p), pd: pluralRu(p, ['разную строку', 'разные строки', 'разных строк']), sp: sup(p), total: String(total), a: String(a), d: String(total - a), dn: pluralRu(total - a, ['строка', 'строки', 'строк']) })
         : fmt(bi('При p = {p} кучки бывают размера {sizes}: строка вроде {ex} совпадает с собой уже после поворота на часть круга. Поэтому {total} − {a} = {d} на {p} делиться не обязано{div}.', 'For p = {p} heaps come in sizes {sizes}: a string like {ex} matches itself after turning part of the way. So {total} − {a} = {d} need not be divisible by {p}{div}.'), { p: String(p), sizes: sizes.join(', '), ex: groups.find((gr) => gr.length > 1 && gr.length < p)?.[0] ?? '', total: String(total), a: String(a), d: String(total - a), div: (total - a) % p === 0 ? '' : t(bi(', и здесь не делится', ', and here it is not')) }),
       focus: 'groups',
       state: st(groups.length),

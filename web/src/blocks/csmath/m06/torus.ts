@@ -5,7 +5,7 @@
 // visible; with a common divisor some cells stay empty. The break «шаг 2 по
 // столбцам» moves the token two columns at a time.
 
-import { bi, fmt, t } from '../../../core/i18n';
+import { bi, fmt, pluralRu, t } from '../../../core/i18n';
 import '../../deep/explainers/explainers.css';
 import { el, rect, text, type Frame, type Params, type Scene } from '../../deep/explainers/kit';
 import { gcd } from './logic';
@@ -53,10 +53,10 @@ export function torusRun(p: Params, broken: Set<string>): Frame<TorusState>[] {
       caption: !last
         ? fmt(bi('Шаг {k}: число {k1} даёт остатки {r} и {c}, и фишка в клетке ({r}, {c}).', 'Step {k}: the number {k1} leaves the remainders {r} and {c}, and the token is in the cell ({r}, {c}).'), { k: String(k), k1: String(k - 1), r: String(path[k - 1][0]), c: String(path[k - 1][1]) })
         : double
-          ? fmt(bi('Фишка вернулась в начало после {k} шагов и обошла {k} клеток из {all}. При шаге 2 по столбцам она попадает только в столбцы, кратные НОД(2, {n}).', 'The token is back at the start after {k} steps and has visited {k} cells of {all}. With a step of 2 columns it reaches only the columns that are multiples of gcd(2, {n}).'), { k: String(k), all: String(m * n), n: String(n) })
+          ? fmt(bi('Фишка вернулась в начало после {k} {ks} и обошла {k} {kc} из {all}. При шаге 2 по столбцам она попадает только в столбцы, кратные НОД(2, {n}).', 'The token is back at the start after {k} steps and has visited {k} cells of {all}. With a step of 2 columns it reaches only the columns that are multiples of gcd(2, {n}).'), { k: String(k), ks: pluralRu(k, ['шага', 'шагов', 'шагов']), kc: pluralRu(k, ['клетку', 'клетки', 'клеток']), all: String(m * n), n: String(n) })
           : gcd(m, n) === 1
-            ? fmt(bi('Фишка вернулась в начало после {k} шагов и обошла все {k} клеток. Каждая пара остатков (r, c) встретилась ровно один раз среди чисел от 0 до {k1}: это китайская теорема об остатках.', 'The token is back at the start after {k} steps and has visited all {k} cells. Every pair of remainders (r, c) occurred exactly once among the numbers from 0 to {k1}: this is the Chinese remainder theorem.'), { k: String(k), k1: String(k - 1) })
-            : fmt(bi('Фишка вернулась в начало уже после {k} шагов — это НОК({m}, {n}) — и обошла лишь {k} клеток из {all}. НОД({m}, {n}) = {g}, поэтому у пустых клеток остатки r и c разные при делении на {g}, и такой пары остатков не бывает.', 'The token is back at the start after only {k} steps, which is lcm({m}, {n}), and has visited just {k} cells of {all}. gcd({m}, {n}) = {g}, so the empty cells have r and c that differ on division by {g}, and no number has such a pair of remainders.'), { k: String(k), m: String(m), n: String(n), all: String(m * n), g: String(gcd(m, n)) }),
+            ? fmt(bi('Фишка вернулась в начало после {k} {ks} и обошла все {k} {kc}. Каждая пара остатков (r, c) встретилась ровно один раз среди чисел от 0 до {k1}: это китайская теорема об остатках.', 'The token is back at the start after {k} steps and has visited all {k} cells. Every pair of remainders (r, c) occurred exactly once among the numbers from 0 to {k1}: this is the Chinese remainder theorem.'), { k: String(k), ks: pluralRu(k, ['шага', 'шагов', 'шагов']), kc: pluralRu(k, ['клетку', 'клетки', 'клеток']), k1: String(k - 1) })
+            : fmt(bi('Фишка вернулась в начало уже после {k} {ks} — это НОК({m}, {n}) — и обошла лишь {k} {kc} из {all}. НОД({m}, {n}) = {g}, поэтому у пустых клеток остатки r и c разные при делении на {g}, и такой пары остатков не бывает.', 'The token is back at the start after only {k} steps, which is lcm({m}, {n}), and has visited just {k} cells of {all}. gcd({m}, {n}) = {g}, so the empty cells have r and c that differ on division by {g}, and no number has such a pair of remainders.'), { k: String(k), ks: pluralRu(k, ['шага', 'шагов', 'шагов']), kc: pluralRu(k, ['клетку', 'клетки', 'клеток']), m: String(m), n: String(n), all: String(m * n), g: String(gcd(m, n)) }),
       focus: last ? 'count' : 'token',
       state: st(k),
     });
@@ -130,7 +130,7 @@ export const torusScene: Scene<TorusState> = {
   delta(_p, next, c) {
     const s = next[next.length - 1]?.state;
     if (!s || (c.kind !== 'param' && c.kind !== 'action')) return null;
-    return fmt(bi('Таблица {m} × {n}: фишка обходит {v} клеток из {all}.', 'A {m} × {n} table: the token visits {v} cells of {all}.'), { m: String(s.m), n: String(s.n), v: String(s.visited), all: String(s.m * s.n) });
+    return fmt(bi('Таблица {m} × {n}: фишка обходит {v} {vn} из {all}.', 'A {m} × {n} table: the token visits {v} cells of {all}.'), { m: String(s.m), n: String(s.n), v: String(s.visited), vn: pluralRu(s.visited, ['клетку', 'клетки', 'клеток']), all: String(s.m * s.n) });
   },
   done: bi('Сравните таблицы 3 × 5 и 4 × 6. Потом найдите в таблице 3 × 5 клетку (2, 3): число в ней — ответ на систему «остаток 2 при делении на 3 и остаток 3 при делении на 5».', 'Compare the 3 × 5 and 4 × 6 tables. Then find the cell (2, 3) in the 3 × 5 table: the number in it answers the system “remainder 2 on division by 3 and remainder 3 on division by 5”.'),
 };

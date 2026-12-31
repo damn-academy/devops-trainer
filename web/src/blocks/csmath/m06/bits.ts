@@ -6,11 +6,12 @@
 // 2048 bits the second counter is a number of 617 digits. The break «забыли
 // возвести в квадрат» skips the squaring, and the result no longer matches.
 
-import { bi, fmt, t } from '../../../core/i18n';
+import { bi, fmt, pluralRu, t } from '../../../core/i18n';
 import '../../deep/explainers/explainers.css';
 import { el, rect, text, type Frame, type Params, type Scene } from '../../deep/explainers/kit';
 import { fastCount, powmod } from './logic';
 import '../csmath.css';
+import { sup } from '../shared';
 
 export const EXPONENTS = ['13', '100', '1000', '65537', '2048bit'];
 const BIG = (1n << 2048n) - 1n;
@@ -38,7 +39,7 @@ export function bitsRun(p: Params, broken: Set<string>): Frame<BitsState>[] {
   const nosquare = broken.has('nosquare');
   const truth = Number(powmod(BigInt(base), e, N));
   const naive = (e - 1n).toString();
-  const frames: Frame<BitsState>[] = [{ id: 'start', caption: fmt(bi('Показатель e = {e} в двоичной записи: {len} битов. Значение держим по модулю 1000, то есть храним последние три цифры {b}ᵉ.', 'The exponent e = {e} in binary: {len} bits. The value is kept modulo 1000, that is, we keep the last three digits of {b}ᵉ.'), { e: bits.length > 20 ? '2²⁰⁴⁸ − 1' : e.toString(), len: String(bits.length), b: String(base) }), focus: 'tape', state: { base, bits, read: 0, value: 1, mults: 0, naive, truth, nosquare } }];
+  const frames: Frame<BitsState>[] = [{ id: 'start', caption: fmt(bi('Показатель e = {e} в двоичной записи: {len} {ln}. Значение держим по модулю 1000, то есть храним последние три цифры {b}ᵉ.', 'The exponent e = {e} in binary: {len} bits. The value is kept modulo 1000, that is, we keep the last three digits of {b}ᵉ.'), { e: bits.length > 20 ? '2²⁰⁴⁸ − 1' : e.toString(), len: String(bits.length), ln: pluralRu(bits.length, ['бит', 'бита', 'битов']), b: String(base) }), focus: 'tape', state: { base, bits, read: 0, value: 1, mults: 0, naive, truth, nosquare } }];
   let v = 1n, mults = 0;
   const show = bits.length <= 20 ? [...Array(bits.length).keys()] : [0, 1, 2, 3, bits.length - 2, bits.length - 1];
   for (let i = 0; i < bits.length; i++) {
@@ -51,7 +52,7 @@ export function bitsRun(p: Params, broken: Set<string>): Frame<BitsState>[] {
       caption: last
         ? nosquare
           ? fmt(bi('Все биты прочитаны, но без возведения в квадрат каждый бит прибавил к показателю единицу, а не удвоил прочитанное: получилось {v}, а настоящие последние цифры — {tr}.', 'All bits are read, but without squaring each bit added one to the exponent instead of doubling what was read: the result is {v}, while the true last digits are {tr}.'), { v: String(v).padStart(3, '0'), tr: String(truth).padStart(3, '0') })
-          : fmt(bi('Все {len} битов прочитаны: {b}ᵉ оканчивается на {v}. Умножений понадобилось {m}, а при умножении подряд их было бы {nv}.', 'All {len} bits are read: {b}ᵉ ends in {v}. It took {m} multiplications, while multiplying in a row would take {nv}.'), { len: String(bits.length), b: String(base), v: String(v).padStart(3, '0'), m: String(mults), nv: naive.length > 12 ? t(bi(`число из ${naive.length} цифр`, `a number of ${naive.length} digits`)) : naive })
+          : fmt(bi('Все биты прочитаны: {b}ᵉ оканчивается на {v}. Умножений понадобилось {m}, а при умножении подряд их было бы {nv}.', 'All {len} bits are read: {b}ᵉ ends in {v}. It took {m} multiplications, while multiplying in a row would take {nv}.'), { len: String(bits.length), b: String(base), v: String(v).padStart(3, '0'), m: String(mults), nv: naive.length > 12 ? t(bi(`число из ${naive.length} цифр`, `a number of ${naive.length} digits`)) : naive })
         : fmt(bi('Бит {i} равен {bit}: {sq}{mul}. Прочитанная часть показателя удвоилась{plus}.', 'Bit {i} is {bit}: {sq}{mul}. The part of the exponent read so far has doubled{plus}.'), { i: String(i + 1), bit: bits[i], sq: i === 0 ? t(bi('начинаем с основания', 'start from the base')) : nosquare ? t(bi('квадрат пропущен', 'the squaring is skipped')) : t(bi('возводим в квадрат', 'square')), mul: bits[i] === '1' && i > 0 ? t(bi(' и умножаем на основание', ' and multiply by the base')) : '', plus: bits[i] === '1' && i > 0 ? t(bi(' и выросла на 1', ' and grown by 1')) : '' }),
       focus: last ? 'count' : 'tape',
       state: { base, bits, read: i + 1, value: Number(v), mults, naive, truth, nosquare },
@@ -117,7 +118,7 @@ export const bitsScene: Scene<BitsState> = {
     const cx = nw ? 20 : 20, cy = nw ? 150 : 150;
     g.append(el('count', bitsScene, f.focus === 'count' ? 'dx-focus' : '',
       text(cx, cy, t(fmt(bi('умножений по битам: {m}', 'multiplications by bits: {m}'), { m: String(s.mults) })), 'dx-big'),
-      text(cx, cy + 32, t(fmt(bi('умножений подряд: {n}', 'multiplications in a row: {n}'), { n: nv.length > 14 ? t(bi(`≈ ${nv[0]},${nv.slice(1, 3)}·10^${nv.length - 1}`, `≈ ${nv[0]}.${nv.slice(1, 3)}·10^${nv.length - 1}`)) : nv })), 'dx-small')));
+      text(cx, cy + 32, t(fmt(bi('умножений подряд: {n}', 'multiplications in a row: {n}'), { n: nv.length > 14 ? t(bi(`≈ ${nv[0]},${nv.slice(1, 3)}·10${sup(nv.length - 1)}`, `≈ ${nv[0]}.${nv.slice(1, 3)}·10${sup(nv.length - 1)}`)) : nv })), 'dx-small')));
     if (s.read === L) g.append(text(cx, cy + 62, t(fmt(bi('по формуле: {c}; pow(a, e, 1000) = {tr}', 'by the formula: {c}; pow(a, e, 1000) = {tr}'), { c: String(fastCount(BigInt('0b' + s.bits))), tr: String(s.truth).padStart(3, '0') })), `dx-small ${s.nosquare && s.value !== s.truth ? 'dx-errt' : 'dx-muted'}`));
   },
   delta(_p, next, c) {

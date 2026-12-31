@@ -79,7 +79,7 @@ function caption(st: CompressState, last: boolean): Bi {
   );
   if (!last) return bi(`Слагаемых ${st.r}: проступают круг, полоса и шахматный квадрат, сохранено ${lgr} энергии.`, `${st.r} terms: the disc, the bar and the chequered square show through, and ${lge} of the energy is kept.`);
   return bi(
-    `Ранг ${st.k}: хранится ${stored(st.k)} из ${SIZE * SIZE} чисел, сохранено ${lgr} энергии. Квадрат ошибки равен сумме квадратов отброшенных сингулярных чисел.`,
+    `Ранг ${st.k}: хранится ${stored(st.k)} из 4096 чисел, сохранено ${lgr} энергии. Квадрат ошибки равен сумме квадратов отброшенных сингулярных чисел.`,
     `Rank ${st.k}: ${stored(st.k)} numbers are stored instead of ${SIZE * SIZE}, and ${lge} of the energy is kept. The squared error equals the sum of the squares of the dropped singular values.`,
   );
 }
@@ -202,7 +202,7 @@ export const compressModel: PlaneModel<CompressState> = {
     const line = (key: string, y: number, label: string, state?: string): Obj => ({ key, kind: 'text', x: v.narrow ? 10 : 10, y, w: v.narrow ? 340 : 310, h: 16, label, state, props: { size: 'small' } });
     return [
       { key: 'pic', kind: 'cs-pixels', x: x0, y: y0, w: side, h: side, card: 'pic', props: { img: st.img } },
-      line('c-rank', ty, t(bi(`ранг ${st.r}: ${stored(st.r)} из ${SIZE * SIZE} чисел (${pct(stored(st.r) / (SIZE * SIZE), 'ru')})`, `rank ${st.r}: ${stored(st.r)} of ${SIZE * SIZE} numbers (${pct(stored(st.r) / (SIZE * SIZE), 'en')})`))),
+      line('c-rank', ty, t(bi(`ранг ${st.r}: ${stored(st.r)} из 4096 чисел (${pct(stored(st.r) / (SIZE * SIZE), 'ru')})`, `rank ${st.r}: ${stored(st.r)} of ${SIZE * SIZE} numbers (${pct(stored(st.r) / (SIZE * SIZE), 'en')})`))),
       line('c-energy', ty + 18, t(bi(`энергия: ${pct(st.energy, 'ru')}`, `energy: ${pct(st.energy, 'en')}`)), st.smallest ? 'err' : undefined),
       line('c-error', ty + 36, `‖A − Aₖ‖² = ${num(Math.round(st.err2 * 100) / 100, lg)} = Σ σᵢ² (i > ${st.r})`),
     ];
@@ -215,7 +215,7 @@ export const compressModel: PlaneModel<CompressState> = {
   },
   describe: (f) => {
     const st = f.state;
-    return bi(`Картинка собрана из ${st.r} ${termsRu(st.r)}${st.smallest ? ' с самыми маленькими σ' : ''}: хранится ${stored(st.r)} из ${SIZE * SIZE} чисел, сохранено ${pct(st.energy, 'ru')} энергии.`, `The picture is assembled from ${st.r} ${st.r === 1 ? 'term' : 'terms'}${st.smallest ? ' with the smallest σ' : ''}: ${stored(st.r)} numbers of ${SIZE * SIZE} are stored, and ${pct(st.energy, 'en')} of the energy is kept.`);
+    return bi(`Картинка собрана из ${st.r} ${termsRu(st.r)}${st.smallest ? ' с самыми маленькими σ' : ''}: хранится ${stored(st.r)} из 4096 чисел, сохранено ${pct(st.energy, 'ru')} энергии.`, `The picture is assembled from ${st.r} ${st.r === 1 ? 'term' : 'terms'}${st.smallest ? ' with the smallest σ' : ''}: ${stored(st.r)} numbers of ${SIZE * SIZE} are stored, and ${pct(st.energy, 'en')} of the energy is kept.`);
   },
   delta: (_prev, next, c) => {
     const st = next[next.length - 1]?.state;

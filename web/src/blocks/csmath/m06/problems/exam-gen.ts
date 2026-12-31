@@ -5,6 +5,7 @@
 import { bi } from '../../../../core/i18n';
 import type { MathGenerator } from '../../../../engine/mathcheck/gen';
 import { crt2, gcd, inverse, phi, powmod } from '../logic';
+import { sup } from '../../shared';
 
 const P3 = [101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199];
 const pm = (a: number, k: number, n: number) => Number(powmod(BigInt(a), BigInt(k), BigInt(n)));
@@ -60,7 +61,7 @@ export const eulerBig: MathGenerator = {
     const r = pm(a, k, n);
     const wrong = pm(a, k % (n - 1), n);
     return {
-      vars: { a: String(a), k: String(k), n: String(n) },
+      vars: { a: String(a), k: String(k), kS: sup(k), n: String(n) },
       spec: { type: 'number', value: String(r), exact: true, mistakes: [{ id: 'nminus1', answer: String(wrong), why: bi(`${n} составное: показатель сокращают по модулю φ(${n}) = ${phi(n)}, а не ${n - 1}.`, `${n} is composite: the exponent is reduced modulo φ(${n}) = ${phi(n)}, not ${n - 1}.`) }].filter((m) => m.answer !== String(r)) },
       sympy: { params: { a, k, n }, ref: String(r) },
       difficulty: { steps: 4, magnitude: 3 },
@@ -81,7 +82,7 @@ export const fermatBig: MathGenerator = {
     const r = pm(a, k, n);
     const wrong = pm(a, k % n, n);
     return {
-      vars: { a: String(a), k: String(k), p: String(n) },
+      vars: { a: String(a), k: String(k), kS: sup(k), p: String(n) },
       spec: { type: 'number', value: String(r), exact: true, mistakes: [{ id: 'modp', answer: String(wrong), why: bi(`Показатель сокращают по модулю p − 1 = ${n - 1}, а не по модулю p.`, `The exponent is reduced modulo p − 1 = ${n - 1}, not modulo p.`) }].filter((m) => m.answer !== String(r)) },
       sympy: { params: { a, k, p: n }, ref: String(r) },
       difficulty: { steps: 4, magnitude: 3 },
@@ -146,7 +147,7 @@ export const towerDigits: MathGenerator = {
     const r = Number(powmod(BigInt(a), e, 100n));
     const wrong = Number(powmod(BigInt(a), e % 100n, 100n));
     return {
-      vars: { a: String(a), b: String(b), c: String(c) },
+      vars: { a: String(a), b: String(b), c: String(c), cS: sup(c) },
       spec: { type: 'number', value: String(r), exact: true, mistakes: [{ id: 'mod100', answer: String(wrong), why: bi('Показатель нельзя сокращать по модулю 100: по теореме Эйлера его сокращают по модулю φ(100) = 40.', 'The exponent cannot be reduced modulo 100: by Euler’s theorem it is reduced modulo φ(100) = 40.') }].filter((m) => m.answer !== String(r)) },
       sympy: { params: { a, b, c }, ref: String(r) },
       difficulty: { steps: 4, magnitude: a },

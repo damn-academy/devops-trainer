@@ -5,7 +5,7 @@
 // makes subtraction keep the sign of the dividend, and the hand points at a
 // mark the dial does not have.
 
-import { bi, fmt, t } from '../../../core/i18n';
+import { bi, fmt, pluralRu, t } from '../../../core/i18n';
 import '../../deep/explainers/explainers.css';
 import { el, line, rect, text, type Frame, type Params, type Scene } from '../../deep/explainers/kit';
 import { mod } from './logic';
@@ -35,7 +35,7 @@ export function clockRun(p: Params, broken: Set<string>): Frame<ClockState>[] {
     return { n, raw, shown, turns: Math.floor(raw / n), expr, done, cstyle };
   };
   const frames: Frame<ClockState>[] = [{ id: 'start', caption: fmt(bi('Циферблат с {n} делениями, от 0 до {m}. Стрелка стоит на 0; будем считать {e}.', 'A dial with {n} marks, from 0 to {m}. The hand is at 0; we shall compute {e}.'), { n: String(n), m: String(n - 1), e: expr }), focus: 'dial', state: st(0) }];
-  frames.push({ id: 'a', caption: fmt(bi('Стрелка прошла {a} делений и стоит на {r}.', 'The hand has gone {a} marks and stands at {r}.'), { a: String(a), r: String(mod(a, n)) }), focus: 'hand', state: st(a) });
+  frames.push({ id: 'a', caption: fmt(bi('Стрелка прошла {a} {an} и стоит на {r}.', 'The hand has gone {a} marks and stands at {r}.'), { a: String(a), an: pluralRu(a, ['деление', 'деления', 'делений']), r: String(mod(a, n)) }), focus: 'hand', state: st(a) });
   let raw = a;
   if (op === 'mul') {
     const reps = Math.max(b, 0);
@@ -44,21 +44,21 @@ export function clockRun(p: Params, broken: Set<string>): Frame<ClockState>[] {
     frames.pop();
     for (const k of shown) {
       raw = a * k;
-      frames.push({ id: `m-${k}`, caption: fmt(bi('Шаг {a} повторён {k} раз: стрелка прошла {raw} делений, сделала полных оборотов {t} и стоит на {r}.', 'The step of {a} has been repeated {k} times: the hand has gone {raw} marks, made {t} full turns and stands at {r}.'), { a: String(a), k: String(k), raw: String(raw), t: String(Math.floor(raw / n)), r: String(mod(raw, n)) }), focus: 'hand', state: st(raw) });
+      frames.push({ id: `m-${k}`, caption: fmt(bi('Шаг {a} повторён {k} {kn}: стрелка прошла {raw} {rn}, сделала полных оборотов {t} и стоит на {r}.', 'The step of {a} has been repeated {k} times: the hand has gone {raw} marks, made {t} full turns and stands at {r}.'), { a: String(a), k: String(k), kn: pluralRu(k, ['раз', 'раза', 'раз']), raw: String(raw), rn: pluralRu(raw, ['деление', 'деления', 'делений']), t: String(Math.floor(raw / n)), tn: pluralRu(Math.floor(raw / n), ['полный оборот', 'полных оборота', 'полных оборотов']), r: String(mod(raw, n)) }), focus: 'hand', state: st(raw) });
     }
     raw = a * b;
   } else {
     raw = op === 'add' ? a + b : a - b;
     frames.push({ id: 'b', caption: op === 'add'
-      ? fmt(bi('Ещё {b} делений вперёд: всего {raw}, это {t} полных оборотов и ещё {r}.', '{b} more marks forward: {raw} in all, which is {t} full turns and {r} more.'), { b: String(b), raw: String(raw), t: String(Math.floor(raw / n)), r: String(mod(raw, n)) })
-      : fmt(bi('{b} делений назад: всего {raw}.', '{b} marks back: {raw} in all.'), { b: String(b), raw: String(raw).replace('-', '−') }), focus: 'hand', state: st(raw) });
+      ? fmt(bi('Ещё {b} {bn} вперёд: всего {raw}, это {t} {tn} и ещё {r}.', '{b} more marks forward: {raw} in all, which is {t} full turns and {r} more.'), { b: String(b), bn: pluralRu(b, ['деление', 'деления', 'делений']), raw: String(raw), t: String(Math.floor(raw / n)), tn: pluralRu(Math.floor(raw / n), ['полный оборот', 'полных оборота', 'полных оборотов']), r: String(mod(raw, n)) })
+      : fmt(bi('{b} {bn} назад: всего {raw}.', '{b} marks back: {raw} in all.'), { b: String(b), bn: pluralRu(b, ['деление', 'деления', 'делений']), raw: String(raw).replace('-', '−') }), focus: 'hand', state: st(raw) });
   }
   const r = mod(raw, n);
   frames.push({
     id: 'end',
     caption: cstyle && raw < 0
       ? fmt(bi('Остаток взят как в C и Java: {raw} % {n} = {s}. Такого деления на циферблате нет, и стрелке некуда указать. По теореме о делении остаток от 0 до {m}: {raw} = {n}·({q}) + {r}, то есть {e} ≡ {r} (mod {n}).', 'The remainder is taken as in C and Java: {raw} % {n} = {s}. The dial has no such mark, and the hand has nowhere to point. By the division theorem the remainder is from 0 to {m}: {raw} = {n}·({q}) + {r}, that is, {e} ≡ {r} (mod {n}).'), { raw: String(raw).replace('-', '−'), n: String(n), s: String(raw % n).replace('-', '−'), m: String(n - 1), q: String(Math.floor(raw / n)).replace('-', '−'), r: String(r), e: expr })
-      : fmt(bi('Итог: {e} = {raw}, это {t} полных оборотов и остаток {r}. На циферблате {e} ≡ {r} (mod {n}): числа {raw} и {r} дают одинаковый остаток при делении на {n}.', 'The result: {e} = {raw}, which is {t} full turns and the remainder {r}. On the dial {e} ≡ {r} (mod {n}): the numbers {raw} and {r} leave the same remainder when divided by {n}.'), { e: expr, raw: String(raw).replace('-', '−'), t: String(Math.floor(raw / n)).replace('-', '−'), r: String(r), n: String(n) }),
+      : fmt(bi('Итог: {e} = {raw}, это {t} {tn} и остаток {r}. На циферблате {e} ≡ {r} (mod {n}): числа {raw} и {r} дают одинаковый остаток при делении на {n}.', 'The result: {e} = {raw}, which is {t} full turns and the remainder {r}. On the dial {e} ≡ {r} (mod {n}): the numbers {raw} and {r} leave the same remainder when divided by {n}.'), { e: expr, raw: String(raw).replace('-', '−'), t: String(Math.floor(raw / n)).replace('-', '−'), tn: pluralRu(Math.floor(raw / n), ['полный оборот', 'полных оборота', 'полных оборотов']), r: String(r), n: String(n) }),
     focus: 'turns',
     state: st(raw, true),
   });

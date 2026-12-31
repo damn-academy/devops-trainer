@@ -6,7 +6,7 @@
 // B·y. The break «кружка B протекает» loses a litre from B after every move:
 // the rule fails, because the moves are no longer exact.
 
-import { bi, fmt, t } from '../../../core/i18n';
+import { bi, fmt, pluralRu, t } from '../../../core/i18n';
 import '../../deep/explainers/explainers.css';
 import { el, line, rect, text, type Act, type Frame, type Params, type Scene } from '../../deep/explainers/kit';
 import { gcd, jugMove, reachableAmounts, type JugMove } from './logic';
@@ -43,7 +43,7 @@ export function jugRun(p: Params, broken: Set<string>): Frame<JugState>[] {
   const frames: Frame<JugState>[] = [
     {
       id: 'start',
-      caption: fmt(bi('Кружки на {A} и {B} литров пусты. Делений на них нет, поэтому отмерить можно только «до краёв» или «пока не опустеет». НОД({A}, {B}) = {g}.', 'The {A}-litre and {B}-litre jugs are empty. They have no marks, so you can only measure “to the brim” or “until empty”. gcd({A}, {B}) = {g}.'), { A: String(A), B: String(B), g: String(g) }),
+      caption: fmt(bi('Кружки на {A} и {B} {Bn} пусты. Делений на них нет, поэтому отмерить можно только «до краёв» или «пока не опустеет». НОД({A}, {B}) = {g}.', 'The {A}-litre and {B}-litre jugs are empty. They have no marks, so you can only measure “to the brim” or “until empty”. gcd({A}, {B}) = {g}.'), { A: String(A), B: String(B), Bn: pluralRu(B, ['литр', 'литра', 'литров']), g: String(g) }),
       focus: 'jugs',
       state: { A, B, level, seen: [0], moves: 0, last: null, leak },
     },
@@ -134,7 +134,7 @@ export const jugsScene: Scene<JugState> = {
   delta(_prev, next, c) {
     const s = next[next.length - 1]?.state;
     if (!s) return null;
-    if (c.kind === 'param' && c.id === 'pair') return fmt(bi('Теперь кружки на {A} и {B} литров, НОД равен {g}.', 'The jugs now hold {A} and {B} litres, and the gcd is {g}.'), { A: String(s.A), B: String(s.B), g: String(gcd(s.A, s.B)) });
+    if (c.kind === 'param' && c.id === 'pair') return fmt(bi('Теперь кружки на {A} и {B} {Bn}, НОД равен {g}.', 'The jugs now hold {A} and {B} litres, and the gcd is {g}.'), { A: String(s.A), B: String(s.B), Bn: pluralRu(s.B, ['литр', 'литра', 'литров']), g: String(gcd(s.A, s.B)) });
     if (c.kind === 'action' && c.id !== 'reset') return fmt(bi('В кружках теперь {x} и {y} л.', 'The jugs now hold {x} and {y} l.'), { x: String(s.level[0]), y: String(s.level[1]) });
     return null;
   },

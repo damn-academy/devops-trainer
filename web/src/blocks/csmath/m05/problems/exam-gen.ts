@@ -1,9 +1,10 @@
 // Generators of the module 5 exam. They differ from the problems book: the
 // numbers are larger, and the jug tasks ask about a whole list of amounts.
 
-import { bi } from '../../../../core/i18n';
+import { bi, pluralRu } from '../../../../core/i18n';
 import type { MathGenerator } from '../../../../engine/mathcheck/gen';
 import { egcd, gcd, lcm } from '../logic';
+import { sup } from '../../shared';
 
 const pairCheck = (a: number, b: number, c: number) => (inp: { kind: string; values?: number[] }) => {
   if (inp.kind !== 'list' || inp.values?.length !== 2) return { pass: false, why: bi('Нужны два целых числа через запятую: x и y.', 'Two integers separated by a comma are needed: x and y.') };
@@ -73,7 +74,7 @@ export const jugSet: MathGenerator = {
     const list = [...cands].sort((x, y) => x - y);
     const yes = list.filter((v) => v % g === 0);
     return {
-      vars: { A: String(A), B: String(B), list: list.join(', ') },
+      vars: { A: String(A), B: String(B), Bn: pluralRu(B, ['литр', 'литра', 'литров']), list: list.join(', ') },
       spec: { type: 'set', value: yes.map(String), mistakes: [{ id: 'all', answer: `{${list.join(', ')}}`, why: bi(`Объём в кружках всегда делится на НОД(${A}, ${B}) = ${g}; числа, не кратные ${g}, получить нельзя.`, `The amount in the jugs is always divisible by gcd(${A}, ${B}) = ${g}; numbers that are not multiples of ${g} cannot be obtained.`) }] },
       sympy: { params: { A, B, list }, ref: yes.map(String) },
       difficulty: { steps: 3, magnitude: g },
@@ -95,7 +96,7 @@ export const jugCount: MathGenerator = {
     while (gcd(s, t) !== 1 || s === t) t = t === 11 ? 4 : t + 1;
     const A = g * s, B = g * t, M = Math.max(A, B);
     return {
-      vars: { A: String(A), B: String(B), M: String(M) },
+      vars: { A: String(A), B: String(B), Bn: pluralRu(B, ['литр', 'литра', 'литров']), M: String(M), Mn: pluralRu(M, ['литра', 'литров', 'литров']) },
       spec: { type: 'number', value: String(M / g), exact: true, mistakes: [{ id: 'all', answer: String(M), why: bi(`Достижимы только кратные НОД(${A}, ${B}) = ${g}.`, `Only multiples of gcd(${A}, ${B}) = ${g} can be reached.`) }] },
       sympy: { params: { A, B }, ref: String(M / g) },
       difficulty: { steps: 3, magnitude: g },
@@ -116,8 +117,8 @@ export const cronLcm: MathGenerator = {
     while (gcd(s, t) !== 1 || s === t) t = t === 13 ? 3 : t + 1;
     const a = g * s, b = g * t;
     return {
-      vars: { a: String(a), b: String(b) },
-      spec: { type: 'number', value: String(lcm(a, b)), exact: true, mistakes: [{ id: 'product', answer: String(a * b), why: bi(`У периодов есть общий делитель ${g}, поэтому задачи совпадут раньше, чем через ${a}·${b} минут.`, `The periods share the divisor ${g}, so the jobs coincide sooner than after ${a}·${b} minutes.`) }] },
+      vars: { a: String(a), an: pluralRu(a, ['минуту', 'минуты', 'минут']), b: String(b) },
+      spec: { type: 'number', value: String(lcm(a, b)), exact: true, mistakes: [{ id: 'product', answer: String(a * b), why: bi(`У периодов есть общий делитель ${g}, поэтому задачи совпадут раньше, чем через ${a}·${b} мин.`, `The periods share the divisor ${g}, so the jobs coincide sooner than after ${a}·${b} minutes.`) }] },
       sympy: { params: { a, b }, ref: String(lcm(a, b)) },
       difficulty: { steps: 3, magnitude: g / 3 },
     };
@@ -179,7 +180,7 @@ export const divisorCount: MathGenerator = {
     const tau = (e[0] + 1) * (e[1] + 1) * (e[2] + 1) * 2;
     const wrong = e[0] * e[1] * e[2] * 1;
     return {
-      vars: { n: String(n), f: `2^${e[0]}·3^${e[1]}·5^${e[2]}·${q}` },
+      vars: { n: String(n), f: `2${sup(e[0])}·3${sup(e[1])}·5${sup(e[2])}·${q}` },
       spec: { type: 'number', value: String(tau), exact: true, mistakes: [{ id: 'exps', answer: String(wrong), why: bi('Показатель e даёт e + 1 вариант, а не e: простое может входить в делитель и в нулевой степени.', 'An exponent e gives e + 1 choices, not e: a prime may also enter a divisor to the power zero.') }].filter((m) => m.answer !== String(tau)) },
       sympy: { params: { n }, ref: String(tau) },
       difficulty: { steps: 3, magnitude: tau / 8 },

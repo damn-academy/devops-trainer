@@ -20,8 +20,8 @@ const BEZOUT: ExamTask[] = [
 ];
 
 const JUGS: ExamTask[] = [
-  mathTask(E('jug-set'), math(E('jug-set-q'), bi('Кружки на {A} и {B} литров без делений, есть кран и раковина. Какие из объёмов {list} литров можно получить в одной из кружек? Запишите их через запятую.', 'Jugs of {A} and {B} litres without marks, with a tap and a sink. Which of the amounts {list} litres can be obtained in one of the jugs? Write them separated by commas.'), X.jugSet, { concepts: ['csmath.bezout', 'csmath.gcd'] }), { weight: 20, critical: true, pool: 'jugs' }),
-  mathTask(E('jug-count'), math(E('jug-count-q'), bi('Кружки на {A} и {B} литров без делений. Сколько разных объёмов из 1, 2, …, {M} литров можно получить в одной из кружек?', 'Jugs of {A} and {B} litres without marks. How many different amounts among 1, 2, …, {M} litres can be obtained in one of the jugs?'), X.jugCount, { concepts: ['csmath.bezout', 'csmath.gcd'] }), { weight: 20, critical: true, pool: 'jugs' }),
+  mathTask(E('jug-set'), math(E('jug-set-q'), bi('Кружки на {A} и {B} {Bn} без делений, есть кран и раковина. Какие из этих объёмов в литрах можно получить в одной из кружек: {list}? Запишите их через запятую.', 'Jugs of {A} and {B} litres without marks, with a tap and a sink. Which of the amounts {list} litres can be obtained in one of the jugs? Write them separated by commas.'), X.jugSet, { concepts: ['csmath.bezout', 'csmath.gcd'] }), { weight: 20, critical: true, pool: 'jugs' }),
+  mathTask(E('jug-count'), math(E('jug-count-q'), bi('Кружки на {A} и {B} {Bn} без делений. Сколько разных объёмов из 1, 2, …, {M} {Mn} можно получить в одной из кружек?', 'Jugs of {A} and {B} litres without marks. How many different amounts among 1, 2, …, {M} litres can be obtained in one of the jugs?'), X.jugCount, { concepts: ['csmath.bezout', 'csmath.gcd'] }), { weight: 20, critical: true, pool: 'jugs' }),
 ];
 
 const PROOF = [
@@ -30,7 +30,7 @@ const PROOF = [
 ];
 
 const GCD_LCM: ExamTask[] = [
-  mathTask(E('cron'), math(E('cron-q'), bi('Две плановые задачи сервера запускаются: первая каждые {a} минут, вторая каждые {b}. Сейчас они запустились одновременно. Через сколько минут это случится в следующий раз?', 'Two scheduled jobs of a server run: the first every {a} minutes, the second every {b}. They have just run together. After how many minutes will that happen next?'), X.cronLcm, { concepts: ['csmath.lcm'] }), { weight: 15, pool: 'gcd-lcm' }),
+  mathTask(E('cron'), math(E('cron-q'), bi('Две плановые задачи сервера запускаются: первая каждые {a} {an}, вторая каждые {b}. Сейчас они запустились одновременно. Через сколько минут это случится в следующий раз?', 'Two scheduled jobs of a server run: the first every {a} minutes, the second every {b}. They have just run together. After how many minutes will that happen next?'), X.cronLcm, { concepts: ['csmath.lcm'] }), { weight: 15, pool: 'gcd-lcm' }),
   mathTask(E('gcd'), math(E('gcd-q'), bi('Найдите НОД({a}, {b}).', 'Find gcd({a}, {b}).'), X.gcdBig, { concepts: ['csmath.gcd', 'csmath.euclid-algorithm'] }), { weight: 15, pool: 'gcd-lcm' }),
 ];
 

@@ -7,7 +7,7 @@
 // квадрату» is the algorithm by subtraction: one square per step, so 89 × 1
 // takes 89 steps instead of one.
 
-import { bi, fmt, t } from '../../../core/i18n';
+import { bi, fmt, pluralRu, t } from '../../../core/i18n';
 import '../../deep/explainers/explainers.css';
 import { el, rect, text, type Frame, type Params, type Scene } from '../../deep/explainers/kit';
 import { euclidSteps, gcd } from './logic';
@@ -60,7 +60,7 @@ export function squaresRun(p: Params, broken: Set<string>): Frame<SquaresState>[
         : fmt(bi('Шаг {k}: {a} = {q}·{b}, и остаток целиком разрезан на квадраты {b} × {b}. Сторона последнего квадрата и есть НОД({x}, {y}) = {g}.', 'Step {k}: {a} = {q}·{b}, and what is left is cut wholly into squares of {b} × {b}. The side of the last square is gcd({x}, {y}) = {g}.'), { k: String(k), a: String(d.a), b: String(d.b), q: String(d.q), x: String(a), y: String(b), g: String(g) });
     frames.push({ id: `step-${k}`, caption: cap, focus: k === total ? 'last' : 'rect', state: st(k) });
   }
-  if (slow) frames[frames.length - 1].caption = fmt(bi('Последний квадрат имеет сторону {g}, как и в обычном варианте, но на это ушло {k} шагов вместо {d}. Деление с остатком отрезает все одинаковые квадраты за один шаг.', 'The last square has side {g}, as in the usual version, but it took {k} steps instead of {d}. Division with a remainder cuts all equal squares in one step.'), { g: String(g), k: String(total), d: String(divs.length) });
+  if (slow) frames[frames.length - 1].caption = fmt(bi('Последний квадрат имеет сторону {g}, как и в обычном варианте, но на это ушло {k} {kn} вместо {d}. Деление с остатком отрезает все одинаковые квадраты за один шаг.', 'The last square has side {g}, as in the usual version, but it took {k} steps instead of {d}. Division with a remainder cuts all equal squares in one step.'), { g: String(g), k: String(total), kn: pluralRu(total, ['шаг', 'шага', 'шагов']), d: String(divs.length) });
   return frames;
 }
 
@@ -133,7 +133,7 @@ export const squaresScene: Scene<SquaresState> = {
   delta(_prev, next, c) {
     const b = next[next.length - 1]?.state;
     if (!b || (c.kind !== 'param' && c.kind !== 'action')) return null;
-    return fmt(bi('Стороны теперь {a} и {b}: НОД равен {g}, и алгоритм делает {k} шагов.', 'The sides are now {a} and {b}: the gcd is {g}, and the algorithm makes {k} steps.'), { a: String(b.a), b: String(b.b), g: String(b.g), k: String(b.steps) });
+    return fmt(bi('Стороны теперь {a} и {b}: НОД равен {g}, и алгоритм делает {k} {kn}.', 'The sides are now {a} and {b}: the gcd is {g}, and the algorithm makes {k} steps.'), { a: String(b.a), b: String(b.b), g: String(b.g), k: String(b.steps), kn: pluralRu(b.steps, ['шаг', 'шага', 'шагов']) });
   },
   done: bi('Нажмите «Соседние числа Фибоначчи», а потом «Круглые числа» и сравните счётчики. Затем включите медленный вариант и поставьте стороны 89 и 1.', 'Press Neighbouring Fibonacci numbers, then Round numbers, and compare the counters. Then turn on the slow version and set the sides to 89 and 1.'),
 };

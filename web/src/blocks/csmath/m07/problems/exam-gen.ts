@@ -36,7 +36,7 @@ export const rsaDecExam: MathGenerator = {
     const c = pm(m, k.e, k.n);
     return {
       vars: { p: String(k.P), q: String(k.Q), e: String(k.e), c: String(c) },
-      spec: { type: 'number', value: String(m), exact: true, mistakes: [{ id: 'd', answer: String(k.d), why: bi('Это закрытый показатель d. Сообщение — c^d mod n.', 'This is the private exponent d. The message is c^d mod n.') }, { id: 'modn', answer: String(pm(c, inverse(k.e, k.n) ?? 1, k.n)), why: bi('Показатель d взят как обратный к e по модулю n, а нужен обратный по модулю φ(n).', 'The exponent d was taken as the inverse of e modulo n, but the inverse modulo φ(n) is needed.') }].filter((x) => x.answer !== String(m)) },
+      spec: { type: 'number', value: String(m), exact: true, mistakes: [{ id: 'd', answer: String(k.d), why: bi('Это закрытый показатель d. Сообщение — cᵈ mod n.', 'This is the private exponent d. The message is cᵈ mod n.') }, { id: 'modn', answer: String(pm(c, inverse(k.e, k.n) ?? 1, k.n)), why: bi('Показатель d взят как обратный к e по модулю n, а нужен обратный по модулю φ(n).', 'The exponent d was taken as the inverse of e modulo n, but the inverse modulo φ(n) is needed.') }].filter((x) => x.answer !== String(m)) },
       sympy: { params: { P: k.P, Q: k.Q, e: k.e, c }, ref: String(m) },
       difficulty: { steps: 4, magnitude: 5 },
     };
@@ -107,7 +107,7 @@ export const dhExam: MathGenerator = {
     const A = pm(g, a, P), B = pm(g, b, P), K = pm(B, a, P);
     return {
       vars: { p: String(P), g: String(g), a: String(a), B: String(B) },
-      spec: { type: 'number', value: String(K), exact: true, mistakes: [{ id: 'A', answer: String(A), why: bi('Это A = g^a: его Алиса отправляет Бобу. Общий секрет — B^a mod p.', 'This is A = g^a: Alice sends it to Bob. The shared secret is B^a mod p.') }].filter((x) => x.answer !== String(K)) },
+      spec: { type: 'number', value: String(K), exact: true, mistakes: [{ id: 'A', answer: String(A), why: bi('Это A = gᵃ: его Алиса отправляет Бобу. Общий секрет — Bᵃ mod p.', 'This is A = gᵃ: Alice sends it to Bob. The shared secret is Bᵃ mod p.') }].filter((x) => x.answer !== String(K)) },
       sympy: { params: { P, a, B }, ref: String(K) },
       difficulty: { steps: 3, magnitude: 5 },
     };

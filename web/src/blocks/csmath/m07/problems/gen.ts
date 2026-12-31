@@ -60,7 +60,7 @@ def verify(p, ref):
 `,
 };
 
-/** Alice’s public number A = g^a mod p. */
+/** Alice’s public number A = gᵃ mod p. */
 export const dhPublic: MathGenerator = {
   id: 'csmath.m07.dh-public',
   generate(p) {
@@ -87,7 +87,7 @@ export const dhShared: MathGenerator = {
     const B = pm(g, b, P), r = pm(B, a, P);
     return {
       vars: { p: String(P), g: String(g), a: String(a), B: String(B) },
-      spec: { type: 'number', value: String(r), exact: true, mistakes: [{ id: 'ga', answer: String(pm(g, a, P)), why: bi('Это A = g^a, число, которое Алиса отправляет Бобу. Общий секрет получается из числа Боба: B^a.', 'This is A = g^a, the number Alice sends to Bob. The shared secret comes from Bob’s number: B^a.') }].filter((m) => m.answer !== String(r)) },
+      spec: { type: 'number', value: String(r), exact: true, mistakes: [{ id: 'ga', answer: String(pm(g, a, P)), why: bi('Это A = gᵃ, число, которое Алиса отправляет Бобу. Общий секрет получается из числа Боба: Bᵃ.', 'This is A = gᵃ, the number Alice sends to Bob. The shared secret comes from Bob’s number: Bᵃ.') }].filter((m) => m.answer !== String(r)) },
       sympy: { params: { P, g, a, b, B }, ref: String(r) },
       difficulty: { steps: 3, magnitude: 3 },
     };
@@ -202,7 +202,7 @@ def verify(p, ref):
 `,
 };
 
-/** A signature s = h^d mod n. */
+/** A signature s = hᵈ mod n. */
 export const rsaSign: MathGenerator = {
   id: 'csmath.m07.rsa-sign',
   generate(p) {
@@ -211,7 +211,7 @@ export const rsaSign: MathGenerator = {
     const s = pm(h, d, n);
     return {
       vars: { n: String(n), d: String(d), h: String(h) },
-      spec: { type: 'number', value: String(s), exact: true, mistakes: [{ id: 'enc', answer: String(pm(h, 3, n)), why: bi('Это h³, то есть шифрование хеша открытым ключом. Подписывают закрытым: s = h^d mod n.', 'This is h³, that is, encrypting the hash with the public key. Signing uses the private one: s = h^d mod n.') }].filter((x) => x.answer !== String(s)) },
+      spec: { type: 'number', value: String(s), exact: true, mistakes: [{ id: 'enc', answer: String(pm(h, 3, n)), why: bi('Это h³, то есть шифрование хеша открытым ключом. Подписывают закрытым: s = hᵈ mod n.', 'This is h³, that is, encrypting the hash with the public key. Signing uses the private one: s = hᵈ mod n.') }].filter((x) => x.answer !== String(s)) },
       sympy: { params: { n, d, h }, ref: String(s) },
       difficulty: { steps: 3, magnitude: 3 },
     };

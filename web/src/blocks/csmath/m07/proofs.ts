@@ -16,7 +16,7 @@ const P = (x: string) => `csmath-m07-${x}`;
 const XOR = { id: 'xor', text: bi('x ⊕ x = 0, x ⊕ 0 = x, а порядок и расстановка скобок в XOR не важны', 'x ⊕ x = 0, x ⊕ 0 = x, and the order and grouping in XOR do not matter') };
 const POW = { id: 'pow', text: bi('(xᵃ)ᵇ = xᵃᵇ = (xᵇ)ᵃ для натуральных a и b', '(xᵃ)ᵇ = xᵃᵇ = (xᵇ)ᵃ for natural a and b') };
 const CONG_MUL = { id: 'cong-mul', text: bi('сравнения по одному модулю можно перемножать и возводить в степень', 'congruences modulo one number can be multiplied and raised to powers') };
-const EULER = { id: 'euler', text: bi('теорема Эйлера: если НОД(m, n) = 1, то m^φ(n) ≡ 1 (mod n)', 'Euler’s theorem: if gcd(m, n) = 1, then m^φ(n) ≡ 1 (mod n)') };
+const EULER = { id: 'euler', text: bi('теорема Эйлера: если НОД(m, n) = 1, то mᵠ⁽ⁿ⁾ ≡ 1 (mod n)', 'Euler’s theorem: if gcd(m, n) = 1, then mᵠ⁽ⁿ⁾ ≡ 1 (mod n)') };
 const FERMAT = { id: 'fermat', text: bi('малая теорема Ферма: для простого p и любого целого m верно mᵖ ≡ m (mod p), а если p не делит m, то mᵖ⁻¹ ≡ 1 (mod p)', 'Fermat’s little theorem: for a prime p and any integer m, mᵖ ≡ m (mod p), and if p does not divide m, then mᵖ⁻¹ ≡ 1 (mod p)') };
 const CRT = { id: 'crt', text: bi('китайская теорема об остатках: если числа попарно взаимно просты и каждое делит x − y, то их произведение делит x − y; решение системы единственно по модулю произведения', 'the Chinese remainder theorem: if pairwise coprime numbers each divide x − y, their product divides x − y; a system has one solution modulo the product') };
 const RSA_KEY = { id: 'rsa-key', text: bi('ключ RSA: n = p·q для разных простых p и q, φ(n) = (p − 1)(q − 1), e·d = 1 + k·φ(n) для целого k ≥ 0', 'an RSA key: n = p·q for different primes p and q, φ(n) = (p − 1)(q − 1), e·d = 1 + k·φ(n) for an integer k ≥ 0') };
@@ -51,8 +51,8 @@ export const DH_CORRECT = both(P('dh'), bi('В обмене Диффи — Хе�
 export const RSA_COPRIME = both(P('rsa-coprime'), bi('Если НОД(m, n) = 1 и c ≡ mᵉ (mod n), то cᵈ ≡ m (mod n).', 'If gcd(m, n) = 1 and c ≡ mᵉ (mod n), then cᵈ ≡ m (mod n).'), [
   { id: 'given', text: bi('Пусть НОД(m, n) = 1 и c ≡ mᵉ (mod n).', 'Let gcd(m, n) = 1 and c ≡ mᵉ (mod n).') },
   { id: 'pow', text: bi('cᵈ ≡ (mᵉ)ᵈ = mᵉᵈ (mod n).', 'cᵈ ≡ (mᵉ)ᵈ = mᵉᵈ (mod n).'), need: ['given'], by: 'lemma', ref: 'cong-mul' },
-  { id: 'ed', text: bi('По построению ключа e·d = 1 + k·φ(n), поэтому mᵉᵈ = m·(m^φ(n))ᵏ.', 'By the construction of the key e·d = 1 + k·φ(n), so mᵉᵈ = m·(m^φ(n))ᵏ.'), need: ['pow'], by: 'def', ref: 'rsa-key' },
-  { id: 'euler', text: bi('По теореме Эйлера m^φ(n) ≡ 1 (mod n), так как НОД(m, n) = 1.', 'By Euler’s theorem m^φ(n) ≡ 1 (mod n), since gcd(m, n) = 1.'), need: ['given'], by: 'lemma', ref: 'euler' },
+  { id: 'ed', text: bi('По построению ключа e·d = 1 + k·φ(n), поэтому mᵉᵈ = m·(mᵠ⁽ⁿ⁾)ᵏ.', 'By the construction of the key e·d = 1 + k·φ(n), so mᵉᵈ = m·(mᵠ⁽ⁿ⁾)ᵏ.'), need: ['pow'], by: 'def', ref: 'rsa-key' },
+  { id: 'euler', text: bi('По теореме Эйлера mᵠ⁽ⁿ⁾ ≡ 1 (mod n), так как НОД(m, n) = 1.', 'By Euler’s theorem mᵠ⁽ⁿ⁾ ≡ 1 (mod n), since gcd(m, n) = 1.'), need: ['given'], by: 'lemma', ref: 'euler' },
   { id: 'g', text: bi('Значит, cᵈ ≡ m·1ᵏ = m (mod n).', 'So cᵈ ≡ m·1ᵏ = m (mod n).'), need: ['ed', 'euler'], by: 'lemma', ref: 'cong-mul' },
 ], [
   { id: 'x-n', text: bi('По теореме Эйлера mⁿ ≡ 1 (mod n).', 'By Euler’s theorem mⁿ ≡ 1 (mod n).'), why: bi('в теореме Эйлера показатель φ(n), а не n: например, 2¹⁵ mod 15 = 8.', 'in Euler’s theorem the exponent is φ(n), not n: for example, 2¹⁵ mod 15 = 8.') },
@@ -63,12 +63,12 @@ export const RSA_COPRIME = both(P('rsa-coprime'), bi('Если НОД(m, n) = 1 
 export const RSA_ANY = both(P('rsa-any'), bi('Для любого целого m верно mᵉᵈ ≡ m (mod n), даже если m делится на p или на q.', 'For every integer m, mᵉᵈ ≡ m (mod n), even if m is divisible by p or by q.'), [
   { id: 'key', text: bi('Пусть n = p·q, e·d = 1 + k·(p − 1)(q − 1).', 'Let n = p·q, e·d = 1 + k·(p − 1)(q − 1).'), by: 'def', ref: 'rsa-key' },
   { id: 'pdiv', text: bi('Если p делит m, то обе части mᵉᵈ и m делятся на p, и mᵉᵈ ≡ m ≡ 0 (mod p).', 'If p divides m, both mᵉᵈ and m are divisible by p, and mᵉᵈ ≡ m ≡ 0 (mod p).'), need: ['key'], by: 'def', ref: 'div' },
-  { id: 'pnot', text: bi('Если p не делит m, то mᵖ⁻¹ ≡ 1 (mod p), и mᵉᵈ = m·(mᵖ⁻¹)^(k(q − 1)) ≡ m (mod p).', 'If p does not divide m, then mᵖ⁻¹ ≡ 1 (mod p), and mᵉᵈ = m·(mᵖ⁻¹)^(k(q − 1)) ≡ m (mod p).'), need: ['key'], by: 'lemma', ref: 'fermat' },
+  { id: 'pnot', text: bi('Если p не делит m, то mᵖ⁻¹ ≡ 1 (mod p), и mᵉᵈ = m·(mᵖ⁻¹)ʲ ≡ m (mod p), где j = k(q − 1).', 'If p does not divide m, then mᵖ⁻¹ ≡ 1 (mod p), and mᵉᵈ = m·(mᵖ⁻¹)ʲ ≡ m (mod p), where j = k(q − 1).'), need: ['key'], by: 'lemma', ref: 'fermat' },
   { id: 'modp', text: bi('В обоих случаях p делит mᵉᵈ − m.', 'In both cases p divides mᵉᵈ − m.'), need: ['pdiv', 'pnot'], by: 'step' },
   { id: 'modq', text: bi('Те же рассуждения с q вместо p: q делит mᵉᵈ − m.', 'The same argument with q instead of p: q divides mᵉᵈ − m.'), need: ['key'], by: 'lemma', ref: 'fermat' },
   { id: 'g', text: bi('p и q — разные простые, они взаимно просты, поэтому n = p·q делит mᵉᵈ − m, то есть mᵉᵈ ≡ m (mod n).', 'p and q are different primes, so they are coprime, and n = p·q divides mᵉᵈ − m, that is, mᵉᵈ ≡ m (mod n).'), need: ['modp', 'modq'], by: 'lemma', ref: 'crt' },
 ], [
-  { id: 'x-euler', text: bi('По теореме Эйлера m^φ(n) ≡ 1 (mod n) для любого m.', 'By Euler’s theorem m^φ(n) ≡ 1 (mod n) for every m.'), why: bi('теорема Эйлера требует НОД(m, n) = 1; для m = p она неверна, и именно поэтому этот случай разбирают отдельно.', 'Euler’s theorem needs gcd(m, n) = 1; for m = p it fails, and that is exactly why this case is treated separately.') },
+  { id: 'x-euler', text: bi('По теореме Эйлера mᵠ⁽ⁿ⁾ ≡ 1 (mod n) для любого m.', 'By Euler’s theorem mᵠ⁽ⁿ⁾ ≡ 1 (mod n) for every m.'), why: bi('теорема Эйлера требует НОД(m, n) = 1; для m = p она неверна, и именно поэтому этот случай разбирают отдельно.', 'Euler’s theorem needs gcd(m, n) = 1; for m = p it fails, and that is exactly why this case is treated separately.') },
 ], { defs: [RSA_KEY, NT.div], lemmas: [FERMAT, CRT] });
 
 // ── 7.4: the broadcast attack recovers m³ exactly ──

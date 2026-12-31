@@ -7,12 +7,13 @@
 // ciphertext by 2ᵉ. The break «p = q» builds the key from one prime twice:
 // the formula (p − 1)(q − 1) is then not φ(n), and decryption misses.
 
-import { bi, fmt, t } from '../../../core/i18n';
+import { bi, fmt, pluralRu, t } from '../../../core/i18n';
 import '../../deep/explainers/explainers.css';
 import { el, line, rect, text, type Frame, type Params, type Scene } from '../../deep/explainers/kit';
 import { commonModulus, crtBig, egcd, exactRoot, gcd, inverse, orbit, powmod, smallestFactor } from './logic';
 import '../csmath.css';
 import './m07.css';
+import { sup } from '../shared';
 
 export const PRIMES = [5, 7, 11, 13, 17, 19, 23];
 export const HASTAD = { ns: [253, 493, 1927], m: 200 };
@@ -75,13 +76,13 @@ export function benchRun(p: Params, broken: Set<string>): Frame<BenchState>[] {
     push('d', fmt(bi('Закрытый показатель d = {d}: e·d = {ed} = 1 + {k}·{f}, то есть e·d ≡ 1 (mod φ(n)).', 'The private exponent d = {d}: e·d = {ed} = 1 + {k}·{f}, that is, e·d ≡ 1 (mod φ(n)).'), { d: big(d), ed: big(e * d), k: big(k), f: big(phi) }), 'd', { boxes: { d: big(d) }, hot: 'd' });
     const enc = orbit(m, e, n);
     const c = enc[enc.length - 1];
-    push('enc', fmt(bi('Шифрование: сообщение m = {m} возводится в степень e по модулю n. Стрелка на циферблате из {n} делений прыгает по точкам m, m², …, и после {e} прыжков останавливается на c = {c}.', 'Encryption: the message m = {m} is raised to the power e modulo n. The hand on the dial of {n} marks jumps along m, m², …, and after {e} jumps it stops at c = {c}.'), { m: big(m), n: big(n), e: big(e), c: big(c) }), 'dial', { hot: null, dial: { n, trail: enc, hand: c, from: m } });
+    push('enc', fmt(bi('Шифрование: сообщение m = {m} возводится в степень e по модулю n. Стрелка на циферблате из {n} {nn} прыгает по точкам m, m², …, и после {e} {en} останавливается на c = {c}.', 'Encryption: the message m = {m} is raised to the power e modulo n. The hand on the dial of {n} marks jumps along m, m², …, and after {e} jumps it stops at c = {c}.'), { m: big(m), n: big(n), nn: pluralRu(Number(n), ['деления', 'делений', 'делений']), e: big(e), en: pluralRu(Number(e), ['прыжка', 'прыжков', 'прыжков']), c: big(c) }), 'dial', { hot: null, dial: { n, trail: enc, hand: c, from: m } });
     const dec = orbit(c, d, n);
     const back = dec[dec.length - 1];
     const ok = back === m;
     push('dec', ok
-      ? fmt(bi('Расшифрование: та же операция с d. Из c = {c} стрелка делает {d} прыжков и возвращается в m = {m}, потому что cᵈ = mᵉᵈ = m·(m^φ(n))ᵏ ≡ m (mod n), где k = {k}.', 'Decryption: the same operation with d. From c = {c} the hand makes {d} jumps and comes back to m = {m}, because cᵈ = mᵉᵈ = m·(m^φ(n))ᵏ ≡ m (mod n), where k = {k}.'), { c: big(c), d: big(d), m: big(m), k: big(k) })
-      : fmt(bi('Расшифрование не вернуло сообщение: из c = {c} стрелка после {d} прыжков пришла в {b}, а не в {m}. При p = q формула (p − 1)(q − 1) не равна φ(n) = p(p − 1) = {t}, поэтому d посчитан неверно.', 'Decryption did not bring the message back: from c = {c} after {d} jumps the hand came to {b}, not to {m}. With p = q the formula (p − 1)(q − 1) is not φ(n) = p(p − 1) = {t}, so d was computed wrongly.'), { c: big(c), d: big(d), b: big(back), m: big(m), t: big(P * (P - 1)) }), 'dial', { dial: { n, trail: dec, hand: back, from: c }, ok });
+      ? fmt(bi('Расшифрование: та же операция с d. Из c = {c} стрелка делает {d} {dn} и возвращается в m = {m}, потому что cᵈ = mᵉᵈ = m·(mᵠ⁽ⁿ⁾)ᵏ ≡ m (mod n), где k = {k}.', 'Decryption: the same operation with d. From c = {c} the hand makes {d} jumps and comes back to m = {m}, because cᵈ = mᵉᵈ = m·(mᵠ⁽ⁿ⁾)ᵏ ≡ m (mod n), where k = {k}.'), { c: big(c), d: big(d), dn: pluralRu(Number(d), ['прыжок', 'прыжка', 'прыжков']), m: big(m), k: big(k) })
+      : fmt(bi('Расшифрование не вернуло сообщение: из c = {c} стрелка после {d} {dn} пришла в {b}, а не в {m}. При p = q формула (p − 1)(q − 1) не равна φ(n) = p(p − 1) = {t}, поэтому d посчитан неверно.', 'Decryption did not bring the message back: from c = {c} after {d} jumps the hand came to {b}, not to {m}. With p = q the formula (p − 1)(q − 1) is not φ(n) = p(p − 1) = {t}, so d was computed wrongly.'), { c: big(c), d: big(d), dn: pluralRu(Number(d), ['прыжка', 'прыжков', 'прыжков']), b: big(back), m: big(m), t: big(P * (P - 1)) }), 'dial', { dial: { n, trail: dec, hand: back, from: c }, ok });
     return frames;
   }
   if (scenario === 'small') {
@@ -111,7 +112,7 @@ export function benchRun(p: Params, broken: Set<string>): Frame<BenchState>[] {
     const { x: s1, y: s2 } = egcd(COMMON.e1, COMMON.e2);
     push('bezout', fmt(bi('НОД({a}, {b}) = 1, и расширенный алгоритм Евклида даёт s·e₁ + t·e₂ = 1 при s = {s}, t = {t}.', 'gcd({a}, {b}) = 1, and the extended Euclidean algorithm gives s·e₁ + t·e₂ = 1 with s = {s}, t = {t}.'), { a: big(COMMON.e1), b: big(COMMON.e2), s: big(s1), t: big(s2) }), 'e', { notes: [`c₁ = ${c1}`, `c₂ = ${c2}`, `${s1}·${COMMON.e1} + ${s2}·${COMMON.e2} = 1`] });
     const r = commonModulus(c1, c2, BigInt(COMMON.e1), BigInt(COMMON.e2), BigInt(nn));
-    push('read', fmt(bi('Тогда c₁ˢ·c₂ᵗ = m^(s·e₁ + t·e₂) = m¹ (mod n). Отрицательная степень — это степень обратного по модулю n. Ева получает m = {m}, не разлагая n.', 'Then c₁ˢ·c₂ᵗ = m^(s·e₁ + t·e₂) = m¹ (mod n). A negative power is a power of the inverse modulo n. Eve gets m = {m} without factoring n.'), { m: big(r) }), 'dial', { notes: [`c₁^${s1}·c₂^${s2} ≡ ${r}`], ok: r === BigInt(m) });
+    push('read', fmt(bi('Тогда c₁ˢ·c₂ᵗ равно m в степени s·e₁ + t·e₂ = 1, то есть m (mod n). Отрицательная степень — это степень обратного по модулю n. Ева получает m = {m}, не разлагая n.', 'Then c₁ˢ·c₂ᵗ is m to the power s·e₁ + t·e₂ = 1, that is, m (mod n). A negative power is a power of the inverse modulo n. Eve gets m = {m} without factoring n.'), { m: big(r) }), 'dial', { notes: [`c₁${sup(s1)}·c₂${sup(s2)} ≡ ${r}`], ok: r === BigInt(m) });
     return frames;
   }
   // scenario === 'malleable'
@@ -120,7 +121,7 @@ export function benchRun(p: Params, broken: Set<string>): Frame<BenchState>[] {
   const c2 = (c * Number(powmod(2n, BigInt(ee), BigInt(n)))) % n;
   const m2 = Number(powmod(BigInt(c2), BigInt(dd), BigInt(n)));
   push('given', fmt(bi('Ева перехватила шифротекст c = {c} для ключа ({n}, {e}). Расшифровать его она не может.', 'Eve intercepted the ciphertext c = {c} for the key ({n}, {e}). She cannot decrypt it.'), { c: big(c), n: big(n), e: big(ee) }), 'n', { boxes: { n: big(n), e: big(ee) }, hot: 'n', notes: [`c = ${c}`] });
-  push('twist', fmt(bi('Зато она умножает его на 2ᵉ mod n и получает c′ = {x}. Это шифротекст сообщения 2m, потому что (2m)ᵉ = 2ᵉ·mᵉ.', 'Instead she multiplies it by 2ᵉ mod n and gets c′ = {x}. That is the ciphertext of the message 2m, because (2m)ᵉ = 2ᵉ·mᵉ.'), { x: big(c2) }), 'e', { notes: [`c = ${c}`, `c′ = c·2^e mod n = ${c2}`] });
+  push('twist', fmt(bi('Зато она умножает его на 2ᵉ mod n и получает c′ = {x}. Это шифротекст сообщения 2m, потому что (2m)ᵉ = 2ᵉ·mᵉ.', 'Instead she multiplies it by 2ᵉ mod n and gets c′ = {x}. That is the ciphertext of the message 2m, because (2m)ᵉ = 2ᵉ·mᵉ.'), { x: big(c2) }), 'e', { notes: [`c = ${c}`, `c′ = c·2ᵉ mod n = ${c2}`] });
   const back = (m2 * (inverse(2, n) as number)) % n;
   push('oracle', fmt(bi('Сервис, который расшифровывает всё, что не похоже на перехваченное, возвращает Еве {y}. Она делит на 2 по модулю n и получает m = {m}. Без дополнения шифротекст можно менять с предсказуемым результатом.', 'A service that decrypts anything that does not look like the intercepted ciphertext returns {y} to Eve. She divides by 2 modulo n and gets m = {m}. Without padding a ciphertext can be changed with a predictable result.'), { y: big(m2), m: big(back) }), 'dial', { notes: [`c = ${c}`, `c′ = ${c2}`, `2m ≡ ${m2}`, `m = ${back}`], ok: back === m });
   return frames;
@@ -171,7 +172,7 @@ export const benchScene: Scene<BenchState> = {
     p: { title: bi('Простые p и q', 'The primes p and q'), what: bi('Тайна владельца ключа. Кто знает p и q, тот за секунду посчитает φ(n) и d.', 'The key owner’s secret. Whoever knows p and q computes φ(n) and d in a second.'), who: bi('Ручки «Простое p» и «Простое q».', 'The knobs Prime p and Prime q.'), whoLabel: bi('Что меняет', 'What changes it') },
     q: { title: bi('Простое q', 'The prime q'), what: bi('Второе простое число; должно отличаться от p.', 'The second prime; it must differ from p.'), who: bi('Ручка «Простое q».', 'The knob Prime q.'), whoLabel: bi('Что меняет', 'What changes it') },
     n: { title: bi('Модуль n', 'The modulus n'), what: bi('Произведение p·q, открытая часть ключа. Вся стойкость RSA в том, что по n трудно найти p и q.', 'The product p·q, the public part of the key. All of RSA’s security lies in how hard it is to find p and q from n.'), who: bi('Считает модель.', 'The model computes it.'), whoLabel: bi('Кто считает', 'Who computes it') },
-    phi: { title: bi('φ(n)', 'φ(n)'), what: bi('Для n = p·q с разными простыми φ(n) = (p − 1)(q − 1). По теореме Эйлера m^φ(n) ≡ 1 (mod n) для m, взаимно простого с n.', 'For n = p·q with different primes φ(n) = (p − 1)(q − 1). By Euler’s theorem m^φ(n) ≡ 1 (mod n) for m coprime to n.'), who: bi('Считает модель.', 'The model computes it.'), whoLabel: bi('Кто считает', 'Who computes it') },
+    phi: { title: bi('φ(n)', 'φ(n)'), what: bi('Для n = p·q с разными простыми φ(n) = (p − 1)(q − 1). По теореме Эйлера mᵠ⁽ⁿ⁾ ≡ 1 (mod n) для m, взаимно простого с n.', 'For n = p·q with different primes φ(n) = (p − 1)(q − 1). By Euler’s theorem mᵠ⁽ⁿ⁾ ≡ 1 (mod n) for m coprime to n.'), who: bi('Считает модель.', 'The model computes it.'), whoLabel: bi('Кто считает', 'Who computes it') },
     e: { title: bi('Открытый показатель e', 'The public exponent e'), what: bi('Должен быть взаимно прост с φ(n), иначе обратного нет. На практике берут e = 65537.', 'It must be coprime to φ(n), or there is no inverse. In practice e = 65537 is used.'), who: bi('Ручка «Открытый показатель e».', 'The knob Public exponent e.'), whoLabel: bi('Что меняет', 'What changes it') },
     d: { title: bi('Закрытый показатель d', 'The private exponent d'), what: bi('Обратный к e по модулю φ(n): e·d = 1 + k·φ(n). Находится расширенным алгоритмом Евклида.', 'The inverse of e modulo φ(n): e·d = 1 + k·φ(n). The extended Euclidean algorithm finds it.'), who: bi('Считает модель.', 'The model computes it.'), whoLabel: bi('Кто считает', 'Who computes it') },
     dial: { title: bi('Циферблат из n делений', 'The dial of n marks'), what: bi('Каждый прыжок стрелки — умножение на одно и то же число по модулю n. После e прыжков из m стрелка стоит на шифротексте, после d прыжков из него — снова на m.', 'Every jump of the hand is a multiplication by one and the same number modulo n. After e jumps from m the hand is at the ciphertext, and after d jumps from there it is at m again.'), who: bi('Ручка «Сообщение m».', 'The knob Message m.'), whoLabel: bi('Что меняет', 'What changes it') },
@@ -217,7 +218,7 @@ export const benchScene: Scene<BenchState> = {
         grp.append(line([cx, cy], [x, y], s.ok === false ? 'wire-err' : 'wire'), rect(x - 7, y - 7, 14, 14, s.ok === false ? 'box box-err' : s.ok ? 'box box-ok' : 'box box-warn', 7), text(x, y + 22, String(d.hand), 'dx-big dx-mono', 0, 'middle'));
       }
       if (d.trail.length > 60) grp.append(text(cx, cy + R + 22, t(fmt(bi('показаны первые 60 прыжков из {k}', 'the first 60 of {k} jumps are shown'), { k: String(d.trail.length) })), 'dx-small dx-muted', 0, 'middle'));
-      grp.append(text(cx, cy - R - 10, t(fmt(bi('циферблат из {n} делений', 'a dial of {n} marks'), { n: String(d.n) })), 'dx-small', 0, 'middle'));
+      grp.append(text(cx, cy - R - 10, t(fmt(bi('циферблат из {n} {nn}', 'a dial of {n} marks'), { n: String(d.n), nn: pluralRu(d.n, ['деления', 'делений', 'делений']) })), 'dx-small', 0, 'middle'));
       g.append(grp);
     }
     if (s.notes.length) {

@@ -441,7 +441,7 @@ export const polyCoords: MathGenerator = {
     const c2 = a, c1 = a * s1 + b, c0 = b * s2;
     const poly = (k2: number, k1: number, k0: number) => {
       const t: string[] = [];
-      if (k2) t.push(`${k2 === 1 ? '' : k2 === -1 ? '-' : k2}x^2`);
+      if (k2) t.push(`${k2 === 1 ? '' : k2 === -1 ? '-' : k2}x²`);
       if (k1) t.push(`${t.length && k1 > 0 ? '+ ' : ''}${k1 < 0 && t.length ? '- ' : k1 < 0 ? '-' : ''}${Math.abs(k1) === 1 ? '' : Math.abs(k1)}x`);
       if (k0) t.push(`${t.length && k0 > 0 ? '+ ' : ''}${k0 < 0 && t.length ? '- ' : k0 < 0 ? '-' : ''}${Math.abs(k0)}`);
       return t.join(' ') || '0';

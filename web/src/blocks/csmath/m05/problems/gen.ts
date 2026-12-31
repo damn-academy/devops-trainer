@@ -3,9 +3,10 @@
 // SymPy check in Python: tests/mathcheck-gen.test.ts runs every generator on
 // 1000 seeds and tests/mathcheck-sympy.test.ts recomputes the references.
 
-import { bi } from '../../../../core/i18n';
+import { bi, pluralRu } from '../../../../core/i18n';
 import type { MathGenerator } from '../../../../engine/mathcheck/gen';
 import { divmod, egcd, euclidSteps, gcd, lcm, primesUpTo } from '../logic';
+import { sup } from '../../shared';
 
 const PRIMES_100 = primesUpTo(100);
 
@@ -85,7 +86,7 @@ export const signals: MathGenerator = {
     while (gcd(s, t) !== 1 || s === t) t = t === 9 ? 2 : t + 1;
     const a = g * s, b = g * t;
     return {
-      vars: { a: String(a), b: String(b) },
+      vars: { a: String(a), an: pluralRu(a, ['секунду', 'секунды', 'секунд']), b: String(b) },
       spec: { type: 'number', value: String(lcm(a, b)), exact: true, mistakes: [{ id: 'gcd', answer: String(g), why: bi(`${g} — наибольший общий делитель. Сигналы совпадут в момент, который делится на оба периода, то есть через их НОК.`, `${g} is the greatest common divisor. The signals coincide at a moment divisible by both periods, that is, after their lcm.`) }, { id: 'product', answer: String(a * b), why: bi('Произведение делится на оба периода, но сигналы совпадут раньше: в НОК, а не в произведении.', 'The product is divisible by both periods, but the signals coincide earlier: at the lcm, not at the product.') }] },
       sympy: { params: { a, b }, ref: String(lcm(a, b)) },
       difficulty: { steps: 2, magnitude: g },
@@ -163,7 +164,7 @@ export const jugSmallest: MathGenerator = {
     while (gcd(s, t) !== 1 || s === t || Math.abs(s - t) === 1) t = t === 7 ? 2 : t + 1;
     const A = g * s, B = g * t;
     return {
-      vars: { A: String(A), B: String(B) },
+      vars: { A: String(A), B: String(B), Bn: pluralRu(B, ['литр', 'литра', 'литров']) },
       spec: { type: 'number', value: String(g), exact: true, mistakes: [{ id: 'diff', answer: String(Math.abs(A - B)), why: bi(`Разность ${Math.abs(A - B)} получить можно, но можно и меньше: каждый объём вида ${A}x + ${B}y достижим, а самый маленький положительный из них — НОД(${A}, ${B}) = ${g}.`, `The difference ${Math.abs(A - B)} can be obtained, but less is possible: every amount of the form ${A}x + ${B}y can be reached, and the smallest positive one is gcd(${A}, ${B}) = ${g}.`) }] },
       sympy: { params: { A, B }, ref: String(g) },
       difficulty: { steps: 2, magnitude: g },
@@ -232,7 +233,7 @@ def verify(p, ref):
 };
 
 const showF = (e: number[]) => {
-  const parts = [2, 3, 5, 7].flatMap((q, i) => (e[i] ? [e[i] === 1 ? `${q}` : `${q}^${e[i]}`] : []));
+  const parts = [2, 3, 5, 7].flatMap((q, i) => (e[i] ? [e[i] === 1 ? `${q}` : `${q}${sup(e[i])}`] : []));
   return parts.join('·');
 };
 
@@ -308,8 +309,8 @@ export const pntEstimate: MathGenerator = {
     const v = N / Math.log(N);
     const lg = N / k;
     return {
-      vars: { N: `10^${k}`, Nru: N.toLocaleString('ru-RU').replace(/\s/g, ' ') },
-      spec: { type: 'number', value: String(Math.round(v)), tol: { rel: 0.01 }, mistakes: [{ id: 'lg', answer: String(Math.round(lg)), why: bi(`Это N / lg N = 10^${k} / ${k}. В оценке стоит натуральный логарифм: ln 10^${k} = ${k}·ln 10 ≈ ${(k * Math.LN10).toFixed(2)}.`, `This is N / lg N = 10^${k} / ${k}. The estimate uses the natural logarithm: ln 10^${k} = ${k}·ln 10 ≈ ${(k * Math.LN10).toFixed(2)}.`) }] },
+      vars: { N: `10${sup(k)}`, Nru: N.toLocaleString('ru-RU').replace(/\s/g, ' ') },
+      spec: { type: 'number', value: String(Math.round(v)), tol: { rel: 0.01 }, mistakes: [{ id: 'lg', answer: String(Math.round(lg)), why: bi(`Это N / lg N = 10${sup(k)} / ${k}. В оценке стоит натуральный логарифм: ln 10${sup(k)} = ${k}·ln 10 ≈ ${(k * Math.LN10).toFixed(2)}.`, `This is N / lg N = 10${sup(k)} / ${k}. The estimate uses the natural logarithm: ln 10${sup(k)} = ${k}·ln 10 ≈ ${(k * Math.LN10).toFixed(2)}.`) }] },
       sympy: { params: { k }, ref: String(Math.round(v)) },
       difficulty: { steps: 2, magnitude: k },
     };
@@ -331,8 +332,8 @@ export const gears: MathGenerator = {
     const t1 = g * s, t2 = g * t;
     const turns = lcm(t1, t2) / t1;
     return {
-      vars: { t1: String(t1), t2: String(t2) },
-      spec: { type: 'number', value: String(turns), exact: true, mistakes: [{ id: 'teeth', answer: String(lcm(t1, t2)), why: bi(`${lcm(t1, t2)} — число зубцов, которое пройдёт через точку касания. Первое колесо при этом сделает ${lcm(t1, t2)} / ${t1} = ${turns} оборотов.`, `${lcm(t1, t2)} is the number of teeth that pass the contact point. The first gear makes ${lcm(t1, t2)} / ${t1} = ${turns} turns meanwhile.`) }] },
+      vars: { t1: String(t1), t1n: pluralRu(t1, ['зубец', 'зубца', 'зубцов']), t2: String(t2) },
+      spec: { type: 'number', value: String(turns), exact: true, mistakes: [{ id: 'teeth', answer: String(lcm(t1, t2)), why: bi(`${lcm(t1, t2)} — число зубцов, которое пройдёт через точку касания. Первое колесо при этом сделает ${lcm(t1, t2)} / ${t1} = ${turns} ${pluralRu(turns, ['оборот', 'оборота', 'оборотов'])}.`, `${lcm(t1, t2)} is the number of teeth that pass the contact point. The first gear makes ${lcm(t1, t2)} / ${t1} = ${turns} turns meanwhile.`) }] },
       sympy: { params: { t1, t2 }, ref: String(turns) },
       difficulty: { steps: 3, magnitude: t },
     };

@@ -163,7 +163,7 @@ export const HASHING: Lesson = {
         { concepts: ['csmath.hash-modular'] },
       ),
     ]),
-    task({ id: 'buckets-used', title: bi('Занятые корзины', 'Taken buckets'), prompt: bi('Ключи кратны {s}, таблица на {m} корзин, номер корзины — ключ mod {m}. Сколько корзин займут ключи, если их очень много?', 'The keys are multiples of {s}, the table has {m} buckets, and the bucket number is key mod {m}. How many buckets will the keys take if there are very many of them?'), gen: G.bucketsUsed }),
+    task({ id: 'buckets-used', title: bi('Занятые корзины', 'Taken buckets'), prompt: bi('Ключи кратны {s}, таблица на {m} {mn}, номер корзины — ключ mod {m}. Сколько корзин займут ключи, если их очень много?', 'The keys are multiples of {s}, the table has {m} buckets, and the bucket number is key mod {m}. How many buckets will the keys take if there are very many of them?'), gen: G.bucketsUsed }),
     check('tries-2', [
       math('csmath.modular-hashing.s3', bi('Посчитайте хеш строки «act» по схеме Горнера с основанием 31 и модулем 101. Коды символов: a = 97, c = 99, t = 116.', 'Compute the hash of the string “act” by Horner’s scheme with base 31 and modulus 101. Character codes: a = 97, c = 99, t = 116.'), { type: 'number', value: '48', exact: true, mistakes: [{ id: 'cat', answer: '90', why: bi('90 — хеш строки «cat». Порядок символов важен: начните с 97, затем (31·97 + 99) mod 101, затем добавьте 116.', '90 is the hash of “cat”. The order of characters matters: start with 97, then (31·97 + 99) mod 101, then add 116.') }] }, { concepts: ['csmath.hash-modular'] }),
       mcq(

@@ -3,9 +3,10 @@
 // SymPy check in Python: tests/mathcheck-gen.test.ts runs every generator on
 // 1000 seeds and tests/mathcheck-sympy.test.ts recomputes the references.
 
-import { bi } from '../../../../core/i18n';
+import { bi, pluralRu } from '../../../../core/i18n';
 import type { MathGenerator } from '../../../../engine/mathcheck/gen';
 import { crt2, fastCount, gcd, inverse, mod, phi, powmod } from '../logic';
+import { sup } from '../../shared';
 
 const PRIMES = [11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47];
 const pm = (a: number, k: number, n: number) => Number(powmod(BigInt(a), BigInt(k), BigInt(n)));
@@ -55,7 +56,7 @@ export const weekday: MathGenerator = {
     const today = p.int(0, 6), N = p.int(100, 999);
     const r = (today + N) % 7;
     return {
-      vars: { d: String(today), N: String(N) },
+      vars: { d: String(today), N: String(N), Nn: pluralRu(N, ['день', 'дня', 'дней']) },
       spec: { type: 'number', value: String(r), exact: true, mistakes: [{ id: 'nomove', answer: String(N % 7), why: bi(`${N % 7} — это остаток самого N. К нему нужно прибавить номер сегодняшнего дня и снова взять остаток.`, `${N % 7} is the remainder of N alone. Today’s number must be added to it and the remainder taken again.`) }].filter((m) => m.answer !== String(r)) },
       sympy: { params: { today, N }, ref: String(r) },
       difficulty: { steps: 2, magnitude: 3 },
@@ -75,7 +76,7 @@ export const lastDigit: MathGenerator = {
     const r = pm(a, k, 10);
     const naive = pm(a, k % 10, 10);
     return {
-      vars: { a: String(a), k: String(k) },
+      vars: { a: String(a), k: String(k), kS: sup(k) },
       spec: { type: 'number', value: String(r), exact: true, mistakes: [{ id: 'k10', answer: String(naive), why: bi('Показатель нельзя сокращать по модулю 10: последние цифры степеней повторяются с периодом 4, поэтому смотрят на остаток показателя при делении на 4.', 'The exponent cannot be reduced modulo 10: the last digits of powers repeat with period 4, so look at the exponent’s remainder on division by 4.') }].filter((m) => m.answer !== String(r)) },
       sympy: { params: { a, k }, ref: String(r) },
       difficulty: { steps: 3, magnitude: 3 },
@@ -135,8 +136,8 @@ export const fermatPow: MathGenerator = {
     const r = pm(a, k, n);
     const wrong = pm(a, k % n, n);
     return {
-      vars: { a: String(a), k: String(k), p: String(n) },
-      spec: { type: 'number', value: String(r), exact: true, mistakes: [{ id: 'modp', answer: String(wrong), why: bi(`Показатель сокращают по модулю p − 1 = ${n - 1}, а не по модулю p: по теореме Ферма a^${n - 1} ≡ 1.`, `The exponent is reduced modulo p − 1 = ${n - 1}, not modulo p: by Fermat’s theorem a^${n - 1} ≡ 1.`) }].filter((m) => m.answer !== String(r)) },
+      vars: { a: String(a), k: String(k), kS: sup(k), p: String(n) },
+      spec: { type: 'number', value: String(r), exact: true, mistakes: [{ id: 'modp', answer: String(wrong), why: bi(`Показатель сокращают по модулю p − 1 = ${n - 1}, а не по модулю p: по теореме Ферма a${sup(n - 1)} ≡ 1.`, `The exponent is reduced modulo p − 1 = ${n - 1}, not modulo p: by Fermat’s theorem a${sup(n - 1)} ≡ 1.`) }].filter((m) => m.answer !== String(r)) },
       sympy: { params: { a, k, p: n }, ref: String(r) },
       difficulty: { steps: 3, magnitude: n / 7 },
     };
@@ -180,7 +181,7 @@ export const eulerPow: MathGenerator = {
     const r = pm(a, k, n);
     const wrong = pm(a, k % (n - 1), n);
     return {
-      vars: { a: String(a), k: String(k), n: String(n) },
+      vars: { a: String(a), k: String(k), kS: sup(k), n: String(n) },
       spec: { type: 'number', value: String(r), exact: true, mistakes: [{ id: 'nminus1', answer: String(wrong), why: bi(`${n} не простое, поэтому показатель сокращают по модулю φ(${n}) = ${phi(n)}, а не ${n - 1}.`, `${n} is not prime, so the exponent is reduced modulo φ(${n}) = ${phi(n)}, not ${n - 1}.`) }].filter((m) => m.answer !== String(r)) },
       sympy: { params: { a, k, n }, ref: String(r) },
       difficulty: { steps: 3, magnitude: n / 10 },
@@ -263,8 +264,8 @@ export const bucketsUsed: MathGenerator = {
     const m = p.one([60, 72, 96, 100, 120, 144, 200, 360]), s = p.one([4, 6, 8, 9, 10, 12, 15]);
     const u = m / gcd(m, s);
     return {
-      vars: { m: String(m), s: String(s) },
-      spec: { type: 'number', value: String(u), exact: true, mistakes: [{ id: 'div', answer: String(Math.floor(m / s)), why: bi(`Ключи не кончаются после первого круга: они занимают m / НОД(s, m) = ${m} / ${gcd(m, s)} корзин, а не m / s.`, `The keys do not stop after the first round: they take m / gcd(s, m) = ${m} / ${gcd(m, s)} buckets, not m / s.`) }].filter((x) => x.answer !== String(u)) },
+      vars: { m: String(m), mn: pluralRu(m, ['корзину', 'корзины', 'корзин']), s: String(s) },
+      spec: { type: 'number', value: String(u), exact: true, mistakes: [{ id: 'div', answer: String(Math.floor(m / s)), why: bi(`Ключи не кончаются после первого круга: число занятых корзин равно m / НОД(s, m) = ${m} / ${gcd(m, s)}, а не m / s.`, `The keys do not stop after the first round: they take m / gcd(s, m) = ${m} / ${gcd(m, s)} buckets, not m / s.`) }].filter((x) => x.answer !== String(u)) },
       sympy: { params: { m, s }, ref: String(u) },
       difficulty: { steps: 2, magnitude: s },
     };

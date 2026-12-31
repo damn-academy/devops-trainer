@@ -62,7 +62,7 @@ export const BEZOUT: Lesson = {
         { concepts: ['csmath.bezout'] },
       ),
     ]),
-    task({ id: 'jug-smallest', title: bi('Самый маленький объём', 'The smallest amount'), prompt: bi('Кружки на {A} и {B} литров без делений. Какой самый маленький положительный объём можно ими отмерить?', 'Jugs of {A} and {B} litres without marks. What is the smallest positive amount they can measure?'), gen: G.jugSmallest }),
+    task({ id: 'jug-smallest', title: bi('Самый маленький объём', 'The smallest amount'), prompt: bi('Кружки на {A} и {B} {Bn} без делений. Какой самый маленький положительный объём можно ими отмерить?', 'Jugs of {A} and {B} litres without marks. What is the smallest positive amount they can measure?'), gen: G.jugSmallest }),
     task({ id: 'bezout-pair', title: bi('Коэффициенты Безу', 'Bézout coefficients'), prompt: bi('Найдите целые x и y, для которых {a}·x + {b}·y = НОД({a}, {b}). Запишите x и y через запятую; годится любая верная пара.', 'Find integers x and y with {a}·x + {b}·y = gcd({a}, {b}). Write x and y separated by a comma; any correct pair will do.'), gen: G.bezoutPair }),
     task({ id: 'linear-solve', title: bi('Уравнение в целых числах', 'An equation in integers'), prompt: bi('Найдите целые x и y, для которых {a}·x + {b}·y = {c}. Запишите их через запятую.', 'Find integers x and y with {a}·x + {b}·y = {c}. Write them separated by a comma.'), gen: G.linearSolve }),
     check('tries-2', [

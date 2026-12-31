@@ -148,7 +148,7 @@ export const FINAL_LESSON: Lesson = {
         bi('Какую модель можно подогнать как линейную задачу наименьших квадратов?', 'Which model can be fitted as a linear least-squares problem?'),
         options(
           [bi('y = c + d·ln t + e·t²', 'y = c + d·ln t + e·t²'), bi('Коэффициенты стоят множителями перед известными числами 1, ln tᵢ, tᵢ²: модель линейна по параметрам.', 'The coefficients are factors of the known numbers 1, ln tᵢ, tᵢ²: the model is linear in its parameters.')],
-          [bi('y = c·t^d', 'y = c·t^d'), bi('d стоит в показателе; после логарифма ln y = ln c + d ln t задача становится линейной, но это уже подгонка для ln y.', 'd is in the exponent; after the logarithm ln y = ln c + d ln t the problem becomes linear, but that is a fit for ln y.')],
+          [bi('y = c·tᵈ', 'y = c·tᵈ'), bi('d стоит в показателе; после логарифма ln y = ln c + d ln t задача становится линейной, но это уже подгонка для ln y.', 'd is in the exponent; after the logarithm ln y = ln c + d ln t the problem becomes linear, but that is a fit for ln y.')],
           [bi('y = c + 1/(t + d), где d стоит в знаменателе', 'y = c + 1/(t + d), where d sits in the denominator'), bi('d стоит внутри дроби, а не множителем.', 'd sits inside the fraction rather than as a factor.')],
         ),
         { concepts: ['csmath.regression-as-projection'] },

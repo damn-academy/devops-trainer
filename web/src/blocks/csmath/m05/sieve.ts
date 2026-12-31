@@ -7,7 +7,7 @@
 // 49 = 7·7 stays in the table as a false prime (77 and 91 are still
 // crossed out by the waves of 11 and 13, and 343 by the false wave of 49).
 
-import { bi, fmt, t } from '../../../core/i18n';
+import { bi, fmt, pluralRu, t } from '../../../core/i18n';
 import '../../deep/explainers/explainers.css';
 import { el, rect, text, type Frame, type Params, type Scene } from '../../deep/explainers/kit';
 import { isPrime, sieveWaves } from './logic';
@@ -42,7 +42,7 @@ export function sieveRun(p: Params, broken: Set<string>): Frame<SieveState>[] {
       ? bi('Число 7 простое, но в этом прогоне его кратные не вычеркнули. Число 77 = 7·11 позже вычеркнет волна 11, а 91 = 7·13 — волна 13. Но у 49 = 7·7 других простых делителей нет, и оно останется в таблице как ложное простое.', 'The number 7 is prime, but in this run its multiples are not crossed out. The number 77 = 7·11 will later be crossed out by the wave of 11, and 91 = 7·13 by the wave of 13. But 49 = 7·7 has no other prime factors, and it will stay in the table as a false prime.')
       : w.p * w.p > N
         ? fmt(bi('Число {p} не вычеркнуто, значит, оно простое. Его кратные 2·{p}, 3·{p}, … уже вычеркнуты меньшими простыми, и новых вычеркиваний нет: {p}² = {sq} больше 400.', 'The number {p} is not crossed out, so it is prime. Its multiples 2·{p}, 3·{p}, … are already crossed out by smaller primes, and there are no new crossings: {p}² = {sq} is greater than 400.'), { p: String(w.p), sq: String(w.p * w.p) })
-        : fmt(bi('Число {p} не вычеркнуто, значит, оно простое. Его кратные вычеркнуты волной; впервые вычеркнуто {k} чисел, и первое из них {sq} = {p}², потому что меньшие кратные {p} уже убрали меньшие простые.', 'The number {p} is not crossed out, so it is prime. Its multiples are crossed out in a wave; {k} numbers are crossed out for the first time, and the first of them is {sq} = {p}², because the smaller multiples of {p} were removed by smaller primes.'), { p: String(w.p), k: String(w.fresh.length), sq: String(w.fresh[0] ?? w.p * w.p) });
+        : fmt(bi('Число {p} не вычеркнуто, значит, оно простое. Его кратные вычеркнуты волной; впервые вычеркнуто {k} {kn}, и первое из них {sq} = {p}², потому что меньшие кратные {p} уже убрали меньшие простые.', 'The number {p} is not crossed out, so it is prime. Its multiples are crossed out in a wave; {k} numbers are crossed out for the first time, and the first of them is {sq} = {p}², because the smaller multiples of {p} were removed by smaller primes.'), { p: String(w.p), k: String(w.fresh.length), kn: pluralRu(w.fresh.length, ['число', 'числа', 'чисел']), sq: String(w.fresh[0] ?? w.p * w.p) });
     frames.push({ id: `p-${w.p}`, caption: cap, focus: 'wave', state: { done: i + 1, crossedAt: crossedAt.slice(), p: w.p, fresh: w.fresh.length, skip, complete: i + 1 === waves.length } });
   }
   return frames;

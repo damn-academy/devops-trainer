@@ -10,6 +10,7 @@
 import { bi, fmt, t } from '../../../core/i18n';
 import '../../deep/explainers/explainers.css';
 import { el, line, rect, text, type Frame, type Params, type Scene } from '../../deep/explainers/kit';
+import { sup } from '../shared';
 import { dh, dhMitm, mixColour, sameColour, type RGB } from './logic';
 import '../csmath.css';
 import './m07.css';
@@ -73,7 +74,7 @@ export function paintRun(p: Params, broken: Set<string>): Frame<PaintState>[] {
     {
       id: 'mix',
       caption: numbers
-        ? fmt(bi('Алиса считает A = g^a mod p = {g}^{a} mod {p} = {A}, Боб считает B = {g}^{b} mod {p} = {B}. Возведение в степень — это «смешивание».', 'Alice computes A = g^a mod p = {g}^{a} mod {p} = {A}, Bob computes B = {g}^{b} mod {p} = {B}. Raising to a power is the “mixing”.'), { g: v(DH_G), a: v(a), b: v(b), p: v(DH_P), A: v(N.A), B: v(N.B) })
+        ? fmt(bi('Алиса считает A = gᵃ mod p = {g}{aS} mod {p} = {A}, Боб считает B = {g}{bS} mod {p} = {B}. Возведение в степень — это «смешивание».', 'Alice computes A = gᵃ mod p = {g}{aS} mod {p} = {A}, Bob computes B = {g}{bS} mod {p} = {B}. Raising to a power is the “mixing”.'), { g: v(DH_G), a: v(a), b: v(b), aS: sup(a), bS: sup(b), p: v(DH_P), A: v(N.A), B: v(N.B) })
         : bi('Каждый смешивает общую краску со своей тайной. Разделить смесь обратно на две краски нельзя.', 'Each mixes the public paint with their own secret. A mixture cannot be split back into two paints.'),
       focus: 'alice',
       state: st(2, [secA, mixA], [secB, mixB], [common], []),
@@ -82,7 +83,7 @@ export function paintRun(p: Params, broken: Set<string>): Frame<PaintState>[] {
       id: 'swap',
       caption: mitm
         ? numbers
-          ? fmt(bi('Мэллори перехватывает A и B и вместо них отправляет обоим своё M = {g}^7 mod {p} = {M}.', 'Mallory intercepts A and B and sends both of them her own M = {g}^7 mod {p} = {M} instead.'), { g: v(DH_G), p: v(DH_P), M: v(M.M) })
+          ? fmt(bi('Мэллори перехватывает A и B и вместо них отправляет обоим своё M = {g}⁷ mod {p} = {M}.', 'Mallory intercepts A and B and sends both of them her own M = {g}⁷ mod {p} = {M} instead.'), { g: v(DH_G), p: v(DH_P), M: v(M.M) })
           : bi('Мэллори перехватывает обе смеси и вместо них отправляет Алисе и Бобу свою смесь с зелёной тайной.', 'Mallory intercepts both mixtures and sends Alice and Bob her own mixture with a green secret instead.')
         : numbers
           ? fmt(bi('Алиса и Боб открыто обмениваются числами A = {A} и B = {B}. Ева видит оба.', 'Alice and Bob openly swap the numbers A = {A} and B = {B}. Eve sees both.'), { A: v(N.A), B: v(N.B) })
@@ -97,19 +98,19 @@ export function paintRun(p: Params, broken: Set<string>): Frame<PaintState>[] {
     frames.push({
       id: 'final',
       caption: numbers
-        ? fmt(bi('Алиса получает M^a mod p = {x}, Боб получает M^b mod p = {y}. Числа разные, и каждое из них Мэллори знает: у неё есть A, B и своё 7. Она расшифрует письмо Алисы и зашифрует его заново для Боба.', 'Alice gets M^a mod p = {x}, Bob gets M^b mod p = {y}. The numbers differ, and Mallory knows each of them: she has A, B and her own 7. She will decrypt Alice’s letter and encrypt it again for Bob.'), { x: v(M.kAlice), y: v(M.kBob) })
+        ? fmt(bi('Алиса получает Mᵃ mod p = {x}, Боб получает Mᵇ mod p = {y}. Числа разные, и каждое из них Мэллори знает: у неё есть A, B и своё 7. Она расшифрует письмо Алисы и зашифрует его заново для Боба.', 'Alice gets Mᵃ mod p = {x}, Bob gets Mᵇ mod p = {y}. The numbers differ, and Mallory knows each of them: she has A, B and her own 7. She will decrypt Alice’s letter and encrypt it again for Bob.'), { x: v(M.kAlice), y: v(M.kBob) })
         : bi('Каждый добавляет свою тайну к смеси Мэллори. Цвета у Алисы и Боба разные, и оба известны Мэллори: она смешала их сама из перехваченных смесей и своей тайны.', 'Each adds their secret to Mallory’s mixture. Alice and Bob end with different colours, and Mallory knows both: she mixed them herself from the intercepted mixtures and her own secret.'),
       focus: 'bob',
       state: st(4, [kA], [kB], [kA, kB], [], false),
     });
     return frames;
   }
-  const kA = pot([COMMON, BLUE, RED], N.kA, numbers ? `B^a = ${N.kA}` : L('общий цвет', 'shared colour'));
-  const kB = pot([COMMON, RED, BLUE], N.kB, numbers ? `A^b = ${N.kB}` : L('общий цвет', 'shared colour'));
+  const kA = pot([COMMON, BLUE, RED], N.kA, numbers ? `Bᵃ = ${N.kA}` : L('общий цвет', 'shared colour'));
+  const kB = pot([COMMON, RED, BLUE], N.kB, numbers ? `Aᵇ = ${N.kB}` : L('общий цвет', 'shared colour'));
   frames.push({
     id: 'final',
     caption: numbers
-      ? fmt(bi('Алиса считает B^a mod p = {x}, Боб считает A^b mod p = {y}. Это одно число g^(ab) mod p, потому что (g^b)^a = (g^a)^b.', 'Alice computes B^a mod p = {x}, Bob computes A^b mod p = {y}. It is one number g^(ab) mod p, because (g^b)^a = (g^a)^b.'), { x: v(N.kA), y: v(N.kB) })
+      ? fmt(bi('Алиса считает Bᵃ mod p = {x}, Боб считает Aᵇ mod p = {y}. Это одно число gᵃᵇ mod p, потому что (gᵇ)ᵃ = (gᵃ)ᵇ.', 'Alice computes Bᵃ mod p = {x}, Bob computes Aᵇ mod p = {y}. It is one number gᵃᵇ mod p, because (gᵇ)ᵃ = (gᵃ)ᵇ.'), { x: v(N.kA), y: v(N.kB) })
       : bi('Каждый добавляет свою тайну к смеси, которую получил. У обоих в банке жёлтая, красная и синяя краска поровну, поэтому цвет один и тот же.', 'Each adds their own secret to the mixture they received. Both pots hold equal parts of yellow, red and blue, so the colour is the same.'),
     focus: 'bob',
     state: st(4, [kA], [kB], [mixA, mixB], [], sameColour(mixColour(kA.paints), mixColour(kB.paints)) && N.kA === N.kB),
@@ -118,7 +119,7 @@ export function paintRun(p: Params, broken: Set<string>): Frame<PaintState>[] {
   frames.push({
     id: 'eve',
     caption: numbers
-      ? fmt(bi('Ева перемножает перехваченные числа: A·B mod p = {e}. Это g^(a+b), а не g^(ab), и с общим секретом {k} оно не совпадает. Чтобы получить g^(ab), Еве нужно найти a по A, то есть решить задачу дискретного логарифма.', 'Eve multiplies the intercepted numbers: A·B mod p = {e}. That is g^(a+b), not g^(ab), and it differs from the shared secret {k}. To get g^(ab), Eve has to find a from A, that is, solve the discrete logarithm problem.'), { e: v((N.A * N.B) % DH_P), k: v(N.kA) })
+      ? fmt(bi('Ева перемножает перехваченные числа: A·B mod p = {e}. Это gᵃ⁺ᵇ, а не gᵃᵇ, и с общим секретом {k} оно не совпадает. Чтобы получить gᵃᵇ, Еве нужно найти a по A, то есть решить задачу дискретного логарифма.', 'Eve multiplies the intercepted numbers: A·B mod p = {e}. That is gᵃ⁺ᵇ, not gᵃᵇ, and it differs from the shared secret {k}. To get gᵃᵇ, Eve has to find a from A, that is, solve the discrete logarithm problem.'), { e: v((N.A * N.B) % DH_P), k: v(N.kA) })
       : bi('Ева смешивает обе перехваченные смеси. В её банке жёлтой краски вдвое больше, чем у Алисы и Боба, и цвет получается светлее. Отделить жёлтую краску от смеси она не может.', 'Eve mixes both intercepted mixtures. Her pot holds twice as much yellow as Alice’s and Bob’s, and the colour comes out lighter. She cannot separate the yellow from the mixture.'),
     focus: 'eve',
     state: st(5, [kA], [kB], [mixA, mixB, eveMix], [], true),
@@ -160,7 +161,7 @@ export const paintScene: Scene<PaintState> = {
         const e = f.find((x) => x.id === 'eve')?.state, k = f.find((x) => x.id === 'final')?.state;
         return e && k && !sameColour(mixColour(e.eve[2].paints), mixColour(k.alice[0].paints)) ? 'lighter' : 'same';
       },
-      why: bi('В каждой смеси уже есть жёлтая краска, поэтому в смеси двух смесей её вдвое больше, чем в общем цвете. Числами то же самое: Ева получает g^(a+b), а не g^(ab).', 'Each mixture already holds yellow, so a mixture of the two holds twice as much yellow as the shared colour. In numbers it is the same: Eve gets g^(a+b), not g^(ab).'),
+      why: bi('В каждой смеси уже есть жёлтая краска, поэтому в смеси двух смесей её вдвое больше, чем в общем цвете. Числами то же самое: Ева получает gᵃ⁺ᵇ, а не gᵃᵇ.', 'Each mixture already holds yellow, so a mixture of the two holds twice as much yellow as the shared colour. In numbers it is the same: Eve gets gᵃ⁺ᵇ, not gᵃᵇ.'),
     },
   ],
   cards: {
