@@ -60,8 +60,8 @@ export const L5: Lesson = {
       explainer: 'csintro.huffman',
       step: 'look',
       howto: bi(
-        'На столе лежат карточки, по одной на каждую разную букву фразы, а число на карточке показывает, сколько раз эта буква встречается. Нажимайте «Соединить две самые лёгкие»: две карточки с самыми маленькими числами встают под новую карточку, и дерево растёт снизу вверх. Когда останется одна карточка, модель прочтёт коды и посчитает длину закодированной фразы. Впишите свою фразу в поле под схемой. Переключатель «Сломай» заставляет модель соединять самые тяжёлые карточки, и тогда можно сравнить длину закодированной фразы в обоих случаях.',
-        'Cards lie on the table, one for each different letter of the phrase, and the number on a card is how many times the letter occurs. Press Join the two lightest: the two cards with the smallest numbers go under a new card, and the tree grows from the bottom up. When one card is left, the model reads off the codes and counts the length of the coded phrase. Type your own phrase in the field under the diagram. The Break it switch makes the model join the heaviest cards instead, and then you can compare the length of the coded phrase in both cases.'),
+        'Нажимайте «Соединить две самые лёгкие», пока на столе не останется одна карточка.',
+        'Press Join the two lightest until one card is left on the table.'),
     },
     text('after-model',
       'Фраза «abracadabra» в ASCII занимает 11 × 8 = 88 бит, а в коде Хаффмана она занимает 23 бита. Буква `a` встречается пять раз и получает код из одного бита, а редкие буквы `c` и `d` получают коды из трёх битов. Код читается по дереву: от корня шаг влево означает 0, а шаг вправо означает 1, и, дойдя до листа, читатель записывает букву и возвращается к корню. Буквы лежат только в листьях, поэтому путь к одной букве не может пройти через другую, и ни один код не начинает другой. Если в модели включить «Сломай» и соединять самые тяжёлые карточки, частые буквы окажутся глубоко в дереве, и закодированный текст выйдет длиннее.',

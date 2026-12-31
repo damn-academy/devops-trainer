@@ -18,6 +18,8 @@ export interface LS {
   /** Distinct combinations seen with the current number of lamps. */
   found: number;
   total: number;
+  /** Rows of the doubling table the learner has earned: every number of lamps up to four whose combinations were all found, and any larger number of lamps once reached. */
+  known: number[];
 }
 
 /** Masks seen so far, written as `n:mask` so that a change of the number of lamps starts the count afresh. */
@@ -39,16 +41,18 @@ function describe(bits: number, n: number): Bi {
 export function lampsRun(p: Params): Frame<LS>[] {
   const n = Math.max(1, Math.min(16, Number(p.n ?? 1)));
   const bits = Number(p.bits ?? 0) & (combos(n) - 1);
-  const found = Math.max(1, new Set(seenOf(p).filter((x) => x.startsWith(`${n}:`)).concat(`${n}:${bits}`)).size);
+  const seen = [...seenOf(p), `${n}:${bits}`];
+  const found = Math.max(1, new Set(seen.filter((x) => x.startsWith(`${n}:`))).size);
   const total = combos(n);
+  const known = Array.from({ length: 16 }, (_, i) => i + 1).filter((k) => (k > 4 ? k <= n : new Set(seen.filter((x) => x.startsWith(`${k}:`))).size >= combos(k)));
   const code = bitsOf(bits, n).join('');
   const what = describe(bits, n);
   const caption = n > 4
-    ? fb(bi('{what}: это комбинация {c}. У {n} ламп {t} {w}: перебрать их щелчками долго, но таблица справа показывает, что с каждой новой лампой их число удваивается.', '{what}: this is the combination {c}. {n} lamps have {t} combinations: flipping through them all by hand would take long, but the table on the right shows that each new lamp doubles their number.'), { what, c: code, n, t: total, w: W(total) })
+    ? fb(bi('{what}: это комбинация {c}. У {n} ламп {t} {w}: перебрать их щелчками долго, но таблица на схеме показывает, что с каждой новой лампой их число удваивается.', '{what}: this is the combination {c}. {n} lamps have {t} combinations: flipping through them all by hand would take long, but the table in the diagram shows that each new lamp doubles their number.'), { what, c: code, n, t: total, w: W(total) })
     : found >= total
       ? fb(bi('{what}: это комбинация {c}. Вы нашли все {t} {w} для {n} {ln}. Каждая новая лампа удваивает это число: любую прежнюю комбинацию можно повторить и с погашенной, и с горящей новой лампой.', '{what}: this is the combination {c}. You have found all {t} combinations for {n} {le}. Each new lamp doubles this number: any earlier combination can be repeated with the new lamp dark and with it lit.'), { what, c: code, t: total, w: W(total), n, ln: n === 1 ? 'лампы' : 'ламп', le: lampsEn(n) })
       : fb(bi('{what}: это комбинация {c}. С {n} {ln} вы нашли {f} из {t} комбинаций. Щёлкайте выключатели, пока не найдёте все.', '{what}: this is the combination {c}. With {n} {le} you have found {f} of {t} combinations. Flip the switches until you have found them all.'), { what, c: code, n, ln: n === 1 ? 'лампой' : 'лампами', f: found, t: total, w: W(total), le: lampsEn(n) });
-  return [{ id: 'row', caption, focus: 'row', state: { n, bits, found, total } }];
+  return [{ id: 'row', caption, focus: 'row', state: { n, bits, found, total, known } }];
 }
 
 const ROW = (narrow: boolean, n: number) => {
@@ -94,9 +98,9 @@ export const lampsScene: Scene<LS> = {
   cards: {
     row: { title: bi('Ряд ламп', 'The row of lamps'), what: bi('Каждая лампа хранит выбор из двух состояний: горит или не горит. Под лампой написана её цифра: 1, если лампа горит, и 0, если не горит. Ряд этих цифр слева направо и есть комбинация.', 'Each lamp holds a choice of two states: lit or dark. Under each lamp is its digit: 1 if it is lit and 0 if it is dark. The row of these digits from left to right is the combination.'), who: bi('Лампы включают и гасят выключатели под схемой, по одному на каждую лампу.', 'The lamps are switched on and off by the switches under the diagram, one for each lamp.'), whoLabel: bi('Что их меняет', 'What changes them') },
     counter: { title: bi('Счётчик комбинаций', 'The combination counter'), what: bi('Счётчик показывает, сколько разных комбинаций вы уже видели при текущем числе ламп. Если изменить число ламп, счёт начинается заново.', 'The counter shows how many different combinations you have already seen with the current number of lamps. If you change the number of lamps, the count starts again.'), who: bi('Счётчик растёт, когда вы включаете комбинацию, которой ещё не было.', 'The counter grows when you switch on a combination that has not been there before.'), whoLabel: bi('Когда меняется', 'When it changes') },
-    table: { title: bi('Таблица удвоения', 'The doubling table'), what: bi('Таблица показывает, сколько комбинаций у ряда из 1, 2, 3 и больше ламп. Число в каждой строке вдвое больше, чем в предыдущей, потому что новая лампа может гореть или не гореть при любой прежней комбинации.', 'The table shows how many combinations a row of 1, 2, 3 or more lamps has. The number in each row is twice the one before, because the new lamp can be lit or dark with any earlier combination.'), who: bi('Строка с текущим числом ламп подсвечена.', 'The row with the current number of lamps is highlighted.'), whoLabel: bi('Как читать', 'How to read it') },
+    table: { title: bi('Таблица удвоения', 'The doubling table'), what: bi('Таблица показывает, сколько комбинаций у ряда из 1, 2, 3 и больше ламп. Строка заполняется, когда вы нашли все комбинации для этого числа ламп, а до тех пор в ней стоит знак «?». Число в каждой строке вдвое больше, чем в предыдущей, потому что новая лампа может гореть или не гореть при любой прежней комбинации.', 'The table shows how many combinations a row of 1, 2, 3 or more lamps has. A row is filled in once you have found all the combinations for that number of lamps; until then it shows “?”. The number in each row is twice the one before, because the new lamp can be lit or dark with any earlier combination.'), who: bi('Строка с текущим числом ламп подсвечена.', 'The row with the current number of lamps is highlighted.'), whoLabel: bi('Как читать', 'How to read it') },
   },
-  size: (narrow) => (narrow ? { w: 380, h: 520 } : { w: 860, h: 400 }),
+  size: (narrow) => (narrow ? { w: 380, h: 560 } : { w: 860, h: 330 }),
   run: (p) => lampsRun(p),
   draw(g, f, v) {
     const st = f.state;
@@ -115,14 +119,19 @@ export const lampsScene: Scene<LS> = {
       rect(R.x0 - 20, cy, v.narrow ? 330 : 360, 54, done ? 'box-ok' : 'box', 8),
       text(R.x0 - 8, cy + 20, t(bi('найдено комбинаций', 'combinations found')), 'dx-small dx-muted'),
       text(R.x0 - 8, cy + 42, st.n > 4 ? `${st.total}` : `${st.found} / ${st.total}`, 'dx-big dx-mono')));
+    // The legend on the canvas: what a lit and a dark lamp mean.
+    const ly = cy + 84;
+    g.append(...lamp(R.x0, ly, true, 9), text(R.x0 + 18, ly + 5, t(bi('горит: цифра 1', 'lit: the digit 1')), 'dx-small'),
+      ...lamp(R.x0 + 150, ly, false, 9), text(R.x0 + 168, ly + 5, t(bi('погашена: цифра 0', 'dark: the digit 0')), 'dx-small'));
     const tx = v.narrow ? 30 : 640;
-    const ty = v.narrow ? cy + 80 : 40;
+    const ty = v.narrow ? cy + 110 : 40;
     const rows = Array.from({ length: Math.min(16, Math.max(st.n + 1, 4)) }, (_, k) => k + 1).slice(0, v.narrow ? 8 : 12);
     const table = el('table', lampsScene, '', text(tx, ty, t(bi('ламп → комбинаций', 'lamps → combinations')), 'dx-small dx-muted'));
     rows.forEach((k, i) => {
       const y = ty + 22 + i * 22;
       if (k === st.n) table.append(rect(tx - 6, y - 15, 190, 21, 'box-proc', 4));
-      table.append(text(tx, y, `${String(k).padStart(2, ' ')}  →  ${combos(k)}`, `dx-mono${k > st.n ? ' dx-muted' : ''}`));
+      const shown = st.known.includes(k);
+      table.append(text(tx, y, `${String(k).padStart(2, ' ')}  →  ${shown ? combos(k) : '?'}`, `dx-mono${shown ? '' : ' dx-muted'}`));
     });
     g.append(table);
   },
