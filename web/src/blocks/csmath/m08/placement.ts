@@ -1,0 +1,43 @@
+// The level check of part 3 «Дискретная математика», built so far from module
+// 8 (modules 9 and 10 add their tasks when they are built): the product rule,
+// arrangements, combinations, a binomial coefficient, stars and bars, the
+// pigeonhole principle and inclusion–exclusion. The key tasks are the
+// committee, the equation in non-negative integers and the count of
+// multiples. None of the tasks repeats a lesson task.
+
+import { bi } from '../../../core/i18n';
+import type { PlacementTask } from '../../../core/types';
+import { math } from '../shared';
+
+const P = (x: string) => `csmath.place.p3.${x}`;
+
+export const M08_PLACEMENT: PlacementTask[] = [
+  {
+    id: P('plates'), kind: 'quiz', level: 'intermediate', key: false, concepts: ['csmath.product-rule'],
+    item: math(P('plates-q'), bi('Номер склада состоит из двух латинских букв (их 26) и трёх цифр, например AB-042. Буквы и цифры могут повторяться. Сколько существует таких номеров?', 'A warehouse code is two Latin letters (there are 26) followed by three digits, for example AB-042. Letters and digits may repeat. How many such codes are there?'), { type: 'number', value: '676000', exact: true, mistakes: [{ id: 'norep', answer: '468000', why: bi('Так считают номера без повторов: 26·25·10·9·8. По условию повторять можно, и на каждом месте выбор полный: 26·26·10·10·10 = 676 000.', 'This counts codes without repeats: 26·25·10·9·8. Repeats are allowed, so every place has the full choice: 26·26·10·10·10 = 676,000.') }] }),
+  },
+  {
+    id: P('podium'), kind: 'quiz', level: 'intermediate', key: false, concepts: ['csmath.permutation'],
+    item: math(P('podium-q'), bi('В забеге 8 бегунов. Сколькими способами можно распределить золото, серебро и бронзу?', 'Eight runners take part in a race. In how many ways can the gold, silver and bronze be awarded?'), { type: 'number', value: '336', exact: true, mistakes: [{ id: 'comb', answer: '56', why: bi('56 — число троек призёров без учёта мест. Медали разные, поэтому каждая тройка даёт 3! = 6 распределений: 8·7·6 = 336.', '56 is the number of trios of winners regardless of places. The medals differ, so every trio gives 3! = 6 awards: 8·7·6 = 336.') }] }),
+  },
+  {
+    id: P('committee'), kind: 'quiz', level: 'intermediate', key: true, concepts: ['csmath.combination'],
+    item: math(P('committee-q'), bi('Из 10 сотрудников выбирают рабочую группу из 4 человек, роли в группе одинаковые. Сколько существует таких групп?', 'A working group of 4 people is chosen from 10 employees, and all roles in the group are the same. How many such groups are there?'), { type: 'number', value: '210', exact: true, mistakes: [{ id: 'perm', answer: '5040', why: bi('5040 = 10·9·8·7 считает упорядоченные четвёрки. Каждая группа встречается среди них 4! = 24 раза: 5040 / 24 = 210.', '5040 = 10·9·8·7 counts ordered foursomes. Each group appears among them 4! = 24 times: 5040 / 24 = 210.') }] }),
+  },
+  {
+    id: P('coefficient'), kind: 'quiz', level: 'experienced', key: false, concepts: ['csmath.binomial-theorem'],
+    item: math(P('coefficient-q'), bi('Найдите коэффициент при x² в разложении (2 + x)⁵.', 'Find the coefficient of x² in the expansion of (2 + x)⁵.'), { type: 'number', value: '80', exact: true, mistakes: [{ id: 'nopow', answer: '10', why: bi('10 = C(5, 2) — только число способов выбрать два множителя x. Остальные три множителя дают по 2, поэтому коэффициент 10·2³ = 80.', '10 = C(5, 2) is only the number of ways to pick two factors x. The other three factors give 2 each, so the coefficient is 10·2³ = 80.') }] }),
+  },
+  {
+    id: P('equation'), kind: 'quiz', level: 'experienced', key: true, concepts: ['csmath.stars-and-bars'],
+    item: math(P('equation-q'), bi('Сколько решений в целых неотрицательных числах у уравнения x + y + z = 10?', 'How many solutions in non-negative integers does the equation x + y + z = 10 have?'), { type: 'number', value: '66', exact: true, mistakes: [{ id: 'positive', answer: '36', why: bi('36 = C(9, 2) — число решений в положительных числах. Нули разрешены, поэтому 10 шаров и 2 перегородки занимают 12 мест: C(12, 2) = 66.', '36 = C(9, 2) is the number of solutions in positive integers. Zeros are allowed, so 10 balls and 2 bars take 12 places: C(12, 2) = 66.') }] }),
+  },
+  {
+    id: P('remainders'), kind: 'quiz', level: 'intermediate', key: false, concepts: ['csmath.pigeonhole'],
+    item: math(P('remainders-q'), bi('Какое наименьшее количество целых чисел нужно взять, чтобы среди них наверняка нашлись два с одинаковым остатком от деления на 9?', 'What is the smallest number of integers you must take to be sure that two of them leave the same remainder on division by 9?'), { type: 'number', value: '10', exact: true, mistakes: [{ id: 'nine', answer: '9', why: bi('Девять чисел могут дать девять разных остатков, от 0 до 8. Десятое число обязательно повторит один из них: десять чисел в девяти ящиках-остатках.', 'Nine numbers may leave nine different remainders, from 0 to 8. The tenth must repeat one of them: ten numbers in nine remainder boxes.') }] }),
+  },
+  {
+    id: P('multiples'), kind: 'quiz', level: 'experienced', key: true, concepts: ['csmath.inclusion-exclusion'],
+    item: math(P('multiples-q'), bi('Сколько чисел от 1 до 1000 делятся на 3 или на 7?', 'How many numbers from 1 to 1000 are divisible by 3 or by 7?'), { type: 'number', value: '428', exact: true, mistakes: [{ id: 'twice', answer: '475', why: bi('333 + 142 = 475 считает дважды 47 чисел, кратных 21. Их нужно вычесть: 475 − 47 = 428.', '333 + 142 = 475 counts the 47 multiples of 21 twice. They must be subtracted: 475 − 47 = 428.') }] }),
+  },
+];
