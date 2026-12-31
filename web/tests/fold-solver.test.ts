@@ -472,3 +472,27 @@ describe('shaping the whole model (R-NYF-2)', () => {
     expect(zRange(opened)).toBeGreaterThan(0.2);
   });
 });
+
+describe('shaping hinge: a flap turns rigidly about a crease', () => {
+  it('turns the flap beyond the crease to the given angle and leaves the rest flat', () => {
+    const s = applyOp(initialState(paper), valley({ line: L.diag('a'), moving: P.corner('tl'), name: 'h' }), 0).state;
+    const p = shapePose(s, [{ kind: 'hinge', crease: 'h', angle: 90 }]);
+    // The flap (half the square) stands up: its far corner rises by the distance to the diagonal.
+    let zmax = -Infinity;
+    let zmin = Infinity;
+    for (let i = 2; i < p.positions.length; i += 3) {
+      zmax = Math.max(zmax, p.positions[i]);
+      zmin = Math.min(zmin, p.positions[i]);
+    }
+    expect(zmax - zmin).toBeGreaterThan(0.65);
+    expect(zmax - zmin).toBeLessThan(0.75);
+    expect(p.strain).toBe(0);
+    // Faces of the flat stack are not tested against each other; the turned flap is.
+    expect(p.apart).toBeDefined();
+  });
+
+  it('refuses to mix with solver shapings', () => {
+    const s = applyOp(initialState(paper), valley({ line: L.diag('a'), moving: P.corner('tl'), name: 'h' }), 0).state;
+    expect(() => shapePose(s, [{ kind: 'hinge', crease: 'h', angle: 90 }, { kind: 'open', angle: 30 }])).toThrow(/hinge/);
+  });
+});
