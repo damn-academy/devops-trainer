@@ -367,6 +367,7 @@ function simpleFold(s: FlatState, op: Extract<Op, { op: 'valley' | 'mountain' | 
   const under = op.under ? new Set(flapFaces(s, op.under)) : null;
   if (under && !under.size) throw new FoldError(`under: no flap is tagged '${op.under}'`);
   const underTop = under ? Math.max(...[...under].map((f) => s.z[f])) : 0;
+  const wish = stackWishes(s, op.stacks, stepIdx);
   const added: Crease[] = lf.segs.map((x) => {
     // Turning a flap over a crease that is already folded (a page turned like a book) opens that crease.
     const along = pre ? -1 : edgeAlong(s, x.f, [x.fa, x.fb]);
@@ -385,6 +386,8 @@ function simpleFold(s: FlatState, op: Extract<Op, { op: 'valley' | 'mountain' | 
       const mg = movedIdx[g];
       const pf = ctx.parent[f];
       const pg = ctx.parent[g];
+      const wished = wish.get(pf * N(s) + pg);
+      if (wished !== undefined) return wished;
       if (mf && mg) return -oldOrder(ctx, pf, pg);
       if (mf !== mg) {
         if (under) {
@@ -398,20 +401,22 @@ function simpleFold(s: FlatState, op: Extract<Op, { op: 'valley' | 'mountain' | 
       return oldOrder(ctx, pf, pg);
     },
   });
+  // A strip threaded through a loop of another sheet closes a ring of layers: split the crossings.
+  const seamed = wish.size && s.pieces ? seamCrossings(next, lf.anchor, stepIdx) : next;
   const ext = extent(lf.segs, lf.line);
   const tags = tagNewCrease(s, op.name, lf.segs, ext);
   const from = movingFrom(s, lf);
   const marks: Mark[] = [];
   if (ext) marks.push({ symbol: kind === 'valley' ? 'valley-line' : 'mountain-line', a: ext[0], b: ext[1], label: kind === 'valley' ? LABELS.valleyLine : LABELS.mountainLine });
   marks.push(arrowMarks(from, lf.line, pre ? 'arrow-fold-unfold' : kind === 'valley' ? 'arrow-valley' : 'arrow-mountain', pre ? LABELS.foldUnfold : kind === 'valley' ? LABELS.arrowValley : LABELS.arrowMountain));
-  const moved = movedAfter(s, next, lf);
+  const moved = movedAfter(s, seamed, lf);
   return {
-    state: finish(s, next, stepIdx, lf.anchor, tags),
+    state: finish(s, seamed, stepIdx, lf.anchor, tags),
     plan: {
       marks,
       // A tuck slides the moving part beneath a flap that lies on top of it: a rigid
       // turn would pass through that flap, so the solver animates it (hands lift the flap).
-      anim: { kind: under ? 'solver' : 'rigid', axis: ext ?? [lf.line.p, add(lf.line.p, lf.line.d)], moving: moved, dir, angle: pre ? 0 : 180, back: pre },
+      anim: { kind: under || wish.size ? 'solver' : 'rigid', axis: ext ?? [lf.line.p, add(lf.line.p, lf.line.d)], moving: moved, dir, angle: pre ? 0 : 180, back: pre },
       words: pre ? bi('Сложите и разверните', 'Fold and unfold') : kind === 'valley' ? bi('Сложите долиной', 'Valley fold') : bi('Сложите горой', 'Mountain fold'),
     },
   };
@@ -1651,6 +1656,25 @@ const segT = (a: Vec2, b: Vec2, q: Vec2): number => {
 const lerp = (a: Vec2, b: Vec2, t: number): Vec2 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
 /** Moves one sheet of a multi-sheet model and threads it through the others (WeaveArgs). */
+/** Pairwise layer orders from stacks of paper points (top to bottom), by faces of the state before the step. */
+function stackWishes(s: FlatState, stacks: PointRef[][] | undefined, stepIdx: number): Map<number, number> {
+  const wish = new Map<number, number>();
+  for (const stack of stacks ?? []) {
+    const faces = stack.map((ref) => {
+      const q = paperPoint(s, ref);
+      const f = q ? faceAtPaper(s, q) : -1;
+      if (f < 0) throw new FoldError('stacks: every layer of a stack must be a paper point of the model', stepIdx);
+      return f;
+    });
+    for (let i = 0; i < faces.length; i++)
+      for (let j = i + 1; j < faces.length; j++) {
+        wish.set(faces[i] * N(s) + faces[j], 1);
+        wish.set(faces[j] * N(s) + faces[i], -1);
+      }
+  }
+  return wish;
+}
+
 function weaveOp(s: FlatState, op: Extract<Op, { op: 'weave' }>, stepIdx: number): Applied {
   if (!s.pieces) throw new FoldError('weave: the model has one sheet; weaving needs paper.sheets', stepIdx);
   const pp = paperPoint(s, op.piece);
@@ -1668,20 +1692,7 @@ function weaveOp(s: FlatState, op: Extract<Op, { op: 'weave' }>, stepIdx: number
   if (anchorFace < 0) throw new FoldError('weave: there is no other sheet to weave through', stepIdx);
   const anchor = innerPaper(s, anchorFace);
   // Pairwise wishes from the stacks, by faces of the state before the step.
-  const wish = new Map<number, number>();
-  for (const stack of op.stacks ?? []) {
-    const faces = stack.map((ref) => {
-      const q = paperPoint(s, ref);
-      const f = q ? faceAtPaper(s, q) : -1;
-      if (f < 0) throw new FoldError('weave: every layer of a stack must be a paper point of the model', stepIdx);
-      return f;
-    });
-    for (let i = 0; i < faces.length; i++)
-      for (let j = i + 1; j < faces.length; j++) {
-        wish.set(faces[i] * N(s) + faces[j], 1);
-        wish.set(faces[j] * N(s) + faces[i], -1);
-      }
-  }
+  const wish = stackWishes(s, op.stacks, stepIdx);
   const prefer = (f: number, g: number, ctx: RebuildContext): number => {
     const pf = ctx.parent[f];
     const pg = ctx.parent[g];
@@ -1693,9 +1704,24 @@ function weaveOp(s: FlatState, op: Extract<Op, { op: 'weave' }>, stepIdx: number
     return oldOrder(ctx, pf, pg);
   };
   const placed = rebuild(s, s.creases, { anchor, step: stepIdx, prefer, move: { at: pp, T } });
-  // Woven sheets hold each other in a ring (each one over the next and under the one before), which
-  // no single stacking of whole faces can draw. Flat seams along the borders of every crossing
-  // split the faces so that each crossing has faces of its own.
+  const next = seamCrossings(placed, anchor, stepIdx);
+  const moving = next.FV.map((_, f) => f).filter((f) => pieceAt(next, innerPaper(next, f)) === k);
+  return {
+    state: finish(s, next, stepIdx, anchor, s.tags),
+    plan: {
+      marks: dist(from, to) > 1e-6 ? [{ symbol: 'arrow-push', a: from, b: to }] : [],
+      anim: { kind: 'slide', moving, from, to, deg: op.rotate ?? 0 },
+      words: bi('Проденьте', 'Weave'),
+    },
+  };
+}
+
+/**
+ * Woven sheets hold each other in a ring (each one over the next and under the one before), which
+ * no single stacking of whole faces can draw. Flat seams along the borders of every crossing of
+ * two sheets split the faces so that each crossing has faces of its own.
+ */
+function seamCrossings(placed: FlatState, anchor: Vec2, stepIdx: number): FlatState {
   const seams: Crease[] = [];
   const cross = (f: number, g: number) => {
     const P = foldedPoly(placed, f);
@@ -1719,16 +1745,7 @@ function weaveOp(s: FlatState, op: Extract<Op, { op: 'weave' }>, stepIdx: number
     cross(f, g);
     cross(g, f);
   }
-  const next = seams.length ? rebuild(placed, [...placed.creases, ...seams], { anchor, step: stepIdx, prefer: (f, g, ctx) => oldOrder(ctx, ctx.parent[f], ctx.parent[g]) }) : placed;
-  const moving = next.FV.map((_, f) => f).filter((f) => pieceAt(next, innerPaper(next, f)) === k);
-  return {
-    state: finish(s, next, stepIdx, anchor, s.tags),
-    plan: {
-      marks: dist(from, to) > 1e-6 ? [{ symbol: 'arrow-push', a: from, b: to }] : [],
-      anim: { kind: 'slide', moving, from, to, deg: op.rotate ?? 0 },
-      words: bi('Проденьте', 'Weave'),
-    },
-  };
+  return seams.length ? rebuild(placed, [...placed.creases, ...seams], { anchor, step: stepIdx, prefer: (f, g, ctx) => oldOrder(ctx, ctx.parent[f], ctx.parent[g]) }) : placed;
 }
 
 export { EPS };
