@@ -178,6 +178,12 @@ export const CONFUSABLE: [ConceptId, ConceptId][] = [
   ['net.tcp', 'net.udp'],
   ['k8s.configmap', 'k8s.secret'],
   ['career.q-ci-cd', 'cicd.pipeline'],
+  ['csintro.print', 'csintro.return-value'],
+  ['csintro.reference', 'csintro.copy-shallow-deep'],
+  ['csintro.stack', 'csintro.queue'],
+  ['csintro.bfs', 'csintro.dfs'],
+  ['csintro.class-p', 'csintro.class-np'],
+  ['csintro.decidable', 'csintro.recognizable'],
 ];
 
 export interface QueueEntry {

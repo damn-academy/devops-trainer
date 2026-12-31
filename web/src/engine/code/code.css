@@ -19,6 +19,7 @@
 .code-editor .cm-activeLine { background: color-mix(in oklch, var(--highlight) 35%, transparent); }
 .code-editor .cm-selectionBackground, .code-editor .cm-focused .cm-selectionBackground { background: var(--highlight) !important; }
 .code-editor .code-step-line { background: var(--c-warn-bg); box-shadow: inset 3px 0 0 var(--c-warn); }
+.code-editor .code-dim-line { opacity: 0.45; }
 .code-editor .code-error-line { background: var(--c-err-bg); box-shadow: inset 3px 0 0 var(--c-err); }
 
 /* The symbol bar helps on a phone keyboard; on a wide screen it is not needed. */
@@ -114,3 +115,7 @@
 .code-prompt > :first-child { margin-top: 0; }
 .code-prompt > :last-child { margin-bottom: 0; }
 .code-prompt pre { max-width: 100%; overflow-x: auto; }
+
+.code-trace-counts { font-size: 0.85em; }
+.code-trace-counts table { border-collapse: collapse; }
+.code-trace-counts td, .code-trace-counts th { padding: 0.1em 0.6em; text-align: right; }
