@@ -179,6 +179,43 @@ describe('fold kernel: bases', () => {
     expect(s.Vf[tr][1]).toBeCloseTo(Math.max(...before.Vf.map((p) => p[1])), 6);
     expect(collisions(flatPose(s))).toHaveLength(0);
   });
+  it("book fold with layers 'page' turns every layer over the page, so the page swings free", () => {
+    const T = P.center();
+    const k = 1 - Math.SQRT1_2;
+    const top = (Math.SQRT2 + 1) / 4;
+    const low = (Math.SQRT2 - 1) / 4;
+    const ax2 = (Math.SQRT2 - 1) / 4;
+    const sq = (m: [number, number], e: [number, number]) => squash({ moving: P.paper(...m), line: O1(T, P.paper(...e)) });
+    const book = (ax: number, dx: number, layers?: 'page') => valley({ line: O1(P.now(ax, top), P.now(ax, -low)), moving: P.now(ax + dx, low), ...(layers ? { layers } : {}) });
+    const petalAt = (c: 'bl' | 'tr', a1: [number, number], a2: [number, number]) => {
+      const B = P.corner(c);
+      const X1 = P.on(L.through(P.paper(...a1), T), k);
+      const X2 = P.on(L.through(P.paper(...a2), T), k);
+      return petal({ moving: P.on(L.through(B, T), 0.05), line: O1(X1, X2), sides: [O1(B, X1), O1(B, X2)] });
+    };
+    // The frog base (from the preliminary base, turned to stand on a corner) after two
+    // petal folds: two squashed diamonds are still hidden inside.
+    registerModels([preliminary]);
+    const s = run([
+      ...expandSteps(preliminary.steps).flatMap((x) => x.def.do),
+      sq([0.75, 0.5], [1, k]), turnOver(), sq([0.5, 0.75], [k, 1]), book(0.25, 0.08, 'page'),
+      sq([0.25, 0.5], [0, k]), turnOver(), book(ax2, 0.08, 'page'), sq([0.5, 0.25], [k, 0]),
+      petalAt('bl', [k, 0], [0, k]), turnOver(), petalAt('tr', [1 - k, 1], [1, 1 - k]),
+    ]);
+    const r = applyOp(s, book(ax2, -0.08, 'page'), s.step);
+    const hits = (x: typeof r) => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].some((i) => collisions(rigidPose(x.state, x.plan.anim, i / 16, undefined, 'common'), undefined, 1).length > 0);
+    // Turning only the layers hinged to the top face either does not fold flat or drags
+    // them through the layers that cover them.
+    let plain: typeof r | null = null;
+    try {
+      plain = applyOp(s, book(ax2, -0.08), s.step);
+    } catch {
+      plain = null;
+    }
+    expect(plain === null || hits(plain)).toBe(true);
+    // The page turns about the spine without passing through any layer.
+    expect(hits(r)).toBe(false);
+  });
   it('petal fold of the preliminary base (bird base, front)', () => {
     const T = P.center();
     const Lp = P.mid('bottom');

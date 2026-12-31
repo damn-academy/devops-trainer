@@ -238,11 +238,34 @@ function prepareLineFold(s: FlatState, lineRef: LineRef, movingRef: PointRef, la
   const sg = Math.sign(d);
   const seeds = allAtPoint ? allAt(s, q, line, sg) : seedsFor(s, q, layers, line, sg, paperPoint(s, movingRef));
   if (!seeds.length) throw new FoldError('no layer under the moving point reaches the fold line side that moves');
-  const moving = sandwiched(s, line, sg, closure(s, line, sg, seeds), seeds);
+  let moving = sandwiched(s, line, sg, closure(s, line, sg, seeds), seeds);
+  if (layers === 'page') moving = withCover(s, line, sg, moving);
   const segs = creaseSegments(s, line, moving);
   if (!segs.length) throw new FoldError('the fold line does not cross the layers that move');
   const anchor = anchorFor(s, line, sg, moving);
   return { line, sg, moving, segs, anchor, q };
+}
+
+/**
+ * A book fold turns a whole page: every layer that lies over a moving layer on the
+ * moving side would block it, so it turns too, with everything hinged to it.
+ */
+function withCover(s: FlatState, line: Line, sg: number, moving: Set<number>): Set<number> {
+  const part = (f: number) => clipConvex(foldedPoly(s, f), line, sg as 1 | -1);
+  for (let round = 0; round < 16; round++) {
+    const mv = [...moving].map((f) => ({ f, P: part(f) })).filter((x) => x.P.length >= 3);
+    const add: number[] = [];
+    for (let f = 0; f < s.FV.length; f++) {
+      if (moving.has(f)) continue;
+      const P = part(f);
+      if (P.length < 3 || Math.abs(area(P)) < 1e-9) continue;
+      if (mv.some((m) => s.z[f] > s.z[m.f] && Math.abs(area(intersectConvex(P, m.P))) > 1e-9)) add.push(f);
+    }
+    if (!add.length) return moving;
+    const seeds = [...moving, ...add];
+    moving = sandwiched(s, line, sg, closure(s, line, sg, seeds), seeds);
+  }
+  return moving;
 }
 
 /**
