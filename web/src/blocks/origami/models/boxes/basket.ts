@@ -1,81 +1,74 @@
 import { bi } from '../../../../core/i18n';
-import type { ModelDef } from '../../../../engine/fold/types';
-import { foldUnfold, valley } from '../../../../engine/fold/ops';
-import { O1, O2, O4 } from '../../../../engine/fold/axioms';
-import { L, P } from '../../../../engine/fold/refs';
+import type { ModelDef, Shaping } from '../../../../engine/fold/types';
+import { P } from '../../../../engine/fold/refs';
+import { folds, MASU_STEPS } from './masu';
 
-// A basket with a handle from a 3:2 rectangle ([0, 1.5] × [0, 1]). The long
-// edges fold to the centre line and later rise as low side walls; two cross
-// creases at a third and two thirds of the length mark the square base; the
-// two ends lean inwards and one slides into the pocket of the other, which
-// makes the handle.
+// A basket with a handle from a square: the masu sequence, but the two opened
+// corners do not wrap over the end walls into the box. They stand up from the
+// top edge of the end walls and lean inwards until their tips meet over the
+// middle of the box, so the pointed corners make the arch of the handle. The
+// gussets lie against the end walls as in the masu.
+
+/** The last masu step with the text for raising the basket. */
+const LAST: ModelDef['steps'][number] = {
+  ...(MASU_STEPS[MASU_STEPS.length - 1] as Exclude<ModelDef['steps'][number], { use: string }>),
+  say: bi(
+    'Сложите к средней линии две стороны с загнутыми углами, по уже готовым складкам. Затем поднимите стенки, как у масу: длинные стенки встают по краям дна, уголки в углах складываются пополам и прижимаются к торцам. Острые концы не заводите внутрь, а поставьте вверх над торцами и наклоните друг к другу, пока их кончики не сойдутся над серединой коробки: это ручка корзинки.',
+    'Fold the two sides with the folded corners to the middle line along the creases you already made. Then raise the walls as in the masu: the long walls stand up along the bottom, and the corner gussets fold in half and press against the end walls. Do not bring the pointed ends inside: stand them up above the end walls and lean them towards each other until their tips meet over the middle of the box. They are the handle of the basket.',
+  ),
+  check: bi('Корзинка стоит на квадратном дне, а два острых конца аркой сходятся над ней.', 'The basket stands on its square bottom, and the two pointed ends meet over it as an arch.'),
+};
+
+/**
+ * The masu ending (masu.ts, MASU_RAISED) with the opened corners raised as a handle: the
+ * top edge of the end wall folds by 29°, so the corner leans inwards and its tip, half a
+ * blintz side away, comes within a hair of the other tip over the middle (sin 29° · 1/2 ≈ 1/4).
+ * Where the gusset lies doubled under that edge, the corner's side triangle stays folded
+ * flat against it.
+ */
+const BASKET_RAISED: Shaping[] = [
+  ...folds([0.25, 0.5], [0.5, 0.25], 90),
+  // The corner folded inside each long wall leans in by 3°, as in the masu.
+  ...folds([0.125, 0.375], [0.375, 0.125], 177),
+  ...folds([0, 0.25], [0.25, 0], 87),
+  ...folds([0.25, 0.5], [0.5, 0.75], 90),
+  ...folds([0.125, 0.625], [0.375, 0.875], 29),
+  ...folds([0, 0.5], [0.125, 0.625], -29),
+  ...folds([0, 0.5], [0.25, 0.5], -178),
+  ...folds([0.25, 0.5], [0.125, 0.625], 178),
+  ...folds([0.125, 0.625], [0, 0.75], 178),
+  ...folds([0.125, 0.375], [0.25, 0.5], 90),
+  ...folds([0, 0.25], [0.125, 0.375], -90),
+  { kind: 'stand', at: P.center() },
+];
 
 export const basket: ModelDef = {
   id: 'origami.model.basket',
   title: bi('Корзинка с ручкой', 'Basket with a handle'),
   blurb: bi(
-    'Корзинка из прямоугольного листа, у которой концы полосы сходятся над квадратным дном и запираются друг в друге, образуя ручку.',
-    'A basket from a rectangular sheet whose strip ends meet over a square bottom and lock into each other to form the handle.',
+    'Квадратная корзинка из одного листа: стенки и дно складываются как у масу, а два острых конца листа поднимаются над ней и сходятся аркой ручки.',
+    'A square basket from one sheet: the walls and bottom fold as in the masu, and two pointed ends of the sheet rise over it and meet as the arch of the handle.',
   ),
-  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.'),
-    sources: [],
+  origin: { kind: 'course', note: bi('Модель придумана для курса на основе традиционной масу.', 'Designed for the course from the traditional masu.'),
+    sources: ['gilad-masu'],
   },
   designNote: bi(
-    'Корзинка рассчитана из длины полосы. Дно занимает треть длины, а каждый конец — тоже треть, поэтому концы, наклонённые внутрь под углом около 50° к дну, заходят друг на друга примерно на седьмую часть длины и запираются: конец вставляется в карман между основным слоем и загнутыми краями другого конца. Загнутые к середине длинные края делают полосу вдвое толще и становятся низкими стенками по бокам дна. Поиск по сети показал корзинки с отдельной или приклеенной ручкой, но корзинки из одной полосы с запирающимися концами среди найденных описаний нет.',
-    'The basket is worked out from the length of the strip. The bottom takes a third of the length and each end another third, so the ends, leaning inwards at about 50° to the bottom, overlap by about a seventh of the length and lock: one end slides into the pocket between the main layer and the folded edges of the other end. The long edges folded to the middle make the strip twice as thick and become low walls at the sides of the bottom. A web search showed baskets with a separate or glued handle, but none of the descriptions found is made from one strip with locking ends.',
+    'Модель курса. Корзинка повторяет традиционную масу до последнего шага и меняет только концовку: острые концы, которые в масу заходят через стенку на дно, здесь остаются снаружи и становятся ручкой. Каждый конец длиной в половину стороны «блинчика» наклонён внутрь на 29°, поэтому кончики сходятся над серединой дна шириной в ту же половину. Прежний вариант из прямоугольника с запирающимися концами полосы мы заменили, потому что его ручка не встаёт без зазоров в углах. Мы проверили только то, что это вариация масу из базы Гилада Аарони; с авторскими корзинками-масу её отдельно не сравнивали.',
+    'A course model. The basket follows the traditional masu up to the last step and changes only the ending: the pointed ends, which in the masu go over the wall onto the bottom, stay outside here and become the handle. Each end, half a blintz side long, leans inwards by 29°, so the tips meet over the middle of a bottom of the same half side. We replaced the earlier rectangle design with locking strip ends, because its handle cannot rise without gaps at the corners. We checked only that this is a variation of the masu from Gilad Aharoni’s database; we did not compare it with authored masu baskets.',
   ),
-  catalog: { category: 'boxes', tags: ['basket', 'gift', 'table'], occasions: ['party', 'children', 'birthday', 'table'], sheets: 1, bases: ['origami.base.cupboard'], techniques: ['origami.valley', 'origami.precrease', 'origami.lock'] },
-  paper: { shape: 'rect', ratio: 1.5, sizeCm: [20, 30], front: 'paper.green', back: 'paper.white', kinds: ['kami', 'kraft'], start: 'colour-up' },
+  catalog: { category: 'boxes', tags: ['basket', 'gift', 'table', 'masu'], occasions: ['party', 'children', 'birthday', 'table'], sheets: 1, bases: ['origami.base.blintz'], techniques: ['origami.precrease', 'origami.blintz-base', 'origami.masu'] },
+  paper: { shape: 'square', sizeCm: [15, 30], front: 'paper.green', back: 'paper.white', kinds: ['kami', 'washi', 'kraft'] },
   difficulty: 2,
-  minutes: 10,
-  steps: [
-    {
-      do: [foldUnfold({ line: O1(P.mid('left'), P.mid('right')), moving: P.corner('tl'), name: 'h' })],
-      say: bi(
-        'Положите лист горизонтально цветной стороной вверх. Сложите его пополам вдоль и разверните, чтобы отметить среднюю линию.',
-        'Lay the sheet landscape, coloured side up. Fold it in half lengthwise and unfold to mark the centre line.',
-      ),
-      check: bi('Вдоль листа посередине идёт складка.', 'A crease runs lengthwise along the middle of the sheet.'),
-    },
-    {
-      do: [
-        valley({ line: O2(P.mid('bottom'), P.center()), moving: P.mid('bottom') }),
-        valley({ line: O2(P.mid('top'), P.center()), moving: P.mid('top') }),
-      ],
-      say: bi(
-        'Поднимите нижний край к средней складке, затем опустите к ней верхний край. Это будущие боковые стенки корзинки, и они же делают полосу прочнее.',
-        'Bring the bottom edge up to the centre crease, then bring the top edge down to it. These are the future side walls of the basket, and they also make the strip stronger.',
-      ),
-      check: bi('Края встретились посередине, и полоса стала вдвое уже листа.', 'The edges have met in the middle, and the strip is half as wide as the sheet.'),
-      mistakes: [
-        {
-          do: [valley({ line: O1(P.frac('left', 3, 8), P.frac('right', 3, 8)), moving: P.mid('bottom') })],
-          why: bi(
-            'Край завели за среднюю складку, и половинки легли внахлёст. Стенки выйдут разной высоты, а карман для запирания закроется: разверните и остановите край на складке.',
-            'The edge went past the centre crease and the halves overlap. The walls will have different heights and the locking pocket will close up: unfold and stop the edge at the crease.',
-          ),
-        },
-      ],
-    },
-    {
-      do: [
-        foldUnfold({ line: O4(P.frac('bottom', 1, 3), L.crease('h')), moving: P.corner('bl'), layers: 'all', name: 'base-l' }),
-        foldUnfold({ line: O4(P.frac('bottom', 2, 3), L.crease('h')), moving: P.corner('br'), layers: 'all', name: 'base-r' }),
-      ],
-      say: bi(
-        'Разделите полосу поперёк на три равные части: сложите её так, чтобы оба конца легли друг на друга в трети длины, прогладьте две поперечные складки через все слои и разверните. Средняя треть станет дном. Затем поднимите обе загнутые полосы в средней трети вертикально, это низкие стенки дна. Наклоните концы полосы внутрь, навстречу друг другу, и вставьте один конец в карман между основным слоем и загнутыми краями другого: ручка готова, когда концы заходят друг в друга примерно на 4\u00a0см.',
-        'Divide the strip across into three equal parts: fold it so that both ends lie on each other at a third of the length, crease the two cross creases through all the layers and unfold. The middle third will become the bottom. Then raise both folded strips in the middle third upright: these are the low walls of the bottom. Lean the ends of the strip inwards towards each other and slide one end into the pocket between the main layer and the folded edges of the other: the handle is done when the ends overlap by about 4\u00a0cm.',
-      ),
-      check: bi('Две поперечные складки делят полосу на три равные части, а в собранной корзинке концы полосы сходятся над дном и держатся друг в друге без клея.', 'Two cross creases divide the strip into three equal parts, and in the assembled basket the strip ends meet over the bottom and hold in each other without glue.'),
-    },
-  ],
+  minutes: 12,
+  steps: [...MASU_STEPS.slice(0, -1), LAST],
   final: {
-    shaping: [{ kind: 'inflate' }],
-    view: { yaw: 30, pitch: 20 },
+    shaping: BASKET_RAISED,
+    // Seen from the side, so the arch of the handle shows against the sky.
+    view: { yaw: 180, pitch: 30 },
   },
   expect: {
-    // Hand check: the long edges fold to the centre line, leaving the strip
-    // [0, 1.5] × [0.25, 0.75]; the cross creases do not change the outline.
-    flat: { silhouette: [[0, 0.5000], [1, 0.5000], [1, 0.1667], [0, 0.1667]], tol: 0.01 },
+    // Hand check: the last flat state is the masu's (masu.ts): the opened corners at
+    // (0, 1) and (1, 0), the folded sides ending on x + y = 3/4 and x + y = 5/4.
+    flat: { silhouette: [[0, 0.75], [0, 1], [0.25, 1], [1, 0.25], [1, 0], [0.75, 0]], tol: 0.01 },
   },
 };
