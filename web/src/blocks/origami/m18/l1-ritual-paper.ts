@@ -22,7 +22,7 @@ export const RITUAL_QUIZ: QuizItem[] = [
     bi('Кто в Японии эпохи Муромати разрабатывал правила церемониального складывания?', 'Who in Muromachi Japan developed the rules of ceremonial folding?'),
     bi('Дома Огасавара и Исэ, ведавшие этикетом', 'The Ogasawara and Ise houses, in charge of etiquette'),
     [
-      [bi('Монахи храма в Кувана', 'The monks of a temple in Kuwana'), bi('Монах из Кувана придумал связанных журавлей для книги 1797 года, то есть гораздо позже и для развлечения.', 'A monk from Kuwana designed the linked cranes for the 1797 book, much later and for pleasure.')],
+      [bi('Монахи храма в Кувана, знаменитые своими журавлями', 'The monks of a temple in Kuwana, famous for their cranes'), bi('Монах из Кувана придумал связанных журавлей для книги 1797 года, то есть гораздо позже и для развлечения.', 'A monk from Kuwana designed the linked cranes for the 1797 book, much later and for pleasure.')],
       [bi('Учителя детских садов', 'Kindergarten teachers'), bi('Детские сады появились в Японии только в 1876 году и пришли из Европы.', 'Kindergartens appeared in Japan only in 1876 and came from Europe.')],
     ],
     bi('Ориката была частью этикета, поэтому её правила хранили дома, которые этикетом ведали.', 'Orikata was part of etiquette, so its rules were kept by the houses in charge of etiquette.'),

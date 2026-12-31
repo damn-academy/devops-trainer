@@ -32,7 +32,7 @@ export const colourChangeLesson: Lesson = {
     'The side of the paper that shows on a flap depends on how many times the paper there has been turned over. To make a flap show the back, it is reversed, and the spare paper the reversal needs is often added by grafting. That is how two-coloured paper gives white fangs, stripes and eyes.',
   ),
   introduces: ['origami.colour-change'],
-  uses: ['origami.grafting', 'origami.box-pleating'],
+  uses: ['origami.grafting', 'origami.box-pleating', 'origami.flap', 'origami.crease-pattern', 'origami.layer', 'origami.outside-reverse'],
   tier: 'core',
   minutes: 25,
   sources: src([S.ods2]),
@@ -45,8 +45,8 @@ export const colourChangeLesson: Lesson = {
     ),
     text(
       'idea',
-      'Какой стороной бумага смотрит на нас в данном месте модели, решает чётность: каждый раз, когда слой в этом месте переворачивается при складывании, видимая сторона меняется. Поэтому [[origami.colour-change|смена цвета]] требует, чтобы клапан перевернулся один лишний раз относительно соседей. Самый простой способ — вывернуть клапан наружу, как при наружной обратной складке из второго модуля, но выворот возможен только там, где у края клапана есть свободная бумага. В сеточной базе этот запас обычно берут из прививки: полоса шириной в клетку вдоль основания клапана даёт ему кромку, которую и выворачивают.\n\nПри проектировании смену цвета планируют заранее. На чертеже отмечают клапаны, которые должны показать обратную сторону, и проверяют, есть ли у их края запас бумаги. Если запаса нет, вставляют полосу прививки, а если клапан стоит в углу листа, иногда хватает выворота самого угла.',
-      'Which side of the paper faces us at a given place of the model is a matter of parity: every time the layer there is turned over during folding, the visible side changes. So [[origami.colour-change|a colour change]] needs the flap to turn over one extra time relative to its neighbours. The simplest way is to reverse the flap outward, as in the outside reverse fold of module 2, but a reversal is possible only where there is free paper at the flap’s edge. In a grid base that spare paper usually comes from a graft: a strip one cell wide along the base of the flap gives it an edge to reverse.\n\nColour changes are planned at design time. On the drawing you mark the flaps that must show the back and check whether their edges have spare paper. If they do not, you insert a grafted strip, and if the flap stands in a corner of the sheet, reversing the corner itself is sometimes enough.',
+      'Какой стороной бумага смотрит на нас в данном месте модели, решает чётность: каждый раз, когда [[origami.layer|слой]] в этом месте переворачивается при складывании, видимая сторона меняется. Поэтому [[origami.colour-change|смена цвета]] требует, чтобы [[origami.flap|клапан]] перевернулся один лишний раз относительно соседей. Самый простой способ — вывернуть клапан наружу, как при наружной обратной складке из второго модуля, но выворот возможен только там, где у края клапана есть свободная бумага. В сеточной базе этот запас обычно берут из прививки: полоса шириной в клетку вдоль основания клапана даёт ему кромку, которую и выворачивают.\n\nПри проектировании смену цвета планируют заранее. На чертеже отмечают клапаны, которые должны показать обратную сторону, и проверяют, есть ли у их края запас бумаги. Если запаса нет, вставляют полосу прививки, а если клапан стоит в углу листа, иногда хватает выворота самого угла.',
+      'Which side of the paper faces us at a given place of the model is a matter of parity: every time the [[origami.layer|layer]] there is turned over during folding, the visible side changes. So [[origami.colour-change|a colour change]] needs the [[origami.flap|flap]] to turn over one extra time relative to its neighbours. The simplest way is to reverse the flap outward, as in the [[origami.outside-reverse|outside reverse fold]] of module 2, but a reversal is possible only where there is free paper at the flap’s edge. In a grid base that spare paper usually comes from a graft: a strip one cell wide along the base of the flap gives it an edge to reverse.\n\nColour changes are planned at design time. On the drawing you mark the flaps that must show the back and check whether their edges have spare paper. If they do not, you insert a grafted strip, and if the flap stands in a corner of the sheet, reversing the corner itself is sometimes enough.',
     ),
     ...design(
       'look-colour',
@@ -56,8 +56,8 @@ export const colourChangeLesson: Lesson = {
         'Below is the grid base of a deer folded from two-coloured paper. Each flap is coloured with the side of the paper it shows. Try to make the antlers and the tail white while everything else stays dark, and see which flaps lack paper for it.',
       ),
       bi(
-        'Щелчок по клапану выворачивает его, и клапан меняет цвет. Если выворот невозможен, клапан обводится красным, а строка под листом объясняет, где не хватает бумаги. Слева показан узор складок, и в нём подсвечена область листа, которая уходит в выбранный клапан.',
-        'Clicking a flap reverses it, and the flap changes colour. If a reversal is impossible, the flap is outlined in red, and the line below the sheet explains where paper is missing. The crease pattern is on the left, with the area of the sheet that goes into the chosen flap highlighted.',
+        'Щелчок по клапану выворачивает его, и клапан меняет цвет. Если выворот невозможен, клапан обводится красным, а строка под листом объясняет, где не хватает бумаги. Слева показан [[origami.crease-pattern|узор складок]], и в нём подсвечена область листа, которая уходит в выбранный клапан.',
+        'Clicking a flap reverses it, and the flap changes colour. If a reversal is impossible, the flap is outlined in red, and the line below the sheet explains where paper is missing. The [[origami.crease-pattern|crease pattern]] is on the left, with the area of the sheet that goes into the chosen flap highlighted.',
       ),
     ),
     quiz('quiz', 'origami.q.m15-colour'),

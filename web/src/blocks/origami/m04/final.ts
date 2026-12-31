@@ -49,7 +49,7 @@ export const FINAL_QUIZ: QuizItem[] = [
     options(
       [bi('Вбок: перегиб под 45° поворачивает полоску на прямой угол.', 'Sideways: a 45° bend turns the strip through a right angle.'), bi('Край полоски отражается в линии сгиба, а угол между ними 45°, поэтому после сгиба край уходит на 2 × 45° = 90°. Второй такой перегиб разворачивает конец вниз, и получается крючок трости.', 'The edge of the strip is reflected in the fold line, and the angle between them is 45°, so after the fold the edge turns by 2 × 45° = 90°. A second such bend turns the end downwards, giving the hook of the cane.')],
       [bi('Вниз: перегиб разворачивает полоску обратно.', 'Down: the bend turns the strip back.'), bi('Обратно полоску разворачивает перегиб поперёк, под прямым углом к краю. Перегиб под 45° поворачивает её только на прямой угол.', 'A strip is turned back by a bend straight across, at a right angle to the edge. A 45° bend turns it only through a right angle.')],
-      [bi('Под 45° вверх: полоска поворачивается на угол перегиба.', 'Up at 45°: the strip turns by the angle of the bend.'), bi('Полоска поворачивается на удвоенный угол между краем и линией сгиба, то есть на 90°, а не на 45°.', 'The strip turns by twice the angle between the edge and the fold line, that is, by 90°, not 45°.')],
+      [bi('Под 45° вверх: полоска поворачивается ровно на угол перегиба, на 45°.', 'Up at 45°: the strip turns by exactly the angle of the bend, 45°.'), bi('Полоска поворачивается на удвоенный угол между краем и линией сгиба, то есть на 90°, а не на 45°.', 'The strip turns by twice the angle between the edge and the fold line, that is, by 90°, not 45°.')],
     ),
     ['origami.strip-folding'],
   ),

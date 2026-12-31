@@ -22,7 +22,7 @@ export const TESS_QUIZ: QuizItem[] = [
         bi('Пара ступенек, которая выходит из одного поворота, должна войти в соседний той же парой, а это получается только у зеркального соседа.', 'The pair of pleats leaving one twist must enter its neighbour as the same pair, and only a mirrored neighbour receives it that way.'),
       ],
       [
-        bi('В одну сторону, иначе мозаика не была бы правильной.', 'The same way, otherwise the mosaic would not be regular.'),
+        bi('В одну сторону, иначе мозаика не была бы правильной и повторяющейся.', 'The same way, otherwise the mosaic would be neither regular nor repeating.'),
         bi('У поворота, закрученного в ту же сторону, ступенька входила бы со смещением на клетку, и линии двух поворотов разошлись бы.', 'A twist turning the same way would receive the pleat one cell off, and the lines of the two twists would part.'),
       ],
       [
@@ -92,8 +92,8 @@ export const tessellationLesson: Lesson = {
     'Один поворот можно сложить где угодно на листе, а несколько поворотов должны договориться друг с другом: ступенька, которая выходит из одного, входит в другой. Урок показывает, почему соседние повороты закручиваются в разные стороны, а в виртуальном задании вы сами продолжите узор от одного поворота до сетки из четырёх.',
     'One twist can be folded anywhere on the sheet, but several twists must agree with each other: a pleat that leaves one enters the next. The lesson shows why neighbouring twists turn opposite ways, and in a virtual task you will continue the pattern yourself from one twist to a grid of four.',
   ),
-  introduces: ['origami.tessellation'],
-  uses: ['origami.twist-fold', 'origami.square-twist', 'origami.grid', 'origami.pleat', 'origami.collapse', 'origami.valley', 'origami.mountain'],
+  introduces: [],
+  uses: ['origami.tessellation', 'origami.twist-fold', 'origami.square-twist', 'origami.grid', 'origami.pleat', 'origami.collapse', 'origami.valley', 'origami.mountain'],
   tier: 'core',
   minutes: 35,
   sources: src([M10S.origami, M10S.huffmanTess, M10S.langTwists]),
@@ -132,8 +132,8 @@ export const tessellationLesson: Lesson = {
     text(
       'exit',
       'exit',
-      'Повороты дают плоскую мозаику, которая ложится на стол. Следующий урок разбирает тесселяцию другого рода: складку Миуры, у которой нет поворотов, а лист складывается и раскрывается одним движением.',
-      'Twists give a flat mosaic that lies on the table. The next lesson takes up a tessellation of another kind: the Miura fold, which has no twists, while the sheet folds and opens in one motion.',
+      'Повороты дают плоскую мозаику, которая ложится на стол. Следующий урок разбирает тесселяцию другого рода: в ней нет ни одного поворота, а весь лист складывается и раскрывается одним движением.',
+      'Twists give a flat mosaic that lies on the table. The next lesson takes up a tessellation of another kind: it has no twists at all, and the whole sheet folds and opens in one motion.',
     ),
   ],
 };

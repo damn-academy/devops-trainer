@@ -18,7 +18,7 @@ export const L4_QUIZ: QuizItem[] = [
     ),
     options(
       bi('По четыре: каждый цвет занимает один «экватор» октаэдра из четырёх рёбер.', 'Four each: every colour takes one "equator" of the octahedron, four edges long.'),
-      [bi('Шесть, четыре и два: правило не требует поровну.', 'Six, four and two: the rule does not require equal numbers.'), bi('У каждой из восьми пирамидок по одному модулю каждого цвета, а каждый модуль входит в две пирамидки, поэтому модулей каждого цвета 8 / 2 = 4, и иначе не выйдет.', 'Each of the eight pyramids has one unit of every colour, and each unit belongs to two pyramids, so there are 8 / 2 = 4 units of each colour, and it cannot be otherwise.')],
+      [bi('Шесть, четыре и два: правило раскраски не требует, чтобы цветов было поровну.', 'Six, four and two: the colouring rule does not require equal numbers of each colour.'), bi('У каждой из восьми пирамидок по одному модулю каждого цвета, а каждый модуль входит в две пирамидки, поэтому модулей каждого цвета 8 / 2 = 4, и иначе не выйдет.', 'Each of the eight pyramids has one unit of every colour, and each unit belongs to two pyramids, so there are 8 / 2 = 4 units of each colour, and it cannot be otherwise.')],
       [bi('По три, а остальные три модуля любого цвета.', 'Three each, and the remaining three units in any colour.'), bi('Модулей двенадцать, и правило задаёт цвет каждого: лишних модулей «любого цвета» не остаётся.', 'There are twelve units, and the rule sets the colour of every one: no units are left over for "any colour".')],
     ),
     ['origami.three-colouring'],

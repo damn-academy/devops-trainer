@@ -47,7 +47,7 @@ export const circlesLesson: Lesson = {
     'Folding never increases distances between points of the paper, so a flap of length L needs all the paper in a circle of radius L around its tip. Flaps growing from one branching get circles that do not overlap, and an arrangement of such circles on the square is called a packing. The scale of the base shows how much of the square’s side one unit of tree length gets.',
   ),
   introduces: ['origami.circle-packing', 'origami.scale-of-base'],
-  uses: ['origami.tree', 'origami.uniaxial-base'],
+  uses: ['origami.tree', 'origami.uniaxial-base', 'origami.flap', 'origami.bird-base'],
   tier: 'core',
   minutes: 35,
   sources: src([S.ods, S.algorithm, S.mit6849]),
@@ -60,8 +60,8 @@ export const circlesLesson: Lesson = {
     ),
     text(
       'distance',
-      'Всё следует из одного наблюдения, которое легко проверить руками. Отметьте на листе две точки и сложите лист как угодно, хоть десять раз. Расстояние между точками на сложенном листе может уменьшиться, если складка легла между ними, но увеличиться не может никогда: бумага не растягивается.\n\nТеперь представьте клапан длины L. Его кончик — это определённая точка листа, а основание клапана лежит на оси базы на расстоянии L от кончика. Вся бумага, из которой сделан клапан, на сложенной базе находится не дальше L от кончика, а значит, и на развёрнутом листе каждая точка, ушедшая в клапан, лежит не дальше L от точки-кончика. Проведите вокруг кончика круг радиуса L: всё, что нужно клапану, находится в этом круге.',
-      'Everything follows from one observation that is easy to check by hand. Mark two points on a sheet and fold the sheet any way you like, even ten times. The distance between the points on the folded sheet may shrink if a crease fell between them, but it can never grow: paper does not stretch.\n\nNow picture a flap of length L. Its tip is a particular point of the sheet, and the root of the flap lies on the axis of the base at distance L from the tip. All the paper the flap is made of lies within L of the tip on the folded base, and so on the unfolded sheet too, every point that went into the flap lies within L of the tip point. Draw a circle of radius L around the tip: everything the flap needs is inside that circle.',
+      'Всё следует из одного наблюдения, которое легко проверить руками. Отметьте на листе две точки и сложите лист как угодно, хоть десять раз. Расстояние между точками на сложенном листе может уменьшиться, если складка легла между ними, но увеличиться не может никогда: бумага не растягивается.\n\nТеперь представьте [[origami.flap|клапан]] длины L. Его кончик — это определённая точка листа, а основание клапана лежит на оси базы на расстоянии L от кончика. Вся бумага, из которой сделан клапан, на сложенной базе находится не дальше L от кончика, а значит, и на развёрнутом листе каждая точка, ушедшая в клапан, лежит не дальше L от точки-кончика. Проведите вокруг кончика круг радиуса L: всё, что нужно клапану, находится в этом круге.',
+      'Everything follows from one observation that is easy to check by hand. Mark two points on a sheet and fold the sheet any way you like, even ten times. The distance between the points on the folded sheet may shrink if a crease fell between them, but it can never grow: paper does not stretch.\n\nNow picture a [[origami.flap|flap]] of length L. Its tip is a particular point of the sheet, and the root of the flap lies on the axis of the base at distance L from the tip. All the paper the flap is made of lies within L of the tip on the folded base, and so on the unfolded sheet too, every point that went into the flap lies within L of the tip point. Draw a circle of radius L around the tip: everything the flap needs is inside that circle.',
     ),
     text(
       'packing',
@@ -78,7 +78,7 @@ export const circlesLesson: Lesson = {
       { mode: 'circles', preset: 'star4', placement: STAR4_CORNERS },
       bi(
         'Начнём с базы, которую вы уже складывали. У «птицы» четыре клапана одной длины из одной развилки, и на модели их круги стоят в углах квадрата. Посмотрите, какой получился масштаб, затем сдвиньте один круг к центру и проследите, как падает масштаб и какие круги начинают перекрываться.',
-        'Start with a base you have already folded. The bird base has four flaps of equal length from one branching, and in the model their circles stand in the corners of the square. See what scale you get, then move one circle towards the centre and watch the scale fall and which circles start to overlap.',
+        'Start with a base you have already folded. The [[origami.bird-base|bird base]] has four flaps of equal length from one branching, and in the model their circles stand in the corners of the square. See what scale you get, then move one circle towards the centre and watch the scale fall and which circles start to overlap.',
       ),
       bi(
         'Перетаскивайте центры кругов мышью или пальцем; центр не выходит за край листа. Число «Масштаб» вверху пересчитывается при каждом движении. Перекрытые пары кругов краснеют, касающиеся соединяются тонкой линией. Кнопка «Подобрать» ищет расстановку с наибольшим масштабом, кнопка «Сбросить» возвращает исходную.',

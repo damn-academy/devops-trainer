@@ -13,6 +13,8 @@ export const M18_CONCEPTS: Concept[] = [
       'Orikata is Japanese ceremonial folding: gift wrappers, tokens such as noshi and figures for the wedding ceremony, folded by the rules of etiquette rather than for fun.',
     ),
     introducedIn: 'origami.ritual-paper',
+    // Modules 1–2 cite the 1797 book «Хидэн сэмбадзуру ориката» by its title; the term itself is explained here.
+    scan: false,
   },
   {
     id: 'origami.senbazuru',
@@ -23,6 +25,8 @@ export const M18_CONCEPTS: Concept[] = [
     ),
     introducedIn: 'origami.senbazuru-1797',
     forms: { en: ['senbazuru'] },
+    // The same book title appears in modules 1–2 before this lesson explains the word.
+    scan: false,
   },
   {
     id: 'origami.froebel-gifts',
@@ -52,6 +56,8 @@ export const M18_CONCEPTS: Concept[] = [
       'The Yoshizawa–Randlett system is the set of symbols for origami diagrams introduced by Akira Yoshizawa in 1954 and extended and adopted as the standard by Samuel Randlett and Robert Harbin.',
     ),
     introducedIn: 'origami.notation-history',
+    // Module 1 introduces the notation itself (origami.notation) under this name; this lesson tells its history.
+    scan: false,
     forms: { ru: ['системы Ёсидзавы — Рэндлетта', 'системой Ёсидзавы — Рэндлетта', 'систему Ёсидзавы — Рэндлетта', 'системе Ёсидзавы — Рэндлетта'] },
   },
   {

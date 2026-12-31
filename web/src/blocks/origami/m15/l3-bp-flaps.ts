@@ -36,21 +36,21 @@ export const bpFlapsLesson: Lesson = {
     'On the grid a flap is gathered from a strip of paper pleated parallel to the grid lines. A corner flap takes a quarter of its square, an edge flap half of it, a middle flap the whole square. The inner edges of the tree become square river bands, and the whole base folds into a uniaxial form in which all flaps lie along one line.',
   ),
   introduces: ['origami.pleat-flap'],
-  uses: ['origami.box-pleating', 'origami.river', 'origami.uniaxial-base', 'origami.scale-of-base'],
+  uses: ['origami.box-pleating', 'origami.river', 'origami.uniaxial-base', 'origami.scale-of-base', 'origami.flap', 'origami.bird-base'],
   tier: 'core',
   minutes: 35,
   sources: src([S.ods2, S.bpStudioApp]),
   sections: [
     text(
       'hook',
-      'Вы спроектировали жука на сетке, сложили базу, и одна лапа вышла вдвое толще остальных, а усики не хотят сужаться. Почти всегда причина в том, где на листе стоит клапан и сколько слоёв бумаги в него ушло. Когда понятно, из чего на сетке сделан клапан, такие ошибки видны ещё на чертеже.',
-      'You designed a beetle on the grid, folded the base, and one leg came out twice as thick as the others while the antennae refuse to narrow. The reason is almost always where on the sheet the flap stands and how many layers of paper went into it. Once you know what a flap on the grid is made of, such mistakes show up on the drawing already.',
+      'Вы спроектировали жука на сетке, сложили базу, и одна лапа вышла вдвое толще остальных, а усики не хотят сужаться. Почти всегда причина в том, где на листе стоит [[origami.flap|клапан]] и сколько слоёв бумаги в него ушло. Когда понятно, из чего на сетке сделан клапан, такие ошибки видны ещё на чертеже.',
+      'You designed a beetle on the grid, folded the base, and one leg came out twice as thick as the others while the antennae refuse to narrow. The reason is almost always where on the sheet the [[origami.flap|flap]] stands and how many layers of paper went into it. Once you know what a flap on the grid is made of, such mistakes show up on the drawing already.',
       'hook',
     ),
     text(
       'flap',
       'В сеточной базе каждый клапан собирается из полосы бумаги, сложенной гармошкой из ступенек, идущих параллельно линиям сетки. Такой [[origami.pleat-flap|клапан из складок-ступенек]] имеет ширину в одну-две клетки, а его длина равна полустороне квадрата клапана. Сколько бумаги клапан забирает, зависит от того, где стоит его листовой узел. Квадрат центрирован на узле, и если узел лежит в углу листа, на бумаге оказывается только четверть квадрата, на краю — половина, а в середине листа — весь квадрат. Угловой клапан длины L стоит L² бумаги, краевой — 2L², средний — 4L².\n\nИз этого следует первое правило раскладки: самые длинные клапаны ставят в углы, клапаны средней длины — на края, а в середину листа — только короткие или те, без которых нельзя. Птичья база устроена так же: четыре её длинных клапана выходят из четырёх углов квадрата.',
-      'In a grid base every flap is gathered from a strip of paper folded into a concertina of pleats that run parallel to the grid lines. Such a [[origami.pleat-flap|pleated flap]] is one or two cells wide, and its length equals the half-side of the flap’s square. How much paper a flap takes depends on where its leaf node stands. The square is centred on the node, so if the node lies in a corner of the sheet only a quarter of the square is on the paper, at an edge half of it, and in the middle of the sheet the whole square. A corner flap of length L costs L² of paper, an edge flap 2L², a middle flap 4L².\n\nThe first rule of layout follows: the longest flaps go into the corners, medium flaps onto the edges, and into the middle only short flaps or those that cannot go anywhere else. The bird base is built the same way: its four long flaps come from the four corners of the square.',
+      'In a grid base every flap is gathered from a strip of paper folded into a concertina of pleats that run parallel to the grid lines. Such a [[origami.pleat-flap|pleated flap]] is one or two cells wide, and its length equals the half-side of the flap’s square. How much paper a flap takes depends on where its leaf node stands. The square is centred on the node, so if the node lies in a corner of the sheet only a quarter of the square is on the paper, at an edge half of it, and in the middle of the sheet the whole square. A corner flap of length L costs L² of paper, an edge flap 2L², a middle flap 4L².\n\nThe first rule of layout follows: the longest flaps go into the corners, medium flaps onto the edges, and into the middle only short flaps or those that cannot go anywhere else. The [[origami.bird-base|bird base]] is built the same way: its four long flaps come from the four corners of the square.',
     ),
     text(
       'rivers',

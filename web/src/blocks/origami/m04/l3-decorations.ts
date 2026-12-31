@@ -4,8 +4,8 @@
 // keep them in use: the lock, which closes the gift envelope without glue, and
 // the garland, which holds a row of flags on a thread. Introduces the lock and
 // the garland. Every model here is described from its own .ts file in
-// models/new-year/; the lesson makes no historical claims, so it has no
-// external sources.
+// models/new-year/; the lesson makes no historical claims, and its sources
+// are the diagram notation and the design reference the course relies on.
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
@@ -46,7 +46,16 @@ export const decorations: Lesson = {
   uses: ['origami.valley', 'origami.mountain', 'origami.precrease', 'origami.landmark', 'origami.flap', 'origami.layer', 'origami.strip-folding'],
   tier: 'core',
   minutes: 25,
-  sources: { en: [], ru: [] },
+  sources: {
+    en: [
+      { title: 'Yoshizawa–Randlett system — Wikipedia', url: 'https://en.wikipedia.org/wiki/Yoshizawa%E2%80%93Randlett_system' },
+      { title: 'Robert J. Lang, Origami Design Secrets, 2nd ed., CRC Press, 2011', url: 'https://langorigami.com/publication/origami-design-secrets-2nd-edition/' },
+    ],
+    ru: [
+      { title: 'Yoshizawa–Randlett system — Wikipedia', url: 'https://en.wikipedia.org/wiki/Yoshizawa%E2%80%93Randlett_system' },
+      { title: 'Robert J. Lang, Origami Design Secrets, 2nd ed., CRC Press, 2011', url: 'https://langorigami.com/publication/origami-design-secrets-2nd-edition/' },
+    ],
+  },
   sections: [
     text(
       'idea',

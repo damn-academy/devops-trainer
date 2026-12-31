@@ -25,7 +25,7 @@ export const FLEXAGON_QUIZ: QuizItem[] = [
     options(
       [bi('Лицо 3, которое было спрятано.', 'Face 3, which was hidden.'), bi('Перегиб прячет лицо, которое было снизу, выводит наверх спрятанное, а прежнее верхнее уходит вниз.', 'A flex hides the face that was underneath, brings the hidden one to the top, and the former top face goes underneath.')],
       [bi('Лицо 2.', 'Face 2.'), bi('Лицо 2 окажется сверху, если флексагон перевернуть, а перегиб показывает лицо, спрятанное внутри.', 'Face 2 comes on top if you turn the flexagon over, while a flex shows the face hidden inside.')],
-      [bi('Снова лицо 1.', 'Face 1 again.'), bi('Лицо 1 вернётся наверх только через три перегиба, когда флексагон пройдёт все три лица.', 'Face 1 returns to the top only after three flexes, when the flexagon has gone through all three faces.')],
+      [bi('Снова лицо 1, с которого всё начиналось.', 'Face 1 again, the one it all started from.'), bi('Лицо 1 вернётся наверх только через три перегиба, когда флексагон пройдёт все три лица.', 'Face 1 returns to the top only after three flexes, when the flexagon has gone through all three faces.')],
     ),
     ['origami.flexagon'],
   ),

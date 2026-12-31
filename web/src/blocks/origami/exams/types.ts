@@ -43,7 +43,9 @@ export type FoldItem =
   /** Colour a modular assembly with `colours` colours so that the units round every face differ (R-P4-3). */
   | { widget: 'fold.assembly'; model: string; colours: number; rule: 'faces-distinct'; reference: string }
   /** Place the leaves of `tree` on the square sheet at scale at least `minScale` (R-P14-4). */
-  | { widget: 'fold.design'; tree: TreeDef; minScale: number; reference: { scale: number; at: Record<string, Pt> } };
+  | { widget: 'fold.design'; tree: TreeDef; minScale: number; reference: { scale: number; at: Record<string, Pt> } }
+  /** An engine widget mounted with its own props in exam mode (the exams of modules 3 and 4); it reports `x.fold.result` with the task id. */
+  | { widget: 'fold.widget'; mount: 'fold.task' | 'fold.predict' | 'fold.assembly'; props: Record<string, unknown> };
 
 /** A fold task of an exam. Weight, criticality, pool and «beyond the course» mean what they mean in `ExamTask`. */
 export interface FoldTask {

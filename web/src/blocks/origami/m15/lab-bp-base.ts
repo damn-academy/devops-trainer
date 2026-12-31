@@ -16,7 +16,7 @@ export const labBpBase: Lesson = {
     'You lay out the beetle’s flaps on a 16 × 16 grid, compare your layout with the course design and fold the real model from it: first the grid of precreases, then the whole base at once, and then you narrow the legs and antennae.',
   ),
   introduces: [],
-  uses: ['origami.box-pleating', 'origami.pleat-flap', 'origami.tree', 'origami.uniaxial-base'],
+  uses: ['origami.box-pleating', 'origami.pleat-flap', 'origami.tree', 'origami.uniaxial-base', 'origami.flap'],
   tier: 'core',
   minutes: 60,
   sources: src([S.ods2, S.bpStudioApp]),
@@ -53,8 +53,8 @@ export const labBpBase: Lesson = {
     ),
     text(
       'compare',
-      'Теперь сравните свою раскладку с проектом курса. Он устроен проще: все девять клапанов одной длины, их кончики стоят в углах, в серединах сторон и в центре листа, а каждый клапан занимает квадрат в половину стороны вокруг своего кончика, так что квадраты покрывают лист без зазоров и база складывается на сетке 4 × 4. Передние лапы выходят из верхних углов, средние из середин боковых краёв, задние из нижних углов, голова из середины верхнего края, брюшко из середины нижнего, а клапан из центра ложится на спину надкрыльями. Усиков у этого жука нет: девятый клапан ушёл на надкрылья. Если ваша раскладка на сетке 16 × 16 дала больший масштаб, это не ошибка: дерево допускает несколько хороших раскладок.',
-      'Now compare your layout with the course design. It is simpler: all nine flaps have one length, their tips stand in the corners, at the side middles and in the centre of the sheet, and each flap takes a square half a side wide around its tip, so the squares cover the sheet without gaps and the base folds on a 4 × 4 grid. The front legs come from the top corners, the middle legs from the middles of the side edges, the hind legs from the bottom corners, the head from the middle of the top edge, the abdomen from the middle of the bottom one, and the flap from the centre lies on the back as wing cases. This beetle has no antennae: the ninth flap went into the wing cases. If your layout on the 16 × 16 grid gave a larger scale, that is not a mistake: the tree allows several good layouts.',
+      'Теперь сравните свою раскладку с проектом курса. Он устроен проще: все девять клапанов одной длины, их кончики стоят в углах, в серединах сторон и в центре листа, а каждый [[origami.flap|клапан]] занимает квадрат в половину стороны вокруг своего кончика, так что квадраты покрывают лист без зазоров и база складывается на сетке 4 × 4. Передние лапы выходят из верхних углов, средние из середин боковых краёв, задние из нижних углов, голова из середины верхнего края, брюшко из середины нижнего, а клапан из центра ложится на спину надкрыльями. Усиков у этого жука нет: девятый клапан ушёл на надкрылья. Если ваша раскладка на сетке 16 × 16 дала больший масштаб, это не ошибка: дерево допускает несколько хороших раскладок.',
+      'Now compare your layout with the course design. It is simpler: all nine flaps have one length, their tips stand in the corners, at the side middles and in the centre of the sheet, and each [[origami.flap|flap]] takes a square half a side wide around its tip, so the squares cover the sheet without gaps and the base folds on a 4 × 4 grid. The front legs come from the top corners, the middle legs from the middles of the side edges, the hind legs from the bottom corners, the head from the middle of the top edge, the abdomen from the middle of the bottom one, and the flap from the centre lies on the back as wing cases. This beetle has no antennae: the ninth flap went into the wing cases. If your layout on the 16 × 16 grid gave a larger scale, that is not a mistake: the tree allows several good layouts.',
     ),
     text(
       'fold-intro',

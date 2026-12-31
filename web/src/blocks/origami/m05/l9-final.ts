@@ -49,7 +49,7 @@ export const FINAL_QUIZ: QuizItem[] = [
     options(
       [bi('Из шкафа, сложенного в обе стороны.', 'From the cupboard base made both ways.'), bi('Шкаф делают по вертикали и по горизонтали, а затем вытягивают и расплющивают углы.', 'The cupboard is made vertically and horizontally, then the corners are pulled out and squashed.')],
       [bi('Из блинчика.', 'From the blintz base.'), bi('Блинчик загибает углы к центру, а мельнице нужны края, сложенные к средним линиям.', 'The blintz folds the corners to the centre, while the windmill needs the edges folded to the centre lines.')],
-      [bi('Из предварительной формы.', 'From the preliminary base.'), bi('Предварительная форма складывается по диагоналям и средним линиям и даёт другие клапаны.', 'The preliminary base folds along the diagonals and centre lines and gives different flaps.')],
+      [bi('Из предварительной формы, сложенной по диагоналям и средним линиям.', 'From the preliminary base, folded along the diagonals and middle lines.'), bi('Предварительная форма складывается по диагоналям и средним линиям и даёт другие клапаны.', 'The preliminary base folds along the diagonals and centre lines and gives different flaps.')],
     ),
     ['origami.windmill-base'],
   ),

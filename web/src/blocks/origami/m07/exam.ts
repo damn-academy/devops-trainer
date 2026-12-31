@@ -69,7 +69,7 @@ const hinge: ExamTask = {
     bi('Говорящая ворона после двадцати раскрытий перестала открывать клюв: складка между его половинами надорвалась. Что вы сделаете иначе со следующей вороной?', 'After twenty openings the talking crow stopped opening its beak: the fold between its halves has torn. What will you do differently with the next crow?'),
     options(
       [bi('Согну эту складку чётко, но не стану проглаживать её ногтем до конца.', 'Fold that crease cleanly but not press it flat with a fingernail.'), bi('Складка служит шарниром; проглаженный до залома шарнир становится жёстким и рвётся.', 'The fold works as a hinge; a hinge pressed into a kink turns stiff and tears.')],
-      [bi('Прогладить складку сильнее, чтобы она держала форму.', 'Press the fold harder so that it holds its shape.'), bi('Надорвался как раз жёсткий залом: шарниру нужна мягкая складка.', 'The stiff kink is what tore: a hinge needs a soft fold.')],
+      [bi('Прогладить складку сильнее и несколько раз, чтобы она надёжно держала форму.', 'Press the fold harder, several times over, so that it holds its shape firmly.'), bi('Надорвался как раз жёсткий залом: шарниру нужна мягкая складка.', 'The stiff kink is what tore: a hinge needs a soft fold.')],
       [bi('Заклеить складку скотчем.', 'Tape over the fold.'), bi('Скотч не даст шарниру поворачиваться, и клюв перестанет открываться.', 'Tape stops the hinge from turning, and the beak no longer opens.')],
     ),
     ['origami.mechanism-hinge'],
@@ -116,7 +116,7 @@ const teller: ExamTask = {
     options(
       [bi('Перевернуть лист и снова загнуть четыре угла к центру.', 'Turn the sheet over and fold the four corners to the centre again.'), bi('Второй «блинчик» на обороте даёт четыре кармана для пальцев.', 'The second blintz on the back gives the four pockets for the fingers.')],
       [bi('Сложить лист пополам по диагонали.', 'Fold the sheet in half along a diagonal.'), bi('Сложенный по диагонали «блинчик» даёт треугольник без карманов.', 'A blintz folded along a diagonal gives a triangle without pockets.')],
-      [bi('Развернуть углы и загнуть их к середине краёв.', 'Unfold the corners and fold them to the middles of the edges.'), bi('Так получится другая форма; гадалке нужен второй «блинчик».', 'That gives a different form; the fortune teller needs a second blintz.')],
+      [bi('Развернуть все четыре угла и загнуть их к серединам краёв листа.', 'Unfold all four corners and fold them to the middles of the sheet’s edges instead.'), bi('Так получится другая форма; гадалке нужен второй «блинчик».', 'That gives a different form; the fortune teller needs a second blintz.')],
     ),
     ['origami.blintz-base'],
   ),

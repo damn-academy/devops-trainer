@@ -33,7 +33,7 @@ export const M08_CONCEPTS: Concept[] = [
       'A polyhedron whose vertices stand over the face centres of the original: the numbers of vertices and faces swap, and the number of edges is the same.',
     ),
     introducedIn: 'origami.stellation',
-    forms: { ru: ['двойственного многогранника', 'двойственные многогранники', 'двойственным', 'двойственное тело', 'двойственные тела', 'двойник', 'двойника', 'двойники'], en: ['dual', 'duals', 'dual polyhedra'] },
+    forms: { ru: ['двойственного многогранника', 'двойственные многогранники', 'двойственным', 'двойственное тело', 'двойственные тела', 'двойник', 'двойника', 'двойники'], en: ['dual polyhedra', 'dual solid', 'dual solids'] },
   },
   {
     id: 'origami.business-card-cube',

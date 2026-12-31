@@ -67,7 +67,7 @@ export const final: Lesson = {
     'The module quiz asks how the tree, circles, rivers, active paths and molecules fit together into one base, and the exam checks that you can pack a tree, find a mistake in a packing and compute the scale.',
   ),
   introduces: [],
-  uses: ['origami.tree', 'origami.circle-packing', 'origami.river', 'origami.scale-of-base', 'origami.active-path', 'origami.molecule'],
+  uses: ['origami.tree', 'origami.circle-packing', 'origami.river', 'origami.scale-of-base', 'origami.active-path', 'origami.molecule', 'origami.crease-pattern'],
   tier: 'core',
   minutes: 15,
   sources: src([S.ods, S.algorithm, S.treemaker]),
@@ -75,7 +75,7 @@ export const final: Lesson = {
     text(
       'intro',
       'За модуль вы прошли весь путь от палочной фигуры до узора складок: нарисовали дерево, упаковали круги и реки, нашли масштаб и активные пути, заполнили многоугольники молекулами и сложили спроектированную базу. Проверка ниже смешивает уроки модуля и спрашивает, как эти части связаны.',
-      'In this module you walked the whole path from a stick figure to a crease pattern: drew a tree, packed circles and rivers, found the scale and the active paths, filled the polygons with molecules and folded a designed base. The quiz below mixes the module’s lessons and asks how these parts connect.',
+      'In this module you walked the whole path from a stick figure to a [[origami.crease-pattern|crease pattern]]: drew a tree, packed circles and rivers, found the scale and the active paths, filled the polygons with molecules and folded a designed base. The quiz below mixes the module’s lessons and asks how these parts connect.',
       'review',
     ),
     quiz('quiz', 'origami.q.m14-steps', 'origami.q.m14-terms', 'origami.q.m14-compute-scale', 'origami.q.m14-bug'),

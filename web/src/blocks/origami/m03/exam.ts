@@ -1,29 +1,38 @@
 // The exam of module 3, origami.exam.m03 (plan §7 module 3, §10): an
 // assembly map, a colouring, reading a step of the unit and, critical, the
 // virtual assembly of the cube of six units. Pools give a retake after 24
-// hours another variant. The fold-widget tasks use the exam task kind that
-// mounts a `fold.*` widget and reads its result, requested from P0 in
-// arts/origami/build/requests.md (item 10); until core/types.ts has it,
-// `foldTask` casts the task to ExamTask.
+// hours another variant. The fold tasks go through the exam board of P14
+// (exams/adapter.ts): the board mounts each `fold.*` widget in exam mode, and
+// the task is a `real` task whose goal reads the widget's result.
 
 import { bi, type Bi } from '../../../core/i18n';
-import type { Exam, ExamTask } from '../../../core/types';
+import type { ConceptId, Exam } from '../../../core/types';
 import { mcq, options } from './shared';
 
-/** A task that mounts a fold widget and is scored by the widget's result (requests.md item 10). */
+import { toExam } from '../exams/adapter';
+import type { FoldTask } from '../exams/types';
+
+/** A fold task of the exam: the exam board (exams/board.ts) mounts the engine widget in exam mode and reads its `x.fold.result`. */
 interface FoldWidgetTask {
   id: string;
   weight: number;
   critical?: boolean;
   pool?: string;
-  kind: 'widget';
-  widget: string;
+  widget: 'fold.task' | 'fold.predict' | 'fold.assembly';
   props: Record<string, unknown>;
+  title: Bi;
   prompt: Bi;
+  goal: Bi;
+  concepts: ConceptId[];
 }
-const foldTask = (t: FoldWidgetTask): ExamTask => t as unknown as ExamTask;
+const foldTask = ({ widget, props, critical, pool, ...t }: FoldWidgetTask): FoldTask => ({
+  ...t,
+  ...(critical ? { critical } : {}),
+  ...(pool ? { pool } : {}),
+  fold: { widget: 'fold.widget', mount: widget, props },
+});
 
-export const M03_EXAM: Exam = {
+export const M03_EXAM: Exam = toExam({
   id: 'origami.exam.m03',
   block: 'origami',
   title: bi('Экзамен модуля 3: модули, многогранники и раскраска', 'Module 3 exam: units, polyhedra and colouring'),
@@ -77,7 +86,7 @@ export const M03_EXAM: Exam = {
         options(
           [bi('В карманы модулей двух соседних боковых граней, по одному клапану в каждый.', 'Into the pockets of the units of two neighbouring side faces, one tab into each.'), bi('В кубе квадрат модуля даёт грань, а треугольные клапаны загибаются за рёбра и входят в карманы соседних граней.', 'In the cube a unit’s square gives a face, and its triangular tabs bend round the edges into the pockets of the neighbouring faces.')],
           [bi('Оба клапана входят в карман модуля нижней грани.', 'Both tabs go into the pocket of the unit on the bottom face.'), bi('Нижняя грань противоположна верхней и не касается её, поэтому клапаны до неё не достают.', 'The bottom face is opposite the top one and does not touch it, so the tabs cannot reach it.')],
-          [bi('Клапаны остаются снаружи и прижимаются к соседним граням.', 'The tabs stay outside and press against the neighbouring faces.'), bi('Клапан, который не вошёл в карман, ничего не держит, и куб развалится. В собранном кубе снаружи видны только гладкие квадраты.', 'A tab that has not gone into a pocket holds nothing, and the cube falls apart. On an assembled cube only the smooth squares are visible from outside.')],
+          [bi('Клапаны остаются снаружи и прижимаются к соседним граням, удерживая их трением.', 'The tabs stay outside and press against the neighbouring faces, holding them by friction.'), bi('Клапан, который не вошёл в карман, ничего не держит, и куб развалится. В собранном кубе снаружи видны только гладкие квадраты.', 'A tab that has not gone into a pocket holds nothing, and the cube falls apart. On an assembled cube only the smooth squares are visible from outside.')],
         ),
         ['origami.assembly-map', 'origami.tab-pocket'],
       ),
@@ -116,29 +125,35 @@ export const M03_EXAM: Exam = {
     },
     foldTask({
       id: 'read-tuck',
+      title: bi('Шаг модуля Сонобе', 'A step of the Sonobe unit'),
+      goal: bi('Выбран рисунок, который показывает результат шага.', 'The picture showing the result of the step is chosen.'),
+      concepts: ['origami.sonobe-unit'],
       weight: 20,
       pool: 'read',
-      kind: 'widget',
       widget: 'fold.predict',
       props: { model: 'origami.unit.sonobe', step: 4 },
       prompt: bi('Перед вами модуль Сонобе после третьего шага и значки четвёртого шага. Выберите картинку с результатом шага.', 'Here is the Sonobe unit after step 3 together with the symbols of step 4. Choose the picture of the step’s result.'),
     }),
     foldTask({
       id: 'read-corners',
+      title: bi('Шаг модуля Сонобе', 'A step of the Sonobe unit'),
+      goal: bi('Выбран рисунок, который показывает результат шага.', 'The picture showing the result of the step is chosen.'),
+      concepts: ['origami.sonobe-unit'],
       weight: 20,
       pool: 'read',
-      kind: 'widget',
       widget: 'fold.predict',
       props: { model: 'origami.unit.sonobe', step: 3 },
       prompt: bi('Перед вами модуль Сонобе после второго шага и значки третьего шага. Выберите картинку с результатом шага.', 'Here is the Sonobe unit after step 2 together with the symbols of step 3. Choose the picture of the step’s result.'),
     }),
     foldTask({
       id: 'cube',
+      title: bi('Куб из шести модулей', 'The cube of six units'),
+      goal: bi('Все двенадцать клапанов сидят в карманах соседних модулей.', 'All twelve tabs sit in the pockets of neighbouring units.'),
+      concepts: ['origami.sonobe-unit', 'origami.tab-pocket', 'origami.assembly-map'],
       weight: 35,
       critical: true,
-      kind: 'widget',
       widget: 'fold.assembly',
-      props: { model: 'origami.model.kusudama-sonobe-6', mode: 'task' },
+      props: { model: 'origami.model.sonobe-cube-6', mode: 'task' },
       prompt: bi('Соберите куб из шести модулей Сонобе в 3D: поставьте каждый модуль на его грань и вставьте каждый клапан в карман соседа. Задание засчитано, когда все двенадцать клапанов сидят в карманах.', 'Assemble the cube of six Sonobe units in 3D: put each unit on its face and push every tab into a neighbour’s pocket. The task counts when all twelve tabs sit in pockets.'),
     }),
   ],
@@ -153,4 +168,4 @@ export const M03_EXAM: Exam = {
       ],
     },
   ],
-};
+});

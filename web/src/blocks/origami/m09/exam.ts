@@ -37,7 +37,7 @@ export const M09_EXAM: Exam = {
       options(
         [bi('Слоновью кожу 110 г/м² и сложить мокрой.', '110 gsm elephant hide, folded wet.'), bi('Плотная проклеенная бумага выдерживает воду и после высыхания держит изгиб лба.', 'A heavy sized paper takes water and holds the curve of the forehead once dry.')],
         [bi('Ками 60 г/м², сложить сухой.', '60 gsm kami, folded dry.'), bi('Сухая ками не держит плавный изгиб, и лоб распрямится.', 'Dry kami does not hold a smooth curve, and the forehead will straighten.')],
-        [bi('Фольгу 50 г/м² и сложить мокрой.', '50 gsm foil, folded wet.'), bi('Фольга не впитывает воду, так что мокрое складывание к ней не применяют.', 'Foil does not absorb water, so wet folding does not apply to it.')],
+        [bi('Фольгу 50 г/м² и сложить мокрой, чтобы лоб лучше держал изгиб.', '50 gsm foil, folded wet so that the forehead holds its curve.'), bi('Фольга не впитывает воду, так что мокрое складывание к ней не применяют.', 'Foil does not absorb water, so wet folding does not apply to it.')],
       ),
       ['origami.wet-folding', 'origami.paper-weight-gsm'],
     ), true),
@@ -47,7 +47,7 @@ export const M09_EXAM: Exam = {
       options(
         [bi('Воды было слишком много: связи между волокнами разошлись.', 'There was too much water: the bonds between the fibres let go.'), bi('Лишняя вода размачивает лист, волокна перестают держаться друг за друга, и бумага расходится там, где складка тянет сильнее всего.', 'Too much water soaks the sheet, the fibres stop holding on to one another, and the paper splits where the fold pulls hardest.')],
         [bi('Воды было мало.', 'There was too little water.'), bi('Когда воды мало, лист высыхает и распрямляется, но не рвётся.', 'With too little water the sheet dries and springs back, but does not tear.')],
-        [bi('Тант не годится для мокрого складывания.', 'Tant is not suitable for wet folding.'), bi('Тант хорошо переносит мокрое складывание, если его увлажнить, а не намочить.', 'Tant handles wet folding well if it is dampened rather than wetted.')],
+        [bi('Тант вообще не годится для мокрого складывания, сколько бы воды ни было.', 'Tant is not suitable for wet folding at all, however much water is used.'), bi('Тант хорошо переносит мокрое складывание, если его увлажнить, а не намочить.', 'Tant handles wet folding well if it is dampened rather than wetted.')],
       ),
       ['origami.wet-folding'],
     )),
@@ -56,7 +56,7 @@ export const M09_EXAM: Exam = {
       bi('Длинная складка на модели из слоновьей кожи вышла рыхлой, а с наружной стороны проступила белая трещина. Лист был сухим. В чём причина?', 'A long fold on an elephant hide model came out ragged, with a white crack on its outside. The sheet was dry. What is the reason?'),
       options(
         [bi('Складка шла поперёк волокон толстой сухой бумаги.', 'The fold ran across the grain of thick dry paper.'), bi('Поперёк волокон линия встречает почти каждое волокно, а жёсткие волокна толстой бумаги ломаются. Сломанные волокна и есть белая трещина.', 'Across the grain the line meets almost every fibre, and the stiff fibres of thick paper break. The broken fibres are the white crack.')],
-        [bi('Складку проглаживали слишком слабо.', 'The fold was creased too lightly.'), bi('Слабая складка остаётся мягкой, но не трескается: трещину дают сломанные волокна.', 'A light fold stays soft but does not crack: the crack comes from broken fibres.')],
+        [bi('Складку проглаживали слишком слабо, и она не легла до конца.', 'The fold was creased too lightly and never settled all the way.'), bi('Слабая складка остаётся мягкой, но не трескается: трещину дают сломанные волокна.', 'A light fold stays soft but does not crack: the crack comes from broken fibres.')],
         [bi('У слоновьей кожи нет проклейки.', 'Elephant hide has no sizing.'), bi('У слоновьей кожи пропитанная, проклеенная поверхность. Трещина связана с направлением волокон и сухостью листа.', 'Elephant hide has an impregnated, sized surface. The crack comes from the grain and the dryness of the sheet.')],
       ),
       ['origami.paper-grain', 'origami.paper-weight-gsm'],
@@ -67,7 +67,7 @@ export const M09_EXAM: Exam = {
       options(
         [bi('Плавно выгнуть щёки вперёд пальцами, не делая новых складок.', 'Curve the cheeks forward smoothly with your fingers, without making new folds.'), bi('Дуга без пунктира на схеме — это лепка: поверхность выгибают, а линий сгиба не добавляют.', 'An arc without a dashed line in a diagram is shaping: the surface is curved, and no fold lines are added.')],
         [bi('Сложить каждую щёку долиной по стрелке.', 'Valley-fold each cheek along the arrow.'), bi('Складку рисуют пунктиром. Здесь пунктира нет, значит, складывать не нужно.', 'A fold is drawn dashed. There is no dashed line here, so nothing is folded.')],
-        [bi('Перевернуть маску и повторить шаги на обороте.', 'Turn the mask over and repeat the steps on the back.'), bi('Переворот рисуют петлёй со стрелкой, а дуга поперёк поверхности просит изгиб.', 'Turning over is drawn as a looped arrow, while an arc across a surface asks for a curve.')],
+        [bi('Перевернуть маску и повторить на обороте все шаги, сделанные спереди.', 'Turn the mask over and repeat on the back every step that was made on the front.'), bi('Переворот рисуют петлёй со стрелкой, а дуга поперёк поверхности просит изгиб.', 'Turning over is drawn as a looped arrow, while an arc across a surface asks for a curve.')],
       ),
       ['origami.shaping'],
     )),

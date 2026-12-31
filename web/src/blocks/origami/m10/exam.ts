@@ -135,7 +135,7 @@ const QUIZ_TASKS: ExamTask[] = [
       options(
         [bi('Разделить сторону на трети способом Хаги, а потом трижды делить пополам.', 'Divide the side into thirds by the Haga method, then halve three times.'), bi('3 × 2 × 2 × 2 = 24, и каждое деление пополам опирается на готовые складки.', '3 × 2 × 2 × 2 = 24, and every halving rests on finished creases.')],
         [bi('Делить пополам, пока не получится 24.', 'Keep halving until you reach 24.'), bi('Деление пополам даёт только степени двойки, 16 или 32, а 24 среди них нет.', 'Halving gives only powers of two, 16 or 32, and 24 is not among them.')],
-        [bi('Отмерить на глаз одну двадцать четвёртую и откладывать её от края.', 'Judge one twenty-fourth by eye and lay it off from the edge.'), bi('Ошибка глазомера перейдёт на все 23 складки и накопится к дальнему краю.', 'The error of the eye passes on to all 23 creases and piles up towards the far edge.')],
+        [bi('Отмерить на глаз одну двадцать четвёртую и откладывать её от края раз за разом.', 'Judge one twenty-fourth by eye and lay it off from the edge again and again.'), bi('Ошибка глазомера перейдёт на все 23 складки и накопится к дальнему краю.', 'The error of the eye passes on to all 23 creases and piles up towards the far edge.')],
       ),
       ['origami.grid', 'origami.haga-thirds'],
       bi('Сетки, не равные степени двойки, начинают с третей Хаги, а дальше делят пополам.', 'Grids that are not powers of two start from Haga thirds and are then halved.'),
@@ -191,7 +191,7 @@ const QUIZ_TASKS: ExamTask[] = [
       ),
       options(
         [bi('Одна гора и одна долина.', 'One mountain and one valley.'), bi('Тогда в углу три долины и одна гора: число гор и долин в плоской вершине различается на два.', 'Then the corner has three valleys and one mountain: in a flat vertex the numbers of mountains and valleys differ by two.')],
-        [bi('Обе горы.', 'Both mountains.'), bi('Две горы и две долины не складываются плоско: в плоской вершине гор и долин не может быть поровну.', 'Two mountains and two valleys do not fold flat: a flat vertex cannot have equal numbers of mountains and valleys.')],
+        [bi('Обе горы, чтобы уравновесить две долины.', 'Both mountains, to balance the two valleys.'), bi('Две горы и две долины не складываются плоско: в плоской вершине гор и долин не может быть поровну.', 'Two mountains and two valleys do not fold flat: a flat vertex cannot have equal numbers of mountains and valleys.')],
         [bi('Обе долины.', 'Both valleys.'), bi('Четыре долины свернули бы угол в конус, а не уложили бы его плоско.', 'Four valleys would roll the corner into a cone instead of laying it flat.')],
       ),
       ['origami.square-twist'],
