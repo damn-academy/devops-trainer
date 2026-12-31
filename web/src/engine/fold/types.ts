@@ -213,8 +213,11 @@ export interface Shaping {
   at?: PointRef;
 }
 
+/** How the picture of a model's 3D ending is taken (catalogue and model page). */
 export interface ViewDef {
+  /** Turn about the vertical axis, degrees: 0 looks from the sheet's bottom edge, positive towards its right edge. */
   yaw?: number;
+  /** Tilt from straight above, degrees: 0 looks down on the table, 90 along it. */
   pitch?: number;
   zoom?: number;
 }

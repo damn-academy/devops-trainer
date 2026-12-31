@@ -90,7 +90,7 @@ export const snappingDragon: ModelDef = {
   final: {
     // The jaws open by 40°: the half fold opens through every layer of the stack.
     shaping: [{ kind: 'fold', crease: 'jaw', angle: 140 }],
-    view: { yaw: -30, pitch: 15 },
+    view: { yaw: -30, pitch: 60 },
     action: { kind: 'talk', frames: [[{ kind: 'fold', crease: 'jaw', angle: 175 }], [{ kind: 'fold', crease: 'jaw', angle: 130 }]] },
   },
   expect: {
