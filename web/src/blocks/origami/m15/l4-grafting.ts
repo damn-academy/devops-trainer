@@ -33,7 +33,7 @@ export const graftingLesson: Lesson = {
     'Grafting inserts a strip of paper into a finished crease pattern along a grid line. Both halves of the pattern shift unchanged, and the strip folds into an extra pleat. That is how scales, toes and textures appear on a model, as well as spare paper for a colour change, without inventing the design anew.',
   ),
   introduces: ['origami.grafting'],
-  uses: ['origami.box-pleating', 'origami.pleat-flap', 'origami.pleat', 'origami.crease-pattern'],
+  uses: ['origami.box-pleating', 'origami.pleat-flap'],
   tier: 'core',
   minutes: 25,
   sources: src([S.ods2]),

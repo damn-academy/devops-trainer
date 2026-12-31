@@ -21,7 +21,7 @@ export const designWaterStrider: ModelDef = {
   origin: {
     kind: 'course',
     note: bi('Спроектирована в курсе damn.academy методом дерева.', 'Designed in the damn.academy course by the tree method.'),
-    sources: ['lang-ods-2003'],
+    sources: ['lang-ods'],
   },
   designNote: bi(
     'Дерево — звезда из пяти рёбер: четыре лапы длиной в половину стороны и голова длиной √½ − ½ ≈ 0,207. Кончики лап стоят в углах, кончик головы в центре; расстояние от угла до центра равно сумме длин лапы и головы, поэтому все стороны четырёх треугольников активны и каждый треугольник складывается заячьим ухом.',

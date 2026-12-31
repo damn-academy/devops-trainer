@@ -3,6 +3,7 @@
 // external tool as a «plus» lesson, the practice lesson on real paper, the
 // final lesson with the module quiz, and the module exam.
 
+import { spreadCorrect } from '../m14/kit';
 import { bi } from '../../../core/i18n';
 import type { CourseModule, Lesson, QuizItem } from '../../../core/types';
 import { boxPleatingLesson, BP_QUIZ } from './l1-box-pleating';
@@ -25,7 +26,7 @@ export const M15_THEORY: Lesson[] = [boxPleatingLesson, t225Lesson, bpFlapsLesso
 export const M15_PRACTICE: Lesson[] = [labBpBase];
 
 export const M15_LESSONS: Lesson[] = [...M15_THEORY, ...M15_PRACTICE, final];
-export const M15_QUIZ: QuizItem[] = [...BP_QUIZ, ...T225_QUIZ, ...FLAPS_QUIZ, ...GRAFT_QUIZ, ...COLOUR_QUIZ, ...FINAL_QUIZ];
+export const M15_QUIZ: QuizItem[] = spreadCorrect([...BP_QUIZ, ...T225_QUIZ, ...FLAPS_QUIZ, ...GRAFT_QUIZ, ...COLOUR_QUIZ, ...FINAL_QUIZ]);
 
 export const M15_MODULE: CourseModule = {
   title: bi('Модуль 15. Box pleating', 'Module 15. Box pleating'),

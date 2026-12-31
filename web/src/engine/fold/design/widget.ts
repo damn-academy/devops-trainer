@@ -76,7 +76,7 @@ export function mountDesign(el: HTMLElement, raw: unknown, ctx: WidgetCtx): Moun
 }
 
 function mountTasks(root: HTMLElement, props: DesignProps, ctx: WidgetCtx): Mounted {
-  const all = props.tasks ?? (props.task ? [props.task] : []);
+  const all = props.goals ?? (props.task ? [props.task] : []);
   const drawn = ctx.examTasks?.length ? all.filter((x) => ctx.examTasks!.includes(x.id)) : all;
   const results: Record<string, DesignFact> = Object.fromEntries(drawn.map((x) => [x.id, { pass: false, score: 0 }]));
   const nav = h('div.fd-tabs', { role: 'tablist' });

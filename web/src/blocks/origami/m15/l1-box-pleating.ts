@@ -33,7 +33,7 @@ export const boxPleatingLesson: Lesson = {
     'Box pleating designs a model on a square grid: every crease runs along grid lines and cell diagonals, a flap of length L takes a square of half-side L, and reference points are found by dividing the edge into equal parts. It uses a little more paper than circle packing, but the crease pattern is regular and easy to fold.',
   ),
   introduces: ['origami.box-pleating'],
-  uses: ['origami.tree', 'origami.circle-packing', 'origami.scale-of-base', 'origami.crease-pattern', 'origami.grid'],
+  uses: ['origami.tree', 'origami.circle-packing', 'origami.scale-of-base'],
   tier: 'core',
   minutes: 30,
   sources: src([S.ods2, S.creasePatterns, S.bpStudioApp]),

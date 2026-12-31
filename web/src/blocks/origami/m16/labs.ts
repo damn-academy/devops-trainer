@@ -17,7 +17,7 @@ export const labOneCut: Lesson = {
     'You cut out with one cut an eight-pointed star by a catalogue diagram, a six-pointed snowflake and the digits of the year, whose creases the model of the theorem lesson builds.',
   ),
   introduces: [],
-  uses: ['origami.fold-and-cut-theorem', 'origami.straight-skeleton', 'origami.fold-and-cut-practice'],
+  uses: ['origami.fold-and-cut-theorem', 'origami.straight-skeleton'],
   tier: 'core',
   minutes: 40,
   sources: src([S.foldcut, S.ddl98], [S.foldcut, S.ddl98]),

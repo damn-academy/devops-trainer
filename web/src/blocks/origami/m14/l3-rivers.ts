@@ -18,7 +18,7 @@ export const RIVERS_QUIZ: QuizItem[] = [
     options(
       [bi('Не меньше 4m: радиус одного круга m, река шириной 2m и радиус второго круга m.', 'At least 4m: one circle’s radius m, a river 2m wide and the second circle’s radius m.'), bi('Путь по дереву идёт по ноге, по туловищу и по второй ноге: 1 + 2 + 1 = 4.', 'The path along the tree runs along a leg, the body and the second leg: 1 + 2 + 1 = 4.')],
       [bi('Не меньше 2m: это два клапана длины 1.', 'At least 2m: these are two flaps of length 1.'), bi('Сумма радиусов подходит только для клапанов из одной развилки. Здесь между ними туловище, и путь длиннее на его длину.', 'The sum of the radii only works for flaps from one branching. Here the body lies between them, and the path is longer by its length.')],
-      [bi('Не меньше 3m: два радиуса и туловище.', 'At least 3m: two radii and the body.'), bi('Туловище в этом звере длины 2, а не 1, поэтому река вдвое шире радиуса ноги.', 'The body of this animal has length 2, not 1, so the river is twice as wide as a leg’s radius.')],
+      [bi('Не меньше 3m: радиусы двух кругов дают 2m, и ещё m добавляет туловище между плечами и тазом.', 'At least 3m: the radii of the two circles give 2m, and the body between shoulders and hips adds another m.'), bi('Туловище в этом звере длины 2, а не 1, поэтому река вдвое шире радиуса ноги.', 'The body of this animal has length 2, not 1, so the river is twice as wide as a leg’s radius.')],
     ),
     ['origami.river'],
   ),

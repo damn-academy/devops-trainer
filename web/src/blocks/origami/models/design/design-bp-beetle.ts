@@ -19,7 +19,7 @@ export const designBpBeetle: ModelDef = {
   origin: {
     kind: 'course',
     note: bi('Спроектирован в курсе damn.academy методом box pleating.', 'Designed in the damn.academy course by box pleating.'),
-    sources: ['lang-ods-2011', 'bp-studio'],
+    sources: ['lang-ods', 'box-pleating-studio'],
   },
   designNote: bi(
     'Каждый клапан — квадрат вокруг своего кончика в метрике квадратов: четверти квадратов в углах, половины на серединах сторон и целый квадрат в центре, все со стороной в половину листа. Передние лапы стоят в верхних углах, средние на серединах боковых краёв, задние в нижних углах, голова в середине верхнего края, брюшко в середине нижнего, а центральный клапан ложится на спину надкрыльями. Складки идут по сетке 4 × 4 и по диагоналям под 45°.',
@@ -30,7 +30,7 @@ export const designBpBeetle: ModelDef = {
     tags: ['beetle', 'insect', 'box-pleating', 'base'],
     occasions: ['children'],
     sheets: 1,
-    techniques: ['origami.box-pleating', 'origami.bp-flaps', 'origami.uniaxial-base'],
+    techniques: ['origami.box-pleating', 'origami.uniaxial-base'],
     hidden: true,
   },
   paper: { shape: 'square', sizeCm: [20, 35], front: 'paper.crimson', back: 'paper.white', kinds: ['kami'] },

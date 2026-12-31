@@ -1,5 +1,5 @@
 // fold.design in exams: the exam page mounts the widget once in its tab
-// (Exam.inTab) with all design goals of the exam in `tasks`; the widget
+// (Exam.inTab) with all design goals of the exam in `goals`; the widget
 // reports facts under the machine id `design`, and each exam task of kind
 // 'real' reads facts.design[taskId].
 
@@ -54,5 +54,5 @@ export function designExamTask(task: DesignTask, o: { weight: number; label: Bi;
 
 /** The Exam.inTab block for an exam whose design goals are `tasks`. */
 export function designInTab(tasks: DesignTask[], how: Bi[]): NonNullable<Exam['inTab']> {
-  return { widget: 'fold.design', props: { mode: 'tasks', tasks }, how };
+  return { widget: 'fold.design', props: { mode: 'tasks', goals: tasks }, how };
 }

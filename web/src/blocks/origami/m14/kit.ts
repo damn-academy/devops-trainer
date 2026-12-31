@@ -2,6 +2,7 @@
 // P10): prose sections, quiz items, the living models of fold.design and the
 // fold.player of a catalogue model. Modules 15 and 16 import them from here.
 
+import { shuffle } from '../../../engine/quiz/shuffle';
 import { bi, type Bi } from '../../../core/i18n';
 import type { CalloutSection, LessonStep, QuizItem, QuizOption, Section, SourceLink, Sources, TextSection, WidgetSection } from '../../../core/types';
 import type { DesignProps } from '../../../engine/fold/design/types';
@@ -55,3 +56,24 @@ export const order = (id: string, prompt: Bi, steps: [string, Bi][], concepts: s
 export const match = (id: string, prompt: Bi, pairs: [string, Bi, Bi][], concepts: string[], explain?: Bi): QuizItem => ({ id, kind: 'match', prompt, pairs: pairs.map(([pid, l, r]) => ({ id: pid, left: l, right: r })), concepts, ...(explain ? { explain } : {}) });
 
 export { bi };
+
+/**
+ * Spreads the on-screen slot of the correct option: the quiz shows options
+ * in a fixed shuffle seeded by the item id, so with the correct option always
+ * written first it would land in the same few slots. This moves it to the
+ * source position that the shuffle shows in a slot chosen by the id's hash.
+ * Items with several correct options are left as they are.
+ */
+export function spreadCorrect(items: QuizItem[]): QuizItem[] {
+  for (const q of items) {
+    if (!('options' in q) || !Array.isArray(q.options) || q.options.filter((o) => o.correct).length !== 1) continue;
+    const n = q.options.length;
+    let h = 7;
+    for (const ch of q.id) h = (h * 131 + ch.charCodeAt(0)) >>> 0;
+    const slot = h % n;
+    const src = shuffle([...Array(n).keys()], q.id)[slot];
+    const c = q.options.findIndex((o) => o.correct);
+    [q.options[c], q.options[src]] = [q.options[src], q.options[c]];
+  }
+  return items;
+}
