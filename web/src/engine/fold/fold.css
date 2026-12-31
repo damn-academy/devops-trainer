@@ -72,3 +72,20 @@
 .fold-base-detail { margin-top: 12px; }
 .fold-base-models { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; list-style: none; }
 .fold-step-drawn > .fold-step-no { display: none; }
+
+/* fold.player compare: the reference and the copy side by side. */
+.fold-compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin: 0.75rem 0;
+}
+.fold-compare-side {
+  margin: 0;
+}
+.fold-compare-side svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 340px;
+}
