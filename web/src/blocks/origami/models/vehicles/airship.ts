@@ -1,56 +1,88 @@
 import { bi } from '../../../../core/i18n';
-import type { ModelDef } from '../../../../engine/fold/types';
-import { insideReverse, mountain } from '../../../../engine/fold/ops';
-import { P } from '../../../../engine/fold/refs';
-import { NEAR_SIDE, courseOrigin, designNote, now, openSides, tentSteps } from './_kit';
+import type { ModelDef, Vec2 } from '../../../../engine/fold/types';
+import { mountain, valley, weave } from '../../../../engine/fold/ops';
+import { L, P } from '../../../../engine/fold/refs';
+import { courseOrigin, designNote, now } from './_kit';
 
-// An airship: a long rounded envelope that narrows towards the tail, with a
-// fin under the tail. The tail fin is the corner of the roof reflected by a
-// shallow reverse fold, poking out below the body.
+// An airship seen from the side, from three sheets: the envelope, the tail
+// fins and the gondola. The envelope is a 3 : 1 strip with its corners folded
+// behind: short folds round the nose, long ones taper the tail. The fins are
+// a red square folded in half along a diagonal, tucked behind the tail with
+// the fold upright, so its two ends stand above and below the tail. The
+// gondola is a small navy rectangle with its bottom corners folded in,
+// tucked behind the middle of the envelope.
+
+const F = 0.22;
+const FIN: Vec2[] = [[0, 0], [F, 0], [F, F], [0, F]];
+const GW = 0.22, GH = 0.09;
+const GONDOLA: Vec2[] = [[0, 0], [GW, 0], [GW, GH], [0, GH]];
 
 export const airship: ModelDef = {
   id: 'origami.model.airship',
   title: bi('Дирижабль', 'Airship'),
   blurb: bi(
-    'Серебристый дирижабль со скруглённым носом, сужающейся кормой и килем под хвостом.',
-    'A silver airship with a rounded nose, a tapering tail and a fin under the tail.',
+    'Серый дирижабль с тупым носом, сужающейся кормой, красными рулями на хвосте и синей гондолой снизу.',
+    'A grey airship with a blunt nose, a tapering tail, red fins at the tail and a navy gondola underneath.',
   ),
   origin: courseOrigin,
   designNote: designNote(
-    'Оболочка — квадрат, сложенный пополам вдоль с подгибками внутри. Нос скруглён короткими сгибами сверху и снизу, корма сужена длинным пологим внутренним обратным сгибом, и отражённый угол выходит под хвостом килем. В объёме борта расходятся, и оболочка становится объёмной.',
-    'The envelope is a square folded in half lengthwise with the hems inside. Short folds above and below round the nose, a long shallow inside reverse fold narrows the tail, and the reflected corner comes out under the tail as a fin. In 3D the sides open, and the envelope gets its volume.',
+    'Дирижабль собран из трёх листов: оболочки, хвостового оперения и гондолы. Оболочка — полоска 3 : 1, у которой углы отогнуты назад: короткие складки скругляют нос, длинные сужают корму. Оперение — красный квадрат, сложенный пополам по диагонали и заправленный за хвост сгибом вверх, поэтому его концы выступают над кормой и под ней. Гондола — маленький синий прямоугольник со срезанными нижними углами, заправленный за середину оболочки. Во втором проходе дирижабль был серой полосой без гондолы, и зритель видел в нём ботинок или машину; гондола и рули дают силуэт дирижабля.',
+    'The airship is made of three sheets: the envelope, the tail fins and the gondola. The envelope is a 3 : 1 strip with its corners folded behind: short folds round the nose, and long ones taper the tail. The fins are a red square folded in half along a diagonal and tucked behind the tail with the fold upright, so its ends stand out above and below the tail. The gondola is a small navy rectangle with its bottom corners folded in, tucked behind the middle of the envelope. In the second pass the airship was a grey strip without a gondola, and viewers saw a shoe or a car in it; the gondola and the fins give the silhouette of an airship.',
   ),
   catalog: {
     category: 'vehicles', tags: ['aircraft', 'sky'], occasions: ['children'],
-    sheets: 1, bases: [], techniques: ['origami.turn-over', 'origami.valley', 'origami.mountain', 'origami.inside-reverse'],
+    sheets: 3, bases: [], techniques: ['origami.valley', 'origami.mountain'],
   },
-  paper: { shape: 'square', sizeCm: [15, 25], front: 'paper.grey', back: 'paper.silver', kinds: ['kami', 'foil'] },
+  paper: {
+    shape: 'rect', ratio: 3, sizeCm: [10, 30], front: 'paper.grey', back: 'paper.silver', kinds: ['kami', 'foil'], start: 'colour-up',
+    sheets: [
+      { shape: 'rect', ratio: 3 },
+      { shape: 'custom', polygon: FIN, front: 'paper.red', back: 'paper.red', at: [1.4, -1] },
+      { shape: 'custom', polygon: GONDOLA, front: 'paper.navy', back: 'paper.navy', at: [1.9, -1] },
+    ],
+  },
   difficulty: 2,
-  minutes: 7,
+  minutes: 8,
   steps: [
-    ...tentSteps(0.2, 'серебристой', 'silver', 'серая', 'grey'),
-    {
-      do: [insideReverse({ line: now([0, 0.4], [0.1, 0.5]), moving: P.now(0.01, 0.49) })],
-      say: bi(
-        'Скруглите нос сверху: вдавите левый верхний угол внутрь коротким внутренним обратным сгибом.',
-        'Round the top of the nose: push the top left corner inside with a short inside reverse fold.',
-      ),
-      check: bi('Верх носа скошен.', 'The top of the nose is bevelled.'),
-    },
-    {
-      do: [mountain({ line: now([0, 0.3], [0.1, 0.2]), moving: P.now(0.01, 0.21), layers: 'all' })],
-      say: bi('Скруглите нос снизу: отогните левый нижний угол назад через все слои.', 'Round the bottom of the nose: fold the bottom left corner behind through all the layers.'),
-      check: bi('Нос стал тупым и округлым.', 'The nose is now blunt and rounded.'),
-    },
-    {
-      do: [insideReverse({ line: now([1, 0.26], [0.6, 0.5]), moving: P.now(0.99, 0.49) }), NEAR_SIDE],
-      say: bi(
-        'Сузьте корму длинным внутренним обратным сгибом: наметьте пологую линию от правого края у низа до точки на крыше правее середины и вдавите правый верхний угол внутрь.',
-        'Narrow the tail with a long inside reverse fold: mark a shallow line from the right edge near the bottom to a point on the roof right of the middle and push the top right corner inside.',
-      ),
-      check: bi('Корма сужается к хвосту, а под хвостом выглядывает треугольный киль.', 'The body tapers towards the tail, and a triangular fin peeks out under the tail.'),
-    },
+    { do: [
+      mountain({ line: now([0, 0.1], [0.12, 0]), moving: P.now(0.002, 0.002) }),
+      mountain({ line: now([0, 0.233], [0.12, 0.333]), moving: P.now(0.002, 0.331) }),
+    ], say: bi(
+      'Положите полоску серой стороной вверх, длинной стороной к себе. Отогните назад оба угла на левом конце короткими косыми складками: нос дирижабля станет тупым и закруглённым.',
+      'Lay the strip grey side up, with a long side towards you. Fold both corners at the left end behind with short slanting folds: the nose of the airship becomes blunt and rounded.',
+    ), check: bi('Левый конец оболочки скошен сверху и снизу.', 'The left end of the envelope is sloped at the top and at the bottom.') },
+    { do: [
+      mountain({ line: now([1, 0.13], [0.6, 0]), moving: P.now(0.998, 0.002) }),
+    ], say: bi(
+      'Отогните назад нижний угол на правом конце по длинной пологой линии, которая начинается чуть правее середины нижнего края.',
+      'Fold the bottom corner at the right end behind along a long shallow line that starts a little right of the middle of the bottom edge.',
+    ), check: bi('Низ оболочки к правому концу поднимается.', 'The bottom of the envelope rises towards the right end.') },
+    { do: [
+      mountain({ line: now([1, 0.203], [0.6, 0.333]), moving: P.now(0.998, 0.331), layers: 'all' }),
+    ], say: bi(
+      'Так же отогните назад верхний угол на правом конце: корма сузится до узкого хвоста.',
+      'Fold the top corner at the right end behind in the same way: the stern narrows to a slim tail.',
+    ), check: bi('Правый конец оболочки сужается гораздо сильнее левого.', 'The right end of the envelope narrows much more than the left one.') },
+    { do: [valley({ line: L.through(P.sheet(1, 0, 0), P.sheet(1, F, F)), moving: P.sheet(1, 0.002, F - 0.01) })], say: bi(
+      'Сложите красный квадрат пополам по диагонали: получится треугольник оперения.',
+      'Fold the red square in half along a diagonal: this gives the triangle of the fins.',
+    ), check: bi('Красный треугольник сложен в два слоя.', 'The red triangle is two layers thick.') },
+    { do: [
+      valley({ line: L.through(P.sheet(2, 0, 0.04), P.sheet(2, 0.04, 0)), moving: P.sheet(2, 0.003, 0.003) }),
+      valley({ line: L.through(P.sheet(2, GW - 0.04, 0), P.sheet(2, GW, 0.04)), moving: P.sheet(2, GW - 0.003, 0.003) }),
+    ], say: bi(
+      'Загните внутрь два нижних угла синего прямоугольника: низ гондолы скруглится.',
+      'Fold the two bottom corners of the navy rectangle in: the bottom of the gondola rounds off.',
+    ), check: bi('У гондолы срезаны оба нижних угла.', 'Both bottom corners of the gondola are cut off.') },
+    { do: [weave({ piece: P.sheet(1, F / 2 + 0.002, F / 2 - 0.002), to: P.now(0.84, 0.167), rotate: 45, under: true })], say: bi(
+      'Подложите оперение под хвост сгибом вверх, прямым углом к концу кормы. Концы сгиба выступят над хвостом и под ним, как рули.',
+      'Slide the fins under the tail with the fold upright and the right angle towards the end of the stern. The ends of the fold stand out above and below the tail, like rudders.',
+    ), check: bi('Над хвостом и под ним видны красные треугольники рулей.', 'Red triangles of the fins show above and below the tail.') },
+    { do: [weave({ piece: P.sheet(2, GW / 2, GH - 0.025), to: P.now(0.45, 0.0), under: true })], say: bi(
+      'Подложите гондолу под середину оболочки так, чтобы под ней выступала её скруглённая часть. Верхний край гондолы можно приклеить за оболочкой.',
+      'Slide the gondola under the middle of the envelope so that its rounded part hangs below it. You can glue the top edge of the gondola behind the envelope.',
+    ), check: bi('Под серединой дирижабля висит синяя гондола.', 'A navy gondola hangs under the middle of the airship.') },
   ],
-  final: openSides(30),
-  expect: { flat: { silhouette: /* sil */ [[0.6,0.5],[0.1,0.5],[0,0.4],[0,0.3],[0.1,0.2],[0.76,0.2],[0.7882,0.1471],[0.8875,0.2],[1,0.2],[1,0.26]], tol: 0.01 } },
+  final: { view: { yaw: 0, pitch: 15 } },
+  expect: { flat: { silhouette: [[0.12, 0], [0.34, 0], [0.34, -0.025], [0.38, -0.065], [0.52, -0.065], [0.56, -0.025], [0.56, 0], [0.6, 0], [0.8372, 0.0771], [0.8372, 0.0114], [0.9234, 0.0976], [0.9344, 0.1087], [1, 0.13], [1, 0.203], [0.9359, 0.2238], [0.8372, 0.3226], [0.8372, 0.2559], [0.599, 0.3333], [0.1204, 0.3333], [0, 0.233], [0, 0.1]], tol: 0.01 } },
 };

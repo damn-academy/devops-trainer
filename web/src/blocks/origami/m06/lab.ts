@@ -40,7 +40,7 @@ export const lab: Lesson = {
     text('stand-t', 'Последней сложите подставку для телефона. Поставьте на неё телефон и посмотрите, держит ли она его под углом, при котором удобно читать экран. Если подставка проседает, проверьте, плотно ли прижат её упор.', 'Last, fold the phone stand. Put a phone on it and see whether it holds the phone at an angle that is comfortable for reading the screen. If the stand sags, check that its rest is pressed firmly.', 'practice'),
     player('stand-p', 'origami.model.phone-stand', { mode: 'learn' }),
     photo('stand-photo', 'origami.model.phone-stand'),
-    ...more('hex', 'origami.model.hexagonal-box', 'Шестиугольная коробка складывается по тем же правилам, что масу, только из шестиугольника, и у неё шесть стенок.', 'The hexagonal box follows the same rules as the masu, only from a hexagon, and it has six walls.'),
+    ...more('hex', 'origami.model.hexagonal-box', 'Шестиугольная коробка складывается из шестиугольника: шесть стенок поднимаются вокруг дна, а лишняя бумага в углах встаёт рёбрами.', 'The hexagonal box is folded from a hexagon: six walls rise round the floor, and the spare paper at the corners stands up as fins.'),
     ...more('env', 'origami.model.envelope-square', 'Квадратный конверт закрывается замком по кругу, как в уроке о тато.', 'The square envelope closes with a lock in a ring, as in the tato lesson.'),
     ...more('wallet', 'origami.model.wallet', 'Кошелёк из листа A4 держит купюры и карточки и складывается без клея.', 'The wallet from an A4 sheet holds notes and cards and is folded without glue.'),
     ...more('cup', 'origami.model.pencil-cup', 'Стаканчик-органайзер стоит на столе сам и держит карандаши.', 'The organiser cup stands on the desk by itself and holds pencils.'),

@@ -1,5 +1,5 @@
 import { bi } from '../../../../core/i18n';
-import type { CollapseStack, ModelDef, Vec2 } from '../../../../engine/fold/types';
+import type { CollapseStack, ModelDef, Shaping, Vec2 } from '../../../../engine/fold/types';
 import { collapse, foldUnfold, turnOver, use, valley } from '../../../../engine/fold/ops';
 import { O1 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
@@ -172,5 +172,16 @@ export const sanbo: ModelDef = {
       check: bi('Получилась открытая коробочка на приподнятом дне с двумя широкими клапанами по бокам.', 'You have an open box on a raised bottom with two wide flaps on its sides.'),
     },
   ],
+  final: {
+    // The opened sanbo as a rigid pose: the four side flaps turn square to the compact stack.
+    // Those of the upper layers rise and make two walls of the tray, and those of the lower layers
+    // turn down and make the legs of the raised stand under it, so the box reads as a tray on a
+    // stand from the side. The roofs stay flat on the tray: turned upright they stand as tall
+    // triangles over it. A solver opening of the stack (inflate) does not converge (angle error
+    // 1.49), because the real opening also bends the layers of the slit; the rigid turn leaves
+    // every layer as folded.
+    shaping: [...['side-1', 'side-2', 'side-3', 'side-4'].map((c): Shaping => ({ kind: 'hinge', crease: c, angle: 90 }))],
+    view: { yaw: 60, pitch: 55 },
+  },
   expect: { flat: { silhouette: [[0, 0.375], [0.25, 0.375], [0.25, 0.625], [0, 0.625]], tol: 0.01 } },
 };

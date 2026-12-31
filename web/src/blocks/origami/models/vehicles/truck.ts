@@ -1,69 +1,105 @@
 import { bi } from '../../../../core/i18n';
-import type { ModelDef } from '../../../../engine/fold/types';
-import { crimp, mountain, turnOver, valley } from '../../../../engine/fold/ops';
+import type { ModelDef, Op, Vec2 } from '../../../../engine/fold/types';
+import { pleat, valley, weave } from '../../../../engine/fold/ops';
 import { L, P } from '../../../../engine/fold/refs';
-import { NEAR_SIDE, courseOrigin, designNote, now, openSides } from './_kit';
+import { courseOrigin, designNote, now } from './_kit';
 
-// A lorry seen from the side: a tall blue cargo box and a lower cab in
-// front, on a black chassis. The step between the cab and the box is a crimp
-// through all the layers; the chassis is a narrow hem that shows the black
-// inside.
+// A lorry seen from the side, from three sheets: the body and two wheels.
+// The body is a 2 : 1 rectangle: its top left corner folded down shows the
+// black back as the cab window and slopes the windscreen, a narrow pleat
+// parts the cab from the cargo box, and a narrow black hem along the bottom
+// is the chassis. The wheels are made and tucked in as on the bus.
+
+/** Side of a wheel square, in units of the body's length. */
+const W = 0.16;
+/** How far the bottom corners of a wheel fold in. */
+const C = 0.05;
+const WHEEL: Vec2[] = [[0, 0], [W, 0], [W, W], [0, W]];
+
+/** The two bottom corners of wheel sheet k fold in, so its lower half rounds off. */
+const wheelCorners = (k: number): Op[] => [
+  valley({ line: L.through(P.sheet(k, 0, C), P.sheet(k, C, 0)), moving: P.sheet(k, 0.005, 0.005) }),
+  valley({ line: L.through(P.sheet(k, W - C, 0), P.sheet(k, W, C)), moving: P.sheet(k, W - 0.005, 0.005) }),
+];
 
 export const truck: ModelDef = {
   id: 'origami.model.truck',
   title: bi('Грузовик', 'Truck'),
   blurb: bi(
-    'Грузовик с высоким синим кузовом, кабиной пониже и чёрной рамой внизу.',
-    'A lorry with a tall blue cargo box, a lower cab and a black chassis underneath.',
+    'Синий грузовик с кабиной и чёрным окном спереди, высоким кузовом, чёрной рамой и двумя колёсами.',
+    'A blue lorry with a cab and a black window at the front, a tall cargo box, a black chassis and two wheels.',
   ),
   origin: courseOrigin,
   designNote: designNote(
-    'Квадрат сложен пополам вдоль синей стороной наружу. Узкие подгибки снизу показывают чёрную изнанку и становятся рамой. Кабину опускает ступенька (две обратные складки подряд) через все слои, поэтому кабина ниже кузова и выдвинута вперёд. В объёме борта слегка расходятся.',
-    'The square is folded in half lengthwise with the blue side out. Narrow hems at the bottom show the black inside and become the chassis. A crimp (two reverse folds in a row) through all the layers lowers the cab, so the cab sits below the box and a little forward. In 3D the sides open slightly.',
+    'Грузовик собран из трёх листов: корпуса и двух колёс. Корпус — прямоугольник 2 : 1. Левый верхний угол отогнут вперёд, поэтому чёрная изнанка становится окном кабины, а скос — лобовым стеклом. Узкая вертикальная складка-ступенька отделяет кабину от кузова, а узкая подгибка снизу показывает чёрную изнанку и становится рамой. Колёса — маленькие чёрные квадраты со срезанными нижними углами, заправленные за раму. Во втором проходе грузовик был синим прямоугольником со ступенькой, и зритель видел в нём кошелёк или коробку; окно кабины, рама и колёса дают силуэт грузовика.',
+    'The truck is made of three sheets: the body and two wheels. The body is a 2 : 1 rectangle. Its top left corner is folded forward, so the black back of the paper becomes the cab window and the slope becomes the windscreen. A narrow vertical pleat parts the cab from the cargo box, and a narrow hem along the bottom shows the black back and becomes the chassis. The wheels are small black squares with their bottom corners folded in, tucked behind the chassis. In the second pass the truck was a blue rectangle with a step, and viewers saw a wallet or a box in it; the cab window, the chassis and the wheels give the silhouette of a truck.',
   ),
   catalog: {
     category: 'vehicles', tags: ['car', 'truck'], occasions: ['children'],
-    sheets: 1, bases: [], techniques: ['origami.turn-over', 'origami.valley', 'origami.mountain', 'origami.crimp', 'origami.colour-change'],
+    sheets: 3, bases: [], techniques: ['origami.valley', 'origami.pleat', 'origami.colour-change'],
   },
-  paper: { shape: 'square', sizeCm: [15, 25], front: 'paper.black', back: 'paper.blue', kinds: ['kami'] },
+  paper: {
+    shape: 'rect', ratio: 2, sizeCm: [20, 30], front: 'paper.blue', back: 'paper.black', kinds: ['kami'], start: 'colour-up',
+    sheets: [
+      { shape: 'rect', ratio: 2 },
+      { shape: 'custom', polygon: WHEEL, front: 'paper.black', back: 'paper.black', at: [1.3, -1] },
+      { shape: 'custom', polygon: WHEEL, front: 'paper.black', back: 'paper.black', at: [1.6, -1] },
+    ],
+  },
   difficulty: 2,
-  minutes: 8,
+  minutes: 9,
   steps: [
     {
-      do: [turnOver()],
-      say: bi('Положите квадрат синей стороной вверх и переверните его чёрной стороной вверх.', 'Lay the square blue side up and turn it over so that the black side is up.'),
-      check: bi('Сверху лежит чёрная сторона.', 'The black side is on top.'),
-    },
-    {
-      do: [valley({ line: L.through(P.mid('left'), P.mid('right')), moving: P.paper(0.5, 0.95), layers: 'all' })],
+      do: [pleat({ lineA: now([0.36, 0], [0.36, 0.5]), lineB: now([0.38, 0], [0.38, 0.5]), moving: P.paper(0.9, 0.25), layers: 'all' })],
       say: bi(
-        'Сложите лист пополам сверху вниз. Сгиб наверху станет крышей, а снаружи окажется синяя сторона.',
-        'Fold the sheet in half from top to bottom. The fold at the top becomes the roof, and the blue side ends up outside.',
+        'Положите прямоугольник синей стороной вверх, длинной стороной к себе. Чуть левее трети длины заложите узкую вертикальную складку-ступеньку: сложите долину и сразу за ней гору, сдвинув правую часть влево. Левая часть станет кабиной, правая — кузовом.',
+        'Lay the rectangle blue side up, with a long side towards you. A little left of a third of the length, make a narrow vertical pleat: fold a valley with a mountain right after it, moving the right part to the left. The left part becomes the cab, and the right part becomes the cargo box.',
       ),
-      check: bi('Получился синий прямоугольник со сгибом сверху.', 'You have a blue rectangle with the fold at the top.'),
+      check: bi('Поперёк листа идёт узкая ступенька, и кузов немного заходит на кабину.', 'A narrow step runs across the sheet, and the cargo box overlaps the cab a little.'),
     },
     {
-      do: [valley({ line: now([0, 0.07], [1, 0.07]), moving: P.paper(0.5, 0.01), layers: { top: 1 } })],
+      do: [valley({ line: now([0, 0.3], [0.2, 0.5]), moving: P.now(0.005, 0.495) })],
       say: bi(
-        'Подогните нижний край переднего слоя вверх узкой полоской, примерно на седьмую часть высоты: чёрная полоса станет рамой.',
-        'Fold the bottom edge of the front layer up in a narrow strip, about a seventh of the height: the black strip becomes the chassis.',
+        'Отогните левый верхний угол кабины вперёд и вниз по косой линии от верхнего края к левому краю, так чтобы получился чёрный треугольник. Он станет окном кабины, а скос — лобовым стеклом.',
+        'Fold the top left corner of the cab forward and down along a slanting line from the top edge to the left edge, so that a black triangle appears. It becomes the cab window, and the slope becomes the windscreen.',
       ),
-      check: bi('Вдоль низа идёт ровная чёрная полоса.', 'An even black strip runs along the bottom.'),
+      check: bi('Кабина спереди скошена, а у скоса лежит чёрный треугольник окна.', 'The front of the cab slopes, and a black triangle of the window lies along the slope.'),
     },
     {
-      do: [mountain({ line: now([0, 0.07], [1, 0.07]), moving: P.paper(0.5, 0.01), layers: { bottom: 1 } })],
-      say: bi('Так же подогните назад нижний край заднего слоя.', 'Fold the bottom edge of the back layer up behind in the same way.'),
-      check: bi('Рама одинаковой ширины с обеих сторон.', 'The chassis has the same width on both sides.'),
-    },
-    {
-      do: [crimp({ lineA: now([0.34, 0.5], [0.2, 0.07]), lineB: now([0.46, 0.5], [0.32, 0.07]), moving: P.now(0.01, 0.3) }), NEAR_SIDE],
+      do: [valley({ line: now([0, 0.05], [1, 0.05]), moving: P.now(0.5, 0.01), layers: 'all' })],
       say: bi(
-        'Опустите кабину ступенькой. Наметьте две параллельные наклонные линии в левой трети полосы, раскройте борта и сложите по ним две обратные складки подряд, так чтобы левая часть сдвинулась вниз и вперёд.',
-        'Lower the cab with a crimp. Mark two parallel slanted lines in the left third of the strip, open the sides and fold two reverse folds in a row along them, so that the left part moves down and forward.',
+        'Подогните нижний край вперёд узкой полоской, на десятую часть высоты, через все слои. Чёрная полоска станет рамой грузовика.',
+        'Fold the bottom edge forward in a narrow strip, a tenth of the height, through all the layers. The black strip becomes the chassis of the truck.',
       ),
-      check: bi('Кабина стала ниже кузова и выдвинулась вперёд, между ними видна ступенька, а рама под кабиной опустилась, как подножка.', 'The cab now sits lower than the box and has moved forward, with a step between them, and the chassis under the cab has dropped like a footboard.'),
+      check: bi('Вдоль всего низа идёт ровная чёрная полоска рамы.', 'An even black strip of the chassis runs along the whole bottom.'),
+    },
+    {
+      do: wheelCorners(1),
+      say: bi(
+        'Возьмите первый маленький чёрный квадрат и загните внутрь два его нижних угла на треть стороны: низ колеса скруглится.',
+        'Take the first small black square and fold its two bottom corners in by a third of the side: the bottom of the wheel rounds off.',
+      ),
+      check: bi('У квадрата срезаны оба нижних угла, а верхние остались целыми.', 'Both bottom corners of the square are cut off, and the top ones are still whole.'),
+    },
+    {
+      do: wheelCorners(2),
+      say: bi('Так же сложите второе колесо из второго квадрата.', 'Fold the second wheel from the second square in the same way.'),
+      check: bi('Оба колеса одинаковые.', 'Both wheels are the same.'),
+    },
+    {
+      do: [weave({ piece: P.sheet(1, W / 2, W / 2), to: P.now(0.16, 0.05), under: true })],
+      say: bi(
+        'Подложите первое колесо под кабину так, чтобы его середина пришлась на нижний край рамы. Верхняя половина колеса спрячется за кабиной, и её можно приклеить.',
+        'Slide the first wheel under the cab so that its middle lies on the bottom edge of the chassis. The top half of the wheel hides behind the cab, and you can glue it there.',
+      ),
+      check: bi('Под кабиной выглядывает скруглённая нижняя половина колеса.', 'The rounded lower half of the wheel shows under the cab.'),
+    },
+    {
+      do: [weave({ piece: P.sheet(2, W / 2, W / 2), to: P.now(0.72, 0.05), under: true })],
+      say: bi('Так же подложите второе колесо под кузов ближе к заднему краю.', 'Slide the second wheel under the cargo box near the back end in the same way.'),
+      check: bi('Грузовик стоит на двух колёсах: одно под кабиной, другое под кузовом.', 'The truck stands on two wheels, one under the cab and the other under the cargo box.'),
     },
   ],
-  final: openSides(30),
-  expect: { flat: { silhouette: /* sil */ [[1,0.5],[0.46,0.5],[0.437,0.4293],[0.217,0.4293],[0.217,-0.0007],[0.417,-0.0007],[0.44,0.07],[1,0.07]], tol: 0.01 } },
+  final: { view: { yaw: 0, pitch: 15 } },
+  expect: { flat: { silhouette: [[0.64, 0.05], [0.64, 0.02], [0.69, -0.03], [0.75, -0.03], [0.8, 0.02], [0.8, 0.05], [0.96, 0.05], [0.96, 0.5], [0.2, 0.5], [0, 0.3], [0, 0.05], [0.08, 0.05], [0.08, 0.02], [0.13, -0.03], [0.19, -0.03], [0.24, 0.02], [0.24, 0.05]], tol: 0.01 } },
 };

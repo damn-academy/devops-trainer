@@ -25,11 +25,11 @@ export const envelopeLetter: ModelDef = {
     sources: ['gilad-envelope'],
   },
   designNote: bi(
-    'Модель курса. Острый клапан складывается так же, как нос бумажного самолёта, корпус — сгибом правого края к основанию клапана, а замок получается сам: кончик клапана заходит за край корпуса примерно на девять миллиметров и обхватывает его. Мы проверили, что этот запас зависит только от пропорций листа A4 (1 : √2), поэтому замок работает на любом листе этого формата. Письма-конверты известны давно, а в базе Гилада Аарони есть десятки складных писем; модели с таким замком мы там не нашли.',
-    'A course model. The pointed flap is folded like the nose of a paper plane, the body by folding the right edge to the base of the flap, and the lock comes by itself: the tip of the flap reaches about nine millimetres past the edge of the body and wraps round it. We checked that this margin depends only on the proportions of A4 (1 : √2), so the lock works on any sheet of this format. Letters that fold into envelopes are old, and Gilad Aharoni’s database lists dozens of letter folds; we found no model with this lock there.',
+    'Модель курса. Острый клапан складывается так же, как нос бумажного самолёта, корпус — сгибом правого края к основанию клапана, а замок получается сам: кончик клапана заходит за край корпуса примерно на девять миллиметров и обхватывает его. Мы проверили, что этот запас зависит только от пропорций листа A4 (1 : √2), поэтому замок работает на любом листе этого формата. Письма-конверты известны давно, а в базе Гилада Аарони есть десятки складных писем; модели с таким замком мы там не нашли. В объёме конверт сложен из листа, цветного с обратной стороны, и показан приоткрытым: острый клапан приподнят над корпусом, и под ним видна белая сторона листа.',
+    'A course model. The pointed flap is folded like the nose of a paper plane, the body by folding the right edge to the base of the flap, and the lock comes by itself: the tip of the flap reaches about nine millimetres past the edge of the body and wraps round it. We checked that this margin depends only on the proportions of A4 (1 : √2), so the lock works on any sheet of this format. Letters that fold into envelopes are old, and Gilad Aharoni’s database lists dozens of letter folds; we found no model with this lock there. In 3D the envelope is folded from a sheet coloured on the back and shown slightly open: the pointed flap is lifted above the body, and the white side of the sheet shows beneath it.',
   ),
   catalog: { category: 'boxes', tags: ['envelope', 'letter', 'a4'], occasions: ['birthday', 'valentine', 'new-year'], sheets: 1, bases: [], techniques: ['origami.precrease', 'origami.valley', 'origami.mountain', 'origami.lock'] },
-  paper: { shape: 'rect', ratio: Math.SQRT2, sizeCm: [21, 30], front: 'paper.white', back: 'paper.white', kinds: ['printer'] },
+  paper: { shape: 'rect', ratio: Math.SQRT2, sizeCm: [21, 30], front: 'paper.white', back: 'paper.blue', kinds: ['printer', 'kami'] },
   difficulty: 2,
   minutes: 5,
   steps: [
@@ -86,7 +86,12 @@ export const envelopeLetter: ModelDef = {
       check: bi('Получился узкий прямоугольный конверт высотой во всю короткую сторону листа, а кончик клапана лежит на обороте.', 'You have a narrow rectangular envelope as tall as the short side of the sheet, and the tip of the flap lies on the back.'),
     },
   ],
-  final: { view: { yaw: 0, pitch: 0 } },
+  final: {
+    // The 3D picture shows the envelope slightly open: the pointed flap is lifted about its
+    // base, and the white inside shows under the coloured outside.
+    shaping: [{ kind: 'hinge', crease: { from: P.paper(0.5 / Math.SQRT2, 0), to: P.paper(0.5 / Math.SQRT2, 1 / Math.SQRT2) }, angle: 150 }],
+    view: { yaw: 90, pitch: 20 },
+  },
   expect: {
     // Hand check: the flap base is x = 1/2 (the corners land half the short
     // side from the left edge); the right edge folds onto it, so the body's

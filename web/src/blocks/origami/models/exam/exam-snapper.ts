@@ -93,8 +93,10 @@ export const examSnapper: ModelDef = {
     },
   ],
   final: {
-    // The mouth opens by 35°: the half fold opens, and the lips keep their own folds.
-    shaping: [{ kind: 'fold', crease: 'half', angle: 145 }],
+    // The mouth opens wide, by 65°, and is seen from the side, along the hinge of the jaws:
+    // the half fold opens, and the lips keep their own folds.
+    shaping: [{ kind: 'fold', crease: 'half', angle: 115 }],
+    view: { yaw: -45, pitch: 65 },
     action: {
       kind: 'talk',
       frames: [

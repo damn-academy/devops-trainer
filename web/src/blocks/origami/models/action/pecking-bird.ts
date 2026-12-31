@@ -5,9 +5,10 @@ import { O3, O4 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
 // Pecking bird: a kite base folded in half along its axis; the narrow point is
-// reverse-folded at a right angle to the axis, down under the body, as the neck
-// with the beak. The bird rests on the beak tip and the tail end of the fold;
-// a tap on the tail lifts the beak, and it drops back as a peck.
+// reverse-folded up at a right angle to the axis as the neck, its tip turned
+// forwards as the head with the beak, and the tail tip raised. The bird sits on
+// its fold; pressed on the head, it bows onto its chest as if pecking and rocks
+// back when let go.
 
 const A = L.diag('a');
 
@@ -15,15 +16,15 @@ export const peckingBird: ModelDef = {
   id: 'origami.model.pecking-bird',
   title: bi('Клюющая птичка', 'Pecking bird'),
   blurb: bi(
-    'Птичка из базовой формы «воздушный змей», которая клюёт, когда вы постукиваете пальцем по её хвосту.',
-    'A bird from a kite base that pecks when you tap its tail with your finger.',
+    'Птичка из базовой формы «воздушный змей» с поднятой шеей и клювом: если нажать ей на голову, она наклоняется и клюёт, а потом качается обратно.',
+    'A bird from a kite base with a raised neck and a beak: press its head, and it bows to peck, then rocks back.',
   ),
   origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.'),
     sources: ['gilad-db'],
   },
   designNote: bi(
-    'Птичка устроена как качели. «Воздушный змей», сложенный пополам по оси, лежит на сгибе, а узкий конец, вогнутый обратной складкой под прямым углом к оси, уходит вниз и становится шеей с клювом. Птичка опирается на кончик клюва и на заднюю часть сгиба; точка поворота лежит там, где шея отходит от тела, поэтому лёгкий удар по хвосту поднимает клюв, а под весом шеи он падает обратно и стучит по столу. Сгиб шеи проходит через точку на 0,35 длины оси от узкого конца: так шея выходит примерно на треть длины тела, и птичка не опрокидывается. Во втором проходе курса добавлены две маленькие обратные складки: кончик шеи повёрнут вперёд и стал головой с клювом, а кончик хвоста поднят вверх, чтобы силуэт читался как птица, а не как зигзаг. В базе Гилада Аарони (giladorigami.com) есть «клюющая птица» Пола Джексона; его схемы мы не видели и не использовали, а наша модель из «воздушного змея» с тремя обратными складками совпадений в поиске не дала.',
-    'The bird works like a seesaw. The kite base folded in half along its axis lies on its fold, and the narrow point, reverse-folded at a right angle to the axis, goes down and becomes the neck with the beak. The bird rests on the beak tip and on the back part of the fold; the pivot is where the neck leaves the body, so a light tap on the tail lifts the beak, and the weight of the neck brings it back down to knock on the table. The neck fold passes through a point 0.35 of the axis from the narrow point: the neck then comes out at about a third of the body’s length, and the bird does not tip over. The course’s second pass added two small reverse folds: the tip of the neck turns forwards into a head with a beak, and the tip of the tail is raised, so that the outline reads as a bird rather than a zigzag. The Gilad Aharoni database (giladorigami.com) lists a pecking bird by Paul Jackson; we have not seen or used his diagrams, and our kite-base model with its three reverse folds found no match in the search.',
+    'Птичка устроена как качалка. «Воздушный змей», сложенный пополам по оси, сидит на сгибе, а узкий конец, вогнутый обратной складкой под прямым углом к оси, поднимается вверх и становится шеей. Вторая обратная складка поворачивает кончик шеи вперёд, и получается голова с клювом, а третья поднимает кончик хвоста. Почти весь вес птички лежит позади груди, поэтому, если нажать на голову, птичка наклоняется вперёд на грудь, как будто клюёт зерно, а когда палец отпускают, она качается обратно на живот. Сгиб шеи проходит через точку на 0,45 длины оси от узкого конца, так что шея получается высокой, а тело коротким. Птица из «воздушного змея» с поднятой шеей — давняя народная форма, на ней построены, например, простые лебеди; от них наша модель отличается головой, повёрнутой вперёд обратной складкой, поднятым хвостом и тем, что птичку качают. В первой версии курса шея уходила вниз под тело, но в слепой проверке силуэт приняли за дельфина, поэтому шею подняли. В базе Гилада Аарони (giladorigami.com) есть «клюющая птица» Пола Джексона; его схемы мы не видели и не использовали, а наша последовательность из трёх обратных складок совпадений в поиске не дала.',
+    'The bird works like a rocker. The kite base folded in half along its axis sits on its fold, and the narrow point, reverse-folded at a right angle to the axis, rises and becomes the neck. A second reverse fold turns the tip of the neck forwards into a head with a beak, and a third raises the tip of the tail. Nearly all the weight of the bird lies behind its chest, so when you press the head, the bird bows forwards onto its chest as if pecking grain, and when you let go, it rocks back onto its belly. The neck fold passes through a point 0.45 of the axis from the narrow point, so the neck comes out tall and the body short. A kite-base bird with a raised neck is an old folk form, the basis of simple swans, for example; our model differs from them in the head turned forwards by a reverse fold, the raised tail and the rocking. In the course’s first version the neck went down under the body, but in the blind check the outline was taken for a dolphin, so the neck now rises. The Gilad Aharoni database (giladorigami.com) lists a pecking bird by Paul Jackson; we have not seen or used his diagrams, and our sequence of three reverse folds found no match in the search.',
   ),
   catalog: { category: 'action', tags: ['bird', 'pecking', 'animal', 'toy'], occasions: ['children', 'party'], sheets: 1, bases: ['origami.base.kite'], techniques: ['origami.mountain', 'origami.inside-reverse', 'origami.action-model'] },
   paper: { shape: 'square', sizeCm: [15, 15], front: 'paper.blue', back: 'paper.sky', kinds: ['kami'] },
@@ -42,33 +43,25 @@ export const peckingBird: ModelDef = {
     {
       do: [
         tag('neck', { flapAt: P.corner('bl') }),
-        insideReverse({ flap: 'neck', line: O3(A, O4(P.on(A, 0.35), A), 1), moving: P.corner('bl') }),
+        insideReverse({ flap: 'neck', line: O3(A, O4(P.on(A, 0.45), A), 0), moving: P.corner('bl') }),
       ],
       say: bi(
-        'Отметьте на нижнем сгибе точку на трети его длины от острого конца. Вогните острый конец внутрь, между половинками, обратной складкой по линии, которая идёт от этой точки вверх и вправо под углом 45\u00a0градусов к сгибу, так чтобы конец вышел вниз под прямым углом к телу.',
-        'Mark a point on the bottom fold a third of its length from the sharp point. Push the sharp point inside, between the halves, with an inside reverse fold along a line that runs up and to the right from this point at 45 degrees to the fold, so that the point comes out downwards at a right angle to the body.',
+        'Отметьте на нижнем сгибе точку чуть ближе к острому концу, чем середина сгиба: на 45 сотых его длины от острого конца. Вогните острый конец внутрь, между половинками, обратной складкой по линии, которая идёт от этой точки вверх и влево под углом 45\u00a0градусов к сгибу, так чтобы конец вышел вверх под прямым углом к сгибу.',
+        'Mark a point on the bottom fold a little nearer the sharp point than the middle of the fold: 45 hundredths of its length from the sharp point. Push the sharp point inside, between the halves, with an inside reverse fold along a line that runs up and to the left from this point at 45 degrees to the fold, so that the point comes out upwards at a right angle to the fold.',
       ),
       check: bi(
-        'Из-под передней части тела вниз под прямым углом выходит шея с острым концом.',
-        'A neck with a sharp point comes down at a right angle from under the front of the body.',
+        'Над передней частью тела вверх поднимается длинная узкая шея с острым концом.',
+        'A long, narrow neck with a sharp point rises above the front of the body.',
       ),
       mistakes: [
         {
-          do: [tag('neck', { flapAt: P.corner('bl') }), insideReverse({ flap: 'neck', line: O3(A, O4(P.on(A, 0.35), A), 0), moving: P.corner('bl') })],
+          do: [tag('neck', { flapAt: P.corner('bl') }), insideReverse({ flap: 'neck', line: O3(A, O4(P.on(A, 0.35), A), 1), moving: P.corner('bl') })],
           why: bi(
-            'Обратную складку провели наклоном в другую сторону, и шея поднялась вверх, а не ушла вниз. Птичке не на что опереться передом, и она не клюёт: разверните складку и вогните конец вниз.',
-            'The reverse fold was sloped the other way, so the neck went up instead of down. The bird has nothing to rest its front on and does not peck: unfold and push the point downwards.',
+            'Обратную складку провели наклоном в другую сторону, и шея ушла вниз под тело. Такая птичка похожа на рыбу с плавником, и ей не на что поднять голову: разверните складку и вогните конец вверх.',
+            'The reverse fold was sloped the other way, so the neck went down under the body. Such a bird looks like a fish with a fin, and there is nothing to raise its head on: unfold and push the point upwards.',
           ),
         },
       ],
-    },
-    {
-      do: [
-        tag('head', { flapAt: P.corner('bl') }),
-        insideReverse({ flap: 'head', line: L.now([0.6, 0], [0.6, 1]), moving: P.corner('bl') }),
-      ],
-      say: bi('Отмерьте от кончика клюва около трети длины шеи. Вогните кончик шеи внутрь, между её слоями, обратной складкой по линии, которая пересекает шею там под углом 45\u00a0градусов, так чтобы кончик повернул вперёд, в сторону груди. Получилась голова с коротким клювом, опущенным к земле.', 'Measure about a third of the neck’s length from the tip of the beak. Push the tip of the neck inside, between its layers, with an inside reverse fold along a line that crosses the neck there at 45 degrees, so that the tip turns forwards, towards the breast. You now have a head with a short beak lowered to the ground.'),
-      check: bi('Шея внизу заканчивается маленькой головой, и клюв смотрит вперёд и вниз.', 'The neck ends in a small head at the bottom, and the beak points forwards and down.'),
     },
     {
       do: [rotate({ deg: -45 })],
@@ -76,11 +69,25 @@ export const peckingBird: ModelDef = {
     },
     {
       do: [
-        tag('tail', { flapAt: P.corner('tr') }),
-        insideReverse({ flap: 'tail', line: L.now([0.95, 0.6243], [1.8739, 1.0070]), moving: P.corner('tr') }),
+        tag('head', { flapAt: P.corner('bl') }),
+        insideReverse({ flap: 'head', line: L.now([0.27, 1.0], [0.17, 1.1]), moving: P.corner('bl') }),
       ],
-      say: bi('Вогните кончик хвоста внутрь обратной складкой по линии, которая начинается на нижнем сгибе примерно на треть длины тела от хвоста и поднимается к спине под небольшим углом, так чтобы кончик вышел вверх. Поставьте птичку на клюв и на нижний сгиб и легонько стукните пальцем по хвосту: она клюнет.', 'Push the tip of the tail inside with an inside reverse fold along a line that starts on the bottom fold about a third of the body’s length from the tail and rises gently towards the back, so that the tip comes out pointing up. Stand the bird on its beak and on the bottom fold and tap its tail lightly with your finger: it pecks.'),
-      check: bi('Хвост поднят, спина горбится над шеей, а клюв касается стола.', 'The tail is raised, the back arches over the neck, and the beak touches the table.'),
+      say: bi(
+        'Отмерьте от кончика шеи около трети её длины. Вогните кончик внутрь, между слоями шеи, обратной складкой по линии, которая пересекает шею там под углом 45\u00a0градусов, так чтобы кончик повернул вперёд и лёг почти горизонтально. Получилась голова с клювом.',
+        'Measure about a third of the neck’s length from its tip. Push the tip inside, between the layers of the neck, with an inside reverse fold along a line that crosses the neck there at 45 degrees, so that the tip turns forwards and lies almost level. You now have a head with a beak.',
+      ),
+      check: bi('Шея наверху заканчивается головой, и клюв смотрит вперёд.', 'The neck ends in a head at the top, and the beak points forwards.'),
+    },
+    {
+      do: [
+        tag('tail', { flapAt: P.corner('tr') }),
+        insideReverse({ flap: 'tail', line: L.now([0.85, 0.566], [1.2, 0.8]), moving: P.corner('tr') }),
+      ],
+      say: bi(
+        'Вогните кончик хвоста внутрь обратной складкой по линии, которая начинается на нижнем сгибе недалеко от хвоста и поднимается под углом около 30\u00a0градусов, так чтобы кончик вышел вверх. Поставьте птичку на нижний сгиб и нажмите пальцем ей на голову: она наклонится на грудь, как будто клюёт зерно, а когда вы отпустите палец, качнётся обратно.',
+        'Push the tip of the tail inside with an inside reverse fold along a line that starts on the bottom fold near the tail and rises at about 30 degrees, so that the tip comes out pointing up. Stand the bird on its bottom fold and press its head with your finger: it bows onto its chest as if pecking grain, and when you let go, it rocks back.',
+      ),
+      check: bi('Хвост поднят, шея стоит над грудью, а птичка сидит на нижнем сгибе.', 'The tail is raised, the neck stands over the chest, and the bird sits on its bottom fold.'),
     },
   ],
   final: {
@@ -88,13 +95,10 @@ export const peckingBird: ModelDef = {
     action: { kind: 'flap', frames: [] },
   },
   expect: {
-    // Hand check (kite along the diagonal (0, 0)–(1, 1); the mountain fold leaves
-    // the half-kite (0, 0), (0.4142, 1), (1, 1) in front): the neck line is
-    // x = 0.35, so the tip (0, 0) goes to (0.7, 0); the head line x = 0.6 turns
-    // it to (0.5, 0). After the 45° turn the fold lies level (y = 0.6237 in the
-    // engine frame); the tail line from (0.95, 0.6237) at 22.5° lifts the tail
-    // tip to (1.168, 0.843). Outline taken from the engine and checked against
-    // these points.
-    flat: { silhouette: [[0.1977, 0.2702], [0.3391, 0.3288], [0.3391, 0.6237], [0.6891, 0.9737], [0.8441, 1.0380], [1.1035, 0.7786], [1.1676, 0.8427], [1.1677, 0.7145], [0.9487, 0.6237], [0.5441, 0.6237], [0.4391, 0.3702], [0.3391, 0.2702]], tol: 0.01 },
+    // Engine outline after the second pass (neck at 0.45 of the axis, rising; head turned
+    // forwards across the neck at y + x = 1.27; tail raised from (0.85, 0.566) at about 34°),
+    // checked against the hand points: the neck rises from (0.270, 0.566) and the reflected
+    // tip lands at (0.068, 1.0).
+    flat: { silhouette: [[0.0838, 0.7523], [0.2702, 0.5659], [0.8499, 0.5659], [0.9686, 0.6453], [0.9256, 0.749], [0.9078, 0.7061], [0.6338, 0.9801], [0.2702, 0.8295], [0.2702, 0.9998], [0.2109, 1.0591], [0.0677, 0.9998], [0.1863, 0.9998]], tol: 0.01 },
   },
 };

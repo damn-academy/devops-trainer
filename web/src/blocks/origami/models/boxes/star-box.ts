@@ -98,17 +98,17 @@ function point(c: Corner, a1: PointRef, a2: PointRef, again: boolean): Step[] {
 // crease to the edge point A = (1 − √½ − ½, −½), and the crease to the middle of the bottom edge
 // Mb = (0, −½). Between them lie the petal (C, X1, X2), the narrowing flap (C, A, X1), the gusset
 // (A, Mb, X1, 67.5° at X1) and the wall (X1, Mb, X1'). The floor lies flat, the walls stand at 90°
-// and the petals open 60° from the floor, so each point leans out by 30°. The narrowing flap and
+// and the petals open 30° from the floor, so each point leans out by 60° and the box reads as a star from above. The narrowing flap and
 // the gusset then close the gap between petal and wall: with the gusset flat, the flap must turn
 // so that the directions X1→A (on the flap) and X1→Mb (on the wall) are 67.5° apart. A bisection
-// on the flap's angle (scratch solve of the spherical linkage at X1) gives 118.94°; the gusset then
-// meets the flap at −78.78° (a mountain) and the wall at 41.25°. Every crease of the pattern takes
+// on the flap's angle (scratch solve of the spherical linkage at X1, a degree-5 vertex with the floor
+// rigid) gives 96.72°; the gusset then meets the flap at −34.97° (a mountain) and the wall at 7.03°. Every crease of the pattern takes
 // these angles by the square's symmetry; the creases inside the floor open flat.
 const WALL = 90;
-const PETAL = 60;
-const NARROW = 118.94;
-const GUSSET_WALL = 41.25;
-const GUSSET_FLAP = -78.78;
+const PETAL = 30;
+const NARROW = 96.72;
+const GUSSET_WALL = 7.03;
+const GUSSET_FLAP = -34.97;
 const Rf = Math.SQRT2 / 4;
 const Xa: Vec2 = [0.5 - Rf * Math.tan(Math.PI / 8), 0.5 - Rf];
 /** The eight symmetries of the square, as maps of paper points. */
@@ -210,13 +210,13 @@ export const starBox: ModelDef = {
   ],
   final: {
     shaping: STAR_OPEN,
-    view: { yaw: 45, pitch: 40 },
+    view: { yaw: 45, pitch: 25 },
   },
   expect: {
     // The opened box: each point is √2/4 long from the floor's side to its tip, so a tip stands
-    // √2/4 + √2/4·cos 60° = 0.530 from the centre (1.06 from tip to tip across the box) and
-    // √2/4·sin 60° = 0.306 above the floor.
-    pose: { bbox: [1.06, 1.06, 0.31], tol: 0.03 },
+    // √2/4 + √2/4·cos 30° = 0.660 from the centre (1.32 from tip to tip across the box) and
+    // √2/4·sin 30° = 0.177 above the floor.
+    pose: { bbox: [1.32, 1.32, 0.18], tol: 0.03 },
     // Hand check: the outline of the frog base (frog.ts): the crease of the floor and the four
     // petal folds leave a narrow kite with the centre and the corners at the top point.
     flat: { silhouette: [[0.39645, 0.10355], [0.54289, 0.25], [0.39645, 0.60355], [0.25, 0.25]], tol: 0.01 },

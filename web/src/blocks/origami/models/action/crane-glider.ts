@@ -86,8 +86,9 @@ export const craneGlider: ModelDef = {
     },
   ],
   final: {
-    shaping: [{ kind: 'spread', region: 'wings', angle: 80 }],
-    view: { yaw: -35, pitch: 20 },
+    // The wings turn out about their roots until they stand level, as the glider leaves the hand.
+    shaping: [{ kind: 'hinge', crease: 'wing-front', angle: 95 }, { kind: 'hinge', crease: 'wing-back', angle: 95 }, { kind: 'stand', up: { from: P.paper(0.55, 0.55), to: P.paper(0.446, 0.654) } }],
+    view: { yaw: 150, pitch: 65 },
     action: { kind: 'fly', frames: [[{ kind: 'spread', region: 'wings', angle: 80 }]] },
   },
   expect: {

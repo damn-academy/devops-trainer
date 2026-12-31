@@ -59,7 +59,7 @@ export const fortuneTeller: ModelDef = {
       do: [
         foldUnfold({ line: O3(L.crease('q-b'), L.crease('q-t')), moving: P.intersect(L.crease('q-b'), L.crease('q-l')), layers: 'all', name: 'half-h' }),
         foldUnfold({ line: O3(L.crease('q-l'), L.crease('q-r')), moving: P.intersect(L.crease('q-b'), L.crease('q-l')), layers: 'all', name: 'half-v' }),
-      tag('model', { region: [[0.24, 0.24], [0.76, 0.24], [0.76, 0.76], [0.24, 0.76]] })],
+      ],
       say: bi(
         'Сложите квадрат пополам по горизонтали, хорошо прогладьте и разверните. Затем так же сложите и разверните его по вертикали. Эти две складки помогут кармашкам раскрываться.',
         'Fold the square in half horizontally, crease firmly and unfold. Then fold and unfold it vertically in the same way. These two creases let the pockets open.',
@@ -67,36 +67,36 @@ export const fortuneTeller: ModelDef = {
       check: bi('На квадрате крест из двух складок, и он лежит ровно, без перекоса.', 'The square shows a cross of two creases and lies flat, without skewing.'),
     },
     {
-      do: [turnOver({ axis: 'vertical' })],
+      do: [tag('model', { region: [[0.24, 0.24], [0.76, 0.24], [0.76, 0.76], [0.24, 0.76]] })],
       say: bi(
-        'Переверните квадрат: сверху окажутся четыре квадратных кармашка. Вставьте в них большие и указательные пальцы обеих рук и сведите пальцы вместе. Квадрат прогнётся по средним линиям внутрь, а по диагоналям наружу, и четыре уголка поднимутся вверх, как четыре клюва.',
-        'Turn the square over: the four square pockets are now on top. Slide the thumbs and forefingers of both hands into them and bring your fingers together. The square bends inwards along the middle lines and outwards along the diagonals, and the four corners rise like four beaks.',
+        'Не переворачивайте квадрат: четыре квадратных кармашка лежат снизу. Подведите под них большие и указательные пальцы обеих рук, вставьте пальцы в кармашки и сведите их вместе. Квадрат прогнётся по средним линиям, а по диагоналям выгнется в другую сторону, и четыре уголка поднимутся вверх, как четыре клюва, а кармашки с пальцами останутся под ними.',
+        'Do not turn the square over: the four square pockets are underneath. Slide the thumbs and forefingers of both hands into them from below and bring your fingers together. The square bends along the middle lines and the other way along the diagonals, and the four corners rise like four beaks, with the pockets and your fingers under them.',
       ),
       check: bi(
-        'Четыре уголка стоят вверх и почти сходятся, а между ними видны белые внутренние стенки с треугольниками для ответов.',
-        'The four corners point up and nearly meet, and between them you see the white inner walls with the triangles for the answers.',
+        'Четыре уголка стоят вверх клювами, а между ними видны щели, которые раскрываются, когда пальцы расходятся.',
+        'The four corners point up like beaks, with slits between them that open when your fingers move apart.',
       ),
     },
   ],
   final: {
     shaping: [
       // The fingers in the pockets: the middle lines fold in and the diagonals fold out, so
-      // the four corners rise. At the centre eight creases meet at 45°: the corners stand
-      // at 70° when the middle lines fold by 140° and the diagonals by 65° (rigid vertex).
-      { kind: 'fold', crease: 'half-h', angle: -140, sense: 'viewer' },
-      { kind: 'fold', crease: 'half-v', angle: -140, sense: 'viewer' },
-      { kind: 'fold', crease: 'diag-a', angle: 65, sense: 'viewer' },
-      { kind: 'fold', crease: 'diag-b', angle: 65, sense: 'viewer' },
+      // the four corners rise on the far side of the pockets, towards the viewer of the flat
+      // model, and stand as four beaks round the low centre.
+      { kind: 'fold', crease: 'half-h', angle: 160, sense: 'viewer' },
+      { kind: 'fold', crease: 'half-v', angle: 160, sense: 'viewer' },
+      { kind: 'fold', crease: 'diag-a', angle: -80, sense: 'viewer' },
+      { kind: 'fold', crease: 'diag-b', angle: -80, sense: 'viewer' },
     ],
-    view: { yaw: 20, pitch: 45 },
+    view: { yaw: 45, pitch: 50 },
     action: {
       kind: 'talk',
-      frames: [140, 80].map((mid) => [
+      frames: [160, 80].map((mid) => [
         // The same rigid family as the ending: the diagonals fold by about half the middle lines.
-        { kind: 'fold' as const, crease: 'half-h', angle: -mid, sense: 'viewer' as const },
-        { kind: 'fold' as const, crease: 'half-v', angle: -mid, sense: 'viewer' as const },
-        { kind: 'fold' as const, crease: 'diag-a', angle: mid === 140 ? 65 : 34, sense: 'viewer' as const },
-        { kind: 'fold' as const, crease: 'diag-b', angle: mid === 140 ? 65 : 34, sense: 'viewer' as const },
+        { kind: 'fold' as const, crease: 'half-h', angle: mid, sense: 'viewer' as const },
+        { kind: 'fold' as const, crease: 'half-v', angle: mid, sense: 'viewer' as const },
+        { kind: 'fold' as const, crease: 'diag-a', angle: mid === 160 ? -80 : -34, sense: 'viewer' as const },
+        { kind: 'fold' as const, crease: 'diag-b', angle: mid === 160 ? -80 : -34, sense: 'viewer' as const },
       ]),
     },
   },

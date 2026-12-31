@@ -8,6 +8,10 @@ import { P } from '../../../../engine/fold/refs';
 // to the centre and become two pockets that open towards the middle; the side
 // quarters fold over them from the back and lock the pockets.
 
+/** The business card, 8.5 × 5.5 cm against a 22 cm square. */
+const CW = 8.5 / 22;
+const CH = 5.5 / 22;
+
 export const cardHolder: ModelDef = {
   id: 'origami.model.card-holder',
   title: bi('Визитница', 'Card holder'),
@@ -19,19 +23,23 @@ export const cardHolder: ModelDef = {
     sources: ['gilad-db'],
   },
   designNote: bi(
-    'Визитница рассчитана под карточку 8,5 на 5,5\u00a0см. Из квадрата со стороной 22\u00a0см после всех складок остаётся квадрат 11 на 11\u00a0см, а карманы шириной 11 и глубиной 5,5\u00a0см открываются к середине, так что карточка входит в карман длинной стороной вдоль кармана. Боковые четверти ложатся поверх карманов с обратной стороны и прижимают их края, поэтому визитница держит форму без клея. Поиск по сети показал много визитниц с двумя карманами из квадрата, а в базе Гилада Аарони есть авторская визитница Боба Фёлкера из квадрата; её схемы мы не видели, поэтому совпадение с ней не исключено и требует сверки.',
-    'The holder is sized for an 8.5 by 5.5\u00a0cm card. A 22\u00a0cm square leaves a square of 11 by 11\u00a0cm after all the folds, and the pockets, 11\u00a0cm wide and 5.5\u00a0cm deep, open towards the middle, so a card goes in with its long side along the pocket. The side quarters lie over the pockets from the back and press their edges down, so the holder keeps its shape without glue. A web search showed many two-pocket card holders from a square, and Gilad Aharoni’s database lists an authored square card holder by Bob Voelker; we have not seen its diagram, so a match with it is not ruled out and needs checking.',
+    'Визитница рассчитана под карточку 8,5 на 5,5\u00a0см. Из квадрата со стороной 22\u00a0см после всех складок остаётся квадрат 11 на 11\u00a0см, а карманы шириной 11 и глубиной 5,5\u00a0см открываются к середине, так что карточка входит в карман длинной стороной вдоль кармана. Карманы складывают белой стороной вверх, поэтому визитница получается цветной с обеих сторон. Боковые четверти ложатся поверх карманов с обратной стороны и прижимают их края, поэтому визитница держит форму без клея. Поиск по сети показал много визитниц с двумя карманами из квадрата, а в базе Гилада Аарони есть авторская визитница Боба Фёлкера из квадрата; её схемы мы не видели, поэтому совпадение с ней не исключено и требует сверки. Объёмная картинка показывает визитницу в деле, с карточкой в верхнем кармане.',
+    'The holder is sized for an 8.5 by 5.5\u00a0cm card. A 22\u00a0cm square leaves a square of 11 by 11\u00a0cm after all the folds, and the pockets, 11\u00a0cm wide and 5.5\u00a0cm deep, open towards the middle, so a card goes in with its long side along the pocket. The pockets are folded from the white side up, so the holder comes out coloured on both faces. The side quarters lie over the pockets from the back and press their edges down, so the holder keeps its shape without glue. A web search showed many two-pocket card holders from a square, and Gilad Aharoni’s database lists an authored square card holder by Bob Voelker; we have not seen its diagram, so a match with it is not ruled out and needs checking. The 3D picture shows the holder in use, with a card in its upper pocket.',
   ),
   catalog: { category: 'boxes', tags: ['useful', 'pocket', 'office'], occasions: ['gift-wrap', 'birthday'], sheets: 1, bases: ['origami.base.cupboard'], techniques: ['origami.valley', 'origami.precrease'] },
-  paper: { shape: 'square', sizeCm: [20, 25], front: 'paper.navy', back: 'paper.white', kinds: ['kami', 'kraft'], start: 'colour-up' },
+  paper: {
+    shape: 'square', sizeCm: [20, 25], front: 'paper.navy', back: 'paper.white', kinds: ['kami', 'kraft'],
+    // Sheet 1 is not folded: a business card, 8.5 by 5.5 cm against the 22 cm square, that goes into a pocket at the end.
+    sheets: [{ shape: 'square' }, { shape: 'custom', polygon: [[0, 0], [CW, 0], [CW, CH], [0, CH]], front: 'paper.gold', back: 'paper.gold', at: [1.15, -0.4] }],
+  },
   difficulty: 2,
   minutes: 8,
   steps: [
     {
       do: [foldUnfold({ line: O1(P.mid('left'), P.mid('right')), moving: P.corner('tl'), name: 'h' })],
       say: bi(
-        'Положите квадрат цветной стороной вверх. Сложите его пополам снизу вверх и разверните, чтобы посередине осталась горизонтальная складка.',
-        'Lay the square coloured side up. Fold it in half from bottom to top and unfold, so that a horizontal crease remains across the middle.',
+        'Положите квадрат белой стороной вверх, а визитку отложите в сторону: она понадобится в конце. Сложите квадрат пополам снизу вверх и разверните, чтобы посередине осталась горизонтальная складка.',
+        'Lay the square white side up and put the business card aside: you will need it at the end. Fold the square in half from bottom to top and unfold, so that a horizontal crease remains across the middle.',
       ),
       check: bi('Горизонтальная складка делит квадрат на две равные половины.', 'The horizontal crease divides the square into two equal halves.'),
     },
@@ -69,15 +77,36 @@ export const cardHolder: ModelDef = {
         'Загните левый край к вертикальной середине листа, а затем правый край туда же. Загнутые четверти прижимают края карманов с обратной стороны и держат их закрытыми с боков.',
         'Fold the left edge to the vertical middle of the sheet, then the right edge to the same place. The folded quarters press the pocket edges from the back and keep the pockets closed at the sides.',
       ),
-      check: bi('Визитница готова: это квадрат в четверть листа, сзади у него сходятся два края, а спереди посередине открываются два кармана.', 'The holder is done: it is a square a quarter of the sheet, two edges meet on its back, and two pockets open in the middle of its front.'),
+      check: bi('Это квадрат в четверть листа, и на этой стороне у него сходятся два края.', 'It is a square a quarter of the sheet, and two edges meet on this side.'),
+    },
+    {
+      do: [turnOver({ axis: 'vertical' })],
+      say: bi(
+        'Переверните визитницу. Посередине лицевой стороны сходятся края двух карманов: вставьте визитку в верхний карман длинной стороной вдоль него.',
+        'Turn the holder over. The edges of two pockets meet in the middle of the front: slide a business card into the upper pocket with its long side along it.',
+      ),
+      check: bi('Визитница готова: карточка сидит в верхнем кармане, а её нижняя половина выглядывает наружу.', 'The holder is done: the card sits in the upper pocket, and its lower half shows below it.'),
     },
   ],
   final: {
-    view: { yaw: 0, pitch: 30 },
+    // The holder lies with its pockets up, and a business card sits in the upper pocket,
+    // slightly askew, with most of it out of the pocket's mouth.
+    shaping: [
+      { kind: 'fold', crease: { from: P.paper(0.25, 0.25), to: P.paper(0.75, 0.25) }, angle: 178 },
+      { kind: 'fold', crease: { from: P.paper(0.25, 0.75), to: P.paper(0.75, 0.75) }, angle: 172 },
+      { kind: 'place', sheet: 1, move: { from: P.sheet(1, CW / 2, CH / 2), to: P.paper(0.5, 0.44), offset: [0, 0, 0.009], turn: 6 } },
+    ],
+    view: { yaw: -15, pitch: 20 },
   },
   expect: {
     // Hand check: the pocket folds leave [0, 1] × [0.25, 0.75]; the side
-    // folds narrow it to [0.25, 0.75]: a square of side 0.5.
-    flat: { silhouette: [[0.2500, 0.7500], [0.7500, 0.7500], [0.7500, 0.2500], [0.2500, 0.2500]], tol: 0.01 },
+    // folds narrow it to [0.25, 0.75]: a square of side 0.5. The last turn
+    // over leaves it at [0, 0.5] × [0.25, 0.75] in the view frame.
+    flat: {
+      silhouette: [[0, 0.7500], [0.5000, 0.7500], [0.5000, 0.2500], [0, 0.2500]],
+      // The card, carried by both turns: it lay at (1.15, −0.4) and ends 1/4 further left.
+      others: [[[0.9, -0.4], [0.9 + CW, -0.4], [0.9 + CW, -0.4 + CH], [0.9, -0.4 + CH]]],
+      tol: 0.01,
+    },
   },
 };

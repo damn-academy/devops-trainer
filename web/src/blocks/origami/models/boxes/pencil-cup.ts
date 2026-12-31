@@ -1,5 +1,5 @@
 import { bi } from '../../../../core/i18n';
-import type { ModelDef, Shaping } from '../../../../engine/fold/types';
+import type { ModelDef, Shaping, Vec2 } from '../../../../engine/fold/types';
 import { foldUnfold, valley } from '../../../../engine/fold/ops';
 import { O1, O4 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
@@ -18,6 +18,20 @@ const H = Math.SQRT1_2;
 const RIM = (3 / 8) * H;
 const BANDS: [number, number, number][] = [[0, RIM, 1], [RIM, H / 2, -1], [H / 2, H - RIM, 1], [H - RIM, H, -1]];
 
+// Sheets 1 to 3 are not folded: three pencils, PW wide and PL long with a point PT long,
+// that stand in the cup at the end. They lie far from every fold line of the steps. `spot` is
+// where each pencil's foot goes from the middle of the first wall's bottom edge: inside the
+// triangle, at different depths so their points stand at different heights.
+const PW = 0.035;
+const PL = 0.4;
+const PT = 0.05;
+const PENCIL: Vec2[] = [[0, 0], [PW, 0], [PW, PL], [PW / 2, PL + PT], [0, PL]];
+const PENCILS: { colour: string; at: Vec2; spot: [number, number, number] }[] = [
+  { colour: 'paper.red', at: [1.1, -1.0], spot: [-0.045, 0.055, -0.26] },
+  { colour: 'paper.navy', at: [1.2, -1.0], spot: [0.055, 0.035, -0.21] },
+  { colour: 'paper.gold', at: [1.3, -1.0], spot: [0.005, 0.1, -0.24] },
+];
+
 export const pencilCup: ModelDef = {
   id: 'origami.model.pencil-cup',
   title: bi('Стаканчик-органайзер', 'Pencil cup'),
@@ -29,11 +43,13 @@ export const pencilCup: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Треугольник выбран потому, что это единственный многоугольник, который не перекашивается без дна: три стенки по 7,5\u00a0см держат форму сами. Полоса сложена вдвое, поэтому на каждом её конце есть карман между слоями, и четвёртая четверть уходит в этот карман целиком. Загнутый край сверху делает кромку жёсткой и прячет срез бумаги. Поиск по сети показал стаканчики из треугольных призм, склеенных из нескольких листов, но стаканчика из одной полосы с концом, вставленным в карман, среди найденных нет.',
-    'A triangle was chosen because it is the only polygon that does not skew without a bottom: three walls of 7.5\u00a0cm keep their shape by themselves. The strip is doubled, so each end has a pocket between the layers, and the fourth quarter goes into that pocket entirely. The edge turned down at the top makes the rim stiff and hides the cut edge of the paper. A web search showed cups made of triangular prisms glued from several sheets, but none from a single strip with its end slipped into a pocket.',
+    'Треугольник выбран потому, что это единственный многоугольник, который не перекашивается без дна: три стенки по 7,5\u00a0см держат форму сами. Полоса сложена вдвое, поэтому на каждом её конце есть карман между слоями, и четвёртая четверть уходит в этот карман целиком. Загнутый край сверху делает кромку жёсткой и прячет срез бумаги. Поиск по сети показал стаканчики из треугольных призм, склеенных из нескольких листов, но стаканчика из одной полосы с концом, вставленным в карман, среди найденных нет. Объёмная картинка показывает стаканчик в деле, с тремя карандашами внутри.',
+    'A triangle was chosen because it is the only polygon that does not skew without a bottom: three walls of 7.5\u00a0cm keep their shape by themselves. The strip is doubled, so each end has a pocket between the layers, and the fourth quarter goes into that pocket entirely. The edge turned down at the top makes the rim stiff and hides the cut edge of the paper. A web search showed cups made of triangular prisms glued from several sheets, but none from a single strip with its end slipped into a pocket. The 3D picture shows the cup in use, with three pencils in it.',
   ),
   catalog: { category: 'boxes', tags: ['useful', 'desk', 'organiser'], occasions: ['table'], sheets: 1, bases: [], techniques: ['origami.valley', 'origami.precrease', 'origami.lock'] },
-  paper: { shape: 'rect', ratio: Math.SQRT2, sizeCm: [21, 30], front: 'paper.green', back: 'paper.white', kinds: ['printer', 'card'], start: 'colour-up' },
+  paper: { shape: 'rect', ratio: Math.SQRT2, sizeCm: [21, 30], front: 'paper.green', back: 'paper.green', kinds: ['printer', 'card'], start: 'colour-up',
+    sheets: [{ shape: 'rect', ratio: Math.SQRT2 }, ...PENCILS.map((p) => ({ shape: 'custom' as const, polygon: PENCIL, front: p.colour, back: p.colour, at: p.at }))],
+  },
   difficulty: 2,
   minutes: 8,
   steps: [
@@ -88,12 +104,21 @@ export const pencilCup: ModelDef = {
         BANDS.map(([y0, y1, sign]): Shaping => ({ kind: 'fold', crease: { from: P.paper(x, y0), to: P.paper(x, y1) }, angle: sign * [-118, -118, -128][i] })),
       ),
       { kind: 'stand', on: [P.paper(0.125, 0), P.paper(0.375, 0), P.paper(0.625, 0)] },
+      ...PENCILS.flatMap((p, i): Shaping[] => [
+        { kind: 'stand', sheet: i + 1, up: { from: P.sheet(i + 1, PW / 2, 0), to: P.sheet(i + 1, PW / 2, PL) } },
+        { kind: 'place', sheet: i + 1, move: { from: P.sheet(i + 1, PW / 2, 0), to: P.paper(0.125, 0), offset: p.spot } },
+      ]),
     ],
-    view: { yaw: 90, pitch: 25 },
+    view: { yaw: -20, pitch: 62 },
   },
   expect: {
     // Hand check: the lengthwise half leaves [0, √2] × [0, 0.5]; the rim folds
     // the top quarter of it (0.125) down, leaving the outline [0, √2] × [0, 0.375].
-    flat: { silhouette: [[0, 0.2652], [1, 0.2652], [1, 0], [0, 0]], tol: 0.01 },
+    flat: {
+      silhouette: [[0, 0.2652], [1, 0.2652], [1, 0], [0, 0]],
+      // The pencils are not folded and stay where they lay.
+      others: PENCILS.map((p) => PENCIL.map(([x, y]): Vec2 => [p.at[0] + x, p.at[1] + y])),
+      tol: 0.01,
+    },
   },
 };
