@@ -20,7 +20,7 @@ export const hyparPentagon: ModelDef = cpModel({
   difficulty: 3,
   minutes: 40,
   frame: polygonFrame(5, 90, 'pentagon'),
-  precrease: (book) => ringSteps(book, 5, 90, bi("пятиугольника", "pentagon")),
+  precrease: (book) => ringSteps(book, 5, 90, { ru: "пятиугольника", acc: "пятиугольник", en: "pentagon" }),
   segs: [],
   after: () => [
     {

@@ -29,17 +29,17 @@ export const crossCut: ModelDef = {
       check: bi("Перед вами прямоугольник вдвое ниже листа, сгиб внизу.", "You have a rectangle half the height of the sheet with the fold at the bottom."),
     },
     {
-      do: [valley({ line: L.through(P.center(), P.mid('top' as never)), moving: P.now(0.25, 0.75), name: 'quarter' } as never)],
+      do: [valley({ line: L.through(P.center(), P.mid('top' as never)), moving: P.now(0.25, 0.75), layers: 'all', name: 'quarter' } as never)],
       say: bi("Сложите прямоугольник пополам, переложив левую половину на правую.", "Fold the rectangle in half, laying the left half onto the right."),
       check: bi("Получился квадрат в четверть листа; центр листа — в его левом нижнем углу.", "You have a square a quarter of the sheet; the centre of the sheet is at its bottom-left corner."),
     },
     {
-      do: [valley({ line: L.through(P.center(), P.corner('tr' as never)), moving: P.now(0.9, 0.6), name: 'diag' } as never)],
+      do: [valley({ line: L.through(P.center(), P.corner('tr' as never)), moving: P.now(0.9, 0.6), layers: 'all', name: 'diag' } as never)],
       say: bi("Сложите квадрат по диагонали, которая выходит из центра листа, переложив нижний правый треугольник на верхний левый.", "Fold the square along the diagonal leaving the centre of the sheet, laying the lower-right triangle onto the upper-left one."),
       check: bi("Получился треугольник в восемь слоёв; его острый угол в 45° — центр листа.", "You have a triangle of eight layers; its sharp 45° corner is the centre of the sheet."),
     },
     {
-      do: [valley({ line: L.through(P.now(0.5, 0.75), P.now(0.75, 1)), moving: P.now(0.55, 0.95), name: 'tip' } as never)],
+      do: [valley({ line: L.through(P.now(0.5, 0.75), P.now(0.75, 1)), moving: P.now(0.55, 0.95), layers: 'all', name: 'tip' } as never)],
       say: bi("Отогните острый конец треугольника долиной по линии, параллельной длинной стороне: линия начинается на сгибе в четверти стороны листа от центра и идёт к верхнему краю.", "Fold the sharp tip of the triangle back with a valley fold along a line parallel to the long edge: it starts on the folded edge a quarter of the sheet side from the centre and runs to the top edge."),
       check: bi("Угол треугольника у верхнего края теперь загнут, и внешний край пачки стал ступенчатым.", "The corner of the triangle at the top edge is now folded over, and the outer edge of the stack is stepped."),
     },

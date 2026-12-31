@@ -11,9 +11,9 @@ import { vertexPrecrease } from './geo-lib';
 // Checked by P8's reference folder (Maekawa, Kawasaki, big-little-big, layer order).
 const RAW = [
   [0.5, 0.375, 1, 0.375, 'V'],
-  [0.5, 0.375, 0.860844, 1, 'M'],
-  [0.5, 0.375, 0, 0.556985, 'V'],
-  [0.5, 0.375, 0.566123, 0, 'V'],
+  [0.5, 0.375, 0.860843918244, 1, 'M'],
+  [0.5, 0.375, 0, 0.556985117133, 'V'],
+  [0.5, 0.375, 0.566122617766, 0, 'V'],
 ] as const;
 const SEGS: readonly Seg[] = RAW as readonly Seg[];
 // The folded flat silhouette computed by the same folder.

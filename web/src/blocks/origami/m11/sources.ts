@@ -59,7 +59,6 @@ export const M11 = {
   paraboloid: { title: 'Paraboloid (hyperbolic paraboloid) — Wikipedia', url: 'https://en.wikipedia.org/wiki/Paraboloid' },
   ruDevelopable: { title: 'Развёртывающаяся поверхность — Википедия', url: 'https://ru.wikipedia.org/wiki/Развёртывающаяся_поверхность' },
   ruParaboloid: { title: 'Параболоид — Википедия', url: 'https://ru.wikipedia.org/wiki/Параболоид' },
-  origamiSimulator: { title: 'Origami Simulator — Amanda Ghassaei', url: 'https://origamisimulator.org' },
 } satisfies Record<string, SourceLink>;
 
 export const src = (en: SourceLink[], ru: SourceLink[] = []): Sources => ({ en, ru: ru.length ? ru : en });

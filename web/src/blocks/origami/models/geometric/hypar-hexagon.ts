@@ -20,7 +20,7 @@ export const hyparHexagon: ModelDef = cpModel({
   difficulty: 3,
   minutes: 45,
   frame: polygonFrame(6, 0, 'hexagon'),
-  precrease: (book) => ringSteps(book, 6, 0, bi("шестиугольника", "hexagon")),
+  precrease: (book) => ringSteps(book, 6, 0, { ru: "шестиугольника", acc: "шестиугольник", en: "hexagon" }),
   segs: [],
   after: () => [
     {

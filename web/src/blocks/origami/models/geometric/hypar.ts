@@ -20,7 +20,7 @@ export const hypar: ModelDef = cpModel({
   difficulty: 2,
   minutes: 30,
   frame: squareFrame(),
-  precrease: (book) => ringSteps(book, 4, 45, bi("квадрата", "square")),
+  precrease: (book) => ringSteps(book, 4, 45, { ru: "квадрата", acc: "квадрат", en: "square" }, Math.SQRT1_2),
   segs: [],
   after: () => [
     {

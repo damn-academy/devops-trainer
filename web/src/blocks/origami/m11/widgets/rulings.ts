@@ -30,9 +30,11 @@ const CURVE_NAMES: Record<CurveKind, Bi> = {
   sine: bi('синусоида', 'sine wave'),
 };
 
+type Rgb = [number, number, number];
+
 const COLORS = {
-  front: [233, 196, 106] as const, // the coloured front side of the sheet
-  back: [246, 243, 236] as const, // the white back side
+  front: [233, 196, 106] as Rgb, // the coloured front side of the sheet
+  back: [246, 243, 236] as Rgb, // the white back side
   rulingA: '#2f6fdd',
   rulingB: '#2e9d6e',
   crease: '#c4553a',
@@ -69,7 +71,7 @@ export function sayState(strip: FoldedStrip): Bi {
   const name = CURVE_NAMES[strip.curve];
   if (strip.bend === 0) {
     return bi(
-      `Лист лежит плоско, и кривая складка «${name.ru}» пока только намечена: пока бумага не изогнётся, сложить по кривой нельзя.`,
+      `Лист лежит плоско, и кривая складка «${name.ru}» лишь намечена: пока бумага не изогнётся, сложить по кривой нельзя.`,
       `The sheet lies flat, and the curved crease, a ${name.en}, is only marked so far: until the paper bends, it cannot fold along a curve.`,
     );
   }
@@ -80,16 +82,16 @@ export function sayState(strip: FoldedStrip): Bi {
   const sides =
     strip.curve === 'sine'
       ? bi(
-          'Вдоль синусоиды изгиб меняет направление, но у каждой линейчатой линии бумага по две стороны складки изогнута в противоположные стороны.',
+          'Вдоль синусоиды изгиб меняет направление, но у каждой линейчатой линии бумага по обе стороны складки изогнута в противоположные стороны.',
           'Along the sine wave the bend changes direction, but at every ruling the paper on the two sides of the crease bends in opposite senses.',
         )
       : sign >= 0
         ? bi(
-            'Половина с синими линиями изогнулась лицевой стороной внутрь, а половина с зелёными — лицевой стороной наружу: по две стороны кривой складки бумага гнётся в противоположные стороны.',
+            'Половина с синими линиями изогнулась лицевой стороной внутрь, а половина с зелёными — лицевой стороной наружу: по обе стороны кривой складки бумага гнётся в противоположные стороны.',
             'The half with the blue lines has bent with its front side inwards, and the half with the green lines with its front side outwards: on the two sides of a curved crease the paper bends in opposite senses.',
           )
         : bi(
-            'Половина с синими линиями изогнулась лицевой стороной наружу, а половина с зелёными — лицевой стороной внутрь: по две стороны кривой складки бумага гнётся в противоположные стороны.',
+            'Половина с синими линиями изогнулась лицевой стороной наружу, а половина с зелёными — лицевой стороной внутрь: по обе стороны кривой складки бумага гнётся в противоположные стороны.',
             'The half with the blue lines has bent with its front side outwards, and the half with the green lines with its front side inwards: on the two sides of a curved crease the paper bends in opposite senses.',
           );
   return bi(
@@ -220,9 +222,11 @@ function mountRulings(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mount
         // Normal in camera space from the paper parameterisation (u along i, v along j).
         const du: Vec3 = [p[1]![0] - p[0]![0], p[1]![1] - p[0]![1], p[1]![2] - p[0]![2]];
         const dv: Vec3 = [p[3]![0] - p[0]![0], p[3]![1] - p[0]![1], p[3]![2] - p[0]![2]];
+        // The cross product of the paper-coordinate derivatives is the front normal
+        // on both sides: on the reflected side (R a) × (R b) = −R(a × b), and −R
+        // of side A's front normal is the front normal of side B, which is what
+        // keeps the colours of the paper continuous across the crease.
         let n: Vec3 = [du[1] * dv[2] - du[2] * dv[1], du[2] * dv[0] - du[0] * dv[2], du[0] * dv[1] - du[1] * dv[0]];
-        // The reflected side reverses orientation: its front normal is the opposite of the parameter cross product.
-        if (side === 'b') n = [-n[0], -n[1], -n[2]];
         const len = Math.hypot(n[0], n[1], n[2]) || 1;
         n = [n[0] / len, n[1] / len, n[2] / len];
         const front = n[2] > 0;
@@ -264,7 +268,7 @@ function mountRulings(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mount
     const quads = [...quadsOf('a', strip.a, cx, cy, cz), ...quadsOf('b', strip.b, cx, cy, cz)].sort((q1, q2) => q1.depth - q2.depth);
     for (const q of quads) {
       const s = q.pts.map(toScreen);
-      const base = q.front ? COLORS.front : COLORS.back;
+      const base: Rgb = q.front ? COLORS.front : COLORS.back;
       const tint = q.side === 'a' ? [0.97, 0.99, 1.04] : [0.97, 1.04, 0.98];
       const rgb = base.map((v, k) => Math.max(0, Math.min(255, Math.round(v * q.shade * tint[k]!))));
       g.beginPath();

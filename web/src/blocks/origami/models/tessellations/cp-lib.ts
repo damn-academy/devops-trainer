@@ -32,7 +32,8 @@ type PointRef = ReturnType<typeof P.center>;
 type LineRef = ReturnType<typeof L.edge>;
 type Xy = readonly [number, number];
 
-const EPS = 1e-7;
+// Float patterns are stored to twelve decimals; points closer than EPS are the same point.
+const EPS = 1e-9;
 const near = (a: number, b: number) => Math.abs(a - b) < EPS;
 
 /** A sheet outline with the names the engine gives its corners and edges. */

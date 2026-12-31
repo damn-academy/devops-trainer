@@ -163,19 +163,24 @@ export function vertexPrecrease(book: RefBook, v: Xy, rays: readonly (readonly [
 
 /**
  * Concentric rings of a pleated hyperbolic paraboloid on a regular polygon
- * sheet: the radii (valleys) and rings at k/8 of the radius, alternately
- * mountain and valley from the outside in. Returns three steps.
+ * sheet of circumradius R (0.5 for the polygons, √2/2 for the square): the
+ * radii (valleys) and rings at k/8 of the radius, alternately mountain and
+ * valley from the outside in. Returns three steps.
  */
-export function ringSteps(book: RefBook, n: number, a0: number, kind: { ru: string; en: string }): Step[] {
+export function ringSteps(book: RefBook, n: number, a0: number, kind: { ru: string; acc: string; en: string }, R = 0.5): Step[] {
   const c: Xy = [0.5, 0.5];
-  const vtx = (k: number, r = 0.5): Xy => {
+  const vtx = (k: number, r = R): Xy => {
     const a = ((a0 + (360 * k) / n) * Math.PI) / 180;
     return [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)];
   };
-  const radii = Array.from({ length: n }, (_, k) => precreaseSegment(book, `rad${k}`, [c[0], c[1], ...vtx(k), 'V'] as const));
+  // An even polygon has its radii in pairs on full diagonals, which fold edge to edge; an odd one needs each radius on its own.
+  const even = n % 2 === 0;
+  const radii = even
+    ? Array.from({ length: n / 2 }, (_, k) => precreaseLine(book, `rad${k}`, vtx(k), vtx(k + n / 2)))
+    : Array.from({ length: n }, (_, k) => precreaseSegment(book, `rad${k}`, [c[0], c[1], ...vtx(k), 'V'] as const));
   const ring = (k: number, mv: Mv) =>
     Array.from({ length: n }, (_, i) => {
-      const r = (0.5 * k) / 8;
+      const r = (R * k) / 8;
       return precreaseSegment(book, `ring${k}-${i}`, [...vtx(i, r), ...vtx(i + 1, r), mv] as const);
     });
   const mountains = [7, 5, 3, 1].flatMap((k) => ring(k, 'M'));
@@ -183,7 +188,12 @@ export function ringSteps(book: RefBook, n: number, a0: number, kind: { ru: stri
   return [
     {
       do: radii,
-      say: bi(
+      say: even
+        ? bi(
+            `Сложите ${kind.acc} пополам через каждую пару противоположных вершин долиной и разверните. Все складки пересекутся в центре.`,
+            `Fold the ${kind.en} in half through each pair of opposite corners with a valley fold and unfold. All the creases cross at the centre.`,
+          )
+        : bi(
         `Сложите долинами отрезки от центра ${kind.ru} к каждой вершине: подведите сторону к соседней стороне так, чтобы складка прошла через вершину и центр, и сгибайте только до центра.`,
         `Fold valley creases from the centre of the ${kind.en} to every corner: bring an edge onto the next edge so that the crease passes through the corner and the centre, and crease only as far as the centre.`,
       ),

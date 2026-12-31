@@ -10,13 +10,13 @@ import { fanPrecrease } from './geo-lib';
 // The collapse pattern in paper coordinates: [x1, y1, x2, y2, mountain or valley].
 // Checked by P8's reference folder (Maekawa, Kawasaki, big-little-big, layer order).
 const RAW = [
-  [0, 0, 1, 0.198912, 'V'],
-  [0, 0, 1, 0.414214, 'M'],
-  [0, 0, 1, 0.668179, 'V'],
+  [0, 0, 1, 0.19891236738, 'V'],
+  [0, 0, 1, 0.414213562373, 'M'],
+  [0, 0, 1, 0.668178637919, 'V'],
   [0, 0, 1, 1, 'M'],
-  [0, 0, 0.668179, 1, 'V'],
-  [0, 0, 0.414214, 1, 'M'],
-  [0, 0, 0.198912, 1, 'V'],
+  [0, 0, 0.668178637919, 1, 'V'],
+  [0, 0, 0.414213562373, 1, 'M'],
+  [0, 0, 0.19891236738, 1, 'V'],
 ] as const;
 const SEGS: readonly Seg[] = RAW as readonly Seg[];
 // The folded flat silhouette computed by the same folder.

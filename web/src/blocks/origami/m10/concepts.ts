@@ -72,8 +72,8 @@ export const M10_CONCEPTS: Concept[] = [
     'origami.waterbomb-tess',
     ['бомбочковая тесселяция', 'waterbomb tessellation'],
     [
-      'Бомбочковая тесселяция — сетка из повторяющихся вершин базовой формы «водяная бомбочка»: в каждой вершине сходятся две диагонали и линия сетки, и соседние ряды вершин сдвинуты на полшага. Сложенный лист выгибается и сжимается во все стороны сразу, а полоса с таким узором, свёрнутая в трубку, округляется в подобие шара.',
-      'A waterbomb tessellation is a grid of repeated vertices of the waterbomb base: at each vertex two diagonals and a grid line meet, and neighbouring rows of vertices are offset by half a step. The folded sheet curves and shrinks in every direction at once, and a strip with this pattern rolled into a tube rounds into something like a ball.',
+      'Бомбочковая тесселяция — узор, который повторяет по сетке базовую форму «водяная бомбочка»: в каждой клетке две диагонали и горизонтальная линия, и каждая клетка складывается как маленькая бомбочка, а соседние клетки связаны общими складками. Сложенный лист сжимается сразу по длине и по ширине и становится упругим, а полоса с таким узором, свёрнутая в трубу, сжимается и пружинит.',
+      'A waterbomb tessellation is a pattern that repeats the waterbomb base over a grid: every cell carries two diagonals and a horizontal line, each cell folds as a small waterbomb, and neighbouring cells are joined by shared creases. The folded sheet shrinks lengthwise and crosswise at once and becomes springy, and a strip with this pattern rolled into a tube squashes and springs back.',
     ],
     { forms: { ru: ['бомбочковой тесселяции', 'бомбочковую тесселяцию', 'бомбочковой тесселяцией'], en: ['waterbomb tessellations'] } },
   ),
