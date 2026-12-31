@@ -7,7 +7,7 @@ import type { ConceptId, Exam, ExamTask, QuizItem } from '../../../core/types';
 import { BLOCK, mcq, options, order } from '../m01/kit';
 import { toExam } from '../exams/adapter';
 import type { FoldTask } from '../exams/types';
-import { after, no, pickTask, yes } from '../pick-kit';
+import { after, dia, no, pickTask, yes } from '../pick-kit';
 
 const q = (id: string, weight: number, pool: string, item: QuizItem, critical = false): ExamTask => ({ id, weight, pool, kind: 'quiz', item, ...(critical ? { critical: true } : {}), ...(pool === 'wrong' ? { beyond: true } : {}) });
 
@@ -44,8 +44,8 @@ export const M02_EXAM: Exam = toExam({
       title: B('База по разметке', 'A base from its creases'),
       goal: B('Выбрана форма, которая собирается из этой разметки.', 'The base this sheet collapses into is chosen.'),
       concepts: ['origami.preliminary-base', 'origami.waterbomb-base'],
-      prompt: B('Лист размечен, как на рисунке, и лежит белой стороной вверх. Какая форма получится, если собрать его по этим складкам?', 'The sheet is creased as in the picture and lies white side up. Which base do you get if you collapse it along these creases?'),
-      figure: after('origami.base.preliminary', 4),
+      prompt: B('На схеме шаг сборки: лист лежит белой стороной вверх, долины и горы показаны линиями, а стрелки показывают, куда идут углы. Какая форма получится после этого шага?', 'The diagram shows a collapse step: the sheet lies white side up, the valleys and mountains are drawn as lines, and the arrows show where the corners go. Which base do you get after this step?'),
+      figure: dia('origami.base.preliminary', 5),
       options: [
         yes({ pic: after('origami.base.preliminary', 'last') }, B('С белой стороны средние линии прогнуты впадинами, а диагонали гребнями, поэтому углы листа сходятся вниз и получается предварительная форма, цветной стороной наружу.', 'Seen from the white side, the middle lines are troughs and the diagonals ridges, so the corners of the sheet meet below and the preliminary base comes out, coloured side outside.')),
         no({ pic: after('origami.base.waterbomb', 'last') }, B('Бомбочка получилась бы из той же разметки, если бы вверх смотрела цветная сторона: тогда наружу выходят середины сторон.', 'The waterbomb base would come from the same creases with the coloured side up: then the middles of the sides come out.')),
@@ -58,8 +58,8 @@ export const M02_EXAM: Exam = toExam({
       title: B('База по разметке', 'A base from its creases'),
       goal: B('Выбрана форма, которая собирается из этой разметки.', 'The base this sheet collapses into is chosen.'),
       concepts: ['origami.kite-base', 'origami.fish-base'],
-      prompt: B('На листе след диагонали и складки «воздушного змея» с обеих её сторон. Какая форма получится, если свести по ним все четыре края к диагонали?', 'The sheet carries a diagonal crease and the kite creases on both sides of it. Which base do you get if you bring all four edges to the diagonal along them?'),
-      figure: after('origami.base.fish', 3),
+      prompt: B('На схеме шаг, где по складкам «воздушного змея» с обеих сторон диагонали все четыре края сводят к диагонали. Какая форма получится после него?', 'The diagram shows the step where all four edges are brought to the diagonal along the kite creases on both sides of it. Which base do you get after it?'),
+      figure: dia('origami.base.fish', 4),
       options: [
         yes({ pic: after('origami.base.fish', 'last') }, B('Это «рыба»: четыре края сходятся на диагонали, а лишняя бумага у двух углов ложится двумя клапанами.', 'This is the fish base: four edges meet on the diagonal, and the spare paper at two corners lies down as two flaps.')),
         no({ pic: after('origami.base.kite', 'last') }, B('«Воздушный змей» складывают только по двум складкам у одного конца диагонали, а здесь их четыре.', 'The kite is folded along only two creases at one end of the diagonal, and here there are four.')),
