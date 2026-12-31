@@ -4,6 +4,7 @@
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
 import { callout, mcq, options, quiz, src, text } from './shared';
+import { after, no, pick, yes } from '../pick-kit';
 
 export const FINAL_QUIZ: QuizItem[] = [
   {
@@ -43,16 +44,6 @@ export const FINAL_QUIZ: QuizItem[] = [
     ),
     ['origami.accuracy'],
   ),
-  mcq(
-    'origami.q.m05-final-windmill',
-    bi('Из какой базовой формы складывают мельницу?', 'Which base is the windmill folded from?'),
-    options(
-      [bi('Из шкафа, сложенного в обе стороны.', 'From the cupboard base made both ways.'), bi('Шкаф делают по вертикали и по горизонтали, а затем вытягивают и расплющивают углы.', 'The cupboard is made vertically and horizontally, then the corners are pulled out and squashed.')],
-      [bi('Из блинчика.', 'From the blintz base.'), bi('Блинчик загибает углы к центру, а мельнице нужны края, сложенные к средним линиям.', 'The blintz folds the corners to the centre, while the windmill needs the edges folded to the centre lines.')],
-      [bi('Из предварительной формы, сложенной по диагоналям и средним линиям.', 'From the preliminary base, folded along the diagonals and middle lines.'), bi('Предварительная форма складывается по диагоналям и средним линиям и даёт другие клапаны.', 'The preliminary base folds along the diagonals and centre lines and gives different flaps.')],
-    ),
-    ['origami.windmill-base'],
-  ),
   {
     id: 'origami.q.m05-final-multi',
     kind: 'multi',
@@ -87,6 +78,15 @@ export const final: Lesson = {
       'The questions below mix the module’s lessons: what matters is not remembering definitions but recognising which move a given model needs and where its error comes from. After the quiz, open the module exam.',
       'hook',
     ),
+    pick('module-pick-pinwheel', {
+      prompt: bi('Из какой базовой формы складывают вертушку?', 'Which base is the pinwheel folded from?'),
+      figure: after('origami.model.pinwheel', 'last'),
+      options: [
+        yes({ pic: after('origami.base.windmill', 'last') }, bi('Вертушка складывается из «мельницы»: четыре её клапана отгибают в одну сторону по кругу, и получаются лопасти.', 'The pinwheel is folded from the windmill base: its four flaps are turned the same way round, and they become the blades.')),
+        no({ pic: after('origami.base.blintz', 'last') }, bi('У «блинчика» нет клапанов, которые торчат наружу, а у вертушки четыре лопасти.', 'The blintz base has no flaps sticking out, while the pinwheel has four blades.')),
+        no({ pic: after('origami.base.preliminary', 'last') }, bi('Предварительная форма складывается по диагоналям и средним линиям, а вертушке нужны края, сложенные к средним линиям, как в шкафу.', 'The preliminary base folds along the diagonals and the middle lines, while the pinwheel needs edges folded to the middle lines, as in the cupboard.')),
+      ],
+    }),
     quiz('module-quiz', ...FINAL_QUIZ.map((q) => q.id)),
     callout(
       'to-exam',

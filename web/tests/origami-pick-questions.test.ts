@@ -65,11 +65,13 @@ describe('origami picture questions (fold.pick)', () => {
     }
   });
 
-  it.each(found.map((f) => [f.where, f] as const))('%s draws every picture', async (_w, f) => {
+  it.each(found.map((f) => [f.where, f] as const))('%s draws every picture, and the option pictures differ', async (_w, f) => {
     for (const pic of pics(f.props)) {
       const svg = await drawPic(pic);
       expect(svg, JSON.stringify(pic).slice(0, 120)).toContain('<svg');
     }
+    const drawn = await Promise.all(f.props.options.flatMap((o) => (o.pic ? [drawPic(o.pic)] : [])));
+    expect(new Set(drawn).size, 'two options draw the same picture').toBe(drawn.length);
   });
 
   it('mounts a question with pictures without an error', async () => {
@@ -81,7 +83,7 @@ describe('origami picture questions (fold.pick)', () => {
     expect(el.querySelectorAll('.fold-pick-option svg').length + el.querySelectorAll('.fold-pick-figure svg').length).toBeGreaterThan(0);
   });
 
-  it.each(predictions.filter((x) => /origami\.(bases-idea|kite-fish|reverse-folds|preliminary-waterbomb|squash-petal|bird-base|frog-base|exam\.m02)/.test(x.where)).map((x) => [x.where, x] as const))(
+  it.each(predictions.map((x) => [x.where, x] as const))(
     'prediction %s offers the answer and at least two wrong pictures',
     async (_w, x) => {
       const tl = await loadTimeline(x.model, x.alternative);

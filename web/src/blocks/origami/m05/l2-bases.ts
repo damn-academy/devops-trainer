@@ -8,19 +8,9 @@ import { foldUnfold, valley } from '../../../engine/fold/ops';
 import { O1, O3 } from '../../../engine/fold/axioms';
 import { L, P } from '../../../engine/fold/refs';
 import { callout, foldTask, mcq, options, player, quiz, src, text } from './shared';
+import { after, no, pick, yes } from '../pick-kit';
 
 export const BASES_QUIZ: QuizItem[] = [
-  {
-    id: 'origami.q.m05-bases-match',
-    kind: 'match',
-    prompt: bi('Сопоставьте базовую форму с тем, как её складывают', 'Match each base with the way it is folded'),
-    pairs: [
-      { id: 'blintz', left: bi('блинчик', 'blintz base'), right: bi('все четыре угла загнуты к центру', 'all four corners folded to the centre') },
-      { id: 'cupboard', left: bi('шкаф', 'cupboard base'), right: bi('два противоположных края загнуты к средней линии', 'two opposite edges folded to the centre line') },
-      { id: 'windmill', left: bi('мельница', 'windmill base'), right: bi('шкаф в обе стороны, углы вытянуты и расплющены', 'the cupboard both ways, corners pulled out and squashed') },
-    ],
-    concepts: ['origami.blintz-base', 'origami.cupboard-base', 'origami.windmill-base'],
-  },
   mcq(
     'origami.q.m05-blintz-area',
     bi('Из квадрата со стороной 20\u00a0см сложили блинчик. Какой стороны получился квадрат?', 'A blintz base was folded from a 20\u00a0cm square. What is the side of the resulting square?'),
@@ -80,7 +70,7 @@ export const bases: Lesson = {
       },
       hints: [
         bi('Средняя линия соединяет середины верхней и нижней сторон.', 'The centre line joins the midpoints of the top and bottom sides.'),
-        bi('Чтобы положить край на складку, перетащите край на линию складки, а не угол на точку.', 'To lay an edge on a crease, drag the edge onto the crease line, not a corner onto a point.'),
+        bi('Здесь на складку ложится весь край, а не один угол: следите, чтобы край лёг вдоль линии от начала до конца.', 'Here the whole edge lies on the crease, not just a corner: make sure the edge runs along the line from end to end.'),
       ],
     }),
     text(
@@ -111,6 +101,14 @@ export const bases: Lesson = {
       undefined,
       'review',
     ),
-    quiz('quiz-bases', 'origami.q.m05-bases-match', 'origami.q.m05-blintz-area'),
+    pick('quiz-pick-windmill', {
+      prompt: bi('Какая из этих базовых форм — «мельница»?', 'Which of these bases is the windmill base?'),
+      options: [
+        yes({ pic: after('origami.base.windmill', 'last') }, bi('Это «мельница»: шкаф сложен в обе стороны, а четыре угла вытянуты и расплющены, поэтому у квадрата четыре треугольных клапана.', 'This is the windmill base: the cupboard is made both ways, and the four corners are pulled out and squashed, so the square has four triangular flaps.')),
+        no({ pic: after('origami.base.blintz', 'last') }, bi('Это «блинчик»: все четыре угла загнуты к центру, и квадрат стал вдвое меньше, но клапанов, торчащих наружу, у него нет.', 'This is the blintz base: all four corners are folded to the centre, and the square is half the size, but it has no flaps sticking out.')),
+        no({ pic: after('origami.base.cupboard', 'last') }, bi('Это «шкаф»: два противоположных края лежат на средней линии, как дверцы. «Мельница» получается, если сложить шкаф ещё и поперёк и вытянуть углы.', 'This is the cupboard base: two opposite edges lie on the middle line like doors. The windmill comes from making the cupboard crosswise too and pulling out the corners.')),
+      ],
+    }),
+    quiz('quiz-bases', 'origami.q.m05-blintz-area'),
   ],
 };

@@ -90,7 +90,7 @@ export const decorations: Lesson = {
       'fold.player',
       model('bauble'),
       bi('Схема ёлочного шара показывает все семь шагов. На первом шаге вместо полных складок у краёв стоят короткие отметки, и следующие сгибы находят по ним.', 'The diagram of the bauble shows all seven steps. In the first step short marks at the edges take the place of full creases, and the later folds are found by them.'),
-      bi('Прокрутите схему до шага, который непонятен, и нажмите «Смотреть сборку». В сборке «Дальше» и «Назад» переходят между шагами, а после каждого шага модель спрашивает «Ваша модель выглядит так?»; ответ «Нет, иначе» открывает типичные ошибки этого шага.', 'Scroll the diagram to the step that is unclear and press «Смотреть сборку». In the build «Next» and «Back» move between steps, and after each step the model asks «Does yours look like this?»; the answer «No, different» opens the typical mistakes of that step.'),
+      bi('Плеер сразу складывает модель по шагам: «Дальше» делает следующий шаг, «Назад» его отменяет, а рядом со сценой нарисован этот шаг на схеме. «Вернуться к схеме» показывает всю схему целиком, а «Просвет» лежит в меню «Ещё».', 'The player folds the model step by step straight away: “Next” makes the next step, “Back” undoes it, and the step is drawn beside the stage as the diagram shows it. “Back to the diagram” shows the whole diagram, and “X-ray” is in the “More” menu.'),
       bi('Следите за шестым шагом: отогнутый верх поднимают обратно не до самого верха шара, а чуть ниже. Если сгиб сделать у самого верха, под колпачком покажется красная полоса, и колпачок будет висеть на шее; эта ошибка есть в самопроверке шага.', 'Watch the sixth step: the folded top is lifted back not to the very top of the ball but a little lower. If the fold is made at the very top, a red band shows under the cap and the cap hangs on a neck; this mistake is in the step’s self-check.'),
     ),
     ...widget(
@@ -98,7 +98,7 @@ export const decorations: Lesson = {
       'fold.player',
       model('bell'),
       bi('Колокольчик складывается за девять шагов. Белый ободок появляется уже на втором шаге, когда нижний угол поднимают к центру белой стороной вверх, а золотой язычок выходит на третьем.', 'The bell takes nine steps. The white rim appears already at the second step, when the bottom corner is folded up to the centre white side up, and the gold clapper comes out at the third.'),
-      bi('Схема открывается так же, как у шара. В сборке переключатель «Просвет» делает бумагу полупрозрачной, и видно, где бока ушли за купол. Если на третьем шаге язычок вышел длинным, как хвост, самопроверка покажет, как это исправить.', 'The diagram opens the same way as the bauble’s. In the build the switch «Просвет» makes the paper translucent, so you can see where the sides went behind the dome. If at the third step the clapper comes out long like a tail, the self-check shows how to fix it.'),
+      bi('«Дальше» складывает следующий шаг, «Назад» его отменяет. «Просвет» в меню «Ещё» делает бумагу полупрозрачной, и видно, где бока ушли за купол.', '“Next” folds the next step and “Back” undoes it. “X-ray” in the “More” menu makes the paper translucent, and you can see where the sides went behind the dome.'),
       bi('Для колокольчика хорошо подходит золотая фольга: купол блестит, а белый ободок выделяется на нём ярче.', 'Gold foil suits the bell well: the dome shines, and the white rim stands out more brightly on it.'),
     ),
     text(
@@ -111,7 +111,7 @@ export const decorations: Lesson = {
       'fold.player',
       model('wrapped-sweet', { mode: 'build' }),
       bi('Конфета открывается в режиме сборки: на третьем шаге видно, как левая половина стопки ложится на правую, и этот сгиб станет перетяжкой фантика.', 'The sweet opens in build mode: at the third step you can see the left half of the stack laid on the right, and this fold becomes the twist of the wrapper.'),
-      bi('«Дальше» показывает следующий шаг. На четвёртом шаге один рез проходит через все восемь слоёв, а на пятом, когда лист развернули, видно, что он срезал углы и у конфеты, и у обоих концов обёртки. «Схема» возвращает к плоской схеме.', '«Next» shows the next step. At the fourth step one cut goes through all eight layers, and at the fifth, once the sheet is opened, you can see that it took corners off both the sweet and the two ends of the wrapper. «Схема» returns to the flat diagram.'),
+      bi('«Дальше» складывает следующий шаг. На четвёртом шаге один рез проходит через все восемь слоёв, а на пятом, когда лист развернули, видно, что он срезал углы и у конфеты, и у обоих концов обёртки.', '“Next” folds the next step. In step four one cut goes through all eight layers, and in step five, with the sheet opened out, you can see that it has cut the corners of both the sweet and the two ends of the wrapper.'),
       bi('Если концы обёртки едва держатся на конфете, рез начали слишком низко на левом сгибе, а начинать его нужно на четверти высоты сгиба. Эта ошибка есть в самопроверке четвёртого шага.', 'If the ends of the wrapper hardly hold on to the sweet, the cut was started too low on the left fold, while it should start a quarter of the way up the fold. This mistake is in the self-check of the fourth step.'),
     ),
     ...widget(
@@ -119,7 +119,7 @@ export const decorations: Lesson = {
       'fold.player',
       model('santa-claus'),
       bi('Колпак Санты складывается за восемь шагов, и всё белое на нём получается из двух углов квадрата: помпон из одного, опушка из другого.', 'The Santa hat takes eight steps, and everything white on it comes from two corners of the square: the pompom from one and the brim from the other.'),
-      bi('Прокрутите схему до шагов с третьего по пятый: на третьем отмечают поперечную линию, на четвёртом угол складывают до неё, а на пятом поднимают его по этой линии вместе с белым треугольником, и получается опушка. Нажмите «Смотреть сборку», чтобы увидеть это в трёхмерной модели.', 'Scroll the diagram to steps three to five: at the third a cross line is marked, at the fourth the corner is folded to it, and at the fifth it is lifted along that line together with the white triangle, which gives the brim. Press «Смотреть сборку» to see this in the 3D model.'),
+      bi('Нажимайте «Дальше» до шагов с третьего по пятый: на третьем отмечают поперечную линию, на четвёртом угол складывают до неё, а на пятом поднимают его по этой линии вместе с белым треугольником, и получается опушка.', 'Press “Next” until steps three to five: in step three a cross line is marked, in step four the corner is folded up to it, and in step five it is lifted along that line together with the white triangle, which makes the fur trim.'),
       bi('Угол, сложенный не до центра, а до метки, встречался вам у лучей звезды: метка решает, насколько глубоко ляжет складка. Если на четвёртом шаге сложить угол до самого центра, опушка выйдет слишком широкой и закроет половину колпака; эта ошибка есть в самопроверке шага.', 'You met a corner folded not to the centre but to a mark in the points of the star: the mark decides how deep the fold goes. If at the fourth step the corner is folded all the way to the centre, the brim comes out too wide and covers half the hat; this mistake is in the step’s self-check.'),
     ),
     text(
@@ -132,7 +132,7 @@ export const decorations: Lesson = {
       'fold.player',
       model('gift-envelope', { mode: 'build' }),
       bi('Конверт открывается в режиме сборки: на последнем шаге видно, как верхний угол уходит под нижний клапан.', 'The envelope opens in build mode: at the last step you can see the top corner go under the bottom flap.'),
-      bi('«Дальше» показывает следующий шаг. На последнем шаге включите «Просвет», и под нижним клапаном станет видна заправленная часть угла.', '«Next» shows the next step. At the last step turn on «Просвет», and the tucked part of the corner becomes visible under the bottom flap.'),
+      bi('«Дальше» складывает следующий шаг. На последнем шаге включите «Просвет» в меню «Ещё», и под нижним клапаном станет видна заправленная часть угла.', '“Next” folds the next step. In the last step switch on “X-ray” in the “More” menu, and the tucked part of the corner shows under the lower flap.'),
       bi('Квадрат со стороной 20 см даёт конверт, в который помещается открытка. Положите её внутрь до того, как заправлять верхний угол.', 'A 20 cm square gives an envelope that holds a card. Put the card inside before tucking in the top corner.'),
     ),
     text(
@@ -145,7 +145,7 @@ export const decorations: Lesson = {
       'fold.player',
       model('garland-flag'),
       bi('Гирлянда складывается за шесть шагов и несколько минут, а каждая полоска даёт сразу четыре флажка, поэтому гирлянда через всю комнату складывается за один вечер.', 'The garland takes six steps and a few minutes, and every strip gives four flags at once, so a garland across a whole room is folded in one evening.'),
-      bi('Найдите на схеме шестой шаг, где верхнюю полосу загибают на нитку, и нажмите над ним «Смотреть сборку»: трёхмерная модель покажет, как нитка оказывается внутри сгиба. На третьем шаге самопроверка показывает рез, начатый слишком высоко.', 'Find the sixth step in the diagram, where the top band is folded over the thread, and press «Смотреть сборку» above it: the 3D model shows how the thread ends up inside the fold. At the third step the self-check shows a cut started too high.'),
+      bi('Нажимайте «Дальше» до шестого шага, где верхнюю полосу загибают на нитку: трёхмерная модель покажет, как нитка оказывается внутри сгиба.', 'Press “Next” until step six, where the top strip is folded over the thread: the 3D model shows how the thread ends up inside the fold.'),
       bi('Чередуйте полоски двух цветов и завязывайте между полосками узелки: тогда полоски не сползут к середине, даже если гирлянда висит наклонно.', 'Alternate strips of two colours and tie knots between the strips: then the strips do not slide to the middle even if the garland hangs at a slant.'),
     ),
     text(

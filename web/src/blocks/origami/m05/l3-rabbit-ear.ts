@@ -77,7 +77,7 @@ export const rabbitEarLesson: Lesson = {
         ],
       },
       hints: [
-        bi('Биссектриса угла получается, когда одну сторону угла кладут на другую: перетащите правый край на диагональ.', 'The bisector of an angle appears when one side of the angle is laid on the other: drag the right edge onto the diagonal.'),
+        bi('Биссектриса угла получается, когда одну сторону угла кладут на другую: здесь правый край ложится на диагональ.', 'The bisector of an angle appears when one side of the angle is laid on the other: here the right edge lies on the diagonal.'),
         bi('Вторая биссектриса начинается в другом остром углу: положите верхний край на диагональ так же, как правый.', 'The second bisector starts at the other acute corner: lay the top edge on the diagonal the same way as the right one.'),
       ],
     }),
