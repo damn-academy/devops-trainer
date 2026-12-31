@@ -39,6 +39,8 @@ export interface Link {
   to: string;
   /** What passed from one idea to the other, one sentence. */
   what: Bi;
+  /** The same in a few words, written next to the arrow on a wide screen. */
+  short: Bi;
 }
 
 const L = (n: string, ru: string, en: string): Bi => bi(`Урок ${n} «${ru}»`, `Lesson ${n} “${en}”`);
@@ -131,18 +133,18 @@ export const IDEAS: Idea[] = [
 ];
 
 export const LINKS: Link[] = [
-  { from: 'babbage', to: 'lovelace', what: bi('Лавлейс описала в примечаниях, как программировать аналитическую машину Бэббиджа.', 'Lovelace described in her notes how to program Babbage’s Analytical Engine.') },
-  { from: 'hilbert', to: 'church', what: bi('Чёрч ответил на вопрос Гильберта в заметке «A Note on the Entscheidungsproblem».', 'Church answered Hilbert’s question in the note “A Note on the Entscheidungsproblem”.') },
-  { from: 'hilbert', to: 'turing', what: bi('Тьюринг вынес вопрос Гильберта в название статьи: «On Computable Numbers, with an Application to the Entscheidungsproblem».', 'Turing put Hilbert’s question into the title of his paper: “On Computable Numbers, with an Application to the Entscheidungsproblem”.') },
-  { from: 'godel', to: 'turing', what: bi('Тьюринг подчеркнул, что доказывает не то же, что Гёдель, и показал связь: если бы теорема Гёделя была неверна, проблему разрешения решал бы простой перебор доказательств.', 'Turing stressed that he proves something other than Gödel did and showed the connection: if Gödel’s theorem were false, the decision problem would be solved by simply listing proofs.') },
-  { from: 'church', to: 'turing', what: bi('В приложении, добавленном 28 августа 1936 года, Тьюринг доказал, что вычислимость по его определению совпадает с лямбда-определимостью Чёрча.', 'In an appendix added on 28 August 1936 Turing proved that computability by his definition coincides with Church’s lambda-definability.') },
-  { from: 'boole', to: 'shannon37', what: bi('Шеннон записал релейные схемы булевой алгеброй, и алгебра логики стала языком проектирования схем.', 'Shannon wrote relay circuits in Boolean algebra, and the algebra of logic became the language of circuit design.') },
-  { from: 'hamming', to: 'shannon48', what: bi('Шеннон привёл в статье 1948 года код из семи символов, найденный методом Хэмминга, за два года до статьи самого Хэмминга.', 'Shannon gave in his 1948 paper a code of seven symbols found by Hamming’s method, two years before Hamming’s own paper.') },
-  { from: 'eniac', to: 'edvac', what: bi('Отчёт об EDVAC описал следующую машину команды ENIAC, которая хранит программу в памяти, а не в проводах.', 'The EDVAC report described the next machine of the ENIAC team, which keeps the program in memory rather than in wires.') },
-  { from: 'edvac', to: 'baby', what: bi('Хранить программу в памяти вместе с данными предлагал отчёт об EDVAC, а первой так выполнила программу «Бэби».', 'Keeping the program in memory together with the data was proposed by the EDVAC report, and the Baby was the first to run a program that way.') },
-  { from: 'church', to: 'lisp', what: bi('Маккарти взял для записи функций в Лиспе лямбда-нотацию Чёрча.', 'McCarthy took Church’s lambda notation for writing functions in Lisp.') },
-  { from: 'turing', to: 'bb5', what: bi('Бобры-трудяги — это машины Тьюринга: BB(n) — наибольшее число шагов остановившейся машины Тьюринга с n состояниями.', 'Busy beavers are Turing machines: BB(n) is the largest number of steps of a halting Turing machine with n states.') },
-  { from: 'shannon48', to: 'dartmouth', what: bi('Шеннон был одним из четырёх авторов заявки на Дартмутский семинар.', 'Shannon was one of the four authors of the Dartmouth proposal.') },
+  { from: 'babbage', to: 'lovelace', what: bi('Лавлейс описала в примечаниях, как программировать аналитическую машину Бэббиджа.', 'Lovelace described in her notes how to program Babbage’s Analytical Engine.'), short: bi('программа для аналитической машины', 'a program for the Analytical Engine') },
+  { from: 'hilbert', to: 'church', what: bi('Чёрч ответил на вопрос Гильберта в заметке «A Note on the Entscheidungsproblem».', 'Church answered Hilbert’s question in the note “A Note on the Entscheidungsproblem”.'), short: bi('вопрос Гильберта получил ответ', 'Hilbert’s question got an answer') },
+  { from: 'hilbert', to: 'turing', what: bi('Тьюринг вынес вопрос Гильберта в название статьи: «On Computable Numbers, with an Application to the Entscheidungsproblem».', 'Turing put Hilbert’s question into the title of his paper: “On Computable Numbers, with an Application to the Entscheidungsproblem”.'), short: bi('вопрос Гильберта в названии статьи', 'Hilbert’s question in the title') },
+  { from: 'godel', to: 'turing', what: bi('Тьюринг подчеркнул, что доказывает не то же, что Гёдель, и показал связь: если бы теорема Гёделя была неверна, проблему разрешения решал бы простой перебор доказательств.', 'Turing stressed that he proves something other than Gödel did and showed the connection: if Gödel’s theorem were false, the decision problem would be solved by simply listing proofs.'), short: bi('сравнение с неполнотой Гёделя', 'a comparison with Gödel’s incompleteness') },
+  { from: 'church', to: 'turing', what: bi('В приложении, добавленном 28 августа 1936 года, Тьюринг доказал, что вычислимость по его определению совпадает с лямбда-определимостью Чёрча.', 'In an appendix added on 28 August 1936 Turing proved that computability by his definition coincides with Church’s lambda-definability.'), short: bi('две модели вычисления равносильны', 'two models of computation are equivalent') },
+  { from: 'boole', to: 'shannon37', what: bi('Шеннон записал релейные схемы булевой алгеброй, и алгебра логики стала языком проектирования схем.', 'Shannon wrote relay circuits in Boolean algebra, and the algebra of logic became the language of circuit design.'), short: bi('алгебра логики стала языком схем', 'logic became the language of circuits') },
+  { from: 'hamming', to: 'shannon48', what: bi('Шеннон привёл в статье 1948 года код из семи символов, найденный методом Хэмминга, за два года до статьи самого Хэмминга.', 'Shannon gave in his 1948 paper a code of seven symbols found by Hamming’s method, two years before Hamming’s own paper.'), short: bi('код Хэмминга в статье Шеннона', 'Hamming’s code in Shannon’s paper') },
+  { from: 'eniac', to: 'edvac', what: bi('Отчёт об EDVAC описал следующую машину команды ENIAC, которая хранит программу в памяти, а не в проводах.', 'The EDVAC report described the next machine of the ENIAC team, which keeps the program in memory rather than in wires.'), short: bi('следующая машина команды ENIAC', 'the next machine of the ENIAC team') },
+  { from: 'edvac', to: 'baby', what: bi('Хранить программу в памяти вместе с данными предлагал отчёт об EDVAC, а первой так выполнила программу «Бэби».', 'Keeping the program in memory together with the data was proposed by the EDVAC report, and the Baby was the first to run a program that way.'), short: bi('программа в памяти вместе с данными', 'the program in memory with the data') },
+  { from: 'church', to: 'lisp', what: bi('Маккарти взял для записи функций в Лиспе лямбда-нотацию Чёрча.', 'McCarthy took Church’s lambda notation for writing functions in Lisp.'), short: bi('лямбда-нотация для функций', 'lambda notation for functions') },
+  { from: 'turing', to: 'bb5', what: bi('Бобры-трудяги — это машины Тьюринга: BB(n) — наибольшее число шагов остановившейся машины Тьюринга с n состояниями.', 'Busy beavers are Turing machines: BB(n) is the largest number of steps of a halting Turing machine with n states.'), short: bi('бобры — это машины Тьюринга', 'busy beavers are Turing machines') },
+  { from: 'shannon48', to: 'dartmouth', what: bi('Шеннон был одним из четырёх авторов заявки на Дартмутский семинар.', 'Shannon was one of the four authors of the Dartmouth proposal.'), short: bi('Шеннон среди авторов заявки', 'Shannon among the authors') },
 ];
 
 export const LANES: { id: Lane | 'all'; label: Bi }[] = [
@@ -213,7 +215,7 @@ for (const l of LINKS) {
 }
 
 interface Geo { w: number; dotX: number; labX: number; y0: number; dy: number; arcMax: number }
-const geo = (narrow: boolean): Geo => (narrow ? { w: 380, dotX: 86, labX: 98, y0: 22, dy: 25, arcMax: 74 } : { w: 760, dotX: 196, labX: 212, y0: 24, dy: 25, arcMax: 180 });
+const geo = (narrow: boolean): Geo => (narrow ? { w: 380, dotX: 86, labX: 98, y0: 22, dy: 25, arcMax: 74 } : { w: 900, dotX: 196, labX: 212, y0: 24, dy: 26, arcMax: 180 });
 
 export const ideaMapScene: Scene<MapState> = {
   id: 'csintro.ideamap',
@@ -268,7 +270,15 @@ export const ideaMapScene: Scene<MapState> = {
       g.append(el(i.id, ideaMapScene, '',
         st.now === i.id ? s('circle', { cx: G.dotX, cy: y, r: 11, class: 'm23-now' }) : null,
         s('circle', { cx: G.dotX, cy: y, r: 6.5, class: `m23-dot ${on ? `m23-${i.lane}` : 'm23-off'}` }),
-        text(G.labX, y + 4, label, on ? (st.now === i.id ? 'dx-small dx-lab12' : 'dx-small') : 'dx-small dx-muted')));
+        text(G.labX, y + 4, label, `${v.narrow ? 'dx-small ' : ''}${on ? '' : 'dx-muted'}${st.now === i.id ? ' dx-big' : ''}`)));
+    }
+    // On a wide screen the arrows of this step say in a few words what passed along them, next to the idea that received it.
+    if (!v.narrow && st.now) {
+      const fresh = LINKS.filter((l) => st.fresh.includes(linkId(l)));
+      fresh.forEach((l, k) => {
+        const at = yOf(l.to === st.now ? l.to : l.from);
+        g.append(el(linkId(l), ideaMapScene, '', text(G.labX + 380, at + 4 + k * 15, `← ${t(byId.get(l.from)!.label).split(':')[0]}: ${t(l.short)}`, 'dx-small m23-note')));
+      });
     }
   },
   delta: (_a, _n, c) => (c.kind === 'param' ? bi('Показана другая линия: её идеи загораются по порядку времени, а вместе с ними загораются идеи других линий, с которыми они связаны стрелками.', 'Another line is shown: its ideas light up in the order of time, and with them light up the ideas of other lines they are connected to by arrows.') : null),

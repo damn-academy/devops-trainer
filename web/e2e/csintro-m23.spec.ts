@@ -58,11 +58,10 @@ for (const size of SIZES)
     await expect(w.locator('.dx-caption')).toContainText('Kilburn');
     await noOverflow(page, 'map');
     // Another line: computability, where three arrows meet at Turing.
-    const choice = w.locator('.dx-knob').filter({ hasText: 'Which line of ideas' });
-    const opener = w.locator('.dx-fold > summary');
-    if (await opener.count()) await opener.first().click().catch(() => undefined);
-    await choice.getByText('computability', { exact: true }).click();
-    for (let i = 0; i < 4; i++) await w.getByRole('button', { name: 'Step forward' }).click();
+    await w.locator('input[name="csintro.ideamap-line"][value="comp"]').check({ force: true });
+    await w.getByRole('button', { name: 'To the start' }).click();
+    for (let i = 0; i < 3; i++) await w.getByRole('button', { name: 'Step forward' }).click();
+    await expect(w.locator('.dx-caption')).toContainText('Turing described a machine');
     await expect(w.locator('.dx-caption')).toContainText('Arrow:');
     await shot(w, `m23-map-comp-${size.name}`);
     await svg.locator('[data-card="turing"]').click();
