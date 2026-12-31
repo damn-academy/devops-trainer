@@ -159,7 +159,7 @@ interface MathfieldLike extends HTMLElement {
   disabled?: boolean;
   readOnly?: boolean;
 }
-type MathLiveModule = { MathfieldElement: { new (): MathfieldLike; fontsDirectory: string | null; soundsDirectory: string | null } };
+type MathLiveModule = { MathfieldElement: { new (): MathfieldLike; fontsDirectory: string | null; soundsDirectory: string | null; locale: string; strings: Record<string, Record<string, string>> } };
 
 let mathlive: Promise<MathLiveModule> | null = null;
 /** Load MathLive once; fonts come from KaTeX's stylesheet (same families), sounds are off. */
@@ -169,6 +169,17 @@ export function loadMathLive(): Promise<MathLiveModule> {
     const mod = m as unknown as MathLiveModule;
     mod.MathfieldElement.fontsDirectory = null;
     mod.MathfieldElement.soundsDirectory = null;
+    // The buttons of the field speak the page's language: «Toggle Virtual Keyboard» on a Russian page
+    // puzzled a learner on a phone (persona round of csmath, 31.12.2026).
+    mod.MathfieldElement.strings = {
+      ru: {
+        'tooltip.toggle virtual keyboard': 'Показать или скрыть экранную клавиатуру',
+        'tooltip.menu': 'Меню',
+        'tooltip.undo': 'Отменить',
+        'tooltip.redo': 'Повторить',
+      },
+    };
+    mod.MathfieldElement.locale = document.documentElement.lang === 'en' ? 'en' : 'ru';
     return mod;
   });
   return mathlive;
@@ -245,6 +256,7 @@ export function createMathInput(opts: MathInputOptions): MathInput {
     // Enter in the field checks the answer, as in the text field (MathLive's own change event also fires on blur).
     field.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') { e.preventDefault(); for (const fn of submits) fn(); } });
     field.addEventListener('focusin', () => {
+      (MathfieldElement as unknown as { locale: string }).locale = lang();
       const kbd = (window as unknown as { mathVirtualKeyboard?: { layouts: unknown } }).mathVirtualKeyboard;
       const ids = opts.keyboard ?? defaultKeyboard(opts.type);
       if (kbd) kbd.layouts = ids.length ? [...ids.map((k) => LAYOUTS[k](lang())), 'alphabetic'] : ['alphabetic'];
