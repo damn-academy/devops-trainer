@@ -27,7 +27,7 @@ export const examFrameTile: ModelDef = {
   ),
   origin: { kind: 'course', note: bi('Модель придумана для экзамена курса.', 'Designed for the course exam.'), sources: [] },
   designNote: bi(
-    'Модель построена на смене цвета: четыре края сложены к себе на одну восьмую стороны по опорным точкам на пересечении средних линий с линиями четвертей, поэтому рамка получается одинаковой ширины со всех сторон. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'Модель построена на смене цвета: четыре края сложены поверх листа на одну восьмую стороны по опорным точкам на пересечении средних линий с линиями четвертей, поэтому рамка получается одинаковой ширины со всех сторон. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
     'Built on colour change: the four edges are folded in by an eighth of the side, to landmarks where the midlines cross the quarter lines, so the frame has the same width on every side. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   catalog: {
@@ -85,7 +85,7 @@ export const examFrameTile: ModelDef = {
             mountain({ line: O2(P.mid('bottom'), LOW), moving: P.mid('bottom') }),
             mountain({ line: O2(P.mid('top'), HIGH), moving: P.mid('top') }),
           ],
-          why: bi('Полосы согнуты назад, горой, и рамки спереди нет. Цвет меняется, только когда край сгибают к себе, долиной.', 'The strips are mountain-folded behind, so there is no frame at the front. The colour changes only when the edge folds towards you.'),
+          why: bi('Полосы согнуты назад, горой, и рамки спереди нет. Цвет меняется, только когда край сгибают долиной, поверх листа.', 'The strips are mountain-folded behind, so there is no frame at the front. The colour changes only when the edge is valley-folded over the top.'),
         },
       ],
     },

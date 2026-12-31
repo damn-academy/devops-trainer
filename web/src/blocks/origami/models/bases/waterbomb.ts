@@ -55,7 +55,7 @@ export const waterbomb: ModelDef = {
         'The same base folded step by step: the sheet is folded in half twice into a square, and then both of its flaps are squashed into triangles.',
       ),
       note: bi(
-        'Предварительных складок здесь нет, зато дважды нужно расплющить клапан: этот приём понадобится в лягушке и лилии.',
+        'Намеченных сгибов здесь нет, зато дважды нужно расплющить клапан: этот приём понадобится в лягушке и лилии.',
         'There are no precreases here, but a flap has to be squashed twice: the frog and the lily need this move.',
       ),
       difficulty: 2,

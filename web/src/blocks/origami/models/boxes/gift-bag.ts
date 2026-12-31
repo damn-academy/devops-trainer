@@ -85,8 +85,8 @@ export const giftBag: ModelDef = {
     {
       do: [valley({ line: O1(P.paper(0, RIM), P.paper(1, RIM)), moving: P.mid('top'), name: 'rim' })],
       say: bi(
-        'Загните верхний край листа на себя на восьмую часть высоты листа и хорошо прогладьте. Эта двойная кромка окажется внутри пакета и сделает его край прочным.',
-        'Fold the top edge of the sheet towards you by an eighth of the sheet’s height and crease it well. This double rim will end up inside the bag and make its edge strong.',
+        'Загните верхний край листа поверх листа на восьмую часть высоты листа и хорошо прогладьте. Эта двойная кромка окажется внутри пакета и сделает его край прочным.',
+        'Fold the top edge of the sheet over the top by an eighth of the sheet’s height and crease it well. This double rim will end up inside the bag and make its edge strong.',
       ),
       check: bi('Вдоль верхнего края лежит ровная загнутая полоса.', 'A straight folded strip runs along the top edge.'),
     },

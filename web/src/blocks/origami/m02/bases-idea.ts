@@ -61,7 +61,7 @@ export const basesIdea: Lesson = {
     ),
     text(
       'exit-intro',
-      'Следующий урок начинает с самых простых баз, «воздушного змея» и «рыбы». В них нет ничего, кроме складок долиной, а из змея уже на этом уроке получится лебедь.',
+      'Следующий урок начинает с самых простых баз, «воздушного змея» и «рыбы». В них нет ничего, кроме сгибов долиной, а из змея уже на этом уроке получится лебедь.',
       'The next lesson starts with the simplest bases, the kite and the fish. They contain nothing but valley folds, and the kite will already give a swan in that lesson.',
       'exit',
     ),

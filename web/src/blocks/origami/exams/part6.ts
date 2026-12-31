@@ -131,7 +131,7 @@ export const PART6: OrigamiExamDef = {
       prompt: bi('Подпись под этим шагом схемы японского шлема закрыта, остались только значки Ёсидзавы — Рэндлетта. Что просит сделать шаг?', 'The caption under this step of the Japanese helmet diagram is covered, and only the Yoshizawa–Randlett symbols remain. What does the step ask you to do?'),
       figure: dia('origami.model.kabuto', 9),
       options: [
-        yes({ text: bi('Сложить оставшийся нижний угол назад, горой', 'Fold the remaining bottom corner back, as a mountain') }, bi('Линия сгиба нарисована точками и чёрточками, а так значки Ёсидзавы обозначают складку горой: бумага уходит за модель.', 'The fold line is drawn with dots and dashes, and that is how Yoshizawa’s symbols mark a mountain fold: the paper goes behind the model.')),
+        yes({ text: bi('Сложить оставшийся нижний угол назад, горой', 'Fold the remaining bottom corner back, as a mountain') }, bi('Линия сгиба нарисована точками и чёрточками, а так значки Ёсидзавы обозначают сгиб горой: бумага уходит за модель.', 'The fold line is drawn with dots and dashes, and that is how Yoshizawa’s symbols mark a mountain fold: the paper goes behind the model.')),
         no({ text: bi('Сложить нижний угол вперёд, долиной', 'Fold the bottom corner forward, as a valley') }, bi('Долину рисуют пунктиром из одних чёрточек, а здесь между чёрточками стоят точки.', 'A valley is drawn as a dashed line of dashes only, while here there are dots between the dashes.')),
         no({ text: bi('Перевернуть модель', 'Turn the model over') }, bi('Переворот обозначают петлёй со стрелкой, и линии сгиба на таком шаге нет.', 'Turning over is marked by a looped arrow, and such a step has no fold line.')),
       ],

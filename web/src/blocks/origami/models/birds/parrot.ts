@@ -86,14 +86,14 @@ export const parrot: ModelDef = {
       do: [
         valley({ line: O1(P.on(L.through(P.on(L.through(P.mid('top'), P.center()), Math.SQRT2 - 1), P.corner('tl')), 0.3511533024), P.on(L.through(P.on(L.through(P.mid('left'), P.center()), Math.SQRT2 - 1), P.corner('tl')), 0.3511533024)), moving: P.corner('tl') }),
       ],
-      say: bi("Согните переднее крыло вниз долиной, то есть к себе, по линии, которая соединяет два боковых угла ромба.", "Valley-fold the front wing down, towards you, along the line joining the two side corners of the diamond."),
+      say: bi("Согните переднее крыло вниз долиной, то есть поверх модели, по линии, которая соединяет два боковых угла ромба.", "Valley-fold the front wing down over the top of the model, along the line joining the two side corners of the diamond."),
       check: bi("Переднее крыло лежит поверх тела, а его сгиб проходит горизонтально через боковые углы.", "The front wing lies over the body, and its crease runs horizontally through the side corners."),
     },
     {
       do: [
         mountain({ line: O1(P.on(L.through(P.on(L.through(P.mid('right'), P.center()), Math.SQRT2 - 1), P.corner('br')), 0.3511533024), P.on(L.through(P.on(L.through(P.mid('bottom'), P.center()), Math.SQRT2 - 1), P.corner('br')), 0.3511533024)), moving: P.corner('br') }),
       ],
-      say: bi("Отогните заднее крыло вниз горой, то есть от себя, по той же линии.", "Mountain-fold the back wing down, away from you, along the same line."),
+      say: bi("Отогните заднее крыло вниз горой, то есть назад, за модель, по той же линии.", "Mountain-fold the back wing down behind the model, along the same line."),
       check: bi("Оба крыла опущены и лежат одно за другим, а их сгибы совпадают.", "Both wings are down, one behind the other, and their creases coincide."),
     },
   ],

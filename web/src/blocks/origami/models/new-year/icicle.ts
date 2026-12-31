@@ -37,7 +37,7 @@ export const icicle: ModelDef = {
     },
     {
       do: [valley({ line: O1(P.paper(0.6682, 1), P.paper(1, 0.6682)), moving: P.corner('tr'), layers: 'all' })],
-      say: bi('Сложите верхний угол вниз, к себе, по линии, которая соединяет два боковых угла фигуры. Угол закроет белый треугольник между клапанами, и верх сосульки станет ровным.', 'Fold the top corner down towards you along the line joining the two side corners of the shape. It covers the white triangle between the flaps, and the top of the icicle becomes straight.'),
+      say: bi('Сложите верхний угол вниз, поверх модели, по линии, которая соединяет два боковых угла фигуры. Угол закроет белый треугольник между клапанами, и верх сосульки станет ровным.', 'Fold the top corner down over the top of the model along the line joining the two side corners of the shape. It covers the white triangle between the flaps, and the top of the icicle becomes straight.'),
       check: bi('Сосулька спереди целиком цветная, сверху ровная, а внизу заканчивается длинным острым кончиком.', 'The front of the icicle is coloured all over, straight at the top, and it ends in a long sharp tip at the bottom.'),
       mistakes: [{ do: [mountain({ line: O1(P.paper(0.6682, 1), P.paper(1, 0.6682)), moving: P.corner('tr') })], why: bi('Угол отогнули назад, поэтому между клапанами спереди остался белый треугольник. Разверните угол и сложите его вперёд, чтобы он закрыл белую часть.', 'The corner was folded behind, so a white triangle is left between the flaps on the front. Unfold the corner and fold it to the front so that it covers the white part.') }],
     },

@@ -115,7 +115,7 @@ const CREASE_B = mcq(
   options(
     bi('Так не выйдет: обе половины изогнутся, потому что складка в объёме кривая и уводит бумагу из плоскости с обеих сторон.', 'It will not work: both halves bend, because the crease is curved in 3D and takes the paper out of the plane on both sides.'),
     [
-      bi('Получится, если сложить складку горой, а не долиной.', 'It works if the crease is folded as a mountain rather than a valley.'),
+      bi('Получится, если согнуть лист горой, а не долиной.', 'It works if the crease is folded as a mountain rather than a valley.'),
       bi('Гора — та же складка, только с другой стороны листа; обе половины изгибаются и в этом случае.', 'A mountain is the same crease seen from the other side of the sheet; both halves bend in this case too.'),
     ],
     [

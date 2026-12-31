@@ -12,7 +12,7 @@ export const labBpBase: Lesson = {
   block: 'origami',
   title: bi('Практика: сеточная база жука', 'Practice: the beetle’s grid base'),
   summary: bi(
-    'Вы раскладываете клапаны жука на сетке 16 × 16, сверяете свою раскладку с проектом курса и складываете по нему настоящую модель: сначала сетку предварительных складок, затем всю базу целиком, а потом сужаете лапы и усики.',
+    'Вы раскладываете клапаны жука на сетке 16 × 16, сверяете свою раскладку с проектом курса и складываете по нему настоящую модель: сначала сетку намеченных сгибов, затем всю базу целиком, а потом сужаете лапы и усики.',
     'You lay out the beetle’s flaps on a 16 × 16 grid, compare your layout with the course design and fold the real model from it: first the grid of precreases, then the whole base at once, and then you narrow the legs and antennae.',
   ),
   introduces: [],

@@ -99,7 +99,7 @@ export const PART1: OrigamiExamDef = {
       prompt: bi('На каком из этих шагов схемы лебедя складку делают горой?', 'In which of these steps of the swan’s diagram is the fold a mountain?'),
       options: [
         yes({ pic: dia('origami.model.swan', 5) }, bi('Гору рисуют линией из штриха и точек, а стрелка уводит половину модели за лист: здесь левая половина уходит назад.', 'A mountain is drawn as a line of dashes and dots, and the arrow takes half of the model behind the sheet: here the left half goes back.')),
-        no({ pic: dia('origami.model.swan', 4) }, bi('Здесь линии из коротких штрихов, а стрелки поднимают края к вам: это складки долиной.', 'Here the lines are short dashes, and the arrows bring the edges up towards you: these are valley folds.')),
+        no({ pic: dia('origami.model.swan', 4) }, bi('Здесь линии из коротких штрихов, а стрелки кладут края поверх листа: это сгибы долиной.', 'Here the lines are short dashes, and the arrows bring the edges over the top: these are valley folds.')),
         no({ pic: dia('origami.model.swan', 2) }, bi('Стрелка с двумя наконечниками значит «сложить и развернуть»: после шага на листе останется только след складки.', 'An arrow with two heads means fold and unfold: after the step the sheet keeps only the crease.')),
       ],
     }),

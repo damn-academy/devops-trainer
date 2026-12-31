@@ -89,7 +89,7 @@ export const M02_EXAM: Exam = toExam({
     q('reverse-b', 15, 'reverse', mcq('origami.x.m02-reverse-b',
       B('На шее птицы нужно сделать голову так, чтобы слои шеи охватили её снаружи, как капюшон. Какой приём выбрать?', 'A head must be made on a bird’s neck so that the layers of the neck wrap round it from outside like a hood. Which move do you choose?'),
       options(
-        [B('Внешнюю обратную складку.', 'An outside reverse fold.'), B('Внешняя обратная складка выворачивает слои клапана наружу, и они охватывают кончик.', 'An outside reverse fold turns the layers of the flap outwards, and they wrap round the tip.')],
+        [B('Наружную обратную складку.', 'An outside reverse fold.'), B('Наружная обратная складка выворачивает слои клапана наружу, и они охватывают кончик.', 'An outside reverse fold turns the layers of the flap outwards, and they wrap round the tip.')],
         [B('Внутреннюю обратную складку.', 'An inside reverse fold.'), B('Внутренняя прячет кончик между слоями, а здесь слои должны оказаться снаружи.', 'An inside fold hides the tip between the layers, while here the layers must end up outside.')],
         [B('Лепесток.', 'A petal fold.'), B('Лепесток делает из широкого клапана узкий и не меняет направления кончика.', 'A petal fold makes a wide flap narrow and does not change the direction of the tip.')],
       ), ['origami.outside-reverse'])),

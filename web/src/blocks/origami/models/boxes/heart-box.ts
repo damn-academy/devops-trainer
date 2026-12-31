@@ -93,8 +93,8 @@ export const heartBox: ModelDef = {
         valley({ line: O1(P.now(0.5625, 0.875), P.now(0.5, 0.8125)), moving: P.now(0.51, 0.87), layers: { top: 6 } }),
       ],
       say: bi(
-        'Загните к себе маленькие уголки на верхнем крае: два внешних верхних угла и два угла по сторонам от середины верхнего края. Каждый уголок загибайте на восьмую часть ширины сердца, чтобы доли вышли округлыми и одинаковыми.',
-        'Fold small corners towards you along the top edge: the two outer top corners and the two corners on either side of the middle of the top edge. Fold each corner back by an eighth of the heart’s width, so that the lobes come out round and equal.',
+        'Загните сверху, поверх модели, маленькие уголки на верхнем крае: два внешних верхних угла и два угла по сторонам от середины верхнего края. Каждый уголок загибайте на восьмую часть ширины сердца, чтобы доли вышли округлыми и одинаковыми.',
+        'Fold small corners over the top along the top edge: the two outer top corners and the two corners on either side of the middle of the top edge. Fold each corner over by an eighth of the heart’s width, so that the lobes come out round and equal.',
       ),
       check: bi(
         'Переверните сердце: оно симметрично, у него две округлые доли сверху и острая вершина снизу, а на обороте открывается карман.',

@@ -65,7 +65,7 @@ export const rabbitEarLesson: Lesson = {
     foldTask('task-rabbit', {
       id: 'origami.task.m05-rabbit-ear',
       prompt: bi(
-        'Квадрат уже сложен пополам по диагонали. Сделайте предварительные складки по биссектрисам двух острых углов треугольника: это первые две складки заячьего уха, и третья пройдёт через точку, где они пересекутся.',
+        'Квадрат уже сложен пополам по диагонали. Наметьте сгибы по биссектрисам двух острых углов треугольника: это первые два сгиба заячьего уха, и третий сгиб пройдёт через точку, где они пересекутся.',
         'The square is already folded in half along a diagonal. Precrease the bisectors of the triangle’s two acute angles: these are the first two folds of the rabbit ear, and the third will pass through the point where they cross.',
       ),
       paper: { shape: 'square', front: 'paper.green', back: 'paper.white' },

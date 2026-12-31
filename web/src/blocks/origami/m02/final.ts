@@ -26,7 +26,7 @@ export const M02_FINAL_QUIZ: QuizItem[] = [
     bi('На шаге схемы часть контура клапана нарисована точками. Что это значит?', 'In a diagram step, part of a flap’s outline is drawn as dots. What does it mean?'),
     options(
       [bi('Этот край скрыт за слоями бумаги, и схема показывает его, как будто бумага прозрачная.', 'This edge is hidden behind layers of paper, and the diagram shows it as if the paper were transparent.'), bi('Точками рисуют линию просвета: скрытый край или складку, которых не видно спереди.', 'Dots draw an x-ray line: a hidden edge or fold that cannot be seen from the front.')],
-      [bi('Здесь нужно сложить горой: пунктир с точками показывает складку, которая уходит от вас за слои бумаги.', 'A mountain fold is to be made here: a dot-dash line shows a fold that goes away from you behind the layers of paper.'), bi('Гору рисуют штрихами с точками между ними. Ряд одних точек — линия просвета.', 'A mountain is drawn as dashes with dots between them. A row of dots alone is an x-ray line.')],
+      [bi('Здесь нужно сложить горой: пунктир с точками показывает сгиб, который уходит назад, за слои бумаги.', 'A mountain fold is to be made here: a dot-dash line shows a fold that goes behind the layers of paper.'), bi('Гору рисуют штрихами с точками между ними. Ряд одних точек — линия просвета.', 'A mountain is drawn as dashes with dots between them. A row of dots alone is an x-ray line.')],
       [bi('Здесь бумагу нужно разрезать.', 'The paper is to be cut here.'), bi('Разрез рисуют сплошной линией со знаком ножниц. Точки показывают скрытое.', 'A cut is drawn as a solid line with a scissors sign. Dots show what is hidden.')],
     ),
     ['origami.xray'],

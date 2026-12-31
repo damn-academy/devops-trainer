@@ -71,7 +71,7 @@ export const preliminary: ModelDef = {
         'The same base folded step by step: the triangle is folded in half once more, and then both of its flaps are squashed into squares.',
       ),
       note: bi(
-        'Предварительных складок здесь нет, зато дважды нужно расплющить клапан: это первое знакомство с приёмом, который понадобится в лягушке и лилии.',
+        'Намеченных сгибов здесь нет, зато дважды нужно расплющить клапан: это первое знакомство с приёмом, который понадобится в лягушке и лилии.',
         'There are no precreases here, but a flap has to be squashed twice: this is a first meeting with the move that the frog and the lily need.',
       ),
       difficulty: 2,

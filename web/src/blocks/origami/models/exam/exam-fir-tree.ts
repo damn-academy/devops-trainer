@@ -47,7 +47,7 @@ export const examFirTree: ModelDef = {
       mistakes: [
         {
           do: [mountain({ line: O1(P.mid('top'), P.corner('bl')), moving: P.corner('tl') })],
-          why: bi('Левый бок согнут назад, горой, и белого снега спереди нет. Левый бок нужно сгибать к себе, долиной, а правый бок потом отогнуть назад.', 'The left side is mountain-folded behind, so there is no white snow at the front. Valley-fold the left side towards you, and fold the right side behind afterwards.'),
+          why: bi('Левый бок согнут назад, горой, и белого снега спереди нет. Левый бок нужно сгибать долиной, поверх листа, а правый бок потом отогнуть назад.', 'The left side is mountain-folded behind, so there is no white snow at the front. Valley-fold the left side over the top, and fold the right side behind afterwards.'),
         },
         {
           do: [valley({ line: O2(P.corner('tl'), P.center()), moving: P.corner('tl') })],

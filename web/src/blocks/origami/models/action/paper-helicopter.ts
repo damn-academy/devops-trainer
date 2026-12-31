@@ -82,8 +82,8 @@ export const paperHelicopter: ModelDef = {
         mountain({ line: L.now([R, 0], [R, W / 2]), moving: P.now(0.9, W / 4), layers: 'stack', name: 'blade-b' }),
       ],
       say: bi(
-        'Загните верхнюю лопасть к себе, а нижнюю от себя, обе по линии через конец разреза. Чтобы вертолётик полетел, раскройте лопасти под прямым углом к корпусу, поднимите его за грузик повыше и отпустите: он закружится и плавно опустится на пол.',
-        'Fold the top blade towards you and the bottom blade away from you, both along the line through the end of the cut. To fly the helicopter, open the blades at a right angle to the body, hold it up high by the weight and let go: it spins and drifts gently to the floor.',
+        'Загните верхнюю лопасть поверх листа, а нижнюю лопасть отогните назад, за лист, обе по линии через конец разреза. Чтобы вертолётик полетел, раскройте лопасти под прямым углом к корпусу, поднимите его за грузик повыше и отпустите: он закружится и плавно опустится на пол.',
+        'Fold the top blade over the top and the bottom blade behind, both along the line through the end of the cut. To fly the helicopter, open the blades at a right angle to the body, hold it up high by the weight and let go: it spins and drifts gently to the floor.',
       ),
       check: bi('Лопасти лежат по разные стороны корпуса, и их концы доходят до грузика.', 'The blades lie on opposite sides of the body, and their ends reach the weight.'),
     },

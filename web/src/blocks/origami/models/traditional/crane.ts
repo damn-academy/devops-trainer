@@ -83,7 +83,7 @@ export const crane: ModelDef = {
     ),
     st(
       collapse({ creases: [{ line: H }, { line: V }, { line: L.diag('b') }], fixed: P.corner('bl') }),
-      ['Сведите три угла к нижнему по готовым линиям и прижмите, чтобы получилась предварительная форма.', 'Bring three corners down to the bottom corner along the creases and press flat: this is the preliminary base.'],
+      ['Сведите три угла к нижнему по готовым линиям и прижмите, чтобы получилась предварительная базовая форма.', 'Bring three corners down to the bottom corner along the creases and press flat: this is the preliminary base.'],
       ['Квадрат вдвое меньше по стороне, по два клапана с каждой стороны, все четыре угла листа собрались в одной точке.', 'A square half the side of the sheet, two flaps on each side, with all four corners of the sheet gathered at one point.'],
     ),
     st(rotate({ deg: -45 }), ['Поверните модель так, чтобы открытый конец с четырьмя углами смотрел на вас.', 'Turn the model so that the open end with the four corners points towards you.']),
@@ -118,7 +118,7 @@ export const crane: ModelDef = {
     st(
       narrowL,
       ['Сложите левый нижний край верхнего слоя к средней линии, чтобы нога стала тоньше.', 'Fold the lower left edge of the top layer to the middle line to make the leg thinner.'],
-      ['Левая нижняя часть спереди сузилась, а складка дошла до края верхнего клапана.', 'The lower left part has narrowed in front, and the fold reaches the edge of the upper flap.'],
+      ['Левая нижняя часть спереди сузилась, а сгиб дошёл до края верхнего клапана.', 'The lower left part has narrowed in front, and the fold reaches the edge of the upper flap.'],
     ),
     st(
       narrowR,

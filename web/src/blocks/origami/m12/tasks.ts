@@ -126,7 +126,7 @@ export const READ_TASKS: CpTaskDef[] = [
       'В центре листа сходятся шесть линий: обе диагонали нарисованы пунктиром долины, а горизонтальная средняя линия — штрихпунктиром горы. Во что сложится лист, если сложить все эти линии сразу?',
       'Six lines meet at the centre of the sheet: both diagonals are drawn as valleys and the horizontal midline as a mountain. What does the sheet fold into if all these lines are folded at once?',
     ),
-    hints: [bi('Посчитайте горы и долины в центре: четыре долины и две горы. Долины сходятся к вам, горы уходят от вас.', 'Count the mountains and valleys at the centre: four valleys and two mountains. Valleys come towards you, mountains go away.')],
+    hints: [bi('Посчитайте горы и долины в центре: четыре долины и две горы. Долины поднимаются над листом, а горы уходят под лист.', 'Count the mountains and valleys at the centre: four valleys and two mountains. Valleys rise over the top of the sheet, and mountains go behind it.')],
     explain: bi(
       'Диагонали-долины подтягивают углы друг к другу, а средняя линия-гора уходит внутрь, поэтому верхняя и нижняя половины листа складываются в треугольник с вершиной в центре листа. Это базовая форма «водяная бомбочка» из второго модуля.',
       'The valley diagonals pull the corners together while the mountain midline goes inside, so the upper and lower halves collapse into a triangle with its apex at the centre of the sheet. This is the waterbomb base of module 2.',

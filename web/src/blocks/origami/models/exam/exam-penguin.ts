@@ -58,7 +58,7 @@ export const examPenguin: ModelDef = {
             mountain({ line: O3(L.edge('left'), AXIS), moving: P.corner('tl') }),
             mountain({ line: O3(L.edge('bottom'), AXIS), moving: P.corner('br') }),
           ],
-          why: bi('Края согнуты назад, горой, поэтому чёрные клапаны оказались на обороте. Разверните оба клапана и сложите их к себе долиной.', 'The edges are mountain-folded behind, so the black flaps are on the back. Unfold both flaps and fold them towards you as valleys.'),
+          why: bi('Края согнуты назад, горой, поэтому чёрные клапаны оказались на обороте. Разверните оба клапана и сложите их долиной, поверх листа.', 'The edges are mountain-folded behind, so the black flaps are on the back. Unfold both flaps and valley-fold them over the top.'),
         },
         {
           do: [valley({ line: O3(L.edge('left'), AXIS), moving: P.corner('tl') })],

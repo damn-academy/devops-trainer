@@ -45,7 +45,7 @@ export const bases: Lesson = {
     ),
     text(
       'blintz',
-      'Начнём с [[origami.blintz-base|блинчика]]. Сделайте предварительные складки по обеим диагоналям, чтобы найти центр, и загните к нему все четыре угла. Получится квадрат, повёрнутый на 45° и вдвое меньший по площади, а на его лицевой стороне окажутся четыре треугольных клапана, которые сходятся в центре. Название пришло из кухни: так заворачивают начинку в блин.\n\nБлинчик удобен тем, что его можно повторять: если перевернуть его и снова загнуть углы к центру, получится квадрат ещё вдвое меньше, а клапанов станет больше. Так складывают традиционную гадалку, или «солонку», которую дети надевают на пальцы. Ещё блинчик служит началом коробки масу, которую мы сложим в следующем модуле.',
+      'Начнём с [[origami.blintz-base|блинчика]]. Наметьте сгибы по обеим диагоналям, чтобы найти центр, и загните к нему все четыре угла. Получится квадрат, повёрнутый на 45° и вдвое меньший по площади, а на его лицевой стороне окажутся четыре треугольных клапана, которые сходятся в центре. Название пришло из кухни: так заворачивают начинку в блин.\n\nБлинчик удобен тем, что его можно повторять: если перевернуть его и снова загнуть углы к центру, получится квадрат ещё вдвое меньше, а клапанов станет больше. Так складывают традиционную гадалку, или «солонку», которую дети надевают на пальцы. Ещё блинчик служит началом коробки масу, которую мы сложим в следующем модуле.',
       'Let us start with the [[origami.blintz-base|blintz base]]. Precrease both diagonals to find the centre, and fold all four corners to it. The result is a square turned by 45° with half the area, and on its front lie four triangular flaps that meet at the centre. The name comes from the kitchen: a blintz is a pancake folded around its filling this way.\n\nThe blintz is useful because it can be repeated: turn it over and fold the corners to the centre again, and you get a square half as big again, with more flaps. This is how the traditional fortune teller is folded, the one children wear on their fingers. The blintz also starts the masu box, which we will fold in the next module.',
     ),
     player('player-blintz', 'origami.base.blintz', { mode: 'build' }),
@@ -57,7 +57,7 @@ export const bases: Lesson = {
     foldTask('task-cupboard', {
       id: 'origami.task.m05-cupboard',
       prompt: bi(
-        'Сложите шкаф: сначала сделайте предварительную складку пополам вертикально, затем загните левый и правый края к ней.',
+        'Сложите шкаф: сначала наметьте сгиб пополам вертикально, затем загните левый и правый края к нему.',
         'Fold the cupboard base: first precrease the sheet in half vertically, then fold the left and right edges to that crease.',
       ),
       paper: { shape: 'square', front: 'paper.blue', back: 'paper.white' },

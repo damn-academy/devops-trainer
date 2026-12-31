@@ -56,7 +56,7 @@ export const collapseLesson: Lesson = {
     ),
     text(
       'idea',
-      'Вспомните бомбочку из второго модуля. Её можно сложить шагами: пополам по диагонали, ещё раз по диагонали, раскрыть и расплющить. Но можно и по-другому: положить лист белой стороной вверх, сделать предварительные складки по обеим диагоналям горой и по одной средней линии долиной, а потом свести лист так, чтобы все складки легли одновременно. Это и есть [[origami.collapse|складывание по заготовленным складкам]].\n\nВажно, что каждой складке заранее задано направление. Те же линии, сложенные с другим распределением гор и долин, дают предварительную форму, а не бомбочку. Поэтому при подготовке складок проглаживайте каждую в ту сторону, в какую она пойдёт, а если линию удобнее сложить с другой стороны, продавите её потом в обратную сторону: бумага запоминает последнее направление.',
+      'Вспомните бомбочку из второго модуля. Её можно сложить шагами: пополам по диагонали, ещё раз по диагонали, раскрыть и расплющить. Но можно и по-другому: положить лист белой стороной вверх, наметить сгибы по обеим диагоналям горой и по одной средней линии долиной, а потом свести лист так, чтобы все сгибы легли одновременно. Это и есть [[origami.collapse|складывание по заготовленным складкам]].\n\nВажно, что каждой складке заранее задано направление. Те же линии, сложенные с другим распределением гор и долин, дают предварительную форму, а не бомбочку. Поэтому при подготовке складок проглаживайте каждую в ту сторону, в какую она пойдёт, а если линию удобнее сложить с другой стороны, продавите её потом в обратную сторону: бумага запоминает последнее направление.',
       'Recall the waterbomb base from the second module. It can be folded in steps: in half along a diagonal, along the other diagonal, then opened and squashed. But it can also be done differently: lay the sheet white side up, precrease both diagonals as mountains and one centre line as a valley, then bring the sheet together so that all the creases fold at once. This is [[origami.collapse|collapsing along prepared creases]].\n\nWhat matters is that every crease is given its direction in advance. The same lines folded with a different arrangement of mountains and valleys give the preliminary base, not the waterbomb. So while preparing the creases, crease each one the way it will go, and if a line is easier to fold from the other side, work it the opposite way afterwards: the paper remembers the last direction.',
     ),
     text(
@@ -75,7 +75,7 @@ export const collapseLesson: Lesson = {
     foldTask('task-collapse', {
       id: 'origami.task.m05-collapse',
       prompt: bi(
-        'Сделайте предварительные складки бомбочки, обе диагонали и горизонтальную среднюю линию, и сложите по ним лист разом.',
+        'Наметьте сгибы бомбочки, обе диагонали и горизонтальную среднюю линию, и сложите по ним лист разом.',
         'Make the waterbomb’s precreases, both diagonals and the horizontal centre line, and collapse the sheet along them at once.',
       ),
       paper: { shape: 'square', front: 'paper.red', back: 'paper.white' },

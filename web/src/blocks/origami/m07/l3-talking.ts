@@ -18,7 +18,7 @@ export const TALKING_QUIZ: QuizItem[] = [
     kind: 'order',
     prompt: bi('Расставьте шаги гадалки по порядку.', 'Put the steps of the fortune teller in order.'),
     steps: [
-      { id: 'a', text: bi('Сделать предварительные складки по обеим диагоналям.', 'Precrease both diagonals.') },
+      { id: 'a', text: bi('Наметить сгибы по обеим диагоналям.', 'Precrease both diagonals.') },
       { id: 'b', text: bi('Загнуть все четыре угла к центру.', 'Fold all four corners to the centre.') },
       { id: 'c', text: bi('Перевернуть и снова загнуть четыре угла к центру.', 'Turn over and fold the four corners to the centre again.') },
       { id: 'd', text: bi('Сложить квадрат пополам и вставить пальцы в четыре кармана.', 'Fold the square in half and put your fingers into the four pockets.') },
@@ -61,7 +61,7 @@ export const talking: Lesson = {
     foldTask('task-blintz', {
       id: 'origami.m07.task-blintz',
       prompt: bi(
-        'Сложите первую ступень гадалки: сделайте предварительные складки по обеим диагоналям и загните все четыре угла к центру.',
+        'Сложите первую ступень гадалки: наметьте сгибы по обеим диагоналям и загните все четыре угла к центру.',
         'Fold the first stage of the fortune teller: precrease both diagonals and fold all four corners to the centre.',
       ),
       paper: { shape: 'square', front: 'paper.yellow', back: 'paper.white' },

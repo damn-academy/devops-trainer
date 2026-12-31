@@ -22,7 +22,7 @@ export const M10_CONCEPTS: Concept[] = [
     'origami.grid',
     ['сетка', 'grid'],
     [
-      'Сетка — это предварительные складки, которые делят лист на равные клетки, обычно 8, 16, 32 или 64 по каждой стороне. Её складывают делением пополам: сначала лист пополам, потом края к средней складке, потом каждую полосу снова пополам, поэтому ошибка одной складки не переходит на следующие. По линиям сетки потом складывают тесселяции.',
+      'Сетка — это намеченные сгибы, которые делят лист на равные клетки, обычно 8, 16, 32 или 64 по каждой стороне. Её складывают делением пополам: сначала лист пополам, потом края к средней складке, потом каждую полосу снова пополам, поэтому ошибка одной складки не переходит на следующие. По линиям сетки потом складывают тесселяции.',
       'A grid is a set of precreases that divides the sheet into equal cells, usually 8, 16, 32 or 64 along each side. It is folded by halving: first the sheet in half, then the edges to the middle crease, then every strip in half again, so that the error of one crease does not pass on to the next ones. Tessellations are then folded along the grid lines.',
     ],
     { scan: false },

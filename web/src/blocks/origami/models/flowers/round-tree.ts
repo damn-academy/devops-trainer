@@ -31,7 +31,7 @@ export const roundTree: ModelDef = {
     },
     {
       do: [pleat({ moving: P.now(0.5, 0.1), lineA: L.now([0, 0.4], [1, 0.4]), lineB: L.now([0, 0.62], [1, 0.62]), layers: 'all' })],
-      say: bi('Заложите поперёк листа складку-молнию через все слои: согните долиной, к себе, по линии чуть ниже середины высоты, а горой, от себя, по линии повыше, чтобы нижняя часть ушла за верхнюю.', 'Make a pleat across the sheet through all layers: a valley fold along a line just below half the height and a mountain fold along a line higher up, so that the lower part goes behind the upper one.'),
+      say: bi('Заложите поперёк листа складку-молнию через все слои: согните долиной, поверх листа, по линии чуть ниже середины высоты, а затем согните горой, назад, под лист, по линии повыше, чтобы нижняя часть ушла за верхнюю.', 'Make a pleat across the sheet through all layers: a valley fold along a line just below half the height and a mountain fold along a line higher up, so that the lower part goes behind the upper one.'),
       check: bi('Нижняя часть стала короче, а на месте складки-молнии поперёк модели видна горизонтальная линия.', 'The lower part is now shorter, and a horizontal line runs across the model where the pleat is.'),
     },
     {

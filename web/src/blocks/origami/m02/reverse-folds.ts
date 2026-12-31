@@ -16,7 +16,7 @@ export const reverseFolds: Lesson = {
   block: BLOCK,
   title: bi('Обратные складки', 'Reverse folds'),
   summary: bi(
-    'Обратная складка меняет направление клапана, сложенного из двух половин, так что клапан остаётся симметричным: при внутренней его кончик уходит между слоями, при внешней слои выворачиваются наружу. Так в моделях делают шеи, головы, клювы, хвосты и лапы.',
+    'Обратная складка меняет направление клапана, сложенного из двух половин, так что клапан остаётся симметричным: при внутренней его кончик уходит между слоями, при наружной слои выворачиваются наружу. Так в моделях делают шеи, головы, клювы, хвосты и лапы.',
     'A reverse fold changes the direction of a flap made of two halves so that the flap stays symmetrical: in an inside reverse fold its tip goes between the layers, in an outside one the layers turn outwards. Necks, heads, beaks, tails and legs are made this way.',
   ),
   introduces: ['origami.inside-reverse', 'origami.outside-reverse', 'origami.xray'],
@@ -27,7 +27,7 @@ export const reverseFolds: Lesson = {
   sections: [
     text(
       'hook',
-      'Сложите лебедя из прошлого урока пополам вдоль, чтобы шея оказалась вверху, и попробуйте приподнять голову. Если согнуть шею долиной, голова ляжет на одну сторону тела, а с другой стороны лебедь останется без головы. Чтобы голова стояла посередине и была видна с обеих сторон, её нужно вывернуть между слоями. Такой приём называют обратной складкой, и он встречается почти в каждой модели животного: так делают шеи и головы, клювы, хвосты и лапы.\n\nВ этом уроке вы увидите, как клапан выворачивается между слоями, научитесь различать внутреннюю и внешнюю обратную складку и сделаете голову лебедя на виртуальном листе.',
+      'Сложите лебедя из прошлого урока пополам вдоль, чтобы шея оказалась вверху, и попробуйте приподнять голову. Если согнуть шею долиной, голова ляжет на одну сторону тела, а с другой стороны лебедь останется без головы. Чтобы голова стояла посередине и была видна с обеих сторон, её нужно вывернуть между слоями. Такой приём называют обратной складкой, и он встречается почти в каждой модели животного: так делают шеи и головы, клювы, хвосты и лапы.\n\nВ этом уроке вы увидите, как клапан выворачивается между слоями, научитесь различать внутреннюю и наружную обратную складку и сделаете голову лебедя на виртуальном листе.',
       'Fold the swan from the last lesson in half lengthwise, neck up, and try to raise its head. If you bend the neck as a valley, the head lies on one side of the body, and on the other side the swan is left headless. For the head to stand in the middle and show from both sides, it has to be turned inside out between the layers. This move is called a reverse fold, and it appears in almost every animal model: necks and heads, beaks, tails and legs are made this way.\n\nIn this lesson you will see a flap turn inside out between the layers, learn to tell the inside reverse fold from the outside one and make the swan’s head on the virtual sheet.',
       'hook',
     ),
@@ -38,7 +38,7 @@ export const reverseFolds: Lesson = {
     ),
     text(
       'outside',
-      'При [[origami.outside-reverse|внешней обратной складке]] всё наоборот: половины клапана раскрывают и выворачивают наружу, так что они охватывают кончик, как капюшон охватывает голову. Внешнюю складку делают, когда кончик должен оказаться снаружи, например для головы птицы, у которой клюв выходит из шеи, или для хвоста, который должен держаться жёстко. На схеме её рисуют линией и стрелкой, которая огибает кончик снаружи.\n\nЧтобы видеть, что происходит внутри модели, схемы пользуются [[origami.xray|линией просвета]]: точками рисуют край или складку, скрытые за слоями бумаги. В плеере тот же приём включается кнопкой «Просвет»: бумага становится полупрозрачной, и видно, как кончик уходит между слоями.',
+      'При [[origami.outside-reverse|наружной обратной складке]] всё наоборот: половины клапана раскрывают и выворачивают наружу, так что они охватывают кончик, как капюшон охватывает голову. Наружную обратную складку делают, когда кончик должен оказаться снаружи, например для головы птицы, у которой клюв выходит из шеи, или для хвоста, который должен держаться жёстко. На схеме её рисуют линией и стрелкой, которая огибает кончик снаружи.\n\nЧтобы видеть, что происходит внутри модели, схемы пользуются [[origami.xray|линией просвета]]: точками рисуют край или складку, скрытые за слоями бумаги. В плеере тот же приём включается кнопкой «Просвет»: бумага становится полупрозрачной, и видно, как кончик уходит между слоями.',
       'In an [[origami.outside-reverse|outside reverse fold]] everything is the other way round: the halves of the flap are opened and turned outwards, so that they wrap round the tip the way a hood wraps round a head. An outside fold is used when the tip has to end up outside, for example for a bird’s head with the beak coming out of the neck, or for a tail that must hold stiffly. Diagrams draw it as a line and an arrow that goes round the tip from outside.\n\nTo show what happens inside the model, diagrams use the [[origami.xray|x-ray line]]: dots draw an edge or a fold hidden behind layers of paper. In the player the same idea is switched on with the “X-ray” button: the paper becomes translucent, and you can see the tip go between the layers.',
     ),
     text(

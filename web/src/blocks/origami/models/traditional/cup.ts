@@ -55,7 +55,7 @@ export const cup: ModelDef = {
     ),
     st(
       valley({ line: TOP, moving: P.corner('bl') }),
-      ['Опустите передний верхний клапан вниз, к себе, по верхнему краю сложенных углов.', 'Fold the front top flap down towards you along the top edge of the folded corners.'],
+      ['Опустите передний верхний клапан вниз, поверх модели, по верхнему краю сложенных углов.', 'Fold the front top flap down over the top of the model along the top edge of the folded corners.'],
       ['Передний клапан лежит треугольником на сложенных углах, и над ними остался только задний клапан.', 'The front flap lies as a triangle over the folded corners, and only the back flap rises above them.'],
       [[valley({ line: TOP, moving: P.corner('bl'), layers: 'all' }), 'Опущены оба клапана сразу, и стаканчик не раскроется. Опустите только передний слой, а задний сложите отдельно с другой стороны.', 'Both flaps were folded down at once, and the cup will not open. Fold only the front layer, and fold the back one separately from the other side.']],
     ),

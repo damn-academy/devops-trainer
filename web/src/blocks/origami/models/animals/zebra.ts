@@ -42,7 +42,7 @@ export const zebra: ModelDef = {
   difficulty: 3,
   minutes: 25,
   designNote: designNote2(
-    'Зебру узнают по чёрным полосам на белом, поэтому полосы сделаны тем же приёмом, что у тигра: квадрат складывают пополам, нижнюю половину разрезают на полоски, и каждую узкую полоску отгибают вверх на себя, так что её чёрная изнанка ложится на бок. Полосы идут от шеи до крупа, а кисточку хвоста выворачивают наружу чёрной стороной.',
+    'Зебру узнают по чёрным полосам на белом, поэтому полосы сделаны тем же приёмом, что у тигра: квадрат складывают пополам, нижнюю половину разрезают на полоски, и каждую узкую полоску отгибают вверх, поверх листа, так что её чёрная изнанка ложится на бок. Полосы идут от шеи до крупа, а кисточку хвоста выворачивают наружу чёрной стороной.',
     'A zebra is known by its black stripes on white, so the stripes use the same move as the tiger: the square is folded in half, the lower half is cut into strips, and every narrow strip is folded up on itself, so its black back lies on the flank. The stripes run from the neck to the rump, and the tuft of the tail is turned out black side outward.',
   ),
   steps: [

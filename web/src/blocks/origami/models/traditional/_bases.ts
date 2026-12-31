@@ -62,7 +62,7 @@ export function preliminaryBase(): StepDef[] {
     st(
       collapse({ creases: [{ line: MID_H }, { line: MID_V }, { line: L.diag('b') }], fixed: P.corner('bl') }),
       ['Сведите три угла к нижнему левому, и лист сложится в маленький квадрат.', 'Bring three corners together onto the bottom left one, and the sheet collapses into a small square.'],
-      ['Получилась предварительная форма: квадрат с двумя клапанами спереди и двумя сзади, все четыре угла листа в одной точке.', 'This is the preliminary base: a square with two flaps in front and two behind, all four corners of the sheet at one point.'],
+      ['Получилась предварительная базовая форма: квадрат с двумя клапанами спереди и двумя сзади, все четыре угла листа в одной точке.', 'This is the preliminary base: a square with two flaps in front and two behind, all four corners of the sheet at one point.'],
     ),
     st(rotate({ deg: -45 }), ['Поверните модель так, чтобы открытый конец, где сходятся углы, смотрел на вас.', 'Turn the model so that the open end, where the corners meet, points towards you.']),
   ];

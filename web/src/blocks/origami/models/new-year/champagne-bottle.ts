@@ -36,8 +36,8 @@ export const champagneBottle: ModelDef = {
     {
       do: [valley({ line: O1(P.paper(0.9, 0), P.paper(0.9, 0.5)), moving: P.paper(0.95, 0.25) })],
       say: bi(
-        'Положите прямоугольник зелёной стороной вверх, длинной стороной вдоль стола. Загните правый край на себя узкой полосой шириной в десятую часть длины. Эта полоса станет золотой фольгой на горлышке.',
-        'Lay the rectangle green side up with its long side along the table. Fold the right edge towards you as a narrow strip a tenth of the length wide. This strip will become the gold foil on the neck.',
+        'Положите прямоугольник зелёной стороной вверх, длинной стороной вдоль стола. Загните правый край поверх листа узкой полосой шириной в десятую часть длины. Эта полоса станет золотой фольгой на горлышке.',
+        'Lay the rectangle green side up with its long side along the table. Fold the right edge over the top as a narrow strip a tenth of the length wide. This strip will become the gold foil on the neck.',
       ),
       check: bi('Вдоль правого края лежит ровная золотая полоса во всю высоту листа.', 'A straight gold strip runs along the right edge over the whole height of the sheet.'),
       mistakes: [

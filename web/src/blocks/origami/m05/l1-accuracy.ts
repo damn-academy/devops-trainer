@@ -82,7 +82,7 @@ export const accuracy: Lesson = {
     foldTask('task-blintz', {
       id: 'origami.task.m05-blintz',
       prompt: bi(
-        'Сложите блинчик только по опорным точкам: сначала сделайте предварительные складки по обеим диагоналям, затем загните все четыре угла к точке, где диагонали пересекаются.',
+        'Сложите блинчик только по опорным точкам: сначала наметьте сгибы по обеим диагоналям, затем загните все четыре угла к точке, где диагонали пересекаются.',
         'Fold the blintz from reference points only: first precrease both diagonals, then fold all four corners to the point where the diagonals cross.',
       ),
       paper: { shape: 'square', front: 'paper.crimson', back: 'paper.white' },
