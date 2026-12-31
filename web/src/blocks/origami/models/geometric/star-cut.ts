@@ -18,7 +18,7 @@ export const starCut: ModelDef = {
     note: bi("Складывание и разрез — старая забава: самая ранняя известная запись встречается в японской книге загадок 1721 года. В 1998–1999 годах Эрик Демейн с соавторами двумя разными способами доказал, что так можно вырезать любую фигуру из прямых отрезков.", "Fold and cut is an old pastime: the earliest known record is in a Japanese puzzle book of 1721. In 1998–1999 Erik Demaine and his co-authors proved, by two different methods, that any figure made of straight segments can be cut out this way."),
     sources: ['foldcut'],
   },
-  catalog: { category: 'geometric', tags: ["fold-and-cut", "star", "beginner"], occasions: ["new-year", "children", "party"], sheets: 1, bases: [], techniques: ['origami.fold-and-cut'] },
+  catalog: { category: 'geometric', tags: ["fold-and-cut", "star", "beginner"], occasions: ["new-year", "children", "party"], sheets: 1, bases: [], techniques: ['origami.fold-and-cut-practice'] },
   paper: { shape: 'square', sizeCm: [15, 20], front: PAPER.crimson, back: PAPER.white, kinds: ['kami', 'printer'], cuts: true } as ModelDef['paper'],
   difficulty: 2,
   minutes: 10,

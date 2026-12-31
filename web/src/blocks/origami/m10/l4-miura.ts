@@ -110,8 +110,8 @@ export const MIURA_QUIZ: QuizItem[] = [
     ],
     ['origami.miura-ori'],
     bi(
-      'У складки Миуры одна степень свободы: одно движение раскрывает весь лист, и ни одна грань при этом не гнётся.',
-      'The Miura fold has one degree of freedom: one motion opens the whole sheet, and no face bends on the way.',
+      'Положение всего листа Миуры задаёт одно число, поэтому одно движение раскрывает весь лист, и ни одна грань при этом не гнётся.',
+      'One number sets the position of the whole Miura sheet, so one motion opens the whole sheet, and no face bends on the way.',
     ),
   ),
 ];

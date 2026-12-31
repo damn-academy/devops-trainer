@@ -345,7 +345,7 @@ export function hexGridSteps(book: RefBook, div: number): Step[] {
       'Подведите каждую вершину шестиугольника к центру и разверните. Новые складки параллельны сторонам и проходят посередине между центром и стороной.',
       'Bring each corner of the hexagon to the centre and unfold. The new creases run parallel to the edges, halfway between the centre and the edge.',
     ),
-    check: bi('Каждая диагональ теперь пересечена складками ровно посередине своих половин.', 'Each diagonal is now crossed by creases at the middle of each of its halves.'),
+    check: bi('Каждая диагональ теперь пересечена складками посередине каждой из своих половин.', 'Each diagonal is now crossed by creases at the middle of each of its halves.'),
   } as Step);
   const rest = Array.from({ length: 2 * div - 1 }, (_, i) => i - div + 1).filter((k) => k !== 0 && Math.abs(k) !== half);
   steps.push({
