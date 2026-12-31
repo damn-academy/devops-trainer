@@ -323,7 +323,7 @@ export const SQUARE_BIJ: ProofCase = fe(
   1,
   [
     { id: 'sign', text: bi('Из x₁² = x₂² следует только x₁ = x₂ или x₁ = −x₂', 'x₁² = x₂² gives only x₁ = x₂ or x₁ = −x₂'), correct: true },
-    { id: 'root', text: bi('Корень из отрицательного числа не определён', 'The square root of a negative number is undefined'), why: bi('это ошибка шага 3, но первая ошибка стоит раньше.', 'this is the error of step 3, but the first error comes earlier.') },
+    { id: 'root', text: bi('Корень из отрицательного числа не определён', 'The square root of a negative number is not defined'), why: bi('это ошибка шага 3, но первая ошибка стоит раньше.', 'this is the error of step 3, but the first error comes earlier.') },
     { id: 'def', text: bi('Неверно записано определение инъективности', 'The definition of injectivity is written wrongly'), why: bi('шаг 1 начинает проверку инъективности правильно.', 'step 1 starts the check of injectivity correctly.') },
   ],
   { ru: [['минус'], ['знак'], ['-x'], ['−x']], en: [['minus'], ['sign'], ['negative', 'x'], ['-x']] },

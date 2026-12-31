@@ -6,7 +6,7 @@
 import { bi } from '../../../core/i18n';
 import type { Lesson, SourceLink } from '../../../core/types';
 import { S, both } from '../sources';
-import { formula, history, math, mcq, model, only, options, proof, quiz, task, text } from '../shared';
+import { formula, history, mcq, model, only, options, proof, quiz, task, text } from '../shared';
 import { INVERSE_BIJ, RUSSELL } from './proofs';
 
 const MOD = 'csmath.m03';
@@ -99,7 +99,7 @@ export const L33b: Lesson = {
       'proof-intro',
       'Модель показала, что обратить стрелки можно только у биекции. Обратное тоже верно: если у $f$ есть функция $g$, которая отменяет её с обеих сторон, то $f$ — биекция. Соберите это доказательство из блоков. Инъективность получается, если применить $g$ к равенству выходов, а сюръективность — если взять вход $g(y)$ для произвольного $y$. Два блока среди предложенных лишние: в них функция применяется к элементу не того множества.',
       'The model showed that only a bijection can have its arrows turned round. The converse holds as well: if $f$ has a function $g$ that undoes it from both sides, then $f$ is a bijection. Assemble this proof from blocks. Injectivity comes from applying $g$ to the equality of outputs, and surjectivity from taking the input $g(y)$ for an arbitrary $y$. Two of the offered blocks are superfluous: they apply a function to an element of the wrong set.',
-      'practice',
+      'explain',
       bi('Доказательство: функция с обратной — биекция', 'Proof: a function with an inverse is a bijection'),
     ),
     proof('inverse-proof', INVERSE_BIJ, bi('Функция с обратной — биекция', 'A function with an inverse is a bijection'), bi('Перетащите нужные блоки в доказательство в правильном порядке; лишние оставьте в стороне.', 'Drag the needed blocks into the proof in the right order; leave the superfluous ones aside.')),
@@ -295,16 +295,10 @@ export const L35: Lesson = {
       ),
     ]),
     text(
-      'barber-note',
-      'Задачу о брадобрее часто выдают за парадокс Рассела, но сам Рассел в лекциях 1918 года назвал её формой, которую ему однажды предложили и которая не годится: противоречие в ней разрешается сразу, потому что такого брадобрея нет. С множеством $R$ так не выйдет. Если любое условие задаёт множество, то $R$ обязано существовать, и противоречие падает на само правило. Поэтому теория множеств ограничивает способы задавать множества, и условие можно применять только к элементам уже известного множества: $\\{x \\in A : P(x)\\}$.',
-      'The barber puzzle is often passed off as Russell’s paradox, but Russell himself, in his lectures of 1918, called it a form that had once been suggested to him and that was not valid: the contradiction in it is resolved at once, because no such barber exists. With the set $R$ this does not work. If every condition gives a set, then $R$ must exist, and the contradiction falls on the rule itself. That is why set theory restricts the ways of giving sets, and a condition may be applied only to elements of an already known set: $\\{x \\in A : P(x)\\}$.',
-      'explain',
-    ),
-    text(
       'proof-intro',
-      'Соберите доказательство того, что множества $R$ не существует, из блоков. Это доказательство от противного с разбором двух случаев. Обратите внимание на лишние блоки: один из них делает вид, что в случае $R \\in R$ противоречия нет, а другой предлагает спасти положение, объявив $R$ пустым.',
-      'Assemble the proof that the set $R$ does not exist from blocks. It is a proof by contradiction with two cases. Watch the superfluous blocks: one of them pretends that the case $R \\in R$ has no contradiction, and another offers to save the day by declaring $R$ empty.',
-      'practice',
+      'Задачу о брадобрее часто выдают за парадокс Рассела, но сам Рассел в лекциях о логическом атомизме, напечатанных в 1919 году, назвал её формой, которую ему однажды предложили и которая не годится: противоречие в ней разрешается сразу, потому что такого брадобрея нет. С множеством $R$ так не выйдет. Если любое условие задаёт множество, то $R$ обязано существовать, и противоречие падает на само правило. Поэтому теория множеств ограничивает способы задавать множества, и условие можно применять только к элементам уже известного множества: $\\{x \\in A : P(x)\\}$.\n\nСоберите доказательство того, что множества $R$ не существует, из блоков. Это доказательство от противного с разбором двух случаев. Обратите внимание на лишние блоки: один из них делает вид, что в случае $R \\in R$ противоречия нет, а другой предлагает спасти положение, объявив $R$ пустым.',
+      'The barber puzzle is often passed off as Russell’s paradox, but Russell himself, in his lectures on logical atomism printed in 1919, called it a form that had once been suggested to him and that was not valid: the contradiction in it is resolved at once, because no such barber exists. With the set $R$ this does not work. If every condition gives a set, then $R$ must exist, and the contradiction falls on the rule itself. That is why set theory restricts the ways of giving sets, and a condition may be applied only to elements of an already known set: $\\{x \\in A : P(x)\\}$.\n\nAssemble the proof that the set $R$ does not exist from blocks. It is a proof by contradiction with two cases. Watch the superfluous blocks: one of them pretends that the case $R \\in R$ has no contradiction, and another offers to save the day by declaring $R$ empty.',
+      'explain',
       bi('Доказательство: множества R нет', 'Proof: the set R does not exist'),
     ),
     proof('russell-proof', RUSSELL, bi('Множества R не существует', 'The set R does not exist'), bi('Перетащите нужные блоки в доказательство в правильном порядке; лишние оставьте в стороне.', 'Drag the needed blocks into the proof in the right order; leave the superfluous ones aside.')),

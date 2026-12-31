@@ -166,7 +166,7 @@ export const hotelScene: Scene<HS> = {
       corridor.append(text(x + w / 2, y - 4, String(i + 1), 'dx-small dx-muted', 0, 'middle'));
       if (who) corridor.append(text(x + w / 2, y + (n ? 25 : 28), who, 'dx-small dx-mono', 0, 'middle'));
     }
-    corridor.append(text(n ? 360 : 846, n ? 300 : 145, '…', 'dx-big', 0, 'end'));
+    corridor.append(text(n ? 366 : 846, n ? 240 : 190, '…', 'dx-big', 0, 'end'));
     if (st.phase === 2) {
       // arrows for the first moves of the old residents
       for (let s = 1; s <= 6; s++) {
