@@ -10,6 +10,7 @@
 import type { AnimPlan, Assign, FlatState, Vec2 } from '../types';
 import { foldVertices, linesToCP, solveLayers } from '../flatfolder';
 import { Sim, type SimParams } from './core';
+import { faceAffines, faceAtPaper } from '../state';
 import { anglesIn, angleOf, edgeCreases, foldedPose, GAP, simInput, stateMesh, type CPLike, type Mesh } from './mesh';
 
 export { Sim, DEFAULTS } from './core';
@@ -158,7 +159,9 @@ const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t));
  * Keyframes of one step: the solver starts from the flat-folded state before
  * the step (laid on the crease pattern after it) and drives every fold angle
  * from its value before to its value after; a fold-and-unfold goes to the
- * precrease's angle and back. A face that keeps its place is held fixed.
+ * precrease's angle and back. The largest face that keeps its place is held
+ * fixed; in a step that names its moving faces, every face that keeps its
+ * place is.
  */
 export function keyframes(before: FlatState, after: FlatState, plan: AnimPlan, n = 16): SolverAnimation {
   n = Math.max(2, Math.min(32, n));
@@ -178,7 +181,7 @@ export function keyframes(before: FlatState, after: FlatState, plan: AnimPlan, n
       if (c && c.step === newest && c.pre) mid[i] = angleOf(c.pre, 0.9);
     });
   }
-  // Hold the largest face that is at the same place before and after.
+  // Hold the faces that are at the same place before and after (see above).
   const fixed: number[] = [];
   let bestArea = 0;
   let bestFace = -1;
@@ -189,12 +192,21 @@ export function keyframes(before: FlatState, after: FlatState, plan: AnimPlan, n
     for (let k = 0; k < 3; k++) list.push(mesh.tris[3 * t + k]);
     faces.set(f, list);
   }
+  // A face keeps its place when the paper maps to the same folded place before and after (the
+  // poses alone cannot tell: their vertices on folded edges are pushed apart by the layer gaps).
+  const affBefore = faceAffines(before);
+  const affAfter = faceAffines(after);
   for (const [f, vs] of faces) {
     if (plan.moving?.includes(f)) continue;
-    const still = vs.every((v) => Math.hypot(start[3 * v] - end[3 * v], start[3 * v + 1] - end[3 * v + 1]) < 1e-6);
-    if (!still) continue;
-    let area = 0;
     const F = after.FV[f];
+    const c: Vec2 = [F.reduce((m, v) => m + after.V[v][0], 0) / F.length, F.reduce((m, v) => m + after.V[v][1], 0) / F.length];
+    const fb = faceAtPaper(before, c);
+    const still = fb >= 0 ? affBefore[fb].every((x, i) => Math.abs(x - affAfter[f][i]) < 1e-6) : vs.every((v) => Math.hypot(start[3 * v] - end[3 * v], start[3 * v + 1] - end[3 * v + 1]) < 1e-6);
+    if (!still) continue;
+    // A step that names its moving faces (a squash, a petal fold) is made with the rest of the
+    // model held down: every face outside the moving part that keeps its place stays fixed.
+    if (plan.moving) for (const v of vs) fixed.push(v);
+    let area = 0;
     for (let i = 0; i < F.length; i++) {
       const p = after.V[F[i]], q = after.V[F[(i + 1) % F.length]];
       area += p[0] * q[1] - p[1] * q[0];
@@ -204,8 +216,9 @@ export function keyframes(before: FlatState, after: FlatState, plan: AnimPlan, n
       bestFace = f;
     }
   }
-  if (bestFace >= 0) fixed.push(...new Set(faces.get(bestFace)));
-  const sim = new Sim(simInput(mesh, start, a0, fixed));
+  if (bestFace >= 0) fixed.push(...faces.get(bestFace)!);
+  const held = [...new Set(fixed)];
+  const sim = new Sim(simInput(mesh, start, a0, held));
   const frames: Float32Array[] = [Float32Array.from(start)];
   for (let k = 1; k < n; k++) {
     const t = k / n;
