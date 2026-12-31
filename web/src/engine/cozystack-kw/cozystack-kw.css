@@ -6,3 +6,4 @@
 .ckw-node[data-ready="True"] b { color: var(--ok, #1a7f37); }
 .ckw-node:not([data-ready="True"]) b { color: var(--bad, #cf222e); }
 .ckw-console { width: 100%; height: 70vh; min-height: 480px; border: 1px solid var(--line, #ccc); border-radius: 6px; background: #fff; }
+.ckw-console-missing { margin: 1rem 0; max-width: 60ch; }

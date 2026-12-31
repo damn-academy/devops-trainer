@@ -1,6 +1,10 @@
 // Module 5, lesson 2 «Типы экземпляров и пресеты». KubeVirt cluster instance
 // types of the package kubevirt-instancetypes (69 types in the series cx1, d1,
-// gn1, m1, n1, o1, rt1, u1; u1.medium = 1 CPU, 4Gi: stand-c2-2026-12-24/08;
+// gn1, m1, n1, o1, rt1, u1; purposes from the label instancetype.kubevirt.io/class in
+// packages/system/kubevirt-instancetypes/templates/instancetypes.yaml, gn1 from
+// templates/extra-instancetypes.yaml (gpus: gpu1); memory from resources goes to
+// domain.resources.requests.memory (packages/apps/vm-instance/templates/_helpers.tpl
+// virtual-machine.domainResources); u1.medium = 1 CPU, 4Gi: stand-c2-2026-12-24/08;
 // templates/instancetypes.yaml, extra-instancetypes.yaml:37–145) and the
 // resource presets of cozy-lib (t1, c1, s1, u1, m1 from 1:0.5 to 1:8, nano
 // 250m to 4xlarge 32; u1.medium = 2 CPU, 8Gi; «Preset key '…' invalid»;
@@ -127,6 +131,11 @@ export const instanceTypes: Lesson = {
       'There are two tables. A machine’s size is set by a KubeVirt instance type: the package `kubevirt-instancetypes` installs 69 types in eight series, and `u1.medium` there means 1 CPU and 4\u00a0GiB. An application’s size is set by the [preset](' + c1Link('presets-resources') + ') `resourcesPreset` of the `cozy-lib` library: the series `t1`, `c1`, `s1`, `u1` and `m1` with a CPU-to-memory ratio from 1:0.5 to 1:8 and sizes from `nano` (250m) to `4xlarge` (32\u00a0CPUs), and `u1.medium` here means 2\u00a0CPUs and 8\u00a0GiB. The chart rejects an unknown preset with the message “Preset key \'…\' invalid”, while old names without a series, such as `small`, work as aliases with their former values, and migration 39 rewrites them to the new ones.',
     ),
     figure('series', SERIES),
+    text(
+      'series-classes',
+      'Назначение серии записано в метке `instancetype.kubevirt.io/class` каждого типа. Серия `u1` общего назначения, и машины клиентов обычно заказывают в ней. Серия `o1` перепродаёт память гостя, `m1` рассчитана на нагрузку с большой памятью, `cx1` даёт машине выделенные процессоры для вычислений, `d1` тоже даёт выделенные процессоры, `n1` предназначена для сетевых функций, а `rt1` — для задач реального времени. Четыре типа `gn1` с видеокартой NVIDIA пакет платформы добавляет отдельно, и они помечены устаревшими меткой `instancetype.kubevirt.io/deprecated`.',
+      'The purpose of a series is written in the label `instancetype.kubevirt.io/class` of every type. The series `u1` is general purpose, and customers’ machines are usually ordered in it. The series `o1` overcommits the guest’s memory, `m1` is meant for memory-heavy workloads, `cx1` gives a machine dedicated CPUs for computing, `d1` gives dedicated CPUs too, `n1` is meant for network functions, and `rt1` for real-time tasks. The four `gn1` types with an NVIDIA GPU are added by the platform package separately, and they are marked deprecated with the label `instancetype.kubevirt.io/deprecated`.',
+    ),
     quiz('check-tables', 'cozy.q.c2-types-u1'),
     text(
       'own',
@@ -140,6 +149,11 @@ export const instanceTypes: Lesson = {
       'cozystack-api does not check the instance type, so an order with an unknown type is accepted, and the refusal appears later in the machine’s HelmRelease. A size can also be given without a type, with the field `resources` holding whole `cpu` and `sockets` together with `memory` and an empty `instanceType`. The `vm-instance` chart rejects a partial `resources` block next to a type, because KubeVirt does not accept a machine that has both a type and an explicit size. The message is long but names the missing fields:',
     ),
     figure('refusals-out', REFUSALS),
+    text(
+      'sized-memory',
+      'Столбец MEMORY у машины `sized` пуст, хотя память ей задана: чарт `vm-instance` пишет память из `resources` не в `domain.memory.guest`, который читает этот вывод, а в `domain.resources.requests.memory` машины. Размер такой машины показывает `kubectl get vm -n tenant-root vm-instance-sized -o jsonpath=\'{.spec.template.spec.domain.resources}\'`.',
+      'The MEMORY column of the machine `sized` is empty, although it was given memory: the `vm-instance` chart writes the memory from `resources` not into `domain.memory.guest`, which this output reads, but into the machine’s `domain.resources.requests.memory`. The size of such a machine is shown by `kubectl get vm -n tenant-root vm-instance-sized -o jsonpath=\'{.spec.template.spec.domain.resources}\'`.',
+    ),
     quiz('check-refusals', 'cozy.q.c2-types-unknown', 'cozy.q.c2-types-partial'),
     summary(
       'Размер машин задают типами экземпляров KubeVirt, а размер приложений — пресетами `cozy-lib`, и одно и то же имя `u1.medium` означает в справочнике машин 1\u00a0процессор, а в справочнике приложений 2\u00a0процессора. Свой размер оператор платформы добавляет объектом VirtualMachineClusterInstancetype, и машина использует его сразу. Несуществующий тип и частичный блок `resources` рядом с типом отклоняет чарт `vm-instance` в HelmRelease машины, а полный размер задают через `resources` с целыми `cpu`, `sockets`, `memory` и пустым `instanceType`.',

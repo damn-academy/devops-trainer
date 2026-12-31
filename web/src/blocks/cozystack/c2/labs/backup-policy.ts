@@ -182,8 +182,8 @@ export const backupPolicy: CozyLab = {
       minutes: '30–35',
       body: [
         bi(
-          'Сравните объекты Backup машины и Redis: у машины в `driverMetadata` записано имя копии Velero, у Redis — ключ объекта в хранилище. Ответьте на два вопроса.',
-          'Compare the Backup objects of the machine and of Redis: the machine’s `driverMetadata` records the name of the Velero backup, Redis’s records the object key in the storage. Answer two questions.',
+          'Сравните объекты Backup машины и Redis: у машины в `driverMetadata` записано имя копии Velero, у Redis — ключ объекта в хранилище, записанный под именем `redis.strategy.backups.cozystack.io/object`, а полный адрес этого объекта показывает `status.artifact.uri`. Ответьте на два вопроса.',
+          'Compare the Backup objects of the machine and of Redis: the machine’s `driverMetadata` records the name of the Velero backup, Redis’s records the object key in the storage under `redis.strategy.backups.cozystack.io/object`, while `status.artifact.uri` shows the full address of that object. Answer two questions.',
         ),
         VELERO_SAVES,
         REDIS_SAVES,

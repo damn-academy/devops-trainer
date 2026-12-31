@@ -176,8 +176,8 @@ export const courseFinal: Lesson = {
     quiz('self-check-first', FINAL_QUIZ[0].id),
     text(
       'next',
-      'Следующий курс линейки, «Администратор платформы», готовится для того, кто ставит и обновляет саму платформу: серверы и их операционную систему, сеть и хранилище узлов, установку Cozystack и переход между её версиями. В этом курсе вы передавали такие вопросы администратору платформы, а там будете решать их сами.',
-      'The next course in the series, “Platform Administrator”, is being prepared for whoever installs and upgrades the platform itself: the servers and their operating system, the nodes’ network and storage, installing Cozystack and moving between its versions. In this course you handed such questions to the platform administrator, and there you will solve them yourself.',
+      'Следующий курс линейки, «Администратор платформы», готовится для того, кто ставит и обновляет саму платформу: серверы и их операционную систему, сеть и хранилище узлов, установку Cozystack и переход между её версиями. В этом курсе вы передавали такие вопросы администратору платформы: когда модель ёмкости говорит «добавить узлы», новые узлы ставит и вводит в кластер он, и внешнее хранилище копий значением `backupStorage` пакета платформы тоже задаёт он. В следующем курсе вы будете решать эти вопросы сами.',
+      'The next course in the series, “Platform Administrator”, is being prepared for whoever installs and upgrades the platform itself: the servers and their operating system, the nodes’ network and storage, installing Cozystack and moving between its versions. In this course you handed such questions to the platform administrator: when the capacity model says “add nodes”, the platform administrator installs the new nodes and joins them to the cluster, and also sets the external backup storage with the `backupStorage` value of the platform package. In the next course you will solve these questions yourself.',
       'review',
     ),
     text(

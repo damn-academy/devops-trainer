@@ -1154,7 +1154,33 @@ export class CozyShell implements Machine {
       io.err(p.stderr || `error: pod ${pod} is not an instance of a Postgres cluster\n`);
       return 1;
     }
-    await this.open(`${ns}/${p.stdout.trim()}`, 'postgres', 'postgres', '/var/run/postgresql', io);
+    // psql's own flags after `--`: -d names the database, -c runs one command and exits, -t drops the header and the
+    // row count, -A prints the columns unaligned with «|». Before, any arguments opened the prompt, and
+    // `psql -d shop -Atc 'SELECT …'` left the learner at a psql prompt (persona round 29.12.2026, p31 Arvid).
+    let db = 'postgres', command: string | undefined, tuples = false, unaligned = false;
+    const rest = args.slice(dash + 2);
+    for (let i = 0; i < rest.length; i++) {
+      const a = rest[i];
+      if (a === '-d' || a === '--dbname') db = rest[++i] ?? db;
+      else if (a.startsWith('--dbname=')) db = a.slice(9);
+      else if (a === '-c' || a === '--command') command = rest[++i] ?? '';
+      else if (a.startsWith('--command=')) command = a.slice(10);
+      else if (a === '--tuples-only') tuples = true;
+      else if (a === '--no-align') unaligned = true;
+      else if (/^-[AtqXc]+$/.test(a)) {
+        if (a.includes('t')) tuples = true;
+        if (a.includes('A')) unaligned = true;
+        if (a.endsWith('c')) command = rest[++i] ?? '';
+      } else if (!a.startsWith('-')) db = a;
+    }
+    const cluster = `${ns}/${p.stdout.trim()}`;
+    if (command === undefined) {
+      await this.open(cluster, 'postgres', db, '/var/run/postgresql', io);
+      return 0;
+    }
+    const r = await psqlSession(cluster, 'postgres', db, '/var/run/postgresql').line(/;\s*$/.test(command) || command.trim().startsWith('\\') ? command : `${command};`);
+    if (/^ERROR:/m.test(r.out)) { io.err(r.out); return 1; }
+    io.out(psqlLayout(r.out, tuples, unaligned));
     return 0;
   }
 
@@ -1710,4 +1736,24 @@ export function splitList(line: string): { command: string; op: ';' | '&&' | '||
   }
   if (cur.trim()) out.push({ command: cur.trim(), op: '' });
   return out;
+}
+
+/**
+ * psql's -t and -A applied to an aligned result: -t keeps the rows only (no header, no separator, no «(n rows)»), -A
+ * joins the cells with «|» without padding. Text that is not a table (a command tag, a notice) passes as it is.
+ */
+export function psqlLayout(out: string, tuples: boolean, unaligned: boolean): string {
+  if (!tuples && !unaligned) return out;
+  const lines = out.replace(/\n$/, '').split('\n');
+  const sep = lines.findIndex((l) => /^-+(\+-+)*$/.test(l));
+  if (sep < 1) return out;
+  const header = lines[sep - 1];
+  let end = lines.length;
+  while (end > sep + 1 && (lines[end - 1] === '' || /^\(\d+ rows?\)$/.test(lines[end - 1]))) end--;
+  const footer = lines.slice(end).find((l) => /^\(\d+ rows?\)$/.test(l));
+  const cells = (l: string) => l.split('|').map((c) => c.trim());
+  const row = (l: string) => (unaligned ? cells(l).join('|') : l);
+  const rows = lines.slice(sep + 1, end).map(row);
+  const body = tuples ? rows : [row(header), ...(unaligned ? [] : [lines[sep]]), ...rows, ...(footer ? [footer] : [])];
+  return `${body.join('\n')}\n`;
 }

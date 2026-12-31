@@ -10,6 +10,8 @@
 // machine starts at once with the original's disk (03: Running 115 s after
 // the restore); runStrategy Halted is a VMInstance value
 // (packages/apps/vm-instance/values.yaml:55–63).
+// The parent refused by the same check: namespaceInTenantSubtree (:205) wants
+// the label tenant.cozystack.io/<RestoreJob namespace>, which a parent lacks.
 // On Cozystack 1.8.0 c2rec was Vellum and acme was Nordline.
 
 import { bi } from '../../../../core/i18n';
@@ -118,6 +120,11 @@ export const restoreOtherTenant: Lesson = {
     ),
     figure('sibling-out', SIB),
     quiz('check-sibling', 'cozy.q.c2-other-sibling'),
+    text(
+      'offboarding',
+      'Та же граница действует, когда клиента отключают. Тенант платформенной команды для клиента родительский, поэтому копию машины клиента стратегия туда не пустит, а дочерние тенанты клиента удаляются вместе с ним. Машину, которую нужно сохранить после отключения, до удаления тенанта выгружают с платформы файлом образа диска, как говорит урок об отключении клиента.',
+      'The same boundary holds when a customer is offboarded. The platform team’s tenant is the customer’s parent, so the strategy does not let the customer’s machine backup in there, while the customer’s child tenants are deleted with it. A machine that has to be kept after the offboarding is taken off the platform as a disk image file before the tenant is deleted, as the lesson on offboarding a customer says.',
+    ),
     text(
       'rename',
       'Есть ещё два ограничения Cozystack 1.8.0, которые видны по коду стратегии. Восстановить копию в то же пространство имён под другим именем нельзя: Velero записывает данные в тома с исходными именами, и стратегия отклоняет такой RestoreJob с советом использовать `options.targetNamespace`. Переименование при восстановлении в другое пространство имён реализовано только для VMInstance, а для остальных видов стратегия отказывает сразу, а не оставляет приложение с прежним именем.',

@@ -74,8 +74,8 @@ export const vmPreferences: Lesson = {
     ),
     text(
       'image',
-      'Образа Windows в списке образов по умолчанию нет: шестнадцать образов из пакета `vm-default-images` — дистрибутивы Linux. Поэтому диск с Windows клиент загружает из своего образа приложением VMDisk, а платформенная команда отвечает за предпочтения и за то, чтобы тип экземпляра удовлетворял их требованиям.',
-      'There is no Windows image in the default image list: the sixteen images of the `vm-default-images` package are Linux distributions. So the customer loads a Windows disk from its own image with a VMDisk application, while the platform team is responsible for the preferences and for the instance type meeting their requirements.',
+      'Образа Windows в списке образов по умолчанию нет: шестнадцать образов из пакета `vm-default-images` — дистрибутивы Linux. Поэтому диск с Windows клиент загружает из своего образа приложением VMDisk, а платформенная команда отвечает за предпочтения и за то, чтобы тип экземпляра удовлетворял их требованиям. Так то, что в VMware было одним шаблоном машины, на платформе складывается из трёх частей: типа экземпляра, который задаёт размер, предпочтения, которое задаёт настройки под гостевую систему, и образа диска из коллекции платформы или своего.',
+      'There is no Windows image in the default image list: the sixteen images of the `vm-default-images` package are Linux distributions. So the customer loads a Windows disk from its own image with a VMDisk application, while the platform team is responsible for the preferences and for the instance type meeting their requirements. So what was a single machine template in VMware is made on the platform of three parts: the instance type, which sets the size, the preference, which sets the settings for the guest system, and the disk image, from the platform’s collection or the customer’s own.',
     ),
     quiz('check-windows', 'cozy.q.c2-pref-windows'),
     summary(
