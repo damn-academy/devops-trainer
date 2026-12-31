@@ -4,7 +4,7 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { foldUnfold, sink } from '../../../engine/fold/ops';
+import { sink } from '../../../engine/fold/ops';
 import { O1 } from '../../../engine/fold/axioms';
 import { L, P } from '../../../engine/fold/refs';
 import { callout, foldTask, mcq, options, quiz, src, text } from './shared';
@@ -77,8 +77,7 @@ export const sinks: Lesson = {
       start: { model: 'origami.base.preliminary', step: 6 },
       goal: {
         ops: [
-          foldUnfold({ line: sinkLine(), moving: P.center(), layers: 'all', name: 'sink-line' }),
-          sink({ moving: P.center(), line: L.crease('sink-line'), mode: 'open' }),
+          sink({ moving: P.now(0.25, 0.55), line: sinkLine(), mode: 'open' }),
         ],
       },
       hints: [
@@ -102,8 +101,7 @@ export const sinks: Lesson = {
       start: { model: 'origami.base.preliminary', step: 6 },
       goal: {
         ops: [
-          foldUnfold({ line: sinkLine(), moving: P.center(), layers: 'all', name: 'sink-line' }),
-          sink({ moving: P.center(), line: L.crease('sink-line'), mode: 'closed' }),
+          sink({ moving: P.now(0.25, 0.55), line: sinkLine(), mode: 'closed' }),
         ],
       },
     }, ['intermediate', 'experienced']),

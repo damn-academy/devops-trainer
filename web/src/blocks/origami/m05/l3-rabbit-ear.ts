@@ -4,12 +4,9 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { foldUnfold, rabbitEar, tag, valley } from '../../../engine/fold/ops';
+import { foldUnfold, valley } from '../../../engine/fold/ops';
 import { O1, O3 } from '../../../engine/fold/axioms';
 import { L, P } from '../../../engine/fold/refs';
-
-// The incentre of the right isosceles triangle br–tr–tl: the inradius is (2 − √2)/2 from the right angle at tr.
-const INC = 1 - (2 - Math.SQRT2) / 2;
 import { callout, foldTask, mcq, options, player, quiz, src, text } from './shared';
 
 export const RABBIT_QUIZ: QuizItem[] = [
@@ -56,8 +53,8 @@ export const rabbitEarLesson: Lesson = {
   sections: [
     text(
       'hook',
-      'Чтобы у бумажной рыбы появились плавники, а у зверя — четыре лапы, из гладкого треугольника нужно вытянуть узкий острый клапан. Для этого есть приём с забавным названием «заячье ухо»: три складки сходятся в одной точке, и клапан встаёт из треугольника, как ухо из головы зайца. В этом уроке вы поймёте, почему складки сходятся в точку, и сложите приём сначала на отдельном треугольнике, а потом внутри базовой формы «рыба».',
-      'To give a paper fish its fins or an animal its four legs, a narrow sharp flap has to be drawn out of a plain triangle. There is a move with a funny name for this, the rabbit ear: three folds meet at one point, and the flap stands up from the triangle like an ear from a rabbit’s head. In this lesson you will see why the folds meet at a point, and fold the move first on a separate triangle and then inside the fish base.',
+      'Чтобы у бумажной рыбы появились плавники, а у зверя — четыре лапы, из гладкого треугольника нужно вытянуть узкий острый клапан. Для этого есть приём с забавным названием «заячье ухо»: три складки сходятся в одной точке, и клапан встаёт из треугольника, как ухо из головы зайца. В этом уроке вы поймёте, почему складки сходятся в точку, разметите его складки на отдельном треугольнике, а потом найдёте весь приём внутри базовой формы «рыба».',
+      'To give a paper fish its fins or an animal its four legs, a narrow sharp flap has to be drawn out of a plain triangle. There is a move with a funny name for this, the rabbit ear: three folds meet at one point, and the flap stands up from the triangle like an ear from a rabbit’s head. In this lesson you will see why the folds meet at a point, mark out its folds on a separate triangle, and then find the whole move inside the fish base.',
       'hook',
     ),
     text(
@@ -68,8 +65,8 @@ export const rabbitEarLesson: Lesson = {
     foldTask('task-rabbit', {
       id: 'origami.task.m05-rabbit-ear',
       prompt: bi(
-        'Квадрат уже сложен пополам по диагонали. Сделайте предварительные складки по биссектрисам двух острых углов треугольника, а затем сложите заячье ухо так, чтобы клапан лёг к прямому углу.',
-        'The square is already folded in half along a diagonal. Precrease the bisectors of the triangle’s two acute angles, then fold the rabbit ear so that the flap lies towards the right angle.',
+        'Квадрат уже сложен пополам по диагонали. Сделайте предварительные складки по биссектрисам двух острых углов треугольника: это первые две складки заячьего уха, и третья пройдёт через точку, где они пересекутся.',
+        'The square is already folded in half along a diagonal. Precrease the bisectors of the triangle’s two acute angles: these are the first two folds of the rabbit ear, and the third will pass through the point where they cross.',
       ),
       paper: { shape: 'square', front: 'paper.green', back: 'paper.white' },
       start: { ops: [valley({ line: O1(P.corner('br'), P.corner('tl')), moving: P.corner('bl') })] },
@@ -77,13 +74,11 @@ export const rabbitEarLesson: Lesson = {
         ops: [
           foldUnfold({ line: O3(L.edge('right'), L.diag('b'), 1), moving: P.corner('tr'), layers: 'all', name: 'bis-br' }),
           foldUnfold({ line: O3(L.edge('top'), L.diag('b'), 1), moving: P.corner('tr'), layers: 'all', name: 'bis-tl' }),
-          tag('ear', { flapAt: P.corner('tr') }),
-          rabbitEar({ moving: P.now(0.85, 0.75), lines: [L.through(P.corner('br'), P.paper(INC, INC)), L.through(P.corner('tl'), P.paper(INC, INC)), L.through(P.corner('tr'), P.paper(INC, INC))] }),
         ],
       },
       hints: [
         bi('Биссектриса угла получается, когда одну сторону угла кладут на другую: перетащите правый край на диагональ.', 'The bisector of an angle appears when one side of the angle is laid on the other: drag the right edge onto the diagonal.'),
-        bi('Третья складка заячьего уха идёт от прямого угла к точке, где пересеклись две первые.', 'The third fold of the rabbit ear runs from the right angle to the point where the first two crossed.'),
+        bi('Вторая биссектриса начинается в другом остром углу: положите верхний край на диагональ так же, как правый.', 'The second bisector starts at the other acute corner: lay the top edge on the diagonal the same way as the right one.'),
       ],
     }),
     text(
