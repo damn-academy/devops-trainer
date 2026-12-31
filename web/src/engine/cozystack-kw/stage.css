@@ -1,9 +1,12 @@
 /* The lab card in a lesson, the full-screen lab workspace and the Cozystack stage (stage.ts, lab.ts). */
 .ckl-card { border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.2rem; margin: 1rem 0; background: var(--surface); display: flex; flex-direction: column; gap: .6rem; align-items: flex-start; }
-.ckl-card h3 { margin: 0; }
+.ckl-card h2 { margin: 0; font-size: 1.17em; }
 .ckl-card p { margin: 0; }
 .ckl-done { color: var(--c-ok); font-weight: 600; }
 .ckl-sample { width: 100%; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .78rem; background: var(--term-bg, #1f2228); color: #e6e6e6; padding: .6rem; border-radius: 6px; margin: 0; }
+.ckl-sample-box { margin: .3rem .6rem; }
+.ckl-sample-box > summary { cursor: pointer; }
+.ckl-sample-box .ckl-sample { max-height: 14rem; overflow-y: auto; margin-top: .3rem; }
 
 body.ckl-open { overflow: hidden; }
 .ckl-overlay { position: fixed; inset: 0; z-index: 1000; background: var(--bg); display: flex; flex-direction: column; padding: .4rem .8rem .6rem; }
@@ -100,3 +103,6 @@ body.ckl-open { overflow: hidden; }
   .ckl-body .cl-steps { max-height: none; overflow: visible; }
   .ckl-body .cl-goals { position: static; max-height: none; overflow: visible; box-shadow: none; padding-top: 0; }
 }
+/* A reset box the stage hides (a ticket button out of turn) stays hidden: the box's own display
+   overrode [hidden], and all three reset buttons of a ticket lab showed at once (persona p33, 31.12.2026). */
+.ckl-reset-box[hidden] { display: none; }

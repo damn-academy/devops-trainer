@@ -17,11 +17,13 @@ import { clear, h } from '../../core/dom';
 import { bi, t } from '../../core/i18n';
 import type { Stage } from '../workshop/types';
 import type { CozyFacts, CozyLab, CozyStepFacts, IdentityId } from './lab-types';
+import { forgetStartedLabs, LAB_FIELDS_KEY, markLabStarted } from './lab-types';
 import type { CozystackTab, Identity } from './platform';
 import type { Recorder } from './record';
 import { prepareLab, type LaidOut } from './prepare';
-import { ASSETS, IDENTITY_LABELS, countOf, kubeSource } from './widget';
-import { resetButton } from './reset-confirm';
+import { changes, ESCALATE_EVENT, recordEscalation, TicketQueue, type EscalateDetail } from './tickets';
+import { ASSETS, countOf, identityLabel, kubeSource } from './widget';
+import { resetButton, RESET_TEXT } from './reset-confirm';
 import './stage.css';
 import { checkpoints, checkpointKey, indexedDBStore, platformScope, readCheckpoint, type PlatformScope } from './state/checkpoint';
 import { session } from './state/session';
@@ -30,16 +32,37 @@ const L = {
   discarded: bi('Версия платформы изменилась. Сохранённое состояние удалено.', 'The platform version changed. The saved state was discarded.'), // ru-review
   invalid: bi('Сохранённое состояние повреждено. Платформа запустится заново.', 'The saved state is damaged. The platform will start fresh.'), // ru-review
   saveFailed: bi('Не удалось сохранить платформу.', 'Could not save the platform.'), // ru-review
+  // r05 ПРА-11/2: a ticket broken past repair (the customer's database deleted) is started again alone.
+  restartTicket: {
+    ...RESET_TEXT,
+    // The three reset buttons of a ticket lab say what each one resets (persona p33 Аушра, 31.12.2026).
+    reset: bi('Начать открытое обращение заново', 'Restart the open ticket'), // ru-review
+    question: bi('Подготовить открытое обращение заново и вернуть на платформу то, что ему нужно? Закрытые обращения останутся закрытыми, а команды, набранные до этого, для него не считаются.', 'Prepare the open ticket again and put back on the platform what it needs? The closed tickets stay closed, and the commands typed before no longer count for it.'), // ru-review
+    yes: bi('Начать заново', 'Start again'), // ru-review
+    working: bi('Обращение готовится заново и придёт, когда платформа будет готова.', 'The ticket is being prepared again and arrives when the platform is ready.'), // ru-review
+  },
+  // Н-1 (review round 30.12.2026): a ticket whose preparation failed is prepared again by the learner, not in an endless loop.
+  retryTicket: {
+    ...RESET_TEXT,
+    reset: bi('Повторить подготовку следующего обращения', 'Retry preparing the next ticket'), // ru-review
+    question: bi('Подготовить следующее обращение ещё раз? Тренажёр уберёт то, что осталось от неудачной подготовки, и начнёт её сначала.', 'Prepare the next ticket once more? The trainer removes what the failed preparation left and starts it from the beginning.'), // ru-review
+    yes: bi('Подготовить заново', 'Prepare again'), // ru-review
+    working: bi('Обращение готовится заново и придёт, когда платформа будет готова.', 'The ticket is being prepared again and arrives when the platform is ready.'), // ru-review
+  },
+  // The cause is not named: it would give away the next ticket's fault (СХЕ-6/4).
+  ticketFailed: bi('Следующее обращение подготовить не удалось: платформа не пришла в нужное состояние за отведённое время. Нажмите «Повторить подготовку следующего обращения».', 'The next ticket could not be prepared: the platform did not reach the state it needs in the time allowed. Press “Retry preparing the next ticket”.'), // ru-review
   saved: bi('Платформа сохранена', 'Platform saved'), // ru-review
   checking: bi('Проверяем файлы платформы', 'Checking the platform files'),
   switching: bi('Эта работа идёт на своей платформе, а во вкладке помещается только одна платформа, поэтому страница сохранит текущую и перезагрузится. После перезагрузки откройте работу ещё раз.', 'This work runs on a platform of its own, and a tab holds only one platform, so the page will save the current one and reload. After the reload, open the work again.'),
   starting: bi('Платформа запускается', 'The platform is starting'),
   preparing: bi('Готовим лабораторную', 'Preparing the lab'),
+  nextTicket: bi('Готовим следующее обращение…', 'Preparing the next ticket…'),
   missing: bi('Лабораторные этого курса на сайте пока не опубликованы: файлов платформы нет, поэтому запустить её здесь нельзя.', 'The labs of this course are not published on this site yet: the platform files are missing, so the lab cannot run here.'),
   who: bi('Работать как', 'Act as'),
   nodes: bi('Серверы', 'Servers'),
   console: bi('Консоль', 'Console'),
   terminal: bi('Терминал', 'Terminal'),
+  sample: bi('Пример вывода с эталонной платформы Cozystack 1.8.0', 'An example of the output of the reference Cozystack 1.8.0 platform'),
   monitoring: bi('Мониторинг', 'Monitoring'), // ru-review
   off: bi('Выключить', 'Power off'),
   on: bi('Включить', 'Power on'),
@@ -53,6 +76,9 @@ const L = {
   reached: bi('Цель достигнута', 'Goal reached'),
   greeting: bi('Наберите \x1b[1mhelp\x1b[0m, чтобы увидеть команды этого терминала.', 'Type \x1b[1mhelp\x1b[0m for the commands of this terminal.'),
   nowAs: bi('Теперь команды выполняются от имени', 'Commands now run as'),
+  // Persona p32 Нино (31.12.2026): a user switched off in Keycloak stays chosen, and the line says why their commands fail.
+  disabledAs: (name: string) => bi(`Пользователь ${name} выключен в Keycloak (enabled: false): Keycloak не даёт ему войти и не продлевает его токен, поэтому kubectl от его имени не получит доступа.`, `The user ${name} is disabled in Keycloak (enabled: false): Keycloak lets him neither log in nor refresh his token, so kubectl gets no access as him.`),
+  goneAs: (name: string) => bi(`Пользователь ${name} удалён из Keycloak, и выбрать его больше нельзя.`, `The user ${name} was deleted from Keycloak and can no longer be chosen.`),
   laid: bi('Заготовки этой лабораторной в домашней папке:', 'This lab’s drafts in your home folder:'), // ru-review
   kept: bi('Уже начатые вами в этой лабораторной файлы оставлены как есть:', 'Files you already started in this lab are left as they are:'), // ru-review
   moved: bi('Файл прошлой работы с тем же именем сохранён как', 'The file of an earlier lab with the same name is kept as'), // ru-review
@@ -83,6 +109,10 @@ interface Platform {
   /** The terminal's environment from the lab's setup (prepare.ts). */
   env?: Record<string, string>;
   identities: Identity[];
+  /** An identity by id, Keycloak users included (platform.ts findIdentity). */
+  findIdentity: (id: string) => Identity | undefined;
+  /** The identities offered in a lab (platform.ts identitiesFor). */
+  identitiesFor: (labId: string) => Identity[];
   goals: Record<string, [string, number][]>;
   origins: Record<string, string>;
   laidOut?: LaidOut;
@@ -104,6 +134,8 @@ export async function resetPlatform(scope: PlatformScope = 'course', reopen?: st
   else if (scope !== null) await indexedDBStore(scope).clear();
   // Without it the reload left the learner at the bottom of the lesson with the lab closed,
   // and the clean start looked like a hang (final pass, 18.12.2026).
+  try { localStorage.removeItem(LAB_FIELDS_KEY); } catch { /* private mode: nothing was kept */ }
+  if (scope !== null) forgetStartedLabs(scope);
   if (reopen) try { sessionStorage.setItem(REOPEN_KEY, reopen); } catch { /* private mode: the card stays closed */ }
   location.reload();
 }
@@ -144,7 +176,7 @@ export function ensurePlatform(status: (s: string) => void = () => {}, scope: Pl
       took('platform requested');
       const head = await fetch(`${ASSETS}cozystack-bundle.json`, { method: 'HEAD' }).catch(() => undefined);
       if (!head?.ok || !/json/.test(head.headers.get('content-type') ?? '')) throw new AssetsMissing(t(L.missing));
-      const { bootCozystack, IDENTITIES } = await import('./platform');
+      const { bootCozystack, IDENTITIES, findIdentity, identitiesFor } = await import('./platform');
       const response = await fetch(`${ASSETS}cozystack-bundle.json`);
       if (!response.ok) throw new Error(`Bundle: HTTP ${response.status}`);
       const bundleText = await response.text();
@@ -159,6 +191,8 @@ export function ensurePlatform(status: (s: string) => void = () => {}, scope: Pl
         return undefined;
       });
       took(restore ? 'checkpoint read' : 'no checkpoint');
+      // No saved platform (none yet, discarded or damaged): no lab of this scope goes on from a saved place.
+      if (!restore && scope !== null) forgetStartedLabs(scope);
       const tab = await bootCozystack({
         kube: await kubeSource(),
         cozy: `${ASSETS}cozy.wasm`,
@@ -174,7 +208,7 @@ export function ensurePlatform(status: (s: string) => void = () => {}, scope: Pl
       const saving = checkpoints(tab, key, store);
       const checkpoint: typeof saving = scope === null ? { save: async () => {}, reset: async () => {} } : saving;
       const p: Platform = {
-        tab, record: session.record, identities: IDENTITIES, checkpoint, scope,
+        tab, record: session.record, identities: IDENTITIES, findIdentity, identitiesFor, checkpoint, scope,
         get files() { return session.files; }, set files(v) { session.files = v; },
         get identity() { return session.identity; }, set identity(v) { session.identity = v; },
         get goals() { return session.goals; },
@@ -204,6 +238,8 @@ export interface CozyStageOptions {
   onComplete?: () => void;
   /** Called with fresh facts every few seconds. */
   onFacts?: (f: CozyFacts) => void;
+  /** Called after every command line the learner runs in the terminal, with its exit code. */
+  onCommand?: (line: string, exit: number) => void;
 }
 
 type PaneT = import('../cloudlab/panes').Pane;
@@ -222,20 +258,27 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
   const goalIds = o.lab.parts.flatMap((x) => x.goals.map((g) => g.id));
   let completed = false;
   let last: CozyFacts | null = null;
+  /** The ticket queue of a lab with tickets (tickets.ts); none in exam mode, where the exam lab prepares its tickets itself. */
+  let queue: TicketQueue | null = null;
+  /** Goals of a ticket started again, taken off the reached goals at the next round (TicketQueue.restart). */
+  const pendingUndone = new Set<string>();
+  let restartTicketBox: HTMLElement | null = null;
+  let retryTicketBox: HTMLElement | null = null;
   const nodesBar = h('div.ckl-nodes', { role: 'group' });
   const saveStatus = h('span.small', { role: 'status' });
   const toast = h('p.ckl-toast', { role: 'status', 'aria-live': 'polite' });
   let showPanel: (which: 'console' | 'terminal' | 'monitoring') => void = () => {};
 
-  const identity = (): Identity => p!.identities.find((i) => i.id === p!.identity) ?? p!.identities[0];
+  const identity = (): Identity => p!.findIdentity(p!.identity) ?? p!.identities[0];
 
   const renderNodes = (f: CozyFacts) => {
     clear(nodesBar);
     nodesBar.setAttribute('aria-label', t(L.nodes));
     for (const n of [...f.nodes].sort((a, b) => a.name.localeCompare(b.name))) {
       const state = n.off ? 'off' : n.ready ? 'ready' : 'notready';
-      const btn = h('button.btn.small.ghost.ckl-power', { type: 'button', title: n.off ? t(L.on) : t(L.offTitle), 'aria-label': `${t(n.off ? L.onNamed : L.offNamed)} ${n.name}` }, t(n.off ? L.on : L.off)) as HTMLButtonElement;
-      btn.addEventListener('click', () => {
+      const power = o.lab.power ?? !o.lab.id.startsWith('c2.');
+      const btn = !power ? '' : h('button.btn.small.ghost.ckl-power', { type: 'button', title: n.off ? t(L.on) : t(L.offTitle), 'aria-label': `${t(n.off ? L.onNamed : L.offNamed)} ${n.name}` }, t(n.off ? L.on : L.off)) as HTMLButtonElement;
+      if (btn) btn.addEventListener('click', () => {
         btn.disabled = true;
         const name = n.name;
         void (n.off ? p!.tab.nodes.recover(name) : Promise.resolve(p!.tab.nodes.fail(name))).then(refresh);
@@ -275,12 +318,29 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       status(t(L.preparing));
       const [shellMod, panes, factsMod, { splitArgs }] = await Promise.all([import('./shell'), import('../cloudlab/panes'), import('./facts'), import('../kube-wasm/loader')]);
       const prepared = performance.now();
-      await prepareLab(p, o.lab, (x) => status(`${t(L.preparing)}: ${x}`));
+      // A lab with a ticket queue does not name what it prepares: the line named the place of the next fault, though
+      // the lab promises no hints (review round 29.12.2026, СХЕ-6/4).
+      const quiet = !!o.lab.tickets?.length;
+      await prepareLab(p, o.lab, (x) => status(quiet ? t(L.preparing) : `${t(L.preparing)}: ${x}`));
       session.opened[o.lab.id] ??= p.record.clock();
+      if (p.scope !== null) markLabStarted(o.lab.id, p.scope);
+      if (o.lab.tickets?.length && !o.exam) {
+        const pl = p;
+        queue = new TicketQueue(pl, o.lab, () => pl.record.clock(), () => { toast.textContent = t(L.nextTicket); }, () => saveSoon(false));
+        // The escalation form of a ticket (c2/labs/tickets/escalate.ts) sends its note as an event.
+        const onEscalate = (e: Event) => {
+          const d = (e as CustomEvent<EscalateDetail>).detail;
+          if (d?.lab !== o.lab.id) return;
+          recordEscalation(o.lab.id, d.part, d.note, identity().user, pl.record.clock());
+          saveSoon(false);
+        };
+        globalThis.addEventListener?.(ESCALATE_EVENT, onEscalate);
+        stops.push(() => globalThis.removeEventListener?.(ESCALATE_EVENT, onEscalate));
+      }
       console.info(`[cozystack-kw] lab ${o.lab.id} prepared in ${Math.round(performance.now() - prepared)} ms (${Math.round(performance.now())} ms after navigation)`);
       Pane = panes.Pane;
       collect = factsMod.collectFacts;
-      shell = new shellMod.CozyShell(p.tab, identity, splitArgs, { files: () => p!.files, env: () => p!.env ?? {}, record: p.record, trustDatabaseOwner: o.lab.id.startsWith('c0.'), onContext: (name) => { if (contextLabel) contextLabel.textContent = name; }, onCommand: (line, exit) => { if (exit === 0 && changes(line)) saveSoon(); } });
+      shell = new shellMod.CozyShell(p.tab, identity, splitArgs, { files: () => p!.files, env: () => p!.env ?? {}, record: p.record, trustDatabaseOwner: o.lab.id.startsWith('c0.'), onContext: (name) => { if (contextLabel) contextLabel.textContent = name; }, onCommand: (line, exit) => { if (exit === 0 && changes(line)) saveSoon(); o.onCommand?.(line, exit); } });
     },
 
     mount() {
@@ -289,8 +349,41 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       const monitoringBox = h('div.ckl-panel.ckl-monitoring', { 'data-panel': 'monitoring' });
       void import('./obs/panel').then(({ mountMonitoring }) => stops.push(mountMonitoring(monitoringBox, p!.tab, identity)));
       const who = h('select', { id: `ckl-who-${o.lab.id}` }) as HTMLSelectElement;
-      for (const i of p!.identities) who.append(h('option', { value: i.id }, `${i.user} — ${t(IDENTITY_LABELS[i.id] ?? bi(i.id, i.id))}`));
-      who.value = p!.identity;
+      // The list follows the realm: a user put into Keycloak appears at once, a deleted one goes.
+      // The chosen user's state as last shown, so that a switch-off or a deletion is said once in the terminal.
+      let shownDisabled = !!p!.findIdentity(p!.identity)?.disabled;
+      const fillWho = () => {
+        clear(who);
+        const offered = p!.identitiesFor(o.lab.id);
+        if (!offered.some((i) => i.id === p!.identity)) {
+          const cur = p!.findIdentity(p!.identity);
+          if (cur) offered.push(cur);
+          else if (p!.identity.startsWith('kc:') && offered.length) {
+            // A deleted Keycloak user: the list and the terminal move together to the lab's first identity,
+            // so the list never shows one user while the commands run as another.
+            pane?.notice(`\x1b[2m${t(L.goneAs(p!.identity.slice(3)))}\x1b[0m`);
+            p!.identity = offered[0].id as IdentityId;
+            window.dispatchEvent(new Event('cozystack-identity'));
+            consoleView?.reload();
+            pane?.notice(`\x1b[2m${t(L.nowAs)} ${identity().user}\x1b[0m`);
+          }
+        }
+        for (const i of offered) who.append(h('option', { value: i.id }, identityLabel(i)));
+        who.value = p!.identity;
+        const cur = p!.findIdentity(p!.identity);
+        if (!!cur?.disabled !== shownDisabled) {
+          shownDisabled = !!cur?.disabled;
+          if (cur?.disabled) pane?.notice(`\x1b[2m${t(L.disabledAs(cur.name ?? cur.user))}\x1b[0m`);
+        }
+      };
+      fillWho();
+      // A list with the focus is not rebuilt under the learner's hand (an open list would close);
+      // it catches up as soon as it loses the focus, so no stale label keeps a user's old groups.
+      let pendingFill = false;
+      const onIdentities = () => { if (document.activeElement !== who) fillWho(); else pendingFill = true; };
+      who.addEventListener('blur', () => { if (pendingFill) { pendingFill = false; fillWho(); } });
+      window.addEventListener('cozystack-identities', onIdentities);
+      stops.push(() => window.removeEventListener('cozystack-identities', onIdentities));
       contextLabel = h('span.ckl-context', { 'aria-label': t(bi('Контекст Kubernetes', 'Kubernetes context')) }, shell?.contexts.current ?? 'management'); // ru-review
       const tabs = h('div.ckl-tabs', { role: 'tablist' });
       const first = o.lab.panel ?? 'console';
@@ -312,11 +405,13 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
         tabs.append(b);
       }
       void import('./console').then(({ mountConsole, CONSOLE_PATH }) => {
-        consoleView = mountConsole(consoleBox, p!.tab, identity, CONSOLE_PATH, p!.record);
+        const view = mountConsole(consoleBox, p!.tab, identity, CONSOLE_PATH, p!.record);
+        consoleView = view;
+        // Without a console build the frame is not shown, and its notice replaces the placeholder.
+        void view.missing.then((none) => { if (none) wait.remove(); });
         // The placeholder goes once the console has drawn its first page.
-        const frame = consoleBox.querySelector('iframe');
         const ready = () => {
-          const doc = frame?.contentDocument;
+          const doc = consoleBox.querySelector('iframe')?.contentDocument;
           if (!doc || (doc.body?.textContent ?? '').trim().length < 20) return false;
           wait.remove();
           return true;
@@ -329,6 +424,9 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
         window.dispatchEvent(new Event('cozystack-identity'));
         consoleView?.reload();
         pane?.notice(`\x1b[2m${t(L.nowAs)} ${identity().user}\x1b[0m`);
+        const chosen = identity();
+        shownDisabled = !!chosen.disabled;
+        if (chosen.disabled) pane?.notice(`\x1b[2m${t(L.disabledAs(chosen.name ?? chosen.user))}\x1b[0m`);
         // The list keeps the keyboard otherwise, and letters typed next pick
         // other identities instead of reaching the terminal (personas C1, 17.12.2026).
         // A name typed into the closed list changes it at its first letter, so the
@@ -351,13 +449,30 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       });
       stops.push(() => clearTimeout(handTimer));
       const reset = resetButton(() => resetPlatform(p!.scope, o.lab.id), t(L.saveFailed));
+      let restartBox: HTMLElement | null = null;
+      if (queue) {
+        const q = queue;
+        restartBox = resetButton(async () => {
+          for (const id of q.restart()) pendingUndone.add(id);
+          saveSoon(false);
+        }, t(L.saveFailed), true, L.restartTicket);
+        restartBox.hidden = !q.openPart();
+        restartTicketBox = restartBox;
+        retryTicketBox = resetButton(async () => { q.restart(); toast.textContent = t(L.nextTicket); saveSoon(false); }, t(L.saveFailed), true, L.retryTicket);
+        retryTicketBox.hidden = !!q.openPart() || !q.failedPart();
+      }
       const sh = shell!;
       pane = new Pane!({ title: t(L.terminal), shell: sh, prompt: () => sh.prompt(), fontSize: window.innerWidth >= 1700 ? 15 : 13 });
       termBox.append(pane.el);
       const files = filesNote(p!.laidOut);
+      // ПРА-10/1: the lab's text may refer to the reference platform's output; it is in the window on any screen.
+      const sample = o.lab.sample && !o.exam
+        ? h('details.ckl-sample-box', {}, h('summary.small', {}, t(L.sample)), h('pre.ckl-sample', {}, h('code', {}, `$ ${o.lab.sample.command}\n${o.lab.sample.output}`)))
+        : null;
       return h('div.ckl-stage', { 'data-exam': o.exam ? '1' : undefined },
-        h('div.ckl-bar', {}, h('label.ckl-who', { for: who.id }, h('span', {}, t(L.who)), who), contextLabel, tabs, reset, saveStatus, toast),
+        h('div.ckl-bar', {}, h('label.ckl-who', { for: who.id }, h('span', {}, t(L.who)), who), contextLabel, tabs, reset, ...(restartBox ? [restartBox] : []), ...(retryTicketBox ? [retryTicketBox] : []), saveStatus, toast),
         ...(files ? [files.el] : []),
+        ...(sample ? [sample] : []),
         nodesBar,
         work);
     },
@@ -384,6 +499,11 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
     },
 
     async facts(done) {
+      if (pendingUndone.size) {
+        for (const id of pendingUndone) done.delete(id);
+        session.goals[o.lab.id] = (session.goals[o.lab.id] ?? []).filter(([id]) => !pendingUndone.has(id));
+        pendingUndone.clear();
+      }
       for (const [id, at] of session.goals[o.lab.id] ?? []) if (!done.has(id)) done.set(id, at);
       // A goal reached by a command that changes nothing (curl, a SELECT) is saved too.
       if (done.size > (session.goals[o.lab.id]?.length ?? 0)) saveSoon(false);
@@ -401,7 +521,20 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       // Commands typed before this lab was first prepared belong to other labs: a quota listed in the
       // previous lab marked this lab's goal before the learner typed anything (persona round 24.12.2026).
       const own = since ? { ...c, typed: c.typed.filter((x) => x.at >= since) } : c;
+      if (queue) {
+        queue.tick(done);
+        own.tickets = queue.fact(own.typed);
+        if (restartTicketBox) restartTicketBox.hidden = !queue.openPart();
+        // A failed preparation of the next ticket is told once no ticket is open: the learner works on the open one first.
+        const failed = !queue.openPart() && !!queue.failedPart();
+        if (retryTicketBox) retryTicketBox.hidden = !failed;
+        if (failed) toast.textContent = t(L.ticketFailed);
+      }
       return { c: own, done, now: p!.record.clock(), since };
+    },
+
+    arrived(index) {
+      return queue ? queue.arrived(index) : true;
     },
 
     clock: () => p?.record.clock() ?? 0,
@@ -443,11 +576,8 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
 
 let lastAt = 0;
 
-/** A command line that changes the platform or the home files, not one that only reads. */
-export const changes = (line: string): boolean =>
-  /^(?:\S+=\S*\s+)*(?:kubectl|k)\s+(?:\S+\s+)*?(apply|create|delete|patch|replace|label|annotate|scale|cordon|uncordon|drain|rollout|set|edit)\b/.test(line)
-  || /^(?:nano|vi|vim|edit|cp|rm|mv|git|flux|node|psql|aws|mysql|clickhouse-client|redis-cli|rabbitmqadmin)(?=\s|$)|^(?:kafka-|amqp-)|^sed\s+(?:\S+\s+)*-i\b/.test(line)
-  || /^psql>\s*(insert|update|delete|create|drop|alter|grant|revoke|truncate)\b/i.test(line);
+/** A command line that changes the platform or the home files (tickets.ts). */
+export { changes };
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 let settleTimer: ReturnType<typeof setTimeout> | undefined;

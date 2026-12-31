@@ -5,7 +5,7 @@
 // its dependsOn from lesson 6; and the exam lab lays out only the files of the
 // tasks its attempt drew.
 import { describe, expect, it } from 'vitest';
-import { packageStatus, plannedReleases } from '../src/engine/cozystack-kw/packages';
+import { packageStatus, plannedReleases, platformPackageSource } from '../src/engine/cozystack-kw/packages';
 import { drawnFiles } from '../src/engine/cozystack-kw/lab';
 import { C0_LABS } from '../src/blocks/cozystack/c0/labs';
 
@@ -23,7 +23,7 @@ const vmo = { metadata: { name: 'cozystack.victoria-metrics-operator' }, spec: {
 const pkg = (name: string) => ({ metadata: { name }, spec: { variant: 'default' } });
 
 describe('platform releases', () => {
-  const sources = [linstor, networking, vmo];
+  const sources = [linstor, networking, vmo, platformPackageSource()];
   const packages = [pkg('cozystack.linstor'), pkg('cozystack.networking'), pkg('cozystack.victoria-metrics-operator'), pkg('cozystack.cozystack-platform')];
   const planned = plannedReleases(sources, packages);
   it('one release per installed component, as the package status counts', () => {

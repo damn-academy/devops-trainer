@@ -21,13 +21,16 @@ const UI = {
   next: bi("Дальше:", 'Next:'),
   goalsReached: bi("Достигнуто целей", 'Goals reached'),
   of: bi("из", 'of'),
-  didNotStart: bi("Лаборатория не запустилась:", 'The lab did not start:'),
+  didNotStart: bi('Лабораторная не запустилась:', 'The lab did not start:'),
   learn: bi("Что вы узнаете", 'What you will learn'),
   plan: bi("Как устроено занятие", 'How the session goes'),
   close: bi("Закрыть", 'Close'),
   intro: bi("Введение", 'Introduction'),
   showAnswer: bi("Показать команду целиком", 'Show the whole command'),
   partsOf: bi("Из чего состоит команда", 'What the command is made of'),
+  goalReached: bi('цель достигнута', 'goal reached'),
+  goalOpen: bi('цель ещё не достигнута', 'goal not reached yet'),
+  partReached: bi('все цели достигнуты', 'every goal reached'),
   partDone: bi('Все цели этой части достигнуты. Когда будете готовы, переходите к следующей части.', 'Every goal of this part is reached. When you are ready, go on to the next part.'),
 };
 
@@ -41,7 +44,8 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
   const learn = def.landing.learn?.length
     ? h('section.cl-learn', {}, h('h2', {}, t(def.landing.learnTitle ?? UI.learn)), h('ul', {}, ...def.landing.learn.map((x) => h('li', {}, inlineCode(t(x))))))
     : null;
-  const plan = h('section.cl-plan', {}, h('h2', {}, t(def.landing.planTitle ?? UI.plan)),
+  // A queue does not tell its parts in advance: they arrive one at a time.
+  const plan = def.queue ? null : h('section.cl-plan', {}, h('h2', {}, t(def.landing.planTitle ?? UI.plan)),
     h('ol', {}, ...def.parts.map((p) => h('li', {}, h('span.cl-plan-min', {}, t(UI.minutes).replace('{m}', p.minutes)), ' ', t(p.title)))));
   const landing = h('div.cl-landing', {},
     h('h1', {}, t(def.landing.title)),
@@ -51,7 +55,8 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
   start.addEventListener('click', () => {
     start.disabled = true;
     void boot().catch((e) => {
-      landing.append(h('p.err', {}, `${t(UI.didNotStart)} ${String((e as Error)?.message ?? e)}`));
+      landing.querySelectorAll('.cl-failed').forEach((x) => x.remove());
+      landing.append(h('div.cl-failed', {}, h('p.err', {}, `${t(UI.didNotStart)} ${String((e as Error)?.message ?? e)}`), ...(def.failed?.(e) ?? [])));
       // A part of the site that no longer exists after a deploy: say so and offer the reload (app/network-notice.ts).
       if (isChunkLoadError(e)) void import('../../app/network-notice').then((m) => m.noticeForChunk(e)).catch(() => {});
       start.disabled = false;
@@ -83,10 +88,23 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
     const offset = intro ? 1 : 0;
     let current = 0;
     let last: F | null = null;
+    // A queue (def.queue): the parts that have arrived, in order; without a queue, all of them.
+    const queued = !!def.queue && typeof stage.arrived === 'function';
+    const arrivedParts = () => {
+      if (!queued) return parts.length;
+      let n = 0;
+      while (n < parts.length && stage.arrived!(n)) n++;
+      return n;
+    };
+    let shown = arrivedParts();
+    const visible = () => offset + shown;
     const typeCmd = (cmd: string) => stage.type(cmd);
     // Live widgets hear the facts after every check, until the part is drawn again.
     let listeners: ((f: unknown) => void)[] = [];
-    const ctx = { type: typeCmd, typeLabel: t(def.typeLabel), subscribe: (fn: (f: unknown) => void) => { listeners.push(fn); if (last) fn(last); } };
+    // checkNow: a right answer in a field ticked its goal only at the next round of checks, up to several
+    // seconds later, and the learner took the answer for rejected (persona p35 Рафаэль, 31.12.2026).
+    let checkNow = () => {};
+    const ctx = { type: typeCmd, typeLabel: t(def.typeLabel), subscribe: (fn: (f: unknown) => void) => { listeners.push(fn); if (last) fn(last); }, checkNow: () => checkNow() };
     const pop = commandPopover(def, typeCmd);
     const text = (s: string) => prose(s, stage, t(def.typeLabel), def.labCommands, pop);
     const block = (b: Block): HTMLElement => (isWidget(b) ? b.widget(ctx) : text(t(b)));
@@ -119,19 +137,59 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
         if (stacked) title?.scrollIntoView?.({ block: 'nearest' });
       }
     };
+    const queueNav = () => {
+      const q = def.queue!;
+      const list = h('ol.cl-queue-list');
+      pages.slice(0, visible()).forEach((p, i) => {
+        const all = p.goals.length > 0 && p.goals.every((g) => done.has(g.id));
+        const b = h('button.cl-queue-item', { type: 'button', 'data-sk': `part:${i}`, 'aria-current': i === current ? 'step' : undefined, 'data-done': all ? '1' : undefined },
+          h('span.cl-queue-num', {}, p.isIntro ? '0' : String(i - offset + 1)), h('span.cl-queue-title', {}, inlineCode(t(p.title))), h('span.cl-queue-state', {}, p.isIntro ? '' : t(all ? q.closed : q.open))) as HTMLButtonElement;
+        b.addEventListener('click', (e) => open(i, e));
+        list.append(h('li', {}, b));
+      });
+      const rest = parts.length - shown;
+      const lastDone = shown === 0 || parts[shown - 1].goals.every((g) => done.has(g.id));
+      const note = rest > 0 ? h('p.small.muted.cl-queue-note', { role: 'status' }, lastDone ? t(q.waiting) : t(q.left).replace('{n}', String(rest))) : null;
+      return h('nav.cl-queue', { 'aria-label': t(q.title) }, h('b.cl-queue-head', {}, t(q.title)), list, note);
+    };
+    // Hints the learner opened and answers they revealed stay so when the panel is drawn again.
+    const openHints = new Set<string>();
+    const revealed = new Set<string>();
     const render = () => {
+      // The panel is drawn anew when a goal is reached or a ticket arrives: the element in focus
+      // keeps the focus (by its data-sk key, or else by its place among the panel's controls), and
+      // the column keeps its scroll (accessibility review C2, 30.12.2026, ДОС-1/2).
+      const focusable = 'button, input, select, textarea, a[href], [tabindex]';
+      const fe = document.activeElement as HTMLElement | null;
+      const inside = !!fe && fe !== steps && steps.contains(fe);
+      const key = inside ? (fe!.closest<HTMLElement>('[data-sk]')?.dataset.sk ?? null) : null;
+      const index = inside ? [...steps.querySelectorAll(focusable)].indexOf(fe!) : -1;
+      const scroll = steps.scrollTop;
       listeners = [];
       pop.hide();
       clear(steps);
-      steps.append(h('nav.cl-parts', { 'aria-label': t(UI.parts) }, ...pages.map((p, i) => {
+      draw();
+      steps.scrollTop = scroll;
+      if (!inside) return;
+      const back = (key ? steps.querySelector<HTMLElement>(`[data-sk="${CSS.escape(key)}"]`) : null)
+        ?? (index >= 0 && !key ? steps.querySelectorAll<HTMLElement>(focusable)[index] : null)
+        ?? steps.querySelector<HTMLElement>('.cl-part-title');
+      back?.focus({ preventScroll: true });
+    };
+    const draw = () => {
+      if (queued) {
+        steps.append(queueNav());
+        if (visible() === 0) return;
+        if (current >= visible()) current = visible() - 1;
+      } else steps.append(h('nav.cl-parts', { 'aria-label': t(UI.parts) }, ...pages.map((p, i) => {
         const all = p.goals.length > 0 && p.goals.every((g) => done.has(g.id));
-        const b = h('button.cl-part-tab', { type: 'button', 'aria-current': i === current ? 'step' : undefined, 'data-done': all ? '1' : undefined, title: t(p.title), 'aria-label': `${p.isIntro ? '0' : String(i - offset + 1)}. ${t(p.title)}` }, p.isIntro ? '0' : String(i - offset + 1)) as HTMLButtonElement;
+        const b = h('button.cl-part-tab', { type: 'button', 'data-sk': `part:${i}`, 'aria-current': i === current ? 'step' : undefined, 'data-done': all ? '1' : undefined, title: t(p.title), 'aria-label': `${p.isIntro ? '0' : String(i - offset + 1)}. ${t(p.title)}${all ? `, ${t(UI.partReached)}` : ''}` }, p.isIntro ? '0' : String(i - offset + 1)) as HTMLButtonElement;
         b.addEventListener('click', (e) => open(i, e));
         return b;
       })));
       const file = drawerFile && def.files?.[drawerFile];
       if (file) {
-        const close = h('button.btn.small.ghost.cl-drawer-close', { type: 'button', 'aria-label': t(UI.close), title: t(UI.close) }, '×') as HTMLButtonElement;
+        const close = h('button.btn.small.ghost.cl-drawer-close', { type: 'button', 'data-sk': 'drawer-close', 'aria-label': t(UI.close), title: t(UI.close) }, '×') as HTMLButtonElement;
         close.addEventListener('click', () => { drawerFile = null; render(); stage.focus?.(); });
         steps.append(h('section.cl-drawer', { 'aria-label': t(file.title) }, h('div.cl-drawer-head', {}, h('b', {}, t(file.title)), close), file.widget.widget(ctx)));
       }
@@ -146,28 +204,37 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
         for (const g of p.goals) {
           const whyEl = h('p.cl-why', { hidden: !whyNow.get(g.id) || done.has(g.id) }, whyNow.get(g.id) ?? '');
           whyEls.set(g.id, whyEl);
-          const hint = h('div.cl-hint', { hidden: true }, text(t(g.hint)));
+          const hintOpen = openHints.has(g.id);
+          const hint = h('div.cl-hint', { hidden: !hintOpen }, text(t(g.hint)));
           if (g.answer) {
             // A command the learner builds alone: the parts first, the whole command only on a second request.
             const answer = text(t(g.answer));
             answer.classList.add('cl-answer');
-            answer.hidden = true;
-            const reveal = h('button.btn.small.ghost.cl-reveal', { type: 'button' }, t(UI.showAnswer)) as HTMLButtonElement;
-            reveal.addEventListener('click', () => { answer.hidden = false; reveal.remove(); });
-            hint.append(reveal, answer);
+            answer.hidden = !revealed.has(g.id);
+            if (revealed.has(g.id)) hint.append(answer);
+            else {
+              const reveal = h('button.btn.small.ghost.cl-reveal', { type: 'button', 'data-sk': `reveal:${g.id}` }, t(g.answerLabel ?? UI.showAnswer)) as HTMLButtonElement;
+              reveal.addEventListener('click', () => { answer.hidden = false; revealed.add(g.id); reveal.remove(); });
+              hint.append(reveal, answer);
+            }
           }
-          const btn = h('button.cl-goal', { type: 'button', 'aria-expanded': 'false' }, h('span.cl-tick', { 'aria-hidden': 'true' }, done.has(g.id) ? '✓' : ''), h('span', {}, inlineCode(t(g.text)))) as HTMLButtonElement;
-          btn.addEventListener('click', () => { hint.hidden = !hint.hidden; btn.setAttribute('aria-expanded', String(!hint.hidden)); });
+          // The tick is hidden from screen readers, so the state is said in words (ДОС-2/1, C2).
+          const btn = h('button.cl-goal', { type: 'button', 'data-sk': `goal:${g.id}`, 'aria-expanded': String(hintOpen) }, h('span.cl-tick', { 'aria-hidden': 'true' }, done.has(g.id) ? '✓' : ''), h('span', {}, inlineCode(t(g.text))), h('span.sr-only', {}, ` — ${t(done.has(g.id) ? UI.goalReached : UI.goalOpen)}`)) as HTMLButtonElement;
+          btn.addEventListener('click', () => {
+            hint.hidden = !hint.hidden;
+            btn.setAttribute('aria-expanded', String(!hint.hidden));
+            if (hint.hidden) openHints.delete(g.id); else openHints.add(g.id);
+          });
           ul.append(h('li', { 'data-done': done.has(g.id) ? '1' : undefined }, btn, whyEl, hint));
         }
         steps.append(h('p.small.muted', {}, t(def.goalsNote)), ul);
       } else steps.append(recapBox(def, done));
-      if (current < pages.length - 1) {
+      if (current < visible() - 1) {
         // A complete part stays open, so the learner still sees the answers to its
         // questions («Верно» and the explanation); the way on is the highlighted button.
         const complete = p.goals.length > 0 && p.goals.every((g) => done.has(g.id));
         if (complete) steps.append(h('p.small.cl-part-done', { role: 'status' }, t(UI.partDone)));
-        const next = h(complete ? 'button.btn.small.primary.cl-next' : 'button.btn.small.cl-next', { type: 'button' }, `${t(UI.next)} ${t(pages[current + 1].title)}`) as HTMLButtonElement;
+        const next = h(complete ? 'button.btn.small.primary.cl-next' : 'button.btn.small.cl-next', { type: 'button', 'data-sk': 'next' }, `${t(UI.next)} ${t(pages[current + 1].title)}`) as HTMLButtonElement;
         next.addEventListener('click', (e) => open(current + 1, e));
         steps.append(next);
       }
@@ -180,6 +247,15 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
       const f = await stage.facts(done);
       // Before this round's checks: only the goals the stage restored decide where a reload opens.
       let moved = false;
+      // New arrivals of a queue: the list grows. A learner on the last ticket, already closed, is taken to
+      // the one that has just arrived; one who went back to an earlier ticket stays there.
+      const nowShown = arrivedParts();
+      if (nowShown !== shown) {
+        const onLast = current === visible() - 1 && (pages[current]?.goals ?? []).every((g) => done.has(g.id));
+        shown = nowShown;
+        if (onLast && positioned) current = visible() - 1;
+        moved = true;
+      }
       if (!positioned) {
         // After a reload the stage brings back the reached goals: open the part
         // the learner was on in this tab, or else the first part with goals
@@ -187,7 +263,9 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
         positioned = true;
         const stored = Number(sessionStorage.getItem(def.partKey) ?? NaN);
         const left = pages.findIndex((p) => p.goals.length > 0 && !p.goals.every((g) => done.has(g.id)));
-        const target = Number.isInteger(stored) && stored >= 0 && stored < pages.length ? stored : done.size === 0 ? current : left < 0 ? pages.length - 1 : left;
+        const target0 = Number.isInteger(stored) && stored >= 0 && stored < pages.length ? stored : done.size === 0 ? current : left < 0 ? pages.length - 1 : left;
+        // A queue opens no further than the last part that has arrived.
+        const target = Math.max(0, Math.min(target0, visible() - 1));
         if (target !== current) { current = target; moved = true; }
       }
       last = f;
@@ -199,7 +277,7 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
         }
       }
       let changed = moved || done.size !== previousCount;
-      for (const part of def.parts) for (const g of part.goals) {
+      for (const part of def.parts.slice(0, shown)) for (const g of part.goals) {
         if (done.has(g.id)) continue;
         let ok = false;
         try {
@@ -228,11 +306,17 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
       }
     };
     let checking = false;
-    const stepsTimer = setInterval(() => {
-      if (checking) return;
+    let again = false;
+    const runCheck = () => {
+      if (checking) { again = true; return; }
       checking = true;
-      void check().finally(() => { checking = false; });
-    }, 2000);
+      void check().finally(() => {
+        checking = false;
+        if (again && !disposed) { again = false; runCheck(); }
+      });
+    };
+    checkNow = runCheck;
+    const stepsTimer = setInterval(() => { if (!checking) runCheck(); }, 2000);
     if (def.debugGlobal) (globalThis as Record<string, unknown>)[def.debugGlobal] = { done, facts: () => last, parts: def.parts, type: (c: string, run = true) => stage.type(c, run) };
 
     stopAll = () => {

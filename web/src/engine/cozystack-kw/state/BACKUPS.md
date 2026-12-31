@@ -192,8 +192,23 @@ spec:
 ```
 
 The BackupJob goes through `Running` to `Succeeded`; its `backupRef` refers
-to a `backups.cozystack.io/Backup` with phase `Ready`. The RestoreJob reaches
-`Succeeded` after the target Cluster becomes healthy. A Plan uses the same
+to a `backups.cozystack.io/Backup` with phase `Ready`. A BackupClass without
+a strategy for the application's kind fails the BackupJob with `BackupClass
+"<class>" does not bind a strategy for Kind "<kind>"; see …` and Ready=False
+reason `BackupFailed` (backupclass_resolver.go). The target application of
+a RestoreJob must exist: it is ordered first as an empty app with the
+source's values, and a missing one fails the job at once with `target
+Postgres application not found: <ns>/<name> (deploy it before requesting a
+copy restore)` and Ready=False reason `RestoreFailed`
+(cnpgstrategy_controller.go:1913, golden 03). The RestoreJob reaches
+`Succeeded` after the target Cluster becomes healthy.
+
+Every Backup carries the finalizer `backups.cozystack.io/cleanup`
+(backup_controller.go). Deleting the Backup, which deleting its tenant's
+namespace does, deletes the cnpg.io Backup named in its driver metadata, or
+the Velero backup and its archive in the bucket; the real controller files a
+DeleteBackupRequest for that, which the bundle has no CRD for (golden 12:
+no Velero backup of a deleted tenant is left). A Plan uses the same
 `applicationRef` and `backupClassName`, plus `schedule: {type: cron,
 cron: "* * * * *"}`. It creates owned BackupJobs at schedule boundaries,
 named `<plan>-<scheduled time in Unix minutes>` (factory/backupjob.go).

@@ -32,22 +32,40 @@ export function newSeed(): string {
 
 /**
  * The tasks of one variant: every task without a pool, plus one task per pool
- * chosen by the seed. Authoring order is kept; the first task of a pool keeps
- * the pool's place.
+ * (or `Exam.draws[pool]` tasks) chosen by the seed. A task is not drawn next
+ * to a task already drawn that shares one of its `apart` tags (two tickets
+ * that break the same namespace); when every candidate conflicts, the pool
+ * draws among all of them. Authoring order is kept; the first task of a pool
+ * keeps the pool's place, and its drawn tasks stand there in drawing order.
+ * With one draw per pool and no `apart` tags, a seed draws what it drew
+ * before these two were added, so saved attempts keep their variant.
  */
 export function pickTasks(exam: Exam, seed: string): ExamTask[] {
   const r = rng(`${exam.id}:${seed}`);
   const pools = new Map<string, ExamTask[]>();
   for (const t of exam.tasks) if (t.pool) (pools.get(t.pool) ?? pools.set(t.pool, []).get(t.pool)!).push(t);
-  const chosen = new Map<string, ExamTask>();
-  for (const [pool, list] of pools) chosen.set(pool, list[Math.floor(r() * list.length)]);
+  const chosen = new Map<string, ExamTask[]>();
+  const tags = new Set<string>();
+  for (const [pool, list] of pools) {
+    const picks: ExamTask[] = [];
+    const n = Math.min(exam.draws?.[pool] ?? 1, list.length);
+    for (let k = 0; k < n; k++) {
+      const left = list.filter((t) => !picks.includes(t));
+      const free = left.filter((t) => !(t.apart ?? []).some((a) => tags.has(a)));
+      const from = free.length ? free : left;
+      const pick = from[Math.floor(r() * from.length)];
+      picks.push(pick);
+      for (const a of pick.apart ?? []) tags.add(a);
+    }
+    chosen.set(pool, picks);
+  }
   const out: ExamTask[] = [];
   const placed = new Set<string>();
   for (const t of exam.tasks) {
     if (!t.pool) out.push(t);
     else if (!placed.has(t.pool)) {
       placed.add(t.pool);
-      out.push(chosen.get(t.pool)!);
+      out.push(...chosen.get(t.pool)!);
     }
   }
   return out;
@@ -70,25 +88,35 @@ export function pickExplain(exam: Exam, seed: string): ExamExplain[] {
  * variant of the practical tasks: every pool of real tasks (the names of the
  * apps, the ports, which fault is planted) differs from the last attempt
  * whose seed is known, so the learner cannot repeat a memorised variant
- * (10 §6.1). Quiz pools may repeat. When no seed changes every such pool,
+ * (10 §6.1), and, while a pool has variants left, differs from every earlier
+ * attempt too. Quiz pools may repeat. When no seed changes every such pool,
  * the seed that changes the most of them wins.
  */
 export function retakeSeed(exam: Exam, history: readonly { mode: 'exam' | 'training'; seed?: string }[], fresh: () => string = newSeed, tries = 4000): string {
-  const last = [...history].reverse().find((h) => h.mode === 'exam' && h.seed)?.seed;
+  const past = history.filter((h) => h.mode === 'exam' && h.seed).map((h) => h.seed!);
   const first = fresh();
-  if (!last) return first;
+  if (!past.length) return first;
   const realPools = [...new Set(exam.tasks.filter((t) => t.pool && t.kind === 'real').map((t) => t.pool!))];
   if (!realPools.length) return first;
-  const choice = (seed: string) => new Map(pickTasks(exam, seed).filter((t) => t.pool).map((t) => [t.pool!, t.id]));
-  const before = choice(last);
+  const choice = (seed: string) => {
+    const m = new Map<string, string>();
+    for (const t of pickTasks(exam, seed)) if (t.pool) m.set(t.pool, [m.get(t.pool), t.id].filter(Boolean).join(' '));
+    return m;
+  };
+  const before = choice(past[past.length - 1]);
+  const seen = new Map<string, Set<string>>(realPools.map((p) => [p, new Set<string>()]));
+  for (const s of past) { const c = choice(s); for (const p of realPools) seen.get(p)!.add(c.get(p) ?? ''); }
+  // Ranked first by the pools that differ from the last attempt, then by the
+  // pools whose choice no earlier attempt had: a third attempt does not get
+  // back the first one's tasks while a pool still has a variant left.
+  const rank = (now: Map<string, string>) => [realPools.filter((p) => now.get(p) !== before.get(p)).length, realPools.filter((p) => !seen.get(p)!.has(now.get(p) ?? '')).length];
   let best = first;
-  let bestChanged = -1;
+  let bestRank = [-1, -1];
   for (let i = 0; i < tries; i++) {
     const seed = i === 0 ? first : fresh();
-    const now = choice(seed);
-    const changed = realPools.filter((p) => now.get(p) !== before.get(p)).length;
-    if (changed === realPools.length) return seed;
-    if (changed > bestChanged) [best, bestChanged] = [seed, changed];
+    const r = rank(choice(seed));
+    if (r[1] === realPools.length) return seed;
+    if (r[0] > bestRank[0] || (r[0] === bestRank[0] && r[1] > bestRank[1])) [best, bestRank] = [seed, r];
   }
   return best;
 }
@@ -173,7 +201,7 @@ export function lintExam(exam: Exam): string[] {
   const pools = new Map<string, ExamTask[]>();
   for (const t of exam.tasks) if (t.pool) (pools.get(t.pool) ?? pools.set(t.pool, []).get(t.pool)!).push(t);
   for (const [p, list] of pools) {
-    if (list.length < 2) out.push(`pool "${p}" has a single task`);
+    if (list.length < Math.max(2, (exam.draws?.[p] ?? 1) + 1)) out.push(`pool "${p}" has too few tasks for its draws`);
     if (new Set(list.map((t) => t.weight)).size > 1) out.push(`pool "${p}" mixes weights`);
     if (new Set(list.map((t) => !!t.critical)).size > 1) out.push(`pool "${p}" mixes critical and non-critical tasks`);
   }
@@ -195,6 +223,8 @@ export interface ProtocolTask {
   critical: boolean;
   beyond: boolean;
   result: number;
+  /** A real task: which of its goals held when the attempt ended. */
+  goals?: { id: string; held: boolean }[];
 }
 
 /** The exam protocol (10 §11): what was checked and how; it is not a certificate. */

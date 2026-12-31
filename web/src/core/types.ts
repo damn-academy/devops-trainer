@@ -843,7 +843,8 @@ export interface PredictOutputItem extends QuizBase {
 /** Click the line with the bug. `why` explains lines that are tempting but fine. */
 export interface BugfindItem extends QuizBase {
   kind: 'bugfind';
-  code: string;
+  /** The listing; a `Bi` when the lines are prose to translate. Both languages keep the same line numbers. */
+  code: string | Bi;
   lang?: string;
   /** 1-based numbers of the buggy lines (any one of them counts). */
   bug: number[];
@@ -929,6 +930,8 @@ export interface Exam {
   /** Doc sources open in the DL5 viewer; nothing else is reachable. */
   allowedDocs: DocSource[];
   tasks: ExamTask[];
+  /** How many tasks a pool gives one variant (default 1), e.g. two tickets from the pool `ticket`. */
+  draws?: Record<string, number>;
   /** The situation in business words, as cards from a tracker (10 §6.1). */
   story?: Bi;
   /** 'block' (default); 'oncall' — the on-call shift; 'capstone' — the final exam. */
@@ -976,6 +979,8 @@ export type ExamTask = {
   required?: boolean;
   beyond?: boolean;
   pool?: string;
+  /** Tags of what the task changes on a shared platform: a variant never draws two tasks with a common tag (engine/quiz/exam.ts pickTasks). */
+  apart?: string[];
 } & (
   | { kind: 'task'; setup: TerminalSetup; task: Task }
   | { kind: 'quiz'; item: QuizItem; listen?: ExamListen }
@@ -1077,6 +1082,8 @@ export interface RealTask {
   paste?: { label: Bi; accept: RegExp[] };
   /** The task needs something the course never showed (DL5): tokens the mentor must never say. */
   solutionTokens?: string[];
+  /** How the task is solved, shown on the result page when it did not fully count (never during the attempt). */
+  solution?: Bi;
 }
 
 export interface RealGoal {
@@ -1401,6 +1408,11 @@ export interface WidgetCtx {
    * with their checks (a string list there broke every in-tab exam lab on 24.12.2026).
    */
   examTasks?: string[];
+  /**
+   * Set by exam pages with `Exam.inTab`: a widget whose registration sets `reportsReady` calls it once its
+   * platform is prepared and the learner can work, and the exam clock starts then (СЕР-2/4 of 29.12.2026).
+   */
+  ready?(): void;
 }
 
 /** An engine-specific section kind (`{ kind: 'widget', widget: id }`). */
@@ -1411,6 +1423,8 @@ export interface WidgetReg {
    * progress), so a page that shows it loads the whole course first.
    */
   wholeCourse?: boolean;
+  /** The widget calls `WidgetCtx.ready` in exam mode once the learner can work, so the exam clock waits for it. */
+  reportsReady?: boolean;
   mount(el: HTMLElement, props: unknown, ctx: WidgetCtx): Mounted;
 }
 
