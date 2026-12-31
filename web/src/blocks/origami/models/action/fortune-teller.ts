@@ -80,30 +80,24 @@ export const fortuneTeller: ModelDef = {
   ],
   final: {
     shaping: [
-      // The fingers in the pockets: the middle lines fold in and the diagonals fold out,
-      // so the four corners rise. Deeper bends make the stacked flaps collide in the solver.
-      { kind: 'bend', line: L.now([0.5, 0], [0.5, 1]), angle: -80 },
-      { kind: 'bend', line: L.now([0, 0.5], [1, 0.5]), angle: -80 },
-      { kind: 'bend', line: L.now([0, 0], [1, 1]), angle: 125 },
-      { kind: 'bend', line: L.now([0, 1], [1, 0]), angle: 125 },
+      // The fingers in the pockets: the middle lines fold in and the diagonals fold out, so
+      // the four corners rise. At the centre eight creases meet at 45°: the corners stand
+      // at 70° when the middle lines fold by 140° and the diagonals by 65° (rigid vertex).
+      { kind: 'fold', crease: 'half-h', angle: -140, sense: 'viewer' },
+      { kind: 'fold', crease: 'half-v', angle: -140, sense: 'viewer' },
+      { kind: 'fold', crease: 'diag-a', angle: 65, sense: 'viewer' },
+      { kind: 'fold', crease: 'diag-b', angle: 65, sense: 'viewer' },
     ],
     view: { yaw: 20, pitch: 45 },
     action: {
       kind: 'talk',
-      frames: [
-        [
-          { kind: 'bend', line: L.now([0.5, 0], [0.5, 1]), angle: -80 },
-          { kind: 'bend', line: L.now([0, 0.5], [1, 0.5]), angle: -40 },
-          { kind: 'bend', line: L.now([0, 0], [1, 1]), angle: 100 },
-          { kind: 'bend', line: L.now([0, 1], [1, 0]), angle: 100 },
-        ],
-        [
-          { kind: 'bend', line: L.now([0.5, 0], [0.5, 1]), angle: -40 },
-          { kind: 'bend', line: L.now([0, 0.5], [1, 0.5]), angle: -80 },
-          { kind: 'bend', line: L.now([0, 0], [1, 1]), angle: 100 },
-          { kind: 'bend', line: L.now([0, 1], [1, 0]), angle: 100 },
-        ],
-      ],
+      frames: [140, 80].map((mid) => [
+        // The same rigid family as the ending: the diagonals fold by about half the middle lines.
+        { kind: 'fold' as const, crease: 'half-h', angle: -mid, sense: 'viewer' as const },
+        { kind: 'fold' as const, crease: 'half-v', angle: -mid, sense: 'viewer' as const },
+        { kind: 'fold' as const, crease: 'diag-a', angle: mid === 140 ? 65 : 34, sense: 'viewer' as const },
+        { kind: 'fold' as const, crease: 'diag-b', angle: mid === 140 ? 65 : 34, sense: 'viewer' as const },
+      ]),
     },
   },
   expect: {

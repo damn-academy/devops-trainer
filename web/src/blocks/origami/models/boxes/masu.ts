@@ -136,15 +136,22 @@ function folds(a: Vec2, b: Vec2, angle: number): Shaping[] {
  * as a valley (positive) or mountain (negative) seen from the white side, which faced up
  * at step 0: the walls rise towards it, so it ends inside the box.
  */
+// The flaps inside the walls are exactly as tall as the walls, so their lower crease meets the
+// wall's bottom crease. They lean in by a few degrees: a sheet without thickness would
+// otherwise lie in the wall's own plane and show through it in the picture.
+const LEAN = 3;
+
 export const MASU_RAISED: Shaping[] = [
-  // The long walls rise off the floor; the tip of the corner folded inside them lies on the floor.
+  // The long walls rise off the floor; the corner folded inside them leans on the wall and
+  // its tip lies on the floor.
   ...folds([0.25, 0.5], [0.5, 0.25], 90),
-  ...folds([0, 0.25], [0.25, 0], 90),
+  ...folds([0.125, 0.375], [0.375, 0.125], 180 - LEAN),
+  ...folds([0, 0.25], [0.25, 0], 90 - LEAN),
   // The end walls rise along the precrease, the opened corner wraps over their top edge
   // and into the box, and its tip lies on the floor.
   ...folds([0.25, 0.5], [0.5, 0.75], 90),
-  ...folds([0, 0.5], [0.5, 1], 178),
-  ...folds([0, 0.75], [0.25, 1], -90),
+  ...folds([0, 0.5], [0.5, 1], 180 - LEAN),
+  ...folds([0, 0.75], [0.25, 1], -(90 - LEAN)),
   // The corner gusset folds in half along the middle line and lies flat against the end
   // wall, under the wrapped corner; the long wall turns to it at a right angle.
   ...folds([0, 0.5], [0.25, 0.5], -178),
@@ -180,7 +187,8 @@ export const masu: ModelDef = {
   ],
   final: {
     shaping: MASU_RAISED,
-    view: { yaw: 35, pitch: 35 },
+    // Looking at a wall from above and a little to the side (the walls run diagonally on the sheet).
+    view: { yaw: -30, pitch: 55 },
   },
   expect: {
     // Hand check: the opened corners tl and br stay at (0, 1) and (1, 0); the
