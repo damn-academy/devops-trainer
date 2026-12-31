@@ -42,6 +42,8 @@ export interface SimInput {
   theta0?: Float64Array;
   /** Vertices held in place. */
   fixed?: number[];
+  /** Vertices that may be welded (see SimParams.weld): those on the sides of slits. Without it nothing is welded. */
+  weldable?: ArrayLike<number>;
 }
 
 export interface SimParams {
@@ -54,6 +56,13 @@ export interface SimParams {
   drag: number;
   /** Bars shorter than this are treated as this long when their stiffness is computed. */
   minBar: number;
+  /**
+   * Weldable vertices (SimInput.weldable) joined by a triangle edge shorter than this on the flat sheet move as one vertex.
+   * The strip a slit cuts away is a thousandth of the sheet wide, and the creases clipped to its
+   * sides leave edges a few ten-thousandths long and sliver triangles; their hinges get forces
+   * divided by a sliver's height and spin, and the solve never settles.
+   */
+  weld: number;
 }
 
 export const DEFAULTS: SimParams = {
@@ -64,7 +73,65 @@ export const DEFAULTS: SimParams = {
   percentDamping: 0.45,
   drag: 0.995,
   minBar: 0.02,
+  weld: 1.5e-3,
 };
+
+/**
+ * Representative vertex per vertex: the vertices joined by triangle edges shorter than `weld`
+ * on the flat sheet are merged, shortest edges first, as long as a merged group stays within
+ * `weld` of its representative.
+ */
+export function weldMap(rest: Float64Array, tris: Uint32Array, weld: number, weldable?: ArrayLike<number>): Uint32Array {
+  const n = rest.length / 3;
+  const rep = new Uint32Array(n);
+  for (let i = 0; i < n; i++) rep[i] = i;
+  if (!(weld > 0) || !weldable) return rep;
+  const find = (i: number): number => {
+    while (rep[i] !== i) i = rep[i] = rep[rep[i]];
+    return i;
+  };
+  const edges: [number, number, number][] = [];
+  for (let t = 0; t < tris.length / 3; t++)
+    for (let i = 0; i < 3; i++) {
+      const a = tris[3 * t + i], b = tris[3 * t + ((i + 1) % 3)];
+      const l = dist3(rest, a, b);
+      if (l < weld && (weldable[a] || weldable[b])) edges.push([l, Math.min(a, b), Math.max(a, b)]);
+    }
+  edges.sort((x, y) => x[0] - y[0]);
+  for (const [, a, b] of edges) {
+    const ra = find(a), rb = find(b);
+    if (ra === rb || dist3(rest, ra, rb) >= weld) continue;
+    if (ra < rb) rep[rb] = ra;
+    else rep[ra] = rb;
+  }
+  // A sliver: a vertex closer than `weld` to the opposite edge of a triangle, but off its line, joins the nearer
+  // end of that edge, when that end is within four times `weld` (the bridge of paper a slit
+  // leaves at its end is a thousandth wide and a few thousandths long).
+  const far = 4 * weld;
+  for (let pass = 0; pass < 4; pass++) {
+    let changed = false;
+    for (let t = 0; t < tris.length / 3; t++)
+      for (let i = 0; i < 3; i++) {
+        const v = find(tris[3 * t + i]), a = find(tris[3 * t + ((i + 1) % 3)]), b = find(tris[3 * t + ((i + 2) % 3)]);
+        if (v === a || v === b || a === b || !weldable[tris[3 * t + i]]) continue;
+        const ex = rest[3 * b] - rest[3 * a], ey = rest[3 * b + 1] - rest[3 * a + 1];
+        const el = Math.hypot(ex, ey);
+        if (el < 1e-12) continue;
+        const h = Math.abs((rest[3 * v] - rest[3 * a]) * ey - (rest[3 * v + 1] - rest[3 * a + 1]) * ex) / el;
+        // A vertex on the line of the edge (a crease ending on a straight edge) is no sliver.
+        if (h >= weld || h < 1e-6) continue;
+        const da = dist3(rest, v, a), db = dist3(rest, v, b);
+        const w = da <= db ? a : b;
+        if (Math.min(da, db) >= far) continue;
+        if (v < w) rep[w] = v;
+        else rep[v] = w;
+        changed = true;
+      }
+    if (!changed) break;
+  }
+  for (let i = 0; i < n; i++) rep[i] = find(i);
+  return rep;
+}
 
 const key = (a: number, b: number) => (a < b ? a * 1048576 + b : b * 1048576 + a);
 
@@ -72,6 +139,11 @@ export class Sim {
   readonly n: number;
   readonly tris: Uint32Array;
   readonly rest: Float64Array;
+  /** Representative vertex per vertex (see SimParams.weld); a vertex that is not its own follows its representative. */
+  readonly rep: Uint32Array;
+  private followers: Uint32Array;
+  /** The lowest wing height a hinge force divides by (the weld distance on a sheet with slits, else none). */
+  private minWing: number;
   pos: Float64Array;
   vel: Float64Array;
   private force: Float64Array;
@@ -105,12 +177,31 @@ export class Sim {
     const P = (this.params = { ...DEFAULTS, ...params });
     this.rest = input.rest;
     this.n = input.rest.length / 3;
-    this.tris = input.tris;
+    // port: very short edges are welded, and the triangles they collapse are left out.
+    const rep = (this.rep = weldMap(input.rest, input.tris, P.weld, input.weldable));
+    this.minWing = input.weldable ? P.weld : 0;
+    const kept: number[] = [];
+    for (let t = 0; t < input.tris.length / 3; t++) {
+      const a = rep[input.tris[3 * t]], b = rep[input.tris[3 * t + 1]], c = rep[input.tris[3 * t + 2]];
+      if (a === b || b === c || a === c) continue;
+      // A welded triangle whose corners came to lie on one line has no shape to keep.
+      if (input.weldable) {
+        const r = input.rest;
+        const cr = (r[3 * b] - r[3 * a]) * (r[3 * c + 1] - r[3 * a + 1]) - (r[3 * b + 1] - r[3 * a + 1]) * (r[3 * c] - r[3 * a]);
+        const lmax = Math.max(dist3(r, a, b), dist3(r, b, c), dist3(r, a, c));
+        if (Math.abs(cr) / lmax < 1e-6) continue;
+      }
+      kept.push(a, b, c);
+    }
+    this.tris = Uint32Array.from(kept);
+    const fol: number[] = [];
+    for (let i = 0; i < this.n; i++) if (rep[i] !== i) fol.push(i);
+    this.followers = Uint32Array.from(fol);
     this.pos = Float64Array.from(input.start ?? input.rest);
     this.vel = new Float64Array(this.n * 3);
     this.force = new Float64Array(this.n * 3);
     this.fixed = new Uint8Array(this.n);
-    for (const v of input.fixed ?? []) this.fixed[v] = 1;
+    for (const v of input.fixed ?? []) this.fixed[rep[v]] = 1;
 
     // Edges of the triangles: bars, and the triangles on each side.
     const nt = this.tris.length / 3;
@@ -138,7 +229,13 @@ export class Sim {
 
     // Hinges: every interior edge; listed ones carry their targets.
     const listed = new Map<number, number>();
-    input.hinges.forEach((h, i) => listed.set(key(h.a, h.b), i));
+    input.hinges.forEach((h, i) => {
+      if (rep[h.a] === rep[h.b]) return;
+      // Welding can lay a flat seam on a fold beside it: the folded hinge keeps the edge.
+      const k = key(rep[h.a], rep[h.b]);
+      const j = listed.get(k);
+      if (j === undefined || Math.abs(h.target) > Math.abs(input.hinges[j].target)) listed.set(k, i);
+    });
     const H: { a: number; b: number; w1: number; w2: number; t1: number; t2: number; k: number; target: number; src: number }[] = [];
     for (const [k, [a, b, t1]] of left) {
       const t2 = right.get(k);
@@ -170,6 +267,7 @@ export class Sim {
       if (ang) this.nominal.set(ang, 3 * t);
     }
     this.normals = new Float64Array(nt * 3);
+    this.syncFollowers();
     this.computeNormals();
     this.theta = new Float64Array(H.length);
     if (input.theta0) {
@@ -184,6 +282,18 @@ export class Sim {
     let maxFreq = 0;
     for (let i = 0; i < this.barK.length; i++) maxFreq = Math.max(maxFreq, Math.sqrt(this.barK[i]));
     this.dt = (1 / (2 * Math.PI * maxFreq)) * 0.9;
+  }
+
+  /** Welded vertices take the position and velocity of their representative. */
+  private syncFollowers(): void {
+    const p = this.pos, v = this.vel, rep = this.rep;
+    for (const i of this.followers) {
+      const r = rep[i];
+      for (let k = 0; k < 3; k++) {
+        p[3 * i + k] = p[3 * r + k];
+        v[3 * i + k] = v[3 * r + k];
+      }
+    }
   }
 
   /** Set the target of an input hinge. */
@@ -273,7 +383,10 @@ export class Sim {
       const c1 = pr1 / cl, c2 = pr2 / cl;
       const ang = this.hK[i] * (this.target[i] - this.theta[i]);
       const t1 = 3 * this.hT1[i], t2 = 3 * this.hT2[i];
-      const g1 = ang / h1, g2 = ang / h2;
+      // port: on a sheet with slits, a wing lower than the weld distance is taken as that high, so
+      // the torque of a sliver triangle beside a slit does not turn into a force that throws it around.
+      const hm = this.minWing;
+      const g1 = ang / Math.max(h1, hm), g2 = ang / Math.max(h2, hm);
       for (let k = 0; k < 3; k++) {
         const n1 = N[t1 + k], n2 = N[t2 + k];
         F[w1 + k] -= g1 * n1;
@@ -333,6 +446,7 @@ export class Sim {
       }
       vmax = Math.max(vmax, Math.abs(v[3 * i]) + Math.abs(v[3 * i + 1]) + Math.abs(v[3 * i + 2]));
     }
+    this.syncFollowers();
     this.steps++;
     return vmax;
   }
