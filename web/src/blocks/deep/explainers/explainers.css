@@ -198,3 +198,9 @@
 .dx > .task-completion { padding: 8px 12px; border-radius: var(--r); }
 .dx-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .dx-term.dx-wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* The first-touch mark (Scene.firstTouch): an outline that pulses and a label in the flow after the control. */
+.dx-touch { outline: 2px solid var(--link); outline-offset: 3px; border-radius: var(--r); animation: dx-touch 1.6s ease-in-out infinite; }
+.dx-touch-label { display: inline-block; margin: 0 6px; font-family: var(--font-ui); font-size: 0.82rem; font-weight: 600; color: var(--link); white-space: nowrap; }
+@keyframes dx-touch { 0%, 100% { outline-color: var(--link); } 50% { outline-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .dx-touch { animation: none; } }
+[data-calm] .dx-touch { animation: none; }
