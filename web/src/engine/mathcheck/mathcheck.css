@@ -1,0 +1,36 @@
+/* The mathcheck widgets: a task with an answer field (`mathcheck`) and a
+   displayed formula (`formula`). Colours from the tokens. */
+
+.mc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; font-family: var(--font-ui); min-width: 0; }
+.mc-title { margin: 0; }
+.mc-prompt { font-family: var(--font-text, inherit); }
+.mc-prompt p { margin: 0 0 0.5em; }
+.mc-input { display: grid; gap: 6px; min-width: 0; }
+.mc-label { font-weight: 600; }
+.mc-visual { min-height: 48px; }
+.mc-field, math-field.mc-field { display: block; width: 100%; box-sizing: border-box; min-height: 48px; font-size: 1.25rem; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--ink); padding: 6px 8px; }
+math-field.mc-field:focus-within { outline: 2px solid var(--accent, var(--c-warn)); outline-offset: 1px; }
+.mc-textrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.mc-textrow > span { color: var(--ink-2); }
+.mc-text { flex: 1 1 14em; min-width: 0; font: 16px/1.3 var(--font-mono); min-height: 44px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--ink); padding: 0 8px; box-sizing: border-box; }
+.mc-preview { min-height: 1.8em; padding: 4px 8px; border-left: 3px solid var(--line-2); background: var(--bg-2); border-radius: var(--r); overflow-x: auto; }
+.mc-preview:empty { display: none; }
+.mc-preview-raw { font-family: var(--font-mono); }
+.mc-preview-err { color: var(--c-err); }
+.mc-format { margin: 0; }
+.mc-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.mc-actions .btn { min-height: 44px; touch-action: manipulation; }
+.mc-result { margin: 0; font-weight: 600; }
+.mc-result.ok { color: var(--c-ok); }
+.mc-result.err { color: var(--c-err); }
+.mc-result.neutral { color: var(--ink-2); }
+.mc-why, .mc-hint { padding: 8px 12px; border-left: 3px solid var(--c-warn); background: var(--c-warn-bg); border-radius: var(--r); line-height: 1.45; }
+.mc-why p, .mc-hint p { margin: 0; display: inline; }
+.mc-hints { display: grid; gap: 6px; }
+.mc-hints:empty, .mc-goals:empty { display: none; }
+.mc-goals ul { list-style: none; padding: 0; margin: 0; }
+.mc-goals li.done { color: var(--c-ok); }
+.mc-tex-error { color: var(--c-err); font-family: var(--font-mono); }
+.mc-tex-display, .mc-formula .katex-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
+.mc-formula { margin: 1em 0; text-align: center; min-width: 0; }
+.quiz-item[data-kind='math'] .mc-input { margin: 6px 0; }

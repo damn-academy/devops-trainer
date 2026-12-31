@@ -148,6 +148,10 @@ export function lintQuizItem(q: QuizItem, where: string, issues: LintIssue[]): v
         }
       }
       break;
+    case 'math':
+      if (!q.spec && !q.gen) issues.push({ level: 'error', where, msg: 'math needs a spec or a generator' });
+      if (q.spec && q.gen) issues.push({ level: 'error', where, msg: 'math takes either a spec or a generator, not both' });
+      break;
     case 'predict-output':
       if (!q.command.trim() && !q.program?.src.trim()) issues.push({ level: 'error', where, msg: 'predict-output needs a command or a program' });
       if (q.options) {

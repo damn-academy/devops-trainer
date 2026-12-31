@@ -16,6 +16,8 @@ export function precacheable(file: string): boolean {
   if (file.startsWith('pyodide/')) return false;
   if (/(^|\/)(?:libv86|v86|rv64)[^/]*\.(wasm|js|bin|img)$/.test(file)) return false;
   if (file === 'sw.js' || file.startsWith('.vite/')) return false;
+  // KaTeX's fallback fonts for browsers without WOFF2 (engine/mathcheck): every supported browser takes the .woff2 files.
+  if (/(^|\/)KaTeX_[\w-]+\.(?:woff|ttf)$/.test(file)) return false;
   // The pages of the language sections (core/share.ts) are the same app as index.html with their own preview.
   if (/^[a-z]{2}\//.test(file) && file.endsWith('.html')) return false;
   // The Az.js morphology dictionaries (about 11 MB) load on first use by a text trainer (engine/textkit/morph.ts).

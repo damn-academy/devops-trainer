@@ -5,13 +5,13 @@
 
 import { answeredQuiz, externalButton } from '../ai/external-panel';
 import { shuffle } from './shuffle';
-import { instantiate, seedFor } from './params';
+import { instantiate, seedFor, seedOf } from './params';
 export { shuffle };
 import { clear, h, icon } from '../../core/dom';
 import { bi, t, UI, type Bi } from '../../core/i18n';
 import { renderInline, renderMd } from '../../core/markdown';
 import { store } from '../../core/store';
-import type { Confidence, Mounted, QText, QuizGrade, QuizItem } from '../../core/types';
+import type { Confidence, MathItem, Mounted, QText, QuizGrade, QuizItem } from '../../core/types';
 import { fullLine, gradeBugfind, gradeFill, gradeLabel, gradeMatch, gradeMcq, gradeMulti, gradeOrder, gradePredict } from './grade';
 
 export interface QuizCtx {
@@ -71,6 +71,8 @@ export function mountQuiz(root: HTMLElement, source: QuizItem, ctx: QuizCtx, fre
   let hasAnswer: () => boolean = () => false;
   /** Put a saved answer back into the controls. */
   let restore: (a: unknown) => void = () => {};
+  /** Shows a restored answer's result; set when a saved answer is restored. */
+  let restoredGrade: (() => void) | null = null;
   const body = h('div.q-body');
   const fire = (el: Element, type = 'change') => el.dispatchEvent(new Event(type));
   const update = () => {
@@ -304,6 +306,25 @@ export function mountQuiz(root: HTMLElement, source: QuizItem, ctx: QuizCtx, fre
       };
       break;
     }
+    case 'math': {
+      // The formula field, the preview and the checker live in engine/mathcheck and load on first use.
+      const seed = seedFor(item.id, ctx.context) ?? seedOf(item.id);
+      let field: { value(): unknown; has(): boolean; restore(a: unknown): void } | null = null;
+      let pendingRestore: unknown;
+      answer = () => field?.value() ?? null;
+      hasAnswer = () => !!field?.has();
+      restore = (a) => { if (field) field.restore(a); else pendingRestore = a; };
+      void import('../mathcheck/quiz').then((m) => {
+        field = m.mountMathItem(body, root.querySelector<HTMLElement>('.q-prompt'), item as MathItem, seed, md, update, () => { if (!checkBtn.disabled) checkBtn.click(); });
+        if (pendingRestore !== undefined) {
+          field.restore(pendingRestore);
+          update();
+          if (field.has() && restoredGrade) restoredGrade();
+        }
+        update();
+      });
+      break;
+    }
   }
 
   update();
@@ -319,6 +340,8 @@ export function mountQuiz(root: HTMLElement, source: QuizItem, ctx: QuizCtx, fre
       ...g.feedback.map((b) => h('div.q-why', {}, md(b))),
     );
     if (extra) feedback.append(extra);
+    // The explanations of a math item hold formulas.
+    if (item.kind === 'math') void import('../mathcheck/tex').then((m) => m.typesetIn(feedback));
     if (!g.correct || item.kind === 'predict-output') {
       const again = h('button.btn.ghost', { type: 'button' }, icon('repeat'), t(UI.retry));
       again.addEventListener('click', () => {
@@ -348,6 +371,8 @@ export function mountQuiz(root: HTMLElement, source: QuizItem, ctx: QuizCtx, fre
         return { g: gradeBugfind(item, a as number) };
       case 'label':
         return { g: gradeLabel(item, a as Record<string, string>) };
+      case 'math':
+        return import('../mathcheck/quiz').then((m) => m.gradeMathItem(item, a)).then((g) => ({ g }));
     }
   };
 
@@ -400,6 +425,7 @@ export function mountQuiz(root: HTMLElement, source: QuizItem, ctx: QuizCtx, fre
       : item.kind === 'predict-output' && item.options ? bi('Выберите ожидаемый вывод команды из вариантов ниже.', 'Select the expected command output below.') : bi('Впишите ожидаемый вывод команды в поле ниже.', 'Enter the expected command output below.'),
     bugfind: (item.kind === 'bugfind' && item.action) || bi('Нажмите на строку кода, в которой находится ошибка.', 'Click the line of code that contains the error.'),
     label: bi('Выберите подпись для каждого номера на схеме в списках ниже.', 'Choose a label for each diagram number in the lists below.'),
+    math: bi('Впишите ответ в поле формулы или в текстовое поле ниже.', 'Enter the answer in the formula field or the text field below.'),
   };
   // A prompt that already asks to mark all correct options is not told so twice (review round 23.12.2026, note of the editor).
   const saysAll = item.kind === 'multi' && /(отметьте|выберите) все|(mark|select|choose|tick) all/i.test(t(item.prompt));
@@ -411,12 +437,14 @@ export function mountQuiz(root: HTMLElement, source: QuizItem, ctx: QuizCtx, fre
   root.append(h('div.quiz-item', { 'data-kind': item.kind, 'data-id': item.id }, prompt, guide, body, h('div.q-actions', {}, checkBtn), feedback));
   const saved = ctx.saved !== undefined ? ctx.saved : store.state.quiz[item.id]?.last;
   if (!fresh && (ctx.context === 'lesson' || ctx.saved !== undefined) && saved !== undefined) {
-    restore(saved);
-    if (hasAnswer()) {
+    // A math item mounts its field asynchronously: it shows the saved result once the field is there.
+    restoredGrade = () => {
       checkBtn.disabled = true;
       const a = answer();
       void Promise.resolve(grade(a)).then((r) => present(a, r));
-    }
+    };
+    restore(saved);
+    if (hasAnswer()) restoredGrade();
   }
   return {
     dispose: () => clear(root),

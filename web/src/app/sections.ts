@@ -43,6 +43,11 @@ const md = (b: Bi) => renderMd(t(b), { concept: conceptLink });
 
 const HOWTO: Bi = { ru: 'Как пользоваться схемой', en: 'How to use the diagram' };
 
+/** Typeset the $…$ formulas of a section of a lesson with `math: true`; KaTeX loads on first use. */
+function typesetLater(el: HTMLElement): void {
+  void import('../engine/mathcheck/tex').then((m) => m.typesetIn(el));
+}
+
 function howtoPanel(body: Bi, title?: Bi): HTMLElement {
   return h('div.howto', {}, h('p.howto-tag', {}, icon('play'), t(title ?? HOWTO)), prose(body));
 }
@@ -60,12 +65,14 @@ export function renderSection(s: Section, c: SectionCtx): { el: HTMLElement; mou
       }
       if (s.title) el.append(h('h2', {}, t(s.title)));
       el.append(prose(s.body));
+      if (c.lesson.math) typesetLater(el);
       if (!c.manualTextCompletion) onVisible(el, done, 0.25);
       return { el };
     }
     case 'callout': {
       el.classList.add(`callout`, `tone-${s.tone}`);
       el.append(h('p.callout-tag', {}, icon(s.tone === 'warn' || s.tone === 'cost' ? 'warn' : 'doc'), t(s.title ?? CALLOUT[s.tone])), prose(s.body), s.action ? h('p.callout-action', {}, h('a.btn.primary', { href: s.action.href }, t(s.action.label))) : '');
+      if (c.lesson.math) typesetLater(el);
       onVisible(el, done, 0.25);
       return { el };
     }
