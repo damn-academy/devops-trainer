@@ -3,7 +3,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { insideReverse, outsideReverse, valley } from '../../../../engine/fold/ops';
+import { insideReverse, outsideReverse } from '../../../../engine/fold/ops';
 import { O1 } from '../../../../engine/fold/axioms';
 import { P } from '../../../../engine/fold/refs';
 import { KITE, KITE_HALF, square } from './_kit';

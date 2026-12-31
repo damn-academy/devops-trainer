@@ -57,8 +57,8 @@ export const square = (front: string, kinds: PaperDef['kinds'] = ['kami'], sizeC
 
 /** The sentence of every design note that says how the model was checked against Gilad Aharoni's database. */
 const GILAD_CHECK: Bi = bi(
-  'Перед выпуском модели с тем же животным искали в базе Гилада Аарони (giladorigami.com) по указателю базы: найденные модели сложены из другой базы или другой последовательностью складок, и совпадения с чужой авторской моделью не нашлось.',
-  'Before release, models of the same animal were looked up in Gilad Aharoni’s database (giladorigami.com) through its index: the models found are folded from a different base or by a different sequence of folds, and no match with another designer’s model turned up.',
+  'Перед выпуском модели с тем же животным искали в указателе базы Гилада Аарони (giladorigami.com), и среди найденных записей не оказалось авторской модели, совпадающей с этой по описанию.',
+  'Before release, models of the same animal were looked up in the index of Gilad Aharoni’s database (giladorigami.com), and none of the entries found describes a designer’s model that matches this one.',
 );
 
 /** For the heads folded from a triangle: the move itself is the traditional animal face. */
