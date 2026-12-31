@@ -35,21 +35,21 @@ export const bullfinch: ModelDef = {
     },
     {
       do: [
-        outsideReverse({ line: O1(P.on(L.through(P.corner('bl'), P.corner('tr')), 0.28), P.on(L.through(P.corner('bl'), P.on(L.through(P.corner('br'), P.corner('tr')), 0.414214)), 0.230564)), moving: P.corner('bl') }),
+        outsideReverse({ line: O1(P.on(L.through(P.corner('bl'), P.corner('tr')), 0.28), P.on(L.through(P.corner('bl'), P.on(L.through(P.corner('br'), P.corner('tr')), Math.SQRT2 - 1)), 0.230564)), moving: P.corner('bl') }),
       ],
       say: bi("Выверните острый правый угол наружу обратной складкой, чтобы он смотрел вверх и вперёд: это голова.", "Outside-reverse fold the sharp right corner so it points up and forward: this is the head."),
       check: bi("Короткая голова поднята вправо и вверх над круглой грудкой.", "The short head is raised up and to the right above the round breast."),
     },
     {
       do: [
-        insideReverse({ line: O1(P.on(L.through(P.corner('bl'), P.corner('tr')), 0.08), P.on(L.through(P.corner('bl'), P.on(L.through(P.corner('br'), P.corner('tr')), 0.414214)), 0.075746)), moving: P.corner('bl') }),
+        outsideReverse({ line: O1(P.on(L.through(P.corner('bl'), P.corner('tr')), 0.08), P.on(L.through(P.corner('bl'), P.on(L.through(P.corner('br'), P.corner('tr')), Math.SQRT2 - 1)), 0.075746)), moving: P.corner('bl') }),
       ],
-      say: bi("Выверните кончик головы внутрь обратной складкой, чтобы получился короткий клюв.", "Inside-reverse fold the tip of the head to make a short beak."),
+      say: bi("Выверните кончик головы наружу обратной складкой, чтобы получился короткий клюв.", "Outside-reverse fold the tip of the head to make a short beak."),
       check: bi("Короткий клюв смотрит вправо и чуть вниз.", "The short beak points to the right and slightly down."),
     },
     {
       do: [
-        insideReverse({ line: O1(P.on(L.through(P.corner('tr'), P.corner('bl')), 0.22), P.on(L.through(P.on(L.through(P.corner('tl'), P.corner('tr')), 0.414214), P.corner('tr')), 0.887409)), moving: P.corner('tr') }),
+        insideReverse({ line: O1(P.on(L.through(P.corner('tr'), P.corner('bl')), 0.22), P.on(L.through(P.on(L.through(P.corner('tl'), P.corner('tr')), Math.SQRT2 - 1), P.corner('tr')), 0.887409)), moving: P.corner('tr') }),
       ],
       say: bi("Выверните левый угол внутрь обратной складкой, чтобы короткий хвост чуть приподнялся.", "Inside-reverse fold the left corner so the short tail lifts slightly."),
       check: bi("Хвост чуть приподнят, и снегирь сидит, нахохлившись.", "The tail lifts a little, and the bullfinch sits all puffed up."),

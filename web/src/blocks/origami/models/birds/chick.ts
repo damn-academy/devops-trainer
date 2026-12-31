@@ -1,7 +1,7 @@
 // Generated from the P6 reference description; the 2D diagram and the 3D fold come from these steps.
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { insideReverse, mountain, outsideReverse, use } from '../../../../engine/fold/ops';
+import { insideReverse, mountain, use } from '../../../../engine/fold/ops';
 import { O1 } from '../../../../engine/fold/axioms';
 import { P, L } from '../../../../engine/fold/refs';
 
@@ -12,7 +12,7 @@ export const chick: ModelDef = {
   origin: { kind: 'course', note: bi("Модель придумана для курса.", "Designed for the course."), sources: [] },
   catalog: {
     category: 'birds', tags: ["bird", "simple", "farm"], occasions: ["children"],
-    sheets: 1, bases: ["origami.base.waterbomb"], techniques: ["origami.mountain", "origami.outside-reverse", "origami.inside-reverse"],
+    sheets: 1, bases: ["origami.base.waterbomb"], techniques: ["origami.mountain", "origami.inside-reverse"],
   },
   paper: { shape: 'square', sizeCm: [10, 15], front: 'paper.yellow', back: 'paper.white', kinds: ["kami"] },
   difficulty: 1,
@@ -29,10 +29,10 @@ export const chick: ModelDef = {
     },
     {
       do: [
-        outsideReverse({ line: O1(P.on(L.through(P.center(), P.mid('bottom')), 0.45), P.on(L.through(P.center(), P.corner('tr')), 0.138631)), moving: P.center() }),
+        insideReverse({ line: O1(P.on(L.through(P.center(), P.mid('bottom')), 0.45), P.on(L.through(P.center(), P.corner('tr')), 0.138631)), moving: P.center() }),
       ],
-      say: bi("Выверните верхний угол наружу обратной складкой, чтобы он наклонился вправо: это голова с клювом.", "Outside-reverse fold the top corner so it tilts to the right: this is the head with the beak."),
-      check: bi("Голова обёрнута снаружи двумя слоями, а клюв смотрит вправо.", "The head is wrapped outside by two layers, and the beak points to the right."),
+      say: bi("Выверните верхний угол внутрь обратной складкой, чтобы он наклонился вправо: это голова с клювом.", "Inside-reverse fold the top corner so it tilts to the right: this is the head with the beak."),
+      check: bi("Голова легла между двумя слоями тела, а клюв смотрит вправо.", "The head lies between the two layers of the body, and the beak points to the right."),
     },
     {
       do: [

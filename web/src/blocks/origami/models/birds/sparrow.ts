@@ -1,7 +1,7 @@
 // Generated from the P6 reference description; the 2D diagram and the 3D fold come from these steps.
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { insideReverse, mountain, outsideReverse, use, valley } from '../../../../engine/fold/ops';
+import { insideReverse, mountain, use, valley } from '../../../../engine/fold/ops';
 import { O1 } from '../../../../engine/fold/axioms';
 import { P, L } from '../../../../engine/fold/refs';
 
@@ -12,7 +12,7 @@ export const sparrow: ModelDef = {
   origin: { kind: 'course', note: bi("Модель придумана для курса.", "Designed for the course."), sources: [] },
   catalog: {
     category: 'birds', tags: ["bird", "small", "simple"], occasions: ["children"],
-    sheets: 1, bases: ["origami.base.kite"], techniques: ["origami.mountain", "origami.outside-reverse", "origami.inside-reverse"],
+    sheets: 1, bases: ["origami.base.kite"], techniques: ["origami.mountain", "origami.inside-reverse"],
   },
   paper: { shape: 'square', sizeCm: [10, 15], front: 'paper.brown', back: 'paper.cream', kinds: ["kami"] },
   difficulty: 1,
@@ -35,21 +35,21 @@ export const sparrow: ModelDef = {
     },
     {
       do: [
-        outsideReverse({ line: O1(P.on(L.through(P.corner('tr'), P.corner('bl')), 0.33), P.on(L.through(P.corner('tr'), P.on(L.through(P.corner('br'), P.corner('tr')), 0.414214)), 0.514059)), moving: P.corner('tr') }),
+        insideReverse({ line: O1(P.on(L.through(P.corner('tr'), P.corner('bl')), 0.33), P.on(L.through(P.corner('tr'), P.on(L.through(P.corner('br'), P.corner('tr')), Math.SQRT2 - 1)), 0.514059)), moving: P.corner('tr') }),
       ],
-      say: bi("Выверните правый угол наружу обратной складкой, чтобы он встал почти вертикально: из него выйдет голова.", "Outside-reverse fold the right corner so it stands almost upright: it will become the head."),
-      check: bi("Над правым концом спинки поднимается короткий острый угол, обёрнутый снаружи двумя слоями.", "A short sharp point rises above the right end of the back, wrapped outside by two layers."),
+      say: bi("Выверните правый угол внутрь обратной складкой, чтобы он встал почти вертикально: из него выйдет голова.", "Inside-reverse fold the right corner so it stands almost upright: it will become the head."),
+      check: bi("Над правым концом спинки поднимается короткий острый угол, зажатый между двумя слоями тела.", "A short sharp point rises above the right end of the back, held between the two layers of the body."),
     },
     {
       do: [
-        insideReverse({ line: O1(P.on(L.through(P.corner('tr'), P.corner('bl')), 0.12), P.on(L.through(P.corner('tr'), P.on(L.through(P.corner('br'), P.corner('tr')), 0.414214)), 0.785104)), moving: P.corner('tr') }),
+        insideReverse({ line: O1(P.on(L.through(P.corner('tr'), P.corner('bl')), 0.12), P.on(L.through(P.corner('tr'), P.on(L.through(P.corner('br'), P.corner('tr')), Math.SQRT2 - 1)), 0.785104)), moving: P.corner('tr') }),
       ],
       say: bi("Выверните кончик головы внутрь обратной складкой, чтобы он смотрел вперёд: это клюв.", "Inside-reverse fold the tip of the head so it points forward: this is the beak."),
       check: bi("Клюв направлен вправо, а голова стала короче и округлее.", "The beak points to the right, and the head is now shorter and rounder."),
     },
     {
       do: [
-        insideReverse({ line: O1(P.on(L.through(P.corner('bl'), P.corner('tr')), 0.35), P.on(L.through(P.corner('bl'), P.on(L.through(P.corner('br'), P.corner('tr')), 0.414214)), 0.231508)), moving: P.corner('bl') }),
+        insideReverse({ line: O1(P.on(L.through(P.corner('bl'), P.corner('tr')), 0.35), P.on(L.through(P.corner('bl'), P.on(L.through(P.corner('br'), P.corner('tr')), Math.SQRT2 - 1)), 0.231508)), moving: P.corner('bl') }),
       ],
       say: bi("Выверните левый острый угол внутрь обратной складкой, чтобы хвост поднялся вверх под углом.", "Inside-reverse fold the sharp left corner so the tail rises at an angle."),
       check: bi("Хвост торчит вверх и назад, а линия сгиба проходит поперёк тела у его левого конца. Воробей готов.", "The tail sticks up and back, and the crease runs across the body near its left end. The sparrow is finished."),

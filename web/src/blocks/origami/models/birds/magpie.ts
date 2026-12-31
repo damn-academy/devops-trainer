@@ -1,7 +1,7 @@
 // Generated from the P6 reference description; the 2D diagram and the 3D fold come from these steps.
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { insideReverse, mountain, outsideReverse, use, valley } from '../../../../engine/fold/ops';
+import { insideReverse, mountain, use, valley } from '../../../../engine/fold/ops';
 import { O1 } from '../../../../engine/fold/axioms';
 import { P, L } from '../../../../engine/fold/refs';
 
@@ -12,7 +12,7 @@ export const magpie: ModelDef = {
   origin: { kind: 'course', note: bi("Модель придумана для курса.", "Designed for the course."), sources: [] },
   catalog: {
     category: 'birds', tags: ["bird", "forest"], occasions: [],
-    sheets: 1, bases: ["origami.base.kite"], techniques: ["origami.mountain", "origami.inside-reverse", "origami.outside-reverse"],
+    sheets: 1, bases: ["origami.base.kite"], techniques: ["origami.mountain", "origami.inside-reverse"],
   },
   paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.black', back: 'paper.white', kinds: ["kami"] },
   difficulty: 2,
@@ -35,21 +35,21 @@ export const magpie: ModelDef = {
     },
     {
       do: [
-        insideReverse({ line: O1(P.on(L.through(P.corner('bl'), P.corner('tr')), 0.55), P.on(L.through(P.corner('bl'), P.on(L.through(P.corner('br'), P.corner('tr')), 0.414214)), 0.271168)), moving: P.corner('bl') }),
+        insideReverse({ line: O1(P.on(L.through(P.corner('bl'), P.corner('tr')), 0.55), P.on(L.through(P.corner('bl'), P.on(L.through(P.corner('br'), P.corner('tr')), Math.SQRT2 - 1)), 0.271168)), moving: P.corner('bl') }),
       ],
       say: bi("Выверните острый правый угол внутрь обратной складкой, чтобы он чуть приподнялся: это длинный хвост.", "Inside-reverse fold the sharp right corner so it lifts slightly: this is the long tail."),
       check: bi("Длинный хвост смотрит вправо и немного вверх.", "The long tail points to the right and slightly up."),
     },
     {
       do: [
-        outsideReverse({ line: O1(P.on(L.through(P.corner('tr'), P.corner('bl')), 0.3), P.on(L.through(P.on(L.through(P.corner('tl'), P.corner('tr')), 0.414214), P.corner('tr')), 0.578171)), moving: P.corner('tr') }),
+        insideReverse({ line: O1(P.on(L.through(P.corner('tr'), P.corner('bl')), 0.3), P.on(L.through(P.on(L.through(P.corner('tl'), P.corner('tr')), Math.SQRT2 - 1), P.corner('tr')), 0.578171)), moving: P.corner('tr') }),
       ],
-      say: bi("Выверните левый угол наружу обратной складкой, чтобы он поднялся вверх: это голова.", "Outside-reverse fold the left corner so it rises up: this is the head."),
+      say: bi("Выверните левый угол внутрь обратной складкой, чтобы он поднялся вверх: это голова.", "Inside-reverse fold the left corner so it rises up: this is the head."),
       check: bi("Голова поднята над левым концом тела.", "The head is raised above the left end of the body."),
     },
     {
       do: [
-        insideReverse({ line: O1(P.on(L.through(P.corner('tr'), P.corner('bl')), 0.1), P.on(L.through(P.on(L.through(P.corner('br'), P.corner('tr')), 0.414214), P.corner('tr')), 0.30378)), moving: P.corner('tr') }),
+        insideReverse({ line: O1(P.on(L.through(P.corner('tr'), P.corner('bl')), 0.1), P.on(L.through(P.on(L.through(P.corner('br'), P.corner('tr')), Math.SQRT2 - 1), P.corner('tr')), 0.30378)), moving: P.corner('tr') }),
       ],
       say: bi("Выверните кончик головы внутрь обратной складкой, чтобы он смотрел влево: это клюв.", "Inside-reverse fold the tip of the head so it points to the left: this is the beak."),
       check: bi("Клюв смотрит влево, сорока готова.", "The beak points to the left, and the magpie is finished."),
