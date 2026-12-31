@@ -30,8 +30,8 @@ export const seahorse: ModelDef = {
   difficulty: 3,
   minutes: 15,
   designNote: designNote2(
-    'Модель придумана для курса во втором проходе категории. Воздушного змея сужают второй раз с обоих концов, складывают пополам и ставят вертикально; голова, рыльце и завиток хвоста получаются тремя обратными складками. Место и наклон каждой линии подобраны на движке курса, пока силуэт не стал похож на морского конька, а все шаги не прошли тест складываемости.',
-    'Designed for the course in the second pass of the category. The kite is narrowed a second time at both ends, folded in half and stood upright; the head, the snout and the curl of the tail come from three reverse folds. The place and slant of every line were tuned on the course engine until the silhouette looked like a seahorse and every step passed the fold test.',
+    'Базовую форму «воздушный змей» сужают второй раз с обоих концов, сгибают пополам и ставят вертикально. Голова с рыльцем, подогнутый хвост и его завиток получаются тремя обратными складками, а место и наклон каждой линии подобраны так, чтобы силуэт напоминал морского конька.',
+    'The kite base is narrowed a second time at both ends, folded in half and stood upright. The head with its snout, the tucked tail and its curl come from three reverse folds, and the place and slant of every line are chosen so that the silhouette resembles a seahorse.',
   ),
   steps: [
     ...KITE,
@@ -41,7 +41,7 @@ export const seahorse: ModelDef = {
         valley({ line: O1(BL, P.paper(0.5 * S, 0.5 * C)), moving: P.paper(0.27, 0.6), layers: 'all' }),
       ],
       say: bi(
-        'Сузьте острый конец ещё раз: сложите оба его края к оси вместе со всеми слоями. Складки начинаются в остром углу, и змей становится вдвое уже у этого конца.',
+        'Сузьте острый конец ещё раз: согните оба его края к оси вместе со всеми слоями. Новые сгибы начинаются в остром углу, и змей становится вдвое уже у этого конца.',
         'Narrow the sharp end once more: fold both of its edges to the axis together with every layer. The creases start at the sharp corner, and the kite becomes half as wide at this end.',
       ),
       check: bi('Острый конец стал тонкой иглой, и края снова сходятся на оси встык.', 'The sharp end has become a thin spike, and the edges meet on the axis again edge to edge.'),
@@ -52,7 +52,7 @@ export const seahorse: ModelDef = {
         valley({ line: O1(TR, P.paper(1 - 0.5 * S, 1 - 0.5 * C)), moving: P.paper(0.85, 0.97), layers: 'all' }),
       ],
       say: bi(
-        'Так же сузьте широкий конец: сложите оба его края к оси, начиная складки от тупого угла. Получается длинное узкое веретено.',
+        'Так же сузьте широкий конец: согните оба его края к оси так, чтобы сгибы начинались в тупом углу. Модель превратится в длинное узкое веретено.',
         'Narrow the wide end in the same way: fold both of its edges to the axis, starting the creases at the blunt corner. The result is a long, narrow spindle.',
       ),
       check: bi('Модель сужается к обоим концам, а самое широкое место осталось посередине.', 'The model tapers to both ends, and its widest point is in the middle.'),
@@ -60,7 +60,7 @@ export const seahorse: ModelDef = {
     {
       do: [mountain({ line: L.diag('a'), moving: P.paper(0.3, 0.6), layers: 'all' }), rotate({ deg: 90 })],
       say: bi(
-        'Сложите веретено пополам по оси горой, убрав одну половину назад, и поставьте его вертикально бывшим тупым концом вверх. Ровный сгиб слева станет спиной конька, а выпуклый край справа его брюшком.',
+        'Согните веретено пополам горой по оси, отведя одну половину назад, и поставьте его вертикально бывшим тупым концом вверх. Ровный сгиб слева станет спиной конька, а выпуклый край справа станет его брюшком.',
         'Mountain-fold the spindle in half along the axis, taking one half behind, and stand it upright with the former blunt end at the top. The straight fold on the left becomes the seahorse’s back, and the curved edge on the right becomes its belly.',
       ),
       check: bi('Половины совпали, слева идёт прямой сгиб, а справа край выгибается посередине.', 'The halves match, a straight fold runs on the left, and the edge on the right bulges in the middle.'),
@@ -68,7 +68,7 @@ export const seahorse: ModelDef = {
     {
       do: [insideReverse({ line: HEAD, moving: TR })],
       say: bi(
-        'Выверните верхний конец вперёд обратной складкой внутрь: чуть раскройте половины, продавите конец между ними по наклонной линии и снова сложите. Конец ляжет почти горизонтально и станет головой с длинным рыльцем.',
+        'Вогните верхний конец вперёд внутренней обратной складкой: чуть раскройте половины, вдавите конец между ними по наклонной линии и снова сожмите половины. Конец ляжет почти горизонтально и станет головой с длинным рыльцем.',
         'Inside-reverse fold the top end forward: open the halves a little, push the end in between them along the slanted line and close them again. The end lies almost horizontally and becomes the head with a long snout.',
       ),
       check: bi('Рыльце смотрит вправо и чуть вниз, а его слои спрятаны между слоями шеи.', 'The snout points to the right and slightly down, and its layers are hidden between the layers of the neck.'),
@@ -76,15 +76,15 @@ export const seahorse: ModelDef = {
     {
       do: [outsideReverse({ line: TAIL, moving: BL })],
       say: bi(
-        'Отогните нижний конец вперёд наружной обратной складкой: раскройте его и оберните вокруг тела по линии, которая идёт от спины вниз и вперёд. Хвост уйдёт под брюшко.',
-        'Outside-reverse fold the bottom end forward: open it and wrap it around the body along the line that runs from the back down and forward. The tail goes under the belly.',
+        'Отогните нижний конец вперёд наружной обратной складкой: раскройте его слои и оберните их вокруг тела по линии, которая идёт от спины вниз и вперёд. Хвост уйдёт под брюшко.',
+        'Outside-reverse fold the bottom end forward: open its layers and wrap them around the body along the line that runs from the back down and forward. The tail goes under the belly.',
       ),
       check: bi('Хвост направлен вниз и вперёд, под брюшко, а его слои обнимают тело снаружи.', 'The tail points down and forward, under the belly, and its layers wrap the body from outside.'),
     },
     {
       do: [insideReverse({ line: CURL, moving: BL })],
       say: bi(
-        'Загните кончик хвоста вверх обратной складкой внутрь, продавив его между слоями хвоста. Так хвост закручивается завитком, как у настоящего морского конька.',
+        'Загните кончик хвоста вверх внутренней обратной складкой, вдавив его между слоями хвоста. Так хвост закручивается завитком, как у настоящего морского конька.',
         'Inside-reverse fold the tip of the tail upward, pushing it in between the layers of the tail. This curls the tail like a real seahorse’s.',
       ),
       check: bi('Кончик хвоста поднимается вверх, к брюшку, и хвост выглядит завитком.', 'The tip of the tail rises toward the belly, and the tail looks curled.'),

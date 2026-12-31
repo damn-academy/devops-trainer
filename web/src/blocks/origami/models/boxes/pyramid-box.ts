@@ -43,8 +43,8 @@ export const pyramidBox: ModelDef = {
     sources: ['gilad-db'],
   },
   designNote: bi(
-    'Пирамида собрана из восьми равных секторов квадрата по 45°, которые разделены линиями, делящими пополам углы между диагоналями и средними линиями. Четыре сектора вокруг средних линий становятся гранями, а четыре сектора вокруг диагоналей складываются пополам и уходят внутрь клиньями. Углы квадрата заранее загнуты назад, чтобы нижний край каждого клина был сгибом и не выходил ниже граней. Каждый клин прилегает изнутри к соседней грани, поэтому форма держится сама. Из квадрата 20\u00a0см получается пирамидка высотой около 9\u00a0см с основанием 8\u00a0см. Это обычная пирамида с клиньями, а не пирамида из базовой формы, которая была в курсе раньше и не узнавалась на картинке. Сверку с базой Гилада Аарони на совпадение с авторскими пирамидами, например Томо Огавы, проводит рецензент прав перед выпуском.',
-    'The pyramid is made of eight equal 45° sectors of the square, divided by the lines that halve the angles between the diagonals and the middle lines. The four sectors around the middle lines become the faces, and the four sectors around the diagonals fold in half and go inside as gussets. The corners of the square are folded behind first, so that the bottom edge of each gusset is a fold and does not stick out below the faces. Each gusset lies against the inside of the neighbouring face, so the shape holds by itself. A 20\u00a0cm square gives a pyramid about 9\u00a0cm high on an 8\u00a0cm base. It is a plain gusseted pyramid, not the pyramid from a base that the course had before and that was not recognised in its picture. The rights reviewer compares it with Gilad Aharoni’s database for matches with authored pyramids, such as Tomo Ogawa’s, before release.',
+    'Пирамида собрана из восьми равных секторов квадрата по 45°, которые разделены линиями, делящими пополам углы между диагоналями и средними линиями. Четыре сектора вокруг средних линий становятся гранями, а четыре сектора вокруг диагоналей складываются пополам и уходят внутрь клиньями. Углы квадрата заранее загнуты назад, чтобы нижний край каждого клина был сгибом и не выходил ниже граней. Каждый клин прилегает изнутри к соседней грани, поэтому форма держится сама. Из квадрата 20\u00a0см получается пирамидка высотой около 9\u00a0см с основанием 8\u00a0см. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'The pyramid is made of eight equal 45° sectors of the square, divided by the lines that halve the angles between the diagonals and the middle lines. The four sectors around the middle lines become the faces, and the four sectors around the diagonals fold in half and go inside as gussets. The corners of the square are folded behind first, so that the bottom edge of each gusset is a fold and does not stick out below the faces. Each gusset lies against the inside of the neighbouring face, so the shape holds by itself. A 20\u00a0cm square gives a pyramid about 9\u00a0cm high on an 8\u00a0cm base. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   catalog: { category: 'boxes', tags: ['box', 'gift', 'pyramid'], occasions: ['gift-wrap', 'new-year', 'birthday'], sheets: 1, bases: [], techniques: ['origami.valley', 'origami.mountain', 'origami.precrease'] },
   paper: { shape: 'square', sizeCm: [15, 25], front: 'paper.gold', back: 'paper.white', kinds: ['kami', 'foil'], start: 'colour-up' },
@@ -62,7 +62,7 @@ export const pyramidBox: ModelDef = {
         'Положите квадрат золотой стороной вверх. Сложите его пополам по обеим диагоналям и по обеим средним линиям, каждый раз хорошо прогладьте сгиб и разверните.',
         'Lay the square gold side up. Fold it in half along both diagonals and along both middle lines, creasing each fold well and unfolding it again.',
       ),
-      check: bi('Восемь складок расходятся из центра квадрата, как спицы колеса.', 'Eight creases run out from the centre of the square like the spokes of a wheel.'),
+      check: bi('Восемь линий сгиба расходятся из центра квадрата, как спицы колеса.', 'Eight creases run out from the centre of the square like the spokes of a wheel.'),
     },
     {
       do: [
@@ -72,10 +72,10 @@ export const pyramidBox: ModelDef = {
         foldUnfold({ line: O3(L.crease('diag-b'), L.crease('mid-h'), 1), moving: P.corner('bl'), layers: 'all', as: 'mountain', name: 'g4' }),
       ],
       say: bi(
-        'Теперь разделите пополам каждый угол между диагональю и средней линией. Сложите лист так, чтобы диагональ легла точно на среднюю линию, прогладьте и разверните, и повторите это для всех четырёх таких пар. Эти складки сделайте горами: на золотой стороне они должны выступать гребнями.',
+        'Теперь разделите пополам каждый угол между диагональю и средней линией. Сложите лист так, чтобы диагональ легла точно на среднюю линию, прогладьте и разверните, и повторите это для всех четырёх таких пар. Эти сгибы сделайте горой: на золотой стороне они должны выступать гребнями.',
         'Now halve each angle between a diagonal and a middle line. Fold the sheet so that a diagonal lies exactly on a middle line, crease and unfold, and repeat this for all four such pairs. Make these creases mountains: on the gold side they should stand up as ridges.',
       ),
-      check: bi('Из центра расходятся шестнадцать складок через равные углы, и новые складки выступают гребнями.', 'Sixteen creases run out from the centre at equal angles, and the new ones stand up as ridges.'),
+      check: bi('Из центра под равными углами расходятся шестнадцать линий сгиба, и новые сгибы выступают гребнями.', 'Sixteen creases run out from the centre at equal angles, and the new ones stand up as ridges.'),
     },
     {
       do: [
@@ -85,7 +85,7 @@ export const pyramidBox: ModelDef = {
         mountain({ line: L.through(P.intersect(G1, L.edge('left')), P.intersect(G2, L.edge('bottom'))), moving: P.corner('bl') }),
       ],
       say: bi(
-        'Загните каждый угол назад по линии, которая соединяет точки, где две новые складки рядом с этим углом выходят на края листа. Угол ложится на белую сторону, а лист становится правильным восьмиугольником.',
+        'Загните каждый угол назад по линии, которая соединяет точки, где два новых сгиба рядом с этим углом выходят на края листа. Угол ложится на белую сторону, а лист становится правильным восьмиугольником.',
         'Fold each corner behind along the line that joins the points where the two new creases next to that corner reach the edges of the sheet. The corner lies on the white side, and the sheet becomes a regular octagon.',
       ),
       check: bi('Перед вами золотой восьмиугольник, все стороны которого равны.', 'You see a gold octagon with all its sides equal.'),
@@ -93,7 +93,7 @@ export const pyramidBox: ModelDef = {
         {
           do: [mountain({ line: L.through(P.mid('bottom'), P.mid('right')), moving: P.corner('br') })],
           why: bi(
-            'Угол загнут до середин сторон, и клин окажется короче граней: под пирамидкой останется щель. Загибайте угол только до точек, где выходят новые складки.',
+            'Угол загнут до середин сторон, и клин окажется короче граней: под пирамидкой останется щель. Загибайте угол только до точек, где на края выходят новые сгибы.',
             'The corner is folded to the middles of the sides, so the gusset will be shorter than the faces and leave a gap under the pyramid. Fold the corner only as far as the points where the new creases reach the edges.',
           ),
         },

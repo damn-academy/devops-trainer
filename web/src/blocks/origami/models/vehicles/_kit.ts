@@ -21,8 +21,8 @@ export const courseOrigin: OriginDef = {
 };
 
 const RIGHTS: Bi = bi(
-  'Сверку с базой Гилада Аарони (giladorigami.com) на совпадение с авторскими моделями проводит рецензент прав перед выпуском.',
-  'The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) for matches with designers’ models before release.',
+  'Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+  'Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
 );
 
 export const designNote = (ru: string, en: string): Bi => bi(`${ru} ${RIGHTS.ru}`, `${en} ${RIGHTS.en}`);
@@ -55,8 +55,8 @@ export function tentSteps(h: number, outsideRu: string, outsideEn: string, insid
         valley({ line: L.through(P.frac('left', 100 - pct, 100), P.frac('right', 100 - pct, 100)), moving: P.paper(0.5, 0.99) }),
       ],
       say: bi(
-        `Подогните нижний и верхний края к середине на ${pct} сотых стороны листа: получатся две полосы-подгибки ${outsideRu} цвета.`,
-        `Fold the bottom and top edges towards the middle by ${pct} hundredths of the side: this gives two ${outsideEn} hems.`,
+        `Подогните нижний и верхний края к середине, каждый на ${pct}\u00a0% стороны листа. Получатся две полосы-подгибки ${outsideRu} цвета.`,
+        `Fold the bottom and top edges towards the middle, each by ${pct}% of the side. This gives two ${outsideEn} hems.`,
       ),
       check:
         h < 0.25

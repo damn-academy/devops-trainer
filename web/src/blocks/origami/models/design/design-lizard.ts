@@ -55,14 +55,14 @@ export const designLizard: ModelDef = {
   origin: {
     kind: 'course',
     note: bi(
-      'Спроектирована в курсе damn.academy: шесть частей дерева ящерицы разложены по клапанам базовой формы «лягушка».',
-      'Designed in the damn.academy course: the six parts of the lizard tree are laid out on the flaps of the frog base.',
+      'Ящерицу спроектировали в курсе damn.academy, разложив шесть частей её дерева по клапанам базовой формы «лягушка».',
+      'Designed in the damn.academy course by laying out the six parts of the lizard tree on the flaps of the frog base.',
     ),
     sources: ['lang-ods'],
   },
   designNote: bi(
-    'База «лягушка» — одноосевая база звёздного дерева с восемью клапанами: четыре растут из середин сторон листа и сходятся в нижней точке, четыре растут из углов и сходятся в верхней. Ящерице нужны шесть частей, поэтому два клапана из середин сторон становятся передними лапами, два других остаются вместе и образуют голову, два угловых клапана становятся задними лапами, а два других вместе с серединой листа сужаются в хвост. Нижние клапаны сужаются так же, как у традиционной лягушки, а верх сужается сразу через все слои. Модель проверена в движке складывания курса; с опубликованными схемами ящериц её не сравнивали, она не повторяет ни одну известную нам схему.',
-    'The frog base is a uniaxial base of a star tree with eight flaps: four grow from the middles of the sides and meet at the bottom point, four grow from the corners and meet at the top one. The lizard needs six parts, so two edge flaps become the front legs, the other two stay together as the head, two corner flaps become the hind legs, and the other two narrow into the tail together with the middle of the sheet. The lower flaps are narrowed as in the traditional frog, and the top is narrowed through all its layers at once. The model was checked in the course’s folding engine; it was not compared with published lizard diagrams, and it repeats none we know of.',
+    'Базовая форма «лягушка» представляет собой одноосевую базу звёздного дерева с восемью клапанами: четыре клапана растут из середин сторон листа и сходятся в нижней точке, а четыре растут из углов и сходятся в верхней точке. Ящерице нужны шесть частей, поэтому два клапана из середин сторон становятся передними лапами, два других остаются вместе и образуют голову, два угловых клапана становятся задними лапами, а два других вместе с серединой листа сужаются в хвост. Нижние клапаны сужаются так же, как у традиционной лягушки, а верх модели сужается сразу через все слои. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'The frog base is a uniaxial base of a star tree with eight flaps: four grow from the middles of the sides and meet at the bottom point, four grow from the corners and meet at the top one. The lizard needs six parts, so two edge flaps become the front legs, the other two stay together as the head, two corner flaps become the hind legs, and the other two narrow into the tail together with the middle of the sheet. The lower flaps are narrowed as in the traditional frog, and the top is narrowed through all its layers at once. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   catalog: {
     category: 'design',
@@ -81,43 +81,43 @@ export const designLizard: ModelDef = {
     st([narrow(-1), narrow(1)], narrowBoth, ['Нижняя часть передней грани сузилась, и её края сошлись на средней линии.', 'The lower part of the front face is narrow, and its edges meet on the middle line.']),
     st(
       [page(-0.02), page(-0.02)],
-      ['Переложите две страницы слева направо, и сверху окажется грань, нижняя часть которой ещё широкая.', 'Turn two pages from left to right: a face whose lower part is still wide comes to the top.'],
-      ['Сверху лежит грань с широкой нижней частью.', 'A face with a wide lower part lies on top.'],
+      ['Переложите две страницы слева направо, и сверху окажется грань, нижняя часть которой ещё широкая.', 'Turn two pages from left to right, so that a face whose lower part is still wide comes to the top.'],
+      ['Сверху лежит грань, нижняя часть которой ещё не сужена.', 'A face whose lower part is not yet narrowed lies on top.'],
     ),
     st([narrow(-1), narrow(1)], ['Сузьте и эту грань, сложив нижние края к средней линии.', 'Narrow this face too by folding its lower edges to the middle line.'], ['На этой стороне сужены уже две грани.', 'Two faces on this side are narrow now.']),
     st(turnOver(), ['Переверните модель.', 'Turn the model over.'], ['Сверху лежит грань, нижняя часть которой ещё широкая.', 'A face whose lower part is still wide lies on top.']),
-    st([narrow(-1), narrow(1)], narrowBoth, ['Нижняя часть и этой грани сузилась.', 'The lower part of this face is narrow too.']),
+    st([narrow(-1), narrow(1)], narrowBoth, ['Нижняя часть этой грани тоже сузилась.', 'The lower part of this face is narrow too.']),
     st(
       [page(0.02), page(0.02)],
-      ['Переложите две страницы справа налево, и сверху окажется последняя широкая грань.', 'Turn two pages from right to left: the last wide face comes to the top.'],
+      ['Переложите две страницы справа налево, и сверху окажется последняя широкая грань.', 'Turn two pages from right to left, so that the last wide face comes to the top.'],
       ['Сверху лежит последняя грань с широкой нижней частью.', 'The last face with a wide lower part lies on top.'],
     ),
     st(
       [narrow(-1), narrow(1)],
-      ['Сузьте последнюю грань.', 'Narrow the last face.'],
+      ['Сузьте последнюю грань так же: сложите её нижние края к средней линии.', 'Narrow the last face in the same way by folding its lower edges to the middle line.'],
       ['Внизу получились четыре тонких клапана, которые сходятся в нижней точке.', 'Four thin flaps meet at the bottom point.'],
     ),
     st(
       [frontLeg('b', 1), frontLeg('d', -1)],
       [
-        'Вогните два тонких нижних клапана внутрь обратной складкой, один вправо, другой влево: это передние лапы. Два оставшихся клапана не трогайте, вместе они станут головой.',
-        'Inside-reverse fold two of the thin lower flaps, one to the right and the other to the left: these are the front legs. Leave the other two flaps together: they become the head.',
+        'Вогните два тонких нижних клапана внутрь обратной складкой, один вправо, другой влево, и они станут передними лапами. Два оставшихся клапана не трогайте: вместе они станут головой.',
+        'Inside-reverse fold two of the thin lower flaps, one to the right and the other to the left; they become the front legs. Leave the other two flaps together, and they become the head.',
       ],
       ['По бокам от нижней точки торчат две короткие лапы, а между ними вниз смотрит острая голова.', 'Two short legs stick out on both sides of the bottom point, and the pointed head looks down between them.'],
     ),
     st(
       [narrowTop(-1), narrowTop(1)],
       [
-        'Сложите верхние края к средней линии сразу через все слои, сначала левый, потом правый. Верх модели станет узким и длинным: это хвост.',
-        'Fold the upper edges to the middle line through all the layers at once, first the left one, then the right one. The top of the model becomes long and narrow: this is the tail.',
+        'Сложите верхние края к средней линии сразу через все слои, сначала левый, потом правый. Верх модели станет длинным и узким, и из него получится хвост.',
+        'Fold the upper edges to the middle line through all the layers at once, first the left one, then the right one. The top of the model becomes long and narrow, and it becomes the tail.',
       ],
       ['Верхняя часть сузилась в длинное острие.', 'The upper part has narrowed into a long point.'],
     ),
     st(
       [hindLeg([0.99, 0.99], 1), hindLeg([0.01, 0.01], -1)],
       [
-        'Отогните в стороны два угловых клапана хвоста, один вправо, другой влево, по косым линиям, которые пересекают среднюю линию чуть выше боковых углов: это задние лапы.',
-        'Swing two corner flaps of the tail out, one to the right and the other to the left, along slanting lines that cross the middle line a little above the side corners: these are the hind legs.',
+        'Отогните в стороны два угловых клапана хвоста, один вправо, другой влево, по косым линиям, которые пересекают среднюю линию чуть выше боковых углов. Эти клапаны станут задними лапами.',
+        'Swing two corner flaps of the tail out, one to the right and the other to the left, along slanting lines that cross the middle line a little above the side corners. These flaps become the hind legs.',
       ],
       ['Задние лапы расходятся в стороны симметрично, а между ними остался узкий хвост.', 'The hind legs spread symmetrically, with the narrow tail between them.'],
     ),

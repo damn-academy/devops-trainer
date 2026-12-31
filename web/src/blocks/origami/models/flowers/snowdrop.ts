@@ -44,16 +44,16 @@ export const snowdrop: ModelDef = {
   difficulty: 2,
   minutes: 10,
   designNote: bi(
-    'Подснежник собран из трёх листов: стебля, листьев и цветка. Стебель — тонкая зелёная полоска с двумя складками под 45 градусов у верхнего конца: первая поворачивает его вбок, вторая опускает конец вниз, поэтому цветок свешивается. Листья — зелёная полоска с заострёнными концами, сложенная посередине узкой буквой V и заправленная за основание стебля. Цветок — маленький белый квадрат, поставленный на угол, у которого боковые углы отогнуты назад, поэтому он становится длинным поникшим колокольчиком; он заправлен за конец стебля. Во втором проходе модель была зелёным зигзагом с белым треугольником, и зритель видел в ней птичью голову или ноту; согнутый стебель, свисающий белый колокольчик и листья у основания дают силуэт подснежника. Базу Гилада Аарони (giladorigami.com) автоматически проверить не удалось, потому что сайт отклоняет запросы программ; модель собрана из простейших складок, и сверку по названию «Snowdrop» нужно повторить вручную в браузере.',
-    'The snowdrop is made of three sheets: the stem, the leaves and the flower. The stem is a thin green strip with two 45-degree folds near its top: the first turns it sideways, and the second turns its end down, so the flower hangs. The leaves are a green strip with pointed ends, folded in the middle into a narrow V and tucked behind the foot of the stem. The flower is a small white square standing on a corner, with its side corners folded behind, so it becomes a long drooping bell; it is tucked behind the end of the stem. In the second pass the model was a green zigzag with a white triangle, and viewers saw a bird’s head or a musical note in it; the bent stem, the hanging white bell and the leaves at the foot give the silhouette of a snowdrop. The Gilad Aharoni database (giladorigami.com) could not be checked automatically, because the site refuses requests from programs; the model is built from the simplest folds, and the comparison by the title «Snowdrop» has to be repeated by hand in a browser.',
+    'Подснежник сложен из трёх листов: стебля, листьев и цветка. Стебель делают из тонкой зелёной полоски, которую у верхнего конца сгибают два раза под углом 45 градусов: первый сгиб поворачивает полоску вбок, второй опускает её конец вниз, поэтому цветок свешивается. Листья складывают из зелёной полоски с заострёнными концами: её сгибают посередине узкой буквой V и заправляют за основание стебля. Цветок складывают из маленького белого квадрата, поставленного на угол: его боковые углы отгибают назад, и квадрат превращается в длинный поникший колокольчик, который заправляют за конец стебля. Согнутый стебель, свисающий белый колокольчик и листья у основания дают узнаваемый силуэт подснежника. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'The snowdrop is made of three sheets: the stem, the leaves and the flower. The stem is a thin green strip folded twice at 45 degrees near its top: the first fold turns the strip sideways, and the second turns its end down, so the flower hangs. The leaves are folded from a green strip with pointed ends: it is folded in the middle into a narrow V and tucked behind the foot of the stem. The flower is folded from a small white square standing on a corner: its side corners are folded behind, and the square becomes a long drooping bell, which is tucked behind the end of the stem. The bent stem, the hanging white bell and the leaves at the foot give the recognisable silhouette of a snowdrop. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   steps: [
     { do: [valley({ line: L.now([0, 0.72], [SW, 0.72 + SW]), moving: P.paper(SW / 2, SL - 0.01) })], say: bi(
-      'Положите тонкую зелёную полоску стебля вертикально. Немного ниже верхнего конца загните его вправо складкой под 45 градусов: конец ляжет горизонтально.',
+      'Положите тонкую зелёную полоску стебля вертикально. Немного ниже верхнего конца загните его вправо сгибом под 45 градусов: конец ляжет горизонтально.',
       'Lay the thin green strip of the stem upright. A little below its top end, fold the end to the right along a 45-degree fold: the end lies horizontally.',
     ), check: bi('Стебель наверху повернул вправо под прямым углом.', 'The stem turns right at a right angle at the top.') },
     { do: [valley({ line: L.now([0.2, 0.755], [0.235, 0.72]), moving: P.now(0.27, 0.737) })], say: bi(
-      'Недалеко от конца загните горизонтальную часть вниз такой же складкой под 45 градусов: кончик стебля повиснет.',
+      'Недалеко от конца загните горизонтальную часть вниз таким же сгибом под 45 градусов: кончик стебля повиснет.',
       'Not far from the end, fold the horizontal part down along another 45-degree fold: the tip of the stem hangs down.',
     ), check: bi('Кончик стебля смотрит вниз.', 'The tip of the stem points down.') },
     { do: [
@@ -71,7 +71,7 @@ export const snowdrop: ModelDef = {
       'Fold the top corners at both ends behind: the ends become pointed, like leaves.',
     ), check: bi('Оба конца полоски острые.', 'Both ends of the strip are pointed.') },
     { do: [valley({ line: L.through(lp(LL / 2 - LW / (2 * Math.tan((78 * Math.PI) / 180)), 0), lp(LL / 2 + LW / (2 * Math.tan((78 * Math.PI) / 180)), LW)), moving: lp(LL - 0.15, LW / 2) })], say: bi(
-      'Перегните полоску посередине по крутой косой складке, почти поперёк: половины разойдутся узкой буквой V.',
+      'Перегните полоску посередине по крутой косой линии, почти поперёк: половины разойдутся узкой буквой V.',
       'Fold the strip in the middle along a steep slanting fold, almost straight across: the halves spread into a narrow V.',
     ), check: bi('Два узких листа расходятся от сгиба под небольшим углом.', 'Two narrow leaves spread from the fold at a small angle.') },
     { do: [mountain({ line: L.through(bp(0.38 * B, 0), bp(B, 0.62 * B)), moving: bp(B - 0.003, 0.003) })], say: bi(
@@ -87,7 +87,7 @@ export const snowdrop: ModelDef = {
       'Slide the leaves under the foot of the stem with the fold down, so that the leaves rise on both sides of the stem. You can glue them in place.',
     ), check: bi('По сторонам от стебля поднимаются два листа.', 'Two leaves rise on both sides of the stem.') },
     { do: [weave({ piece: bp(0.9 * B, 0.9 * B), to: P.now(0.2175, 0.66), under: true })], say: bi(
-      'Подложите колокольчик верхним углом под повисший кончик стебля, так чтобы цветок свешивался вниз. Его можно приклеить.',
+      'Подложите колокольчик верхним углом под повисший кончик стебля, так чтобы цветок свешивался вниз. Колокольчик можно приклеить.',
       'Slide the bell with its top corner under the hanging tip of the stem, so that the flower hangs down. You can glue it in place.',
     ), check: bi('С согнутого стебля свисает белый колокольчик.', 'A white bell hangs from the bent stem.') },
   ],

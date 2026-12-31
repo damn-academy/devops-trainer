@@ -38,14 +38,14 @@ export const examTwistTile: ModelDef = {
   origin: {
     kind: 'mathematical',
     note: bi(
-      'Скрученный квадрат — базовый элемент тесселяций, который описал и развил Сюдзо Фудзимото; узор задан геометрией и свободно используется сообществом.',
+      'Скрученный квадрат служит базовым элементом тесселяций, его описал и развил Сюдзо Фудзимото. Узор задан геометрией, и сообщество свободно им пользуется.',
       'The square twist is a basic element of tessellations described and developed by Shuzo Fujimoto; the pattern is defined by geometry and used freely by the community.',
     ),
     sources: [],
   },
   designNote: bi(
-    'Вариант скрученного квадрата для одного листа: квадрат в середине имеет сторону в половину листа, направление скручивания задают лучи к серединам сторон, а лучи к углам листа замыкают узор так, чтобы он складывался плоско. Узор проверен по теоремам Маэкавы и Кавасаки в каждой вершине.',
-    'A single-sheet version of the square twist: the centre square has half the side of the sheet, the rays to the edge midpoints set the direction of the twist, and the rays to the sheet’s corners close the pattern so that it folds flat. The pattern was checked against the Maekawa and Kawasaki theorems at every vertex.',
+    'Вариант скрученного квадрата для одного листа: квадрат в середине имеет сторону в половину листа, направление скручивания задают лучи к серединам сторон, а лучи к углам листа замыкают узор так, чтобы он складывался плоско. В каждой вершине узора выполняются теоремы Маэкавы и Кавасаки.',
+    'A single-sheet version of the square twist: the centre square has half the side of the sheet, the rays to the edge midpoints set the direction of the twist, and the rays to the sheet’s corners close the pattern so that it folds flat. Every vertex of the pattern satisfies the Maekawa and Kawasaki theorems.',
   ),
   catalog: {
     category: 'tessellations', hidden: true, tags: ['exam', 'tessellation', 'twist', 'mathematical'], occasions: [],
@@ -61,10 +61,10 @@ export const examTwistTile: ModelDef = {
         foldUnfold({ line: O2(P.mid('top'), P.center()), moving: P.mid('top'), as: 'valley' }),
       ],
       say: bi(
-        'Положите лист белой стороной вверх. Сложите нижний край к центру листа и разверните, затем так же верхний край. Это горизонтальные линии четвертей.',
-        'Lay the sheet white side up. Fold the bottom edge to the centre of the sheet and unfold, then the top edge the same way. These are the horizontal quarter lines.',
+        'Положите лист белой стороной вверх. Сложите нижний край к центру листа и разверните, затем так же верхний край. Новые сгибы называются горизонтальными линиями четвертей.',
+        'Lay the sheet white side up. Fold the bottom edge to the centre of the sheet and unfold, then the top edge the same way. The new creases are the horizontal quarter lines.',
       ),
-      check: bi('Две горизонтальные складки лежат на четверти и трёх четвертях высоты листа.', 'Two horizontal creases lie at a quarter and three quarters of the sheet’s height.'),
+      check: bi('Два горизонтальных сгиба лежат на четверти и трёх четвертях высоты листа.', 'Two horizontal creases lie at a quarter and three quarters of the sheet’s height.'),
     },
     {
       do: [
@@ -72,7 +72,7 @@ export const examTwistTile: ModelDef = {
         foldUnfold({ line: O2(P.mid('right'), P.center()), moving: P.mid('right'), as: 'valley' }),
       ],
       say: bi('Так же наметьте вертикальные линии четвертей. Квадрат, который они ограничивают в середине листа, станет серединой плитки.', 'Crease the vertical quarter lines the same way. The square they enclose in the middle is the centre of the tile.'),
-      check: bi('Четыре складки ограничивают квадрат в середине листа, сторона которого равна половине стороны листа.', 'Four creases enclose a square in the middle of the sheet with half the sheet’s side.'),
+      check: bi('Четыре сгиба ограничивают квадрат в середине листа, сторона которого равна половине стороны листа.', 'Four creases enclose a square in the middle of the sheet with half the sheet’s side.'),
     },
     {
       do: [
@@ -90,7 +90,7 @@ export const examTwistTile: ModelDef = {
         foldUnfold({ line: O2(P.corner('tl'), P.center()), moving: P.corner('tl'), as: 'valley' }),
       ],
       say: bi(
-        'Сложите каждый угол листа к центру и разверните. Четыре складки соединяют середины соседних сторон и проходят через углы среднего квадрата.',
+        'Сложите каждый угол листа к центру и разверните. Четыре новых сгиба соединяют середины соседних сторон и проходят через углы среднего квадрата.',
         'Fold each corner of the sheet to the centre and unfold. The four creases join the midpoints of neighbouring edges and pass through the corners of the centre square.',
       ),
       check: bi('На листе намечен квадрат, повёрнутый на 45°, вершины которого лежат в серединах сторон листа.', 'A square turned by 45° is creased on the sheet, with its corners at the midpoints of the sheet’s edges.'),
@@ -98,8 +98,8 @@ export const examTwistTile: ModelDef = {
     {
       do: [collapse({ cp: { creases: TWIST_CP } })],
       say: bi(
-        'Соберите плитку по части намеченных складок. Стороны среднего квадрата и лучи к углам листа сложите долинами, а от каждого угла квадрата сложите горой только один луч к середине стороны, все четыре в одну сторону по кругу. Прижмите средний квадрат ладонью и поворачивайте края листа вокруг него, и лопасти лягут сами.',
-        'Collapse the tile along some of the creases. Fold the sides of the centre square and the rays to the sheet’s corners as valleys, and from each corner of the square fold only one ray to an edge midpoint as a mountain, all four turning the same way round. Press the centre square with your palm and turn the edges of the sheet round it, and the blades will lie down by themselves.',
+        'Сложите плитку по части намеченных сгибов. Стороны среднего квадрата и лучи к углам листа согните долиной, а от каждого угла квадрата согните горой только один луч к середине стороны, так чтобы все четыре луча шли по кругу в одну сторону. Прижмите средний квадрат ладонью и поворачивайте края листа вокруг него, и лопасти лягут сами.',
+        'Collapse the tile along some of the creases. Fold the sides of the centre square and the rays to the sheet’s corners as valleys, and from each corner of the square fold only one ray to an edge midpoint as a mountain, all four turning the same way round. Press the centre square with your palm and turn the edges of the sheet round it, and the blades lie down on their own.',
       ),
       check: bi('Средний квадрат лежит плоско в середине, а вокруг него торчат четыре одинаковые лопасти вертушки.', 'The centre square lies flat in the middle, and four identical pinwheel blades stick out round it.'),
     },

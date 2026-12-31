@@ -53,8 +53,8 @@ export const candyDish: ModelDef = {
   ),
   origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.'), sources: [] },
   designNote: bi(
-    'Раньше здесь была традиционная солонка на двойном «блинчике», но на картинке её карманы не раскрывались, и зритель видел плоский квадрат. Новая конфетница устроена как самый простой лоток: середина листа размером в половину стороны становится дном, полосы вдоль краёв становятся стенками, а угловые квадраты защипываются по диагонали в ушки. Стенки отклонены наружу на 15°, и расчёт вершины на углу дна показывает, что диагональ ушка тогда складывается ровно на удвоенный угол стенки, а бока углового квадрата на −35°. Разметка требует только сгибов пополам, поэтому линейка не нужна. Защипнутые углы известны у многих простых лотков; сверку с базой Гилада Аарони на совпадение с авторскими моделями проводит рецензент прав перед выпуском.',
-    'This used to be the traditional salt cellar on a double blintz, but in the picture its pockets did not open, and the viewer saw a flat square. The new sweet dish is built as the simplest tray: the middle of the sheet, half its side across, becomes the floor, the strips along the edges become the walls, and the corner squares are pinched along their diagonals into ears. The walls lean out by 15°, and solving the vertex at a corner of the floor shows that the ear’s diagonal then folds by exactly twice the wall angle, and the sides of the corner square by −35°. The layout needs only folds in half, so no ruler is needed. Pinched corners are known from many simple trays; the rights reviewer compares the design with Gilad Aharoni’s database for matches with authored models before release.',
+    'Конфетница устроена как самый простой лоток: середина листа размером в половину стороны становится дном, полосы вдоль краёв становятся стенками, а угловые квадраты защипываются по диагонали в ушки. Стенки отклонены наружу на 15°. Расчёт углов в вершине на углу дна показывает, что при таком наклоне диагональ ушка складывается на удвоенный угол стенки, а бока углового квадрата сгибаются горой на 35°. Для разметки достаточно сгибов пополам, поэтому линейка не нужна. Защипнутые углы встречаются у многих простых лотков. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'The sweet dish is built as the simplest tray: the middle of the sheet, half its side across, becomes the floor, the strips along the edges become the walls, and the corner squares are pinched along their diagonals into ears. The walls lean out by 15°. Working out the angles at the vertex on a corner of the floor shows that with this lean the diagonal of an ear folds by twice the wall angle, and the sides of the corner square fold as mountains by 35°. Folds in half are enough to mark the sheet, so no ruler is needed. Pinched corners are found in many simple trays. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   catalog: { category: 'boxes', tags: ['dish', 'table', 'sweets'], occasions: ['party', 'new-year', 'table', 'birthday'], sheets: 1, bases: [], techniques: ['origami.valley', 'origami.precrease'] },
   paper: { shape: 'square', sizeCm: [20, 30], front: 'paper.red', back: 'paper.white', kinds: ['kami', 'washi', 'printer'], start: 'colour-up' },
@@ -70,7 +70,7 @@ export const candyDish: ModelDef = {
         'Положите квадрат красной стороной вверх. Сложите его пополам слева направо и разверните, затем пополам снизу вверх и снова разверните.',
         'Lay the square red side up. Fold it in half from left to right and unfold, then in half from bottom to top and unfold again.',
       ),
-      check: bi('Две складки крестом делят квадрат на четыре равные части.', 'Two creases cross and divide the square into four equal parts.'),
+      check: bi('Две линии сгиба крестом делят квадрат на четыре равные части.', 'Two creases cross and divide the square into four equal parts.'),
     },
     {
       do: [
@@ -80,10 +80,10 @@ export const candyDish: ModelDef = {
         foldUnfold({ line: L.through(P.frac('left', 3, 4), P.frac('right', 3, 4)), moving: P.corner('tl'), layers: 'all', name: 'q-t' }),
       ],
       say: bi(
-        'Подогните каждый край к средней складке, прогладьте и разверните. Четыре новые складки отделяют от каждого края полосу в четверть стороны: это будущие стенки, а квадрат посередине станет дном.',
+        'Согните каждый край к средней линии сгиба, прогладьте и разверните. Четыре новые линии сгиба отделяют от каждого края полосу в четверть стороны: из этих полос получатся стенки, а квадрат посередине станет дном.',
         'Fold each edge to the middle crease, crease and unfold. The four new creases mark off a strip a quarter of the side wide along every edge: these are the future walls, and the square in the middle becomes the floor.',
       ),
-      check: bi('Складки делят лист на шестнадцать равных квадратиков.', 'The creases divide the sheet into sixteen equal little squares.'),
+      check: bi('Линии сгиба делят лист на шестнадцать равных квадратиков.', 'The creases divide the sheet into sixteen equal little squares.'),
     },
     {
       do: [
@@ -91,7 +91,7 @@ export const candyDish: ModelDef = {
         foldUnfold({ line: L.diag('b'), moving: P.corner('bl'), layers: 'all', name: 'diag-b' }),
       ],
       say: bi(
-        'Сложите лист по обеим диагоналям и каждый раз разверните. Затем поднимите стенки по складкам вокруг дна, слегка отклоняя их наружу, и защипните каждый угловой квадратик по его диагонали в ушко, которое смотрит наружу: ушко держит две соседние стенки.',
+        'Сложите лист по обеим диагоналям и каждый раз разверните. Затем поднимите стенки по линиям сгиба вокруг дна, слегка отклоняя их наружу, и защипните каждый угловой квадратик по его диагонали в ушко, которое смотрит наружу: ушко держит две соседние стенки.',
         'Fold the sheet along both diagonals, unfolding each time. Then raise the walls along the creases around the floor, leaning them slightly outwards, and pinch each corner square along its diagonal into an ear that points outwards: the ear holds the two walls beside it.',
       ),
       check: bi('Конфетница стоит на квадратном дне, четыре стенки расходятся наружу, а в каждом углу торчит защипнутое ушко.', 'The dish stands on its square floor, the four walls lean outwards, and a pinched ear sticks out at every corner.'),

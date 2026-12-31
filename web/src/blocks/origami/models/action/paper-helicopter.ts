@@ -24,14 +24,14 @@ export const paperHelicopter: ModelDef = {
   origin: {
     kind: 'course',
     note: bi(
-      'Последовательность складок для этой полоски составлена для курса.',
+      'Последовательность сгибов для этой полоски составлена для курса.',
       'The folding sequence for this strip was worked out for the course.',
     ),
     sources: ['gilad-db', 'nasa-cg'],
   },
   designNote: bi(
-    'Лопасти расходятся в разные стороны, поэтому встречный воздух при падении давит на них с разных сторон оси и закручивает игрушку. Утяжелённый низ держит центр тяжести под лопастями, и вертолётик не кувыркается, а падает ровно. Подогнутые бока делают корпус уже и жёстче. Последовательность из одного разреза вдоль, двух коротких надрезов и трёх сгибов составлена для курса. Перед выпуском модель сравнивают по названию предмета с базой моделей Гилада Аарони (https://www.giladorigami.com); автоматический доступ к базе закрыт, поэтому сверку делает рецензент прав. В первой версии курса на этом месте был тритетрафлексагон, но в слепой проверке его не узнали ни в одном положении: квадрат из четырёх квадратиков читается как сложенная открытка. Вертолётик тоже вращается сам и узнаётся по силуэту.',
-    'The blades turn out to opposite sides, so the air rushing past as the toy falls pushes on them on opposite sides of the axis and spins it. The weighted bottom keeps the centre of gravity under the blades, so the helicopter falls steadily instead of tumbling. The folded-in sides make the body narrower and stiffer. The sequence of one slit along the middle, two short cuts and three folds was worked out for the course. Before release the model is compared by subject name with the Gilad Aharoni origami database (https://www.giladorigami.com); the database refuses automated access, so the rights reviewer does the comparison. In the course’s first version this place held the tritetraflexagon, but in the blind check nobody recognised it in any position: a square of four small squares reads as a folded card. The helicopter also moves by itself and is recognised by its outline.',
+    'Лопасти расходятся в разные стороны, поэтому встречный воздух при падении давит на них с разных сторон оси и закручивает игрушку. Утяжелённый низ держит центр тяжести под лопастями, и вертолётик не кувыркается, а падает ровно. Подогнутые бока делают корпус уже и жёстче. Последовательность из одного разреза вдоль, двух коротких надрезов и трёх сгибов составлена для курса. Вертолётик вращается сам и узнаётся по силуэту. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'The blades turn out to opposite sides, so the air rushing past as the toy falls pushes on them on opposite sides of the axis and spins it. The weighted bottom keeps the centre of gravity under the blades, so the helicopter falls steadily instead of tumbling. The folded-in sides make the body narrower and stiffer. The sequence of one slit along the middle, two short cuts and three folds was worked out for the course. The helicopter moves by itself and is recognised by its outline. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   catalog: { category: 'action', tags: ['helicopter', 'flying', 'spinning', 'physics', 'toy'], occasions: ['children', 'party'], sheets: 1, bases: [], techniques: ['origami.valley', 'origami.mountain', 'origami.action-model'] },
   paper: { shape: 'rect', ratio: 4, sizeCm: [5, 20], front: 'paper.orange', back: 'paper.sky', kinds: ['printer', 'kami'], cuts: true },
@@ -63,8 +63,8 @@ export const paperHelicopter: ModelDef = {
         valley({ line: L.now([0, (3 * W) / 4], [1, (3 * W) / 4]), moving: P.now(B / 2, W - 0.005), layers: 'stack' }),
       ],
       say: bi(
-        'Загните к середине нижнюю и верхнюю полоски корпуса, которые отделились надрезами: каждую по линии от конца её надреза до левого края.',
-        'Fold the bottom and top strips of the body, which the short cuts have freed, in towards the middle: each along the line from the end of its cut to the left edge.',
+        'Загните к середине нижнюю и верхнюю полоски корпуса, которые отделились надрезами. Каждую полоску сгибайте по линии от конца её надреза до левого края.',
+        'Fold the bottom and top strips of the body, which the short cuts have freed, in towards the middle. Fold each strip along the line from the end of its cut to the left edge.',
       ),
       check: bi('Корпус слева стал вдвое уже лопастей, а края подогнутых полосок встретились посередине.', 'The body on the left is now half as wide as the blades, and the edges of the folded strips meet in the middle.'),
     },

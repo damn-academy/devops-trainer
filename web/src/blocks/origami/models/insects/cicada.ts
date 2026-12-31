@@ -8,9 +8,9 @@ import { P, L } from '../../../../engine/fold/refs';
 export const cicada: ModelDef = {
   id: 'origami.model.cicada',
   title: bi("Цикада", "Cicada"),
-  blurb: bi("Одна из старейших записанных моделей-насекомых: крылья, полоски на голове и узкое тело из одного квадрата.", "One of the oldest recorded insect models: wings, stripes on the head and a narrow body from one square."),
+  blurb: bi("Одна из старейших записанных моделей насекомых. Крылья, полоски на голове и узкое тело цикады складываются из одного квадрата.", "One of the oldest recorded insect models. The cicada's wings, the stripes on its head and its narrow body are folded from one square."),
   origin: { kind: 'traditional', note: bi("Традиционная японская модель. Самая ранняя известная схема цикады есть в рукописи Адати Кадзуюки «Каярагуса», которую называют «Кан-но мадо» и обычно датируют 1845 годом: цикада складывается там из целого квадрата без надрезов. В Китае эта модель впервые напечатана в 1914 году, в книге Гуй Шаоле «Чжэ чжи ту шо».", "A traditional Japanese model. The earliest known diagram of the cicada is in Adachi Kazuyuki's manuscript Kayaragusa, known as the Kan no mado and usually dated to 1845, where the cicada is folded from a whole square without cuts. In China the model was first printed in 1914, in Gui Shaolie's Zhe zhi tu shuo."), sources: ["gilad-traditional", "pphp-cicada", "pphp-kan-no-mado", "loc-kayaragusa-8", "loc-blog-cicada"] },
-  designNote: bi("Источник модели проверен 31 декабря 2026 года. Библиотека Конгресса США хранит рукопись «Каярагуса, том 8» Адати Кадзуюки (около 1845 года, LCCN 2002536297), и в блоге библиотеки 2024 года опубликован снимок её страницы «蟬» (цикада): на ней квадрат складывают пополам по диагонали, углы опускают к прямому углу, а готовая цикада с крыльями нарисована внизу страницы. Проект истории складывания (PPHP) называет эту схему, страницу 36 «Кан-но мадо», самой ранней известной схемой цикады, а книгу Гуй Шаоле 1914 года называет первой китайской публикацией, поэтому 1914 год не может быть датой появления модели. Шаги курса повторяют этот традиционный порядок складывания; схема нарисована движком курса.", "The model's source was checked on 31 December 2026. The US Library of Congress holds Adachi Kazuyuki's manuscript Kayaragusa, maki no 8 (about 1845, LCCN 2002536297), and the library's blog published a photograph of its page 蟬 (cicada) in 2024: the square is folded in half along the diagonal, the corners are brought down to the right angle, and the finished cicada with its wings is drawn at the foot of the page. The Public Paperfolding History Project calls this diagram, page 36 of the Kan no mado, the earliest known cicada diagram and gives Gui Shaolie's 1914 book as the first Chinese publication, so 1914 cannot be the date of the model's appearance. The course's steps follow this traditional folding order; the diagram is drawn by the course engine."),
+  designNote: bi("Библиотека Конгресса США хранит рукопись «Каярагуса, том 8» Адати Кадзуюки (около 1845 года, LCCN 2002536297), и в блоге библиотеки 2024 года опубликован снимок её страницы «蟬» (цикада): на ней квадрат складывают пополам по диагонали, углы опускают к прямому углу, а готовая цикада с крыльями нарисована внизу страницы. Проект истории складывания бумаги (Public Paperfolding History Project) называет эту схему, страницу 36 «Кан-но мадо», самой ранней известной схемой цикады, а книгу Гуй Шаоле 1914 года называет первой китайской публикацией, поэтому 1914 год не может быть датой появления модели. Шаги курса повторяют этот традиционный порядок складывания.", "The US Library of Congress holds Adachi Kazuyuki's manuscript Kayaragusa, maki no 8 (about 1845, LCCN 2002536297), and the library's blog published a photograph of its page 蟬 (cicada) in 2024: the square is folded in half along the diagonal, the corners are brought down to the right angle, and the finished cicada with its wings is drawn at the foot of the page. The Public Paperfolding History Project calls this diagram, page 36 of the Kan no mado, the earliest known cicada diagram and gives Gui Shaolie's 1914 book as the first Chinese publication, so 1914 cannot be the date of the model's appearance. The course's steps follow this traditional folding order."),
   catalog: {
     category: 'insects', tags: ["insect", "simple", "classic"], occasions: ["children"],
     sheets: 1, bases: [], techniques: ["origami.valley", "origami.mountain"],
@@ -24,7 +24,7 @@ export const cicada: ModelDef = {
         valley({ line: O1(P.corner('tl'), P.corner('br')), moving: P.corner('tr'), layers: 'all' }),
       ],
       say: bi("Сложите лист пополам по диагонали, совместив правый верхний угол с левым нижним.", "Fold the sheet in half along the diagonal, bringing the top right corner onto the bottom left one."),
-      check: bi("Получился треугольник из двух слоёв, длинная сторона его проходит по сгибу.", "You have a two-layer triangle whose long side is the fold."),
+      check: bi("Получился треугольник из двух слоёв, и его длинная сторона проходит по сгибу.", "You have a two-layer triangle whose long side is the fold."),
     },
     {
       do: [
@@ -37,14 +37,14 @@ export const cicada: ModelDef = {
       do: [
         valley({ line: O2(P.corner('br'), P.corner('bl')), moving: P.corner('br'), layers: 'all' }),
       ],
-      say: bi("Сложите так же второй острый угол к прямому углу: получился квадрат, поставленный на угол.", "Fold the other sharp corner to the right angle in the same way: you have a square standing on a corner."),
+      say: bi("Так же сложите второй острый угол к прямому углу, и получится квадрат, поставленный на угол.", "Fold the other sharp corner to the right angle in the same way, and you get a square standing on a corner."),
       check: bi("Все четыре угла листа собрались внизу, а наверху остался закрытый угол.", "All four corners of the sheet are at the bottom, and a closed corner is at the top."),
     },
     {
       do: [
         valley({ line: O1(P.on(L.through(P.mid('left'), P.corner('bl')), 0), P.on(L.through(P.center(), P.corner('tl')), 0.4)), moving: P.corner('tl') }),
       ],
-      say: bi("Сложите левый клапан вверх так, чтобы его кончик вышел за верхний угол и немного в сторону: это крыло.", "Fold the left flap up so its tip goes beyond the top corner and slightly outwards: this is a wing."),
+      say: bi("Сложите левый клапан вверх так, чтобы его кончик вышел за верхний угол и немного в сторону. Этот клапан станет крылом.", "Fold the left flap up so its tip goes beyond the top corner and slightly outwards. This flap becomes a wing."),
       check: bi("Кончик крыла торчит над верхним углом слева, а сгиб начинается у левого угла квадрата.", "The tip of the wing sticks out above the top corner on the left, and the crease starts at the left corner of the square."),
     },
     {
@@ -58,15 +58,15 @@ export const cicada: ModelDef = {
       do: [
         valley({ line: O1(P.on(L.through(P.corner('tl'), P.corner('tr')), 0.55), P.on(L.through(P.corner('br'), P.corner('tr')), 0.55)), moving: P.corner('tr') }),
       ],
-      say: bi("Поднимите верхний слой нижнего угла вверх так, чтобы он не дошёл до верхнего угла совсем немного.", "Fold the top layer of the bottom corner up so it stops just short of the top corner."),
+      say: bi("Согните верхний слой нижнего угла вверх так, чтобы его кончик немного не дошёл до верхнего угла.", "Fold the top layer of the bottom corner up so it stops just short of the top corner."),
       check: bi("Верхний слой накрыл основания крыльев, а его кончик чуть ниже верхнего угла.", "The top layer covers the bases of the wings, and its tip is just below the top corner."),
     },
     {
       do: [
         valley({ line: O1(P.on(L.through(P.corner('bl'), P.corner('tl')), 0.35), P.on(L.through(P.corner('bl'), P.corner('br')), 0.35)), moving: P.corner('bl') }),
       ],
-      say: bi("Поднимите оставшийся слой нижнего угла чуть ниже предыдущего, чтобы осталась полоска.", "Fold the remaining layer of the bottom corner up a little lower than the previous one, leaving a stripe."),
-      check: bi("Между двумя слоями видна ровная полоска: это глаза цикады.", "An even stripe shows between the two layers: these are the cicada's eyes."),
+      say: bi("Согните вверх оставшийся слой нижнего угла так, чтобы он лёг чуть ниже первого слоя и между ними осталась полоска.", "Fold the remaining layer of the bottom corner up so that it lies a little lower than the first one, leaving a stripe between them."),
+      check: bi("Между двумя слоями видна ровная полоска, которая изображает глаза цикады.", "An even stripe shows between the two layers and stands for the cicada's eyes."),
     },
     {
       do: [
@@ -80,12 +80,12 @@ export const cicada: ModelDef = {
         mountain({ line: O1(P.on(L.through(P.corner('bl'), P.corner('br')), 0.2), P.on(L.through(P.mid('bottom'), P.center()), 0.3)), moving: P.mid('bottom'), layers: 'all' }),
       ],
       say: bi("Отогните так же назад правую сторону.", "Mountain-fold the right side behind in the same way."),
-      check: bi("Модель симметрична, бока убраны назад одинаково.", "The model is symmetrical, and both sides are tucked behind equally."),
+      check: bi("Модель стала симметричной, потому что оба бока отогнуты назад одинаково.", "The model is symmetrical, because both sides are folded behind equally."),
     },
     {
       do: [rotate({ deg: -135 })],
       say: bi("Поверните цикаду так, чтобы полосы на голове оказались сверху, а крылья смотрели вниз и в стороны. Так цикада сидит на стволе дерева.", "Turn the cicada so that the bands on its head are at the top and the wings point down and outwards. This is how a cicada sits on a tree trunk."),
-      check: bi("Голова с белыми полосами сверху, два зелёных крыла расходятся вниз. Цикада готова.", "The head with its white bands is at the top, and two green wings spread downwards. The cicada is finished."),
+      check: bi("Голова с белыми полосами оказалась сверху, а два зелёных крыла расходятся вниз. Цикада готова.", "The head with its white bands is at the top, and two green wings spread downwards. The cicada is finished."),
     },
   ],
   final: {

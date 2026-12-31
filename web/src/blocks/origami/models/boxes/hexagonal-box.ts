@@ -81,8 +81,8 @@ export const hexagonalBox: ModelDef = {
     sources: ['gilad-db'],
   },
   designNote: bi(
-    'Модель курса. Защип на полпути от середины стороны к центру служит меткой, а сторона, сложенная к этой метке, оставляет складку на четверти расстояния до центра; шесть таких складок очерчивают дно, стенки поднимаются по ним, а угол листа между двумя стенками складывается по складке от угла к углу в ребро, которое стоит снаружи. Положение жёсткое: мы рассчитали углы в вершине у угла дна, и решатель сходится к ним без растяжения бумаги. Прежний вариант повторял масу с шестью клапанами к центру, но его клапаны лежат поверх углов и не имеют там складок, поэтому коробку из него нельзя поднять без новых складок, и в объёме она оставалась плоской. В базе Гилада Аарони есть шестиугольные коробки разных авторов, чаще из квадрата, из модулей или с замком из клапанов; открытой коробки из шестиугольника с рёбрами в углах мы там не нашли.',
-    'A course model. A pinch halfway from the middle of a side to the centre serves as a mark, and the side folded to that mark leaves a crease a quarter of the way to the centre; the six creases outline the floor, the walls rise along them, and the corner of the sheet between two walls folds along the corner-to-corner crease into a fin that stands outside. The pose is rigid: we worked out the angles at the vertex by the floor corner, and the solver reaches them without stretching the paper. The earlier design followed the masu with six flaps to the centre, but its flaps lie over the corners and have no creases there, so the box cannot be raised from it without new creases, and it stayed flat in 3D. Gilad Aharoni’s database lists hexagonal boxes by several authors, usually from a square, from units or with a lock of flaps; we found no open box from a hexagon with fins at the corners there.',
+    'На полпути от середины каждой стороны к центру ставят метку коротким защипом. Когда сторону складывают к этой метке, остаётся линия сгиба на четверти расстояния до центра. Шесть таких линий очерчивают дно, стенки поднимаются по ним, а угол листа между двумя стенками складывается по линии сгиба от угла к углу в ребро, которое стоит снаружи коробки. Мы рассчитали углы в вершине у угла дна и убедились, что коробка поднимается без растяжения бумаги и держит форму. Перед публикацией модель сверили с базой моделей Гилада Аарони (giladorigami.com): в ней есть шестиугольные коробки разных авторов, чаще из квадрата, из модулей или с замком из клапанов, а открытой коробки из шестиугольника с рёбрами в углах не нашли.',
+    'A short pinch halfway from the middle of each side to the centre serves as a mark. When a side is folded to this mark, it leaves a crease a quarter of the way to the centre. Six such creases outline the floor, the walls rise along them, and the corner of the sheet between two walls folds along the corner-to-corner crease into a fin that stands outside the box. We worked out the angles at the vertex by the floor corner and made sure that the box rises without stretching the paper and holds its shape. Before publication the model was checked against Gilad Aharoni’s origami database (giladorigami.com): it lists hexagonal boxes by several designers, usually from a square, from units or with a lock of flaps, but no open box from a hexagon with fins at the corners was found.',
   ),
   catalog: { category: 'boxes', tags: ['box', 'hexagon', 'honeycomb', 'tray'], occasions: ['gift-wrap', 'table', 'new-year'], sheets: 1, bases: [], techniques: ['origami.precrease', 'origami.hexagon-from-square'] },
   paper: { shape: 'hexagon', sizeCm: [16, 30], front: 'paper.gold', back: 'paper.white', kinds: ['kami', 'tant', 'washi'] },
@@ -95,12 +95,12 @@ export const hexagonalBox: ModelDef = {
         'Положите шестиугольник белой стороной вверх. Сложите его пополам так, чтобы линия сгиба прошла через два противоположных угла, прогладьте и разверните. Повторите для двух других пар противоположных углов.',
         'Lay the hexagon white side up. Fold it in half so that the fold runs through two opposite corners, crease and unfold. Repeat for the two other pairs of opposite corners.',
       ),
-      check: bi('Три складки от угла к углу пересекаются в одной точке, в центре листа.', 'Three corner-to-corner creases cross at one point, the centre of the sheet.'),
+      check: bi('Три линии сгиба от угла к углу пересекаются в одной точке, в центре листа.', 'Three corner-to-corner creases cross at one point, the centre of the sheet.'),
       mistakes: [
         {
           do: [valley({ line: O1(V(0), V(2)), moving: V(1), layers: 'all' })],
           why: bi(
-            'Складка соединила углы через один, а не противоположные, и прошла мимо центра. Разверните и найдите угол, который лежит напротив.',
+            'Линия сгиба соединила углы через один, а не противоположные, и прошла мимо центра. Разверните и найдите угол, который лежит напротив.',
             'The crease joins corners one apart instead of opposite ones and misses the centre. Unfold and find the corner that lies opposite.',
           ),
         },
@@ -112,12 +112,12 @@ export const hexagonalBox: ModelDef = {
         'Согните одну сторону шестиугольника так, чтобы её середина легла точно в центр листа, и прогладьте сгиб только посередине, коротким защипом, а затем разверните. Так же отметьте защипом середину для остальных пяти сторон. Эти метки служат разметкой для следующего шага.',
         'Bend one side of the hexagon so that its middle lands exactly on the centre of the sheet, crease only in the middle with a short pinch, and unfold. Mark the other five sides with a pinch in the same way. These marks are guides for the next step.',
       ),
-      check: bi('Против середины каждой стороны, на полпути к центру, видна короткая метка.', 'Opposite the middle of each side, halfway to the centre, a short mark shows.'),
+      check: bi('Напротив середины каждой стороны, на полпути к центру, видна короткая метка.', 'Opposite the middle of each side, halfway to the centre, a short mark shows.'),
     },
     {
       do: [0, 1, 2, 3, 4, 5].map((k) => foldUnfold({ line: O2(M(k), H(k)), moving: M(k), layers: 'all', name: `w${k}` })),
       say: bi(
-        'Сложите каждую сторону так, чтобы её край лёг на метку напротив, прогладьте по всей длине и разверните. Новые складки очертят шестиугольное дно. Поднимите по ним все шесть стенок белой стороной внутрь: бумага в каждом углу листа сама сложится по складке от угла к углу, и угол встанет снаружи коробки ребром.',
+        'Сложите каждую сторону так, чтобы её край лёг на метку напротив, прогладьте по всей длине и разверните. Новые линии сгиба очертят шестиугольное дно. Поднимите по ним все шесть стенок белой стороной внутрь: бумага в каждом углу листа сама сложится по линии сгиба от угла к углу, и угол встанет снаружи коробки ребром.',
         'Fold each side so that its edge lies on the mark opposite it, crease along the whole length and unfold. The new creases outline a hexagonal floor. Raise all six walls along them with the white side inside: the paper at each corner of the sheet folds along the corner-to-corner crease by itself, and the corner stands outside the box as a fin.',
       ),
       check: bi('Коробка стоит на шестиугольном дне, её стенки ровные и невысокие, а в каждом углу снаружи торчит небольшое ребро.', 'The box stands on its hexagonal floor, its walls are even and low, and a small fin stands out at each corner.'),

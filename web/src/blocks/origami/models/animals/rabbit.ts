@@ -21,8 +21,8 @@ export const rabbit: ModelDef = {
   difficulty: 3,
   minutes: 15,
   designNote: designNote2(
-    'Модель придумана для курса во втором проходе, когда в категорию вернули кролика, выпавшего из первого прохода: тогда уши, сложенные из треугольника, ложились друг на друга. Теперь голова складывается из базовой формы «птица», как голова лошади: узкие клапаны выворачиваются вверх обратными складками и становятся длинными ушами, которые показывают розовую сторону бумаги, а широкие клапаны дают короткую мордочку, у которой кончик и нижние углы отогнуты назад. Положение каждой складки подобрано на движке курса и проверено тестом складываемости.',
-    'Designed for the course in the second pass, when the rabbit dropped in the first pass came back to the category: then its ears, folded from a triangle, overlapped each other. The head now folds from the bird base, like the horse’s head: the narrow flaps are reverse-folded upward into long ears that show the pink side of the paper, and the wide flaps give a short face whose tip and lower corners are folded behind. Every fold was placed on the course engine and checked by the fold test.',
+    'Кролика узнают по длинным ушам, поэтому голову складывают из базовой формы «птица», у которой есть два длинных узких клапана. Эти клапаны поднимают вверх обратными складками, и они становятся ушами, которые показывают розовую сторону бумаги, а широкие клапаны дают короткую мордочку, у которой кончик и нижние углы отогнуты назад.',
+    'A rabbit is recognised by its long ears, so the head is folded from the bird base, which has two long narrow flaps. These flaps are reverse-folded upward into ears that show the pink side of the paper, and the wide flaps give a short face whose tip and lower corners are folded behind.',
   ),
   steps: [
     use('origami.base.bird'),
@@ -30,7 +30,7 @@ export const rabbit: ModelDef = {
     hornsStep(
       0.4,
       0.78,
-      bi('Выверните оба узких клапана вверх обратной складкой внутрь: раскройте клапан, продавите его по линии между слоями и снова сложите. Клапаны встанут почти вертикально, это будущие уши, и с внутренней стороны у них покажется розовый цвет.', 'Inside-reverse fold both narrow flaps upward: open each flap, push it between its layers along the line and close it again. The flaps stand almost upright; they will be the ears, and their inner side shows pink.'),
+      bi('Поднимите оба узких клапана вверх внутренними обратными складками: раскройте каждый клапан, вдавите его по показанной линии внутрь, между слоями модели, и снова сложите. Клапаны встанут почти вертикально и станут ушами, а с внутренней стороны у них покажется розовый цвет.', 'Inside-reverse fold both narrow flaps upward: open each flap, push it between its layers along the marked line and close it again. The flaps stand almost upright and become the ears, and their inner side shows pink.'),
       bi('Оба уха одинаковой длины, стоят рядом и расходятся под небольшим углом.', 'Both ears are the same length, stand close together and spread at a small angle.'),
     ),
     {
@@ -40,7 +40,7 @@ export const rabbit: ModelDef = {
     },
     {
       ...muzzleStep(0.7),
-      say: bi('Отогните нижнюю треть мордочки назад через все слои: мордочка станет короткой, как у кролика.', 'Fold the lower third of the face behind through every layer: the face becomes short, like a rabbit’s.'),
+      say: bi('Отогните нижнюю треть мордочки назад через все слои, и мордочка станет короткой, как у кролика.', 'Fold the lower third of the face behind through every layer: the face becomes short, like a rabbit’s.'),
       check: bi('Внизу мордочки вместо острого угла теперь прямой край.', 'A straight edge now replaces the sharp point at the bottom of the face.'),
     },
     {

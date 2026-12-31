@@ -24,8 +24,8 @@ export const envelopeSquare: ModelDef = {
     sources: ['gilad-envelope'],
   },
   designNote: bi(
-    'Модель курса. Три угла доходят до центра, а четвёртый, клапан, заходит за центр на десятую часть диагонали и заправляется под первый угол: первый клапан лежит поверх четвёртого, четвёртый поверх третьего, и замок держится по кругу, как у тато. Конверты из четырёх углов, сложенных к центру, традиционны, и в базе Гилада Аарони их много; мы не нашли там модели с таким заходом клапана, но сам приём замка общий, и похожий замок есть у конверта для подарка в этом курсе, где кончик заправляется под нижний клапан глубже. В объёме конверт показан открытым, с откинутым белым клапаном, каким он бывает, когда в него вкладывают письмо.',
-    'A course model. Three corners reach the centre, and the fourth, the flap, goes a tenth of the diagonal past the centre and is tucked under the first corner: the first flap lies over the fourth, the fourth over the third, and the lock holds in a ring, as in a tato. Envelopes from four corners folded to the centre are traditional, and Gilad Aharoni’s database lists many; we found no model there with this overlap of the flap, but the lock itself is a common move, and the gift envelope of this course has a similar lock with its tip tucked deeper under the bottom flap. In 3D the envelope is shown open, its white flap thrown back, as it is when a letter goes in.',
+    'Три угла доходят до центра, а четвёртый угол, клапан, заходит за центр на десятую часть диагонали и заправляется под первый угол. Первый клапан лежит поверх четвёртого, четвёртый поверх третьего, и замок держится по кругу, как у тато. Конверты из четырёх углов, сложенных к центру, традиционны. Перед публикацией модель сверили с базой моделей Гилада Аарони (giladorigami.com): таких конвертов в ней много, но модели с таким заходом клапана не нашли. Сам приём замка общий, и похожий замок есть у конверта для подарка в этом курсе, где кончик заправляется под нижний клапан глубже. На объёмной картинке конверт показан открытым, с откинутым белым клапаном, каким он бывает, когда в него вкладывают письмо.',
+    'Three corners reach the centre, and the fourth corner, the flap, goes a tenth of the diagonal past the centre and is tucked under the first corner. The first flap lies over the fourth, the fourth over the third, and the lock holds in a ring, as in a tato. Envelopes from four corners folded to the centre are traditional. Before publication the model was checked against Gilad Aharoni’s origami database (giladorigami.com): it lists many such envelopes, but no model with this overlap of the flap was found. The lock itself is a common technique, and the gift envelope of this course has a similar lock with its tip tucked deeper under the bottom flap. In 3D the envelope is shown open, its white flap thrown back, as it is when a letter goes in.',
   ),
   catalog: { category: 'boxes', tags: ['envelope', 'letter', 'card'], occasions: ['birthday', 'valentine', 'new-year', 'gift-wrap'], sheets: 1, bases: [], techniques: ['origami.precrease', 'origami.valley', 'origami.mountain', 'origami.lock'] },
   paper: { shape: 'square', sizeCm: [15, 30], front: 'paper.blue', back: 'paper.white', kinds: ['kami', 'printer', 'kraft'] },
@@ -38,12 +38,12 @@ export const envelopeSquare: ModelDef = {
         'Положите квадрат белой стороной вверх. Сложите его пополам по одной диагонали, прогладьте и разверните, затем так же по другой. Диагонали пересекутся в центре листа.',
         'Lay the square white side up. Fold it in half along one diagonal, crease and unfold, then do the same along the other. The diagonals cross at the centre of the sheet.',
       ),
-      check: bi('Через лист крестом идут две диагональные складки.', 'Two diagonal creases cross the sheet.'),
+      check: bi('Через лист крестом проходят две диагональные линии сгиба.', 'Two diagonal creases cross the sheet.'),
     },
     {
       do: [valley({ line: O2(P.corner('bl'), P.center()), moving: P.corner('bl'), name: 'e-bl' })],
       say: bi(
-        'Загните левый нижний угол так, чтобы его кончик лёг точно в центр. Это первый клапан, под него потом заправится последний угол.',
+        'Загните левый нижний угол так, чтобы его кончик лёг точно в центр. Загнутый угол станет первым клапаном, и под него потом заправится последний угол.',
         'Fold the bottom left corner so that its tip lands exactly on the centre. This is the first flap, and the last corner will be tucked under it.',
       ),
       check: bi('Кончик угла лежит в точке, где пересекаются диагонали.', 'The tip of the corner lies where the diagonals cross.'),
@@ -57,7 +57,7 @@ export const envelopeSquare: ModelDef = {
         'Так же загните в центр правый нижний угол, а за ним правый верхний. Каждый клапан ложится рядом с предыдущим, и их кончики сходятся в центре.',
         'Fold the bottom right corner to the centre in the same way, then the top right one. Each flap lies next to the previous one, and their tips meet at the centre.',
       ),
-      check: bi('Три угла сходятся в центре, а левый верхний угол остаётся открытым: это клапан конверта.', 'Three corners meet at the centre, and the top left corner stays open: this is the flap of the envelope.'),
+      check: bi('Три угла сходятся в центре, а левый верхний угол остаётся открытым, и из него получится клапан конверта.', 'Three corners meet at the centre, and the top left corner stays open: this is the flap of the envelope.'),
     },
     {
       do: [

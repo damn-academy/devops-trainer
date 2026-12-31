@@ -22,8 +22,8 @@ export const examSnapper: ModelDef = {
   ),
   origin: { kind: 'course', note: bi('Модель придумана для экзамена курса.', 'Designed for the course exam.'), sources: [] },
   designNote: bi(
-    'Модель построена из треугольника: прямой угол обоих слоёв сложен к центру листа, один вперёд и один назад, а затем треугольник сложен пополам, и два загнутых угла становятся губами. Перед выпуском её сравнивают по названию предмета с базой моделей Гилада Аарони (https://www.giladorigami.com); автоматический доступ к базе закрыт, поэтому сверку делает рецензент прав.',
-    'Built from a triangle: the right angle of both layers is folded to the centre of the sheet, one forward and one behind, and then the triangle is folded in half, so that the two folded corners become the lips. Before release it is compared by subject name with the Gilad Aharoni origami database (https://www.giladorigami.com); the database refuses automated access, so the rights reviewer does the comparison.',
+    'Модель построена из треугольника: прямой угол обоих слоёв сложен к центру листа, один вперёд и один назад, а затем треугольник сложен пополам, и два загнутых угла становятся губами. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'Built from a triangle: the right angle of both layers is folded to the centre of the sheet, one forward and one behind, and then the triangle is folded in half, so that the two folded corners become the lips. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   catalog: {
     category: 'action', hidden: true, tags: ['exam', 'action', 'mouth', 'toy'], occasions: ['children'],
@@ -51,25 +51,25 @@ export const examSnapper: ModelDef = {
       mistakes: [
         {
           do: [valley({ line: CORNER_LINE, moving: P.corner('bl'), layers: 'all' })],
-          why: bi('Сложены оба слоя сразу, и губа вышла одна. Сложите только верхний слой, а задний сложите в следующем шаге назад.', 'Both layers are folded at once, so there is only one lip. Fold the top layer only, and fold the back one behind in the next step.'),
+          why: bi('Сложены оба слоя сразу, и губа вышла одна. Сложите только верхний слой, а задний слой отогните назад в следующем шаге.', 'Both layers are folded at once, so there is only one lip. Fold the top layer only, and fold the back one behind in the next step.'),
         },
         {
           do: [mountain({ line: CORNER_LINE, moving: P.corner('bl'), layers: 'top' })],
-          why: bi('Верхний угол ушёл назад, между слоями, и губы не видно. Сложите его к себе.', 'The top corner went behind, between the layers, so the lip is hidden. Fold it towards you.'),
+          why: bi('Верхний угол согнут назад, между слоями, и губы не видно. Сложите угол к себе, долиной.', 'The top corner is folded behind, between the layers, so the lip is hidden. Valley-fold it towards you.'),
         },
       ],
     },
     {
       do: [mountain({ line: CORNER_LINE, moving: P.corner('tr'), layers: { behind: true } })],
       say: bi(
-        'Отогните прямой угол заднего слоя горой назад по той же линии. Он станет нижней губой.',
+        'Отогните прямой угол заднего слоя горой назад по той же линии. Этот угол станет нижней губой.',
         'Mountain-fold the right angle of the back layer behind along the same line. It becomes the lower lip.',
       ),
       check: bi('Спереди и сзади лежат одинаковые треугольники губ, а прямого угла у фигуры больше нет.', 'Identical lip triangles lie at the front and at the back, and the figure no longer has a right angle.'),
       mistakes: [
         {
           do: [valley({ line: CORNER_LINE, moving: P.corner('tr'), layers: { behind: true } })],
-          why: bi('Задний угол сложен вперёд и лёг между слоями на верхнюю губу. Его отгибают назад, на обратную сторону.', 'The back corner is folded forward and lies between the layers on the upper lip. It folds behind, to the back.'),
+          why: bi('Задний угол сложен вперёд и лёг между слоями на верхнюю губу. Задний угол нужно отогнуть назад, на обратную сторону.', 'The back corner is folded forward and lies between the layers on the upper lip. Fold the back corner behind instead.'),
         },
         {
           do: [mountain({ line: O2(P.corner('tr'), P.now(0.75, 0.75)), moving: P.corner('tr'), layers: { behind: true } })],

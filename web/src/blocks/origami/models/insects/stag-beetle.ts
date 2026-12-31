@@ -19,22 +19,22 @@ export const stagBeetle: ModelDef = {
   paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.brown', back: 'paper.black', kinds: ["kami"] },
   difficulty: 3,
   minutes: 20,
-  designNote: bi("Модель придумана для курса второго прохода и складывается из базовой формы «птица», как стрекоза курса: нижние клапаны сужаются и становятся длинными узкими лучами. Каждый луч дважды выворачивается обратной складкой внутрь: сначала наружу, потом кончиком внутрь, поэтому два луча расходятся и снова сходятся, как челюсти жука-оленя. Верхний ромб базовой формы становится телом. Каждую складку проверили настоящим движком курса: модель складывается без разрывов и без пересечения слоёв. 31 декабря 2026 года мы сверили модель с базой оригами Гилада Ахарони. В ней 72 модели со словом «stag beetle» в названии, традиционных среди них нет. База хранит названия, авторов и книги, но не схемы, поэтому сверка показывает, сколько моделей на эту тему уже придумано, и не может доказать, что ни одна из них не складывается так же.", "Designed for the course in its second pass and folded from the bird base, like the course's dragonfly: the lower flaps are narrowed into long thin points. Each point is inside-reverse folded twice, first outwards and then with its tip inwards, so the two points spread apart and close again like a stag beetle's jaws. The upper diamond of the base becomes the body. Every fold was checked with the course's real engine: the model folds without tearing and without layers passing through each other. On 31 December 2026 we checked the model against Gilad Aharoni's origami database. It lists 72 models with \\"),
+  designNote: bi("Модель придумана для курса и складывается из базовой формы «птица», как стрекоза курса. Нижние клапаны сужают в длинные узкие лучи, и каждый луч дважды вгибают внутренней обратной складкой: сначала весь луч отводят в сторону, а затем поворачивают его кончик к середине. Поэтому два луча расходятся и снова сходятся, как челюсти жука-оленя. Верхний ромб базовой формы становится телом. Перед публикацией модель сверили с базой моделей Гилада Аарони (giladorigami.com). В базе 72 модели со словами «stag beetle» в названии, традиционных среди них нет.", "Designed for the course and folded from the bird base, like the course's dragonfly. The lower flaps are narrowed into long thin points, and each point is inside-reverse folded twice: first the whole point swings outwards, then its tip turns towards the middle. So the two points spread apart and close again like a stag beetle's jaws. The upper diamond of the base becomes the body. Before publication the model was checked against Gilad Aharoni's origami database (giladorigami.com). The database lists 72 models with \\"),
   steps: [
     ...NARROW_BIRD,
     {
       do: [insideReverse({ line: L.now([0.25, 0.3], [0.315, 0.0071]), moving: P.corner('tr') })],
-      say: bi("Выверните правый узкий луч обратной складкой внутрь так, чтобы он отошёл от средней линии вправо примерно на четверть прямого угла. Сгиб начинается на средней линии чуть ниже середины фигуры.", "Inside-reverse fold the right thin point so that it moves away from the centre line to the right by about a quarter of a right angle. The fold starts on the centre line a little below the middle of the figure."),
+      say: bi("Вогните правый узкий луч внутрь обратной складкой так, чтобы он отошёл от средней линии вправо примерно на четверть прямого угла. Сгиб начинается на средней линии чуть ниже середины фигуры.", "Inside-reverse fold the right thin point so that it moves away from the centre line to the right by about a quarter of a right angle. The fold starts on the centre line a little below the middle of the figure."),
       check: bi("Правый луч отходит от средней линии вниз и вправо.", "The right point leaves the centre line downwards and to the right."),
     },
     {
       do: [insideReverse({ line: L.now([0.25, 0.3], [0.185, 0.0071]), moving: P.corner('bl') })],
-      say: bi("Так же выверните левый луч влево, симметрично правому.", "Inside-reverse fold the left point to the left in the same way, symmetrically to the right one."),
+      say: bi("Так же вогните левый луч, чтобы он отошёл влево симметрично правому.", "Inside-reverse fold the left point to the left in the same way, symmetrically to the right one."),
       check: bi("Два луча расходятся книзу, как буква «Л».", "The two points spread downwards like an upside-down V."),
     },
     {
       do: [insideReverse({ line: L.now([0.352, 0.081], [0.352, -0.2]), moving: P.corner('tr') })],
-      say: bi("Выверните кончик правого луча обратной складкой внутрь по вертикальной линии примерно на трёх пятых его длины, чтобы кончик повернул к середине. Получилась изогнутая челюсть.", "Inside-reverse fold the tip of the right point along a vertical line about three fifths of the way along it, so that the tip turns towards the middle. This makes a curved jaw."),
+      say: bi("Вогните кончик правого луча внутрь обратной складкой по вертикальной линии примерно на трёх пятых его длины, чтобы кончик повернул к середине. Так получится изогнутая челюсть.", "Inside-reverse fold the tip of the right point along a vertical line about three fifths of the way along it, so that the tip turns towards the middle. This makes a curved jaw."),
       check: bi("Кончик правого луча смотрит вниз и к средней линии.", "The tip of the right point looks down and towards the centre line."),
     },
     {
@@ -49,8 +49,8 @@ export const stagBeetle: ModelDef = {
     },
     {
       do: [rotate({ deg: 180 })],
-      say: bi("Поверните жука челюстями вверх: ромб стал телом, а изогнутые лучи стали большими челюстями. Жук-олень готов.", "Turn the beetle round with its jaws at the top: the diamond has become the body, and the curved points the big jaws. The stag beetle is finished."),
-      check: bi("Наверху две изогнутые челюсти сходятся клещами, под ними длинное тело.", "At the top two curved jaws close like pincers, with the long body below them."),
+      say: bi("Поверните жука челюстями вверх. Ромб стал телом, а изогнутые лучи стали большими челюстями. Жук-олень готов.", "Turn the beetle round with its jaws at the top: the diamond has become the body, and the curved points the big jaws. The stag beetle is finished."),
+      check: bi("Наверху две изогнутые челюсти сходятся клещами, а под ними лежит длинное тело.", "At the top two curved jaws close like pincers, with the long body below them."),
     },
   ],
   final: {

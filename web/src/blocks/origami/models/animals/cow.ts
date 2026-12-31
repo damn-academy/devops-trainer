@@ -18,8 +18,8 @@ export const cow: ModelDef = {
   difficulty: 3,
   minutes: 20,
   designNote: bi(
-    'Модель придумана для курса во втором проходе по животным и складывается так же, как бык, но рога у неё короче, а бумага белая с чёрной изнанкой, которая выходит наружу пятном на одном роге. Голова складывается из базовой формы «птица», но смотрит на зрителя анфас: узкие нижние клапаны выворачиваются наружу обратными складками, как шея и хвост журавля, и становятся рогами, концы рогов поднимаются наружными обратными складками, а широкие клапаны после поворота модели повисают вниз и образуют длинную морду. Положение каждой складки подобрано на движке курса и проверено тестом складываемости.',
-    'Designed for the course in the second pass over the animals and folded like the bull, but with shorter horns and white paper whose black back comes out as a patch on one horn. The head is folded from the bird base but faces the viewer: the narrow lower flaps are reverse-folded outwards, like the neck and tail of the crane, and become the horns, the tips of the horns are raised by outside reverse folds, and once the model is turned upside down the wide flaps hang down as the long face. Every fold was placed on the course engine and checked by the fold test.',
+    'Корову складывают так же, как быка, но рога у неё короче, а бумага белая с чёрной изнанкой, которая выходит наружу пятном на одном роге. Голову складывают из базовой формы «птица», и она смотрит на зрителя анфас: узкие нижние клапаны выворачивают наружу обратными складками, как шею и хвост журавля, и они становятся рогами. Концы рогов поднимают наружными обратными складками, а широкие клапаны после поворота модели повисают вниз и образуют длинную морду.',
+    'The cow is folded like the bull, but with shorter horns and white paper whose black back comes out as a patch on one horn. The head is folded from the bird base and faces the viewer: the narrow lower flaps are reverse-folded outwards, like the neck and tail of the crane, and become the horns. The tips of the horns are raised by outside reverse folds, and once the model is turned upside down, the wide flaps hang down as the long face.',
   ),
   steps: [
     use('origami.base.bird'),
@@ -27,14 +27,14 @@ export const cow: ModelDef = {
     hornsStep(
       0.66,
       0.86,
-      bi('Выверните оба узких клапана наружу обратной складкой внутрь: раскройте клапан, продавите его по линии между слоями и снова сложите. Клапаны лягут почти горизонтально, это будущие рога.', 'Inside-reverse fold both narrow flaps outwards: open each flap, push it between its layers along the line and close it again. The flaps lie almost horizontally; they will be the horns.'),
-      bi('Оба клапана торчат в стороны на одной высоте и одинаковой длины.', 'Both flaps stick out sideways at the same height and are the same length.'),
+      bi('Отведите оба узких клапана в стороны внутренней обратной складкой: раскройте клапан, вдавите его по линии сгиба между слоями и снова прижмите слои друг к другу. Клапаны лягут почти горизонтально и потом станут рогами.', 'Inside-reverse fold both narrow flaps outwards: open each flap, push it in between its layers along the crease and close it again. The flaps lie almost horizontally and will become the horns.'),
+      bi('Оба клапана одинаковой длины и торчат в стороны на одной высоте.', 'Both flaps stick out sideways at the same height and are the same length.'),
     ),
     tipsStep(
       0.3,
       0.25,
       true,
-      bi('Загните концы рогов наружной обратной складкой: оберните кончик каждого клапана вокруг него самого по линии.', 'Outside-reverse fold the tips of the horns: wrap the tip of each flap around itself along the line.'),
+      bi('Загните концы рогов наружной обратной складкой: раскройте кончик каждого рога и выверните его слои наружу, обернув их вокруг рога.', 'Outside-reverse fold the tips of the horns: open the tip of each horn and wrap its layers outwards around the horn.'),
       bi('Кончики обоих рогов загнуты одинаково и смотрят в одну сторону.', 'The tips of both horns are bent the same way and point in the same direction.'),
     ),
     TURN_HEAD,

@@ -17,21 +17,21 @@ export const apple: ModelDef = {
   difficulty: 2,
   minutes: 10,
   designNote: bi(
-    'Яблоко складывается из «воздушного змея». Острый конец змея уходит назад и сразу возвращается наверх по косой линии, поэтому над плодом показывается зелёная изнанка, наклонённая в сторону, как настоящий листик. Нижний конец загибается назад, а четыре угла плода срезаются горными складками, и красный силуэт становится округлым. В первом проходе плод был ромбом с зелёной верхушкой, и зритель принимал его за клубнику; косой листик и скруглённые плечи отличают яблоко от ягоды. Базу моделей Гилада Аарони (giladorigami.com) автоматически проверить не удалось, потому что сайт отклоняет запросы программ; последовательность собрана из стандартных приёмов (змей, горные складки, смена цвета), и сверку по названию «Apple» нужно повторить вручную в браузере.',
-    'The apple is folded from a kite. The sharp end of the kite goes behind and at once comes back up along a slanting line, so the green back of the paper shows above the fruit and leans to one side like a real leaf. The bottom end is folded behind, and four mountain folds trim the corners of the fruit, so the red silhouette becomes round. In the first pass the fruit was a diamond with a green top, and viewers took it for a strawberry; the slanting leaf and the rounded shoulders tell the apple apart from a berry. The Gilad Aharoni database (giladorigami.com) could not be checked automatically, because the site refuses requests from programs; the sequence is built from standard moves (kite, mountain folds, colour change), and the comparison by the title «Apple» has to be repeated by hand in a browser.',
+    'Яблоко складывается из базовой формы «воздушный змей». Острый конец «змея» уходит назад и сразу возвращается наверх по косой линии, поэтому над плодом показывается зелёная изнанка, наклонённая в сторону, как настоящий листик. Нижний конец загибается назад, а четыре угла плода срезаются сгибами горой, и красный силуэт становится округлым. Косой листик и скруглённые плечи отличают яблоко от клубники. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'The apple is folded from the kite base. The sharp end of the kite goes behind and at once comes back up along a slanting line, so the green back of the paper shows above the fruit and leans to one side like a real leaf. The bottom end is folded behind, and four mountain folds trim the corners of the fruit, so the red silhouette becomes round. The slanting leaf and the rounded shoulders tell the apple apart from a strawberry. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   steps: [
     {
       do: [foldUnfold({ line: O2(P.corner('br'), P.corner('tl')), moving: P.corner('br'), as: 'valley' })],
       say: bi('Положите квадрат зелёной стороной вверх, сложите его пополам по диагонали от левого нижнего угла к правому верхнему и разверните.', 'Lay the square green side up, fold it in half along the diagonal from the bottom left corner to the top right one and unfold it.'),
-      check: bi('Через лист проходит одна диагональная складка.', 'One diagonal crease runs across the sheet.'),
+      check: bi('Через лист проходит одна диагональная линия сгиба.', 'One diagonal crease runs across the sheet.'),
     },
     {
       do: [
         valley({ line: O3(L.edge('bottom'), L.diag('a'), 0), moving: P.corner('br') }),
         valley({ line: O3(L.edge('left'), L.diag('a'), 0), moving: P.corner('tl') }),
       ],
-      say: bi('Загните нижнюю и левую стороны к диагональной складке так, чтобы они легли на неё вплотную.', 'Fold the bottom and the left edge to the diagonal crease so that they lie right along it.'),
+      say: bi('Загните нижнюю и левую стороны к диагональной линии сгиба так, чтобы они легли на неё вплотную.', 'Fold the bottom and the left edge to the diagonal crease so that they lie right along it.'),
       check: bi('Получился «воздушный змей» с длинным концом в левом нижнем углу; сверху видна красная сторона клапанов.', 'You have a kite with its long end at the bottom left; the red side of the flaps faces up.'),
       mistakes: [{ do: [mountain({ line: O3(L.edge('bottom'), L.diag('a'), 0), moving: P.corner('br') }), mountain({ line: O3(L.edge('left'), L.diag('a'), 0), moving: P.corner('tl') })], why: bi('Стороны загнуты назад, поэтому спереди осталась одна зелёная изнанка, и плод выйдет зелёным. Разверните их и загните вперёд, к диагонали.', 'The edges were folded behind, so only the green back shows on the front, and the fruit will come out green. Unfold them and fold them forward to the diagonal.') }],
     },
@@ -44,7 +44,7 @@ export const apple: ModelDef = {
       do: [mountain({ line: L.now([0.958, 0.409], [0.272, 0.821]), moving: P.corner('tr') })],
       say: bi('Отогните спрятанный конец обратно вверх по косой линии, которая проходит чуть ниже верхнего края и наклонена к нему, так чтобы кончик выглянул над моделью одним боком.', 'Fold the hidden end back up along a slanting line that runs just below the top edge and leans against it, so that the tip peeks out above the model on one side.'),
       check: bi('Над красным краем выступает зелёный треугольник, наклонённый в сторону: это листик.', 'A green triangle leaning to one side sticks out above the red edge: this is the leaf.'),
-      mistakes: [{ do: [mountain({ line: L.now([0.95, 0.35], [0.35, 0.95]), moving: P.corner('tr') })], why: bi('Линия прошла параллельно верхнему краю, и листик встал ровно посередине: модель стала похожа на клубнику. Разверните кончик и отогните его по линии, наклонённой к краю.', 'The line ran parallel to the top edge, and the leaf stands right in the middle, so the model looks like a strawberry. Unfold the tip and fold it along a line that leans against the edge.') }],
+      mistakes: [{ do: [mountain({ line: L.now([0.95, 0.35], [0.35, 0.95]), moving: P.corner('tr') })], why: bi('Линия прошла параллельно верхнему краю, и листик встал точно посередине: модель стала похожа на клубнику. Разверните кончик и отогните его по линии, наклонённой к краю.', 'The line ran parallel to the top edge, and the leaf stands right in the middle, so the model looks like a strawberry. Unfold the tip and fold it along a line that leans against the edge.') }],
     },
     {
       do: [mountain({ line: O4(P.on(L.diag('a'), 0.5 / Math.SQRT2), L.diag('a')), moving: P.corner('bl'), layers: 'all' })],
@@ -70,7 +70,7 @@ export const apple: ModelDef = {
     {
       do: [rotate({ deg: 45 })],
       say: bi('Поверните модель так, чтобы листик оказался наверху.', 'Rotate the model so that the leaf is at the top.'),
-      check: bi('Яблоко стоит, как на картинке результата: красный плод внизу, зелёный листик сверху и чуть сбоку.', 'The apple stands as in the result picture: the red fruit below and the green leaf on top, slightly to one side.'),
+      check: bi('Яблоко стоит, как на рисунке готовой модели: красный плод внизу, зелёный листик сверху и чуть сбоку.', 'The apple stands as in the picture of the finished model: the red fruit below and the green leaf on top, slightly to one side.'),
     },
   ],
   final: { view: { yaw: 0, pitch: 15 } },

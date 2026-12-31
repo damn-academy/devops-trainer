@@ -24,12 +24,12 @@ export const paperBoomerang: ModelDef = {
   ),
   origin: {
     kind: 'course',
-    note: bi('Последовательность складок для этой полоски составлена для курса.', 'The folding sequence for this strip was worked out for the course.'),
+    note: bi('Последовательность сгибов для этой полоски составлена для курса.', 'The folding sequence for this strip was worked out for the course.'),
     sources: ['gilad-db'],
   },
   designNote: bi(
-    'Бумеранг возвращается потому, что вращается в полёте: плечо, которое в этот момент движется вперёд, встречает воздух быстрее, чем плечо, которое движется назад, и подъёмная сила с одной стороны больше, чем с другой. Из-за этого бумеранг кренится и поворачивает по дуге. Два плеча под углом 110\u00a0градусов — привычная форма бумеранга, а сложенная вдвое полоска держит её и не мнётся при броске. Слегка подогнутые вверх концы плеч помогают бумерангу лечь на дугу. В первой версии курса на этом месте был волчок из двойного «блинчика», но в слепой проверке его не узнали: без оси-зубочистки восьмиугольник читается как плоская фигура. Последовательность складок составлена для курса. Перед выпуском модель сравнивают по названию предмета с базой моделей Гилада Аарони (https://www.giladorigami.com); автоматический доступ к базе закрыт, поэтому сверку делает рецензент прав.',
-    'A boomerang comes back because it spins in flight: the arm that is moving forwards at a given moment meets the air faster than the arm that is moving backwards, so there is more lift on one side than on the other. The boomerang therefore banks and turns along a curve. Two arms at 110 degrees are the familiar shape of a boomerang, and the strip folded in two holds that shape and does not crumple when thrown. Bending the tips of the arms up slightly helps the boomerang settle onto its curve. In the course’s first version this place held a spinning top from a double blintz, but in the blind check nobody recognised it: without its toothpick axle the octagon reads as a flat shape. The folding sequence was worked out for the course. Before release the model is compared by subject name with the Gilad Aharoni origami database (https://www.giladorigami.com); the database refuses automated access, so the rights reviewer does the comparison.',
+    'Бумеранг возвращается потому, что вращается в полёте: плечо, которое в этот момент движется вперёд, встречает воздух быстрее, чем плечо, которое движется назад, и подъёмная сила с одной стороны больше, чем с другой. Из-за этого бумеранг кренится и поворачивает по дуге. Два плеча под углом 110\u00a0градусов образуют привычную форму бумеранга, а сложенная вдвое полоска держит её и не мнётся при броске. Слегка подогнутые вверх концы плеч помогают бумерангу лечь на дугу. Последовательность сгибов составлена для курса. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'A boomerang comes back because it spins in flight: the arm that is moving forwards at a given moment meets the air faster than the arm that is moving backwards, so there is more lift on one side than on the other. The boomerang therefore banks and turns along a curve. Two arms at 110 degrees are the familiar shape of a boomerang, and the strip folded in two holds that shape and does not crumple when thrown. Bending the tips of the arms up slightly helps the boomerang settle onto its curve. The folding sequence was worked out for the course. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   catalog: { category: 'action', tags: ['boomerang', 'flying', 'throwing', 'physics', 'toy'], occasions: ['children', 'party'], sheets: 1, bases: [], techniques: ['origami.valley', 'origami.action-model'] },
   paper: { shape: 'rect', ratio: 4, sizeCm: [7.5, 30], front: 'paper.ochre', back: 'paper.ochre', kinds: ['printer', 'card'] },
@@ -39,8 +39,8 @@ export const paperBoomerang: ModelDef = {
     {
       do: [valley({ line: L.now([0, H / 2], [1, H / 2]), moving: P.corner('bl'), layers: 'all', name: 'long' })],
       say: bi(
-        'Положите полоску горизонтально и сложите её пополам вдоль, нижний край к верхнему. Хорошо прогладьте сгиб: двойная полоска будет жёсткой.',
-        'Lay the strip landscape and fold it in half lengthwise, bottom edge to top edge. Crease the fold well: the doubled strip will be stiff.',
+        'Положите полоску горизонтально и сложите её пополам вдоль, нижний край к верхнему. Хорошо прогладьте сгиб, чтобы двойная полоска стала жёсткой.',
+        'Lay the strip landscape and fold it in half lengthwise, bottom edge to top edge. Crease the fold well so that the doubled strip is stiff.',
       ),
       check: bi('Получилась длинная узкая двойная полоска, внизу у неё прямой сгиб.', 'You have a long, narrow double strip with a straight fold along the bottom.'),
     },

@@ -12,13 +12,13 @@ export const penguin: ModelDef = {
   id: 'origami.model.penguin',
   title: bi('Пингвин', 'Penguin'),
   blurb: bi(
-    'Пингвин, который смотрит прямо на вас: чёрная голова и спина, белое брюшко и узкие плечи, девять простых складок.',
-    'A penguin looking straight at you: a black head and back, a white belly and narrow shoulders, in nine simple folds.',
+    'Пингвин смотрит прямо на вас: у него чёрные голова и спина, белое брюшко и узкие плечи, а складывается он за девять простых шагов.',
+    'A penguin looking straight at you: a black head and back, a white belly and narrow shoulders, folded in nine simple steps.',
   ),
   origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.'), sources: [] },
   designNote: bi(
-    'Модель придумана для курса во второй проход по каталогу, потому что прежний пингвин на слепой проверке читался как чёрно-белое пятно. Пингвин стоит лицом к зрителю: три угла квадрата, сложенные к центру, дают чёрные голову и бока, а нетронутая середина листа остаётся белым брюшком, которое расширяется книзу, как у настоящего пингвина. Складки горой скругляют голову и сужают тело к лапам. Приём «углы к центру» встречается во многих простых моделях, и среди 17 традиционных пингвинов базы Гилада Ахарони есть похожие по замыслу; последовательность и пропорции подобраны для курса и сложены движком курса без разрывов. База хранит названия, авторов и книги, но не схемы, поэтому сверка с ней не может доказать, что ни одна модель не складывается так же.',
-    'Designed for the course in the second pass over the catalogue, because the earlier penguin was read as a black and white blob in the blind check. The penguin faces the viewer: three corners of the square folded to the centre give the black head and sides, and the untouched middle of the sheet stays as the white belly, which widens towards the bottom as on a real penguin. Mountain folds round the head and narrow the body towards the feet. Folding corners to the centre is a move of many simple models, and among the 17 traditional penguins in Gilad Aharoni\'s database there are some with a similar idea; the sequence and the proportions were chosen for the course and folded by the course engine without tearing. The database lists titles, designers and books but not diagrams, so the check cannot prove that no model folds the same way.',
+    'Модель придумана для курса. Пингвин стоит лицом к зрителю. Три угла квадрата, сложенные к центру, образуют чёрные голову и бока, а нетронутая середина листа остаётся белым брюшком, которое расширяется книзу, как у настоящего пингвина. Сгибы горой скругляют голову и сужают тело к лапам. Перед публикацией модель сверили с базой моделей Гилада Аарони (giladorigami.com). Приём «углы к центру» встречается во многих простых моделях, и среди 17 традиционных пингвинов этой базы есть похожие по замыслу, а последовательность шагов и пропорции подобраны для курса.',
+    'Designed for the course. The penguin faces the viewer. Three corners of the square folded to the centre form the black head and sides, and the untouched middle of the sheet stays as the white belly, which widens towards the bottom as on a real penguin. Mountain folds round the head and narrow the body towards the feet. Before publication the model was checked against Gilad Aharoni\'s origami database (giladorigami.com). Folding corners to the centre is a move of many simple models, and among the 17 traditional penguins in the database some share the idea, while the sequence of steps and the proportions were chosen for the course.',
   ),
   catalog: {
     category: 'birds', tags: ['bird', 'simple', 'winter'], occasions: ['children', 'new-year'],
@@ -61,7 +61,7 @@ export const penguin: ModelDef = {
     {
       do: [mountain({ line: L.through(pp(0.2, 0), pp(0, 0.2)), moving: P.corner('bl'), layers: 'all' })],
       say: bi(
-        'Отогните кончик нижнего угла назад складкой горой, чтобы у пингвина появилось плоское основание.',
+        'Отогните кончик нижнего угла назад горой, чтобы у пингвина появилось плоское основание.',
         'Fold the tip of the bottom corner back with a mountain fold, so that the penguin gets a flat base.',
       ),
       check: bi(
@@ -76,15 +76,15 @@ export const penguin: ModelDef = {
         'Turn the shape so that the black edge lies horizontally at the top and the white belly is at the bottom.',
       ),
       check: bi(
-        'Сверху ровный чёрный край, по бокам чёрные полосы, а между ними внизу белое брюшко.',
+        'Сверху проходит ровный чёрный край, по бокам идут чёрные полосы, а между ними внизу лежит белое брюшко.',
         'There is a straight black edge at the top, black strips at the sides, and the white belly between them at the bottom.',
       ),
     },
     {
       do: [mountain({ line: L.now([0.36, 0.8536], [0.1464, 0.64]), moving: P.now(0.16, 0.84), layers: 'all' })],
       say: bi(
-        'Скруглите голову: отогните левый верхний угол назад складкой горой.',
-        'Round off the head: fold the top left corner back with a mountain fold.',
+        'Чтобы скруглить голову, отогните левый верхний угол назад горой.',
+        'To round off the head, fold the top left corner back with a mountain fold.',
       ),
       check: bi('Левый верхний угол срезан наискосок.', 'The top left corner is cut off at a slant.'),
     },
@@ -99,8 +99,8 @@ export const penguin: ModelDef = {
     {
       do: [mountain({ line: L.now([0.1464, 0.5], [0.24, 0.05]), moving: P.now(0.15, 0.2), layers: 'all' })],
       say: bi(
-        'Сузьте тело к лапам: отогните назад узкую полоску левого края по линии от середины бока к нижнему углу.',
-        'Narrow the body towards the feet: fold a narrow strip of the left edge back along a line from the middle of the side to the bottom corner.',
+        'Чтобы тело сузилось к лапам, отогните назад узкую полоску левого края по линии от середины бока к нижнему углу.',
+        'To narrow the body towards the feet, fold a narrow strip of the left edge back along a line from the middle of the side to the bottom corner.',
       ),
       check: bi(
         'Левый бок пингвина идёт наискосок и сужается книзу.',
@@ -111,7 +111,7 @@ export const penguin: ModelDef = {
       do: [mountain({ line: L.now([0.8536, 0.5], [0.76, 0.05]), moving: P.now(0.85, 0.2), layers: 'all' })],
       say: bi('Так же отогните назад полоску правого края.', 'Fold a strip of the right edge back in the same way.'),
       check: bi(
-        'Тело сужается к лапам с обеих сторон, белое брюшко обрамлено чёрными боками. Пингвин готов.',
+        'Тело сужается к лапам с обеих сторон, а белое брюшко обрамлено чёрными боками. Пингвин готов.',
         'The body narrows towards the feet on both sides, and the white belly is framed by the black sides. The penguin is finished.',
       ),
     },

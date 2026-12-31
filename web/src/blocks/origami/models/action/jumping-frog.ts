@@ -29,8 +29,8 @@ export const jumpingFrog: ModelDef = {
     sources: ['pphp-jumping-frog', 'action-origami-wiki'],
   },
   designNote: bi(
-    'Схема лягушки с головой из «водяной бомбочки» на одном конце прямоугольника и пружиной из складки-гармошки впервые напечатана в книге Шари Льюис и Лиллиан Оппенгеймер «Folding Paper Toys» (1963). Наш вариант для курса следует той же схеме: голова, суженное тело и пружина из четвертей листа. Передние лапы мы выворачиваем наружу из клапанов головы, а задние отгибаем из подогнутых краёв тела, чтобы лягушка узнавалась по силуэту с четырьмя лапами. Мы проверили базу Гилада Аарони: прыгающих лягушек из прямоугольника там много, и наша опирается на ту же схему, поэтому мы указываем её источник.',
-    'The frog with a waterbomb head at one end of a rectangle and a zigzag spring first appeared in Shari Lewis and Lillian Oppenheimer’s Folding Paper Toys (1963). Our course version follows the same scheme: the head, the narrowed body and a spring measured in quarters of the sheet. We turn the front legs out of the flaps of the head and fold the back legs out of the narrowed edges of the body, so that the frog reads by its outline with four legs. We checked Gilad Aharoni’s database: it lists many jumping frogs from rectangles, and ours follows the same scheme, so we name its source.',
+    'Схема лягушки с головой из базовой формы «двойной треугольник» на одном конце прямоугольника и пружиной из складки-гармошки впервые напечатана в книге Шари Льюис и Лиллиан Оппенгеймер «Folding Paper Toys» (1963). Наш вариант для курса следует той же схеме: голова, суженное тело и пружина из четвертей листа. Передние лапы мы выворачиваем наружу из клапанов головы, а задние отгибаем из подогнутых краёв тела, чтобы лягушка узнавалась по силуэту с четырьмя лапами. Перед публикацией модель сверили с базой моделей Гилада Аарони (giladorigami.com). В ней много прыгающих лягушек из прямоугольника, и наша опирается на ту же схему, поэтому мы указываем её источник.',
+    'The frog with a waterbomb head at one end of a rectangle and a zigzag spring first appeared in Shari Lewis and Lillian Oppenheimer’s Folding Paper Toys (1963). Our course version follows the same scheme: the head, the narrowed body and a spring measured in quarters of the sheet. We turn the front legs out of the flaps of the head and fold the back legs out of the narrowed edges of the body, so that the frog reads by its outline with four legs. Before publication the model was checked against Gilad Aharoni’s origami database (giladorigami.com). It lists many jumping frogs from rectangles, and ours follows the same scheme, so we name its source.',
   ),
   catalog: { category: 'action', tags: ['frog', 'animal', 'jumping', 'toy'], occasions: ['children', 'party'], sheets: 1, bases: ['origami.base.waterbomb'], techniques: ['origami.precrease', 'origami.collapse', 'origami.valley', 'origami.pleat', 'origami.action-model'] },
   paper: { shape: 'rect', ratio: 2, sizeCm: [7.5, 15], front: 'paper.green', back: 'paper.white', kinds: ['printer', 'card'] },
@@ -47,12 +47,12 @@ export const jumpingFrog: ModelDef = {
         'Положите лист горизонтально белой стороной вверх. Правая половина листа — квадрат, из него получится голова. Наметьте обе диагонали этого квадрата: сложите лист так, чтобы правый край лёг на верхний, разверните, затем так, чтобы правый край лёг на нижний, и снова разверните. Потом наметьте горой вертикальную линию через точку, где пересеклись диагонали.',
         'Lay the sheet landscape, white side up. The right half of the sheet is a square, and it will become the head. Crease both diagonals of this square: fold the sheet so that the right edge lies on the top edge, unfold, then fold it so that the right edge lies on the bottom edge and unfold again. Then crease a vertical mountain line through the point where the diagonals cross.',
       ),
-      check: bi('На правом квадрате видна буква X, а через её центр сверху вниз идёт складка-гора.', 'An X shows on the right square, and a mountain crease runs from top to bottom through its centre.'),
+      check: bi('На правом квадрате видна буква X, а через её центр сверху вниз проходит сгиб горой.', 'An X shows on the right square, and a mountain crease runs from top to bottom through its centre.'),
       mistakes: [
         {
           do: [valley({ line: O1(P.corner('bl'), P.corner('tr')), moving: P.corner('br') })],
           why: bi(
-            'Лист сложили по диагонали всего листа, а не правого квадрата. Голова из такой складки получится косой: диагонали головы должны начинаться в середине верхнего и нижнего краёв. Разверните лист и сложите правый край на верхний.',
+            'Лист сложили по диагонали всего листа, а не правого квадрата. Голова с таким сгибом получится косой: диагонали головы должны начинаться в середине верхнего и нижнего краёв. Разверните лист и сложите правый край на верхний.',
             'The sheet was folded along the diagonal of the whole sheet, not of the right square. A head from this crease comes out skewed: the diagonals of the head must start at the middle of the top and bottom edges. Unfold the sheet and lay the right edge on the top edge.',
           ),
         },
@@ -61,10 +61,10 @@ export const jumpingFrog: ModelDef = {
     {
       do: [collapse({ creases: [{ line: L.crease('head-diag-a') }, { line: L.crease('head-diag-b') }, { line: L.crease('head-mid') }], fixed: P.corner('bl') })],
       say: bi(
-        'Сложите голову: надавите на середину вертикальной складки сверху и снизу, чтобы её концы ушли внутрь, и уложите правый край на линию, где начинается квадрат. Это базовая форма «водяная бомбочка» на конце листа.',
+        'Сложите голову: надавите на середину вертикального сгиба сверху и снизу, чтобы её концы ушли внутрь, и уложите правый край на линию, где начинается квадрат. На конце листа получится базовая форма «двойной треугольник».',
         'Collapse the head: push the middle of the vertical crease in from the top and the bottom so that its ends go inside, and lay the right edge on the line where the square begins. This is a waterbomb base at the end of the sheet.',
       ),
-      check: bi('Лист стал похож на домик: квадратное тело и треугольная голова, острие которой смотрит вправо.', 'The sheet looks like a little house: a square body and a triangular head pointing to the right.'),
+      check: bi('Лист стал похож на домик с квадратным телом и треугольной головой, острие которой смотрит вправо.', 'The sheet looks like a little house: a square body and a triangular head pointing to the right.'),
     },
     {
       do: [
@@ -72,7 +72,7 @@ export const jumpingFrog: ModelDef = {
         valley({ line: O2(P.corner('tr'), apex), moving: P.corner('tr') }),
       ],
       say: bi(
-        'Начните передние лапы: загните нижний угол верхнего треугольника к острию головы, затем так же загните верхний угол. Сгибайте только верхний слой с вложенным под него клапаном, тело не трогайте.',
+        'Подготовьте передние лапы: загните нижний угол верхнего треугольника к острию головы, затем так же загните верхний угол. Сгибайте только верхний слой с вложенным под него клапаном, тело не трогайте.',
         'Start the front legs: fold the lower corner of the top triangle up to the point of the head, then fold the upper corner the same way. Fold only the top layer with the flap tucked under it, and leave the body alone.',
       ),
       check: bi('На голове лежат два маленьких треугольника, сходящихся остриями у кончика головы.', 'Two small triangles lie on the head, their points meeting at the tip of the head.'),
@@ -83,7 +83,7 @@ export const jumpingFrog: ModelDef = {
         valley({ line: L.now([0, 0.375], [1, 0.375]), moving: P.corner('tl') }),
       ],
       say: bi(
-        'Сузьте тело. Загните нижний длинный край к средней линии листа, а затем так же загните верхний край. Складки проходят вдоль всей модели, и края головы подгибаются вместе с телом.',
+        'Сузьте тело. Загните нижний длинный край к средней линии листа, а затем так же загните верхний край. Сгибы проходят вдоль всей модели, и края головы подгибаются вместе с телом.',
         'Narrow the body. Fold the lower long edge to the middle line of the sheet, then fold the upper edge the same way. The folds run along the whole model, and the edges of the head fold in together with the body.',
       ),
       check: bi('Тело стало вдвое уже, его края сошлись на средней линии, а острие головы по-прежнему смотрит вперёд.', 'The body is half as wide, its edges meet on the middle line, and the point of the head still looks forwards.'),
@@ -122,7 +122,7 @@ export const jumpingFrog: ModelDef = {
     {
       do: [turnOver({ axis: 'horizontal' })],
       say: bi('Переверните лягушку на спину, чтобы тело было сверху гладкой стороной.', 'Turn the frog onto its back so that the smooth side of the body faces up.'),
-      check: bi('Лапок теперь не видно, тело лежит сверху.', 'The feet are now hidden, and the body is on top.'),
+      check: bi('Лапок теперь не видно, и сверху лежит гладкая сторона тела.', 'The feet are now hidden, and the body is on top.'),
     },
     {
       do: [
@@ -130,7 +130,7 @@ export const jumpingFrog: ModelDef = {
         valley({ line: L.now([0.375, 0], [0.375, 0.5]), moving: P.mid('left'), name: 'spring-b' }),
       ],
       say: bi(
-        'Сделайте пружину. Сложите тело пополам, положив задний край на линию, где начинается голова, а затем отогните половину этого слоя обратно, так чтобы задний край вернулся к сгибу. Получится складка-гармошка в виде буквы Z.',
+        'Сделайте пружину. Сложите тело пополам, положив задний край на линию, где начинается голова, а затем отогните половину этого слоя обратно, так чтобы задний край вернулся к сгибу. Получится гармошка из двух сгибов в виде буквы Z.',
         'Make the spring. Fold the body in half by laying the back edge on the line where the head begins, then fold half of that layer back so that the back edge returns to the fold. This makes a zigzag pleat shaped like the letter Z.',
       ),
       check: bi('Тело стало вдвое короче, и сбоку видна гармошка из трёх слоёв.', 'The body is half as long, and from the side you can see a zigzag of three layers.'),
@@ -138,16 +138,16 @@ export const jumpingFrog: ModelDef = {
         {
           do: [valley({ line: L.now([0.25, 0], [0.25, 0.5]), moving: P.mid('left') })],
           why: bi(
-            'Тело сложено пополам, но второй сгиб не сделан. Без гармошки лягушке не от чего оттолкнуться, и она будет только скользить: отогните половину слоя назад.',
-            'The body is folded in half, but the second fold is missing. Without the zigzag the frog has nothing to push off from and will only slide: fold half of the layer back.',
+            'Тело сложено пополам, но второй сгиб не сделан. Без гармошки лягушке не от чего оттолкнуться, и она будет только скользить. Отогните половину слоя назад.',
+            'The body is folded in half, but the second fold is missing. Without the zigzag the frog has nothing to push off from and will only slide. Fold half of the layer back.',
           ),
         },
       ],
     },
     {
       do: [turnOver({ axis: 'horizontal' })],
-      say: bi('Переверните лягушку обратно, головой вверх. Она готова к прыжку.', 'Turn the frog back over, head up. It is ready to jump.'),
-      check: bi('Лягушка стоит на гармошке, лапки снова сверху.', 'The frog stands on its zigzag, and the feet are on top again.'),
+      say: bi('Переверните лягушку обратно, головой вверх. Теперь лягушка готова к прыжку.', 'Turn the frog back over, head up. It is ready to jump.'),
+      check: bi('Лягушка стоит на гармошке, и лапки снова видны сверху.', 'The frog stands on its zigzag, and the feet are on top again.'),
     },
   ],
   final: {

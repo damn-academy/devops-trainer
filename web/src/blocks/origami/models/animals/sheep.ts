@@ -18,8 +18,8 @@ export const sheep: ModelDef = {
   difficulty: 3,
   minutes: 20,
   designNote: bi(
-    'Модель придумана для курса во втором проходе по животным и складывается так же, как бык, но рога барана после первой обратной складки идут вниз, а двумя следующими складками их концы закручиваются, как рога вокруг ушей у настоящего барана. Голова складывается из базовой формы «птица», но смотрит на зрителя анфас: узкие нижние клапаны выворачиваются наружу обратными складками, как шея и хвост журавля, и становятся рогами, концы рогов поднимаются наружными обратными складками, а широкие клапаны после поворота модели повисают вниз и образуют длинную морду. Положение каждой складки подобрано на движке курса и проверено тестом складываемости.',
-    'Designed for the course in the second pass over the animals and folded like the bull, but after the first reverse fold the ram’s horns go down, and two more folds curl their tips, the way a real ram’s horns curl round its ears. The head is folded from the bird base but faces the viewer: the narrow lower flaps are reverse-folded outwards, like the neck and tail of the crane, and become the horns, the tips of the horns are raised by outside reverse folds, and once the model is turned upside down the wide flaps hang down as the long face. Every fold was placed on the course engine and checked by the fold test.',
+    'Баран складывается так же, как бык, но рога барана после первой обратной складки идут вниз, а двумя следующими обратными складками их концы закручиваются, как у настоящего барана закручиваются рога вокруг ушей. Голову складывают из базовой формы «птица», но она смотрит на нас анфас: узкие нижние клапаны отводят наружу обратными складками, как шею и хвост журавля, и они становятся рогами, концы рогов поднимают наружными обратными складками, а широкие клапаны после поворота модели повисают вниз и образуют длинную морду.',
+    'The ram is folded like the bull, but after the first reverse fold the ram’s horns go down, and two more folds curl their tips, the way a real ram’s horns curl round its ears. The head is folded from the bird base but faces the viewer: the narrow lower flaps are reverse-folded outwards, like the neck and tail of the crane, and become the horns, the tips of the horns are raised by outside reverse folds, and once the model is turned upside down the wide flaps hang down as the long face.',
   ),
   steps: [
     use('origami.base.bird'),
@@ -27,21 +27,21 @@ export const sheep: ModelDef = {
     hornsStep(
       0.62,
       0.7,
-      bi('Выверните оба узких клапана наружу обратной складкой внутрь: раскройте клапан, продавите его по линии между слоями и снова сложите. Клапаны разойдутся в стороны, это будущие рога.', 'Inside-reverse fold both narrow flaps outwards: open each flap, push it between its layers along the line and close it again. The flaps spread sideways; they will be the horns.'),
-      bi('Оба клапана торчат в стороны на одной высоте и одинаковой длины.', 'Both flaps stick out sideways at the same height and are the same length.'),
+      bi('Отведите оба узких клапана в стороны внутренними обратными складками: раскройте каждый клапан, вдавите его по показанной линии внутрь, между слоями модели, и снова сложите. Клапаны разойдутся в стороны и станут рогами.', 'Inside-reverse fold both narrow flaps outwards: open each flap, push it between its layers along the marked line and close it again. The flaps spread sideways; they will be the horns.'),
+      bi('Оба клапана торчат в стороны на одной высоте, и длина у них одинаковая.', 'Both flaps stick out sideways at the same height and are the same length.'),
     ),
     tipsStep(
       0.3,
       0.4,
       false,
-      bi('Загните концы рогов обратной складкой внутрь: продавите кончик каждого рога между его слоями по линии.', 'Inside-reverse fold the ends of the horns: push the tip of each horn between its layers along the line.'),
+      bi('Согните концы рогов внутренними обратными складками: вдавите кончик каждого рога между его слоями по показанной линии.', 'Inside-reverse fold the ends of the horns: push the tip of each horn between its layers along the marked line.'),
       bi('Оба рога согнуты посередине на один и тот же угол.', 'Both horns are bent in the middle by the same angle.'),
     ),
     tipsStep(
       0.15,
       0.1,
       true,
-      bi('Закрутите самые кончики рогов наружной обратной складкой: оберните кончик вокруг рога по линии.', 'Curl the very tips of the horns with an outside reverse fold: wrap each tip around the horn along the line.'),
+      bi('Закрутите самые кончики рогов наружными обратными складками: раскройте слои каждого кончика и оберните их вокруг рога по показанной линии.', 'Curl the very tips of the horns with an outside reverse fold: open the layers of each tip and wrap them around the horn along the marked line.'),
       bi('Кончики загнуты назад, и каждый рог похож на крючок.', 'The tips are bent back, and each horn looks like a hook.'),
     ),
     TURN_HEAD,

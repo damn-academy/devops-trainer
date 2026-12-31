@@ -37,14 +37,14 @@ export const pottedPlant: ModelDef = {
   difficulty: 1,
   minutes: 7,
   designNote: bi(
-    'Модель собрана из двух листов: горшка и растения. Горшок — оранжевый квадрат, у которого нижняя треть отогнута назад, верхний край отогнут вперёд коричневым ободком, а нижние углы отогнуты назад, поэтому горшок сужается книзу. Растение — зелёный квадрат, сложенный пополам по диагонали, у которого оба угла основания подняты к среднему углу, поэтому три острых листа расходятся веером; оно заправлено за ободок. Во втором проходе куст был сплошным зелёным шестиугольником над полосой горшка, и зритель видел в модели торт или миску; ободок, сужающийся горшок и острые листья дают силуэт растения в горшке. Базу Гилада Аарони (giladorigami.com) автоматически проверить не удалось, потому что сайт отклоняет запросы программ; модель собрана из простейших складок, и сверку по названию «Potted plant» нужно повторить вручную в браузере.',
-    'The model is made of two sheets: the pot and the plant. The pot is an orange square with its bottom third folded behind, its top edge folded forward as a brown rim and its lower corners folded behind, so the pot narrows towards the bottom. The plant is a green square folded in half along a diagonal, with both base corners raised beside the middle corner, so three pointed leaves fan out; it is tucked behind the rim. In the second pass the bush was a solid green hexagon above the strip of the pot, and viewers saw a cake or a bowl in the model; the rim, the narrowing pot and the pointed leaves give the silhouette of a potted plant. The Gilad Aharoni database (giladorigami.com) could not be checked automatically, because the site refuses requests from programs; the model is built from the simplest folds, and the comparison by the title «Potted plant» has to be repeated by hand in a browser.',
+    'Модель сложена из двух листов, горшка и растения. Горшок складывают из оранжевого квадрата: нижнюю треть отгибают назад, верхний край отгибают вперёд коричневым ободком, а нижние углы отгибают назад, поэтому горшок сужается книзу. Растение складывают из зелёного квадрата: его сгибают пополам по диагонали и поднимают оба угла основания к среднему углу, поэтому три острых листа расходятся веером. Растение заправляют за ободок горшка. Ободок, сужающийся книзу горшок и острые листья дают узнаваемый силуэт растения в горшке. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'The model is made of two sheets, the pot and the plant. The pot is folded from an orange square: its bottom third is folded behind, its top edge is folded forward as a brown rim, and its lower corners are folded behind, so the pot narrows towards the bottom. The plant is folded from a green square: it is folded in half along a diagonal, and both base corners are raised beside the middle corner, so three pointed leaves fan out. The plant is tucked behind the rim of the pot. The rim, the narrowing pot and the pointed leaves give the recognisable silhouette of a potted plant. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   steps: [
     { do: [mountain({ line: L.now([0, 0.35], [1, 0.35]), moving: P.paper(0.5, 0.01) })], say: bi(
       'Положите оранжевый квадрат оранжевой стороной вверх и отогните назад нижнюю треть листа.',
       'Lay the orange square orange side up and fold the bottom third of the sheet behind.',
-    ), check: bi('Лист стал на треть ниже, его нижний край — ровный сгиб.', 'The sheet is a third lower, and its bottom edge is a straight fold.') },
+    ), check: bi('Лист стал на треть ниже, и его нижний край теперь образует ровный сгиб.', 'The sheet is a third lower, and its bottom edge is a straight fold.') },
     { do: [valley({ line: L.now([0, 0.86], [1, 0.86]), moving: P.paper(0.5, 0.99) })], say: bi(
       'Отогните верхний край вперёд узкой полосой: коричневая изнанка станет ободком горшка.',
       'Fold the top edge forward in a narrow strip: the brown back becomes the rim of the pot.',
@@ -62,7 +62,7 @@ export const pottedPlant: ModelDef = {
       'Fold the green square in half along a diagonal.',
     ), check: bi('Получился зелёный треугольник в два слоя.', 'You have a green triangle two layers thick.') },
     { do: [valley({ line: L.through(gp(G / 2, G / 2), gp(0.56 * G, 0)), moving: gp(G - 0.01, 0.002), layers: 'all' })], say: bi(
-      'Положите треугольник длинной стороной к себе и поднимите правый угол основания вверх по складке от середины основания, так чтобы он встал рядом с верхним углом.',
+      'Положите треугольник длинной стороной к себе и поднимите правый угол основания вверх по линии от середины основания, так чтобы он встал рядом с верхним углом.',
       'Lay the triangle with its long side towards you and raise the right base corner along a fold from the middle of the base, so that it stands next to the top corner.',
     ), check: bi('Справа поднялся острый лист.', 'A pointed leaf rises on the right.') },
     { do: [valley({ line: L.through(gp(G / 2, G / 2), gp(0, 0.56 * G)), moving: gp(0.002, G - 0.01), layers: 'all' })], say: bi(

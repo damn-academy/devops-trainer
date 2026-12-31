@@ -18,7 +18,7 @@ export const canoe: ModelDef = {
   ),
   origin: courseOrigin,
   designNote: designNote(
-    'Квадрат сложен пополам вдоль с подгибками внутри; сгиб становится килем. Оба конца киля срезаны пологими внутренними обратными сгибами через все слои, и отражённые углы поднимаются над бортом острыми носом и кормой. В объёме борта расходятся, и полоса становится корпусом лодки.',
+    'Квадрат складывают пополам вдоль, спрятав подгибки внутрь, и сгиб становится килем. Оба конца киля срезаны пологими внутренними обратными складками через все слои, и отражённые углы поднимаются над бортом острыми носом и кормой. В объёме борта расходятся, и полоса становится корпусом лодки.',
     'The square is folded in half lengthwise with the hems inside; the fold becomes the keel. Shallow inside reverse folds through all the layers cut both ends of the keel, and the reflected corners rise above the gunwale as the pointed bow and stern. In 3D the sides open, and the strip becomes the hull of a boat.',
   ),
   catalog: {
@@ -33,15 +33,15 @@ export const canoe: ModelDef = {
     {
       do: [insideReverse({ line: now([0, 0.3], [0.32, 0.5]), moving: P.now(0.01, 0.49) })],
       say: bi(
-        'Сгиб сверху станет килем. Наметьте пологую линию от левого края чуть ниже сгиба до точки на сгибе на трети длины, раскройте борта и вдавите левый угол внутрь.',
-        'The fold at the top becomes the keel. Mark a shallow line from the left edge just below the fold to a point on the fold a third of the way along, open the sides and push the left corner inside.',
+        'Сгиб наверху полосы станет килем лодки. Наметьте пологую линию сгиба от точки на левом краю чуть ниже верхнего сгиба до точки на сгибе на трети длины полосы. Затем раскройте борта и вдавите левый угол внутрь по этой линии: получится внутренняя обратная складка.',
+        'The fold at the top of the strip becomes the keel. Mark a shallow crease from a point on the left edge just below the top fold to a point on the fold a third of the way along the strip. Then open the sides and push the left corner inside along this line: this is an inside reverse fold.',
       ),
       check: bi('Кончик вдавленного угла торчит под полосой острым клином.', 'The tip of the pushed-in corner sticks out below the strip as a sharp wedge.'),
     },
     {
       do: [insideReverse({ line: now([1, 0.3], [0.68, 0.5]), moving: P.now(0.99, 0.49) })],
-      say: bi('Так же вдавите внутрь правый угол.', 'Push the right corner inside in the same way.'),
-      check: bi('Оба конца одинаковые.', 'Both ends match.'),
+      say: bi('Так же вдавите внутрь правый угол полосы внутренней обратной складкой, зеркально левому.', 'Push the right corner of the strip inside with an inside reverse fold in the same way, mirroring the left one.'),
+      check: bi('Оба конца полосы срезаны одинаково, зеркально друг другу.', 'Both ends of the strip are cut the same way and mirror each other.'),
     },
     {
       do: [rotate({ deg: 180 }), FAR_SIDE],

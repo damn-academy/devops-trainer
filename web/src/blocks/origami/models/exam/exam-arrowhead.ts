@@ -24,8 +24,8 @@ export const examArrowhead: ModelDef = {
   ),
   origin: { kind: 'course', note: bi('Модель придумана для экзамена курса.', 'Designed for the course exam.'), sources: [] },
   designNote: bi(
-    'Модель построена на «заячьем ухе» в прямоугольном треугольнике: три биссектрисы сходятся в центре вписанной окружности, и прямой угол уходит в клапан, который ложится внутрь треугольника и оставляет выемку. Перед выпуском её сравнивают по названию предмета с базой моделей Гилада Аарони (https://www.giladorigami.com); автоматический доступ к базе закрыт, поэтому сверку делает рецензент прав.',
-    'Built on a rabbit ear in a right triangle: the three angle bisectors meet at the incentre, and the right angle goes into a flap that lies inside the triangle and leaves a notch. Before release it is compared by subject name with the Gilad Aharoni origami database (https://www.giladorigami.com); the database refuses automated access, so the rights reviewer does the comparison.',
+    'Модель построена на складке «заячье ухо» в прямоугольном треугольнике: три биссектрисы сходятся в центре вписанной окружности, и прямой угол уходит в клапан, который ложится внутрь треугольника и оставляет выемку. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'Built on a rabbit ear in a right triangle: the three angle bisectors meet at the incentre, and the right angle goes into a flap that lies inside the triangle and leaves a notch. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   catalog: {
     category: 'geometric', hidden: true, tags: ['exam', 'arrow', 'triangle'], occasions: [],
@@ -57,18 +57,18 @@ export const examArrowhead: ModelDef = {
         }),
       ],
       say: bi(
-        'Сделайте «заячье ухо» на прямом угле. Наметьте биссектрисы двух острых углов, сложив верхний и правый края к длинному краю; они пересекутся внутри треугольника. Сведите оба края к длинному краю одновременно: прямой угол поднимется узким клапаном, и его нужно положить кончиком к длинному краю, прогладив короткую складку от точки пересечения к верхнему краю.',
-        'Rabbit-ear the right angle. Crease the bisectors of the two sharp corners by folding the top and right edges to the long edge; they cross inside the triangle. Bring both edges to the long edge at once: the right angle rises as a narrow flap, and you lay it down with its tip towards the long edge, creasing the short fold from the crossing to the top edge.',
+        'Сложите прямой угол складкой «заячье ухо». Сначала наметьте биссектрисы двух острых углов: сложите верхний край к длинному краю и разверните, затем так же сложите и разверните правый край. Два новых сгиба пересекутся внутри треугольника. Теперь сведите оба коротких края к длинному одновременно, и прямой угол поднимется узким клапаном. Положите этот клапан кончиком к длинному краю и прогладьте короткий сгиб от точки пересечения к верхнему краю.',
+        'Rabbit-ear the right angle. First crease the bisectors of the two sharp corners: fold the top edge to the long edge and unfold, then do the same with the right edge. The two creases cross inside the triangle. Now bring both short edges to the long edge at once, and the right angle rises as a narrow flap. Lay the flap down with its tip towards the long edge and crease the short fold from the crossing to the top edge.',
       ),
       check: bi('Перед вами треугольник с узким клапаном, кончик которого смотрит на длинный край, а оба коротких края лежат на длинном.', 'You see a triangle with a narrow flap whose tip points at the long edge, and both short edges lie on the long one.'),
       mistakes: [
         {
           do: [valley({ line: BIS_TOP, moving: P.corner('tr') })],
-          why: bi('Сложен только один край, без второго и без клапана. В «заячьем ухе» оба края идут к длинному краю одновременно, а лишняя бумага собирается в клапан.', 'Only one edge is folded, without the second and without the flap. In a rabbit ear both edges go to the long edge at once, and the excess paper gathers into a flap.'),
+          why: bi('К длинному краю сложен только один короткий край, и клапан не получился. В складке «заячье ухо» оба коротких края идут к длинному краю одновременно, а лишняя бумага собирается в клапан.', 'Only one short edge is folded to the long edge, and there is no flap. In a rabbit ear both edges go to the long edge at once, and the excess paper gathers into a flap.'),
         },
         {
           do: [valley({ line: O1(P.corner('tr'), INCENTRE), moving: P.corner('tl') })],
-          why: bi('Треугольник сложен пополам по биссектрисе прямого угла. Это одна из трёх складок уха; добавьте две другие и сведите края к длинному краю.', 'The triangle is folded in half along the bisector of the right angle. This is one of the three creases of the ear; add the other two and bring the edges to the long edge.'),
+          why: bi('Треугольник сложен пополам по биссектрисе прямого угла. Такой сгиб входит в «заячье ухо», но он лишь один из трёх: наметьте два других сгиба и сведите короткие края к длинному.', 'The triangle is folded in half along the bisector of the right angle. This is only one of the three creases of the rabbit ear: add the other two and bring the short edges to the long edge.'),
         },
       ],
     },

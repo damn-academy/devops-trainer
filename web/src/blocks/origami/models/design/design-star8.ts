@@ -14,8 +14,8 @@ export const designStar8: ModelDef = {
   id: 'origami.model.design-star8',
   title: bi('Восьмиконечная звезда', 'Eight-pointed star'),
   blurb: bi(
-    'Звезда из базовой формы «блинчик»: четыре луча дают отогнутые клапаны, а ещё четыре луча дают углы квадрата.',
-    'A star from the blintz base: four rays come from flaps folded back out, and four more come from the corners of the square.',
+    'Звезда складывается из базовой формы «блинчик»: четыре луча получаются из отогнутых клапанов, а ещё четыре луча дают углы квадрата.',
+    'A star folded from the blintz base: four rays come from flaps folded back out, and four more come from the corners of the square.',
   ),
   origin: {
     kind: 'course',
@@ -23,8 +23,8 @@ export const designStar8: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Четыре угла листа складываются к центру, и получается квадрат вдвое меньше листа с четырьмя клапанами. Каждый клапан отгибается обратно наружу по линии, проведённой на трети его высоты от сгиба, поэтому кончик выступает за край квадрата тоже на треть высоты клапана. Отогнутые кончики показывают изнанку бумаги, а углы квадрата остаются лицевого цвета, так что лучи чередуют цвета. Клапанами здесь служат только четыре луча из восьми, и в этом отличие звезды от базы с восемью клапанами, которую упаковывают в уроке: там каждому лучу нужна своя доля листа. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение с авторскими моделями проводит рецензент прав перед выпуском.',
-    'The four corners of the sheet are folded to the centre, which gives a square half the size of the sheet with four flaps. Each flap is folded back out along a line a third of its height from the fold, so the tip sticks out past the edge of the square by a third of the flap’s height as well. The folded tips show the back of the paper, while the corners of the square keep the front colour, so the rays alternate in colour. Only four of the eight rays are flaps here, and this is what separates the star from the eight-flap base packed in the lesson, where every ray needs its own share of the sheet. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) for matches with designers’ models before release.',
+    'Четыре угла листа складываются к центру, и получается квадрат вдвое меньше листа с четырьмя клапанами. Каждый клапан отгибается обратно наружу по линии, проведённой на трети его высоты от сгиба, поэтому кончик выступает за край квадрата тоже на треть высоты клапана. Отогнутые кончики показывают изнанку бумаги, а углы квадрата остаются лицевого цвета, так что лучи чередуют цвета. Клапанами здесь служат только четыре луча из восьми, и в этом отличие звезды от базы с восемью клапанами, которую упаковывают в уроке: там каждому лучу нужна своя доля листа. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'The four corners of the sheet are folded to the centre, which gives a square half the size of the sheet with four flaps. Each flap is folded back out along a line a third of its height from the fold, so the tip sticks out past the edge of the square by a third of the flap’s height as well. The folded tips show the back of the paper, while the corners of the square keep the front colour, so the rays alternate in colour. Only four of the eight rays are flaps here, and this is what separates the star from the eight-flap base packed in the lesson, where every ray needs its own share of the sheet. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   catalog: {
     category: 'design',
@@ -46,8 +46,8 @@ export const designStar8: ModelDef = {
         valley({ line: now([1 / 3, 1], [1, 1 / 3]), moving: P.corner('tr') }),
       ],
       say: bi(
-        'Возьмите два противоположных клапана. Отогните каждый обратно наружу по линии, которая идёт параллельно его сгибу на трети высоты клапана.',
-        'Take two opposite flaps. Fold each of them back out along a line that runs parallel to its fold, a third of the way up the flap.',
+        'Возьмите два противоположных клапана и отогните каждый обратно наружу по линии, которая идёт параллельно его сгибу на трети высоты клапана.',
+        'Take two opposite flaps and fold each of them back out along a line that runs parallel to its fold, a third of the way up the flap.',
       ),
       check: bi(
         'Кончики двух клапанов выступают за края квадрата и показывают белую сторону бумаги.',

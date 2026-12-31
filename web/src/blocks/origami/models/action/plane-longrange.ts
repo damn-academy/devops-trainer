@@ -33,7 +33,7 @@ export const planeLongrange: ModelDef = {
     sources: ['paper-plane-wiki', 'nasa-cg'],
   },
   designNote: bi(
-    'Модель придумана для курса. Нос складывается в два слоя углов: острие первого носа отогнуто назад по линии, соединяющей концы первых складок, а вторая пара углов ложится поверх и прижимает его. Слоёв у носа получается шесть, поэтому центр тяжести лежит далеко впереди. Похожий замок есть у самолёта Эйдзи Накамуры, но там острие после второй пары углов отгибают вперёд поверх них; в нашей модели этого шага нет.',
+    'Модель придумана для курса. Нос складывается в два слоя углов: острие первого носа отогнуто назад по линии, соединяющей концы первых сгибов, а вторая пара углов ложится поверх и прижимает его. Слоёв у носа получается шесть, поэтому центр тяжести лежит далеко впереди. Похожий замок есть у самолёта Эйдзи Накамуры, но там острие после второй пары углов отгибают вперёд поверх них; в нашей модели этого шага нет.',
     'The model was designed for the course. The nose is folded in two layers of corners: the tip of the first nose is folded back along the line joining the ends of the first folds, and the second pair of corners lies over it and holds it down. The nose ends up six layers thick, so the centre of gravity sits far forward. Eiji Nakamura’s plane has a similar lock, but there the tip is folded forward over the second pair of corners; our model has no such step.',
   ),
   catalog: { category: 'action', tags: ['plane', 'flying', 'distance'], occasions: ['children', 'party'], sheets: 1, bases: [], techniques: ['origami.valley', 'origami.mountain', 'origami.lock', 'origami.paper-airplane-cg'] },
@@ -44,7 +44,7 @@ export const planeLongrange: ModelDef = {
     {
       do: [foldUnfold({ line: O1(P.mid('left'), P.mid('right')), moving: P.corner('tl'), name: 'axis' })],
       say: bi('Положите лист горизонтально, сложите пополам вдоль и разверните.', 'Lay the sheet landscape, fold it in half lengthwise and unfold.'),
-      check: bi('Вдоль середины листа идёт складка-долина.', 'A valley crease runs along the middle of the sheet.'),
+      check: bi('Вдоль середины листа проходит намеченный сгиб долиной.', 'A valley crease runs along the middle of the sheet.'),
     },
     {
       do: [
@@ -52,15 +52,15 @@ export const planeLongrange: ModelDef = {
         valley({ line: O5(P.corner('br'), axis, P.mid('right'), 0), moving: P.corner('br'), name: 'nose-bottom' }),
       ],
       say: bi(
-        'Загните оба правых угла на среднюю складку так, чтобы линии сгиба прошли через середину правого края.',
+        'Загните оба правых угла на среднюю линию сгиба так, чтобы линии сгиба прошли через середину правого края.',
         'Fold both right corners onto the centre crease so that the fold lines pass through the middle of the right edge.',
       ),
-      check: bi('Справа получился нос с прямым углом, а углы сошлись на средней складке.', 'A right-angled nose has formed on the right, and the corners meet on the centre crease.'),
+      check: bi('Справа получился нос с прямым углом, а углы сошлись на средней линии сгиба.', 'A right-angled nose has formed on the right, and the corners meet on the centre crease.'),
     },
     {
       do: [valley({ line: O1(upperEnd, lowerEnd), moving: P.mid('right'), layers: 'all', name: 'nose' })],
       say: bi(
-        'Отогните весь треугольник носа влево по линии, которая соединяет концы двух наклонных складок на верхнем и нижнем краях листа.',
+        'Отогните весь треугольник носа влево по линии, которая соединяет концы двух наклонных сгибов на верхнем и нижнем краях листа.',
         'Fold the whole nose triangle to the left along the line that joins the ends of the two slanted folds on the top and bottom edges of the sheet.',
       ),
       check: bi('Треугольник лежит на листе остриём назад, а спереди появился прямой край во всю высоту листа.', 'The triangle lies on the sheet with its point backwards, and a straight edge the full height of the sheet has appeared at the front.'),
@@ -71,7 +71,7 @@ export const planeLongrange: ModelDef = {
         valley({ line: O5(lowerEnd, axis, P.corner('br'), 0), moving: lowerEnd, layers: 'all' }),
       ],
       say: bi(
-        'Загните новые правые углы на среднюю складку. Линии сгиба начинаются в середине переднего края, и углы ложатся поверх острия отогнутого треугольника, прижимая его.',
+        'Загните новые правые углы на среднюю линию сгиба. Линии сгиба начинаются в середине переднего края, и углы ложатся поверх острия отогнутого треугольника, прижимая его.',
         'Fold the new right corners onto the centre crease. The fold lines start at the middle of the front edge, and the corners land over the point of the folded-back triangle, holding it down.',
       ),
       check: bi('Нос снова острый, а из-под загнутых углов выглядывает кончик треугольника.', 'The nose is pointed again, and the tip of the triangle peeks out from under the folded corners.'),
@@ -79,16 +79,16 @@ export const planeLongrange: ModelDef = {
         {
           do: [valley({ line: O5(upperEnd, axis, P.mid('right'), 1), moving: upperEnd, layers: 'all' })],
           why: bi(
-            'Линию провели от прежнего кончика носа, и угол не накрыл треугольник. Замок не держит, и нос раскроется в полёте: начните линию в середине переднего края.',
-            'The line was started from the old tip of the nose, and the corner does not cover the triangle. The lock does not hold, and the nose will open in flight: start the line at the middle of the front edge.',
+            'Линию провели от прежнего кончика носа, и угол не накрыл треугольник. Такой замок не держит, и нос раскроется в полёте. Разверните углы и начните линию в середине переднего края.',
+            'The line was started from the old tip of the nose, and the corner does not cover the triangle. Such a lock does not hold, and the nose will open in flight. Unfold the corners and start the line at the middle of the front edge.',
           ),
         },
       ],
     },
     {
       do: [mountain({ line: axis, moving: P.corner('tl'), layers: 'all' })],
-      say: bi('Сложите самолёт пополам горой по средней складке.', 'Mountain-fold the plane in half along the centre crease.'),
-      check: bi('Самолёт лежит на боку, сгиб киля сверху, нос справа.', 'The plane lies on its side with the keel fold on top and the nose on the right.'),
+      say: bi('Сложите самолёт пополам горой по средней линии сгиба.', 'Mountain-fold the plane in half along the centre crease.'),
+      check: bi('Самолёт лежит на боку сгибом киля вверх и носом вправо.', 'The plane lies on its side with the keel fold on top and the nose on the right.'),
     },
     {
       do: [

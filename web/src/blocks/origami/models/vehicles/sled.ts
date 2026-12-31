@@ -22,8 +22,8 @@ export const sled: ModelDef = {
   ),
   origin: courseOrigin,
   designNote: designNote(
-    'Сани собраны из двух полосок: сиденья и полоза. Сиденье — красная полоска 10 : 1, у которой оба конца загнуты вниз складками под 45 градусов, поэтому она стоит на двух ножках. Полоз — коричневая полоска подлиннее: складка под 45 градусов у переднего конца поднимает его вертикально, а вторая такая же загибает кончик назад над сиденьем. Во втором проходе сани были красной полосой с одним загнутым концом, и зритель видел в ней колено трубы; сиденье на ножках и отдельный загнутый полоз дают силуэт саней.',
-    'The sled is made of two strips: the seat and the runner. The seat is a red 10 : 1 strip with both ends folded down at 45 degrees, so it stands on two legs. The runner is a longer brown strip: a 45-degree fold near its front end turns the end straight up, and a second one turns its tip back over the seat. In the second pass the sled was a red strip with one end turned up, and viewers saw a pipe elbow in it; the seat on legs and the separate curled runner give the silhouette of a sled.',
+    'Сани собраны из двух полосок: сиденья и полоза. Сиденье сделано из красной полоски 10 : 1, у которой оба конца загнуты вниз сгибами под 45 градусов, поэтому она стоит на двух ножках. Полоз сделан из коричневой полоски подлиннее: сгиб под 45 градусов у переднего конца поднимает этот конец вертикально, а второй такой же сгиб загибает кончик назад над сиденьем. Сиденье на ножках и отдельный загнутый полоз делают силуэт саней узнаваемым.',
+    'The sled is made of two strips: the seat and the runner. The seat is a red 10 : 1 strip with both ends folded down at 45 degrees, so it stands on two legs. The runner is a longer brown strip: a 45-degree fold near its front end turns the end straight up, and a second one turns its tip back over the seat. The seat on legs and the separate curled runner make the silhouette recognisable as a sled.',
   ),
   catalog: {
     category: 'vehicles', tags: ['winter', 'santa'], occasions: ['new-year', 'children'],
@@ -40,7 +40,7 @@ export const sled: ModelDef = {
   minutes: 6,
   steps: [
     { do: [valley({ line: now([0.14, 0], [0.24, 0.1]), moving: P.paper(0.01, 0.05) })], say: bi(
-      'Положите красную полоску вдоль стола. Загните её левый конец вниз по косой складке под 45 градусов, примерно на седьмую часть длины от края: конец повернёт вниз под прямым углом и станет передней ножкой.',
+      'Положите красную полоску вдоль стола. Загните её левый конец вниз по косой линии под 45 градусов, примерно на седьмую часть длины от края: конец повернёт вниз под прямым углом и станет передней ножкой.',
       'Lay the red strip along the table. Fold its left end down along a 45-degree fold about a seventh of the length from the edge: the end turns down at a right angle and becomes the front leg.',
     ), check: bi('Левый конец полоски смотрит вниз.', 'The left end of the strip points down.') },
     { do: [valley({ line: now([0.86, 0], [0.76, 0.1]), moving: P.paper(0.99, 0.05) })], say: bi(
@@ -48,11 +48,11 @@ export const sled: ModelDef = {
       'Fold the right end down in the same way: this gives a seat on two legs.',
     ), check: bi('Обе ножки одной длины и стоят ровно.', 'Both legs have the same length and stand level.') },
     { do: [valley({ line: L.through(P.sheet(1, 0.32, 0), P.sheet(1, 0.27, RW)), moving: P.sheet(1, 0.01, RW / 2) })], say: bi(
-      'Возьмите коричневую полоску полоза и загните её левый конец вверх складкой под 45 градусов, на четверть длины от края: конец встанет вертикально.',
+      'Возьмите коричневую полоску полоза и загните её левый конец вверх сгибом под 45 градусов, на четверть длины от края: конец встанет вертикально.',
       'Take the brown strip of the runner and fold its left end up along a 45-degree fold a quarter of the length from the edge: the end stands upright.',
     ), check: bi('Левый конец полоза поднят вверх под прямым углом.', 'The left end of the runner is raised at a right angle.') },
     { do: [valley({ line: L.through(P.sheet(1, 0.07, 0), P.sheet(1, 0.12, RW)), moving: P.sheet(1, 0.01, RW / 2) })], say: bi(
-      'Загните кончик поднятого конца вправо такой же складкой под 45 градусов: полоз загнётся крючком.',
+      'Загните кончик поднятого конца вправо таким же сгибом под 45 градусов: полоз загнётся крючком.',
       'Fold the tip of the raised end to the right along another 45-degree fold: the runner curls into a hook.',
     ), check: bi('Полоз похож на длинную букву L с крючком наверху.', 'The runner looks like a long L with a hook at the top.') },
     { do: [weave({ piece: P.sheet(1, 0.8, RW / 2), to: P.now(0.6, -0.165) })], say: bi(

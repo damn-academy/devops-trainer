@@ -17,19 +17,19 @@ export const magpie: ModelDef = {
   paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.black', back: 'paper.white', kinds: ["kami"] },
   difficulty: 2,
   minutes: 8,
-  designNote: bi("Модель придумана для курса и складывается из базовой формы «воздушный змей»: длинный хвост, голова и клюв получаются тремя обратными складками у концов сложенного пополам змея. Углы и места складок подбирались на эталонном симуляторе курса, пока силуэт не стал узнаваемым, а все шаги не сложились без разрывов. 31 декабря 2026 года мы сверили модель с базой оригами Гилада Ахарони. В ней 25 моделей со словом «magpie» в названии, традиционных среди них нет. База хранит названия, авторов и книги, но не схемы, поэтому сверка показывает, сколько моделей на эту тему уже придумано, и не может доказать, что ни одна из них не складывается так же.", "Designed for the course and folded from the kite base: the long tail, the head and the beak come from three reverse folds at the ends of the kite folded in half. The angles and positions of the folds were tuned on the course's reference simulator until the silhouette was recognisable and every step folded without tearing. On 31 December 2026 we checked the model against Gilad Aharoni's origami database. It lists 25 models with \"magpie\" in the title, none of them traditional. The database lists titles, designers and books but not diagrams, so the check shows how many models on this subject already exist and cannot prove that none of them folds the same way."),
+  designNote: bi("Модель придумана для курса и складывается из базовой формы «воздушный змей». Змея складывают пополам, а длинный хвост, голову и клюв делают тремя обратными складками на его концах. Перед публикацией модель сверили с базой моделей Гилада Аарони (giladorigami.com). В базе 25 моделей со словом «magpie» в названии, традиционных среди них нет.", "Designed for the course and folded from the kite base. The kite is folded in half, and the long tail, the head and the beak are three reverse folds at its ends. Before publication the model was checked against Gilad Aharoni's origami database (giladorigami.com). The database lists 25 models with \"magpie\" in the title, none of them traditional."),
   steps: [
     use('origami.base.kite'),
     {
       do: [
         mountain({ line: O1(P.corner('bl'), P.corner('tr')), moving: P.on(L.through(P.corner('tl'), P.corner('tr')), 0.7), layers: 'all' }),
       ],
-      say: bi("Сложите воздушного змея пополам горой вдоль длинной диагонали, чтобы цветные клапаны остались снаружи.", "Mountain-fold the kite in half along its long diagonal so the coloured flaps stay outside."),
+      say: bi("Сложите воздушного змея пополам горой вдоль длинной диагонали, то есть отогните одну половину назад, чтобы цветные клапаны остались снаружи.", "Mountain-fold the kite in half along its long diagonal, that is, fold one half back, so that the coloured flaps stay outside."),
       check: bi("Получился узкий треугольник, а цветные клапаны видны с обеих сторон.", "You have a narrow triangle, and the coloured flaps show on both sides."),
       mistakes: [
         {
           do: [valley({ line: O1(P.corner('bl'), P.corner('tr')), moving: P.on(L.through(P.corner('tl'), P.corner('tr')), 0.7), layers: 'all' })],
-          why: bi("Сложенный долиной змей прячет цветные клапаны внутрь, и спинка выйдет белой. Разверните лист и сложите его горой.", "Folded as a valley, the kite hides its coloured flaps inside and the back comes out white. Unfold it and fold it as a mountain."),
+          why: bi("Если сложить змея долиной, то есть к себе, цветные клапаны окажутся внутри, и спинка птицы выйдет белой. Разверните лист и сложите его горой.", "If the kite is folded as a valley, towards you, the coloured flaps end up inside and the bird's back comes out white. Unfold it and fold it as a mountain."),
         },
       ],
     },
@@ -37,22 +37,22 @@ export const magpie: ModelDef = {
       do: [
         insideReverse({ line: O1(P.on(L.through(P.corner('bl'), P.corner('tr')), 0.55), P.on(L.through(P.corner('bl'), P.on(L.through(P.corner('br'), P.corner('tr')), Math.SQRT2 - 1)), 0.271168)), moving: P.corner('bl') }),
       ],
-      say: bi("Выверните острый правый угол внутрь обратной складкой, чтобы он чуть приподнялся: это длинный хвост.", "Inside-reverse fold the sharp right corner so it lifts slightly: this is the long tail."),
+      say: bi("Вогните острый правый угол внутрь обратной складкой, чтобы он чуть приподнялся. Так получится длинный хвост.", "Inside-reverse fold the sharp right corner so it lifts slightly. This makes the long tail."),
       check: bi("Длинный хвост смотрит вправо и немного вверх.", "The long tail points to the right and slightly up."),
     },
     {
       do: [
         insideReverse({ line: O1(P.on(L.through(P.corner('tr'), P.corner('bl')), 0.3), P.on(L.through(P.on(L.through(P.corner('tl'), P.corner('tr')), Math.SQRT2 - 1), P.corner('tr')), 0.578171)), moving: P.corner('tr') }),
       ],
-      say: bi("Выверните левый угол внутрь обратной складкой, чтобы он поднялся вверх: это голова.", "Inside-reverse fold the left corner so it rises up: this is the head."),
+      say: bi("Вогните левый угол внутрь обратной складкой, чтобы он поднялся вверх. Так получится голова.", "Inside-reverse fold the left corner so it rises up. This makes the head."),
       check: bi("Голова поднята над левым концом тела.", "The head is raised above the left end of the body."),
     },
     {
       do: [
         insideReverse({ line: O1(P.on(L.through(P.corner('tr'), P.corner('bl')), 0.1), P.on(L.through(P.on(L.through(P.corner('br'), P.corner('tr')), Math.SQRT2 - 1), P.corner('tr')), 0.30378)), moving: P.corner('tr') }),
       ],
-      say: bi("Выверните кончик головы внутрь обратной складкой, чтобы он смотрел влево: это клюв.", "Inside-reverse fold the tip of the head so it points to the left: this is the beak."),
-      check: bi("Клюв смотрит влево, сорока готова.", "The beak points to the left, and the magpie is finished."),
+      say: bi("Вогните кончик головы внутрь обратной складкой, чтобы он смотрел влево. Так получится клюв.", "Inside-reverse fold the tip of the head so it points to the left. This makes the beak."),
+      check: bi("Клюв смотрит влево. Сорока готова.", "The beak points to the left, and the magpie is finished."),
     },
   ],
   final: {

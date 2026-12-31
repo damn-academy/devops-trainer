@@ -15,8 +15,8 @@ export const designWaterStrider: ModelDef = {
   id: 'origami.model.design-water-strider',
   title: bi('Водомерка', 'Water strider'),
   blurb: bi(
-    'Четыре длинные лапы из углов и короткая голова из середины листа: самая простая база метода дерева с внутренним клапаном.',
-    'Four long legs from the corners and a short head from the middle of the sheet: the simplest tree-method base with an inner flap.',
+    'У водомерки четыре длинные лапы выходят из углов листа, а короткая голова выходит из его середины. Это самая простая база метода дерева с внутренним клапаном.',
+    'Four long legs come from the corners and a short head from the middle of the sheet. This is the simplest tree-method base with an inner flap.',
   ),
   origin: {
     kind: 'course',
@@ -24,8 +24,8 @@ export const designWaterStrider: ModelDef = {
     sources: ['lang-ods'],
   },
   designNote: bi(
-    'Дерево — звезда из пяти рёбер: четыре лапы длиной в половину стороны и голова длиной √½ − ½ ≈ 0,207. Кончики лап стоят в углах, кончик головы в центре; расстояние от угла до центра равно сумме длин лапы и головы, поэтому все стороны четырёх треугольников активны и каждый треугольник складывается заячьим ухом.',
-    'The tree is a star of five edges: four legs half a side long and a head √½ − ½ ≈ 0.207 long. The leg tips stand in the corners and the head tip in the centre; the distance from a corner to the centre equals the leg plus the head, so every side of the four triangles is active and each triangle folds as a rabbit ear.',
+    'Дерево водомерки представляет собой звезду из пяти рёбер: это четыре лапы длиной в половину стороны листа и голова длиной √½ − ½ ≈ 0,207. Кончики лап стоят в углах листа, а кончик головы стоит в центре. Расстояние от угла до центра равно сумме длин лапы и головы, поэтому все стороны четырёх треугольников активны и каждый треугольник складывается «заячьим ухом».',
+    'The water strider’s tree is a star of five edges: four legs half a side long and a head √½ − ½ ≈ 0.207 long. The leg tips stand in the corners and the head tip in the centre. The distance from a corner to the centre equals the leg plus the head, so every side of the four triangles is active and each triangle folds as a rabbit ear.',
   ),
   catalog: {
     category: 'design',
@@ -45,26 +45,26 @@ export const designWaterStrider: ModelDef = {
         'Положите квадрат белой стороной вверх, сложите пополам по диагонали из левого нижнего угла в правый верхний и разверните.',
         'Lay the square white side up, fold it in half along the diagonal from the bottom-left corner to the top-right one and unfold.',
       ),
-      check: bi('Складка идёт точно из угла в угол.', 'The crease runs exactly from corner to corner.'),
+      check: bi('Линия сгиба идёт точно из угла в угол.', 'The crease runs exactly from corner to corner.'),
     },
     {
       do: [foldUnfold({ line: L.diag('b'), moving: P.corner('bl') })],
       say: bi('Так же сложите и разверните вторую диагональ.', 'Fold and unfold the other diagonal the same way.'),
-      check: bi('Диагонали пересекаются в центре листа: там будет кончик головы.', 'The diagonals cross in the centre of the sheet: the tip of the head will be there.'),
+      check: bi('Диагонали пересекаются в центре листа, и в этой точке окажется кончик головы.', 'The diagonals cross in the centre of the sheet, where the tip of the head will be.'),
     },
     {
       do: [collapseDesign(assigned(striderPattern(), STRIDER_CODE))],
       say: bi(
-        'В каждом из четырёх треугольников наметьте биссектрисы углов до их общей точки и перпендикуляры из неё к сторонам. Затем сложите базу по узору: каждый треугольник собирается заячьим ухом, четыре длинных клапана ложатся вдоль оси, а короткий клапан из центра оказывается между ними.',
-        'In each of the four triangles crease the angle bisectors up to their common point and the perpendiculars from it to the sides. Then collapse the base along the pattern: each triangle gathers as a rabbit ear, the four long flaps lie along the axis, and the short flap from the centre ends up between them.',
+        'В каждом из четырёх треугольников наметьте биссектрисы углов до их общей точки и перпендикуляры из неё к сторонам. Затем сложите базовую форму по намеченным сгибам: каждый треугольник складывается «заячьим ухом», четыре длинных клапана ложатся вдоль оси, а короткий клапан из центра оказывается между ними.',
+        'In each of the four triangles crease the angle bisectors up to their common point and the perpendiculars from it to the sides. Then collapse the base along the creases: each triangle gathers as a rabbit ear, the four long flaps lie along the axis, and the short flap from the centre ends up between them.',
       ),
-      check: bi('Четыре клапана одной длины, пятый в два с половиной раза короче.', 'Four flaps have one length, the fifth is two and a half times shorter.'),
+      check: bi('Четыре клапана получились одной длины, а пятый клапан в два с половиной раза короче их.', 'Four flaps have the same length, and the fifth is two and a half times shorter.'),
     },
     {
       do: [turnOver({ axis: 'horizontal' })],
       say: bi(
-        'Переверните базу сверху вниз, чтобы прямой край, на котором лежат все клапаны, оказался наверху. Это спина водомерки, а клапаны теперь свисают под ней.',
-        'Turn the base over top to bottom, so that the straight edge all the flaps lie on is at the top. This is the back of the water strider, and the flaps now hang below it.',
+        'Переверните базу сверху вниз, чтобы прямой край, на котором лежат все клапаны, оказался наверху. Этот край станет спиной водомерки, а клапаны теперь свисают под ним.',
+        'Turn the base over top to bottom, so that the straight edge all the flaps lie on is at the top. This edge becomes the back of the water strider, and the flaps now hang below it.',
       ),
       check: bi('Наверху лежит прямой край, а все кончики собраны справа.', 'The straight edge lies at the top, and all the tips are gathered on the right.'),
     },
@@ -74,8 +74,8 @@ export const designWaterStrider: ModelDef = {
         valley({ line: L.now([0.5, -1], [0.5, 1]), moving: P.corner('tl'), layers: 'flap' }),
       ],
       say: bi(
-        'Отведите влево, как страницу книги, длинный клапан из левого нижнего угла листа, а затем так же второй длинный клапан из левого верхнего угла. Остальные клапаны при этом разойдутся и пропустят его, а складки останутся на местах. Перегиб проходит там, где все клапаны сходятся.',
-        'Swing the long flap from the bottom-left corner of the sheet to the left like a page of a book, then the second long flap from the top-left corner the same way. The other flaps move apart to let it through, and the creases stay where they are. The hinge lies where all the flaps meet.',
+        'Отведите влево, как страницу книги, длинный клапан из левого нижнего угла листа, а затем так же второй длинный клапан из левого верхнего угла. Остальные клапаны при этом разойдутся и пропустят его, а намеченные сгибы останутся на местах. Сгиб, по которому вы отводите клапан, проходит там, где сходятся все клапаны.',
+        'Swing the long flap from the bottom-left corner of the sheet to the left like a page of a book, then the second long flap from the top-left corner the same way. The other flaps move apart to let it through, and the existing creases stay where they are. The flap swings on a fold where all the flaps meet.',
       ),
       check: bi('Две длинные лапы смотрят влево, две вправо, а короткий клапан головы остался справа.', 'Two long legs point left and two point right, and the short head flap stays on the right.'),
     },
@@ -85,7 +85,7 @@ export const designWaterStrider: ModelDef = {
         mountain({ line: L.now([0.44, 0.2071], [0.34, 0.1803]), moving: P.corner('tl'), layers: 'flap' }),
       ],
       say: bi(
-        'Согните вниз кончик верхней левой лапы косой складкой, которая начинается на спине на трети её длины и идёт вниз влево. Кончик второй левой лапы согните так же, но ближе к концу: колени лап окажутся в разных местах.',
+        'Согните вниз кончик верхней левой лапы по косой линии, которая начинается у спины на трети длины лапы и идёт вниз влево. Кончик второй левой лапы согните так же, но ближе к концу, чтобы колени двух лап оказались в разных местах.',
         'Fold the tip of the upper left leg down with a slanting fold that starts on the back a third of the way along the leg and runs down to the left. Fold the tip of the other left leg the same way, but nearer its end, so that the knees of the two legs come at different places.',
       ),
       check: bi('Обе левые лапы согнуты в коленях и смотрят вниз влево.', 'Both left legs bend at the knee and point down to the left.'),

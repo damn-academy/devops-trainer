@@ -19,8 +19,8 @@ export const bull: ModelDef = {
   difficulty: 3,
   minutes: 20,
   designNote: bi(
-    'Модель придумана для курса и переделана в третьем проходе по животным: чёрная голова с горизонтальными рогами и опущенными концами напоминала зрителю паука или жука. Голова по-прежнему складывается из базовой формы «птица» и смотрит на зрителя анфас: узкие нижние клапаны выворачиваются наружу обратными складками, как шея и хвост журавля, и становятся рогами. Теперь рога поднимаются вверх и в стороны, а обратная складка открывает изнанку бумаги, поэтому рога получаются светлыми на коричневой голове. Нижнюю треть морды отгибают назад, и морда становится короткой и тупой. Положение каждой складки подобрано на движке курса и проверено тестом складываемости.',
-    'Designed for the course and redone in the third pass over the animals: the black head with horizontal horns and lowered tips made viewers think of a spider or a beetle. The head is still folded from the bird base and faces the viewer: the narrow lower flaps are reverse-folded outwards, like the neck and tail of the crane, and become the horns. The horns now rise up and out, and the reverse fold shows the back of the paper, so they come out light on a brown head. The lower third of the face is folded behind, so the muzzle becomes short and blunt. Every fold was placed on the course engine and checked by the fold test.',
+    'Голову быка складывают из базовой формы «птица», и она смотрит на зрителя анфас. Узкие нижние клапаны выворачивают наружу обратными складками, как шею и хвост журавля, и они становятся рогами, которые поднимаются вверх и в стороны. Обратная складка открывает изнанку бумаги, поэтому рога получаются светлыми на коричневой голове. Нижнюю треть морды отгибают назад, и морда становится короткой и тупой.',
+    'The bull’s head is folded from the bird base and faces the viewer. The narrow lower flaps are reverse-folded outwards, like the neck and tail of the crane, and become horns that rise up and out. The reverse fold shows the back of the paper, so the horns come out light on a brown head. The lower third of the face is folded behind, so the muzzle becomes short and blunt.',
   ),
   steps: [
     use('origami.base.bird'),
@@ -28,7 +28,7 @@ export const bull: ModelDef = {
     hornsStep(
       0.55,
       0.82,
-      bi('Выверните оба узких клапана наружу обратной складкой внутрь: раскройте клапан, продавите его по линии между слоями и снова сложите. Клапаны разойдутся вниз и в стороны и покажут светлую изнанку бумаги: это будущие рога.', 'Inside-reverse fold both narrow flaps outwards: open each flap, push it between its layers along the line and close it again. The flaps spread down and out and show the light back of the paper; they will be the horns.'),
+      bi('Отведите оба узких клапана в стороны внутренней обратной складкой: раскройте клапан, вдавите его по линии сгиба между слоями и снова прижмите слои друг к другу. Клапаны разойдутся вниз и в стороны, покажут светлую изнанку бумаги и потом станут рогами.', 'Inside-reverse fold both narrow flaps outwards: open each flap, push it in between its layers along the crease and close it again. The flaps spread down and out, show the light back of the paper and will become the horns.'),
       bi('Оба светлых клапана одинаковой длины и расходятся под одним углом.', 'Both light flaps are the same length and spread at the same angle.'),
     ),
     {
@@ -37,7 +37,7 @@ export const bull: ModelDef = {
     },
     {
       ...muzzleStep(0.3),
-      say: bi('Отогните нижнюю треть морды назад через все слои: морда станет короткой и тупой, как у быка.', 'Fold the lower third of the face behind through every layer: the muzzle becomes short and blunt, like a bull’s.'),
+      say: bi('Отогните нижнюю треть морды назад через все слои, чтобы морда стала короткой и тупой, как у быка.', 'Fold the lower third of the face behind through every layer, so that the muzzle becomes short and blunt, like a bull’s.'),
     },
   ],
   expect: { flat: { silhouette: [[0.2939, 0.2423], [0.3844, 0.4606], [0.3602, 0.5823], [0.2921, 0.6842], [0.6092, 0.8964], [0.25, 0.7473], [-0.1092, 0.8964], [0.2079, 0.6842], [0.1398, 0.5823], [0.1156, 0.4606], [0.2061, 0.2423]] } },

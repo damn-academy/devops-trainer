@@ -17,17 +17,17 @@ export const carrot: ModelDef = {
   paper: { shape: 'square', sizeCm: [15, 25], front: 'paper.orange', back: 'paper.green', kinds: ['kami'] },
   difficulty: 1,
   minutes: 5,
-  designNote: bi('Клапаны «змея» дают оранжевое тело, а тупой угол, где видна изнанка, становится ботвой; горные складки сужают его, не пряча цвет.', 'The kite flaps give the orange body, and the blunt corner, where the back of the paper shows, becomes the leaves; mountain folds narrow it without hiding the colour.'),
+  designNote: bi('Клапаны «воздушного змея» становятся оранжевым корнеплодом, а тупой угол, где видна обратная сторона листа, становится ботвой; сгибы горой сужают ботву, не пряча её цвет.', 'The kite flaps become the orange root, and the blunt corner, where the back of the paper shows, becomes the leaves; mountain folds narrow the leaves without hiding their colour.'),
   steps: [
     {
       do: [foldUnfold({ line: O2(P.corner('br'), P.corner('tl')), moving: P.corner('br'), as: 'valley' })],
-      say: bi('Сложите квадрат пополам по диагонали от левого нижнего угла к правому верхнему и разверните: эта складка станет осью модели.', 'Fold the square in half along the diagonal from the bottom left corner to the top right one, then unfold: this crease becomes the axis of the model.'),
-      check: bi('Посередине листа видна одна диагональная складка, лист снова лежит плоско.', 'One diagonal crease runs across the sheet, and the sheet lies flat again.'),
+      say: bi('Сложите квадрат пополам по диагонали от левого нижнего угла к правому верхнему и разверните: эта линия сгиба станет осью модели.', 'Fold the square in half along the diagonal from the bottom left corner to the top right one, then unfold: this crease becomes the axis of the model.'),
+      check: bi('Через середину листа проходит диагональная линия сгиба, а сам лист снова лежит плоско.', 'One diagonal crease runs across the sheet, and the sheet lies flat again.'),
     },
     {
       do: [valley({ line: O3(L.edge('bottom'), L.diag('a'), 0), moving: P.corner('br') }), valley({ line: O3(L.edge('left'), L.diag('a'), 0), moving: P.corner('tl') })],
-      say: bi('Совместите нижний и левый края с осевой складкой, сгибая их от левого нижнего угла: получится «воздушный змей».', 'Fold the bottom and left edges onto the axis crease, folding from the bottom left corner: this gives the kite base.'),
-      check: bi('Края встретились на оси без зазора, у фигуры острый угол внизу слева и тупой вверху справа.', 'The edges meet on the axis without a gap; the shape has a sharp corner at the bottom left and a blunt one at the top right.'),
+      say: bi('Согните нижний и левый края к осевой линии так, чтобы оба сгиба начинались в левом нижнем углу: получится базовая форма «воздушный змей».', 'Fold the bottom and left edges onto the axis crease, folding from the bottom left corner: this gives the kite base.'),
+      check: bi('Края встретились на оси без зазора, и у фигуры получился острый угол внизу слева и тупой угол вверху справа.', 'The edges meet on the axis without a gap; the shape has a sharp corner at the bottom left and a blunt one at the top right.'),
     },
     {
       do: [mountain({ line: O3(L.through(P.mid('top'), P.corner('tr')), L.diag('a'), 0), moving: P.mid('top') }), mountain({ line: O3(L.through(P.mid('right'), P.corner('tr')), L.diag('a'), 0), moving: P.mid('right') })],
@@ -37,7 +37,7 @@ export const carrot: ModelDef = {
     {
       do: [rotate({ deg: 45 })],
       say: bi('Поверните модель так, чтобы зелёная верхушка оказалась наверху.', 'Rotate the model so that the green top is at the top.'),
-      check: bi('Модель стоит так, как на картинке результата.', 'The model stands as in the result picture.'),
+      check: bi('Теперь модель повёрнута так же, как на рисунке готовой модели.', 'The model is now turned the same way as in the picture of the finished model.'),
     },
   ],
   final: { view: { yaw: 0, pitch: 15 } },

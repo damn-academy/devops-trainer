@@ -31,8 +31,8 @@ export const truck: ModelDef = {
   ),
   origin: courseOrigin,
   designNote: designNote(
-    'Грузовик собран из трёх листов: корпуса и двух колёс. Корпус — прямоугольник 2 : 1. Левый верхний угол отогнут вперёд, поэтому чёрная изнанка становится окном кабины, а скос — лобовым стеклом. Узкая вертикальная складка-ступенька отделяет кабину от кузова, а узкая подгибка снизу показывает чёрную изнанку и становится рамой. Колёса — маленькие чёрные квадраты со срезанными нижними углами, заправленные за раму. Во втором проходе грузовик был синим прямоугольником со ступенькой, и зритель видел в нём кошелёк или коробку; окно кабины, рама и колёса дают силуэт грузовика.',
-    'The truck is made of three sheets: the body and two wheels. The body is a 2 : 1 rectangle. Its top left corner is folded forward, so the black back of the paper becomes the cab window and the slope becomes the windscreen. A narrow vertical pleat parts the cab from the cargo box, and a narrow hem along the bottom shows the black back and becomes the chassis. The wheels are small black squares with their bottom corners folded in, tucked behind the chassis. In the second pass the truck was a blue rectangle with a step, and viewers saw a wallet or a box in it; the cab window, the chassis and the wheels give the silhouette of a truck.',
+    'Грузовик собран из трёх листов: корпуса и двух колёс. Корпусом служит прямоугольник 2 : 1. Левый верхний угол отогнут вперёд, поэтому чёрная изнанка становится окном кабины, а скос — лобовым стеклом. Узкая вертикальная складка-молния отделяет кабину от кузова, а узкая подгибка снизу показывает чёрную изнанку и становится рамой. Колёса сделаны из маленьких чёрных квадратов со срезанными нижними углами и заправлены за раму. Окно кабины, рама и колёса делают силуэт грузовика узнаваемым.',
+    'The truck is made of three sheets: the body and two wheels. The body is a 2 : 1 rectangle. Its top left corner is folded forward, so the black back of the paper becomes the cab window and the slope becomes the windscreen. A narrow vertical pleat parts the cab from the cargo box, and a narrow hem along the bottom shows the black back and becomes the chassis. The wheels are small black squares with their bottom corners folded in, tucked behind the chassis. The cab window, the chassis and the wheels make the silhouette recognisable as a truck.',
   ),
   catalog: {
     category: 'vehicles', tags: ['car', 'truck'], occasions: ['children'],
@@ -52,15 +52,15 @@ export const truck: ModelDef = {
     {
       do: [pleat({ lineA: now([0.36, 0], [0.36, 0.5]), lineB: now([0.38, 0], [0.38, 0.5]), moving: P.paper(0.9, 0.25), layers: 'all' })],
       say: bi(
-        'Положите прямоугольник синей стороной вверх, длинной стороной к себе. Чуть левее трети длины заложите узкую вертикальную складку-ступеньку: сложите долину и сразу за ней гору, сдвинув правую часть влево. Левая часть станет кабиной, правая — кузовом.',
-        'Lay the rectangle blue side up, with a long side towards you. A little left of a third of the length, make a narrow vertical pleat: fold a valley with a mountain right after it, moving the right part to the left. The left part becomes the cab, and the right part becomes the cargo box.',
+        'Положите прямоугольник синей стороной вверх, длинной стороной к себе. Чуть левее трети длины заложите узкую вертикальную складку-молнию: согните лист долиной и сразу рядом горой, так чтобы правая часть сдвинулась влево. Левая часть станет кабиной, а правая станет кузовом.',
+        'Lay the rectangle blue side up, with a long side towards you. A little left of a third of the length, make a narrow vertical pleat: valley-fold and then mountain-fold right next to it, so that the right part moves to the left. The left part becomes the cab, and the right part becomes the cargo box.',
       ),
       check: bi('Поперёк листа идёт узкая ступенька, и кузов немного заходит на кабину.', 'A narrow step runs across the sheet, and the cargo box overlaps the cab a little.'),
     },
     {
       do: [valley({ line: now([0, 0.3], [0.2, 0.5]), moving: P.now(0.005, 0.495) })],
       say: bi(
-        'Отогните левый верхний угол кабины вперёд и вниз по косой линии от верхнего края к левому краю, так чтобы получился чёрный треугольник. Он станет окном кабины, а скос — лобовым стеклом.',
+        'Отогните левый верхний угол кабины вперёд и вниз по косой линии от верхнего края к левому краю, так чтобы получился чёрный треугольник. Этот треугольник станет окном кабины, а скошенный край станет лобовым стеклом.',
         'Fold the top left corner of the cab forward and down along a slanting line from the top edge to the left edge, so that a black triangle appears. It becomes the cab window, and the slope becomes the windscreen.',
       ),
       check: bi('Кабина спереди скошена, а у скоса лежит чёрный треугольник окна.', 'The front of the cab slopes, and a black triangle of the window lies along the slope.'),

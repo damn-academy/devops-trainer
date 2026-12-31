@@ -34,8 +34,8 @@ export const fox: ModelDef = {
   difficulty: 3,
   minutes: 20,
   designNote: designNote2(
-    'Модель придумана для курса в третьем проходе по категории и заменила белку, которую в профиль принимали за таксу или лису. Лису узнают по большому хвосту, вытянутому назад, и по его белому кончику, поэтому хвостом становится вся верхняя полоса сложенного листа: её конец выворачивают наружу белой стороной, а затем полосу отводят назад и чуть вниз за круп.',
-    'Designed for the course in the third pass over the category, replacing the squirrel, which viewers took for a dachshund or a fox in profile. A fox is known by its big tail stretched backwards and by the white tip of that tail, so the whole upper band of the folded sheet becomes the tail: its end is turned out white side outward, and then the band is swung back and slightly down behind the rump.',
+    'Лису узнают по большому хвосту, вытянутому назад, и по его белому кончику, поэтому хвостом в этой модели становится вся верхняя полоса сложенного листа: её конец выворачивают наружу белой стороной, а затем полосу отводят назад и чуть вниз за круп.',
+    'A fox is known by its big tail stretched backwards and by the white tip of that tail, so in this model the whole upper band of the folded sheet becomes the tail: its end is turned out white side outward, and then the band is swung back and slightly down behind the rump.',
   ),
   steps: [
     {
@@ -49,12 +49,12 @@ export const fox: ModelDef = {
     {
       do: [slit([-0.05, TY], [TX, TY])],
       say: bi('Надрежьте оба слоя от переднего края вглубь почти на две трети длины, чуть выше середины высоты. Верхняя полоса станет хвостом.', 'Slit both layers from the front edge inward for almost two thirds of the length, a little above half the height. The upper band becomes the tail.'),
-      check: bi('Верхняя полоса держится только сзади.', 'The upper band is held only at the back.'),
+      check: bi('Верхняя полоса теперь соединена с телом только у заднего края.', 'The upper band is now attached to the body only at the back.'),
     },
     {
       do: [reverse([0.1, H], [0.16, TY], [0.01, 0.41], true)],
       say: bi(
-        'Выверните конец полосы наружу по почти отвесной линии на десятой части длины от края: раскройте её слои и оберните их назад вокруг полосы. На конце откроется белая изнанка.',
+        'Выверните конец полосы наружной обратной складкой по почти отвесной линии, отступив от края на десятую часть длины: раскройте слои полосы и оберните их назад вокруг неё. На конце откроется белая изнанка.',
         'Outside-reverse fold the end of the band along an almost upright line one tenth of the length from the edge: open its layers and wrap them back round the band. The white back of the paper shows at the end.',
       ),
       check: bi('Конец верхней полосы стал белым с обеих сторон.', 'The end of the upper band is now white on both sides.'),
@@ -62,24 +62,24 @@ export const fox: ModelDef = {
     {
       do: [allFold([0.7, 0.52], [1.03, 0.36], [0.99, 0.49])],
       say: bi('Отогните назад через все слои верхний задний угол модели: круп станет покатым.', 'Fold the top rear corner of the model behind through every layer: the rump becomes sloping.'),
-      check: bi('Задний верхний угол скошен.', 'The top rear corner is bevelled.'),
+      check: bi('Задний верхний угол модели теперь скошен.', 'The top rear corner is bevelled.'),
     },
     {
       do: [swing([TX, TY], TAIL_HINGE, [0.2, 0.45])],
       say: bi(
-        'Отведите полосу назад, сложив её через оба слоя по крутой линии от конца разреза к спине. Полоса перевернётся через круп и вытянется за ним назад и чуть вниз.',
+        'Отведите полосу назад, согнув её через оба слоя по крутой линии от конца разреза к спине. Полоса перевернётся через круп и вытянется за ним назад и чуть вниз.',
         'Swing the band back, folding it through both layers along a steep line from the end of the slit to the back. The band turns over the rump and stretches out behind it, back and slightly down.',
       ),
       check: bi('За крупом тянется длинный пушистый хвост с белым кончиком.', 'A long bushy tail with a white tip stretches out behind the rump.'),
     },
     {
       do: bellySlits(SLITS, LEG),
-      say: bi('Надрежьте оба слоя снизу вверх на четверть высоты: двумя близкими разрезами у головы отделите тонкую переднюю ногу, двумя разрезами посередине длины отделите заднюю.', 'Slit both layers from the bottom edge upward for a quarter of the height: two close cuts near the head free a slim front leg, and two cuts in the middle of the length free the back leg.'),
-      check: bi('Внизу четыре разреза и две узкие полоски ног.', 'There are four slits at the bottom and the two narrow strips of the legs.'),
+      say: bi('Надрежьте оба слоя снизу вверх на четверть высоты: двумя близкими разрезами у головы отделите тонкую переднюю ногу, а двумя разрезами посередине длины отделите заднюю ногу.', 'Slit both layers from the bottom edge upward for a quarter of the height: two close cuts near the head free a slim front leg, and two cuts in the middle of the length free the back leg.'),
+      check: bi('Внизу видны четыре разреза и две узкие полоски ног.', 'There are four slits at the bottom and the two narrow strips of the legs.'),
     },
     {
       do: tuckNear(TUCKED, LEG),
-      say: bi('Загните вверх внутрь передний слой трёх полосок, которые не станут ногами.', 'Fold the front layer of the three strips that do not become legs up inside.'),
+      say: bi('Загните вверх, внутрь модели, передний слой трёх полосок, которые не станут ногами.', 'Fold the front layer of the three strips that do not become legs up inside.'),
       check: bi('Передние слои этих полосок спрятаны между слоями тела.', 'The front layers of these strips are hidden between the layers of the body.'),
     },
     {
@@ -89,7 +89,7 @@ export const fox: ModelDef = {
     },
     {
       do: [slit([-0.05, TY - EW], [EAR1, TY - EW])],
-      say: bi('Надрежьте голову через оба слоя от переднего края, коротко и параллельно верхнему краю: эта полоска станет первым ухом.', 'Slit the head through both layers from the front edge, a short way and parallel to its top edge: this strip becomes the first ear.'),
+      say: bi('Сделайте через оба слоя короткий надрез от переднего края головы, параллельный её верхнему краю. Отделившаяся полоска станет первым ухом.', 'Slit the head through both layers from the front edge, a short way and parallel to its top edge: this strip becomes the first ear.'),
       check: bi('На макушке отделилась короткая полоска.', 'A short strip has come free on top of the head.'),
     },
     {
@@ -99,13 +99,13 @@ export const fox: ModelDef = {
     },
     {
       do: [slit([-0.05, TY - 2 * EW], [EAR2, TY - 2 * EW])],
-      say: bi('Чуть ниже сделайте второй такой же надрез, покороче: эта полоска станет вторым ухом.', 'A little lower, make a second, shorter cut of the same kind: this strip becomes the second ear.'),
+      say: bi('Чуть ниже сделайте второй такой же надрез, но покороче. Вторая полоска станет вторым ухом.', 'A little lower, make a second, shorter cut of the same kind: this strip becomes the second ear.'),
       check: bi('Под первым ухом отделилась вторая короткая полоска.', 'A second short strip has come free below the first ear.'),
     },
     {
       do: [swing([EAR2, TY - 2 * EW], [EAR2 - EW, TY - EW], [0.01, TY - EW - 0.01])],
-      say: bi('Так же отогните её вверх: второе ухо встанет перед первым.', 'Fold it up in the same way: the second ear stands in front of the first.'),
-      check: bi('На голове два уха.', 'There are two ears on the head.'),
+      say: bi('Так же отогните вверх вторую полоску, и второе ухо встанет перед первым.', 'Fold the second strip up in the same way, and the second ear stands in front of the first.'),
+      check: bi('Теперь на голове стоят два уха.', 'Now two ears stand on the head.'),
     },
     {
       do: [allFold([0, 0.2], [0.06, 0.1], [0.005, LEG + 0.005])],
