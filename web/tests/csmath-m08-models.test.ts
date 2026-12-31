@@ -207,8 +207,8 @@ function learnerText(lessons: unknown[]): { where: string; text: string }[] {
 describe('learner text of modules 5–8', () => {
   const lessons = [...M05_LESSONS, ...M06_LESSONS, ...M07_LESSONS, ...M08_LESSONS];
   const all = learnerText(lessons);
-  it('has no raw LaTeX', () => {
-    const bad = all.filter((t) => /\$[^$\s][^$]*\$|\\(frac|setminus|cdot|sqrt|sum|prod|binom|le|ge|neq|equiv|pmod|mathbb|text|times|in|to)\b/.test(t.text));
+  it('has no raw LaTeX outside the $…$ formulas that lesson text typesets', () => {
+    const bad = all.filter((t) => /\\(frac|setminus|cdot|sqrt|sum|prod|binom|le|ge|neq|equiv|pmod|mathbb|text|times|in|to)\b/.test(t.text.replace(/\$\$[\s\S]*?\$\$|\$[^$]*\$/g, ' ')));
     expect(bad.map((b) => `${b.where}: ${b.text.slice(0, 80)}`)).toEqual([]);
   });
   it('names no lesson by its internal number', () => {

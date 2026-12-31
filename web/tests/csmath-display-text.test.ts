@@ -1,10 +1,10 @@
-// Display text of csmath modules 5–7 and 13–16: powers are written with superscripts, not with
+// Display text of csmath modules 5–9 and 13–16: powers are written with superscripts, not with
 // «^», and Russian nouns after an inserted number agree with it. The source of every module is
 // read with a small lexer of TypeScript (strings, templates, comments, regular expressions), so the check covers lessons, exams, generators and the captions
 // that living models build at run time, which no runtime walk reaches.
 //
 // «^» is allowed inside $…$ (typeset math), in the TeX argument of formula(), in Python code
-// (starters, solutions and SymPy checks), in an input hint that says «^» means a power and in the
+// (starters, solutions and SymPy checks), in typed answers (spec values, known mistakes), in an input hint that says «^» means a power and in the
 // sample answer a learner types in a find-the-error proof.
 // Agreement: a number inserted from a template («${k} …» or «{k} …») may not be followed by one of
 // the nouns fixed in the polish pass of 31.12.2026; such places use pluralRu or are rephrased.
@@ -13,7 +13,7 @@ import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = join(__dirname, '../src/blocks/csmath');
-const MODULES = ['m05', 'm06', 'm07', 'm13', 'm14', 'm15', 'm16'];
+const MODULES = ['m05', 'm06', 'm07', 'm08', 'm09', 'm13', 'm14', 'm15', 'm16'];
 
 function files(dir: string, out: string[] = []): string[] {
   for (const f of readdirSync(dir)) {
@@ -86,13 +86,15 @@ const PYTHON = /p\['|\bdef |\bimport |\bprint\(|\breturn \(|"""|^\s*#/m;
 const outsideMath = (s: string) => s.replace(/\$\$[\s\S]*?\$\$/g, ' ').replace(/\$[^$]*\$/g, ' ');
 const POWER_HINT = /«\^»|`\^`|знак \^|sign \^|\^ (означает|means)/;
 
-describe('display text of modules 5–7 and 13–16', () => {
+describe('display text of modules 5–9 and 13–16', () => {
   it('writes powers with superscripts, not «^»', () => {
     const bad = ALL.filter((l) => {
       const text = l.parts.join('⟨⟩');
       if (l.call === 'formula' && l.arg === 1) return false;
       // The answer a learner types in a find-the-error proof ({ step, text }) may use «^».
       if (/step:\s*\d+,\s*text:\s*$/.test(l.before)) return false;
+      // A typed answer (the reference value of a spec, a known mistake, a generator's reference) is input, not display text.
+      if (/\b(value|answer|ref)\s*[:=]\s*$/.test(l.before)) return false;
       if (PYTHON.test(text) || POWER_HINT.test(text)) return false;
       return outsideMath(text).includes('^');
     }).map((l) => `${l.where}: ${l.parts.join('${…}').replace(/\s+/g, ' ').slice(0, 140)}`);
