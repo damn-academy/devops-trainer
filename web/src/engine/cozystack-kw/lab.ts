@@ -15,7 +15,7 @@ import { clear, h } from '../../core/dom';
 import { bi, t } from '../../core/i18n';
 import { renderInline } from '../../core/markdown';
 import type { Mounted, WidgetCtx } from '../../core/types';
-import type { CozyLab } from './lab-types';
+import { labStarted, type CozyLab } from './lab-types';
 import { resetButton } from './reset-confirm';
 import './stage.css';
 import { setModalInert } from '../workshop/modal';
@@ -23,6 +23,7 @@ import { setModalInert } from '../workshop/modal';
 const L = {
   resetFailed: bi('Не удалось очистить платформу.', 'Could not clear the platform.'), // ru-review
   start: bi('Запустить лабораторную', 'Start the lab'),
+  resume: bi('Продолжить лабораторную', 'Continue the lab'),
   open: bi('Открыть лабораторную', 'Open the lab'),
   back: bi('Вернуться к уроку', 'Back to the lesson'),
   note: bi(
@@ -87,7 +88,7 @@ export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'less
     const narrow = window.innerWidth < NARROW;
     if (narrow) card.append(h('p.small.ckl-narrow', {}, t(L.narrow)));
     {
-      const btn = h('button.btn.primary', { type: 'button' }, t(overlay ? L.open : L.start)) as HTMLButtonElement;
+      const btn = h('button.btn.primary', { type: 'button' }, t(overlay ? L.open : labStarted(lab.id) ? L.resume : L.start)) as HTMLButtonElement;
       startBtn = btn;
       btn.addEventListener('click', open);
       // Available even when a corrupt checkpoint prevented WASM from booting.

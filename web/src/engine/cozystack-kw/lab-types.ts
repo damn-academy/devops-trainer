@@ -590,3 +590,40 @@ export interface ClientsFact {
 
 /** The storage key of the answers typed into the answer fields of lab steps (c2/labs/field.ts); a platform reset (stage.ts) forgets them with the platform. */
 export const LAB_FIELDS_KEY = 'ckl-fields';
+
+/**
+ * The labs the learner has started, with the scope of the platform that keeps their progress
+ * (state/checkpoint.ts platformScope). After a reload the lab card read «Start the lab», though the
+ * lab went on from the saved place (persona p33 Аушра, 31.12.2026): for a lab named here it reads
+ * «Continue the lab». A platform reset or a discarded checkpoint forgets the labs of its scope.
+ */
+export const LAB_STARTED_KEY = 'ckl-started';
+
+function startedMap(): Record<string, string> {
+  try {
+    const v = JSON.parse(globalThis.localStorage?.getItem(LAB_STARTED_KEY) ?? '{}') as unknown;
+    return v && typeof v === 'object' ? v as Record<string, string> : {};
+  } catch { return {}; }
+}
+
+function saveStarted(m: Record<string, string>): void {
+  try { globalThis.localStorage?.setItem(LAB_STARTED_KEY, JSON.stringify(m)); } catch { /* private mode: the card says «Start» */ }
+}
+
+/** Whether the learner has started lab `id` on a platform that is still saved. */
+export const labStarted = (id: string): boolean => Object.hasOwn(startedMap(), id);
+
+/** Notes that lab `id` was prepared on the platform of `scope`. */
+export function markLabStarted(id: string, scope: string): void {
+  const m = startedMap();
+  if (m[id] === scope) return;
+  m[id] = scope;
+  saveStarted(m);
+}
+
+/** Forgets the started labs of `scope`: its platform was reset or its checkpoint discarded. */
+export function forgetStartedLabs(scope: string): void {
+  const m = startedMap();
+  const left = Object.fromEntries(Object.entries(m).filter(([, s]) => s !== scope));
+  if (Object.keys(left).length !== Object.keys(m).length) saveStarted(left);
+}

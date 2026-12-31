@@ -17,7 +17,7 @@ import { clear, h } from '../../core/dom';
 import { bi, t } from '../../core/i18n';
 import type { Stage } from '../workshop/types';
 import type { CozyFacts, CozyLab, CozyStepFacts, IdentityId } from './lab-types';
-import { LAB_FIELDS_KEY } from './lab-types';
+import { forgetStartedLabs, LAB_FIELDS_KEY, markLabStarted } from './lab-types';
 import type { CozystackTab, Identity } from './platform';
 import type { Recorder } from './record';
 import { prepareLab, type LaidOut } from './prepare';
@@ -35,7 +35,8 @@ const L = {
   // r05 ПРА-11/2: a ticket broken past repair (the customer's database deleted) is started again alone.
   restartTicket: {
     ...RESET_TEXT,
-    reset: bi('Начать обращение заново', 'Start the ticket again'), // ru-review
+    // The three reset buttons of a ticket lab say what each one resets (persona p33 Аушра, 31.12.2026).
+    reset: bi('Начать открытое обращение заново', 'Restart the open ticket'), // ru-review
     question: bi('Подготовить открытое обращение заново и вернуть на платформу то, что ему нужно? Закрытые обращения останутся закрытыми, а команды, набранные до этого, для него не считаются.', 'Prepare the open ticket again and put back on the platform what it needs? The closed tickets stay closed, and the commands typed before no longer count for it.'), // ru-review
     yes: bi('Начать заново', 'Start again'), // ru-review
     working: bi('Обращение готовится заново и придёт, когда платформа будет готова.', 'The ticket is being prepared again and arrives when the platform is ready.'), // ru-review
@@ -43,13 +44,13 @@ const L = {
   // Н-1 (review round 30.12.2026): a ticket whose preparation failed is prepared again by the learner, not in an endless loop.
   retryTicket: {
     ...RESET_TEXT,
-    reset: bi('Подготовить обращение заново', 'Prepare the ticket again'), // ru-review
+    reset: bi('Повторить подготовку следующего обращения', 'Retry preparing the next ticket'), // ru-review
     question: bi('Подготовить следующее обращение ещё раз? Тренажёр уберёт то, что осталось от неудачной подготовки, и начнёт её сначала.', 'Prepare the next ticket once more? The trainer removes what the failed preparation left and starts it from the beginning.'), // ru-review
     yes: bi('Подготовить заново', 'Prepare again'), // ru-review
     working: bi('Обращение готовится заново и придёт, когда платформа будет готова.', 'The ticket is being prepared again and arrives when the platform is ready.'), // ru-review
   },
   // The cause is not named: it would give away the next ticket's fault (СХЕ-6/4).
-  ticketFailed: bi('Следующее обращение подготовить не удалось: платформа не пришла в нужное состояние за отведённое время. Нажмите «Подготовить обращение заново».', 'The next ticket could not be prepared: the platform did not reach the state it needs in the time allowed. Press “Prepare the ticket again”.'), // ru-review
+  ticketFailed: bi('Следующее обращение подготовить не удалось: платформа не пришла в нужное состояние за отведённое время. Нажмите «Повторить подготовку следующего обращения».', 'The next ticket could not be prepared: the platform did not reach the state it needs in the time allowed. Press “Retry preparing the next ticket”.'), // ru-review
   saved: bi('Платформа сохранена', 'Platform saved'), // ru-review
   checking: bi('Проверяем файлы платформы', 'Checking the platform files'),
   switching: bi('Эта работа идёт на своей платформе, а во вкладке помещается только одна платформа, поэтому страница сохранит текущую и перезагрузится. После перезагрузки откройте работу ещё раз.', 'This work runs on a platform of its own, and a tab holds only one platform, so the page will save the current one and reload. After the reload, open the work again.'),
@@ -134,6 +135,7 @@ export async function resetPlatform(scope: PlatformScope = 'course', reopen?: st
   // Without it the reload left the learner at the bottom of the lesson with the lab closed,
   // and the clean start looked like a hang (final pass, 18.12.2026).
   try { localStorage.removeItem(LAB_FIELDS_KEY); } catch { /* private mode: nothing was kept */ }
+  if (scope !== null) forgetStartedLabs(scope);
   if (reopen) try { sessionStorage.setItem(REOPEN_KEY, reopen); } catch { /* private mode: the card stays closed */ }
   location.reload();
 }
@@ -189,6 +191,8 @@ export function ensurePlatform(status: (s: string) => void = () => {}, scope: Pl
         return undefined;
       });
       took(restore ? 'checkpoint read' : 'no checkpoint');
+      // No saved platform (none yet, discarded or damaged): no lab of this scope goes on from a saved place.
+      if (!restore && scope !== null) forgetStartedLabs(scope);
       const tab = await bootCozystack({
         kube: await kubeSource(),
         cozy: `${ASSETS}cozy.wasm`,
@@ -317,6 +321,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       const quiet = !!o.lab.tickets?.length;
       await prepareLab(p, o.lab, (x) => status(quiet ? t(L.preparing) : `${t(L.preparing)}: ${x}`));
       session.opened[o.lab.id] ??= p.record.clock();
+      if (p.scope !== null) markLabStarted(o.lab.id, p.scope);
       if (o.lab.tickets?.length && !o.exam) {
         const pl = p;
         queue = new TicketQueue(pl, o.lab, () => pl.record.clock(), () => { toast.textContent = t(L.nextTicket); }, () => saveSoon(false));

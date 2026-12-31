@@ -103,3 +103,6 @@ body.ckl-open { overflow: hidden; }
   .ckl-body .cl-steps { max-height: none; overflow: visible; }
   .ckl-body .cl-goals { position: static; max-height: none; overflow: visible; box-shadow: none; padding-top: 0; }
 }
+/* A reset box the stage hides (a ticket button out of turn) stays hidden: the box's own display
+   overrode [hidden], and all three reset buttons of a ticket lab showed at once (persona p33, 31.12.2026). */
+.ckl-reset-box[hidden] { display: none; }
