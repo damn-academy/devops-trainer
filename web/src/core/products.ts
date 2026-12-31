@@ -355,6 +355,22 @@ export const PRODUCTS: Product[] = [
     "category": "text-media"
   },
   {
+    kind: 'course',
+    id: 'csintro',
+    category: 'science',
+    hidden: true,
+    title: bi('Введение в информатику', 'Introduction to computer science'),
+    card: bi(
+      'Информация и её кодирование, логика и схемы, программы на Python с первого урока, цена алгоритмов, структуры данных, машина Тьюринга и пределы вычислимого, а в конце карта всей информатики.',
+      'Information and how it is encoded, logic and circuits, Python programs from the first lesson, the cost of algorithms, data structures, the Turing machine and the limits of computation, and at the end a map of all of computer science.',
+    ),
+    summary: bi(
+      'Курс отвечает на три вопроса, на которые опирается вся информатика: что такое информация и как машина её хранит, что такое алгоритм и сколько он стоит, и что вообще можно вычислить. С первого урока вы пишете программы на Python прямо в браузере, без установки, а трудные идеи трогаете руками: машину из правил, условную машину, которая показывает память программы по шагам, гонки сортировок, поиск на графе и машину Тьюринга. История идей рассказана там, где идея появляется: от Лейбница и Бэббиджа через Буля, Тьюринга и Шеннона до современных машин. В конце курса у вас будет карта всей информатики, где у каждой области есть переход в глубокий курс.',
+      'The course answers three questions all of computer science rests on: what information is and how a machine stores it, what an algorithm is and what it costs, and what can be computed at all. From the first lesson you write Python programs right in the browser, with nothing to install, and you touch the hard ideas with your own hands: a machine made of rules, a notional machine that shows a program’s memory step by step, sorting races, graph search and the Turing machine. The history of each idea is told where the idea appears, from Leibniz and Babbage through Boole, Turing and Shannon to modern machines. At the end you get a map of all of computer science, where each area leads on to a deep course.',
+    ),
+    subtitle: bi('Для взрослых, которые никогда не программировали, для тех, кто пишет код, но информатику не учил, и для тех, кто хочет освежить теорию по первоисточникам.', 'For adults who have never programmed, for those who write code but never studied computer science, and for those who want to refresh the theory from the original sources.'),
+  },
+  {
     "kind": "course",
     "id": "scithink",
     "title": {
@@ -400,22 +416,6 @@ export const PRODUCTS: Product[] = [
       'The course leads from the first valley fold to models the learner designs and draws on their own. It teaches how to read diagrams in Yoshizawa–Randlett notation, fold the nine bases and every standard technique, assemble modular polyhedra and kusudamas, fold tessellations and curved creases, and then explains why some crease patterns fold flat and others do not, and how models are designed with circles and rivers. Every diagram of the course is checked by an engine that folds it from the flat sheet, and the “Watch it fold” button shows each step on a 3D model. A catalogue of more than three hundred models is open from day one: any of them can be folded right away, and a model’s page links to the lessons of the techniques it needs.',
     ),
     subtitle: bi('Для взрослых, которые никогда не складывали ничего сложнее самолётика, и для тех, кто складывает по схемам и хочет придумывать свои модели.', 'For adults who have never folded anything harder than a paper plane, and for those who fold from diagrams and want to design their own models.'),
-  },
-  {
-    kind: 'course',
-    id: 'csintro',
-    category: 'science',
-    hidden: true,
-    title: bi('Введение в информатику', 'Introduction to computer science'),
-    card: bi(
-      'Информация и её кодирование, логика и схемы, программы на Python с первого урока, цена алгоритмов, структуры данных, машина Тьюринга и пределы вычислимого, а в конце карта всей информатики.',
-      'Information and how it is encoded, logic and circuits, Python programs from the first lesson, the cost of algorithms, data structures, the Turing machine and the limits of computation, and at the end a map of all of computer science.',
-    ),
-    summary: bi(
-      'Курс отвечает на три вопроса, на которые опирается вся информатика: что такое информация и как машина её хранит, что такое алгоритм и сколько он стоит, и что вообще можно вычислить. С первого урока вы пишете программы на Python прямо в браузере, без установки, а трудные идеи трогаете руками: машину из правил, условную машину, которая показывает память программы по шагам, гонки сортировок, поиск на графе и машину Тьюринга. История идей рассказана там, где идея появляется: от Лейбница и Бэббиджа через Буля, Тьюринга и Шеннона до современных машин. В конце курса у вас будет карта всей информатики, где у каждой области есть переход в глубокий курс.',
-      'The course answers three questions all of computer science rests on: what information is and how a machine stores it, what an algorithm is and what it costs, and what can be computed at all. From the first lesson you write Python programs right in the browser, with nothing to install, and you touch the hard ideas with your own hands: a machine made of rules, a notional machine that shows a program’s memory step by step, sorting races, graph search and the Turing machine. The history of each idea is told where the idea appears, from Leibniz and Babbage through Boole, Turing and Shannon to modern machines. At the end you get a map of all of computer science, where each area leads on to a deep course.',
-    ),
-    subtitle: bi('Для взрослых, которые никогда не программировали, для тех, кто пишет код, но информатику не учил, и для тех, кто хочет освежить теорию по первоисточникам.', 'For adults who have never programmed, for those who write code but never studied computer science, and for those who want to refresh the theory from the original sources.'),
   },
   {
     kind: 'course',
