@@ -179,3 +179,4 @@
 .fold-vm-stagebox { position: relative; }
 .fold-vm-badge { position: absolute; left: 8px; right: 8px; bottom: 8px; margin: 0; padding: 4px 8px; border-radius: 6px; background: color-mix(in oklch, var(--bg, #fff) 88%, transparent); font-size: 0.9rem; text-align: center; }
 @media (max-width: 600px) { .fold-bar { position: static; } }
+.fold-loop-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }

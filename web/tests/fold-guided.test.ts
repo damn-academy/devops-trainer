@@ -91,6 +91,10 @@ describe('fold.task in guided mode', () => {
     expect(el.querySelector('.fold-guide-instr.ok')).not.toBeNull();
     expect(done.n).toBeGreaterThan(0);
     expect(events.some((e) => (e as { kind: string; solved?: boolean }).kind === 'x.fold.result' && (e as { solved?: boolean }).solved)).toBe(true);
+    // The finish shows a caption and the finished model, not the promise of a picture.
+    expect(el.querySelector('.fold-guide-instr')!.textContent).not.toBe('');
+    expect(el.querySelector('.fold-watch-label')!.textContent).toMatch(/готовая модель/);
+    expect(el.querySelector('.fold-watch-side svg')).not.toBeNull();
     m.dispose();
   });
 
@@ -179,6 +183,9 @@ describe('the explainer, the picture question and the player modes', () => {
     const m2 = playerWidget.mount(lp, { model: 'origami.model.cup', mode: 'loop' }, ctxOf([], loopDone));
     for (let k = 0; k < 40 && !lp.querySelector('.fold-loop'); k++) await settle();
     expect(loopDone.n).toBe(1);
+    lp.querySelector<HTMLButtonElement>('.fold-loop-back')!.click();
+    expect(lp.querySelector('.fold-loop-caption')!.textContent).toMatch(/^Шаг 7 из 7/);
+    expect(lp.querySelector('.fold-loop-pause')!.getAttribute('aria-pressed')).toBe('true');
     expect(lp.querySelector('.fold-loop-caption')!.textContent).not.toBe('');
     expect(lp.querySelector('.fold-loop .fold-stage')).not.toBeNull();
     expect(lp.querySelector('.fold-bar')).toBeNull();

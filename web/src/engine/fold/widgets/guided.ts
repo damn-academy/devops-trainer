@@ -15,7 +15,7 @@ import { calm, h } from '../../../core/dom';
 import { bi, lang, t, type Bi } from '../../../core/i18n';
 import type { WidgetCtx } from '../../../core/types';
 import { frameAt, opFrame, restFrame, stepDuration } from '../anim';
-import { renderStep } from '../notation/render';
+import { renderState, renderStep } from '../notation/render';
 import { facesAt } from '../state';
 import type { Mark, PaperDef, Timeline, TimelineStep, Vec2 } from '../types';
 import { Stage } from '../view3d/stage';
@@ -80,6 +80,7 @@ const T = {
   repeatPaper: bi('Повторите то же на своём листе и проглаживайте сгиб ногтем.', 'Do the same on your own sheet and crease the fold with a fingernail.'),
   next: bi('Следующий шаг ›', 'Next step ›'),
   again: bi('Начать сначала', 'Start again'),
+  finalPic: bi('Так готовая модель выглядит на схеме.', 'This is how a diagram draws the finished model.'),
   turnIt: bi('Модель на экране можно покрутить мышью или пальцем и рассмотреть со всех сторон.', 'You can turn the model on the screen with the mouse or a finger and look at it from every side.'),
   finished: bi('Готово: вы сложили всё, что требовало задание.', 'Finished: you have folded everything the task asked for.'),
   free: bi('Сложить самостоятельно, без подсказок', 'Fold on my own, without guidance'),
@@ -393,8 +394,14 @@ export function buildGuided(root: HTMLElement, g: GuideSpec, ctx: WidgetCtx, o: 
       say.textContent = t(g.to >= tl.steps.length && !tl.model.id.startsWith('origami.inline.') ? T.finishedModel(tl.model.title) : T.finished);
       stage.orbitEnabled = true;
       instr.textContent = t(T.turnIt);
-      picLabel.textContent = '';
-      pic.replaceChildren();
+      // The finished paper as a diagram draws it, so the right column is never left with a stale promise.
+      try {
+        pic.innerHTML = renderState(s, { front: g.paper.front, back: g.paper.back, lang: lang() });
+        picLabel.textContent = t(T.finalPic);
+      } catch {
+        picLabel.textContent = '';
+        pic.replaceChildren();
+      }
       instr.className = 'fold-guide-instr ok';
       o.onSolved?.();
       return;

@@ -211,49 +211,71 @@ function buildLoop(root: HTMLElement, model: ModelDef, tl: Timeline, ctx: Widget
   stage.frameOn([tl.start, ...tl.steps.map((s) => s.after)]);
   stage.zoomBy(1.8);
   const caption = h('p', { class: 'fold-loop-caption' });
-  root.append(h('figure', { class: 'fold-loop' }, stage.el, h('figcaption', {}, caption)));
+  const N = tl.steps.length;
+  const durs = tl.steps.map((s) => stepDuration(s) * 700);
+  const REST = 2600;
+  // The loop plays by itself; the learner can pause it and step back or forward through the folding.
+  let pos = 0;
+  let restLeft = 0;
+  let paused = calm() || !N;
+  if (paused) pos = N;
+  let raf = 0;
+  let last = 0;
+  const pauseBtn = h('button', { type: 'button', class: 'btn fold-loop-pause', onclick: () => setPaused(!paused) }) as HTMLButtonElement;
+  const backBtn = h('button', { type: 'button', class: 'btn fold-loop-back', onclick: () => jump(-1) }, t(bi('‹ Шаг назад', '‹ Step back'))) as HTMLButtonElement;
+  const fwdBtn = h('button', { type: 'button', class: 'btn fold-loop-fwd', onclick: () => jump(1) }, t(bi('Шаг вперёд ›', 'Step forward ›'))) as HTMLButtonElement;
+  root.append(h('figure', { class: 'fold-loop' }, stage.el, h('figcaption', {}, caption), h('div', { class: 'fold-loop-tools' }, backBtn, pauseBtn, fwdBtn)));
   // A picture to look at: the section counts as seen once it is shown.
   if (!ctx.exam) ctx.complete();
   let lastCap = '';
-  const setCap = (k: number, N: number) => {
+  const setCap = (k: number) => {
     const txt =
       k >= N
         ? t(bi(`Готово: ${model.title.ru.toLowerCase()}. Его вы и сложите в этом уроке.`, `Done: the ${model.title.en.toLowerCase()}. This is what you fold in this lesson.`))
         : t(bi(`Шаг ${k + 1} из ${N}. ${tl.steps[k].def.say.ru}`, `Step ${k + 1} of ${N}. ${tl.steps[k].def.say.en}`));
     if (txt !== lastCap) caption.textContent = lastCap = txt;
   };
-  const N = tl.steps.length;
-  const durs = tl.steps.map((s) => stepDuration(s) * 700);
-  const total = durs.reduce((a, b) => a + b, 0);
-  const rest = 2600;
-  let raf = 0;
-  let t0 = 0;
-  if (calm() || !N) {
-    stage.show(frameAt(tl, N));
-    setCap(N, N);
-  }
-  else {
-    const tick = (now: number) => {
-      if (!t0) t0 = now;
-      let e = (now - t0) % (total + rest + 600);
-      let pos = N;
-      if (e < 600) pos = 0;
-      else {
-        e -= 600;
-        for (let i = 0; i < N; i++) {
-          if (e < durs[i]) {
-            pos = i + e / durs[i];
-            break;
-          }
-          e -= durs[i];
-        }
-      }
-      stage.show(frameAt(tl, Math.min(N, pos)));
-      setCap(Math.min(N, Math.floor(pos)), N);
+  const draw = () => {
+    stage.show(frameAt(tl, Math.min(N, pos)));
+    setCap(Math.min(N, Math.floor(pos)));
+  };
+  const tick = (now: number) => {
+    raf = 0;
+    const dt = last ? Math.min(100, now - last) : 0;
+    last = now;
+    if (pos >= N) {
+      restLeft -= dt;
+      if (restLeft <= 0) pos = 0;
+    } else {
+      const i = Math.floor(pos);
+      pos = Math.min(N, pos + dt / durs[i]);
+      if (pos >= N) restLeft = REST;
+    }
+    draw();
+    if (!paused) raf = requestAnimationFrame(tick);
+  };
+  function setPaused(on: boolean): void {
+    paused = on;
+    pauseBtn.textContent = t(paused ? bi('▶ Продолжить', '▶ Play') : bi('❚❚ Пауза', '❚❚ Pause'));
+    pauseBtn.setAttribute('aria-pressed', String(paused));
+    if (!paused && !raf) {
+      last = 0;
+      if (pos >= N) restLeft = Math.min(restLeft, 600);
       raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
+    }
+    if (paused && raf) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
   }
+  function jump(d: number): void {
+    setPaused(true);
+    const k = Math.floor(pos + 1e-6);
+    pos = Math.max(0, Math.min(N, d < 0 ? (pos - k > 1e-6 ? k : k - 1) : k + 1));
+    draw();
+  }
+  setPaused(paused);
+  draw();
   return {
     dispose() {
       cancelAnimationFrame(raf);
