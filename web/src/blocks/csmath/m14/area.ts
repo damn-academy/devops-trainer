@@ -68,13 +68,13 @@ export const areaModel: PlaneModel<AreaState> = {
   asks: [
     {
       id: 'shear-area',
-      prompt: bi('Сейчас î = (2; 0), и площадь фигуры равна 2. Вы перетаскиваете конец ĵ. При каком его положении площадь останется равной 2?', 'Now î = (2, 0), and the area of the shape is 2. You drag the tip of ĵ. Where can it go so that the area stays 2?'),
+      prompt: bi('Вы уже сдвигали ĵ и видели, как меняется площадь. Сейчас î = (2; 0), и вы снова перетаскиваете конец ĵ. При каком его положении площадь останется равной 2?', 'You have already moved ĵ and seen the area change. Now î = (2, 0), and you drag the tip of ĵ again. Where can it go so that the area stays 2?'),
       options: [
         { id: 'height', text: bi('В любую точку на высоте 1: площадь — основание 2 на высоту', 'Anywhere at height 1: the area is the base 2 times the height') },
         { id: 'circle', text: bi('Только на окружность радиуса 1: длина ĵ не должна меняться', 'Only onto the circle of radius 1: the length of ĵ must not change') },
         { id: 'only', text: bi('Только обратно в (0; 1): любой наклон меняет площадь', 'Only back to (0, 1): any tilt changes the area') },
       ],
-      trigger: (c, p) => c.kind === 'param' && (c.id === 'bx' || c.id === 'by') && p.ax === 2 && p.ay === 0,
+      trigger: (c, p) => c.kind === 'param' && (c.id === 'bx' || c.id === 'by') && p.ax === 2 && p.ay === 0 && !(p.bx === 0 && p.by === 1),
       resolve: (f) => {
         const s = f[f.length - 1].state;
         // With î = (2; 0) the determinant is 2·d: it depends on the height d of ĵ only.
@@ -88,6 +88,8 @@ export const areaModel: PlaneModel<AreaState> = {
     { id: 'squash', label: bi('Сплющите квадрат в отрезок, не делая î и ĵ нулевыми.', 'Squash the square into a segment without making î or ĵ zero.'), check: { when: 'plane.values.det = 0 && plane.values.ilen > 0 && plane.values.jlen > 0' }, hint: bi('Поставьте ĵ на прямую, на которой лежит î, например î = (1; 1), ĵ = (2; 2).', 'Put ĵ on the line of î, for example î = (1, 1), ĵ = (2, 2).') },
     { id: 'six', label: bi('Получите площадь 6, не ставя î и ĵ на оси.', 'Get the area 6 without putting î or ĵ on the axes.'), check: { when: 'plane.values.det = 6 && plane.values.a != 0 && plane.values.c != 0 && plane.values.b != 0 && plane.values.d != 0' }, hint: bi('Площадь равна ad − bc. Например, î = (2; 1) и ĵ = (1; 3,5) дают 2·3,5 − 1·1 = 6.', 'The area is ad − bc. For example, î = (2, 1) and ĵ = (1, 3.5) give 2·3.5 − 1·1 = 6.') },
   ],
+  firstTouch: 'knob-bx',
+  firstTouchLabel: bi('Сдвиньте ĵ вбок', 'Move ĵ sideways'),
   run: (p, broken) => areaRun(p, broken),
   plane: (f) => {
     const s = f.state;

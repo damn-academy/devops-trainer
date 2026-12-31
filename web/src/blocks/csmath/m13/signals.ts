@@ -89,13 +89,13 @@ export const signalsModel: PlaneModel<SignalsState> = {
   asks: [
     {
       id: 'one-plus-one',
-      prompt: bi('Вы выбираете набор функций с условием f(0) = 1, а коэффициенты равны a = 1 и b = 1. Красная точка на вертикальной оси покажет значение суммы f + g при x = 0. На какой высоте она окажется и останется ли сумма в наборе?', 'You choose the set of functions with f(0) = 1, and the coefficients are a = 1 and b = 1. The red point on the vertical axis will show the value of the sum f + g at x = 0. At what height will it be, and will the sum stay in the set?'),
+      prompt: bi('Вы видели, что у функций с f(0) = 0 комбинация тоже проходит через ноль. Теперь вы выбираете набор функций с условием f(0) = 1, а коэффициенты равны a = 1 и b = 1. Красная точка на вертикальной оси покажет значение суммы f + g при x = 0. На какой высоте она окажется и останется ли сумма в наборе?', 'You saw that for functions with f(0) = 0 the combination also passes through zero. Now you choose the set of functions with f(0) = 1, and the coefficients are a = 1 and b = 1. The red point on the vertical axis will show the value of the sum f + g at x = 0. At what height will it be, and will the sum stay in the set?'),
       options: [
         { id: 'two', text: bi('На высоте 2: значения складываются, и сумма выпадает из набора', 'At height 2: the values add up, and the sum falls out of the set') },
         { id: 'one', text: bi('На высоте 1: сумма функций набора остаётся в наборе', 'At height 1: the sum of functions of the set stays in the set') },
         { id: 'zero', text: bi('В нуле: единицы взаимно уничтожаются', 'At zero: the ones cancel out') },
       ],
-      trigger: (c, p) => c.kind === 'param' && c.id === 'family' && c.value === 'one' && Number(p.a) === 1 && Number(p.b) === 1,
+      trigger: (c, p) => c.kind === 'param' && c.id === 'family' && c.value === 'one' && p.family === 'zero' && Number(p.a) === 1 && Number(p.b) === 1,
       resolve: (f) => {
         const h = f[f.length - 1].state.h0;
         return h === 2 ? 'two' : h === 1 ? 'one' : 'zero';
@@ -107,6 +107,8 @@ export const signalsModel: PlaneModel<SignalsState> = {
     { id: 'stay', label: bi('Возьмите функции с f(0) = 1 и подберите a и b так, чтобы комбинация тоже прошла через точку (0; 1).', 'Take the functions with f(0) = 1 and choose a and b so that the combination also passes through (0; 1).'), check: { when: "plane.values.family = 'one' && plane.values.h0 = 1" }, hint: bi('При x = 0 комбинация равна a + b.', 'At x = 0 the combination equals a + b.') },
     { id: 'kill', label: bi('Возьмите функции с f(0) = 0 и подберите a и b, не оба нулевые, чтобы комбинация обратилась в ноль при x = 1.', 'Take the functions with f(0) = 0 and choose a and b, not both zero, so that the combination vanishes at x = 1.'), check: { when: "plane.values.family = 'zero' && plane.values.h1 = 0 && plane.values.nonzero = true" }, hint: bi('f(1) = 1 и g(1) = 1, поэтому нужно a + b = 0.', 'f(1) = 1 and g(1) = 1, so you need a + b = 0.') },
   ],
+  firstTouch: 'knob-family',
+  firstTouchLabel: bi('Выберите функции с f(0) = 0', 'Choose the functions with f(0) = 0'),
   run: (p, broken) => signalsRun(p, broken),
   size: (n) => (n ? { w: 360, h: 300 } : { w: 520, h: 360 }),
   plane: (f) => {

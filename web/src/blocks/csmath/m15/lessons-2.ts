@@ -121,7 +121,7 @@ export const L153: Lesson = {
           bi('Почему после вычитания тени остаток $w_2 = a_2 - (q_1 \\cdot a_2) q_1$ перпендикулярен $q_1$?', 'Why is the rest $w_2 = a_2 - (q_1 \\cdot a_2) q_1$ perpendicular to $q_1$ after the shadow is subtracted?'),
           options(
             [bi('Потому что q₁·w₂ = q₁·a₂ − (q₁·a₂)(q₁·q₁) = 0 при |q₁| = 1', 'Because q₁·w₂ = q₁·a₂ − (q₁·a₂)(q₁·q₁) = 0 with |q₁| = 1'), bi('Вычитается вся составляющая a₂ вдоль q₁, и вдоль q₁ ничего не остаётся.', 'The whole part of a₂ along q₁ is subtracted, and nothing is left along q₁.')],
-            [bi('Потому что a₁ и a₂ были перпендикулярны с самого начала', 'Because a₁ and a₂ were perpendicular from the start'), bi('Процесс нужен как раз для косых векторов; модель брала векторы под углом 60°.', 'The process is needed for skewed vectors; the model took vectors at 60°.')],
+            [bi('Потому что исходные векторы a₁ и a₂ с самого начала были перпендикулярны друг другу', 'Because the original vectors a₁ and a₂ were perpendicular to each other from the start'), bi('Процесс нужен как раз для косых векторов; модель брала векторы под углом 60°.', 'The process is needed for skewed vectors; the model took vectors at 60°.')],
             [bi('Потому что w₂ короче a₂', 'Because w₂ is shorter than a₂'), bi('Короче бывает и неперпендикулярный вектор; дело в том, что вычтено.', 'A non-perpendicular vector can be shorter too; the point is what was subtracted.')],
           ),
           { concepts: ['csmath.gram-schmidt'] },
@@ -132,7 +132,7 @@ export const L153: Lesson = {
           bi('Почему матрица $R$ в разложении $A = QR$ верхняя треугольная?', 'Why is the matrix $R$ in the decomposition $A = QR$ upper triangular?'),
           options(
             [bi('Вектор aⱼ — комбинация только q₁, …, qⱼ', 'The vector aⱼ is a combination of q₁, …, qⱼ only'), bi('qⱼ строится из a₁, …, aⱼ, поэтому и aⱼ выражается через первые j векторов q, а коэффициенты при остальных равны нулю.', 'qⱼ is built from a₁, …, aⱼ, so aⱼ is expressed through the first j vectors q, and the coefficients of the others are zero.')],
-            [bi('Так договорились для удобства записи', 'It is a convention for convenience'), bi('Нули ниже диагонали следуют из процесса, а не из договорённости.', 'The zeros below the diagonal follow from the process, not from a convention.')],
+            [bi('Так договорились математики, чтобы запись разложения была короче', 'Mathematicians agreed on it so that the factorisation is shorter to write'), bi('Нули ниже диагонали следуют из процесса, а не из договорённости.', 'The zeros below the diagonal follow from the process, not from a convention.')],
             [bi('Потому что A верхняя треугольная', 'Because A is upper triangular'), bi('A может быть любой матрицей с независимыми столбцами.', 'A may be any matrix with independent columns.')],
           ),
           { concepts: ['csmath.qr'] },
@@ -227,7 +227,7 @@ export const L154: Lesson = {
           options(
             [bi('Проекцию вектора замеров на пространство столбцов A', 'The projection of the vector of measurements onto the column space of A'), bi('Среди всех комбинаций столбцов A ближе всего к y вектор Ax̂, а ближайшая точка — проекция.', 'Among all combinations of the columns of A, Ax̂ is the closest to y, and the closest point is the projection.')],
             [bi('Сам вектор замеров y', 'The vector of measurements y itself'), bi('y обычно не лежит в пространстве столбцов, иначе система решалась бы точно.', 'y usually does not lie in the column space, otherwise the system would be solved exactly.')],
-            [bi('Вектор остатков', 'The vector of residuals'), bi('Остатки y − ŷ перпендикулярны пространству столбцов, а ŷ лежит в нём.', 'The residuals y − ŷ are perpendicular to the column space, while ŷ lies in it.')],
+            [bi('Вектор остатков y − ŷ, перпендикулярный пространству столбцов', 'The vector of residuals y − ŷ, perpendicular to the column space of A, rather than in it'), bi('Остатки y − ŷ перпендикулярны пространству столбцов, а ŷ лежит в нём.', 'The residuals y − ŷ are perpendicular to the column space, while ŷ lies in it.')],
           ),
           { concepts: ['csmath.regression-as-projection'] },
         ),

@@ -124,13 +124,13 @@ export const gridModel: PlaneModel<GridState> = {
   asks: [
     {
       id: 'x-follows',
-      prompt: bi('Точка x стоит на шаг вдоль î и на два шага вдоль ĵ. Вы тянете конец одного из базисных векторов. Где окажется точка после преобразования?', 'The point x sits one step along î and two steps along ĵ. You drag the tip of one of the basis vectors. Where will the point be after the map?'),
+      prompt: bi('Вы уже тянули базисный вектор и видели, как сетка поехала за ним. Точка x стоит на шаг вдоль î и на два шага вдоль ĵ. Вы снова тянете конец одного из базисных векторов. Где окажется точка после преобразования?', 'You have already dragged a basis vector and seen the grid follow it. The point x sits one step along î and two steps along ĵ. You drag the tip of one of the basis vectors again. Where will the point be after the map?'),
       options: [
         { id: 'combo', text: bi('В конце вектора î + 2ĵ: точка сохраняет свои шаги по новой сетке', 'At the tip of î + 2ĵ: the point keeps its steps along the new grid') },
         { id: 'stay', text: bi('Останется в (1; 2): двигаются только линии сетки', 'It stays at (1; 2): only the grid lines move') },
         { id: 'follow', text: bi('Сдвинется на столько же, на сколько сдвинулся конец вектора', 'It moves by the same amount as the tip of the vector') },
       ],
-      trigger: (c, p) => c.kind === 'param' && ['ax', 'ay', 'bx', 'by'].includes(c.id) && String(p.mode ?? 'one') === 'one',
+      trigger: (c, p) => c.kind === 'param' && ['ax', 'ay', 'bx', 'by'].includes(c.id) && String(p.mode ?? 'one') === 'one' && !(p.ax === 1 && p.ay === 0 && p.bx === 0 && p.by === 1),
       resolve: (f) => {
         const s = f[f.length - 1].state;
         const combo: V2 = [s.total[0] + 2 * s.total[1], s.total[2] + 2 * s.total[3]];
@@ -140,12 +140,12 @@ export const gridModel: PlaneModel<GridState> = {
     },
     {
       id: 'order',
-      prompt: bi('Сейчас модель сравнит два порядка: AB (сначала B, потом A) и BA (сначала A, потом B). Попадут ли два флажка в одно место?', 'Now the model compares two orders: AB (first B, then A) and BA (first A, then B). Will the two flags land in the same place?'),
+      prompt: bi('Вы уже задали A и видели, куда флажок попадает, когда сначала действует B, а потом A. Сейчас модель сравнит два порядка: AB (сначала B, потом A) и BA (сначала A, потом B). Попадут ли два флажка в одно место?', 'You have already set A and seen where the flag lands when B acts first and A second. Now the model compares two orders: AB (first B, then A) and BA (first A, then B). Will the two flags land in the same place?'),
       options: [
         { id: 'same', text: bi('Да: от перестановки множителей результат не меняется', 'Yes: swapping the factors does not change the result') },
         { id: 'differ', text: bi('Как правило, нет: порядок действий меняет результат', 'As a rule, no: the order of the actions changes the result') },
       ],
-      trigger: (c) => c.kind === 'param' && c.id === 'mode' && c.value === 'compare',
+      trigger: (c, p) => c.kind === 'param' && c.id === 'mode' && c.value === 'compare' && !(p.ax === 1 && p.ay === 0 && p.bx === 0 && p.by === 1),
       resolve: (f) => (same(f[f.length - 1].state.ab, f[f.length - 1].state.ba) ? 'same' : 'differ'),
       why: bi('Например, растянуть вдоль x и потом повернуть — не то же, что повернуть и потом растянуть вдоль x: во втором случае растягивается уже повёрнутый флажок, и растяжение приходится на другое его направление. Совпадают порядки только у особых пар, например у двух поворотов.', 'For example, stretching along x and then turning is not the same as turning and then stretching along x: in the second case the stretch acts on the already turned flag, along another of its directions. The orders agree only for special pairs, such as two turns.'),
     },
@@ -155,6 +155,8 @@ export const gridModel: PlaneModel<GridState> = {
     { id: 'mirror', label: bi('Отразите флажок относительно оси y, чтобы полотнище смотрело влево.', 'Mirror the flag in the y axis so that the cloth points left.'), check: { when: 'plane.values.a = -1 && plane.values.c = 0 && plane.values.b = 0 && plane.values.d = 1' }, hint: bi('Отражение меняет знак у x и не трогает y: куда тогда переходят î и ĵ?', 'The mirror image changes the sign of x and leaves y alone: where do î and ĵ go then?') },
     { id: 'order', label: bi('В режиме сравнения найдите A, при которой AB и BA совпадают, хотя A не единичная.', 'In the compare mode find A for which AB and BA agree although A is not the identity.'), check: { when: 'plane.values.compare = true && plane.values.commute = true && plane.values.identity = false' }, hint: bi('С поворотом перестановочны другие повороты и растяжения в одинаковое число раз по обеим осям, например A = [2 0; 0 2].', 'A turn commutes with other turns and with stretching equally along both axes, for example A = [2 0; 0 2].') },
   ],
+  firstTouch: 'knob-ax',
+  firstTouchLabel: bi('Растяните î', 'Stretch î'),
   run: (p, broken) => gridRun(p, broken),
   size: (n) => (n ? { w: 360, h: 360 } : { w: 440, h: 440 }),
   plane: (f) => {

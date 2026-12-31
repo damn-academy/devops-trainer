@@ -106,7 +106,7 @@ export const FINAL_LESSON: Lesson = {
   id: 'csmath.m15.final',
   block: 'csmath',
   title: bi('Итоги модуля 15', 'Summary of module 15'),
-  summary: bi('Ответ на рабочую задачу модуля, пять вопросов на весь модуль и переход к экзамену.', 'The answer to the working problem of the module, five questions on the whole module and the way to the exam.'),
+  summary: bi('Как прямая по шести замерам предсказывает время ответа сервиса, пять вопросов на весь модуль об ортогональности и наименьших квадратах и переход к экзамену.', 'How a line through six measurements predicts the response time of the service, five questions on orthogonality and least squares across the module, and the way to the exam.'),
   introduces: [],
   uses: ['csmath.orthogonality', 'csmath.projection', 'csmath.least-squares', 'csmath.normal-equations', 'csmath.orthonormal-basis', 'csmath.gram-schmidt', 'csmath.qr', 'csmath.regression-as-projection'],
   tier: 'core',
@@ -128,7 +128,7 @@ export const FINAL_LESSON: Lesson = {
         options(
           [bi('Ошибка b − Ax перпендикулярна всем столбцам A', 'The error b − Ax is perpendicular to all the columns of A'), bi('Это условие проекции, и оно записывается нормальными уравнениями.', 'This is the condition of the projection, and it is written as the normal equations.')],
           [bi('Ошибка b − Ax равна нулю', 'The error b − Ax is zero'), bi('Нулевой ошибки у несовместной системы не бывает.', 'An inconsistent system never has a zero error.')],
-          [bi('Сумма остатков наименьшая', 'The sum of the residuals is the least'), bi('Наименьшей делают сумму квадратов; сама сумма остатков у решения равна нулю, если в модели есть c.', 'It is the sum of squares that is made least; the sum of the residuals itself is zero at the solution if the model has c.')],
+          [bi('Сумма самих остатков, без возведения в квадрат, наименьшая из возможных', 'The sum of the residuals themselves, not squared, is the least possible'), bi('Наименьшей делают сумму квадратов; сама сумма остатков у решения равна нулю, если в модели есть c.', 'It is the sum of squares that is made least; the sum of the residuals itself is zero at the solution if the model has c.')],
         ),
         { concepts: ['csmath.normal-equations', 'csmath.projection'] },
       ),
@@ -149,7 +149,7 @@ export const FINAL_LESSON: Lesson = {
         options(
           [bi('y = c + d·ln t + e·t²', 'y = c + d·ln t + e·t²'), bi('Коэффициенты стоят множителями перед известными числами 1, ln tᵢ, tᵢ²: модель линейна по параметрам.', 'The coefficients are factors of the known numbers 1, ln tᵢ, tᵢ²: the model is linear in its parameters.')],
           [bi('y = c·t^d', 'y = c·t^d'), bi('d стоит в показателе; после логарифма ln y = ln c + d ln t задача становится линейной, но это уже подгонка для ln y.', 'd is in the exponent; after the logarithm ln y = ln c + d ln t the problem becomes linear, but that is a fit for ln y.')],
-          [bi('y = c + 1/(t + d)', 'y = c + 1/(t + d)'), bi('d стоит внутри дроби, а не множителем.', 'd sits inside the fraction rather than as a factor.')],
+          [bi('y = c + 1/(t + d), где d стоит в знаменателе', 'y = c + 1/(t + d), where d sits in the denominator'), bi('d стоит внутри дроби, а не множителем.', 'd sits inside the fraction rather than as a factor.')],
         ),
         { concepts: ['csmath.regression-as-projection'] },
       ),

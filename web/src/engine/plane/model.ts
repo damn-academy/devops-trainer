@@ -93,6 +93,11 @@ export interface PlaneModel<S> {
   /** A 3D model: dragging the drawing turns the camera; these knobs hold the angles (degrees). */
   rotate?: { yaw: string; pitch: string; step?: number };
   delta?: Scene<S>['delta'];
+  /** Play the run once when the model comes into view (see Scene.autoplay). */
+  autoplay?: boolean;
+  /** The control that carries the «press here» mark until its first press (see Scene.firstTouch). */
+  firstTouch?: string;
+  firstTouchLabel?: Bi;
 }
 
 const T = {
@@ -204,6 +209,9 @@ export function planeScene<S>(m: PlaneModel<S>, onState?: (f: Frame<S>, p: Param
     cards: m.cards,
     done: m.done,
     delta: m.delta,
+    autoplay: m.autoplay,
+    firstTouch: m.firstTouch,
+    firstTouchLabel: m.firstTouchLabel,
     cardUnderStage: true,
     size: m.size ?? defaultSize,
     run: (p, broken) => m.run(p, broken),

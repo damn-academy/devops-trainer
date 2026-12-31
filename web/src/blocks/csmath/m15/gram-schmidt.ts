@@ -144,6 +144,9 @@ export const gsModel: PlaneModel<GsState> = {
     { cls: 'pl-fam-error', text: bi('вычитаемые тени', 'the shadows subtracted') },
     { cls: 'pl-fam-model', text: bi('остаток и построенные q, отметки прямого угла', 'the rest and the vectors q built, right-angle marks') },
   ],
+  autoplay: true,
+  firstTouch: 'knob-set',
+  firstTouchLabel: bi('Возьмите другие векторы', 'Take other vectors'),
   run: (p, broken) => gsRun(p, broken),
   size: (n) => (n ? { w: 360, h: 440 } : { w: 640, h: 440 }),
   plane: (f, _p, narrow) => {

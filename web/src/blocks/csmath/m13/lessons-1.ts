@@ -47,8 +47,8 @@ export const L131: Lesson = {
     ),
     text(
       'look-intro',
-      'Живая модель ниже показывает два вектора на плоскости, u и v. Их концы можно тянуть мышью, и координаты в подписях меняются вместе со стрелками. Ручка «Число k» растягивает u: при k = 2 стрелка становится вдвое длиннее, при k = 0,5 вдвое короче.\n\nСначала потяните концы стрелок и убедитесь, что подписи повторяют координаты точки. Затем включите «Сложить k·u и v»: перед этим модель спросит, где окажется конец суммы. После этого сделайте k отрицательным и посмотрите, куда повернётся стрелка.',
-      'The living model below shows two vectors in the plane, u and v. You can drag their tips with the mouse, and the coordinates in the labels change with the arrows. The knob “The number k” stretches u: at k = 2 the arrow becomes twice as long, at k = 0.5 half as long.\n\nFirst drag the tips of the arrows and make sure the labels repeat the coordinates of the point. Then turn on “Add k·u and v”: before that the model will ask where the tip of the sum will be. After that make k negative and see where the arrow turns.',
+      'Живая модель ниже показывает два вектора на плоскости, u и v. Их концы можно тянуть мышью, и координаты в подписях меняются вместе со стрелками. Ручка «Число k» растягивает u: при k = 2 стрелка становится вдвое длиннее, при k = 0,5 вдвое короче.\n\nСначала потяните концы стрелок и убедитесь, что подписи повторяют координаты точки. Затем включите «Сложить k·u и v» и посмотрите, где окажется конец суммы; когда вы после этого сдвинете одну из стрелок, модель спросит, куда переедет конец новой суммы. После этого сделайте k отрицательным и посмотрите, куда повернётся стрелка.',
+      'The living model below shows two vectors in the plane, u and v. You can drag their tips with the mouse, and the coordinates in the labels change with the arrows. The knob “The number k” stretches u: at k = 2 the arrow becomes twice as long, at k = 0.5 half as long.\n\nFirst drag the tips of the arrows and make sure the labels repeat the coordinates of the point. Then turn on “Add k·u and v” and see where the tip of the sum lands; when you move one of the arrows after that, the model will ask where the tip of the new sum will go. After that make k negative and see where the arrow turns.',
       'look',
     ),
     model(
@@ -166,8 +166,8 @@ export const L132: Lesson = {
     ),
     text(
       'look-intro',
-      'Живая модель ниже показывает две краски, векторы u и v, и коричневую ломаную к их смеси a·u + b·v. Ручки a и b меняют количество каждой краски, а концы стрелок можно тянуть. Кнопка «Набрызгать ещё 60 смесей» ставит точки в шестьдесят случайных смесей сразу.\n\nСначала подберите a и b так, чтобы смесь попала в точку (4; 5). Затем нажмите «Набрызгать»: перед первым нажатием модель спросит, какую фигуру заполнят точки. После этого поставьте u и v на одну прямую, например u = (1; 2) и v = (2; 4), и брызните снова.',
-      'The living model below shows two paints, the vectors u and v, and a brown path to their mix a·u + b·v. The knobs a and b change the amount of each paint, and the tips of the arrows can be dragged. The button “Spray 60 more mixes” puts dots at sixty random mixes at once.\n\nFirst choose a and b so that the mix lands at the point (4; 5). Then press Spray: before the first press the model will ask what shape the dots will fill. After that put u and v on one line, for example u = (1; 2) and v = (2; 4), and spray again.',
+      'Живая модель ниже показывает две краски, векторы u и v, и коричневую ломаную к их смеси a·u + b·v. Ручки a и b меняют количество каждой краски, а концы стрелок можно тянуть. Кнопка «Набрызгать ещё 60 смесей» ставит точки в шестьдесят случайных смесей сразу.\n\nСначала подберите a и b так, чтобы смесь попала в точку (4; 5). Модель открывается с уже набрызганными смесями: посмотрите, какую фигуру они заполняют. Затем нажмите «Стереть краску», поставьте u и v на одну прямую, например u = (1; 2) и v = (2; 4), и брызните снова: перед этим модель спросит, какую фигуру теперь заполнят точки.',
+      'The living model below shows two paints, the vectors u and v, and a brown path to their mix a·u + b·v. The knobs a and b change the amount of each paint, and the tips of the arrows can be dragged. The button “Spray 60 more mixes” puts dots at sixty random mixes at once.\n\nFirst choose a and b so that the mix lands at the point (4; 5). The model opens with mixes already sprayed: look at the shape they fill. Then press “Wipe the paint”, put u and v on one line, for example u = (1; 2) and v = (2; 4), and spray again: before that the model will ask what shape the dots will fill now.',
       'look',
     ),
     model(
@@ -215,8 +215,8 @@ export const L132: Lesson = {
     ),
     text(
       'look3-intro',
-      'Вторая модель переносит краски в пространство. Две краски u и v закрашивают плоскость, она показана полупрозрачной, а третий вектор w можно поставить в эту плоскость или вывести из неё. Сначала набрызгайте смеси при w в плоскости, затем выберите «выходит из плоскости вверх»: перед этим модель спросит, будут ли три вектора независимы. Рисунок поворачивается перетаскиванием.',
-      'The second model takes the paints into space. Two paints u and v cover a plane, shown translucent, and the third vector w can be put into this plane or taken out of it. First spray mixes with w in the plane, then choose “leaves the plane upwards”: before that the model will ask whether the three vectors will be independent. Drag the drawing to turn it.',
+      'Вторая модель переносит краски в пространство. Две краски u и v закрашивают плоскость, она показана полупрозрачной, а третий вектор w можно поставить в эту плоскость или вывести из неё. Модель открывается со смесями при w в плоскости. Выберите «выходит из плоскости вверх» и набрызгайте ещё: смеси выйдут в объём. Когда вы вернёте w в плоскость, модель спросит, будут ли три вектора независимы. Рисунок поворачивается перетаскиванием.',
+      'The second model takes the paints into space. Two paints u and v cover a plane, shown translucent, and the third vector w can be put into this plane or taken out of it. The model opens with mixes sprayed while w is in the plane. Choose “leaves the plane upwards” and spray more: the mixes leave the plane. When you put w back into the plane, the model will ask whether the three vectors will be independent. Drag the drawing to turn it.',
       'look',
     ),
     model(

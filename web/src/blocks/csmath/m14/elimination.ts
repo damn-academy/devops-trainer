@@ -146,13 +146,13 @@ export const eliminationModel: PlaneModel<ElimState> = {
   asks: [
     {
       id: 'point-stays',
-      prompt: bi('Вы вычитаете из строки другую строку, умноженную на число. Что станет с плоскостями и с точкой, где все три пересекаются?', 'You subtract another row times a number from a row. What happens to the planes and to the point where all three meet?'),
+      prompt: bi('Вы уже сделали одну операцию и видели, как повернулась плоскость. Теперь вы снова вычитаете из строки другую строку, умноженную на число. Что станет с плоскостями и с точкой, где все три пересекаются?', 'You have already done one operation and seen a plane turn. Now you again subtract another row times a number from a row. What happens to the planes and to the point where all three meet?'),
       options: [
         { id: 'same', text: bi('Плоскость этой строки повернётся, а общая точка останется на месте', 'The plane of that row turns, and the common point stays in place') },
         { id: 'moves', text: bi('Общая точка сдвинется: у новой системы другое решение', 'The common point moves: the new system has another solution') },
         { id: 'gone', text: bi('Плоскость этой строки исчезнет, и уравнений станет два', 'The plane of that row disappears, and two equations remain') },
       ],
-      trigger: (c, p) => c.kind === 'action' && (c.id === 'sub' || c.id === 'next') && String(p.preset) === 'one',
+      trigger: (c, p) => c.kind === 'action' && (c.id === 'sub' || c.id === 'next') && String(p.preset) === 'one' && opsOf(p).length > 0,
       resolve: (f) => {
         const s = f[f.length - 1].state;
         const a = solve(s.start), b = solve(s.rows);
@@ -166,6 +166,7 @@ export const eliminationModel: PlaneModel<ElimState> = {
     { id: 'contra', label: bi('Для системы без решений получите строку 0 = 5.', 'For a system with no solutions get the row 0 = 5.'), check: { when: 'plane.values.contradiction = true' }, hint: bi('Выберите «две параллельные плоскости» и вычтите из строки 2 строку 1 с множителем 2.', 'Choose two parallel planes and subtract row 1 times 2 from row 2.') },
     { id: 'line', label: bi('Для прямой решений получите строку из одних нулей.', 'For the line of solutions get a row of zeros.'), check: { when: 'plane.values.ismany = true && plane.values.zerorow = true' }, hint: bi('Третье уравнение — сумма первых двух. Вычтите строку 1, а затем новую строку 2.', 'The third equation is the sum of the first two. Subtract row 1, then the new row 2.') },
   ],
+  firstTouch: 'act-sub',
   run: (p, broken) => elimRun(p, broken),
   size: (n) => (n ? { w: 360, h: 560 } : { w: 700, h: 420 }),
   plane: (f, p, narrow) => {

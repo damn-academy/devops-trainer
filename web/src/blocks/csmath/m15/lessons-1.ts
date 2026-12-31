@@ -91,8 +91,8 @@ export const L151: Lesson = {
         `${MOD}.q.p-squared`,
         bi('Почему для матрицы проекции $P^2 = P$?', 'Why does a projection matrix satisfy $P^2 = P$?'),
         options(
-          [bi('Тень уже лежит на прямой, и её собственная тень — она сама', 'The shadow already lies on the line, and its own shadow is itself'), bi('Pb лежит на прямой, а проекция точки прямой оставляет её на месте, поэтому P(Pb) = Pb.', 'Pb lies on the line, and the projection of a point of the line leaves it in place, so P(Pb) = Pb.')],
-          [bi('Потому что у P на диагонали единицы', 'Because P has ones on its diagonal'), bi('У P для a = (1; 1) на диагонали стоят 1/2, а P² = P всё равно верно.', 'For a = (1, 1) the diagonal of P holds 1/2, and P² = P is still true.')],
+          [bi('Тень уже на прямой, и её тень — она сама', 'The shadow is already on the line, and its shadow is itself'), bi('Pb лежит на прямой, а проекция точки прямой оставляет её на месте, поэтому P(Pb) = Pb.', 'Pb lies on the line, and the projection of a point of the line leaves it in place, so P(Pb) = Pb.')],
+          [bi('Потому что у матрицы P на главной диагонали стоят одни единицы', 'Because the matrix P has nothing but ones on its main diagonal'), bi('У P для a = (1; 1) на диагонали стоят 1/2, а P² = P всё равно верно.', 'For a = (1, 1) the diagonal of P holds 1/2, and P² = P is still true.')],
           [bi('Потому что любая матрица в квадрате равна себе', 'Because any matrix squared equals itself'), bi('Уже поворот на 90° даёт в квадрате поворот на 180°, а не себя.', 'A turn by 90° squared already gives a turn by 180°, not itself.')],
         ),
         { concepts: ['csmath.projection'] },
@@ -130,7 +130,7 @@ export const L151: Lesson = {
           options(
             [bi('Он перпендикулярен каждому вектору плоскости', 'It is perpendicular to every vector of the plane'), bi('Это главное свойство проекции: ошибка ортогональна подпространству.', 'This is the main property of the projection: the error is orthogonal to the subspace.')],
             [bi('Он вертикален', 'It is vertical'), bi('Вертикален он только у горизонтальной плоскости; поломка модели показала, что вертикальная тень на наклонной плоскости дальше.', 'It is vertical only for a horizontal plane; the break of the model showed that a vertical shadow on a tilted plane is farther.')],
-            [bi('Он параллелен p', 'It is parallel to p'), bi('Ошибка перпендикулярна плоскости, а p лежит в ней, поэтому они перпендикулярны.', 'The error is perpendicular to the plane, and p lies in it, so they are perpendicular.')],
+            [bi('Он параллелен вектору p, лежащему в плоскости', 'It is parallel to the vector p that lies in the plane'), bi('Ошибка перпендикулярна плоскости, а p лежит в ней, поэтому они перпендикулярны.', 'The error is perpendicular to the plane, and p lies in it, so they are perpendicular.')],
           ),
           { concepts: ['csmath.orthogonality', 'csmath.projection'] },
         ),
@@ -255,7 +255,7 @@ export const L152: Lesson = {
           bi('Почему решение по наименьшим квадратам удовлетворяет $A^T A \\hat x = A^T b$?', 'Why does the least-squares solution satisfy $A^T A \\hat x = A^T b$?'),
           options(
             [bi('Ошибка b − Ax̂ перпендикулярна каждому столбцу A', 'The error b − Ax̂ is perpendicular to every column of A'), bi('Строки Aᵀ — столбцы A, и Aᵀ(b − Ax̂) = 0 записывает эти скалярные произведения.', 'The rows of Aᵀ are the columns of A, and Aᵀ(b − Ax̂) = 0 writes these dot products.')],
-            [bi('Это Ax = b, умноженное на Aᵀ', 'It is Ax = b multiplied by Aᵀ'), bi('У Ax = b решения нет, и умножение само по себе не объясняет, почему x̂ лучший.', 'Ax = b has no solution, and the multiplication alone does not explain why x̂ is the best.')],
+            [bi('Это то же уравнение Ax = b, только обе части умножены на Aᵀ', 'It is the same equation Ax = b with both sides multiplied by Aᵀ'), bi('У Ax = b решения нет, и умножение само по себе не объясняет, почему x̂ лучший.', 'Ax = b has no solution, and the multiplication alone does not explain why x̂ is the best.')],
             [bi('Потому что AᵀA всегда единичная', 'Because AᵀA is always the identity'), bi('Для замеров сервиса AᵀA = ((6, 21), (21, 91)), это не единичная матрица.', 'For the measurements of the service AᵀA = ((6, 21), (21, 91)), which is not the identity.')],
           ),
           { concepts: ['csmath.normal-equations'] },

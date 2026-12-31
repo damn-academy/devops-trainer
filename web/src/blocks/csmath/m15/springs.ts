@@ -186,6 +186,7 @@ export const springsModel: PlaneModel<SpringsState> = {
     { cls: 'pl-fam-error', text: bi('пружинки и квадраты остатков', 'springs and squares of the residuals') },
     { cls: 'pl-fam-muted', text: bi('пунктир: решение нормальных уравнений', 'dashed: the solution of the normal equations') },
   ],
+  firstTouch: 'act-steeper',
   run: (p) => springsRun(p),
   size: (n) => (n ? { w: 360, h: 470 } : { w: 660, h: 460 }),
   plane: (f, _p, narrow) => {

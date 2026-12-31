@@ -131,6 +131,7 @@ export const shadowModel: PlaneModel<ShadowState> = {
     { id: 'normal', label: bi('Поставьте ненулевой b так, чтобы его тень стала нулём.', 'Place a nonzero b so that its shadow becomes zero.'), check: { when: 'plane.values.plen < 0.001 && plane.values.blen > 0' }, hint: bi('Тень нулевая, когда b перпендикулярен плоскости, то есть смотрит по перпендикуляру к a₁ и a₂.', 'The shadow is zero when b is perpendicular to the plane, that is, points along the perpendicular to a₁ and a₂.') },
     { id: 'tilted', label: bi('Наклоните плоскость на 45° и включите поломку: насколько вертикальная тень хуже настоящей?', 'Tilt the plane by 45° and turn on the break: how much worse is the vertical shadow than the true one?'), check: { when: 'plane.values.tilt = 45 && plane.values.broken = true && plane.values.worse > 0.01' }, hint: bi('Нужна плоскость под наклоном и b, который не лежит в ней: сравните длину ошибки в подписи над рисунком.', 'You need a tilted plane and a b that does not lie in it: compare the length of the error in the caption above the drawing.') },
   ],
+  firstTouch: 'act-raise',
   run: (p, broken) => shadowRun(p, broken),
   size: (n) => (n ? { w: 360, h: 420 } : { w: 640, h: 440 }),
   plane: (f, _p, narrow) => {

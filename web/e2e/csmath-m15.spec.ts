@@ -46,6 +46,8 @@ for (const width of [1280, 390])
       await host.scrollIntoViewIfNeeded();
       const svg = host.locator('svg').first();
       await expect(svg).toBeVisible();
+      // Rule of 31.12.2026: the first touch is guided by a «press here» mark on one control.
+      await expect(host.locator('.dx-touch-label'), `${name} guides the first touch`).toHaveCount(1);
       const box = await svg.boundingBox();
       expect(box!.width, `${name} fits ${width}`).toBeLessThanOrEqual(width);
       await expect(page.locator('main#main')).not.toContainText('NaN');
@@ -67,7 +69,18 @@ test('the springs model releases its line', async ({ page }) => {
   expect(errors.filter((e) => !ignorable(e))).toEqual([]);
 });
 
+test('the Gram–Schmidt model plays its run once when it comes into view', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('./en/lesson/csmath.orthonormal-qr');
+  const host = page.locator('.ex-host').first();
+  await host.scrollIntoViewIfNeeded();
+  await expect(host).toContainText('Step 2 of 6', { timeout: 20000 });
+  expect(errors.filter((e) => !ignorable(e))).toEqual([]);
+});
+
 test('the Gram–Schmidt model steps to the subtraction', async ({ page }) => {
+  // Reduced motion keeps the run from playing by itself, so the steps are the learner's.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const errors = watchErrors(page);
   await page.goto('./en/lesson/csmath.orthonormal-qr');
   const host = page.locator('.ex-host').first();

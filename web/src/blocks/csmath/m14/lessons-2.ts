@@ -147,8 +147,8 @@ export const L145: Lesson = {
     ),
     text(
       'look-intro',
-      'Модель ниже — «большая картина» Стрэнга для матрицы $2 \\times 2$ ранга 1. Слева плоскость входов, справа плоскость выходов. Перед первым движением точки $x$ модель спросит, куда может попасть $Ax$; ответьте, глядя на прямые справа.\n\nПотом проведите $x$ вдоль пунктирной прямой слева и посмотрите, что происходит с $Ax$. Проведите вдоль сплошной прямой и снова посмотрите. Наконец, выберите матрицу ранга 2 и сравните.',
-      'The model below is Strang’s “big picture” for a $2 \\times 2$ matrix of rank 1. On the left is the plane of inputs, on the right the plane of outputs. Before the first move of the point $x$ the model will ask where $Ax$ can land; answer by looking at the lines on the right.\n\nThen move $x$ along the dashed line on the left and watch what happens to $Ax$. Move it along the solid line and watch again. Finally, choose the matrix of rank 2 and compare.',
+      'Модель ниже — «большая картина» Стрэнга для матрицы $2 \\times 2$ ранга 1. Слева плоскость входов, справа плоскость выходов. Сдвиньте точку $x$ и посмотрите, куда попала $Ax$. Перед вторым движением модель спросит, куда может попасть $Ax$; ответьте, глядя на прямые справа.\n\nПотом проведите $x$ вдоль пунктирной прямой слева и посмотрите, что происходит с $Ax$. Проведите вдоль сплошной прямой и снова посмотрите. Наконец, выберите матрицу ранга 2 и сравните.',
+      'The model below is Strang’s “big picture” for a $2 \\times 2$ matrix of rank 1. On the left is the plane of inputs, on the right the plane of outputs. Move the point $x$ and see where $Ax$ lands. Before the second move the model will ask where $Ax$ can land; answer by looking at the lines on the right.\n\nThen move $x$ along the dashed line on the left and watch what happens to $Ax$. Move it along the solid line and watch again. Finally, choose the matrix of rank 2 and compare.',
       'look',
     ),
     model(
@@ -261,8 +261,8 @@ export const L146: Lesson = {
     ),
     text(
       'look-intro',
-      'В модели ниже единичный квадрат со стороной 1 и его образ под матрицей, концы $\\hat\\imath$ и $\\hat\\jmath$ можно тянуть. Сейчас $\\hat\\imath = (2; 0)$, и площадь фигуры равна 2. Перед первым движением конца $\\hat\\jmath$ модель спросит, где он может оказаться, чтобы площадь осталась прежней.\n\nПосле ответа переверните квадрат, поменяв $\\hat\\imath$ и $\\hat\\jmath$ местами, и следите за треугольником в углу. Затем поставьте их на одну прямую и посмотрите на лампу.',
-      'In the model below there is the unit square with side 1 and its image under a matrix, and the tips of $\\hat\\imath$ and $\\hat\\jmath$ can be dragged. Now $\\hat\\imath = (2, 0)$, and the area of the shape is 2. Before the first move of the tip of $\\hat\\jmath$ the model will ask where it can go so that the area stays the same.\n\nAfter the answer turn the square over by swapping $\\hat\\imath$ and $\\hat\\jmath$, and watch the triangle in the corner. Then put them on one line and look at the lamp.',
+      'В модели ниже единичный квадрат со стороной 1 и его образ под матрицей, концы $\\hat\\imath$ и $\\hat\\jmath$ можно тянуть. Сейчас $\\hat\\imath = (2; 0)$, и площадь фигуры равна 2. Сдвиньте конец $\\hat\\jmath$ вбок и посмотрите на площадь. Перед вторым движением модель спросит, где он может оказаться, чтобы площадь осталась прежней.\n\nПосле ответа переверните квадрат, поменяв $\\hat\\imath$ и $\\hat\\jmath$ местами, и следите за треугольником в углу. Затем поставьте их на одну прямую и посмотрите на лампу.',
+      'In the model below there is the unit square with side 1 and its image under a matrix, and the tips of $\\hat\\imath$ and $\\hat\\jmath$ can be dragged. Now $\\hat\\imath = (2, 0)$, and the area of the shape is 2. Move the tip of $\\hat\\jmath$ sideways and watch the area. Before the second move the model will ask where it can go so that the area stays the same.\n\nAfter the answer turn the square over by swapping $\\hat\\imath$ and $\\hat\\jmath$, and watch the triangle in the corner. Then put them on one line and look at the lamp.',
       'look',
     ),
     model(

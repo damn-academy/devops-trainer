@@ -67,8 +67,8 @@ export const L134: Lesson = {
     formula('lp-f', '\\|v\\|_1 = \\sum |v_i|, \\qquad \\|v\\|_2 = \\sqrt{\\sum v_i^2}, \\qquad \\|v\\|_\\infty = \\max_i |v_i|', bi('Сумма модулей, корень из суммы квадратов и наибольший модуль', 'The sum of absolute values, the root of the sum of squares and the largest absolute value')),
     text(
       'look-intro',
-      'Как выглядят точки на расстоянии 1 от начала в каждой норме? Живая модель ниже рисует такую кривую для выбранного $p$ и закрашивает точки внутри неё. Начните с $p = 2$, где получается обычный круг, и переключайте $p$ на 1 и на ∞. Потом тяните точку P и сравнивайте три её нормы. В конце выберите $p = 1$ и включите прямую x + 2y = 2: модель спросит, где раздуваемый ромб впервые её коснётся.',
-      'What do the points at distance 1 from the origin look like in each norm? The living model below draws this curve for the chosen $p$ and shades the points inside it. Start with $p = 2$, where you get an ordinary circle, and switch $p$ to 1 and to ∞. Then drag the point P and compare its three norms. At the end choose $p = 1$ and turn on the line x + 2y = 2: the model will ask where the inflating diamond will first touch it.',
+      'Как выглядят точки на расстоянии 1 от начала в каждой норме? Живая модель ниже рисует такую кривую для выбранного $p$ и закрашивает точки внутри неё. Начните с $p = 2$, где получается обычный круг, и переключайте $p$ на 1 и на ∞. Потом тяните точку P и сравнивайте три её нормы. В конце включите прямую x + 2y = 2 и посмотрите, где её касается круг $\\ell_2$; когда вы после этого выберете $p = 1$, модель спросит, где раздуваемый ромб впервые коснётся прямой.',
+      'What do the points at distance 1 from the origin look like in each norm? The living model below draws this curve for the chosen $p$ and shades the points inside it. Start with $p = 2$, where you get an ordinary circle, and switch $p$ to 1 and to ∞. Then drag the point P and compare its three norms. At the end turn on the line x + 2y = 2 and see where the $\\ell_2$ circle touches it; when you then choose $p = 1$, the model will ask where the inflating diamond will first touch the line.',
       'look',
     ),
     model(
@@ -166,8 +166,8 @@ export const L135: Lesson = {
     ),
     text(
       'look-intro',
-      'Живая модель показывает две функции, f и g, и их комбинацию a·f + b·g. Сначала меняйте коэффициенты и смотрите, как бирюзовая кривая собирается из двух коричневых. Затем включите «Показать отсчёты»: функция превратится в девять чисел, как звук в компьютере. После этого переключите набор функций на «с условием f(0) = 1» при a = b = 1: модель спросит, чему равна сумма при x = 0.',
-      'The living model shows two functions, f and g, and their combination a·f + b·g. First change the coefficients and watch the teal curve assemble from the two brown ones. Then turn on “Show samples”: the function turns into nine numbers, like sound in a computer. After that switch the set of functions to “with f(0) = 1” at a = b = 1: the model will ask what the sum is at x = 0.',
+      'Живая модель показывает две функции, f и g, и их комбинацию a·f + b·g. Сначала меняйте коэффициенты и смотрите, как бирюзовая кривая собирается из двух коричневых. Затем включите «Показать отсчёты»: функция превратится в девять чисел, как звук в компьютере. После этого выберите набор «с условием f(0) = 0» и посмотрите, где окажется красная точка при x = 0. Затем при a = b = 1 переключите набор на «с условием f(0) = 1»: модель спросит, чему теперь равна сумма при x = 0.',
+      'The living model shows two functions, f and g, and their combination a·f + b·g. First change the coefficients and watch the teal curve assemble from the two brown ones. Then turn on “Show samples”: the function turns into nine numbers, like sound in a computer. After that choose the set “with f(0) = 0” and see where the red point lands at x = 0. Then, at a = b = 1, switch the set to “with f(0) = 1”: the model will ask what the sum is now at x = 0.',
       'look',
     ),
     model(
