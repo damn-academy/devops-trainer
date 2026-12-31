@@ -398,11 +398,13 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
         tabs.append(b);
       }
       void import('./console').then(({ mountConsole, CONSOLE_PATH }) => {
-        consoleView = mountConsole(consoleBox, p!.tab, identity, CONSOLE_PATH, p!.record);
+        const view = mountConsole(consoleBox, p!.tab, identity, CONSOLE_PATH, p!.record);
+        consoleView = view;
+        // Without a console build the frame is not shown, and its notice replaces the placeholder.
+        void view.missing.then((none) => { if (none) wait.remove(); });
         // The placeholder goes once the console has drawn its first page.
-        const frame = consoleBox.querySelector('iframe');
         const ready = () => {
-          const doc = frame?.contentDocument;
+          const doc = consoleBox.querySelector('iframe')?.contentDocument;
           if (!doc || (doc.body?.textContent ?? '').trim().length < 20) return false;
           wait.remove();
           return true;

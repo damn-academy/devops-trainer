@@ -9,6 +9,7 @@
 // in the terminal; the VNC tab gets a closed connection with a reason, since
 // the tab has no graphical console.
 
+import { bi, t } from '../../core/i18n';
 import type { CozystackTab, Identity } from './platform';
 import { orderedByConsole, remember, type Recorder } from './record';
 import { openVmConsole } from './vm/runtime';
@@ -89,15 +90,49 @@ function forward(tab: CozystackTab, path: string, init: ShimInit, who: Identity)
   return tab.fetch(path, { method: init.method, headers: init.headers, body, signal: init.signal }, who);
 }
 
+/** Said in place of the console when the site has no console build. */
+export const CONSOLE_MISSING = bi(
+  'Консоли Cozystack в этой сборке сайта нет, поэтому лабораторную проходят во вкладке «Терминал»: kubectl и virtctl работают с той же платформой.',
+  'This build of the site has no Cozystack console, so the lab is done in the Terminal tab: kubectl and virtctl work with the same platform.',
+);
+
+/**
+ * Whether the console build is served at `base`: its index.html loads the shim (tools/cozy-wasm/publish.mjs). A site
+ * without it answers the path with its own page, and the frame showed the site's «Такой страницы нет» (persona round
+ * 29.12.2026, p31 Arvid: the build in the pod had no web/public/cozystack-kw/console).
+ */
+export async function consolePublished(base = CONSOLE_PATH): Promise<boolean> {
+  try {
+    const r = await fetch(`${base}index.html`, { cache: 'no-store' });
+    return r.ok && (await r.text()).includes('kw-shim.js');
+  } catch {
+    return false;
+  }
+}
+
 /** Mounts the console frame; the host must be installed as window.__cozystackKw before the frame loads. */
-export function mountConsole(el: HTMLElement, tab: CozystackTab, identity: () => Identity, base = CONSOLE_PATH, record?: Recorder): { frame: HTMLIFrameElement; reload(): void; dispose(): void } {
+export function mountConsole(el: HTMLElement, tab: CozystackTab, identity: () => Identity, base = CONSOLE_PATH, record?: Recorder): { frame: HTMLIFrameElement; missing: Promise<boolean>; reload(): void; dispose(): void } {
   const g = window as unknown as { __cozystackKw?: ConsoleHost };
   g.__cozystackKw = consoleHost(tab, identity, record);
   const frame = document.createElement('iframe');
   frame.className = 'ckw-console';
   frame.title = 'Cozystack console';
-  frame.src = `${base}index.html`;
-  el.append(frame);
+  let gone = false;
+  // The frame is loaded only once the build is known to be there: a site without it would show its own missing page.
+  const missing = consolePublished(base).then((ok) => {
+    if (gone) return !ok;
+    if (ok) {
+      frame.src = `${base}index.html`;
+      el.append(frame);
+    } else {
+      const note = document.createElement('p');
+      note.className = 'ckw-console-missing';
+      note.setAttribute('role', 'status');
+      note.textContent = t(CONSOLE_MISSING);
+      el.append(note);
+    }
+    return !ok;
+  });
   // The console is a single-page app: its page is the frame's path under the base, read here as the learner moves.
   let last = '';
   const pages = window.setInterval(() => {
@@ -113,10 +148,12 @@ export function mountConsole(el: HTMLElement, tab: CozystackTab, identity: () =>
   }, 400);
   return {
     frame,
+    missing,
     reload() {
-      frame.src = `${base}index.html`;
+      if (frame.isConnected) frame.src = `${base}index.html`;
     },
     dispose() {
+      gone = true;
       clearInterval(pages);
       frame.src = 'about:blank';
       frame.remove();

@@ -203,8 +203,8 @@ export const catalogLab: CozyLab = {
       minutes: '0–5',
       body: [
         bi(
-          'Вы работаете в терминале от имени администратора кластера. Прежде чем убирать вид из каталога, найдите всех, кто его уже заказал: заказы видны во всех тенантах командой `kubectl get natses -A`. С каждым таким клиентом договариваются заранее, чтобы он перенёс данные и сам удалил заказ. Nordline уже перенёс свои события в другую систему, поэтому переключитесь в списке «Работать как» на администратора Nordline и удалите заказ: `kubectl delete natses -n ' + NORDLINE + ' events`.',
-          'You work in the terminal as the cluster administrator. Before taking a kind out of the catalog, find everyone who has already ordered it: `kubectl get natses -A` lists the orders in all tenants. Ask each such customer in advance to move their data and delete the order themselves. Nordline has already moved its events to another system, so switch to Nordline’s administrator in the “Act as” list and delete the order: `kubectl delete natses -n ' + NORDLINE + ' events`.',
+          'Вы работаете в терминале от имени администратора кластера. Прежде чем убирать вид из каталога, найдите всех, кто его уже заказал: заказы видны во всех тенантах командой `kubectl get natses -A`. С каждым таким клиентом договариваются заранее, чтобы он перенёс данные и сам удалил заказ. Nordline уже перенёс свои события в другую систему, поэтому переключитесь в списке «Работать как» на суперадминистратора Nordline (`ops@nordline.example.net`) и удалите заказ: `kubectl delete natses -n ' + NORDLINE + ' events`.',
+          'You work in the terminal as the cluster administrator. Before taking a kind out of the catalog, find everyone who has already ordered it: `kubectl get natses -A` lists the orders in all tenants. Ask each such customer in advance to move their data and delete the order themselves. Nordline has already moved its events to another system, so switch to Nordline’s super-admin (`ops@nordline.example.net`) in the “Act as” list and delete the order: `kubectl delete natses -n ' + NORDLINE + ' events`.',
         ),
         choice(`${ID}/who`, bi('У кого есть заказы NATS?', 'Who has NATS orders?'), WHO_HAS),
       ],
@@ -218,7 +218,7 @@ export const catalogLab: CozyLab = {
         {
           id: 'closed',
           text: bi('Nordline удалил свой заказ events', 'Nordline deleted its order events'),
-          hint: bi('Переключитесь на администратора Nordline и наберите `kubectl delete natses -n ' + NORDLINE + ' events`.', 'Switch to Nordline’s administrator and type `kubectl delete natses -n ' + NORDLINE + ' events`.'),
+          hint: bi('Переключитесь на суперадминистратора Nordline (`ops@nordline.example.net`) и наберите `kubectl delete natses -n ' + NORDLINE + ' events`.', 'Switch to Nordline’s super-admin (`ops@nordline.example.net`) and type `kubectl delete natses -n ' + NORDLINE + ' events`.'),
           check: (f) => f.done.has('found') && natsKind(f.c) && ordersClosed(f.c),
           why: (f) => (!natsKind(f.c) && natsRelease(f.c) ? bi('Package NATS удалён, пока заказ `events` ещё существует: вида `NATS` в API больше нет, и Nordline не может удалить свой заказ. Уберите `' + NATS_PKG + '` из `bundles.disabledPackages`, дождитесь, пока релиз платформы вернёт Package и вид, и тогда удалите заказ от имени Nordline.', 'The NATS Package has been deleted while the order `events` still exists: the kind `NATS` is gone from the API, and Nordline cannot delete its order. Take `' + NATS_PKG + '` out of `bundles.disabledPackages`, wait until the platform release brings the Package and the kind back, and then delete the order as Nordline.') : undefined),
         },

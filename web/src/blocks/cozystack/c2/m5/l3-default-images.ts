@@ -6,7 +6,10 @@
 // has no value that passes an image list (packages/core/platform/templates/bundles/iaas.yaml:167),
 // so the list is set by creating the Package beforehand with the platform
 // release's ownership metadata and then enabling it (stand-c2-2026-12-24/08:
-// adopted, one image imported in about two minutes). A disk with
+// adopted, one image imported in about two minutes). The metadata is optional:
+// helm-controller v1.5.0 (Helm v4.1.1 library) adopts an object made by hand
+// without it and writes its labels and annotations (stand-c2-2026-12-30/02), as
+// the lab's vdi.yaml shows (labs/catalog.ts). A disk with
 // source.image.name clones the collection's PVC (packages/apps/vm-disk/values.yaml:5–22;
 // 08: source pvc in cozy-public, ready in about 40 s); a missing image fails
 // the VMDisk HelmRelease with a message naming the package (08).
@@ -31,13 +34,13 @@ export const IMAGES_QUIZ: QuizItem[] = [
     kind: 'order',
     prompt: bi('Расставьте по порядку шаги, после которых в `cozy-public` загрузится только образ Alpine.', 'Put in order the steps after which only the Alpine image loads into `cozy-public`.'),
     steps: [
-      { id: 'pkg', text: bi('Создать Package `cozystack.vm-default-images` со списком из одного образа и метаданными владения релиза `cozystack-platform`', 'Create the Package `cozystack.vm-default-images` with a list of one image and the ownership metadata of the release `cozystack-platform`') },
+      { id: 'pkg', text: bi('Создать Package `cozystack.vm-default-images` со списком из одного образа', 'Create the Package `cozystack.vm-default-images` with a list of one image') },
       { id: 'enable', text: bi('Внести пакет в `bundles.enabledPackages`', 'Add the package to `bundles.enabledPackages`') },
       { id: 'adopt', text: bi('Helm принимает Package в релиз и сохраняет список', 'Helm adopts the Package into the release and keeps the list') },
       { id: 'dv', text: bi('DataVolume `vm-default-images-alpine-3.21` доходит до фазы `Succeeded`', 'The DataVolume `vm-default-images-alpine-3.21` reaches the phase `Succeeded`') },
       { id: 'check', text: bi('Убедиться, что других DataVolume в `cozy-public` не появилось', 'Make sure that no other DataVolume has appeared in `cozy-public`') },
     ],
-    explain: bi('Свой Package с метаданными владения создают до того, как пакет попадёт в список: если внести пакет в список раньше, Helm успеет создать его со списком по умолчанию. Проверить, что лишних образов нет, можно только после того, как загрузка закончилась.', 'The custom Package with the ownership metadata is created before the package goes into the list: if the package goes into the list first, Helm creates it with the default list. You can confirm that no extra images arrived only after the import has finished.'),
+    explain: bi('Свой Package создают до того, как пакет попадёт в список: если внести пакет в список раньше, Helm успеет создать его со списком по умолчанию. Проверить, что лишних образов нет, можно только после того, как загрузка закончилась.', 'The custom Package is created before the package goes into the list: if the package goes into the list first, Helm creates it with the default list. You can confirm that no extra images arrived only after the import has finished.'),
     concepts: ['cozy.helm-adoption'],
   },
   mcq(
@@ -146,8 +149,8 @@ export const defaultImages: Lesson = {
   block: BLOCK,
   title: bi('Образы дисков по умолчанию и как выбрать, какие из них хранить на платформе', 'Default disk images and how to choose which to keep'),
   summary: bi(
-    'Пакет `vm-default-images` загружает образы в `cozy-public`, и диск клиента клонирует их полем `source.image.name`. Шестнадцать образов по умолчанию занимают около 320\u00a0ГиБ, а своего списка пакет платформы не передаёт, поэтому оператор платформы заранее создаёт Package со своим списком и метаданными владения релиза платформы и только потом включает пакет.',
-    'The package `vm-default-images` loads images into `cozy-public`, and a customer’s disk clones them with the field `source.image.name`. The sixteen default images take about 320\u00a0GiB, and the platform package cannot pass a custom list, so the platform operator first creates the Package with a custom list and the platform release’s ownership metadata and only then enables the package.',
+    'Пакет `vm-default-images` загружает образы в `cozy-public`, и диск клиента клонирует их полем `source.image.name`. Шестнадцать образов по умолчанию занимают около 320\u00a0ГиБ, а своего списка пакет платформы не передаёт, поэтому оператор платформы заранее создаёт Package со своим списком и только потом включает пакет.',
+    'The package `vm-default-images` loads images into `cozy-public`, and a customer’s disk clones them with the field `source.image.name`. The sixteen default images take about 320\u00a0GiB, and the platform package cannot pass a custom list, so the platform operator first creates the Package with a custom list and only then enables the package.',
   ),
   introduces: ['cozy.helm-adoption'],
   uses: ['cozy.vm-image-collection', 'cozy.bundles', 'cozy.keep-policy', 'cozy.vmdisk', 'cozy.cdi', 'cozy.package'],
@@ -170,8 +173,8 @@ export const defaultImages: Lesson = {
     quiz('check-one-down', 'cozy.q.c2-img-one-down'),
     text(
       'adopt',
-      'Своего списка образов пакет платформы в Cozystack 1.8.0 не передаёт: шаблон включает пакет без значений, и пакет, включённый без своего списка, начнёт загружать все шестнадцать образов. В 1.8.0 это обходят тем, что [[cozy.helm-adoption|принимают в релиз]] объект, созданный заранее. Это обход, а не настройка платформы: список хранится в объекте, которого нет в шаблоне релиза, поэтому после каждого обновления Cozystack список проверяют командами `kubectl get package cozystack.vm-default-images -o yaml` и `kubectl get dv -n cozy-public`. Оператор платформы сам создаёт Package `cozystack.vm-default-images` с нужным списком и метаданными владения релиза платформы, а потом вносит пакет в `enabledPackages`. Helm видит, что объект помечен как его собственный, принимает его в релиз и сохраняет список. На платформе Cozystack 1.8.0 так загрузился один образ Alpine, примерно за две минуты:',
-      'In Cozystack 1.8.0 the platform package cannot pass a custom image list: the template includes the package without values, and a package enabled as is starts loading all sixteen images. In 1.8.0 this is worked around by [[cozy.helm-adoption|adopting into the release]] an object created beforehand. It is a workaround, not a platform setting: the list lives in an object that is not in the release’s template, so after every Cozystack upgrade the list is checked with `kubectl get package cozystack.vm-default-images -o yaml` and `kubectl get dv -n cozy-public`. The platform operator creates the Package `cozystack.vm-default-images` themselves with the list they want and the platform release’s ownership metadata, and then adds the package to `enabledPackages`. Helm sees that the object is marked as its own, adopts it into the release and keeps the list. On Cozystack 1.8.0 this loaded one Alpine image, in about two minutes:',
+      'Своего списка образов пакет платформы в Cozystack 1.8.0 не передаёт: шаблон включает пакет без значений, и пакет, включённый без своего списка, начнёт загружать все шестнадцать образов. В 1.8.0 это обходят тем, что [[cozy.helm-adoption|принимают в релиз]] объект, созданный заранее. Это обход, а не настройка платформы: список хранится в объекте, которого нет в шаблоне релиза, поэтому после каждого обновления Cozystack список проверяют командами `kubectl get package cozystack.vm-default-images -o yaml` и `kubectl get dv -n cozy-public`. Оператор платформы сам создаёт Package `cozystack.vm-default-images` с нужным списком, а потом вносит пакет в `enabledPackages`. Метаданные владения релиза писать на объект руками не нужно: helm-controller v1.5.0 платформы работает с библиотекой Helm v4.1.1, принимает в релиз и объект, созданный без них, и сам дописывает на него свои метки и аннотации. Так он принимает Package в релиз и сохраняет список. В записи ниже файл содержит эти метаданные, и с ними результат такой же: на платформе Cozystack 1.8.0 загрузился один образ Alpine, примерно за две минуты:',
+      'In Cozystack 1.8.0 the platform package cannot pass a custom image list: the template includes the package without values, and a package enabled as is starts loading all sixteen images. In 1.8.0 this is worked around by [[cozy.helm-adoption|adopting into the release]] an object created beforehand. It is a workaround, not a platform setting: the list lives in an object that is not in the release’s template, so after every Cozystack upgrade the list is checked with `kubectl get package cozystack.vm-default-images -o yaml` and `kubectl get dv -n cozy-public`. The platform operator creates the Package `cozystack.vm-default-images` themselves with the list they want, and then adds the package to `enabledPackages`. The release’s ownership metadata need not be written onto the object by hand: the platform’s helm-controller v1.5.0 runs the Helm v4.1.1 library, adopts into the release an object created without that metadata too, and writes its labels and annotations onto it itself. This is how it adopts the Package into the release and keeps the list. In the recording below the file carries that metadata, and the result is the same with it: on Cozystack 1.8.0 one Alpine image loaded, in about two minutes:',
     ),
     figure('adopt-out', ADOPT),
     quiz('check-adopt', 'cozy.q.c2-img-default', 'cozy.q.c2-img-adopt'),
@@ -183,8 +186,8 @@ export const defaultImages: Lesson = {
     figure('disks-out', DISKS),
     quiz('check-disks', 'cozy.q.c2-img-missing'),
     summary(
-      'Пакет `vm-default-images` превращает каждый образ списка в DataVolume `vm-default-images-<имя>` в `cozy-public`, а диск клиента клонирует его полем `source.image.name`. Список по умолчанию занимает около 320\u00a0ГиБ, а своего списка пакет платформы не передаёт, поэтому оператор платформы сначала создаёт Package со своим списком и метаданными владения релиза `cozystack-platform` и только потом вносит пакет в `enabledPackages`. Если образа нет в коллекции, чарт `vm-disk` отклоняет заказ диска, и HelmRelease диска называет недостающий образ и пакет.',
-      'The package `vm-default-images` turns every image of its list into a DataVolume `vm-default-images-<name>` in `cozy-public`, and a customer’s disk clones it with the field `source.image.name`. The default list takes about 320\u00a0GiB, and the platform package cannot pass a custom list, so the platform operator first creates the Package with a custom list and the ownership metadata of the release `cozystack-platform` and only then adds the package to `enabledPackages`. If the image is not in the collection, the `vm-disk` chart rejects the disk order, and the disk’s HelmRelease names the missing image and the package.',
+      'Пакет `vm-default-images` превращает каждый образ списка в DataVolume `vm-default-images-<имя>` в `cozy-public`, а диск клиента клонирует его полем `source.image.name`. Список по умолчанию занимает около 320\u00a0ГиБ, а своего списка пакет платформы не передаёт, поэтому оператор платформы сначала создаёт Package со своим списком и только потом вносит пакет в `enabledPackages`. Если образа нет в коллекции, чарт `vm-disk` отклоняет заказ диска, и HelmRelease диска называет недостающий образ и пакет.',
+      'The package `vm-default-images` turns every image of its list into a DataVolume `vm-default-images-<name>` in `cozy-public`, and a customer’s disk clones it with the field `source.image.name`. The default list takes about 320\u00a0GiB, and the platform package cannot pass a custom list, so the platform operator first creates the Package with a custom list and only then adds the package to `enabledPackages`. If the image is not in the collection, the `vm-disk` chart rejects the disk order, and the disk’s HelmRelease names the missing image and the package.',
     ),
   ],
 };
