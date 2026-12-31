@@ -48,7 +48,8 @@ export interface CsTask {
   id: string;
   title: Bi;
   prompt: Bi;
-  starter: string;
+  /** One text, or one per page language when the starter has comments or strings for the reader. */
+  starter: string | Bi;
   /** Absent for a playground: the section counts as done after a run without an error. */
   tests?: TestSpec[];
   /** Correct solutions written differently; each must pass. */
@@ -63,6 +64,9 @@ export interface CsTask {
   layers?: string[];
   readOnly?: boolean;
 }
+
+/** Every variant of a starter (both page languages when it has two). */
+export const starters = (t: CsTask): string[] => (typeof t.starter === 'string' ? [t.starter] : [t.starter.ru, t.starter.en]);
 
 export const taskOf = (t: CsTask): CodeTask | undefined => (t.tests ? { id: t.id, lang: 'python', tests: t.tests, ...(t.layers ? { layers: t.layers } : {}) } : undefined);
 

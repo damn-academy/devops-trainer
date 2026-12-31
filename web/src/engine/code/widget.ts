@@ -44,7 +44,12 @@ export interface CodeWidgetProps {
   prompt?: Bi;
   /** Languages the learner can switch between; each has its own starter, task and saved text. */
   langs?: LangId[];
-  starter: string | Partial<Record<LangId, string>>;
+  /**
+   * The starting code: one text, a text per page language ({ ru, en }: the
+   * comments and the strings a beginner reads are in the lesson's language),
+   * or either of them per programming language.
+   */
+  starter: Starter | Partial<Record<LangId, Starter>>;
   /** Tests of the task; absent for a playground. */
   task?: CodeTask | Partial<Record<LangId, CodeTask>>;
   /** Goals over the facts; by default one goal: the task's check passes. */
@@ -145,6 +150,9 @@ const pick = <T>(v: T | Partial<Record<LangId, T>> | undefined, lang: LangId, is
   if (isOwn(v)) return v as T;
   return (v as Partial<Record<LangId, T>>)[lang];
 };
+/** One starting text, or one per page language. */
+export type Starter = string | Bi;
+const isStarter = (x: unknown): x is Starter => typeof x === 'string' || (!!x && typeof x === 'object' && typeof (x as Bi).ru === 'string' && typeof (x as Bi).en === 'string' && Object.keys(x as object).length === 2);
 const isTask = (x: unknown) => !!x && typeof x === 'object' && 'tests' in (x as object);
 
 export function mountCode(el: HTMLElement, props: CodeWidgetProps, ctx: WidgetCtx): Mounted {
@@ -154,7 +162,10 @@ export function mountCode(el: HTMLElement, props: CodeWidgetProps, ctx: WidgetCt
   const key = `${ctx.lessonId ?? 'free'}/${props.id}`;
   const machine = props.machine ?? props.id;
   const exam = !!ctx.exam;
-  const starterOf = (l: LangId) => pick<string>(props.starter, l, (x) => typeof x === 'string') ?? '';
+  const starterOf = (l: LangId): string => {
+    const st = pick<Starter>(props.starter, l, isStarter) ?? '';
+    return typeof st === 'string' ? st : t(st);
+  };
   const taskOf = (l: LangId) => pick<CodeTask>(props.task, l, isTask);
   const files: Record<string, string> = {};
   const fileOf = (l: LangId) => `main.${l === 'python' ? 'py' : l === 'typescript' ? 'ts' : 'js'}`;

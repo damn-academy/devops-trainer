@@ -18,7 +18,7 @@ import { registry } from '../src/core/registry';
 import type { Exam, Lesson, QuizItem } from '../src/core/types';
 import { CSINTRO_CONCEPTS, LESSON_ORDER, LESSON_PLAN, moduleOfLesson } from '../src/blocks/csintro/concepts';
 import type { CsTask } from '../src/blocks/csintro/shared';
-import { taskOf } from '../src/blocks/csintro/shared';
+import { starters, taskOf } from '../src/blocks/csintro/shared';
 import { createNodeRunner, type NodeRunner } from '../src/engine/code/node';
 import { predictOutput, setPredictRunner } from '../src/engine/code/predict';
 import { lintExam, pickTasks } from '../src/engine/quiz/exam';
@@ -172,8 +172,10 @@ describe('code tasks and predictions on real Python', () => {
     for (const t of TASKS) {
       const task = taskOf(t);
       if (!task) {
-        const r = await R.run({ lang: 'python', src: t.starter, stdin: t.stdin ?? [] });
-        if (!r.ok) issues.push(`${t.id}: the playground starter fails with ${r.error?.type}`);
+        for (const st of starters(t)) {
+          const r = await R.run({ lang: 'python', src: st, stdin: t.stdin ?? [] });
+          if (!r.ok) issues.push(`${t.id}: the playground starter fails with ${r.error?.type}`);
+        }
         continue;
       }
       if (!t.pass?.length) issues.push(`${t.id}: no reference solution`);
@@ -186,9 +188,10 @@ describe('code tasks and predictions on real Python', () => {
         if (r.pass) issues.push(`${t.id}: wrong solution ${i} passes`);
         if (r.tests.some((x) => x.error?.type === 'TaskError')) issues.push(`${t.id}: wrong solution ${i} breaks the task: ${JSON.stringify(r.tests.map((x) => x.error))}`);
       }
-      if (!t.starterPasses) {
-        const r = await R.check(task, t.starter, 'csintro-seed');
-        if (r.pass) issues.push(`${t.id}: the starter passes`);
+      for (const st of starters(t)) {
+        const r = await R.check(task, st, 'csintro-seed');
+        if (r.pass && !t.starterPasses) issues.push(`${t.id}: the starter passes`);
+        if (!r.pass && t.starterPasses) issues.push(`${t.id}: the starter is meant to pass but fails`);
       }
     }
     expect(issues.join('\n')).toBe('');
