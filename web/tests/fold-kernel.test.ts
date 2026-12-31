@@ -258,3 +258,24 @@ describe('fold kernel: rabbit ear (P3)', () => {
     expect(cornerMoved(s, [1, 0])).toBe(true);
   });
 });
+
+describe('fold kernel: squash of front and back flaps (P3)', () => {
+  const t = 0.5 - 0.5 * Math.tan(Math.PI / 8);
+  const sq = (layers?: { bottom: number }) => squash({ moving: P.now(0.1, 0.45), line: O1(P.now(0.5, 0.5), P.now(0, t)), ...(layers ? { layers } : {}) });
+  const kite = (s: FlatState) => s.FV.map((_, f) => f).filter((f) => s.FV[f].some((v) => Math.hypot(s.Vf[v][0] - 0.146, s.Vf[v][1] - 0.146) < 2e-3));
+  it('the front flap opens along its spine: both halves of the kite face the same way', () => {
+    const s = run([...preliminaryOps(), sq()]);
+    const k = kite(s);
+    expect(k.length).toBeGreaterThanOrEqual(2);
+    const top = [...k].sort((a, b) => s.z[b] - s.z[a]).slice(0, 2);
+    expect(s.up[top[0]]).toBe(s.up[top[1]]);
+    expect(Math.max(...top.map((f) => s.z[f]))).toBe(Math.max(...s.z));
+  });
+  it('{ bottom: 1 } squashes the back flap and presses it flat behind the model', () => {
+    const s = run([...preliminaryOps(), sq({ bottom: 1 })]);
+    const k = kite(s);
+    const low = [...k].sort((a, b) => s.z[a] - s.z[b]).slice(0, 2);
+    expect(Math.min(...low.map((f) => s.z[f]))).toBe(0);
+    expect(s.up[low[0]]).toBe(s.up[low[1]]);
+  });
+});

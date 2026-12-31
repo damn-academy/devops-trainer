@@ -24,7 +24,7 @@ export const tag = (name: string, sel: TagSelector): Op => ({ op: 'tag', name, s
 export const insideReverse = (a: { flap?: string; line: LineRef; moving: PointRef; name?: string }): Op => ({ op: 'insideReverse', ...a });
 export const outsideReverse = (a: { flap?: string; line: LineRef; moving: PointRef; name?: string }): Op => ({ op: 'outsideReverse', ...a });
 /** Open a flap and press it flat; `line` is where both of its layers are creased (the squash line). */
-export const squash = (a: { moving: PointRef; line: LineRef; hinge?: LineRef; spine?: LineRef; name?: string }): Op => ({ op: 'squash', ...a });
+export const squash = (a: { moving: PointRef; line: LineRef; hinge?: LineRef; spine?: LineRef; name?: string; layers?: LayerSel }): Op => ({ op: 'squash', ...a });
 /** Lift the top layer along `line`; its sides fold in along `sides` (precreased). */
 export const petal = (a: { moving: PointRef; line: LineRef; sides: [LineRef, LineRef]; name?: string }): Op => ({ op: 'petal', ...a });
 /** Three creases to one point (give each as L.through(a, b) with its two ends); the flap they free stands up and is flattened. */

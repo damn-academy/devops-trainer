@@ -88,6 +88,7 @@ function seedsFor(s: FlatState, q: Vec2, layers: LayerSel | undefined, l: Line, 
   if (!at.length) throw new FoldError(`there is no paper under the moving point (${q[0].toFixed(3)}, ${q[1].toFixed(3)})`);
   if (layers && typeof layers === 'object' && 'behind' in layers) return [at[at.length - 1]];
   if (layers && typeof layers === 'object' && 'top' in layers) return at.slice(0, layers.top);
+  if (layers && typeof layers === 'object' && 'bottom' in layers) return at.slice(-layers.bottom);
   if (pp) {
     // A paper point names its own layer: the topmost face that holds it (a corner lies on its face's boundary).
     const own = facesAt(s, q, false).filter((f) => hasPart(s, f, l, sg) && pointInOrOn(pp, paperPoly(s, f), 1e-7));
@@ -478,7 +479,8 @@ function insideCreases(s: FlatState, lf: LineFold, stepIdx: number, as: Assign =
 
 function squashFold(s: FlatState, op: Extract<Op, { op: 'squash' }>, stepIdx: number): Applied {
   // The flap: the top layer under the point and every layer hinged to it beyond the squash line.
-  const lf = prepareLineFold(s, op.line, op.moving, undefined);
+  const lf = prepareLineFold(s, op.line, op.moving, op.layers);
+  const fromBack = !!op.layers && typeof op.layers === 'object' && ('bottom' in op.layers || 'behind' in op.layers);
   const added: Crease[] = lf.segs.map((x) => ({ a: x.a, b: x.b, as: 'U' as Assign, step: stepIdx, tag: op.name }));
   // The flap opens: the folded edges that join its upper half to its lower half lie flat afterwards.
   const ranks = [...lf.moving].sort((a, b) => s.z[a] - s.z[b]);
@@ -503,7 +505,8 @@ function squashFold(s: FlatState, op: Extract<Op, { op: 'squash' }>, stepIdx: nu
     const mf = ctx.moved[f];
     const mg = ctx.moved[g];
     if (mf === mg) return 0;
-    return mf ? 1 : -1;
+    // A flap taken from the back is pressed flat behind the model.
+    return mf === !fromBack ? 1 : -1;
   };
   const flatHinge = hinge.map((c) => ({ ...c, as: 'F' as Assign }));
   // A flap whose layers hang on different layers of the model: the lower layers swing over their
@@ -845,7 +848,7 @@ function rabbitEarOp(s: FlatState, op: Extract<Op, { op: 'rabbitEar' }>, stepIdx
   let faces = new Set<number>();
   if (layers === 'all') for (let f = 0; f < N(s); f++) faces.add(f);
   else {
-    const start = typeof layers === 'object' && 'top' in layers ? at.slice(0, layers.top) : [at[0]];
+    const start = typeof layers === 'object' && 'top' in layers ? at.slice(0, layers.top) : typeof layers === 'object' && 'bottom' in layers ? at.slice(-layers.bottom) : [at[0]];
     faces = new Set(start);
     // Faces glued to the start faces by folded edges inside the triangle move with them.
     let grew = true;

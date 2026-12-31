@@ -56,7 +56,8 @@ export type LineRef =
   | { k: 'now'; a: Vec2; b: Vec2 };
 
 /** Which layers an operation takes (§4.1). */
-export type LayerSel = 'all' | 'top' | { top: number } | { flap: string } | { behind: true };
+/** Layers a fold takes at its moving point: the top one, the top n, the bottom n (back flaps), a tagged flap, the backmost one, or all. */
+export type LayerSel = 'all' | 'top' | { top: number } | { bottom: number } | { flap: string } | { behind: true };
 
 /** What a tag names (§4.1). */
 export type TagSelector =
@@ -109,7 +110,7 @@ export type Op =
   | { op: 'tag'; name: string; sel: TagSelector }
   | { op: 'insideReverse'; flap?: string; line: LineRef; moving: PointRef; name?: string }
   | { op: 'outsideReverse'; flap?: string; line: LineRef; moving: PointRef; name?: string }
-  | { op: 'squash'; moving: PointRef; line: LineRef; hinge?: LineRef; spine?: LineRef; name?: string }
+  | { op: 'squash'; moving: PointRef; line: LineRef; hinge?: LineRef; spine?: LineRef; name?: string; layers?: LayerSel }
   | { op: 'petal'; moving: PointRef; line: LineRef; sides: [LineRef, LineRef]; name?: string }
   | { op: 'rabbitEar'; moving: PointRef; lines: [LineRef, LineRef, LineRef]; layers?: LayerSel }
   | { op: 'sink'; moving: PointRef; line: LineRef; mode: 'open' | 'closed' }
