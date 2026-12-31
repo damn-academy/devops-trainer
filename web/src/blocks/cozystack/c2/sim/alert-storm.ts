@@ -197,12 +197,12 @@ export function streamEvents(s: StormState): { at: number; text: Bi; bad?: boole
   }
   if (s.action.a10 === 'escalate') out.push({ at: now, bad: true, text: bi('Администратор платформы вернул обращение: HelmRelease `keycloak` — пакет платформы, и чинит его оператор платформы.', 'The platform administrator sent the ticket back: the HelmRelease `keycloak` is a platform package, and the platform operator fixes it.') });
   if (h.package !== undefined && rootHandled(s, 'package')) {
-    out.push({ at: h.package, text: bi('Вы чините HelmRelease `keycloak` по его собственной ошибке.', 'You fix the HelmRelease `keycloak`, working from its own error message.') });
+    out.push({ at: h.package, text: bi('Модель берёт починку `keycloak` на себя: в настоящей смене вы читаете собственную ошибку HelmRelease и события его подов, как в лабораторной «Пакет, который не даёт платформе запуститься», а здесь разбор шторма продолжается.', 'The model takes the repair of `keycloak` over: on a real shift you read the HelmRelease’s own error and the events of its pods, as in the lab “The package that keeps the platform from starting”, while here the storm triage goes on.') });
     if (now >= h.package + 3) out.push({ at: h.package + 3, text: bi('`keycloak` перешёл в состояние `Ready`, и HelmRelease, которые его ждали, становятся готовыми по цепочке dependsOn: `application-definition-crd`, затем `cozystack-controller` и `cozystack-api`.', '`keycloak` became `Ready`, and the HelmReleases that waited for it become ready along the dependsOn chain: `application-definition-crd`, then `cozystack-controller` and `cozystack-api`.') });
   }
   if (h.namespace !== undefined && rootHandled(s, 'namespace')) {
     // Removing a finalizer by hand is not the routine fix: it leaves the external resource without an owner (review round 29.12.2026, ЭКС/5).
-    out.push({ at: h.namespace, text: bi('Вы нашли в `tenant-vellum-pilot-dev` объект с финализатором и контроллер, который должен его снять, и по условиям пространства имён и журналу контроллера выяснили, почему он этого не делает.', 'In `tenant-vellum-pilot-dev` you found the object with a finalizer and the controller that should remove it, and from the namespace’s conditions and the controller’s log you found out why it does not.') });
+    out.push({ at: h.namespace, text: bi('Модель берёт разбор `tenant-vellum-pilot-dev` на себя: в настоящей смене вы находите в нём объект с финализатором и контроллер, который должен его снять, и по условиям пространства имён и журналу контроллера выясняете, почему он этого не делает.', 'The model takes the work on `tenant-vellum-pilot-dev` over: on a real shift you find the object with a finalizer in it and the controller that should remove it, and from the namespace’s conditions and the controller’s log you find out why it does not.') });
     if (now >= h.namespace + 3) out.push({ at: h.namespace + 3, text: bi('Контроллер удалил внешний ресурс и сам снял финализатор: `tenant-vellum-pilot-dev` удалилось, а за ним и `tenant-vellum-pilot`.', 'The controller deleted the external resource and removed the finalizer itself: `tenant-vellum-pilot-dev` is gone, and `tenant-vellum-pilot` after it.') });
   }
   const back = STORM.filter((a) => alertStatus(s, a).st === 'reopened');
@@ -362,9 +362,11 @@ export const STORM_PARTS: WorkshopPart<StormFacts>[] = [
         id: 'journal',
         text: bi('В журнале дежурства записаны три причины и передача узла администратору платформы', 'The shift log names the three causes and the hand-over of the node to the platform administrator'),
         hint: bi('Назовите узел, HelmRelease и пространства имён, которые вы указали как места причин, и скажите, что передали администратору платформы и что чините сами.', 'Name the node, the HelmRelease and the namespaces you named as the places of the causes, and say what you handed to the platform administrator and what you fix yourself.'),
-        check: (f) => journalMissing(f.s.journal).length === 0,
+        // The entry tells what was done, so it counts once the model shows that work (p35 Рафаэль: it passed with nothing done).
+        check: (f) => actionsRight(f.s) && journalMissing(f.s.journal).length === 0,
         why: (f) => {
           const m = journalMissing(f.s.journal);
+          if (f.s.journal.trim() && !m.length && !actionsRight(f.s)) return bi('Запись рассказывает о работе, которой в модели ещё нет: сначала разложите оповещения по причинам и назначьте каждому действие.', 'The entry tells of work the model does not show yet: first sort the alerts into causes and give each alert its action.');
           return f.s.journal.trim() && m.length ? bi('В записи не хватает: ' + m.map((x) => x.ru).join('; ') + '.', 'The entry is missing: ' + m.map((x) => x.en).join('; ') + '.') : undefined;
         },
       }),

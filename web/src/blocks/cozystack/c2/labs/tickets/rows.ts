@@ -151,6 +151,24 @@ export function quotaTicket(n: QuotaNames): TicketDef {
   const kidShrunk = (c: CozyFacts) => n.kids.find((k) => { const x = c.tenants.find((t) => t.namespace === `${n.parentNs}-${k.name}`); return !!x && cores(x.quotas.cpu) < cores(k.cpu); });
   // The customer asked for its size: a smaller order is not the platform team's to choose (r05 ПРА-5/8).
   const childOf = (c: CozyFacts) => c.tenants.find((x) => x.namespace === `${n.parentNs}-${n.child}`);
+  // The remainder as cozystack-api computes it from the state, so a right number counts before the refusal and
+  // whatever snapshot of the facts the field holds (p35 Рафаэль: a right «1» was refused with «does not fit»).
+  // pkg/registry/apps/application/quota.go:160–199 (v1.8.0): the parent's declared cpu, minus what the other child
+  // tenants that draw from it declared, minus the usage of its pool (`limits.cpu`, usageKey, the largest of the
+  // ResourceQuotas of its namespace); the children here declare cpu, so the pool is the parent's own namespace.
+  const remainderNow = (c: CozyFacts): number | undefined => {
+    const parent = c.tenants.find((x) => x.namespace === n.parentNs);
+    if (!parent?.quotas.cpu) return undefined;
+    const given = c.tenants.filter((x) => x.parentNs === n.parentNs && x.namespace !== `${n.parentNs}-${n.child}` && x.quotas.cpu).reduce((sum, x) => sum + cores(x.quotas.cpu), 0);
+    const used = Math.max(cores(parent.quotaUsed?.['limits.cpu'] ?? 0) || 0, cores(parent.allocatedUsed?.['limits.cpu'] ?? 0) || 0);
+    return cores(parent.quotas.cpu) - given - used;
+  };
+  const rightRemainder = (c: CozyFacts, v: string) => {
+    const x = cores(v.replace(',', '.'));
+    if (!Number.isFinite(x)) return false;
+    const r = remainderNow(c);
+    return (r !== undefined && Math.abs(r - x) < 1e-6) || remainders(c).some((y) => Math.abs(y - x) < 1e-6);
+  };
   return {
     row: 2, id: n.id, goldens: ['stand-c2-2026-12-24/01-tenant-tree-quotas.txt', 'stand-luks-2026-12-24/07-toobig-quota-refusal.txt'],
     touches: [n.parentNs],
@@ -163,12 +181,13 @@ export function quotaTicket(n: QuotaNames): TicketDef {
     prepare: { prepare: n.kids.map((k) => tenantYaml(n.parentNs, k.name, `  resourceQuotas:\n    cpu: "${k.cpu}"\n    memory: 1Gi\n    storage: 5Gi\n`)) },
     blocks: [field(key, bi('Сколько процессоров осталось у тенанта для новых дочерних тенантов?', 'How many CPUs does the tenant have left for new child tenants?'), {
       placeholder: '0',
-      accept: (v, f) => !!f && remainders(f.c).some((r) => Math.abs(r - cores(v.replace(',', '.'))) < 1e-6),
-      right: bi('Это остаток из сообщения отказа: квота родителя минус то, что уже отдано другим дочерним тенантам, и то, что занимают его собственные приложения.', 'It is the remainder from the refusal: the parent’s quota minus what is already given to other child tenants and what its own applications take.'),
-      wrong: (_v, f) => (f && remainders(f.c).length ? bi('Сообщение отказа называет остаток прямо: перечитайте, что идёт после слов «the remaining».', 'The refusal names the remainder outright: read again what comes after “the remaining”.') : bi('Сначала получите отказ на заказ клиента и прочтите его целиком.', 'First get the refusal of the customer’s order and read it in full.')),
+      accept: (v, f) => !!f && rightRemainder(f.c, v),
+      right: bi('Это остаток квоты родителя: его квота минус то, что уже отдано другим дочерним тенантам, и то, что занимают его собственные приложения. Тот же остаток называет отказ на заказ клиента после слов «the remaining».', 'It is the remainder of the parent’s quota: its quota minus what is already given to other child tenants and what its own applications take. The refusal of the customer’s order names the same remainder after the words “the remaining”.'),
+      wrong: (_v, f) => (f && remainders(f.c).length ? bi('Сообщение отказа называет остаток прямо: перечитайте, что идёт после слов «the remaining».', 'The refusal names the remainder outright: read again what comes after “the remaining”.') : bi('Остаток считают от квоты родителя: из неё вычитают квоты других дочерних тенантов и то, что занимают собственные приложения родителя. Проще всего его назовёт отказ на заказ клиента, если прочесть его целиком.', 'The remainder is counted from the parent’s quota: the quotas of the other child tenants and what the parent’s own applications take are subtracted from it. The refusal of the customer’s order names it most simply, if you read it in full.')),
     })],
     labOnly: () => filled(key),
-    read: (c, since) => saw(c, since, refusal),
+    // The refusal read, or the right remainder in the lab's field: either shows the three terms were understood.
+    read: (c, since) => saw(c, since, refusal) || filled(key),
     fixed: (c) => { const x = childOf(c); return kidsThere(c) && !kidShrunk(c) && fairTree(c) && !!x && x.ready && cores(x.quotas.cpu) >= cores(n.childCpu); },
     why: (c) => {
       if (!kidsThere(c)) return bi('Удалён один из дочерних тенантов, между которыми уже распределена квота. Это тенант другой команды с её приложениями: место для нового тенанта так не освобождают без согласия его владельцев.', 'One of the child tenants that already share the quota was deleted. It is another team’s tenant with its applications: room for a new tenant is not freed that way without its owners’ consent.');
@@ -224,7 +243,7 @@ export function preflightTicket(n: PreflightNames): TicketDef {
     read: (c, since) => calls(c, since, (k, x) => (k.ns === n.ns || k.flags.has('all-namespaces')) && (readsEvents(k) || k.verb === 'describe' || readsResource(k, ['jobs', 'job'])) && /preflight[\s\S]*exceeded quota|exceeded quota[\s\S]*preflight/.test(x.out)).length > 0,
     fixed: (c, since) => !gone(c, since) && upgraded(c),
     why: (c, since) => (gone(c, since) ? lost(bi(`Базу \`${n.app}\` удалили вместе с данными, а клиент просил её не пересоздавать. Обновлению удаление не нужно: HelmRelease повторяет его сам, как только у задания проверки есть место в квоте.`, `The database \`${n.app}\` was deleted together with its data, while the customer asked not to recreate it. The upgrade does not need a deletion: the HelmRelease repeats it by itself as soon as the check job has room in the quota.`)) : undefined),
-    goal: bi(`Найдено, что квота отказала заданию проверки, и база \`${n.app}\` готова на пресете t1.small`, `You found that the quota refused the check job, and the database \`${n.app}\` is ready on the preset t1.small`),
+    goal: bi(`Найдено, почему новый пресет не дошёл до подов, и база \`${n.app}\` готова на пресете t1.small`, `You found why the new preset did not reach the pods, and the database \`${n.app}\` is ready on the preset t1.small`),
     hint: bi('Заказ принят, но обновление не дошло до подов. Ищите отказ там, где контроллеры пишут о подах и заданиях, которые не смогли создать.', 'The order was accepted, but the upgrade did not reach the pods. Look for the refusal where controllers write about the pods and jobs they could not create.'),
     answer: bi(`HelmRelease \`postgres-${n.app}\` ждёт задание \`postgres-${n.app}-preflight\`, а события пространства имён \`${n.ns}\` говорят, что поду задания не хватило процессора в квоте тенанта. Квоту тенанта увеличивают в пределах пула родителя, и HelmRelease повторяет обновление сам.`, `The HelmRelease \`postgres-${n.app}\` waits for the job \`postgres-${n.app}-preflight\`, and the events of the namespace \`${n.ns}\` say that the job’s pod lacked CPU in the tenant’s quota. The tenant’s quota is raised within the parent’s pool, and the HelmRelease retries the upgrade by itself.`),
   };
@@ -317,8 +336,8 @@ spec:
     touches: [ns],
     title: bi('«Приложению нечем войти в новый бакет»', '“Our application has nothing to log in to the new bucket with”'),
     message: bi(
-      `${n.who.ru} пишет: «Мы завели тенант \`${n.tenant}\` со своим хранилищем и сразу заказали в нём бакет \`${n.bucket}\` с пользователем \`${n.user}\`. Наше приложение не может загружать в бакет файлы: ключей пользователя мы нигде не нашли. Бакет пока пустой, и его можно менять как угодно».`,
-      `${n.who.en} writes: “We set up the tenant \`${n.tenant}\` with its own storage and ordered the bucket \`${n.bucket}\` with the user \`${n.user}\` in it right away. Our application cannot upload files to the bucket: we could not find the user’s keys anywhere. The bucket is still empty, so you may change it as you like.”`,
+      `${n.who.ru} пишет: «Мы завели тенант \`${n.tenant}\` со своим хранилищем и сразу заказали в нём бакет \`${n.bucket}\` с пользователем \`${n.user}\`. В консоли у бакета нет ключей этого пользователя, а наше приложение берёт ключи оттуда же, из секретов тенанта, поэтому загружать файлы в бакет ему нечем. Бакет пока пустой, и его можно менять как угодно».`,
+      `${n.who.en} writes: “We set up the tenant \`${n.tenant}\` with its own storage and ordered the bucket \`${n.bucket}\` with the user \`${n.user}\` in it right away. The console shows no keys of that user for the bucket, and our application takes its keys from the same place, the tenant’s secrets, so it has nothing to upload files to the bucket with. The bucket is still empty, so you may change it as you like.”`,
     ),
     prepare: {
       // Scenario B2: the bucket is ordered together with the tenant, before the tenant's own store
@@ -333,7 +352,15 @@ spec:
     },
     read: (c, since) => calls(c, since, (k) => (k.ns === ns || k.flags.has('all-namespaces')) && readsResource(k, ['tenantsecret', 'tenantsecrets', 'tenantsecrets.core.cozystack.io', 'secret', 'secrets'])).length > 0,
     fixed: (c, since) => keys(c) && saw(c, since, new RegExp(secret)),
-    why: (c, since) => (deleted(c, since, /^tenants?/, n.tenant) ? bi(`Тенант \`${n.tenant}\` удалили вместе с его хранилищем. Клиент разрешил менять бакет, а не тенант.`, `The tenant \`${n.tenant}\` was deleted together with its storage. The customer allowed changing the bucket, not the tenant.`) : undefined),
+    why: (c, since) => {
+      if (deleted(c, since, /^tenants?/, n.tenant)) return bi(`Тенант \`${n.tenant}\` удалили вместе с его хранилищем. Клиент разрешил менять бакет, а не тенант.`, `The tenant \`${n.tenant}\` was deleted together with its storage. The customer allowed changing the bucket, not the tenant.`);
+      // The keys are in the COSI Secret the objectstorage sidecar writes for the BucketAccess, but the tenant does not see it:
+      // the ApplicationDefinition of Bucket shows the tenant only bucket-<name>-credentials and Secrets labelled
+      // apps.cozystack.io/user-secret (packages/system/bucket-rd/cozyrds/bucket.yaml:30–36, v1.8.0), and the credentials
+      // Secret is rendered from the COSI one by the <bucket>-system release (packages/system/bucket/templates/user-credentials.yaml).
+      if (!keys(c) && saw(c, since, new RegExp(`\\bbucket-${n.bucket}-${n.user}\\b`), /BucketInfo/)) return bi(`Ключи пользователя есть в секрете \`bucket-${n.bucket}-${n.user}\`, но это служебный секрет COSI с одним документом BucketInfo. Тенанту платформа его не показывает, поэтому ни консоль, ни приложение клиента этих ключей не видят. Клиенту нужен секрет с ключами, который виден в секретах его тенанта.`, `The user’s keys are in the Secret \`bucket-${n.bucket}-${n.user}\`, but it is the COSI service Secret with a single BucketInfo document. The platform does not show it to the tenant, so neither the console nor the customer’s application sees these keys. The customer needs a Secret with the keys that shows among its tenant’s secrets.`);
+      return undefined;
+    },
     goal: bi(`У пользователя \`${n.user}\` бакета \`${n.bucket}\` есть ключи, и вы их видели`, `The user \`${n.user}\` of the bucket \`${n.bucket}\` has keys, and you have seen them`),
     hint: bi('Платформа не показывает здесь ошибки, поэтому ищите по отсутствию: какой объект должен был появиться и какой релиз создаёт его один раз.', 'The platform shows no error here, so search by absence: which object should have appeared, and which release creates it only once.'),
     answer: bi(`Ключи пользователя появляются в секретах тенанта \`${n.tenant}\` под именем \`${secret}\`. Их создаёт системный релиз бакета \`bucket-${n.bucket}-system\`, который установился один раз, пока хранилище тенанта ещё не было готово. Любое изменение заказа бакета устанавливает релиз заново.`, `The user’s keys appear in the secrets of the tenant \`${n.tenant}\` under the name \`${secret}\`. They are created by the bucket’s system release \`bucket-${n.bucket}-system\`, which was installed once while the tenant’s storage was not ready yet. Any change of the bucket order installs the release again.`),
@@ -450,7 +477,10 @@ spec:
         await createMissing(s, job);
       },
     },
-    read: (c, since) => saw(c, since, /BackupClassNotFound|BackupClass "[^"]+" not found/),
+    // The cause read in any of the places it shows (p35 Рафаэль): the refusal in the job's conditions or events, or
+    // the plan's class next to the classes the platform has. The goal checks what was found, not one command.
+    read: (c, since) => saw(c, since, /BackupClassNotFound|BackupClass "[^"]+" not found/)
+      || (saw(c, since, new RegExp(`(backupClassName"?:|Backup Class Name:)\\s*"?${n.wrongClass}\\b`)) && calls(c, since, (k, x) => readsResource(k, ['backupclasses', 'backupclass', 'backupclasses.backups.cozystack.io']) && /\bcozy-default\b/.test(x.out)).length > 0),
     fixed: (c) => plans(c).length > 0 && plans(c).every((p) => p.backupClassName === 'cozy-default' && p.scheduleType === 'cron')
       && (c.backupJobs ?? []).some((j) => j.namespace === n.ns && j.kind === 'Postgres' && j.app === n.app && j.backupClassName === 'cozy-default' && j.phase === 'Succeeded'),
     why: (c, since) => {
@@ -458,7 +488,7 @@ spec:
       if (!plans(c).length && deleted(c, since, /^plans?/, n.plan)) return bi('План удалён, и ночных копий теперь не будет совсем: клиенту нужен план, который копирует каждую ночь.', 'The plan is deleted, and now there will be no nightly backups at all: the customer needs a plan that backs up every night.');
       return undefined;
     },
-    goal: bi(`Найдена причина, план \`${n.plan}\` ссылается на верный класс, и свежая копия базы прошла`, `The cause is found, the plan \`${n.plan}\` refers to the right class, and a fresh backup of the database has succeeded`),
+    goal: bi(`Найдено, почему план \`${n.plan}\` не делает копий, план снова копирует каждую ночь, и свежая копия базы прошла`, `You found why the plan \`${n.plan}\` makes no backups, the plan backs up every night again, and a fresh backup of the database has succeeded`),
     hint: bi('План сам копий не делает, а каждую ночь заказывает разовую копию. Посмотрите, что стало с заказом последней ночи и почему.', 'A plan makes no backups itself: every night it orders a one-off backup. Look at what became of last night’s order and why.'),
     answer: bi(`Прошлой ночью план заказал BackupJob \`${night}\`, и его условия говорят, что класса \`${n.wrongClass}\` на платформе нет. Поле класса в заказе поменять нельзя, поэтому класс исправляют в плане, а свежую копию заказывают новым BackupJob на классе платформы.`, `Last night the plan ordered the BackupJob \`${night}\`, and its conditions say that the platform has no class \`${n.wrongClass}\`. The class field of an order cannot be changed, so the class is fixed in the plan, and a fresh backup is ordered with a new BackupJob on the platform’s class.`),
   };
@@ -604,7 +634,12 @@ spec:
     - name: ${n.vm}
 `;
   const tooMuch = (c: CozyFacts) => groupsOf(c, n.user).filter((g) => g === `${n.ns}-admin` || g === `${n.ns}-super-admin`);
-  const isManager = (user: string) => user === n.user || user === n.email || user.endsWith(`#${n.user}`);
+  // Any name the learner gives the manager counts: RBAC binds the tenant levels to groups, so a review is judged by its
+  // groups and its answer, not by how the user is spelt (p35 Рафаэль). The platform's API server knows him as
+  // <issuer>#oskar: Cozystack 1.8.0 sets oidc-username-claim preferred_username without a username prefix
+  // (hack/e2e-prepare-cluster.bats:177–181), and kube-apiserver then prefixes the issuer URL and «#» to a claim
+  // other than email; the tenant clusters map the email claim with an empty prefix (packages/apps/kubernetes/templates/oidc-authn-config.yaml:70).
+  const isManager = (user: string) => user === n.user || user === n.email || user.endsWith(`#${n.user}`) || user.endsWith(`#${n.email}`);
   /** A line that lists every right of the view level: --list with the view group, or as the manager while he is in it. */
   const viewList = (x: TypedFact) => /\bauth\s+can-i\b/.test(x.line) && /--list\b/.test(x.line)
     && (new RegExp(`--as-group[= ]${view}(\\s|$)`).test(x.line) || (x.who === `kc:${n.user}` && !/--as\b|--as=/.test(x.line)));
@@ -794,7 +829,6 @@ export function domainTicket(n: DomainNames): TicketDef {
   const controller = (ns: string) => `${ns.replace(/^tenant-/, '')}-ingress-controller`;
   const address = (c: CozyFacts, ns = ROOT) => (c.services ?? c.net?.services ?? []).find((s) => s.ns === ns && s.name === controller(ns))?.addresses.find(Boolean);
   const unchanged = (c: CozyFacts) => labels(c)['namespace.cozystack.io/host'] === n.domain && owner(c) === ROOT;
-  const sawOwner = (c: CozyFacts, since: number) => typedSince(c, since).some((x) => x.out.includes(n.ns) && (/namespace\.cozystack\.io\/ingress["=:\s]+"?tenant-root\b/.test(x.out) || (/\bINGRESS\b/.test(x.out) && /\btenant-root\b/.test(x.out))));
   return {
     row: 13, id: n.id, goldens: ['transcripts/02-tenants.txt', 'stand-c2-2026-12-24/01-tenant-tree-quotas.txt'],
     touches: [n.ns],
@@ -811,7 +845,10 @@ export function domainTicket(n: DomainNames): TicketDef {
       wrong: bi('Этот адрес не принадлежит ingress, через который публикуется тенант клиента. Сначала найдите, какой тенант называет метка ingress пространства имён клиента.', 'That address does not belong to the ingress the customer’s tenant is published through. First find which tenant the ingress label of the customer’s namespace names.'),
     })],
     labOnly: () => filled(key),
-    read: (c, since) => { const a = address(c); return sawOwner(c, since) && !!a && saw(c, since, new RegExp(controller(ROOT)), new RegExp(a.replace(/\./g, '\\.'))); },
+    // The goal checks the answer, not one command (p35 Рафаэль): the right address in the lab's field, or the
+    // controller's Service with its address seen in an output (the exam has no field). The namespace label is
+    // one way to find whose ingress it is, the Service of the root tenant's controller is another.
+    read: (c, since) => { const a = address(c); return filled(key) || (!!a && saw(c, since, new RegExp(controller(ROOT)), new RegExp(a.replace(/\./g, '\\.')))); },
     fixed: (c) => unchanged(c) && !!address(c),
     why: (c) => {
       const l = labels(c);

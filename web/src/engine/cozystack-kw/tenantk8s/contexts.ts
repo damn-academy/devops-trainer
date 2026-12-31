@@ -56,8 +56,14 @@ export class Contexts {
       this.set('management');
       return { args: rest };
     }
-    const config = parse(text);
-    if (!config || config.kind !== 'Config') throw new Error('error: invalid kubeconfig');
+    // kubectl v1.35 on a kubeconfig that is not one (checked on the real binary, reviews/C2/round-2026-12-29/edits-fx-p35.ru.md):
+    // YAML it cannot read and an object of another kind fail with «error loading config file», while an empty file
+    // or an empty object loads as an empty config, and kubectl then knocks at localhost:8080. That is what an
+    // unquoted jsonpath with an escaped dot leaves after `base64 -d` (p35 Рафаэль: the tab said «invalid kubeconfig»).
+    let config: Record<string, any> | null | undefined;
+    try { config = parse(text); } catch (e) { throw new Error(`error: error loading config file "${file ?? path}": yaml: ${String((e as Error).message).split('\n')[0]}`); }
+    if (config && typeof config === 'object' && config.kind !== undefined && config.kind !== 'Config') throw new Error(`error: error loading config file "${file ?? path}": no kind "${config.kind}" is registered for version "${config.apiVersion ?? ''}" in scheme "k8s.io/client-go/tools/clientcmd/api/latest/latest.go:50"`);
+    if (!config || typeof config !== 'object' || (!config.clusters && !config.contexts && !config['current-context'])) throw new Error('The connection to the server localhost:8080 was refused - did you specify the right host or port?');
     if (rest[0] === 'config') return { args: rest, config, path };
     const name = context ?? config['current-context'];
     const entry = config.contexts?.find((c: any) => c.name === name)?.context;

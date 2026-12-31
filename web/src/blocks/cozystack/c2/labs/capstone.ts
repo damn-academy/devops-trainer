@@ -345,8 +345,8 @@ export const capstoneLab: CozyLab = {
       minutes: '125–140',
       body: [
         bi(
-          'Администратор платформы закрывает `srv2` на замену диска и сам переносит с него поды платформы и баз данных по своему плану. На узле работает машина `scanner` подразделения, и её работа не должна прерываться. Закройте узел для новых подов и перенесите с него машину, а когда администратор платформы сообщит, что закончил, верните узел в работу.',
-          'The platform administrator is taking `srv2` out of service to replace a disk and moves the platform and database pods off it according to their own plan. The department’s machine `scanner` runs on the node, and its work must not be interrupted. Cordon the node and move the machine off it, and when the platform administrator reports that the work is done, put the node back into service.',
+          'Администратор платформы закрывает `srv2` на замену диска и сам переносит с него поды платформы и баз данных по своему плану. На узле работает машина `scanner` подразделения, и её работа не должна прерываться. Закройте узел для новых подов и перенесите с него машину. Администратор платформы закончит замену диска, пока машина переезжает, поэтому, когда машина переедет, верните узел в работу.',
+          'The platform administrator is taking `srv2` out of service to replace a disk and moves the platform and database pods off it according to their own plan. The department’s machine `scanner` runs on the node, and its work must not be interrupted. Cordon the node and move the machine off it. The platform administrator finishes replacing the disk while the machine moves, so once the machine has moved, put the node back into service.',
         ),
       ],
       goals: [

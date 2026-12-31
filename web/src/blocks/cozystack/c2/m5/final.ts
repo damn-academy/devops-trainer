@@ -71,7 +71,7 @@ spec:
     prompt: bi('Сопоставьте действие с тем, что платформа Cozystack 1.8.0 показала после него.', 'Match each action with what Cozystack 1.8.0 showed after it.'),
     pairs: [
       { id: 'disable', left: bi('NATS внесли в `disabledPackages`', 'NATS added to `disabledPackages`'), right: bi('через четыре минуты всё на месте', 'everything in place four minutes later') },
-      { id: 'delete', left: bi('удалили Package NATS', 'the NATS Package deleted'), right: bi('вида нет через 15\u00a0секунд, поды заказа работают', 'the kind gone within 15\u00a0seconds, the order’s pods running') },
+      { id: 'delete', left: bi('удалили Package NATS', 'the NATS Package deleted'), right: bi('вид пропал из API, а поды заказа работают', 'the kind gone from the API, the order’s pods running') },
       { id: 'type', left: bi('добавили тип `x1.medium`', 'the type `x1.medium` added'), right: bi('машина сразу ссылается на него', 'a machine refers to it at once') },
       { id: 'image', left: bi('диск из отсутствующего образа', 'a disk from a missing image'), right: bi('HelmRelease называет пакет, который нужно включить', 'the HelmRelease names the package to enable') },
     ],

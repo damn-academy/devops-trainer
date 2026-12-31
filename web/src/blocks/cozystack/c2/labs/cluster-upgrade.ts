@@ -54,6 +54,10 @@ spec:
 const CP_PATCH = `kubectl patch kubernetes -n ${NORDLINE} front --type merge -p '{"spec":{"version":"${TO}"}}'`;
 const POOL_PATCH = `kubectl patch kubernetesnodes -n ${NORDLINE} ${POOL} --type merge -p '{"spec":{"version":"${TO}"}}'`;
 const WATCH = `kubectl get kamajicontrolplane,machinedeployment,machine -n ${NORDLINE}`;
+/** The machines followed as they change: started before the pool's patch, it prints every phase of both machines. */
+const WATCH_MACHINES = `kubectl get machine -n ${NORDLINE} -w`;
+/** The history afterwards: the events Cluster API records about the MachineDeployment, its MachineSets and Machines (tenantk8s/controller.ts capiEvent). */
+const EVENTS = `kubectl get events -n ${NORDLINE} --sort-by=.lastTimestamp`;
 
 const front = (c: CozyFacts): TenantClusterFact | undefined => (c.clusters ?? []).find((x) => x.name === 'front' && x.ns === NORDLINE);
 const pool = (c: CozyFacts) => front(c)?.versions?.pools.find((p) => p.name === POOL);
@@ -153,15 +157,15 @@ export const clusterUpgradeLab: CozyLab = {
       minutes: '12–30',
       body: [
         bi(
-          'Теперь обновите группу узлов командой `' + POOL_PATCH + '`. Cluster API заменяет машины по одной: сначала создаёт машину на новой версии, ждёт, пока её узел станет Ready, и только потом выводит старый узел из работы и удаляет его машину. Следите за этим командой `' + WATCH + '`, а когда старая машина уйдёт, проверьте версии узлов внутри кластера командой `kubectl get nodes` с kubeconfig кластера front.',
-          'Now upgrade the node group with `' + POOL_PATCH + '`. Cluster API replaces machines one at a time: it creates a machine on the new version first, waits until its node is Ready, and only then cordons and drains the old node and deletes its machine. Watch it with `' + WATCH + '`, and when the old machine is gone, check the node versions inside the cluster with `kubectl get nodes` and the cluster front’s kubeconfig.',
+          'Теперь обновите группу узлов командой `' + POOL_PATCH + '`. Cluster API заменяет машины по одной: сначала создаёт машину на новой версии, ждёт, пока её узел станет Ready, и только потом выводит старый узел из работы и удаляет его машину. Новая и старая машины существуют вместе недолго, поэтому сразу после патча запустите `' + WATCH_MACHINES + '`: эта команда печатает каждую смену фазы обеих машин, пока вы не остановите её клавишами Ctrl+C. Историю можно прочесть и после, в событиях пространства имён командой `' + EVENTS + '`: Cluster API записывает, когда создал новую MachineSet и её машину, когда уменьшил старую MachineSet, вывел старый узел из работы и удалил его машину. Когда старая машина уйдёт, проверьте версии узлов внутри кластера командой `kubectl get nodes` с kubeconfig кластера front.',
+          'Now upgrade the node group with `' + POOL_PATCH + '`. Cluster API replaces machines one at a time: it creates a machine on the new version first, waits until its node is Ready, and only then cordons and drains the old node and deletes its machine. The new and the old machine exist side by side only for a short time, so start `' + WATCH_MACHINES + '` right after the patch: it prints every phase change of both machines until you stop it with Ctrl+C. The history can also be read afterwards in the namespace’s events with `' + EVENTS + '`: Cluster API records when it created the new MachineSet and its machine, when it scaled the old MachineSet down, drained the old node and deleted its machine. When the old machine is gone, check the node versions inside the cluster with `kubectl get nodes` and the cluster front’s kubeconfig.',
         ),
       ],
       goals: [
         {
           id: 'pool',
           text: bi('Группа узлов обновлена после control plane: новый узел вошёл в кластер раньше, чем ушёл старый', 'The node group is upgraded after the control plane: the new node joined the cluster before the old one left'),
-          hint: bi('Наберите `' + POOL_PATCH + '` после того, как control plane стал готов, и следите за машинами командой `' + WATCH + '`.', 'Type `' + POOL_PATCH + '` once the control plane is ready, and watch the machines with `' + WATCH + '`.'),
+          hint: bi('Когда control plane стал готов, наберите `' + POOL_PATCH + '` и сразу после него `' + WATCH_MACHINES + '`. Если машины уже сменились, их историю покажут события: `' + EVENTS + '`.', 'Once the control plane is ready, type `' + POOL_PATCH + '` and right after it `' + WATCH_MACHINES + '`. If the machines have already changed, the events show their history: `' + EVENTS + '`.'),
           check: (f) => {
             const cpAt = f.done.get('cp');
             const p = pool(f.c);

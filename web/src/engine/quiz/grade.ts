@@ -134,6 +134,27 @@ export function cleanCommandLine(s: string): string {
   return s.replace(/\u00a0|\u202f/g, ' ').replace(/^\s*[$#]\s+/, '');
 }
 
+/**
+ * The lines a learner's answer to a template can mean: the template with the answer in the gap, and, when the
+ * answer repeats the template's word next to the gap (`log_source:kube_events` typed into `log_source:___`) or
+ * is the whole line, that line too. The answer is checked by its meaning, not by how much of the template it
+ * repeats (p35 Рафаэль: `log_source:events` became `log_source:log_source:events`).
+ */
+export function answerLines(item: FillCommandItem, answer: string): string[] {
+  const lines = [cleanCommandLine(fullLine(item, answer))];
+  if (!item.template) return lines;
+  const own = cleanCommandLine(answer).trim();
+  const [a, b = ''] = item.template.split(/_{3,}/);
+  const head = a.split(/\s/).pop() ?? '';
+  const tail = b.split(/\s/)[0] ?? '';
+  let x = own;
+  if (head && x.startsWith(head)) x = x.slice(head.length);
+  if (tail && x.endsWith(tail)) x = x.slice(0, -tail.length);
+  if (x && x !== own) lines.push(cleanCommandLine(fullLine(item, x)));
+  if (/\s/.test(own)) lines.push(own);
+  return lines;
+}
+
 export async function gradeFill(item: FillCommandItem, answer: string): Promise<QuizGrade> {
   const line = cleanCommandLine(fullLine(item, answer));
   // A pattern may describe the whole line or only the learner's part of it: `^maxReplicas$`
@@ -150,7 +171,7 @@ export async function gradeFill(item: FillCommandItem, answer: string): Promise<
     return { correct: false, score: 0, feedback: withExplain(item, misconception ? [misconception.why] : []), ...(r.say ? { reason: r.say } : {}) };
   }
   const expected = (item.answers ?? []).flatMap((a) => [fullLine(item, a), a]);
-  const correct = expected.some((a) => sameCommand(a, line));
+  const correct = answerLines(item, answer).some((l) => expected.some((a) => sameCommand(a, l)));
   // A JSON argument (a patch, a request body) that the shell hands over as something other
   // than JSON is refused by kubectl, so it is named as the reason (review round 24.12.2026, ЗАД-11/2).
   const reason = !correct && expected.some((a) => (shellWords(a) ?? []).some(isJsonWord)) && (shellWords(line) ?? []).some((w) => /^[[{]/.test(w) && !isJsonWord(w))

@@ -352,7 +352,9 @@ export function mountQuiz(root: HTMLElement, source: QuizItem, ctx: QuizCtx, fre
       case 'match':
         return { g: gradeMatch(item, a as Record<string, string>) };
       case 'fill-command':
-        return gradeFill(item, a as string).then((g) => ({ g, extra: showFeedback ? h('pre.q-term', {}, h('span.prompt', {}, '$ '), fullLine(item, a as string)) : undefined }));
+        // The whole line is shown only for a right answer: under a wrong one it looked like the reference while it
+        // only echoed the learner's input (p35 Рафаэль, m7 LogsQL).
+        return gradeFill(item, a as string).then((g) => ({ g, extra: showFeedback && g.correct ? h('pre.q-term', {}, h('span.prompt', {}, '$ '), fullLine(item, a as string)) : undefined }));
       case 'predict-output':
         return gradePredict(item, a as string).then((r) => ({ g: r, actual: r.actual, extra: showFeedback ? h('figure.q-actual', {}, h('figcaption', {}, t(Q.output)), h('pre.q-term', {}, h('span.prompt', {}, '$ '), item.command, '\n', r.actual)) : undefined }));
       case 'bugfind':
