@@ -4,7 +4,9 @@
 import { describe, expect, it } from 'vitest';
 import { axiom1, axiom2, axiom3, axiom5, axiom6, O1, O2, O3 } from '../src/engine/fold/axioms';
 import { bestMotion, checkExpect, polySegs, silhouette } from '../src/engine/fold/check/shape';
-import { collisions, convexOverlap, flatPose, reverseSide, rigidPose } from '../src/engine/fold/collide';
+import { collisions, convexOverlap, flatPose, reverseSide, rigidPose, type Pose } from '../src/engine/fold/collide';
+import { keyframes } from '../src/engine/fold/solver';
+import { GAP } from '../src/engine/fold/solver/mesh';
 import { area, clipLineToConvex, lineAngle, lineThrough, reflect, side } from '../src/engine/fold/geom';
 import { applyOp } from '../src/engine/fold/ops/apply';
 import { collapse, crimp, cut, foldUnfold, insideReverse, mountain, outsideReverse, petal, rabbitEar, rotate, squash, tag, turnOver, unfold, use, valley, weave } from '../src/engine/fold/ops';
@@ -13,6 +15,7 @@ import { bird } from '../src/blocks/origami/models/bases/bird';
 import { blintz } from '../src/blocks/origami/models/bases/blintz';
 import { frog } from '../src/blocks/origami/models/bases/frog';
 import { kite } from '../src/blocks/origami/models/bases/kite';
+import { waterbomb } from '../src/blocks/origami/models/bases/waterbomb';
 import { preliminary } from '../src/blocks/origami/models/bases/preliminary';
 import { expandSteps, registerModels } from '../src/engine/fold/seq';
 import { L, P } from '../src/engine/fold/refs';
@@ -1146,6 +1149,85 @@ describe('house roof: one layer swings about a hinge while the corner of both la
     expect(stackAt(s, [0.1, 0.3])).toEqual(['0.10,0.70', '0.05,0.65', '0.05,0.35', '0.10,0.30']);
     expect(checkExpect(s, house.expect!).failures).toEqual([]);
   });
+});
+
+describe('squash by hand: the layers move as the hand moves them', () => {
+  // The hand ways to the two square bases: fold the square in half twice, squash the top flap,
+  // turn over and squash the other one. The diagonal fold twice gives the preliminary base; the
+  // edge-to-edge fold twice gives the waterbomb base.
+  const preliminaryByHand = (): Op[] => [
+    valley({ line: L.diag('a'), moving: P.corner('br') }),
+    valley({ line: L.now([0, 1], [0.5, 0.5]), moving: P.corner('bl') }),
+    squash({ moving: P.now(0.7, 0.9), line: L.now([0.5, 0.5], [0.5, 1]) }),
+    turnOver(),
+    squash({ moving: P.now(0.3, 0.9), line: L.now([0.5, 0.5], [0.5, 1]) }),
+  ];
+  const waterbombByHand = (): Op[] => [
+    valley({ line: L.now([0, 0.5], [1, 0.5]), moving: P.now(0.5, 0.1) }),
+    valley({ line: L.now([0.5, 0.5], [0.5, 1]), moving: P.now(0.1, 0.75) }),
+    squash({ moving: P.now(0.9, 0.6), line: L.now([0.5, 0.5], [1, 1]) }),
+    turnOver(),
+    squash({ moving: P.now(0.1, 0.6), line: L.now([0.5, 0.5], [0, 1]) }),
+  ];
+  const finalOf = (m: typeof preliminary) => {
+    registerModels([m]);
+    return timeline(m).steps.at(-1)!.after;
+  };
+
+  it('the hand way gives the same preliminary base as the collapse', () => {
+    const s = run(preliminaryByHand());
+    expect(statesEqual(s, finalOf(preliminary), { mirror: true }).equal).toBe(true);
+    // After the first squash only one side is done, and the state is not yet the base.
+    const one = run(preliminaryByHand().slice(0, 3));
+    expect(statesEqual(one, finalOf(preliminary), { mirror: true }).equal).toBe(false);
+  });
+
+  it('the hand way gives the same waterbomb base as the collapse', () => {
+    const s = run(waterbombByHand());
+    expect(statesEqual(s, finalOf(waterbomb), { mirror: true }).equal).toBe(true);
+  });
+
+  it('the hand versions in the catalogue end in their bases, turned the same way', () => {
+    for (const [m, id] of [[preliminary, 'origami.base.preliminary.by-hand'], [waterbomb, 'origami.base.waterbomb.by-hand']] as const) {
+      registerModels([m]);
+      const alt = timeline(m, id).steps.at(-1)!.after;
+      expect(statesEqual(alt, finalOf(m), { mirror: true }).equal, id).toBe(true);
+      // The closed point (the centre of the sheet) is at the top, as in the collapsed base.
+      const top = Math.max(...alt.Vf.map((p) => p[1]));
+      expect(paperToFolded(alt, [0.5, 0.5])[1], id).toBeCloseTo(top, 6);
+    }
+  });
+
+  // Each squash moves through space: the solver drives every fold angle from its value before the
+  // step to its value after, and no two faces pass through each other on the way.
+  const posesOf = (ops: Op[], at: number) => {
+    let s = initialState(PAPER);
+    for (let i = 0; i < at; i++) s = applyOp(s, ops[i], i).state;
+    const r = applyOp(s, ops[at], at);
+    expect(r.plan.anim.kind).toBe('solver');
+    const anim = keyframes(s, r.state, r.plan.anim, 16);
+    const tris: [number, number, number][] = [];
+    for (let t = 0; t < anim.tris.length; t += 3) tris.push([anim.tris[t], anim.tris[t + 1], anim.tris[t + 2]]);
+    return anim.frames.map((fr): Pose => ({
+      pos: Array.from({ length: fr.length / 3 }, (_, v) => [fr[3 * v], fr[3 * v + 1], fr[3 * v + 2]] as [number, number, number]),
+      paper: Array.from({ length: fr.length / 3 }, (_, v) => v),
+      tris,
+      face: Array.from(anim.faceOf),
+    }));
+  };
+  const height = (p: Pose) => Math.max(...p.pos.map((q) => Math.abs(q[2])));
+
+  for (const [name, ops] of [['preliminary', preliminaryByHand], ['waterbomb', waterbombByHand]] as const) {
+    for (const at of [2, 4]) {
+      it(`the ${name} base by hand: squash ${at === 2 ? 'one' : 'two'} rises out of the plane and folds flat without the paper passing through itself`, () => {
+        const poses = posesOf(ops(), at);
+        expect(height(poses[8])).toBeGreaterThan(0.05);
+        // Solver poses keep stacked layers a gap apart only approximately (their hinges have no
+        // thickness), so the check passes a few layer gaps, as the catalogue test does.
+        for (let k = 1; k < poses.length - 1; k++) expect(collisions(poses[k], undefined, 1, 3 * GAP), `frame ${k}`).toEqual([]);
+      });
+    }
+  }
 });
 
 describe('L.crease on a crease whose ends fold onto one point (a diagonal of a blintzed sheet)', () => {
