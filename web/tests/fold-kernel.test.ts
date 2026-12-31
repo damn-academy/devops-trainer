@@ -15,7 +15,7 @@ import { kite } from '../src/blocks/origami/models/bases/kite';
 import { preliminary } from '../src/blocks/origami/models/bases/preliminary';
 import { expandSteps, registerModels } from '../src/engine/fold/seq';
 import { L, P } from '../src/engine/fold/refs';
-import { convexSeams, facesAt, foldedToPaper, initialState, interiorPaperOf, isSeam, pieceAt } from '../src/engine/fold/state';
+import { convexSeams, facesAt, foldedToPaper, initialState, interiorPaperOf, isSeam, paperToFolded, pieceAt } from '../src/engine/fold/state';
 import { timeline } from '../src/engine/fold/seq';
 import { froebelStar } from '../src/blocks/origami/models/new-year/froebel-star';
 import { wovenHeart } from '../src/blocks/origami/models/new-year/woven-heart';
@@ -848,12 +848,16 @@ describe('non-convex sheets', () => {
 
 describe('fold kernel: frog base petals (R-NYF-1)', () => {
   registerModels([preliminary, frog]);
-  const AX = (Math.SQRT2 - 1) / 4;
-  const TOP = (Math.SQRT2 + 1) / 4;
-  const BOTTOM = -(Math.SQRT2 - 1) / 4;
+  const SP = 0.25 + (1 - Math.SQRT1_2) / 2; // the spine of the finished base
+  const HINGE = 0.25; // the height of the side corners, where the petal flaps are hinged
   const frogState = () => run(expandSteps([use('origami.base.frog')]).flatMap((x) => x.def.do));
-  // The line through the side corners of the frog base: the hinge of the petal flaps.
-  const down = (c: 'tl' | 'tr' | 'bl' | 'br') => valley({ line: L.now([-0.5, 0.25], [0.7, 0.25]), moving: P.corner(c) });
+  const corners = ['bl', 'br', 'tl', 'tr'] as const;
+  const tipY = (s: FlatState, c: (typeof corners)[number]) => paperToFolded(s, [c.endsWith('l') ? 1e-4 : 1 - 1e-4, c.startsWith('b') ? 1e-4 : 1 - 1e-4])[1];
+  const downCount = (s: FlatState) => corners.filter((c) => tipY(s, c) < HINGE).length;
+  // Fold the front petal flap down along the line through the side corners.
+  const down = valley({ line: L.now([-1, HINGE], [2, HINGE]), moving: P.now(SP + 0.004, 0.45) });
+  // Turn one page from left to right about the spine.
+  const page = valley({ line: L.now([SP, -2], [SP, 2]), moving: P.now(SP - 0.05, 0.3), layers: 'page' });
 
   it('keeps an edge that runs along the line from cutting the segment', () => {
     // A face edge on the line, a hair off parallel after rounding, bounds nothing.
@@ -863,13 +867,20 @@ describe('fold kernel: frog base petals (R-NYF-1)', () => {
     expect(Math.abs(seg![0][1] - seg![1][1])).toBeCloseTo(1, 9);
   });
 
-  it('turns a page like a book after the front petal flap is folded down', () => {
-    const s = run([down('br')], frogState());
-    const book = valley({ line: O1(P.now(AX, TOP), P.now(AX, BOTTOM)), moving: P.now(AX + 0.08, 0.2), layers: 'page' });
-    const next = applyOp(s, book, 99).state;
-    // The page took the right half of the folded-down petal unit to the left of the spine.
-    const xs = next.Vf.map((v) => v[0]);
-    expect(Math.max(...xs)).toBeLessThan(AX + 1e-6);
+  it('ends as a narrow diamond with all four corners at the top point', () => {
+    const s = frogState();
+    for (const c of corners) expect(tipY(s, c)).toBeCloseTo((Math.SQRT2 + 1) / 4, 3);
+  });
+
+  it('folds the four petal flaps down one at a time, turning two pages between them', () => {
+    let s = frogState();
+    const plan: Op[] = [down, page, page, down, turnOver(), down, page, page, down];
+    let expected = 0;
+    plan.forEach((op, i) => {
+      s = applyOp(s, op, 100 + i).state;
+      if (op === down) expect(downCount(s)).toBe(++expected);
+    });
+    expect(expected).toBe(4);
   });
 });
 
