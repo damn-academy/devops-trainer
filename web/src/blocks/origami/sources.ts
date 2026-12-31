@@ -65,6 +65,7 @@ export const ORIGAMI_SOURCES: Record<string, SourceLink> = {
   'gilad-masu': { title: 'Gilad Aharoni, Gilad’s Origami Database: Masu box, Traditional', url: 'https://www.giladorigami.com/oridb.php?dbq=Masu+Traditional' },
   'gilad-masu-lid': { title: 'Gilad Aharoni, Gilad’s Origami Database: Masu box with divider and lid, Traditional', url: 'https://www.giladorigami.com/oridb.php?dbq=Masu+lid+Traditional' },
   'gilad-talking-crow': { title: 'Gilad Aharoni, Gilad’s Origami Database: Talking crow, Makoto Yamaguchi', url: 'https://www.giladorigami.com/oridb.php?dbq=Talking+crow' },
+  'make-origami-star-box': { title: 'Make-Origami.com: Star Box, traditional, step-by-step instructions', url: 'https://make-origami.com/star-box' },
   'gilad-tato': { title: 'Gilad Aharoni, Gilad’s Origami Database: Pinwheel tato, Traditional', url: 'https://www.giladorigami.com/oridb.php?dbq=Tato+Traditional' },
   'nasa-cg': { title: 'NASA Glenn Research Center, Center of Gravity', url: 'https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/center-of-gravity/' },
   'nasa-cp': { title: 'NASA Glenn Research Center, Center of Pressure', url: 'https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/center-of-pressure/' },
