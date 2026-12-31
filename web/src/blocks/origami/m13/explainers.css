@@ -1,0 +1,15 @@
+/* Living models of origami module 13 (explainers.ts): paper, folds, flaps and paths. */
+.dx-svg .og-paper { fill: color-mix(in oklch, var(--c-warn) 6%, var(--surface)); stroke: var(--ink-2); stroke-width: 1.4; }
+.dx-svg .og-flap { fill: color-mix(in oklch, var(--c-warn) 22%, var(--surface)); stroke: var(--c-warn); stroke-width: 1.2; opacity: 0.92; }
+.dx-svg .og-fold { stroke: var(--c-warn); stroke-width: 2.4; stroke-dasharray: 8 5; fill: none; }
+.dx-svg .og-edge { stroke: var(--focus); stroke-width: 2.6; fill: none; }
+.dx-svg .og-path { stroke: var(--muted); stroke-width: 3; fill: none; stroke-linejoin: round; }
+.dx-svg .og-guide { stroke: var(--line-2); stroke-width: 1.4; stroke-dasharray: 2 4; fill: none; }
+.dx-svg .og-dim { stroke: var(--muted); stroke-width: 1; fill: none; }
+.dx-svg .og-dot { fill: var(--ink); stroke: var(--surface); stroke-width: 1.5; }
+.dx-svg .og-dot-p { fill: var(--c-warn); }
+.dx-svg .og-dot-q { fill: var(--focus); }
+.dx-sw.og-sw-fold { border-top: 2px dashed var(--c-warn); }
+.dx-sw.og-sw-flap { background: color-mix(in oklch, var(--c-warn) 22%, var(--surface)); }
+.dx-sw.og-sw-edge { border-top: 3px solid var(--focus); }
+.dx-sw.og-sw-path { border-top: 3px solid var(--muted); }
