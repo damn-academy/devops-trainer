@@ -10,31 +10,11 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { BLOCK, mcq, options, player, quiz, task, text } from '../m01/kit';
+import { BLOCK, player, predict, task, text } from '../m01/kit';
+import { after, no, pick, yes } from '../pick-kit';
 import { S1, src } from '../m01/sources';
 
-export const PRELIM_QUIZ: QuizItem[] = [
-  mcq(
-    'origami.q.prelim-vs-waterbomb',
-    bi('Квадрат размечен следами обеих диагоналей и обеих средних линий. Чем отличаются предварительная форма и бомбочка, если обе складываются по этим следам?', 'A square is marked with the creases of both diagonals and both middle lines. How do the preliminary base and the waterbomb base differ if both collapse along these creases?'),
-    options(
-      [bi('Если смотреть с одной стороны листа, горы и долины у них переставлены.', 'Seen from one side of the sheet, their mountains and valleys are swapped.'), bi('С цветной стороны у предварительной формы диагонали — долины, а средние линии — горы, у бомбочки наоборот, поэтому бомбочку называют предварительной формой, вывернутой наизнанку. От этого в предварительной форме в одной точке сходятся четыре угла листа, и выходит квадрат, а в бомбочке сходятся середины сторон, и выходит треугольник.', 'Seen from the coloured side, the preliminary base has valley diagonals and mountain middle lines, the waterbomb base the other way round, which is why the waterbomb base is called the preliminary base turned inside out. As a result, in the preliminary base the four corners of the sheet meet at one point, giving a square, while in the waterbomb base the middles of the sides meet, giving a triangle.')],
-      [bi('Бомбочку складывают из прямоугольника, а предварительную форму из квадрата.', 'The waterbomb base is folded from a rectangle, the preliminary base from a square.'), bi('Обе базы складывают из одного и того же размеченного квадрата.', 'Both bases are folded from the same marked square.')],
-      [bi('У бомбочки больше складок, потому что к диагоналям и средним линиям добавляются ещё две.', 'The waterbomb base has more folds, because two more are added to the diagonals and middle lines.'), bi('Следов у обеих четыре, и это одни и те же следы. Различает базы то, какие из них сложены горами, а какие долинами.', 'Both have four creases, and they are the same creases. What tells the bases apart is which of them are folded as mountains and which as valleys.')],
-    ),
-    ['origami.preliminary-base', 'origami.waterbomb-base'],
-  ),
-  mcq(
-    'origami.q.repeat',
-    bi('На шаге схемы поперёк стрелки нарисованы две короткие чёрточки. Что они значат?', 'In a diagram step, two short strokes are drawn across an arrow. What do they mean?'),
-    options(
-      [bi('Шаг нужно повторить ещё два раза, обычно с другими клапанами модели.', 'The step is to be repeated twice more, usually with other flaps of the model.'), bi('Знак повторения ставят, чтобы не рисовать одинаковый шаг несколько раз. Число чёрточек говорит, сколько раз повторить; если стрелка пунктирная, повтор делают сзади.', 'The repeat symbol saves drawing the same step several times. The number of strokes says how many times to repeat; a dotted arrow means the repeat is behind.')],
-      [bi('Складку нужно сделать два раза в одном и том же месте, сначала туда, а потом обратно, чтобы след стал чётче.', 'The fold is to be made twice in the same place, first there and then back, so that the crease becomes sharper.'), bi('Сложить и развернуть показывает стрелка, которая возвращается назад. Чёрточки на стрелке — знак повторения.', 'Folding and unfolding is shown by an arrow that comes back. Strokes on an arrow are the repeat symbol.')],
-      [bi('Здесь нужно сделать две параллельные складки на равном расстоянии друг от друга, как в гармошке.', 'Two parallel folds are to be made here, at an equal distance from each other, as in a pleat.'), bi('Складки рисуют линиями на модели, а не чёрточками на стрелке.', 'Folds are drawn as lines on the model, not as strokes on an arrow.')],
-    ),
-    ['origami.repeat-symbol'],
-  ),
-];
+export const PRELIM_QUIZ: QuizItem[] = [];
 
 export const preliminaryWaterbomb: Lesson = {
   id: 'origami.preliminary-waterbomb',
@@ -63,8 +43,8 @@ export const preliminaryWaterbomb: Lesson = {
     ),
     text(
       'try-intro',
-      'Сложите предварительную форму на виртуальном листе. Засчитывается форма открытым концом в любую сторону.',
-      'Fold the preliminary base on the virtual sheet. The base counts with its open end pointing any way.',
+      'Сложите предварительную форму на виртуальном листе. Разметку вы делаете сами, по одной складке, а сборку по готовым складкам лист покажет кнопкой «Показать этот шаг»: посмотрите движение и повторите его на настоящем квадрате.',
+      'Fold the preliminary base on the virtual sheet. You make the creases yourself, one fold at a time, and the sheet shows the collapse along them with the “Show this step” button: watch the movement and repeat it on a real square.',
       'try',
     ),
     task('try-prelim', {
@@ -73,7 +53,7 @@ export const preliminaryWaterbomb: Lesson = {
       prompt: bi('Сложите предварительную форму.', 'Fold the preliminary base.'),
       hints: [
         bi('Сначала разметьте лист: обе диагонали и обе средние линии. Если смотреть на цветную сторону, диагонали должны стать долинами, а средние линии горами.', 'First mark the sheet: both diagonals and both middle lines. Seen from the coloured side, the diagonals must be valleys and the middle lines mountains.'),
-        bi('Выберите «Собрать по следам» и сведите вниз два противоположных угла листа.', 'Choose “Collapse along creases” and bring two opposite corners of the sheet down.'),
+        bi('Когда разметка готова, сведите вниз два противоположных угла листа, и середины сторон сами уйдут внутрь.', 'When the creases are ready, bring two opposite corners of the sheet down, and the middles of the sides go inside by themselves.'),
       ],
     }),
     text(
@@ -93,6 +73,15 @@ export const preliminaryWaterbomb: Lesson = {
       'The preliminary base has four wide flaps. To turn them into the long narrow points of the crane you need two new moves: the flap is squashed and opened as a petal. They are taken apart in the next lesson.',
       'exit',
     ),
-    quiz('exit-quiz', 'origami.q.prelim-vs-waterbomb', 'origami.q.repeat'),
+    pick('exit-pick-collapse', {
+      prompt: bi('Лист размечен, как на рисунке, и лежит цветной стороной вверх. Какая форма получится, если собрать его по этим складкам?', 'The sheet is creased as in the picture and lies coloured side up. Which base do you get if you collapse it along these creases?'),
+      figure: after('origami.base.waterbomb', 3),
+      options: [
+        yes({ pic: after('origami.base.waterbomb', 'last') }, bi('Бомбочка: с цветной стороны средние линии прогнуты впадинами, а диагонали гребнями, поэтому середины сторон сходятся внутрь и лист ложится треугольником.', 'The waterbomb base: seen from the coloured side, the middle lines are troughs and the diagonals are ridges, so the middles of the sides meet inside and the sheet lies down as a triangle.')),
+        no({ pic: after('origami.base.preliminary', 'last') }, bi('Предварительная форма складывается по тем же линиям, но наоборот: с цветной стороны впадинами должны быть диагонали, а гребнями средние линии.', 'The preliminary base folds along the same lines, but the other way round: seen from the coloured side, the diagonals must be troughs and the middle lines ridges.')),
+        no({ pic: after('origami.base.fish', 'last') }, bi('Для «рыбы» нужны складки «воздушного змея» у диагонали, а на этом листе их нет.', 'The fish base needs the kite creases along a diagonal, and this sheet has none.')),
+      ],
+    }),
+    predict('exit-predict-waterbomb', 'origami.model.waterbomb', 5, bi('Это первый шаг надувной бомбочки после базы: нижние углы переднего слоя поднимают к вершине. Какой станет модель после него?', 'This is the first step of the inflatable waterbomb after the base: the bottom corners of the front layer go up to the top point. What will the model look like after it?')),
   ],
 };

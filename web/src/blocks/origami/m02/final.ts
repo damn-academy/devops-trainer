@@ -3,22 +3,11 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { BLOCK, match, mcq, options, order, quiz, text } from '../m01/kit';
+import { BLOCK, mcq, options, order, quiz, text } from '../m01/kit';
+import { after, no, pick, yes } from '../pick-kit';
 import { S1, src } from '../m01/sources';
 
 export const M02_FINAL_QUIZ: QuizItem[] = [
-  match(
-    'origami.q.m02-base-model',
-    bi('Сопоставьте модель с базовой формой, из которой её складывают.', 'Match each model with the base it is folded from.'),
-    [
-      [bi('Лебедь', 'Swan'), bi('Воздушный змей', 'Kite base')],
-      [bi('Кит', 'Whale'), bi('Рыба', 'Fish base')],
-      [bi('Надувная бомбочка', 'Inflatable waterbomb'), bi('Бомбочка', 'Waterbomb base')],
-      [bi('Журавль', 'Crane'), bi('Птица', 'Bird base')],
-      [bi('Лилия', 'Lily'), bi('Лягушка', 'Frog base')],
-    ],
-    ['origami.kite-base', 'origami.fish-base', 'origami.waterbomb-base', 'origami.bird-base', 'origami.frog-base'],
-  ),
   order(
     'origami.q.m02-crane-order',
     bi('Расставьте этапы журавля по порядку.', 'Put the stages of the crane in order.'),
@@ -74,7 +63,25 @@ export const m02Final: Lesson = {
       'You have folded eight models from six bases and learnt moves that appear in hundreds of other catalogue models. The quiz below checks whether the models, the bases and the moves have come together into one picture.',
       'hook',
     ),
-    quiz('final-quiz', 'origami.q.m02-base-model', 'origami.q.m02-crane-order', 'origami.q.m02-xray', 'origami.q.m02-inflate'),
+    pick('final-pick-crane-base', {
+      prompt: bi('Из какой базовой формы складывают журавля?', 'Which base is the crane folded from?'),
+      figure: after('origami.model.crane', 'last'),
+      options: [
+        yes({ pic: after('origami.base.bird', 'last') }, bi('Журавль складывается из «птицы»: её нижние клапаны сужают и выворачивают в шею и хвост, а верхние становятся крыльями.', 'The crane is folded from the bird base: its lower flaps are narrowed and turned into the neck and the tail, and the upper ones become the wings.')),
+        no({ pic: after('origami.base.frog', 'last') }, bi('Из «лягушки» складывают лягушку и лилию. У неё восемь клапанов, а журавлю хватает четырёх.', 'The frog base gives the frog and the lily. It has eight flaps, while the crane needs four.')),
+        no({ pic: after('origami.base.preliminary', 'last') }, bi('С предварительной формы журавль только начинается: длинных клапанов для шеи и хвоста у неё ещё нет.', 'The crane only starts from the preliminary base: it has no long flaps for the neck and the tail yet.')),
+      ],
+    }),
+    pick('final-pick-whale-base', {
+      prompt: bi('Из какой базовой формы складывают кита?', 'Which base is the whale folded from?'),
+      figure: after('origami.model.whale', 'last'),
+      options: [
+        yes({ pic: after('origami.base.kite', 'last') }, bi('Кита складывают из «воздушного змея», как и лебедя: змея складывают пополам, а острый конец выворачивают в хвост.', 'The whale is folded from the kite, like the swan: the kite is folded in half, and the sharp end is turned into the tail.')),
+        no({ pic: after('origami.base.fish', 'last') }, bi('По названию легко подумать на «рыбу», но у кита нет её двух боковых клапанов: хватает одного змея.', 'The name suggests the fish base, but the whale lacks its two side flaps: a kite is enough.')),
+        no({ pic: after('origami.base.waterbomb', 'last') }, bi('Из бомбочки складывают надувную бомбочку. Кит плоский и начинается с одной диагонали.', 'The waterbomb base gives the inflatable waterbomb. The whale is flat and starts from one diagonal.')),
+      ],
+    }),
+    quiz('final-quiz', 'origami.q.m02-crane-order', 'origami.q.m02-xray', 'origami.q.m02-inflate'),
     {
       id: 'to-exam',
       kind: 'callout',
@@ -82,8 +89,8 @@ export const m02Final: Lesson = {
       step: 'exit',
       title: bi('Экзамен модуля', 'The module exam'),
       body: bi(
-        'Экзамен состоит из шести заданий: узнать базу по описанию узора складок, собрать предварительную форму, выбрать обратную складку для заданного клапана, предсказать результат лепестка, расставить шаги журавля и найти шаг, на котором схема и модель расходятся. Чтобы сдать его, нужно набрать 70\u00a0% и решить задание о лепестке. Пересдать с другими вариантами можно через сутки.',
-        'The exam has six tasks: recognise a base from a description of its crease pattern, collapse the preliminary base, choose the reverse fold for a given flap, predict the result of a petal fold, put the crane’s steps in order and find the step where diagram and model part ways. To pass you need 70\u00a0% and the petal fold task solved. You can retake it with other variants a day later.',
+        'Экзамен состоит из шести заданий: узнать базу по разметке листа, собрать предварительную форму, выбрать обратную складку для заданного клапана, предсказать результат лепестка, расставить шаги журавля и найти шаг, на котором схема и модель расходятся. Чтобы сдать его, нужно набрать 70\u00a0% и решить задание о лепестке. Пересдать с другими вариантами можно через сутки.',
+        'The exam has six tasks: recognise a base from the creases on the sheet, collapse the preliminary base, choose the reverse fold for a given flap, predict the result of a petal fold, put the crane’s steps in order and find the step where diagram and model part ways. To pass you need 70\u00a0% and the petal fold task solved. You can retake it with other variants a day later.',
       ),
       action: { label: bi('Перейти к экзамену', 'Go to the exam'), href: '#/exam/origami.exam.m02' },
     },
