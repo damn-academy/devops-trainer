@@ -39,6 +39,14 @@ export const PAPER: Record<string, PaperColour> = {
   silver: { hex: '#b9bec4', name: bi('серебряная', 'silver') },
   grey: { hex: '#8a8d91', name: bi('серая', 'grey') },
   black: { hex: '#23232a', name: bi('чёрная', 'black') },
+  // Names the model packages use (P7, P11).
+  darkgreen: { hex: '#1e5a32', name: bi('тёмно-зелёная', 'dark green') },
+  'dark-green': { hex: '#1e5a32', name: bi('тёмно-зелёная', 'dark green') },
+  'light-green': { hex: '#8fd18a', name: bi('светло-зелёная', 'light green') },
+  skyblue: { hex: '#8fc3e8', name: bi('голубая', 'sky blue') },
+  violet: { hex: '#9a6ad0', name: bi('сиреневая', 'violet') },
+  copper: { hex: '#b06a3b', name: bi('медная', 'copper') },
+  ochre: { hex: '#c98f2a', name: bi('охристая', 'ochre') },
 };
 
 const HEX = /^#[0-9a-f]{6}$/i;
