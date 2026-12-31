@@ -275,7 +275,7 @@ group('C (8, 12, 7, 11)', 9, async (h, lab, q) => {
 // kubectl's cani.go asks about a resource of no group when discovery has no virtualmachineinstances in
 // subresources.kubevirt.io), while can-i --list and SubjectAccessReview follow the role cozy:tenant:use:base.
 // The ticket counts the answers that do tell the levels apart, and «Start the ticket again» puts oskar back in view.
-group('console (p33)', 1, async (h, lab, q) => {
+group('console (p33)', 1, async (h, _lab, q) => {
   await q.arrive('t9-console');
   const view = `${NORDLINE}-view`, use = `${NORDLINE}-use`, admin = `${NORDLINE}-admin`;
   h.as('platform-admin');
