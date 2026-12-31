@@ -50,22 +50,22 @@ export function diagonalRun(p: Params): Frame<DS>[] {
   const table = TABLES[String(p.table ?? 'a')] ?? TABLES.a;
   const n = table.length;
   const frames: Frame<DS>[] = [{ id: 'start', focus: 'table', state: { table, lit: 0, cmp: -1, done: false },
-    caption: bi('Строка i таблицы — программа Pi, столбец j — вход номер j. В клетке ✓, если программа Pi на входе j останавливается, и ∞, если работает бесконечно. Допустим, в таблице перечислены все программы.', 'Row i of the table is program Pi, and column j is input number j. A cell holds ✓ if program Pi halts on input j and ∞ if it runs forever. Suppose the table lists all programs.') }];
+    caption: bi('Строка i таблицы описывает программу Pi, а столбец j соответствует входу номер j. В клетке стоит ✓, если программа Pi на входе j останавливается, и ∞, если она работает бесконечно. Допустим, в таблице перечислены все программы.', 'Row i of the table is program Pi, and column j is input number j. A cell holds ✓ if program Pi halts on input j and ∞ if it runs forever. Suppose the table lists all programs.') }];
   for (let i = 0; i < n; i++)
     frames.push({ id: `flip${i}`, focus: 'diag', state: { table, lit: i + 1, cmp: -1, done: false },
-      caption: fmt(bi('Клетка на диагонали в строке {i} и столбце {i}: {a}. В новую строку D на место {i} записываем обратное: {b}.', 'The diagonal cell in row {i}, column {i}: {a}. Into place {i} of the new row D we write the opposite: {b}.'), { i, a: mark(table[i][i]), b: mark(!table[i][i]) }) });
+      caption: fmt(bi('В клетке диагонали на пересечении строки {i} и столбца {i} стоит {a}. Поэтому в новую строку D на место {i} записываем обратный знак {b}.', 'The diagonal cell in row {i}, column {i}: {a}. Into place {i} of the new row D we write the opposite: {b}.'), { i, a: mark(table[i][i]), b: mark(!table[i][i]) }) });
   for (let i = 0; i < n; i++)
     frames.push({ id: `cmp${i}`, focus: 'row-d', state: { table, lit: n, cmp: i, done: false },
-      caption: fmt(bi('Сравним D со строкой P{i}: в столбце {i} у P{i} стоит {a}, а у D — {b}. Значит, D — не программа P{i}.', 'Compare D with row P{i}: in column {i}, P{i} has {a}, and D has {b}. So D is not program P{i}.'), { i, a: mark(table[i][i]), b: mark(!table[i][i]) }) });
+      caption: fmt(bi('Сравним D со строкой P{i}: в столбце {i} у P{i} стоит {a}, а у D стоит {b}. Значит, строка D не совпадает со строкой программы P{i}.', 'Compare D with row P{i}: in column {i}, P{i} has {a}, and D has {b}. So D is not program P{i}.'), { i, a: mark(table[i][i]), b: mark(!table[i][i]) }) });
   frames.push({ id: 'end', focus: 'row-d', state: { table, lit: n, cmp: -1, done: true },
-    caption: bi('D отличается от каждой строки хотя бы в одной клетке, на диагонали, поэтому её нет в таблице, хотя таблица будто бы перечисляла все программы. Если бы предсказатель существовал, программу с поведением D можно было бы написать, и противоречие показывает, что предсказателя нет.', 'D differs from every row in at least one cell, on the diagonal, so it is not in the table, although the table supposedly listed all programs. If the predictor existed, a program behaving like D could be written, and the contradiction shows that there is no predictor.') });
+    caption: bi('Строка D отличается от каждой строки таблицы хотя бы в одной клетке, а именно на диагонали, поэтому её нет в таблице, хотя таблица будто бы перечисляла все программы. Если бы предсказатель существовал, программу с поведением D можно было бы написать, и противоречие показывает, что предсказателя нет.', 'D differs from every row in at least one cell, on the diagonal, so it is not in the table, although the table supposedly listed all programs. If the predictor existed, a program behaving like D could be written, and the contradiction shows that there is no predictor.') });
   return frames;
 }
 
 export const diagonalScene: Scene<DS> = {
   id: 'csintro.diagonal',
   title: bi('Таблица диагонали', 'The diagonal table'),
-  summary: bi('Строки — программы, столбцы — входы, в клетках — остановится программа или нет. Проведя диагональ и заменив каждую её клетку на обратную, получаем строку, которой нет в таблице.', 'Rows are programs, columns are inputs, and the cells say whether a program halts. Drawing the diagonal and replacing each of its cells with the opposite gives a row that is not in the table.'),
+  summary: bi('Строки таблицы соответствуют программам, столбцы соответствуют входам, а в клетках отмечено, остановится ли программа на этом входе. Проведя диагональ и заменив каждую её клетку на обратную, получаем строку, которой нет в таблице.', 'Rows are programs, columns are inputs, and the cells say whether a program halts. Drawing the diagonal and replacing each of its cells with the opposite gives a row that is not in the table.'),
   legend: [
     { cls: 'sw-warn', text: bi('клетка диагонали', 'a cell of the diagonal') },
     { cls: 'sw-ok', text: bi('новая строка D', 'the new row D') },
@@ -78,12 +78,12 @@ export const diagonalScene: Scene<DS> = {
     options: [{ id: 'no', text: bi('нет, ни с одной', 'no, with none') }, { id: 'maybe', text: bi('с какой-нибудь, если повезёт', 'with some row, if we are lucky') }, { id: 'last', text: bi('только с последней', 'only with the last one') }],
     trigger: (c) => c.kind === 'frame' && c.id === 'cmp0',
     resolve: () => 'no',
-    why: bi('Со строкой i строка D расходится в столбце i: так она построена.', 'Row D differs from row i in column i: that is how it was built.'),
+    why: bi('Со строкой i строка D расходится в столбце i, потому что так она построена.', 'Row D differs from row i in column i: that is how it was built.'),
   }],
   cards: {
-    table: { title: bi('Таблица поведения', 'The table of behaviour'), what: bi('Каждая строка описывает одну программу: на каких входах она останавливается. Если бы все программы можно было перечислить, таблица продолжалась бы бесконечно вниз и вправо.', 'Each row describes one program: on which inputs it halts. If all programs could be listed, the table would go on forever downwards and to the right.'), who: bi('Ручка «Таблица».', 'The knob “Table”.'), whoLabel: bi('Что меняет', 'What changes it') },
-    diag: { title: bi('Диагональ', 'The diagonal'), what: bi('Клетки, где номер строки равен номеру столбца: программа Pi на входе i.', 'The cells where the row number equals the column number: program Pi on input i.'), who: bi('Загорается по клетке за шаг.', 'It lights up one cell per step.'), whoLabel: bi('Как меняется', 'How it changes') },
-    'row-d': { title: bi('Строка D', 'Row D'), what: bi('Диагональ, у которой каждая клетка заменена на обратную. Поэтому D расходится со строкой i в столбце i.', 'The diagonal with each cell replaced by the opposite. So D differs from row i in column i.'), who: bi('Строится шаг за шагом.', 'It is built step by step.'), whoLabel: bi('Как меняется', 'How it changes') },
+    table: { title: bi('Таблица поведения', 'The table of behaviour'), what: bi('Каждая строка описывает одну программу: на каких входах она останавливается. Если бы все программы можно было перечислить, таблица продолжалась бы бесконечно вниз и вправо.', 'Each row describes one program: on which inputs it halts. If all programs could be listed, the table would go on forever downwards and to the right.'), who: bi('Таблицу меняет ручка «Таблица».', 'The table is changed by the knob “Table”.'), whoLabel: bi('Что меняет', 'What changes it') },
+    diag: { title: bi('Диагональ', 'The diagonal'), what: bi('Диагональ составляют клетки, в которых номер строки равен номеру столбца, то есть поведение программы Pi на входе i.', 'The diagonal is made of the cells where the row number equals the column number, that is, the behaviour of program Pi on input i.'), who: bi('Диагональ загорается по одной клетке за шаг.', 'It lights up one cell per step.'), whoLabel: bi('Как меняется', 'How it changes') },
+    'row-d': { title: bi('Строка D', 'Row D'), what: bi('Строка D — это диагональ, в которой каждая клетка заменена на обратную. Поэтому D расходится со строкой i в столбце i.', 'Row D is the diagonal with each cell replaced by the opposite. So D differs from row i in column i.'), who: bi('Строка D строится шаг за шагом.', 'It is built step by step.'), whoLabel: bi('Как меняется', 'How it changes') },
   },
   size: (narrow) => (narrow ? { w: 380, h: 340 } : { w: 860, h: 390 }),
   run: (p) => diagonalRun(p),
@@ -127,11 +127,11 @@ export const diagonalScene: Scene<DS> = {
           cmp.append(text(px + 28 + j * c + (c - 4) / 2, py + k * c + c / 2 + 3, mark(b), 'dx-mono', 0, 'middle'));
         });
       }
-      cmp.append(text(px, py + 2 * c + 20, t(bi(`Расходятся в столбце ${i}.`, `They differ in column ${i}.`)), 'dx-small'));
+      cmp.append(text(px, py + 2 * c + 20, t(bi(`Строки расходятся в столбце ${i}.`, `They differ in column ${i}.`)), 'dx-small'));
       g.append(cmp);
     }
     if (s.done && !v.narrow) g.append(text(x0 + n * c + 40, y0 + 60, t(bi('D нет ни в одной строке', 'D is in no row')), 'dx-big'));
   },
-  delta: (_a, _n, c) => (c.kind === 'param' ? bi('Таблица заменена другой; диагональ строится заново, и приём работает так же.', 'The table is replaced by another; the diagonal is built anew, and the trick works the same way.') : null),
-  done: bi('Переключите таблицу и пройдите построение ещё раз: какой бы ни была таблица, строка D в неё не попадает. Этот приём Кантор применил к бесконечным последовательностям, а Тьюринг — к программам.', 'Switch the table and go through the construction again: whatever the table, row D does not get into it. Cantor applied this trick to infinite sequences, and Turing to programs.'),
+  delta: (_a, _n, c) => (c.kind === 'param' ? bi('Таблицу заменили другой, диагональ строится заново, и приём работает так же.', 'The table has been replaced by another, the diagonal is built anew, and the trick works the same way.') : null),
+  done: bi('Переключите таблицу и пройдите построение ещё раз: какой бы ни была таблица, строка D в неё не попадает. Этот приём Кантор применил к бесконечным последовательностям, а Тьюринг применил его к программам.', 'Switch the table and go through the construction again: whatever the table, row D does not get into it. Cantor applied this trick to infinite sequences, and Turing applied it to programs.'),
 };

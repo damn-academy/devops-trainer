@@ -106,9 +106,9 @@ function mountCourier(el: HTMLElement, p: CourierProps, ctx: WidgetCtx): Mounted
     if (manual.length === pts.length) {
       lens.manual = tourLength(pts, manual);
       const k = crossings(pts, manual).length;
-      status.textContent = t(fmt(bi('Ваш маршрут готов: {l}. {x}', 'Your route is ready: {l}. {x}'), { l: km(lens.manual), x: t(k ? fmt(bi('В нём пересечений: {k}; маршрут с пересечением всегда можно сократить.', 'It has {k} crossings; a route with a crossing can always be shortened.'), { k }) : bi('Пересечений в нём нет.', 'It has no crossings.')) }));
+      status.textContent = t(fmt(bi('Ваш маршрут готов, его длина {l}. {x}', 'Your route is ready, and its length is {l}. {x}'), { l: km(lens.manual), x: t(k ? fmt(bi('Пересечений в маршруте: {k}, а маршрут с пересечением всегда можно сократить.', 'Crossings on the route: {k}, and a route with a crossing can always be shortened.'), { k }) : bi('Пересечений в маршруте нет.', 'The route has no crossings.')) }));
       ctx.record({ kind: 'x.csintro.courier.manual', n: pts.length, length: lens.manual } as never);
-    } else status.textContent = t(fmt(bi('В маршруте {k} адресов из {n}.', '{k} of {n} addresses are on the route.'), { k: manual.length, n: pts.length }));
+    } else status.textContent = t(fmt(bi('В маршрут вошло адресов: {k} из {n}.', '{k} of {n} addresses are on the route.'), { k: manual.length, n: pts.length }));
     draw();
   }
 
@@ -136,7 +136,7 @@ function mountCourier(el: HTMLElement, p: CourierProps, ctx: WidgetCtx): Mounted
     lens.brute = r.length;
     shown = r.order;
     shownWhat = 'brute';
-    status.textContent = t(fmt(bi('Перебор проверил все {c} маршрутов за {d} и нашёл кратчайший: {l}.', 'The search checked all {c} routes in {d} and found the shortest: {l}.'), { c: big(r.tried), d: t(duration(ms)), l: km(r.length) }));
+    status.textContent = t(fmt(bi('Перебор проверил все {c} маршрутов за {d} и нашёл кратчайший маршрут длиной {l}.', 'The search checked all {c} routes in {d} and found the shortest route, {l} long.'), { c: big(r.tried), d: t(duration(ms)), l: km(r.length) }));
     ctx.record({ kind: 'x.csintro.courier.brute', n, tried: r.tried } as never);
     draw();
   }
@@ -146,21 +146,21 @@ function mountCourier(el: HTMLElement, p: CourierProps, ctx: WidgetCtx): Mounted
     shownWhat = 'nn';
     lens.nn = tourLength(pts, shown);
     const k = crossings(pts, shown).length;
-    status.textContent = t(fmt(bi('Ближайший сосед всегда едет к ближайшему ещё не посещённому адресу: {l}. Пересечений: {k}.', 'Nearest neighbour always drives to the nearest address not yet visited: {l}. Crossings: {k}.'), { l: km(lens.nn), k }));
+    status.textContent = t(fmt(bi('Алгоритм ближайшего соседа всегда выбирает ближайший ещё не посещённый адрес и построил маршрут длиной {l}. Пересечений в маршруте: {k}.', 'Nearest neighbour always picks the nearest address not yet visited, and it built a route {l} long. Crossings on the route: {k}.'), { l: km(lens.nn), k }));
     draw();
   }
 
   function untangle(all: boolean) {
     let o = shown ?? (manual.length === pts.length ? manual : null);
-    if (!o) { status.textContent = t(bi('Сначала постройте маршрут: руками или кнопкой «Ближайший сосед».', 'First build a route: by hand or with the Nearest neighbour button.')); return; }
+    if (!o) { status.textContent = t(bi('Сначала постройте маршрут руками или кнопкой «Ближайший сосед».', 'First build a route by hand or with the Nearest neighbour button.')); return; }
     let moves = 0, gain = 0;
     for (let m = twoOptMove(pts, o); m; m = all ? twoOptMove(pts, o) : null) { o = applyTwoOpt(o, m.i, m.j); moves++; gain += m.gain; }
     shown = o;
     shownWhat = 'opt';
     lens.opt = tourLength(pts, o);
     status.textContent = moves
-      ? t(fmt(bi('Шагов 2-opt: {m}. Каждый шаг заменяет два отрезка маршрута двумя другими и разворачивает кусок между ними; маршрут стал короче на {g} и теперь равен {l}.', '2-opt steps: {m}. Each step replaces two legs of the route with two others and reverses the piece between them; the route became shorter by {g} and is now {l}.'), { m: moves, g: km(gain), l: km(lens.opt) }))
-      : t(fmt(bi('Ни одна замена двух отрезков больше не сокращает маршрут: {l}. Это локальный оптимум, он не обязательно кратчайший.', 'No exchange of two legs shortens the route any more: {l}. This is a local optimum, not necessarily the shortest.'), { l: km(lens.opt) }));
+      ? t(fmt(bi('Выполнено шагов 2-opt: {m}. Каждый шаг заменяет два отрезка маршрута двумя другими и разворачивает кусок между ними; маршрут стал короче на {g} и теперь равен {l}.', '2-opt steps: {m}. Each step replaces two legs of the route with two others and reverses the piece between them; the route became shorter by {g} and is now {l}.'), { m: moves, g: km(gain), l: km(lens.opt) }))
+      : t(fmt(bi('Ни одна замена двух отрезков больше не сокращает маршрут, длина которого теперь {l}. Такой маршрут называют локальным оптимумом, и он не обязательно кратчайший.', 'No exchange of two legs shortens the route any more, and its length is now {l}. Such a route is called a local optimum, and it is not necessarily the shortest.'), { l: km(lens.opt) }));
     ctx.record({ kind: 'x.csintro.courier.untangle', moves } as never);
     draw();
   }
@@ -191,7 +191,7 @@ function mountCourier(el: HTMLElement, p: CourierProps, ctx: WidgetCtx): Mounted
     table.replaceChildren(h('table.m13-table.m13-small-table', {}, h('tbody', {},
       h('tr', {}, h('th', { scope: 'row' }, t(bi('Адресов', 'Addresses'))), h('td', {}, t(fmt(bi('{n}, маршрутов {c}', '{n}, routes {c}'), { n: pts.length, c: big(routeCount(pts.length)) })))),
       row(bi('Ваш маршрут', 'Your route'), lens.manual),
-      row(bi('Перебор: кратчайший', 'Search: the shortest'), lens.brute),
+      row(bi('Кратчайший маршрут перебором', 'The shortest route by brute force'), lens.brute),
       row(bi('Ближайший сосед', 'Nearest neighbour'), lens.nn),
       row(bi('После распутывания', 'After untangling'), lens.opt))));
   }

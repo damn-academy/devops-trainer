@@ -17,8 +17,8 @@ export const DS = ['csintro.ds'];
 const noDict: TestSpec = {
   kind: 'structure', id: 'own',
   rules: [
-    { rule: 'dict', must: false, say: bi('Задание — построить хеш-таблицу самому, поэтому словарь Python здесь не годится: он сам и есть хеш-таблица.', 'The task is to build the hash table yourself, so a Python dictionary will not do here: it is itself a hash table.') },
-    { rule: { call: 'dict' }, must: false, say: bi('Задание — построить хеш-таблицу самому, поэтому `dict()` здесь не годится.', 'The task is to build the hash table yourself, so `dict()` will not do here.') },
+    { rule: 'dict', must: false, say: bi('В этом задании хеш-таблицу нужно построить самому, поэтому словарь Python здесь не годится: словарь сам устроен как хеш-таблица.', 'The task is to build the hash table yourself, so a Python dictionary will not do here: it is itself a hash table.') },
+    { rule: { call: 'dict' }, must: false, say: bi('В этом задании хеш-таблицу нужно построить самому, поэтому вызов `dict()` здесь не годится.', 'The task is to build the hash table yourself, so `dict()` will not do here.') },
   ],
 };
 
@@ -33,7 +33,7 @@ export const INSERT_AT: CsTask = {
   id: 'csintro-m11-insert-at',
   title: bi('Вставка в связный список', 'Inserting into a linked list'),
   prompt: bi(
-    'Узел связного списка — словарь с двумя ключами: `"value"` хранит значение, а `"next"` — ссылку на следующий узел или `None` у последнего. Допишите функцию `insert_at(head, k, value)`: она вставляет новый узел со значением `value` так, чтобы он оказался на месте `k` (места считаются с нуля), и возвращает начало списка. При `k == 0` новый узел становится началом. Функция `to_list` уже написана: она проходит по цепочке и собирает значения в обычный список Python, чтобы результат было удобно печатать.',
+    'Узел связного списка хранится в словаре с двумя ключами: `"value"` хранит значение, а `"next"` хранит ссылку на следующий узел или `None`, если узел последний. Допишите функцию `insert_at(head, k, value)`: она вставляет новый узел со значением `value` так, чтобы он оказался на месте `k` (места считаются с нуля), и возвращает начало списка. При `k == 0` новый узел становится началом. Функция `to_list` уже написана: она проходит по цепочке и собирает значения в обычный список Python, чтобы результат было удобно печатать.',
     'A node of a linked list is a dictionary with two keys: `"value"` holds the value, and `"next"` holds a reference to the next node, or `None` in the last one. Complete the function `insert_at(head, k, value)`: it inserts a new node with the value `value` so that it ends up in place `k` (places count from zero) and returns the start of the list. With `k == 0` the new node becomes the start. The function `to_list` is already written: it walks the chain and gathers the values into an ordinary Python list, so that the result is easy to print.'),
   starter: {
     ru: `def insert_at(head, k, value):\n    if k == 0:\n        return {"value": value, "next": head}\n    node = head\n    # дойдите до узла на месте k - 1 и перепишите в нём ссылку "next"\n    ...\n    return head\n\n\n${TO_LIST}${CHAIN_DEMO}`,
@@ -60,7 +60,7 @@ export const BALANCED: CsTask = {
   id: 'csintro-m11-balanced',
   title: bi('Проверка скобок стеком', 'Checking brackets with a stack'),
   prompt: bi(
-    'В накладных склада формулы записывают со скобками трёх видов: `()`, `[]` и `{}`. Напишите функцию `balanced(s)`, которая возвращает `True`, если каждая скобка в строке `s` закрыта скобкой того же вида и в правильном порядке, и `False` иначе; другие символы не важны. Идите по строке слева направо: открывающую скобку кладите в стек, а встретив закрывающую, снимайте со стека верхнюю и сравнивайте виды. В конце стек должен остаться пустым.',
+    'В накладных склада формулы записывают со скобками трёх видов: `()`, `[]` и `{}`. Напишите функцию `balanced(s)`, которая возвращает `True`, если каждая скобка в строке `s` закрыта скобкой того же вида и в правильном порядке, и `False` в остальных случаях. Другие символы при проверке не учитываются. Идите по строке слева направо: открывающую скобку кладите в стек, а встретив закрывающую, снимайте со стека верхнюю и сравнивайте виды. В конце стек должен остаться пустым.',
     'The warehouse’s waybills write formulas with brackets of three kinds: `()`, `[]` and `{}`. Write a function `balanced(s)` that returns `True` if every bracket in the string `s` is closed by a bracket of the same kind and in the right order, and `False` otherwise; other characters do not matter. Go through the string from left to right: push an opening bracket onto the stack, and on meeting a closing one, pop the top bracket off the stack and compare the kinds. At the end the stack must be empty.'),
   starter: 'def balanced(s):\n    stack = []\n    for ch in s:\n        ...\n    return ...\n\n\nprint(balanced("(a[b]{c})"), balanced("(]"), balanced("(("))\n',
   tests: [
@@ -82,7 +82,7 @@ export const SERVE: CsTask = {
   id: 'csintro-m11-serve',
   title: bi('Очередь заказов', 'The order queue'),
   prompt: bi(
-    'Заказы склада обрабатывают в порядке поступления. Функция `serve(events)` получает список событий: строка с номером заказа значит, что заказ пришёл, а строка `"next"` — что освободился сборщик и берёт следующий заказ, если очередь не пуста. Верните список заказов в том порядке, в каком их взяли. Возьмите очередь `deque` из модуля `collections`: `append` ставит заказ в конец, а `popleft` забирает из начала.',
+    'Заказы склада обрабатывают в порядке поступления. Функция `serve(events)` получает список событий: строка с номером заказа значит, что заказ пришёл, а строка `"next"` значит, что освободился сборщик и берёт следующий заказ, если очередь не пуста. Верните список заказов в том порядке, в каком их взяли. Возьмите очередь `deque` из модуля `collections`: `append` ставит заказ в конец, а `popleft` забирает из начала.',
     'The warehouse processes orders in the order they arrive. The function `serve(events)` gets a list of events: a string with an order number means the order has arrived, and the string `"next"` means a picker is free and takes the next order, if the queue is not empty. Return the list of orders in the order they were taken. Use the queue `deque` from the module `collections`: `append` puts an order at the end, and `popleft` takes one from the front.'),
   starter: 'from collections import deque\n\n\ndef serve(events):\n    line = deque()\n    served = []\n    for e in events:\n        ...\n    return served\n\n\nprint(serve(["order-1", "order-2", "next", "order-3", "next", "next", "next"]))\n',
   tests: [
@@ -105,7 +105,7 @@ export const HASH_TABLE: CsTask = {
   id: 'csintro-m11-hash-table',
   title: bi('Своя хеш-таблица с цепочками', 'A hash table with chains of your own'),
   prompt: bi(
-    'Таблица — список из `size` ячеек, и каждая ячейка — список пар `[ключ, значение]`, то есть цепочка. Хеш-функция `my_hash` уже написана: она проходит по символам артикула и превращает его в номер ячейки от 0 до `size − 1`. Допишите `put(table, key, value)`: если ключ уже есть в его ячейке, замените значение, иначе добавьте пару в конец цепочки. Допишите `get(table, key)`: верните значение ключа или `None`, если ключа нет. Словарями Python пользоваться нельзя: проверка сравнит ответы вашей таблицы со словарём на случайных последовательностях операций.',
+    'Таблица хранится как список из `size` ячеек, и каждая ячейка хранит список пар `[ключ, значение]`, то есть цепочку. Хеш-функция `my_hash` уже написана: она проходит по символам артикула и превращает его в номер ячейки от 0 до `size − 1`. Допишите `put(table, key, value)`: если ключ уже есть в его ячейке, замените значение, иначе добавьте пару в конец цепочки. Допишите `get(table, key)`: верните значение ключа или `None`, если ключа нет. Словарями Python пользоваться нельзя: проверка сравнит ответы вашей таблицы со словарём на случайных последовательностях операций.',
     'The table is a list of `size` slots, and each slot is a list of pairs `[key, value]`, that is, a chain. The hash function `my_hash` is already written: it goes through the characters of an article code and turns it into a slot number from 0 to `size − 1`. Complete `put(table, key, value)`: if the key is already in its slot, replace the value, otherwise append the pair to the end of the chain. Complete `get(table, key)`: return the key’s value, or `None` if the key is not there. Python dictionaries may not be used: the check compares your table’s answers with a dictionary on random sequences of operations.'),
   starter: {
     ru: `def my_hash(key, size):\n    h = 0\n    for ch in key:\n        h = (h * 31 + ord(ch)) % size\n    return h\n\n\ndef make_table(size):\n    return [[] for _ in range(size)]\n\n\ndef put(table, key, value):\n    bucket = table[my_hash(key, len(table))]\n    # найдите пару с этим ключом или добавьте новую\n    ...\n\n\ndef get(table, key):\n    bucket = table[my_hash(key, len(table))]\n    ...\n${HASH_DEMO}`,
@@ -131,13 +131,13 @@ export const TREE_SORT_TASK: CsTask = {
   id: 'csintro-m11-tree',
   title: bi('Двоичное дерево поиска', 'A binary search tree'),
   prompt: bi(
-    'Узел дерева — словарь с ключами `"key"`, `"left"` и `"right"`; пустое поддерево — `None`. Допишите две рекурсивные функции. `insert(node, key)` вставляет ключ в дерево с корнем `node` и возвращает корень: меньший ключ уходит в левое поддерево, больший — в правое, а ключ, который уже есть, не добавляется второй раз. `inorder(node)` возвращает ключи дерева в порядке обхода: сначала левое поддерево, потом сам узел, потом правое. Функция `tree_sort` уже написана: она вставляет ключи по одному и обходит дерево, и проверка сравнит её ответ с упорядоченным списком различных ключей.',
+    'Узел дерева хранится в словаре с ключами `"key"`, `"left"` и `"right"`, а пустое поддерево обозначается значением `None`. Допишите две рекурсивные функции. `insert(node, key)` вставляет ключ в дерево с корнем `node` и возвращает корень: меньший ключ уходит в левое поддерево, больший уходит в правое, а ключ, который уже есть, не добавляется второй раз. `inorder(node)` возвращает ключи дерева в порядке обхода: сначала левое поддерево, потом сам узел, потом правое. Функция `tree_sort` уже написана: она вставляет ключи по одному и обходит дерево, и проверка сравнит её ответ с упорядоченным списком различных ключей.',
     'A node of the tree is a dictionary with the keys `"key"`, `"left"` and `"right"`; an empty subtree is `None`. Complete two recursive functions. `insert(node, key)` inserts a key into the tree rooted at `node` and returns the root: a smaller key goes into the left subtree, a larger one into the right, and a key that is already there is not added a second time. `inorder(node)` returns the keys of the tree in traversal order: first the left subtree, then the node itself, then the right subtree. The function `tree_sort` is already written: it inserts the keys one by one and walks the tree, and the check compares its answer with the sorted list of distinct keys.'),
   starter: 'def insert(node, key):\n    if node is None:\n        return {"key": key, "left": None, "right": None}\n    ...\n    return node\n\n\ndef inorder(node):\n    if node is None:\n        return []\n    ...\n' + TREE_SORT,
   tests: [
     { kind: 'values', id: 'example', fn: 'tree_sort', cases: [{ args: [[50, 30, 70, 20, 40, 60, 80, 30]], expect: [20, 30, 40, 50, 60, 70, 80] }, { args: [[]], expect: [] }] },
     { kind: 'property', id: 'random', fn: 'tree_sort', ref: 'def tree_sort(keys):\n    return sorted(set(keys))\n', gen: KEYS_GEN, count: 80 },
-    { kind: 'structure', id: 'recursive', rules: [{ rule: 'recursion', fn: 'insert', say: bi('Функция `insert` должна вызывать сама себя: дерево состоит из меньших деревьев, и вставка в него — вставка в одно из поддеревьев.', 'The function `insert` must call itself: a tree consists of smaller trees, and inserting into it is inserting into one of the subtrees.') }] },
+    { kind: 'structure', id: 'recursive', rules: [{ rule: 'recursion', fn: 'insert', say: bi('Функция `insert` должна вызывать сама себя: дерево состоит из меньших деревьев, и вставка в дерево сводится к вставке в одно из поддеревьев.', 'The function `insert` must call itself: a tree consists of smaller trees, and inserting into it is inserting into one of the subtrees.') }] },
   ],
   pass: [TREE_REF + TREE_SORT],
   fail: [
@@ -156,13 +156,13 @@ export const URGENT: CsTask = {
   id: 'csintro-m11-urgent',
   title: bi('Срочные заказы первыми', 'Urgent orders first'),
   prompt: bi(
-    'У каждого заказа есть срочность — число от 1 до 9, и чем меньше число, тем срочнее заказ. Функция `urgent_first(events)` получает список событий: число значит, что пришёл заказ такой срочности, а строка `"serve"` — что сборщик берёт самый срочный из ждущих заказов, если они есть. Верните список срочностей в том порядке, в каком заказы взяли. Храните ждущие заказы в куче модуля `heapq`: `heapq.heappush(heap, x)` кладёт число, а `heapq.heappop(heap)` забирает наименьшее.',
+    'У каждого заказа есть срочность — число от 1 до 9, и чем меньше число, тем срочнее заказ. Функция `urgent_first(events)` получает список событий: число значит, что пришёл заказ такой срочности, а строка `"serve"` значит, что сборщик берёт самый срочный из ждущих заказов, если они есть. Верните список срочностей в том порядке, в каком заказы взяли. Храните ждущие заказы в куче модуля `heapq`: `heapq.heappush(heap, x)` кладёт число, а `heapq.heappop(heap)` забирает наименьшее.',
     'Each order has an urgency, a number from 1 to 9, and the smaller the number, the more urgent the order. The function `urgent_first(events)` gets a list of events: a number means an order of that urgency has arrived, and the string `"serve"` means a picker takes the most urgent waiting order, if there is one. Return the list of urgencies in the order the orders were taken. Keep the waiting orders in a heap of the module `heapq`: `heapq.heappush(heap, x)` puts a number in, and `heapq.heappop(heap)` takes the smallest out.'),
   starter: 'import heapq\n\n\ndef urgent_first(events):\n    heap = []\n    served = []\n    for e in events:\n        ...\n    return served\n\n\nprint(urgent_first([5, 2, 8, "serve", 1, "serve", "serve", "serve"]))\n',
   tests: [
     { kind: 'values', id: 'example', fn: 'urgent_first', cases: [{ args: [[5, 2, 8, 'serve', 1, 'serve', 'serve', 'serve']], expect: [2, 1, 5, 8] }, { args: [['serve']], expect: [] }] },
     { kind: 'property', id: 'random', fn: 'urgent_first', ref: URGENT_REF, gen: URGENT_GEN, count: 80 },
-    { kind: 'structure', id: 'heap', rules: [{ rule: { call: 'heapq.heappop' }, say: bi('Задание — научиться работать с кучей, поэтому самый срочный заказ нужно забирать вызовом `heapq.heappop`.', 'The task is to learn to work with a heap, so the most urgent order has to be taken with a call of `heapq.heappop`.') }] },
+    { kind: 'structure', id: 'heap', rules: [{ rule: { call: 'heapq.heappop' }, say: bi('Это задание учит работать с кучей, поэтому самый срочный заказ нужно забирать вызовом `heapq.heappop`.', 'The task is to learn to work with a heap, so the most urgent order has to be taken with a call of `heapq.heappop`.') }] },
   ],
   pass: [`${URGENT_REF}\n\nprint(urgent_first([5, 2, 8, "serve", 1, "serve", "serve", "serve"]))\n`],
   fail: [
@@ -181,7 +181,7 @@ export const LAB_DESK: CsTask = {
   id: 'csintro-m11-lab-desk',
   title: bi('Стопка возвратов и очередь заказов', 'The returns pile and the order queue'),
   prompt: bi(
-    'Обе функции получают список событий: строка с номером — пришла вещь, строка `"take"` — работник берёт следующую вещь, если она есть. `returns_desk(events)` обслуживает стопку возвратов: первой берут вещь, положенную последней. `order_line(events)` обслуживает очередь заказов: первым берут заказ, пришедший раньше всех. Каждая функция возвращает список взятых вещей по порядку.',
+    'Обе функции получают список событий: строка с номером значит, что пришла вещь, а строка `"take"` значит, что работник берёт следующую вещь, если она есть. `returns_desk(events)` обслуживает стопку возвратов: первой берут вещь, положенную последней. `order_line(events)` обслуживает очередь заказов: первым берут заказ, пришедший раньше всех. Каждая функция возвращает список взятых вещей по порядку.',
     'Both functions get a list of events: a string with a number means an item has arrived, and the string `"take"` means a worker takes the next item, if there is one. `returns_desk(events)` serves the returns pile: the item put down last is taken first. `order_line(events)` serves the order queue: the order that arrived earliest is taken first. Each function returns the list of items taken, in order.'),
   starter: 'from collections import deque\n\n\ndef returns_desk(events):\n    pile = []\n    done = []\n    ...\n    return done\n\n\ndef order_line(events):\n    line = deque()\n    done = []\n    ...\n    return done\n' + DESK_DEMO,
   tests: [
@@ -200,7 +200,7 @@ export const LAB_TABLE: CsTask = {
   id: 'csintro-m11-lab-table',
   title: bi('Поиск по артикулу', 'Lookup by article code'),
   prompt: bi(
-    'Напишите хеш-таблицу артикулов без словарей Python: `make_table()` создаёт пустую таблицу, `put(table, key, value)` кладёт или заменяет значение, `get(table, key)` возвращает значение или `None`, `remove(table, key)` удаляет ключ, а если ключа нет, ничего не делает. Как устроить таблицу внутри, решаете вы; хеш-функция из урока 11.3 годится. Проверка положит в таблицу 10 000 артикулов и найдёт каждый: в среднем при поиске искомый ключ должен сравниваться не больше чем с тремя ключами таблицы. Значит, таблица должна сама добавлять ячейки, когда ключей становится много.',
+    'Напишите хеш-таблицу артикулов без словарей Python: `make_table()` создаёт пустую таблицу, `put(table, key, value)` кладёт или заменяет значение, `get(table, key)` возвращает значение или `None`, `remove(table, key)` удаляет ключ, а если ключа нет, ничего не делает. Как устроить таблицу внутри, решаете вы, а хеш-функция из урока 11.3 для этого годится. Проверка положит в таблицу 10 000 артикулов и найдёт каждый: в среднем при поиске искомый ключ должен сравниваться не больше чем с тремя ключами таблицы. Значит, таблица должна сама добавлять ячейки, когда ключей становится много.',
     'Write a hash table of article codes without Python dictionaries: `make_table()` creates an empty table, `put(table, key, value)` puts in or replaces a value, `get(table, key)` returns the value or `None`, and `remove(table, key)` deletes a key and does nothing if the key is not there. How the table is arranged inside is up to you; the hash function from lesson 11.3 will do. The check puts 10,000 article codes into the table and looks each one up: on average a lookup must compare the key with at most three keys of the table. So the table has to add slots by itself when there get to be many keys.'),
   starter: 'def my_hash(key, size):\n    h = 0\n    for ch in key:\n        h = (h * 31 + ord(ch)) % size\n    return h\n\n\ndef make_table():\n    ...\n\n\ndef put(table, key, value):\n    ...\n\n\ndef get(table, key):\n    ...\n\n\ndef remove(table, key):\n    ...\n' + LAB_TABLE_DEMO,
   tests: [{ kind: 'layer:csintro.ds.table', id: 'table', count: 80, remove: true, probes: { n: 10000, max: 3 } } satisfies TableTest, noDict],
@@ -218,7 +218,7 @@ export const LAB_TREE: CsTask = {
   id: 'csintro-m11-lab-tree',
   title: bi('Каталог артикулов по порядку', 'The catalogue of article codes in order'),
   prompt: bi(
-    'Каталогу нужен список артикулов по возрастанию, который обновляется при каждом новом товаре. Напишите `insert(node, key)` и `inorder(node)` для двоичного дерева поиска, как в уроке 11.4: узел — словарь с ключами `"key"`, `"left"` и `"right"`, повторный ключ не добавляется. Функция `tree_sort` вставляет ключи и обходит дерево; проверка сравнит её ответ с упорядоченным списком различных ключей на случайных наборах.',
+    'Каталогу нужен список артикулов по возрастанию, который обновляется при каждом новом товаре. Напишите `insert(node, key)` и `inorder(node)` для двоичного дерева поиска, как в уроке 11.4: узел хранится в словаре с ключами `"key"`, `"left"` и `"right"`, а повторный ключ не добавляется. Функция `tree_sort` вставляет ключи и обходит дерево, а проверка сравнит её ответ с упорядоченным списком различных ключей на случайных наборах.',
     'The catalogue needs the list of article codes in ascending order, updated with every new product. Write `insert(node, key)` and `inorder(node)` for a binary search tree, as in lesson 11.4: a node is a dictionary with the keys `"key"`, `"left"` and `"right"`, and a repeated key is not added. The function `tree_sort` inserts the keys and walks the tree; the check compares its answer with the sorted list of distinct keys on random sets.'),
   starter: 'def insert(node, key):\n    ...\n\n\ndef inorder(node):\n    ...\n' + TREE_SORT,
   goals: [{ id: 'tree', label: bi('Цель 3: двоичное дерево поиска выдаёт ключи по порядку', 'Goal 3: the binary search tree gives the keys in order'), check: { when: 'code.tasks[id=csintro-m11-lab-tree].tests[id=random].pass = true && code.tasks[id=csintro-m11-lab-tree].tests[id=example].pass = true' } }],
@@ -232,7 +232,7 @@ export const EXAM_IMPL_A: CsTask = {
   id: 'csintro.exam.m11.impl-a',
   title: bi('Кнопка «Назад» в каталоге', 'The Back button of the catalogue'),
   prompt: bi(
-    'Каталог склада запоминает открытые страницы. Функция `back_pages(actions)` получает список действий: имя страницы значит, что её открыли, а `"back"` — что нажали «Назад» и каталог вернулся на предыдущую страницу. Если открыта только одна страница, «Назад» оставляет её на месте, а если не открыто ни одной, показывает `None`. Верните список страниц, которые каталог показал после каждого нажатия «Назад».',
+    'Каталог склада запоминает открытые страницы. Функция `back_pages(actions)` получает список действий: имя страницы значит, что её открыли, а строка `"back"` значит, что нажали «Назад» и каталог вернулся на предыдущую страницу. Если открыта только одна страница, «Назад» оставляет её на месте, а если не открыто ни одной, показывает `None`. Верните список страниц, которые каталог показал после каждого нажатия «Назад».',
     'The warehouse catalogue remembers the pages opened. The function `back_pages(actions)` gets a list of actions: a page name means the page was opened, and `"back"` means Back was pressed and the catalogue returned to the previous page. If only one page is open, Back leaves it in place, and if none is open, it shows `None`. Return the list of pages the catalogue showed after each press of Back.'),
   starter: 'def back_pages(actions):\n    ...\n',
   tests: [
@@ -249,7 +249,7 @@ export const EXAM_IMPL_B: CsTask = {
   id: 'csintro.exam.m11.impl-b',
   title: bi('Высота дерева поиска', 'The height of a search tree'),
   prompt: bi(
-    'Напишите функцию `tree_height(keys)`: она вставляет ключи по порядку в пустое двоичное дерево поиска (повторный ключ не добавляется) и возвращает высоту дерева — число узлов на самом длинном пути от корня до листа. У пустого дерева высота 0, у дерева из одного узла — 1.',
+    'Напишите функцию `tree_height(keys)`: она вставляет ключи по порядку в пустое двоичное дерево поиска (повторный ключ не добавляется) и возвращает высоту дерева — число узлов на самом длинном пути от корня до листа. У пустого дерева высота равна 0, а у дерева из одного узла она равна 1.',
     'Write a function `tree_height(keys)`: it inserts the keys in order into an empty binary search tree (a repeated key is not added) and returns the height of the tree, the number of nodes on the longest path from the root to a leaf. An empty tree has height 0, and a tree of one node has height 1.'),
   starter: 'def tree_height(keys):\n    ...\n',
   tests: [
@@ -272,7 +272,7 @@ export const EXAM_DICT_A: CsTask = {
   tests: [
     { kind: 'values', id: 'example', fn: 'first_seen', cases: [{ args: [['B-2', 'A-1', 'B-2', 'C-3', 'A-1']], expect: ['B-2', 'A-1', 'C-3'] }, { args: [[]], expect: [] }] },
     { kind: 'property', id: 'random', fn: 'first_seen', ref: FIRST_SEEN_REF, gen: 'def gen(rng, i):\n    return [[rng.choice(["A-1", "B-2", "C-3", "D-4", "E-5", "F-6", "G-7"]) for _ in range(rng.randint(0, 30))]]\n', count: 80 },
-    { kind: 'structure', id: 'dict', rules: [{ rule: 'dict', say: bi('Задание — разобраться по документации, как словарь хранит порядок ключей, поэтому решение должно строить словарь.', 'The task is to learn from the documentation how a dictionary keeps the order of its keys, so the solution has to build a dictionary.') }] },
+    { kind: 'structure', id: 'dict', rules: [{ rule: 'dict', say: bi('В этом задании нужно выяснить по документации, как словарь хранит порядок ключей, поэтому решение должно строить словарь.', 'The task is to learn from the documentation how a dictionary keeps the order of its keys, so the solution has to build a dictionary.') }] },
   ],
   pass: ['def first_seen(scans):\n    seen = {}\n    for s in scans:\n        if s not in seen:\n            seen[s] = True\n    return list(seen)\n', 'def first_seen(scans):\n    return list({s: 0 for s in scans})\n'],
   fail: ['def first_seen(scans):\n    return sorted(set(scans))\n', 'def first_seen(scans):\n    seen = {}\n    for s in scans:\n        seen[s] = True\n    return sorted(seen)\n'],
@@ -284,13 +284,13 @@ export const EXAM_DICT_B: CsTask = {
   id: 'csintro.exam.m11.dict-b',
   title: bi('Товары по стеллажам', 'Products by rack'),
   prompt: bi(
-    'Список `items` состоит из пар `[товар, стеллаж]`. Напишите функцию `by_shelf(items)`, которая возвращает список пар `[стеллаж, [товары]]`: стеллажи идут в том порядке, в каком каждый встретился впервые, а товары внутри стеллажа — в порядке списка. В курсе не говорилось, в каком порядке словарь Python хранит ключи: найдите в документации Python, что об этом гарантирует тип `dict`, и соберите группы в словаре.',
+    'Список `items` состоит из пар `[товар, стеллаж]`. Напишите функцию `by_shelf(items)`, которая возвращает список пар `[стеллаж, [товары]]`: стеллажи идут в том порядке, в каком каждый встретился впервые, а товары внутри стеллажа идут в порядке исходного списка. В курсе не говорилось, в каком порядке словарь Python хранит ключи: найдите в документации Python, что об этом гарантирует тип `dict`, и соберите группы в словаре.',
     'The list `items` consists of pairs `[product, rack]`. Write a function `by_shelf(items)` that returns a list of pairs `[rack, [products]]`: the racks come in the order in which each first occurred, and the products within a rack in the order of the list. The course has not said in what order a Python dictionary keeps its keys: find in the Python documentation what the type `dict` guarantees about this, and gather the groups in a dictionary.'),
   starter: 'def by_shelf(items):\n    ...\n',
   tests: [
     { kind: 'values', id: 'example', fn: 'by_shelf', cases: [{ args: [[['saw', 'R7'], ['glue', 'R2'], ['nails', 'R7']]], expect: [['R7', ['saw', 'nails']], ['R2', ['glue']]] }, { args: [[]], expect: [] }] },
     { kind: 'property', id: 'random', fn: 'by_shelf', ref: GROUP_REF, gen: 'def gen(rng, i):\n    return [[["p%d" % k, rng.choice(["R1", "R2", "R3", "R4", "R5"])] for k in range(rng.randint(0, 20))]]\n', count: 80 },
-    { kind: 'structure', id: 'dict', rules: [{ rule: 'dict', say: bi('Задание — разобраться по документации, как словарь хранит порядок ключей, поэтому решение должно строить словарь.', 'The task is to learn from the documentation how a dictionary keeps the order of its keys, so the solution has to build a dictionary.') }] },
+    { kind: 'structure', id: 'dict', rules: [{ rule: 'dict', say: bi('В этом задании нужно выяснить по документации, как словарь хранит порядок ключей, поэтому решение должно строить словарь.', 'The task is to learn from the documentation how a dictionary keeps the order of its keys, so the solution has to build a dictionary.') }] },
   ],
   pass: [GROUP_REF],
   fail: [GROUP_REF.replace('for s, names in shelves.items()]', 'for s, names in sorted(shelves.items())]')],

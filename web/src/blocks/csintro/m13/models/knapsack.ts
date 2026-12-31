@@ -59,18 +59,18 @@ function mountKnapsack(el: HTMLElement, ctx: WidgetCtx): Mounted {
   const cellOf = (k: number): [number, number] => [Math.floor(k / (cap + 1)), k % (cap + 1)];
 
   function intro() {
-    status.textContent = t(bi('Строка «первые i товаров», столбец — грузоподъёмность. Верхняя строка без товаров заполнена нулями. Нажимайте «Шаг», чтобы заполнять клетки по одной.', 'A row is “the first i goods”, a column is a capacity. The top row, with no goods, is filled with zeros. Press Step to fill the cells one by one.'));
+    status.textContent = t(bi('Каждая строка таблицы соответствует первым i товарам, а каждый столбец соответствует грузоподъёмности фургона. Верхняя строка, где товаров ещё нет, заполнена нулями. Нажимайте «Шаг», чтобы заполнять клетки по одной.', 'Each row of the table stands for the first i goods, and each column stands for a capacity of the van. The top row, with no goods yet, is filled with zeros. Press Step to fill the cells one by one.'));
   }
 
   function explain(i: number, w: number): string {
     const src = knapsackSources(items, i, w);
-    if (!src) return t(fmt(bi('Без товаров в фургон ничего не положить: ценность 0 при грузоподъёмности {w}.', 'With no goods nothing goes into the van: value 0 at capacity {w}.'), { w }));
+    if (!src) return t(fmt(bi('Когда товаров нет, в фургон нечего положить, поэтому при грузоподъёмности {w} ценность груза равна 0.', 'With no goods there is nothing to put into the van, so at capacity {w} the value of the load is 0.'), { w }));
     const it = items[i - 1];
     const skip = table[src.skip[0]][src.skip[1]].value;
     const v = table[i][w].value;
-    if (!src.take) return t(fmt(bi('Товар «{n}» весит {wt} и в грузоподъёмность {w} не помещается, поэтому значение берётся из клетки сверху: {s}.', 'The good “{n}” weighs {wt} and does not fit into capacity {w}, so the value comes from the cell above: {s}.'), { n: name(i - 1), wt: it.weight, w, s: skip }));
+    if (!src.take) return t(fmt(bi('Товар «{n}» весит {wt} и в грузоподъёмность {w} не помещается, поэтому значение {s} берётся из клетки сверху.', 'The good “{n}” weighs {wt} and does not fit into capacity {w}, so the value {s} comes from the cell above.'), { n: name(i - 1), wt: it.weight, w, s: skip }));
     const take = table[src.take[0]][src.take[1]].value;
-    return t(fmt(bi('Либо не брать «{n}»: тогда лучшее — клетка сверху, {s}. Либо взять его: остаётся грузоподъёмность {r}, лучшее для неё без этого товара — {t}, и вместе с ценностью {v} выходит {tv}. Берём большее: {res}.', 'Either leave “{n}” out: then the best is the cell above, {s}. Or take it: capacity {r} is left, the best for it without this good is {t}, and together with the value {v} that makes {tv}. The larger is taken: {res}.'), { n: name(i - 1), s: skip, r: w - it.weight, t: take, v: it.value, tv: take + it.value, res: v }));
+    return t(fmt(bi('Товар «{n}» можно не брать, и тогда лучшая ценность равна числу в клетке сверху, {s}. Можно взять этот товар: тогда остаётся грузоподъёмность {r}, лучшая ценность для неё без этого товара равна {t}, и вместе с ценностью товара {v} получается {tv}. В клетку записывается большее из двух чисел, {res}.', 'The good “{n}” can be left out, and then the best value is the number in the cell above, {s}. Or the good can be taken: then capacity {r} is left, the best value for it without this good is {t}, and together with the good’s value {v} that makes {tv}. The cell gets the larger of the two numbers, {res}.'), { n: name(i - 1), s: skip, r: w - it.weight, t: take, v: it.value, tv: take + it.value, res: v }));
   }
 
   function step() {
@@ -80,7 +80,7 @@ function mountKnapsack(el: HTMLElement, ctx: WidgetCtx): Mounted {
     sel = [i, w];
     status.textContent = explain(i, w);
     draw();
-    if (filled === total) status.textContent += ' ' + t(bi('Таблица заполнена: в правом нижнем углу лучшая ценность для всех товаров и полного фургона.', 'The table is filled: the bottom right corner holds the best value for all the goods and the full van.'));
+    if (filled === total) status.textContent += ' ' + t(bi('Таблица заполнена. В правом нижнем углу стоит лучшая ценность груза, если выбирать из всех товаров и загружать фургон полностью.', 'The table is filled. The bottom right corner holds the best value of a load chosen from all the goods for the van’s full capacity.'));
   }
 
   function showPick() {
@@ -88,9 +88,9 @@ function mountKnapsack(el: HTMLElement, ctx: WidgetCtx): Mounted {
     const best = knapsackPick(items, table);
     const greedy = greedyLoad(items, cap);
     const sum = (ix: number[], f: 'weight' | 'value') => ix.reduce((a, i) => a + items[i][f], 0);
-    pick.textContent = t(fmt(bi('Лучшая загрузка: {b} (вес {bw}, ценность {bv}). Жадная загрузка по ценности на единицу веса: {g} (вес {gw}, ценность {gv}).', 'The best load: {b} (weight {bw}, value {bv}). The greedy load by value per unit of weight: {g} (weight {gw}, value {gv}).'),
+    pick.textContent = t(fmt(bi('Лучшая загрузка состоит из товаров {b} (вес {bw}, ценность {bv}). Жадная загрузка, которая выбирает товары по ценности на единицу веса, состоит из товаров {g} (вес {gw}, ценность {gv}).', 'The best load consists of {b} (weight {bw}, value {bv}). The greedy load, which picks goods by value per unit of weight, consists of {g} (weight {gw}, value {gv}).'),
       { b: best.map(name).join(', '), bw: sum(best, 'weight'), bv: sum(best, 'value'), g: greedy.map(name).join(', '), gw: sum(greedy, 'weight'), gv: sum(greedy, 'value') }));
-    status.textContent = t(bi('Загрузку читают с правого нижнего угла: если число в клетке отличается от клетки сверху, товар этой строки взят, и мы переходим на строку выше и левее на его вес.', 'The load is read from the bottom right corner: if the number in a cell differs from the cell above, the good of this row was taken, and we move one row up and left by its weight.'));
+    status.textContent = t(bi('Загрузку читают от правого нижнего угла. Если число в клетке отличается от числа в клетке сверху, товар этой строки взят, и чтение переходит на строку выше и на столько столбцов левее, сколько весит этот товар.', 'The load is read from the bottom right corner. If the number in a cell differs from the number in the cell above, the good of this row was taken, and the reading moves one row up and as many columns left as the good weighs.'));
     ctx.record({ kind: 'x.csintro.knapsack.picked', value: sum(best, 'value') } as never);
     ctx.complete();
   }
@@ -98,14 +98,14 @@ function mountKnapsack(el: HTMLElement, ctx: WidgetCtx): Mounted {
   function draw() {
     const src = sel ? knapsackSources(items, sel[0], sel[1]) : null;
     const isSrc = (i: number, w: number) => !!src && ((src.skip[0] === i && src.skip[1] === w) || (!!src.take && src.take[0] === i && src.take[1] === w));
-    const head = h('tr', {}, h('th', { scope: 'col' }, t(bi('товары ↓, вес →', 'goods ↓, weight →'))), ...Array.from({ length: cap + 1 }, (_, w) => h('th', { scope: 'col' }, String(w))));
+    const head = h('tr', {}, h('th', { scope: 'col' }, t(bi('товары ↓, грузоподъёмность →', 'goods ↓, capacity →'))), ...Array.from({ length: cap + 1 }, (_, w) => h('th', { scope: 'col' }, String(w))));
     const rows = Array.from({ length: items.length + 1 }, (_, i) => h('tr', {},
       h('th', { scope: 'row' }, i === 0 ? t(bi('ничего', 'nothing')) : t(fmt(bi('+ {n}', '+ {n}'), { n: name(i - 1) }))),
       ...Array.from({ length: cap + 1 }, (_, w) => {
         const k = i * (cap + 1) + w;
         const done = k < filled;
         const cls = `.m13-cell${done ? '' : '.is-empty'}${sel && sel[0] === i && sel[1] === w ? '.is-sel' : ''}${isSrc(i, w) ? '.is-src' : ''}${done && table[i][w].take ? '.is-take' : ''}`;
-        return h('td', {}, h(`button${cls}`, { type: 'button', disabled: !done, 'aria-label': done ? t(fmt(bi('Клетка: первые {i} товаров, вес {w}, ценность {v}', 'Cell: first {i} goods, weight {w}, value {v}'), { i, w, v: table[i][w].value })) : t(bi('ещё не заполнена', 'not filled yet')), onclick: () => { sel = [i, w]; status.textContent = explain(i, w); draw(); } }, done ? String(table[i][w].value) : '·'));
+        return h('td', {}, h(`button${cls}`, { type: 'button', disabled: !done, 'aria-label': done ? t(fmt(bi('Клетка для первых товаров в количестве {i} и грузоподъёмности {w}, ценность {v}', 'Cell for the first {i} goods and capacity {w}, value {v}'), { i, w, v: table[i][w].value })) : t(bi('ещё не заполнена', 'not filled yet')), onclick: () => { sel = [i, w]; status.textContent = explain(i, w); draw(); } }, done ? String(table[i][w].value) : '·'));
       })));
     grid.replaceChildren(h('table.m13-table', {}, h('thead', {}, head), h('tbody', {}, ...rows)));
     (btnStep as HTMLButtonElement).disabled = filled >= total;

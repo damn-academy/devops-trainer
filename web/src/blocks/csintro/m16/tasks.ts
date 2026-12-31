@@ -30,8 +30,8 @@ export const CHURCH_PY: CsTask = {
   id: 'csintro-m16-church-py',
   title: bi('Числа Чёрча на Python', 'Church numerals in Python'),
   prompt: bi(
-    'В программе уже есть `ZERO` и `SUCC`, записанные через `lambda`, и функция `to_int`, которая превращает число Чёрча в обычное число: она применяет «прибавить единицу» n раз к нулю. Допишите `PLUS` и `MULT` так же, как в редукторе: `PLUS` получает m, затем n и возвращает число, которое применяет f сначала n раз, а затем ещё m раз; `MULT` повторяет «применить f n раз» m раз. Функции `plus_ints` и `mult_ints` внизу менять не нужно: по ним работает проверка.',
-    'The program already has `ZERO` and `SUCC` written with `lambda`, and the function `to_int`, which turns a Church numeral into an ordinary number: it applies “add one” n times to zero. Complete `PLUS` and `MULT` as in the reducer: `PLUS` takes m, then n and returns a numeral that applies f first n times and then m more times; `MULT` repeats “apply f n times” m times. You do not need to change the functions `plus_ints` and `mult_ints` at the bottom: the check works through them.',
+    'В программе уже есть `ZERO` и `SUCC`, записанные через `lambda`, и функция `to_int`, которая превращает число Чёрча в обычное число: она применяет «прибавить единицу» n раз к нулю. Допишите `PLUS` и `MULT` так же, как в редукторе: `PLUS` получает m, затем n и возвращает число, которое применяет f сначала n раз, а затем ещё m раз. Функция `MULT` повторяет «применить f n раз» m раз. Функции `plus_ints` и `mult_ints` внизу менять не нужно: их вызывает проверка.',
+    'The program already has `ZERO` and `SUCC` written with `lambda`, and the function `to_int`, which turns a Church numeral into an ordinary number: it applies “add one” n times to zero. Complete `PLUS` and `MULT` as in the reducer: `PLUS` takes m, then n and returns a numeral that applies f first n times and then m more times. `MULT` repeats “apply f n times” m times. You do not need to change the functions `plus_ints` and `mult_ints` at the bottom: the check calls them.',
   ),
   starter: `${CHURCH_HEAD}PLUS = lambda m: lambda n: n\nMULT = lambda m: lambda n: n\n${CHURCH_TAIL}`,
   tests: [
@@ -54,7 +54,7 @@ export const CLOSURE: CsTask = {
   id: 'csintro-m16-closure',
   title: bi('Функция помнит, где её создали', 'A function remembers where it was made'),
   prompt: bi(
-    'Запустите программу. Функция `adder(k)` возвращает новую функцию, и та помнит значение `k` из того вызова, в котором была создана, хотя сам вызов `adder` давно закончился. Добавьте `add10 = adder(10)` и проверьте, что `add2` от этого не изменилась.',
+    'Запустите программу. Функция `adder(k)` возвращает новую функцию, и эта функция помнит значение `k` из того вызова, в котором была создана, хотя сам вызов `adder` давно закончился. Добавьте `add10 = adder(10)` и проверьте, что `add2` от этого не изменилась.',
     'Run the program. The function `adder(k)` returns a new function, and that function remembers the value of `k` from the call in which it was made, even though the call of `adder` itself ended long ago. Add `add10 = adder(10)` and check that `add2` has not changed.',
   ),
   starter: 'def adder(k):\n    return lambda x: x + k\n\n\nadd2 = adder(2)\nadd5 = adder(5)\nprint(add2(40), add5(40))\n',
@@ -96,8 +96,8 @@ export const EX_REDUCE: CsTask = {
   id: 'csintro-m16-ex-reduce',
   title: bi('Число из цифр через reduce', 'A number from its digits with reduce'),
   prompt: bi(
-    'Напишите функцию `to_number(digits)`, которая по списку цифр возвращает число, например `[4, 0, 2]` даёт `402`, а пустой список даёт `0`. Используйте `functools.reduce`: как он работает, описано на странице справки `functools.reduce`.',
-    'Write a function `to_number(digits)` that turns a list of digits into a number, for example `[4, 0, 2]` gives `402` and the empty list gives `0`. Use `functools.reduce`: how it works is described on the help page `functools.reduce`.',
+    'Напишите функцию `to_number(digits)`, которая по списку цифр возвращает число, например `[4, 0, 2]` даёт `402`, а пустой список даёт `0`. Используйте функцию `functools.reduce`, а как она работает, описано на странице справки `functools.reduce`.',
+    'Write a function `to_number(digits)` that turns a list of digits into a number, for example `[4, 0, 2]` gives `402` and the empty list gives `0`. Use `functools.reduce`; the help page `functools.reduce` describes how it works.',
   ),
   starter: 'from functools import reduce\n\n\ndef to_number(digits):\n    return 0\n',
   tests: [{ kind: 'values', id: 'cases', fn: 'to_number', cases: [{ args: [[4, 0, 2]], expect: 402 }, { args: [[]], expect: 0 }, { args: [[7]], expect: 7 }, { args: [[0, 0, 5, 1]], expect: 51, hidden: true }, { args: [[9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9]], expect: 99999999999, hidden: true }] }],

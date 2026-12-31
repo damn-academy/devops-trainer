@@ -16,12 +16,12 @@ export const EXAM_QUIZ: QuizItem[] = [
   mcq('csintro.exam.m12.e-choice-a', bi('Курьерская служба знает время проезда по каждой улице города (от 1 до 15 минут) и хочет для каждого заказа самый быстрый маршрут от склада. Какой алгоритм выбрать?', 'A courier service knows the travel time of every street of the city (from 1 to 15 minutes) and wants the fastest route from the depot for every order. Which algorithm should be chosen?'),
     options(
       [bi('Алгоритм Дейкстры', 'Dijkstra’s algorithm'), bi('Веса разные и неотрицательные, а нужен путь наименьшей суммарной длины.', 'The weights differ and are non-negative, and the path of smallest total length is needed.')],
-      [bi('Поиск в ширину', 'Breadth-first search'), bi('Он находит путь с наименьшим числом улиц, а не самый быстрый.', 'It finds the path with the fewest streets, not the fastest.')],
-      [bi('Поиск в глубину', 'Depth-first search'), bi('Он находит какой-нибудь путь, обычно не кратчайший.', 'It finds some path, usually not the shortest.')],
+      [bi('Поиск в ширину', 'Breadth-first search'), bi('Поиск в ширину находит путь с наименьшим числом улиц, а не самый быстрый.', 'It finds the path with the fewest streets, not the fastest.')],
+      [bi('Поиск в глубину', 'Depth-first search'), bi('Поиск в глубину находит какой-нибудь путь, обычно не кратчайший.', 'It finds some path, usually not the shortest.')],
     ), { concepts: ['csintro.dijkstra', 'csintro.shortest-path'] }),
   mcq('csintro.exam.m12.e-choice-b', bi('Администратор хочет проверить, что с главной страницы сайта по ссылкам можно добраться до каждой страницы. Длина пути не важна. Какой алгоритм самый простой из подходящих?', 'An administrator wants to check that every page of a site can be reached by links from its home page. The length of the path does not matter. Which algorithm is the simplest suitable one?'),
     options(
-      [bi('Поиск в глубину от главной страницы', 'Depth-first search from the home page'), bi('Он обходит всё достижимое за O(V + E); останется сравнить число посещённых страниц со всеми.', 'It walks everything reachable in O(V + E); it remains to compare the pages visited with all of them.')],
+      [bi('Поиск в глубину от главной страницы', 'Depth-first search from the home page'), bi('Поиск в глубину обходит всё достижимое за O(V + E), и останется сравнить число посещённых страниц с общим числом страниц.', 'It walks everything reachable in O(V + E), and it remains to compare the number of pages visited with the total number of pages.')],
       [bi('Алгоритм Дейкстры от каждой страницы', 'Dijkstra’s algorithm from every page'), bi('Расстояния здесь не нужны, а запуск от каждой страницы многократно дороже.', 'Distances are not needed here, and a run from every page is many times more expensive.')],
       [bi('A* с манхэттенским расстоянием', 'A* with the Manhattan distance'), bi('У страниц сайта нет координат, и цели в этой задаче нет.', 'The pages of a site have no coordinates, and the problem has no goal.')],
     ), { concepts: ['csintro.dfs'] }),
@@ -29,7 +29,7 @@ export const EXAM_QUIZ: QuizItem[] = [
     'from collections import deque\n\n' + ORDER_G + 'seen = {"S"}\nq = deque(["S"])\norder = []\nwhile q:\n    v = q.popleft()\n    order.append(v)\n    for u in g[v]:\n        if u not in seen:\n            seen.add(u)\n            q.append(u)\nprint(" ".join(order))\n',
     {
       options: options(
-        ['S A B C D E', bi('Сначала соседи S, A и B, затем новые соседи A, C и D, и последней E, сосед D.', 'First the neighbours of S, A and B, then the new neighbours of A, C and D, and last E, the neighbour of D.')],
+        ['S A B C D E', bi('Сначала из очереди уходят соседи S, то есть A и B, затем новые соседи A, то есть C и D, и последней уходит вершина E, соседняя с D.', 'First the neighbours of S, A and B, then the new neighbours of A, C and D, and last E, the neighbour of D.')],
         ['S A C D B E', bi('Так шёл бы поиск в глубину. Очередь отдаёт вершины в том порядке, в каком их увидели.', 'That is how depth-first search would go. A queue gives vertices out in the order they were seen.')],
         ['S A B D C E', bi('C увидели раньше D, из списка соседей A, поэтому C и уходит из очереди раньше.', 'C was seen before D, from the neighbour list of A, so C leaves the queue earlier.')],
       ),
@@ -39,7 +39,7 @@ export const EXAM_QUIZ: QuizItem[] = [
     ORDER_G + 'order = []\n\n\ndef visit(v):\n    order.append(v)\n    for u in g[v]:\n        if u not in order:\n            visit(u)\n\n\nvisit("S")\nprint(" ".join(order))\n',
     {
       options: options(
-        ['S A C D B E', bi('Из S в A, из A в C; у C новых соседей нет, поиск возвращается в A и идёт в D, оттуда в B, а после возврата из B — в E.', 'From S to A, from A to C; C has no new neighbours, so the search returns to A and goes to D, from there to B, and after returning from B, to E.')],
+        ['S A C D B E', bi('Из S в A, из A в C; у C новых соседей нет, поиск возвращается в A и идёт в D, оттуда в B, а после возврата из B идёт в E.', 'From S to A, from A to C; C has no new neighbours, so the search returns to A and goes to D, from there to B, and after returning from B, to E.')],
         ['S A B C D E', bi('Так шёл бы поиск в ширину, слоями.', 'That is how breadth-first search would go, layer by layer.')],
         ['S A C D E B', bi('Соседи D просматриваются в порядке списка: A, B, E, поэтому B посещается раньше E.', 'The neighbours of D are looked at in the order of the list: A, B, E, so B is visited before E.')],
       ),
@@ -53,8 +53,8 @@ export const EXAM_QUIZ: QuizItem[] = [
     ), { concepts: ['csintro.adjacency-matrix', 'csintro.bfs'] }),
   mcq('csintro.exam.m12.e-cost-b', bi('Почему A* с допустимой эвристикой находит тот же по длине путь, что алгоритм Дейкстры, но раскрывает меньше вершин?', 'Why does A* with an admissible heuristic find a path of the same length as Dijkstra’s algorithm but expand fewer vertices?'),
     options(
-      [bi('Оценка откладывает вершины в стороне от цели, но никогда не завышает остаток', 'The estimate puts off vertices to the side of the goal but never overstates the remainder'), bi('Вершины, далёкие от цели, получают большую сумму и часто не раскрываются вовсе, а кратчайший путь не теряется.', 'Vertices far from the goal get a large sum and often are not expanded at all, while the shortest path is not lost.')],
-      [bi('A* не проверяет соседей вершины', 'A* does not check a vertex’s neighbours'), bi('Проверяет: он раскрывает вершины так же, как алгоритм Дейкстры, только в другом порядке.', 'It does: it expands vertices just like Dijkstra’s algorithm, only in a different order.')],
+      [bi('Оценка откладывает вершины в стороне от цели, но никогда не завышает остаток', 'The estimate puts off vertices to the side of the goal but never overstates the remainder'), bi('Вершины, далёкие от цели, получают большую сумму и часто не раскрываются вовсе, а кратчайший путь при этом сохраняется.', 'Vertices far from the goal get a large sum and often are not expanded at all, while the shortest path is not lost.')],
+      [bi('A* не проверяет соседей вершины', 'A* does not check a vertex’s neighbours'), bi('Проверяет: A* раскрывает вершины так же, как алгоритм Дейкстры, только в другом порядке.', 'It does: it expands vertices just like Dijkstra’s algorithm, only in a different order.')],
       [bi('A* хранит граф матрицей', 'A* keeps the graph as a matrix'), bi('Способ хранения графа не меняет порядка раскрытия.', 'The way the graph is kept does not change the order of expansion.')],
     ), { concepts: ['csintro.a-star', 'csintro.heuristic'] }),
 ];
@@ -66,7 +66,7 @@ export const EXAM_M12: Exam = {
   block: 'csintro',
   title: bi('Экзамен модуля 12', 'Module 12 exam'),
   intro: bi(
-    'Экзамен проверяет, умеете ли вы найти кратчайший путь в графе, выбрать алгоритм под вопрос, предсказать порядок обхода и оценить стоимость поиска. Код пишется в редакторах над списком заданий; проверка гоняет его на скрытых тестах, поэтому решение, подогнанное под пример, не пройдёт. Одно задание выходит за пределы курса: его нужно решить по документации Python. Два задания обязательны — кратчайший путь и выбор алгоритма: без них экзамен не засчитывается, даже если остальные решены. Для зачёта нужно набрать 70 баллов из 100.',
+    'Экзамен проверяет, умеете ли вы найти кратчайший путь в графе, выбрать алгоритм под вопрос, предсказать порядок обхода и оценить стоимость поиска. Код пишется в редакторах над списком заданий; проверка запускает его на скрытых тестах, поэтому решение, подогнанное под пример, не пройдёт. Одно задание выходит за пределы курса: его нужно решить по документации Python. Два задания, кратчайший путь и выбор алгоритма, обязательны: без них экзамен не засчитывается, даже если остальные задания решены. Для зачёта нужно набрать 70 баллов из 100.',
     'The exam checks whether you can find the shortest path in a graph, choose an algorithm for a question, predict the order of a walk and estimate the cost of a search. Code is written in the editors above the list of tasks; the check runs it on hidden tests, so a solution fitted to an example will not pass. One task goes beyond the course: you solve it from the Python documentation. Two tasks are required, the shortest path and the choice of an algorithm: without them the exam does not count, even if the rest are solved. To pass you need 70 points out of 100.'),
   minutes: 50,
   pass: 0.7,

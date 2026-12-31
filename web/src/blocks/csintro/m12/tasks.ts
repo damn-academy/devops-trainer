@@ -60,7 +60,7 @@ export const ADJACENCY: CsTask = {
   id: 'csintro-m12-adjacency',
   title: bi('Список смежности из списка перегонов', 'An adjacency list from a list of stretches'),
   prompt: bi(
-    'Трамвайная служба хранит сеть как список перегонов: каждый перегон — пара названий остановок, и по нему можно ехать в обе стороны. Напишите функцию `adjacency(edges)`, которая строит список смежности: словарь, где каждой остановке соответствует список её соседей в том порядке, в каком перегоны встречаются в `edges`. Остановка, у которой нет перегонов, в словарь не попадает.',
+    'Трамвайная служба хранит сеть как список перегонов: каждый перегон задан парой названий остановок, и по нему можно ехать в обе стороны. Напишите функцию `adjacency(edges)`, которая строит список смежности: словарь, где каждой остановке соответствует список её соседей в том порядке, в каком перегоны встречаются в `edges`. Остановка, у которой нет перегонов, в словарь не попадает.',
     'The tram service keeps the network as a list of stretches: each stretch is a pair of stop names, and it can be travelled both ways. Write a function `adjacency(edges)` that builds an adjacency list: a dictionary in which every stop maps to the list of its neighbours, in the order the stretches occur in `edges`. A stop with no stretches does not get into the dictionary.'),
   starter: 'def adjacency(edges):\n    graph = {}\n    for a, b in edges:\n        ...\n    return graph\n\n\nprint(adjacency([["Station", "Market"], ["Market", "Park"], ["Station", "Post"]]))\n',
   tests: [
@@ -80,7 +80,7 @@ export const EULER: CsTask = {
   id: 'csintro-m12-euler',
   title: bi('Можно ли обойти все мосты', 'Can every bridge be crossed'),
   prompt: bi(
-    'Функция `euler_walk_possible(edges)` получает список мостов связного города: каждый мост — пара названий частей города, а между двумя частями может быть несколько мостов. Верните `True`, если можно пройти по всем мостам, побывав на каждом ровно один раз, и `False` иначе. Воспользуйтесь правилом Эйлера: посчитайте, сколько мостов касается каждой части города, и проверьте, у скольких частей это число нечётное.',
+    'Функция `euler_walk_possible(edges)` получает список мостов связного города: каждый мост задан парой названий частей города, а между двумя частями может быть несколько мостов. Верните `True`, если можно пройти по всем мостам, побывав на каждом ровно один раз, и `False` в остальных случаях. Воспользуйтесь правилом Эйлера: посчитайте, сколько мостов касается каждой части города, и проверьте, у скольких частей это число нечётное.',
     'The function `euler_walk_possible(edges)` gets the list of bridges of a connected city: each bridge is a pair of names of parts of the city, and there may be several bridges between two parts. Return `True` if one can walk over all the bridges, crossing each exactly once, and `False` otherwise. Use Euler’s rule: count how many bridges touch each part of the city and check how many parts have an odd number.'),
   starter: 'def euler_walk_possible(edges):\n    degree = {}\n    ...\n\n\nkoenigsberg = [["A", "B"], ["A", "B"], ["A", "C"], ["A", "C"], ["A", "D"], ["B", "D"], ["C", "D"]]\nprint(euler_walk_possible(koenigsberg))\n',
   tests: [
@@ -100,7 +100,7 @@ export const BFS: CsTask = {
   id: 'csintro-m12-bfs',
   title: bi('Маршрут с наименьшим числом перегонов', 'The route with the fewest stretches'),
   prompt: bi(
-    'Напишите функцию `bfs_path(graph, start, goal)`: она возвращает список остановок от `start` до `goal` с наименьшим числом перегонов или `None`, если до цели не доехать. Граф — список смежности. Идите волной из стартовой вершины с очередью `deque`, а для каждой новой вершины запоминайте, откуда в неё пришли: по этим записям путь восстанавливается от цели к старту. Если таких путей несколько, годится любой.',
+    'Напишите функцию `bfs_path(graph, start, goal)`: она возвращает список остановок от `start` до `goal` с наименьшим числом перегонов или `None`, если до цели не доехать. Граф задан списком смежности. Идите волной из стартовой вершины с очередью `deque`, а для каждой новой вершины запоминайте, откуда в неё пришли: по этим записям путь восстанавливается от цели к старту. Если таких путей несколько, годится любой.',
     'Write a function `bfs_path(graph, start, goal)`: it returns the list of stops from `start` to `goal` with the fewest stretches, or `None` if the goal cannot be reached. The graph is an adjacency list. Go in a wave from the start vertex with a `deque` queue, and for every new vertex remember where you came to it from: these records give the path back from the goal to the start. If there are several such paths, any of them will do.'),
   starter: 'from collections import deque\n\n\ndef bfs_path(graph, start, goal):\n    prev = {start: None}\n    q = deque([start])\n    while q:\n        v = q.popleft()\n        ...\n    return None\n' + STOPS + '\nprint(bfs_path(tram, "Station", "Museum"))\n',
   tests: [
@@ -123,7 +123,7 @@ export const REACH: CsTask = {
   id: 'csintro-m12-reach',
   title: bi('Куда можно доехать', 'Where one can get to'),
   prompt: bi(
-    'Напишите функцию `reachable(graph, start)`, которая возвращает упорядоченный по алфавиту список всех остановок, до которых можно доехать от `start`, включая её саму. Обойдите граф поиском в глубину: со стеком-списком или рекурсией, как удобнее. Посещённые вершины храните во множестве, чтобы не ходить по кругу.',
+    'Напишите функцию `reachable(graph, start)`, которая возвращает упорядоченный по алфавиту список всех остановок, до которых можно доехать от `start`, включая её саму. Обойдите граф поиском в глубину, взяв для стека обычный список или воспользовавшись рекурсией, как вам удобнее. Посещённые вершины храните во множестве, чтобы не ходить по кругу.',
     'Write a function `reachable(graph, start)` that returns the alphabetically sorted list of all stops that can be reached from `start`, including itself. Walk the graph with depth-first search: with a list as a stack or with recursion, whichever is handier. Keep the visited vertices in a set so as not to go round in circles.'),
   starter: 'def reachable(graph, start):\n    seen = {start}\n    stack = [start]\n    while stack:\n        ...\n    return sorted(seen)\n' + STOPS + '\nprint(reachable(tram, "Park"))\n',
   tests: [
@@ -146,7 +146,7 @@ export const DIJKSTRA: CsTask = {
   id: 'csintro-m12-dijkstra',
   title: bi('Время в пути до каждой остановки', 'Travel time to every stop'),
   prompt: bi(
-    'Граф взвешенный: каждой остановке соответствует список пар `[сосед, минуты]`. Напишите функцию `dijkstra(graph, start)`, которая возвращает словарь кратчайших времён от `start` до каждой остановки, куда можно доехать. Храните фронтир в куче модуля `heapq` парами `(расстояние, вершина)`: `heappop` будет отдавать ближайшую вершину. Если вершину уже окончательно обработали, её старую запись в куче пропускайте.',
+    'Граф взвешенный, и каждой остановке в нём соответствует список пар `[сосед, минуты]`. Напишите функцию `dijkstra(graph, start)`, которая возвращает словарь кратчайших времён от `start` до каждой остановки, куда можно доехать. Храните фронт поиска в куче модуля `heapq` парами `(расстояние, вершина)`: `heappop` будет отдавать ближайшую вершину. Если вершину уже окончательно обработали, её старую запись в куче пропускайте.',
     'The graph is weighted: each stop maps to a list of pairs `[neighbour, minutes]`. Write a function `dijkstra(graph, start)` that returns a dictionary of the shortest times from `start` to every stop that can be reached. Keep the frontier in a heap of the module `heapq` as pairs `(distance, vertex)`: `heappop` will give out the nearest vertex. If a vertex has already been processed for good, skip its old entry in the heap.'),
   starter: 'import heapq\n\n\ndef dijkstra(graph, start):\n    dist = {start: 0}\n    heap = [(0, start)]\n    done = set()\n    while heap:\n        d, v = heapq.heappop(heap)\n        ...\n    return dist\n' + WTRAM + '\nprint(dijkstra(tram, "Station"))\n',
   tests: [
@@ -171,13 +171,13 @@ export const ASTAR: CsTask = {
   id: 'csintro-m12-astar',
   title: bi('A* на складе', 'A* in the warehouse'),
   prompt: bi(
-    'План склада — список строк: точка — проход, решётка — стеллаж. Сборщик ходит вверх, вниз, влево и вправо, и каждый шаг стоит 1. Напишите функцию `astar(rows, start, goal)`, которая возвращает число шагов кратчайшего пути от клетки `start` до клетки `goal` (клетка — пара `[строка, столбец]`) или −1, если пути нет. Возьмите алгоритм Дейкстры и кладите в кучу не расстояние, а сумму пройденного и манхэттенского расстояния до цели, |Δстрока| + |Δстолбец|.',
+    'План склада задан списком строк, в которых точка обозначает проход, а решётка обозначает стеллаж. Сборщик ходит вверх, вниз, влево и вправо, и каждый шаг стоит 1. Напишите функцию `astar(rows, start, goal)`, которая возвращает число шагов кратчайшего пути от клетки `start` до клетки `goal` (клетка задаётся парой `[строка, столбец]`) или −1, если пути нет. Возьмите алгоритм Дейкстры и кладите в кучу не расстояние, а сумму пройденного и манхэттенского расстояния до цели, |Δстрока| + |Δстолбец|.',
     'The warehouse plan is a list of strings: a dot is an aisle, a hash is a rack. A picker walks up, down, left and right, and every step costs 1. Write a function `astar(rows, start, goal)` that returns the number of steps of the shortest path from the cell `start` to the cell `goal` (a cell is a pair `[row, column]`), or −1 if there is no path. Take Dijkstra’s algorithm and put into the heap not the distance but the sum of the distance travelled and the Manhattan distance to the goal, |Δrow| + |Δcolumn|.'),
   starter: 'import heapq\n\n\ndef astar(rows, start, goal):\n    start, goal = tuple(start), tuple(goal)\n\n    def h(cell):\n        ...\n\n    g = {start: 0}\n    heap = [(h(start), start)]\n    done = set()\n    while heap:\n        f, cell = heapq.heappop(heap)\n        ...\n    return -1\n' + WAREHOUSE + '\nprint(astar(warehouse, [0, 0], [5, 9]))\n',
   tests: [
     { kind: 'values', id: 'example', fn: 'astar', cases: [{ args: [['..........', '.##.##.##.', '.##.##.##.', '..........', '.##.##.##.', '..........'], [0, 0], [5, 9]], expect: 14 }, { args: [['.#.', '.#.', '.#.'], [0, 0], [0, 2]], expect: -1 }] },
     { kind: 'property', id: 'random', fn: 'astar', ref: GRID_BFS_REF.replace('grid_steps', 'astar'), gen: GRID_GEN, count: 80 },
-    { kind: 'structure', id: 'heap', rules: [{ rule: { call: 'heapq.heappush' }, say: bi('A* выбирает следующую клетку по наименьшей сумме, поэтому фронтир нужно держать в куче и класть в неё вызовом `heapq.heappush`.', 'A* picks the next cell by the smallest sum, so the frontier has to be kept in a heap, with cells put in by calls of `heapq.heappush`.') }] },
+    { kind: 'structure', id: 'heap', rules: [{ rule: { call: 'heapq.heappush' }, say: bi('A* выбирает следующую клетку по наименьшей сумме, поэтому фронт поиска нужно хранить в куче и класть в неё вызовом `heapq.heappush`.', 'A* picks the next cell by the smallest sum, so the frontier has to be kept in a heap, with cells put in by calls of `heapq.heappush`.') }] },
   ],
   pass: [ASTAR_REF + WAREHOUSE + '\nprint(astar(warehouse, [0, 0], [5, 9]))\n'],
   fail: [
@@ -223,8 +223,8 @@ export const LAB_SPLIT: CsTask = {
   id: 'csintro-m12-lab-split',
   title: bi('Распадётся ли сеть', 'Will the network split'),
   prompt: bi(
-    'На ремонт закрывают перегон между остановками `a` и `b`. Напишите функцию `splits(graph, a, b)`: она возвращает `True`, если после закрытия из `a` уже нельзя доехать до `b`, то есть сеть распалась на части, и `False`, если объезд есть. Граф не меняйте: просто не ходите по закрытому перегону во время обхода.',
-    'The stretch between stops `a` and `b` is closed for repairs. Write a function `splits(graph, a, b)`: it returns `True` if once the stretch is closed `b` can no longer be reached from `a`, that is, the network has split into parts, and `False` if there is a detour. Do not change the graph: simply do not travel along the closed stretch during the walk.'),
+    'На ремонт закрывают перегон между остановками `a` и `b`. Напишите функцию `splits(graph, a, b)`: она возвращает `True`, если после закрытия из `a` уже нельзя доехать до `b`, то есть сеть распалась на части, и `False`, если объезд есть. Граф не меняйте, а во время обхода не ходите по закрытому перегону.',
+    'The stretch between stops `a` and `b` is closed for repairs. Write a function `splits(graph, a, b)`: it returns `True` if once the stretch is closed `b` can no longer be reached from `a`, that is, the network has split into parts, and `False` if there is a detour. Do not change the graph; during the walk, do not travel along the closed stretch.'),
   starter: 'def splits(graph, a, b):\n    ...\n' + STOPS + '\nprint(splits(tram, "Theatre", "Park"), splits(tram, "Hall", "Museum"))\n',
   tests: [
     { kind: 'values', id: 'example', fn: 'splits', cases: [{ args: [{ A: ['B'], B: ['A', 'C'], C: ['B'] }, 'A', 'B'], expect: true }, { args: [{ A: ['B', 'C'], B: ['A', 'C'], C: ['A', 'B'] }, 'A', 'B'], expect: false }] },
@@ -242,7 +242,7 @@ export const LAB_PICKER: CsTask = {
   id: 'csintro-m12-lab-picker',
   title: bi('Путь сборщика по складу', 'The picker’s path through the warehouse'),
   prompt: bi(
-    'План склада трамвайного депо — список строк: точка — проход, решётка — стеллаж. Напишите `grid_steps(rows, start, goal)`, которая возвращает число шагов кратчайшего пути сборщика от клетки `start` до клетки `goal` (шаги вверх, вниз, влево и вправо) или −1, если пути нет. Подойдёт и поиск в ширину, и A*.',
+    'План склада трамвайного депо задан списком строк, в которых точка обозначает проход, а решётка обозначает стеллаж. Напишите функцию `grid_steps(rows, start, goal)`, которая возвращает число шагов кратчайшего пути сборщика от клетки `start` до клетки `goal` (шаги вверх, вниз, влево и вправо) или −1, если пути нет. Подойдёт и поиск в ширину, и A*.',
     'The plan of the tram depot’s warehouse is a list of strings: a dot is an aisle, a hash is a rack. Write `grid_steps(rows, start, goal)` that returns the number of steps of the picker’s shortest path from the cell `start` to the cell `goal` (steps up, down, left and right), or −1 if there is no path. Both breadth-first search and A* will do.'),
   starter: 'def grid_steps(rows, start, goal):\n    ...\n' + WAREHOUSE + '\nprint(grid_steps(warehouse, [0, 0], [5, 9]))\n',
   tests: [
@@ -298,13 +298,13 @@ export const EXAM_HEAP_A: CsTask = {
   id: 'csintro.exam.m12.heap-a',
   title: bi('Задания по приоритету', 'Jobs by priority'),
   prompt: bi(
-    'Диспетчер депо получает задания парами `[название, приоритет]`; меньший приоритет выполняется раньше, а задания с равным приоритетом — в порядке поступления. Напишите функцию `run_order(jobs)`, которая возвращает названия в порядке выполнения, и постройте её на модуле `heapq`. В курсе не говорилось, как с `heapq` сохранить порядок поступления при равных приоритетах: найдите в документации модуля раздел о реализации очереди с приоритетом.',
+    'Диспетчер депо получает задания парами `[название, приоритет]`; задание с меньшим приоритетом выполняется раньше, а задания с равным приоритетом выполняются в порядке поступления. Напишите функцию `run_order(jobs)`, которая возвращает названия в порядке выполнения, и постройте её на модуле `heapq`. В курсе не говорилось, как с `heapq` сохранить порядок поступления при равных приоритетах: найдите в документации модуля раздел о реализации очереди с приоритетом.',
     'The depot dispatcher gets jobs as pairs `[name, priority]`; a smaller priority runs earlier, and jobs with equal priority run in the order they arrived. Write a function `run_order(jobs)` that returns the names in the order of execution, and build it on the module `heapq`. The course has not said how to keep the order of arrival for equal priorities with `heapq`: find the section on implementing a priority queue in the module’s documentation.'),
   starter: 'import heapq\n\n\ndef run_order(jobs):\n    ...\n',
   tests: [
     { kind: 'values', id: 'example', fn: 'run_order', cases: [{ args: [[['wash', 2], ['zap', 1], ['oil', 2], ['brake', 1]]], expect: ['zap', 'brake', 'wash', 'oil'] }] },
     { kind: 'property', id: 'random', fn: 'run_order', ref: TASKQ_REF, gen: 'def gen(rng, i):\n    names = ["wash", "oil", "zap", "brake", "paint", "door", "seat", "lamp"]\n    rng.shuffle(names)\n    return [[[n, rng.randint(1, 3)] for n in names[:rng.randint(0, 8)]]]\n', count: 80 },
-    { kind: 'structure', id: 'heapq', rules: [{ rule: { call: 'heapq.heappush' }, say: bi('Задание — разобраться с кучей по документации, поэтому задания нужно класть в кучу вызовом `heapq.heappush`.', 'The task is to work out the heap from the documentation, so the jobs have to be put into a heap with calls of `heapq.heappush`.') }] },
+    { kind: 'structure', id: 'heapq', rules: [{ rule: { call: 'heapq.heappush' }, say: bi('В этом задании нужно разобраться с кучей по документации, поэтому задания нужно класть в кучу вызовом `heapq.heappush`.', 'The task is to work out the heap from the documentation, so the jobs have to be put into a heap with calls of `heapq.heappush`.') }] },
   ],
   pass: [TASKQ_REF],
   fail: ['import heapq\n\n\ndef run_order(jobs):\n    heap = []\n    for name, priority in jobs:\n        heapq.heappush(heap, (priority, name))\n    return [heapq.heappop(heap)[1] for _ in range(len(heap))]\n'],
@@ -316,13 +316,13 @@ export const EXAM_HEAP_B: CsTask = {
   id: 'csintro.exam.m12.heap-b',
   title: bi('Ближайшие трамваи', 'The next trams'),
   prompt: bi(
-    'Табло остановки получает прибытия парами `[маршрут, минута]`. Напишите функцию `next_trams(arrivals, k)`, которая возвращает маршруты `k` ближайших трамваев по возрастанию минуты, а при равной минуте — в порядке списка, и постройте её на модуле `heapq`. В курсе не говорилось, как с `heapq` сохранить порядок поступления при равных приоритетах: найдите в документации модуля раздел о реализации очереди с приоритетом.',
+    'Табло остановки получает прибытия парами `[маршрут, минута]`. Напишите функцию `next_trams(arrivals, k)`, которая возвращает маршруты `k` ближайших трамваев по возрастанию минуты, а при равной минуте в порядке исходного списка, и постройте её на модуле `heapq`. В курсе не говорилось, как с `heapq` сохранить порядок поступления при равных приоритетах: найдите в документации модуля раздел о реализации очереди с приоритетом.',
     'A stop’s display gets arrivals as pairs `[line, minute]`. Write a function `next_trams(arrivals, k)` that returns the lines of the `k` nearest trams in ascending order of minute, and with an equal minute in the order of the list, and build it on the module `heapq`. The course has not said how to keep the order of arrival for equal priorities with `heapq`: find the section on implementing a priority queue in the module’s documentation.'),
   starter: 'import heapq\n\n\ndef next_trams(arrivals, k):\n    ...\n',
   tests: [
     { kind: 'values', id: 'example', fn: 'next_trams', cases: [{ args: [[['7', 4], ['2', 1], ['5', 4], ['9', 6]], 3], expect: ['2', '7', '5'] }] },
     { kind: 'property', id: 'random', fn: 'next_trams', ref: TOPK_REF, gen: 'def gen(rng, i):\n    lines = [str(n) for n in range(1, 13)]\n    rng.shuffle(lines)\n    return [[[x, rng.randint(1, 5)] for x in lines[:rng.randint(0, 10)]], rng.randint(1, 6)]\n', count: 80 },
-    { kind: 'structure', id: 'heapq', rules: [{ rule: { call: 'heapq.heappush' }, say: bi('Задание — разобраться с кучей по документации, поэтому прибытия нужно класть в кучу вызовом `heapq.heappush`.', 'The task is to work out the heap from the documentation, so the arrivals have to be put into a heap with calls of `heapq.heappush`.') }] },
+    { kind: 'structure', id: 'heapq', rules: [{ rule: { call: 'heapq.heappush' }, say: bi('В этом задании нужно разобраться с кучей по документации, поэтому прибытия нужно класть в кучу вызовом `heapq.heappush`.', 'The task is to work out the heap from the documentation, so the arrivals have to be put into a heap with calls of `heapq.heappush`.') }] },
   ],
   pass: [TOPK_REF],
   fail: ['import heapq\n\n\ndef next_trams(arrivals, k):\n    heap = []\n    for line, minute in arrivals:\n        heapq.heappush(heap, (minute, line))\n    return [heapq.heappop(heap)[1] for _ in range(min(k, len(heap)))]\n'],

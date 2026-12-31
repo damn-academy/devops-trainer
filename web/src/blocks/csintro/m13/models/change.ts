@@ -16,7 +16,7 @@ import './m13.css';
 
 export const COIN_SETS: { id: string; coins: number[]; label: ReturnType<typeof bi> }[] = [
   { id: 'std', coins: [10, 5, 2, 1], label: bi('монеты 1, 2, 5 и 10', 'coins 1, 2, 5 and 10') },
-  { id: 'odd', coins: [4, 3, 1], label: bi('сломанный набор: монеты 1, 3 и 4', 'a broken set: coins 1, 3 and 4') },
+  { id: 'odd', coins: [4, 3, 1], label: bi('сломанный набор монет 1, 3 и 4', 'a broken set: coins 1, 3 and 4') },
 ];
 
 export interface ChangeProps { set?: 'std' | 'odd'; amount?: number }
@@ -38,7 +38,7 @@ function mountChange(el: HTMLElement, p: ChangeProps, ctx: WidgetCtx): Mounted {
   const status = h('p.m13-status', { role: 'status', 'aria-live': 'polite' });
   const btnUndo = h('button.btn.btn-ghost', { type: 'button', onclick: () => { hand.pop(); draw(); } }, t(bi('Убрать последнюю', 'Remove the last one')));
   const btnClear = h('button.btn.btn-ghost', { type: 'button', onclick: () => { hand = []; draw(); } }, t(bi('Очистить руку', 'Empty the hand')));
-  const btnGreedy = h('button.btn', { type: 'button', onclick: () => greedyStep() }, t(bi('Шаг жадного алгоритма', 'Greedy step')));
+  const btnGreedy = h('button.btn', { type: 'button', onclick: () => greedyStep() }, t(bi('Шаг жадного алгоритма', 'Greedy algorithm step')));
 
   el.append(h('div.m13-w', {},
     h('div.m13-knobs', {},
@@ -55,7 +55,7 @@ function mountChange(el: HTMLElement, p: ChangeProps, ctx: WidgetCtx): Mounted {
     hand = [];
     greedyShown = 0;
     draw();
-    status.textContent = t(fmt(bi('Наберите {a} из монет: нажимайте на монеты над рукой. Жадный алгоритм справа каждый раз берёт самую крупную монету, которая ещё помещается.', 'Make up {a} from coins: press the coins above the hand. The greedy algorithm on the right always takes the largest coin that still fits.'), { a: amount }));
+    status.textContent = t(fmt(bi('Наберите сумму {a} из монет, нажимая на монеты над рукой. Жадный алгоритм справа каждый раз берёт самую крупную монету, которая ещё помещается.', 'Make up the amount {a} from coins by pressing the coins above the hand. The greedy algorithm on the right always takes the largest coin that still fits.'), { a: amount }));
   }
 
   function greedyStep() {
@@ -65,19 +65,19 @@ function mountChange(el: HTMLElement, p: ChangeProps, ctx: WidgetCtx): Mounted {
     const left = amount - g.slice(0, greedyShown).reduce((a, b) => a + b, 0);
     const c = g[greedyShown - 1];
     status.textContent = left
-      ? t(fmt(bi('Жадный алгоритм взял {c}: это самая крупная монета не больше остатка. Осталось набрать {l}.', 'The greedy algorithm took {c}: it is the largest coin no greater than the remainder. {l} is left to make up.'), { c, l: left }))
-      : t(fmt(bi('Жадный алгоритм взял {c} и набрал сумму: {n} монет. Он ни разу не передумал: взятую монету он уже не возвращает.', 'The greedy algorithm took {c} and made up the amount: {n} coins. It never changed its mind: a coin once taken is never given back.'), { c, n: g.length }));
+      ? t(fmt(bi('Жадный алгоритм взял монету {c}, потому что это самая крупная монета, которая не больше остатка. Осталось набрать {l}.', 'The greedy algorithm took the coin {c}, because it is the largest coin no greater than the remainder. {l} is left to make up.'), { c, l: left }))
+      : t(fmt(bi('Жадный алгоритм взял монету {c} и набрал сумму; всего монет у него: {n}. Алгоритм ни разу не передумал, потому что взятую монету он уже не возвращает.', 'The greedy algorithm took the coin {c} and made up the amount; its coins in all: {n}. The algorithm never changed its mind, because it never gives back a coin once taken.'), { c, n: g.length }));
     draw();
     if (!left) compare();
   }
 
   function add(v: number) {
     const sum = hand.reduce((a, b) => a + b, 0);
-    if (sum + v > amount) { status.textContent = t(fmt(bi('Монета {v} не помещается: до суммы осталось {l}.', 'The coin {v} does not fit: {l} is left to the amount.'), { v, l: amount - sum })); return; }
+    if (sum + v > amount) { status.textContent = t(fmt(bi('Монета {v} не помещается, потому что до суммы осталось набрать {l}.', 'The coin {v} does not fit, because only {l} is left to make up.'), { v, l: amount - sum })); return; }
     hand.push(v);
     draw();
     if (sum + v === amount) compare();
-    else status.textContent = t(fmt(bi('В руке {s} из {a}.', '{s} of {a} in the hand.'), { s: sum + v, a: amount }));
+    else status.textContent = t(fmt(bi('В руке набрано {s} из {a}.', '{s} of {a} in the hand.'), { s: sum + v, a: amount }));
   }
 
   function compare() {
@@ -88,9 +88,9 @@ function mountChange(el: HTMLElement, p: ChangeProps, ctx: WidgetCtx): Mounted {
     const yours = hand.length;
     let msg;
     if (g.length > best.length)
-      msg = fmt(bi('У вас {y} монет, у жадного алгоритма {g}, а меньше всего можно обойтись {b}: {bs}. Жадный выбор самой крупной монеты здесь ошибся: взяв её, алгоритм лишил себя лучшего продолжения.', 'You have {y} coins, the greedy algorithm has {g}, and the fewest possible is {b}: {bs}. The greedy choice of the largest coin went wrong here: by taking it, the algorithm cut itself off from the better continuation.'), { y: yours, g: g.length, b: best.length, bs: best.join(' + ') });
+      msg = fmt(bi('Монет в вашей руке: {y}, у жадного алгоритма: {g}, а наименьшее возможное число монет равно {b} ({bs}). Жадный выбор самой крупной монеты здесь ошибся: взяв её, алгоритм лишил себя лучшего продолжения.', 'Coins in your hand: {y}; coins of the greedy algorithm: {g}; the fewest possible number of coins is {b} ({bs}). The greedy choice of the largest coin went wrong here: by taking it, the algorithm cut itself off from the better continuation.'), { y: yours, g: g.length, b: best.length, bs: best.join(' + ') });
     else
-      msg = fmt(bi('У вас {y} монет, у жадного алгоритма {g}, и это наименьшее возможное число. С набором 1, 2, 5, 10 жадный алгоритм всегда даёт наименьшее число монет; попробуйте сломанный набор 1, 3, 4 и сумму 6.', 'You have {y} coins, the greedy algorithm has {g}, and this is the fewest possible. With the set 1, 2, 5, 10 the greedy algorithm always gives the fewest coins; try the broken set 1, 3, 4 and the amount 6.'), { y: yours, g: g.length });
+      msg = fmt(bi('Монет в вашей руке: {y}, у жадного алгоритма: {g}, и жадный алгоритм обошёлся наименьшим возможным числом монет. С набором 1, 2, 5, 10 жадный алгоритм всегда даёт наименьшее число монет; попробуйте сломанный набор 1, 3, 4 и сумму 6.', 'Coins in your hand: {y}; coins of the greedy algorithm: {g}, and the greedy algorithm used the fewest coins possible. With the set 1, 2, 5, 10 the greedy algorithm always gives the fewest coins; try the broken set 1, 3, 4 and the amount 6.'), { y: yours, g: g.length });
     status.textContent = t(msg);
     ctx.record({ kind: 'x.csintro.change.compared', set: set.id, amount, yours, greedy: g.length, best: best.length } as never);
     ctx.complete();
@@ -100,9 +100,9 @@ function mountChange(el: HTMLElement, p: ChangeProps, ctx: WidgetCtx): Mounted {
     coinBtns.replaceChildren(...[...set.coins].sort((a, b) => a - b).map((v) => h('button.btn.btn-ghost.m13-coinbtn', { type: 'button', 'aria-label': t(fmt(bi('Добавить монету {v}', 'Add the coin {v}'), { v })), onclick: () => add(v) }, String(v))));
     handBox.replaceChildren(...(hand.length ? hand.map((v) => coin(v)) : [h('span.m13-muted', {}, t(bi('пусто', 'empty')))]));
     const sum = hand.reduce((a, b) => a + b, 0);
-    handSum.textContent = t(fmt(bi('Сумма {s} из {a}, монет: {n}', 'Sum {s} of {a}, coins: {n}'), { s: sum, a: amount, n: hand.length }));
+    handSum.textContent = t(fmt(bi('Набрано {s} из {a}, монет: {n}', 'Sum {s} of {a}, coins: {n}'), { s: sum, a: amount, n: hand.length }));
     const g = greedyChange(set.coins, amount) ?? [];
-    greedyBox.replaceChildren(...(greedyShown ? g.slice(0, greedyShown).map((v) => coin(v, '.is-greedy')) : [h('span.m13-muted', {}, t(bi('ещё не начал', 'not started yet')))]));
+    greedyBox.replaceChildren(...(greedyShown ? g.slice(0, greedyShown).map((v) => coin(v, '.is-greedy')) : [h('span.m13-muted', {}, t(bi('алгоритм ещё не начал', 'not started yet')))]));
     greedyNote.textContent = t(fmt(bi('Набрано {s} из {a}, монет: {n}', '{s} of {a} made up, coins: {n}'), { s: g.slice(0, greedyShown).reduce((a, b) => a + b, 0), a: amount, n: greedyShown }));
     (btnGreedy as HTMLButtonElement).disabled = greedyShown >= g.length;
   }

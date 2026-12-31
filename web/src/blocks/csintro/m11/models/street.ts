@@ -9,7 +9,7 @@
 // place k along the notes and then rewrites two notes. The last frame
 // compares the two ways of reading the k-th element as well.
 
-import { bi, fmt, t } from '../../../../core/i18n';
+import { bi, fmt, pluralRu, t } from '../../../../core/i18n';
 import '../../../deep/explainers/explainers.css';
 import { el, line, path, rect, text, type Frame, type Params, type Scene } from '../../../deep/explainers/kit';
 
@@ -38,6 +38,9 @@ export function insertCost(n: number, k: number): { arrayMoves: number; listWalk
   return { arrayMoves: n - k, listWalk: k, listNotes: k === 0 ? 1 : 2 };
 }
 
+const moves = (m: number) => ({ mr: pluralRu(m, ['переезд', 'переезда', 'переездов']), me: m === 1 ? 'move' : 'moves' });
+const houses = (w: number) => ({ wr: pluralRu(w, ['дом', 'дома', 'домов']), we: w === 1 ? 'house' : 'houses' });
+
 function initial(): StreetState {
   const nodes = ITEMS.map((v, i) => ({ lot: LOTS[i], v, next: i + 1 < ITEMS.length ? LOTS[i + 1] : null }));
   return { arr: [...ITEMS, null], arrHi: [], moved: 0, nodes, head: LOTS[0], listHi: [], notes: 0, walked: 0, phase: 'start' };
@@ -55,7 +58,7 @@ export function streetRun(p: Params): Frame<StreetState>[] {
   s.phase = 'arr';
   s.arrHi = [k];
   frames.push({ id: 'address', focus: 'array', state: copy(s),
-    caption: fmt(bi('Адрес дома на месте {k} массив вычисляет сразу: 100 + {k} = {a}. Ему не нужно проходить по улице, поэтому прочитать любой элемент стоит одного шага.', 'The array computes the address of the house in place {k} at once: 100 + {k} = {a}. It does not need to walk along the street, so reading any element costs one step.'), { k, a: ARR_BASE + k }) });
+    caption: fmt(bi('Адрес дома на месте {k} массив вычисляет сразу: 100 + {k} = {a}. Ему не нужно проходить по улице, поэтому чтение любого элемента стоит одного шага.', 'The array computes the address of the house in place {k} at once: 100 + {k} = {a}. It does not need to walk along the street, so reading any element costs one step.'), { k, a: ARR_BASE + k }) });
   for (let i = n - 1; i >= k; i--) {
     s = copy(s);
     s.arr[i + 1] = s.arr[i];
@@ -64,12 +67,12 @@ export function streetRun(p: Params): Frame<StreetState>[] {
     s.arrHi = [i + 1];
   }
   frames.push({ id: 'shift', focus: 'count', state: copy(s),
-    caption: fmt(bi('Чтобы освободить дом {a}, массив переносит каждый товар с места {k} до конца на один дом вправо, начиная с последнего: {m} переездов. Дома стоят вплотную, и другого способа освободить место нет.', 'To free house {a}, the array moves every product from place {k} to the end one house to the right, starting from the last: {m} moves. The houses stand side by side, and there is no other way to free a place.'), { a: ARR_BASE + k, k, m: s.moved }) });
+    caption: fmt(bi('Чтобы освободить дом {a}, массив переносит каждый товар с места {k} до конца на один дом вправо, начиная с последнего, и всего делает {m} {mr}. Дома стоят вплотную, и другого способа освободить место нет.', 'To free house {a}, the array moves every product from place {k} to the end one house to the right, starting from the last, {m} {me} in all. The houses stand side by side, and there is no other way to free a place.'), { a: ARR_BASE + k, k, m: s.moved, ...moves(s.moved) }) });
   s = copy(s);
   s.arr[k] = 'X';
   s.arrHi = [k];
   frames.push({ id: 'array-done', focus: 'array', state: copy(s),
-    caption: fmt(bi('Товар X встал в дом {a}. Массиву понадобилось {m} переездов: чем ближе к началу место вставки, тем больше товаров переезжает.', 'Product X has taken house {a}. The array needed {m} moves: the closer the place of insertion is to the start, the more products move.'), { a: ARR_BASE + k, m: s.moved }) });
+    caption: fmt(bi('Товар X встал в дом {a}. Массиву понадобилось {m} {mr}, и чем ближе к началу место вставки, тем больше товаров переезжает.', 'Product X has taken house {a}. The array needed {m} {me}, and the closer the place of insertion is to the start, the more products move.'), { a: ARR_BASE + k, m: s.moved, ...moves(s.moved) }) });
   s = copy(s);
   s.phase = 'list';
   s.arrHi = [];
@@ -83,8 +86,8 @@ export function streetRun(p: Params): Frame<StreetState>[] {
   }
   frames.push({ id: 'walk', focus: 'list', state: copy(s),
     caption: k === 0
-      ? bi('Новый товар встанет первым, поэтому идти по записке не нужно: нужно лишь узнать адрес первого дома.', 'The new product goes first, so there is no need to follow the notes: only the address of the first house is needed.')
-      : fmt(bi('Связный список не может вычислить адрес дома на месте {k1}: он начинает с первого дома и идёт по запискам. Пройдено домов: {w}, и теперь он стоит у дома {a}, после которого встанет X.', 'The linked list cannot compute the address of the house in place {k1}: it starts at the first house and follows the notes. Houses visited: {w}, and now it stands at house {a}, after which X will go.'), { k1: k - 1, w: s.walked, a: LIST_BASE + at }) });
+      ? bi('Новый товар встанет первым, поэтому идти по запискам не нужно, а достаточно узнать адрес первого дома.', 'The new product goes first, so there is no need to follow the notes: only the address of the first house is needed.')
+      : fmt(bi('Связный список не может вычислить адрес дома на месте {k1}: он начинает с первого дома и идёт по запискам. Список прошёл {w} {wr} и теперь стоит у дома {a}, после которого встанет X.', 'The linked list cannot compute the address of the house in place {k1}: it starts at the first house and follows the notes. The list has visited {w} {we} and now stands at house {a}, after which X will go.'), { k1: k - 1, w: s.walked, ...houses(s.walked), a: LIST_BASE + at }) });
   s = copy(s);
   const prev = k === 0 ? null : s.nodes.find((x) => x.lot === at)!;
   const newNode = { lot: FREE_LOT, v: 'X', next: prev ? prev.next : s.head };
@@ -110,14 +113,14 @@ export function streetRun(p: Params): Frame<StreetState>[] {
   s.listHi = [];
   const c = insertCost(n, k);
   frames.push({ id: 'end', focus: 'count', state: copy(s),
-    caption: fmt(bi('Итог вставки на место {k}: массив перевёз {m} товаров, а список прошёл {w} домов и переписал {nt} записки. Зато прочитать товар на месте {k} массив может за один шаг, а списку снова придётся идти от начала. Какая из двух структур лучше, зависит от того, каких операций больше.', 'The result of inserting into place {k}: the array moved {m} products, while the list visited {w} houses and rewrote {nt} notes. On the other hand, the array can read the product in place {k} in one step, while the list will again have to walk from the start. Which of the two structures is better depends on which operations are more frequent.'), { k, m: c.arrayMoves, w: Math.max(c.listWalk, 0), nt: c.listNotes }) });
+    caption: fmt(bi('Вставка на место {k} закончена: массив перевёз {m} {tr}, а список прошёл {w} {wr} и переписал {nt} {nr}. Зато прочитать товар на месте {k} массив может за один шаг, а списку снова придётся идти от начала. Какая из двух структур лучше, зависит от того, каких операций больше.', 'The insertion into place {k} is done: the array moved {m} {te}, while the list visited {w} {we} and rewrote {nt} {ne}. On the other hand, the array can read the product in place {k} in one step, while the list will again have to walk from the start. Which of the two structures is better depends on which operations are more frequent.'), { k, m: c.arrayMoves, w: Math.max(c.listWalk, 0), nt: c.listNotes, ...houses(Math.max(c.listWalk, 0)), tr: pluralRu(c.arrayMoves, ['товар', 'товара', 'товаров']), te: c.arrayMoves === 1 ? 'product' : 'products', nr: pluralRu(c.listNotes, ['записку', 'записки', 'записок']), ne: c.listNotes === 1 ? 'note' : 'notes' }) });
   return frames;
 }
 
 export const streetScene: Scene<StreetState> = {
   id: 'csintro.street',
   title: bi('Память как улица', 'Memory as a street'),
-  summary: bi('Память нарисована двумя улицами с пронумерованными участками. Наверху массив: товары лежат в домах подряд, и адрес любого дома вычисляется сразу. Внизу связный список: дома разбросаны, и в каждом записка с адресом следующего. Вставьте товар X в середину обеих структур и сравните, сколько работы это стоит.', 'Memory is drawn as two streets of numbered lots. At the top is an array: products lie in houses one after another, and the address of any house is computed at once. At the bottom is a linked list: the houses are scattered, and each holds a note with the address of the next. Insert product X into the middle of both structures and compare how much work it costs.'),
+  summary: bi('Память нарисована двумя улицами с пронумерованными участками. Наверху нарисован массив: товары лежат в домах подряд, и адрес любого дома вычисляется сразу. Внизу нарисован связный список: дома разбросаны, и в каждом записка с адресом следующего. Вставьте товар X в середину обеих структур и сравните, сколько работы это стоит.', 'Memory is drawn as two streets of numbered lots. At the top is an array: products lie in houses one after another, and the address of any house is computed at once. At the bottom is a linked list: the houses are scattered, and each holds a note with the address of the next. Insert product X into the middle of both structures and compare how much work it costs.'),
   legend: [
     { cls: 'sw-warn', text: bi('дом, с которым работают сейчас', 'the house being worked on now') },
     { cls: 'sw-ok', text: bi('новый товар X', 'the new product X') },
@@ -133,8 +136,8 @@ export const streetScene: Scene<StreetState> = {
   }],
   cards: {
     array: { title: bi('Массив', 'The array'), what: bi('Товары лежат в соседних домах, начиная с адреса 100. Адрес товара на месте k равен 100 + k, поэтому любой товар находится за один шаг, а вставка в середину сдвигает все следующие товары.', 'The products lie in neighbouring houses starting at address 100. The address of the product in place k is 100 + k, so any product is found in one step, while an insertion in the middle shifts all the following products.'), who: bi('Так хранит элементы список Python.', 'This is how a Python list stores its elements.'), whoLabel: bi('Где встречается', 'Where you meet it') },
-    list: { title: bi('Связный список', 'The linked list'), what: bi('Каждый дом стоит где придётся и хранит записку с адресом следующего. Вставка меняет одну-две записки, но чтобы дойти до места k, нужно пройти k домов от начала.', 'Each house stands wherever there is room and keeps a note with the address of the next. An insertion changes one or two notes, but reaching place k means walking k houses from the start.'), who: bi('В уроке вы построите его из словарей со ссылкой `"next"`.', 'In the lesson you build one out of dictionaries with a `"next"` reference.'), whoLabel: bi('Где встречается', 'Where you meet it') },
-    count: { title: bi('Счётчики', 'The counters'), what: bi('Сколько товаров переехало в массиве, сколько домов прошёл список и сколько записок он переписал.', 'How many products moved in the array, how many houses the list visited and how many notes it rewrote.'), who: bi('Растут с каждым шагом вставки.', 'They grow with each step of the insertion.'), whoLabel: bi('Как меняются', 'How they change') },
+    list: { title: bi('Связный список', 'The linked list'), what: bi('Каждый дом стоит где придётся и хранит записку с адресом следующего. Вставка меняет одну-две записки, но чтобы дойти до места k, нужно пройти k домов от начала.', 'Each house stands wherever there is room and keeps a note with the address of the next. An insertion changes one or two notes, but reaching place k means walking k houses from the start.'), who: bi('В уроке вы построите связный список из словарей со ссылкой `"next"`.', 'In the lesson you build one out of dictionaries with a `"next"` reference.'), whoLabel: bi('Где встречается', 'Where you meet it') },
+    count: { title: bi('Счётчики', 'The counters'), what: bi('Счётчики показывают, сколько товаров переехало в массиве, сколько домов прошёл связный список и сколько записок он переписал.', 'The counters show how many products moved in the array, how many houses the linked list visited and how many notes it rewrote.'), who: bi('Значения счётчиков растут с каждым шагом вставки.', 'The values of the counters grow with each step of the insertion.'), whoLabel: bi('Как меняются', 'How they change') },
   },
   size: (narrow) => (narrow ? { w: 380, h: 400 } : { w: 860, h: 300 }),
   run: (p) => streetRun(p),
@@ -183,5 +186,5 @@ export const streetScene: Scene<StreetState> = {
     g.append(el('count', streetScene, '', ...(v.narrow ? [text(14, cy, l1, 'dx-big'), text(14, cy + 22, l2, 'dx-small')] : [text(14, cy, `${l1}; ${l2}`, 'dx-big')])));
   },
   delta: (_a, _b, c) => (c.kind === 'param' ? bi('Место вставки изменилось, и подсчёт начался заново.', 'The place of insertion changed, and the count started again.') : null),
-  done: bi('Попробуйте вставить товар в начало и перед последним: массиву дороже вставка в начало, а списку — вставка в конец, потому что до неё нужно дойти.', 'Try inserting the product at the start and before the last one: for the array an insertion at the start is the most expensive, and for the list one at the end, because it has to be walked to.'),
+  done: bi('Попробуйте вставить товар в начало и перед последним: массиву дороже всего обходится вставка в начало, а списку дороже вставка перед последним, потому что до этого места нужно дойти по запискам.', 'Try inserting the product at the start and before the last one: for the array an insertion at the start is the most expensive, and for the list the insertion before the last one, because that place has to be reached along the notes.'),
 };
