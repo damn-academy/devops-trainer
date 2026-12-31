@@ -1,5 +1,5 @@
 import { bi } from '../../../../core/i18n';
-import type { ModelDef } from '../../../../engine/fold/types';
+import type { ModelDef, Shaping, Vec2 } from '../../../../engine/fold/types';
 import { collapse, foldUnfold, unfold, valley } from '../../../../engine/fold/ops';
 import { O2, O3 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
@@ -17,12 +17,15 @@ export const MASU_STEPS: ModelDef['steps'] = [
     do: [
       foldUnfold({ line: L.diag('a'), moving: P.corner('tl'), layers: 'all', name: 'diag-a' }),
       foldUnfold({ line: L.diag('b'), moving: P.corner('tr'), layers: 'all', name: 'diag-b' }),
+      // The middle lines become the diagonals of the corner gussets when the box is raised.
+      foldUnfold({ line: L.through(P.mid('bottom'), P.mid('top')), moving: P.corner('bl'), layers: 'all', name: 'mid-v' }),
+      foldUnfold({ line: L.through(P.mid('left'), P.mid('right')), moving: P.corner('bl'), layers: 'all', name: 'mid-h' }),
     ],
     say: bi(
-      'Положите квадрат белой стороной вверх. Сложите его пополам по одной диагонали, прогладьте и разверните, затем так же по другой диагонали. Точка, где складки пересекаются, — центр листа.',
-      'Lay the square white side up. Fold it in half along one diagonal, crease and unfold, then do the same along the other diagonal. The point where the creases cross is the centre of the sheet.',
+      'Положите квадрат белой стороной вверх. Сложите его пополам по одной диагонали, прогладьте и разверните, затем так же по другой диагонали. Точка, где складки пересекаются, — центр листа. Затем сложите лист пополам край к краю, прогладьте и разверните, и повторите в другую сторону: по этим складкам потом сложатся уголки коробки.',
+      'Lay the square white side up. Fold it in half along one diagonal, crease and unfold, then do the same along the other diagonal. The point where the creases cross is the centre of the sheet. Then fold the sheet in half edge to edge, crease and unfold, and repeat the other way: the corners of the box will fold along these creases later.',
     ),
-    check: bi('На листе две диагональные складки, они пересекаются в центре.', 'The sheet has two diagonal creases that cross at the centre.'),
+    check: bi('На листе четыре складки: две диагонали и две средние линии, и все они пересекаются в центре.', 'The sheet has four creases, two diagonals and two middle lines, and all of them cross at the centre.'),
   },
   {
     do: [
@@ -115,6 +118,43 @@ export const MASU_STEPS: ModelDef['steps'] = [
   },
 ];
 
+/** The four copies of a paper segment under the symmetries of the raised masu (both diagonals and the half turn). */
+function aroundBox(a: Vec2, b: Vec2): [Vec2, Vec2][] {
+  const maps = [(p: Vec2): Vec2 => p, (p: Vec2): Vec2 => [p[1], p[0]], (p: Vec2): Vec2 => [1 - p[0], 1 - p[1]], (p: Vec2): Vec2 => [1 - p[1], 1 - p[0]]];
+  return maps.map((m) => [m(a), m(b)]);
+}
+
+/** `fold` shapings for a crease piece and its copies in the other three corners or walls. */
+function folds(a: Vec2, b: Vec2, angle: number): Shaping[] {
+  return aroundBox(a, b).map(([p, q]) => ({ kind: 'fold', crease: { from: P.paper(...p), to: P.paper(...q) }, angle }));
+}
+
+/**
+ * The masu raised from its last flat state, named by paper segments of the bottom-left
+ * quarter (unit square, the floor corner at (1/4, 1/2)). Angles follow the `fold` shaping:
+ * a folded crease keeps its direction and stays folded by the angle, a flat crease folds
+ * as a valley (positive) or mountain (negative) seen from the crimson front.
+ */
+export const MASU_RAISED: Shaping[] = [
+  // The long walls rise off the floor; the tip of the corner folded inside them lies on the floor.
+  ...folds([0.25, 0.5], [0.5, 0.25], 90),
+  ...folds([0, 0.25], [0.25, 0], 90),
+  // The end walls rise along the precrease, the opened corner wraps over their top edge
+  // and into the box, and its tip lies on the floor.
+  ...folds([0.25, 0.5], [0.5, 0.75], 90),
+  ...folds([0, 0.5], [0.5, 1], 178),
+  ...folds([0, 0.75], [0.25, 1], -90),
+  // The corner gusset folds in half along the middle line and lies flat against the end
+  // wall, under the wrapped corner; the long wall turns to it at a right angle.
+  ...folds([0, 0.5], [0.25, 0.5], -178),
+  ...folds([0.25, 0.5], [0.125, 0.625], 178),
+  ...folds([0.125, 0.625], [0, 0.75], -178),
+  ...folds([0.125, 0.375], [0.25, 0.5], 90),
+  ...folds([0, 0.25], [0.125, 0.375], -90),
+  // The box stands on its floor.
+  { kind: 'stand', at: P.center() },
+];
+
 export const masu: ModelDef = {
   id: 'origami.model.masu',
   title: bi('Масу', 'Masu box'),
@@ -138,9 +178,7 @@ export const masu: ModelDef = {
     ...MASU_STEPS,
   ],
   final: {
-    // No 3D shaping: raising the double-layered walls with bend or inflate makes the
-    // layers pass through each other in the engine's solver (reported to P0), so the
-    // viewer shows the last flat state and the last step tells how to open the box.
+    shaping: MASU_RAISED,
     view: { yaw: 35, pitch: 35 },
   },
   expect: {
@@ -148,5 +186,7 @@ export const masu: ModelDef = {
     // two folded sides end on the lines x + y = 3/4 and x + y = 5/4, a quarter
     // of the blintz side (s/4 = 1/(4√2) across) from the diagonal x + y = 1.
     flat: { silhouette: [[0, 0.75], [0, 1], [0.25, 1], [1, 0.25], [1, 0], [0.75, 0]], tol: 0.01 },
+    // The raised box: a floor s/2 = 0.354 square and walls s/4 = 0.177 high.
+    pose: { bbox: [0.354, 0.354, 0.177], tol: 0.02 },
   },
 };

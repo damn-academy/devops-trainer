@@ -188,7 +188,7 @@ export interface UseStep {
 
 export type Step = StepDef | UseStep;
 
-export type ShapingKind = 'spread' | 'curl' | 'inflate' | 'open' | 'twist' | 'bend';
+export type ShapingKind = 'spread' | 'curl' | 'inflate' | 'open' | 'twist' | 'bend' | 'fold' | 'stand';
 
 export interface Shaping {
   kind: ShapingKind;
@@ -198,6 +198,17 @@ export interface Shaping {
   angle?: number;
   radius?: number;
   deg?: number;
+  /**
+   * kind 'fold': the crease whose hinges go to `angle` degrees: a crease tag, or a paper
+   * segment (its pieces between crease-pattern vertices), limited to `region`/`flap` if
+   * given. A folded crease keeps its direction and stays folded by `angle` (180 flat,
+   * 90 half open, 0 open); a negative angle swings it to the other side. A flat crease or
+   * precrease folds in the crease-pattern sense: positive is a valley seen from the paper's
+   * front side (as assignment V), negative a mountain.
+   */
+  crease?: string | { from: PointRef; to: PointRef };
+  /** kind 'stand': a paper point of the face the shaped model rests on; the pose turns so that face lies on the ground with the rest above it. */
+  at?: PointRef;
 }
 
 export interface ViewDef {
