@@ -1,0 +1,58 @@
+/* Module 12 of csintro: the bridges of the city and the graph search model. */
+.m12-w { display: flex; flex-direction: column; gap: 10px; font: 14px var(--font-ui); }
+.m12-knobs { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: flex-end; }
+.m12-knob { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--ink-2); min-width: 0; max-width: 100%; }
+.m12-knob select { font: inherit; color: var(--ink); max-width: 100%; }
+.m12-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.m12-status { margin: 0; min-height: 2.6em; }
+.m12-count { margin: 0; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.m12-legend { margin: 0; color: var(--muted); font-size: 13px; }
+.m12-main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (max-width: 640px) { .m12-main { grid-template-columns: 1fr; } }
+.m12-map { border: 1px solid var(--line-2); border-radius: var(--r, 6px); background: var(--surface); overflow: auto; touch-action: pan-y; }
+.m12-svg { display: block; width: 100%; height: auto; min-width: 280px; }
+.m12-svg:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.m12-side { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.m12-side h4 { margin: 0; font-size: 13px; }
+.m12-struct { display: flex; flex-wrap: wrap; gap: 4px; }
+.m12-card { border: 1px solid var(--line-2); border-radius: 4px; background: var(--bg-2); padding: 2px 6px; font: 12px var(--font-mono); white-space: nowrap; }
+.m12-card.is-next { border-color: var(--c-warn); background: var(--c-warn-bg); font-weight: 600; }
+.m12-card.is-empty { color: var(--muted); }
+.m12-card small { color: var(--ink-2); }
+.m12-log { margin: 0; padding-left: 1.2em; font-size: 12px; color: var(--ink-2); display: flex; flex-direction: column; gap: 2px; }
+.m12-log li:first-child { color: var(--ink); }
+
+.m12-t { fill: var(--ink); font-family: var(--font-ui); }
+.m12-small { font-size: 11px; }
+.m12-bold { font-weight: 700; }
+.m12-id { font-size: 11px; font-weight: 700; font-family: var(--font-mono); }
+.m12-dist { font-size: 11px; font-family: var(--font-mono); }
+.m12-old { text-decoration: line-through; fill: var(--muted); }
+.m12-edge { stroke: var(--line-2); stroke-width: 3; }
+.m12-edge.is-path { stroke: var(--c-ok); stroke-width: 6; }
+.m12-edge.is-sel { stroke: var(--focus); stroke-width: 4; }
+.m12-edge.is-closed { stroke: var(--c-err); stroke-dasharray: 4 4; }
+.m12-hit { stroke: transparent; stroke-width: 14; cursor: pointer; }
+.m12-w-lab rect { fill: var(--surface); stroke: var(--line-2); }
+.m12-w-lab.is-drag { cursor: ew-resize; }
+.m12-node { fill: var(--surface); stroke: var(--ink-2); stroke-width: 2; }
+.m12-node.is-front { fill: var(--c-warn-bg); }
+.m12-node.is-current { fill: var(--c-warn-bg); stroke: var(--c-warn); stroke-width: 3; }
+.m12-node.is-done { fill: var(--c-ok-bg); stroke: var(--c-ok); }
+.m12-ring { fill: none; stroke: var(--c-warn); stroke-width: 2; }
+.m12-ring.is-dash { stroke-dasharray: 3 3; stroke: var(--ink-2); }
+.m12-path { fill: none; stroke: var(--c-ok); stroke-width: 6; stroke-linejoin: round; opacity: 0.8; }
+.m12-cell { fill: var(--surface); stroke: var(--line-2); cursor: pointer; }
+.m12-cell.is-front { fill: var(--c-warn-bg); stroke-dasharray: 3 3; stroke: var(--ink-2); }
+.m12-cell.is-current { fill: var(--c-warn-bg); stroke: var(--c-warn); stroke-width: 3; }
+.m12-cell.is-done { fill: var(--c-ok-bg); }
+.m12-cell.is-start, .m12-cell.is-goal { fill: var(--c-ok-bg); stroke: var(--c-ok); stroke-width: 3; }
+.m12-wall { fill: var(--ink-2); cursor: pointer; }
+.m12-cursor { fill: none; stroke: var(--focus); stroke-width: 2; pointer-events: none; }
+
+.m12-bridges-land { fill: var(--c-ok-bg); stroke: var(--c-ok); }
+.m12-water { fill: var(--bg-2); }
+.m12-bridge { stroke: var(--ink-2); stroke-width: 8; stroke-linecap: round; cursor: pointer; }
+.m12-bridge.is-used { stroke: var(--c-warn); }
+.m12-bridge-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.m12-bridge-btns button[aria-pressed="true"] { border-color: var(--c-warn); background: var(--c-warn-bg); }

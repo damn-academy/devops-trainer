@@ -7,7 +7,7 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { code, howto, mcq, options, predict, quiz, text } from '../shared';
+import { code, mcq, options, predict, quiz, text } from '../shared';
 import { uses } from '../m09/uses';
 import { R } from './refs';
 import { INSERT_AT } from './tasks';

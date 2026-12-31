@@ -12,4 +12,5 @@ import '../../../blocks/csintro/m08/layer'; // csintro.pure: the input stays unc
 import '../../../blocks/csintro/m09/cost-layer'; // csintro: comparisons, looks and operation counts (layer:csintro.cost.*)
 import '../../../blocks/csintro/m10/race-layer'; // csintro: the learner's sort logged for the sorting races
 import '../../../blocks/csintro/m11/ds-layer'; // csintro: the learner's hash table checked against a dict, with key comparisons counted
+import '../../../blocks/csintro/m12/graph-layer'; // csintro: the graph search panel replays the learner's own search from the neighbour reads it logged
 export {};
