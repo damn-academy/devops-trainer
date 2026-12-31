@@ -11,4 +11,5 @@ import '../../../blocks/csintro/m07/layer'; // csintro.canvas: turtle graphics (
 import '../../../blocks/csintro/m08/layer'; // csintro.pure: the input stays unchanged (layer:csintro.pure)
 import '../../../blocks/csintro/m09/cost-layer'; // csintro: comparisons, looks and operation counts (layer:csintro.cost.*)
 import '../../../blocks/csintro/m10/race-layer'; // csintro: the learner's sort logged for the sorting races
+import '../../../blocks/csintro/m11/ds-layer'; // csintro: the learner's hash table checked against a dict, with key comparisons counted
 export {};
