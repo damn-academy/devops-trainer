@@ -66,8 +66,9 @@ describe('load plan', () => {
       expect(plan.blocks[b.id]?.[0], b.id).toBe(own);
     }
     // Raised from 15,000 when the showcases of the machine, Turing machine and lambda engines added three blocks,
-    // to 18,000 for the explainers, exams and labs of csintro modules 1, 5 and 6, and to 20,000 for the models,
-    // exams and labs of csintro modules 7–10; the manifest as a whole stays under MANIFEST_BUDGET
+    // to 18,000 for the explainers, exams and labs of csintro modules 1, 5 and 6, to 20,000 for the models,
+    // exams and labs of csintro modules 7–10, and to 22,000 for the models and exams of csmath modules 0–4;
+    // the manifest as a whole stays under MANIFEST_BUDGET
     // (tests/manifest.test.ts).
     expect(JSON.stringify(plan).length).toBeLessThan(20_000);
   });
