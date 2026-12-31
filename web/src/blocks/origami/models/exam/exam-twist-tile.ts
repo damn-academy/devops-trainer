@@ -18,7 +18,7 @@ type Pt = [number, number];
 // consistent fold.
 const M = 'mountain' as const;
 const V = 'valley' as const;
-const seg = (a: Pt, b: Pt, as: typeof M | typeof V) => ({ from: a, to: b, as });
+const seg = (a: Pt, b: Pt, as: typeof M | typeof V) => ({ a, b, assign: as === M ? ('M' as const) : ('V' as const) });
 const TWIST_CP = [
   seg([0.25, 0.25], [0.75, 0.25], V), seg([0.75, 0.25], [0.75, 0.75], V),
   seg([0.75, 0.75], [0.25, 0.75], V), seg([0.25, 0.75], [0.25, 0.25], V),
@@ -96,28 +96,22 @@ export const examTwistTile: ModelDef = {
       check: bi('На листе намечен квадрат, повёрнутый на 45°, вершины которого лежат в серединах сторон листа.', 'A square turned by 45° is creased on the sheet, with its corners at the midpoints of the sheet’s edges.'),
     },
     {
-      do: [collapse({ creases: TWIST_CP })],
+      do: [collapse({ cp: { creases: TWIST_CP } })],
       say: bi(
         'Соберите плитку по части намеченных складок. Стороны среднего квадрата и лучи к углам листа сложите долинами, а от каждого угла квадрата сложите горой только один луч к середине стороны, все четыре в одну сторону по кругу. Прижмите средний квадрат ладонью и поворачивайте края листа вокруг него, и лопасти лягут сами.',
         'Collapse the tile along some of the creases. Fold the sides of the centre square and the rays to the sheet’s corners as valleys, and from each corner of the square fold only one ray to an edge midpoint as a mountain, all four turning the same way round. Press the centre square with your palm and turn the edges of the sheet round it, and the blades will lie down by themselves.',
       ),
       check: bi('Средний квадрат лежит плоско в середине, а вокруг него торчат четыре одинаковые лопасти вертушки.', 'The centre square lies flat in the middle, and four identical pinwheel blades stick out round it.'),
-      mistakes: [
-        {
-          do: [collapse({ creases: TWIST_CP.map((c) => (c.as === M && c.from[0] === 0.25 && c.from[1] === 0.25 ? { ...c, as: V } : c)) })],
-          why: bi('Один из лучей к середине стороны сложен долиной, и в его вершине три долины без горы: плитка не ложится плоско. В каждой вершине одна гора и три долины.', 'One of the rays to an edge midpoint is folded as a valley, so its vertex has three valleys and no mountain: the tile will not lie flat. Every vertex has one mountain and three valleys.'),
-        },
-      ],
     },
   ],
-  // Silhouette by hand (checked with an independent face-map unfolding): the
-  // centre square keeps its place and the outline is a pinwheel of twelve
-  // vertices.
+  // Silhouette by hand (checked with an independent face-map unfolding): a pinwheel
+  // of twelve vertices round the centre square, as seen from the side that faces
+  // the viewer after the collapse (the blades turn clockwise from that side).
   expect: {
     flat: {
       silhouette: [
-        [0.5, 0], [0.75, 0.25], [0.75, 0.5], [1, 0.5], [0.75, 0.75], [0.5, 0.75],
-        [0.5, 1], [0.25, 0.75], [0.25, 0.5], [0, 0.5], [0.25, 0.25], [0.5, 0.25],
+        [0.5, 1], [0.75, 0.75], [0.75, 0.5], [1, 0.5], [0.75, 0.25], [0.5, 0.25],
+        [0.5, 0], [0.25, 0.25], [0.25, 0.5], [0, 0.5], [0.25, 0.75], [0.5, 0.75],
       ],
       tol: 0.01,
     },

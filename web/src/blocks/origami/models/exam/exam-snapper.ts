@@ -60,7 +60,7 @@ export const examSnapper: ModelDef = {
       ],
     },
     {
-      do: [mountain({ line: CORNER_LINE, moving: P.corner('tr'), layers: 'bottom' })],
+      do: [mountain({ line: CORNER_LINE, moving: P.corner('tr'), layers: { behind: true } })],
       say: bi(
         'Отогните прямой угол заднего слоя горой назад по той же линии. Он станет нижней губой.',
         'Mountain-fold the right angle of the back layer behind along the same line. It becomes the lower lip.',
@@ -68,11 +68,11 @@ export const examSnapper: ModelDef = {
       check: bi('Спереди и сзади лежат одинаковые треугольники губ, а прямого угла у фигуры больше нет.', 'Identical lip triangles lie at the front and at the back, and the figure no longer has a right angle.'),
       mistakes: [
         {
-          do: [valley({ line: CORNER_LINE, moving: P.corner('tr'), layers: 'bottom' })],
+          do: [valley({ line: CORNER_LINE, moving: P.corner('tr'), layers: { behind: true } })],
           why: bi('Задний угол сложен вперёд и лёг между слоями на верхнюю губу. Его отгибают назад, на обратную сторону.', 'The back corner is folded forward and lies between the layers on the upper lip. It folds behind, to the back.'),
         },
         {
-          do: [mountain({ line: O2(P.corner('tr'), P.now(0.75, 0.75)), moving: P.corner('tr'), layers: 'bottom' })],
+          do: [mountain({ line: O2(P.corner('tr'), P.now(0.75, 0.75)), moving: P.corner('tr'), layers: { behind: true } })],
           why: bi('Задний угол отогнут меньше, чем передний, и губы разного размера. Обе губы сгибают по одной линии к середине длинного края.', 'The back corner is folded less than the front one, so the lips differ in size. Both lips fold along the same line to the middle of the long edge.'),
         },
       ],
@@ -86,19 +86,21 @@ export const examSnapper: ModelDef = {
       check: bi('Обе половины совпали, губы смотрят вверх, а сзади фигуру можно сжать двумя пальцами.', 'Both halves coincide, the lips point up, and you can squeeze the figure from behind with two fingers.'),
       mistakes: [
         {
-          do: [tag('mouth', { flapAt: P.corner('tl') }), mountain({ line: O2(P.corner('tl'), P.corner('br')), moving: P.corner('tl'), layers: 'all' })],
-          why: bi('Фигура сложена горой, и губы оказались внутри. Сложите её долиной, чтобы губы остались снаружи.', 'The figure is folded as a mountain, and the lips ended up inside. Fold it as a valley so that the lips stay outside.'),
+          do: [valley({ line: O2(P.corner('tl'), P.now(1, 0.5)), moving: P.corner('tl'), layers: 'all' })],
+          why: bi('Левый угол совмещён не с правым углом, а с краем губы, и половины не совпали. Совместите угол с углом.', 'The left corner is brought to the edge of the lip instead of the right corner, so the halves do not match. Bring corner to corner.'),
         },
       ],
     },
   ],
-  action: {
-    kind: 'talk',
-    frames: [
-      [{ kind: 'open', region: 'mouth', angle: 0 }],
-      [{ kind: 'open', region: 'mouth', angle: 35 }],
-      [{ kind: 'open', region: 'mouth', angle: 0 }],
-    ],
+  final: {
+    action: {
+      kind: 'talk',
+      frames: [
+        [{ kind: 'open', region: 'mouth', angle: 0 }],
+        [{ kind: 'open', region: 'mouth', angle: 35 }],
+        [{ kind: 'open', region: 'mouth', angle: 0 }],
+      ],
+    },
   },
   // Silhouette by hand (checked with an independent polygon simulator). After
   // steps 2–3 the outline is (0,1), (1,0), (1,1/2), (1/2,1): both lips lie inside.

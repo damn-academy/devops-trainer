@@ -4,7 +4,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { foldUnfold, mountain, tag, valley } from '../../../../engine/fold/ops';
+import { foldUnfold, mountain, valley } from '../../../../engine/fold/ops';
 import { O2, O3 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
@@ -51,13 +51,13 @@ export const examCardTray: ModelDef = {
           why: bi('Верхний край ушёл назад, и вместо симметричной полосы получилась ступенька. Оба края складывают к себе.', 'The top edge went behind, so instead of a symmetric strip you got a step. Both edges fold towards you.'),
         },
         {
-          do: [valley({ line: O2(P.corner('tl'), P.corner('bl')), moving: P.corner('tl') })],
-          why: bi('Верхний край сложен до самого низа, и полоса стала втрое толще с одной стороны. Опорная точка этого шага — средняя складка.', 'The top edge is folded all the way down, and one side of the strip is three layers thick. The landmark of this step is the middle crease.'),
+          do: [valley({ line: O2(P.corner('tl'), P.paper(0, 0.25)), moving: P.corner('tl') })],
+          why: bi('Верхний край доведён до нижнего края полосы, и слои легли внахлёст. Опорная точка этого шага — средняя складка.', 'The top edge reaches the bottom edge of the strip, and the layers overlap. The landmark of this step is the middle crease.'),
         },
       ],
     },
     {
-      do: [tag('wall-left', { flapAt: P.mid('left') }), valley({ line: O2(P.mid('left'), P.center()), moving: P.mid('left'), layers: 'all' })],
+      do: [valley({ line: O2(P.mid('left'), P.center()), moving: P.mid('left'), layers: 'all' })],
       say: bi(
         'Сложите левый край полосы долиной к центру листа, захватив все слои. Этот клапан потом станет левой стенкой.',
         'Valley-fold the left end of the strip to the centre of the sheet, taking all the layers. This flap later becomes the left wall.',
@@ -65,39 +65,34 @@ export const examCardTray: ModelDef = {
       check: bi('Левый край лежит на вертикали через центр листа.', 'The left edge lies on the vertical through the centre of the sheet.'),
       mistakes: [
         {
-          do: [tag('wall-left', { flapAt: P.mid('left') }), mountain({ line: O2(P.mid('left'), P.center()), moving: P.mid('left'), layers: 'all' })],
+          do: [mountain({ line: O2(P.mid('left'), P.center()), moving: P.mid('left'), layers: 'all' })],
           why: bi('Клапан ушёл назад, и края полосы оказались снаружи подставки. Сложите его к себе, поверх краёв.', 'The flap went behind, so the edges of the strip ended up outside the stand. Fold it towards you, over the edges.'),
         },
         {
-          do: [tag('wall-left', { flapAt: P.mid('left') }), valley({ line: O2(P.mid('left'), P.mid('right')), moving: P.mid('left'), layers: 'all' })],
+          do: [valley({ line: O2(P.mid('left'), P.mid('right')), moving: P.mid('left'), layers: 'all' })],
           why: bi('Полоса сложена пополам целиком, и для второй стенки не осталось места. Левый край кладут на центр листа, а не на правый край.', 'The whole strip is folded in half, leaving no room for the second wall. The left end goes to the centre of the sheet, not to the right end.'),
         },
       ],
     },
     {
-      do: [tag('wall-right', { flapAt: P.mid('right') }), valley({ line: O2(P.mid('right'), P.center()), moving: P.mid('right'), layers: 'all' })],
-      say: bi('Сложите правый край полосы так же к центру. Получился квадрат вдвое меньше листа по стороне.', 'Fold the right end of the strip to the centre the same way. You have a square with half the side of the sheet.'),
+      do: [
+        valley({ line: O2(P.mid('right'), P.center()), moving: P.mid('right'), layers: 'all' }),
+      ],
+      say: bi('Сложите правый край полосы так же к центру. Получился квадрат вдвое меньше листа по стороне; поднимите оба клапана вертикально, и между ними встанут визитки.', 'Fold the right end of the strip to the centre the same way. You have a square with half the side of the sheet; raise both flaps upright, and the cards stand between them.'),
       check: bi('Оба клапана встречаются краями в центре, и фигура — ровный квадрат.', 'The edges of both flaps meet at the centre, and the figure is an even square.'),
       mistakes: [
         {
-          do: [tag('wall-right', { flapAt: P.mid('right') }), mountain({ line: O2(P.mid('right'), P.center()), moving: P.mid('right'), layers: 'all' })],
+          do: [mountain({ line: O2(P.mid('right'), P.center()), moving: P.mid('right'), layers: 'all' })],
           why: bi('Правый клапан ушёл назад. Сложите его к себе, как левый, иначе стенки окажутся с разных сторон.', 'The right flap went behind. Fold it towards you like the left one, or the walls end up on different sides.'),
         },
         {
-          do: [tag('wall-right', { flapAt: P.mid('right') }), valley({ line: O2(P.mid('right'), P.mid('left')), moving: P.mid('right'), layers: 'all' })],
-          why: bi('Правый клапан доведён до левого края и лёг поверх левого клапана. Его край должен встретиться с краем левого в центре.', 'The right flap reaches the left edge and lies over the left flap. Its edge should meet the edge of the left one at the centre.'),
+          do: [valley({ line: O2(P.mid('right'), P.now(0.25, 0.5)), moving: P.mid('right'), layers: 'all' })],
+          why: bi('Правый клапан заведён за центр до левого сгиба и лёг поверх левого клапана. Его край должен встретиться с краем левого клапана в центре.', 'The right flap goes past the centre to the left fold and lies over the left flap. Its edge should meet the edge of the left flap at the centre.'),
         },
       ],
     },
   ],
-  final: {
-    shaping: [
-      { kind: 'open', region: 'wall-left', angle: 90 },
-      { kind: 'open', region: 'wall-right', angle: 90 },
-    ],
-    view: { yaw: 25, pitch: 35 },
-  },
-  // Silhouette by hand of the final flat state (before the walls are raised): the
+  // Silhouette by hand of the final flat state (the walls are raised by hand): the
   // folds at y = 1/4 and y = 3/4 leave the strip 1/4 ≤ y ≤ 3/4, and the folds at
   // x = 1/4 and x = 3/4 leave the square [1/4, 3/4]².
   expect: { flat: { silhouette: [[0.25, 0.25], [0.75, 0.25], [0.75, 0.75], [0.25, 0.75]], tol: 0.01 } },

@@ -61,16 +61,6 @@ export const examFrameTile: ModelDef = {
       ],
       say: bi('Так же наметьте вертикальные линии четвертей: левый край к средней вертикали и правый край к ней же, каждый раз разворачивая.', 'Crease the vertical quarter lines the same way: the left edge to the vertical midline and the right edge to it, unfolding each time.'),
       check: bi('Складки образуют сетку четыре на четыре.', 'The creases make a four-by-four grid.'),
-      mistakes: [
-        {
-          do: [foldUnfold({ line: O2(P.mid('left'), P.mid('right')), moving: P.mid('left'), as: 'valley' })],
-          why: bi('Вместо двух линий четвертей ещё раз намечена средняя вертикаль, и сетки нет. Каждый край складывают к средней линии, а не к противоположному краю.', 'Instead of two quarter lines the vertical midline is creased again, and there is no grid. Each edge folds to the midline, not to the opposite edge.'),
-        },
-        {
-          do: [foldUnfold({ line: O2(P.mid('left'), P.center()), moving: P.mid('left'), as: 'valley' })],
-          why: bi('Намечена только левая линия четвертей. Наметьте и правую, иначе правый край рамки выйдет шире.', 'Only the left quarter line is creased. Crease the right one too, or the right side of the frame comes out wider.'),
-        },
-      ],
     },
     {
       do: [
@@ -119,10 +109,9 @@ export const examFrameTile: ModelDef = {
         },
         {
           do: [
-            valley({ line: O2(P.mid('left'), LEFT), moving: P.mid('left'), layers: 'top' }),
-            valley({ line: O2(P.mid('right'), RIGHT), moving: P.mid('right'), layers: 'top' }),
+            valley({ line: O2(P.mid('left'), LEFT), moving: P.mid('left'), layers: 'all' }),
           ],
-          why: bi('Сложен только верхний слой, а полосы сверху и снизу остались торчать по углам. Захватывайте все слои края.', 'Only the top layer is folded, and the strips at the top and bottom stick out at the corners. Take all the layers of the edge.'),
+          why: bi('Сложен только левый край, и рамка осталась открытой справа. Сложите к линии четвертей и правый край.', 'Only the left edge is folded, and the frame is open on the right. Fold the right edge to its quarter line too.'),
         },
       ],
     },

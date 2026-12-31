@@ -4,7 +4,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { foldUnfold, insideReverse, mountain, outsideReverse, tag, valley } from '../../../../engine/fold/ops';
+import { foldUnfold, insideReverse, mountain, valley } from '../../../../engine/fold/ops';
 import { O1, O2, O3, O4 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
@@ -86,7 +86,7 @@ export const examHeron: ModelDef = {
       ],
     },
     {
-      do: [tag('neck', { flapAt: P.corner('bl') }), insideReverse({ flap: 'neck', line: NECK_LINE })],
+      do: [insideReverse({ line: NECK_LINE, moving: P.corner('bl') })],
       say: bi(
         'Выверните острый угол внутрь по горизонтальной линии, проходящей через центр листа. Угол уходит между слоями тела и выходит вверх, так что шея поднимается почти вертикально.',
         'Inside-reverse-fold the sharp corner along the horizontal line through the centre of the sheet. The corner goes between the layers of the body and comes out upwards, so the neck rises almost vertically.',
@@ -94,17 +94,17 @@ export const examHeron: ModelDef = {
       check: bi('Шея стоит над телом, её кончик выше верхнего края тела, а слои шеи спрятаны между слоями тела.', 'The neck stands above the body, its tip is higher than the top edge of the body, and the layers of the neck are hidden between the layers of the body.'),
       mistakes: [
         {
-          do: [tag('neck', { flapAt: P.corner('bl') }), valley({ line: NECK_LINE, moving: P.corner('bl'), layers: 'all' })],
-          why: bi('Угол поднят простой долиной и лёг на тело сверху. Контур тот же, но шея держится на одной складке и раскрывается; разверните её и вдавите между слоями.', 'The corner is raised with a plain valley fold and lies on top of the body. The outline is the same, but the neck hangs on a single fold and springs open; unfold it and push it between the layers.'),
+          do: [insideReverse({ line: O1(P.now(0.35, 0.35), P.now(T * 0.35, 0.35)), moving: P.corner('bl') })],
+          why: bi('Линия шеи взята ниже центра листа, и шея вышла короткой и толстой. Линия проходит через центр листа.', 'The neck line is below the centre of the sheet, so the neck came out short and thick. The line passes through the centre of the sheet.'),
         },
         {
-          do: [tag('neck', { flapAt: P.corner('bl') }), insideReverse({ flap: 'neck', line: O4(P.center(), AXIS) })],
+          do: [insideReverse({ line: O4(P.center(), AXIS), moving: P.corner('bl') })],
           why: bi('Линия прошла поперёк оси, и угол ушёл внутрь тела целиком, не поднявшись над ним. Линия шеи горизонтальна, она идёт через центр листа к верхнему краю.', 'The line runs across the axis, so the corner went wholly inside the body without rising above it. The neck line is horizontal: it runs through the centre of the sheet to the top edge.'),
         },
       ],
     },
     {
-      do: [tag('head', { flapAt: P.corner('bl') }), insideReverse({ flap: 'head', line: HEAD_LINE })],
+      do: [insideReverse({ line: HEAD_LINE, moving: P.corner('bl') })],
       say: bi(
         'Выверните кончик шеи внутрь по горизонтальной линии на одной восьмой её высоты от вершины. Кончик опускается вниз и становится головой с клювом, направленным к воде.',
         'Inside-reverse-fold the tip of the neck along the horizontal line one eighth of its height below the top. The tip drops and becomes the head, its bill pointing at the water.',
@@ -112,11 +112,11 @@ export const examHeron: ModelDef = {
       check: bi('Голова висит слева от шеи, клюв смотрит вниз, а верх головы образует короткий прямой край.', 'The head hangs to the left of the neck, the bill points down, and the top of the head forms a short straight edge.'),
       mistakes: [
         {
-          do: [tag('head', { flapAt: P.corner('bl') }), outsideReverse({ flap: 'head', line: HEAD_LINE })],
-          why: bi('Кончик вывернут наружу и охватил шею снаружи. Голова в этой модели убирается между слоями шеи, поэтому выверните её внутрь.', 'The tip is reversed outward and wraps round the neck. In this model the head goes between the layers of the neck, so reverse it inward.'),
+          do: [insideReverse({ line: O1(P.now(0.06, 0.94), P.now(T * 0.06, 0.94)), moving: P.corner('bl') })],
+          why: bi('Линия взята у самой вершины, и голова вышла крошечной. Отмерьте от вершины одну восьмую высоты шеи.', 'The line is right at the top, so the head came out tiny. Measure one eighth of the neck’s height from its top.'),
         },
         {
-          do: [tag('head', { flapAt: P.corner('bl') }), insideReverse({ flap: 'head', line: O1(P.now(1 / 4, 3 / 4), P.now(T / 4, 3 / 4)) })],
+          do: [insideReverse({ line: O1(P.now(1 / 4, 3 / 4), P.now(T / 4, 3 / 4)), moving: P.corner('bl') })],
           why: bi('Линия взята слишком низко, и голова вышла длиннее шеи. Отмерьте от вершины одну восьмую высоты шеи.', 'The line is too low, so the head is longer than the neck. Measure one eighth of the neck’s height from its top.'),
         },
       ],

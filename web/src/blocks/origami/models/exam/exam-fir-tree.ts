@@ -63,8 +63,8 @@ export const examFirTree: ModelDef = {
       check: bi('Ёлка симметрична по контуру: кончики боков выступают за края треугольника на одной высоте слева и справа.', 'The outline of the tree is symmetric: the tips of the sides stick out beyond the triangle at the same height on the left and on the right.'),
       mistakes: [
         {
-          do: [valley({ line: O1(P.mid('top'), P.corner('br')), moving: P.corner('tr') })],
-          why: bi('Правый бок сложен вперёд и упёрся в кончик левого бока, который уже лежит на ёлке. Отогните правый бок назад, и бока не помешают друг другу.', 'The right side is folded forward and runs into the tip of the left side already lying on the tree. Fold the right side behind, and the sides will not get in each other’s way.'),
+          do: [mountain({ line: O1(P.mid('top'), P.mid('right')), moving: P.corner('tr') })],
+          why: bi('Назад отогнут только правый верхний угол, от середины верхнего края к середине правого края, и правый бок ёлки остался прямым. Линия идёт до самого нижнего угла.', 'Only the top right corner is folded behind, from the middle of the top edge to the middle of the right edge, and the right side of the tree stayed straight. The line runs all the way to the bottom corner.'),
         },
       ],
     },

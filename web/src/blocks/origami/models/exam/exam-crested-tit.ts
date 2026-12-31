@@ -4,19 +4,15 @@
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { mountain, petal, squash, tag, valley } from '../../../../engine/fold/ops';
-import { O1, O2 } from '../../../../engine/fold/axioms';
-import { L, P } from '../../../../engine/fold/refs';
-import { PRELIMINARY_STEPS } from './shared-preliminary';
+import { valley } from '../../../../engine/fold/ops';
+import { O2 } from '../../../../engine/fold/axioms';
+import { P } from '../../../../engine/fold/refs';
+import { PRELIMINARY_STEPS, petalSteps } from './shared-preliminary';
 
 const R2 = Math.SQRT2;
 const T = R2 - 1;
 const H = R2 / 2;
 const Q = R2 / 4;
-// The petal line joins the points where the kite creases of the front flap meet its
-// closed side edges: on the midlines, a fraction T of the way from the edge
-// midpoint to the centre of the sheet (paper points (T/2, 1/2) and (1/2, T/2)).
-const PETAL_LINE = O1(P.on(L.through(P.mid('left'), P.center()), T), P.on(L.through(P.mid('bottom'), P.center()), T));
 const Y_HEAD = (1 + H) / 2;
 
 export const examCrestedTit: ModelDef = {
@@ -40,26 +36,9 @@ export const examCrestedTit: ModelDef = {
   minutes: 15,
   steps: [
     ...PRELIMINARY_STEPS,
+    ...petalSteps('br', 'bottom', 'right', 'front', false),
     {
-      do: [tag('front', { flapAt: P.corner('bl') }), petal({ flap: 'front', line: PETAL_LINE })],
-      say: bi(
-        'Положите базовую форму открытым концом к себе. Поднимите нижний угол переднего слоя вверх по линии, соединяющей точки, где сгибы воздушного змея касаются боковых краёв; боковые края слоя при этом сходятся к середине. Разгладьте получившийся длинный ромб.',
-        'Lay the base with its open end towards you. Lift the bottom corner of the front layer up along the line joining the points where the kite creases touch the side edges; the side edges of the layer close in to the middle as you do. Flatten the long diamond you get.',
-      ),
-      check: bi('Спереди лежит длинный ромб, его кончик поднимается выше закрытой вершины квадрата, а сзади по-прежнему виден квадрат.', 'A long diamond lies at the front, its tip rises above the closed point of the square, and the square is still visible behind.'),
-      mistakes: [
-        {
-          do: [tag('front', { flapAt: P.corner('bl') }), valley({ line: PETAL_LINE, moving: P.corner('bl'), layers: { flap: 'front' } })],
-          why: bi('Слой поднят простой долиной, без складок воздушного змея, и его бока торчат за квадрат. В «лепестке» боковые края слоя заходят внутрь по заранее намеченным складкам.', 'The layer is lifted with a plain valley fold, without the kite creases, and its sides stick out beyond the square. In a petal fold the side edges of the layer go in along creases made beforehand.'),
-        },
-        {
-          do: [tag('front', { flapAt: P.corner('bl') }), squash({ flap: 'front' })],
-          why: bi('Клапан расплющен, а не поднят «лепестком». Расплющивание раскрывает слой на две стороны, а «лепесток» поднимает его вверх и сужает.', 'The flap is squashed instead of petal-folded. A squash opens the layer to both sides, while a petal fold lifts it and narrows it.'),
-        },
-      ],
-    },
-    {
-      do: [valley({ line: O2(P.corner('bl'), P.center()), moving: P.corner('bl'), layers: { flap: 'front' } })],
+      do: [valley({ line: O2(P.corner('br'), P.center()), moving: P.corner('br'), layers: 'top' })],
       say: bi(
         'Сложите кончик ромба долиной вниз так, чтобы он лёг на закрытую вершину квадрата. Сложенный кончик станет клювом, а край над ним — макушкой.',
         'Valley-fold the tip of the diamond down so that it lies on the closed point of the square. The folded tip becomes the bill and the edge above it the crown.',
@@ -67,8 +46,8 @@ export const examCrestedTit: ModelDef = {
       check: bi('Кончик касается закрытой вершины квадрата, и верх головы стал коротким прямым краем.', 'The tip touches the closed point of the square, and the top of the head is a short straight edge.'),
       mistakes: [
         {
-          do: [mountain({ line: O2(P.corner('bl'), P.center()), moving: P.corner('bl'), layers: { flap: 'front' } })],
-          why: bi('Кончик ушёл горой назад, между ромбом и квадратом, и клюва спереди не видно. Сложите его к себе.', 'The tip went behind as a mountain fold, between the diamond and the square, so the bill is not visible. Fold it towards you.'),
+          do: [valley({ line: O2(P.corner('br'), P.now(0.6, 0.6)), moving: P.corner('br'), layers: 'top' })],
+          why: bi('Кончик сложен только до середины пути к закрытой вершине, и голова вышла высокой и узкой. Опорная точка — сама закрытая вершина квадрата.', 'The tip is folded only half way to the closed point, so the head came out tall and narrow. The landmark is the closed point of the square itself.'),
         },
       ],
     },

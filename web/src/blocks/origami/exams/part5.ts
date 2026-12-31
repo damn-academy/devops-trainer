@@ -109,7 +109,7 @@ export const PART5: OrigamiExamDef = {
         [
           [bi('Одним разрезом можно вырезать только выпуклые фигуры.', 'Only convex shapes can be cut out with one cut.'), bi('Теорема не требует выпуклости: звёзды и ёлки тоже вырезаются одним разрезом.', 'The theorem does not need convexity: stars and fir trees are cut with one cut too.')],
           [bi('Одним разрезом можно вырезать только симметричные фигуры.', 'Only symmetric shapes can be cut out with one cut.'), bi('Симметрия упрощает складывание, но теорема верна для любых многоугольников.', 'Symmetry makes folding easier, but the theorem holds for any polygons.')],
-          [bi('Для ёлки нужно столько разрезов, сколько у неё сторон.', 'A fir tree needs as many cuts as it has sides.'), bi('Именно это теорема и опровергает: складывание сводит все стороны к одной прямой.', 'That is exactly what the theorem refutes: folding brings all the sides onto one line.')],
+          [bi('Для ёлки нужно столько разрезов, сколько у неё сторон.', 'A fir tree needs as many cuts as it has sides.'), bi('Теорема опровергает это утверждение, потому что складывание сводит все стороны к одной прямой.', 'That is exactly what the theorem refutes: folding brings all the sides onto one line.')],
         ],
         ['origami.fold-and-cut-theorem'],
       ),

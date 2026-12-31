@@ -13,7 +13,7 @@ const order: OrderItem = {
   concepts: ['origami.tree', 'origami.circle-packing', 'origami.crease-pattern', 'origami.diagram-step'],
   steps: [
     { id: 'idea', text: bi('описать модель словами: части и их длины', 'describe the model in words: its parts and their lengths'), why: bi('Описание задаёт, что вообще нужно получить.', 'The description sets what is to be made at all.') },
-    { id: 'tree', text: bi('построить дерево модели', 'build the model’s tree'), why: bi('Части становятся ветками, места соединения — узлами.', 'The parts become branches and the joints become nodes.') },
+    { id: 'tree', text: bi('построить дерево модели', 'build the model’s tree'), why: bi('Части становятся ветками, а места, где они соединяются, становятся узлами.', 'The parts become branches and the joints become nodes.') },
     { id: 'pack', text: bi('упаковать круги и реки на квадрате', 'pack circles and rivers on the square'), why: bi('Упаковка решает, где на листе лежит каждый клапан.', 'The packing decides where on the sheet each flap lies.') },
     { id: 'cp', text: bi('построить узор складок и проверить складываемость', 'build the crease pattern and check foldability'), why: bi('Узор строится из упаковки, и только он доказывает, что модель складывается.', 'The pattern is built from the packing, and only it proves that the model folds.') },
     { id: 'steps', text: bi('записать шаги и получить из них схему', 'write the steps and get the diagram from them'), why: bi('Шаги нужны, чтобы модель мог сложить человек, а не только программа.', 'The steps let a person fold the model, not only a program.') },

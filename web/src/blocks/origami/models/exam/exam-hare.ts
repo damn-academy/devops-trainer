@@ -6,10 +6,10 @@
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { insideReverse, petal, rotate, tag, turnOver, valley } from '../../../../engine/fold/ops';
+import { insideReverse, rotate, turnOver } from '../../../../engine/fold/ops';
 import { O1 } from '../../../../engine/fold/axioms';
-import { L, P } from '../../../../engine/fold/refs';
-import { PRELIMINARY_STEPS } from './shared-preliminary';
+import { P } from '../../../../engine/fold/refs';
+import { PRELIMINARY_STEPS, petalSteps } from './shared-preliminary';
 
 type Pt = [number, number];
 const R2 = Math.SQRT2;
@@ -21,8 +21,17 @@ const T = R2 - 1;
 const EAR_A: [Pt, Pt] = [[0, 0.35], [-T / 4, 0.25]];
 const EAR_B: [Pt, Pt] = [[0, 0.35], [T / 4, 0.25]];
 
-const petalLine = (a: 'left' | 'right', b: 'bottom' | 'top') =>
-  O1(P.on(L.through(P.mid(a), P.center()), T), P.on(L.through(P.mid(b), P.center()), T));
+const EAR_A_CORNER = 'tr' as const;
+const EAR_B_CORNER = 'bl' as const;
+// The engine lays the bird base with the open point at (0,0) and the petal tips at
+// (√2/2, √2/2); F maps a point of the frame above to that view frame.
+const U: Pt = [Math.SQRT1_2, Math.SQRT1_2];
+const W: Pt = [Math.SQRT1_2, -Math.SQRT1_2];
+const F = ([x, y]: Pt): Pt => [y * U[0] + x * W[0], y * U[1] + x * W[1]];
+const now = (p: Pt) => P.now(...F(p));
+const EAR_LINE_A = O1(now(EAR_A[0]), now(EAR_A[1]));
+const EAR_LINE_B = O1(now(EAR_B[0]), now(EAR_B[1]));
+const EAR_LINE_A_FLAT = O1(now([0, 0.25]), now([-T / 4, 0.25]));
 
 // Reflection of p across the line through a and b: where the ear's tip lands.
 function reflect(p: Pt, [a, b]: [Pt, Pt]): Pt {
@@ -63,40 +72,18 @@ export const examHare: ModelDef = {
   minutes: 20,
   steps: [
     ...PRELIMINARY_STEPS,
+    ...petalSteps('br', 'bottom', 'right', 'front', false),
     {
-      do: [tag('front', { flapAt: P.corner('bl') }), petal({ flap: 'front', line: petalLine('left', 'bottom') })],
-      say: bi(
-        'Положите базовую форму открытым концом к себе и сделайте «лепесток» на переднем слое: поднимите его нижний угол вверх по линии между точками, где сгибы воздушного змея касаются боковых краёв, и разгладьте длинный ромб.',
-        'Lay the base with its open end towards you and petal-fold the front layer: lift its bottom corner up along the line between the points where the kite creases touch the side edges, and flatten the long diamond.',
-      ),
-      check: bi('Спереди лежит длинный ромб, его кончик выше закрытой вершины квадрата.', 'A long diamond lies at the front, its tip above the closed point of the square.'),
-      mistakes: [
-        {
-          do: [tag('front', { flapAt: P.corner('bl') }), valley({ line: petalLine('left', 'bottom'), moving: P.corner('bl'), layers: { flap: 'front' } })],
-          why: bi('Слой поднят простой долиной, и его бока торчат за квадрат. В «лепестке» бока слоя заходят внутрь по складкам воздушного змея.', 'The layer is lifted with a plain valley fold, and its sides stick out beyond the square. In a petal fold the sides of the layer go in along the kite creases.'),
-        },
-      ],
+      do: [turnOver()],
+      say: bi('Переверните модель, чтобы перед вами оказался второй квадратный слой.', 'Turn the model over so that the second square layer faces you.'),
+    },
+    ...petalSteps('tl', 'top', 'left', 'back', true),
+    {
+      do: [turnOver()],
+      say: bi('Переверните модель обратно. Это птичья базовая форма: длинный ромб, внизу у которого два узких клапана, разделённых щелью.', 'Turn the model back over. This is the bird base: a long diamond with two narrow flaps at the bottom, separated by a slit.'),
     },
     {
-      do: [turnOver({ axis: 'vertical' })],
-      say: bi('Переверните модель слева направо, чтобы квадрат оказался перед вами.', 'Turn the model over from left to right so that the square faces you.'),
-      check: bi('Перед вами снова квадрат с закрытой вершиной наверху.', 'You see the square again, with its closed point at the top.'),
-    },
-    {
-      do: [tag('back', { flapAt: P.corner('tr') }), petal({ flap: 'back', line: petalLine('right', 'top') })],
-      say: bi(
-        'Сделайте такой же «лепесток» на этом слое. Получится птичья базовая форма: длинный ромб, у которого внизу два узких клапана, разделённых щелью.',
-        'Petal-fold this layer in the same way. You get the bird base: a long diamond with two narrow flaps at the bottom, separated by a slit.',
-      ),
-      check: bi('Ромб одинаков спереди и сзади, а нижняя половина разделена посередине щелью на два клапана.', 'The diamond is the same at the front and at the back, and its lower half is split down the middle into two flaps.'),
-    },
-    {
-      do: [turnOver({ axis: 'vertical' })],
-      say: bi('Переверните модель обратно.', 'Turn the model back over.'),
-      check: bi('Модель лежит так же, как после первого «лепестка».', 'The model lies as it did after the first petal fold.'),
-    },
-    {
-      do: [tag('ear-a', { flapAt: P.now(-0.05, 0.1) }), insideReverse({ flap: 'ear-a', line: O1(P.now(...EAR_A[0]), P.now(...EAR_A[1])) })],
+      do: [insideReverse({ line: EAR_LINE_A, moving: P.corner(EAR_A_CORNER) })],
       say: bi(
         'Выверните левый нижний клапан внутрь по линии, которая идёт от щели чуть ниже её верха к наружному краю клапана. Кончик клапана выходит влево, почти горизонтально: это первое ухо.',
         'Inside-reverse-fold the left lower flap along the line running from the slit, a little below its top, to the outer edge of the flap. The tip of the flap comes out to the left, almost horizontally: this is the first ear.',
@@ -104,17 +91,13 @@ export const examHare: ModelDef = {
       check: bi('Кончик левого клапана торчит влево далеко за край ромба, а слои уха спрятаны между слоями модели.', 'The tip of the left flap sticks out to the left well beyond the edge of the diamond, and the layers of the ear are hidden between the layers of the model.'),
       mistakes: [
         {
-          do: [tag('ear-a', { flapAt: P.now(-0.05, 0.1) }), valley({ line: O1(P.now(...EAR_A[0]), P.now(...EAR_A[1])), moving: P.now(-0.02, 0.05), layers: { flap: 'ear-a' } })],
-          why: bi('Клапан сложен простой долиной поверх модели. Контур тот же, но ухо держится на одном слое и отходит; вдавите его между слоями.', 'The flap is folded with a plain valley fold on top of the model. The outline is the same, but the ear hangs on one layer and springs away; push it between the layers.'),
-        },
-        {
-          do: [tag('ear-a', { flapAt: P.now(-0.05, 0.1) }), insideReverse({ flap: 'ear-a', line: O1(P.now(0, 0.25), P.now(-T / 4, 0.25)) })],
-          why: bi('Линия взята горизонтально, и кончик ушёл внутрь модели, не выйдя наружу. Линия уха наклонена: от щели она опускается к наружному краю.', 'The line is horizontal, so the tip went inside the model without coming out. The ear line leans: from the slit it slopes down to the outer edge.'),
+          do: [insideReverse({ line: EAR_LINE_A_FLAT, moving: P.corner(EAR_A_CORNER) })],
+          why: bi('Линия взята горизонтально, и кончик ушёл внутрь модели, почти не выйдя наружу. Линия уха наклонена: от щели она опускается к наружному краю.', 'The line is horizontal, so the tip went inside the model and hardly comes out. The ear line leans: from the slit it slopes down to the outer edge.'),
         },
       ],
     },
     {
-      do: [tag('ear-b', { flapAt: P.now(0.05, 0.1) }), insideReverse({ flap: 'ear-b', line: O1(P.now(...EAR_B[0]), P.now(...EAR_B[1])) })],
+      do: [insideReverse({ line: EAR_LINE_B, moving: P.corner(EAR_B_CORNER) })],
       say: bi('Выверните правый нижний клапан так же, зеркально: второе ухо выходит вправо.', 'Inside-reverse-fold the right lower flap in the same way, mirrored: the second ear comes out to the right.'),
       check: bi('Уши симметричны относительно щели и одинаковой длины.', 'The ears are symmetric about the slit and of the same length.'),
     },

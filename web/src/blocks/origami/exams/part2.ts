@@ -39,7 +39,7 @@ export const PART2: OrigamiExamDef = {
   allowedDocs: [],
   tasks: [
     foldTask({ id: 'p2-tech-rabbit', weight: 25, critical: true, pool: 'tech' }, 'arrowhead', technique('arrowhead', 'rabbitEar'), bi('Наконечник стрелы: «заячье ухо»', 'Arrowhead: the rabbit ear'), techPrompt({ ru: '«заячье ухо»', en: 'the rabbit ear' }), ['origami.rabbit-ear', 'origami.flap']),
-    foldTask({ id: 'p2-tech-squash', weight: 25, critical: true, pool: 'tech' }, 'lantern', technique('lantern', 'squash'), bi('Фонарик: расплющивание', 'Lantern: the squash fold'), techPrompt({ ru: 'расплющивание', en: 'the squash fold' }), ['origami.squash', 'origami.flap']),
+    foldTask({ id: 'p2-tech-reverse', weight: 25, critical: true, pool: 'tech' }, 'lantern', technique('lantern', 'insideReverse'), bi('Фонарик: обратная складка внутрь', 'Lantern: the inside reverse fold'), techPrompt({ ru: 'обратная складка внутрь', en: 'the inside reverse fold' }), ['origami.inside-reverse', 'origami.flap']),
     foldTask({ id: 'p2-tech-sink', weight: 25, critical: true, pool: 'tech' }, 'diamond-sink', technique('diamond-sink', 'sink'), bi('Ромб: открытое утапливание', 'Diamond: the open sink'), techPrompt({ ru: 'открытое утапливание', en: 'the open sink' }), ['origami.open-sink', 'origami.preliminary-base']),
     predictTask({ id: 'p2-read-tray', weight: 20, pool: 'read' }, 'card-tray', bi('лоток для карточек', 'card tray'), ['origami.diagram-step', 'origami.masu', 'origami.lock']),
     predictTask({ id: 'p2-read-snapper', weight: 20, pool: 'read' }, 'snapper', bi('щёлкающий рот', 'snapper'), ['origami.diagram-step', 'origami.action-model']),

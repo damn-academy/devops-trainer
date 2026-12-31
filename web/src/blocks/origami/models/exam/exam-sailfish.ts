@@ -4,7 +4,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { foldUnfold, insideReverse, mountain, outsideReverse, tag, valley } from '../../../../engine/fold/ops';
+import { foldUnfold, mountain, outsideReverse, valley } from '../../../../engine/fold/ops';
 import { O1, O2, O3, O4 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
@@ -84,7 +84,7 @@ export const examSailfish: ModelDef = {
       ],
     },
     {
-      do: [tag('tail', { flapAt: P.corner('tr') }), outsideReverse({ flap: 'tail', line: TAIL_LINE })],
+      do: [outsideReverse({ line: TAIL_LINE, moving: P.corner('tr') })],
       say: bi(
         'Выверните хвост наружу по линии, которая идёт от кончиков клапанов на оси к верхнему краю под углом. Слои хвоста раскрываются и охватывают тело снаружи, а сам хвост встаёт вверх.',
         'Outside-reverse-fold the tail along the line that runs at an angle from the tips of the flaps on the axis to the top edge. The layers of the tail open, wrap round the body from outside, and the tail stands straight up.',
@@ -92,11 +92,11 @@ export const examSailfish: ModelDef = {
       check: bi('Хвост стоит вертикально и поднимается над верхним краем рыбы, а его слои лежат снаружи тела.', 'The tail stands vertically and rises above the top edge of the fish, and its layers lie outside the body.'),
       mistakes: [
         {
-          do: [tag('tail', { flapAt: P.corner('tr') }), insideReverse({ flap: 'tail', line: TAIL_LINE })],
-          why: bi('Хвост вывернут внутрь, между слоями тела. Форма почти та же, но слои легли иначе; разверните хвост и оберните его вокруг тела снаружи.', 'The tail is reversed inward, between the layers of the body. The outline is almost the same, but the layers lie differently; unfold the tail and wrap it round the body from outside.'),
+          do: [outsideReverse({ line: O1(P.corner('tl'), P.now(0.92, 1)), moving: P.corner('tr') })],
+          why: bi('Линия хвоста почти поперёк тела, и хвост завалился назад. Линию ведут к точке верхнего края, которая отстоит от хвоста дальше.', 'The tail line runs almost across the body, so the tail falls back. Run the line to a point of the top edge further from the tail.'),
         },
         {
-          do: [tag('tail', { flapAt: P.corner('tr') }), outsideReverse({ flap: 'tail', line: O4(P.corner('tl'), AXIS) })],
+          do: [outsideReverse({ line: O4(P.corner('tl'), AXIS), moving: P.corner('tr') })],
           why: bi('Линия прошла поперёк оси, и хвост лёг на тело, не поднявшись над ним. Линия хвоста наклонена: она идёт к точке верхнего края ближе к хвосту.', 'The line runs across the axis, and the tail lies on the body without rising above it. The tail line leans: it goes to a point of the top edge closer to the tail.'),
         },
       ],

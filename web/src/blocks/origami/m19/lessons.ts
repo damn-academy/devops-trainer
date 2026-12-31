@@ -163,7 +163,7 @@ export const projectPattern: Lesson = {
       kind: 'text',
       step: 'hook',
       body: bi(
-        'Упаковка показывает, где лежат клапаны, а узор складок показывает, по каким линиям бумагу нужно согнуть, чтобы клапаны выросли из своих кругов. Именно узор отличает проект от рисунка: по нему модель либо складывается, либо нет. В этом уроке движок строит узор из вашей упаковки и проверяет, что он складывается плоско в одноосную базовую форму, а вы сверяете клапаны этой базы с деревом.',
+        'Упаковка показывает, где лежат клапаны, а узор складок показывает, по каким линиям бумагу нужно согнуть, чтобы клапаны выросли из своих кругов. Узор отличает проект от рисунка, потому что по нему модель либо складывается, либо нет. В этом уроке движок строит узор из вашей упаковки и проверяет, что он складывается плоско в одноосную базовую форму, а вы сверяете клапаны этой базы с деревом.',
         'The packing shows where the flaps lie, and the crease pattern shows along which lines the paper must be bent so that the flaps grow out of their circles. The pattern is what tells a project from a drawing: by it the model either folds or does not. In this lesson the engine builds a pattern from your packing and checks that it folds flat into a uniaxial base, and you compare the flaps of that base with the tree.',
       ),
     },
@@ -183,7 +183,7 @@ export const projectPattern: Lesson = {
       step: 'explain',
       title: bi('Что значит «складывается»', 'What «folds» means'),
       body: bi(
-        'Проверка идёт от простого к сложному, как в двенадцатом модуле. Сначала каждая вершина узора проверяется по теоремам Маэкавы и Кавасаки и по правилу «большой — маленький — большой»; вершина, которая их нарушает, подсвечивается вместе с названием нарушенного условия. Затем решатель порядка слоёв ищет, как уложить все грани листа друг на друга так, чтобы бумага нигде не проходила сквозь себя. Даже если каждая вершина в порядке, решатель может не найти такого порядка: плоская складываемость целого узора — задача трудная, и именно поэтому её проверяет программа, а не глаз. Когда порядок найден, движок показывает сложенную базовую форму, и вы сверяете её клапаны с деревом.',
+        'Проверка идёт от простого к сложному, как в двенадцатом модуле. Сначала каждая вершина узора проверяется по теоремам Маэкавы и Кавасаки и по правилу «большой — маленький — большой»; вершина, которая их нарушает, подсвечивается вместе с названием нарушенного условия. Затем решатель порядка слоёв ищет, как уложить все грани листа друг на друга так, чтобы бумага нигде не проходила сквозь себя. Даже если каждая вершина в порядке, решатель может не найти такого порядка: плоская складываемость целого узора — задача трудная, и поэтому её проверяет программа, а не глаз. Когда порядок найден, движок показывает сложенную базовую форму, и вы сверяете её клапаны с деревом.',
         'The check goes from simple to hard, as in module 12. First every vertex is checked by Maekawa’s and Kawasaki’s theorems and by the big–little–big rule; a vertex that breaks them is highlighted with the name of the broken condition. Then the layer-order solver looks for a way to stack all the faces of the sheet so that the paper never passes through itself. Even when every vertex is fine, the solver may find no such order: flat foldability of a whole pattern is a hard problem, which is why a program checks it, not the eye. When an order is found, the engine shows the folded base, and you compare its flaps with the tree.',
       ),
     },

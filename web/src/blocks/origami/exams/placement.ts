@@ -62,7 +62,7 @@ export const ORIGAMI_PLACEMENT_DATA: OrigamiPlacementTask[] = [
   quiz(PART2, 'p2-wet', 'experienced', 1, 'pl-e1-wet'),
   quiz(PART1, 'p1-base-twins', 'experienced', 1, 'pl-e1-base'),
   // «Опытный»: parts 1–2, variant 2.
-  fold(PART2, 'p2-tech-squash', 'experienced', 2, true, 'pl-e2-tech'),
+  fold(PART2, 'p2-tech-reverse', 'experienced', 2, true, 'pl-e2-tech'),
   fold(PART2, 'p2-read-snapper', 'experienced', 2, true, 'pl-e2-read'),
   fold(PART2, 'p2-tech-rabbit', 'experienced', 2, false, 'pl-e2-tech2'),
   fold(PART1, 'p1-read-house', 'experienced', 2, false, 'pl-e2-read2'),
