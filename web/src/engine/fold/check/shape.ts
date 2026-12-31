@@ -194,7 +194,8 @@ export function candidateMotions(a: Seg[], b: Seg[], opts: { mirror?: boolean; r
     if (opts.rotate !== false)
       for (const x of da)
         for (const y of db) {
-          if (Math.abs(x.len - y.len) > 0.05 * Math.max(x.len, y.len)) continue;
+          // Any direction of one outline may map onto any of the other: the engine splits edges where
+          // other edges touch them, so matching lengths would miss the rotation (R-P8-9).
           const ax = mirror ? Math.PI - x.ang : x.ang;
           for (const flip of [0, Math.PI]) {
             let t = y.ang - ax + flip;
@@ -334,9 +335,13 @@ export function checkExpect(s: FlatState, expect: ExpectDef & { pose?: ExpectPos
   const failures: string[] = [];
   const sil = silhouette(s);
   const tol = expect.flat.tol ?? 0.01;
-  const target = polySegs(expect.flat.silhouette);
+  // The outline and the holes are compared together: a hole the model does not declare, or one it lacks, shows as distance.
+  const target = [...polySegs(expect.flat.silhouette), ...(expect.flat.holes ?? []).flatMap(polySegs)];
   const { motion, distance } = bestMotion(sil.segs, target);
-  if (!(distance <= tol)) failures.push(`the silhouette differs from expect.flat.silhouette by ${distance.toFixed(4)} (allowed ${tol})`);
+  const holes = sil.loops.filter((l) => area(l) < 0).length;
+  const want = expect.flat.holes?.length ?? 0;
+  if (!(distance <= tol)) failures.push(`the silhouette differs from expect.flat.silhouette${want ? ' and expect.flat.holes' : ''} by ${distance.toFixed(4)} (allowed ${tol})`);
+  else if (holes !== want) failures.push(`the outline has ${holes} hole(s), expect.flat.holes declares ${want}`);
   for (const [name, want] of Object.entries(expect.points ?? {})) {
     let got: Vec2 | undefined;
     try {

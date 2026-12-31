@@ -202,7 +202,8 @@ export interface FinalDef {
 
 export interface ExpectDef {
   /** The final flat state before shaping. */
-  flat: { silhouette: Vec2[]; tol?: number };
+  /** The outline after the last step, and the holes inside it (a fold-and-cut model that ends unfolded). */
+  flat: { silhouette: Vec2[]; holes?: Vec2[][]; tol?: number };
   /** Tracked points by name: `P.vertex(name)` or a tagged vertex, and where they must end. */
   points?: Record<string, Vec2>;
   layersAt?: { at: Vec2; count: number }[];

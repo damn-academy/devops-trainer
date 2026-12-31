@@ -3,11 +3,11 @@
 // must give (outline area, layer counts, outline vertices).
 import { describe, expect, it } from 'vitest';
 import { axiom1, axiom2, axiom3, axiom5, axiom6, O1, O2, O3 } from '../src/engine/fold/axioms';
-import { silhouette } from '../src/engine/fold/check/shape';
+import { bestMotion, checkExpect, polySegs, silhouette } from '../src/engine/fold/check/shape';
 import { collisions, convexOverlap, flatPose, rigidPose } from '../src/engine/fold/collide';
 import { area, lineAngle, lineThrough, reflect, side } from '../src/engine/fold/geom';
 import { applyOp } from '../src/engine/fold/ops/apply';
-import { collapse, foldUnfold, insideReverse, mountain, petal, rabbitEar, squash, tag, turnOver, valley } from '../src/engine/fold/ops';
+import { collapse, cut, foldUnfold, insideReverse, mountain, petal, rabbitEar, squash, tag, turnOver, unfold, valley } from '../src/engine/fold/ops';
 import { L, P } from '../src/engine/fold/refs';
 import { facesAt, initialState } from '../src/engine/fold/state';
 import type { FlatState, Op, PaperDef, Vec2 } from '../src/engine/fold/types';
@@ -277,5 +277,38 @@ describe('fold kernel: squash of front and back flaps (P3)', () => {
     const low = [...k].sort((a, b) => s.z[a] - s.z[b]).slice(0, 2);
     expect(Math.min(...low.map((f) => s.z[f]))).toBe(0);
     expect(s.up[low[0]]).toBe(s.up[low[1]]);
+  });
+});
+
+describe('fold kernel: cuts, holes and outline matching (P2, P8)', () => {
+  it('a piece cut away at the centre stays a hole after unfolding, and expect.flat.holes checks it', () => {
+    const s = run(
+      [
+        valley({ line: O2(P.corner('tl'), P.corner('bl')), moving: P.corner('tl') }),
+        valley({ line: O2(P.corner('br'), P.corner('bl')), moving: P.corner('br'), layers: 'all' }),
+        valley({ line: L.through(P.corner('bl'), P.center()), moving: P.now(0.1, 0.45), layers: 'all' }),
+        cut({ line: O1(P.now(0.15, 0), P.now(0, 0.15)), keep: P.now(0.3, 0.1) }),
+        cut({ line: O1(P.now(0.5, 0.35), P.now(0.35, 0.5)), keep: P.now(0.3, 0.1) }),
+        unfold({ all: true }),
+      ],
+      initialState({ ...PAPER, cuts: true }),
+    );
+    const outer: Vec2[] = [[0.15, 0], [0.85, 0], [1, 0.15], [1, 0.85], [0.85, 1], [0.15, 1], [0, 0.85], [0, 0.15]];
+    const hole: Vec2[] = [[0.5, 0.35], [0.65, 0.5], [0.5, 0.65], [0.35, 0.5]];
+    expect(checkExpect(s, { flat: { silhouette: outer, holes: [hole] } }).failures).toEqual([]);
+    expect(checkExpect(s, { flat: { silhouette: outer } }).ok).toBe(false);
+  });
+  it('finds the rotation when the engine splits edges into short pieces (R-P8-9)', () => {
+    const pieces: [Vec2, Vec2][] = [];
+    const sq: Vec2[] = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    for (let i = 0; i < 4; i++)
+      for (let k = 0; k < 3; k++) {
+        const [a, b] = [sq[i], sq[(i + 1) % 4]];
+        const p = (t: number): Vec2 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+        pieces.push([p(k / 3), p((k + 1) / 3)]);
+      }
+    const t = Math.PI / 6;
+    const rot = sq.map(([x, y]): Vec2 => [0.5 + (x - 0.5) * Math.cos(t) - (y - 0.5) * Math.sin(t), 0.5 + (x - 0.5) * Math.sin(t) + (y - 0.5) * Math.cos(t)]);
+    expect(bestMotion(pieces, polySegs(rot)).distance).toBeLessThan(1e-6);
   });
 });
