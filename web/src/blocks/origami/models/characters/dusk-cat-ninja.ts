@@ -3,9 +3,10 @@ import type { ModelDef } from '../../../../engine/fold/types';
 import { valley, mountain, foldUnfold, rotate, turnOver } from '../../../../engine/fold/ops';
 import { O1, O2, O4 } from '../../../../engine/fold/axioms';
 import { P, L } from '../../../../engine/fold/refs';
+import { chinToTop, flapAcross, reverseEars, triangleInside } from '../animals/_faces';
 
 // Dusk: a cat ninja of our own.
-// Recognisable by the black hooded head with two pointed ears and two pale eye slits,
+// Recognisable by the black hooded head with two pointed ears and a pale eye band in the mask,
 // never by any comic, film or game ninja: no headband colours, no masks of known heroes, no turtles.
 
 const c = P.corner;
@@ -148,12 +149,51 @@ const face = [
   },
 ];
 
+/**
+ * The head of the main version (third pass): the triangle with black outside, the ears made
+ * by outside reverse folds, and the white inside of the paper uncovered as one eye band
+ * between the black hood and the black lower half of the mask.
+ */
+const hooded = [
+  triangleInside('белой', 'white'),
+  reverseEars(
+    0.02,
+    [0.16, 0.22],
+    'Сделайте из каждого верхнего угла острое ухо наружной обратной складкой: чуть раскройте слои угла, выверните угол вверх по линии от верхнего края к боковому и обхватите им голову спереди и сзади. Сгиб начинается у самого края макушки и уходит круто вниз, поэтому ухо выходит узким и высоким.',
+    'Make each top corner into a pointed ear with an outside reverse fold: open the layers of the corner a little, turn the corner up along the line from the top edge to the side edge, and wrap it around the head at the front and at the back. The fold starts right at the end of the top edge and runs steeply down, so the ear comes out narrow and tall.',
+    'Над макушкой стоят два одинаковых острых уха, белых изнутри, а голова между ними осталась чёрной.',
+    'Two matching pointed ears, white on the inside, stand above the top of the head, and the head between them is still black.',
+  ),
+  chinToTop(
+    'Поднимите подбородок только переднего слоя к середине макушки и прогладьте складку поперёк головы. Нижняя половина головы станет белой.',
+    'Lift the chin of the front layer only to the middle of the top edge and crease across the head. The lower half of the head turns white.',
+    'Вершина белого треугольника лежит точно в середине макушки, а задний слой внизу остался на месте.',
+    'The point of the white triangle lies exactly at the middle of the top edge, and the back layer below has stayed where it was.',
+  ),
+  flapAcross(
+    0.43,
+    [0.95, 0.03],
+    'Отогните самую вершину белого треугольника вниз совсем немного, на седьмую часть его высоты. Чёрный уголок станет краем капюшона над глазами.',
+    'Fold the very point of the white triangle down just a little, by a seventh of its height. The black corner becomes the edge of the hood above the eyes.',
+    'Под чёрным краем капюшона белеет широкая полоса в форме галочки.',
+    'Under the black edge of the hood a wide white band shows in the shape of a V.',
+  ),
+  flapAcross(
+    0.06,
+    [0.01, 0.985],
+    'Поднимите подбородок заднего слоя вперёд, на треть высоты головы. Он покажет чёрную сторону и станет нижней частью маски, а белая полоса между капюшоном и маской станет прорезью для глаз. Кот-ниндзя готов.',
+    'Lift the chin of the back layer to the front, by a third of the height of the head. It shows its black side and becomes the lower part of the mask, and the white band between the hood and the mask becomes the eye slit. The cat ninja is finished.',
+    'Чёрная голова с двумя острыми ушами, поперёк неё белая полоса глаз, а снизу чёрная маска закрывает нос и рот.',
+    'A black head with two pointed ears, a white band of eyes across it, and a black mask covering the nose and mouth below.',
+  ),
+];
+
 export const duskCatNinja: ModelDef = {
   id: 'origami.model.dusk-cat-ninja',
   title: bi('Сумрак: кот-ниндзя', 'Dusk: cat ninja'),
   blurb: bi(
-    'Голова кота-ниндзя в чёрном капюшоне с острыми ушами и двумя белыми прорезями для глаз, сложенная из квадрата за одиннадцать шагов.',
-    'The head of a cat ninja in a black hood, with pointed ears and two white eye slits, folded from a square in eleven steps.',
+    'Голова кота-ниндзя в чёрном капюшоне с острыми ушами и белой прорезью для глаз в маске, сложенная из квадрата за пять шагов.',
+    'The head of a cat ninja in a black hood, with pointed ears and a white eye slit in the mask, folded from a square in five steps.',
   ),
   origin: {
     kind: 'course',
@@ -164,8 +204,8 @@ export const duskCatNinja: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Голова складывается из квадрата, сложенного вчетверо: цельный верхний угол становится макушкой капюшона, два клапана поднимаются ушами, а нижние углы открывают белую изнанку. Когда кончик белого треугольника снова опускают вниз, белое остаётся только двумя треугольниками по бокам от носа, и они читаются как глаза в прорези маски. Узнаваемость держится на чёрном силуэте с ушами и двух белых глазах. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
-    'The head is folded from a square folded into quarters: the closed top corner becomes the crown of the hood, two flaps rise as the ears, and the bottom corners show the white reverse side. When the tip of the white triangle is folded back down, the white remains only as two triangles on either side of the nose, and they read as eyes in the slit of a mask. The character is recognised by the black silhouette with ears and the two white eyes. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
+    'В третьем проходе основная версия переделана, потому что слепой зритель принял прежнюю голову за летучую мышь. Теперь голова складывается из треугольника чёрной стороной наружу. Уши получаются наружными обратными складками верхних углов, как у голов зверей в этом курсе, и стоят над макушкой узко и высоко. Подбородок переднего слоя поднимается и открывает белую изнанку, его вершина отгибается обратно и становится краем капюшона, а подбородок заднего слоя поднимается вперёд чёрной стороной и закрывает низ лица. Между капюшоном и маской остаётся одна белая полоса глаз, поэтому голова читается как кот в маске ниндзя. Узнаваемость проверена рендером настоящего движка в том виде, в каком его показывает каталог. Прежняя последовательность из квадрата, сложенного вчетверо, осталась версией с подбородком. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
+    'In the third pass the main version was redesigned, because a blind viewer took the earlier head for a bat. The head is now folded from a triangle with the black side outside. The ears are outside reverse folds of the top corners, as on the animal heads of this course, and stand narrow and tall above the crown. The chin of the front layer is lifted to show the white reverse side, its point is folded back to become the edge of the hood, and the chin of the back layer is lifted to the front with its black side out and covers the lower face. One white band of eyes remains between the hood and the mask, so the head reads as a cat in a ninja mask. Recognisability was checked on a render of the real engine as the catalogue shows it. The earlier sequence from a square folded into quarters remains as the version with a chin. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
   ),
   catalog: {
     hidden: true,
@@ -174,12 +214,12 @@ export const duskCatNinja: ModelDef = {
     occasions: ['children', 'party'],
     sheets: 1,
     bases: [],
-    techniques: ['origami.valley', 'origami.mountain', 'origami.turn-over', 'origami.colour-change'],
+    techniques: ['origami.valley', 'origami.outside-reverse', 'origami.mountain', 'origami.turn-over', 'origami.colour-change'],
   },
-  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.black', back: 'paper.white', kinds: ['kami'], start: 'colour-up' },
-  difficulty: 1,
+  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.black', back: 'paper.white', kinds: ['kami'] },
+  difficulty: 2,
   minutes: 8,
-  steps: face,
+  steps: hooded,
   alternatives: [
     {
       id: 'origami.model.dusk-cat-ninja.v2',
@@ -192,6 +232,7 @@ export const duskCatNinja: ModelDef = {
         'Версия посложнее: разметка диагоналями помогает сложить уши симметрично, а последний сгиб назад делает голову ровнее снизу.',
         'A harder version: marking the diagonals helps to fold the ears symmetrically, and the last fold behind makes the bottom of the head neater.',
       ),
+      paper: { start: 'colour-up' },
       difficulty: 2,
       minutes: 12,
       steps: [
@@ -242,7 +283,7 @@ export const duskCatNinja: ModelDef = {
   ],
   final: { view: { yaw: 0, pitch: 15 } },
   expect: {
-    flat: { silhouette: /* sil:origami.model.dusk-cat-ninja */ [[-0.0419, 0.567], [0.4044, 0.4044], [0.5, 0.5], [0.5956, 0.4044], [1.0419, 0.567], [0.8483, 0.1517], [0.8536, 0.1464], [0.7404, 0.0333], [0.5424, 0.0333], [0.5, -0.0091], [0.4576, 0.0333], [0.2596, 0.0333], [0.1464, 0.1464], [0.1517, 0.1517]], tol: 0.01 },
+    flat: { silhouette: /* sil:origami.model.dusk-cat-ninja */ [[0.8178,0.5],[0.1822,0.5],[0.1563,0.6817],[0.02,0.5],[0.24,0.06],[0.76,0.06],[0.98,0.5],[0.8437,0.6817]], tol: 0.01 },
   },
 };
 
@@ -252,8 +293,8 @@ export const duskCatNinjaGallery = {
   name: bi('Сумрак', 'Dusk'),
   archetype: bi('кот-ниндзя в чёрном капюшоне', 'a cat ninja in a black hood'),
   recognisedBy: bi(
-    'Сумрака узнают по чёрной голове в капюшоне с двумя острыми ушами и двум белым прорезям для глаз по бокам от носа.',
-    'Dusk is recognised by the black hooded head with two pointed ears and the two white eye slits on either side of the nose.',
+    'Сумрака узнают по чёрной голове в капюшоне с двумя острыми ушами и белой полосе глаз между капюшоном и маской; в версии с подбородком глаза — два белых треугольника по бокам от носа.',
+    'Dusk is recognised by the black hooded head with two pointed ears and the white band of eyes between the hood and the mask; in the version with a chin the eyes are two white triangles on either side of the nose.',
   ),
   rightsCheck: bi(
     'Сумрак не повторяет ни одного ниндзя из комиксов, фильмов и игр: у него нет цветной повязки, оружия, панциря и маски известного героя, а имя придумано для курса.',

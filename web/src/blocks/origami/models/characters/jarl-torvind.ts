@@ -3,6 +3,7 @@ import type { ModelDef } from '../../../../engine/fold/types';
 import { valley, mountain, rotate } from '../../../../engine/fold/ops';
 import { O1 } from '../../../../engine/fold/axioms';
 import { P, L } from '../../../../engine/fold/refs';
+import { chinToTop, flapAcross, reverseEars, triangleInside } from '../animals/_faces';
 
 // Jarl Torvind: a viking chieftain from an imaginary northern fjord.
 // Recognisable by the steel helmet with a nose guard and two pale horns rising at the sides,
@@ -85,8 +86,8 @@ export const jarlTorvind: ModelDef = {
   id: 'origami.model.jarl-torvind',
   title: bi('Ярл Торвинд: рогатый шлем', 'Jarl Torvind: horned helmet'),
   blurb: bi(
-    'Голова викинга в остроконечном серебристом шлеме с наносником, с двумя рогами и рыжей бородой клином: девять шагов из квадрата.',
-    'A viking head in a pointed silver helmet with a nose guard, two horns and a wedge of ginger beard: nine steps from a square.',
+    'Голова викинга в серебристом шлеме с наносником, с двумя длинными рогами и охристой бородой клином: четыре шага из квадрата.',
+    'A viking head in a silver helmet with a nose guard, two long horns and an ochre wedge of beard: four steps from a square.',
   ),
   origin: {
     kind: 'course',
@@ -94,8 +95,8 @@ export const jarlTorvind: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Модель начинается с треугольника, сложенного пополам по диагонали; боковые углы опускаются к нижнему острию, как в традиционном бумажном шлеме кабуто. Дальше последовательность своя. Кончики клапанов отгибаются вверх и наружу так, что выходят за край шлема рогами. Передний слой нижнего острия поднимается и отгибается обратно: охристая полоса становится краем шлема, а серебристый кончик наносником. Задний слой остаётся висеть внизу охристым клином бороды, поэтому голова читается как викинг, а не как самурай. Первая версия, по словам слепого зрителя, походила на тюльпан, поэтому во втором проходе модель переделана; результат проверен рендером настоящего движка. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
-    'The model starts from a triangle folded in half along the diagonal, and the side corners go down to the bottom point, as in the traditional paper kabuto helmet. From there the sequence is our own. The tips of the flaps are folded up and outwards so that they come out beyond the edge of the helmet as horns. The front layer of the bottom point is folded up and back down: the ochre band becomes the rim of the helmet, and the silver tip becomes the nose guard. The back layer stays hanging below as an ochre wedge of beard, so the head reads as a viking rather than a samurai. A blind viewer said the first version looked like a tulip, so the second pass redesigned the model; the result was checked on a render of the real engine. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
+    'В третьем проходе основная версия переделана, потому что слепой зритель принял прежнюю голову за лотос или корону: короткие рога сливались с острой макушкой. Теперь голова складывается из треугольника серебристой стороной наружу. Рога получаются наружными обратными складками верхних углов; сгиб уходит круто вниз по боковой стороне, поэтому рога выходят длинными и узкими и стоят по бокам шлема, а не на макушке. Передний подбородок поднимается и открывает охристую изнанку, его вершина отгибается обратно серебристым наносником, а охристый задний подбородок внизу становится бородой. Узнаваемость проверена рендером настоящего движка в том виде, в каком его показывает каталог. Прежняя последовательность осталась версией с плоским куполом. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
+    'In the third pass the main version was redesigned, because a blind viewer took the earlier head for a lotus or a crown: the short horns merged with the pointed crown. The head is now folded from a triangle with the silver side outside. The horns are outside reverse folds of the top corners; the fold runs steeply down the side, so the horns come out long and narrow and stand at the sides of the helmet rather than on top. The front chin is lifted to show the ochre reverse side, its point is folded back as a silver nose guard, and the ochre back chin below becomes the beard. Recognisability was checked on a render of the real engine as the catalogue shows it. The earlier sequence remains as the version with a flat dome. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
   ),
   catalog: {
     hidden: true,
@@ -104,32 +105,35 @@ export const jarlTorvind: ModelDef = {
     occasions: ['children', 'party'],
     sheets: 1,
     bases: [],
-    techniques: ['origami.valley', 'origami.mountain', 'origami.colour-change'],
+    techniques: ['origami.valley', 'origami.outside-reverse', 'origami.mountain', 'origami.colour-change'],
   },
   paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.silver', back: 'paper.ochre', kinds: ['kami', 'foil'] },
-  difficulty: 1,
+  difficulty: 2,
   minutes: 8,
   steps: [
-    ...helmet,
-    {
-      do: [mountain({ line: seg([0.146, 0.26], [0.26, 0.146]), moving: P.now(0.15, 0.146), layers: 'all' })],
-      say: bi(
-        'Отогните назад левый боковой угол шлема, который выглядывает из-под рога, чтобы край шлема стал ровным.',
-        'Fold behind the left side corner of the helmet that peeks out under the horn, so that the edge of the helmet is even.',
-      ),
-      check: bi('Слева под рогом больше не торчит угол шлема.', 'The corner of the helmet no longer sticks out under the horn on the left.'),
-    },
-    {
-      do: [mountain({ line: seg([0.854, 0.26], [0.74, 0.146]), moving: P.now(0.85, 0.146), layers: 'all' })],
-      say: bi(
-        'Так же отогните назад правый боковой угол. Остроконечный шлем, как у древних северных воинов, готов.',
-        'Fold the right side corner behind in the same way. The pointed helmet of the ancient northern warriors is finished.',
-      ),
-      check: bi(
-        'Шлем остроконечный, рога расходятся из-под его краёв, а под наносником висит борода.',
-        'The helmet is pointed, the horns spread from under its edges, and the beard hangs below the nose guard.',
-      ),
-    },
+    triangleInside('охристой', 'ochre'),
+    reverseEars(
+      -0.05,
+      [0.05, 0.38],
+      'Сделайте из каждого верхнего угла рог наружной обратной складкой: чуть раскройте слои угла, выверните угол вверх и обхватите им голову спереди и сзади. Сгиб начинается чуть дальше конца верхнего края и уходит круто вниз почти до середины боковой стороны, поэтому рог выходит длинным, обнимает бок шлема и поднимается над ним остриём, а изнанка делает его охристым, как кость.',
+      'Make each top corner into a horn with an outside reverse fold: open the layers of the corner a little, turn the corner up and wrap it around the head at the front and at the back. The fold starts just beyond the end of the top edge and runs steeply down almost to the middle of the side, so the horn comes out long, hugs the side of the helmet and rises above it in a point, and the reverse side makes it ochre, like bone.',
+      'По бокам серебристого шлема поднимаются два охристых рога, их острия выходят выше верхнего края, а шлем между ними остался серебристым.',
+      'Two ochre horns rise at the sides of the silver helmet, their points reach above the top edge, and the helmet between them is still silver.',
+    ),
+    chinToTop(
+      'Поднимите подбородок только переднего слоя к середине верхнего края и прогладьте складку поперёк головы. Нижняя половина головы станет охристой: это лицо и борода.',
+      'Lift the chin of the front layer only to the middle of the top edge and crease across the head. The lower half of the head turns ochre: this is the face and the beard.',
+      'Вершина охристого треугольника лежит точно в середине верхнего края, а задний слой внизу остался на месте.',
+      'The point of the ochre triangle lies exactly at the middle of the top edge, and the back layer below has stayed where it was.',
+    ),
+    flapAcross(
+      0.3,
+      [0.95, 0.03],
+      'Отогните вершину охристого треугольника вниз так, чтобы она легла чуть ниже его основания. Серебристый кончик станет наносником шлема, а охристые края по бокам от него — щеками. Ярл Торвинд готов.',
+      'Fold the point of the ochre triangle down so that it lies a little below the triangle\'s base. The silver tip becomes the nose guard of the helmet, and the ochre edges on either side of it become the cheeks. Jarl Torvind is finished.',
+      'Серебристый шлем с наносником и двумя охристыми рогами, а под ним охристое лицо с бородой клином.',
+      'A silver helmet with a nose guard and two ochre horns, and below it an ochre face with a wedge of beard.',
+    ),
   ],
   alternatives: [
     {
@@ -167,7 +171,7 @@ export const jarlTorvind: ModelDef = {
   ],
   final: { view: { yaw: 0, pitch: 15 } },
   expect: {
-    flat: { silhouette: /* sil:origami.model.jarl-torvind */ [[0.5, -0.094], [0.8159, 0.2219], [0.8709, 0.3678], [0.7066, 0.2934], [0.5, 0.5], [0.2934, 0.2934], [0.1291, 0.3678], [0.1841, 0.2219]], tol: 0.01 },
+    flat: { silhouette: /* sil:origami.model.jarl-torvind */ [[0.915,0.5],[0.085,0.5],[-0.0217,0.6545],[-0.05,0.5],[0.4763,-0.1315],[0.4709,-0.1436],[0.5,-0.16],[1.05,0.5],[1.0217,0.6545]], tol: 0.01 },
   },
 };
 
@@ -177,8 +181,8 @@ export const jarlTorvindGallery = {
   name: bi('Ярл Торвинд', 'Jarl Torvind'),
   archetype: bi('викинг в рогатом шлеме с бородой', 'a viking in a horned helmet with a beard'),
   recognisedBy: bi(
-    'Викинга узнают по серебристому шлему с наносником, по двум рогам, которые расходятся из-под его краёв, и по рыжей бороде клином.',
-    'The viking is recognised by the silver helmet with a nose guard, the two horns spreading from under its edges and the wedge of ginger beard.',
+    'Викинга узнают по серебристому шлему с наносником, по двум длинным рогам по бокам шлема и по охристой бороде клином.',
+    'The viking is recognised by the silver helmet with a nose guard, the two long horns at the sides of the helmet and the ochre wedge of beard.',
   ),
   rightsCheck: bi(
     'Шлем с наносником и рогами — общий образ викинга из книжной иллюстрации и театра; у ярла нет кос, крыльев и примет какого-либо героя комиксов, фильмов или игр, а имя придумано для курса.',

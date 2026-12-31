@@ -547,11 +547,14 @@ describe('fold kernel: a corner as the moving point with { top: n } (P11, R-P11-
   it('folds the same layers as an interior point of that flap (the cat ninja ear)', async () => {
     const { duskCatNinja: m } = await import('../src/blocks/origami/models/characters/dusk-cat-ninja');
     const { statesEqual } = await import('../src/engine/fold/check/state-equal');
-    const ops = expandSteps(m.steps).flatMap((x) => x.def.do);
-    const ear = ops[4] as Extract<Op, { op: 'valley' }>;
+    // The ear fold lives in version 2 since pass3 (the main model became a head); two marking folds come first.
+    const v2 = m.alternatives![0];
+    const paper = { ...m.paper, ...v2.paper };
+    const ops = expandSteps(v2.steps!).flatMap((x) => x.def.do);
+    const ear = ops[6] as Extract<Op, { op: 'valley' }>;
     expect(ear.layers).toEqual({ top: 2 });
-    const viaInterior = run(ops.slice(0, 5), initialState(m.paper));
-    const viaCorner = run([...ops.slice(0, 4), { ...ear, moving: P.corner('br') }], initialState(m.paper));
+    const viaInterior = run(ops.slice(0, 7), initialState(paper));
+    const viaCorner = run([...ops.slice(0, 6), { ...ear, moving: P.corner('br') }], initialState(paper));
     expect(statesEqual(viaCorner, viaInterior).equal).toBe(true);
   });
 });
