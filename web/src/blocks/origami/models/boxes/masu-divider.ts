@@ -40,13 +40,14 @@ export const masuDivider: ModelDef = {
   final: {
     // The four flaps spread to a cross: each diagonal stays folded, so every flap is a
     // doubled triangle (a fin), and the middle lines open to right angles between the fins.
-    // The fins stand on their bottom edges round the centre line; the engine cannot yet
-    // stand a model on edges (requests.md, R-B3D-1), so the cross is seen along that line.
+    // The fins stand on their bottom edges (corner to edge middle), with the centre of the
+    // sheet on top of the vertical line where they meet.
     shaping: [
       { kind: 'fold', crease: { from: P.paper(0, 0), to: P.paper(1, 1) }, angle: 176 },
       { kind: 'fold', crease: { from: P.paper(1, 0), to: P.paper(0, 1) }, angle: 176 },
       { kind: 'fold', crease: { from: P.paper(0.5, 0), to: P.paper(0.5, 1) }, angle: -90 },
       { kind: 'fold', crease: { from: P.paper(0, 0.5), to: P.paper(1, 0.5) }, angle: 90 },
+      { kind: 'stand', on: [P.paper(0, 0), P.paper(1, 0), P.paper(1, 1)] },
     ],
     view: { yaw: 30, pitch: 30 },
   },
