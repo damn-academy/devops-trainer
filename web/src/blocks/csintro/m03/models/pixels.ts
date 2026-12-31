@@ -7,7 +7,7 @@
 // lesson 3.5 the same picture shows the runs of equal pixels of one row, on
 // the tram and on a picture of noise.
 
-import { bi, fmt, t } from '../../../../core/i18n';
+import { bi, fmt, pluralRu, t } from '../../../../core/i18n';
 import '../../../deep/explainers/explainers.css';
 import { el, rect, text, type Frame, type Params, type Scene } from '../../../deep/explainers/kit';
 
@@ -91,25 +91,25 @@ export function pixelsRun(p: Params): Frame<PS>[] {
   const [R, G, B] = img[y][x];
   const frames: Frame<PS>[] = [
     { id: 'whole', focus: 'image', caption: p.picture === 'noise'
-      ? bi('Вместо трамвая — шум: у каждой из 1024 точек свой случайный цвет. Издали это серая рябь, но устроена картинка так же, как любая другая: 32 строки по 32 точки.', 'Instead of the tram, noise: each of the 1024 dots has its own random colour. From afar it is grey ripple, but the picture is built like any other: 32 rows of 32 dots.')
-      : bi('Издали это трамвай Брегенца под проводом. Но картинка состоит из квадратных точек одного цвета: 32 строки по 32 точки, всего 1024.', 'From afar this is a Bregenz tram under its wire. But the picture is made of square dots of one colour each: 32 rows of 32 dots, 1024 in all.'), state: { img, stage: 'whole' } },
-    { id: 'zoom', focus: 'image', caption: fmt(bi('Под лупой видно, что каждая точка — пиксель, квадрат одного цвета без переходов внутри. Рамкой отмечен пиксель в столбце {x} и строке {y} (счёт с нуля).', 'Under the loupe each dot turns out to be a pixel, a square of one colour with no shading inside. The frame marks the pixel in column {x} and row {y} (counting from zero).'), { x, y }), state: { img, stage: 'zoom' } },
+      ? bi('Вместо трамвая на картинке шум: у каждой из 1024 точек свой случайный цвет. Издали шум выглядит серой рябью, но устроена картинка так же, как любая другая: 32 строки по 32 точки.', 'Instead of the tram the picture shows noise: each of the 1024 dots has its own random colour. From afar the noise looks like a grey ripple, but the picture is built like any other: 32 rows of 32 dots.')
+      : bi('Издали на картинке виден трамвай Брегенца под проводом. Но картинка состоит из квадратных точек, и каждая точка закрашена одним цветом: 32 строки по 32 точки, всего 1024.', 'From afar the picture shows a Bregenz tram under its wire. But the picture is made of square dots of one colour each: 32 rows of 32 dots, 1024 in all.'), state: { img, stage: 'whole' } },
+    { id: 'zoom', focus: 'image', caption: fmt(bi('Под лупой видно, что каждая точка оказывается пикселем, то есть квадратом одного цвета без переходов внутри. Рамкой отмечен пиксель в столбце {x} и строке {y} (столбцы и строки считаются с нуля).', 'Under the loupe each dot turns out to be a pixel, a square of one colour with no shading inside. The frame marks the pixel in column {x} and row {y} (counting from zero).'), { x, y }), state: { img, stage: 'zoom' } },
     { id: 'pixel', focus: 'rgb', caption: fmt(bi('Цвет этого пикселя записан тремя числами: яркость красного {r}, зелёного {g} и синего {b}. Каждое число занимает байт, восемь ламп, поэтому у каждого канала 256 ступеней яркости.', 'The colour of this pixel is written as three numbers: red brightness {r}, green {g} and blue {b}. Each number takes a byte, eight lamps, so every channel has 256 steps of brightness.'), { r: R, g: G, b: B }), state: { img, stage: 'pixel' } },
   ];
   const size = rawBytes(bits);
   frames.push({
     id: 'size', focus: 'size', state: { img, stage: 'size' },
     caption: bits === 8
-      ? fmt(bi('Без сжатия картинка занимает 32 × 32 пикселя × 3 байта = {s} байтов. Фотография с телефона в 4000 × 3000 пикселей заняла бы так же 36 миллионов байтов.', 'Without compression the picture takes 32 × 32 pixels × 3 bytes = {s} bytes. A phone photo of 4000 × 3000 pixels would likewise take 36 million bytes.'), { s: size })
-      : fmt(bi('При {b} битах на канал от каждого байта осталось {b} старших битов: у канала {l} ступеней яркости вместо 256, плавные переходы превратились в пятна. Зато картинка занимает 32 × 32 × 3 × {b} / 8 = {s} байтов.', 'With {b} bits per channel, only the top {b} bits of each byte are left: the channel has {l} steps of brightness instead of 256, and smooth transitions turn into patches. In exchange the picture takes 32 × 32 × 3 × {b} / 8 = {s} bytes.'), { b: bits, l: 1 << bits, s: size }),
+      ? fmt(bi('Без сжатия картинка занимает 32 × 32 пикселя × 3 байта = {s} {sw}. Фотография с телефона в 4000 × 3000 пикселей заняла бы так же 36 миллионов байтов.', 'Without compression the picture takes 32 × 32 pixels × 3 bytes = {s} bytes. A phone photo of 4000 × 3000 pixels would likewise take 36 million bytes.'), { s: size, sw: pluralRu(size, ['байт', 'байта', 'байтов']) })
+      : fmt(bi('Когда на канал отводится {b} {bw}, от каждого байта остаются только старшие биты, {b} из восьми. У канала теперь {l} {lw} яркости вместо 256, и плавные переходы превратились в пятна. Зато картинка занимает 32 × 32 × 3 × {b} / 8 = {s} {sw}.', 'With {b} {bwe} per channel, only the top {b} of the eight bits of each byte are left: the channel has {l} steps of brightness instead of 256, and smooth transitions turn into patches. In exchange the picture takes 32 × 32 × 3 × {b} / 8 = {s} bytes.'), { b: bits, bw: pluralRu(bits, ['бит', 'бита', 'бит']), bwe: bits === 1 ? 'bit' : 'bits', l: 1 << bits, lw: pluralRu(1 << bits, ['ступень', 'ступени', 'ступеней']), s: size, sw: pluralRu(size, ['байт', 'байта', 'байтов']) }),
   });
   if (p.rle) {
     const rs = runs(img[y]);
     frames.push({
       id: 'runs', focus: 'runs', state: { img, stage: 'runs' },
       caption: rs.length <= 8
-        ? fmt(bi('Строка {y} состоит из {n} серий одинаковых пикселей. Вместо 32 цветов можно записать {n} пар «сколько раз — какой цвет», и запись станет короче.', 'Row {y} consists of {n} runs of equal pixels. Instead of 32 colours one can write {n} pairs “how many times, which colour”, and the record gets shorter.'), { y, n: rs.length })
-        : fmt(bi('В строке {y} {n} серий: почти каждый пиксель отличается от соседа. Пар «сколько раз — какой цвет» выходит почти столько же, сколько пикселей, а каждая пара длиннее одного цвета, поэтому такая запись получается длиннее исходной.', 'Row {y} has {n} runs: almost every pixel differs from its neighbour. There are almost as many pairs “how many times, which colour” as pixels, and each pair is longer than one colour, so the record comes out longer than the original.'), { y, n: rs.length }),
+        ? fmt(bi('Строка {y} состоит из {n} {rw} одинаковых пикселей. Вместо 32 цветов можно записать {n} {pw} «сколько раз — какой цвет», и запись станет короче.', 'Row {y} consists of {n} {rwe} of equal pixels. Instead of 32 colours one can write {n} {pwe} “how many times, which colour”, and the record gets shorter.'), { y, n: rs.length, rw: pluralRu(rs.length, ['серии', 'серий', 'серий']), pw: pluralRu(rs.length, ['пару', 'пары', 'пар']), rwe: rs.length === 1 ? 'run' : 'runs', pwe: rs.length === 1 ? 'pair' : 'pairs' })
+        : fmt(bi('В строке {y} целых {n} {rw}, потому что почти каждый пиксель отличается от соседа. Пар «сколько раз — какой цвет» выходит почти столько же, сколько пикселей, а каждая пара длиннее одного цвета, поэтому такая запись получается длиннее исходной.', 'Row {y} has {n} runs: almost every pixel differs from its neighbour. There are almost as many pairs “how many times, which colour” as pixels, and each pair is longer than one colour, so the record comes out longer than the original.'), { y, n: rs.length, rw: pluralRu(rs.length, ['серия', 'серии', 'серий']) }),
     });
   }
   return frames.map((f) => ({ ...f, state: { ...f.state, stage: (f.id as PS['stage']) } }));
@@ -123,10 +123,10 @@ export const pixelsScene: Scene<PS> = {
   id: 'csintro.pixels',
   title: bi('Пиксельная лупа', 'The pixel loupe'),
   summary: bi(
-    'Рисунок трамвая из 32 × 32 пикселей. Лупа увеличивает его до отдельных пикселей, выбранный пиксель показывает свои три байта яркости, а ручка «бит на канал» отрезает младшие биты каждого байта и пересчитывает размер картинки.',
-    'A drawing of a tram made of 32 × 32 pixels. The loupe enlarges it down to single pixels, the chosen pixel shows its three brightness bytes, and the knob “bits per channel” cuts off the low bits of each byte and recomputes the size of the picture.'),
+    'Рисунок трамвая из 32 × 32 пикселей. Лупа увеличивает его до отдельных пикселей, выбранный пиксель показывает свои три байта яркости, а ручка «Битов на канал» отрезает младшие биты каждого байта и пересчитывает размер картинки.',
+    'A drawing of a tram made of 32 × 32 pixels. The loupe enlarges it down to single pixels, the chosen pixel shows its three brightness bytes, and the knob “Bits per channel” cuts off the low bits of each byte and recomputes the size of the picture.'),
   legend: [
-    { cls: 'sw-warn', text: bi('горящая лампа — бит 1', 'a lit lamp is the bit 1') },
+    { cls: 'sw-warn', text: bi('горящая лампа означает бит 1', 'a lit lamp is the bit 1') },
     { cls: 'sw-err', text: bi('рамка выбранного пикселя', 'the frame of the chosen pixel') },
   ],
   knobs: [
@@ -144,15 +144,15 @@ export const pixelsScene: Scene<PS> = {
       options: [{ id: '2', text: bi('Вдвое', 'Twice') }, { id: '16', text: bi('В 16 раз', '16 times') }, { id: '4', text: bi('Вчетверо', 'Four times') }],
       trigger: (c) => c.kind === 'param' && c.id === 'bits' && Number(c.value) === 4,
       resolve: (_f, p) => String(rawBytes(8) / rawBytes(Number(p.bits))),
-      why: bi('Размер пропорционален числу битов: 4 бита вместо 8 — вдвое меньше. А вот ступеней яркости становится в 16 раз меньше, 16 вместо 256.', 'The size is proportional to the number of bits: 4 bits instead of 8 is half. The steps of brightness, though, become 16 times fewer: 16 instead of 256.'),
+      why: bi('Размер пропорционален числу битов, поэтому 4 бита вместо 8 дают вдвое меньший размер. А вот ступеней яркости становится в 16 раз меньше, 16 вместо 256.', 'The size is proportional to the number of bits: 4 bits instead of 8 is half. The steps of brightness, though, become 16 times fewer: 16 instead of 256.'),
     },
   ],
   cards: {
-    image: { title: bi('Картинка', 'The picture'), what: bi('Растровая картинка — прямоугольная сетка пикселей. У этой 32 столбца и 32 строки. Рисунок наш, нарисован прямо в коде модели.', 'A raster picture is a rectangular grid of pixels. This one has 32 columns and 32 rows. The drawing is ours, drawn right in the model’s code.'), who: bi('Ручка «Увеличение лупы» приближает её к выбранному пикселю.', 'The knob “Loupe magnification” zooms in on the chosen pixel.'), whoLabel: bi('Как рассмотреть', 'How to look closer') },
-    pixel: { title: bi('Выбранный пиксель', 'The chosen pixel'), what: bi('Одна клетка сетки. Внутри неё цвет не меняется: всё, что мы видим как контуры и переходы, складывается из таких клеток.', 'One cell of the grid. Its colour does not change inside it: everything we see as outlines and transitions is made of such cells.'), who: bi('Его выбирают ручки «Столбец пикселя» и «Строка пикселя».', 'It is chosen with the knobs “Pixel column” and “Pixel row”.'), whoLabel: bi('Как выбрать', 'How to choose it') },
-    rgb: { title: bi('Три байта цвета', 'The three colour bytes'), what: bi('Яркость красного, зелёного и синего от 0 до 255. Экран светит в каждой точке тремя крошечными огоньками этих цветов, и глаз складывает их в один цвет: 255, 255, 255 — белый, 0, 0, 0 — чёрный.', 'The brightness of red, green and blue from 0 to 255. The screen lights three tiny lights of these colours at every point, and the eye adds them into one colour: 255, 255, 255 is white, 0, 0, 0 is black.'), who: bi('Записаны в файле подряд, по три байта на пиксель.', 'They are stored in the file one after another, three bytes per pixel.'), whoLabel: bi('Где хранятся', 'Where they are kept') },
-    size: { title: bi('Размер без сжатия', 'Size without compression'), what: bi('Ширина × высота × число каналов × биты на канал / 8. Так считается размер любой несжатой картинки.', 'Width × height × number of channels × bits per channel / 8. This is how the size of any uncompressed picture is computed.'), who: bi('Меняется вместе с ручкой «Битов на канал».', 'It changes with the knob “Bits per channel”.'), whoLabel: bi('От чего зависит', 'What it depends on') },
-    runs: { title: bi('Серии строки', 'The runs of the row'), what: bi('Подряд идущие пиксели одного цвета. Чем длиннее серии, тем короче запись «сколько раз — какой цвет».', 'Consecutive pixels of one colour. The longer the runs, the shorter the record “how many times, which colour”.'), who: bi('Включаются переключателем «Показать серии».', 'Turned on with the switch “Show the runs”.'), whoLabel: bi('Как увидеть', 'How to see them') },
+    image: { title: bi('Картинка', 'The picture'), what: bi('Растровая картинка устроена как прямоугольная сетка пикселей. У этой картинки 32 столбца и 32 строки. Рисунок сделан для курса и нарисован в коде самой модели.', 'A raster picture is a rectangular grid of pixels. This one has 32 columns and 32 rows. The drawing was made for the course, in the code of the model itself.'), who: bi('Ручка «Увеличение лупы» приближает картинку к выбранному пикселю.', 'The knob “Loupe magnification” zooms in on the chosen pixel.'), whoLabel: bi('Как рассмотреть', 'How to look closer') },
+    pixel: { title: bi('Выбранный пиксель', 'The chosen pixel'), what: bi('Пиксель занимает одну клетку сетки, и внутри клетки цвет не меняется: всё, что мы видим как контуры и переходы, складывается из таких клеток.', 'A pixel takes one cell of the grid, and its colour does not change inside the cell: everything we see as outlines and transitions is made of such cells.'), who: bi('Пиксель выбирают ручками «Столбец пикселя» и «Строка пикселя».', 'The pixel is chosen with the knobs “Pixel column” and “Pixel row”.'), whoLabel: bi('Как выбрать', 'How to choose it') },
+    rgb: { title: bi('Три байта цвета', 'The three colour bytes'), what: bi('Три байта хранят яркость красного, зелёного и синего цвета от 0 до 255. Экран светит в каждой точке тремя крошечными огоньками этих цветов, и глаз складывает их в один цвет: числа 255, 255, 255 дают белый цвет, а 0, 0, 0 дают чёрный.', 'Three bytes hold the brightness of red, green and blue from 0 to 255. The screen lights three tiny lights of these colours at every point, and the eye adds them into one colour: 255, 255, 255 gives white, and 0, 0, 0 gives black.'), who: bi('Байты цвета записаны в файле подряд, по три байта на пиксель.', 'They are stored in the file one after another, three bytes per pixel.'), whoLabel: bi('Где хранятся', 'Where they are kept') },
+    size: { title: bi('Размер без сжатия', 'Size without compression'), what: bi('Размер считают по формуле: ширина × высота × число каналов × биты на канал / 8. Так считается размер любой несжатой картинки.', 'The size is computed by the formula width × height × number of channels × bits per channel / 8. This is how the size of any uncompressed picture is computed.'), who: bi('Размер меняется вместе с ручкой «Битов на канал».', 'The size changes with the knob “Bits per channel”.'), whoLabel: bi('От чего зависит', 'What it depends on') },
+    runs: { title: bi('Серии строки', 'The runs of the row'), what: bi('Серией называют подряд идущие пиксели одного цвета. Чем длиннее серии, тем короче запись «сколько раз — какой цвет».', 'A run is a sequence of consecutive pixels of one colour. The longer the runs, the shorter the record “how many times, which colour”.'), who: bi('Серии включаются переключателем «Показать серии одинаковых пикселей в строке».', 'The runs are turned on with the switch “Show the runs of equal pixels in the row”.'), whoLabel: bi('Как увидеть', 'How to see them') },
   },
   size: (n) => (n ? { w: 380, h: 560 } : { w: 860, h: 380 }),
   run: (p) => pixelsRun(p),
@@ -193,11 +193,11 @@ export const pixelsScene: Scene<PS> = {
     }
     if (st.stage === 'size' || st.stage === 'runs') {
       const b = Number(v.p.bits ?? 8);
-      g.append(el('size', pixelsScene, '', text(ix, iy + 168, t(fmt(bi('размер без сжатия: {s} байтов', 'size without compression: {s} bytes'), { s: rawBytes(b) })), 'dx-small')));
+      g.append(el('size', pixelsScene, '', text(ix, iy + 168, t(fmt(bi('размер без сжатия: {s} {sw}', 'size without compression: {s} bytes'), { s: rawBytes(b), sw: pluralRu(rawBytes(b), ['байт', 'байта', 'байтов']) })), 'dx-small')));
     }
     if (st.stage === 'runs') {
       const rs = runs(st.img[y]);
-      const grp = el('runs', pixelsScene, '', text(ix, iy + 194, t(fmt(bi('строка {y}: {n} серий', 'row {y}: {n} runs'), { y, n: rs.length })), 'dx-small'));
+      const grp = el('runs', pixelsScene, '', text(ix, iy + 194, t(fmt(bi('строка {y}: {n} {rw}', 'row {y}: {n} runs'), { y, n: rs.length, rw: pluralRu(rs.length, ['серия', 'серии', 'серий']) })), 'dx-small'));
       let cx = ix;
       const scale = (n ? 340 : 460) / SIZE;
       for (const [c, len] of rs) {
@@ -212,9 +212,9 @@ export const pixelsScene: Scene<PS> = {
   },
   delta(_prev, next, c) {
     if (c.kind !== 'param') return null;
-    if (c.id === 'bits') return fmt(bi('Теперь у каждого канала {l} ступеней яркости, а картинка занимает {s} байтов без сжатия.', 'Now each channel has {l} steps of brightness, and the picture takes {s} bytes without compression.'), { l: 1 << Number(c.value), s: rawBytes(Number(c.value)) });
+    if (c.id === 'bits') return fmt(bi('Теперь у каждого канала {l} {lw} яркости, а картинка занимает {s} {sw} без сжатия.', 'Now each channel has {l} steps of brightness, and the picture takes {s} bytes without compression.'), { l: 1 << Number(c.value), lw: pluralRu(1 << Number(c.value), ['ступень', 'ступени', 'ступеней']), s: rawBytes(Number(c.value)), sw: pluralRu(rawBytes(Number(c.value)), ['байт', 'байта', 'байтов']) });
     if (c.id === 'x' || c.id === 'y') return bi('Рамка перешла на другой пиксель, и лампы показывают его байты.', 'The frame moved to another pixel, and the lamps show its bytes.');
-    if (c.id === 'picture') return c.value === 'noise' ? bi('Теперь вместо трамвая шум: соседние пиксели почти никогда не совпадают.', 'Now there is noise instead of the tram: neighbouring pixels almost never match.') : bi('Вернулся трамвай: у неба и травы длинные полосы одного цвета.', 'The tram is back: the sky and the grass have long stretches of one colour.');
+    if (c.id === 'picture') return c.value === 'noise' ? bi('Теперь вместо трамвая шум: соседние пиксели почти никогда не совпадают.', 'Now there is noise instead of the tram: neighbouring pixels almost never match.') : bi('На картинку вернулся трамвай: небо и трава состоят из длинных полос одного цвета.', 'The tram is back: the sky and the grass have long stretches of one colour.');
     void next;
     return null;
   },

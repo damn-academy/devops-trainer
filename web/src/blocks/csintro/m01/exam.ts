@@ -18,7 +18,7 @@ const PREDICT: ExamTask[] = [
   weight: 20,
   pool: 'predict',
   kind: 'quiz',
-  item: predict(`csintro.exam.m01.predict-${k}-q`, bi('Что напечатает эта программа? Впишите вывод строка в строку.', 'What will this program print? Write the output line by line.'), src, { concepts: ['csintro.print'] }),
+  item: predict(`csintro.exam.m01.predict-${k}-q`, bi('Что напечатает эта программа? Впишите вывод так, как он появится в панели, строку за строкой.', 'What will this program print? Write the output line by line, exactly as it will appear in the panel.'), src, { concepts: ['csintro.print'] }),
 }));
 
 export const M01_EXAM: Exam = {
@@ -26,8 +26,8 @@ export const M01_EXAM: Exam = {
   block: 'csintro',
   title: bi('Экзамен модуля 1', 'Module 1 exam'),
   intro: bi(
-    'В экзамене четыре задания: исправить сломанную программу, написать программу с расчётом, предсказать вывод и разобраться со встроенной функцией Python по её справке. Программы пишутся в редакторах над списком заданий, и запускать их можно сколько угодно раз. Исправление программы — критическое задание: без него экзамен не засчитывается, даже если остальные решены.',
-    'The exam has four tasks: fix a broken program, write a program with a calculation, predict an output and work out a built-in Python function from its help. Programs are written in the editors above the list of tasks, and you can run them as many times as you like. Fixing the program is a critical task: without it the exam does not count even if the others are solved.',
+    'В экзамене четыре задания: исправить сломанную программу, написать программу с расчётом, предсказать вывод и разобраться со встроенной функцией Python по её справке. Программы пишутся в редакторах над списком заданий, и запускать их можно сколько угодно раз. Задание на исправление программы обязательное: без него экзамен не засчитывается, даже если остальные задания решены.',
+    'The exam has four tasks: fix a broken program, write a program with a calculation, predict an output and work out a built-in Python function from its help. Programs are written in the editors above the list of tasks, and you can run them as many times as you like. The task of fixing a program is required: without it the exam does not count, even if all the other tasks are solved.',
   ),
   minutes: 30,
   pass: 0.7,

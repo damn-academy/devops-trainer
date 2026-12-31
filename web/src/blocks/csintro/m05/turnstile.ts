@@ -111,7 +111,7 @@ export function turnstileRun(p: Params, broken: Set<string>): Frame<TS>[] {
     { tool: `while i ${op} n`, note: bi('Последний человек остался в очереди перед турникетом: условие i < n ложно уже тогда, когда i равно n.', 'The last person stayed in the queue in front of the turnstile: the condition i < n is already false when i equals n.') });
   } else if (st.idle) {
     push('end', fmt(bi(
-      'Цикл закончился: прошли все {n} {ppl}, но тело цикла выполнилось {r} {rt}, на один больше, чем людей, и программа напечатала лишнее число. Счётчик начался с нуля, а условие <= пропускает и само значение n.',
+      'Цикл закончился: прошли все {n} {ppl}, но тело цикла выполнилось {r} {rt}, на один раз больше, чем людей в очереди, и программа напечатала лишнее число. Счётчик начался с нуля, а условие <= пропускает и само значение n.',
       'The loop has ended: all {n} {people} have passed, but the body ran {r} times, once more than there are people, and the program printed an extra number. The counter started at zero, and the condition <= lets the value n itself through as well.'), { n, r: round, ppl: W(n).ppl, rt: W(round).times, people: W(n).people }), 'out', {},
     { tool: `while i ${op} n`, note: bi('Турникет повернулся вхолостую: цикл выполнился на один раз больше, чем людей в очереди.', 'The turnstile turned with nobody in it: the loop ran once more than there are people in the queue.') });
   } else {
@@ -150,7 +150,7 @@ export const turnstileScene: Scene<TS> = {
   id: 'csintro.turnstile',
   title: bi('Счётчик турникета', 'The turnstile counter'),
   summary: bi(
-    'Слева программа депо, справа турникет и очередь к нему. Каждый проход цикла while пропускает через турникет одного человека, а счётчик над турникетом — это имя i из программы. Перед каждым проходом Python сравнивает счётчик с n, и от этого сравнения зависит, сколько людей пройдёт.',
+    'Слева на схеме программа депо, а справа турникет и очередь к нему. Каждый проход цикла while пропускает через турникет одного человека, а счётчик над турникетом показывает значение имени i из программы. Перед каждым проходом Python сравнивает счётчик с n, и от этого сравнения зависит, сколько людей пройдёт.',
     'On the left is the depot program, on the right the turnstile and the queue to it. Each pass of the while loop lets one person through the turnstile, and the counter over the turnstile is the name i from the program. Before every pass Python compares the counter with n, and this comparison decides how many people get through.'),
   legend: [
     { cls: 'sw-run', text: bi('строка, которая выполняется сейчас', 'the line that runs now') },
@@ -163,7 +163,7 @@ export const turnstileScene: Scene<TS> = {
   ],
   breaks: [
     { id: 'strict', label: bi('Условие i < n вместо i <= n', 'The condition i < n instead of i <= n') },
-    { id: 'nostep', label: bi('Забыли строку i = i + 1', 'The line i = i + 1 is forgotten') },
+    { id: 'nostep', label: bi('Из программы пропала строка i = i + 1', 'The line i = i + 1 is missing from the program') },
   ],
   exclusiveBreaks: bi('Программа без поломок', 'The program without faults'),
   asks: [
@@ -181,7 +181,7 @@ export const turnstileScene: Scene<TS> = {
       options: ASK_OPTIONS,
       trigger: (c, _p, broken) => c.kind === 'param' && c.id === 'start' && c.value === '0' && !broken?.size,
       resolve: (f) => outcome(f),
-      why: bi('От 0 до n включительно — это n + 1 значение, поэтому тело цикла выполнится на один раз больше, чем людей в очереди.', 'From 0 to n inclusive there are n + 1 values, so the body of the loop runs once more than there are people in the queue.'),
+      why: bi('От 0 до n включительно счётчик принимает n + 1 значение, поэтому тело цикла выполнится на один раз больше, чем людей в очереди.', 'From 0 to n inclusive there are n + 1 values, so the body of the loop runs once more than there are people in the queue.'),
     },
     {
       id: 'nostep',
@@ -193,14 +193,14 @@ export const turnstileScene: Scene<TS> = {
     },
   ],
   cards: {
-    code: { title: bi('Программа депо', 'The depot program'), what: bi('Пять строк на Python: имя n хранит длину очереди, счётчик i считает проходы, а цикл while повторяет свои две строки, пока условие истинно.', 'Five lines of Python: the name n holds the length of the queue, the counter i counts the passes, and the while loop repeats its two lines while the condition is true.'), who: bi('Подсвеченная строка выполняется сейчас.', 'The highlighted line runs now.'), whoLabel: bi('Как читать', 'How to read it') },
-    n: { title: 'n', what: bi('Имя, связанное с числом людей в очереди. Программа его не меняет, оно служит границей для счётчика.', 'A name bound to the number of people in the queue. The program never changes it; it is the limit for the counter.'), who: bi('Строка 1: n = …', 'Line 1: n = …'), whoLabel: bi('Где в программе', 'Where in the program') },
-    counter: { title: bi('Счётчик i', 'The counter i'), what: bi('Имя i, связанное с номером текущего прохода. После каждого прохода строка i = i + 1 связывает его с числом на единицу больше.', 'The name i, bound to the number of the current pass. After every pass the line i = i + 1 binds it to a number one larger.'), who: bi('Строки 2 и 5', 'Lines 2 and 5'), whoLabel: bi('Где в программе', 'Where in the program') },
-    cond: { title: bi('Условие цикла', 'The loop condition'), what: bi('Сравнение счётчика с n. Python вычисляет его перед каждым проходом: True открывает турникет ещё раз, False заканчивает цикл.', 'The comparison of the counter with n. Python evaluates it before every pass: True opens the turnstile once more, False ends the loop.'), who: bi('Строка 3: while …', 'Line 3: while …'), whoLabel: bi('Где в программе', 'Where in the program') },
-    turnstile: { title: bi('Турникет', 'The turnstile'), what: bi('Один поворот турникета — одно выполнение тела цикла. Если в очереди никого нет, турникет поворачивается вхолостую.', 'One turn of the turnstile is one run of the loop body. If nobody is in the queue, the turnstile turns with nobody in it.'), who: bi('Строка 4: print(i)', 'Line 4: print(i)'), whoLabel: bi('Где в программе', 'Where in the program') },
-    queue: { title: bi('Очередь', 'The queue'), what: bi('Люди, которые ждут прохода. Число на каждом — его место в очереди.', 'The people waiting to pass. The number on each is their place in the queue.'), who: bi('Её длину задаёт n', 'Its length is set by n'), whoLabel: bi('Где в программе', 'Where in the program') },
-    passed: { title: bi('Прошедшие', 'Those who passed'), what: bi('Люди, которые уже прошли через турникет, в том порядке, в каком проходили.', 'The people who have gone through the turnstile, in the order they passed.'), who: bi('Каждого пропустил один проход цикла', 'Each was let through by one pass of the loop'), whoLabel: bi('Где в программе', 'Where in the program') },
-    out: { title: bi('Вывод программы', 'Output of the program'), what: bi('Числа, которые напечатала строка print(i), по одному на каждый проход цикла. Сколько чисел здесь, столько раз выполнилось тело цикла.', 'The numbers printed by the line print(i), one for each pass of the loop. There are as many numbers here as the body of the loop ran.'), who: bi('Строка 4', 'Line 4'), whoLabel: bi('Где в программе', 'Where in the program') },
+    code: { title: bi('Программа депо', 'The depot program'), what: bi('Программа депо состоит из пяти строк на Python: имя n хранит длину очереди, счётчик i считает проходы, а цикл while повторяет свои две строки, пока условие истинно.', 'Five lines of Python: the name n holds the length of the queue, the counter i counts the passes, and the while loop repeats its two lines while the condition is true.'), who: bi('Подсвеченная строка выполняется сейчас.', 'The highlighted line runs now.'), whoLabel: bi('Как читать', 'How to read it') },
+    n: { title: 'n', what: bi('Имя n связано с числом людей в очереди. Программа его не меняет, и оно служит границей для счётчика.', 'A name bound to the number of people in the queue. The program never changes it; it is the limit for the counter.'), who: bi('Строка 1: n = …', 'Line 1: n = …'), whoLabel: bi('Где в программе', 'Where in the program') },
+    counter: { title: bi('Счётчик i', 'The counter i'), what: bi('Имя i связано с номером текущего прохода. После каждого прохода строка i = i + 1 связывает его с числом на единицу больше.', 'The name i, bound to the number of the current pass. After every pass the line i = i + 1 binds it to a number one larger.'), who: bi('Строки 2 и 5', 'Lines 2 and 5'), whoLabel: bi('Где в программе', 'Where in the program') },
+    cond: { title: bi('Условие цикла', 'The loop condition'), what: bi('Условие сравнивает счётчик с n. Python вычисляет его перед каждым проходом: True открывает турникет ещё раз, False заканчивает цикл.', 'The comparison of the counter with n. Python evaluates it before every pass: True opens the turnstile once more, False ends the loop.'), who: bi('Строка 3: while …', 'Line 3: while …'), whoLabel: bi('Где в программе', 'Where in the program') },
+    turnstile: { title: bi('Турникет', 'The turnstile'), what: bi('Один поворот турникета соответствует одному выполнению тела цикла. Если в очереди никого нет, турникет поворачивается вхолостую.', 'One turn of the turnstile is one run of the loop body. If nobody is in the queue, the turnstile turns with nobody in it.'), who: bi('Строка 4: print(i)', 'Line 4: print(i)'), whoLabel: bi('Где в программе', 'Where in the program') },
+    queue: { title: bi('Очередь', 'The queue'), what: bi('В очереди стоят люди, которые ждут прохода, и число на каждом человеке показывает его место в очереди.', 'The people waiting to pass. The number on each is their place in the queue.'), who: bi('Её длину задаёт n', 'Its length is set by n'), whoLabel: bi('Где в программе', 'Where in the program') },
+    passed: { title: bi('Прошедшие', 'Those who passed'), what: bi('Здесь стоят люди, которые уже прошли через турникет, в том порядке, в каком проходили.', 'The people who have gone through the turnstile, in the order they passed.'), who: bi('Каждого пропустил один проход цикла', 'Each was let through by one pass of the loop'), whoLabel: bi('Где в программе', 'Where in the program') },
+    out: { title: bi('Вывод программы', 'Output of the program'), what: bi('Здесь собраны числа, которые напечатала строка print(i), по одному на каждый проход цикла. Сколько чисел здесь, столько раз выполнилось тело цикла.', 'The numbers printed by the line print(i), one for each pass of the loop. There are as many numbers here as the body of the loop ran.'), who: bi('Строка 4', 'Line 4'), whoLabel: bi('Где в программе', 'Where in the program') },
   },
   size: (n) => (n ? { w: 380, h: 640 } : { w: 860, h: 380 }),
   run: (p, broken) => turnstileRun(p, broken),

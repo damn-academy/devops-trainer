@@ -8,7 +8,7 @@
 // names the effect, the sampling theorem, as a simplification.
 
 import { h } from '../../../../core/dom';
-import { bi, fmt, t, type Bi } from '../../../../core/i18n';
+import { bi, fmt, pluralRu, t, type Bi } from '../../../../core/i18n';
 import '../../../deep/explainers/explainers.css';
 import { el, line, path, rect, text, type Frame, type Params, type Scene } from '../../../deep/explainers/kit';
 
@@ -52,14 +52,14 @@ export function samplingRun(p: Params): Frame<SS>[] {
   const alias = Math.abs(aliasOf(freq, rate));
   const fold = rate < 2 * freq;
   const frames: Frame<SS>[] = [
-    { id: 'wave', focus: 'wave', state: { stage: 'wave', samples }, caption: fmt(bi('Звук — это давление воздуха, которое плавно колеблется. Здесь синтезированный чистый тон {f} Гц: за 20 миллисекунд он совершает {c} колебаний. Чтобы записать его битами, нужны числа, а кривая непрерывна.', 'Sound is air pressure that swings smoothly. Here is a synthesised pure tone of {f} Hz: in 20 milliseconds it makes {c} swings. To write it in bits we need numbers, and the curve is continuous.'), { f: freq, c: Math.round(freq * 0.02 * 10) / 10 }) },
-    { id: 'samples', focus: 'samples', state: { stage: 'samples', samples }, caption: fmt(bi('Дискретизация: {r} раз в секунду прибор измеряет высоту кривой. В окне 20 миллисекунд это {n} отсчётов; всё, что происходит между ними, пропадает.', 'Sampling: {r} times a second the device measures the height of the curve. In the 20-millisecond window that is {n} samples; whatever happens between them is lost.'), { r: rate, n: samples.length }) },
-    { id: 'levels', focus: 'levels', state: { stage: 'levels', samples }, caption: fmt(bi('Квантование: каждый отсчёт округляется до ближайшего из {l} уровней, потому что на отсчёт отведено {b} бит. Точка сдвигается к своей горизонтальной линии.', 'Quantisation: each sample is rounded to the nearest of {l} levels, because a sample gets {b} bits. The dot moves to its horizontal line.'), { l: 2 ** bits, b: bits }) },
+    { id: 'wave', focus: 'wave', state: { stage: 'wave', samples }, caption: fmt(bi('Звук состоит из плавных колебаний давления воздуха. На схеме показан синтезированный чистый тон частотой {f} Гц: за 20 миллисекунд он совершает {cr} {cw}. Чтобы записать его битами, нужны числа, а кривая непрерывна.', 'Sound is made of smooth swings of air pressure. The diagram shows a synthesised pure tone of {f} Hz: in 20 milliseconds it makes {c} swings. To write it in bits we need numbers, and the curve is continuous.'), { f: freq, c: Math.round(freq * 0.02 * 10) / 10, cr: String(Math.round(freq * 0.02 * 10) / 10).replace('.', ','), cw: Number.isInteger(Math.round(freq * 0.02 * 10) / 10) ? pluralRu(Math.round(freq * 0.02), ['колебание', 'колебания', 'колебаний']) : 'колебания' }) },
+    { id: 'samples', focus: 'samples', state: { stage: 'samples', samples }, caption: fmt(bi('Сначала идёт дискретизация: {r} раз в секунду прибор измеряет высоту кривой. В окно длиной 20 миллисекунд попадает {n} {w}, а всё, что происходит между отсчётами, пропадает.', 'Sampling: {r} times a second the device measures the height of the curve. In the 20-millisecond window that is {n} samples; whatever happens between them is lost.'), { r: rate, n: samples.length, w: pluralRu(samples.length, ['отсчёт', 'отсчёта', 'отсчётов']) }) },
+    { id: 'levels', focus: 'levels', state: { stage: 'levels', samples }, caption: fmt(bi('Затем идёт квантование: каждый отсчёт округляется до ближайшего из {l} уровней, потому что на отсчёт отведено {b} {bw}. Каждая точка сдвигается к ближайшей горизонтальной линии.', 'Quantisation: each sample is rounded to the nearest of {l} levels, because a sample gets {b} bits. The dot moves to its horizontal line.'), { l: 2 ** bits, b: bits, bw: pluralRu(bits, ['бит', 'бита', 'бит']) }) },
   ];
   let caption: Bi;
-  if (fold) caption = fmt(bi('Отсчётов меньше, чем два на колебание ({r} в секунду при тоне {f} Гц). Через точки проходит более медленная волна в {a} Гц, и восстановленный звук будет ниже настоящего. Это наложение частот: по теореме отсчётов (здесь без доказательства, и это упрощение) частота дискретизации должна быть больше удвоенной частоты сигнала.', 'There are fewer than two samples per swing ({r} a second for a {f} Hz tone). A slower wave of {a} Hz passes through the dots, and the rebuilt sound will be lower than the real one. This is aliasing: by the sampling theorem (stated here without proof, as a simplification) the sample rate has to exceed twice the frequency of the signal.'), { r: rate, f: freq, a: Math.round(alias) });
+  if (fold) caption = fmt(bi('Отсчётов меньше, чем два на колебание ({r} в секунду при тоне {f} Гц). Через точки проходит более медленная волна в {a} Гц, и восстановленный звук будет ниже настоящего. Это наложение частот: по теореме отсчётов, которую курс приводит без доказательства, частота дискретизации должна быть больше удвоенной частоты сигнала.', 'There are fewer than two samples per swing ({r} a second for a {f} Hz tone). A slower wave of {a} Hz passes through the dots, and the rebuilt sound will be lower than the real one. This is aliasing: by the sampling theorem, which the course gives without proof, the sample rate has to exceed twice the frequency of the signal.'), { r: rate, f: freq, a: Math.round(alias) });
   else if (bits <= 4) caption = fmt(bi('Ступеньки повторяют волну, но при {b} битах уровней всего {l}, и разница между ступеньками и кривой слышна как треск квантования. Одна секунда такой записи занимает {r} × {b} = {s} бит.', 'The steps follow the wave, but with {b} bits there are only {l} levels, and the gap between the steps and the curve is heard as quantisation crackle. One second of such a recording takes {r} × {b} = {s} bits.'), { b: bits, l: 2 ** bits, r: rate, s: rate * bits });
-  else caption = fmt(bi('Восстановленный сигнал — ступеньки из отсчётов — почти совпадает с исходной волной. Одна секунда такой записи занимает {r} отсчётов × {b} бит = {s} бит, то есть {B} байтов на один канал.', 'The rebuilt signal, steps made of the samples, nearly matches the original wave. One second of such a recording takes {r} samples × {b} bits = {s} bits, that is {B} bytes for one channel.'), { r: rate, b: bits, s: rate * bits, B: (rate * bits) / 8 });
+  else caption = fmt(bi('Восстановленный сигнал, то есть ступеньки из отсчётов, почти совпадает с исходной волной. Одна секунда такой записи занимает {r} отсчётов × {b} бит = {s} бит, то есть {B} байтов на один канал.', 'The rebuilt signal, steps made of the samples, nearly matches the original wave. One second of such a recording takes {r} samples × {b} bits = {s} bits, that is {B} bytes for one channel.'), { r: rate, b: bits, s: rate * bits, B: (rate * bits) / 8 });
   frames.push({ id: 'rebuilt', focus: fold ? 'alias' : 'rebuilt', state: { stage: 'rebuilt', samples }, caption });
   return frames;
 }
@@ -104,8 +104,8 @@ export const samplingScene: Scene<SS> = {
   id: 'csintro.sampling',
   title: bi('Оцифровка звука', 'Digitising sound'),
   summary: bi(
-    'Синтезированный тон длиной 20 миллисекунд. Ручка «отсчётов в секунду» ставит вертикальные линии измерений, ручка «бит на отсчёт» — горизонтальные уровни, а ступеньки поверх волны показывают, что останется от звука после записи. Оба звука можно послушать.',
-    'A synthesised tone 20 milliseconds long. The knob “samples per second” puts the vertical lines of the measurements, the knob “bits per sample” the horizontal levels, and the steps over the wave show what is left of the sound after recording. Both sounds can be played.'),
+    'Схема показывает синтезированный тон длиной 20 миллисекунд. Ручка «Отсчётов в секунду» ставит вертикальные линии измерений, ручка «Бит на отсчёт» ставит горизонтальные уровни, а ступеньки поверх волны показывают, что останется от звука после записи. Исходный тон и запись можно послушать кнопками под схемой.',
+    'The diagram shows a synthesised tone 20 milliseconds long. The knob “Samples per second” draws the vertical lines of the measurements, the knob “Bits per sample” draws the horizontal levels, and the steps over the wave show what is left of the sound after recording. The buttons under the diagram play the original tone and the recording.'),
   legend: [
     { cls: 'sw-run', text: bi('исходная волна', 'the original wave') },
     { cls: 'sw-warn', text: bi('отсчёты и восстановленные ступеньки', 'the samples and the rebuilt steps') },
@@ -127,11 +127,11 @@ export const samplingScene: Scene<SS> = {
     },
   ],
   cards: {
-    wave: { title: bi('Исходная волна', 'The original wave'), what: bi('Давление воздуха во времени. Её частота — сколько колебаний в секунду, в герцах: чем выше частота, тем выше звук. Волна синтезирована: это формула синуса, а не запись голоса.', 'Air pressure over time. Its frequency, how many swings a second, in hertz: the higher the frequency, the higher the sound. The wave is synthesised: a sine formula, not a voice recording.'), who: bi('Ручка «Частота тона».', 'The knob “Tone frequency”.'), whoLabel: bi('Как изменить', 'How to change it') },
-    samples: { title: bi('Отсчёты', 'The samples'), what: bi('Измерения высоты волны через равные промежутки времени. Компакт-диск делает 44 100 измерений в секунду, старый телефон — 8000.', 'Measurements of the wave’s height at equal intervals. A compact disc takes 44,100 measurements a second, an old telephone 8000.'), who: bi('Ручка «Отсчётов в секунду».', 'The knob “Samples per second”.'), whoLabel: bi('Как изменить', 'How to change it') },
-    levels: { title: bi('Уровни квантования', 'The quantisation levels'), what: bi('Числа, которыми можно записать отсчёт. При n битах их 2ⁿ: при 16 битах — 65 536, при 2 битах — всего 4.', 'The numbers a sample can be written with. With n bits there are 2ⁿ of them: 65,536 with 16 bits, only 4 with 2 bits.'), who: bi('Ручка «Бит на отсчёт».', 'The knob “Bits per sample”.'), whoLabel: bi('Как изменить', 'How to change it') },
-    rebuilt: { title: bi('Восстановленный сигнал', 'The rebuilt signal'), what: bi('То, что воспроизведёт динамик: каждый отсчёт держится до следующего. Отличие от исходной волны и есть потеря при оцифровке.', 'What a speaker will play: each sample is held until the next one. The difference from the original wave is what digitising loses.'), who: bi('Кнопка «Послушать запись» под схемой.', 'The button “Play the recording” under the diagram.'), whoLabel: bi('Как послушать', 'How to hear it') },
-    alias: { title: bi('Ложная волна', 'The false wave'), what: bi('Если отсчётов меньше двух на колебание, через них проходит волна меньшей частоты. Запись не может отличить её от настоящей и воспроизводит её.', 'With fewer than two samples per swing, a wave of lower frequency passes through them. The recording cannot tell it from the real one and plays it back.'), who: bi('Появляется, когда частота дискретизации меньше удвоенной частоты тона.', 'It appears when the sample rate is below twice the tone frequency.'), whoLabel: bi('Когда появляется', 'When it appears') },
+    wave: { title: bi('Исходная волна', 'The original wave'), what: bi('Волна показывает, как давление воздуха меняется во времени. Частота волны равна числу колебаний в секунду и измеряется в герцах: чем выше частота, тем выше звук. Волна синтезирована по формуле синуса, это не запись голоса.', 'The wave shows how air pressure changes over time. Its frequency is the number of swings a second, measured in hertz: the higher the frequency, the higher the sound. The wave is synthesised from a sine formula; it is not a voice recording.'), who: bi('Частоту меняет ручка «Частота тона».', 'The frequency is changed with the knob “Tone frequency”.'), whoLabel: bi('Как изменить', 'How to change it') },
+    samples: { title: bi('Отсчёты', 'The samples'), what: bi('Отсчётами называют измерения высоты волны через равные промежутки времени. Компакт-диск делает 44 100 измерений в секунду, а старый телефон делает 8000.', 'Measurements of the wave’s height at equal intervals. A compact disc takes 44,100 measurements a second, an old telephone 8000.'), who: bi('Число отсчётов меняет ручка «Отсчётов в секунду (частота дискретизации)».', 'The number of samples is changed with the knob “Samples per second (sample rate)”.'), whoLabel: bi('Как изменить', 'How to change it') },
+    levels: { title: bi('Уровни квантования', 'The quantisation levels'), what: bi('Уровнями называют числа, которыми можно записать отсчёт. При n битах уровней 2ⁿ: при 16 битах их 65 536, а при 2 битах всего 4.', 'The levels are the numbers a sample can be written with. With n bits there are 2ⁿ of them: 65,536 with 16 bits, only 4 with 2 bits.'), who: bi('Число уровней меняет ручка «Бит на отсчёт».', 'The number of levels is changed with the knob “Bits per sample”.'), whoLabel: bi('Как изменить', 'How to change it') },
+    rebuilt: { title: bi('Восстановленный сигнал', 'The rebuilt signal'), what: bi('Восстановленный сигнал воспроизведёт динамик: каждый отсчёт держится до следующего отсчёта. Отличие от исходной волны и есть потеря при оцифровке.', 'The rebuilt signal is what a speaker will play: each sample is held until the next one. The difference from the original wave is what digitising loses.'), who: bi('Сигнал можно послушать кнопкой «Послушать запись» под схемой.', 'You can hear the signal with the button “Play the recording” under the diagram.'), whoLabel: bi('Как послушать', 'How to hear it') },
+    alias: { title: bi('Ложная волна', 'The false wave'), what: bi('Если отсчётов меньше двух на колебание, через них проходит волна меньшей частоты. Запись не может отличить её от настоящей и воспроизводит её.', 'With fewer than two samples per swing, a wave of lower frequency passes through them. The recording cannot tell it from the real one and plays it back.'), who: bi('Ложная волна появляется, когда частота дискретизации меньше удвоенной частоты тона.', 'The false wave appears when the sample rate is below twice the tone frequency.'), whoLabel: bi('Когда появляется', 'When it appears') },
   },
   size: (n) => (n ? { w: 380, h: 300 } : { w: 860, h: 320 }),
   run: (p) => samplingRun(p),
@@ -149,7 +149,7 @@ export const samplingScene: Scene<SS> = {
       const n2 = 2 ** bits;
       const lv = el('levels', samplingScene, '');
       if (n2 <= 32) for (let k = 0; k < n2; k++) lv.append(line([ox, Y(-1 + (2 * k) / (n2 - 1))], [ox + W, Y(-1 + (2 * k) / (n2 - 1))], 'wire-dash'));
-      else lv.append(text(ox + W - 6, oy + 14, t(fmt(bi('{l} уровней — слишком часто, чтобы нарисовать', '{l} levels, too dense to draw'), { l: n2 })), 'dx-small dx-muted', 0, 'end'));
+      else lv.append(text(ox + W - 6, oy + 14, t(fmt(bi('{l} уровней: линии слишком густые, чтобы их рисовать', '{l} levels, too dense to draw'), { l: n2 })), 'dx-small dx-muted', 0, 'end'));
       g.append(lv);
     }
     // the wave
@@ -169,7 +169,7 @@ export const samplingScene: Scene<SS> = {
       const val = st.stage === 'samples' ? s.v : s.q;
       if (few) sm.append(rect(X(s.t) - 3, Y(val) - 3, 6, 6, 'box-warn', 3));
     }
-    if (!few) sm.append(text(ox + 6, oy + H - 8, t(fmt(bi('{n} отсчётов — линии слились', '{n} samples: the lines merge'), { n: st.samples.length })), 'dx-small dx-muted'));
+    if (!few) sm.append(text(ox + 6, oy + H - 8, t(fmt(bi('{n} {w}: линии слились', '{n} samples: the lines merge'), { n: st.samples.length, w: pluralRu(st.samples.length, ['отсчёт', 'отсчёта', 'отсчётов']) })), 'dx-small dx-muted'));
     g.append(sm);
     if (st.stage !== 'rebuilt') return;
     let sd = '';
@@ -194,7 +194,7 @@ export const samplingScene: Scene<SS> = {
     const o = outcome(p);
     const say: Record<string, Bi> = {
       ok: bi('На слух запись почти не отличается от исходного тона.', 'By ear the recording hardly differs from the original tone.'),
-      crackle: bi('На слух запись того же тона, но с хриплым треском квантования.', 'By ear the recording has the same pitch but a hoarse quantisation crackle.'),
+      crackle: bi('На слух запись звучит тем же тоном, но с хриплым треском квантования.', 'By ear the recording has the same pitch but a hoarse quantisation crackle.'),
       alias: bi('На слух запись звучит заметно ниже исходного тона: слышна ложная, более медленная волна.', 'By ear the recording sounds clearly lower than the original tone: the false, slower wave is heard.'),
     };
     return h('div.dx-below', {},

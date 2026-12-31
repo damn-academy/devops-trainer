@@ -28,12 +28,12 @@ export const GATE_LABELS = [
   { id: 'and', text: bi('И', 'AND') },
   { id: 'or', text: bi('ИЛИ', 'OR') },
   { id: 'xor', text: bi('исключающее ИЛИ', 'XOR') },
-  { id: 'nand', text: bi('И-НЕ', 'NAND'), why: bi('Вентиль И-НЕ в полном сумматоре не нужен: сумма — это исключающее ИЛИ, перенос — И, а два переноса объединяет ИЛИ.', 'A NAND gate is not needed in a full adder: the sum is XOR, the carry is AND, and OR joins the two carries.') },
+  { id: 'nand', text: bi('И-НЕ', 'NAND'), why: bi('Вентиль И-НЕ в полном сумматоре не нужен: сумму в нём даёт исключающее ИЛИ, перенос даёт И, а два переноса объединяет ИЛИ.', 'A NAND gate is not needed in a full adder: the sum is XOR, the carry is AND, and OR joins the two carries.') },
 ];
 
 export const FINAL_QUIZ: QuizItem[] = [
   predict('csintro.m04.f-predict', ask, 'print(not True or True and False)\nprint(not (True or True) and False)\n', {
-    options: options('False\nFalse', ['True\nFalse', bi('В первой строке сначала вычисляются `not True` (False) и `True and False` (False), а False or False — это False.', 'In the first line `not True` (False) and `True and False` (False) are worked out first, and False or False is False.')], ['False\nTrue', bi('Во второй строке `not (True or True)` даёт False, а False and False — это False.', 'In the second line `not (True or True)` gives False, and False and False is False.')]),
+    options: options('False\nFalse', ['True\nFalse', bi('В первой строке сначала вычисляются `not True` (False) и `True and False` (False), а False or False тоже даёт False, поэтому первая строка напечатает False.', 'In the first line `not True` (False) and `True and False` (False) are worked out first, and False or False is False.')], ['False\nTrue', bi('Во второй строке `not (True or True)` даёт False, а False and False тоже даёт False.', 'In the second line `not (True or True)` gives False, and False and False is False.')]),
     concepts: ['csintro.and-or-not', 'csintro.boolean-value'],
     key: true,
   }),
@@ -48,12 +48,12 @@ export const FINAL_QUIZ: QuizItem[] = [
     bug: [8],
     why: {
       1: bi('Строка задаёт значение буквы p, закон здесь не применяется.', 'The line sets the value of p; no law is applied here.'),
-      2: bi('Строка задаёт значение буквы d.', 'The line sets the value of d.'),
-      3: bi('Строка задаёт значение буквы m.', 'The line sets the value of m.'),
-      4: bi('Строка задаёт значение буквы g.', 'The line sets the value of g.'),
-      5: bi('Это исходная формула, с ней сравниваются все шаги.', 'This is the starting formula; every step is compared with it.'),
+      2: bi('Строка задаёт значение буквы d, закон здесь не применяется.', 'The line sets the value of d; no law is applied here.'),
+      3: bi('Строка задаёт значение буквы m, закон здесь не применяется.', 'The line sets the value of m; no law is applied here.'),
+      4: bi('Строка задаёт значение буквы g, закон здесь не применяется.', 'The line sets the value of g; no law is applied here.'),
+      5: bi('В этой строке стоит исходная формула, и с ней сравниваются все шаги.', 'This is the starting formula; every step is compared with it.'),
       6: bi('Закон де Моргана применён верно: НЕ вошло в скобки, а ИЛИ сменилось на И.', 'De Morgan’s law is applied correctly: the NOT went into the brackets and OR changed to AND.'),
-      7: bi('Двойное отрицание убрано верно.', 'The double negation is removed correctly.'),
+      7: bi('Двойное отрицание `not not` убрано верно, и таблица истинности от этого не изменилась.', 'The double negation `not not` is removed correctly, and the truth table has not changed.'),
       8: bi('Общую часть `not g` вынесли за скобки, но между ней и скобкой должно остаться И: `not g and ((p and d) or m)`. Здесь стоит ИЛИ, и при g = False формула становится истинной всегда.', 'The common part `not g` was taken out of the brackets, but AND must stay between it and the bracket: `not g and ((p and d) or m)`. Here there is OR, and with g = False the formula is always true.'),
     },
   },
@@ -62,23 +62,23 @@ export const FINAL_QUIZ: QuizItem[] = [
     kind: 'label',
     concepts: ['csintro.full-adder', 'csintro.half-adder'],
     prompt: bi(
-      'На схеме полный сумматор из двух полусумматоров. Вентиль 1 получает входы A и B, вентиль 2 — тоже A и B. Вентили 3 и 4 получают выход вентиля 1 и перенос Cin. Выход вентиля 3 — сумма S, а вентиль 5 объединяет выходы вентилей 2 и 4 в перенос Cout. Подпишите каждый вентиль.',
+      'На схеме полный сумматор из двух полусумматоров. Вентиль 1 получает входы A и B, и вентиль 2 получает те же входы A и B. Вентили 3 и 4 получают выход вентиля 1 и перенос Cin. Выход вентиля 3 даёт сумму S, а вентиль 5 объединяет выходы вентилей 2 и 4 в перенос Cout. Подпишите каждый вентиль.',
       'The diagram shows a full adder made of two half adders. Gate 1 gets the inputs A and B, and so does gate 2. Gates 3 and 4 get the output of gate 1 and the carry Cin. The output of gate 3 is the sum S, and gate 5 joins the outputs of gates 2 and 4 into the carry Cout. Label each gate.'),
     diagram: FULL_ADDER_DIAGRAM,
     labels: GATE_LABELS,
   },
   mcq('csintro.m04.f-nand', bi('Почему вентиль И-НЕ называют универсальным?', 'Why is the NAND gate called universal?'),
     options(
-      [bi('Из одних вентилей И-НЕ можно собрать НЕ, И и ИЛИ, а значит, и любую схему', 'NOT, AND and OR can be built from NAND gates alone, and so can any circuit'), bi('Да: НЕ — это И-НЕ с соединёнными входами, И — это И-НЕ и ещё одно НЕ, а ИЛИ получается по закону де Моргана.', 'Yes: NOT is a NAND with its inputs joined, AND is a NAND and one more NOT, and OR comes from De Morgan’s law.')],
+      [bi('Из одних вентилей И-НЕ можно собрать НЕ, И и ИЛИ, а значит, и любую схему', 'NOT, AND and OR can be built from NAND gates alone, and so can any circuit'), bi('Верно: НЕ получается из И-НЕ с соединёнными входами, И получается из И-НЕ, за которым стоит ещё одно НЕ, а ИЛИ собирается по закону де Моргана.', 'Correct: NOT is a NAND with its inputs joined, AND is a NAND and one more NOT, and OR comes from De Morgan’s law.')],
       [bi('Он работает и с реле, и с транзисторами', 'It works with relays and with transistors'), bi('Так можно сказать о любом вентиле: вентиль описывается таблицей истинности, а не тем, из чего он сделан.', 'This is true of any gate: a gate is described by its truth table, not by what it is made of.')],
-      [bi('У него больше всего входов', 'It has the most inputs'), bi('У И-НЕ два входа, как у И и ИЛИ.', 'A NAND has two inputs, like AND and OR.')],
+      [bi('У него больше всего входов', 'It has the most inputs'), bi('У вентиля И-НЕ два входа, столько же, сколько у И и ИЛИ.', 'A NAND has two inputs, like AND and OR.')],
     ),
     { concepts: ['csintro.universal-gate-nand'] }),
   mcq('csintro.m04.f-overflow', bi('Четырёхразрядный сумматор сложил 1001 и 1000. Что он покажет на выходах?', 'A 4-bit adder added 1001 and 1000. What does it show on its outputs?'),
     options(
       [bi('Сумму 0001 и перенос C4 = 1', 'The sum 0001 and the carry C4 = 1'), bi('9 + 8 = 17 = 10001: в четыре бита помещается 0001, а пятая единица выходит переносом C4, то есть переполнением.', '9 + 8 = 17 = 10001: four bits hold 0001, and the fifth one comes out as the carry C4, that is, overflow.')],
       [bi('Сумму 10001', 'The sum 10001'), bi('У четырёхразрядного сумматора четыре выхода суммы, пятой цифре там не поместиться.', 'A 4-bit adder has four sum outputs; a fifth digit does not fit there.')],
-      [bi('Сумму 0001 и перенос C4 = 0', 'The sum 0001 and the carry C4 = 0'), bi('Тогда сумма была бы 1, а 9 + 8 — это 17; разница уходит в перенос.', 'Then the sum would be 1, but 9 + 8 is 17; the difference goes into the carry.')],
+      [bi('Сумму 0001 и перенос C4 = 0', 'The sum 0001 and the carry C4 = 0'), bi('Тогда сумма была бы равна 1, а 9 + 8 = 17, и разница уходит в перенос.', 'Then the sum would be 1, but 9 + 8 is 17; the difference goes into the carry.')],
     ),
     { concepts: ['csintro.full-adder', 'csintro.overflow'] }),
 ];
@@ -107,7 +107,7 @@ export function byTableItem(v: ByTable, id: string): QuizItem {
     concepts: ['csintro.logic-gate', 'csintro.truth-table'],
     key: true,
     prompt: bi(
-      `Схема из трёх вентилей должна выдавать Y по этой таблице:\n\n${tableMd(v.column)}\n\nВентиль 1 получает входы A и B, вентиль 2 — входы B и C, а вентиль 3 получает выходы вентилей 1 и 2 и выдаёт Y. Выберите для каждого вентиля его вид. Подходит ровно один набор.`,
+      `Схема из трёх вентилей должна выдавать Y по этой таблице:\n\n${tableMd(v.column)}\n\nВентиль 1 получает входы A и B, вентиль 2 получает входы B и C, а вентиль 3 получает выходы вентилей 1 и 2 и выдаёт Y. Выберите для каждого вентиля его вид. Подходит ровно один набор.`,
       `A circuit of three gates must give Y by this table:\n\n${tableMd(v.column)}\n\nGate 1 gets the inputs A and B, gate 2 the inputs B and C, and gate 3 gets the outputs of gates 1 and 2 and gives Y. Choose the kind of each gate. Exactly one set fits.`),
     diagram: {
       width: 420,
@@ -144,7 +144,7 @@ export const FINAL: Lesson = {
   id: 'csintro.m04.final',
   block: 'csintro',
   title: bi('Итог модуля 4', 'Module 4 summary'),
-  summary: bi('Квиз по всему модулю: предсказать значение формулы, найти шаг упрощения с ошибкой, подписать вентили полного сумматора и объяснить переполнение.', 'A quiz on the whole module: predict the value of a formula, find the simplification step with a mistake, label the gates of a full adder and explain overflow.'),
+  summary: bi('Квиз по всему модулю, в котором нужно предсказать значение формулы, найти шаг упрощения с ошибкой, подписать вентили полного сумматора и объяснить переполнение.', 'A quiz on the whole module: predict the value of a formula, find the simplification step with a mistake, label the gates of a full adder and explain overflow.'),
   introduces: [],
   uses: ['csintro.boolean-value', 'csintro.and-or-not', 'csintro.truth-table', 'csintro.boolean-algebra-laws', 'csintro.de-morgan', 'csintro.logic-gate', 'csintro.universal-gate-nand', 'csintro.half-adder', 'csintro.full-adder', 'csintro.overflow'],
   tier: 'core',

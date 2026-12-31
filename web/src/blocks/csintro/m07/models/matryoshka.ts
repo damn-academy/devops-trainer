@@ -34,7 +34,7 @@ export function matryoshkaRun(n: number, noBase: boolean): Frame<MState>[] {
     fr.push({
       id: `open-${k}`,
       focus: `d${k + 1}`,
-      caption: fmt(bi('Матрёшка {k} открылась, и внутри оказалась матрёшка {m}. Вопрос тот же, только матрёшка меньше, поэтому матрёшка {k} задаёт его матрёшке {m} и ждёт. В стопке теперь вопросов: {p}.', 'Doll {k} has opened, and doll {m} was inside. The question is the same, only the doll is smaller, so doll {k} asks doll {m} and waits. Questions on the pile now: {p}.'), { k, m: k + 1, p: pile.length }),
+      caption: fmt(bi('Матрёшка {k} открылась, и внутри оказалась матрёшка {m}. Вопрос тот же, только матрёшка меньше, поэтому матрёшка {k} задаёт его матрёшке {m} и ждёт. Число вопросов в стопке выросло до {p}.', 'Doll {k} has opened, and doll {m} was inside. The question is the same, only the doll is smaller, so doll {k} asks doll {m} and waits. The pile now holds {p} questions.'), { k, m: k + 1, p: pile.length }),
       state: st({ opened: k, pile }),
     });
   }
@@ -46,13 +46,13 @@ export function matryoshkaRun(n: number, noBase: boolean): Frame<MState>[] {
         focus: 'pile',
         caption: g === 1
           ? fmt(bi('Самая маленькая матрёшка {n} тоже пытается открыться: правила «если матрёшка не открывается, ответь 1» больше нет. Она спрашивает матрёшку ещё меньше, которой на самом деле нет, и ждёт ответа.', 'The smallest doll {n} tries to open too: the rule “if the doll does not open, answer 1” is gone. It asks an even smaller doll, which does not really exist, and waits for an answer.'), { n })
-          : bi('Каждая воображаемая матрёшка снова спрашивает следующую. Ни одна не может ответить сразу, поэтому ответа нет ни у кого, а стопка вопросов растёт.', 'Each imaginary doll asks the next one again. None of them can answer at once, so nobody has an answer, and the pile of questions grows.'),
+          : bi('Каждая воображаемая матрёшка снова спрашивает следующую. Ни одна из них не может ответить сразу, поэтому ответа не получает никто, а стопка вопросов растёт.', 'Each imaginary doll asks the next one again. None of them can answer at once, so nobody has an answer, and the pile of questions grows.'),
         state: st({ opened: n, pile: [...full, ...Array.from({ length: g }, (_, i) => n + i + 1)], phase: 'loop', ghosts: g }),
       });
     fr.push({
       id: 'stop',
       focus: 'pile',
-      caption: bi('Когда в стопке набирается около тысячи вопросов, Python прекращает работу: стопка вызовов не может расти бесконечно. Ни одна матрёшка так и не получила ответа.', 'When the pile holds about a thousand questions, Python stops the program: the call stack cannot grow forever. No doll ever got an answer.'),
+      caption: bi('Когда в стопке набирается около тысячи вопросов, Python останавливает программу, потому что стопка вызовов не может расти бесконечно. Ни одна матрёшка так и не получила ответа.', 'When the pile holds about a thousand questions, Python stops the program, because the call stack cannot grow forever. No doll ever got an answer.'),
       state: st({ opened: n, pile: [...full, ...Array.from({ length: 990 }, (_, i) => n + i + 1)], phase: 'stop', ghosts: 3 }),
       stop: { tool: 'RecursionError: maximum recursion depth exceeded', note: bi('Так выглядит рекурсия без базового случая: функция вызывает себя снова и снова, и Python останавливает её, когда глубина вызовов доходит до предела.', 'This is what recursion without a base case looks like: the function calls itself again and again, and Python stops it when the depth of calls reaches the limit.') },
     });
@@ -61,7 +61,7 @@ export function matryoshkaRun(n: number, noBase: boolean): Frame<MState>[] {
   fr.push({
     id: 'base',
     focus: `d${n}`,
-    caption: fmt(bi('Матрёшка {n} не открывается: она самая маленькая. Спрашивать ей некого, и она сразу отвечает: «Во мне одна матрёшка». Это первый ответ во всей истории, и дальше ответы пойдут наружу.', 'Doll {n} does not open: it is the smallest. It has nobody to ask, and it answers at once: “There is one doll in me.” This is the first answer in the whole story, and from here answers travel outwards.'), { n }),
+    caption: fmt(bi('Матрёшка {n} не открывается: она самая маленькая. Спрашивать ей некого, и она сразу отвечает: «Во мне одна матрёшка». Этот ответ первый во всей цепочке вопросов, и с него ответы начинают возвращаться наружу.', 'Doll {n} does not open: it is the smallest. It has nobody to ask, and it answers at once: “There is one doll in me.” This is the first answer in the whole chain of questions, and from here answers travel outwards.'), { n }),
     state: st({ opened: n - 1, pile: full, phase: 'base', answer: { doll: n, value: 1 } }),
   });
   for (let k = n - 1; k >= 1; k--) {
@@ -80,7 +80,7 @@ export function matryoshkaRun(n: number, noBase: boolean): Frame<MState>[] {
 
 const dollCard = (k: number): Card => ({
   title: fmt(bi('Матрёшка {k}', 'Doll {k}'), { k }),
-  what: bi('Одна матрёшка набора и один вызов функции `count`. Пока матрёшка открыта и ждёт ответа от вложенной, её вопрос лежит в стопке.', 'One doll of the set and one call of the function `count`. While the doll is open and waits for the answer of the one inside, its question lies on the pile.'),
+  what: bi('Каждая матрёшка набора соответствует одному вызову функции `count`. Пока матрёшка открыта и ждёт ответа от вложенной, её вопрос лежит в стопке.', 'Each doll of the set stands for one call of the function `count`. While the doll is open and waits for the answer of the one inside, its question lies on the pile.'),
   who: bi('Её спрашивает матрёшка, внутри которой она лежит, а самую большую спрашиваете вы.', 'It is asked by the doll it lies in, and you ask the biggest one.'),
   whoLabel: bi('Кто её спрашивает', 'Who asks it'),
 });
@@ -91,8 +91,8 @@ export const matryoshkaScene: Scene<MState> = {
   id: 'csintro.matryoshka',
   title: bi('Матрёшки', 'Nesting dolls'),
   summary: bi(
-    'Слева матрёшки: открытая матрёшка разделена на две половинки, а та, что лежала внутри, стоит рядом. Справа стопка вопросов, которые ждут ответа: нижний задали первым. Жёлтая карточка — ответ, который возвращается наружу.',
-    'On the left are the dolls: an open doll is split in two halves, and the one that lay inside stands next to it. On the right is the pile of questions waiting for an answer: the bottom one was asked first. The yellow card is an answer travelling outwards.',
+    'Слева матрёшки: открытая матрёшка разделена на две половинки, а та, что лежала внутри, стоит рядом. Справа стопка вопросов, которые ждут ответа: нижний задали первым. Жёлтая карточка показывает ответ, который возвращается наружу.',
+    'On the left are the dolls: an open doll is split in two halves, and the one that lay inside stands next to it. On the right is the pile of questions waiting for an answer: the bottom one was asked first. The yellow card shows an answer travelling outwards.',
   ),
   legend: [
     { cls: 'cs-ans', text: bi('ответ, который возвращается наружу', 'an answer travelling outwards') },
@@ -109,7 +109,7 @@ export const matryoshkaScene: Scene<MState> = {
       options: [
         { id: 'all', text: bi('Число всех матрёшек набора', 'The number of all the dolls in the set') },
         { id: 'one', text: bi('Тоже «одна»: ответ передаётся наружу без изменений', 'Also “one”: the answer is passed outwards unchanged') },
-        { id: 'less', text: bi('На одну меньше, чем матрёшек в наборе', 'One fewer than the dolls in the set') },
+        { id: 'less', text: bi('Число на единицу меньше, чем матрёшек в наборе', 'A number one less than the number of dolls in the set') },
       ],
       trigger: (c, p) => c.kind === 'frame' && c.id === `ret-${Number(p.n) - 1}`,
       resolve: () => 'all',
@@ -118,8 +118,8 @@ export const matryoshkaScene: Scene<MState> = {
   ],
   cards: {
     ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((k) => [`d${k}`, dollCard(k)])),
-    pile: { title: bi('Стопка вопросов', 'The pile of questions'), what: bi('Вопросы, которые заданы, но ещё не получили ответа. Новый вопрос кладут сверху, а снимают верхний, когда на него ответили: так устроен стек вызовов из модуля 6.', 'Questions that have been asked but not yet answered. A new question goes on top, and the top one comes off when it is answered: this is the call stack of module 6.'), who: bi('Каждая матрёшка, которая открылась и спросила вложенную.', 'Each doll that opened and asked the one inside.'), whoLabel: bi('Кто кладёт вопросы', 'Who puts questions on it') },
-    answer: { title: bi('Ответ', 'The answer'), what: bi('Число, которое матрёшка возвращает той, что её спрашивала. Первый ответ даёт самая маленькая, а каждая следующая прибавляет к нему единицу.', 'The number a doll returns to the one that asked it. The first answer comes from the smallest, and every next doll adds one to it.'), who: bi('Матрёшка, на которую сейчас наведён фокус.', 'The doll in focus now.'), whoLabel: bi('Кто отвечает', 'Who answers') },
+    pile: { title: bi('Стопка вопросов', 'The pile of questions'), what: bi('В стопке лежат вопросы, которые заданы, но ещё не получили ответа. Новый вопрос кладут сверху, а снимают верхний, когда на него ответили: так устроен стек вызовов из модуля 6.', 'The pile holds questions that have been asked but not yet answered. A new question goes on top, and the top one comes off when it is answered: this is the call stack of module 6.'), who: bi('Вопрос кладёт каждая матрёшка, которая открылась и спросила вложенную.', 'Each doll that opened and asked the one inside puts its question there.'), whoLabel: bi('Кто кладёт вопросы', 'Who puts questions on it') },
+    answer: { title: bi('Ответ', 'The answer'), what: bi('Ответ — это число, которое матрёшка возвращает той, что её спрашивала. Первый ответ даёт самая маленькая матрёшка, а каждая следующая прибавляет к нему единицу.', 'The answer is the number a doll returns to the one that asked it. The first answer comes from the smallest doll, and every next doll adds one to it.'), who: bi('Отвечает матрёшка, которая сейчас подсвечена.', 'The doll highlighted now answers.'), whoLabel: bi('Кто отвечает', 'Who answers') },
   },
   size: (narrow) => (narrow ? { w: 380, h: 560 } : { w: 860, h: 360 }),
   run: (p, broken) => matryoshkaRun(Number(p.n ?? 4), broken.has('nobase')),

@@ -27,7 +27,7 @@ const bitSets = (names: string[]): number[][] => combos(names).map((e) => names.
  */
 function head(names: string[], meaning: Record<string, [string, string]>, first: Record<string, number>): { ru: string; en: string } {
   const line = (n: string, lang: 0 | 1) => `${n} = ${first[n]}   # ${meaning[n][lang]} (1 — ${lang ? 'yes' : 'да'}, 0 — ${lang ? 'no' : 'нет'})`;
-  const conv = (lang: 0 | 1) => `${names.join(', ')} = ${names.map((n) => `${n} == 1`).join(', ')}   # ${lang ? '1 becomes True, 0 becomes False' : '1 становится True, 0 — False'}`;
+  const conv = (lang: 0 | 1) => `${names.join(', ')} = ${names.map((n) => `${n} == 1`).join(', ')}   # ${lang ? '1 becomes True, 0 becomes False' : '1 становится True, а 0 становится False'}`;
   return { ru: [...names.map((n) => line(n, 0)), conv(0)].join('\n') + '\n', en: [...names.map((n) => line(n, 1)), conv(1)].join('\n') + '\n' };
 }
 
@@ -91,7 +91,7 @@ export const T41_NAND: CsTask = {
   id: 'csintro.m04.table-not-and',
   title: bi('Таблица для «не оба сразу»', 'A table for “not both at once”'),
   prompt: bi(
-    'В читальном зале два обогревателя на одной розетке: включать оба сразу нельзя, а один или ни одного — можно. Напишите в третьей строке формулу, которая истинна, когда разрешённое сочетание, и ложна, когда включены оба. Подсказка: «оба сразу» — это `a and b`, а запрет на это даёт `not`.',
+    'В читальном зале два обогревателя на одной розетке: включать оба сразу нельзя, а включить один обогреватель или не включать ни одного можно. Напишите в третьей строке формулу, которая истинна, когда сочетание разрешено, и ложна, когда включены оба обогревателя. Подсказка: условие «оба сразу» записывается как `a and b`, а запретить его можно словом `not`.',
     'The reading room has two heaters on one socket: both at once is forbidden, one or none is allowed. Write a formula in the third line that is true for an allowed combination and false when both are on. Hint: “both at once” is `a and b`, and `not` forbids it.'),
   starter: `${TABLE_HEAD}        print(a, b, a and b)\n`,
   tests: [{ kind: 'io', id: 'table', cases: [{ stdin: [], expect: tableOut((a, b) => !(a && b)) }] }],
@@ -106,7 +106,7 @@ export const T42_BOOLE: CsTask = {
   id: 'csintro.m04.boole',
   title: bi('Закон Буля x² = x', 'Boole’s law x² = x'),
   prompt: bi(
-    'Первая строка задаёт x, вторая печатает x(1 − x). Допишите третью строку: пусть она печатает, верно ли, что `x * x == x`. Проверка подставит в первую строку 0, 1 и 2 и сравнит вывод с эталоном: при 0 и 1 закон выполняется, а при 2 — нет, и поэтому Буль оставил в своей алгебре только два числа.',
+    'Первая строка задаёт x, вторая печатает x(1 − x). Допишите третью строку: пусть она печатает, верно ли, что `x * x == x`. Проверка подставит в первую строку 0, 1 и 2 и сравнит вывод с эталоном: при 0 и 1 закон выполняется, а при 2 не выполняется, и поэтому Буль оставил в своей алгебре только два числа.',
     'The first line sets x, the second prints x(1 − x). Add a third line: let it print whether `x * x == x` holds. The check will put 0, 1 and 2 into the first line and compare the output with the reference: for 0 and 1 the law holds, for 2 it does not, and this is exactly why Boole kept only two numbers in his algebra.'),
   starter: 'x = 0\nprint(x * (1 - x))\n',
   tests: [inputs('boole', ['x'], [[0], [1], [2]], BOOLE_REF)],
@@ -128,8 +128,8 @@ export const T42_FIX = formulaTask({
   id: 'csintro.m04.fix-demorgan',
   title: ['Свет во время охраны', 'Light during the guard'],
   prompt: [
-    'Правило читального зала: свет включается, если в зале есть люди и на улице темно, или если нажат ручной выключатель, но никогда во время ночной охраны. Стажёр упрощал длинную формулу и применил неверный «закон» `not (x or y) = not x or not y`, и теперь свет иногда загорается во время охраны. Исправьте формулу в строке с `print` так, чтобы она подчинялась правилу. Проверка подставит в первые четыре строки все 16 сочетаний единиц и нулей.',
-    'The rule of the reading room: the light comes on if there are people in the room and it is dark outside, or if the manual switch is pressed, but never during the night guard. An intern was simplifying a long formula and used a wrong “law”, `not (x or y) = not x or not y`, and now the light sometimes comes on during the guard. Fix the formula in the line with `print` so that it follows the rule. The check will put all 16 combinations of ones and zeros into the first four lines.',
+    'Правило читального зала гласит, что свет включается, если в зале есть люди и на улице темно, или если нажат ручной выключатель, но никогда во время ночной охраны. Стажёр упрощал длинную формулу и применил неверный «закон» `not (x or y) = not x or not y`, и теперь свет иногда загорается во время охраны. Исправьте формулу в строке с `print` так, чтобы она подчинялась правилу. Проверка подставит в первые четыре строки все 16 сочетаний единиц и нулей.',
+    'The rule of the reading room says that the light comes on if there are people in the room and it is dark outside, or if the manual switch is pressed, but never during the night guard. An intern was simplifying a long formula and used a wrong “law”, `not (x or y) = not x or not y`, and now the light sometimes comes on during the guard. Fix the formula in the line with `print` so that it follows the rule. The check will put all 16 combinations of ones and zeros into the first four lines.',
   ],
   names: LIGHT_NAMES,
   meaning: LIGHT_MEANING,
@@ -208,7 +208,7 @@ export const EXAM_BEYOND: CsTask[] = [
     id: 'csintro.exam.m04.beyond-xor',
     title: ['Лампа на лестнице', 'The staircase lamp'],
     prompt: [
-      'Над лестницей библиотеки висит лампа с двумя выключателями, внизу и наверху. Лампа горит, когда выключатели стоят в разных положениях. Запишите формулу оператором `^`, которого в уроках не было: что он делает с True и False, найдите в документации Python (раздел о битовых операциях) или проверьте в редакторе.',
+      'Над лестницей библиотеки висит лампа с двумя выключателями, внизу и наверху. Лампа горит, когда выключатели стоят в разных положениях. Запишите формулу с помощью оператора `^`, которого в уроках не было: что он делает с True и False, найдите в документации Python (раздел о битовых операциях) или проверьте в редакторе.',
       'A lamp hangs over the library staircase with two switches, at the bottom and at the top. The lamp is lit when the switches are in different positions. Write the formula with the operator `^`, which the lessons did not cover: find what it does with True and False in the Python documentation (the section on bitwise operations) or try it in the editor.',
     ],
     names: ['a', 'b'],
@@ -217,13 +217,13 @@ export const EXAM_BEYOND: CsTask[] = [
     start: 'False',
     pass: ['a ^ b', 'b ^ a'],
     fail: ['a != b', 'a or b', 'a ^ a'],
-    rules: [{ kind: 'structure', id: 'xor-op', rules: [{ rule: { node: 'BitXor' }, say: bi('Задача — разобраться с оператором `^` по документации, поэтому формула должна его использовать.', 'The task is to learn the operator `^` from the documentation, so the formula has to use it.') }] }],
+    rules: [{ kind: 'structure', id: 'xor-op', rules: [{ rule: { node: 'BitXor' }, say: bi('Цель задачи в том, чтобы разобраться с оператором `^` по документации, поэтому формула должна его использовать.', 'The task is to learn the operator `^` from the documentation, so the formula has to use it.') }] }],
   }),
   formulaTask({
     id: 'csintro.exam.m04.beyond-any',
     title: ['Открытые окна', 'Open windows'],
     prompt: [
-      'В читальном зале три окна. Датчик на пульте должен показывать True, если открыто хотя бы одно окно. Запишите формулу встроенной функцией `any`, которой в уроках не было: как ей передать несколько значений, расскажет `help(any)` или документация Python.',
+      'В читальном зале три окна. Датчик на пульте должен показывать True, если открыто хотя бы одно окно. Запишите формулу с помощью встроенной функции `any`, которой в уроках не было: как ей передать несколько значений, расскажет `help(any)` или документация Python.',
       'The reading room has three windows. The indicator on the desk should show True if at least one window is open. Write the formula with the built-in function `any`, which the lessons did not cover: `help(any)` or the Python documentation will tell you how to pass it several values.',
     ],
     names: ['w1', 'w2', 'w3'],
@@ -232,7 +232,7 @@ export const EXAM_BEYOND: CsTask[] = [
     start: 'False',
     pass: ['any([w1, w2, w3])', 'any((w3, w2, w1))'],
     fail: ['w1 or w2 or w3', 'any([w1, w2])', 'all([w1, w2, w3])'],
-    rules: [{ kind: 'structure', id: 'any-call', rules: [{ rule: { call: 'any' }, say: bi('Задача — разобраться с функцией `any` по документации, поэтому формула должна её вызывать.', 'The task is to learn the function `any` from the documentation, so the formula has to call it.') }] }],
+    rules: [{ kind: 'structure', id: 'any-call', rules: [{ rule: { call: 'any' }, say: bi('Цель задачи в том, чтобы разобраться с функцией `any` по документации, поэтому формула должна её вызывать.', 'The task is to learn the function `any` from the documentation, so the formula has to call it.') }] }],
   }),
 ];
 

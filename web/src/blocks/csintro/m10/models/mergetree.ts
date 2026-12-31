@@ -6,9 +6,16 @@
 // sets them beside n·log₂ n: there are log₂ n levels, and each level of
 // merging costs at most n comparisons.
 
-import { bi, fmt, t, type Bi } from '../../../../core/i18n';
+import { bi, fmt, pluralRu, t, type Bi } from '../../../../core/i18n';
 import '../../../deep/explainers/explainers.css';
 import { el, rect, text, type Frame, type Params, type Scene } from '../../../deep/explainers/kit';
+
+/** A number with its noun in both languages, so a caption reads right after a language switch. */
+const many = (n: number, ru: [string, string, string], en: [string, string]): Bi => ({ ru: `${n} ${pluralRu(n, ru)}`, en: `${n} ${n === 1 ? en[0] : en[1]}` });
+const fmtB = (b: Bi, vars: Record<string, string | number | Bi>): Bi => ({
+  ru: fmt(b, Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, typeof v === 'object' ? v.ru : v]))).ru,
+  en: fmt(b, Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, typeof v === 'object' ? v.en : v]))).en,
+});
 
 interface Block {
   lo: number;
@@ -58,7 +65,7 @@ export function mergeRun(p: Params): Frame<MS>[] {
   const fine = n <= 8;
   const levels: Block[][] = [[{ lo: 0, items: [...row], st: 'split' }]];
   for (let k = 1; k <= depth; k++) levels.push([]);
-  const frames: Frame<MS>[] = [{ id: 'start', focus: 'tree', state: { n, levels: clone(levels), merge: null, cmp: 0 }, caption: fmt(bi('Ряд из {n} чисел. Сортировка слиянием сначала делит его пополам, потом каждую половину снова пополам, пока не останутся одиночные числа.', 'A row of {n} numbers. Merge sort first splits it in half, then each half in half again, until single numbers are left.'), { n }) }];
+  const frames: Frame<MS>[] = [{ id: 'start', focus: 'tree', state: { n, levels: clone(levels), merge: null, cmp: 0 }, caption: fmt(bi('Перед вами ряд из {n} чисел. Сортировка слиянием сначала делит его пополам, потом каждую половину снова пополам, пока не останутся одиночные числа.', 'A row of {n} numbers. Merge sort first splits it in half, then each half in half again, until single numbers are left.'), { n }) }];
   // splitting
   for (let k = 1; k <= depth; k++) {
     levels[k] = levels[k - 1].flatMap((b) => {
@@ -67,8 +74,8 @@ export function mergeRun(p: Params): Frame<MS>[] {
     });
     frames.push({ id: `split${k}`, focus: 'tree', state: { n, levels: clone(levels), merge: null, cmp: 0 },
       caption: k < depth
-        ? fmt(bi('Уровень {k}: каждый кусок делится пополам. Теперь кусков {c}, в каждом по {s} числа.', 'Level {k}: each piece is split in half. Now there are {c} pieces of {s} numbers each.'), { k, c: levels[k].length, s: n >> k })
-        : fmt(bi('Уровень {k}: остались одиночные числа. Одно число само по себе упорядочено, и деление закончено после {k} уровней, ведь {n} можно разделить пополам {k} раза.', 'Level {k}: single numbers are left. One number is sorted by itself, and the splitting is over after {k} levels, since {n} can be halved {k} times.'), { k, n }) });
+        ? fmtB(bi('На уровне {k} каждый кусок делится пополам, и получается {c}, по {s} в каждом.', 'On level {k} each piece is split in half, which gives {c} of {s} each.'), { k, c: many(levels[k].length, ['кусок', 'куска', 'кусков'], ['piece', 'pieces']), s: many(n >> k, ['число', 'числа', 'чисел'], ['number', 'numbers']) })
+        : fmt(bi('На уровне {k} остались одиночные числа. Одно число само по себе упорядочено, поэтому деление заканчивается после {k} уровней: {n} можно разделить пополам {k} раза.', 'On level {k} single numbers are left. One number is sorted by itself, and the splitting is over after {k} levels, since {n} can be halved {k} times.'), { k, n }) });
   }
   // merging upward
   let cmp = 0;
@@ -86,7 +93,7 @@ export function mergeRun(p: Params): Frame<MS>[] {
         const a = left[i], b = right[j];
         out.push(takeRight ? right[j++] : left[i++]);
         if (fine) frames.push({ id: `m${k}-${pi}-${out.length}`, focus: 'merge', state: { n, levels: clone(levels), merge: { level: k - 1, left, right, i, j, out: [...out] }, cmp },
-          caption: fmt(bi('Сливаем {l} и {r}: сравниваем {a} и {b}. {w} меньше, оно уходит в результат, и его указатель сдвигается.', 'Merging {l} and {r}: compare {a} and {b}. {w} is smaller, it goes into the result, and its pointer moves on.'), { l: `[${left.join(', ')}]`, r: `[${right.join(', ')}]`, a, b, w: takeRight ? b : a }) });
+          caption: fmt(bi('Слияние кусков {l} и {r} сравнивает {a} и {b}. Число {w} меньше, поэтому оно уходит в результат, а указатель его половины сдвигается дальше.', 'Merging {l} and {r} compares {a} and {b}. {w} is smaller, so it goes into the result, and the pointer of its half moves on.'), { l: `[${left.join(', ')}]`, r: `[${right.join(', ')}]`, a, b, w: takeRight ? b : a }) });
       }
       const rest = [...left.slice(i), ...right.slice(j)];
       out.push(...rest);
@@ -95,19 +102,19 @@ export function mergeRun(p: Params): Frame<MS>[] {
       frames.push({ id: `mdone${k}-${pi}`, focus: 'merge', state: { n, levels: clone(levels), merge: null, cmp },
         caption: rest.length
           ? fmt(bi('Одна половина кончилась, и остаток другой ({rest}) переходит в результат без сравнений: он уже упорядочен. Получился кусок {o}.', 'One half has run out, and the rest of the other ({rest}) moves into the result without comparisons: it is already sorted. The piece is {o}.'), { rest: rest.join(', '), o: `[${out.join(', ')}]` })
-          : fmt(bi('Получился упорядоченный кусок {o}.', 'The sorted piece is {o}.'), { o: `[${out.join(', ')}]` }) });
+          : fmt(bi('Слияние закончено, и получился упорядоченный кусок {o}.', 'The merge is over, and the sorted piece is {o}.'), { o: `[${out.join(', ')}]` }) });
     }
   }
   const bound = n * depth;
   frames.push({ id: 'end', focus: 'count', state: { n, levels: clone(levels), merge: null, cmp },
-    caption: fmt(bi('Ряд упорядочен. Уровней {d} = log₂ {n}, и на каждом уровне слияние делает не больше {n} сравнений, поэтому всего их не больше n·log₂ n = {b}. Здесь понадобилось {c}.', 'The row is sorted. There are {d} = log₂ {n} levels, and on each level merging makes at most {n} comparisons, so in all there are at most n·log₂ n = {b}. Here it took {c}.'), { d: depth, n, b: bound, c: cmp }) });
+    caption: fmtB(bi('Ряд упорядочен. У дерева {d} = log₂ {n} уровня, и на каждом уровне слияние делает не больше {n} сравнений, поэтому всего их не больше n·log₂ n = {b}. На этом ряду понадобилось {c}.', 'The row is sorted. The tree has {d} = log₂ {n} levels, and on each level merging makes at most {n} comparisons, so in all there are at most n·log₂ n = {b}. This row took {c}.'), { d: depth, n, b: bound, c: many(cmp, ['сравнение', 'сравнения', 'сравнений'], ['comparison', 'comparisons']) }) });
   return frames;
 }
 
 export const mergeScene: Scene<MS> = {
   id: 'csintro.mergetree',
   title: bi('Дерево слияния', 'The merge tree'),
-  summary: bi('Сортировка слиянием как дерево: сверху вниз ряд делится пополам до одиночных чисел, снизу вверх куски сливаются. Во время слияния два указателя идут по половинам, а счётчик считает сравнения.', 'Merge sort as a tree: from top to bottom the row is split in half down to single numbers, from bottom to top the pieces merge. During a merge two pointers walk along the halves, and the counter counts the comparisons.'),
+  summary: bi('Схема рисует сортировку слиянием как дерево: сверху вниз ряд делится пополам до одиночных чисел, а снизу вверх куски сливаются. Во время слияния два указателя идут по половинам, а счётчик считает сравнения.', 'The diagram draws merge sort as a tree: from top to bottom the row is split in half down to single numbers, and from bottom to top the pieces merge. During a merge two pointers walk along the halves, and the counter counts the comparisons.'),
   legend: [
     { cls: 'sw-warn', text: bi('куски, которые сливаются сейчас', 'pieces being merged now') },
     { cls: 'sw-ok', text: bi('слитые упорядоченные куски', 'merged sorted pieces') },
@@ -119,12 +126,12 @@ export const mergeScene: Scene<MS> = {
     options: [{ id: '4', text: bi('4', '4') }, { id: '8', text: bi('8', '8') }, { id: '16', text: bi('16', '16') }],
     trigger: (c) => c.kind === 'param' && c.id === 'n' && String(c.value) === '16',
     resolve: () => '4',
-    why: bi('16 делится пополам четыре раза: 8, 4, 2, 1. Это log₂ 16 = 4.', '16 halves four times: 8, 4, 2, 1. That is log₂ 16 = 4.'),
+    why: bi('Число 16 делится пополам четыре раза: 8, 4, 2, 1. Поэтому уровней log₂ 16 = 4.', '16 halves four times: 8, 4, 2, 1. That is log₂ 16 = 4.'),
   }],
   cards: {
-    tree: { title: bi('Уровни дерева', 'The levels of the tree'), what: bi('Верхняя строка — исходный ряд, каждая следующая — куски вдвое короче. Уровней столько, сколько раз n можно разделить пополам. Бледные куски уже слиты в кусок уровнем выше.', 'The top line is the starting row, and each next one holds pieces half as long. There are as many levels as times n can be halved. Faded pieces have already been merged into a piece one level up.'), who: bi('Ручка «Сколько чисел в ряду».', 'The knob “How many numbers in the row”.'), whoLabel: bi('Что меняет', 'What changes it') },
-    merge: { title: bi('Слияние', 'The merge'), what: bi('Под деревом показаны две сливаемые половины с указателями ▲ и результат. Меньшее из двух чисел под указателями уходит в результат.', 'Under the tree are the two halves being merged with the pointers ▲ and the result. The smaller of the two numbers under the pointers goes into the result.'), who: bi('Кнопки шагов.', 'The step buttons.'), whoLabel: bi('Что меняет', 'What changes it') },
-    count: { title: bi('Счётчик сравнений', 'The comparison counter'), what: bi('Сколько сравнений сделано и сколько их может быть самое большее: n·log₂ n.', 'How many comparisons have been made and the most there can be: n·log₂ n.'), who: bi('Растёт с каждым сравнением.', 'It grows with each comparison.'), whoLabel: bi('Как меняется', 'How it changes') },
+    tree: { title: bi('Уровни дерева', 'The levels of the tree'), what: bi('В верхней строке стоит исходный ряд, а в каждой следующей — куски вдвое короче. Уровней столько, сколько раз n можно разделить пополам. Бледные куски уже слиты в кусок уровнем выше.', 'The top line is the starting row, and each next one holds pieces half as long. There are as many levels as times n can be halved. Faded pieces have already been merged into a piece one level up.'), who: bi('Число уровней меняет ручка «Сколько чисел в ряду».', 'The knob “How many numbers in the row” changes the number of levels.'), whoLabel: bi('Что меняет', 'What changes it') },
+    merge: { title: bi('Слияние', 'The merge'), what: bi('Под деревом показаны две сливаемые половины с указателями ▲ и результат. Меньшее из двух чисел под указателями уходит в результат.', 'Under the tree are the two halves being merged with the pointers ▲ and the result. The smaller of the two numbers under the pointers goes into the result.'), who: bi('Слияние продвигается кнопками шагов.', 'The step buttons move the merge on.'), whoLabel: bi('Что меняет', 'What changes it') },
+    count: { title: bi('Счётчик сравнений', 'The comparison counter'), what: bi('Счётчик показывает, сколько сравнений уже сделано и сколько их может быть самое большее, то есть n·log₂ n.', 'The counter shows how many comparisons have been made and the most there can be, that is, n·log₂ n.'), who: bi('Счётчик растёт с каждым сравнением.', 'The counter grows with each comparison.'), whoLabel: bi('Как меняется', 'How it changes') },
   },
   size: (narrow) => (narrow ? { w: 380, h: 420 } : { w: 860, h: 400 }),
   run: (p) => mergeRun(p),
@@ -172,7 +179,7 @@ export const mergeScene: Scene<MS> = {
     g.append(el('count', mergeScene, '', text(20, yc, t(fmt(bi('сравнений: {c} (не больше n·log₂ n = {b})', 'comparisons: {c} (at most n·log₂ n = {b})'), { c: st.cmp, b: st.n * Math.log2(st.n) })), 'dx-big')));
   },
   delta: (_a, next, c) => (c.kind === 'param' ? fmt(bi('В ряду теперь {n} чисел, и у дерева {d} уровня деления.', 'The row now has {n} numbers, and the tree has {d} levels of splitting.'), { n: next[0].state.n, d: Math.log2(next[0].state.n) }) : null),
-  done: bi('Сравните число сравнений с n·log₂ n при 8 и 16 числах. Затем посмотрите на гонку ниже: там слияние идёт на тысячах элементов.', 'Compare the number of comparisons with n·log₂ n for 8 and 16 numbers. Then look at the race below: there merging runs on thousands of elements.'),
+  done: bi('Сравните число сравнений с n·log₂ n при 8 и 16 числах. Затем посмотрите на гонку ниже: там сортировка слиянием работает на тысячах элементов.', 'Compare the number of comparisons with n·log₂ n for 8 and 16 numbers. Then look at the race below: there merge sort runs on thousands of elements.'),
 };
 
 export type { Bi };

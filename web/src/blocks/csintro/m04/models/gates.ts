@@ -58,7 +58,7 @@ const U = {
   target: bi('нужно', 'target'),
   got: bi('схема', 'circuit'),
   many: bi('Сочетаний входов {n}, поэтому таблица целиком не показана. Совпало с нужным: {m} из {n}.', 'There are {n} combinations of inputs, so the table is not shown in full. Matching the target: {m} of {n}.'),
-  firstBad: bi('Первое расхождение: при {env} схема даёт {got}, а нужно {want}.', 'First mismatch: with {env} the circuit gives {got}, while the target is {want}.'),
+  firstBad: bi('Первое расхождение найдено при {env}: схема даёт {got}, а нужно {want}.', 'First mismatch: with {env} the circuit gives {got}, while the target is {want}.'),
   goalWorks: bi('Схема даёт нужный ответ на всех {n} сочетаниях входов', 'The circuit gives the target answer on all {n} combinations of inputs'),
   goalLimit: bi('В схеме не больше {n} вентилей (сейчас {k})', 'The circuit has at most {n} gates (now {k})'),
   solved: bi('Готово: схема вычисляет нужную функцию на всех сочетаниях входов.', 'Done: the circuit computes the target function on every combination of inputs.'),
