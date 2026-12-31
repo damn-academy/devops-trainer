@@ -105,13 +105,19 @@ export function bboxOfPaths(ds: string[]): { x: number; y: number; w: number; h:
 
 interface GeoProps { paths: { id: string; d: string; cls: string }[]; box: { x: number; y: number; w: number; h: number } }
 
+// Objects built without geo() or flat() (the engine's own kind tests) carry no paths: draw an empty box.
+const geoProps = (o: Placed): GeoProps => {
+  const p = (o.props ?? {}) as Partial<GeoProps>;
+  return { paths: Array.isArray(p.paths) ? p.paths : [], box: p.box ?? { x: o.x, y: o.y, w: 0, h: 0 } };
+};
+
 // One kind draws any computed geometry. It is absolute: the paths are in scene coordinates.
 defineKind('eng-geo', {
   size: [0, 0],
   absolute: true,
-  bbox(o: Placed) { return (o.props as unknown as GeoProps).box; },
+  bbox(o: Placed) { return geoProps(o).box; },
   draw(o: Placed) {
-    const p = o.props as unknown as GeoProps;
+    const p = geoProps(o);
     // The first child is an invisible hit area, so a click anywhere on the paper opens its card
     // and the focus ring of the engine has a shape to draw.
     const hit = s('rect', { x: p.box.x, y: p.box.y, width: Math.max(1, p.box.w), height: Math.max(1, p.box.h), class: 'eng-hit', rx: 6 });
