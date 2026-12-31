@@ -461,8 +461,9 @@ function hingePose(s: FlatState, shaping: Shaping[]): ShapedPose {
  * The pose of a flat stack swollen in place (shaping kind 'puff'): no fold changes and no layer
  * moves past another, so a wrapped stack such as the lucky star keeps its wraps. Each vertex of
  * the puffed faces keeps its place in the outline of their stack (its convex hull in the folded
- * frame), rises or sinks by its layer's side of the middle of the stack, most at the centre of
- * the outline, and moves towards the centre by the dent, most in the middle of a side.
+ * frame), rises with the upper half of the faces over it or sinks with the lower half, most at
+ * the centre of the outline, and moves towards the centre by the dent, most in the middle of a
+ * side. Within each half the layers keep their order, counted from that half's outer surface.
  */
 function puffPose(s: FlatState, puffs: Shaping[]): ShapedPose {
   const base = stateMesh(s);
@@ -476,8 +477,47 @@ function puffPose(s: FlatState, puffs: Shaping[]): ShapedPose {
   // The faces that swell are cut into small triangles, so their middles can rise; a face is flat,
   // so the new points take their folded place from the affine map of their triangle.
   const all = new Set(zones.flatMap((z) => [...z]));
-  const mesh = subdivide(base, start0, all, PUFF_SPLIT);
+  // Each face is cut into pieces of about the same size, as small as the triangle budget
+  // allows: a flat piece sags under the curved surface by its size squared, and layers cut into
+  // pieces of different sizes would sag through one another.
+  const faceSize = new Map<number, number>();
+  for (let t = 0; t < base.faceOf.length; t++) {
+    const f = base.faceOf[t];
+    if (!all.has(f)) continue;
+    for (let k = 0; k < 3; k++) {
+      const a = base.paper[base.tris[3 * t + k]], b = base.paper[base.tris[3 * t + ((k + 1) % 3)]];
+      faceSize.set(f, Math.max(faceSize.get(f) ?? 0, Math.hypot(a[0] - b[0], a[1] - b[1])));
+    }
+  }
+  const splitAt = (h: number) => (f: number) => Math.max(1, Math.min(PUFF_SPLIT_MAX, Math.ceil((faceSize.get(f) ?? 0) / h)));
+  const count = (h: number) => {
+    const n = splitAt(h);
+    let c = 0;
+    for (let t = 0; t < base.faceOf.length; t++) c += all.has(base.faceOf[t]) ? n(base.faceOf[t]) ** 2 : 1;
+    return c;
+  };
+  let hLo = 1e-4, hHi = Math.max(1e-3, ...faceSize.values());
+  for (let k = 0; k < 40; k++) {
+    const h = Math.sqrt(hLo * hHi);
+    if (count(h) > PUFF_TRIANGLES) hLo = h;
+    else hHi = h;
+  }
+  const mesh = subdivide(base, start0, all, splitAt(hHi), true);
   const start = mesh.pos;
+  // The swelling is a function of the place in the folded outline, so every layer must start
+  // from its exact folded place: the start pose pushes folded edges outwards by the paper's
+  // thickness, which would let the layers' heights differ under the steep rim.
+  const aff = faceAffines(s);
+  for (let t = 0; t < mesh.faceOf.length; t++) {
+    const f = mesh.faceOf[t];
+    if (!all.has(f)) continue;
+    for (let k = 0; k < 3; k++) {
+      const v = mesh.tris[3 * t + k];
+      const q = applyA(aff[f], mesh.paper[v]);
+      start[3 * v] = q[0];
+      start[3 * v + 1] = q[1];
+    }
+  }
   const positions = Float32Array.from(start);
   for (let i = 0; i < puffs.length; i++) {
     const sh = puffs[i];
@@ -496,15 +536,53 @@ function puffPose(s: FlatState, puffs: Shaping[]): ShapedPose {
       zhi = Math.max(zhi, start[3 * v + 2]);
     }
     const zmid = (zlo + zhi) / 2;
-    const half = Math.max((zhi - zlo) / 2, 1e-9);
-    const squash = Math.min(half, 0.1 * H);
+    const lv = stackLevels(s, mesh, faces, start);
+    // The surface rises as H (1 - t²) with t from 0 at the centre to 1 at the outline. A small
+    // triangle is flat, so it sags under that curve by up to curvature × size² / 8; faces cut
+    // into triangles of other sizes sag differently, and the layers of a side keep a gap larger
+    // than that sag, so none passes through the one above it.
+    let apothem = Infinity;
+    for (let k = 0; k < hull.length; k++) apothem = Math.min(apothem, segDistance(c, hull[k], hull[(k + 1) % hull.length]));
+    let size = 0;
+    for (let t = 0; t < mesh.faceOf.length; t++) {
+      if (!faces.has(mesh.faceOf[t])) continue;
+      for (let k = 0; k < 3; k++) {
+        const a = mesh.tris[3 * t + k], b = mesh.tris[3 * t + ((k + 1) % 3)];
+        size = Math.max(size, Math.hypot(start[3 * a] - start[3 * b], start[3 * a + 1] - start[3 * b + 1]));
+      }
+    }
+    const sag = ((2 * H) / (apothem * apothem)) * ((size * size) / 8);
+    const MIN_W = 0.5;
+    const gap = Math.max((0.1 * H) / (lv.deepest + 1), (0.25 * sag) / MIN_W);
+    const squash = gap * (lv.deepest + 1);
+    // Each face keeps its own points, so every layer takes its place in the stack under it; the
+    // swelling ends at the outline (w = 0), where the layers close up to half their gaps.
+    const rise = (v: number, w: number) => zmid + w * lv.side.get(v)! * H + Math.max(w, MIN_W) * (lv.side.get(v)! * squash - lv.depth.get(v)! * gap);
+    // How far out a point lies, 0 at the centre and 1 on the outline: the largest of its
+    // distances towards each side of the outline over that side's distance from the centre,
+    // blended (a p-norm) so the surface has no ridge along the corner directions, where the
+    // flat pieces of layers cut differently would sag through one another.
+    const sides = hull.map((a, k) => {
+      const b = hull[(k + 1) % hull.length];
+      let n: Vec2 = [b[1] - a[1], a[0] - b[0]];
+      const l = Math.hypot(n[0], n[1]) || 1;
+      n = [n[0] / l, n[1] / l];
+      let dist = n[0] * (a[0] - c[0]) + n[1] * (a[1] - c[1]);
+      if (dist < 0) {
+        n = [-n[0], -n[1]];
+        dist = -dist;
+      }
+      return { n, dist: Math.max(dist, 1e-12) };
+    });
+    const P_NORM = 6;
+    const outward = (d: Vec2) => Math.min(1, sides.reduce((a, e) => a + Math.max(0, (e.n[0] * d[0] + e.n[1] * d[1]) / e.dist) ** P_NORM, 0) ** (1 / P_NORM));
     // The corner directions of the outline, for the dent.
     const cornerAng = hull.map((p) => Math.atan2(p[1] - c[1], p[0] - c[0]));
     for (const v of verts) {
       const d: Vec2 = [start[3 * v] - c[0], start[3 * v + 1] - c[1]];
       const r = Math.hypot(d[0], d[1]);
       if (r < 1e-12) {
-        positions[3 * v + 2] = zmid + ((start[3 * v + 2] - zmid) / half) * (squash + H);
+        positions[3 * v + 2] = rise(v, 1);
         continue;
       }
       const ang = Math.atan2(d[1], d[0]);
@@ -528,26 +606,107 @@ function puffPose(s: FlatState, puffs: Shaping[]): ShapedPose {
       positions[3 * v + 1] = c[1] + d[1] * k;
       // The layers keep their order but close up to a thin core, so the swelling, not the layer
       // gaps of the flat view, gives the stack its thickness.
-      const u = (start[3 * v + 2] - zmid) / half;
-      positions[3 * v + 2] = zmid + u * (squash + H * Math.sqrt(Math.max(0, 1 - t * t)));
+      const u = outward(d);
+      positions[3 * v + 2] = rise(v, 1 - u * u);
     }
   }
   return { positions, tris: Uint32Array.from(mesh.tris), faceOf: Uint32Array.from(mesh.faceOf), vertexCount: s.V.length, paper: mesh.paper, strain: 0, angleError: 0, steps: 0, state: s, curved: true };
 }
 
-/** How many pieces each edge of a swelling triangle is cut into. */
-const PUFF_SPLIT = 8;
+/**
+ * Where every vertex of the swelling faces lies in its stack, the same for all points of a face
+ * (each face of a puff keeps its own points). `side` is 1 when fewer faces of the region lie
+ * above the face than below it, otherwise -1; `depth` (signed by the side) is the longest chain
+ * of overlapping faces between it and that side's outer surface. One level per face keeps every
+ * overlapping pair in its order wherever inner layers begin or end (a waterbomb's tucked
+ * flaps), so no inner layer rises through an outer one.
+ */
+function stackLevels(s: FlatState, mesh: { tris: ArrayLike<number>; faceOf: ArrayLike<number> }, faces: Set<number>, pos: ArrayLike<number>): { side: Map<number, number>; depth: Map<number, number>; deepest: number } {
+  const polys = new Map<number, Vec2[]>();
+  for (const f of faces) polys.set(f, s.FV[f].map((v) => s.Vf[v]));
+  // Faces directly above one another, sampled at the middle of every small triangle.
+  const over = new Map<number, Set<number>>();
+  const under = new Map<number, Set<number>>();
+  for (const f of faces) {
+    over.set(f, new Set());
+    under.set(f, new Set());
+  }
+  for (let t = 0; t < mesh.faceOf.length; t++) {
+    if (!faces.has(mesh.faceOf[t])) continue;
+    const ids = [mesh.tris[3 * t], mesh.tris[3 * t + 1], mesh.tris[3 * t + 2]];
+    const c: Vec2 = [0, 1].map((k) => ids.reduce((a, v) => a + pos[3 * v + k], 0) / 3) as Vec2;
+    const stack = [...faces].filter((g) => g === mesh.faceOf[t] || pointInPolygon(c, polys.get(g)!)).sort((a, b) => s.z[a] - s.z[b]);
+    for (let i = 0; i + 1 < stack.length; i++) {
+      over.get(stack[i])!.add(stack[i + 1]);
+      under.get(stack[i + 1])!.add(stack[i]);
+    }
+  }
+  // The layer order of the state names the pairs that overlap anywhere, also in slivers the
+  // samples miss.
+  for (const [f, g] of s.orders) {
+    if (!faces.has(f) || !faces.has(g)) continue;
+    const [lo, hi] = s.z[f] < s.z[g] ? [f, g] : [g, f];
+    over.get(lo)!.add(hi);
+    under.get(hi)!.add(lo);
+  }
+  const order = [...faces].sort((a, b) => s.z[b] - s.z[a]);
+  const fromTop = new Map<number, number>();
+  for (const f of order) fromTop.set(f, Math.max(-1, ...[...over.get(f)!].map((g) => fromTop.get(g)!)) + 1);
+  const fromBottom = new Map<number, number>();
+  for (const f of [...order].reverse()) fromBottom.set(f, Math.max(-1, ...[...under.get(f)!].map((g) => fromBottom.get(g)!)) + 1);
+  const faceSide = new Map<number, number>();
+  let deepest = 0;
+  for (const f of faces) {
+    const up = fromTop.get(f)! <= fromBottom.get(f)!;
+    faceSide.set(f, up ? 1 : -1);
+    deepest = Math.max(deepest, up ? fromTop.get(f)! : fromBottom.get(f)!);
+  }
+  const side = new Map<number, number>();
+  const depth = new Map<number, number>();
+  for (let t = 0; t < mesh.faceOf.length; t++) {
+    const f = mesh.faceOf[t];
+    if (!faces.has(f)) continue;
+    for (let k = 0; k < 3; k++) {
+      const v = mesh.tris[3 * t + k];
+      side.set(v, faceSide.get(f)!);
+      depth.set(v, faceSide.get(f)! > 0 ? fromTop.get(f)! : -fromBottom.get(f)!);
+    }
+  }
+  return { side, depth, deepest };
+}
+
+/** The most pieces an edge of a swelling triangle is cut into, and the triangles a puff may use in all (the player's budget is 4000). */
+const PUFF_SPLIT_MAX = 16;
+const PUFF_TRIANGLES = 3600;
 
 /**
- * The mesh with every triangle of `faces` cut into n × n triangles. Points are shared by paper
+ * The mesh with every triangle of `faces` cut into n × n triangles (n may differ by face). Points are shared by paper
  * position, so neighbouring triangles stay joined; the first vertices are the mesh's own.
  */
-function subdivide(m: { paper: Vec2[]; tris: Uint32Array; faceOf: Uint32Array }, pos: ArrayLike<number>, faces: Set<number>, n: number): { paper: Vec2[]; tris: number[]; faceOf: number[]; pos: number[] } {
+function subdivide(m: { paper: Vec2[]; tris: Uint32Array; faceOf: Uint32Array }, pos: ArrayLike<number>, faces: Set<number>, split: number | ((f: number) => number), apart = false): { paper: Vec2[]; tris: number[]; faceOf: number[]; pos: number[] } {
   const paper = [...m.paper];
   const P = Array.from(pos);
   const index = new Map<string, number>();
-  const keyOf = (p: Vec2) => `${p[0].toFixed(9)},${p[1].toFixed(9)}`;
-  paper.forEach((p, i) => index.set(keyOf(p), i));
+  // Apart: every face keeps its own points, so faces of different layers that meet at a fold can
+  // stand at their own heights; a mesh vertex stays with the first face that uses it.
+  let face = -1;
+  const keyOf = (p: Vec2) => `${apart ? face + ':' : ''}${p[0].toFixed(9)},${p[1].toFixed(9)}`;
+  if (!apart) paper.forEach((p, i) => index.set(keyOf(p), i));
+  const owner = new Map<number, number>();
+  const own = (v: number): number => {
+    if (!apart) return v;
+    const k = keyOf(m.paper[v]);
+    const hit = index.get(k);
+    if (hit !== undefined) return hit;
+    let out = v;
+    if (owner.has(v)) {
+      out = paper.length;
+      paper.push(m.paper[v]);
+      for (let d = 0; d < 3; d++) P.push(P[3 * v + d]);
+    } else owner.set(v, face);
+    index.set(k, out);
+    return out;
+  };
   const tris: number[] = [];
   const faceOf: number[] = [];
   for (let t = 0; t < m.faceOf.length; t++) {
@@ -557,11 +716,13 @@ function subdivide(m: { paper: Vec2[]; tris: Uint32Array; faceOf: Uint32Array },
       faceOf.push(m.faceOf[t]);
       continue;
     }
+    face = m.faceOf[t];
+    const n = typeof split === 'number' ? split : split(face);
     // Barycentric grid point (i, j): i steps towards b, j towards c.
     const at = (i: number, j: number): number => {
-      if (i === 0 && j === 0) return a;
-      if (i === n && j === 0) return b;
-      if (i === 0 && j === n) return c;
+      if (i === 0 && j === 0) return own(a);
+      if (i === n && j === 0) return own(b);
+      if (i === 0 && j === n) return own(c);
       const wa = (n - i - j) / n, wb = i / n, wc = j / n;
       const q: Vec2 = [wa * m.paper[a][0] + wb * m.paper[b][0] + wc * m.paper[c][0], wa * m.paper[a][1] + wb * m.paper[b][1] + wc * m.paper[c][1]];
       const k = keyOf(q);

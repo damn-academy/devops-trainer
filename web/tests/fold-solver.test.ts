@@ -530,6 +530,35 @@ describe('shaping puff', () => {
     expect(Math.abs(farNow - far)).toBeLessThan(0.01 * far + 1e-9);
   });
 
+  it('keeps the outer layers of an inflated waterbomb outside (R-P3C-2)', async () => {
+    const { waterbomb } = await import('../src/blocks/origami/models/traditional/waterbomb');
+    const { timeline } = await import('../src/engine/fold/seq');
+    const { shapedFrame } = await import('../src/engine/fold/solver/player');
+    const { facesAt } = await import('../src/engine/fold/state');
+    const s = timeline(waterbomb).final;
+    const pose = shapePose(s, waterbomb.final!.shaping!);
+    const layer = shapedFrame(pose).layers[0];
+    // Sample the inner two thirds of the outline (the hexagon about (0.5, 0.25)): over each point
+    // the top face of the flat stack stays above every other face and the bottom face below, so
+    // no inner layer shows through the outside of the balloon.
+    let points = 0, crossed = 0, lift = 0;
+    for (let i = 1; i < 30; i++)
+      for (let j = 1; j < 30; j++) {
+        const q: [number, number] = [0.5 + (i / 30 - 0.5) * 0.25 * 0.67 * 2, 0.25 + (j / 30 - 0.5) * 0.5 * 0.67];
+        const fs = facesAt(s, q);
+        if (fs.length < 2) continue;
+        points++;
+        const z = fs.map((f) => layer.point(f, q)[2]);
+        lift = Math.max(lift, z[0] - z[z.length - 1]);
+        if (Math.max(...z) > z[0] + 1e-4 || Math.min(...z) < z[z.length - 1] - 1e-4) crossed++;
+      }
+    expect(points).toBeGreaterThan(300);
+    // The balloon is blown up: front and back stand apart by more than a third of its width.
+    expect(lift).toBeGreaterThan(0.25 * 0.33);
+    // The global-rank rise this replaces crossed at 615 of the 643 points.
+    expect(crossed).toBeLessThan(0.02 * points);
+  });
+
   it('reaches the screen: the player frame draws the swollen mesh, not the flat face corners (R-P3C-1)', async () => {
     const { starLucky } = await import('../src/blocks/origami/models/new-year/star-lucky');
     const { timeline } = await import('../src/engine/fold/seq');
