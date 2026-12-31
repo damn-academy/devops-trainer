@@ -200,5 +200,16 @@ export const FINAL_LESSON: Lesson = {
       ),
     ]),
     toExam('to-exam', 'csmath.exam.m07', 'В экзамене модуля шесть заданий: расшифрование RSA по p, q и e, атака на учебный RSA из пула, обмен Диффи — Хеллмана, доказательство шагами, сложение точек кривой и задание за пределами уроков. Первые два задания критические.', 'The module exam has six tasks: RSA decryption from p, q and e, an attack on textbook RSA from a pool, the Diffie–Hellman exchange, a proof in steps, adding curve points and a task beyond the lessons. The first two tasks are critical.'),
+    {
+      id: 'to-part-exam',
+      kind: 'callout',
+      tone: 'note',
+      title: bi('Экзамен части 2', 'The part 2 exam'),
+      body: bi(
+        'Модуль 7 завершает часть 2 «Числа и шифры». Экзамен части проверяет модули 5–7 вместе: в каждом его задании соединяются навыки нескольких модулей, например расшифрование RSA через китайскую теорему об остатках или поиск общего простого числа двух ключей алгоритмом Евклида.',
+        'Module 7 completes part 2, “Numbers and ciphers”. The part exam checks modules 5–7 together: each of its tasks joins skills of several modules, for example RSA decryption through the Chinese remainder theorem or finding the shared prime of two keys with Euclid’s algorithm.',
+      ),
+      action: { label: bi('Перейти к экзамену части', 'Go to the part exam'), href: '#/exam/csmath.exam.part2' },
+    },
   ],
 };
