@@ -82,7 +82,7 @@ export const L4: Lesson = {
       'Напишите сортировку подсчётом для экзаменационных оценок. Проверка сравнит ответы с эталоном и замерит, как растут операции при удвоении числа оценок; сортировка, которая сравнивает оценки попарно, предел не пройдёт.',
       'Write counting sort for exam marks. The check compares the answers with a reference and measures how the operations grow as the number of marks doubles; a sort that compares marks in pairs will not pass the limit.',
       'practice'),
-    code('counting', COUNTING, { step: 'practice' }),
+    code('counting-task', COUNTING, { step: 'practice' }),
     howto('counting-howto',
       'Операции считаются так же, как в модуле 9: каждое повторение цикла, каждый вызов функции и элементы, которые просматривают `in`, `count` и `index` по списку. Список счётчиков из шести элементов не растёт с числом оценок, поэтому обращения к нему по номеру дёшевы.',
       'Operations are counted as in module 9: every repetition of a loop, every function call and the elements that `in`, `count` and `index` look at in a list. The list of six counters does not grow with the number of marks, so access to it by position is cheap.'),

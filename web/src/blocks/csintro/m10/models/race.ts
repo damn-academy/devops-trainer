@@ -67,7 +67,7 @@ const T = {
   mineBusy: bi('Сортировка выполняется в редакторе…', 'The sort is running in the editor…'),
   aux: bi('вспомогательный список', 'helper list'),
   legend: bi('Высота столбика — значение элемента. Жёлтые — сравниваются сейчас, синий — только что записан на новое место. Перемещение — запись элемента на новое место: обмен двух элементов — это два перемещения.', 'The height of a bar is the element’s value. Yellow bars are being compared now, the blue one has just been written into a new place. A move is writing an element into a new place: swapping two elements is two moves.'),
-  legendDots: bi('При ста и больше элементах каждый элемент — точка: по горизонтали его место в ряду, по вертикали значение. Упорядоченный ряд — диагональ снизу слева вверх направо.', 'With a hundred elements or more each element is a dot: across is its place in the row, up is its value. A sorted row is a diagonal from bottom left to top right.'),
+  legendDots: bi('При 500 и 2000 элементах каждый элемент — точка: по горизонтали его место в ряду, по вертикали значение. Упорядоченный ряд — прямая линия снизу слева вверх направо.', 'With 500 and 2000 elements each element is a dot: across is its place in the row, up is its value. A sorted row is a straight line from bottom left to top right.'),
   says: {
     cmp: bi('сравнивает {a} и {b}', 'compares {a} and {b}'),
     write: bi('ставит {a} на место {p}', 'puts {a} into place {p}'),
@@ -239,7 +239,7 @@ export function mountRace(el: HTMLElement, p: RaceProps, ctx: Pick<WidgetCtx, 'c
       lanesBox.append(h('div.m10-lane', { 'data-lane': id }, h('div.m10-lane-head', {}, h('strong', {}, t(ALGO_NAME[id])), info), canvas));
       views.push({ lane, canvas, info, finishedAt: null, anim: null });
     }
-    legend.textContent = `${t(T.legend)}${size >= 100 ? ` ${t(T.legendDots)}` : ''}`;
+    legend.textContent = `${t(T.legend)}${size > 100 ? ` ${t(T.legendDots)}` : ''}`;
     status.textContent = t(T.idle);
     btnStart.textContent = t(T.start);
     buildKnobs();
