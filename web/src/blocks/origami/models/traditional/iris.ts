@@ -9,7 +9,7 @@ import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
 import { rotate, use } from '../../../../engine/fold/ops';
 import { st, traditional } from './_kit';
-import { petalsDownSteps } from './lily';
+import { petalsDownSteps, tagPetals } from './lily';
 
 export const iris: ModelDef = {
   id: 'origami.model.iris',
@@ -31,7 +31,7 @@ export const iris: ModelDef = {
     use('origami.base.frog'),
     ...petalsDownSteps(),
     st(
-      rotate({ deg: 180 }),
+      [rotate({ deg: 180 }), ...tagPetals()],
       [
         'Поверните модель узким концом вверх. Отведите каждый лепесток от середины и резко отогните его наружу и вниз на трети его длины от основания, проведя ногтем по сгибу: у ириса лепестки не закручивают, а отгибают.',
         'Turn the model with the narrow end up. Pull each petal away from the middle and bend it sharply outward and down a third of the way from its base, running a fingernail along the fold: the petals of an iris are bent back, not curled.',

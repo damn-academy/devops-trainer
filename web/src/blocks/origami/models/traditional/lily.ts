@@ -11,7 +11,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef, Op } from '../../../../engine/fold/types';
-import { rotate, turnOver, use, valley } from '../../../../engine/fold/ops';
+import { rotate, tag, turnOver, use, valley } from '../../../../engine/fold/ops';
 import { L, P } from '../../../../engine/fold/refs';
 import { st, traditional } from './_kit';
 
@@ -30,6 +30,20 @@ export const pageRight = (y = 0.3): Op => valley({ line: L.now([SP, -2], [SP, 2]
 /** Fold the lower edges of every face to the spine, the left one (sg = −1) or the right one (sg = 1). */
 export const narrowAll = (sg: -1 | 1): Op =>
   valley({ line: L.now([SP, TIP], [SP + sg * TN * (H - TIP), H]), moving: P.now(SP + sg * 0.12, H - 0.02), layers: 'all' });
+
+// The narrowing swings the side corner (0.25, H) across its crease, to the top of the narrowed model.
+const NARROW_TOP = (() => {
+  const d = [-TN, 1].map((v) => v / Math.hypot(TN, 1));
+  const v = [0.25 - SP, H - TIP];
+  const t = v[0] * d[0] + v[1] * d[1];
+  return TIP + 2 * t * d[1] - v[1];
+})();
+/** The height of the petals' hinge after the half turn about the middle of the outline. */
+export const HINGE_UP = TIP + NARROW_TOP - H;
+/** The four petals, named by the corner at each tip. */
+export const PETALS = ['tr', 'bl', 'br', 'tl'] as const;
+/** Tag each petal as a flap limited by the hinge line, so a shaping can take one petal. */
+export const tagPetals = (): Op[] => PETALS.map((c) => tag(`petal.${c}`, { flapAt: P.corner(c), hinge: L.now([-1, HINGE_UP], [2, HINGE_UP]) }));
 
 /** The steps both the lily and the iris share: the four petal flaps down, then the narrowing. */
 export const petalsDownSteps = () => [
@@ -82,7 +96,7 @@ export const lily: ModelDef = {
     use('origami.base.frog'),
     ...petalsDownSteps(),
     st(
-      rotate({ deg: 180 }),
+      [rotate({ deg: 180 }), ...tagPetals()],
       [
         'Поверните модель узким концом вверх, и четыре узких клапана станут лепестками. Отведите каждый лепесток от середины и закрутите его наружу, намотав на круглый карандаш, а потом осторожно снимите карандаш.',
         'Turn the model with the narrow end up: the four narrow flaps become the petals. Pull each petal away from the middle and curl it outward around a round pencil, then slide the pencil out carefully.',

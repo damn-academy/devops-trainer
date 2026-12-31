@@ -157,7 +157,8 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
         const at: Vec2 = [ax.base[0] + (ax.dir[0] * ax.len * i) / (k + 1), ax.base[1] + (ax.dir[1] * ax.len * i) / (k + 1)];
         const line: Line = { p: at, d: [-ax.dir[1], ax.dir[0]] };
         s = addLine(s, line, facesOfTag(s, sh.flap ?? sh.region));
-        bends.push({ line, deg: ((ax.len / (k + 1)) / r) / DEG });
+        // The bend stays in the curled flap: flaps stacked on it may lie under the same line.
+        bends.push({ line, deg: ((ax.len / (k + 1)) / r) / DEG, zone: sh.flap ?? sh.region });
       }
     }
   }
