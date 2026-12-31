@@ -1,0 +1,17 @@
+/* Module 23 of csintro: the lanes of the idea map. Each line of ideas has its own colour; the swatches of the legend repeat them. */
+.dx-svg .m23-dot { stroke-width: 2; }
+.dx-svg .m23-off { fill: var(--bg-2); stroke: var(--muted); stroke-dasharray: 3 2; stroke-width: 1.2; }
+.dx-svg .m23-info { fill: color-mix(in oklch, var(--c-ns) 30%, var(--surface)); stroke: var(--c-ns); }
+.dx-svg .m23-comp { fill: color-mix(in oklch, var(--c-kernel) 30%, var(--surface)); stroke: var(--c-kernel); }
+.dx-svg .m23-mach { fill: color-mix(in oklch, var(--c-process) 30%, var(--surface)); stroke: var(--c-process); }
+.dx-svg .m23-alg { fill: var(--c-ok-bg); stroke: var(--c-ok); }
+.dx-svg .m23-lang { fill: var(--c-warn-bg); stroke: var(--c-warn); }
+.dx-svg .m23-now { fill: none; stroke: var(--focus); stroke-width: 2.4; }
+.dx-svg .m23-arrow { fill: var(--ink-2); }
+.dx-svg .m23-arrow-new { fill: var(--focus); }
+.dx-svg .m23-tick { stroke: var(--line-2); stroke-width: 1; }
+.dx-sw.sw-m23-info { background: color-mix(in oklch, var(--c-ns) 30%, var(--surface)); border-color: var(--c-ns); }
+.dx-sw.sw-m23-comp { background: color-mix(in oklch, var(--c-kernel) 30%, var(--surface)); border-color: var(--c-kernel); }
+.dx-sw.sw-m23-mach { background: color-mix(in oklch, var(--c-process) 30%, var(--surface)); border-color: var(--c-process); }
+.dx-sw.sw-m23-alg { background: var(--c-ok-bg); border-color: var(--c-ok); }
+.dx-sw.sw-m23-lang { background: var(--c-warn-bg); border-color: var(--c-warn); }
