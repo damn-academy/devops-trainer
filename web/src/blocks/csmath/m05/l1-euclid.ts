@@ -35,8 +35,8 @@ export const REMAINDERS: Lesson = {
       'ribbon',
       'csmath.m05.ribbon',
       bi(
-        'Ручки «Длина ленты» и «Длина мерки» задают делимое и делитель. Кнопки шагов над рисунком отрезают мерки по одной. Переключатель «Лента в долг» делает длину ленты отрицательной: тогда мерки кладутся поверх долга, пока не покроют его. Режим поломки делает мерку нулевой. Когда вы включите долг при ленте 47 и мерке 6, модель спросит, каким будет остаток.',
-        'The Ribbon length and Measure length knobs set the dividend and the divisor. The step buttons above the drawing cut off the measures one at a time. The Ribbon in debt switch makes the length negative: then the measures are laid over the debt until they cover it. The break mode makes the measure zero long. When you turn on the debt with ribbon 47 and measure 6, the model asks what the remainder will be.',
+        'Модель сама отрезает от ленты длиной 47 см мерки по 6 см, пока остаток не станет короче мерки, и под лентой записывает равенство 47 = 6·7 + 5. Потом включите отмеченный переключатель «Лента в долг»: модель спросит, каким будет остаток у ленты длиной −47 см.',
+        'The model cuts 6 cm measures off a 47 cm ribbon until the remainder is shorter than a measure, and writes the equality 47 = 6·7 + 5 under the ribbon. Then switch on the marked Ribbon in debt switch: the model asks what the remainder of a −47 cm ribbon will be.',
       ),
     ),
     text(
@@ -108,8 +108,8 @@ export const EUCLID: Lesson = {
       'squares',
       'csmath.m05.squares',
       bi(
-        'Ручки «Сторона a» и «Сторона b» задают прямоугольник. Кнопки шагов над рисунком отрезают за шаг все одинаковые квадраты, какие помещаются. Кнопки действий ставят готовые пары: соседние числа Фибоначчи 89 и 55 и круглые 80 и 50. Режим поломки отрезает по одному квадрату за шаг. Перед парой 89 и 55 модель спросит, сколько шагов понадобится.',
-        'The Side a and Side b knobs set the rectangle. The step buttons above the drawing cut off, in one step, all the equal squares that fit. The action buttons set ready pairs: the neighbouring Fibonacci numbers 89 and 55 and the round numbers 80 and 50. The break mode cuts one square per step. Before the pair 89 and 55 the model asks how many steps it will take.',
+        'Модель сама режет прямоугольник 78 × 30 на самые большие квадраты, какие помещаются, пока не останется квадрат без остатка: его сторона и есть НОД. Потом нажмите отмеченную кнопку «Соседние числа Фибоначчи»: модель спросит, сколько шагов понадобится для сторон 89 и 55.',
+        'The model cuts a 78 × 30 rectangle into the largest squares that fit until a square with nothing left over remains: its side is the gcd. Then press the marked Neighbouring Fibonacci numbers button: the model asks how many steps the sides 89 and 55 will need.',
       ),
     ),
     text(

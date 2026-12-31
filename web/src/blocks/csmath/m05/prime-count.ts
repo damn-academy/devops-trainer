@@ -94,6 +94,7 @@ export const primeCountModel: PlaneModel<CountState> = {
     },
   ],
   run: (p, broken) => countRun(p, broken),
+  firstTouch: 'knob-x',
   size: (n) => (n ? { w: 360, h: 300 } : { w: 680, h: 360 }),
   plane: (f) => {
     const s = f.state;

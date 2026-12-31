@@ -50,8 +50,8 @@ for (const width of [1280, 390])
       await host.scrollIntoViewIfNeeded();
       const svg = host.locator('svg').first();
       await expect(svg).toBeVisible();
-      const box = await svg.boundingBox();
-      expect(box!.width, `${name} fits ${width}`).toBeLessThanOrEqual(width);
+      // The model may be playing by itself and redrawing: the width is read again until a drawing is there.
+      await expect.poll(async () => (await svg.boundingBox())?.width ?? Infinity, { message: `${name} fits ${width}` }).toBeLessThanOrEqual(width);
       await expect(page.locator('main#main')).not.toContainText('NaN');
       await shot(page, `${name}-${width}`, index);
     }
@@ -68,6 +68,33 @@ test('the table finds the invertible rows and the buckets fill', async ({ page }
   await expect(page.locator('main#main')).toContainText('taken: ');
   expect(errors.filter((e) => !ignorable(e))).toEqual([]);
 });
+
+for (const width of [1280, 390])
+  test(`the clock plays by itself and leads the first touch at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const errors = watchErrors(page);
+    await page.goto('./ru/lesson/csmath.clock-arithmetic');
+    const host = page.locator('.ex-host').first();
+    await host.scrollIntoViewIfNeeded();
+    // Autoplay: the run moves on without a touch.
+    await expect(host.locator('.dx-count')).not.toContainText('Шаг 1 из', { timeout: 15_000 });
+    const label = host.locator('.dx-touch-label');
+    await expect(label).toBeVisible();
+    const lb = (await label.boundingBox())!;
+    for (const b of await host.locator('button, input, label').all()) {
+      if (!(await b.isVisible())) continue;
+      const r = (await b.boundingBox())!;
+      if (r.width === 0 || (await b.evaluate((el) => el.classList.contains('dx-touch') || !!el.querySelector('.dx-touch-label')))) continue;
+      const overlap = lb.x < r.x + r.width - 1 && r.x < lb.x + lb.width - 1 && lb.y < r.y + r.height - 1 && r.y < lb.y + lb.height - 1;
+      expect(overlap, `the mark covers ${await b.textContent()}`).toBe(false);
+    }
+    await shot(page, `clock-touch-${width}`, 0);
+    await host.getByRole('button', { name: 'Умножить 5 на 7 на циферблате из 12 делений' }).click();
+    await expect(label).toHaveCount(0);
+    await host.getByRole('button', { name: 'Прибавить к a полный оборот' }).click();
+    await expect(host.locator('.dx-ask')).toContainText('Теперь a = 17');
+    expect(errors.filter((e) => !ignorable(e))).toEqual([]);
+  });
 
 test('the module exam opens with its editors', async ({ page }) => {
   const errors = watchErrors(page);

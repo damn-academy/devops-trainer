@@ -106,6 +106,7 @@ export const latticeModel: PlaneModel<LatticeState> = {
     },
   ],
   run: (p) => latticeRun(p),
+  firstTouch: 'knob-basis',
   size: (n) => (n ? { w: 360, h: 360 } : { w: 560, h: 420 }),
   points: (f) => [{ key: 'T', label: 'T', at: f.state.t, kx: 'tx', ky: 'ty', card: 'T', step: 0.5, within: { x: [-6, 6], y: [-6, 6] }, fam: 'accent' }],
   plane: (f) => {

@@ -118,6 +118,8 @@ export const xorScene: Scene<XorState> = {
     back: { title: bi('Расшифрование', 'Decryption'), what: bi('Шифротекст ⊕ ключ = сообщение ⊕ ключ ⊕ ключ = сообщение, потому что x ⊕ x = 0.', 'Ciphertext ⊕ key = message ⊕ key ⊕ key = message, because x ⊕ x = 0.'), who: bi('Получатель, у которого есть ключ.', 'The recipient, who has the key.'), whoLabel: bi('Кто делает', 'Who does it') },
     grids: { title: bi('Картинки', 'The pictures'), what: bi('Каждый пиксель — один бит. Шифруют картинку так же, как ленту: пиксель за пикселем, по XOR с битом ключа.', 'Every pixel is one bit. A picture is encrypted like a tape: pixel by pixel, XOR with a key bit.'), who: bi('Ручка «Что шифруем» и поломка «Короткий ключ».', 'The knob What we encrypt and the break A short key.'), whoLabel: bi('Что меняет', 'What changes it') },
   },
+  firstTouch: 'knob-view',
+  autoplay: true,
   size: (nw) => (nw ? { w: 380, h: 370 } : { w: 760, h: 330 }),
   run: xorRun,
   draw(g, f, v) {

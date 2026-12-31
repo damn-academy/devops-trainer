@@ -36,8 +36,8 @@ export const BEZOUT: Lesson = {
       'jugs',
       'csmath.m05.jugs',
       bi(
-        'Ручка «Кружки» выбирает пару объёмов. Шесть кнопок действий — шесть ходов: наполнить, вылить, перелить в одну или в другую сторону; последняя кнопка начинает заново. Под кружками числовая прямая: зелёная точка ставится на каждый объём, который побывал в кружке. Режим поломки делает кружку B протекающей. Когда вы выберете пару 6 и 9, модель спросит, удастся ли получить 4 литра.',
-        'The Jugs knob chooses a pair of sizes. The six action buttons are the six moves: fill, empty, pour one way or the other; the last button starts again. Under the jugs is a number line: a green dot goes on every amount that has stood in a jug. The break mode makes jug B leak. When you choose the pair 6 and 9, the model asks whether 4 litres can be obtained.',
+        'Модель сама наполняет кружку B на 5 литров и переливает из неё в кружку A на 3 литра, пока A не наполнится: в B остаётся 2 литра, и на числовой прямой появляется зелёная точка 2. Нажмите отмеченную кнопку «Вылить A», а затем «Перелить из B в A», «Наполнить B» и снова «Перелить из B в A»: в B останется 4 литра. Потом выберите пару кружек 6 и 9: модель спросит, удастся ли получить 4 литра и там.',
+        'The model fills the 5 litre jug B and pours from it into the 3 litre jug A until A is full: 2 litres stay in B, and the green dot 2 appears on the number line. Press the marked Empty A button, then Pour B into A, Fill B and Pour B into A again: 4 litres stay in B. Then choose the pair of jugs 6 and 9: the model asks whether 4 litres can be measured there too.',
       ),
     ),
     text(
@@ -109,8 +109,8 @@ export const FACTORIZATION: Lesson = {
       'sieve',
       'csmath.m05.sieve',
       bi(
-        'Кнопка «Вычеркнуть кратные следующего простого» берёт первое невычеркнутое число и вычёркивает его кратные волной. Кнопка «Дойти до 20» обрабатывает все простые до 20, «До конца таблицы» — все остальные. Режим поломки забывает вычеркнуть кратные 7. Когда вы обработаете простые до 19 и нажмёте кнопку ещё раз, модель спросит, сколько чисел вычеркнет 23.',
-        'The Cross out the multiples of the next prime button takes the first number not crossed out and crosses out its multiples in a wave. The Go up to 20 button processes all primes up to 20, and To the end of the table all the rest. The break mode forgets to cross out the multiples of 7. When you have processed the primes up to 19 and press the button once more, the model asks how many numbers 23 will cross out.',
+        'Модель сама берёт первое невычеркнутое число 2, объявляет его простым и вычёркивает волной все его кратные, а затем делает то же с числом 3. Нажмите отмеченную кнопку «Вычеркнуть кратные следующего простого»: следующей волной пойдут кратные 5. Нажимайте её дальше, а когда простые до 19 будут обработаны, модель спросит, сколько новых чисел вычеркнет 23.',
+        'The model takes the first number not crossed out, 2, declares it prime and crosses out all its multiples in a wave, then does the same with 3. Press the marked Cross out the multiples of the next prime button: the next wave takes the multiples of 5. Keep pressing it, and once the primes up to 19 are done, the model asks how many new numbers 23 will cross out.',
       ),
     ),
     text(
@@ -188,8 +188,8 @@ export const DISTRIBUTION: Lesson = {
       'count',
       'csmath.m05.prime-count',
       bi(
-        'Ручка «До какого x» меняет масштаб графика от 100 до 10 000 000. Тёмная ступенчатая линия — число простых до x, бирюзовая кривая — x/ln x. Под графиком модель пишет оба числа и их отношение. Режим поломки подставляет десятичный логарифм вместо натурального. Когда вы перейдёте от миллиона к десяти миллионам, модель спросит, куда сдвинется отношение.',
-        'The Up to which x knob changes the scale of the graph from 100 to 10 000 000. The dark step line is the number of primes up to x, and the teal curve is x/ln x. Under the graph the model writes both numbers and their ratio. The break mode puts the decimal logarithm in place of the natural one. When you go from a million to ten million, the model asks where the ratio will move.',
+        'График уже показывает, сколько простых чисел не больше 1000 (ступенчатая линия) и сколько даёт оценка x/ln x (гладкая кривая), а под графиком стоит их отношение. Выбирайте в отмеченной ручке «До какого x» всё большие масштабы и следите за отношением; при переходе от миллиона к десяти миллионам модель спросит, куда оно сдвинется.',
+        'The graph already shows how many primes there are up to 1000 (the stepped line) and what the estimate x/ln x gives (the smooth curve), and their ratio stands under the graph. Choose larger and larger scales in the marked Up to which x knob and watch the ratio; when you go from a million to ten million, the model asks where it will move.',
       ),
     ),
     text(

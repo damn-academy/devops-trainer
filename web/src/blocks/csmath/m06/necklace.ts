@@ -84,6 +84,8 @@ export const necklaceScene: Scene<NecklaceState> = {
     mono: { title: bi('Одноцветные кольца', 'One-colour rings'), what: bi('Их ровно a, и поворот их не меняет. Именно их вычитают в aᵖ − a.', 'There are exactly a of them, and rotation does not change them. These are what a is subtracted for in aᵖ − a.'), who: bi('Ручка «Цветов a».', 'The knob Colours a.'), whoLabel: bi('Что управляет', 'What controls it') },
     groups: { title: bi('Кучки поворотов', 'Heaps of rotations'), what: bi('Строки одного кольца. Если p простое и кольцо не одноцветное, все p поворотов дают разные строки, и кучка состоит из p строк.', 'The strings of one ring. If p is prime and the ring has more than one colour, all p rotations give different strings, and the heap has p strings.'), who: bi('Ручка «Бусин в ожерелье p».', 'The knob Beads in a necklace p.'), whoLabel: bi('Что управляет', 'What controls it') },
   },
+  firstTouch: 'knob-a',
+  autoplay: true,
   size: (nw) => (nw ? { w: 380, h: 350 } : { w: 760, h: 420 }),
   run: necklaceRun,
   draw(g, f, v) {

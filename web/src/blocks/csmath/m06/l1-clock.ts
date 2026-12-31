@@ -38,8 +38,8 @@ export const CLOCK: Lesson = {
       'clock',
       'csmath.m06.clock',
       bi(
-        'Ручка «Делений на циферблате» задаёт n. Ручки a и b задают числа, а «Действие» — сложить, вычесть или умножить. Кнопки шагов ведут стрелку: сначала на a делений, потом на результат действия. Справа счётчик полных оборотов. Режим поломки берёт остаток так, как это делают C и Java. Поставьте n = 12, a = 5, b = 7, выберите умножение и посмотрите, где остановилась стрелка. Затем передвиньте a на 17, и модель спросит, где стрелка остановится теперь.',
-        'The Marks on the dial knob sets n. The a and b knobs set the numbers, and Operation chooses add, subtract or multiply. The step buttons move the hand: first by a marks, then to the result of the operation. On the right is the counter of full turns. The break mode takes the remainder the way C and Java do. Set n = 12, a = 5, b = 7, choose multiplication and see where the hand stopped. Then move a to 17, and the model asks where the hand will stop now.',
+        'Модель сама прибавляет к 9 пять делений на циферблате из 12 делений: стрелка проходит полный оборот и останавливается на 2. Потом нажмите отмеченную кнопку «Умножить 5 на 7 на циферблате из 12 делений» и посмотрите, где остановится стрелка. Вторая кнопка, «Прибавить к a полный оборот», превратит 5 в 17, и модель спросит, где стрелка остановится теперь.',
+        'The model adds five marks to 9 on a dial of 12 marks: the hand makes a full turn and stops at 2. Then press the marked Multiply 5 by 7 on a dial of 12 marks button and see where the hand stops. The second button, Add one full turn to a, turns 5 into 17, and the model asks where the hand will stop now.',
       ),
     ),
     text(
@@ -130,8 +130,8 @@ export const INVERSE: Lesson = {
       'table',
       'csmath.m06.table',
       bi(
-        'Ручка «Модуль n» задаёт размер таблицы, ручка «Строка a» обводит строку. Зелёные клетки — единицы, красноватые — нули. Кнопки действий ставят простой модуль 13 и составной 12. Режим поломки забывает взять остаток. Когда вы выберете модуль 12, модель спросит, сколько строк содержат единицу.',
-        'The Modulus n knob sets the size of the table, and the Row a knob outlines a row. Green cells are ones, and reddish cells are zeros. The action buttons set the prime modulus 13 and the composite modulus 12. The break mode forgets to take the remainder. When you choose modulus 12, the model asks how many rows contain a one.',
+        'Модель сама строит таблицу умножения остатков по модулю 13 и отмечает единицы зелёным: при простом модуле единица есть в каждой строке, кроме нулевой. Потом нажмите отмеченную кнопку «Составной модуль: 12»: модель спросит, сколько строк этой таблицы содержат единицу.',
+        'The model builds the multiplication table of remainders modulo 13 and marks the ones in green: with a prime modulus every row except the zero row has a one. Then press the marked A composite modulus: 12 button: the model asks how many rows of that table contain a one.',
       ),
     ),
     text(

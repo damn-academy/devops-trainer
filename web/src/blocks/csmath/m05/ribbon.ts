@@ -118,6 +118,8 @@ export const ribbonScene: Scene<RibbonState> = {
     count: { title: bi('Счётчик мерок', 'The measure counter'), what: bi('Неполное частное q: сколько целых мерок поместилось. Для ленты в долг мерки закрывают долг, и q отрицательно.', 'The quotient q: how many whole measures fitted. For a ribbon in debt the measures close a debt, and q is negative.'), who: bi('Считает модель.', 'The model counts.'), whoLabel: bi('Кто считает', 'Who counts') },
     rest: { title: bi('Остаток', 'The remainder'), what: bi('Остаток r: то, что осталось, когда следующая мерка уже не помещается. Всегда 0 ≤ r < b.', 'The remainder r: what is left when the next measure no longer fits. Always 0 ≤ r < b.'), who: bi('Получается сам после последнего разреза.', 'It appears by itself after the last cut.'), whoLabel: bi('Откуда', 'Where from') },
   },
+  firstTouch: 'knob-debt',
+  autoplay: true,
   size: (n) => (n ? { w: 380, h: 230 } : { w: 780, h: 200 }),
   run: ribbonRun,
   draw(g, f, v) {

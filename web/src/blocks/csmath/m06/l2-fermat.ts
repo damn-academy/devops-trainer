@@ -36,8 +36,8 @@ export const FERMAT_EULER: Lesson = {
       'necklace',
       'csmath.m06.necklace',
       bi(
-        'Ручка «Бусин в ожерелье» задаёт простое p, ручка «Цветов» — число цветов a. Кнопки шагов сначала показывают все строки бусин, потом одноцветные кольца, потом кучки поворотов. Режим поломки делает число бусин составным. Когда вы выберете три цвета при пяти бусинах, модель спросит, сколько получится кучек.',
-        'The Beads in a necklace knob sets a prime p, and the Colours knob sets the number of colours a. The step buttons first show all strings of beads, then the one-colour rings, then the heaps of rotations. The break mode makes the number of beads composite. When you choose three colours with five beads, the model asks how many heaps there will be.',
+        'Модель сама выписывает все строки из 5 бусин двух цветов и собирает в кучки те, что переходят друг в друга поворотом кольца: одноцветных колец два, остальные строки лежат кучками по 5. Потом выберите в отмеченной ручке «Цветов a» три цвета: модель спросит, сколько получится кучек.',
+        'The model writes out all strings of 5 beads in two colours and gathers into heaps the ones that turn into each other when the ring is rotated: there are two one-colour rings, and the other strings lie in heaps of 5. Then choose three colours in the marked Colours a knob: the model asks how many heaps there will be.',
       ),
     ),
     text(
@@ -129,8 +129,8 @@ export const FAST_POWER: Lesson = {
       'bits',
       'csmath.m06.bits',
       bi(
-        'Ручка «Показатель e» выбирает показатель, «Основание» — число, которое возводят в степень. Кнопки шагов читают биты показателя слева направо; под лентой видно значение степени по модулю 1000. Справа два счётчика умножений. Режим поломки пропускает возведение в квадрат. Когда вы выберете показатель 1000, модель спросит, сколько понадобится умножений.',
-        'The Exponent e knob chooses the exponent, and Base chooses the number being raised to the power. The step buttons read the bits of the exponent from left to right; under the tape you see the value of the power modulo 1000. On the right are two counters of multiplications. The break mode skips the squaring. When you choose the exponent 1000, the model asks how many multiplications it will take.',
+        'Модель сама читает биты показателя 13 слева направо: на каждом бите она возводит значение в квадрат, а на бите 1 ещё и умножает на основание, и справа считает умножения. Потом выберите в отмеченной ручке «Показатель e» число 1000: модель спросит, сколько понадобится умножений.',
+        'The model reads the bits of the exponent 13 from left to right: at every bit it squares the value, at a 1 bit it also multiplies by the base, and on the right it counts the multiplications. Then choose 1000 in the marked Exponent e knob: the model asks how many multiplications will be needed.',
       ),
     ),
     text(

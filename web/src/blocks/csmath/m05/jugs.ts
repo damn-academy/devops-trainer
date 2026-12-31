@@ -84,7 +84,7 @@ export const jugsScene: Scene<JugState> = {
   ],
   knobs: [
     { id: 'pair', label: bi('Кружки', 'Jugs'), kind: 'choice', default: '3-5', options: Object.keys(PAIRS).map((k) => ({ id: k, label: bi(`${PAIRS[k][0]} и ${PAIRS[k][1]} л`, `${PAIRS[k][0]} and ${PAIRS[k][1]} l`) })) },
-    { id: 'moves', label: bi('Ходы', 'Moves'), kind: 'choice', default: '', hidden: true },
+    { id: 'moves', label: bi('Ходы', 'Moves'), kind: 'choice', default: 'fillB,pourBA', hidden: true },
   ],
   actions: [act('fillA'), act('fillB'), act('pourAB'), act('pourBA'), act('emptyA'), act('emptyB'), { id: 'reset', label: bi('Вылить всё и начать заново', 'Empty everything and start again'), apply: (p) => ({ ...p, moves: '' }) }],
   breaks: [{ id: 'leak', label: bi('Кружка B протекает: после каждого хода из неё уходит литр', 'Jug B leaks: a litre runs out of it after every move') }],
@@ -106,6 +106,8 @@ export const jugsScene: Scene<JugState> = {
     jugs: { title: bi('Кружки A и B', 'Jugs A and B'), what: bi('Делений нет, поэтому каждый ход доводит кружку до края или до дна. Значит, после каждого хода в каждой кружке объём вида A·x + B·y с целыми x и y.', 'There are no marks, so every move brings a jug to the brim or to the bottom. So after every move each jug holds an amount of the form A·x + B·y with integers x and y.'), who: bi('Вы ходите кнопками действий.', 'You move with the action buttons.'), whoLabel: bi('Кто ходит', 'Who moves') },
     line: { title: bi('Числовая прямая объёмов', 'The number line of amounts'), what: bi('Зелёные точки — объёмы, которые уже побывали в кружках. Все они попадают на бледные засечки кратных НОД, а если ходить долго, засечки заполнятся все до одной: так выглядит соотношение Безу.', 'Green dots are amounts that have already stood in the jugs. All of them land on the pale ticks of the multiples of the gcd, and if you go on long enough, every tick fills: this is what Bézout’s identity looks like.'), who: bi('Отмечает модель после каждого хода.', 'The model marks them after every move.'), whoLabel: bi('Кто отмечает', 'Who marks them') },
   },
+  firstTouch: 'act-emptyA',
+  autoplay: true,
   size: (n) => (n ? { w: 380, h: 330 } : { w: 760, h: 300 }),
   run: jugRun,
   draw(g, f, v) {

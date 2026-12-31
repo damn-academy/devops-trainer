@@ -125,21 +125,25 @@ export const ecAddModel: PlaneModel<EcState> = {
     { cls: 'pl-fam-data', text: bi('сумма P + Q, а над полем — точки P, 2P, 3P, …', 'the sum P + Q, and over the field the points P, 2P, 3P, …') },
     { cls: 'pl-fam-error', text: bi('особая точка вырожденной кривой', 'the singular point of a degenerate curve') },
   ],
+  actions: [
+    { id: 'same', label: bi('Поставить Q в ту же точку, что P', 'Put Q at the same point as P'), apply: (p) => ({ ...p, over: 'real', qx: p.px, qs: p.ps }), when: (p) => String(p.over ?? 'real') === 'real' },
+  ],
   asks: [
     {
       id: 'tangent',
-      prompt: bi('Поставьте Q туда же, где P. Через одну точку проходит бесконечно много прямых. Какую возьмёт модель, чтобы найти P + P?', 'Put Q where P is. Infinitely many lines pass through one point. Which one will the model take to find P + P?'),
+      prompt: bi('Теперь Q стоит в той же точке, что P. Через одну точку проходит бесконечно много прямых. Какую возьмёт модель, чтобы найти P + P?', 'Now Q stands at the same point as P. Infinitely many lines pass through one point. Which one will the model take to find P + P?'),
       options: [
         { id: 'tangent', text: bi('Касательную к кривой в точке P', 'The tangent to the curve at P') },
         { id: 'vertical', text: bi('Вертикальную прямую', 'The vertical line') },
         { id: 'none', text: bi('Никакую: P + P не определено', 'None: P + P is not defined') },
       ],
-      trigger: (c, p) => c.kind === 'param' && (c.id === 'qx' || c.id === 'px') && String(p.over ?? 'real') === 'real' && String(p.ps ?? 'up') === String(p.qs ?? 'up') && Math.abs(Number(c.id === 'qx' ? p.px : p.qx) - Number(c.value)) < 0.05,
+      trigger: (c, p) => (c.kind === 'action' && c.id === 'same') || c.kind === 'param' && (c.id === 'qx' || c.id === 'px') && String(p.over ?? 'real') === 'real' && String(p.ps ?? 'up') === String(p.qs ?? 'up') && Math.abs(Number(c.id === 'qx' ? p.px : p.qx) - Number(c.value)) < 0.05,
       resolve: (f) => (f[0].state.tangent ? 'tangent' : 'none'),
       why: bi('Когда Q приближается к P, прямая через них поворачивается и в пределе становится касательной. Поэтому 2P ищут по касательной: её наклон (3x² + a)/(2y).', 'As Q approaches P, the line through them turns and in the limit becomes the tangent. So 2P is found with the tangent: its slope is (3x² + a)/(2y).'),
     },
   ],
   run: (p) => ecRun(p),
+  firstTouch: 'act-same',
   size: (n) => (n ? { w: 360, h: 380 } : { w: 680, h: 420 }),
   plane: (f) => {
     const s = f.state;

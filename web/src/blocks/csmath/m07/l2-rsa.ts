@@ -41,8 +41,8 @@ export const RSA_LESSON: Lesson = {
       'bench',
       'csmath.m07.rsa-bench',
       bi(
-        'Слева направо стоят ящики ключа: p, q, n = p·q, φ(n), e и d. Пунктирные ящики секретны, их видит только владелец ключа. Ручки «Простое p», «Простое q» и «Открытый показатель e» меняют ключ, ручка «Сообщение m» — число, которое шифруют. Кнопки шагов заполняют ящики по порядку, а затем гонят m по циферблату из n делений: каждый прыжок — умножение на m по модулю n. Смотрите, где стрелка остановится после e прыжков (это шифротекст c) и куда она вернётся после ещё d прыжков от c. Поломка «p = q» берёт одно простое число дважды. Когда вы поставите p = 11, q = 17, e = 5, модель спросит, получится ли ключ.',
-        'Left to right stand the boxes of the key: p, q, n = p·q, φ(n), e and d. Dashed boxes are secret, only the owner of the key sees them. The Prime p, Prime q and Public exponent e knobs change the key, and the Message m knob sets the number being encrypted. The step buttons fill the boxes in order and then drive m around a dial of n marks: every jump is a multiplication by m modulo n. Watch where the hand stops after e jumps (this is the ciphertext c) and where it returns after d more jumps from c. The p = q break takes one prime twice. When you set p = 11, q = 17, e = 5, the model asks whether the key will work.',
+        'Модель сама строит ключ из p = 11, q = 17 и e = 3, а потом гонит сообщение m = 12 по циферблату из 187 делений: каждый прыжок — умножение на m по модулю n, после e прыжков стрелка показывает шифротекст, а после ещё d прыжков возвращается к m. Потом выберите в отмеченной ручке «Открытый показатель e» число 5: модель спросит, получится ли ключ.',
+        'The model builds a key from p = 11, q = 17 and e = 3, then drives the message m = 12 round a dial of 187 marks: every jump is a multiplication by m modulo n, after e jumps the hand shows the ciphertext, and after d more jumps it returns to m. Then choose 5 in the marked Public exponent e knob: the model asks whether the key will work.',
       ),
     ),
     text(
@@ -117,8 +117,8 @@ export const BREAKING_RSA: Lesson = {
       'bench',
       'csmath.m07.rsa-bench',
       bi(
-        'Это тот же верстак, что в уроке 7.3, но ручка «Сценарий» включает режим атаки. Справа появляется блокнот Евы: в нём записано всё, что она знает, и каждый шаг дописывает туда новую строку. Пройдите четыре сценария по порядку: «маленький модуль», «три получателя, e = 3», «общий модуль» и «умножить шифротекст». В каждом сценарии смотрите, какое число Ева получает на последнем шаге, и сравните его с сообщением m, которое задаёт ручка «Сообщение m».',
-        'This is the same workbench as in lesson 7.3, but the Scenario knob turns on an attack mode. Eve’s notebook appears on the right: it holds everything she knows, and every step adds a new line to it. Go through the four scenarios in order: small modulus, three recipients with e = 3, common modulus and multiply the ciphertext. In each scenario watch which number Eve gets at the last step and compare it with the message m set by the Message m knob.',
+        'Это тот же верстак, и модель сама проводит первую атаку: у ключа маленький модуль, Ева раскладывает его на множители и читает сообщение, а в её блокноте строка за строкой появляется всё, что она узнала. Потом выберите в отмеченной ручке «Сценарий» следующую атаку и сравните число, которое Ева получает на последнем шаге, с сообщением m.',
+        'This is the same bench, and the model runs the first attack: the key has a small modulus, Eve factors it and reads the message, and everything she learns appears line by line in her notebook. Then choose the next attack in the marked Scenario knob and compare the number Eve gets at the last step with the message m.',
       ),
       undefined,
       { params: { scenario: 'small' } },
