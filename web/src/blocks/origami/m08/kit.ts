@@ -327,6 +327,7 @@ export function modularModel(spec: ModularSpec): ModelDef {
         parts: units.slice(1),
         ...(hinge.length ? { hingeAngles: hinge } : {}),
         ...(spec.cells ? { cells: spec.cells } : {}),
+        ...(spec.covered ? { covered: true } : {}),
       },
     },
     expect: unitExpect(firstUnit),
