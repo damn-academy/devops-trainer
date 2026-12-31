@@ -249,8 +249,8 @@ const L14: Lesson = {
       'look',
     ),
     model('gates', 'csmath.m01.gates', bi(
-      'Ручка «Формула» выбирает формулу, по которой строится схема, а переключатели «Вход A = 1» и другие задают значения на входах. «Шаг вперёд» срабатывает вентиль за вентилем. Ручка «Что делает модель» переключает её в перебор всех строк. Переключатель «Сломать» подменяет последний вентиль, и в режиме перебора видно, в каких строках схема разошлась с формулой.',
-      'The Formula knob picks the formula the circuit is built from, and the Input A = 1 toggles and the others set the values at the inputs. Step forward fires the gates one by one. The knob What the model does switches it to trying every row. The Break it switch swaps the last gate, and in search mode you can see in which rows the circuit differs from the formula.',
+      'Ручка «Формула» выбирает формулу, по которой строится схема, а переключатели «Вход A = 1» и другие задают значения на входах. «Шаг вперёд» срабатывает вентиль за вентилем. Ручка «Что делает модель» переключает её в перебор всех строк. Переключатель «Сломать» подменяет ближайший к выходу вентиль И или ИЛИ, и в режиме перебора видно, в каких строках схема разошлась с формулой.',
+      'The Formula knob picks the formula the circuit is built from, and the Input A = 1 toggles and the others set the values at the inputs. Step forward fires the gates one by one. The knob What the model does switches it to trying every row. The Break it switch swaps the AND or OR gate nearest the output, and in search mode you can see in which rows the circuit differs from the formula.',
     )),
     text(
       'sat',

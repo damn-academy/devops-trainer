@@ -5,7 +5,7 @@
 // the model tries every row of inputs, one after another, collects the rows
 // where the output is 1 (a small satisfiability problem solved by brute
 // force) and shows how the number of rows grows with the number of inputs.
-// «Break it» swaps the type of the last gate, and the model compares the
+// «Break it» swaps the type of the AND or OR gate nearest the output, and the model compares the
 // circuit's table with the formula's table row by row.
 
 import { h } from '../../../core/dom';
@@ -41,9 +41,9 @@ export function gatesOf(f: Formula, swapRoot = false): Gate[] {
   };
   walk(f);
   if (swapRoot) {
-    const root = out[out.length - 1];
-    if (root.kind === 'and') root.kind = 'or';
-    else if (root.kind === 'or') root.kind = 'and';
+    // The last AND or OR gate on the way to the output (a NOT at the root is skipped).
+    const last = [...out].reverse().find((g) => g.kind === 'and' || g.kind === 'or');
+    if (last) last.kind = last.kind === 'and' ? 'or' : 'and';
   }
   return out;
 }
@@ -106,7 +106,7 @@ export function gatesRun(p: Params, broken: Set<string>): Frame<GState>[] {
       id: 'out',
       caption: out === want
         ? fmt(bi('На выходе {o}, и это совпадает со значением формулы {f} на этой строке.', 'The output is {o}, which matches the value of the formula {f} on this row.'), { o: out, f: src })
-        : fmt(bi('На выходе {o}, а формула {f} на этой строке равна {w}: в схеме перепутан последний вентиль.', 'The output is {o}, while the formula {f} equals {w} on this row: the last gate of the circuit is the wrong kind.'), { o: out, f: src, w: want }),
+        : fmt(bi('На выходе {o}, а формула {f} на этой строке равна {w}: в схеме перепутан ближайший к выходу вентиль И или ИЛИ.', 'The output is {o}, while the formula {f} equals {w} on this row: the AND or OR gate nearest the output is the wrong kind.'), { o: out, f: src, w: want }),
       focus: 'output',
       state: { ...base, vals: all, tried: [] },
     });
@@ -162,7 +162,7 @@ export const gatesScene: Scene<GState> = {
     { id: 'b', label: bi('Вход B = 1', 'Input B = 1'), kind: 'toggle', default: false, group: bi('Входы', 'Inputs'), when: (p) => p.mode !== 'search' },
     { id: 'c', label: bi('Вход C = 1', 'Input C = 1'), kind: 'toggle', default: true, group: bi('Входы', 'Inputs'), when: (p) => p.mode !== 'search' && /C/.test(GATE_FORMULAS.find((x) => x.id === p.formula)?.f ?? '') },
   ],
-  breaks: [{ id: 'swap', label: bi('Перепутать последний вентиль: И вместо ИЛИ или наоборот', 'Swap the last gate: AND instead of OR or the other way round') }],
+  breaks: [{ id: 'swap', label: bi('Перепутать ближайший к выходу вентиль И или ИЛИ: И вместо ИЛИ или наоборот', 'Swap the AND or OR gate nearest the output: AND instead of OR or the other way round') }],
   breakTitle: bi('Сломать: ошибка сборщика', 'Break it: an assembly mistake'),
   asks: [
     {
@@ -230,7 +230,7 @@ export const gatesScene: Scene<GState> = {
     return h('p.small', {}, t(fmt(bi('У этой формулы {k} переменных, и перебор проверяет {r} строк. Каждая новая переменная удваивает число строк: при 10 переменных их 1024, при 20 больше миллиона, при 30 больше миллиарда.', 'This formula has {k} variables, and the search checks {r} rows. Each new variable doubles the number of rows: 1024 with 10 variables, over a million with 20, over a billion with 30.'), { k, r: 2 ** k })));
   },
   delta(_prev, next, c) {
-    if (c.kind === 'break') return c.on ? bi('Последний вентиль заменён вентилем другого вида. Переключитесь на перебор и посмотрите, в каких строках схема разошлась с формулой.', 'The last gate is replaced by a gate of the other kind. Switch to the search and see in which rows the circuit differs from the formula.') : bi('Схема снова собрана по формуле.', 'The circuit is again wired by the formula.');
+    if (c.kind === 'break') return c.on ? bi('Ближайший к выходу вентиль И или ИЛИ заменён вентилем другого вида. Переключитесь на перебор и посмотрите, в каких строках схема разошлась с формулой.', 'The AND or OR gate nearest the output is replaced by a gate of the other kind. Switch to the search and see in which rows the circuit differs from the formula.') : bi('Схема снова собрана по формуле.', 'The circuit is again wired by the formula.');
     if (c.kind === 'param' && c.id === 'formula') return fmt(bi('Схема перестроена по формуле {f}.', 'The circuit is rebuilt from the formula {f}.'), { f: show(parseFormula(next[0].state.formula)) });
     return null;
   },
