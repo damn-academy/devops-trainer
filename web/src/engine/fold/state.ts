@@ -330,6 +330,59 @@ export interface RebuildContext {
 /** Folded creases are the ones that make the paper turn over. */
 export const isFolded = (a: Assign): boolean => a === 'M' || a === 'V' || a === 'U';
 
+/** Whether rebuild solves the layer order incrementally (a switch for tests that compare with the full solve). */
+export const INCREMENTAL = { on: true };
+
+/**
+ * The order of a pair of faces that the fold keeps (+1: f above g, -1: below, 0: not known), for
+ * the incremental layer solve. Faces split by a new crease inherit their parent's order.
+ * - Two faces that lie where their parts of the parent faces lay keep their parents' order.
+ * - Two faces that moved by the same rigid motion keep it too, reversed when the motion turns them
+ *   over, but only where the fold's preference says the same (the two halves of a reverse fold
+ *   share their motion in the folded frame but turn in opposite directions, and there the
+ *   preference differs) and neither face borders a face that moved otherwise.
+ */
+function knownOrder(ctx: RebuildContext, G: CPGraph, Vf: Vec2[], pref?: (f: number, g: number) => number): (f: number, g: number) => number {
+  const prevAff = faceAffines(ctx.prev);
+  const motion = G.FV.map((F, f) => {
+    if (ctx.parent[f] < 0 || !ctx.moved[f]) return null;
+    const P = F.map((v) => G.V[v]);
+    const [i, j, k] = spanning(P);
+    const M = composeA(affineFrom([P[i], P[j], P[k]], [Vf[F[i]], Vf[F[j]], Vf[F[k]]]), invertA(prevAff[ctx.parent[f]]));
+    return { key: M.map((x) => Math.round(x * 1e6)).join(','), flip: detA(M) < 0 };
+  });
+  // A moved face next to a face that moved differently (or not at all) across an older crease (one
+  // that an earlier fold made and this one opens or turns) sits between the groups: the
+  // constraints across that crease tie orders of both groups together, so its pairs stay free and
+  // those constraints are read. Across the new crease (both faces split from one parent face) the
+  // constraints always hold a pair from both groups, which is free.
+  const edge = G.FV.map(() => false);
+  for (const F of ctx.EF) {
+    if (F.length < 2) continue;
+    const [f, g] = F;
+    if (ctx.parent[f] === ctx.parent[g]) continue;
+    if (ctx.moved[f] !== ctx.moved[g] || (motion[f] && motion[g] && motion[f]!.key !== motion[g]!.key)) {
+      edge[f] = true;
+      edge[g] = true;
+    }
+  }
+  const N = ctx.prev.FV.length;
+  return (f, g) => {
+    const pf = ctx.parent[f];
+    const pg = ctx.parent[g];
+    if (pf < 0 || pg < 0 || pf === pg || ctx.moved[f] !== ctx.moved[g]) return 0;
+    const v = ctx.prevAbove.get(pf * N + pg);
+    if (v === undefined) return 0;
+    const old = v ? 1 : -1;
+    if (!ctx.moved[f]) return old;
+    const mf = motion[f]!;
+    const mg = motion[g]!;
+    if (mf.key !== mg.key || edge[f] || edge[g] || !pref) return 0;
+    const o = mf.flip ? -old : old;
+    return pref(f, g) === o ? o : 0;
+  };
+}
+
 export function rebuild(prev: FlatState, creases: Crease[], opt: RebuildOptions): FlatState {
   const removed = [...(prev.removed ?? []), ...(opt.removed ?? [])];
   creases = snapEnds(creases);
@@ -439,8 +492,9 @@ export function rebuild(prev: FlatState, creases: Crease[], opt: RebuildOptions)
     source: newest.map((i) => creases[i]),
   };
   const pref = opt.prefer;
+  const prefFG = pref ? (f: number, g: number) => pref(f, g, ctx) : undefined;
   // Nothing folded: no two faces overlap, so there is no layer order to solve.
-  const res = EA.every((a) => a === 'B' || a === 'F') && !prev.pieces ? { ok: true as const, pairs: [] as [number, number][], fAbove: [] as boolean[] } : solveLayers(G.EV, EA, G.EF, G.FV, Vf, Ffv, pref ? (f, g) => pref(f, g, ctx) : undefined);
+  const res = EA.every((a) => a === 'B' || a === 'F') && !prev.pieces ? { ok: true as const, pairs: [] as [number, number][], fAbove: [] as boolean[] } : solveLayers(G.EV, EA, G.EF, G.FV, Vf, Ffv, prefFG, INCREMENTAL.on ? knownOrder(ctx, G, Vf, prefFG) : undefined);
   if (!res.ok) {
     const where = res.faces.length ? ` near (${fmtP(Vf[G.FV[res.faces[0]][0]])})` : '';
     throw new FoldError(`${res.reason}${where}: the paper would have to pass through itself`, opt.step);

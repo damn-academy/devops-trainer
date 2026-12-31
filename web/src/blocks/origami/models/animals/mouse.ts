@@ -1,42 +1,62 @@
-// Mouse (mouse): a head from a triangle, package P5. Geometry placed on the
-// course simulator; P.paper points are where each fold line meets the paper.
+// Mouse (mouse): a two-colour head from a triangle, pass 2 of the animals
+// category. The top corners are reversed out as large pink ears, the grey face
+// narrows to a point, and the tip of the back chin shows a small pink nose.
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { mountain, valley } from '../../../../engine/fold/ops';
-import { O1 } from '../../../../engine/fold/axioms';
-import { P } from '../../../../engine/fold/refs';
-import { TRIANGLE, courseOrigin, designNote, square } from './_kit';
-
-const BL = P.corner('bl'), TR = P.corner('tr');
+import { mountain } from '../../../../engine/fold/ops';
+import { L, P } from '../../../../engine/fold/refs';
+import { courseOrigin, designNote2, square } from './_kit';
+import { flapAcross, reverseEars, triangleInside } from './_faces';
 
 export const mouse: ModelDef = {
   id: 'origami.model.mouse',
   title: bi('Мышь', 'Mouse'),
-  blurb: bi('Мышь с острой мордочкой и большими закруглёнными ушами; влажная бумага позволяет выгнуть уши чашечкой.', 'A mouse with a pointed face and big rounded ears; damp paper lets you cup the ears.'),
+  blurb: bi(
+    'Мышь с острой серой мордочкой, крошечным розовым носом и большими розовыми ушами с закруглёнными краями; влажная бумага позволяет выгнуть уши чашечкой.',
+    'A mouse with a pointed grey face, a tiny pink nose and big pink ears with rounded edges; damp paper lets you cup the ears.',
+  ),
   origin: courseOrigin('Модель курса damn.academy.', 'A damn.academy course model.'),
-  catalog: { category: 'animals', tags: ['mouse', 'face'], occasions: ['children'], sheets: 1, techniques: ['origami.valley', 'origami.mountain', 'origami.wet-folding'] },
-  paper: square('paper.grey', ['elephant-hide', 'kami'], [15, 25], 'paper.white'),
+  catalog: { category: 'animals', tags: ['mouse', 'face'], occasions: ['children'], sheets: 1, techniques: ['origami.valley', 'origami.mountain', 'origami.outside-reverse', 'origami.wet-folding'] },
+  paper: square('paper.grey', ['elephant-hide', 'kami'], [15, 25], 'paper.pink'),
   difficulty: 3,
   minutes: 12,
-  designNote: designNote(
-    'Вариант курса: голова из треугольника, уши сложены от макушки к боковому краю по линии, которая задаёт их наклон, а подбородок оставлен острым. Положение каждой линии подобрано на симуляторе курса, а форма проверена тестом складываемости.',
-    'A course variant: a head from a triangle, with the ears folded from the top of the head to the side edge along a line that sets their slant, and the chin left pointed. Every line was placed on the course simulator, and the shape is checked by the fold test.',
+  designNote: designNote2(
+    'Модель придумана для курса во втором проходе по категории: первая мышь из треугольника читалась как мордочка лисы, потому что уши у неё были такими же острыми и небольшими. Теперь верхние углы выворачивают наружу по линиям, которые начинаются далеко от краёв макушки, и розовая изнанка встаёт над головой двумя большими ушами шире самой мордочки. Кончики и наружные углы ушей отгибают назад, чтобы уши стали круглыми, а острый подбородок остаётся мордочкой, на конце которой кончик заднего слоя показывает маленький розовый нос. Каждая линия проверена складыванием на движке курса.',
+    'Designed for the course in the second pass over the category: the first mouse from a triangle read as a fox’s face because its ears were just as small and pointed. Now the top corners are reversed out along lines that start far in from the ends of the top edge, so that the pink inside stands above the head as two big ears wider than the face itself. The tips and outer corners of the ears are folded behind so that the ears become round, and the pointed chin stays the snout, at the end of which the tip of the back layer shows a small pink nose. Every line was checked by folding on the course engine.',
     true,
   ),
   steps: [
-    TRIANGLE,
+    triangleInside('розовой', 'pink'),
+    reverseEars(
+      0.12,
+      [0.17, 0.123],
+      'Выверните оба верхних угла наружу по линиям от верхнего края, недалеко от середины, к боковому краю чуть выше его середины. Углы обернутся вокруг головы и встанут над ней большими розовыми ушами.',
+      'Outside-reverse both top corners along lines from the top edge, not far from its middle, to the side edge a little above its middle. The corners wrap round the head and stand above it as big pink ears.',
+      'Два одинаковых розовых уха шире мордочки, а между их кончиками остаётся узкий просвет.',
+      'Two matching pink ears are wider than the face, and a narrow gap is left between their tips.',
+    ),
+    flapAcross(
+      -0.13,
+      [0.03, 0.95],
+      'Поднимите самый кончик подбородка заднего слоя вверх: он покажет розовую сторону и станет носом.',
+      'Lift the very tip of the back layer’s chin up: it shows the pink side and becomes the nose.',
+      'На конце мордочки виден маленький розовый треугольник носа.',
+      'A small pink triangle of nose shows at the end of the snout.',
+    ),
     {
-      do: [valley({ line: O1(P.paper(0.2758, 0.1803), P.paper(0.5728, 0.0318)), moving: BL }), valley({ line: O1(P.paper(0.8197, 0.7242), P.paper(0.9682, 0.4272)), moving: TR })],
-      say: bi('Сложите левый и правый углы вверх долиной: складка идёт от макушки к боковому краю, а углы ложатся выше макушки. Так получается голова с большими ушами.', 'Valley-fold the left and right corners up: the crease runs from the top of the head to the side edge, and the corners land above the top of the head. This gives a head with big ears.'),
-      check: bi('Оба уха одинаковые и стоят симметрично относительно середины.', 'Both ears are the same and sit symmetrically about the middle.'),
-      mistakes: [{ do: [valley({ line: O1(P.paper(0.2758, 0.1803), P.paper(0.5728, 0.0318)), moving: BL })], why: bi('Сложено только одно ухо. Сложите второй угол так же, по зеркальной линии, иначе голова получится кривой.', 'Only one ear is folded. Fold the other corner the same way along the mirrored line, or the head will come out lopsided.') }],
+      do: [
+        mountain({ line: L.now([0.135, 0.7], [0.135, 0.3]), moving: P.now(0.125, 0.49), layers: 'all' }),
+        mountain({ line: L.now([0.865, 0.7], [0.865, 0.3]), moving: P.now(0.875, 0.49), layers: 'all' }),
+      ],
+      say: bi('Отогните назад наружные углы обоих ушей вертикальными складками.', 'Fold the outer corners of both ears behind with vertical folds.'),
+      check: bi('Наружные края ушей стали прямыми и вертикальными.', 'The outer edges of the ears are now straight and upright.'),
     },
     {
-      do: [mountain({ line: O1(P.paper(0.6122, 0.5837), P.paper(0.7021, 0.8791)), moving: BL }), mountain({ line: O1(P.paper(0.4163, 0.3878), P.paper(0.1209, 0.2979)), moving: TR })],
-      say: bi('Отогните кончики ушей назад горой, совсем немного: острые углы уйдут за ухо, и уши станут округлыми.', 'Mountain-fold the tips of the ears behind, just a little: the sharp corners go behind the ear, and the ears become rounded.'),
-      check: bi('Кончики обоих ушей срезаны одинаково и спрятаны сзади.', 'The tips of both ears are cut off by the same amount and tucked behind.'),
+      do: [mountain({ line: L.now([-0.3, 0.55], [1.3, 0.55]), moving: P.now(0.43, 0.575), layers: 'all' })],
+      say: bi('Отогните назад кончики обоих ушей одной прямой складкой немного выше макушки.', 'Fold the tips of both ears behind with one straight fold a little above the top of the head.'),
+      check: bi('Верх обоих ушей срезан на одной высоте, и уши стали круглее.', 'The tops of both ears are cut off at the same height, and the ears are rounder.'),
     },
   ],
-  expect: { flat: { silhouette: [[0.5000, -0.2071], [0.7571, 0.0500], [0.9071, 0.5000], [0.7323, 0.6311], [0.6773, 0.6087], [0.6928, 0.5000], [0.3072, 0.5000], [0.3227, 0.6087], [0.2677, 0.6311], [0.0929, 0.5000], [0.2429, 0.0500]] } },
+  expect: { flat: { silhouette: [[0.6132, 0.5], [0.3868, 0.5], [0.4007, 0.5242], [0.4358, 0.5147], [0.4155, 0.55], [0.3052, 0.55], [0.135, 0.5041], [0.135, 0.3869], [0.17, 0.1229], [0.5, -0.2071], [0.83, 0.1229], [0.865, 0.3869], [0.865, 0.5041], [0.6948, 0.55], [0.5845, 0.55], [0.5642, 0.5147], [0.5993, 0.5242]] } },
 };

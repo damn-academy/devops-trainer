@@ -9,7 +9,7 @@ import { callout, photo, player, src, text } from './shared';
 
 const LAB: { id: string; model: string; ru: string; en: string }[] = [
   { id: 'iris', model: 'origami.model.iris', ru: 'Ирис складывают из лягушки, а лепестки сужают так, чтобы они вышли одинаковыми: здесь пригодится всё, что вы узнали о точности.', en: 'The iris is folded from the frog base, and the petals are narrowed so that they come out equal: everything you learned about accuracy is useful here.' },
-  { id: 'lily', model: 'origami.model.lily', ru: 'У пятилепестковой лилии все пять лепестков должны выйти одинаковыми, поэтому ошибка первых складок здесь заметнее всего.', en: 'All five petals of the five-petal lily must come out equal, so an error in the first folds shows most here.' },
+  { id: 'lily', model: 'origami.model.lily', ru: 'У лилии из квадрата четыре лепестка, и все четыре должны выйти одинаковыми, поэтому ошибка первых складок лягушки здесь заметнее всего.', en: 'A lily from a square has four petals, and all four must come out equal, so an error in the first folds of the frog base shows most here.' },
   { id: 'crab', model: 'origami.model.crab', ru: 'Рак проверяет приёмы модуля на модели с множеством клапанов: из одного листа выходят клешни, лапы и хвост.', en: 'The crab tests the module’s moves on a model with many flaps: claws, legs and a tail come out of one sheet.' },
   { id: 'pinwheel', model: 'origami.model.pinwheel', ru: 'Вертушка складывается из мельницы, и её можно сразу проверить на ветру.', en: 'The pinwheel is folded from the windmill base, and you can test it in the wind right away.' },
   { id: 'pyramid-box', model: 'origami.model.pyramid-box', ru: 'Коробка-пирамида складывается из предварительной базы и открывает следующий модуль о коробках: квадрат с готовыми складками становится пирамидкой, которой накрывают маленький подарок.', en: 'The pyramid box is folded from the preliminary base and opens the next module about boxes: a precreased square becomes a small pyramid that covers a little gift.' },
@@ -28,7 +28,7 @@ export const lab: Lesson = {
   uses: ['origami.accuracy', 'origami.reference-point', 'origami.windmill-base', 'origami.rabbit-ear', 'origami.crimp', 'origami.open-sink', 'origami.collapse'],
   tier: 'core',
   minutes: 90,
-  sources: src(['kasahara-omnibus-1988', 'gilad-db'], ['kasahara-omnibus-1988', 'gilad-db']),
+  sources: src(['kasahara-omnibus-1988', 'gilad-db', 'pphp-lily'], ['kasahara-omnibus-1988', 'gilad-db', 'pphp-lily']),
   sections: [
     text(
       'intro',

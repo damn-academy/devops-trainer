@@ -387,6 +387,76 @@ describe('fold.sim helpers', () => {
   });
 });
 
+describe('shaping keeps folded layers on their side', () => {
+  it('raises the deep masu with every wall coloured outside (R-B3D-2)', async () => {
+    const { timeline } = await import('../src/engine/fold/seq');
+    const { masuDeep } = await import('../src/blocks/origami/models/boxes/masu-deep');
+    const end = timeline(masuDeep).final;
+    const p = shapePose(end, masuDeep.final!.shaping as Parameters<typeof shapePose>[1]);
+    const n = p.positions.length / 3;
+    const c = [0, 1, 2].map((k) => {
+      let lo = Infinity, hi = -Infinity;
+      for (let i = 0; i < n; i++) { lo = Math.min(lo, p.positions[3 * i + k]); hi = Math.max(hi, p.positions[3 * i + k]); }
+      return (lo + hi) / 2;
+    });
+    // For each wall (by its outward direction), the outermost triangle's outer side.
+    const outer = new Map<number, { off: number; start: boolean }>();
+    for (let t = 0; t < p.tris.length / 3; t++) {
+      const v = [0, 1, 2].map((k) => { const i = 3 * p.tris[3 * t + k]; return [p.positions[i], p.positions[i + 1], p.positions[i + 2]]; });
+      const e1 = v[1].map((x, k) => x - v[0][k]), e2 = v[2].map((x, k) => x - v[0][k]);
+      const nrm = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+      const len = Math.hypot(...nrm);
+      if (len < 1e-9 || Math.abs(nrm[2] / len) > 0.3) continue;
+      const g = [0, 1, 2].map((k) => (v[0][k] + v[1][k] + v[2][k]) / 3 - c[k]);
+      const dot = (nrm[0] * g[0] + nrm[1] * g[1] + nrm[2] * g[2]) / len;
+      const off = Math.abs(dot);
+      const out = dot > 0 ? nrm.map((x) => x / len) : nrm.map((x) => -x / len);
+      const dir = Math.round(Math.atan2(out[1], out[0]) / (Math.PI / 2)) & 3;
+      // The triangle's counter-clockwise side (in paper coordinates) shows the starting side.
+      const Q = [0, 1, 2].map((k) => p.paper[p.tris[3 * t + k]]);
+      const paperCcw = (Q[1][0] - Q[0][0]) * (Q[2][1] - Q[0][1]) - (Q[1][1] - Q[0][1]) * (Q[2][0] - Q[0][0]) > 0;
+      const startOut = paperCcw === dot > 0;
+      const cur = outer.get(dir);
+      if (!cur || off > cur.off) outer.set(dir, { off, start: startOut });
+    }
+    expect(outer.size).toBe(4);
+    // The white side faced up at step 0 and ends inside the box, so every wall shows the other side outside.
+    const sides = [...outer.values()].map((o) => o.start);
+    expect(new Set(sides).size).toBe(1);
+  });
+});
+
+describe('shaping places the sheets of a multi-sheet model', () => {
+  it('slides the drawer into its sleeve and keeps the drawer where it stood', async () => {
+    const { timeline } = await import('../src/engine/fold/seq');
+    const { drawerBox } = await import('../src/blocks/origami/models/boxes/drawer-box');
+    const end = timeline(drawerBox).final;
+    const shaping = drawerBox.final!.shaping as Parameters<typeof shapePose>[1];
+    const box = (p: ReturnType<typeof shapePose>, k: number) => {
+      const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+      for (let i = 0; i < p.paper.length; i++) {
+        if ((p.paper[i][0] > 1.5 ? 1 : 0) !== k) continue;
+        for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], p.positions[3 * i + a]); hi[a] = Math.max(hi[a], p.positions[3 * i + a]); }
+      }
+      return { lo, hi };
+    };
+    const placed = shapePose(end, shaping);
+    const unplaced = shapePose(end, shaping.filter((x) => x.kind !== 'place'));
+    const drawer = box(placed, 0), sleeve = box(placed, 1);
+    // The drawer does not move: only the sheet `place` names does.
+    expect(box(unplaced, 0)).toEqual(drawer);
+    // Without the placement the sleeve stands apart; with it the sleeve wraps the drawer's
+    // cross-section and leaves the drawer half pulled out.
+    expect(box(unplaced, 1).lo[1]).toBeGreaterThan(drawer.hi[1]);
+    expect(sleeve.lo[1]).toBeLessThan(drawer.lo[1]);
+    expect(sleeve.hi[1]).toBeGreaterThan(drawer.hi[1]);
+    expect(sleeve.lo[2]).toBeLessThan(drawer.lo[2] + 1e-6);
+    expect(sleeve.hi[2]).toBeGreaterThan(drawer.hi[2]);
+    expect(sleeve.lo[0]).toBeGreaterThan(drawer.lo[0] + 0.2);
+    expect(sleeve.lo[0]).toBeLessThan(drawer.hi[0]);
+  });
+});
+
 describe('shaping on a sheet with slits', () => {
   // The strip a slit cuts away is a thousandth of the sheet wide: its sides leave edges a few
   // ten-thousandths long and sliver triangles. The solve welds them, so a pose that changes no
@@ -441,5 +511,58 @@ describe('shaping puff', () => {
       if (r > far) { far = r; farNow = Math.hypot(P[3 * i] - cx, P[3 * i + 1] - cy); }
     }
     expect(Math.abs(farNow - far)).toBeLessThan(0.01 * far + 1e-9);
+  });
+});
+
+describe('shaping the whole model (R-NYF-2)', () => {
+  const zRange = (p: { positions: ArrayLike<number> }) => {
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let i = 2; i < p.positions.length; i += 3) {
+      lo = Math.min(lo, p.positions[i]);
+      hi = Math.max(hi, p.positions[i]);
+    }
+    return hi - lo;
+  };
+
+  it('curls the whole sheet when no flap or region is named, the bends parallel to the given line', () => {
+    const s = initialState(paper);
+    const curled = shapePose(s, [{ kind: 'curl', radius: 0.3, line: L.now([0.5, 0], [0.5, 1]) }]);
+    expect(zRange(curled)).toBeGreaterThan(0.2);
+    expect(curled.strain).toBeLessThan(0.01);
+    // The bends run vertically: every point keeps its height on the sheet.
+    const xs: number[] = [];
+    for (let i = 0; i < curled.positions.length; i += 3) xs.push(curled.positions[i]);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(0.95);
+  });
+
+  it('opens every fold of the model when open names no region', () => {
+    const s = applyOp(initialState(paper), valley({ line: L.diag('a'), moving: P.corner('tl') }), 0).state;
+    const opened = shapePose(s, [{ kind: 'open', angle: 60 }]);
+    expect(zRange(opened)).toBeGreaterThan(0.2);
+  });
+});
+
+describe('shaping hinge: a flap turns rigidly about a crease', () => {
+  it('turns the flap beyond the crease to the given angle and leaves the rest flat', () => {
+    const s = applyOp(initialState(paper), valley({ line: L.diag('a'), moving: P.corner('tl'), name: 'h' }), 0).state;
+    const p = shapePose(s, [{ kind: 'hinge', crease: 'h', angle: 90 }]);
+    // The flap (half the square) stands up: its far corner rises by the distance to the diagonal.
+    let zmax = -Infinity;
+    let zmin = Infinity;
+    for (let i = 2; i < p.positions.length; i += 3) {
+      zmax = Math.max(zmax, p.positions[i]);
+      zmin = Math.min(zmin, p.positions[i]);
+    }
+    expect(zmax - zmin).toBeGreaterThan(0.65);
+    expect(zmax - zmin).toBeLessThan(0.75);
+    expect(p.strain).toBe(0);
+    // Faces of the flat stack are not tested against each other; the turned flap is.
+    expect(p.apart).toBeDefined();
+  });
+
+  it('refuses to mix with solver shapings', () => {
+    const s = applyOp(initialState(paper), valley({ line: L.diag('a'), moving: P.corner('tl'), name: 'h' }), 0).state;
+    expect(() => shapePose(s, [{ kind: 'hinge', crease: 'h', angle: 90 }, { kind: 'open', angle: 30 }])).toThrow(/hinge/);
   });
 });

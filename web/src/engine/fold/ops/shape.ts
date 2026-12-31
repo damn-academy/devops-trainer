@@ -5,11 +5,13 @@
 // changes the targets the shapings name:
 //
 //   spread(flap, angle)   the folds on the flap's hinge open by `angle` degrees
-//   open(region, angle)   every fold inside the region opens by `angle` degrees
+//   open(region?, angle)  every fold inside the region (or the whole model) opens by `angle` degrees
 //   inflate()             every fold opens to 55 % of its angle (a blown-up box or balloon)
 //   bend(line, angle)     a new crease along the line through all layers, bent by `angle`
 //                         degrees towards the viewer (negative: away)
-//   curl(flap|region, radius)  six parallel bends across the flap, so it curls with that radius
+//   curl(flap|region?, radius, line?)  six parallel bends across the flap, so it curls with that
+//                         radius; without a flap or region the whole model curls, the bends
+//                         parallel to `line` or across the longer extent of the outline
 //   twist(region, deg)    the region turns by `deg` about its axis after the solve
 //   fold(crease, angle)   the hinges of a crease (a tag or a paper segment, optionally only in
 //                         a region or flap) go to `angle` degrees: a folded crease keeps its
@@ -22,6 +24,12 @@
 //                         the ground and the rest of the model stands above it;
 //   stand(on: [p, q, r])  ... so the three paper points end on the ground (edges, fins);
 //   stand(up: {from, to}) ... so the paper segment ends vertical, the lowest point on the ground
+//   stand(..., sheet)     ... only that sheet of a multi-sheet model turns and stands
+//   place(sheet, move)    the sheet turns about the vertical (`turn`) and moves so its paper point
+//                         `from` lands on another sheet's paper point `to` (plus `offset`): a drawer
+//                         in its sleeve, a divider in its box
+//   hinge(crease, angle)  the flap beyond the crease turns rigidly about it until the crease
+//                         stands at `angle`; the rest keeps its flat stack, and no solver runs
 //   cone(region, turns, height)  a strip end lying flat is wound into a cone that stands on the
 //                         sheet where the strip leaves the rest of the model (the tips of the
 //                         Fröbel star); the strip winds `turns` times and rises by `height`
@@ -35,6 +43,7 @@ import { faceAffines, rebuild } from '../state';
 import { paperPoint, resolveLine } from '../resolve';
 import { applyA, area, clipLineToConvex, interiorPoint, invertA, pointInPolygon, segDistance, side, type Line } from '../geom';
 import { Sim } from '../solver/core';
+import { SHEET_GAP } from '../sheet';
 import { anglesIn, foldedPose, GAP, simInput, stateMesh } from '../solver/mesh';
 import { solvePose, type Pose } from '../solver';
 
@@ -45,6 +54,8 @@ export type AnyShaping = Shaping | ShapingSim;
 export interface ShapedPose extends Pose {
   /** The state the pose is built on (with the creases bend and curl added). */
   state: FlatState;
+  /** Faces known not to collide (they keep one flat stack): the collision test skips the pair. */
+  apart?: (f: number, g: number) => boolean;
 }
 
 const DEG = Math.PI / 180;
@@ -121,6 +132,25 @@ function flapAxis(s: FlatState, faces: Set<number>, tip?: Vec2): { base: Vec2; d
   return { base: far, dir: [(tipF[0] - far[0]) / len, (tipF[1] - far[1]) / len], len };
 }
 
+/** The axis of a whole folded model for a curl: across `line` if given, else along its longer extent. */
+function sheetAxis(s: FlatState, line?: Line): { base: Vec2; dir: Vec2; len: number } {
+  const pts = s.Vf;
+  let dir: Vec2;
+  if (line) {
+    const n = Math.hypot(line.d[0], line.d[1]) || 1;
+    dir = [-line.d[1] / n, line.d[0] / n];
+  } else {
+    const xs = pts.map((p) => p[0]);
+    const ys = pts.map((p) => p[1]);
+    dir = Math.max(...xs) - Math.min(...xs) >= Math.max(...ys) - Math.min(...ys) ? [1, 0] : [0, 1];
+  }
+  const t = pts.map((p) => p[0] * dir[0] + p[1] * dir[1]);
+  const lo = Math.min(...t);
+  const hi = Math.max(...t);
+  const i = t.indexOf(lo);
+  return { base: pts[i], dir, len: hi - lo || 1 };
+}
+
 /** The 3D pose of a flat state after the given shapings. */
 export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
   const sim = shaping.find((x): x is ShapingSim => x.kind === 'sim');
@@ -133,6 +163,11 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
   if (puffs.length) {
     if (puffs.length < shaping.length) throw new Error('shaping puff cannot be combined with other shaping kinds');
     return puffPose(s, puffs);
+  }
+  const rigidKinds = new Set(['hinge', 'stand', 'twist']);
+  if ((shaping as Shaping[]).some((x) => x.kind === 'hinge')) {
+    if (!(shaping as Shaping[]).every((x) => rigidKinds.has(x.kind))) throw new Error('shaping hinge combines only with stand and twist');
+    return hingePose(s, shaping as Shaping[]);
   }
   // Bend lines become creases first, so the mesh has hinges there.
   const bends: { line: Line; deg: number; zone?: string }[] = [];
@@ -148,16 +183,19 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
       if (!sh.line) throw new Error('shaping cone needs a line across the strip where the cone starts');
       cones.push({ sh, ax: stripAxis(s, facesOfTag(s, sh.region ?? sh.flap), resolveLine(s, sh.line as LineRef)) });
     } else if (sh.kind === 'curl') {
-      const faces = facesOfTag(s, sh.flap ?? sh.region);
-      const tag = s.tags[(sh.flap ?? sh.region)!];
-      const ax = flapAxis(s, faces, tag?.kind === 'flap' ? tag.tip : undefined);
+      // Without a flap or region the whole model curls (R-NYF-2): the bends run parallel to
+      // `line` if given, else across the longer extent of the folded outline.
+      const zone = sh.flap ?? sh.region;
+      const tag = zone ? s.tags[zone] : undefined;
+      const ax = zone ? flapAxis(s, facesOfTag(s, zone), tag?.kind === 'flap' ? tag.tip : undefined) : sheetAxis(s, sh.line ? resolveLine(s, sh.line as LineRef) : undefined);
       const r = sh.radius ?? 0.2;
       const k = 6;
       for (let i = 1; i <= k; i++) {
         const at: Vec2 = [ax.base[0] + (ax.dir[0] * ax.len * i) / (k + 1), ax.base[1] + (ax.dir[1] * ax.len * i) / (k + 1)];
         const line: Line = { p: at, d: [-ax.dir[1], ax.dir[0]] };
-        s = addLine(s, line, facesOfTag(s, sh.flap ?? sh.region));
-        bends.push({ line, deg: ((ax.len / (k + 1)) / r) / DEG });
+        s = addLine(s, line, zone ? facesOfTag(s, zone) : undefined);
+        // The bend stays in the curled flap: flaps stacked on it may lie under the same line.
+        bends.push({ line, deg: ((ax.len / (k + 1)) / r) / DEG, zone });
       }
     }
   }
@@ -204,6 +242,8 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
   const theta0 = Float64Array.from(flat, (t, h) => (t ? probe.measuredOf(h, t) : t));
   const target = Float64Array.from(theta0);
   const changed = new Uint8Array(target.length);
+  // Hinges a `fold` shaping names: only those get the limit against swinging through.
+  const named = new Uint8Array(target.length);
   const faceL = (h: number) => s.EF[mesh.edge[h]][0];
   const faceR = (h: number) => s.EF[mesh.edge[h]][1];
   const openBy = (h: number, deg: number) => {
@@ -222,9 +262,11 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
         break;
       }
       case 'open': {
-        const faces = facesOfTag(s, sh.region ?? sh.flap);
+        // Without a region every fold of the model opens (R-NYF-2).
+        const zone = sh.region ?? sh.flap;
+        const faces = zone ? facesOfTag(s, zone) : null;
         mesh.hinges.forEach((_, h) => {
-          if (faces.has(faceL(h)) && faces.has(faceR(h))) openBy(h, sh.angle ?? 60);
+          if (!faces || (faces.has(faceL(h)) && faces.has(faceR(h)))) openBy(h, sh.angle ?? 60);
         });
         break;
       }
@@ -279,6 +321,7 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
         target[h] = -deg * DEG;
       }
       changed[h] = 1;
+      named[h] = 1;
       hit++;
     });
     if (!hit) throw new Error(`shaping fold: no crease of the pattern lies on ${typeof sh.crease === 'string' ? `"${sh.crease}"` : 'the given segment'}`);
@@ -286,6 +329,10 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
   // Keep a little gap at the folds a shaping changed, so stacked layers stay apart.
   for (let h = 0; h < target.length; h++) if (changed[h]) target[h] = Math.max(-Math.PI * 0.985, Math.min(Math.PI * 0.985, target[h]));
   const sim2 = new Sim({ ...simInput(mesh, start, theta0), weldable });
+  // A crease the shaping folds almost flat may close, but its moving layer must not swing
+  // through the layer it closes onto: the solver alone sees only angles, and a wrapped corner
+  // pressed by the paper around it would end on the outer side of its wall.
+  for (let h = 0; h < target.length; h++) if (named[h] && Math.abs(target[h]) > (160 * Math.PI) / 180) sim2.setLimit(h, Math.max(Math.PI - 0.002, Math.abs(theta0[h])));
   // Crease angles move whole walls and gussets a long way: those solves ramp in more stages
   // and run until the angles arrive, not only until the sheet slows down.
   const rigid = (shaping as Shaping[]).some((x) => x.kind === 'fold');
@@ -299,6 +346,7 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
   const positions = Float32Array.from(sim2.pos);
   for (const sh of shaping as Shaping[]) if (sh.kind === 'twist') twistRegion(s, mesh.paper, positions, sh);
   for (const sh of shaping as Shaping[]) if (sh.kind === 'stand') standOn(s, mesh.paper, mesh.tris, mesh.faceOf, positions, sh);
+  for (const sh of shaping as Shaping[]) if (sh.kind === 'place') placeSheet(s, mesh.paper, mesh.tris, mesh.faceOf, positions, sh);
   return {
     positions,
     tris: mesh.tris,
@@ -310,6 +358,101 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
     steps: sim2.steps,
     state: s,
   };
+}
+
+/**
+ * The pose of a flat model whose flaps turn rigidly about creases (shaping kind 'hinge'): the
+ * flat stack stays as folded and each flap beyond a named crease turns about that crease's
+ * folded line, away from the layers it lay on, until the crease stands at the given angle.
+ */
+function hingePose(s: FlatState, shaping: Shaping[]): ShapedPose {
+  const mesh = stateMesh(s);
+  const start = foldedPose(s, mesh);
+  const positions = Float32Array.from(start);
+  const nV = positions.length / 3;
+  // Which turned flap each face belongs to (-1: the flat stack that stays).
+  const part = new Array<number>(s.FV.length).fill(-1);
+  for (const sh of shaping) {
+    if (sh.kind !== 'hinge') continue;
+    const segs = creaseSegments(s, sh);
+    const onCrease = (e: number) => segs.some(([a, b]) => onSeg(s.V[s.EV[e][0]], a, b) && onSeg(s.V[s.EV[e][1]], a, b));
+    // Faces on each side of the crease: connected without crossing it.
+    const comp = new Array<number>(s.FV.length).fill(-1);
+    const areas: number[] = [];
+    for (let f0 = 0; f0 < s.FV.length; f0++) {
+      if (comp[f0] >= 0) continue;
+      const k = areas.length;
+      areas.push(0);
+      const stack = [f0];
+      comp[f0] = k;
+      while (stack.length) {
+        const f = stack.pop()!;
+        areas[k] += Math.abs(area(s.FV[f].map((v) => s.V[v])));
+        s.EF.forEach((F, e) => {
+          if (F.length < 2 || !F.includes(f) || onCrease(e)) return;
+          const g = F[0] === f ? F[1] : F[0];
+          if (comp[g] < 0) {
+            comp[g] = k;
+            stack.push(g);
+          }
+        });
+      }
+    }
+    if (areas.length < 2) throw new Error('shaping hinge: the crease does not cut a flap off the paper');
+    const flapComp = areas.indexOf(Math.min(...areas));
+    const flapFaces = new Set(s.FV.map((_, f) => f).filter((f) => comp[f] === flapComp));
+    for (const f of flapFaces) part[f] = shaping.indexOf(sh);
+    const verts = new Set<number>();
+    for (let t = 0; t < mesh.faceOf.length; t++) if (flapFaces.has(mesh.faceOf[t])) for (let k = 0; k < 3; k++) verts.add(mesh.tris[3 * t + k]);
+    // The axis: the folded line of the crease, at the mean height of its vertices.
+    const axisVerts = [...verts].filter((v) => v < s.V.length && segs.some(([a, b]) => onSeg(s.V[v], a, b)));
+    if (axisVerts.length < 2) throw new Error('shaping hinge: the crease has no length in the folded state');
+    const P3 = (v: number) => [start[3 * v], start[3 * v + 1], start[3 * v + 2]];
+    let i0 = axisVerts[0], i1 = axisVerts[0], best = -1;
+    for (const a of axisVerts)
+      for (const b of axisVerts) {
+        const d = Math.hypot(start[3 * a] - start[3 * b], start[3 * a + 1] - start[3 * b + 1]);
+        if (d > best) {
+          best = d;
+          i0 = a;
+          i1 = b;
+        }
+      }
+    const zAxis = axisVerts.reduce((m, v) => m + start[3 * v + 2], 0) / axisVerts.length;
+    const o = [start[3 * i0], start[3 * i0 + 1], zAxis];
+    const dl = Math.hypot(start[3 * i1] - o[0], start[3 * i1 + 1] - o[1]);
+    const d = [(start[3 * i1] - o[0]) / dl, (start[3 * i1 + 1] - o[1]) / dl, 0];
+    // The flap turns away from the layers it lies on: up if it lies above the middle of the model.
+    let zf = 0;
+    for (const v of verts) zf += start[3 * v + 2] / verts.size;
+    let zm = 0;
+    for (let v = 0; v < nV; v++) zm += start[3 * v + 2] / nV;
+    const up = zf >= zm;
+    const turn = (180 - (sh.angle ?? 90)) * DEG;
+    // Pick the rotation sense that lifts the flap's centre off the plane on its own side.
+    const c = [0, 0, 0];
+    for (const v of verts) for (let k = 0; k < 3; k++) c[k] += P3(v)[k] / verts.size;
+    const rot = (p: number[], ang: number) => {
+      const r = [p[0] - o[0], p[1] - o[1], p[2] - o[2]];
+      const cs = Math.cos(ang), sn = Math.sin(ang);
+      const dot = r[0] * d[0] + r[1] * d[1] + r[2] * d[2];
+      const cr = [d[1] * r[2] - d[2] * r[1], d[2] * r[0] - d[0] * r[2], d[0] * r[1] - d[1] * r[0]];
+      return [0, 1, 2].map((k) => o[k] + r[k] * cs + cr[k] * sn + d[k] * dot * (1 - cs));
+    };
+    const probe = rot(c, 0.1)[2] - c[2];
+    const sign = (probe > 0) === up ? 1 : -1;
+    for (const v of verts) {
+      if (axisVerts.includes(v)) continue;
+      const q = rot(P3(v), sign * turn);
+      for (let k = 0; k < 3; k++) positions[3 * v + k] = q[k];
+    }
+  }
+  for (const sh of shaping) if (sh.kind === 'twist') twistRegion(s, mesh.paper, positions, sh);
+  for (const sh of shaping) if (sh.kind === 'stand') standOn(s, mesh.paper, mesh.tris, mesh.faceOf, positions, sh);
+  // Faces that keep their places relative to each other (the flat stack, or one turned flap) are
+  // a flat-folded state already checked layer by layer; only parts that moved apart can collide.
+  const apart = (a: number, b: number) => part[a] === part[b];
+  return { positions, tris: mesh.tris, faceOf: mesh.faceOf, vertexCount: s.V.length, paper: mesh.paper, strain: 0, angleError: 0, steps: 0, state: s, apart };
 }
 
 /**
@@ -783,8 +926,12 @@ function standOn(s: FlatState, paper: Vec2[], tris: Uint32Array, faceOf: Uint32A
     return v.map((x) => x / l);
   };
   const N = pos.length / 3;
+  const mine = sheetMask(s, paper, sh.sheet);
   const c = [0, 0, 0];
-  for (let i = 0; i < N; i++) for (let k = 0; k < 3; k++) c[k] += pos[3 * i + k] / N;
+  let cnt = 0;
+  for (let i = 0; i < N; i++) if (mine(i)) { for (let k = 0; k < 3; k++) c[k] += pos[3 * i + k]; cnt++; }
+  if (!cnt) throw new Error(`shaping stand: the model has no sheet ${sh.sheet}`);
+  for (let k = 0; k < 3; k++) c[k] /= cnt;
   // n: the direction that ends as +z; ground: a point that ends at z = 0 (undefined: the lowest point).
   let n: number[];
   let ground: number[] | undefined;
@@ -825,10 +972,56 @@ function standOn(s: FlatState, paper: Vec2[], tris: Uint32Array, faceOf: Uint32A
   };
   const out: number[][] = [];
   for (let i = 0; i < N; i++) out.push(rot([pos[3 * i] - c[0], pos[3 * i + 1] - c[1], pos[3 * i + 2] - c[2]]));
-  const z0 = ground ? rot(sub3(ground, c))[2] : Math.min(...out.map((p) => p[2]));
+  const z0 = ground ? rot(sub3(ground, c))[2] : Math.min(...out.filter((_, i) => mine(i)).map((p) => p[2]));
   for (let i = 0; i < N; i++) {
+    if (!mine(i)) continue;
     pos[3 * i] = out[i][0] + c[0];
     pos[3 * i + 1] = out[i][1] + c[1];
     pos[3 * i + 2] = out[i][2] - z0;
+  }
+}
+
+/** Which mesh vertices belong to sheet `k` of a multi-sheet model (every vertex when `k` is not given). */
+function sheetMask(s: FlatState, paper: Vec2[], k: number | undefined): (i: number) => boolean {
+  if (k === undefined) return () => true;
+  if (!s.pieces || k < 0 || k >= s.pieces.length) throw new Error(`shaping: the model has no sheet ${k}`);
+  // Sheet k's paper coordinates are shifted by k × SHEET_GAP along x (sheet.ts); every sheet is at
+  // most 1 wide, so the boundary between two sheets lies halfway across the gap between them.
+  return (i) => Math.floor((paper[i][0] + (SHEET_GAP - 1) / 2) / SHEET_GAP) === k;
+}
+
+/** Where a paper point is in the pose: inside the mesh triangle that holds it, by its barycentric weights. */
+function poseAt(s: FlatState, paper: Vec2[], tris: Uint32Array, faceOf: Uint32Array, pos: Float32Array, ref: PointRef, what: string): [number, number, number] {
+  const q = paperPoint(s, ref);
+  if (!q) throw new Error(`shaping place: ${what} must be a paper point`);
+  for (let t = 0; t < faceOf.length; t++) {
+    const [ia, ib, ic] = [0, 1, 2].map((k) => tris[3 * t + k]);
+    const [a, b, c] = [paper[ia], paper[ib], paper[ic]];
+    const d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+    if (Math.abs(d) < 1e-14) continue;
+    const wa = ((b[1] - c[1]) * (q[0] - c[0]) + (c[0] - b[0]) * (q[1] - c[1])) / d;
+    const wb = ((c[1] - a[1]) * (q[0] - c[0]) + (a[0] - c[0]) * (q[1] - c[1])) / d;
+    const wc = 1 - wa - wb;
+    if (wa < -1e-9 || wb < -1e-9 || wc < -1e-9) continue;
+    return [0, 1, 2].map((k) => wa * pos[3 * ia + k] + wb * pos[3 * ib + k] + wc * pos[3 * ic + k]) as [number, number, number];
+  }
+  throw new Error(`shaping place: ${what} is not on the paper`);
+}
+
+/** Turns one sheet of the pose about the vertical through its paper point `from` and moves it so `from` lands on `to` plus `offset`. */
+function placeSheet(s: FlatState, paper: Vec2[], tris: Uint32Array, faceOf: Uint32Array, pos: Float32Array, sh: Shaping): void {
+  if (sh.sheet === undefined || !sh.move) throw new Error('shaping place needs a `sheet` and a `move` from one paper point to another');
+  const mine = sheetMask(s, paper, sh.sheet);
+  const from = poseAt(s, paper, tris, faceOf, pos, sh.move.from, '`move.from`');
+  const to = poseAt(s, paper, tris, faceOf, pos, sh.move.to, '`move.to`');
+  const off = sh.move.offset ?? [0, 0, 0];
+  const t = ((sh.move.turn ?? 0) * Math.PI) / 180;
+  const [co, sn] = [Math.cos(t), Math.sin(t)];
+  for (let i = 0; i < pos.length / 3; i++) {
+    if (!mine(i)) continue;
+    const x = pos[3 * i] - from[0], y = pos[3 * i + 1] - from[1];
+    pos[3 * i] = to[0] + off[0] + x * co - y * sn;
+    pos[3 * i + 1] = to[1] + off[1] + x * sn + y * co;
+    pos[3 * i + 2] += to[2] + off[2] - from[2];
   }
 }
