@@ -7,4 +7,6 @@
 //   import '../../../blocks/aiml/pylab/layer';        // pylab.notebook
 //
 import '../../../blocks/csintro/layer'; // csintro: the game against an honest player (layer:csintro.dialog)
+import '../../../blocks/csintro/m09/cost-layer'; // csintro: comparisons, looks and operation counts (layer:csintro.cost.*)
+import '../../../blocks/csintro/m10/race-layer'; // csintro: the learner's sort logged for the sorting races
 export {};

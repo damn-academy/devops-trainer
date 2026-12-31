@@ -1,0 +1,16 @@
+/* Module 9 of csintro: the measuring panel under a code editor. */
+.m9-measure { display: flex; flex-direction: column; gap: 8px; font: 14px var(--font-ui); }
+.m9-measure .btn { align-self: flex-start; }
+.m9-pick select { font: inherit; margin-left: 4px; max-width: 100%; }
+.m9-cases { border: 1px solid var(--line-2); border-radius: 6px; padding: 6px 10px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.m9-cases legend { padding: 0 4px; color: var(--muted); }
+.m9-status { margin: 0; }
+.m9-chart { width: 100%; max-width: 420px; height: auto; display: block; }
+.m9-chart .m9-axis { stroke: var(--line-2); }
+.m9-chart .m9-axis-t { fill: var(--muted); font: 10px var(--font-ui); }
+.m9-chart .m9-line { fill: none; stroke: var(--link); stroke-width: 2; }
+.m9-chart .m9-dot { fill: var(--link); }
+.m9-table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.m9-table th, .m9-table td { border-bottom: 1px solid var(--line-2); padding: 3px 10px; text-align: right; }
+.m9-table th { font-weight: 600; color: var(--muted); font-size: 12px; }
+.m9-note { margin: 0; color: var(--muted); font-size: 13px; }
