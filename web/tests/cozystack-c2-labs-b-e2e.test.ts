@@ -117,8 +117,23 @@ lab('c2.cluster-upgrade', 'refuses the pool first and a full version, then upgra
   const done = await h.reach(lab, 'cp', 1_200_000);
   expect(done.has('pool')).toBe(false);
   await h.run(`kubectl patch kubernetesnodes -n ${NS} front-workers --type merge -p '{"spec":{"version":"v1.35"}}'`);
+  // p35 Рафаэль: the machine history can be seen. The old machine stays Deleting while its node is drained (golden 04:121–123),
+  // so both machines show for a while, and Cluster API's events of the rollout stay in the namespace (CAPI v1.14.4 recorders).
+  const both = await h.until('both machines, the old one Deleting', async () => {
+    const out = (await h.run(`kubectl get machine -n ${NS}`)).out;
+    return /v1\.35\.6/.test(out) && /Deleting\s+\S+\s+v1\.34\.9/.test(out) && out;
+  }, 1_200_000);
+  h.log.push(`MACHINES ${both}`);
   await h.reach(lab, 'pool', 1_200_000);
   await h.run(`kubectl get kamajicontrolplane,machinedeployment,machine -n ${NS}`);
+  const events = (await h.run(`kubectl get events -n ${NS} --sort-by=.lastTimestamp`)).out;
+  h.log.push(`EVENTS ${events}`);
+  expect(events).toMatch(/SuccessfulCreate\s+machinedeployment\/kubernetes-front-workers\s+Created MachineSet tenant-vellum-nordline\/kubernetes-front-workers-\w{5} with 1 replicas/);
+  expect(events).toMatch(/SuccessfulCreate\s+machineset\/kubernetes-front-workers-\w{5}\s+Created Machine "kubernetes-front-workers-\w{5}-\w{5}"/);
+  expect(events).toMatch(/SuccessfulSetNodeRef\s+machine\/kubernetes-front-workers-\w{5}-\w{5}/);
+  expect(events).toMatch(/SuccessfulScale\s+machinedeployment\/kubernetes-front-workers\s+Scaled down MachineSet kubernetes-front-workers-\w{5}: 1 -> 0/);
+  expect(events).toMatch(/SuccessfulDrainNode\s+machine\/kubernetes-front-workers-\w{5}-\w{5}\s+success draining Machine's node/);
+  expect(events).toMatch(/SuccessfulDelete\s+machineset\/kubernetes-front-workers-\w{5}\s+Deleted Machine "kubernetes-front-workers-\w{5}-\w{5}"/);
   await h.reach(lab, undefined, 600_000);
 }, 3_600_000);
 
@@ -144,6 +159,13 @@ lab('c2.drain-vms', 'moves a machine by hand, drains srv2 through the quota wait
   expect(await h.answer(lab, 'c2-drain-unmovable', '0')).toBe(true);
   await h.reach(lab, 'listed');
 
+  // p35 Рафаэль: a cordon alone moves nothing. KubeVirt v1.9.0 evacuates for the taint kubevirt.io/drain or an
+  // eviction (evacuation.go:358–423), and a cordon puts node.kubernetes.io/unschedulable.
+  const migrationsBefore = (await h.run('kubectl get vmim -A --no-headers')).out.trim().split('\n').filter(Boolean).length;
+  expect((await h.run('kubectl cordon srv2')).out).toContain('node/srv2 cordoned');
+  await new Promise((r) => setTimeout(r, 20_000));
+  expect((await h.run('kubectl get vmim -A --no-headers')).out.trim().split('\n').filter(Boolean).length).toBe(migrationsBefore);
+  expect((await h.run('kubectl get vmi -A -o wide')).out).toMatch(/vm-instance-web\s+\S+\s+Running\s+\S+\s+srv2/);
   const drain = await h.run('kubectl drain srv2 --ignore-daemonsets --delete-emptydir-data --timeout=60s');
   expect(drain.out).toContain('Eviction triggered evacuation of VMI "tenant-vellum-nordline/vm-instance-web"');
   expect(await h.holds(lab, 'drained')).toBe(false);
