@@ -44,7 +44,7 @@ export const shapingLesson: Lesson = {
   minutes: 30,
   sections: [
     text('hook',
-      `Почти каждая модель в конце схемы плоская: все её складки лежат в одной плоскости, и именно в таком виде её проверяет тест курса. Но живой медведь или сова плоскими не бывают. Последний этап, когда модель приобретает объём, называют **лепкой**: поверхности выгибают, части раскрывают и скругляют руками, и новых линий складок при этом не появляется. Лепка отличает аккуратную модель от выразительной, и ей учатся отдельно.`,
+      `Почти каждая модель в конце схемы плоская: все её складки лежат в одной плоскости, и в таком виде её проверяет тест курса. Но живой медведь или сова плоскими не бывают. Последний этап, когда модель приобретает объём, называют **лепкой**: поверхности выгибают, части раскрывают и скругляют руками, и новых линий складок при этом не появляется. Лепка отличает аккуратную модель от выразительной, и ей учатся отдельно.`,
       `Almost every model is flat at the end of its diagram: all its folds lie in one plane, and this is the form the course’s test checks. But a living bear or owl is never flat. The last stage, when the model gains volume, is called **shaping**: surfaces are curved, parts opened and rounded by hand, and no new fold lines appear. Shaping is what turns a neat model into an expressive one, and it is learned on its own.`,
       'hook'),
     titled('kinds', bi('Что делают руки', 'What the hands do'),

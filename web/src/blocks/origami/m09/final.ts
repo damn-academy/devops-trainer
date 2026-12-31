@@ -23,7 +23,7 @@ export const M09_FINAL_QUIZ: QuizItem[] = [
     options(
       [bi('Положить длинные складки вдоль волокон или увлажнить лист.', 'Lay the long folds along the grain, or dampen the sheet.'), bi('Белая полоса — это сломанные волокна. Вдоль волокон складка пересекает их мало, а во влажном листе они гнутся, а не ломаются.', 'The white streak is broken fibres. Along the grain a fold crosses few of them, and in a damp sheet they bend instead of breaking.')],
       [bi('Проглаживать складку сильнее.', 'Crease the fold harder.'), bi('Сильнее проглаженная складка ломает ещё больше волокон, и полоса станет ярче.', 'A harder crease breaks even more fibres, and the streak gets brighter.')],
-      [bi('Складывать горой вместо долины.', 'Fold a mountain instead of a valley.'), bi('Гора — та же складка с другой стороны листа. Трещина просто окажется на другой стороне модели.', 'A mountain is the same fold from the other side of the sheet. The crack just ends up on the other side of the model.')],
+      [bi('Складывать горой вместо долины.', 'Fold a mountain instead of a valley.'), bi('Гора — та же складка с другой стороны листа. Трещина окажется на другой стороне модели.', 'A mountain is the same fold from the other side of the sheet. The crack just ends up on the other side of the model.')],
     ),
     ['origami.paper-grain', 'origami.wet-folding'],
   ),

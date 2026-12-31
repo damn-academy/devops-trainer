@@ -46,9 +46,9 @@ export function fibres(kind: PaperKind): Fibre[] {
   const out: Fibre[] = [];
   for (let i = 0; i < PAPER[kind].fibres; i++) {
     const cx = 20 + r() * (W - 40), cy = 20 + r() * (H - 40);
-    const len = 44 + r() * 34;
+    const len = 90 + r() * 50;
     // Mostly along the grain: the sum of three uniforms is close to a bell curve.
-    const ang = ((r() + r() + r() - 1.5) * 34 * Math.PI) / 180;
+    const ang = ((r() + r() + r() - 1.5) * 26 * Math.PI) / 180;
     const dx = (Math.cos(ang) * len) / 2, dy = (Math.sin(ang) * len) / 2;
     out.push({ a: [cx - dx, cy - dy], b: [cx + dx, cy + dy], ang });
   }

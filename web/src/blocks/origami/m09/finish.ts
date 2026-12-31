@@ -44,7 +44,7 @@ export const finishLesson: Lesson = {
 
 Dry models from kami hold on their folds. If some part opens, it is pressed with a drop of glue inside, where the glue does not show.`),
     titled('keep', bi('Хранение', 'Keeping'),
-      `Бумаге вредят солнце, влага и пыль. На прямом солнце краска выцветает, во влажной комнате модель теряет форму, ведь мокрое складывание держится на том, что бумага сухая. Пыль с бумаги почти не стереть, поэтому модели, которые хотят сохранить, держат под стеклянным колпаком или в коробке.
+      `Бумаге вредят солнце, влага и пыль. На прямом солнце краска выцветает, во влажной комнате модель оседает, ведь мокрое складывание держится на том, что бумага сухая. Пыль с бумаги почти не стереть, поэтому модели, которые хотят сохранить, держат под стеклянным колпаком или в коробке.
 
 Сама бумага тоже стареет. Канифольная проклейка, которой пользовались с середины XIX века, требует кислой среды и ускоряет разрушение даже лучших бумаг. Для моделей, которые должны прожить годы, берут бескислотную бумагу: на упаковке её называют acid-free.`,
       `Paper is harmed by sunlight, damp and dust. In direct sun the colour fades, and in a damp room a model loses its shape, since wet folding holds only while the paper stays dry. Dust can hardly be wiped off paper, so models meant to last are kept under a glass dome or in a box.
