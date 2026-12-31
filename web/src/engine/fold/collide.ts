@@ -50,7 +50,7 @@ export function flatPose(s: FlatState, gap = LAYER_GAP): Pose {
  * The pose of a rigid fold at progress t ∈ [0, 1] (0: before the fold, 1:
  * folded). `s` is the state after the step and `plan` its animation plan.
  */
-export function rigidPose(s: FlatState, plan: AnimPlan, t: number, gap = LAYER_GAP): Pose {
+export function rigidPose(s: FlatState, plan: AnimPlan, t: number, gap = LAYER_GAP, hinges: 'common' | 'layers' = 'common'): Pose {
   if (plan.kind !== 'rigid' || !plan.axis || !plan.moving?.length) return flatPose(s, gap);
   const moving = new Set(plan.moving);
   const [p0, p1] = plan.axis;
@@ -118,7 +118,59 @@ export function rigidPose(s: FlatState, plan: AnimPlan, t: number, gap = LAYER_G
     });
   }
   const angle = amount * side * dir;
-  return buildPose(s, (f) => (moving.has(f) ? { p0, d, hinge, angle } : null), gap);
+  const own = plan.back || hinges === 'common' ? new Map<number, number>() : layerHinges(s, moving, p0, d);
+  return buildPose(s, (f) => (moving.has(f) ? { p0, d, hinge: own.get(f) ?? hinge, angle } : null), gap);
+}
+
+/**
+ * The height each moving face turns about. A moving face that is joined across
+ * the new crease to a stationary face (its other half) turns about the height
+ * between the two, so it starts flat beside that half, as the paper lay before
+ * the fold: each layer bends at its own crease. A common hinge for all layers
+ * would swing a moving layer that lies below it round the far side of the
+ * crease and through a flap that only meets the body at a shared tip.
+ */
+function layerHinges(s: FlatState, moving: Set<number>, p0: Vec2, d: Vec2): Map<number, number> {
+  const onAxis = (q: Vec2) => Math.abs((q[0] - p0[0]) * d[1] - (q[1] - p0[1]) * d[0]) < 1e-7;
+  const seed = new Map<number, number>();
+  const bad = new Set<number>();
+  const adj = new Map<number, number[]>();
+  s.EF.forEach((F, e) => {
+    if (F.length < 2) return;
+    const [a, b] = F;
+    const ma = moving.has(a);
+    const mb = moving.has(b);
+    if (ma && mb) {
+      if (!adj.has(a)) adj.set(a, []);
+      if (!adj.has(b)) adj.set(b, []);
+      adj.get(a)!.push(b);
+      adj.get(b)!.push(a);
+      return;
+    }
+    if (ma === mb) return;
+    const [u, v] = s.EV[e];
+    if (!onAxis(s.Vf[u]) || !onAxis(s.Vf[v])) return;
+    const m = ma ? a : b;
+    const h = (s.z[a] + s.z[b]) / 2;
+    const was = seed.get(m);
+    if (was !== undefined && Math.abs(was - h) > 1e-9) bad.add(m);
+    seed.set(m, h);
+  });
+  // Faces without a half of their own take the height of the nearest moving face that has one.
+  const out = new Map<number, number>();
+  for (const [f, h] of seed) if (!bad.has(f)) out.set(f, h);
+  let frontier = [...out.keys()];
+  while (frontier.length) {
+    const next: number[] = [];
+    for (const f of frontier)
+      for (const g of adj.get(f) ?? [])
+        if (!out.has(g) && !bad.has(g)) {
+          out.set(g, out.get(f)!);
+          next.push(g);
+        }
+    frontier = next;
+  }
+  return out;
 }
 
 /** Whether two convex polygons share interior area (touching edges or corners do not count). */
