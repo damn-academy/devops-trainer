@@ -48,6 +48,8 @@ export interface WidgetContext {
   typeLabel: string;
   /** Calls back with the stage's facts after every round of goal checks, until the part is drawn again. */
   subscribe(fn: (facts: unknown) => void): void;
+  /** Runs the goal checks now instead of at the next round: an answer field's goal ticks at once. */
+  checkNow?(): void;
 }
 
 /** An interactive element inside a part's text, e.g. a command anatomy or an annotated file. */

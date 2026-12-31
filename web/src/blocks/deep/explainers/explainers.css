@@ -20,6 +20,9 @@
 .dx-ask p { margin: 4px 0; }
 .dx-ask-title { font: 650 0.75rem/1.2 var(--font-ui); text-transform: uppercase; letter-spacing: 0.07em; color: var(--focus); }
 .dx-ask-opts { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+/* An option is one run of text: as a flex button (.btn) its words and its code became separate items,
+   and `vellum` in a code frame broke into «vell / um» (persona p33, 31.12.2026). */
+.dx-ask-opts .btn.option { display: block; }
 .dx-verdict.ok { border-color: var(--c-ok); background: var(--c-ok-bg); }
 .dx-verdict.ok .dx-ask-title { color: color-mix(in oklch, var(--c-ok) 75%, var(--text)); }
 .dx-verdict.err { border-color: var(--c-warn); background: var(--c-warn-bg); }
@@ -35,6 +38,9 @@
 .dx-stop { border: 1px solid var(--c-err); background: var(--c-err-bg); border-radius: var(--r-lg); padding: 8px 12px; margin: 0 0 10px; font-size: 0.9rem; }
 .dx-stop .dx-ask-title { color: color-mix(in oklch, var(--c-err) 80%, var(--text)); }
 .dx-tool, .dx-term { font: 0.8rem/1.45 var(--font-mono); background: var(--term-bg); color: var(--term-fg); border-radius: var(--r); padding: 8px 10px; margin: 6px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* On a phone the output of a stopped run keeps its columns and scrolls by itself: wrapped, the columns of
+   kubectl get hr mixed (persona p32 Нино, 31.12.2026; the same rule as .x2-cols, ДОС-5/1). */
+.dx-narrow .dx-stop .dx-tool { white-space: pre; overflow-wrap: normal; overflow-x: auto; }
 /* Command output keeps its columns; a narrow screen scrolls it sideways. */
 .dx-term { white-space: pre; overflow-wrap: normal; overflow-x: auto; }
 .dx-card { border: 1px solid var(--line-2); border-left: 4px solid var(--focus); border-radius: var(--r-lg); padding: 8px 14px; margin: 0 0 10px; font-size: 0.92rem; background: var(--surface); }

@@ -75,7 +75,8 @@
 .csim-field input { width: 6rem; }
 .csim-yesno { border: 0; padding: .2rem 0; margin: 0; display: flex; gap: .8rem; flex-wrap: wrap; }
 .csim-yesno legend { padding: 0; margin-bottom: .1rem; }
-.csim-decision { padding: .15rem 0; }
+/* A decision and its field stand apart, wrapping as a whole on a phone (persona p34 Горан, 31.12.2026). */
+.csim-decision { padding: .15rem 0; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; }
 .csim-decision label, .csim-decision input { min-height: 24px; }
 .csim-decision > label { display: inline-flex; align-items: center; gap: .3rem; }
 /* The alert stream over the shift (review round 29.12.2026, СХЕ-2/3): a resolved alert fades, one that came again is red. */

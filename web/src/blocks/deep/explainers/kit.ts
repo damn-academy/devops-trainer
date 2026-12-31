@@ -170,6 +170,8 @@ export interface Scene<S> {
   cardUnderStage?: boolean;
   /** On a phone: knobs fold into one line above the drawing, and only the step buttons stick to the top. */
   compactPhone?: boolean;
+  /** On a phone the folded knobs start open: the text above the drawing sends the learner to one of them. */
+  controlsOpen?: boolean;
   /** On a phone: the drawing keeps its natural size and scrolls sideways (a drawn scene that does not fold). */
   scrollOnPhone?: boolean;
 }
@@ -366,7 +368,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
   let complete = restored && frames.every((_, i) => runs.get(firstRun)!.has(i));
   let narrow = false;
   let breaksOpen = !scene.breaksAfter;
-  let foldOpen = false;
+  let foldOpen = !!scene.controlsOpen;
   /** On a phone the sticky caption folds to a few lines; the learner opens it for the current step. */
   let capOpen = false;
   let capStep = -1;
@@ -824,7 +826,9 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       const at = scroll && f.focus ? g.querySelector<SVGGraphicsElement>(`[data-card="${f.focus.replace(/"/g, '')}"]`) : null;
       if (at && typeof at.getBBox === 'function') {
         const bb = at.getBBox();
-        box.scrollLeft = Math.max(0, bb.x + bb.width / 2 - box.clientWidth / 2);
+        // A focus wider than the screen opens at its start: centred, it cut the start of the bar labels
+        // of «Квоты родителя, клиента и заказа» (personas p32 Нино and p33 Аушра, 31.12.2026).
+        box.scrollLeft = Math.max(0, Math.min(bb.x + bb.width / 2 - box.clientWidth / 2, bb.x - 8));
       }
     }
     wrapEl.append(h('p.dx-hint', {}, t(L.hint)));

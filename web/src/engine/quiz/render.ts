@@ -55,9 +55,6 @@ const plainCode = (s: string): string => s.replace(/^`([^`]+)`$/, '$1');
  */
 export const optionText = (q: QText): string => (typeof q === 'string' ? plainCode(q) : unticked(t(q)));
 
-/** A match option up to this many characters fits a closed list on a phone, so it is not repeated under the list. */
-const MATCH_SHORT = 28;
-
 const qtext = (q: QText, cls = ''): HTMLElement => (typeof q === 'string' ? h(`code.qcode${cls}`, {}, plainCode(q)) : h(`span${cls}`, {}, ...renderInline(t(q))));
 
 /**
@@ -171,18 +168,20 @@ export function mountQuiz(root: HTMLElement, source: QuizItem, ctx: QuizCtx, fre
       const table = h('div.q-match');
       for (const p of item.pairs) {
         const sel = h('select', { 'aria-label': optionText(p.left) }, h('option', { value: '' }, t(Q.pick)), ...rights.map((r) => h('option', { value: r.id }, optionText(r.right)))) as HTMLSelectElement;
-        const selectedText = h('p.q-selected', { 'aria-live': 'polite' });
+        // The list's face shows the choice whole, wrapped and with its code; the list itself lies over it,
+        // transparent, and opens as usual. A closed list cut a long option, and the line that repeated it
+        // under the list read as a duplicate (personas p32 Нино and p34 Горан, 31.12.2026).
+        const face = h('span.q-pick-face.q-pick-empty', { 'aria-hidden': 'true' }, t(Q.pick));
         sel.addEventListener('change', () => {
           const right = rights.find((r) => r.id === sel.value)?.right;
-          clear(selectedText);
-          // The line under the list repeats the choice only where the list cannot show it whole:
-          // a long option is cut off in the closed list, and code in it shows only as plain text.
-          if (right !== undefined && (typeof right === 'string' ? optionText(right).length > MATCH_SHORT : /`/.test(t(right)) || optionText(right).length > MATCH_SHORT)) selectedText.append(qtext(right));
+          clear(face);
+          face.append(right !== undefined ? qtext(right) : t(Q.pick));
+          face.classList.toggle('q-pick-empty', right === undefined);
           if (sel.value) chosen[p.id] = sel.value;
           else delete chosen[p.id];
           update();
         });
-        table.append(h('div.q-match-row', {}, qtext(p.left, '.q-left'), h('span.q-arrow', { 'aria-hidden': 'true' }, '→'), h('div', {}, sel, selectedText)));
+        table.append(h('div.q-match-row', {}, qtext(p.left, '.q-left'), h('span.q-arrow', { 'aria-hidden': 'true' }, '→'), h('div.q-pick', {}, face, sel)));
       }
       body.append(table);
       answer = () => ({ ...chosen });

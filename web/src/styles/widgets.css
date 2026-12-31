@@ -398,3 +398,14 @@
 .lab-real-panel { display: grid; gap: 8px; padding: 10px 0; }
 .lab-node { margin: 0 0 6px; }
 .goal-engine { margin: 4px 0; color: var(--muted); }
+
+/* A match list shows its choice whole in its face, wrapped and with code; the native list lies over the
+   face, transparent, so it opens, takes the keyboard and is read aloud as before (personas p32, p34, 31.12.2026). */
+.q-pick { position: relative; display: block; min-width: 0; }
+.q-pick-face { display: block; position: relative; min-height: 2.4em; box-sizing: border-box; font: 0.95rem/1.4 var(--font-ui); color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r); padding: 8px 30px 8px 10px; overflow-wrap: anywhere; }
+.q-pick-face::after { content: '▾'; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.q-pick-face.q-pick-empty { color: var(--muted); }
+.q-match-row .q-pick select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.q-match-row .q-pick select:disabled { cursor: default; }
+.q-pick:focus-within .q-pick-face { outline: 2px solid var(--focus); outline-offset: 2px; }
+.q-pick:has(select:disabled) .q-pick-face { opacity: 0.8; }

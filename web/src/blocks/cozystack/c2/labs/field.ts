@@ -82,6 +82,7 @@ export function field(key: string, question: Bi, spec: FieldSpec): FieldWidget {
         if (!v) { clear(note); note.append(t(UI.empty)); return; }
         const ok = submit(key, spec, v, last);
         say(ok, ok ? pick(spec.right, last) : pick(spec.wrong, v, last));
+        if (ok) ctx.checkNow?.();
       };
       button.addEventListener('click', run);
       input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); run(); } });
