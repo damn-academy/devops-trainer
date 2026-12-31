@@ -8,7 +8,7 @@ import { collapse, foldUnfold, turnOver, valley, mountain } from '../src/engine/
 import { L, P } from '../src/engine/fold/refs';
 import { registerModels, timeline } from '../src/engine/fold/seq';
 import type { ModelDef, Op, SymbolId } from '../src/engine/fold/types';
-import { predictCandidates, lookSignature } from '../src/engine/fold/widgets/predict';
+import { cutRun, describedCuts, predictCandidates, lookSignature } from '../src/engine/fold/widgets/predict';
 
 const step = (op: Op, ru: string, en: string) => ({ do: [op], say: { ru, en }, check: { ru, en } });
 
@@ -147,6 +147,55 @@ describe('fold.predict candidates', () => {
     const sigs = c.map((x) => lookSignature(x.state, frame));
     expect(new Set(sigs).size).toBe(sigs.length);
     expect(predictCandidates(tl, 0).map((x) => x.correct)).toEqual(c.map((x) => x.correct));
+  });
+});
+
+describe('fold.predict on a cut model (P2-17d)', () => {
+  it('offers the unfolded sheets of a wrong cut and of a cut left out, and draws the cuts on the folded wedge', async () => {
+    const { snowflakeCutHexagon } = await import('../src/blocks/origami/models/new-year/snowflake-cut-hexagon');
+    registerModels([snowflakeCutHexagon]);
+    const tl = timeline(snowflakeCutHexagon);
+    const last = tl.steps.length - 1;
+    // The two cuts and the unfolding end the model.
+    expect(cutRun(tl, last)).toEqual([last - 2, last - 1, last]);
+    const c = predictCandidates(tl, last);
+    expect(c.filter((x) => x.correct)).toHaveLength(1);
+    // The answer, the first cut made as its mistake, each cut left out; no mirror image and no folded wedge.
+    expect(c).toHaveLength(4);
+    expect(c.some((x) => x.why.en.startsWith('This is the mirror image') || x.why.en.startsWith('This is the model before'))).toBe(false);
+    const mistake = tl.steps[last - 2].def.mistakes![0].why.en;
+    expect(c.some((x) => !x.correct && x.why.en === mistake)).toBe(true);
+    expect(c.filter((x) => !x.correct && x.why.en.startsWith('This is the sheet you get if one of the cuts is left out'))).toHaveLength(2);
+    // Every option is an unfolded sheet: no crease is folded.
+    for (const x of c) expect(x.state.EA.every((a) => a !== 'M' && a !== 'V')).toBe(true);
+    const frame: [[number, number], [number, number]] = [
+      [0, 0],
+      [1, 1],
+    ];
+    expect(new Set(c.map((x) => lookSignature(x.state, frame))).size).toBe(c.length);
+    // The figure: the folded wedge before the first cut, with both cuts drawn on it.
+    const fig = describedCuts(tl, [last - 2, last - 1], snowflakeCutHexagon.paper);
+    const plain = renderState(tl.steps[last - 2].before, { front: snowflakeCutHexagon.paper.front, back: snowflakeCutHexagon.paper.back, size: 320 });
+    expect(tl.steps[last - 2].plans.flatMap((p) => p.marks).filter((m) => m.symbol === 'cut')).toHaveLength(1);
+    expect(tl.steps[last - 1].plans.flatMap((p) => p.marks).filter((m) => m.symbol === 'cut')).toHaveLength(1);
+    expect(fig.length).toBeGreaterThan(plain.length);
+  });
+
+  it('offers only cut mistakes for a one-cut snowflake, not its turned mirror image', async () => {
+    const { snowflakeCutSquare } = await import('../src/blocks/origami/models/new-year/snowflake-cut-square');
+    registerModels([snowflakeCutSquare]);
+    const tl = timeline(snowflakeCutSquare);
+    const c = predictCandidates(tl, tl.steps.length - 1);
+    expect(c.filter((x) => x.correct)).toHaveLength(1);
+    // The answer, the slanting cut made straight, the cut left out.
+    expect(c).toHaveLength(3);
+    expect(c.some((x) => x.why.en.startsWith('This is the mirror image'))).toBe(false);
+    for (const x of c) expect(x.state.EA.every((a) => a !== 'M' && a !== 'V')).toBe(true);
+  });
+
+  it('leaves a model without cuts as it was', () => {
+    const tl = timeline(triangle);
+    expect(cutRun(tl, tl.steps.length - 1)).toEqual([]);
   });
 });
 

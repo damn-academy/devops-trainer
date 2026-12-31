@@ -76,7 +76,7 @@ export const M04_EXAM: Exam = toExam({
       critical: true,
       pool: 'cut',
       widget: 'fold.predict',
-      props: { model: 'origami.model.snowflake-cut-hexagon', step: snowflakeCutHexagon.steps.length - 1 },
+      props: { model: 'origami.model.snowflake-cut-hexagon', step: snowflakeCutHexagon.steps.length - 1, cut: 'described' },
       prompt: bi('Шестиугольник сложен в клин в 30°, и на клине нарисован разрез. Выберите снежинку, которая получится, когда лист развернут.', 'A hexagon is folded into a 30° wedge, and a cut is drawn on the wedge. Choose the snowflake that appears when the sheet is unfolded.'),
     }),
     foldTask({
@@ -88,7 +88,7 @@ export const M04_EXAM: Exam = toExam({
       critical: true,
       pool: 'cut',
       widget: 'fold.predict',
-      props: { model: 'origami.model.snowflake-cut-square', step: snowflakeCutSquare.steps.length - 1 },
+      props: { model: 'origami.model.snowflake-cut-square', step: snowflakeCutSquare.steps.length - 1, cut: 'described' },
       prompt: bi('Квадрат сложен в клин в 30°, и клин разрезан одним косым резом. Выберите снежинку, которая получится, когда лист развернут.', 'A square is folded into a 30° wedge, and the wedge is cut with one slanting cut. Choose the snowflake that appears when the sheet is unfolded.'),
     }),
     foldTask({
