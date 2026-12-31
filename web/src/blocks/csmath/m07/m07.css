@@ -1,0 +1,21 @@
+/* Module 7 models: bits and pixels (xor), paint pots (paint) and the
+   swatches of their legends. */
+.dx-svg .m7-bit1 { fill: var(--ink); stroke: var(--ink); stroke-width: 0.6; }
+.dx-svg .m7-px { fill: var(--ink); }
+.dx-svg .m7-inv { fill: var(--surface); }
+.dx-sw.m7-bit1 { background: var(--ink); border-color: var(--ink); }
+.dx-sw.m7-bit0 { background: var(--surface); border-color: var(--line); }
+.dx-svg .m7-pot { stroke: var(--ink); stroke-width: 1.2; }
+
+/* WebCrypto demo of lesson 7.5 */
+.m7-wc { display: flex; flex-direction: column; gap: 0.6rem; align-items: flex-start; }
+.m7-wc-field { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.m7-wc-msg { min-width: 14rem; max-width: 100%; padding: 0.3rem 0.5rem; font: inherit; }
+.m7-wc-out { width: 100%; }
+.m7-wc-row { margin: 0.35rem 0; }
+.m7-wc-label { font-size: 0.85rem; color: var(--ink-2); }
+.m7-wc-val { display: block; overflow-wrap: anywhere; font-size: 0.8rem; }
+.dx-sw.m7-yellow { background: rgb(236, 200, 60); border-color: var(--ink); }
+.dx-sw.m7-red { background: rgb(200, 40, 40); border-color: var(--ink); }
+.dx-sw.m7-blue { background: rgb(40, 80, 200); border-color: var(--ink); }
+.dx-sw.m7-green { background: rgb(60, 160, 90); border-color: var(--ink); }
