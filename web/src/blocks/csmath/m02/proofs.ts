@@ -37,7 +37,7 @@ const DEFS = {
   even: { id: 'even', text: bi('n чётно, если n = 2k для некоторого целого k', 'n is even if n = 2k for some integer k') },
   div: { id: 'div', text: bi('a | b, если b = a·m для некоторого целого m', 'a | b if b = a·m for some integer m') },
   rational: { id: 'rational', text: bi('число рационально, если его можно записать дробью p/q с целыми p и q ≠ 0', 'a number is rational if it can be written as a fraction p/q with integers p and q ≠ 0') },
-  prime: { id: 'prime', text: bi('простое число больше 1 и делится только на 1 и на себя', 'a prime is greater than 1 and divisible only by 1 and itself') },
+  prime: { id: 'prime', text: bi('натуральное число называется простым, если оно больше 1 и делится только на 1 и на себя', 'a natural number is prime if it is greater than 1 and divisible only by 1 and itself') },
 };
 const LEMMAS = {
   closed: { id: 'closed', text: bi('сумма, разность и произведение целых чисел — целые числа', 'the sum, difference and product of integers are integers') },
@@ -138,7 +138,7 @@ export const SQ_PLUS = both(P('square-plus'), bi('Для каждого цело
   { id: 'c', text: bi('Случай 2: n = 2k + 1. Тогда n² + n = (2k + 1)(2k + 2) = 2(2k + 1)(k + 1), и это чётное число.', 'Case 2: n = 2k + 1. Then n² + n = (2k + 1)(2k + 2) = 2(2k + 1)(k + 1), an even number.'), need: ['a'], by: 'def', ref: 'odd' },
   { id: 'g', text: bi('В обоих случаях n² + n чётно, а других случаев нет.', 'In both cases n² + n is even, and there are no other cases.'), need: ['b', 'c'], by: 'rule', ref: 'cases' },
 ], [
-  { id: 'x1', text: bi('Случай n = 0: 0² + 0 = 0 — чётное. Случай n = 1: 1 + 1 = 2 — чётное.', 'Case n = 0: 0² + 0 = 0 is even. Case n = 1: 1 + 1 = 2 is even.'), why: bi('два числа — это два примера, а не два случая, покрывающих все целые числа.', 'two numbers are two examples, not two cases covering all integers.') },
+  { id: 'x1', text: bi('Случай n = 0: 0² + 0 = 0 — чётное. Случай n = 1: 1 + 1 = 2 — чётное.', 'Case n = 0: 0² + 0 = 0 is even. Case n = 1: 1 + 1 = 2 is even.'), why: bi('числа 0 и 1 дают два примера, а не два случая, которые вместе покрывают все целые числа.', 'the numbers 0 and 1 give two examples, not two cases that together cover all integers.') },
 ], { defs: [DEFS.even, DEFS.odd], rules: [RULES.cases] });
 
 // ── lesson 2.4: every integer > 1 is a product of primes (least element) ──
@@ -164,7 +164,7 @@ export const W_ODD_PROD = both(P('w-odd-product'), bi('Произведение 
   { id: 'd', text: bi('2ab + a + b — целое число.', '2ab + a + b is an integer.'), need: ['b'], by: 'lemma', ref: 'closed' },
   { id: 'g', text: bi('Значит, mn нечётно.', 'So mn is odd.'), need: ['c', 'd'], by: 'def', ref: 'odd' },
 ], [
-  { id: 'x1', text: bi('mn = (2a + 1)(2b + 1) = 4ab + 1.', 'mn = (2a + 1)(2b + 1) = 4ab + 1.'), why: bi('при раскрытии скобок потеряны слагаемые 2a и 2b.', 'the terms 2a and 2b were lost when the brackets were expanded.') },
+  { id: 'x1', text: bi('mn = (2a + 1)(2b + 1) = 4ab + 1.', 'mn = (2a + 1)(2b + 1) = 4ab + 1.'), why: bi('при раскрытии скобок пропущены слагаемые 2a и 2b.', 'the terms 2a and 2b were lost when the brackets were expanded.') },
 ], { defs: [DEFS.odd], lemmas: [LEMMAS.closed] });
 
 export const W_DIV_SUM = both(P('w-div-sum'), bi('Для целых a, b, c: если a | b и a | c, то a | (b + c).', 'For integers a, b, c: if a | b and a | c, then a | (b + c).'), [
@@ -183,7 +183,7 @@ export const W_CONTRA_SUM = both(P('w-contra-sum'), bi('Для целых a и b
   { id: 'c', text: bi('a + b = 2(k + l + 1), и это чётное число.', 'a + b = 2(k + l + 1), an even number.'), need: ['b'], by: 'def', ref: 'even' },
   { id: 'g', text: bi('Контрапозиция доказана, значит, если a + b нечётно, то одно из чисел чётно.', 'The contrapositive is proved, so if a + b is odd, one of the numbers is even.'), need: ['a', 'c'], by: 'rule', ref: 'contrapos' },
 ], [
-  { id: 'x1', text: bi('Пусть a чётно; тогда a + b нечётно.', 'Let a be even; then a + b is odd.'), why: bi('это не следует: при чётных a и b сумма чётна. И это была бы обратная импликация.', 'this does not follow: with even a and b the sum is even. And it would be the converse implication.') },
+  { id: 'x1', text: bi('Пусть a чётно; тогда a + b нечётно.', 'Let a be even; then a + b is odd.'), why: bi('из чётности a это не следует: при чётных a и b сумма тоже чётна. К тому же такой шаг доказывал бы обратную импликацию, а не исходную.', 'this does not follow from a being even: with even a and b the sum is even too. Besides, such a step would prove the converse implication, not the original one.') },
 ], { defs: [DEFS.odd, DEFS.even], rules: [RULES.contrapos] });
 
 export const W_SQRT3 = both(P('w-sqrt3'), bi('√3 — иррациональное число.', '√3 is an irrational number.'), [
@@ -233,7 +233,7 @@ export const W_LEAST = both(P('w-least'), bi('Каждое целое число
   { id: 'b', text: bi('В C есть наименьшее число m.', 'C has a least number m.'), need: ['a'], by: 'rule', ref: 'least' },
   { id: 'c', text: bi('m не простое, иначе оно само было бы своим простым делителем.', 'm is not prime, otherwise it would be its own prime divisor.'), need: ['b'], by: 'def', ref: 'prime' },
   { id: 'd', text: bi('Значит, у m есть делитель d, где 1 < d < m.', 'So m has a divisor d with 1 < d < m.'), need: ['c'], by: 'def', ref: 'prime' },
-  { id: 'e', text: bi('d < m, поэтому d не в C, и у d есть простой делитель p.', 'd < m, so d is not in C, and d has a prime divisor p.'), need: ['b', 'd'] },
+  { id: 'e', text: bi('d < m, поэтому d не лежит в C, и у d есть простой делитель p.', 'd < m, so d is not in C, and d has a prime divisor p.'), need: ['b', 'd'] },
   { id: 'f', text: bi('p делит d, а d делит m, значит, p — простой делитель m: противоречие.', 'p divides d and d divides m, so p is a prime divisor of m: a contradiction.'), need: ['d', 'e'], by: 'def', ref: 'div' },
   { id: 'g', text: bi('Значит, C пусто.', 'So C is empty.'), need: ['a', 'f'], by: 'rule', ref: 'contra' },
 ], [
@@ -260,7 +260,7 @@ export const FE_DIVIDE: { mode: 'finderror'; problem: FindErrorProblem; right: {
     wrong: 4,
     reasons: [
       { id: 'zero', text: bi('a − b = 0, а делить на ноль нельзя.', 'a − b = 0, and division by zero is not allowed.'), correct: true },
-      { id: 'factor', text: bi('Разложение на множители неверно.', 'The factorisation is wrong.'), why: bi('(a + b)(a − b) = a² − b², разложение верно.', '(a + b)(a − b) = a² − b², the factorisation is right.') },
+      { id: 'factor', text: bi('Разложение на множители неверно.', 'The factorisation is wrong.'), why: bi('разложение верно, потому что (a + b)(a − b) = a² − b².', 'the factorisation is right, because (a + b)(a − b) = a² − b².') },
       { id: 'mult', text: bi('Нельзя умножать обе части на a.', 'Both sides cannot be multiplied by a.'), why: bi('умножать обе части равенства на одно число можно всегда.', 'both sides of an equation may always be multiplied by the same number.') },
     ],
     keys: { ru: [['нол'], ['нул']], en: [['zero']] },
@@ -283,12 +283,12 @@ export const FE_CONVERSE: typeof FE_DIVIDE = {
     ],
     wrong: 0,
     reasons: [
-      { id: 'converse', text: bi('Предположено заключение, а не посылка: доказано обратное утверждение.', 'The conclusion was assumed instead of the premise: the converse was proved.'), correct: true },
-      { id: 'algebra', text: bi('16k² не равно 4·(4k²).', '16k² does not equal 4·(4k²).'), why: bi('это равенство верно.', 'this equation holds.') },
-      { id: 'def', text: bi('Делимость на 4 определена неверно.', 'Divisibility by 4 is defined wrongly.'), why: bi('n = 4k — верное определение.', 'n = 4k is the right definition.') },
+      { id: 'converse', text: bi('Доказательство предполагает заключение вместо посылки и поэтому доказывает обратное утверждение.', 'The proof assumes the conclusion instead of the premise and therefore proves the converse.'), correct: true },
+      { id: 'algebra', text: bi('16k² не равно 4·(4k²).', '16k² does not equal 4·(4k²).'), why: bi('равенство 16k² = 4·(4k²) верно.', 'the equation 16k² = 4·(4k²) holds.') },
+      { id: 'def', text: bi('Делимость на 4 определена неверно.', 'Divisibility by 4 is defined wrongly.'), why: bi('запись n = 4k верно выражает делимость n на 4.', 'writing n = 4k correctly expresses that n is divisible by 4.') },
     ],
     keys: { ru: [['обратн'], ['заключ']], en: [['converse'], ['conclusion']] },
-    explain: bi('Доказательство начинает с заключения «n делится на 4» и приходит к посылке, то есть доказывает обратное утверждение. А само утверждение ложно: n = 2 даёт n² = 4, которое делится на 4, хотя 2 на 4 не делится.', 'The proof starts from the conclusion “n is divisible by 4” and arrives at the premise, so it proves the converse. And the claim itself is false: n = 2 gives n² = 4, which is divisible by 4, while 2 is not.'),
+    explain: bi('Доказательство начинает с заключения «n делится на 4» и приходит к посылке, то есть доказывает обратное утверждение. А само утверждение ложно: при n = 2 получаем n² = 4, и 4 делится на 4, хотя 2 на 4 не делится.', 'The proof starts from the conclusion “n is divisible by 4” and arrives at the premise, so it proves the converse. The claim itself is false: n = 2 gives n² = 4, which is divisible by 4, while 2 is not.'),
   },
   right: [{ step: 0, reason: 'converse' }],
   wrong: [{ step: 2, reason: 'algebra' }, { step: 1, reason: 'def' }],
@@ -303,13 +303,13 @@ export const FE_CASES: typeof FE_DIVIDE = {
       bi('n² − n = n(n − 1) — произведение двух соседних чисел.', 'n² − n = n(n − 1) is a product of two neighbouring numbers.'),
       bi('Из двух соседних чисел одно чётно, поэтому n(n − 1) делится на 2.', 'Of two neighbouring numbers one is even, so n(n − 1) is divisible by 2.'),
       bi('Из двух соседних чисел одно делится на 3, поэтому n(n − 1) делится на 3.', 'Of two neighbouring numbers one is divisible by 3, so n(n − 1) is divisible by 3.'),
-      bi('Делится на 2 и на 3, значит, делится на 6.', 'Divisible by 2 and by 3, so divisible by 6.'),
+      bi('Число n(n − 1) делится на 2 и на 3, значит, оно делится на 6.', 'The number n(n − 1) is divisible by 2 and by 3, so it is divisible by 6.'),
     ],
     wrong: 2,
     reasons: [
       { id: 'three', text: bi('Среди двух соседних чисел может не быть числа, кратного 3: например, 4 и 5.', 'Two neighbouring numbers may contain no multiple of 3: for example, 4 and 5.'), correct: true },
       { id: 'two', text: bi('Из двух соседних чисел не всегда одно чётно.', 'Of two neighbouring numbers, one is not always even.'), why: bi('чётные и нечётные числа чередуются, так что одно из двух соседних всегда чётно.', 'even and odd numbers alternate, so one of two neighbours is always even.') },
-      { id: 'six', text: bi('Из делимости на 2 и на 3 не следует делимость на 6.', 'Divisibility by 2 and by 3 does not imply divisibility by 6.'), why: bi('следует, потому что 2 и 3 взаимно просты; ошибка раньше.', 'it does, because 2 and 3 share no common divisor; the error comes earlier.') },
+      { id: 'six', text: bi('Из делимости на 2 и на 3 не следует делимость на 6.', 'Divisibility by 2 and by 3 does not imply divisibility by 6.'), why: bi('делимость на 6 следует, потому что 2 и 3 взаимно просты; ошибка в доказательстве стоит раньше.', 'it does, because 2 and 3 share no common divisor; the error in the proof comes earlier.') },
     ],
     keys: { ru: [['трёх'], ['4', '5'], ['трех']], en: [['three'], ['4', '5']] },
     explain: bi('Кратное 3 встречается среди любых трёх соседних чисел, а среди двух его может не быть: при n = 5 получается 5·4 = 20, и 20 на 6 не делится. Утверждение ложно, и n = 5 — контрпример к нему.', 'A multiple of 3 occurs among any three neighbouring numbers, but two may contain none: at n = 5 we get 5·4 = 20, and 20 is not divisible by 6. The claim is false, and n = 5 is a counterexample to it.'),
@@ -339,7 +339,7 @@ export const EXAM_4X6Y = both(P('exam-4x6y'), bi('Не существует це
   { id: 'd', text: bi('Но 1 нечётно, и чётное число не может равняться нечётному: противоречие.', 'But 1 is odd, and an even number cannot equal an odd one: a contradiction.'), need: ['a', 'c'] },
   { id: 'g', text: bi('Значит, таких x и y нет.', 'So there are no such x and y.'), need: ['a', 'd'], by: 'rule', ref: 'contra' },
 ], [
-  { id: 'x1', text: bi('Попробуем x = 1, y = −1: 4 − 6 = −2 ≠ 1, значит, решений нет.', 'Try x = 1, y = −1: 4 − 6 = −2 ≠ 1, so there are no solutions.'), why: bi('одна неудачная пара не исключает остальных.', 'one failed pair does not rule out the others.') },
+  { id: 'x1', text: bi('Попробуем x = 1, y = −1: 4 − 6 = −2 ≠ 1, значит, решений нет.', 'Try x = 1, y = −1: 4 − 6 = −2 ≠ 1, so there are no solutions.'), why: bi('одна неподходящая пара не исключает, что подойдёт какая-то другая.', 'one pair that fails does not rule out that some other pair works.') },
 ], { defs: [DEFS.even], rules: [RULES.contra] });
 
 export const EXAM_CONSEC = both(P('exam-consecutive'), bi('Разность квадратов двух соседних целых чисел нечётна.', 'The difference of the squares of two neighbouring integers is odd.'), [

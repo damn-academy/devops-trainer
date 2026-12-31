@@ -60,7 +60,7 @@ export function wasonRun(p: Params): Frame<WState>[] {
       id: 'choose',
       caption: chosen.length
         ? fmt(bi('Вы отметили: {list}. Нажмите «Перевернуть все», и модель покажет оборотные стороны и скажет про каждую карточку, могла ли она опровергнуть правило.', 'You marked: {list}. Press Turn them all, and the model will show the backs and say for each card whether it could have refuted the rule.'), { list: chosen.join(', ') })
-        : bi('На столе четыре карточки, у каждой с одной стороны буква, с другой число. Правило: «если на одной стороне гласная, то на другой чётное число». Отметьте переключателями те карточки, которые нужно перевернуть, чтобы проверить правило, и не больше.', 'Four cards lie on the table, each with a letter on one side and a number on the other. The rule: “if one side has a vowel, the other side has an even number”. Mark with the switches the cards you need to turn to test the rule, and no more.'),
+        : bi('На столе четыре карточки, у каждой с одной стороны буква, с другой число. Правило звучит так: «если на одной стороне гласная, то на другой чётное число». Отметьте переключателями те карточки, которые нужно перевернуть, чтобы проверить правило, и не больше.', 'Four cards lie on the table, each with a letter on one side and a number on the other. The rule says: “if one side has a vowel, the other side has an even number”. Mark with the switches the cards you need to turn to test the rule, and no more.'),
       focus: 'cards',
       state: { ...base, turned: [] },
     },
@@ -82,12 +82,12 @@ export function wasonRun(p: Params): Frame<WState>[] {
     frames.push({
       id: `turn-${c}`,
       caption: fmt(
-        bi('{name}: на обороте {back}. {verdict} {mark}', '{name}: the back shows {back}. {verdict} {mark}'),
+        bi('Перевёрнута {name}, и на её обороте {back}. {verdict} {mark}', 'Turn {name}: its back shows {back}. {verdict} {mark}'),
         {
           name: t(cardName(c)),
           back,
           verdict: t(fmt(could ? bi('Эта карточка могла опровергнуть правило, потому что {r}.', 'This card could have refuted the rule, because {r}.') : bi('Эта карточка не могла опровергнуть правило, потому что {r}.', 'This card could not have refuted the rule, because {r}.'), { r: t(reason) })),
-          mark: t(broke ? bi('Здесь правило нарушено.', 'Here the rule is broken.') : chosen.includes(c) ? (could ? bi('Вы её отметили, и правильно.', 'You marked it, and rightly so.') : bi('Вы её отметили, но переворачивать её было незачем.', 'You marked it, but there was no need to turn it.')) : could ? bi('Вы её пропустили, а без неё проверка неполна.', 'You skipped it, and without it the test is incomplete.') : bi('Вы её не отметили, и правильно.', 'You did not mark it, and rightly so.')),
+          mark: t(broke ? bi('На этой карточке правило нарушено.', 'On this card the rule is broken.') : chosen.includes(c) ? (could ? bi('Вы её отметили, и правильно.', 'You marked it, and rightly so.') : bi('Вы её отметили, но переворачивать её было незачем.', 'You marked it, but there was no need to turn it.')) : could ? bi('Вы её пропустили, а без неё проверка неполна.', 'You skipped it, and without it the test is incomplete.') : bi('Вы её не отметили, и правильно.', 'You did not mark it, and rightly so.')),
         },
       ),
       focus: `card-${c}`,
@@ -99,8 +99,8 @@ export function wasonRun(p: Params): Frame<WState>[] {
   frames.push({
     id: 'table',
     caption: fmt(
-      bi('Правило имеет вид «если P, то Q», где P — «на карточке гласная», а Q — «на карточке чётное число». Такое правило ложно только в одной строке таблицы: P истинно, а Q ложно. Эту строку может скрывать только карточка, у которой P уже истинно (гласная E) или Q уже ложно (нечётное 7). {res}', 'The rule has the form “if P then Q”, where P is “the card has a vowel” and Q is “the card has an even number”. Such a rule is false in only one row of the table: P true and Q false. Only a card where P is already true (the vowel E) or Q is already false (the odd 7) can hide that row. {res}'),
-      { res: t(ok ? bi('Вы выбрали ровно эти две карточки.', 'You chose exactly these two cards.') : fmt(bi('Вы выбрали {c}, а нужно E и 7.', 'You chose {c}, while E and 7 were needed.'), { c: chosen.length ? chosen.join(', ') : t(bi('ни одной', 'none')) })) },
+      bi('Правило имеет вид «если P, то Q», где P — «на карточке гласная», а Q — «на карточке чётное число». Такое правило ложно только в одной строке таблицы: P истинно, а Q ложно. Эту строку может скрывать только карточка, у которой P уже истинно (гласная E) или Q уже ложно (нечётное число 7). {res}', 'The rule has the form “if P then Q”, where P is “the card has a vowel” and Q is “the card has an even number”. Such a rule is false in only one row of the table: P true and Q false. Only a card where P is already true (the vowel E) or Q is already false (the odd number 7) can hide that row. {res}'),
+      { res: t(ok ? bi('Вы выбрали ровно эти две карточки.', 'You chose exactly these two cards.') : chosen.length ? fmt(bi('Вы выбрали {c}, а нужно было выбрать E и 7.', 'You chose {c}, while E and 7 were needed.'), { c: chosen.join(', ') }) : bi('Вы не выбрали ни одной карточки, а нужно было выбрать E и 7.', 'You chose no card, while E and 7 were needed.')) },
     ),
     focus: 'table',
     state: { ...base, turned: [...CARDS], table: true },
@@ -112,8 +112,8 @@ export const wasonScene: Scene<WState> = {
   id: 'csmath.m01.wason',
   title: bi('Карточки Уэйсона', 'Wason’s cards'),
   summary: bi(
-    'Четыре карточки с буквой на одной стороне и числом на другой и правило «если на одной стороне гласная, то на другой чётное число». Вы выбираете, какие карточки перевернуть, переворачиваете их, а модель говорит про каждую, могла ли она опровергнуть правило, и показывает тот же выбор в таблице импликации.',
-    'Four cards with a letter on one side and a number on the other, and the rule “if one side has a vowel, the other side has an even number”. You choose which cards to turn, turn them, and the model says for each whether it could have refuted the rule and shows the same choice in the table of the implication.',
+    'На столе лежат четыре карточки с буквой на одной стороне и числом на другой, и к ним дано правило «если на одной стороне гласная, то на другой чётное число». Вы выбираете, какие карточки перевернуть, переворачиваете их, а модель говорит про каждую, могла ли она опровергнуть правило, и показывает тот же выбор в таблице импликации.',
+    'Four cards lie on the table, each with a letter on one side and a number on the other, and they come with the rule “if one side has a vowel, the other side has an even number”. You choose which cards to turn, turn them, and the model says for each whether it could have refuted the rule and shows the same choice in the table of the implication.',
   ),
   legend: [
     { cls: 'sw-warn', text: bi('карточка, которую вы отметили', 'a card you marked') },
@@ -150,9 +150,9 @@ export const wasonScene: Scene<WState> = {
     },
   ],
   cards: {
-    cards: { title: bi('Карточки', 'The cards'), what: bi('С одной стороны буква, с другой число. Видна только одна сторона, и правило можно проверить, лишь перевернув карточку.', 'A letter on one side, a number on the other. Only one side is visible, and the rule can be tested only by turning a card.'), who: bi('Раздачу выбираете вы ручкой «Оборотные стороны».', 'You choose the deal with the knob The backs.'), whoLabel: bi('Кто раскладывает', 'Who deals them') },
-    ...Object.fromEntries(CARDS.map((c) => [`card-${c}`, { title: cardName(c), what: canRefute(c) ? bi('Эта карточка может опровергнуть правило: на её обороте может оказаться то, что вместе с видимой стороной даёт строку «истина → ложь».', 'This card can refute the rule: its back may hold what, together with the visible side, makes the row “true → false”.') : bi('Эта карточка не может опровергнуть правило: что бы ни было на обороте, строки «истина → ложь» не получится.', 'This card cannot refute the rule: whatever is on the back, the row “true → false” cannot appear.'), who: bi('Переворачиваете вы.', 'You turn it.'), whoLabel: bi('Кто переворачивает', 'Who turns it') }])),
-    table: { title: bi('Таблица импликации', 'The table of the implication'), what: bi('Четыре строки для P и Q. Импликация P → Q ложна только в строке, где P истинно, а Q ложно; в остальных трёх она истинна.', 'Four rows for P and Q. The implication P → Q is false only in the row where P is true and Q is false; in the other three it is true.'), who: bi('Её показывает модель после того, как карточки перевёрнуты.', 'The model shows it after the cards are turned.'), whoLabel: bi('Кто показывает', 'Who shows it') },
+    cards: { title: bi('Карточки', 'The cards'), what: bi('У каждой карточки с одной стороны буква, а с другой число. Видна только одна сторона, и правило можно проверить, лишь перевернув карточку.', 'Each card has a letter on one side and a number on the other. Only one side is visible, and the rule can be tested only by turning a card.'), who: bi('Раздачу выбираете вы ручкой «Оборотные стороны».', 'You choose the deal with the knob The backs.'), whoLabel: bi('Кто раскладывает', 'Who deals them') },
+    ...Object.fromEntries(CARDS.map((c) => [`card-${c}`, { title: cardName(c), what: canRefute(c) ? bi('Эта карточка может опровергнуть правило: на её обороте может оказаться то, что вместе с видимой стороной даёт строку «истина → ложь».', 'This card can refute the rule: its back may hold what, together with the visible side, makes the row “true → false”.') : bi('Эта карточка не может опровергнуть правило: что бы ни было на обороте, строки «истина → ложь» не получится.', 'This card cannot refute the rule: whatever is on the back, the row “true → false” cannot appear.'), who: bi('Карточки переворачиваете вы кнопкой «Перевернуть все».', 'You turn the cards with the Turn them all button.'), whoLabel: bi('Кто переворачивает', 'Who turns it') }])),
+    table: { title: bi('Таблица импликации', 'The table of the implication'), what: bi('В таблице четыре строки, по одной на каждое сочетание значений P и Q. Импликация P → Q ложна только в строке, где P истинно, а Q ложно; в остальных трёх она истинна.', 'The table has four rows, one for each combination of the values of P and Q. The implication P → Q is false only in the row where P is true and Q is false; in the other three it is true.'), who: bi('Её показывает модель после того, как карточки перевёрнуты.', 'The model shows it after the cards are turned.'), whoLabel: bi('Кто показывает', 'Who shows it') },
   },
   size: (n) => (n ? { w: 380, h: 520 } : { w: 860, h: 300 }),
   run: (p) => wasonRun(p),
@@ -182,12 +182,12 @@ export const wasonScene: Scene<WState> = {
         tab.append(rect(tx - 4, y, 3 * cw + 8, rh - 4, r[2] === 0 ? 'box-err' : 'box', 4));
         r.forEach((x, j) => tab.append(text(tx + j * cw + cw / 2, y + rh / 2 + 3, String(x), 'dx-mono', 0, 'middle')));
       });
-      tab.append(text(tx, ty + 10 + 4 * rh + 16, t(bi('E: P истинно, оборот решает Q. 7: Q ложно, оборот решает P.', 'E: P is true, the back decides Q. 7: Q is false, the back decides P.')), 'dx-small', n ? 44 : 50));
+      tab.append(text(tx, ty + 10 + 4 * rh + 16, t(bi('У карточки E высказывание P истинно, и оборот решает, истинно ли Q. У карточки 7 высказывание Q ложно, и оборот решает, истинно ли P.', 'On the card E, P is true, and the back decides whether Q is true. On the card 7, Q is false, and the back decides whether P is true.')), 'dx-small', n ? 44 : 50));
       g.append(tab);
     }
   },
   delta(_prev, next, c) {
-    if (c.kind === 'action' && c.id === 'flip') return bi('Карточки перевёрнуты: пройдите шаги, и модель скажет про каждую, могла ли она опровергнуть правило.', 'The cards are turned: step through, and the model will say for each whether it could have refuted the rule.');
+    if (c.kind === 'action' && c.id === 'flip') return bi('Карточки перевёрнуты. Пройдите шаги, и модель скажет про каждую, могла ли она опровергнуть правило.', 'The cards are turned. Step through, and the model will say for each whether it could have refuted the rule.');
     if (c.kind === 'param' && c.id === 'deal') return next.some((f) => f.state.turned.some((x) => breaks(x, DEALS[f.state.deal][x]))) ? bi('В этой раздаче правило нарушено, и нарушение найдёт только тот, кто перевернул нужную карточку.', 'In this deal the rule fails, and only someone who turned the right card will find the failure.') : bi('В этой раздаче правило выполнено.', 'In this deal the rule holds.');
     return null;
   },

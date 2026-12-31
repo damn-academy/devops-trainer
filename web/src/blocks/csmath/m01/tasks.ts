@@ -85,7 +85,7 @@ def gen(rng, i):
 
 const STARTER_GAPS = bi(
   `def satisfies(assignment, clauses):
-    # assignment[0] — значение x1, assignment[1] — значение x2 и так далее.
+    # В assignment[0] хранится значение x1, в assignment[1] — значение x2 и так далее.
     for clause in clauses:
         clause_true = False
         for lit in clause:
@@ -101,7 +101,7 @@ const STARTER_GAPS = bi(
 
 def count_models(n, clauses):
     count = 0
-    # Переберите все 2 ** n наборов: бит i числа m — значение переменной x(i+1).
+    # Переберите все 2 ** n наборов: бит i числа m задаёт значение переменной x(i+1).
     for m in range(2 ** n):
         assignment = [(m >> i) & 1 == 1 for i in range(n)]
         # Если набор выполняет формулу, увеличьте count.
@@ -204,7 +204,7 @@ def count_models(n, clauses):
 ];
 
 const TESTS: CsTask['tests'] = [
-  { kind: 'structure', id: 'defines', rules: [{ rule: { defines: 'satisfies' }, say: bi('Нужна функция satisfies.', 'The function satisfies is needed.') }, { rule: { defines: 'count_models' }, say: bi('Нужна функция count_models.', 'The function count_models is needed.') }] },
+  { kind: 'structure', id: 'defines', rules: [{ rule: { defines: 'satisfies' }, say: bi('В решении нет функции satisfies, а проверка вызывает её по этому имени.', 'The solution does not define the function satisfies, and the check calls it by this name.') }, { rule: { defines: 'count_models' }, say: bi('В решении нет функции count_models, а проверка вызывает её по этому имени.', 'The solution does not define the function count_models, and the check calls it by this name.') }] },
   { kind: 'values', id: 'satisfies', fn: 'satisfies', cases: SATISFIES_CASES.map((c, i) => ({ args: c.args, expect: c.expect, ...(i >= 3 ? { hidden: true } : {}) })) },
   { kind: 'values', id: 'count-known', fn: 'count_models', cases: FORMULAS.map(([n, f], i) => ({ args: [n, f], expect: countModels(n, f), ...(i >= 6 ? { hidden: true } : {}) })) },
   { kind: 'property', id: 'count-random', fn: 'count_models', ref: REF, gen: GEN, count: 60 },
@@ -221,8 +221,8 @@ export const LAB_SAT_SIG: CsTask = { id: 'csmath.m01.lab-sat.sig', title: bi('П
 /** A playground for the end of the lab: the growth of the search. */
 export const LAB_SAT_GROWTH: CsTask = {
   id: 'csmath.m01.lab-sat.growth',
-  title: bi('Сколько строк перебирает перебор', 'How many rows the search goes through'),
-  prompt: bi('Запустите программу: она печатает, сколько наборов придётся проверить при n переменных. Посмотрите, при каком n число переваливает за миллиард.', 'Run the program: it prints how many assignments must be checked with n variables. See at which n the number passes a billion.'),
+  title: bi('Как растёт число наборов, которые проверяет перебор', 'How the number of assignments to check grows'),
+  prompt: bi('Запустите программу: она печатает, сколько наборов придётся проверить при n переменных. Найдите, при каком n это число превышает миллиард.', 'Run the program: it prints how many assignments must be checked with n variables. Find the n at which this number exceeds a billion.'),
   starter: 'for n in [3, 10, 20, 30, 40]:\n    print(n, 2 ** n)\n',
 };
 

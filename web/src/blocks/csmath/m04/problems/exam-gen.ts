@@ -47,7 +47,7 @@ export const termOfThree: MathGenerator = {
         type: 'number',
         value: String(t[k]),
         exact: true,
-        mistakes: [{ id: 'one-short', answer: String(t[k - 1]), why: bi(`${t[k - 1]} — предыдущий член: счёт начинается с t₀.`, `${t[k - 1]} is the previous term: counting starts at t₀.`) }],
+        mistakes: [{ id: 'one-short', answer: String(t[k - 1]), why: bi(`Число ${t[k - 1]} — предыдущий член последовательности: счёт начинается с t₀.`, `${t[k - 1]} is the previous term: counting starts at t₀.`) }],
       },
       sympy: { params: { c, k }, ref: String(t[k]) },
       difficulty: { steps: 3, magnitude: c + k },

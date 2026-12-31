@@ -250,14 +250,14 @@ export const DIV3 = both(P('div3'), bi('Для каждого целого n ≥
   { id: 'ih', text: bi('Шаг. Пусть k ≥ 0 и P(k) верно: k³ − k = 3q для некоторого целого q.', 'Step. Let k ≥ 0 and suppose P(k): k³ − k = 3q for some integer q.') },
   { id: 'expand', text: bi('(k + 1)³ − (k + 1) = k³ + 3k² + 3k + 1 − k − 1 = (k³ − k) + 3(k² + k).', '(k + 1)³ − (k + 1) = k³ + 3k² + 3k + 1 − k − 1 = (k³ − k) + 3(k² + k).'), need: ['ih'], by: 'algebra' },
   { id: 'use', text: bi('По предположению индукции это 3q + 3(k² + k) = 3(q + k² + k).', 'By the induction hypothesis this is 3q + 3(k² + k) = 3(q + k² + k).'), need: ['expand', 'ih'], by: 'ih' },
-  { id: 'next', text: bi('q + k² + k — целое число, поэтому P(k + 1) верно.', 'q + k² + k is an integer, so P(k + 1) holds.'), need: ['use'], by: 'def', ref: 'div' },
+  { id: 'next', text: bi('Число q + k² + k целое, поэтому P(k + 1) верно.', 'q + k² + k is an integer, so P(k + 1) holds.'), need: ['use'], by: 'def', ref: 'div' },
   { id: 'g', text: bi('По индукции n³ − n делится на 3 для каждого целого n ≥ 0.', 'By induction n³ − n is divisible by 3 for every integer n ≥ 0.'), need: ['base', 'next'], by: 'rule', ref: 'induction' },
 ], [BACKWARDS(bi('Шаг. Пусть (k + 1)³ − (k + 1) делится на 3; тогда и k³ − k делится на 3.', 'Step. Suppose (k + 1)³ − (k + 1) is divisible by 3; then k³ − k is divisible by 3 too.')), EXAMPLES], { defs: [DEFS.div], lemmas: [LEMMAS.closed], rules: [RULES.induction], ih: 'ih' });
 
 // ── 2ⁿ ≥ n + 1 ──
 
 export const POW_GE = both(P('pow-ge'), bi('Для каждого целого n ≥ 0 верно 2ⁿ ≥ n + 1.', 'For every integer n ≥ 0, 2ⁿ ≥ n + 1.'), [
-  { id: 'p', text: bi('Пусть P(n): «2ⁿ ≥ n + 1». Индукция по n от 0.', 'Let P(n) be “2ⁿ ≥ n + 1”. Induction on n from 0.') },
+  { id: 'p', text: bi('Пусть P(n): «2ⁿ ≥ n + 1». Докажем P(n) индукцией по n, начиная с 0.', 'Let P(n) be “2ⁿ ≥ n + 1”. We prove P(n) by induction on n, starting at 0.') },
   { id: 'base', text: bi('База: 2⁰ = 1 ≥ 0 + 1, значит, P(0) верно.', 'Base: 2⁰ = 1 ≥ 0 + 1, so P(0) holds.'), need: ['p'], by: 'algebra', group: 'base' },
   { id: 'ih', text: bi('Шаг. Пусть k ≥ 0 и 2ᵏ ≥ k + 1.', 'Step. Let k ≥ 0 and 2ᵏ ≥ k + 1.') },
   { id: 'use', text: bi('Тогда 2ᵏ⁺¹ = 2·2ᵏ ≥ 2(k + 1) по предположению индукции.', 'Then 2ᵏ⁺¹ = 2·2ᵏ ≥ 2(k + 1) by the induction hypothesis.'), need: ['ih'], by: 'ih' },
@@ -274,7 +274,7 @@ export const COINS = both(P('coins'), bi('Любую сумму n ≥ 8 можн
   { id: 'ih', text: bi('Шаг. Пусть k ≥ 10 и P(8), P(9), …, P(k) верны.', 'Step. Let k ≥ 10 and suppose P(8), P(9), …, P(k) hold.') },
   { id: 'range', text: bi('Тогда 8 ≤ k − 2 ≤ k, потому что k ≥ 10.', 'Then 8 ≤ k − 2 ≤ k, because k ≥ 10.'), need: ['ih'], by: 'algebra' },
   { id: 'use', text: bi('По предположению индукции сумму k − 2 = (k + 1) − 3 можно набрать.', 'By the induction hypothesis the amount k − 2 = (k + 1) − 3 can be paid.'), need: ['range', 'ih'], by: 'ih' },
-  { id: 'next', text: bi('Добавим к этому набору одну монету 3 и получим k + 1: P(k + 1) верно.', 'Add one coin of 3 to that and get k + 1: P(k + 1) holds.'), need: ['use'], by: 'step' },
+  { id: 'next', text: bi('Добавим к этому набору одну монету 3 и получим сумму k + 1, так что P(k + 1) верно.', 'Add one coin of 3 to that and get k + 1: P(k + 1) holds.'), need: ['use'], by: 'step' },
   { id: 'g', text: bi('По сильной индукции любую сумму n ≥ 8 можно набрать монетами по 3 и 5.', 'By strong induction every amount n ≥ 8 can be paid with coins of 3 and 5.'), need: ['base', 'next'], by: 'rule', ref: 'strong' },
 ], [
   { id: 'x-one-base', text: bi('Базы: 8 = 3 + 5, и одной базы достаточно.', 'Base cases: 8 = 3 + 5, and one base is enough.'), why: bi('шаг опирается на P(k − 2), поэтому при k + 1 = 9 и 10 нужны P(6) и P(7), а они ложны; базы 9 и 10 нужно проверить отдельно.', 'the step rests on P(k − 2), so for k + 1 = 9 and 10 it would need P(6) and P(7), which are false; the base cases 9 and 10 have to be checked separately.') },
@@ -285,10 +285,10 @@ export const COINS = both(P('coins'), bi('Любую сумму n ≥ 8 можн
 
 export const BRACKETS = both(P('brackets'), bi('В каждой правильной скобочной последовательности открывающих скобок столько же, сколько закрывающих. Правильные последовательности строятся так: пустая строка ε правильна; если s правильна, то (s) правильна; если s и t правильны, то st правильна.', 'Every balanced bracket string has as many opening brackets as closing ones. Balanced strings are built like this: the empty string ε is balanced; if s is balanced, then (s) is balanced; if s and t are balanced, then st is balanced.'), [
   { id: 'p', text: bi('Пусть P(s): «в s поровну открывающих и закрывающих скобок». Докажем P(s) для всех правильных s структурной индукцией.', 'Let P(s) be “s has equally many opening and closing brackets”. We prove P(s) for every balanced s by structural induction.') },
-  { id: 'base', text: bi('База: в ε нет скобок, 0 = 0, поэтому P(ε) верно.', 'Base: ε has no brackets, 0 = 0, so P(ε) holds.'), need: ['p'], by: 'algebra', group: 'base' },
-  { id: 'ih', text: bi('Шаг. Пусть P(s) и P(t) верны: в s по a скобок каждого вида, в t по b.', 'Step. Suppose P(s) and P(t): s has a brackets of each kind, and t has b.') },
-  { id: 'wrap', text: bi('В (s) по предположению индукции a + 1 открывающих и a + 1 закрывающих: P((s)) верно.', 'By the induction hypothesis (s) has a + 1 opening and a + 1 closing brackets: P((s)) holds.'), need: ['ih'], by: 'ih' },
-  { id: 'join', text: bi('В st по предположению индукции a + b скобок каждого вида: P(st) верно.', 'By the induction hypothesis st has a + b brackets of each kind: P(st) holds.'), need: ['ih'], by: 'ih' },
+  { id: 'base', text: bi('База: в ε нет ни одной скобки, открывающих и закрывающих по нулю, поэтому P(ε) верно.', 'Base: ε has no brackets, 0 = 0, so P(ε) holds.'), need: ['p'], by: 'algebra', group: 'base' },
+  { id: 'ih', text: bi('Шаг. Пусть P(s) и P(t) верны: в s по a скобок каждого вида, а в t по b скобок каждого вида.', 'Step. Suppose P(s) and P(t): s has a brackets of each kind, and t has b.') },
+  { id: 'wrap', text: bi('В (s) по предположению индукции a + 1 открывающих и a + 1 закрывающих скобок, поэтому P((s)) верно.', 'By the induction hypothesis (s) has a + 1 opening and a + 1 closing brackets: P((s)) holds.'), need: ['ih'], by: 'ih' },
+  { id: 'join', text: bi('В st по предположению индукции a + b скобок каждого вида, поэтому P(st) верно.', 'By the induction hypothesis st has a + b brackets of each kind: P(st) holds.'), need: ['ih'], by: 'ih' },
   { id: 'g', text: bi('Свойство верно для ε и сохраняется обоими правилами, значит, оно верно для каждой правильной последовательности.', 'The property holds for ε and is kept by both rules, so it holds for every balanced string.'), need: ['base', 'wrap', 'join'], by: 'rule', ref: 'structural' },
 ], [
   { id: 'x-len', text: bi('Индукция по длине: последовательность длины n + 1 получается из последовательности длины n приписыванием скобки.', 'Induction on length: a string of length n + 1 is a string of length n with one bracket appended.'), why: bi('приписав одну скобку к правильной последовательности, получим неправильную; правила строят элементы иначе.', 'appending one bracket to a balanced string gives an unbalanced one; the rules build elements differently.') },
@@ -299,12 +299,12 @@ export const BRACKETS = both(P('brackets'), bi('В каждой правильн
 function powDiv(base: number): { blocks: ProofCase; steps: ProofCase } {
   const m = base - 1;
   return both(P(`pow-div-${base}`), bi(`Для каждого целого n ≥ 0 число ${base}ⁿ − 1 делится на ${m}.`, `For every integer n ≥ 0 the number ${base}ⁿ − 1 is divisible by ${m}.`), [
-    { id: 'p', text: bi(`Пусть P(n): «${base}ⁿ − 1 делится на ${m}». Индукция по n от 0.`, `Let P(n) be “${base}ⁿ − 1 is divisible by ${m}”. Induction on n from 0.`) },
+    { id: 'p', text: bi(`Пусть P(n): «${base}ⁿ − 1 делится на ${m}». Докажем P(n) индукцией по n, начиная с 0.`, `Let P(n) be “${base}ⁿ − 1 is divisible by ${m}”. We prove P(n) by induction on n, starting at 0.`) },
     { id: 'base', text: bi(`База: ${base}⁰ − 1 = 0 = ${m}·0, значит, P(0) верно.`, `Base: ${base}⁰ − 1 = 0 = ${m}·0, so P(0) holds.`), need: ['p'], by: 'def', ref: 'div', group: 'base' },
     { id: 'ih', text: bi(`Шаг. Пусть k ≥ 0 и ${base}ᵏ − 1 = ${m}q для некоторого целого q.`, `Step. Let k ≥ 0 and ${base}ᵏ − 1 = ${m}q for some integer q.`) },
     { id: 'expand', text: bi(`${base}ᵏ⁺¹ − 1 = ${base}·${base}ᵏ − 1 = ${base}(${base}ᵏ − 1) + ${m}.`, `${base}ᵏ⁺¹ − 1 = ${base}·${base}ᵏ − 1 = ${base}(${base}ᵏ − 1) + ${m}.`), need: ['ih'], by: 'algebra' },
     { id: 'use', text: bi(`По предположению индукции это ${base}·${m}q + ${m} = ${m}(${base}q + 1).`, `By the induction hypothesis this is ${base}·${m}q + ${m} = ${m}(${base}q + 1).`), need: ['expand', 'ih'], by: 'ih' },
-    { id: 'next', text: bi(`${base}q + 1 — целое число, поэтому P(k + 1) верно.`, `${base}q + 1 is an integer, so P(k + 1) holds.`), need: ['use'], by: 'def', ref: 'div' },
+    { id: 'next', text: bi(`Число ${base}q + 1 целое, поэтому P(k + 1) верно.`, `${base}q + 1 is an integer, so P(k + 1) holds.`), need: ['use'], by: 'def', ref: 'div' },
     { id: 'g', text: bi(`По индукции ${base}ⁿ − 1 делится на ${m} для каждого n ≥ 0.`, `By induction ${base}ⁿ − 1 is divisible by ${m} for every n ≥ 0.`), need: ['base', 'next'], by: 'rule', ref: 'induction' },
   ], [], { defs: [DEFS.div], lemmas: [LEMMAS.closed], rules: [RULES.induction], ih: 'ih' });
 }
@@ -320,18 +320,18 @@ export const POW_SQUARE: ProofCase = (() => {
     { id: 'ih', text: bi('Шаг. Пусть k ≥ 5 и 2ᵏ > k².', 'Step. Let k ≥ 5 and 2ᵏ > k².') },
     { id: 'use', text: bi('По предположению индукции 2ᵏ⁺¹ = 2·2ᵏ > 2k².', 'By the induction hypothesis 2ᵏ⁺¹ = 2·2ᵏ > 2k².'), need: ['ih'] },
     { id: 'gap', text: bi('При k ≥ 5 верно k² ≥ 5k = 2k + 3k > 2k + 1, поэтому 2k² = k² + k² > k² + 2k + 1 = (k + 1)².', 'For k ≥ 5, k² ≥ 5k = 2k + 3k > 2k + 1, so 2k² = k² + k² > k² + 2k + 1 = (k + 1)².'), need: ['ih'] },
-    { id: 'next', text: bi('Значит, 2ᵏ⁺¹ > (k + 1)²: P(k + 1) верно.', 'So 2ᵏ⁺¹ > (k + 1)²: P(k + 1) holds.'), need: ['use', 'gap'] },
+    { id: 'next', text: bi('Значит, 2ᵏ⁺¹ > (k + 1)², то есть P(k + 1) верно.', 'So 2ᵏ⁺¹ > (k + 1)²: P(k + 1) holds.'), need: ['use', 'gap'] },
     { id: 'g', text: bi('По индукции 2ⁿ > n² для каждого целого n ≥ 5.', 'By induction 2ⁿ > n² for every integer n ≥ 5.'), need: ['base5', 'next'] },
   ];
   const problem: BlocksProblem = {
     id: P('pow-square'),
-    statement: bi('Докажите, что 2ⁿ > n² для каждого целого n ≥ 5. Базу выберите сами: среди строк есть несколько вариантов, годится только один.', 'Prove that 2ⁿ > n² for every integer n ≥ 5. Choose the base yourself: there are several options among the lines, and only one fits.'),
+    statement: bi('Докажите, что 2ⁿ > n² для каждого целого n ≥ 5. Базу выберите сами: среди строк есть несколько вариантов базы, а годится только один.', 'Prove that 2ⁿ > n² for every integer n ≥ 5. Choose the base yourself: there are several options among the lines, and only one fits.'),
     goal: 'g',
     blocks: [
       ...lines.map((l) => ({ id: l.id, text: l.text, ...(l.need ? { need: l.need.length === 1 ? l.need[0] : { all: l.need } } : {}) })),
       { id: 'base1', text: bi('База при n = 1: 2¹ = 2 > 1 = 1².', 'Base at n = 1: 2¹ = 2 > 1 = 1².'), distractor: bi('при n = 1 неравенство верно, но шаг из n = 2 в n = 3 не работает: 2² = 4 = 2², а 2³ = 8 < 9. Цепочка от n = 1 рвётся.', 'the inequality holds at n = 1, but the step from n = 2 to n = 3 fails: 2² = 4 = 2², and 2³ = 8 < 9. The chain from n = 1 breaks.') },
       { id: 'base4', text: bi('База при n = 4: 2⁴ = 16 > 16 = 4².', 'Base at n = 4: 2⁴ = 16 > 16 = 4².'), distractor: bi('16 > 16 ложно: при n = 4 стороны равны.', '16 > 16 is false: at n = 4 the sides are equal.') },
-      { id: 'x-gap', text: bi('При любом k верно 2k² > (k + 1)².', 'For every k, 2k² > (k + 1)².'), distractor: bi('при k = 2 выходит 8 > 9 — неверно. Неравенство нуждается в условии k ≥ 5 или хотя бы k ≥ 3.', 'at k = 2 this gives 8 > 9, which is false. The inequality needs the condition k ≥ 5, or at least k ≥ 3.') },
+      { id: 'x-gap', text: bi('При любом k верно 2k² > (k + 1)².', 'For every k, 2k² > (k + 1)².'), distractor: bi('при k = 2 получается 8 > 9, а это неверно. Неравенство нуждается в условии k ≥ 5 или хотя бы k ≥ 3.', 'at k = 2 this gives 8 > 9, which is false. The inequality needs the condition k ≥ 5, or at least k ≥ 3.') },
     ],
   };
   const order = lines.map((l) => l.id);
@@ -342,14 +342,14 @@ export const POW_SQUARE: ProofCase = (() => {
 
 export const SEARCH = both(P('search'), bi('Двоичный поиск на отсортированном массиве a возвращает −1 только тогда, когда x нет в a. Код: lo, hi = 0, len(a); пока lo < hi: mid = (lo + hi) // 2; если a[mid] = x, вернуть mid; если a[mid] < x, то lo = mid + 1, иначе hi = mid; после цикла вернуть −1.', 'Binary search on a sorted array a returns −1 only when x is not in a. Code: lo, hi = 0, len(a); while lo < hi: mid = (lo + hi) // 2; if a[mid] = x, return mid; if a[mid] < x, then lo = mid + 1, else hi = mid; after the loop return −1.'), [
   { id: 'inv', text: bi('Инвариант I: если x есть в a, то он лежит в a[lo:hi].', 'Invariant I: if x is in a, it lies in a[lo:hi].') },
-  { id: 'init', text: bi('Перед циклом lo = 0, hi = len(a), и a[lo:hi] — весь массив, поэтому I верен.', 'Before the loop lo = 0 and hi = len(a), and a[lo:hi] is the whole array, so I holds.'), need: ['inv'], by: 'step' },
+  { id: 'init', text: bi('Перед циклом lo = 0 и hi = len(a), так что срез a[lo:hi] совпадает со всем массивом, поэтому I верен.', 'Before the loop lo = 0 and hi = len(a), and a[lo:hi] is the whole array, so I holds.'), need: ['inv'], by: 'step' },
   { id: 'ih', text: bi('Пусть I верен в начале итерации и a[mid] ≠ x.', 'Suppose I holds at the start of an iteration and a[mid] ≠ x.') },
   { id: 'right', text: bi('Если a[mid] < x, то по сортировке все a[0..mid] меньше x; по предположению x, если есть, лежит в a[mid + 1:hi], и после lo = mid + 1 инвариант I верен.', 'If a[mid] < x, then by the order all of a[0..mid] are less than x; by the hypothesis x, if present, lies in a[mid + 1:hi], and after lo = mid + 1 invariant I holds.'), need: ['ih'], by: 'ih' },
   { id: 'left', text: bi('Если a[mid] > x, то все a[mid..] больше x; по предположению x, если есть, лежит в a[lo:mid], и после hi = mid инвариант I верен.', 'If a[mid] > x, then all of a[mid..] are greater than x; by the hypothesis x, if present, lies in a[lo:mid], and after hi = mid invariant I holds.'), need: ['ih'], by: 'ih' },
   { id: 'exit', text: bi('После выхода из цикла lo ≥ hi, и a[lo:hi] пуст.', 'After the loop exits lo ≥ hi, and a[lo:hi] is empty.'), need: ['inv'], by: 'step' },
   { id: 'g', text: bi('I верен и после цикла, а a[lo:hi] пуст, значит, x нет в a, когда функция возвращает −1.', 'I holds after the loop too, and a[lo:hi] is empty, so x is not in a when the function returns −1.'), need: ['init', 'right', 'left', 'exit'], by: 'rule', ref: 'loop' },
 ], [
-  { id: 'x-mid', text: bi('Если a[mid] < x, то после lo = mid инвариант I верен.', 'If a[mid] < x, then after lo = mid invariant I holds.'), why: bi('инвариант при lo = mid тоже верен, но в коде стоит lo = mid + 1; а с lo = mid цикл может не кончиться.', 'the invariant would hold with lo = mid as well, but the code says lo = mid + 1; and with lo = mid the loop may never end.') },
+  { id: 'x-mid', text: bi('Если a[mid] < x, то после lo = mid инвариант I верен.', 'If a[mid] < x, then after lo = mid invariant I holds.'), why: bi('инвариант при lo = mid тоже верен, но в коде стоит lo = mid + 1, а с lo = mid цикл может не закончиться.', 'the invariant would hold with lo = mid as well, but the code says lo = mid + 1; and with lo = mid the loop may never end.') },
 ], { rules: [RULES.loop], ih: 'ih' });
 
 // ── find the error ──
@@ -358,7 +358,7 @@ export const FIND_STRONG: FindErrorProblem = {
   id: P('find-all-equal'),
   claim: bi('«Теорема»: для каждого n ≥ 1 и любых чисел a₁, …, aₙ верно max(a₁, …, aₙ) = a₁. «Доказательство» индукцией по n.', '“Theorem”: for every n ≥ 1 and any numbers a₁, …, aₙ, max(a₁, …, aₙ) = a₁. “Proof” by induction on n.'),
   steps: [
-    bi('P(n): для любых n чисел их наибольшее равно первому.', 'P(n): for any n numbers their maximum equals the first one.'),
+    bi('P(n): для любых n чисел наибольшее из них равно первому числу.', 'P(n): for any n numbers their maximum equals the first one.'),
     bi('База: при n = 1 наибольшее из одного числа a₁ равно a₁.', 'Base: for n = 1 the maximum of the single number a₁ is a₁.'),
     bi('Шаг: пусть P(k) верно. Возьмём числа a₁, …, aₖ₊₁.', 'Step: suppose P(k). Take numbers a₁, …, aₖ₊₁.'),
     bi('По предположению max(a₂, …, aₖ₊₁) = a₂, потому что это k чисел, и первое из них a₂.', 'By the hypothesis max(a₂, …, aₖ₊₁) = a₂, because these are k numbers and the first of them is a₂.'),
@@ -369,10 +369,10 @@ export const FIND_STRONG: FindErrorProblem = {
   reasons: [
     { id: 'two', text: bi('Шаг применяет предположение к двум числам, а предположено только P(k); при k = 1 это P(2), которое ещё не доказано и ложно.', 'The step applies the hypothesis to two numbers, while only P(k) was assumed; for k = 1 that is P(2), which is not proved yet and is false.'), correct: true },
     { id: 'base', text: bi('База неверна.', 'The base is wrong.'), why: bi('наибольшее из одного числа и есть это число.', 'the maximum of one number is that number.') },
-    { id: 'k', text: bi('В шаге 3 предположение применено к k + 1 числу.', 'In step 3 the hypothesis is applied to k + 1 numbers.'), why: bi('a₂, …, aₖ₊₁ — это k чисел, здесь предположение применено правильно.', 'a₂, …, aₖ₊₁ are k numbers; the hypothesis is applied correctly here.') },
+    { id: 'k', text: bi('В шаге 4 предположение применено к k + 1 числам.', 'In step 4 the hypothesis is applied to k + 1 numbers.'), why: bi('a₂, …, aₖ₊₁ — это k чисел, здесь предположение применено правильно.', 'a₂, …, aₖ₊₁ are k numbers; the hypothesis is applied correctly here.') },
   ],
   keys: { ru: [['двух', 'чис'], ['P(2)'], ['k', '1']], en: [['two', 'number'], ['P(2)'], ['k', '1']] },
-  explain: bi('В шаге 4 используется «max(a₁, a₂) = a₁», то есть P(2), а предположено только P(k). P(2) не следует из базы и ложно: max(1, 5) = 5 ≠ 1. Цепочка рвётся на переходе от одного числа к двум.', 'Step 4 uses “max(a₁, a₂) = a₁”, that is P(2), while only P(k) was assumed. P(2) does not follow from the base: max(1, 5) = 5 ≠ 1. The chain breaks at the step from one number to two.'),
+  explain: bi('В шаге 5 используется «max(a₁, a₂) = a₁», то есть P(2), а предположено только P(k). P(2) не следует из базы и ложно: max(1, 5) = 5 ≠ 1. Цепочка рвётся на переходе от одного числа к двум.', 'Step 5 uses “max(a₁, a₂) = a₁”, that is P(2), while only P(k) was assumed. P(2) does not follow from the base: max(1, 5) = 5 ≠ 1. The chain breaks at the step from one number to two.'),
 };
 export const FIND_STRONG_CASE: ProofCase = { mode: 'finderror', problem: FIND_STRONG, right: [{ step: 4, reason: 'two' }, { step: 4, text: 'uses P(2) for two numbers' }], wrong: [{ step: 1, reason: 'base' }, { step: 3, reason: 'k' }] };
 
@@ -392,7 +392,7 @@ export const FIND_TERM: FindErrorProblem = {
     { id: 'whole', text: bi('Величина не обязана быть целой.', 'The measure need not be whole.'), why: bi('как раз должна: иначе она может убывать бесконечно, как 1, 1/2, 1/4, …', 'it must be: otherwise it could decrease forever, like 1, 1/2, 1/4, …') },
   ],
   keys: { ru: [['раст'], ['увелич'], ['не', 'убыв']], en: [['grow'], ['increas'], ['not', 'decreas']] },
-  explain: bi('Шаг 3 неверен: x + 1 больше x, поэтому x не убывающая величина. Утверждение при этом верно: за две итерации нечётное x > 1 превращается в (x + 1)/2 < x, так что убывает x, измеренная через пару итераций.', 'Step 3 is wrong: x + 1 is greater than x, so x is not a decreasing measure. The claim itself is true: over two iterations an odd x > 1 turns into (x + 1)/2 < x, so x decreases when measured over pairs of iterations.'),
+  explain: bi('Шаг 3 неверен: x + 1 больше x, поэтому x не убывающая величина. Утверждение при этом верно: за две итерации нечётное x > 1 превращается в (x + 1)/2 < x, так что величина x убывает, если сравнивать её значения через каждые две итерации.', 'Step 3 is wrong: x + 1 is greater than x, so x is not a decreasing measure. The claim itself is true: over two iterations an odd x > 1 turns into (x + 1)/2 < x, so x decreases when measured over pairs of iterations.'),
 };
 export const FIND_TERM_CASE: ProofCase = { mode: 'finderror', problem: FIND_TERM, right: [{ step: 2, reason: 'up' }, { step: 2, text: 'x + 1 grows, it does not decrease' }], wrong: [{ step: 1, reason: 'even' }, { step: 3, reason: 'whole' }] };
 

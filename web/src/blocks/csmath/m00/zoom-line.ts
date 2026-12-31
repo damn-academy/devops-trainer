@@ -6,7 +6,7 @@
 // N reaches 7, while for √2 the closest fraction keeps creeping up and never
 // arrives. The word «корень» is not used: lesson 0.2 introduces it.
 
-import { bi, type Bi } from '../../../core/i18n';
+import { bi, pluralRu, type Bi } from '../../../core/i18n';
 import type { Frame } from '../../deep/explainers/kit';
 import type { PlaneModel } from '../../../engine/plane/model';
 import type { PlaneItem } from '../../../engine/scene/plane';
@@ -52,8 +52,8 @@ export const zoomLineModel: PlaneModel<ZoomState> = {
   block: 'csmath',
   title: bi('Числовая прямая с лупой', 'The number line under a magnifier'),
   summary: bi(
-    'Отрезок числовой прямой под лупой. Короткие серые чёрточки — все дроби, у которых знаменатель не больше выбранного предела N; коричневая точка — число, которое вы поставили на прямую; красная чёрточка — ближайшая к нему дробь, а надпись над прямой показывает, насколько эта дробь промахивается. Лупа увеличивает отрезок в 10, 100 и 1000 раз, чтобы стали видны промахи, незаметные глазу.',
-    'A piece of the number line under a magnifier. The short grey ticks are all the fractions whose denominator does not exceed the chosen limit N; the brown point is the number you put on the line; the red tick is the fraction closest to it, and the label above the line shows by how much that fraction misses. The magnifier enlarges the piece 10, 100 and 1000 times, so that misses too small for the eye become visible.',
+    'Модель показывает отрезок числовой прямой под лупой. Короткие серые чёрточки отмечают все дроби, у которых знаменатель не больше выбранного предела N, коричневая точка обозначает число, которое вы поставили на прямую, а красная чёрточка отмечает ближайшую к нему дробь. Надпись над прямой показывает, на сколько эта дробь промахивается. Лупа увеличивает отрезок в 10, 100 и 1000 раз, чтобы стали видны промахи, незаметные глазу.',
+    'The model shows a piece of the number line under a magnifier. The short grey ticks mark all the fractions whose denominator does not exceed the chosen limit N, the brown point is the number you put on the line, and the red tick marks the fraction closest to it. The label above the line shows by how much that fraction misses. The magnifier enlarges the piece 10, 100 and 1000 times, so that misses too small for the eye become visible.',
   ),
   concepts: ['csmath.number-sets'],
   knobs: [
@@ -75,8 +75,8 @@ export const zoomLineModel: PlaneModel<ZoomState> = {
   cards: {
     pl: {
       title: bi('Отрезок числовой прямой', 'A piece of the number line'),
-      what: bi('Каждая точка прямой — число. Серые чёрточки отмечают дроби p/q, у которых знаменатель q не больше N; чем больше N, тем гуще они стоят. Подписи под прямой — обычные деления, как на линейке.', 'Every point of the line is a number. The grey ticks mark the fractions p/q whose denominator q is at most N; the larger N, the denser they stand. The labels under the line are ordinary divisions, as on a ruler.'),
-      who: bi('Ручка «Увеличение лупы» решает, какой отрезок вокруг выбранного числа виден, а ручка «Знаменатель дробей не больше N» — какие дроби отмечены.', 'The Magnification knob decides which piece around the chosen number is visible, and the Denominator knob decides which fractions are marked.'),
+      what: bi('Каждая точка прямой изображает число. Серые чёрточки отмечают дроби p/q, у которых знаменатель q не больше N; чем больше N, тем гуще они стоят. Подписи под прямой обозначают обычные деления, как на линейке.', 'Every point of the line is a number. The grey ticks mark the fractions p/q whose denominator q is at most N; the larger N, the denser they stand. The labels under the line are ordinary divisions, as on a ruler.'),
+      who: bi('Ручка «Увеличение лупы» решает, какой отрезок вокруг выбранного числа виден, а ручка «Знаменатель дробей не больше N» решает, какие дроби отмечены.', 'The Magnification knob decides which piece around the chosen number is visible, and the Denominator knob decides which fractions are marked.'),
       whoLabel: bi('Что меняет картину', 'What changes the picture'),
     },
   },
@@ -96,7 +96,7 @@ export const zoomLineModel: PlaneModel<ZoomState> = {
       ],
       trigger: (c, p) => c.kind === 'param' && c.id === 'maxq' && p.target === 'sqrt2',
       resolve: () => 'never',
-      why: bi('Ни одна дробь не равна √2, сколь угодно большой ни взять знаменатель. Строгое доказательство этого факта будет в модуле 2, в уроке о доказательстве от обратного, а модель показывает то же глазами: промах уменьшается, но не исчезает.', 'No fraction equals √2, however large a denominator you take. Module 2 gives a rigorous proof of this fact; the model shows the same to the eye: the miss shrinks but never disappears.'),
+      why: bi('Ни одна дробь не равна √2, сколь угодно большой ни взять знаменатель. Строгое доказательство этого факта будет в модуле 2, в уроке о доказательстве от противного, а модель показывает то же глазами: промах уменьшается, но не исчезает.', 'No fraction equals √2, however large a denominator you take. Module 2 gives a rigorous proof of this fact; the model shows the same to the eye: the miss shrinks but never disappears.'),
     },
   ],
   tasks: [
@@ -126,15 +126,15 @@ export const zoomLineModel: PlaneModel<ZoomState> = {
     const s = f.state;
     const e = errText(s.best.err);
     return bi(
-      `На прямой стоит ${s.name}. Среди дробей со знаменателем не больше ${s.maxQ} ближе всего дробь ${s.best.p}/${s.best.q}, и она промахивается на ${e.ru}. Лупа увеличивает в ${s.zoom} раз.`,
-      `${s.name} stands on the line. Among the fractions with a denominator at most ${s.maxQ} the closest is ${s.best.p}/${s.best.q}, and it misses by ${e.en}. The magnifier enlarges ${s.zoom} times.`,
+      `На прямой стоит ${s.name}. Среди дробей со знаменателем не больше ${s.maxQ} ближе всего дробь ${s.best.p}/${s.best.q}, ${s.best.err < 1e-12 ? 'и она попадает в точку точно' : `и она промахивается на ${e.ru}`}. Лупа увеличивает в ${s.zoom} раз.`,
+      `${s.name} stands on the line. Among the fractions with a denominator at most ${s.maxQ} the closest is ${s.best.p}/${s.best.q}, ${s.best.err < 1e-12 ? 'and it hits the point exactly' : `and it misses by ${e.en}`}. The magnifier enlarges ${s.zoom} times.`,
     );
   },
   delta: (prev, next, c) => {
     if (c.kind !== 'param') return null;
     const a = prev[0]?.state, b = next[0]?.state;
     if (!a || !b) return null;
-    if (c.id === 'maxq') return bi(`Предел знаменателя изменился с ${a.maxQ} на ${b.maxQ}, поэтому на отрезке теперь ${b.marks.length} отмеченных дробей, а ближайшей стала ${b.best.p}/${b.best.q}.`, `The denominator limit changed from ${a.maxQ} to ${b.maxQ}, so the piece now has ${b.marks.length} marked fractions, and the closest is now ${b.best.p}/${b.best.q}.`);
+    if (c.id === 'maxq') return bi(`Предел знаменателя изменился с ${a.maxQ} на ${b.maxQ}, поэтому на отрезке теперь ${b.marks.length} ${pluralRu(b.marks.length, ['отмеченная дробь', 'отмеченные дроби', 'отмеченных дробей'])}, а ближайшей стала ${b.best.p}/${b.best.q}.`, `The denominator limit changed from ${a.maxQ} to ${b.maxQ}, so the piece now has ${b.marks.length} marked fractions, and the closest is now ${b.best.p}/${b.best.q}.`);
     if (c.id === 'zoom') return bi(`Лупа теперь увеличивает в ${b.zoom} раз: дроби те же, но расстояния между ними видны крупнее.`, `The magnifier now enlarges ${b.zoom} times: the fractions are the same, but the gaps between them look larger.`);
     return bi(`На прямой теперь стоит ${b.name}.`, `${b.name} now stands on the line.`);
   },

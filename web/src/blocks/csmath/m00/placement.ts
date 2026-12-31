@@ -37,7 +37,7 @@ export const M00_PLACEMENT: PlacementTask[] = [
     key: false,
     concepts: ['csmath.logarithm', 'csmath.exponent-growth'],
     kind: 'quiz',
-    item: math('csmath.p0.months-q', bi('Население посёлка растёт на 5\u00a0% в год. Через сколько полных лет оно впервые станет больше чем вдвое выше нынешнего?', 'A village’s population grows by 5\u00a0% a year. After how many whole years will it first be more than twice what it is now?'), { type: 'number', value: '15', exact: true, mistakes: [{ id: 'linear', answer: '20', why: bi('20 лет вышло бы при прибавлении 5\u00a0% от начального числа каждый год; рост умножением: 1,05ⁿ > 2, n > ln 2 / ln 1,05 ≈ 14,2.', '20 years would come from adding 5\u00a0% of the initial number each year; growth is by multiplying: 1.05ⁿ > 2, n > ln 2 / ln 1.05 ≈ 14.2.') }] }),
+    item: math('csmath.p0.months-q', bi('Население посёлка растёт на 5\u00a0% в год. Через сколько полных лет оно впервые превысит удвоенное нынешнее население?', 'A village’s population grows by 5\u00a0% a year. After how many whole years will it first be more than twice what it is now?'), { type: 'number', value: '15', exact: true, mistakes: [{ id: 'linear', answer: '20', why: bi('20 лет вышло бы при прибавлении 5\u00a0% от начального числа каждый год, но население растёт умножением, поэтому нужно решить 1,05ⁿ > 2, откуда n > ln 2 / ln 1,05 ≈ 14,2.', '20 years would come from adding 5\u00a0% of the initial number each year; growth is by multiplying: 1.05ⁿ > 2, n > ln 2 / ln 1.05 ≈ 14.2.') }] }),
   },
   {
     id: 'csmath.p0.quadratic',
@@ -61,7 +61,7 @@ export const M00_PLACEMENT: PlacementTask[] = [
     key: false,
     concepts: ['csmath.binary'],
     kind: 'quiz',
-    item: math('csmath.p0.binary-q', bi('Сколько цифр в двоичной записи числа 1000?', 'How many digits does the binary notation of 1000 have?'), { type: 'number', value: '10', exact: true, mistakes: [{ id: 'four', answer: '4', why: bi('4 цифры у числа 1000 в десятичной записи; 2⁹ = 512 ≤ 1000 < 1024 = 2¹⁰, поэтому двоичных цифр 10.', '1000 has 4 digits in decimal; 2⁹ = 512 ≤ 1000 < 1024 = 2¹⁰, so it has 10 binary digits.') }] }),
+    item: math('csmath.p0.binary-q', bi('Сколько цифр в двоичной записи числа 1000?', 'How many digits does the binary notation of 1000 have?'), { type: 'number', value: '10', exact: true, mistakes: [{ id: 'four', answer: '4', why: bi('Четыре цифры у числа 1000 в десятичной записи. В двоичной записи цифр больше: 2⁹ = 512 ≤ 1000 < 1024 = 2¹⁰, поэтому двоичных цифр 10.', '1000 has 4 digits in decimal; 2⁹ = 512 ≤ 1000 < 1024 = 2¹⁰, so it has 10 binary digits.') }] }),
   },
   {
     id: 'csmath.p0.circle',
@@ -72,7 +72,7 @@ export const M00_PLACEMENT: PlacementTask[] = [
     item: mcq(
       'csmath.p0.circle-q',
       bi('Чему равен $\\cos(3\\pi/2)$?', 'What is $\\cos(3\\pi/2)$?'),
-      options('0', ['−1', bi('−1 — это синус 3π/2: точка на трёх четвертях оборота стоит в (0; −1).', '−1 is the sine of 3π/2: the point at three quarters of a turn stands at (0; −1).')], ['1', bi('cos 0 = 1; при 3π/2 точка стоит внизу окружности, на вертикальной оси.', 'cos 0 = 1; at 3π/2 the point is at the bottom of the circle, on the vertical axis.')]),
+      options('0', ['−1', bi('−1 — это синус 3π/2: точка на трёх четвертях оборота стоит в (0; −1).', '−1 is the sine of 3π/2: the point at three quarters of a turn stands at (0; −1).')], ['1', bi('Косинус равен 1 при угле 0, а при угле 3π/2 точка стоит внизу окружности, на вертикальной оси, и её горизонтальная координата равна 0.', 'cos 0 = 1; at 3π/2 the point is at the bottom of the circle, on the vertical axis.')]),
     ),
   },
 ];

@@ -38,7 +38,7 @@ export function robotRun(p: Params): Frame<RobotState>[] {
   const frames: Frame<RobotState>[] = [
     {
       id: 'start',
-      caption: bi('Робот стоит в углу, в клетке (0, 0). За один ход он сдвигается по диагонали: обе координаты меняются на единицу. Цель — соседняя клетка (1, 0), обведённая красной рамкой.', 'The robot stands in the corner, on square (0, 0). In one move it shifts diagonally: both coordinates change by one. The goal is the neighbouring square (1, 0), outlined in red.'),
+      caption: bi('Робот стоит в углу, в клетке (0, 0). За один ход он сдвигается по диагонали: обе координаты меняются на единицу. Робот должен попасть на соседнюю клетку (1, 0), обведённую красной рамкой.', 'The robot stands in the corner, on square (0, 0). In one move it shifts diagonally: both coordinates change by one. The goal is the neighbouring square (1, 0), outlined in red.'),
       focus: 'robot',
       state: { pos, trail: trail.slice(), blocked: false },
     },
@@ -54,7 +54,7 @@ export function robotRun(p: Params): Frame<RobotState>[] {
     trail.push(pos);
     frames.push({
       id: `move-${i}`,
-      caption: fmt(bi('Ход {d}: из ({a}, {b}) в ({x}, {y}). Каждая координата изменилась на единицу, поэтому сумма изменилась на −2, 0 или +2 и осталась чётной: {s}.', 'Move {d}: from ({a}, {b}) to ({x}, {y}). Each coordinate changed by one, so the sum changed by −2, 0 or +2 and stayed even: {s}.'), { d: t(NAMES[d]), a: String(prev[0]), b: String(prev[1]), x: String(pos[0]), y: String(pos[1]), s: t(sumText(pos)) }),
+      caption: fmt(bi('Ход «{d}» перевёл робота из ({a}, {b}) в ({x}, {y}). Каждая координата изменилась на единицу, поэтому сумма изменилась на −2, 0 или +2 и осталась чётной: {s}.', 'The move “{d}” took the robot from ({a}, {b}) to ({x}, {y}). Each coordinate changed by one, so the sum changed by −2, 0 or +2 and stayed even: {s}.'), { d: t(NAMES[d]), a: String(prev[0]), b: String(prev[1]), x: String(pos[0]), y: String(pos[1]), s: t(sumText(pos)) }),
       focus: 'sum',
       state: { pos, trail: trail.slice(), blocked: false },
     });
@@ -72,7 +72,7 @@ export const robotScene: Scene<RobotState> = {
   id: 'csmath.m04.robot',
   title: bi('Робот, который ходит по диагонали', 'The diagonally moving robot'),
   summary: bi(
-    'Доска 8 × 8 с координатами от 0 до 7, клетка (0, 0) внизу слева. Робот ходит только по диагонали. Клетки с чётной суммой координат закрашены серым, клетки с нечётной суммой оставлены белыми; клетка (1, 0), до которой нужно дойти, обведена красной рамкой. Под доской счётчик показывает сумму координат робота.',
+    'Перед вами доска 8 × 8 с координатами от 0 до 7, клетка (0, 0) находится внизу слева. Робот ходит только по диагонали. Клетки с чётной суммой координат закрашены серым, клетки с нечётной суммой оставлены белыми; клетка (1, 0), до которой нужно дойти, обведена красной рамкой. Под доской счётчик показывает сумму координат робота.',
     'An 8 × 8 board with coordinates from 0 to 7, square (0, 0) at the bottom left. The robot moves only diagonally. Squares with an even coordinate sum are shaded grey, and squares with an odd sum are left white; the square (1, 0) to be reached is outlined in red. Under the board a counter shows the sum of the robot’s coordinates.',
   ),
   legend: [
@@ -86,21 +86,21 @@ export const robotScene: Scene<RobotState> = {
   asks: [
     {
       id: 'reach',
-      prompt: bi('Сможет ли робот, делая сколько угодно ходов, встать на клетку (1, 0)?', 'Can the robot, making as many moves as it likes, get onto square (1, 0)?'),
+      prompt: bi('Попадёт ли робот на клетку (1, 0), если ему разрешено сделать сколько угодно ходов?', 'Can the robot, making as many moves as it likes, get onto square (1, 0)?'),
       options: [
         { id: 'yes', text: bi('Да, если ходов достаточно', 'Yes, with enough moves') },
         { id: 'no', text: bi('Нет, никогда', 'No, never') },
       ],
       trigger: (c, p) => c.kind === 'action' && c.id !== 'reset' && !String(p.path ?? ''),
       resolve: (f) => (f.some((x) => x.state.pos[0] === TARGET[0] && x.state.pos[1] === TARGET[1]) ? 'yes' : 'no'),
-      why: bi('Сумма координат вначале равна 0, а каждый ход меняет её на −2, 0 или +2. Значит, она всегда чётна, а у клетки (1, 0) сумма 1. Это и есть инвариант: свойство, которое верно в начале и сохраняется каждым ходом.', 'The coordinate sum is 0 at the start, and every move changes it by −2, 0 or +2. So it is always even, and square (1, 0) has sum 1. This is an invariant: a property that holds at the start and is kept by every move.'),
+      why: bi('Сумма координат вначале равна 0, а каждый ход меняет её на −2, 0 или +2. Значит, сумма всегда чётна, а у клетки (1, 0) она равна 1. Чётность суммы и есть инвариант: свойство, которое верно в начале и сохраняется каждым ходом.', 'The coordinate sum is 0 at the start, and every move changes it by −2, 0 or +2. So it is always even, and square (1, 0) has sum 1. This is an invariant: a property that holds at the start and is kept by every move.'),
     },
   ],
   cards: {
-    board: { title: bi('Доска', 'The board'), what: bi('Множество состояний робота: каждая клетка — одно состояние (x, y). Закрашены клетки с чётной суммой x + y.', 'The set of the robot’s states: each square is one state (x, y). Squares with an even sum x + y are shaded.'), who: bi('Задаёт модель.', 'The model sets it.'), whoLabel: bi('Кто задаёт', 'Who sets it') },
-    robot: { title: bi('Робот', 'The robot'), what: bi('Текущее состояние. Переход — ход по диагонали: (x, y) → (x ± 1, y ± 1).', 'The current state. A transition is a diagonal move: (x, y) → (x ± 1, y ± 1).'), who: bi('Вы ходите кнопками со стрелками.', 'You move it with the arrow buttons.'), whoLabel: bi('Кто двигает', 'Who moves it') },
+    board: { title: bi('Доска', 'The board'), what: bi('Доска изображает множество состояний робота, и каждая клетка соответствует одному состоянию (x, y). Закрашены клетки с чётной суммой x + y.', 'The set of the robot’s states: each square is one state (x, y). Squares with an even sum x + y are shaded.'), who: bi('Задаёт модель.', 'The model sets it.'), whoLabel: bi('Кто задаёт', 'Who sets it') },
+    robot: { title: bi('Робот', 'The robot'), what: bi('Робот показывает текущее состояние. Переходом служит ход по диагонали: (x, y) → (x ± 1, y ± 1).', 'The current state. A transition is a diagonal move: (x, y) → (x ± 1, y ± 1).'), who: bi('Вы ходите кнопками со стрелками.', 'You move it with the arrow buttons.'), whoLabel: bi('Кто двигает', 'Who moves it') },
     target: { title: bi('Цель (1, 0)', 'The goal (1, 0)'), what: bi('Соседняя клетка, до которой робот пытается дойти. Её сумма 1 нечётна.', 'The neighbouring square the robot tries to reach. Its sum 1 is odd.'), who: bi('Задача из главы MCS о конечных автоматах.', 'The problem from the MCS chapter on state machines.'), whoLabel: bi('Откуда', 'Where from') },
-    sum: { title: bi('Сумма координат', 'The coordinate sum'), what: bi('x + y для текущей клетки. Она меняется, но её чётность не меняется никогда.', 'x + y for the current square. It changes, but its parity never does.'), who: bi('Считает модель после каждого хода.', 'The model computes it after every move.'), whoLabel: bi('Кто считает', 'Who computes it') },
+    sum: { title: bi('Сумма координат', 'The coordinate sum'), what: bi('Счётчик показывает x + y для текущей клетки. Сумма меняется, но её чётность не меняется никогда.', 'x + y for the current square. It changes, but its parity never does.'), who: bi('Считает модель после каждого хода.', 'The model computes it after every move.'), whoLabel: bi('Кто считает', 'Who computes it') },
   },
   size: (n) => (n ? { w: 380, h: 440 } : { w: 760, h: 400 }),
   run: (p) => robotRun(p),
@@ -128,8 +128,8 @@ export const robotScene: Scene<RobotState> = {
     const s = next[next.length - 1]?.state;
     if (!s) return null;
     if (c.kind === 'action' && c.id === 'reset') return bi('Робот вернулся в угол (0, 0).', 'The robot is back in the corner (0, 0).');
-    if (c.kind === 'action') return s.blocked ? bi('Ход за край доски не сделан.', 'The move off the board was not made.') : fmt(bi('Робот теперь в ({x}, {y}); сумма {s}.', 'The robot is now at ({x}, {y}); the sum is {s}.'), { x: String(s.pos[0]), y: String(s.pos[1]), s: String(s.pos[0] + s.pos[1]) });
+    if (c.kind === 'action') return s.blocked ? bi('Модель не сделала ход, потому что он вывел бы робота за край доски.', 'The move off the board was not made.') : fmt(bi('Робот теперь стоит в клетке ({x}, {y}), и сумма координат равна {s}.', 'The robot is now at ({x}, {y}); the sum is {s}.'), { x: String(s.pos[0]), y: String(s.pos[1]), s: String(s.pos[0] + s.pos[1]) });
     return null;
   },
-  done: bi('Попробуйте любой путь: робот побывает на многих закрашенных клетках, но ни разу не встанет на светлую. Чётность суммы — инвариант, и клетка (1, 0) недостижима.', 'Try any path: the robot visits many shaded squares but never lands on a light one. The parity of the sum is an invariant, and square (1, 0) cannot be reached.'),
+  done: bi('Попробуйте любой путь: робот побывает на многих закрашенных клетках, но ни разу не встанет на белую. Чётность суммы служит инвариантом, поэтому робот никогда не попадёт на клетку (1, 0).', 'Try any path: the robot visits many shaded squares but never lands on a light one. The parity of the sum is an invariant, and square (1, 0) cannot be reached.'),
 };
