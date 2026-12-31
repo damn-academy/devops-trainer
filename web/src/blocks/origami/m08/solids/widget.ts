@@ -163,6 +163,7 @@ export function mountSolids(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx):
   // ── Drawing ───────────────────────────────────────────────────────────
 
   function draw(): void {
+    readout.replaceChildren(...readoutFor());
     if (!g) return;
     const body = shown();
     const scale = (Math.min(canvas.width, canvas.height) * 0.38) / radius(props.mode === 'stellate' ? kleetope('max', poly, () => maxHeight()) : body);
@@ -253,7 +254,6 @@ export function mountSolids(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx):
       });
     }
     if (props.mode === 'dual' && slider > 0) drawDual(scale);
-    readout.replaceChildren(...readoutFor());
   }
 
   function mix(a: Vec3, b: Vec3, s: number): Vec3 {
@@ -291,10 +291,6 @@ export function mountSolids(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx):
 
   // ── Rules and readouts ────────────────────────────────────────────────
 
-  function groups(): number[][] {
-    return props.rule === 'neighbour-faces' ? faceNeighbourGroups(poly) : faceEdgeGroups(poly);
-  }
-
   /** Faces where the rule is broken (Sonobe: a repeated colour round a face; faces: two neighbours alike). */
   function conflictFaces(): Set<number> {
     const out = new Set<number>();
@@ -329,8 +325,10 @@ export function mountSolids(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx):
         const what = { v: bi('вершин', 'vertices'), e: bi('рёбер', 'edges'), f: bi('граней', 'faces') }[counting];
         return [line(row(t(bi('Отмечено', 'Marked')), `${marked[counting].length} ${t(what)}`))];
       }
-      case 'table':
-        return [line(row('V', c.V), row('E', c.E), row('F', c.F), row('V − E + F', c.V - c.E + c.F))];
+      case 'table': {
+        const chi = c.V - c.E + c.F;
+        return [line(row('V', c.V), row('E', c.E), row('F', c.F), row('V − E + F', chi < 0 ? `−${-chi}` : chi))];
+      }
       case 'dual':
         return [
           h('p', {}, t(bi(

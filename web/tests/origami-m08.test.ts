@@ -238,6 +238,6 @@ describe('origami m08: live model', () => {
       sel.dispatchEvent(new Event('change'));
     }
     expect(k.completed).toBe(1);
-    expect(el.textContent).toContain('-8');
+    expect(el.textContent).toContain('−8');
   });
 });

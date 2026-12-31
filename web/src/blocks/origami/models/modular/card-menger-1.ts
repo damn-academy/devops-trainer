@@ -6,7 +6,7 @@ export const cardMenger1 = modularModel({
   slug: 'card-menger-1',
   title: bi('Губка Менгера первого уровня', 'Level-1 Menger sponge'),
   blurb: bi(
-    'Двадцать кубов из визиток с туннелями насквозь по трём осям: первый шаг фрактала, который Джинин Мозли довела до третьего уровня из 66 048 визиток.',
+    'Двадцать кубов из визиток с туннелями насквозь по трём осям: первый шаг фрактала, который Джинин Мозли довела до третьего уровня из 66 048 визиток.',
     'Twenty business-card cubes with tunnels right through along three axes: the first step of the fractal that Jeannine Mosely took to level three with 66,048 cards.',
   ),
   note: bi(

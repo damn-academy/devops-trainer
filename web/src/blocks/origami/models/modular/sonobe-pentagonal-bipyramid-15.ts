@@ -10,8 +10,8 @@ export const sonobePentagonalBipyramid15 = modularModel({
     'Two five-sided pyramids base to base: a flattened ball of ten pyramids.',
   ),
   note: bi(
-    'Четвёртый выпуклый дельтаэдр. На его экваторе вершины встречают по четыре грани, а на полюсах по пять, поэтому пирамидки на полюсах наклонены круче.',
-    'The fourth convex deltahedron. Its equator vertices meet four faces and its poles five, so the pyramids at the poles lean more steeply.',
+    'Четвёртый выпуклый дельтаэдр. На его экваторе вершины встречают по четыре грани, а на полюсах по пять, поэтому на полюсах пирамидки сходятся пятилучевыми звёздочками, а на экваторе четырёхлучевыми.',
+    'The fourth convex deltahedron. Its equator vertices meet four faces and its poles five, so at the poles the pyramids gather into five-pointed stars and on the equator into four-pointed ones.',
   ),
   polyhedron: POLY.pentagonalBipyramid(),
   scheme: 'edge',

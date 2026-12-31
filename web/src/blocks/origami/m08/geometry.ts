@@ -270,14 +270,20 @@ export const MENGER_1_CELLS: Vec3[] = (() => {
 })();
 
 const memo = new Map<string, Polyhedron>();
-const make = (key: string, f: () => Polyhedron) => () => {
+const make = (key: string, f: () => Polyhedron) => (): Polyhedron => {
   let p = memo.get(key);
   if (!p) memo.set(key, (p = f()));
   return p;
 };
 
 /** Every polyhedron of module 8 by name. */
-export const POLY = {
+export const POLY: Record<
+  | 'tetrahedron' | 'cube' | 'octahedron' | 'dodecahedron' | 'icosahedron'
+  | 'cuboctahedron' | 'icosidodecahedron' | 'truncatedOctahedron' | 'truncatedIcosahedron' | 'truncatedTetrahedron' | 'rhombicuboctahedron'
+  | 'triangularBipyramid' | 'pentagonalBipyramid' | 'snubDisphenoid' | 'triaugmentedPrism' | 'gyroelongatedBipyramid' | 'dihedron'
+  | 'pentakisDodecahedron' | 'stellaOctangula' | 'smallStellatedDodecahedron',
+  () => Polyhedron
+> = {
   tetrahedron: make('tetrahedron', () => hull('tetrahedron', [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]])),
   cube: make('cube', () => hull('cube', signs([1, 1, 1]))),
   octahedron: make('octahedron', () => hull('octahedron', evenSigned([[1, 0, 0]], allPerms))),

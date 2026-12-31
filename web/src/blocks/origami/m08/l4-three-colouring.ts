@@ -95,7 +95,7 @@ export const L4: Lesson = {
         'Здесь можно раскрасить грани: щелчок по грани даёт ей следующий из четырёх цветов. Выберите тело в списке и найдите наименьшее число цветов, при котором ни одна грань не обведена красным.',
         'Here you can colour faces: a click on a face gives it the next of four colours. Pick a solid in the list and find the smallest number of colours at which no face is outlined in red.',
       ),
-      solids('faces', { mode: 'colour', solids: ['dodecahedron', 'cube', 'octahedron', 'tetrahedron', 'icosahedron'], rule: 'neighbour-faces', colours: 4 }),
+      solids('faces-colour', { mode: 'colour', solids: ['dodecahedron', 'cube', 'octahedron', 'tetrahedron', 'icosahedron'], rule: 'neighbour-faces', colours: 4 }),
     ),
     quiz('exit', ...L4_QUIZ.map((q) => q.id)),
   ],

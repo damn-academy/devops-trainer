@@ -6,8 +6,8 @@ export const sonobeSnubDisphenoid18 = modularModel({
   slug: 'sonobe-snub-disphenoid-18',
   title: bi('Плосконосый двуклинник из восемнадцати модулей', 'Snub disphenoid of eighteen units'),
   blurb: bi(
-    'Самый странный из дельтаэдров: двенадцать граней без единой оси пятого или шестого порядка, и каждая со своей пирамидкой.',
-    'The oddest of the deltahedra: twelve faces with no five- or six-fold axis, each with its own pyramid.',
+    'Дельтаэдр из двенадцати треугольников, который нельзя повернуть на треть оборота так, чтобы он совпал с собой: у него нет ни одной оси третьего порядка.',
+    'A deltahedron of twelve triangles that cannot be turned a third of a full turn onto itself: it has no three-fold axis at all.',
   ),
   note: bi(
     'Пятый выпуклый дельтаэдр. Его координаты выражаются через корень кубического уравнения, а собирать его удобнее всего по сборочной карте, потому что вершины здесь двух видов.',
