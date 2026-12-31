@@ -1,5 +1,8 @@
-// Sheet outlines in paper units. The square is [0,1]×[0,1]; other shapes fit
-// the unit box with their longer side 1, origin at the bottom-left.
+// Sheet outlines in paper units, vertices counter-clockwise (vertex i is
+// P.corner('v<i>'), edge i runs from vertex i to vertex i+1 and is 'e<i>').
+// The square is [0,1]×[0,1] with v0 at the bottom-left; rectangles and strips
+// lie along x with width 1; polygons are inscribed in the circle of diameter 1
+// centred at (0.5, 0.5).
 
 import type { PaperDef, Vec2 } from './types';
 
@@ -10,40 +13,48 @@ export const square = (): Vec2[] => [
   [0, 1],
 ];
 
-/** A rectangle with width / height = ratio, the longer side 1. */
+/** A rectangle lying along x: width 1, height min(ratio, 1/ratio). */
 export function rect(ratio: number): Vec2[] {
-  const w = ratio >= 1 ? 1 : ratio;
-  const h = ratio >= 1 ? 1 / ratio : 1;
+  const h = ratio > 1 ? 1 / ratio : ratio;
   return [
     [0, 0],
-    [w, 0],
-    [w, h],
+    [1, 0],
+    [1, h],
     [0, h],
   ];
 }
 
-/** A regular polygon with n sides, flat side at the bottom, fitted to the unit box. */
-export function regular(n: number): Vec2[] {
-  const pts: Vec2[] = [];
-  const start = -Math.PI / 2 - Math.PI / n;
-  for (let i = 0; i < n; i++) {
-    const a = start + (2 * Math.PI * i) / n;
-    pts.push([Math.cos(a), Math.sin(a)]);
-  }
-  const xs = pts.map((p) => p[0]);
-  const ys = pts.map((p) => p[1]);
-  const x0 = Math.min(...xs);
-  const y0 = Math.min(...ys);
-  const s = Math.max(Math.max(...xs) - x0, Math.max(...ys) - y0);
-  return pts.map(([x, y]) => [(x - x0) / s, (y - y0) / s]);
+/** A portrait rectangle: height 1, width = ratio (< 1). */
+function portrait(ratio: number): Vec2[] {
+  return [
+    [0, 0],
+    [ratio, 0],
+    [ratio, 1],
+    [0, 1],
+  ];
 }
 
-export const a4 = (): Vec2[] => rect(1 / Math.SQRT2);
-export const letter = (): Vec2[] => rect(8.5 / 11);
+/**
+ * A regular polygon inscribed in the circle of diameter 1 centred at (0.5, 0.5),
+ * vertex v0 at angle `start` degrees, vertices counter-clockwise.
+ */
+export function regular(n: number, start = -90 - 180 / n): Vec2[] {
+  const pts: Vec2[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = ((start + (360 * i) / n) * Math.PI) / 180;
+    pts.push([0.5 + 0.5 * Math.cos(a), 0.5 + 0.5 * Math.sin(a)]);
+  }
+  return pts;
+}
+
+export const a4 = (): Vec2[] => portrait(1 / Math.SQRT2);
+export const letter = (): Vec2[] => portrait(8.5 / 11);
 /** A banknote-like strip, 156 × 66 mm. */
 export const bill = (): Vec2[] => rect(156 / 66);
-export const hexagon = (): Vec2[] => regular(6);
-export const pentagon = (): Vec2[] => regular(5);
+/** v0 at 0°. */
+export const hexagon = (): Vec2[] => regular(6, 0);
+/** v0 at the top (90°). */
+export const pentagon = (): Vec2[] => regular(5, 90);
 export const octagon = (): Vec2[] => regular(8);
 export const strip = (ratio: number): Vec2[] => rect(ratio);
 /** A circle approximated by a regular n-gon. */

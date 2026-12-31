@@ -6,7 +6,7 @@
 // stays where it was, and the layer order is solved by the Flat-Folder port
 // with a preference for each pair taken from the previous state.
 
-import { foldVertices, kawasaki, linesToCP, solveLayers } from './flatfolder';
+import { type CPGraph, foldVertices, kawasaki, linesToCP, solveLayers } from './flatfolder';
 import {
   type Affine,
   affineFrom,
@@ -144,6 +144,8 @@ export interface RebuildOptions {
   frame?: Affine;
   /** The step index for error messages. */
   step?: number;
+  /** Paper regions cut away by this step (added to the state's removed regions). */
+  removed?: Vec2[][];
 }
 
 export interface RebuildContext {
@@ -166,7 +168,8 @@ export interface RebuildContext {
 export const isFolded = (a: Assign): boolean => a === 'M' || a === 'V' || a === 'U';
 
 export function rebuild(prev: FlatState, creases: Crease[], opt: RebuildOptions): FlatState {
-  const G = linesToCP(creases.map((c) => [c.a, c.b]));
+  const removed = [...(prev.removed ?? []), ...(opt.removed ?? [])];
+  const G = removed.length ? prune(linesToCP(creases.map((c) => [c.a, c.b])), removed, opt.anchor) : linesToCP(creases.map((c) => [c.a, c.b]));
   const newest = G.EL.map((ls) => ls.reduce((m, i) => (i > m ? i : m), -1));
   // The newest source line on an edge wins, except that the sheet's boundary always stays a boundary.
   const EA: Assign[] = G.EL.map((ls, e) => (ls.some((i) => creases[i].as === 'B') ? 'B' : creases[newest[e]].as));
@@ -279,7 +282,66 @@ export function rebuild(prev: FlatState, creases: Crease[], opt: RebuildOptions)
     colourUp: prev.colourUp,
     step: prev.step,
     history: prev.history,
+    ...(removed.length ? { removed } : {}),
   };
+}
+
+/**
+ * Drops the faces that lie in cut-away regions, and every piece that is no
+ * longer joined to the anchor's piece (it fell off when the paper was cut).
+ * Pieces that fall off are added to `removed`, so later rebuilds drop them too.
+ */
+function prune(G: CPGraph, removed: Vec2[][], anchor: Vec2): CPGraph {
+  const inner = G.FV.map((F) => interiorPoint(F.map((v) => G.V[v])));
+  const keep = inner.map((p) => !removed.some((poly) => pointInPolygon(p, poly)));
+  let start = G.FV.findIndex((F, f) => keep[f] && pointInOrOn(anchor, F.map((v) => G.V[v])));
+  if (start < 0) start = keep.indexOf(true);
+  if (start < 0) throw new FoldError('the cut removes all of the paper');
+  const reach = new Array<boolean>(G.FV.length).fill(false);
+  const faceEdges: number[][] = G.FV.map(() => []);
+  G.EF.forEach((F, e) => F.forEach((f) => faceEdges[f].push(e)));
+  const stack = [start];
+  reach[start] = true;
+  while (stack.length) {
+    const f = stack.pop()!;
+    for (const e of faceEdges[f])
+      for (const g of G.EF[e])
+        if (!reach[g] && keep[g]) {
+          reach[g] = true;
+          stack.push(g);
+        }
+  }
+  G.FV.forEach((F, f) => {
+    if (keep[f] && !reach[f]) removed.push(F.map((v) => G.V[v]));
+  });
+  const fMap = new Map<number, number>();
+  const FV: number[][] = [];
+  G.FV.forEach((F, f) => {
+    if (reach[f]) {
+      fMap.set(f, FV.length);
+      FV.push(F);
+    }
+  });
+  const eKeep = G.EF.map((F) => F.some((f) => fMap.has(f)));
+  const vMap = new Map<number, number>();
+  const V: Vec2[] = [];
+  const useV = (v: number) => {
+    if (!vMap.has(v)) {
+      vMap.set(v, V.length);
+      V.push(G.V[v]);
+    }
+    return vMap.get(v)!;
+  };
+  const EV: [number, number][] = [];
+  const EL: number[][] = [];
+  const EF: number[][] = [];
+  G.EV.forEach(([a, b], e) => {
+    if (!eKeep[e]) return;
+    EV.push([useV(a), useV(b)]);
+    EL.push(G.EL[e]);
+    EF.push(G.EF[e].filter((f) => fMap.has(f)).map((f) => fMap.get(f)!));
+  });
+  return { V, EV, EL, FV: FV.map((F) => F.map(useV)), EF };
 }
 
 function composeFrame(frame: Affine, T: Affine): Affine {
@@ -364,4 +426,37 @@ export function mapFrame(s: FlatState, m: Affine): FlatState {
   };
   n.z = flip ? stackRanks(N, n.orders) : s.z;
   return n;
+}
+
+/** A triangle mesh of the faces (fan triangulation; faces of a crease pattern on a convex sheet are convex). */
+export interface FaceMesh {
+  /** Three vertex indices (into state.V / state.Vf) per triangle. */
+  tris: Uint32Array;
+  /** The face of every triangle. */
+  faceOf: Uint32Array;
+}
+
+const meshCache = new WeakMap<FlatState, FaceMesh>();
+
+export function faceMesh(s: FlatState): FaceMesh {
+  const hit = meshCache.get(s);
+  if (hit) return hit;
+  const tris: number[] = [];
+  const faceOf: number[] = [];
+  s.FV.forEach((F, f) => {
+    // Skip vertices with a straight angle so the fan has no zero-area triangles.
+    const P = F.filter((v, i) => {
+      const a = s.V[F[(i + F.length - 1) % F.length]];
+      const b = s.V[v];
+      const c = s.V[F[(i + 1) % F.length]];
+      return Math.abs(cross(sub(b, a), sub(c, b))) > 1e-12;
+    });
+    for (let i = 1; i + 1 < P.length; i++) {
+      tris.push(P[0], P[i], P[i + 1]);
+      faceOf.push(f);
+    }
+  });
+  const m = { tris: Uint32Array.from(tris), faceOf: Uint32Array.from(faceOf) };
+  meshCache.set(s, m);
+  return m;
 }

@@ -2,7 +2,7 @@
 // returns data; ops/apply.ts folds it.
 
 import type { Bi } from '../../../core/i18n';
-import type { CreaseSpec, FoldArgs, LayerSel, LineRef, Op, PointRef, StepDef, TagSelector, UseStep } from '../types';
+import type { CreaseSpec, CurveDef, FoldArgs, LayerSel, LineRef, Op, PointRef, StepDef, TagSelector, UseStep } from '../types';
 
 /** Use the steps of a base or another model (`use('origami.base.bird')`). */
 export const use = (id: string, upTo?: number): UseStep => (upTo === undefined ? { use: id } : { use: id, upTo });
@@ -15,7 +15,8 @@ export const mountain = (a: FoldArgs): Op => ({ op: 'mountain', ...a });
 /** Fold and unfold: a precrease. `as` is the fold that makes it (valley by default). */
 export const foldUnfold = (a: FoldArgs & { as?: 'valley' | 'mountain' }): Op => ({ op: 'foldUnfold', ...a });
 /** Unfold the folds of a step (default: the last fold). */
-export const unfold = (a: { step?: number; layers?: LayerSel } = {}): Op => ({ op: 'unfold', ...a });
+/** Undo the last fold (or the fold of `step`); `all: true` opens every fold. */
+export const unfold = (a: { step?: number; layers?: LayerSel; all?: boolean } = {}): Op => ({ op: 'unfold', ...a });
 export const turnOver = (a: { axis?: 'vertical' | 'horizontal' } = {}): Op => ({ op: 'turnOver', ...a });
 export const rotate = (a: { deg: number }): Op => ({ op: 'rotate', deg: a.deg });
 export const tag = (name: string, sel: TagSelector): Op => ({ op: 'tag', name, sel });
@@ -23,7 +24,7 @@ export const tag = (name: string, sel: TagSelector): Op => ({ op: 'tag', name, s
 export const insideReverse = (a: { flap?: string; line: LineRef; moving: PointRef; name?: string }): Op => ({ op: 'insideReverse', ...a });
 export const outsideReverse = (a: { flap?: string; line: LineRef; moving: PointRef; name?: string }): Op => ({ op: 'outsideReverse', ...a });
 /** Open a flap and press it flat; `line` is where both of its layers are creased (the squash line). */
-export const squash = (a: { moving: PointRef; line: LineRef; name?: string }): Op => ({ op: 'squash', ...a });
+export const squash = (a: { moving: PointRef; line: LineRef; hinge?: LineRef; spine?: LineRef; name?: string }): Op => ({ op: 'squash', ...a });
 /** Lift the top layer along `line`; its sides fold in along `sides` (precreased). */
 export const petal = (a: { moving: PointRef; line: LineRef; sides: [LineRef, LineRef]; name?: string }): Op => ({ op: 'petal', ...a });
 /** Three creases to one point (give each as L.through(a, b) with its two ends); the flap they free stands up and is flattened. */
@@ -36,6 +37,9 @@ export const openOut = (region: string): Op => ({ op: 'openOut', region });
 export const spreadSquash = (region: string): Op => ({ op: 'spreadSquash', region });
 /** Fold along the given creases at once (or every precrease, `'all-existing'`); `fixed` stays in place. */
 export const collapse = (a: { creases: CreaseSpec[] | 'all-existing'; fixed?: PointRef; order?: number; flatten?: CreaseSpec[] }): Op => ({ op: 'collapse', ...a });
-export const cut = (a: { from: PointRef; to: PointRef }): Op => ({ op: 'cut', ...a });
+/** A straight cut through every layer along `line`; the paper on the side of `keep` stays. */
+export const cut = (a: { line: LineRef; keep: PointRef }): Op => ({ op: 'cut', ...a });
+/** Score a curve on the flat sheet (curved-crease lessons); the sheet stays flat. */
+export const score = (a: { curve: CurveDef; as: 'valley' | 'mountain'; name?: string }): Op => ({ op: 'score', ...a });
 /** The repeat symbol: the step's folds are drawn once and marked to be repeated (the folds themselves are still written). */
 export const repeat = (a: { times?: number; behind?: boolean; note?: Bi } = {}): Op => ({ op: 'repeat', ...a });

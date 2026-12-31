@@ -17,8 +17,10 @@ export type Assign = 'B' | 'M' | 'V' | 'F' | 'U';
 
 // ── References (§4) ────────────────────────────────────────────────────────
 
-export type Corner = 'bl' | 'br' | 'tl' | 'tr';
-export type EdgeName = 'top' | 'bottom' | 'left' | 'right';
+/** Square-like corners by position, or any sheet vertex by index (`v0`, counter-clockwise; see sheet.ts). */
+export type Corner = 'bl' | 'br' | 'tl' | 'tr' | `v${number}`;
+/** Sides by position, or the sheet edge from vertex i to vertex i+1 (`e0`). */
+export type EdgeName = 'top' | 'bottom' | 'left' | 'right' | `e${number}`;
 
 /**
  * A point named by its meaning. Paper points (corner, mid, center, frac,
@@ -73,17 +75,25 @@ export interface FoldArgs {
   angle?: number;
   /** Names the new crease for later steps (L.crease(name)). */
   name?: string;
+  /** foldUnfold only: crease just the part of the line between these two points. */
+  from?: PointRef;
+  to?: PointRef;
+  /** Put the moving layers directly beneath this tagged flap instead of on top of the stack (tucking). */
+  under?: string;
 }
 
 /** A crease line of a collapse: the line, the layers it goes through, and optionally its assignment. */
 export interface CreaseSpec {
-  line: LineRef;
+  /** The crease line; may be left out when `from` and `to` are given (the line through them). */
+  line?: LineRef;
   layers?: LayerSel;
   /** Only the part of the line between these two points (default: across the selected layers). */
   from?: PointRef;
   to?: PointRef;
   /** Seen from the top of the current stack; the solver assigns it when left out. */
   assign?: 'M' | 'V';
+  /** Same as `assign`. */
+  mv?: 'M' | 'V';
   /** A point on the side of the line whose faces the crease goes through (selects the layers by connectivity). */
   side?: PointRef;
 }
@@ -92,7 +102,7 @@ export type Op =
   | ({ op: 'valley' } & FoldArgs)
   | ({ op: 'mountain' } & FoldArgs)
   | ({ op: 'foldUnfold'; as?: 'valley' | 'mountain' } & FoldArgs)
-  | { op: 'unfold'; step?: number; layers?: LayerSel }
+  | { op: 'unfold'; step?: number; layers?: LayerSel; all?: boolean }
   | { op: 'turnOver'; axis?: 'vertical' | 'horizontal' }
   | { op: 'rotate'; deg: number }
   | { op: 'tag'; name: string; sel: TagSelector }
@@ -108,8 +118,15 @@ export type Op =
   | { op: 'openOut'; region: string }
   | { op: 'spreadSquash'; region: string }
   | { op: 'collapse'; creases: CreaseSpec[] | 'all-existing'; fixed?: PointRef; order?: number; flatten?: CreaseSpec[] }
-  | { op: 'cut'; from: PointRef; to: PointRef }
+  | { op: 'cut'; line: LineRef; keep: PointRef; from?: PointRef; to?: PointRef }
+  | { op: 'score'; curve: CurveDef; as: 'valley' | 'mountain'; name?: string }
   | { op: 'repeat'; times?: number; behind?: boolean; note?: Bi };
+
+/** A curve scored on the flat sheet (curved-crease lessons); angles in degrees, counter-clockwise from +x. */
+export type CurveDef =
+  | { kind: 'arc'; center: PointRef; radius: number; from: number; to: number }
+  | { kind: 'circle'; center: PointRef; radius: number }
+  | { kind: 'polyline'; points: PointRef[] };
 
 // ── Steps and models (§3) ──────────────────────────────────────────────────
 
@@ -226,7 +243,10 @@ export type SheetShape = 'square' | 'rect' | 'a4' | 'letter' | 'bill' | 'hexagon
 
 export interface PaperDef {
   shape: SheetShape;
-  /** Width / height for 'rect' and 'strip'. */
+  /**
+   * Proportion of 'rect' and 'strip'. The sheet always lies along x with width 1 and height
+   * min(ratio, 1/ratio): `ratio: 0.125` and `ratio: 8` both give a strip 1 × 0.125.
+   */
   ratio?: number;
   /** Polygon for 'custom', in sheet units. */
   polygon?: Vec2[];
@@ -237,6 +257,8 @@ export interface PaperDef {
   kinds?: ('kami' | 'washi' | 'tant' | 'foil' | 'tissue-foil' | 'elephant-hide' | 'printer' | 'kraft' | 'card')[];
   /** Which side faces up at step 0 (default: the white back, 'white-up'). */
   start?: 'white-up' | 'colour-up';
+  /** The model cuts the paper (traditional slit models such as the connected cranes). */
+  cuts?: boolean;
 }
 
 export interface AlternativeDef {
@@ -245,7 +267,12 @@ export interface AlternativeDef {
   steps: Step[];
   difficulty: 1 | 2 | 3 | 4 | 5;
   note?: Bi;
-  expect?: ExpectDef;
+  blurb?: Bi;
+  minutes?: number;
+  /** Other paper for this version (merged over the model's paper). */
+  paper?: Partial<PaperDef>;
+  /** Required: the fold test compares the version's own result with it. */
+  expect: ExpectDef;
   final?: FinalDef;
 }
 
@@ -334,6 +361,8 @@ export type Tag = FlapTag | CreaseTag | VertexTag | RegionTag;
 export interface FlatState {
   /** The sheet outline, counter-clockwise, in paper coordinates. */
   sheet: Vec2[];
+  /** Paper regions cut away (convex polygons in paper coordinates); absent when nothing is cut. */
+  removed?: Vec2[][];
   creases: Crease[];
   V: Vec2[];
   EV: [number, number][];

@@ -4,7 +4,7 @@
 import { axiom1, axiom2, axiom3, axiom4, axiom5, axiom6, axiom7 } from './axioms';
 import { add, clipLineToConvex, dist, intersectLines, type Line, lineThrough, mul, near, pointInPolygon, reflect, side, sub } from './geom';
 import { facesAt, foldedPoly, paperPoly, paperToFolded } from './state';
-import { type EdgeName, FoldError, type FlatState, type LineRef, type PointRef, type Vec2 } from './types';
+import { type Corner, type EdgeName, FoldError, type FlatState, type LineRef, type PointRef, type Vec2 } from './types';
 
 /** A resolved line: infinite, with a segment when the reference has two ends. */
 export interface RLine extends Line {
@@ -13,6 +13,11 @@ export interface RLine extends Line {
 
 function sheetEdge(s: FlatState, e: EdgeName): [Vec2, Vec2] {
   const P = s.sheet;
+  if (e[0] === 'e') {
+    const i = Number(e.slice(1));
+    if (!Number.isInteger(i) || i < 0 || i >= P.length) throw new FoldError(`edge '${e}' does not exist: the sheet has ${P.length} edges`);
+    return [P[i], P[(i + 1) % P.length]];
+  }
   let best = 0;
   let bestV = -Infinity;
   for (let i = 0; i < P.length; i++) {
@@ -33,7 +38,12 @@ function sheetEdge(s: FlatState, e: EdgeName): [Vec2, Vec2] {
   return swap ? [b, a] : [a, b];
 }
 
-function corner(s: FlatState, c: 'bl' | 'br' | 'tl' | 'tr'): Vec2 {
+function corner(s: FlatState, c: Corner): Vec2 {
+  if (c[0] === 'v') {
+    const i = Number(c.slice(1));
+    if (!Number.isInteger(i) || i < 0 || i >= s.sheet.length) throw new FoldError(`corner '${c}' does not exist: the sheet has ${s.sheet.length} corners`);
+    return s.sheet[i];
+  }
   const sx = c[1] === 'r' ? 1 : -1;
   const sy = c[0] === 't' ? 1 : -1;
   let best = s.sheet[0];
@@ -73,6 +83,35 @@ export function paperPoint(s: FlatState, p: PointRef): Vec2 | undefined {
       const t = s.tags[p.tag];
       if (t?.kind === 'vertex') return t.p;
       return undefined;
+    }
+    case 'on': {
+      // On a line of the flat sheet (an edge, a diagonal, or through two paper points): a paper point.
+      const l = paperLine(s, p.line);
+      if (!l) return undefined;
+      return [l[0][0] + (l[1][0] - l[0][0]) * p.t, l[0][1] + (l[1][1] - l[0][1]) * p.t];
+    }
+    case 'intersect': {
+      const a = paperLine(s, p.a);
+      const b = paperLine(s, p.b);
+      if (!a || !b) return undefined;
+      return intersectLines(lineThrough(a[0], a[1]), lineThrough(b[0], b[1])) ?? undefined;
+    }
+    default:
+      return undefined;
+  }
+}
+
+/** The paper segment a line of the flat sheet names: an edge, a diagonal, or the line through two paper points. */
+export function paperLine(s: FlatState, l: LineRef): [Vec2, Vec2] | undefined {
+  switch (l.k) {
+    case 'edge':
+      return sheetEdge(s, l.e);
+    case 'diag':
+      return l.d === 'a' ? [corner(s, 'bl'), corner(s, 'tr')] : [corner(s, 'br'), corner(s, 'tl')];
+    case 'O1': {
+      const a = paperPoint(s, l.p);
+      const b = paperPoint(s, l.q);
+      return a && b ? [a, b] : undefined;
     }
     default:
       return undefined;
