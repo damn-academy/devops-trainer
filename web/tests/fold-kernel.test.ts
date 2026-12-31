@@ -7,7 +7,7 @@ import { silhouette } from '../src/engine/fold/check/shape';
 import { collisions, convexOverlap, flatPose, rigidPose } from '../src/engine/fold/collide';
 import { area, lineAngle, lineThrough, reflect, side } from '../src/engine/fold/geom';
 import { applyOp } from '../src/engine/fold/ops/apply';
-import { collapse, foldUnfold, insideReverse, mountain, petal, squash, tag, turnOver, valley } from '../src/engine/fold/ops';
+import { collapse, foldUnfold, insideReverse, mountain, petal, rabbitEar, squash, tag, turnOver, valley } from '../src/engine/fold/ops';
 import { L, P } from '../src/engine/fold/refs';
 import { facesAt, initialState } from '../src/engine/fold/state';
 import type { FlatState, Op, PaperDef, Vec2 } from '../src/engine/fold/types';
@@ -232,5 +232,29 @@ describe('fold kernel: requests of the model packages', () => {
     const s2 = applyOp(s1, valley({ line: L.diag('a'), moving: P.now(0.3, 0.6) }), 1).state;
     const xs = s2.Vf.map((p) => p[0] - p[1]);
     expect(Math.max(...xs)).toBeGreaterThan(0.99);
+  });
+});
+
+describe('fold kernel: rabbit ear (P3)', () => {
+  const r2 = Math.SQRT2;
+  const I: Vec2 = [(r2 + 1) / (2 + r2), 1 / (2 + r2)];
+  const ear = (moving: Parameters<typeof rabbitEar>[0]['moving']) =>
+    rabbitEar({ moving, lines: [L.through(P.paper(0, 0), P.paper(...I)), L.through(P.paper(1, 0), P.paper(...I)), L.through(P.paper(1, 1), P.paper(...I))] });
+  const cornerMoved = (s: FlatState, c: Vec2) => {
+    const v = s.V.findIndex((p) => Math.hypot(p[0] - c[0], p[1] - c[1]) < 1e-6);
+    return Math.hypot(s.Vf[v][0] - c[0], s.Vf[v][1] - c[1]) > 0.1;
+  };
+  it('folds a single-layer triangle: the corner nearest the moving point becomes the ear', () => {
+    const s0 = initialState({ shape: 'custom', polygon: [[0, 0], [1, 0], [1, 1]], sizeCm: [15, 15], front: 'paper.red', back: 'paper.white' });
+    const s = applyOp(s0, ear(P.now(0.9, 0.3)), 0).state;
+    expect(cornerMoved(s, [1, 0])).toBe(true);
+    expect(cornerMoved(s, [0, 0])).toBe(false);
+    expect(cornerMoved(s, [1, 1])).toBe(false);
+  });
+  it('folds a square folded along its diagonal (two layers)', () => {
+    let s = applyOp(initialState(PAPER), valley({ line: L.diag('a'), moving: P.corner('tl') }), 0).state;
+    s = applyOp(s, ear(P.now(0.9, 0.3)), 1).state;
+    expect(s.FV.length).toBe(8);
+    expect(cornerMoved(s, [1, 0])).toBe(true);
   });
 });

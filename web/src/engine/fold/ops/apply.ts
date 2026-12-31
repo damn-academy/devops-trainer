@@ -23,6 +23,7 @@ import {
   mid,
   mul,
   near,
+  segDistance,
   perp,
   pointInOrOn,
   pointInPolygon,
@@ -863,9 +864,34 @@ function rabbitEarOp(s: FlatState, op: Extract<Op, { op: 'rabbitEar' }>, stepIdx
       });
     }
   }
-  const added: Crease[] = [];
+  // Three creases cannot meet flat at one point: the ear also needs the crease from the common
+  // point perpendicular to a side of the triangle (the flap's hinge). It goes to the side opposite
+  // the third line's corner first; the other sides are tried if that does not fold.
+  const segs = lines.map((l) => l.seg!);
+  const ends = segs.flat();
+  const centre = ends.find((p) => segs.every((sg) => near(sg[0], p, 1e-6) || near(sg[1], p, 1e-6)));
+  const fourths: { p: Vec2; d: Vec2; seg: [Vec2, Vec2] }[] = [];
+  if (centre) {
+    const corner = segs.map((sg) => (near(sg[0], centre, 1e-6) ? sg[1] : sg[0]));
+    // The ear is the corner nearest the moving point; its hinge lies on one of the ear's own sides.
+    const ear = [0, 1, 2].sort((i, j) => dist(corner[i], q) - dist(corner[j], q))[0];
+    const sides: [number, number][] = [[ear, (ear + 1) % 3], [ear, (ear + 2) % 3]];
+    sides.sort((x, y) => segDistance(q, corner[x[0]], corner[x[1]]) - segDistance(q, corner[y[0]], corner[y[1]]));
+    sides.push([(ear + 1) % 3, (ear + 2) % 3]);
+    for (const [i0, j0] of sides) {
+      const a0 = corner[i0];
+      const b0 = corner[j0];
+      const ab = sub(b0, a0);
+      const t = ((centre[0] - a0[0]) * ab[0] + (centre[1] - a0[1]) * ab[1]) / (ab[0] * ab[0] + ab[1] * ab[1]);
+      const foot = add(a0, mul(ab, t));
+      if (dist(foot, centre) < 1e-9) continue;
+      fourths.push({ ...lineThrough(centre, foot), seg: [centre, foot] });
+    }
+  }
   const aff = faceAffines(s);
-  for (const l of lines) {
+  const creasesOn = (ls: { p: Vec2; d: Vec2; seg?: [Vec2, Vec2] }[]): Crease[] => {
+  const added: Crease[] = [];
+  for (const l of ls) {
     const [p0, p1] = l.seg!;
     for (const f of faces) {
       const seg = clipLineToConvex(l, foldedPoly(s, f));
@@ -880,8 +906,21 @@ function rabbitEarOp(s: FlatState, op: Extract<Op, { op: 'rabbitEar' }>, stepIdx
       added.push({ a: applyA(inv, add(p0, mul(l.d, a))), b: applyA(inv, add(p0, mul(l.d, b))), as: 'U', step: stepIdx });
     }
   }
+  return added;
+  };
   const anchor = largestFacePoint(s);
-  const next = rebuild(s, [...s.creases, ...added], { anchor, step: stepIdx, prefer: (f, g, ctx) => oldOrder(ctx, ctx.parent[f], ctx.parent[g]) });
+  const prefer: Pref = (f, g, ctx) => oldOrder(ctx, ctx.parent[f], ctx.parent[g]);
+  let next: FlatState | undefined;
+  let err: unknown;
+  for (const extra of [...fourths.map((x) => [x]), []]) {
+    try {
+      next = rebuild(s, [...s.creases, ...creasesOn([...lines, ...extra])], { anchor, step: stepIdx, prefer });
+      break;
+    } catch (e) {
+      err = e;
+    }
+  }
+  if (!next) throw err;
   const marks: Mark[] = lines.map((l, i) => ({ symbol: i === 2 ? 'mountain-line' : 'valley-line', a: l.seg![0], b: l.seg![1] }) as Mark);
   marks.push({ symbol: 'rabbit-ear', a: q, b: lines[2].seg![1], label: bi('«Заячье ухо»: три складки сходятся в одной точке, клапан встаёт и ложится набок.', 'Rabbit ear: three creases meet at one point; the flap stands up and lies to one side.') });
   return { state: finish(s, next, stepIdx, anchor, s.tags), plan: { marks, anim: { kind: 'solver' }, words: bi('Сложите «заячье ухо»', 'Rabbit-ear fold') } };
