@@ -173,7 +173,60 @@ const pick = <T>(ls: T[], i: number | undefined, what: string): T => {
   return ls[k];
 };
 
+/**
+ * How far a fold line may pass from a folded vertex and still be taken as running through it.
+ * A line given by rounded coordinates (five decimals) misses a flap tip by a few millionths,
+ * which leaves a sliver crease next to the tip that cannot fold flat (P1, item 18).
+ */
+const LINE_SNAP = 1e-5;
+
+/** Moves a line onto the folded vertices it nearly passes through. */
+function snapLine(s: FlatState, l: RLine): RLine {
+  const near: Vec2[] = [];
+  let off = false;
+  for (const q of s.Vf) {
+    const d = Math.abs(side(l, q));
+    if (d >= LINE_SNAP) continue;
+    if (d > 1e-9) off = true;
+    near.push(q);
+  }
+  if (!off) return l;
+  const t = (q: Vec2) => (q[0] - l.p[0]) * l.d[0] + (q[1] - l.p[1]) * l.d[1];
+  near.sort((x, y) => t(x) - t(y));
+  const a = near[0];
+  const b = near[near.length - 1];
+  let ln: Line;
+  // Two snapped points close together would turn the line too far elsewhere, so they only shift it.
+  if (dist(a, b) > 0.1) {
+    ln = lineThrough(a, b);
+    if (ln.d[0] * l.d[0] + ln.d[1] * l.d[1] < 0) ln = { p: ln.p, d: [-ln.d[0], -ln.d[1]] };
+  } else ln = { p: a, d: l.d };
+  const onto = (q: Vec2): Vec2 => add(ln.p, mul(ln.d, (q[0] - ln.p[0]) * ln.d[0] + (q[1] - ln.p[1]) * ln.d[1]));
+  return l.seg ? { ...ln, seg: [onto(l.seg[0]), onto(l.seg[1])] } : ln;
+}
+
+let snapping = false;
+
+/**
+ * Runs `f` with fold lines snapped onto the folded vertices they nearly pass through.
+ * The kernel uses it only to retry an operation that failed with the exact lines.
+ */
+export function withLineSnap<T>(f: () => T): T {
+  const was = snapping;
+  snapping = true;
+  try {
+    return f();
+  } finally {
+    snapping = was;
+  }
+}
+
 export function resolveLine(s: FlatState, l: LineRef): RLine {
+  const r = resolveLineExact(s, l);
+  return snapping ? snapLine(s, r) : r;
+}
+
+function resolveLineExact(s: FlatState, l: LineRef): RLine {
   switch (l.k) {
     case 'edge':
     case 'diag': {

@@ -157,11 +157,13 @@ function svgOf(id: string, s: FlatState, expectSil: Vec2[] | undefined, motion: 
 }
 
 /** Runs the fold test on a model or one of its alternatives. */
-// Reverse folds the kernel cannot yet place on the right side of the layers (requests.md, P0 answers):
-// an outside reverse whose mirrored spine falls inside the stationary layers becomes a plain fold
-// (dolphin, whale), and stacks with tips folded behind or flaps closed into a loop are split into
-// halves wrongly (snowdrop, the v2 dragon and dinosaur). Every other reverse fold must pass the check.
-const REVERSE_PENDING = new Set(['origami.model.snowdrop', 'origami.model.dolphin', 'origami.model.whale', 'origami.model.cinder-dragon.v2', 'origami.model.pebble-dinosaur.v2']);
+// Models whose reverse folds land on the wrong side of the layers (requests.md, P0 answers): an
+// outside reverse whose mirrored spine falls inside the stationary layers is a plain fold (dolphin,
+// whale), and stacks with tips folded behind or flaps closed into a loop are split into halves
+// wrongly (snowdrop, the v2 dragon). The kernel now refuses such a reverse fold, so
+// these models are expected to fail until their owners redesign the step; a pending model that
+// starts to pass fails the run, so the list stays current.
+const REVERSE_PENDING = new Set(['origami.model.snowdrop', 'origami.model.dolphin', 'origami.model.whale', 'origami.model.cinder-dragon.v2']);
 
 function foldTest(m: ModelDef, alt?: AlternativeDef): Row {
   const failures: string[] = [];
@@ -380,13 +382,13 @@ describe('origami models: every diagram folds (§9)', () => {
     expect(twice, `model ids defined more than once: ${twice.join(', ')}`).toEqual([]);
   });
   for (const m of models) {
-    it(m.id, () => {
+    (REVERSE_PENDING.has(m.id) ? it.fails : it)(m.id, () => {
       const r = foldTest(m);
       rows.push(r);
       expect(r.failures).toEqual([]);
     });
     for (const alt of m.alternatives ?? [])
-      it(`${m.id} / ${alt.id}`, () => {
+      (REVERSE_PENDING.has(alt.id) ? it.fails : it)(`${m.id} / ${alt.id}`, () => {
         const r = foldTest(m, alt);
         rows.push(r);
         expect(r.failures).toEqual([]);
