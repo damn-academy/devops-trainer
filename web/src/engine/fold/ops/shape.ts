@@ -187,6 +187,8 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
   const theta0 = Float64Array.from(flat, (t, h) => (t ? probe.measuredOf(h, t) : t));
   const target = Float64Array.from(theta0);
   const changed = new Uint8Array(target.length);
+  // Hinges a `fold` shaping names: only those get the limit against swinging through.
+  const named = new Uint8Array(target.length);
   const faceL = (h: number) => s.EF[mesh.edge[h]][0];
   const faceR = (h: number) => s.EF[mesh.edge[h]][1];
   const openBy = (h: number, deg: number) => {
@@ -262,6 +264,7 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
         target[h] = -deg * DEG;
       }
       changed[h] = 1;
+      named[h] = 1;
       hit++;
     });
     if (!hit) throw new Error(`shaping fold: no crease of the pattern lies on ${typeof sh.crease === 'string' ? `"${sh.crease}"` : 'the given segment'}`);
@@ -269,6 +272,10 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
   // Keep a little gap at the folds a shaping changed, so stacked layers stay apart.
   for (let h = 0; h < target.length; h++) if (changed[h]) target[h] = Math.max(-Math.PI * 0.985, Math.min(Math.PI * 0.985, target[h]));
   const sim2 = new Sim(simInput(mesh, start, theta0));
+  // A crease the shaping folds almost flat may close, but its moving layer must not swing
+  // through the layer it closes onto: the solver alone sees only angles, and a wrapped corner
+  // pressed by the paper around it would end on the outer side of its wall.
+  for (let h = 0; h < target.length; h++) if (named[h] && Math.abs(target[h]) > (160 * Math.PI) / 180) sim2.setLimit(h, Math.max(Math.PI - 0.002, Math.abs(theta0[h])));
   // Crease angles move whole walls and gussets a long way: those solves ramp in more stages
   // and run until the angles arrive, not only until the sheet slows down.
   const rigid = (shaping as Shaping[]).some((x) => x.kind === 'fold');

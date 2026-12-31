@@ -386,3 +386,42 @@ describe('fold.sim helpers', () => {
     expect(scoreCurve([[0.3, 0.3], [0.5, 0.5]]).score).toBe(0);
   });
 });
+
+describe('shaping keeps folded layers on their side', () => {
+  it('raises the deep masu with every wall coloured outside (R-B3D-2)', async () => {
+    const { timeline } = await import('../src/engine/fold/seq');
+    const { masuDeep } = await import('../src/blocks/origami/models/boxes/masu-deep');
+    const end = timeline(masuDeep).final;
+    const p = shapePose(end, masuDeep.final!.shaping as Parameters<typeof shapePose>[1]);
+    const n = p.positions.length / 3;
+    const c = [0, 1, 2].map((k) => {
+      let lo = Infinity, hi = -Infinity;
+      for (let i = 0; i < n; i++) { lo = Math.min(lo, p.positions[3 * i + k]); hi = Math.max(hi, p.positions[3 * i + k]); }
+      return (lo + hi) / 2;
+    });
+    // For each wall (by its outward direction), the outermost triangle's outer side.
+    const outer = new Map<number, { off: number; start: boolean }>();
+    for (let t = 0; t < p.tris.length / 3; t++) {
+      const v = [0, 1, 2].map((k) => { const i = 3 * p.tris[3 * t + k]; return [p.positions[i], p.positions[i + 1], p.positions[i + 2]]; });
+      const e1 = v[1].map((x, k) => x - v[0][k]), e2 = v[2].map((x, k) => x - v[0][k]);
+      const nrm = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+      const len = Math.hypot(...nrm);
+      if (len < 1e-9 || Math.abs(nrm[2] / len) > 0.3) continue;
+      const g = [0, 1, 2].map((k) => (v[0][k] + v[1][k] + v[2][k]) / 3 - c[k]);
+      const dot = (nrm[0] * g[0] + nrm[1] * g[1] + nrm[2] * g[2]) / len;
+      const off = Math.abs(dot);
+      const out = dot > 0 ? nrm.map((x) => x / len) : nrm.map((x) => -x / len);
+      const dir = Math.round(Math.atan2(out[1], out[0]) / (Math.PI / 2)) & 3;
+      // The triangle's counter-clockwise side (in paper coordinates) shows the starting side.
+      const Q = [0, 1, 2].map((k) => p.paper[p.tris[3 * t + k]]);
+      const paperCcw = (Q[1][0] - Q[0][0]) * (Q[2][1] - Q[0][1]) - (Q[1][1] - Q[0][1]) * (Q[2][0] - Q[0][0]) > 0;
+      const startOut = paperCcw === dot > 0;
+      const cur = outer.get(dir);
+      if (!cur || off > cur.off) outer.set(dir, { off, start: startOut });
+    }
+    expect(outer.size).toBe(4);
+    // The white side faced up at step 0 and ends inside the box, so every wall shows the other side outside.
+    const sides = [...outer.values()].map((o) => o.start);
+    expect(new Set(sides).size).toBe(1);
+  });
+});

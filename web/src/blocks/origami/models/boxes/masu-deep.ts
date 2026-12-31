@@ -133,18 +133,13 @@ export const masuDeep: ModelDef = {
       check: bi('Лист снова похож на квадрат с двумя острыми концами.', 'The sheet looks like a square with two pointed ends again.'),
     },
     {
-      do: [collapse({ creases: [{ line: L.crease('w-bl'), assign: 'V' }], fixed: P.center() })],
+      // Both sides fold in one collapse, as in the masu: folded one after the other, the second
+      // side turns the first side's blintz corner outside it, and the raised wall would show its
+      // white side outside.
+      do: [collapse({ creases: [{ line: L.crease('w-bl'), assign: 'V' }, { line: L.crease('w-tr'), assign: 'V' }], fixed: P.center() })],
       say: bi(
-        'Сложите одну из сторон с загнутым уголком по ближней складке, к середине.',
-        'Fold one of the sides with a folded corner to the middle along the nearer crease.',
-      ),
-      check: bi('Сложенная сторона легла на среднюю полосу и закрыла её целиком.', 'The folded side lies on the middle strip and covers it completely.'),
-    },
-    {
-      do: [collapse({ creases: [{ line: L.crease('w-tr'), assign: 'V' }], fixed: P.center() })],
-      say: bi(
-        'Сложите вторую сторону так же, поверх первой. Теперь поднимите две длинные стенки и разведите торцы: острый конец каждого торца заведите через край внутрь и прижмите ко дну. В двух противоположных углах уголок ложится на торец, а в двух других на длинную стенку, иначе в высокой коробке уголки упрутся друг в друга.',
-        'Fold the second side the same way, on top of the first. Now raise the two long walls and open out the ends: bring the pointed end of each over the rim into the box and press it onto the bottom. In two opposite corners the corner flap lies against the end wall, and in the other two against the long wall; otherwise the corner flaps of a tall box would run into each other.',
+        'Сложите к середине обе стороны с загнутыми уголками, каждую по ближней складке: сначала одну, потом вторую поверх неё. Уголки блинчика остаются внутри, между сложенной стороной и средней полосой. Теперь поднимите две длинные стенки и разведите торцы: острый конец каждого торца заведите через край внутрь и прижмите ко дну. В двух противоположных углах уголок ложится на торец, а в двух других на длинную стенку, иначе в высокой коробке уголки упрутся друг в друга.',
+        'Fold both sides with the folded corners to the middle, each along its nearer crease: first one, then the other on top of it. The blintz corners stay inside, between each folded side and the middle strip. Now raise the two long walls and open out the ends: bring the pointed end of each over the rim into the box and press it onto the bottom. In two opposite corners the corner flap lies against the end wall, and in the other two against the long wall; otherwise the corner flaps of a tall box would run into each other.',
       ),
       check: bi('Коробка стоит ровно, её высота равна ширине, а острые концы лежат на дне и сходятся в центре.', 'The box stands level, its height equals its width, and the pointed ends lie on the bottom and meet at the centre.'),
     },
