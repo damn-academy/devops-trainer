@@ -1,10 +1,11 @@
 // Exam model: a sailfish in profile from a kite folded in half, with the tail
-// raised by an outside reverse fold. Hidden from the catalogue (R-P14-1); used by
+// raised by an inside reverse fold: the folded axis is the belly, so the tail
+// can only rise between the two halves of the body. Hidden from the catalogue (R-P14-1); used by
 // the final exam, part A (predict three steps in a row, see roles.ts).
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { foldUnfold, mountain, outsideReverse, valley } from '../../../../engine/fold/ops';
+import { foldUnfold, insideReverse, mountain, valley } from '../../../../engine/fold/ops';
 import { O1, O2, O3, O4 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
@@ -21,17 +22,17 @@ export const examSailfish: ModelDef = {
   id: 'origami.model.exam-sailfish',
   title: bi('Рыба-парусник', 'Sailfish'),
   blurb: bi(
-    'Рыба в профиль: острый угол воздушного змея становится длинным носом, верхний край высоким спинным плавником, а хвост поднимается обратной складкой наружу.',
-    'A fish in profile: the sharp corner of the kite becomes the long bill, the top edge a tall dorsal fin, and the tail rises with an outside reverse fold.',
+    'Рыба в профиль: острый угол воздушного змея становится длинным носом, верхний край высоким спинным плавником, а хвост поднимается обратной складкой внутрь.',
+    'A fish in profile: the sharp corner of the kite becomes the long bill, the top edge a tall dorsal fin, and the tail rises with an inside reverse fold.',
   ),
   origin: { kind: 'course', note: bi('Модель придумана для экзамена курса.', 'Designed for the course exam.'), sources: [] },
   designNote: bi(
-    'Модель построена от воздушного змея, сложенного пополам по оси: острый угол в 22,5° дал нос, а хвост поднят обратной складкой наружу по линии под углом 67,5° к оси. Перед выпуском её сравнивают по названию предмета с базой моделей Гилада Аарони (https://www.giladorigami.com); автоматический доступ к базе закрыт, поэтому сверку делает рецензент прав.',
-    'Built from a kite folded in half along its axis: the 22.5° corner gives the bill, and the tail is raised with an outside reverse fold along a line at 67.5° to the axis. Before release it is compared by subject name with the Gilad Aharoni origami database (https://www.giladorigami.com); the database refuses automated access, so the rights reviewer does the comparison.',
+    'Модель построена от воздушного змея, сложенного пополам по оси: острый угол в 22,5° дал нос, а хвост поднят обратной складкой внутрь по линии под углом 67,5° к оси. Перед выпуском её сравнивают по названию предмета с базой моделей Гилада Аарони (https://www.giladorigami.com); автоматический доступ к базе закрыт, поэтому сверку делает рецензент прав.',
+    'Built from a kite folded in half along its axis: the 22.5° corner gives the bill, and the tail is raised with an inside reverse fold along a line at 67.5° to the axis. Before release it is compared by subject name with the Gilad Aharoni origami database (https://www.giladorigami.com); the database refuses automated access, so the rights reviewer does the comparison.',
   ),
   catalog: {
     category: 'animals', hidden: true, tags: ['exam', 'fish', 'sea', 'kite'], occasions: ['children'],
-    sheets: 1, bases: ['origami.base.kite'], techniques: ['origami.mountain', 'origami.outside-reverse'],
+    sheets: 1, bases: ['origami.base.kite'], techniques: ['origami.mountain', 'origami.inside-reverse'],
   },
   paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.blue', back: 'paper.white', kinds: ['kami'] },
   difficulty: 2,
@@ -84,19 +85,19 @@ export const examSailfish: ModelDef = {
       ],
     },
     {
-      do: [outsideReverse({ line: TAIL_LINE, moving: P.corner('tr') })],
+      do: [insideReverse({ line: TAIL_LINE, moving: P.corner('tr') })],
       say: bi(
-        'Выверните хвост наружу по линии, которая идёт от кончиков клапанов на оси к верхнему краю под углом. Слои хвоста раскрываются и охватывают тело снаружи, а сам хвост встаёт вверх.',
-        'Outside-reverse-fold the tail along the line that runs at an angle from the tips of the flaps on the axis to the top edge. The layers of the tail open, wrap round the body from outside, and the tail stands straight up.',
+        'Выверните хвост внутрь по линии, которая идёт от кончиков клапанов на оси к верхнему краю под углом. Сложенная ось хвоста продавливается между половинами тела, и хвост встаёт вверх, спрятав свои слои между слоями тела.',
+        'Inside-reverse-fold the tail along the line that runs at an angle from the tips of the flaps on the axis to the top edge. The folded axis of the tail is pushed in between the halves of the body, and the tail stands straight up with its layers between the layers of the body.',
       ),
-      check: bi('Хвост стоит вертикально и поднимается над верхним краем рыбы, а его слои лежат снаружи тела.', 'The tail stands vertically and rises above the top edge of the fish, and its layers lie outside the body.'),
+      check: bi('Хвост стоит вертикально и поднимается над верхним краем рыбы, а его слои лежат между слоями тела.', 'The tail stands vertically and rises above the top edge of the fish, and its layers lie between the layers of the body.'),
       mistakes: [
         {
-          do: [outsideReverse({ line: O1(P.corner('tl'), P.now(0.92, 1)), moving: P.corner('tr') })],
+          do: [insideReverse({ line: O1(P.corner('tl'), P.now(0.92, 1)), moving: P.corner('tr') })],
           why: bi('Линия хвоста почти поперёк тела, и хвост завалился назад. Линию ведут к точке верхнего края, которая отстоит от хвоста дальше.', 'The tail line runs almost across the body, so the tail falls back. Run the line to a point of the top edge further from the tail.'),
         },
         {
-          do: [outsideReverse({ line: O4(P.corner('tl'), AXIS), moving: P.corner('tr') })],
+          do: [insideReverse({ line: O4(P.corner('tl'), AXIS), moving: P.corner('tr') })],
           why: bi('Линия прошла поперёк оси, и хвост лёг на тело, не поднявшись над ним. Линия хвоста наклонена: она идёт к точке верхнего края ближе к хвосту.', 'The line runs across the axis, and the tail lies on the body without rising above it. The tail line leans: it goes to a point of the top edge closer to the tail.'),
         },
       ],
