@@ -243,7 +243,7 @@ def __cost_probes(src, fn, seed, count, maxn, mode='find'):
         limit = _math.ceil(_math.log2(n + 1))
         shelf = [Item(v) for v in vals]
         _reset()
-        args = 'shelf = ' + repr(vals) + ', code = ' + repr(target)
+        args = fn + '(' + repr(vals) + ', ' + repr(target) + ')'
         try:
             got = f(shelf, target)
         except BaseException as e:
@@ -453,24 +453,31 @@ const out = (t: LayerTest, title: Bi, cases: CaseReport[], total: number, extra:
 };
 
 const noFn = (fn: string): Bi => bi(`В программе нет функции \`${fn}\`. Проверка вызывает функцию с этим именем: верните её определение \`def ${fn}(...)\`.`, `The program has no function \`${fn}\`. The check calls a function with this name: put back its definition \`def ${fn}(...)\`.`);
-const crashed = (err: unknown): Bi => bi(`Программа завершилась ошибкой: ${err}.`, `The program ended with an error: ${err}.`);
+const crashed = (err: unknown): Bi =>
+  /TimeLimit/.test(String(err))
+    ? bi('Программа не уложилась в отведённое время: на больших входах она делает слишком много работы.', 'The program ran out of its time limit: on large inputs it does too much work.')
+    : bi(`Программа завершилась ошибкой: ${err}.`, `The program ended with an error: ${err}.`);
+const plural = (n: number, one: string, few: string, many: string) => {
+  const d = n % 10, dd = n % 100;
+  return d === 1 && dd !== 11 ? one : d >= 2 && d <= 4 && (dd < 12 || dd > 14) ? few : many;
+};
 
 async function probes(test: LayerTest, api: LayerApi): Promise<TestReport> {
   const t = test as ProbesTest;
-  const title = bi('Поиск на случайных полках и число просмотренных коробок', 'Search on random shelves and the number of boxes looked at');
+  const title = bi('Поиск в случайных упорядоченных списках и число просмотренных элементов', 'Search in random sorted lists and the number of elements looked at');
   const r = await callJs<[string, number, ...unknown[]]>(api, '__cost_probes', [api.src, t.fn, testSeed(api.seed, t.id), t.count, t.maxn, t.mode ?? 'find']);
   if (!r.ok) return out(t, title, [{ pass: false, ...(r.error ? { error: r.error } : {}) }], 1);
   const [status, done, ...rest] = r.v;
-  if (status === 'ok') return out(t, title, [{ pass: true, say: bi(`Все ${done} полок пройдены; больше всего коробок за один поиск: ${rest[0]}.`, `All ${done} shelves passed; the most boxes looked at in one search: ${rest[0]}.`) }], 1);
+  if (status === 'ok') return out(t, title, [{ pass: true, say: bi(`Все ${done} случайных списков пройдены; больше всего элементов за один поиск: ${rest[0]}.`, `All ${done} random lists passed; the most elements looked at in one search: ${rest[0]}.`) }], 1);
   if (status === 'nofn') return out(t, title, [{ pass: false, say: noFn(t.fn) }], 1);
   if (status === 'error') return out(t, title, [{ pass: false, say: crashed(rest[0]) }], 1);
   const [args, why, got, want, looks, limit] = rest as [string, string, string, number, number, number];
   const say =
     why === 'error'
-      ? bi(`На полке ${args} функция завершилась ошибкой: ${got}.`, `On the shelf ${args} the function ended with an error: ${got}.`)
+      ? bi(`Вызов ${args} завершился ошибкой: ${got}.`, `The call ${args} ended with an error: ${got}.`)
       : why === 'wrong'
-        ? bi(`На полке ${args} функция вернула ${got}, а нужно ${want}. Проверьте границы lo и hi и случай, когда искомого значения на полке нет.`, `On the shelf ${args} the function returned ${got}, but ${want} is needed. Check the bounds lo and hi and the case when the value is not on the shelf.`)
-        : bi(`На полке ${args} ответ верный, но функция заглянула в ${looks} коробок, а двоичному поиску хватает ${limit}: на полке из n коробок это ⌈log₂(n + 1)⌉. Похоже, она просматривает коробки по очереди или не отбрасывает половину.`, `On the shelf ${args} the answer is right, but the function looked into ${looks} boxes, while binary search needs at most ${limit}: on a shelf of n boxes that is ⌈log₂(n + 1)⌉. It seems to look at the boxes one by one or not to throw away half.`);
+        ? bi(`Вызов ${args} вернул ${got}, а нужно ${want}. Проверьте границы lo и hi и случай, когда искомого значения в списке нет.`, `The call ${args} returned ${got}, but ${want} is needed. Check the bounds lo and hi and the case when the value is not in the list.`)
+        : bi(`Вызов ${args} вернул верный ответ, но заглянул в ${looks} ${plural(looks, 'элемент', 'элемента', 'элементов')} списка, а двоичному поиску хватает ${limit}: в списке из n элементов это ⌈log₂(n + 1)⌉. Похоже, функция просматривает элементы по очереди или не отбрасывает половину.`, `The call ${args} returned the right answer but looked at ${looks} elements of the list, while binary search needs at most ${limit}: in a list of n elements that is ⌈log₂(n + 1)⌉. It seems the function looks at the elements one by one or does not throw away half.`);
   return out(t, title, [{ pass: false, ...(api.exam ? {} : { args }), say }], 1);
 }
 
