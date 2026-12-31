@@ -177,9 +177,9 @@ describe('the explainer, the picture question and the player modes', () => {
     const lp = document.createElement('div');
     const loopDone = { n: 0 };
     const m2 = playerWidget.mount(lp, { model: 'origami.model.cup', mode: 'loop' }, ctxOf([], loopDone));
+    for (let k = 0; k < 40 && !lp.querySelector('.fold-loop'); k++) await settle();
     expect(loopDone.n).toBe(1);
     expect(lp.querySelector('.fold-loop-caption')!.textContent).not.toBe('');
-    for (let k = 0; k < 40 && !lp.querySelector('.fold-loop'); k++) await settle();
     expect(lp.querySelector('.fold-loop .fold-stage')).not.toBeNull();
     expect(lp.querySelector('.fold-bar')).toBeNull();
     m2.dispose();
