@@ -244,7 +244,9 @@ export function createMathInput(opts: MathInputOptions): MathInput {
   text.addEventListener('input', () => changed(text.value, 'text'));
   text.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); for (const fn of submits) fn(); } });
 
-  void loadMathLive().then(({ MathfieldElement }) => {
+  // MathLive needs ResizeObserver; where it is missing (old browsers, jsdom in tests) the text field stays alone.
+  if (typeof ResizeObserver === 'undefined') visualBox.replaceChildren();
+  else void loadMathLive().then(({ MathfieldElement }) => {
     const field = new MathfieldElement();
     field.classList.add('mc-field');
     field.setAttribute('aria-label', t(T.visual));
