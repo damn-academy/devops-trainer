@@ -561,9 +561,11 @@ export function mountTm(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mou
         const cx = (sx + ex) / 2 - uy * (back ? 24 : 0);
         const cy = (sy + ey) / 2 + ux * (back ? 24 : 0);
         g.append(mk('path', { d: `M${sx},${sy} Q${cx},${cy} ${ex},${ey}`, fill: 'none', 'marker-end': `url(#tm-arrow-${props.id})` }));
-        const ly = back && ux < 0 ? cy + 16 : cy - 6;
-        g.append(mk('text', { x: cx, y: ly, 'text-anchor': 'middle' }, label));
-        hold(cx, ly - 5, textW(label) / 2 + 2, 10);
+        // The label stands just outside the curve: beyond its apex for a pair of opposite edges, above a straight one.
+        const lx = back ? (sx + ex) / 2 - uy * 28 : cx;
+        const ly = back ? (sy + ey) / 2 + ux * 28 + 5 : cy - 6;
+        g.append(mk('text', { x: lx, y: ly, 'text-anchor': 'middle' }, label));
+        hold(lx, ly - 5, textW(label) / 2 + 2, 10);
       }
       svg.append(g);
     }

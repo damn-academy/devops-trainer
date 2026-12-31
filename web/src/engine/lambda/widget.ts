@@ -258,7 +258,10 @@ export function mountLambda(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx):
     };
     walkY(root);
     const svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('viewBox', `0 0 ${Math.max(60, leaf * 34 + 6)} ${maxY + 26}`);
+    const vbw = Math.max(60, leaf * 34 + 6);
+    svg.setAttribute('viewBox', `0 0 ${vbw} ${maxY + 26}`);
+    // A small tree is drawn at a reading size rather than stretched to the full width.
+    svg.setAttribute('width', String(Math.round(vbw * 1.5)));
     svg.setAttribute('class', 'lm-svg');
     svg.setAttribute('role', 'img');
     svg.setAttribute('aria-label', `${t(T.tree)}: ${show(tm)}`);

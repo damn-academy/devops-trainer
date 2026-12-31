@@ -91,3 +91,5 @@
 .tm-addmsg:empty { display: none; }
 .tm-texthelp { font-size: 0.88rem; margin: 4px 0 6px; }
 .tm-texthelp p { margin: 0; }
+.tm-check { min-height: 44px; }
+.tm-check input { width: 20px; height: 20px; }

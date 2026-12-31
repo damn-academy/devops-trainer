@@ -144,7 +144,7 @@ export const waiterScene: Scene<WaitState> = {
     ver.append(text(vx + 12, vy + 54, s.verdict ? t(VERDICT[s.verdict]) : t(bi('пока нет', 'none yet')), 'dx-big'));
     if (s.truth) {
       const real = haltSteps(s.prog);
-      ver.append(text(vx + 12, vy + 82, real === null ? t(bi('на деле: не остановится', 'in fact: never halts')) : t(fmt(bi('на деле: остановится после {s} {sr}', 'in fact: halts after {s} {se}'), { s: real, sr: stepsRu(real), se: stepsEn(real) })), 'm15-t13', vw - 24));
+      ver.append(text(vx + 12, vy + 82, real === null ? t(bi('на деле: не остановится', 'in fact: never halts')) : t(fmt(bi('на деле: остановится после {s} {sr}', 'in fact: halts after {s} {se}'), { s: real, sr: stepsRu(real), se: stepsEn(real) })), 'm15-t13', Math.floor((vw - 24) / 7.4), 'start', 17));
     } else if (s.verdict === 'halts') ver.append(text(vx + 12, vy + 82, t(bi('на деле: остановилась', 'in fact: it halted')), 'm15-t13'));
     g.append(ver);
   },

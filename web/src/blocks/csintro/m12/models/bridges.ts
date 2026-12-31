@@ -18,10 +18,10 @@ type Land = 'A' | 'B' | 'C' | 'D';
 interface Bridge { id: string; a: Land; b: Land; path: string; lx: number; ly: number }
 
 export const BRIDGES: Bridge[] = [
-  { id: 'a', a: 'A', b: 'B', path: 'M150 95 L150 55', lx: 138, ly: 75 },
-  { id: 'b', a: 'A', b: 'B', path: 'M210 95 L210 55', lx: 222, ly: 75 },
-  { id: 'c', a: 'A', b: 'C', path: 'M150 145 L150 185', lx: 138, ly: 168 },
-  { id: 'd', a: 'A', b: 'C', path: 'M210 145 L210 185', lx: 222, ly: 168 },
+  { id: 'a', a: 'A', b: 'B', path: 'M150 88 L150 55', lx: 138, ly: 75 },
+  { id: 'b', a: 'A', b: 'B', path: 'M210 88 L210 55', lx: 222, ly: 75 },
+  { id: 'c', a: 'A', b: 'C', path: 'M150 152 L150 185', lx: 138, ly: 168 },
+  { id: 'd', a: 'A', b: 'C', path: 'M210 152 L210 185', lx: 222, ly: 168 },
   { id: 'e', a: 'A', b: 'D', path: 'M250 120 L320 120', lx: 285, ly: 112 },
   { id: 'f', a: 'B', b: 'D', path: 'M330 45 L355 90', lx: 355, ly: 62 },
   { id: 'g', a: 'C', b: 'D', path: 'M330 195 L355 150', lx: 355, ly: 182 },
@@ -105,7 +105,7 @@ function mountBridges(el: HTMLElement, ctx: WidgetCtx): Mounted {
     const lands: [Land, string, number, number][] = [
       ['B', 'M20 10 H400 V45 H20 Z', 230, 32],
       ['C', 'M20 195 H400 V230 H20 Z', 230, 218],
-      ['A', 'M110 95 H250 V145 H110 Z', 180, 125],
+      ['A', 'M110 88 H250 V152 H110 Z', 180, 125],
       ['D', 'M320 80 H400 V160 H320 Z', 362, 125],
     ];
     const kids: SVGElement[] = [s('rect', { x: '0', y: '0', width: '420', height: '240', class: 'm12-water' })];
@@ -113,13 +113,19 @@ function mountBridges(el: HTMLElement, ctx: WidgetCtx): Mounted {
       kids.push(s('path', { d, class: 'm12-bridges-land' }));
       const deg = degree(l);
       const onIsland = l === 'A' || l === 'D';
-      kids.push(s('text', { x: String(x), y: String(onIsland ? y - 8 : y - 3), class: 'm12-t m12-bold', 'text-anchor': 'middle' }, `${l}${at === l ? ' ★' : ''}`));
+      const name = `${l}${at === l ? ' ★' : ''}`;
       const count = t(fmt(bi('{n} {w}', '{n} {w}'), { n: deg, w: t(bi(pluralRu(deg, ['мост', 'моста', 'мостов']), deg === 1 ? 'bridge' : 'bridges')) }));
       const parity = t(deg % 2 ? bi('нечётно', 'odd') : bi('чётно', 'even'));
+      const odd = revealed && deg % 2 ? ' m12-odd' : '';
       if (onIsland) {
-        kids.push(s('text', { x: String(x), y: String(y + 9), class: 'm12-t m12-lab', 'text-anchor': 'middle' }, count));
-        if (revealed) kids.push(s('text', { x: String(x), y: String(y + 25), class: `m12-t m12-lab${deg % 2 ? ' m12-odd' : ''}`, 'text-anchor': 'middle' }, parity));
-      } else kids.push(s('text', { x: String(x), y: String(y + 12), class: `m12-t m12-lab${revealed && deg % 2 ? ' m12-odd' : ''}`, 'text-anchor': 'middle' }, revealed ? `${count}, ${parity}` : count));
+        // The island and the eastern land are tall enough for three lines: the name, the count, and once revealed the parity.
+        kids.push(s('text', { x: String(x), y: String(y - 14), class: 'm12-t m12-bold', 'text-anchor': 'middle' }, name));
+        kids.push(s('text', { x: String(x), y: String(y + 3), class: 'm12-t m12-lab', 'text-anchor': 'middle' }, count));
+        if (revealed) kids.push(s('text', { x: String(x), y: String(y + 19), class: `m12-t m12-lab${odd}`, 'text-anchor': 'middle' }, parity));
+      } else {
+        // A bank is a narrow strip: everything goes on one line.
+        kids.push(s('text', { x: String(x), y: String(y + 5), class: `m12-t m12-lab${odd}`, 'text-anchor': 'middle' }, `${name}: ${revealed ? `${count}, ${parity}` : count}`));
+      }
     }
     for (const b of all()) {
       const p = s('path', { d: b.path, class: `m12-bridge${used.includes(b.id) ? ' is-used' : ''}` });

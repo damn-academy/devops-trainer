@@ -88,7 +88,10 @@ export const BALANCED: CsTask = {
   prompt: bi(
     'В накладных склада формулы записывают со скобками трёх видов: `()`, `[]` и `{}`. Напишите функцию `balanced(s)`, которая возвращает `True`, если каждая скобка в строке `s` закрыта скобкой того же вида и в правильном порядке, и `False` в остальных случаях. Другие символы при проверке не учитываются. Идите по строке слева направо: открывающую скобку кладите в стек, а встретив закрывающую, снимайте со стека верхнюю и сравнивайте виды. В конце стек должен остаться пустым.',
     'The warehouse’s waybills write formulas with brackets of three kinds: `()`, `[]` and `{}`. Write a function `balanced(s)` that returns `True` if every bracket in the string `s` is closed by a bracket of the same kind and in the right order, and `False` otherwise; other characters do not matter. Go through the string from left to right: push an opening bracket onto the stack, and on meeting a closing one, pop the top bracket off the stack and compare the kinds. At the end the stack must be empty.'),
-  starter: 'def balanced(s):\n    stack = []\n    for ch in s:\n        ...\n    return ...\n\n\nprint(balanced("(a[b]{c})"), balanced("(]"), balanced("(("))\n',
+  starter: {
+    ru: 'def balanced(s):\n    stack = []\n    for ch in s:\n        # если ch открывающая скобка, положите её в стек\n        # если ch закрывающая: стек пуст или верхняя скобка другого вида — верните False\n        ...\n    return ...\n\n\nprint(balanced("(a[b]{c})"), balanced("(]"), balanced("(("))\n',
+    en: 'def balanced(s):\n    stack = []\n    for ch in s:\n        # if ch is an opening bracket, push it onto the stack\n        # if ch is a closing one: the stack is empty or the top bracket is of another kind — return False\n        ...\n    return ...\n\n\nprint(balanced("(a[b]{c})"), balanced("(]"), balanced("(("))\n',
+  },
   tests: [
     { kind: 'values', id: 'examples', fn: 'balanced', cases: [{ args: ['(a[b]{c})'], expect: true }, { args: ['(]'], expect: false }, { args: ['(('], expect: false }, { args: [''], expect: true }, { args: ['([)]'], expect: false }, { args: ['))(('], expect: false }] },
     { kind: 'property', id: 'random', fn: 'balanced', ref: BALANCED_REF, gen: BRACKET_GEN, count: 120 },
@@ -110,7 +113,10 @@ export const SERVE: CsTask = {
   prompt: bi(
     'Заказы склада обрабатывают в порядке поступления. Функция `serve(events)` получает список событий: строка с номером заказа значит, что заказ пришёл, а строка `"next"` значит, что освободился сборщик и берёт следующий заказ, если очередь не пуста. Верните список заказов в том порядке, в каком их взяли. Возьмите очередь `deque` из модуля `collections`: `append` ставит заказ в конец, а `popleft` забирает из начала.',
     'The warehouse processes orders in the order they arrive. The function `serve(events)` gets a list of events: a string with an order number means the order has arrived, and the string `"next"` means a picker is free and takes the next order, if the queue is not empty. Return the list of orders in the order they were taken. Use the queue `deque` from the module `collections`: `append` puts an order at the end, and `popleft` takes one from the front.'),
-  starter: 'from collections import deque\n\n\ndef serve(events):\n    line = deque()\n    served = []\n    for e in events:\n        ...\n    return served\n\n\nprint(serve(["order-1", "order-2", "next", "order-3", "next", "next", "next"]))\n',
+  starter: {
+    ru: 'from collections import deque\n\n\ndef serve(events):\n    line = deque()\n    served = []\n    for e in events:\n        # событие "next": если очередь не пуста, перенесите первый заказ из line в served\n        # любое другое событие — новый заказ: поставьте его в конец line\n        ...\n    return served\n\n\nprint(serve(["order-1", "order-2", "next", "order-3", "next", "next", "next"]))\n',
+    en: 'from collections import deque\n\n\ndef serve(events):\n    line = deque()\n    served = []\n    for e in events:\n        # the event "next": if the line is not empty, move the first order from line to served\n        # any other event is a new order: put it at the end of line\n        ...\n    return served\n\n\nprint(serve(["order-1", "order-2", "next", "order-3", "next", "next", "next"]))\n',
+  },
   tests: [
     { kind: 'values', id: 'example', fn: 'serve', cases: [{ args: [['order-1', 'order-2', 'next', 'order-3', 'next', 'next', 'next']], expect: ['order-1', 'order-2', 'order-3'] }, { args: [['next']], expect: [] }] },
     { kind: 'property', id: 'random', fn: 'serve', ref: SERVE_REF, gen: SERVE_GEN, count: 80 },
@@ -184,7 +190,10 @@ export const URGENT: CsTask = {
   prompt: bi(
     'У каждого заказа есть срочность — число от 1 до 9, и чем меньше число, тем срочнее заказ. Функция `urgent_first(events)` получает список событий: число значит, что пришёл заказ такой срочности, а строка `"serve"` значит, что сборщик берёт самый срочный из ждущих заказов, если они есть. Верните список срочностей в том порядке, в каком заказы взяли. Храните ждущие заказы в куче модуля `heapq`: `heapq.heappush(heap, x)` кладёт число, а `heapq.heappop(heap)` забирает наименьшее.',
     'Each order has an urgency, a number from 1 to 9, and the smaller the number, the more urgent the order. The function `urgent_first(events)` gets a list of events: a number means an order of that urgency has arrived, and the string `"serve"` means a picker takes the most urgent waiting order, if there is one. Return the list of urgencies in the order the orders were taken. Keep the waiting orders in a heap of the module `heapq`: `heapq.heappush(heap, x)` puts a number in, and `heapq.heappop(heap)` takes the smallest out.'),
-  starter: 'import heapq\n\n\ndef urgent_first(events):\n    heap = []\n    served = []\n    for e in events:\n        ...\n    return served\n\n\nprint(urgent_first([5, 2, 8, "serve", 1, "serve", "serve", "serve"]))\n',
+  starter: {
+    ru: 'import heapq\n\n\ndef urgent_first(events):\n    heap = []\n    served = []\n    for e in events:\n        # событие "serve": если куча не пуста, снимите с неё самый срочный заказ heapq.heappop и добавьте в served\n        # число — новый заказ: положите его в кучу heapq.heappush\n        ...\n    return served\n\n\nprint(urgent_first([5, 2, 8, "serve", 1, "serve", "serve", "serve"]))\n',
+    en: 'import heapq\n\n\ndef urgent_first(events):\n    heap = []\n    served = []\n    for e in events:\n        # the event "serve": if the heap is not empty, pop the most urgent order with heapq.heappop and append it to served\n        # a number is a new order: push it onto the heap with heapq.heappush\n        ...\n    return served\n\n\nprint(urgent_first([5, 2, 8, "serve", 1, "serve", "serve", "serve"]))\n',
+  },
   tests: [
     { kind: 'values', id: 'example', fn: 'urgent_first', cases: [{ args: [[5, 2, 8, 'serve', 1, 'serve', 'serve', 'serve']], expect: [2, 1, 5, 8] }, { args: [['serve']], expect: [] }] },
     { kind: 'property', id: 'random', fn: 'urgent_first', ref: URGENT_REF, gen: URGENT_GEN, count: 80 },

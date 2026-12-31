@@ -97,7 +97,10 @@ export const MIN_COINS: CsTask = {
   prompt: bi(
     'Перебор из урока 13.1 пересчитывает одни и те же остатки снова и снова. Напишите функцию `min_coins(coins, amount)`, которая заполняет список `best` для сумм от 0 до `amount`, где `best[s]` хранит наименьшее число монет для суммы `s`. Клетка `best[0]` равна нулю, а для каждой следующей суммы функция смотрит на все монеты `c` и берёт наименьшее значение `best[s - c] + 1`. Верните `best[amount]`. Проверка даёт суммы до 300, на которых перебор не успел бы закончить работу.',
     'The brute force of lesson 13.1 recomputes the same remainders again and again. Write a function `min_coins(coins, amount)` that fills a list `best` for the amounts from 0 to `amount`, where `best[s]` holds the fewest coins for the amount `s`. The cell `best[0]` is zero, and for each next amount the function looks at all coins `c` and takes the smallest value of `best[s - c] + 1`. Return `best[amount]`. The check gives amounts up to 300, on which brute force would not finish in time.'),
-  starter: 'def min_coins(coins, amount):\n    best = [0] + [None] * amount\n    for s in range(1, amount + 1):\n        ...\n    return best[amount]\n\n\nprint(min_coins([1, 3, 4], 6))\nprint(min_coins([1, 7, 10, 23], 280))\n',
+  starter: {
+    ru: 'def min_coins(coins, amount):\n    best = [0] + [None] * amount\n    for s in range(1, amount + 1):\n        # для каждой монеты c, которая не больше s и для которой best[s - c] не None,\n        # попробуйте best[s - c] + 1 и оставьте в best[s] наименьшее\n        ...\n    return best[amount]\n\n\nprint(min_coins([1, 3, 4], 6))\nprint(min_coins([1, 7, 10, 23], 280))\n',
+    en: 'def min_coins(coins, amount):\n    best = [0] + [None] * amount\n    for s in range(1, amount + 1):\n        # for every coin c not greater than s for which best[s - c] is not None,\n        # try best[s - c] + 1 and keep the smallest in best[s]\n        ...\n    return best[amount]\n\n\nprint(min_coins([1, 3, 4], 6))\nprint(min_coins([1, 7, 10, 23], 280))\n',
+  },
   tests: [
     { kind: 'values', id: 'example', fn: 'min_coins', cases: [{ args: [[1, 3, 4], 6], expect: 2 }, { args: [[1, 7, 10, 23], 280], expect: 14 }, { args: [[1], 0], expect: 0 }] },
     { kind: 'property', id: 'random', fn: 'min_coins', ref: DP_REF, gen: 'def gen(rng, i):\n    coins = sorted(set([1] + [rng.randint(2, 40) for _ in range(rng.randint(1, 4))]))\n    return [coins, rng.randint(0, 300)]\n', count: 60 },
@@ -122,7 +125,10 @@ export const KNAPSACK: CsTask = {
   prompt: bi(
     'Фургон увозит груз весом не больше `capacity`. Товары даны списком пар `[вес, ценность]`, и каждый товар можно взять только один раз. Напишите функцию `knapsack(items, capacity)`, которая возвращает наибольшую суммарную ценность груза. Постройте таблицу, как в модели: клетка `best[i][w]` хранит лучшую ценность из первых `i` товаров при грузоподъёмности `w`.',
     'The van carries a load weighing at most `capacity`. The goods are given as a list of pairs `[weight, value]`, and each good can be taken only once. Write a function `knapsack(items, capacity)` that returns the largest total value of the load. Build a table as in the model: the cell `best[i][w]` holds the best value from the first `i` goods with capacity `w`.'),
-  starter: 'def knapsack(items, capacity):\n    best = [[0] * (capacity + 1) for _ in range(len(items) + 1)]\n    for i in range(1, len(items) + 1):\n        weight, value = items[i - 1]\n        for w in range(capacity + 1):\n            ...\n    return best[len(items)][capacity]\n\n\nprint(knapsack([[2, 3], [3, 4], [4, 5], [5, 8]], 8))\n',
+  starter: {
+    ru: 'def knapsack(items, capacity):\n    best = [[0] * (capacity + 1) for _ in range(len(items) + 1)]\n    for i in range(1, len(items) + 1):\n        weight, value = items[i - 1]\n        for w in range(capacity + 1):\n            # без товара i: best[i - 1][w]\n            # с товаром i, если weight <= w: best[i - 1][w - weight] + value\n            # в best[i][w] запишите большее из двух\n            ...\n    return best[len(items)][capacity]\n\n\nprint(knapsack([[2, 3], [3, 4], [4, 5], [5, 8]], 8))\n',
+    en: 'def knapsack(items, capacity):\n    best = [[0] * (capacity + 1) for _ in range(len(items) + 1)]\n    for i in range(1, len(items) + 1):\n        weight, value = items[i - 1]\n        for w in range(capacity + 1):\n            # without the item i: best[i - 1][w]\n            # with the item i, if weight <= w: best[i - 1][w - weight] + value\n            # write the larger of the two into best[i][w]\n            ...\n    return best[len(items)][capacity]\n\n\nprint(knapsack([[2, 3], [3, 4], [4, 5], [5, 8]], 8))\n',
+  },
   tests: [
     { kind: 'values', id: 'example', fn: 'knapsack', cases: [{ args: [[[2, 3], [3, 4], [4, 5], [5, 8]], 8], expect: 12 }, { args: [[], 10], expect: 0 }, { args: [[[5, 10]], 4], expect: 0 }] },
     { kind: 'property', id: 'random', fn: 'knapsack', ref: KNAP_REF, gen: KNAP_GEN, count: 80 },
@@ -143,7 +149,10 @@ export const TOUR_LEN: CsTask = {
   prompt: bi(
     'Адреса курьера даны списком пар `[x, y]`, а маршрут задан списком номеров адресов в порядке объезда. После последнего адреса курьер возвращается к первому. Напишите функцию `tour_length(points, order)`, которая возвращает длину такого замкнутого маршрута; расстояние между двумя точками даёт `math.dist(a, b)`.',
     'The courier’s addresses are given as a list of pairs `[x, y]`, and a route is given as a list of address numbers in the order of the visits. After the last address the courier returns to the first. Write a function `tour_length(points, order)` that returns the length of such a closed route; the distance between two points is given by `math.dist(a, b)`.'),
-  starter: 'import math\n\n\ndef tour_length(points, order):\n    total = 0\n    ...\n    return total\n\n\nprint(tour_length([[0, 0], [3, 0], [3, 4]], [0, 1, 2]))\n',
+  starter: {
+    ru: 'import math\n\n\ndef tour_length(points, order):\n    total = 0\n    # сложите расстояния между соседними адресами маршрута math.dist(...)\n    # и не забудьте отрезок от последнего адреса обратно к первому\n    ...\n    return total\n\n\nprint(tour_length([[0, 0], [3, 0], [3, 4]], [0, 1, 2]))\n',
+    en: 'import math\n\n\ndef tour_length(points, order):\n    total = 0\n    # add up the distances between neighbouring addresses of the route with math.dist(...)\n    # and do not forget the segment from the last address back to the first\n    ...\n    return total\n\n\nprint(tour_length([[0, 0], [3, 0], [3, 4]], [0, 1, 2]))\n',
+  },
   tests: [
     { kind: 'values', id: 'example', fn: 'tour_length', compare: { checker: FLOAT_CHECK }, cases: [{ args: [[[0, 0], [3, 0], [3, 4]], [0, 1, 2]], expect: 12 }, { args: [[[0, 0], [0, 2], [2, 2], [2, 0]], [0, 2, 1, 3]], expect: 4 + 4 * Math.SQRT2 }] },
     { kind: 'property', id: 'random', fn: 'tour_length', ref: LEN_REF, gen: POINTS_GEN(2, 9) + '    order = list(range(n))\n    rng.shuffle(order)\n    return [pts, order]\n', count: 60, compare: { checker: FLOAT_CHECK } },
@@ -163,7 +172,10 @@ export const NN: CsTask = {
   prompt: bi(
     'Напишите функцию `nearest_neighbour(points)`, которая строит маршрут курьера эвристикой «ближайший сосед»: маршрут начинается на складе, в адресе 0, и каждый раз курьер едет к ближайшему ещё не посещённому адресу. Если два адреса одинаково близки, выбирается адрес с меньшим номером. Верните список номеров адресов в порядке объезда.',
     'Write a function `nearest_neighbour(points)` that builds the courier’s route with the nearest neighbour heuristic: the route starts at the depot, address 0, and each time the courier drives to the nearest address not yet visited. If two addresses are equally near, the one with the smaller number is chosen. Return the list of address numbers in the order of the visits.'),
-  starter: 'import math\n\n\ndef nearest_neighbour(points):\n    left = list(range(1, len(points)))\n    order = [0]\n    while left:\n        ...\n    return order\n\n\nprint(nearest_neighbour([[0, 0], [10, 0], [1, 1], [9, 1]]))\n',
+  starter: {
+    ru: 'import math\n\n\ndef nearest_neighbour(points):\n    left = list(range(1, len(points)))\n    order = [0]\n    while left:\n        # найдите в left адрес, ближайший к последнему адресу order,\n        # добавьте его в order и уберите из left\n        ...\n    return order\n\n\nprint(nearest_neighbour([[0, 0], [10, 0], [1, 1], [9, 1]]))\n',
+    en: 'import math\n\n\ndef nearest_neighbour(points):\n    left = list(range(1, len(points)))\n    order = [0]\n    while left:\n        # find the address in left nearest to the last address of order,\n        # append it to order and remove it from left\n        ...\n    return order\n\n\nprint(nearest_neighbour([[0, 0], [10, 0], [1, 1], [9, 1]]))\n',
+  },
   tests: [
     { kind: 'values', id: 'example', fn: 'nearest_neighbour', cases: [{ args: [[[0, 0], [10, 0], [1, 1], [9, 1]]], expect: [0, 2, 3, 1] }, { args: [[[0, 0], [2, 0], [0, 2]]], expect: [0, 1, 2] }, { args: [[[5, 5]]], expect: [0] }] },
     { kind: 'property', id: 'random', fn: 'nearest_neighbour', ref: NN_REF, gen: POINTS_GEN(1, 12) + '    return [pts]\n', count: 60 },
@@ -185,7 +197,10 @@ export const PROPER: CsTask = {
   prompt: bi(
     'Районы города пронумерованы с нуля. Границы даны списком пар `[a, b]`, где каждая пара означает, что районы `a` и `b` соседние. Раскраска задана списком `colours`, в котором `colours[v]` хранит номер цвета района `v`. Напишите функцию `is_proper(borders, colours, k)`, которая возвращает `True`, если каждый цвет задан числом от 0 до `k − 1`, а соседние районы раскрашены в разные цвета, и `False` в противном случае. Заметьте, сколько шагов делает ваша проверка.',
     'The districts of a city are numbered from zero. The borders are given as a list of pairs `[a, b]`, where each pair means that districts `a` and `b` are neighbours. A colouring is given as a list `colours`, where `colours[v]` holds the colour number of district `v`. Write a function `is_proper(borders, colours, k)` that returns `True` if every colour is a number from 0 to `k − 1` and neighbouring districts have different colours, and `False` otherwise. Notice how many steps your check takes.'),
-  starter: 'def is_proper(borders, colours, k):\n    ...\n\n\nborders = [[0, 1], [0, 2], [1, 2], [1, 3], [2, 3]]\nprint(is_proper(borders, [0, 1, 2, 0], 3))\nprint(is_proper(borders, [0, 1, 2, 1], 3))\n',
+  starter: {
+    ru: 'def is_proper(borders, colours, k):\n    # 1. каждый цвет в colours должен быть от 0 до k - 1\n    # 2. у каждой границы [a, b] цвета colours[a] и colours[b] должны различаться\n    ...\n\n\nborders = [[0, 1], [0, 2], [1, 2], [1, 3], [2, 3]]\nprint(is_proper(borders, [0, 1, 2, 0], 3))\nprint(is_proper(borders, [0, 1, 2, 1], 3))\n',
+    en: 'def is_proper(borders, colours, k):\n    # 1. every colour in colours must be from 0 to k - 1\n    # 2. for every border [a, b] the colours colours[a] and colours[b] must differ\n    ...\n\n\nborders = [[0, 1], [0, 2], [1, 2], [1, 3], [2, 3]]\nprint(is_proper(borders, [0, 1, 2, 0], 3))\nprint(is_proper(borders, [0, 1, 2, 1], 3))\n',
+  },
   tests: [
     { kind: 'values', id: 'example', fn: 'is_proper', cases: [{ args: [[[0, 1], [0, 2], [1, 2], [1, 3], [2, 3]], [0, 1, 2, 0], 3], expect: true }, { args: [[[0, 1], [0, 2], [1, 2], [1, 3], [2, 3]], [0, 1, 2, 1], 3], expect: false }, { args: [[[0, 1]], [0, 3], 3], expect: false }] },
     { kind: 'property', id: 'random', fn: 'is_proper', ref: PROPER_REF, gen: 'def gen(rng, i):\n    n = rng.randint(1, 9)\n    borders = [[a, b] for a in range(n) for b in range(a + 1, n) if rng.random() < 0.3]\n    k = rng.randint(2, 4)\n    colours = [rng.randint(0, k - 1) for _ in range(n)]\n    if rng.random() < 0.15:\n        colours[rng.randrange(n)] = k\n    return [borders, colours, k]\n', count: 80 },
