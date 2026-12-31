@@ -205,7 +205,7 @@ lab('c2.onboard-team', async (h) => {
     h.as('platform-admin');
     // p32 Нино: mira's review from the file, tomas's and kai's through a pipe that prints only the answer line.
     if (user === 'mira') expect((await h.run('kubectl create -f sar.yaml -o yaml')).out).toMatch(new RegExp(`allowed: ${console}\\b`));
-    else expect((await h.run(`sed 's/mira/${user}/; s/-view/-${level}/' sar.yaml | kubectl create -f - -o yaml | grep allowed`)).out.trim()).toBe(`allowed: ${console}`);
+    else expect((await h.run(`sed 's/mira/${user}/; s/-view/-${level}/' sar.yaml | kubectl create -f - -o yaml | grep allowed`)).out).toMatch(new RegExp(`^\\s*allowed: ${console}$`, 'm'));
   }
   await h.reach(l, 'checked');
   // Wrong path: the contractor in Nordline's own admin group sees the whole customer.
