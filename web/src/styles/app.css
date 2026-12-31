@@ -44,7 +44,7 @@
    bare icons told the learner nothing). */
 @media (max-width: 679px) {
   .topnav { margin-left: 0; justify-content: space-between; flex-wrap: nowrap; }
-  .nav-link { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px; padding: 6px 0; font-size: 0.64rem; line-height: 1.1; letter-spacing: -0.01em; }
+  .nav-link { flex: 0 1 auto; min-width: 0; flex-direction: column; gap: 2px; padding: 6px 0; font-size: 0.64rem; line-height: 1.1; letter-spacing: -0.01em; }
   .nav-link span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 @media (max-width: 640px) {
