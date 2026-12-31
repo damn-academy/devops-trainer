@@ -19,9 +19,44 @@ const T = {
   step: bi('Шаг', 'Step'),
   line: bi('Строка', 'Line'),
   names: bi('Имена и значения', 'Names and values'),
+  runs: bi('Сколько раз выполнилась', 'Times it ran'),
 };
 
 const fill = (s: string, n: number) => s.replace('{n}', String(n));
+
+/** How many times each line started running in steps 0..upto (line events only). */
+export function lineRuns(steps: TraceStep[], upto = steps.length - 1): Map<number, number> {
+  const out = new Map<number, number>();
+  for (let i = 0; i <= upto && i < steps.length; i++) if (steps[i].event === 'line') out.set(steps[i].line, (out.get(steps[i].line) ?? 0) + 1);
+  return out;
+}
+
+/**
+ * Lines with code that the recorded run never reached: the tracer greys them,
+ * so the branch that ran stands out (csintro 5.3). Blank lines, comments,
+ * closing brackets and headers that carry no code of their own (`else:`,
+ * `try:`, `finally:`, `} else {`) are never greyed, because the interpreter
+ * reports no step for them even when their block runs. A recording cut by
+ * the step limit greys nothing: the rest of the program may still run.
+ */
+export function unreachedLines(src: string, steps: TraceStep[], truncated = false): number[] {
+  if (truncated || !steps.length) return [];
+  const ran = new Set(steps.filter((s) => s.event === 'line').map((s) => s.line));
+  const out: number[] = [];
+  src.split('\n').forEach((text, i) => {
+    const x = text.trim();
+    if (!x || x.startsWith('#') || x.startsWith('//') || /^[)\]}]+[;,]?$/.test(x)) return;
+    if (/^(else|try|finally)\s*:$/.test(x) || /^\}?\s*(else|try|finally)\s*\{?$/.test(x)) return;
+    if (!ran.has(i + 1)) out.push(i + 1);
+  });
+  return out;
+}
+
+/** The table «line — how many times it ran» for the whole recording (csintro 5.4: an endless loop shows its two lines running over and over). */
+export function runsTable(steps: TraceStep[]): HTMLTableElement {
+  const runs = [...lineRuns(steps).entries()].sort((a, b) => a[0] - b[0]);
+  return <HTMLTableElement>h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, t(T.line)), h('th', {}, t(T.runs)))), h('tbody', {}, ...runs.map(([line, n]) => h('tr', {}, h('td', {}, String(line)), h('td', {}, String(n))))));
+}
 
 /** A value printed in place: primitives as they are, objects through the heap. */
 export function inlineRepr(v: TraceVal, heap: Record<string, HeapObj>, lang: LangId, depth = 0): string {

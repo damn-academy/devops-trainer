@@ -161,6 +161,39 @@ export function edgeContact(A: Vec2[], B: Vec2[], eps = 1e-7): boolean {
   return false;
 }
 
+/**
+ * Where the moved pieces of a reverse fold lie among the stationary layers that
+ * overlap them: 'inside' when every moved piece has a stationary layer above it
+ * and one below it; 'outside' when none has and the pieces wrap the stack from
+ * both sides; 'folded' when they all lie on one side (a plain fold of the whole
+ * flap, not a reverse); 'mixed' otherwise (FOLD-ENGINE.md §9).
+ */
+export function reverseSide(s: FlatState, moved: number[]): 'inside' | 'outside' | 'folded' | 'mixed' {
+  const M = new Set(moved);
+  const poly = (f: number): Vec2[] => s.FV[f].map((v) => s.Vf[v]);
+  let between = 0;
+  let outer = 0;
+  let onTop = 0;
+  let beneath = 0;
+  for (const m of moved) {
+    const P = poly(m);
+    let above = false;
+    let below = false;
+    for (let f = 0; f < s.FV.length; f++) {
+      if (M.has(f) || !convexOverlap(P, poly(f))) continue;
+      if (s.z[f] > s.z[m]) above = true;
+      else below = true;
+    }
+    if (above && below) between++;
+    else outer++;
+    if (above && !below) beneath++;
+    if (below && !above) onTop++;
+  }
+  if (outer === 0) return 'inside';
+  if (between > 0) return 'mixed';
+  return moved.length > 1 && (onTop === 0 || beneath === 0) ? 'folded' : 'outside';
+}
+
 interface Turn {
   p0: Vec2;
   d: Vec2;

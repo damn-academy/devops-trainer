@@ -6,5 +6,5 @@
 //   import '../../../blocks/cryptosec/bench/layer';   // cryptobench.taint
 //   import '../../../blocks/aiml/pylab/layer';        // pylab.notebook
 //
-// The core ships no layer.
+import '../../../blocks/csintro/layer'; // csintro: the game against an honest player (layer:csintro.dialog)
 export {};

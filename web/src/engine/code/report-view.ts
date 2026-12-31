@@ -63,7 +63,8 @@ export const L = {
 
 const f = (s0: string, vars: Record<string, string | number>) => s0.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
 
-export function kindName(kind: TestKind): string {
+export function kindName(kind: TestKind, title?: Bi): string {
+  if (title) return t(title);
   return KIND[kind] ? t(KIND[kind]) : kind.replace(/^layer:/, '');
 }
 
@@ -83,6 +84,7 @@ function caseBlock(c: CaseReport, lang: LangId): HTMLElement {
   if (c.expect !== undefined) row(L.expect, c.expect);
   if (c.got !== undefined) row(L.got, c.got);
   if (c.note) row(L.note, c.note);
+  if (c.say) row(L.note, t(c.say));
   const out = h('div.code-case', {}, ...rows);
   if (c.error) out.append(h('div.code-explain', {}, h('strong', {}, c.error.type), ' ', ...renderInline(t(explain(c.error, lang)))));
   return out;
@@ -118,7 +120,7 @@ function growthChart(sizes: number[], ops: number[]): SVGElement {
 }
 
 function testBlock(r: TestReport, lang: LangId): HTMLElement {
-  const head = h('div.code-test-head', {}, h(`span.st-icon.${r.pass ? 'ok' : 'warn'}`, { 'aria-hidden': 'true' }, r.pass ? '✓' : '!'), h('strong', {}, kindName(r.kind)), h('span.muted', {}, ' · ', f(t(L.cases), { p: r.passed, n: r.total })));
+  const head = h('div.code-test-head', {}, h(`span.st-icon.${r.pass ? 'ok' : 'warn'}`, { 'aria-hidden': 'true' }, r.pass ? '✓' : '!'), h('strong', {}, kindName(r.kind, r.title)), h('span.muted', {}, ' · ', f(t(L.cases), { p: r.passed, n: r.total })));
   const box = h(`div.code-test${r.pass ? '.ok' : '.fail'}`, { 'data-test': r.id }, head);
   if (r.rules) {
     const ul = h('ul.code-rules', {});
@@ -160,5 +162,5 @@ export function renderReport(host: HTMLElement, r: CheckReport, lang: LangId): v
 
 /** One line for screen readers and the mentor. */
 export function reportSummary(r: CheckReport): string {
-  return `${t(r.pass ? L.passed : L.failed)} ${r.tests.map((x) => `${kindName(x.kind)}: ${x.passed}/${x.total}`).join('; ')}`;
+  return `${t(r.pass ? L.passed : L.failed)} ${r.tests.map((x) => `${kindName(x.kind, x.title)}: ${x.passed}/${x.total}`).join('; ')}`;
 }
