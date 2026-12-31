@@ -8,7 +8,7 @@
 // A new version waits until the learner presses "update" or moves to another
 // lesson; it never swaps the shell in the middle of a lesson.
 
-export type Strategy = 'navigate' | 'precached' | 'v86' | 'runtime' | 'network' | 'skip';
+export type Strategy = 'navigate' | 'precached' | 'v86' | 'pyodide' | 'runtime' | 'network' | 'skip';
 
 /** Which strategy a request gets. Pure, so it is unit-tested; inlined into the worker. */
 export function strategyFor(url: string, scope: string, mode: string, method: string): Strategy {
@@ -25,6 +25,8 @@ export function strategyFor(url: string, scope: string, mode: string, method: st
   if (path === 'site-config.json' || path === 'version.json') return 'network';
   if (mode === 'navigate' || path === '' || path === 'index.html') return 'navigate';
   if (path.startsWith('v86/') || /(^|\/)v86[^/]*\.(wasm|js)$/.test(path)) return 'v86';
+  // Pyodide of the code runner (about 12 MB, engine/code): cached on first use; the path carries its version.
+  if (path.startsWith('pyodide/')) return 'pyodide';
   if (path.startsWith('assets/')) return 'precached';
   return 'runtime';
 }
@@ -51,6 +53,7 @@ const V86_FILES = ${JSON.stringify(v86Files)};
 const SHELL = 'dt-shell-' + VERSION;
 const RUNTIME = 'dt-runtime';
 const V86 = 'dt-v86';
+const PYODIDE = 'dt-pyodide';
 const scope = self.registration.scope;
 const strategyFor = ${strategyFor.toString()};
 const isShellPath = ${isShellPath.toString()};
@@ -110,6 +113,7 @@ self.addEventListener('fetch', (event) => {
   if (s === 'navigate') return event.respondWith(navigate(req));
   if (s === 'precached') return event.respondWith(cacheFirst(RUNTIME, req));
   if (s === 'v86') return event.respondWith(cacheFirst(V86, req));
+  if (s === 'pyodide') return event.respondWith(cacheFirst(PYODIDE, req));
   return event.respondWith(staleWhileRevalidate(req));
 });
 
