@@ -3,7 +3,9 @@
 import { appendFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { taskOf } from '../src/blocks/csintro/shared';
-import { M09_TASK_LIST } from '../src/blocks/csintro/m09/tasks';
+import { FIND_LINEAR, M09_TASK_LIST, MEASURE_FIND_CASES, SIX_FUNCTIONS, SIX_PROPS } from '../src/blocks/csintro/m09/tasks';
+import { FRAGMENTS } from '../src/blocks/csintro/m09/final';
+import type { GrowthTest } from '../src/engine/code/types';
 import { createNodeRunner, type NodeRunner } from '../src/engine/code/node';
 
 describe('module 9 tasks on real Python', () => {
@@ -34,4 +36,40 @@ describe('module 9 tasks on real Python', () => {
       expect(issues.join('\n')).toBe('');
     }, 300_000);
   }
+
+  const growth = async (src: string, fn: string, gen: string, sizes: number[], max: GrowthTest['max'] = '2^n') => {
+    const r = await R.check({ id: 'm09-growth', lang: 'python', tests: [{ kind: 'growth', id: 'g', fn, gen, sizes, max }], totalMs: 60_000 }, src, 'csintro-seed');
+    return r.tests[0];
+  };
+
+  it('the measuring panel of lesson 9.1 gives 2 steps for the first box and n + 1 for a missing code', async () => {
+    const sizes = [1000, 2000, 4000];
+    const first = await growth(FIND_LINEAR, 'find', MEASURE_FIND_CASES[0].gen, sizes);
+    const missing = await growth(FIND_LINEAR, 'find', MEASURE_FIND_CASES[3].gen, sizes);
+    expect(first.growth?.ops).toEqual([2, 2, 2]);
+    expect(missing.growth?.ops).toEqual(sizes.map((n) => n + 1));
+  }, 120_000);
+
+  it('the six functions of lesson 9.2 grow as the match item says, and f6 stops on the time limit', async () => {
+    const gen = SIX_PROPS.cases[0].gen;
+    const want: Record<string, GrowthTest['max']> = { f1: '1', f2: 'log n', f3: 'n', f4: 'n log n', f5: 'n^2' };
+    const lower: Record<string, GrowthTest['max'] | null> = { f1: null, f2: '1', f3: 'log n', f4: 'n', f5: 'n log n' };
+    for (const [fn, max] of Object.entries(want)) {
+      expect((await growth(SIX_FUNCTIONS, fn, gen, [256, 512, 1024, 2048], max)).pass, `${fn} within ${max}`).toBe(true);
+      const lo = lower[fn];
+      if (lo) expect((await growth(SIX_FUNCTIONS, fn, gen, [256, 512, 1024, 2048], lo)).pass, `${fn} above ${lo}`).toBe(false);
+    }
+    const f6 = await growth(SIX_FUNCTIONS, 'f6', gen, SIX_PROPS.sizes);
+    if (process.env.CS_DEBUG) appendFileSync(process.env.CS_DEBUG, `f6 ${JSON.stringify(f6.growth)} ${JSON.stringify(f6.error)} ${JSON.stringify(f6.cases.slice(-1))}\n`);
+    expect((f6.growth?.ops ?? []).length).toBeLessThan(SIX_PROPS.sizes.length);
+  }, 300_000);
+
+  it('each growth-by-code fragment grows at its stated rate and not at the rate below', async () => {
+    const gen = 'def gen(rng, n):\n    return [rng.sample(range(10 * n), n)]\n';
+    const below: Record<string, GrowthTest['max']> = { '1': '1', 'log n': '1', n: 'log n', 'n log n': 'n', 'n^2': 'n log n' };
+    for (const f of FRAGMENTS) {
+      expect((await growth(f.code, 'f', gen, [250, 500, 1000, 2000], f.right as GrowthTest['max'])).pass, `${f.id} within ${f.right}`).toBe(true);
+      expect((await growth(f.code, 'f', gen, [250, 500, 1000, 2000], below[f.right])).pass, `${f.id} above ${below[f.right]}`).toBe(false);
+    }
+  }, 300_000);
 });

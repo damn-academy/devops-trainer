@@ -124,7 +124,17 @@ class _Tick(_ast.NodeTransformer):
         gen.ifs.insert(0, _ast.BoolOp(_ast.Or(), [_ast.Compare(_ast.Call(_ast.Name('__cost_tick__', _ast.Load()), [], []), [_ast.Is()], [_ast.Constant(True)]), _ast.Constant(True)]))
         return node
 
-    visit_ListComp = visit_SetComp = visit_DictComp = visit_GeneratorExp = _comp
+    visit_SetComp = visit_DictComp = visit_GeneratorExp = _comp
+
+    def _list(self, node):
+        return _ast.Call(_ast.Name('__cost_list__', _ast.Load()), [node], [])
+
+    def visit_ListComp(self, node):
+        return self._list(self._comp(node))
+
+    def visit_List(self, node):
+        self.generic_visit(node)
+        return self._list(node) if isinstance(node.ctx, _ast.Load) else node
 
 
 def _nlogn(n):
@@ -185,6 +195,22 @@ class CList(list):
         r = list.__getitem__(self, k)
         if isinstance(k, slice):
             _S['ops'] += len(r)
+            return CList(r)
+        return r
+
+    def __add__(self, o):
+        r = CList(list.__add__(self, o))
+        _S['ops'] += len(r)
+        return r
+
+    def __radd__(self, o):
+        r = CList(list(o) + list(self))
+        _S['ops'] += len(r)
+        return r
+
+    def __mul__(self, k):
+        r = CList(list.__mul__(self, k))
+        _S['ops'] += len(r)
         return r
 
 
@@ -195,6 +221,8 @@ def _load(src, count=False):
     ns = {'__name__': '__main__', '__builtins__': _b, '__cost_tick__': _tick}
     if count:
         ns['sorted'] = _sorted
+        ns['list'] = CList
+        ns['__cost_list__'] = CList
     exec(compile(tree, 'main.py', 'exec'), ns)
     return ns
 
