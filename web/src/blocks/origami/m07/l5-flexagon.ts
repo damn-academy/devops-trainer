@@ -7,18 +7,9 @@ import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
 import { callout, howto, live, mcq, options, player, quiz, text } from '../m05/shared';
 import { src7 } from './shared-extra';
+import { after, dia, no, pick, yes } from '../pick-kit';
 
 export const FLEXAGON_QUIZ: QuizItem[] = [
-  mcq(
-    'origami.q.m07-flex-faces',
-    bi('Сколько лиц показывает тригексафлексагон, сложенный из полоски в девять треугольников и одного треугольника для склейки?', 'How many faces does a trihexaflexagon show when it is folded from a strip of nine triangles plus one triangle for gluing?'),
-    options(
-      [bi('Три.', 'Three.'), bi('Приставка «три» в названии и означает число лиц: два видны сверху и снизу, третье спрятано внутри и выходит наружу при перегибе.', 'The prefix “tri” in the name means the number of faces: two are seen on top and underneath, and the third is hidden inside and comes out when you flex.')],
-      [bi('Два, как у любого листа бумаги.', 'Two, like any sheet of paper.'), bi('У полоски две стороны, но, сложенная в шестиугольник, она прячет часть треугольников внутри, и при перегибе они выходят наружу третьим лицом.', 'A strip has two sides, but folded into a hexagon it hides some triangles inside, and when you flex, they come out as a third face.')],
-      [bi('Шесть, по числу треугольников в шестиугольнике.', 'Six, one per triangle of the hexagon.'), bi('Шесть лиц у гексагексафлексагона из девятнадцати треугольников. Каждое лицо тригексафлексагона состоит из шести треугольников.', 'Six faces belong to the hexahexaflexagon made of nineteen triangles. Each face of a trihexaflexagon consists of six triangles.')],
-    ),
-    ['origami.flexagon'],
-  ),
   mcq(
     'origami.q.m07-flex-cycle',
     bi('Сверху у флексагона лицо 1, снизу лицо 2. Какое лицо окажется сверху после одного перегиба?', 'The flexagon shows face 1 on top and face 2 underneath. Which face will be on top after one flex?'),
@@ -81,7 +72,16 @@ export const flexagon: Lesson = {
       'Тригексафлексагон — самый простой из шестиугольных флексагонов. Если взять полоску из девятнадцати треугольников, сначала скрутить её, а потом сложить так же, получится гексагексафлексагон с шестью лицами; его схема есть в каталоге. Бывают и флексагоны с квадратными гранями, тетрафлексагоны: простейший из них, тритетрафлексагон, тоже показывает три лица.',
       'The trihexaflexagon is the simplest of the hexagonal flexagons. If you take a strip of nineteen triangles, first roll it up and then fold it the same way, you get a hexahexaflexagon with six faces; its diagram is in the catalogue. There are also flexagons with square sides, the tetraflexagons: the simplest of them, the tritetraflexagon, also shows three faces.',
     ),
-    quiz('quiz-flexagon', 'origami.q.m07-flex-faces', 'origami.q.m07-flex-cycle'),
+    quiz('quiz-flexagon', 'origami.q.m07-flex-cycle'),
+    pick('exit-flex-fold', {
+      prompt: bi('Какая картинка показывает полоску после этого шага схемы?', 'Which picture shows the strip after this step of the diagram?'),
+      figure: dia('origami.model.hexaflexagon', 5),
+      options: [
+        yes({ pic: after('origami.model.hexaflexagon', 5) }, bi('Полоску согнули долиной по складке между третьим и четвёртым треугольниками, и правая часть ушла вниз и влево. Из этого изгиба начинается шестиугольник.', 'The strip has been valley-folded along the crease between the third and fourth triangles, and the right part has gone down and to the left. The hexagon starts from this bend.')),
+        no({ pic: after('origami.model.hexaflexagon', 4) }, bi('Это полоска до шага: загнуты только половинки треугольников на концах, а сама полоска ещё прямая.', 'This is the strip before the step: only the half triangles at the ends are folded back, and the strip itself is still straight.')),
+        no({ pic: after('origami.model.hexaflexagon', 6) }, bi('Здесь сделан и следующий сгиб, между шестым и седьмым треугольниками. Схема просит пока только один сгиб.', 'Here the next fold, between the sixth and seventh triangles, is made as well. The diagram asks for only one fold so far.')),
+      ],
+    }),
     {
       id: 'summary',
       kind: 'callout',

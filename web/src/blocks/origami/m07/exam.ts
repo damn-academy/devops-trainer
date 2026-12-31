@@ -1,13 +1,31 @@
 // The exam of module 7 «Модели с действием, самолёты и флексагоны».
-// Quiz tasks only: a virtual fold task cannot be an exam task yet
-// (requests.md, P3 item 5). Two tasks are critical: fixing a diving plane
+// Quiz tasks and one picture question (the fortune teller), which the exam
+// board mounts. Two tasks are critical: fixing a diving plane
 // (two variants in a pool) and the order of assembling a flexagon. A pool
 // counts once; the weights sum to 100 and the pass mark is 70 with both
 // critical tasks.
 
 import { bi, type Bi } from '../../../core/i18n';
 import type { Exam, ExamTask, QuizItem } from '../../../core/types';
+import { foldUnfold, valley } from '../../../engine/fold/ops';
+import { O1, O2 } from '../../../engine/fold/axioms';
+import { P } from '../../../engine/fold/refs';
 import { options } from '../m05/shared';
+import { toExam } from '../exams/adapter';
+import type { FoldTask } from '../exams/types';
+import { after, no, ops, pickTask, yes } from '../pick-kit';
+
+// The blintz base as ops: both diagonals precreased, then the four corners to the centre.
+const BLINTZ = [
+  foldUnfold({ line: O1(P.corner('bl'), P.corner('tr')), moving: P.corner('tl') }),
+  foldUnfold({ line: O1(P.corner('br'), P.corner('tl')), moving: P.corner('tr') }),
+  valley({ line: O2(P.corner('bl'), P.center()), moving: P.corner('bl') }),
+  valley({ line: O2(P.corner('br'), P.center()), moving: P.corner('br') }),
+  valley({ line: O2(P.corner('tr'), P.center()), moving: P.corner('tr') }),
+  valley({ line: O2(P.corner('tl'), P.center()), moving: P.corner('tl') }),
+];
+
+const YELLOW = { front: 'paper.yellow', back: 'paper.white' };
 
 const item = (id: string, prompt: Bi, opts: ReturnType<typeof options>, concepts: string[]): QuizItem => ({ id, kind: 'mcq', prompt, options: opts, concepts });
 
@@ -106,21 +124,21 @@ const frogB: ExamTask = {
   ),
 };
 
-// ── the fortune teller (10) ──
+// ── the fortune teller (10): a picture question on the exam board ──
 
-const teller: ExamTask = {
-  id: 'teller', weight: 10, kind: 'quiz',
-  item: item(
-    'origami.x.m07-teller',
-    bi('Вы загнули четыре угла квадрата к центру. Что нужно сделать дальше, чтобы получилась гадалка?', 'You have folded the four corners of a square to the centre. What do you do next to make a fortune teller?'),
-    options(
-      [bi('Перевернуть лист и снова загнуть четыре угла к центру.', 'Turn the sheet over and fold the four corners to the centre again.'), bi('Второй «блинчик» на обороте даёт четыре кармана для пальцев.', 'The second blintz on the back gives the four pockets for the fingers.')],
-      [bi('Сложить лист пополам по диагонали.', 'Fold the sheet in half along a diagonal.'), bi('Сложенный по диагонали «блинчик» даёт треугольник без карманов.', 'A blintz folded along a diagonal gives a triangle without pockets.')],
-      [bi('Развернуть все четыре угла и загнуть их к серединам краёв листа.', 'Unfold all four corners and fold them to the middles of the sheet’s edges instead.'), bi('Так получится другая форма; гадалке нужен второй «блинчик».', 'That gives a different form; the fortune teller needs a second blintz.')],
-    ),
-    ['origami.blintz-base'],
-  ),
-};
+const teller: FoldTask = pickTask('teller', {
+  weight: 10,
+  title: bi('Гадалка: второй «блинчик»', 'The fortune teller: the second blintz'),
+  goal: bi('Выбрана картинка со вторым «блинчиком»', 'The picture with the second blintz is chosen'),
+  concepts: ['origami.blintz-base'],
+  prompt: bi('Ребёнок загнул четыре угла квадрата к центру и спрашивает, что делать дальше. Какая картинка показывает бумагу после следующих действий, из которых получится гадалка?', 'A child has folded the four corners of a square to the centre and asks what to do next. Which picture shows the paper after the next moves that lead to a fortune teller?'),
+  figure: after('origami.model.fortune-teller', 4),
+  options: [
+    yes({ pic: after('origami.model.fortune-teller', 6) }, bi('Лист перевернули и снова загнули четыре угла к центру. Второй «блинчик» на обороте первого даёт четыре кармана для пальцев.', 'The sheet was turned over and the four corners folded to the centre again. The second blintz on the back of the first gives the four pockets for the fingers.')),
+    no({ pic: ops([...BLINTZ, valley({ line: O2(P.mid('bottom'), P.center()), moving: P.mid('bottom') })], 'state', YELLOW) }, bi('Новый угол загнули к центру, не перевернув лист. Второй слой ложится на ту же сторону, что и первый, и карманов для пальцев на обороте не будет.', 'A new corner was folded to the centre without turning the sheet over. The second layer lands on the same side as the first, and there will be no pockets for the fingers on the back.')),
+    no({ pic: ops([...BLINTZ, valley({ line: O1(P.mid('left'), P.mid('right')), moving: P.mid('bottom') })], 'state', YELLOW) }, bi('«Блинчик» сложили по диагонали и получили треугольник. В треугольнике нет четырёх карманов, поэтому пальцы вставить некуда.', 'The blintz was folded along a diagonal into a triangle. A triangle has no four pockets, so there is nowhere to put the fingers.')),
+  ],
+});
 
 // ── centre of gravity and centre of pressure (10) ──
 
@@ -138,7 +156,7 @@ const cgcp: ExamTask = {
   ),
 };
 
-export const M07_EXAM: Exam = {
+export const M07_EXAM: Exam = toExam({
   id: 'origami.exam.m07',
   block: 'origami',
   title: bi('Экзамен модуля 7: модели с действием, самолёты и флексагоны', 'Module 7 exam: action models, planes and flexagons'),
@@ -155,4 +173,4 @@ export const M07_EXAM: Exam = {
   retakeHours: 24,
   allowedDocs: [],
   tasks: [diveA, diveB, flexOrder, hinge, frogA, frogB, teller, cgcp],
-};
+});

@@ -1,8 +1,8 @@
 // Exam of part 3 «Геометрия бумаги» (modules 10–11). The critical task is to
 // collapse a square twist from its precreases; then assigning mountains and
-// valleys on a tessellation pattern the course has not shown, the Miura fold,
-// flat and 3D tessellations, curved paper and the hypar, and a task beyond
-// the course in the FOLD specification.
+// valleys on a tessellation pattern the course has not shown, the Miura fold
+// and the hypar as picture questions on the board, flat and 3D tessellations,
+// curved paper, and a task beyond the course in the FOLD specification.
 //
 // Sources: Miura fold, https://en.wikipedia.org/wiki/Miura_fold; Developable
 // surface, https://en.wikipedia.org/wiki/Developable_surface («Any surface
@@ -17,6 +17,7 @@ import type { CpAssignTask } from '../../../engine/fold/check/types';
 import { letters, miuraBlock, squareTwist, unassigned } from './patterns';
 import { foldTask, mcq, technique } from './shared';
 import type { FoldTask, OrigamiExamDef } from './types';
+import { after, dia, no, pickTask, yes } from '../pick-kit';
 
 const TESS = ['origami.tessellation', 'origami.miura-ori', 'origami.square-twist', 'origami.grid'];
 
@@ -79,33 +80,30 @@ export const PART3: OrigamiExamDef = {
       weight: 10,
       kind: 'quiz',
       item: mcq(
-        'origami.exam.part3.flat3d',
-        bi('Две тесселяции сложены из одинаковых квадратов бумаги. Первую можно положить под стекло, а вторую нельзя. Что отличает объёмную тесселяцию от плоской?', 'Two tessellations are folded from the same squares of paper. The first can be put under glass, the second cannot. What tells a 3D tessellation from a flat one?'),
-        [bi('Сложенная объёмная тесселяция не ложится плоско: её грани стоят под углом друг к другу, и рельеф держится на складках.', 'A folded 3D tessellation does not lie flat: its faces stand at angles to one another and the relief is held by the creases.'), bi('Плоская тесселяция после складывания лежит плоско, как отдельный слой, а объёмная образует рельеф.', 'A flat tessellation lies flat after folding, like a single layer, while a 3D one forms a relief.')],
+        'origami.exam.part3.flat-card',
+        bi('Вы хотите вклеить сложенную тесселяцию в открытку так, чтобы открытка закрывалась и тесселяция лежала в ней плоско. Какой из узоров курса для этого подойдёт?', 'You want to glue a folded tessellation into a card so that the card closes and the tessellation lies flat inside it. Which pattern of the course suits this?'),
+        [bi('Сетка квадратных поворотов.', 'A grid of square twists.'), bi('Сетка поворотов после складывания ложится плоско: её слои сцеплены и держат форму, поэтому её можно прогладить и вклеить.', 'A grid of twists lies flat once folded: its layers interlock and hold their shape, so it can be pressed and glued in.')],
         [
-          [bi('Объёмную тесселяцию складывают из нескольких листов.', 'A 3D tessellation is folded from several sheets.'), bi('Обе тесселяции складывают из одного листа; рельеф даёт узор складок, а не число листов.', 'Both are folded from one sheet; the relief comes from the crease pattern, not the number of sheets.')],
-          [bi('У объёмной тесселяции сетка треугольная, а у плоской квадратная.', 'A 3D tessellation has a triangular grid and a flat one a square grid.'), bi('На обеих сетках бывают и плоские, и объёмные тесселяции; сетка не решает, ляжет ли узор плоско.', 'Both grids give flat and 3D tessellations; the grid does not decide whether a pattern lies flat.')],
-          [bi('Объёмную тесселяцию складывают мокрой.', 'A 3D tessellation is folded wet.'), bi('Мокрое складывание помогает лепить форму, но объём тесселяции задают складки, а не влага.', 'Wet folding helps shape, but the relief of a tessellation comes from the creases, not from water.')],
+          [bi('Складка Миуры.', 'A Miura fold.'), bi('Складка Миуры остаётся рельефом и пружинит: в закрытой открытке она будет распирать страницы и раскрываться.', 'A Miura fold stays a relief and springs: in a closed card it pushes the pages apart and opens up.')],
+          [bi('Бомбочковая тесселяция.', 'A waterbomb tessellation.'), bi('Клетки бомбочковой тесселяции встают пирамидками, и она остаётся объёмной, поэтому плоско не ляжет.', 'The cells of a waterbomb tessellation rise as pyramids, and it stays three-dimensional, so it will not lie flat.')],
+          [bi('Гипар.', 'A hypar.'), bi('Гипар сам закручивается в седло: его форма держится как раз на том, что он не лежит плоско.', 'A hypar twists itself into a saddle: its shape rests on the very fact that it does not lie flat.')],
         ],
         ['origami.flat-vs-3d-tessellation', 'origami.tessellation'],
       ),
     },
-    {
-      id: 'p3-miura',
+    pickTask('p3-miura', {
       weight: 10,
-      kind: 'quiz',
-      item: mcq(
-        'origami.exam.part3.miura',
-        bi('Складка Миуры похожа на гармошку, сложенную в двух направлениях. Чем она отличается от простой гармошки, сложенной сначала вдоль, а потом поперёк?', 'A Miura fold looks like an accordion folded in two directions. How does it differ from a plain accordion folded first lengthwise and then crosswise?'),
-        [bi('Складки одного направления идут зигзагом, поэтому весь лист складывается и раскрывается одним движением, если потянуть за противоположные края.', 'The creases of one direction zig-zag, so the whole sheet folds and opens in one motion when you pull opposite edges.'), bi('Зигзаг сцепляет слои: все складки работают вместе, и лист раскрывается целиком, а не по очереди в двух направлениях.', 'The zig-zag links the layers: all creases work together and the sheet opens as a whole, not in two directions in turn.')],
-        [
-          [bi('В складке Миуры нет гор, только долины.', 'A Miura fold has no mountains, only valleys.'), bi('Плоско сложить лист одними долинами нельзя; в складке Миуры чередуются горы и долины.', 'A sheet cannot fold flat with valleys only; the Miura fold alternates mountains and valleys.')],
-          [bi('Складку Миуры нельзя развернуть обратно в плоский лист.', 'A Miura fold cannot be opened back into a flat sheet.'), bi('Её ценят как раз за то, что она легко раскрывается в плоскость и снова складывается.', 'It is valued exactly because it opens flat easily and folds again.')],
-          [bi('Складка Миуры складывается только из прямоугольного листа с отношением сторон 1 : 2.', 'A Miura fold works only on a rectangle with sides 1 : 2.'), bi('Узор Миуры строят на листе любой формы: важны параллелограммы узора, а не пропорции листа.', 'The Miura pattern can be drawn on a sheet of any shape: the parallelograms matter, not the proportions of the sheet.')],
-        ],
-        ['origami.miura-ori'],
-      ),
-    },
+      title: bi('Что сделает лист, сложенный по этой схеме', 'What a sheet folded by this diagram does'),
+      goal: bi('Поведение сложенного листа выбрано верно.', 'The behaviour of the folded sheet is chosen correctly.'),
+      concepts: ['origami.miura-ori'],
+      prompt: bi('Лист сложили по этой схеме в пачку. Что произойдёт, если взять пачку за два противоположных угла и потянуть их в стороны?', 'A sheet was folded by this diagram into a pack. What happens if you take the pack by two opposite corners and pull them apart?'),
+      figure: dia('origami.model.miura-map', 4),
+      options: [
+        yes({ text: bi('Весь лист раскроется сразу, одним движением, и так же одним движением сложится обратно.', 'The whole sheet opens at once, in one motion, and folds back in one motion too.') }, bi('Это складка Миуры: складки одного направления идут зигзагом, зигзаг сцепляет все складки, и они работают вместе.', 'This is a Miura fold: the creases of one direction zig-zag, the zig-zag links all the creases, and they work together.')),
+        no({ text: bi('Лист раскроется в два приёма: сначала в одном направлении, потом в другом, как дорожная карта.', 'The sheet opens in two stages, first in one direction and then in the other, like a road map.') }, bi('Так раскрывается гармошка, сложенная сначала вдоль, а потом поперёк. В складке Миуры зигзаг связывает оба направления, и лист раскрывается целиком.', 'That is how an accordion folded first lengthwise and then crosswise opens. In a Miura fold the zig-zag links both directions, and the sheet opens as a whole.')),
+        no({ text: bi('Пачка не раскроется: слои сцеплены, и бумагу придётся сгибать вне складок.', 'The pack will not open: the layers interlock, and the paper would have to bend away from the creases.') }, bi('Так заперты плоские тесселяции из поворотов. Складку Миуры ценят как раз за то, что она легко раскрывается и снова складывается.', 'That is how flat tessellations of twists are locked. The Miura fold is valued precisely because it opens and folds again easily.')),
+      ],
+    }),
     {
       id: 'p3-curved',
       weight: 10,
@@ -122,22 +120,19 @@ export const PART3: OrigamiExamDef = {
         ['origami.curved-crease', 'origami.ruling', 'origami.developable-surface'],
       ),
     },
-    {
-      id: 'p3-hypar',
+    pickTask('p3-hypar', {
       weight: 10,
-      kind: 'quiz',
-      item: mcq(
-        'origami.exam.part3.hypar',
-        bi('Гиперболический параболоид складывают из квадрата и получают седло, похожее на чипс. Какой узор складок для этого делают?', 'A hyperbolic paraboloid is folded from a square and becomes a saddle like a crisp. Which crease pattern does it use?'),
-        [bi('Концентрические квадраты, в которых горы и долины чередуются, и обе диагонали листа.', 'Concentric squares with alternating mountains and valleys, and both diagonals of the sheet.'), bi('Чередующиеся концентрические квадраты складываются гармошкой, а диагонали позволяют гармошке изогнуться в седло.', 'The alternating concentric squares pleat like an accordion, and the diagonals let the accordion bend into a saddle.')],
-        [
-          [bi('Сетка из одинаковых квадратов, все складки долиной.', 'A grid of equal squares, all valleys.'), bi('Одни долины не складываются в гармошку, а без концентрических квадратов седла не будет.', 'Valleys alone do not pleat, and without concentric squares there is no saddle.')],
-          [bi('Концентрические круги без диагоналей.', 'Concentric circles without diagonals.'), bi('Концентрические круги дают другую модель, кольцевое седло; гиперпараболоид складывают по квадратам.', 'Concentric circles give another model, a ring-shaped saddle; the hypar is folded along squares.')],
-          [bi('Узор Миуры, сложенный наполовину.', 'A Miura pattern folded halfway.'), bi('Узор Миуры раскрывается плоско и седла не образует.', 'A Miura pattern opens flat and makes no saddle.')],
-        ],
-        ['origami.hypar', 'origami.curved-crease'],
-      ),
-    },
+      title: bi('Узор гиперболического параболоида', 'The pattern of the hyperbolic paraboloid'),
+      goal: bi('Выбран узор, который складывается в седло.', 'The pattern that folds into a saddle is chosen.'),
+      concepts: ['origami.hypar', 'origami.curved-crease'],
+      prompt: bi('Гиперболический параболоид складывают из квадрата, и он закручивается в седло, похожее на чипс. По какому узору складывают такой лист?', 'A hyperbolic paraboloid is folded from a square and twists into a saddle like a crisp. Which pattern is the sheet folded along?'),
+      options: [
+        yes({ pic: after('origami.model.hypar', 3) }, bi('Вложенные квадраты, которые чередуются горой и долиной, складываются гармошкой, а обе диагонали переводят эту гармошку со стороны на сторону, и лист изгибается в седло.', 'Nested squares alternating mountain and valley pleat like an accordion, and both diagonals carry the accordion from side to side, so the sheet bends into a saddle.')),
+        no({ pic: after('origami.model.square-twist', 3) }, bi('Это сетка из одинаковых квадратов. По ней складывают повороты и ступеньки, но без вложенных квадратов и диагоналей седла не будет.', 'This is a grid of equal squares. Twists and pleats are folded along it, but without nested squares and diagonals there is no saddle.')),
+        no({ pic: dia('origami.model.concentric-circles', 1) }, bi('Концентрические окружности дают другую модель, волнистое кольцевое седло; гипар складывают по квадратам.', 'Concentric circles give another model, a wavy ring-shaped saddle; the hypar is folded along squares.')),
+        no({ pic: dia('origami.model.miura-map', 4) }, bi('Это складка Миуры: она складывается в пачку и раскрывается плоско, а седла не образует.', 'This is a Miura fold: it folds into a pack and opens flat, but makes no saddle.')),
+      ],
+    }),
     {
       id: 'p3-beyond-frame',
       weight: 10,

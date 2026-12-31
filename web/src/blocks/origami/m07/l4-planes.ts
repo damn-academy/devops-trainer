@@ -12,6 +12,15 @@ import { O1, O5 } from '../../../engine/fold/axioms';
 import { L, P } from '../../../engine/fold/refs';
 import { callout, foldTask, howto, live, mcq, options, player, quiz, text } from '../m05/shared';
 import { src7 } from './shared-extra';
+import { no, pick, yes } from '../pick-kit';
+import type { Pic } from '../pick-kit';
+import type { Op } from '../../../engine/fold/types';
+
+// The A4 sheet of the dart task, with its centre crease, folded three ways for the question after the task.
+const axis = foldUnfold({ line: O1(P.mid('left'), P.mid('right')), moving: P.corner('tl'), name: 'axis' });
+const a4 = (list: Op[]): Pic => ({ ops: [axis, ...list], as: 'state', paper: { shape: 'a4', front: 'paper.white', back: 'paper.white' } });
+const noseTop = valley({ line: O5(P.corner('tr'), L.crease('axis'), P.mid('right'), 1), moving: P.corner('tr') });
+const noseBottom = valley({ line: O5(P.corner('br'), L.crease('axis'), P.mid('right'), 0), moving: P.corner('br') });
 
 export const PLANES_QUIZ: QuizItem[] = [
   mcq(
@@ -31,16 +40,6 @@ export const PLANES_QUIZ: QuizItem[] = [
       [bi('Вернуть задние края крыльев ближе к прямому положению.', 'Bring the trailing edges of the wings back towards straight.'), bi('Рули высоты задирают нос слишком сильно; уменьшите отгиб, или добавьте груз в нос, чтобы его уравновесить.', 'The elevators lift the nose too much; reduce the bend, or add weight to the nose to balance it.')],
       [bi('Отогнуть рули ещё выше.', 'Bend the elevators up even more.'), bi('Ещё больший отгиб задерёт нос сильнее, и самолёт будет терять скорость и сваливаться ещё резче.', 'An even bigger bend lifts the nose more, and the plane will lose speed and stall even more sharply.')],
       [bi('Срезать кончики крыльев.', 'Cut off the wing tips.'), bi('Площадь крыльев здесь не причина: волну даёт баланс между носом и рулями высоты.', 'Wing area is not the cause here: the wave comes from the balance between the nose and the elevators.')],
-    ),
-    ['origami.paper-airplane-cg'],
-  ),
-  mcq(
-    'origami.q.m07-cg-cp',
-    bi('Где должен лежать центр давления относительно центра тяжести, чтобы самолёт летел устойчиво?', 'Where must the centre of pressure lie relative to the centre of gravity for the plane to fly steadily?'),
-    options(
-      [bi('Позади центра тяжести, ближе к хвосту.', 'Behind the centre of gravity, nearer the tail.'), bi('Тогда при случайном наклоне носа сила воздуха поворачивает самолёт обратно, к направлению полёта.', 'Then, when the nose tilts by chance, the force of the air turns the plane back towards the direction of flight.')],
-      [bi('Впереди центра тяжести, ближе к носу.', 'Ahead of the centre of gravity, nearer the nose.'), bi('Тогда случайный наклон носа только растёт, и самолёт кувыркается.', 'Then a chance tilt of the nose only grows, and the plane tumbles.')],
-      [bi('Расположение не важно, если крылья симметричны.', 'The position does not matter if the wings are symmetric.'), bi('Симметрия крыльев спасает от заваливания набок, но не от кувырка через нос или хвост.', 'Symmetric wings keep the plane from rolling onto one side, but not from tumbling over the nose or the tail.')],
     ),
     ['origami.paper-airplane-cg'],
   ),
@@ -125,7 +124,15 @@ export const planes: Lesson = {
       bi('Как испытывать самолёт', 'How to test a plane'),
       'practice',
     ),
-    quiz('quiz-planes', 'origami.q.m07-cg-cp', 'origami.q.m07-dive', 'origami.q.m07-stall'),
+    quiz('quiz-planes', 'origami.q.m07-dive', 'origami.q.m07-stall'),
+    pick('exit-dart-nose', {
+      prompt: bi('На какой картинке нос «стрелы» сложен так, как в задании выше?', 'In which picture is the nose of the dart folded as in the task above?'),
+      options: [
+        yes({ pic: a4([noseTop, noseBottom]) }, bi('Оба правых угла лежат на средней складке, а линии сгиба сходятся в середине правого края: нос получился острым и симметричным.', 'Both right corners lie on the centre crease, and the fold lines meet at the middle of the right edge: the nose is sharp and symmetric.')),
+        no({ pic: a4([noseTop]) }, bi('Загнут только верхний угол. С одним загнутым углом самолёт несимметричен и в полёте заваливается набок.', 'Only the top corner is folded. With one corner folded the plane is not symmetric and rolls onto its side in flight.')),
+        no({ pic: a4([valley({ line: O1(P.mid('right'), P.frac('top', 3, 4)), moving: P.corner('tr') }), valley({ line: O1(P.mid('right'), P.frac('bottom', 3, 4)), moving: P.corner('br') })]) }, bi('Линии сгиба проходят через середину правого края, но углы не доходят до средней складки, и нос получился шире, чем нужно. Каждый угол нужно положить точно на складку.', 'The fold lines pass through the middle of the right edge, but the corners stop short of the centre crease, and the nose came out too wide. Each corner has to lie exactly on the crease.')),
+      ],
+    }),
     {
       id: 'summary',
       kind: 'callout',

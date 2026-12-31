@@ -1,11 +1,12 @@
-// The exam of module 11 «Криволинейные складки». Every scored task is a quiz
-// item with variants (pools), so a retake after 24 hours draws other ones:
+// The exam of module 11 «Криволинейные складки». Every scored task has
+// variants (pools), so a retake after 24 hours draws other ones; one variant of
+// the hypar and of the circles pool is a picture question on the exam board:
 //   developable  which surfaces can be bent from a sheet (20)
 //   crease       what happens to the paper and its rulings at a curved crease
 //                (25, critical)
-//   hypar        reading a hypar crease pattern described in words (20)
-//   circles      predicting the 3D result of a concentric-circles pattern from
-//                renders described in words (25)
+//   hypar        reading a hypar crease pattern, drawn or described (20)
+//   circles      predicting the 3D result of a concentric-circles pattern,
+//                drawn or described (25)
 //   beyond       the folded crease is more curved in space than the drawn one
 //                (Fuchs and Tabachnikov), which the lessons do not show (10)
 // Weights of one variant sum to 100; pass 0.7 plus the critical task.
@@ -20,6 +21,9 @@
 
 import type { Exam, ExamTask, QuizItem } from '../../../core/types';
 import { bi, mcq, multi, opt, options } from './shared';
+import { toExam } from '../exams/adapter';
+import type { FoldTask } from '../exams/types';
+import { after, dia, no, pickTask, yes } from '../pick-kit';
 
 const q = (id: string, pool: string, weight: number, item: QuizItem, extra: { critical?: true; beyond?: true } = {}): ExamTask => ({
   id,
@@ -128,26 +132,20 @@ const CREASE_B = mcq(
 
 // ── reading a hypar pattern ──
 
-const HYPAR_A = mcq(
-  'origami.q.m11-exam-hypar-a',
-  bi(
-    'На квадрате начерчены семь вложенных квадратов, стороны которых чередуются горой и долиной, и обе диагонали. Все складки собрали и отпустили. Что получится?',
-    'Seven nested squares whose sides alternate mountain and valley and both diagonals are drawn on a square. All the creases were gathered and let go. What will result?',
-  ),
-  options(
-    bi('Седло: два противоположных угла поднимутся, два других опустятся.', 'A saddle: two opposite corners go up, the other two go down.'),
-    [
-      bi('Плоский квадрат меньшего размера, сложенный гармошкой по всем четырём сторонам.', 'A smaller flat square folded as an accordion along all four sides.'),
-      bi('Гармошки четырёх сторон не сходятся на диагоналях в плоском положении, поэтому лист выходит в объём.', 'The accordions of the four sides do not meet on the diagonals in a flat position, so the sheet rises into 3D.'),
-    ],
-    [
-      bi('Четырёхгранная пирамида с вершиной в центре.', 'A four-sided pyramid with its apex in the centre.'),
-      bi('У пирамиды все углы опускаются одинаково, а у гипара соседние углы уходят в разные стороны.', 'In a pyramid all corners go down alike, while in the hypar neighbouring corners go opposite ways.'),
-    ],
-  ),
-  ['origami.hypar'],
-  bi('Это узор гипара, и он даёт седло.', 'This is the hypar pattern, and it gives a saddle.'),
-);
+const HYPAR_A: FoldTask = pickTask('hypar-a', {
+  weight: 20,
+  pool: 'hypar',
+  title: bi('Что получится из этого узора', 'What this pattern becomes'),
+  goal: bi('Форма сложенного узора выбрана верно.', 'The shape of the folded pattern is chosen correctly.'),
+  concepts: ['origami.hypar'],
+  prompt: bi('На квадрате намечены вложенные квадраты, которые чередуются горой и долиной, и обе диагонали. Все складки собрали в пучок и отпустили. Что получится?', 'Nested squares alternating mountain and valley and both diagonals are creased on a square. All the creases were gathered into a bundle and let go. What will result?'),
+  figure: after('origami.model.hypar', 3),
+  options: [
+    yes({ text: bi('Седло: два противоположных угла поднимутся, два других опустятся.', 'A saddle: two opposite corners go up, the other two go down.') }, bi('Это узор гипара. Гармошки четырёх сторон не могут сойтись на диагоналях в плоском положении, поэтому лист выходит в объём седлом.', 'This is the hypar pattern. The accordions of the four sides cannot meet on the diagonals while flat, so the sheet rises into a saddle.')),
+    no({ text: bi('Плоский квадрат меньшего размера, сложенный гармошкой по всем четырём сторонам.', 'A smaller flat square folded as an accordion along all four sides.') }, bi('Гармошки четырёх сторон не сходятся на диагоналях в плоском положении, поэтому лист выходит в объём.', 'The accordions of the four sides do not meet on the diagonals in a flat position, so the sheet rises into 3D.')),
+    no({ text: bi('Четырёхгранная пирамида с вершиной в центре.', 'A four-sided pyramid with its apex in the centre.') }, bi('У пирамиды все углы опускаются одинаково, а у гипара соседние углы уходят в разные стороны.', 'In a pyramid all corners go down alike, while in the hypar neighbouring corners go opposite ways.')),
+  ],
+});
 
 const HYPAR_B = mcq(
   'origami.q.m11-exam-hypar-b',
@@ -172,37 +170,37 @@ const HYPAR_B = mcq(
 
 // ── predicting the 3D result of concentric circles ──
 
-const RENDERS = {
-  flat: bi('Рендер 1: плоский круг меньшего диаметра, кольца лежат ступеньками в одной плоскости.', 'Render 1: a flat circle of smaller diameter, the rings lying as steps in one plane.'),
-  saddle: bi('Рендер 2: седло, край которого дважды поднимается и дважды опускается, а каждая складка изгибается волной.', 'Render 2: a saddle whose rim rises twice and falls twice, each crease curving in a wave.'),
-  cone: bi('Рендер 3: ровная воронка, каждая складка — окружность в своей горизонтальной плоскости.', 'Render 3: an even funnel, each crease a circle in its own horizontal plane.'),
+const SHAPES = {
+  flat: bi('Плоский круг меньшего диаметра: кольца лягут ступеньками в одной плоскости.', 'A flat circle of smaller diameter: the rings lie as steps in one plane.'),
+  saddle: bi('Седло: край дважды поднимется и дважды опустится, а каждая складка изогнётся волной.', 'A saddle: the rim rises twice and falls twice, and each crease curves in a wave.'),
+  cone: bi('Ровная воронка: каждая складка останется окружностью в своей горизонтальной плоскости.', 'An even funnel: each crease stays a circle in its own horizontal plane.'),
 };
 
-const CIRCLES_A = mcq(
-  'origami.q.m11-exam-circles-a',
-  bi(
-    'Круг размечен двенадцатью концентрическими окружностями, которые чередуются горой и долиной; модель сложена и отпущена. Решатель показал три рендера, но подписи перепутались. Какой рендер настоящий?',
-    'A circle is marked with twelve concentric circles that alternate mountain and valley; the model has been folded and let go. The solver showed three renders, but the captions got mixed up. Which render is the real one?',
-  ),
-  [
-    { id: 'saddle', text: RENDERS.saddle, correct: true },
-    { id: 'flat', text: RENDERS.flat, why: bi('Кольца не могут сложиться плоско: каждая сложенная окружность уходит из плоскости.', 'The rings cannot fold flat: each folded circle leaves the plane.') },
-    { id: 'cone', text: RENDERS.cone, why: bi('Самое частое заблуждение: кажется, что окружность может стать меньшей окружностью в другой плоскости. Но замкнутая выпуклая кривая после складывания не лежит в одной плоскости, поэтому складки идут волной.', 'The most common misconception: it seems a circle could become a smaller circle in another plane. But a closed convex curve does not lie in one plane once folded, so the creases go into waves.') },
+const CIRCLES_A: FoldTask = pickTask('circles-a', {
+  weight: 25,
+  pool: 'circles',
+  title: bi('Что получится из концентрических кругов', 'What concentric circles become'),
+  goal: bi('Форма сложенного круга выбрана верно.', 'The shape of the folded circle is chosen correctly.'),
+  concepts: ['origami.curved-crease'],
+  prompt: bi('На круге продавлены концентрические окружности, и их складывают попеременно горой и долиной. Какой станет модель, когда её сложат и отпустят?', 'Concentric circles are scored on a round sheet and folded alternately as mountains and valleys. What will the model look like once it is folded and let go?'),
+  figure: dia('origami.model.concentric-circles', 1),
+  options: [
+    yes({ text: SHAPES.saddle }, bi('Каждая сложенная окружность выходит из плоскости волной, и волны колец вместе дают седло.', 'Each folded circle leaves the plane in a wave, and the waves of the rings together give a saddle.')),
+    no({ text: SHAPES.flat }, bi('Кольца не могут сложиться плоско: каждая сложенная окружность уходит из плоскости.', 'The rings cannot fold flat: each folded circle leaves the plane.')),
+    no({ text: SHAPES.cone }, bi('Это самое частое заблуждение: кажется, что окружность может стать меньшей окружностью в другой плоскости. Но замкнутая выпуклая кривая после складывания не лежит в одной плоскости, поэтому складки идут волной.', 'This is the most common misconception: it seems a circle could become a smaller circle in another plane. But a closed convex curve does not lie in one plane once folded, so the creases go into waves.')),
   ],
-  ['origami.curved-crease'],
-  bi('Каждая сложенная окружность выходит из плоскости волной, и волны колец вместе дают седло.', 'Each folded circle leaves the plane in a wave, and the waves of the rings together give a saddle.'),
-);
+});
 
 const CIRCLES_B = mcq(
   'origami.q.m11-exam-circles-b',
   bi(
-    'Тот же узор из концентрических окружностей, но в центре круга вырезано отверстие, как в варианте Ирен Шавински. Какой рендер соответствует сложенной модели?',
-    'The same pattern of concentric circles, but a hole has been cut in the centre of the circle, as in Irene Schawinsky’s version. Which render matches the folded model?',
+    'Круг размечен концентрическими окружностями, которые чередуются горой и долиной, а в его центре вырезано отверстие, как в варианте Ирен Шавински. Какой станет модель, когда её сложат и отпустят?',
+    'A round sheet is marked with concentric circles that alternate mountain and valley, and a hole is cut in its centre, as in Irene Schawinsky’s version. What will the model look like once it is folded and let go?',
   ),
   [
-    { id: 'saddle', text: RENDERS.saddle, correct: true },
-    { id: 'cone', text: RENDERS.cone, why: bi('Отверстие убирает самые маленькие кольца у центра, но не меняет главного: сложенная окружность не остаётся плоской, и складки идут волной.', 'The hole removes the smallest rings near the centre but does not change the main thing: a folded circle does not stay flat, and the creases go into waves.') },
-    { id: 'flat', text: RENDERS.flat, why: bi('С отверстием модель складывать легче, но плоско она всё равно не ляжет.', 'With a hole the model is easier to fold, but it still does not lie flat.') },
+    { id: 'saddle', text: SHAPES.saddle, correct: true },
+    { id: 'cone', text: SHAPES.cone, why: bi('Отверстие убирает самые маленькие кольца у центра, но не меняет главного: сложенная окружность не остаётся плоской, и складки идут волной.', 'The hole removes the smallest rings near the centre but does not change the main thing: a folded circle does not stay flat, and the creases go into waves.') },
+    { id: 'flat', text: SHAPES.flat, why: bi('С отверстием модель складывать легче, но плоско она всё равно не ляжет.', 'With a hole the model is easier to fold, but it still does not lie flat.') },
   ],
   ['origami.curved-crease'],
   bi('Отверстие облегчает складывание у центра, но форма остаётся волнистым седлом по той же причине: окружность не складывается в плоскую окружность.', 'The hole makes folding near the centre easier, but the shape stays a wavy saddle for the same reason: a circle does not fold into a flat circle.'),
@@ -258,9 +256,9 @@ const BEYOND_B = mcq(
   ),
 );
 
-export const M11_EXAM_ITEMS: QuizItem[] = [DEV_A, DEV_B, CREASE_A, CREASE_B, HYPAR_A, HYPAR_B, CIRCLES_A, CIRCLES_B, BEYOND, BEYOND_B];
+export const M11_EXAM_ITEMS: QuizItem[] = [DEV_A, DEV_B, CREASE_A, CREASE_B, HYPAR_B, CIRCLES_B, BEYOND, BEYOND_B];
 
-export const M11_EXAM: Exam = {
+export const M11_EXAM: Exam = toExam({
   id: 'origami.exam.m11',
   block: 'origami',
   title: bi('Экзамен модуля 11: криволинейные складки', 'Module 11 exam: curved creases'),
@@ -277,14 +275,14 @@ export const M11_EXAM: Exam = {
     q('dev-b', 'developable', 20, DEV_B),
     q('crease-a', 'crease', 25, CREASE_A, { critical: true }),
     q('crease-b', 'crease', 25, CREASE_B, { critical: true }),
-    q('hypar-a', 'hypar', 20, HYPAR_A),
+    HYPAR_A,
     q('hypar-b', 'hypar', 20, HYPAR_B),
-    q('circles-a', 'circles', 25, CIRCLES_A),
+    CIRCLES_A,
     q('circles-b', 'circles', 25, CIRCLES_B),
     q('beyond', 'beyond', 10, BEYOND, { beyond: true }),
     q('beyond-b', 'beyond', 10, BEYOND_B, { beyond: true }),
   ],
-};
+});
 
 /**
  * The fold-engine task of the module, kept as data until P14's board grades

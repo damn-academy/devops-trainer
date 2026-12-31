@@ -8,21 +8,9 @@ import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
 import { assembly, mcq, more, options, player, quiz, text } from './shared';
 import { src } from './sources';
+import { after, no, pick, yes } from '../pick-kit';
 
 export const L3_QUIZ: QuizItem[] = [
-  mcq(
-    'origami.q.m08-card-square',
-    bi(
-      'Вы загибаете уголок визитки так, что её правый край ложится на верхний. Зачем нужна эта складка в модуле из визитки?',
-      'You fold a corner of a card so that its right edge lies on the top edge. Why does the business-card unit need this fold?',
-    ),
-    options(
-      bi('Она отмечает на длинной стороне расстояние, равное высоте визитки, и так находит сторону квадрата без линейки.', 'It marks a distance equal to the card\'s height on the long side, which finds the side of the square without a ruler.'),
-      [bi('Она становится ребром куба.', 'It becomes an edge of the cube.'), bi('Наклонная складка служит только разметкой: рёбра куба проходят по поперечным сгибам клапанов.', 'The slanted crease is only a mark: the edges of the cube run along the crosswise folds of the flaps.')],
-      [bi('Она делает визитку мягче, чтобы клапаны легче входили под соседей.', 'It makes the card softer so that the flaps slide under their neighbours more easily.'), bi('Наоборот, лишние складки ослабляют грань; эта складка нужна для точности, а не для мягкости.', 'On the contrary, extra creases weaken a face; this crease is there for accuracy, not softness.')],
-    ),
-    ['origami.business-card-cube'],
-  ),
   mcq(
     'origami.q.m08-menger-count',
     bi(
@@ -65,8 +53,8 @@ export const L3: Lesson = {
     ),
     text(
       'player-intro',
-      'Схема ниже показывает те же четыре шага в стандартной нотации. Нажмите «Смотреть сборку», чтобы увидеть, как визитка складывается в трёх измерениях, и сверяйтесь с эталоном после каждого шага. В жизни есть способ быстрее: положите на визитку вторую крест-накрест так, чтобы их середины совпали, и загните концы нижней через верхнюю; верхняя визитка послужит шаблоном квадрата.',
-      'The diagram below shows the same four steps in standard notation. Press "Watch the fold" to see the card fold in three dimensions, and compare with the reference after each step. In real life there is a quicker way: lay a second card crosswise on the first with their centres together and fold the ends of the lower card over the upper one; the upper card serves as a template of the square.',
+      'Ниже те же четыре шага в плеере: кнопка «Дальше ›» складывает визитку на один шаг, а рядом с бумагой стоит схема этого шага в стандартной нотации. В жизни есть способ быстрее: положите на визитку вторую крест-накрест так, чтобы их середины совпали, и загните концы нижней через верхнюю; верхняя визитка послужит шаблоном квадрата.',
+      'Below are the same four steps in the player: the “Next ›” button folds the card one step, and the diagram of that step in standard notation stands beside the paper. In real life there is a quicker way: lay a second card crosswise on the first with their centres together and fold the ends of the lower card over the upper one; the upper card serves as a template of the square.',
       'look',
     ),
     player('unit-player', 'origami.unit.business-card'),
@@ -99,6 +87,14 @@ export const L3: Lesson = {
       ),
     ),
     quiz('exit', ...L3_QUIZ.map((q) => q.id)),
+    pick('exit-card-unit', {
+      prompt: bi('Какая картинка показывает готовый модуль из визитки, который уже можно ставить в куб?', 'Which picture shows a finished business-card unit, ready to go into a cube?'),
+      options: [
+        yes({ pic: after('origami.unit.business-card', 4) }, bi('Оба конца загнуты на одну сторону к поперечным складкам, между ними остался квадрат, а клапаны по бокам вышли одинаковой ширины. Квадрат станет гранью куба, а клапаны лягут на соседние грани.', 'Both ends are folded to the same side up to the crosswise creases, a square is left between them, and the side flaps are equally wide. The square becomes a face of the cube, and the flaps lie on the neighbouring faces.')),
+        no({ pic: after('origami.unit.business-card', 3) }, bi('Загнут только левый конец. Без второго клапана модуль не зацепится за соседа с другой стороны.', 'Only the left end is folded. Without the second flap the unit cannot hold its neighbour on the other side.')),
+        no({ pic: after('origami.unit.business-card', 2) }, bi('Это разметка: наклонные и поперечные складки намечены, но концы ещё не загнуты, и клапанов нет.', 'This is the marking: the slanted and crosswise creases are made, but the ends are not folded yet, and there are no flaps.')),
+      ],
+    }),
   ],
   sources: src(['wiki-jeannine-mosely', 'mosely-sponge', 'wiki-menger'], ['ru-menger']),
 };

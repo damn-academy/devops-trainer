@@ -9,18 +9,16 @@ import { O1 } from '../../../engine/fold/axioms';
 import { P } from '../../../engine/fold/refs';
 import { foldTask, live, mcq, options, player, quiz, text, howto } from '../m05/shared';
 import { src7 } from './shared-extra';
+import { no, pick, yes } from '../pick-kit';
+import type { Pic } from '../pick-kit';
+import type { Op } from '../../../engine/fold/types';
+
+// The strip of the spring task, folded three ways for the question after it.
+const STRIP = { shape: 'rect', ratio: 2, front: 'paper.green', back: 'paper.white' } as const;
+const strip = (list: Op[]): Pic => ({ ops: list, as: 'state', paper: STRIP });
+const firstFold = valley({ line: O1(P.frac('bottom', 1, 4), P.frac('top', 1, 4)), moving: P.corner('bl') });
 
 export const JUMPING_QUIZ: QuizItem[] = [
-  mcq(
-    'origami.q.m07-spring',
-    bi('Что в прыгающей лягушке работает пружиной?', 'What works as the spring in a jumping frog?'),
-    options(
-      [bi('Ступенька под спиной: её сжимают пальцем, а распрямляясь, она подбрасывает лягушку.', 'The pleat under the back: a finger presses it, and as it straightens it throws the frog up.'), bi('Слои ступеньки после нажатия стремятся вернуться в прежнее положение и толкают стол.', 'After the press the layers of the pleat try to return to their earlier position and push against the table.')],
-      [bi('Передние лапы, которые отталкиваются от стола.', 'The front legs, which push off the table.'), bi('Передние лапы только опора. Если разогнуть ступеньку, лягушка с такими же лапами прыгать перестанет.', 'The front legs are only a support. If you unfold the pleat, a frog with the same legs stops jumping.')],
-      [bi('Воздух, который выходит из-под лягушки.', 'The air that escapes from under the frog.'), bi('Воздух под лягушкой остаётся тем же, когда ступеньку разгибают, а прыжок при этом пропадает. Значит, толкает не воздух, а сжатая ступенька.', 'The air under the frog stays the same when the pleat is unfolded, yet the jump disappears. So it is not the air that pushes but the pressed pleat.')],
-    ),
-    ['origami.action-model', 'origami.pleat'],
-  ),
   mcq(
     'origami.q.m07-card',
     bi('Лягушка из тонкой бумаги для оригами почти не прыгает. Что изменить в первую очередь?', 'A frog from thin origami paper barely jumps. What should you change first?'),
@@ -102,7 +100,15 @@ export const jumping: Lesson = {
       'Check the model on paper. Fold one frog from office paper and another from an index card of the same size, put them side by side at the edge of the table and make each jump five times. Note which flew farther. If the card frog does not jump, look at the pleat: most likely you pressed it into a kink, and it needs to be opened out and folded again without your fingernail.',
       'practice',
     ),
-    quiz('quiz-jumping', 'origami.q.m07-spring', 'origami.q.m07-card'),
+    quiz('quiz-jumping', 'origami.q.m07-card'),
+    pick('exit-spring', {
+      prompt: bi('На какой картинке полоска сложена так, что на её левом конце получилась пружина-ступенька, как в задании выше?', 'In which picture is the strip folded so that its left end carries the spring pleat from the task above?'),
+      options: [
+        yes({ pic: strip([firstFold, valley({ line: O1(P.frac('bottom', 3, 8), P.frac('top', 3, 8)), moving: P.now(0.45, 0.25), layers: { top: 1 } })]) }, bi('Левая четверть загнута вправо, а её край отогнут назад влево: два сгиба лежат рядом зигзагом, и это ступенька, которая пружинит.', 'The left quarter is folded to the right and its edge folded back to the left: the two folds lie next to each other in a zig-zag, and that is a pleat that springs.')),
+        no({ pic: strip([firstFold]) }, bi('Здесь сделан только первый сгиб: левая четверть лежит на полоске. Без второго сгиба зигзага нет, и сжимать нечего.', 'Only the first fold is made here: the left quarter lies on the strip. Without the second fold there is no zig-zag and nothing to press.')),
+        no({ pic: strip([valley({ line: O1(P.mid('bottom'), P.mid('top')), moving: P.corner('bl') })]) }, bi('Полоску сложили пополам. Это один сгиб, а не зигзаг из двух, поэтому пружины нет, а лягушка из такой заготовки будет вдвое короче.', 'The strip has been folded in half. That is one fold, not a zig-zag of two, so there is no spring, and a frog from such a blank would be half as long.')),
+      ],
+    }),
     {
       id: 'summary',
       kind: 'callout',
