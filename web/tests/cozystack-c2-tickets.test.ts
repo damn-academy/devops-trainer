@@ -274,6 +274,33 @@ describe('the tickets on facts after their goldens', () => {
     expect(d.why!(c, T0)?.en).toMatch(/lowest level that opens the console/);
   });
 
+  it('9 console: reads the cause from the answers a real platform gives (p33 Аушра)', () => {
+    const d = def('t9-console');
+    const view = `${NORDLINE}-view`;
+    // A single kubectl auth can-i about the console says «no» on every level of Cozystack 1.8.0 (golden 02:68–79), so it is no evidence, and the goal says why.
+    const c = base();
+    c.identities = [{ realm: 'cozy', username: 'oskar', enabled: true, groups: [`${NORDLINE}-use`] }];
+    c.typed = [typed(`kubectl auth can-i get virtualmachineinstances.subresources.kubevirt.io --subresource=console -n ${NORDLINE} --as=oskar --as-group=${view}`, 'no')];
+    expect(d.read(c, T0)).toBe(false);
+    expect(d.fixed(c, T0)).toBe(true);
+    expect(d.why!(c, T0)?.en).toMatch(/on every level, even `admin`/);
+    // A SubjectAccessReview printed with jsonpath: the shell remembered whose review it was and its answer.
+    c.accessChecks = [{ via: 'sar', user: 'oskar', groups: [view, 'system:authenticated'], verb: 'get', resource: 'virtualmachineinstances.subresources.kubevirt.io/console', namespace: NORDLINE, allowed: false, who: 'platform-admin', at: T0 + 5 }];
+    expect(d.read(c, T0)).toBe(true);
+    expect(d.why!(c, T0)).toBeUndefined();
+    // The full list of the view level's rights, without the console line.
+    const list = base();
+    list.typed = [typed(`kubectl auth can-i --list --as=oskar --as-group=${view} --as-group=system:authenticated -n ${NORDLINE}`, 'Resources   Non-Resource URLs   Resource Names   Verbs\npods   []   []   [get list watch]')];
+    expect(d.read(list, T0)).toBe(true);
+    // The same list of the use level shows the console line: no evidence that the manager's level lacks it.
+    list.typed = [typed(`kubectl auth can-i --list --as=oskar --as-group=${NORDLINE}-use -n ${NORDLINE}`, 'Resources   Non-Resource URLs   Resource Names   Verbs\nvirtualmachineinstances.subresources.kubevirt.io/console   []   []   [get list]')];
+    expect(d.read(list, T0)).toBe(false);
+    // virtctl console refused as the manager himself.
+    const vc = base();
+    vc.typed = [typed(`virtctl console -n ${NORDLINE} vm-instance-legacy`, `Can't access VMI vm-instance-legacy: virtualmachineinstances.subresources.kubevirt.io "vm-instance-legacy" is forbidden: User "https://keycloak.example.org/realms/cozy#oskar" cannot get resource "virtualmachineinstances/console" in API group "subresources.kubevirt.io" in the namespace "${NORDLINE}"`, { who: 'kc:oskar', exit: 1 })];
+    expect(d.read(vc, T0)).toBe(true);
+  });
+
   it('10 NATS: the deleted package is read; closed by the package back in the platform values, its Package owned by the release', () => {
     const d = def('t10-nats');
     const c = base();

@@ -233,25 +233,97 @@ test('c2.alert-storm: a right sorting brings no closed alert back', async ({ pag
   }
 });
 
-// Accessibility recheck of 30.12.2026 (v10-accessibility-recheck.ru.md, Н-2): on a 390 px phone the
-// background table «До шторма» widened the whole model; it scrolls in its own named block now.
+// Persona walk of 31.12.2026 (reviews/C2/round-2026-12-29/p33-aushra.ru.md). On a 390 px phone the background
+// table «До шторма» showed only the count and the rule: the severity, the state and the «Фон» button were past the
+// right edge, in a block scrolled sideways blind. Each line is two rows of a grid now, and everything fits.
 for (const lang of LANGS) {
-  test(`c2.alert-storm: the background table scrolls by itself on a phone (${lang})`, async ({ page }) => {
+  test(`c2.alert-storm: the background table fits a phone, «${L[lang].bg}» buttons included (${lang})`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openLab(page, lang, 'lab-alert-storm');
     const stage = page.locator('.ckl-overlay .csim-stage');
-    await page.locator('.cl-part-tab').nth(1).click();
-    await expect(stage.locator('.csim-list .csim-row')).toHaveCount(STORM.length);
     expect(await stage.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
-    const wrap = stage.locator('.csim-scroll', { has: page.locator('td.csim-num') }).first();
-    expect(await wrap.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeGreaterThan(20);
-    await expect(wrap).toHaveAttribute('tabindex', '0');
-    await expect(wrap).toHaveAttribute('role', 'region');
-    await expect(wrap).toHaveAttribute('aria-label', lang === 'ru' ? 'Таблица: прокрутка по горизонтали' : 'Table: scroll horizontally');
-    // The arrow keys scroll it.
-    await wrap.focus();
-    await page.keyboard.press('ArrowRight');
-    await expect.poll(() => wrap.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+    const out = await stage.evaluate((el) => {
+      const right = el.getBoundingClientRect().right;
+      const bad: string[] = [];
+      const rows = [...el.querySelectorAll<HTMLElement>('tr')].filter((tr) => tr.querySelector('td.csim-num'));
+      if (rows.length < 20) bad.push(`only ${rows.length} background lines`);
+      for (const tr of rows) {
+        for (const td of tr.querySelectorAll<HTMLElement>('td')) {
+          const r = td.getBoundingClientRect();
+          if (r.width < 1 || r.right > right + 1 || r.right > window.innerWidth) bad.push(`${tr.textContent?.trim().slice(0, 40)} → ${td.textContent?.trim()}`);
+        }
+        // A button on the screen is what a tap at its centre reaches, not a box that clips it.
+        const btn = tr.querySelector<HTMLElement>('button')!;
+        const r = btn.getBoundingClientRect();
+        if (r.top > 0 && r.bottom < window.innerHeight && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) !== btn) bad.push(`${tr.textContent?.trim().slice(0, 40)} → button hidden`);
+      }
+      return bad;
+    });
+    expect(out).toEqual([]);
+    // Every «Фон» button can be pressed where it stands.
+    for (const key of MUST_BE_BACKGROUND) await stage.locator(`[data-k="bg-${key}"]`).click({ trial: true });
+  });
+}
+
+// The same walk: after each «Фон» and each choice of a cause the phone page jumped back to the goals list, and the
+// learner scrolled down through the nodes table to find the row again. The control pressed stays where it was.
+test('c2.alert-storm: the phone page stays at the row after «Фон» and after a cause is chosen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openLab(page, 'ru', 'lab-alert-storm');
+  const stage = page.locator('.ckl-overlay .csim-stage');
+  const keep = async (sel: string, act: () => Promise<void>) => {
+    const el = stage.locator(sel);
+    await el.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(300);
+    const before = await el.evaluate((e) => e.getBoundingClientRect().top);
+    await act();
+    // The goals panel updates on its next round of facts: wait for it before measuring.
+    await page.waitForTimeout(2500);
+    const after = await stage.locator(sel).evaluate((e) => e.getBoundingClientRect().top);
+    expect(Math.abs(after - before), `${sel}: ${before} → ${after}`).toBeLessThan(40);
+  };
+  // The first line, not the last one: the list folds once every background line is set aside.
+  const [first] = MUST_BE_BACKGROUND;
+  await keep(`[data-k="bg-${first}"]`, () => stage.locator(`[data-k="bg-${first}"]`).click());
+  const a = STORM[13]!;
+  await keep(`[data-k="grp-${a.id}"]`, async () => { await stage.locator(`[data-k="grp-${a.id}"]`).selectOption('1'); });
+  await keep(`[data-k="act-${a.id}"]`, async () => { await stage.locator(`[data-k="act-${a.id}"]`).selectOption('consequence'); });
+});
+
+// The same walk, part 4: the entry the learner writes on a shift, a numbered list with the node's facts in one
+// sentence and the hand-over in the next, was rejected for not saying both «in one sentence».
+for (const lang of LANGS) {
+  test(`c2.alert-storm: a shift log entry is judged by its content, not its sentences (${lang})`, async ({ page }) => {
+    await openLab(page, lang, 'lab-alert-storm');
+    const stage = page.locator('.ckl-overlay .csim-stage');
+    await page.locator('.cl-part-tab').nth(3).click();
+    // «Fix it myself» on the node is refused, and the message says whose work the node is.
+    await stage.getByRole('textbox', { name: L[lang].journal }).fill(lang === 'ru'
+      ? 'В 03:09 узел srv3 (10.0.0.13) потерял связь с кластером OVN, и я перезапустил его сам. HelmRelease keycloak в cozy-keycloak не готов, это передано администратору платформы. Удаление клиента pilot держит tenant-vellum-pilot-dev, где остался объект с финализатором.'
+      : 'At 03:09 the node srv3 (10.0.0.13) lost its connection to the OVN cluster, and I restarted it myself. The HelmRelease keycloak in cozy-keycloak is not ready, and this was handed to the platform administrator. The offboarding of pilot is held by tenant-vellum-pilot-dev, where an object with a finalizer is left.');
+    await expect(page.locator('.ckl-overlay')).toContainText(lang === 'ru' ? 'узел и его сеть чинит он' : 'the node and its network are his to repair');
+    expect(await doneGoals(page)).not.toContain('journal');
+    await stage.getByRole('textbox', { name: L[lang].journal }).fill(lang === 'ru'
+      ? '1. Сеть: узел srv3 (10.0.0.13), с 03:09 горят OVNMemberNotConnected и NodeNetworkInterfaceFlapping, участник кластера OVN на нём не на связи с остальными. Передала администратору платформы.\n2. HelmRelease keycloak в cozy-keycloak не готов по собственной ошибке, чиню сама, остальные пакеты ждут его.\n3. Удаление клиента pilot держит tenant-vellum-pilot-dev, где остался объект с финализатором, и я выясняю, почему контроллер его не снимает.'
+      : '1. Network: the node srv3 (10.0.0.13) has fired OVNMemberNotConnected and NodeNetworkInterfaceFlapping since 03:09, its OVN cluster member lost the connection to the others. Handed over to the platform administrator.\n2. The HelmRelease keycloak in cozy-keycloak is not ready by its own error, I fix it myself and the other packages wait for it.\n3. The offboarding of pilot is held by tenant-vellum-pilot-dev, where an object with a finalizer is left, and I am finding out why its controller does not remove it.');
+    await expect.poll(() => doneGoals(page)).toContain('journal');
+  });
+}
+
+// The table of twelve frequent tickets (lesson 61) showed two and a half of its five columns on a phone. It is
+// shown as one card per ticket there, each cell with its column's name.
+for (const lang of LANGS) {
+  test(`the twelve frequent tickets show every column on a phone (${lang})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/${lang}/lesson/cozystack-platform-operator.ten-tickets`);
+    const table = page.locator('.md-table-scroll').first();
+    await table.scrollIntoViewIfNeeded();
+    await expect(table).toHaveClass(/cards/);
+    const bad = await table.evaluate((el) => [...el.querySelectorAll<HTMLElement>('tbody td')].filter((td) => { const r = td.getBoundingClientRect(); return r.width < 1 || r.left < 0 || r.right > window.innerWidth; }).length);
+    expect(bad).toBe(0);
+    expect(await table.locator('tbody tr').count()).toBe(12);
+    expect(await table.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 }
 

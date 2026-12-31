@@ -83,24 +83,60 @@ export function sentences(text: string): string[] {
 
 const NODE_RE = /srv3|10\.0\.0\.13/i;
 const ESC_RE = /эскал|администратор|escalat|administrator|admin/i;
+/** What happened to the node: its OVN member, its network or the connection to the cluster. */
+const HAPPENED_RE = /ovn|связ|сет[ьиея]|сетев|network|connect|недоступ|unreachable|notready|потерял|пропал|lost|cut off|оторва/iu;
+/** The cause handed over: a verb of handing over said next to the administrator, or an escalation. */
+const HANDOVER_RE = /переда[лнюёвт]|передаю|handed|hand(ing)?\s+(it\s+|this\s+)?(over|to)|pass(ed)?\s+(it\s+|this\s+)?(on\s+)?to|forward/iu;
+const ESCALATED_RE = /эскалир|эскалаци|escalat/iu;
+/** The operator repairing the node alone: the wrong path of the design. */
+const SELF_RE = /(?<!\p{L})(сам|сама|самостоятельно|myself|перезапустил[аи]?|перезагрузил[аи]?|починил[аи]?|чиню|restarted|rebooted|repaired|fixed)(?!\p{L})/iu;
+/** A sentence about another cause ends what is said about the node. */
+const OTHER_CAUSE_RE = /keycloak|pilot|helmrelease/i;
+const ITEM_RE = /^\s*(\d+[.)]|[-•*–])\s/;
 
 /**
- * The journal entry is judged by its content: three sentences, the node with
- * the time its trouble started and the hand-over in one sentence, the root of
- * the HelmRelease chain and the child namespace that holds its parent.
+ * What the entry says about the node: from each sentence that names it up to
+ * the next sentence about another cause or the next list item that does not
+ * name the node. A list item «1. Узел srv3 … . Передано администратору» and a
+ * paragraph of two sentences count as one passage (p33 Аушра: the check asked
+ * for one sentence and rejected an entry that had everything).
+ */
+function nodePassages(text: string): string[][] {
+  const all = text.split(/(?<=[.!?…;])\s+|\n+/).map((x) => x.trim()).filter(Boolean);
+  const out: string[][] = [];
+  for (let i = 0; i < all.length; i++) {
+    if (!NODE_RE.test(all[i])) continue;
+    const p = [all[i]];
+    for (let j = i + 1; j < all.length && !OTHER_CAUSE_RE.test(all[j]) && !(ITEM_RE.test(all[j]) && !NODE_RE.test(all[j])); j++) p.push(all[j]);
+    out.push(p);
+  }
+  return out;
+}
+const handedOver = (p: string[]) => p.some((x) => ESCALATED_RE.test(x) || (HANDOVER_RE.test(x) && ESC_RE.test(x))) || (p.some((x) => HANDOVER_RE.test(x)) && p.some((x) => ESC_RE.test(x)));
+/** The node repaired by the operator: a sentence of the passage says so and none hands it over. */
+const fixedAlone = (p: string[]) => p.some((x) => SELF_RE.test(x) && !OTHER_CAUSE_RE.test(x)) && !handedOver(p);
+
+/**
+ * The journal entry is judged by its content, not by the form of its
+ * sentences: three sentences, the node with the time its trouble started,
+ * what happened to it and its hand-over to the platform administrator said
+ * together, the root of the HelmRelease chain and the child namespace that
+ * holds its parent.
  */
 export function journalMissing(text: string): Bi[] {
   const miss: Bi[] = [];
   const said = sentences(text);
-  if (!NODE_RE.test(text)) miss.push(bi('узел `srv3` или его адрес', 'the node `srv3` or its address'));
-  if (!/\b03[:.]0[789]\b/.test(text)) miss.push(bi('время, с которого у узла начались неполадки (первые оповещения пришли в 03:09)', 'the time the node’s trouble began (the first alerts came at 03:09)'));
+  const passages = nodePassages(text);
+  if (!NODE_RE.test(text)) miss.push(bi('узла `srv3` или его адреса', 'the node `srv3` or its address'));
+  if (!/\b03[:.]0[789]\b/.test(text)) miss.push(bi('времени, с которого у узла начались неполадки (первые оповещения пришли в 03:09)', 'the time the node’s trouble began (the first alerts came at 03:09)'));
   if (!/keycloak/i.test(text)) miss.push(bi('HelmRelease `keycloak`', 'the HelmRelease `keycloak`'));
-  if (!/pilot-dev/i.test(text)) miss.push(bi('дочернее пространство имён клиента `pilot`, которое задерживает удаление (`tenant-vellum-pilot-dev`)', 'the child namespace of the customer `pilot` that holds up the deletion (`tenant-vellum-pilot-dev`)'));
-  if (!ESC_RE.test(text)) miss.push(bi('передачу причины на узле администратору платформы', 'handing the node’s cause to the platform administrator'));
-  else if (NODE_RE.test(text) && !said.some((x) => NODE_RE.test(x) && ESC_RE.test(x))) miss.push(bi('в одном предложении: что случилось с узлом и что это передано администратору платформы', 'in one sentence: what happened to the node and that it was handed to the platform administrator'));
+  if (!/pilot-dev/i.test(text)) miss.push(bi('дочернего пространства имён клиента `pilot`, которое задерживает удаление (`tenant-vellum-pilot-dev`)', 'the child namespace of the customer `pilot` that holds up the deletion (`tenant-vellum-pilot-dev`)'));
+  if (passages.length && !passages.some((p) => p.some((x) => HAPPENED_RE.test(x)))) miss.push(bi('того, что случилось с узлом, например что участник кластера OVN на нём потерял связь с остальными', 'what happened to the node, for example that its OVN cluster member lost the connection to the others'));
+  if (passages.some(fixedAlone)) miss.push(bi('передачи причины на узле администратору платформы, потому что узел и его сеть чинит он, а не оператор платформы', 'the hand-over of the node’s cause to the platform administrator, because the node and its network are his to repair, not the platform operator’s'));
+  else if (!passages.some(handedOver)) miss.push(bi('передачи причины на узле администратору платформы там же, где сказано об узле', 'the hand-over of the node’s cause to the platform administrator, said where the node is described'));
   // Three different sentences and enough different words: the same line three times is not an entry.
   const words = new Set((text.toLowerCase().match(/[\p{L}\d][\p{L}\d.:/_-]*/gu) ?? []));
-  if (new Set(said.map((x) => x.toLowerCase())).size < 3 || words.size < 20) miss.push(bi('связный текст хотя бы из трёх разных предложений по пять слов и больше', 'connected text of at least three different sentences of five words or more'));
+  if (new Set(said.map((x) => x.toLowerCase())).size < 3 || words.size < 20) miss.push(bi('связного текста хотя бы из трёх разных предложений по пять слов и больше', 'connected text of at least three different sentences of five words or more'));
   return miss;
 }
 
@@ -182,6 +218,15 @@ export const alertsRu = (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 
  *  model (accessibility review C2, v10 Н-2). */
 const scrollTable = (table: HTMLElement) => h('div.csim-scroll', { tabindex: 0, role: 'region', 'aria-label': t(bi('Таблица: прокрутка по горизонтали', 'Table: scroll horizontally')) }, table);
 
+/** The box that scrolls an element: its nearest scrolled ancestor, or the page. */
+function scrollBox(el: HTMLElement): Element {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY;
+    if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p;
+  }
+  return document.scrollingElement ?? document.documentElement;
+}
+
 const placeLabel = (p: string): string => {
   const [kind, name] = [p.slice(0, p.indexOf(':')), p.slice(p.indexOf(':') + 1)];
   return kind === 'node' ? t(bi(`узел ${name}`, `node ${name}`)) : kind === 'hr' ? `HelmRelease ${name}` : t(bi(`пространство имён ${name}`, `namespace ${name}`));
@@ -228,8 +273,8 @@ export const STORM_PARTS: WorkshopPart<StormFacts>[] = [
     minutes: '10',
     body: [
       bi(
-        'Сейчас 03:20 UTC, вы дежурите по платформе «Веллума», и за последние девять минут Telegram дежурного принёс двадцать два оповещения. Раздел «До шторма» справа показывает то, что горело и раньше: это список настоящей долго работающей платформы Cozystack 1.8.0, перенесённый построчно. Двести девять предупреждений `HelmReleaseSuspended` и вечно горящий `Watchdog` действий ночью не требуют, но занимают весь экран.',
-        'It is 03:20 UTC, you are on call for Vellum’s platform, and in the last nine minutes the on-call Telegram chat has received twenty-two alerts. The “Before the storm” section on the right shows what was firing earlier: the list from a real long-running Cozystack 1.8.0 platform, copied line by line. Two hundred and nine `HelmReleaseSuspended` warnings and the ever-firing `Watchdog` need no action at night, but they fill the whole screen.',
+        'Сейчас 03:20 UTC, вы дежурите по платформе «Веллума», и за последние девять минут Telegram дежурного принёс двадцать два оповещения. Раздел «До шторма» в модели показывает то, что горело и раньше: это список настоящей долго работающей платформы Cozystack 1.8.0, перенесённый построчно. Двести девять предупреждений `HelmReleaseSuspended` и вечно горящий `Watchdog` действий ночью не требуют, но занимают весь экран.',
+        'It is 03:20 UTC, you are on call for Vellum’s platform, and in the last nine minutes the on-call Telegram chat has received twenty-two alerts. The “Before the storm” section of the model shows what was firing earlier: the list from a real long-running Cozystack 1.8.0 platform, copied line by line. Two hundred and nine `HelmReleaseSuspended` warnings and the ever-firing `Watchdog` need no action at night, but they fill the whole screen.',
       ),
       bi(
         'Отметьте фоном строки, которые не относятся к ночному шторму. Строки `HelmReleaseNotReady` и `KubeNamespaceStuckTerminating` в разделе «До шторма» тоже старые, а новые оповещения тех же правил стоят в разделе «Новые оповещения» со своим временем.',
@@ -393,6 +438,8 @@ export function stormStage(onComplete: () => void, ids: string[]): Stage<StormFa
   let view: 'time' | 'rule' = 'time';
   // The control that gets the focus after the next redraw, when the one pressed disappears (the bulk bar hides).
   let focusNext: string | null = null;
+  // The control the learner last pressed or changed: a tapped button gets no focus in Safari on a phone.
+  let touched: string | null = null;
   const selected = new Set<string>();
   const open = new Set<string>();
   const status = h('p.small.csim-status', { role: 'status', 'aria-live': 'polite' });
@@ -422,10 +469,19 @@ export function stormStage(onComplete: () => void, ids: string[]): Stage<StormFa
 
   const draw = () => {
     if (!root) return;
-    const keepScroll = root.scrollTop;
     // The control in focus is found again after the redraw by its key, so a keyboard learner keeps the place (СХЕ-7/2).
-    const keep = focusNext ?? (document.activeElement as HTMLElement | null)?.closest?.('[data-k]')?.getAttribute('data-k');
+    const keep = focusNext ?? (document.activeElement as HTMLElement | null)?.closest?.('[data-k]')?.getAttribute('data-k') ?? touched;
     focusNext = null;
+    touched = null;
+    // The redraw empties the model for a moment, and every scrolled box around it would jump to the top: on a
+    // phone the page went back to the goals after each «Фон» and each choice of a cause (p33 Аушра). The scroll
+    // positions are kept, and the control the learner pressed stays where it was on the screen.
+    const scrolled: [Element, number][] = [];
+    for (let p: Element | null = root; p; p = p.parentElement) if (p.scrollTop) scrolled.push([p, p.scrollTop]);
+    const page = document.scrollingElement;
+    if (page && page.scrollTop && !scrolled.some(([e]) => e === page)) scrolled.push([page, page.scrollTop]);
+    const anchorAt = keep ? root.querySelector(`[data-k="${CSS.escape(keep)}"]`)?.getBoundingClientRect().top : undefined;
+    root.style.minHeight = `${root.offsetHeight}px`;
     clear(root);
     const bgCount = BACKGROUND.filter((b) => s.bg.includes(bgKey(b))).reduce((n, b) => n + b.count, 0);
     const bgAll = BACKGROUND.reduce((n, b) => n + b.count, 0);
@@ -448,7 +504,7 @@ export function stormStage(onComplete: () => void, ids: string[]): Stage<StormFa
       return h('tr', { 'data-bg': on ? '1' : undefined }, h('td.csim-num', {}, String(b.count)), h('td', {}, b.rule), h('td', {}, h('span', { class: sevClass(b.severity) }, b.severity)), h('td', {}, b.state), h('td', {}, btn));
     });
     // The list folds once the background is set aside, but not under the learner's focus (ДОС-1/1).
-    root.append(h('details.csim-box', { open: !!keep?.startsWith('bg-') || !MUST_BE_BACKGROUND.every((k) => s.bg.includes(k)) }, h('summary', {}, `${t(U.before)} (${BACKGROUND.reduce((n, b) => n + b.count, 0)})`), h('p.small.muted', {}, t(U.beforeNote)), scrollTable(h('table.csim-table', {}, h('tbody', {}, ...bgRows)))));
+    root.append(h('details.csim-box', { open: !!keep?.startsWith('bg-') || !MUST_BE_BACKGROUND.every((k) => s.bg.includes(k)) }, h('summary', {}, `${t(U.before)} (${BACKGROUND.reduce((n, b) => n + b.count, 0)})`), h('p.small.muted', {}, t(U.beforeNote)), h('div.csim-bgwrap', {}, h('table.csim-table.csim-bg', {}, h('tbody', {}, ...bgRows)))));
 
     // New alerts.
     const viewBtn = (v: 'time' | 'rule', label: Bi) => {
@@ -501,8 +557,14 @@ export function stormStage(onComplete: () => void, ids: string[]): Stage<StormFa
     sampleSlot = h('div.csim-sample-slot');
     root.append(h('section.csim-box', {}, h('h3', {}, t(U.journal)), ta, sampleSlot));
     showSample();
-    root.scrollTop = keepScroll;
-    if (keep) root.querySelector<HTMLElement>(`[data-k="${CSS.escape(keep)}"]`)?.focus({ preventScroll: true });
+    root.style.minHeight = '';
+    for (const [el, top] of scrolled) el.scrollTop = top;
+    const again = keep ? root.querySelector<HTMLElement>(`[data-k="${CSS.escape(keep)}"]`) : null;
+    if (again && anchorAt !== undefined) {
+      const shift = again.getBoundingClientRect().top - anchorAt;
+      if (Math.abs(shift) > 1) scrollBox(again).scrollBy(0, shift);
+    }
+    again?.focus({ preventScroll: true });
   };
 
   function alertRow(a: StormAlert): HTMLElement {
@@ -559,6 +621,7 @@ export function stormStage(onComplete: () => void, ids: string[]): Stage<StormFa
       // The bulk bar sticks to the bottom of the model: a control that gets the focus under it is
       // scrolled up above the bar, so the learner sees which row is in focus (ДОС-4/1).
       root.addEventListener('focusin', (e) => liftAboveBulk(root, e.target as HTMLElement));
+      for (const ev of ['click', 'change']) root.addEventListener(ev, (e) => { touched = (e.target as HTMLElement | null)?.closest?.('[data-k]')?.getAttribute('data-k') ?? touched; }, true);
       return root;
     },
     async attached() { draw(); },

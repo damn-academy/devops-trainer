@@ -27,14 +27,14 @@ export const SHRINK_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c2-shrink-order',
     kind: 'order',
-    prompt: bi('По новому договору Nordline получает 3\u00a0процессора вместо 6. Сейчас у его тенанта `dev` 2, а у `staging` 2. Расставьте шаги по порядку.', 'Under the new contract Nordline gets 3\u00a0CPUs instead of 6. Right now its `dev` tenant has 2 and `staging` 2. Put the steps in order.'),
+    prompt: bi('По новому договору Nordline получает 3\u00a0процессора вместо 6. Сейчас у его тенанта `dev` 2, а у `staging` 2.', 'Under the new contract Nordline gets 3\u00a0CPUs instead of 6. Right now its `dev` tenant has 2 and `staging` 2.'),
     steps: [
       { id: 'agree', text: bi('Договориться с суперадминистратором Nordline, как поделить 3\u00a0процессора между его дочерними тенантами', 'Agree with Nordline’s super-admin how to share 3\u00a0CPUs among the child tenants') },
       { id: 'children', text: bi('Суперадминистратор Nordline уменьшает квоты `dev` и `staging`, например до 1 и 1', 'Nordline’s super-admin cuts the quotas of `dev` and `staging`, say to 1 and 1') },
       { id: 'parent', text: bi('Платформенная команда уменьшает квоту Nordline до 3', 'The platform team cuts Nordline’s quota to 3') },
       { id: 'check', text: bi('Проверить, что пул Nordline в `tenant-quota-allocated` больше нуля', 'Check that Nordline’s pool in `tenant-quota-allocated` is above zero') },
     ],
-    explain: bi('Если начать с родителя, квоты дочерних тенантов превысят его квоту, пул станет нулевым, и клиент не сможет менять квоты своих дочерних тенантов. Поэтому сначала уменьшают квоты дочерних тенантов, а потом квоту родителя.', 'If you start with the parent, the child tenants’ quotas exceed its quota, the pool drops to zero, and the customer can no longer change its child tenants’ quotas. So the child tenants’ quotas are cut first, then the parent’s.'),
+    explain: bi('Сначала с суперадминистратором Nordline договариваются, как поделить 3\u00a0процессора, потому что квоты дочерних тенантов меняет он. Затем он уменьшает квоты `dev` и `staging`, и только после этого платформенная команда уменьшает квоту Nordline: если начать с родителя, квоты дочерних тенантов превысят его квоту, пул станет нулевым, и клиент не сможет менять квоты своих дочерних тенантов. Последний шаг проверяет, что пул Nordline в `tenant-quota-allocated` остался больше нуля.', 'First Nordline’s super-admin is asked how to share 3\u00a0CPUs, because he is the one who changes the child tenants’ quotas. Then he cuts the quotas of `dev` and `staging`, and only after that the platform team cuts Nordline’s quota: if you start with the parent, the child tenants’ quotas exceed its quota, the pool drops to zero, and the customer can no longer change its child tenants’ quotas. The last step checks that Nordline’s pool in `tenant-quota-allocated` is still above zero.'),
     concepts: ['cozy.zero-pool'],
   },
   mcq(

@@ -29,6 +29,7 @@ import { outputRedirect, base64Filter } from './tenantk8s/pipes';
 import { workspace } from './gitops/repository';
 import { sed, sedArgs, sedFilter } from './sed';
 import { jqFilter } from './jq';
+import { parseAllDocuments } from 'yaml';
 
 const DIM = '\x1b[2m';
 const BOLD = '\x1b[1m';
@@ -165,6 +166,8 @@ export class CozyShell implements Machine {
 
   /** What `<(command)` printed, under the /dev/fd path bash would give it; cleared before every line. */
   private procFiles = new Map<string, string>();
+  /** SubjectAccessReviews the running line created, with the API server's answers (TypedFact.reviews). */
+  private reviews: NonNullable<TypedFact['reviews']> = [];
 
   /** A file a command reads: the output of a process substitution or a file of the home directory. */
   private readFile(name: string): string | undefined {
@@ -261,6 +264,7 @@ export class CozyShell implements Machine {
     if (!trimmed || trimmed.startsWith('#')) return 0;
     this.ranIn = undefined;
     this.procFiles.clear();
+    this.reviews = [];
     if (!inList && stdin === undefined && trimmed !== this.history.at(-1)) this.history.push(trimmed);
     let captured = '';
     // The command is on record while it runs (exit -1), so a lab can see what a watch has printed so far.
@@ -284,6 +288,7 @@ export class CozyShell implements Machine {
     fact.at = this.record.clock();
     // The cluster the command went to: kubectl and flux select it from the kubeconfig (tenantk8s/contexts.ts).
     if (this.ranIn) fact.context = this.ranIn;
+    if (this.reviews.length) fact.reviews = this.reviews;
     this.o.onCommand?.(trimmed, code);
     return code;
   }
@@ -586,6 +591,22 @@ export class CozyShell implements Machine {
     return undefined;
   }
 
+  /**
+   * The answers to the SubjectAccessReviews a line created from a file, whatever its output format
+   * printed (`-o jsonpath='{.status.allowed}'` prints only «false»): the same review is asked again as
+   * the platform administrator, so a goal knows whose access was checked and what the answer was
+   * (review round 31.12.2026, p33 Аушра: a review printed with jsonpath did not count).
+   */
+  private async rememberReviews(stdin: string): Promise<void> {
+    for (const d of parseAllDocuments(stdin)) {
+      const o = d.toJSON() as { kind?: string; spec?: { user?: string; groups?: string[]; resourceAttributes?: Record<string, string> } } | null;
+      if (o?.kind !== 'SubjectAccessReview' || !o.spec) continue;
+      const r = await this.tab.client.create('/apis/authorization.k8s.io/v1/subjectaccessreviews', { apiVersion: 'authorization.k8s.io/v1', kind: 'SubjectAccessReview', spec: o.spec }).catch(() => undefined);
+      if (typeof r?.status?.allowed !== 'boolean') continue;
+      this.reviews.push({ user: o.spec.user ?? '', groups: o.spec.groups ?? [], resourceAttributes: o.spec.resourceAttributes ?? {}, allowed: r.status.allowed });
+    }
+  }
+
   /** A SubjectAccessReview for the chosen identity, sent as the platform administrator. */
   private async allowed(attrs: { verb: string; resource: string; subresource?: string; group?: string; namespace: string; name?: string }): Promise<boolean> {
     const who = this.identity();
@@ -752,6 +773,7 @@ export class CozyShell implements Machine {
       io.out(this.tidy(r.stdout, args, file));
       if (err && !before) io.err(err);
     }
+    if (!target && r.code === 0 && stdin && (args[0] === 'create' || args[0] === 'apply') && /kind:\s*["']?SubjectAccessReview/.test(stdin)) await this.rememberReviews(stdin);
     if (waitDelete && r.stdout.trim()) {
       const waited = await this.deleteWait(r.stdout, this.nsOf(args, ''), io, target);
       if (waited !== 0) return waited;

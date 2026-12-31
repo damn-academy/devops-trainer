@@ -84,12 +84,20 @@ export function canIChecks(typed: TypedFact[], userOf: (who: string) => { user: 
 export function sarChecks(typed: TypedFact[]): AccessCheckFact[] {
   const out: AccessCheckFact[] = [];
   for (const x of typed) {
+    // A review created from a file: its answer as the shell remembered it, whatever the output printed.
+    if (x.reviews?.length) {
+      for (const r of x.reviews) {
+        const a = r.resourceAttributes;
+        out.push({ via: 'sar', user: r.user, groups: r.groups, verb: a.verb ?? '', resource: [a.resource, a.group].filter(Boolean).join('.') + (a.subresource ? `/${a.subresource}` : ''), namespace: a.namespace ?? '', allowed: r.allowed, who: x.who, at: x.at });
+      }
+      continue;
+    }
     if (!/subjectaccessreview/i.test(x.out) || !/allowed/.test(x.out)) continue;
     let o: Obj | undefined;
     try { o = parse(x.out) as Obj; } catch { continue; }
     if (o?.kind !== 'SubjectAccessReview' || typeof o.status?.allowed !== 'boolean') continue;
     const r = o.spec?.resourceAttributes ?? {};
-    out.push({ via: 'sar', user: o.spec?.user ?? '', groups: o.spec?.groups ?? [], verb: r.verb ?? '', resource: [r.resource, r.group].filter(Boolean).join('.'), namespace: r.namespace ?? '', allowed: o.status.allowed, who: x.who, at: x.at });
+    out.push({ via: 'sar', user: o.spec?.user ?? '', groups: o.spec?.groups ?? [], verb: r.verb ?? '', resource: [r.resource, r.group].filter(Boolean).join('.') + (r.subresource ? `/${r.subresource}` : ''), namespace: r.namespace ?? '', allowed: o.status.allowed, who: x.who, at: x.at });
   }
   return out;
 }
