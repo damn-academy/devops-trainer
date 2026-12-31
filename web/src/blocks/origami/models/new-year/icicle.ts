@@ -2,7 +2,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { mountain, valley } from '../../../../engine/fold/ops';
+import { mountain, rotate, valley } from '../../../../engine/fold/ops';
 import { O1, O3 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
@@ -40,6 +40,11 @@ export const icicle: ModelDef = {
       say: bi('Сложите верхний угол вниз, к себе, по линии, которая соединяет два боковых угла фигуры. Он закроет белый треугольник между клапанами, и верх сосульки станет ровным.', 'Fold the top corner down towards you along the line joining the two side corners of the shape. It covers the white triangle between the flaps, and the top of the icicle becomes straight.'),
       check: bi('Сосулька спереди целиком цветная, сверху ровная, а внизу заканчивается длинным острым кончиком.', 'The front of the icicle is coloured all over, straight at the top, and it ends in a long sharp tip at the bottom.'),
       mistakes: [{ do: [mountain({ line: O1(P.paper(0.6682, 1), P.paper(1, 0.6682)), moving: P.corner('tr') })], why: bi('Угол отогнут назад, и между клапанами спереди остался белый треугольник. Разверните угол и сложите его вперёд, чтобы он закрыл белую часть.', 'The corner was folded behind, so a white triangle is left between the flaps on the front. Unfold the corner and fold it to the front so that it covers the white part.') }],
+    },
+    {
+      do: [rotate({ deg: 45 })],
+      say: bi('Поверните сосульку так, чтобы острый конец смотрел вниз, а ровный верх был сверху: так она висит под крышей.', 'Turn the icicle so that the sharp end points down and the straight top is at the top: this is how it hangs under a roof.'),
+      check: bi('Сосулька висит вертикально: широкий верх наверху, а длинный острый конец внизу.', 'The icicle hangs vertically: the wide top is at the top, and the long sharp end is at the bottom.'),
     },
   ],
   expect: {

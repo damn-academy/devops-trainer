@@ -15,7 +15,8 @@ import type { Mounted, WidgetCtx, WidgetReg } from '../../../core/types';
 import { frameAt, setSolverAnimator, stepDuration } from '../anim';
 import { unfold } from '../ops/index';
 import { timeline } from '../seq';
-import { FoldError, type ModelDef, type Op, type PaperDef, type StepDef, type Timeline, type TimelineStep } from '../types';
+import type { Frame } from '../anim';
+import { FoldError, type ModelDef, type Op, type PaperDef, type Shaping, type ShapingSim, type StepDef, type Timeline, type TimelineStep } from '../types';
 import { Stage } from '../view3d/stage';
 import { assemblyWidget, describeText, findModel, paintOf, selfcheckMount, stateSvg, stepDescriber, stepRenderer } from '../view3d/support';
 import { mountCompare, type CompareSpec } from './compare';
@@ -318,10 +319,17 @@ class BuildView {
   private legend: HTMLElement;
   private o: BuildOpts;
   private onKey: (e: KeyboardEvent) => void;
+  /** The model's 3D ending (final.shaping), solved in the worker when the paper first reaches the end. */
+  private shaping: (Shaping | ShapingSim)[] | undefined;
+  private shaped: ((p: number) => Frame) | null = null;
+  private shapeAsked = false;
+  private shapeShownAt = 0;
+  private disposed = false;
 
-  constructor(host: HTMLElement, _model: ModelDef, tl: Timeline, o: BuildOpts) {
+  constructor(host: HTMLElement, model: ModelDef, tl: Timeline, o: BuildOpts) {
     this.tl = tl;
     this.o = o;
+    this.shaping = model.final?.shaping;
 
     const N = tl.steps.length;
     this.stage = new Stage({ paint: o.paint, label: t(T.stage) });
@@ -455,6 +463,7 @@ class BuildView {
   private setT(v: number): void {
     const N = this.tl.steps.length;
     this.t = Math.max(0, Math.min(N, v));
+    if (this.t < N) this.shapeShownAt = 0;
     if (!this.raf) this.goal = this.t;
     this.slider.value = String(this.t);
     this.render();
@@ -470,12 +479,41 @@ class BuildView {
     if (this.creaseOn) {
       const s = cur >= N ? this.tl.final : atRest && cur > 0 ? this.tl.steps[cur - 1].after : step.after;
       this.stage.showCreases(s, atRest && cur > 0 ? cur - 1 : cur);
-    } else this.stage.show(frameAt(this.tl, this.t));
+    } else if (cur >= N && atRest && this.shapedNow()) this.showShaped();
+    else this.stage.show(frameAt(this.tl, this.t));
     if (step) this.stage.frameOn([step.before, step.after]);
     if (cur !== this.shownStep) {
       this.shownStep = cur;
       this.showText(cur, atRest);
     }
+  }
+
+  /** Whether the shaped ending is ready to show; starts its solve the first time it is asked for. */
+  private shapedNow(): boolean {
+    if (!this.shaping?.length) return false;
+    if (this.shaped) return true;
+    if (!this.shapeAsked) {
+      this.shapeAsked = true;
+      const shaping = this.shaping;
+      Promise.all([import('../solver/client'), import('../solver/player')])
+        .then(([c, m]) => c.shapeAsync(this.tl.final, shaping).then((pose) => {
+          if (this.disposed) return;
+          this.shaped = (p) => m.shapedFrame(pose, p, this.tl.steps.length - 1);
+          this.shapeShownAt = 0;
+          this.render();
+        }))
+        .catch(() => undefined);
+    }
+    return false;
+  }
+
+  /** The shaped ending: the flat last state rises into its 3D pose over a second, then stays. */
+  private showShaped(): void {
+    const now = performance.now();
+    if (!this.shapeShownAt) this.shapeShownAt = now;
+    const p = Math.min(1, (now - this.shapeShownAt) / 1000);
+    this.stage.show(this.shaped!(p));
+    if (p < 1) requestAnimationFrame(() => !this.disposed && this.render());
   }
 
   private showText(cur: number, atRest: boolean): void {
@@ -590,6 +628,7 @@ class BuildView {
   }
 
   dispose(): void {
+    this.disposed = true;
     this.stop();
     this.unmountSelfcheck();
     this.el.removeEventListener('keydown', this.onKey);

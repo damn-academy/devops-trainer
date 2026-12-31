@@ -1,4 +1,5 @@
-// Exam model: a fir tree in three steps, one side folded in front and one behind.
+// Exam model: a fir tree in five steps, one side folded in front and one behind,
+// then both tips turned back over the trunk as branches. The exam tasks use steps 1-3.
 // Hidden from the catalogue (R-P14-1); used by the part 1 exam and the level check
 // (virtual folding, see roles.ts).
 
@@ -12,13 +13,13 @@ export const examFirTree: ModelDef = {
   id: 'origami.model.exam-fir-tree',
   title: bi('Ёлка в снегу', 'Fir tree in the snow'),
   blurb: bi(
-    'Ёлка из трёх складок: зелёный треугольник с ярусами веток, у которого одна сторона в снегу.',
-    'A fir tree in three folds: a green triangle with tiers of branches and snow on one side.',
+    'Ёлка из пяти складок: зелёный треугольник с ветками по бокам и сугробом у основания.',
+    'A fir tree in five folds: a green triangle with branches on both sides and a snowdrift at its foot.',
   ),
   origin: { kind: 'course', note: bi('Модель придумана для экзамена курса.', 'Designed for the course exam.'), sources: [] },
   designNote: bi(
-    'Модель построена из квадрата двумя складками от середины верхнего края к нижним углам: левый бок сложен вперёд долиной, правый назад горой, поэтому кончики боков не мешают друг другу и выступают за ствол ярусами. Перед выпуском её сравнивают по названию предмета с базой моделей Гилада Аарони (https://www.giladorigami.com); автоматический доступ к базе закрыт, поэтому сверку делает рецензент прав.',
-    'Built from a square with two folds from the middle of the top edge to the bottom corners: the left side is valley-folded to the front and the right side mountain-folded behind, so the tips of the sides do not get in each other’s way and stick out as tiers. Before release it is compared by subject name with the Gilad Aharoni origami database (https://www.giladorigami.com); the database refuses automated access, so the rights reviewer does the comparison.',
+    'Модель построена из квадрата двумя складками от середины верхнего края к нижним углам: левый бок сложен вперёд долиной, правый назад горой, поэтому кончики боков не мешают друг другу. Затем оба кончика отгибаются обратно по стволу: они выступают по бокам зелёными ветками, а белая изнанка видна только сугробом у основания. Перед выпуском её сравнивают по названию предмета с базой моделей Гилада Аарони (https://www.giladorigami.com); автоматический доступ к базе закрыт, поэтому сверку делает рецензент прав.',
+    'Built from a square with two folds from the middle of the top edge to the bottom corners: the left side is valley-folded to the front and the right side mountain-folded behind, so the tips of the sides do not get in each other’s way. Both tips are then folded back over the trunk: they stick out at the sides as green branches, and the white back shows only as a drift of snow at the foot. Before release it is compared by subject name with the Gilad Aharoni origami database (https://www.giladorigami.com); the database refuses automated access, so the rights reviewer does the comparison.',
   ),
   catalog: {
     category: 'new-year', hidden: true, tags: ['exam', 'tree', 'christmas'], occasions: ['new-year', 'children'],
@@ -67,6 +68,22 @@ export const examFirTree: ModelDef = {
           why: bi('Назад отогнут только правый верхний угол, от середины верхнего края к середине правого края, и правый бок ёлки остался прямым. Линия идёт до самого нижнего угла.', 'Only the top right corner is folded behind, from the middle of the top edge to the middle of the right edge, and the right side of the tree stayed straight. The line runs all the way to the bottom corner.'),
         },
       ],
+    },
+    {
+      do: [valley({ line: O1(P.mid('top'), P.mid('bottom')), moving: P.corner('tl'), layers: 'top' })],
+      say: bi(
+        'Белый клапан спереди заходит за ствол. Отогните его кончик обратно влево по средней складке: кончик ляжет зелёной стороной наружу и станет левой веткой, а белым останется только сугроб у основания левого яруса.',
+        'The white flap at the front reaches past the trunk. Fold its tip back to the left along the middle crease: the tip lies green side out and becomes the left branch, and only a drift of snow at the base of the left tier stays white.',
+      ),
+      check: bi('Верх ёлки снова зелёный, белый треугольник остался только внизу слева, а кончик ветки выступает влево.', 'The top of the tree is green again, a white triangle stays only at the bottom left, and the tip of the branch sticks out to the left.'),
+    },
+    {
+      do: [mountain({ line: O1(P.mid('top'), P.mid('bottom')), moving: P.corner('tr'), layers: { bottom: 1 } })],
+      say: bi(
+        'Сзади так же заходит за ствол кончик правого бока. Отогните его назад вправо по средней складке, и он выступит справа второй веткой.',
+        'At the back the tip of the right side reaches past the trunk in the same way. Fold it behind to the right along the middle crease, and it sticks out on the right as the second branch.',
+      ),
+      check: bi('Ветки выступают слева и справа на одной высоте, и обе зелёные.', 'Branches stick out on the left and on the right at the same height, and both are green.'),
     },
   ],
   // Silhouette by hand (checked with an independent polygon simulator). The left

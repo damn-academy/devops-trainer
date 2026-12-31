@@ -12,6 +12,14 @@ import { X } from "./conversion";
 
 const flip = [[0, 1, 2], [0, 2, 1]];
 
+// port: transitivity triples by face pair, per overlay (keyed by its faces-to-cells array).
+const TRANS = new WeakMap();
+
+// port: failed propagations the fixed-order search may spend on one group before the dynamic
+// search takes over. The models in the catalogue need at most a handful (4 on a group of 396
+// variables), so this leaves room; a search that backtracks further is handed over.
+const GUESS_BUDGET = (n) => 8 + Math.ceil(n / 500);
+
 // port: variable indices by a numeric key (lo * 2^16 + hi), built once per map,
 // so the hot loops do not build a string for every face pair.
 const NUM = new WeakMap();
@@ -145,14 +153,24 @@ export const SOLVER = {    // STATE SOLVER
         GB.unshift(B0);
         return GB;
     },
-    unpack_cons: (C, type, f1, f2, FC, CF, CC, trans_count) => (
-        (type == CON.T.transitivity)
-        ? X.FC_CF_CC_Bf_2_Bt3(FC, CF, CC, [f1, f2], trans_count).map(f3 => [f1, f2, f3])
-        : C[type].map(k => M.decode(k))
-    ),
-    guess_vars: (G, BI, BF, BT, BA, FC, CF, CC, lim, pref) => {
+    unpack_cons: (C, type, f1, f2, FC, CF, CC, trans_count) => {
+        if (type != CON.T.transitivity) { return C[type].map(k => M.decode(k)); }
+        // port: the transitivity triples of a face pair are computed once per solve and
+        // copied on every use (callers clear the returned array after reading it).
+        let T = TRANS.get(FC);
+        if (T === undefined) { T = new Map(); TRANS.set(FC, T); }
+        const key = f1 * 0x10000 + f2;
+        let out = T.get(key);
+        if (out === undefined) {
+            out = X.FC_CF_CC_Bf_2_Bt3(FC, CF, CC, [f1, f2], trans_count).map(f3 => [f1, f2, f3]);
+            T.set(key, out);
+        }
+        return out.slice();
+    },
+    guess_vars: (G, BI, BF, BT, BA, FC, CF, CC, lim, pref, budget = Infinity) => {
         const first = (bi) => (pref ? (pref(bi) || 1) : 1);   // port: preferred value tried first
         const guesses = [];
+        let spent = 0;   // port: failed propagations so far; past the budget the search gives up (returns null)
         const A = [];
         const sol = G.map(() => 0);
         let idx = 0;
@@ -160,6 +178,10 @@ export const SOLVER = {    // STATE SOLVER
         NOTE.start_check("state"); // at start of loop, idx is an index of G
         while (true) {             // if backtracking, idx after the last guess
             NOTE.check(A.length);  //            else, idx to guess next
+            if (spent > budget) {
+                for (const g of guesses) { for (const i of g) { BA[i] = 0; } }
+                return null;
+            }
             // port: removed an O(n^2) debug assertion that ran on every iteration
             if (backtracking) {
                 if (guesses.length == 0) {
@@ -181,6 +203,7 @@ export const SOLVER = {    // STATE SOLVER
                         backtracking = false;
                         idx++;
                     } else {
+                        ++spent;
                         guesses.push([G[idx]]);
                         BA[G[idx]] = 3 - a;
                     }
@@ -202,6 +225,7 @@ export const SOLVER = {    // STATE SOLVER
                         if (B.length > 0) {
                             guesses.push(B);
                         } else {
+                            ++spent;
                             guesses.push([G[idx]]);
                             BA[G[idx]] = a0;
                             backtracking = true;
@@ -212,6 +236,88 @@ export const SOLVER = {    // STATE SOLVER
             }
         }
         return A;
+    },
+    // port: an engine addition (not in Flat-Folder). Depth-first search for one solution that
+    // picks, at each step, the unassigned variable with the most assigned neighbours over the
+    // constraints, weighted by how often it failed (dom/wdeg); restarts with a growing limit
+    // keep the failure weights. Returns [] when the group has no solution.
+    guess_dynamic: (G, BI, BF, BT, BA, FC, CF, CC, pref, hint) => {
+        const first = (bi) => (pref && pref(bi)) || (hint && hint(bi)) || 1;
+        const inG = new Set(G);
+        const nbr = new Map();
+        for (const bi of G) {
+            const [f1, f2] = M.decode(BF[bi]);
+            const C = BT[bi];
+            const S = new Set();
+            for (const type of CON.types) {
+                for (const F of SOLVER.unpack_cons(C, type, f1, f2, FC, CF, CC)) {
+                    for (const p of CON.type_F_2_pairs(type, F)) {
+                        const j = pairIndex(BI, p[0], p[1]);
+                        if (j !== undefined && j !== bi && inG.has(j)) { S.add(j); }
+                    }
+                }
+            }
+            nbr.set(bi, Array.from(S));
+        }
+        const nAssigned = new Map(G.map((bi) => [bi, 0]));
+        const wdeg = new Map(G.map((bi) => [bi, 0]));
+        const hasPref = new Map(G.map((bi) => [bi, pref && pref(bi) ? 1 : 0]));
+        const mark = (B, d) => {
+            for (const j of B) { const N = nbr.get(j); if (N) { for (const k of N) { nAssigned.set(k, nAssigned.get(k) + d); } } }
+        };
+        for (const bi of G) { if (BA[bi] != 0) { mark([bi], 1); } }
+        const pick = () => {
+            let best = -1, score = -1;
+            for (const bi of G) {
+                if (BA[bi] != 0) { continue; }
+                const sc = hasPref.get(bi) * 1e9 + wdeg.get(bi) * 1e3 + nAssigned.get(bi);
+                if (sc > score) { score = sc; best = bi; }
+            }
+            return best;
+        };
+        const assign = (bi, a) => {
+            const B = SOLVER.propagate(bi, a, BI, BF, BT, BA, FC, CF, CC);
+            if (B.length > 0) { mark(B, 1); }
+            return B;
+        };
+        const undo = (B) => { mark(B, -1); for (const j of B) { BA[j] = 0; } };
+        let limit = 64;
+        for (let restart = 0; restart < 60; restart++, limit = Math.ceil(limit * 1.5)) {
+            const stack = [];   // frames [bi, value, second, B]
+            let fails = 0;
+            let done = false, exhausted = false;
+            while (!done) {
+                const v = pick();
+                if (v < 0) { done = true; break; }
+                const a0 = first(v);
+                let B = assign(v, a0);
+                if (B.length > 0) { stack.push([v, a0, false, B]); continue; }
+                B = assign(v, 3 - a0);
+                if (B.length > 0) { stack.push([v, 3 - a0, true, B]); continue; }
+                wdeg.set(v, wdeg.get(v) + 1);
+                // Backtrack to the most recent frame with an untried value.
+                let resumed = false;
+                while (stack.length > 0) {
+                    const [u, a, second, Bu] = stack.pop();
+                    undo(Bu);
+                    if (second) { continue; }
+                    if (++fails > limit) { break; }
+                    const B2 = assign(u, 3 - a);
+                    if (B2.length > 0) { stack.push([u, 3 - a, true, B2]); resumed = true; break; }
+                    wdeg.set(u, wdeg.get(u) + 1);
+                }
+                if (!resumed) {
+                    if (fails > limit) { for (const [, , , Bu] of stack) { undo(Bu); } stack.length = 0; break; }
+                    exhausted = true;
+                    break;
+                }
+            }
+            if (done) {
+                return [M.bit_encode(G.map((bi) => BA[bi]))];
+            }
+            if (exhausted) { return []; }
+        }
+        return [];
     },
     EF_EA_Ff_BF_BI_2_BA0: (EF, EA, Ff, BF, BI) => {
         const BA0 = BF.map(() => 0);
@@ -273,7 +379,7 @@ export const SOLVER = {    // STATE SOLVER
         }
         return BA;
     },
-    solve: (BI, BF, BT, BA, GB, FC, CF, CC, lim, pref) => {
+    solve: (BI, BF, BT, BA, GB, FC, CF, CC, lim, pref, hint) => {
         // In:   BI | map from variable keys to indices
         //       BF | array for each variable: key
         //       BT | array for each variable: constraints
@@ -298,7 +404,11 @@ export const SOLVER = {    // STATE SOLVER
                 const has = new Map(B.map(bi => [bi, pref(bi) ? 0 : 1]));
                 B.sort((a, b) => has.get(a) - has.get(b));
             }
-            const A = SOLVER.guess_vars(B, BI, BF, BT, BA, FC, CF, CC, lim, pref);
+            // port: the chronological search in a fixed order is tried first with a budget, so
+            // every pattern it solves quickly keeps its result; past the budget a search that
+            // picks the most constrained variable next finishes large unassigned patterns.
+            let A = SOLVER.guess_vars(B, BI, BF, BT, BA, FC, CF, CC, lim, pref, GUESS_BUDGET(B.length));
+            if (A === null) { A = SOLVER.guess_dynamic(B, BI, BF, BT, BA, FC, CF, CC, pref, hint); }
             NOTE.count(A.length, "assignments");
             if (A.length == 0) { return i; }
             GA.push(A);
