@@ -504,6 +504,7 @@ function puffPose(s: FlatState, puffs: Shaping[]): ShapedPose {
     const radii = hull.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1]));
     const H = (sh.height ?? 0.35) * (radii.reduce((a, r) => a + r, 0) / radii.length);
     const dent = sh.dent ?? 0.25;
+    const under = sh.under ?? 1;
     const zf = [...faces].map((f) => s.z[f]);
     const zmid = ((Math.min(...zf) + Math.max(...zf)) / 2) * GAP;
     const lv = stackLevels(s, faces);
@@ -606,7 +607,7 @@ function puffPose(s: FlatState, puffs: Shaping[]): ShapedPose {
       const ids = poly.map((q) => {
         const wt = weights(q);
         const m = [0, 1, 2, 3].map((k) => wt[0] * N[0][k] + wt[1] * N[1][k] + wt[2] * N[2][k]);
-        const z = zmid + sideF * m[2] + m[3] * (sideF * squash - depthF * gap);
+        const z = zmid + (sideF > 0 ? m[2] : -under * m[2]) + m[3] * (sideF * squash - depthF * gap);
         return point(f, q, applyA(inv, q), [q[0] + m[0], q[1] + m[1], z]);
       });
       for (let k = 1; k + 1 < ids.length; k++) {
