@@ -76,6 +76,8 @@ export const ORIGAMI_SOURCES: Record<string, SourceLink> = {
   'gilad-animal-faces': { title: 'Animal faces, traditional — Gilad’s Origami Page', url: 'https://giladorigami.com/origami-database/Animal+faces+Traditional' },
   ...P8_MODEL_SOURCES,
   ...M08_SOURCES,
+  'lucky-star-gross': { title: 'Gay Merrill Gross, «Chinese lucky star», Origami — Easy-to-Make Paper Creations, p. 92 — Gilad’s Origami Page', url: 'https://www.giladorigami.com/origami-database/Lucky+star+Traditional' },
+  'lucky-stars-dirk': { title: 'Alexandra Dirk, «Lucky stars», The Big Origami Christmas Book, p. 115 — Gilad’s Origami Page', url: 'https://www.giladorigami.com/origami-database/Lucky+star+Traditional' },
 };
 
 /** Other names packages use for the same sources. */

@@ -1,7 +1,6 @@
 // Module 3, practice lesson origami.m03.lab-modular: real paper. The cube of
 // six Sonobe units and the star of twelve are the main line; the ball of
-// thirty and the flower kusudama are optional (under «Подробнее») because
-// each takes a few hours. Real paper is not graded (contract §8.4): the
+// thirty is optional (under «Подробнее») because it takes a few hours. Real paper is not graded (contract §8.4): the
 // lesson is done when the learner has gone through the steps with the
 // self-checks and confirmed the final one; fold.photo helps compare.
 
@@ -13,10 +12,10 @@ import { summary, text, widget } from './shared';
 export const labModular: Lesson = {
   id: 'origami.m03.lab-modular',
   block: 'origami',
-  title: bi('Практика: куб, звезда, шар и кусудама', 'Practice: a cube, a star, a ball and a kusudama'),
+  title: bi('Практика: куб, звезда и шар', 'Practice: a cube, a star and a ball'),
   summary: bi(
-    'Практика модуля на настоящей бумаге. Сначала вы соберёте куб из шести модулей Сонобе, потом звезду из двенадцати модулей трёх цветов. Шар из тридцати модулей и цветочная кусудама из шестидесяти лепестков занимают по нескольку часов, и их можно сложить по желанию, когда найдётся время.',
-    'The module’s practice on real paper. First you assemble a cube of six Sonobe units, then a star of twelve units in three colours. The ball of thirty units and the flower kusudama of sixty petals take a few hours each, and you can fold them whenever you have the time.',
+    'Практика модуля на настоящей бумаге. Сначала вы соберёте куб из шести модулей Сонобе, потом звезду из двенадцати модулей трёх цветов. Шар из тридцати модулей занимает пару часов, и его можно сложить, когда найдётся время.',
+    'The module’s practice on real paper. First you assemble a cube of six Sonobe units, then a star of twelve units in three colours. The ball of thirty units takes a couple of hours, and you can fold it whenever you have the time.',
   ),
   introduces: [],
   uses: ['origami.sonobe-unit', 'origami.tab-pocket', 'origami.assembly-map', 'origami.colouring-rule', 'origami.kusudama', 'origami.polyhedron-edge-vertex-face'],
@@ -65,18 +64,9 @@ export const labModular: Lesson = {
       bi('Готовый шар держится крепче куба, потому что каждую пирамиду с трёх сторон держат соседние.', 'The finished ball holds more firmly than the cube, because each pyramid is held on three sides by its neighbours.'),
       { step: 'practice', detail: true },
     ),
-    ...widget(
-      'kusudama',
-      'fold.player',
-      { model: 'origami.model.kusudama-flower-12', mode: 'learn' },
-      bi('Цветочная кусудама собирается из двенадцати цветков по пять лепестков, то есть из шестидесяти лепестков, склеенных клеем-карандашом, с ниткой и кистью. Если шестьдесят лепестков кажутся слишком долгим делом, начните с малой кусудамы из шести цветков.', 'The flower kusudama is assembled from twelve flowers of five petals, that is, sixty petals glued with a glue stick, with a thread and a tassel. If sixty petals seem too long a job, start with the small kusudama of six flowers.'),
-      bi('Схема начинается с лепестка из прошлого урока, затем показывает, как склеить цветок, потом половину шара и весь шар. Нитку продевают до того, как склеить половинки.', 'The diagram starts with the petal of the last lesson, then shows how to glue a flower, then half a ball and the whole ball. The thread goes in before the halves are glued together.'),
-      bi('Кусудама готова, когда половинки сошлись, а кисть висит снизу ровно под ниткой.', 'The kusudama is done when the halves have met and the tassel hangs straight below the thread.'),
-      { step: 'practice', detail: true },
-    ),
     summary(
-      'Вы собрали куб из шести модулей и звезду из двенадцати, расставив цвета поясами, а при желании и шар из тридцати модулей и цветочную кусудаму. В итоговом уроке модуля короткая проверка, а за ней экзамен.',
-      'You assembled a cube of six units and a star of twelve with the colours placed belt by belt, and, if you wished, a ball of thirty units and a flower kusudama. The module’s final lesson has a short quiz, followed by the exam.',
+      'Вы собрали куб из шести модулей и звезду из двенадцати, расставив цвета поясами, а при желании и шар из тридцати модулей. В итоговом уроке модуля короткая проверка, а за ней экзамен.',
+      'You assembled a cube of six units and a star of twelve with the colours placed belt by belt, and, if you wished, a ball of thirty units. The module’s final lesson has a short quiz, followed by the exam.',
     ),
   ],
 };

@@ -4,8 +4,8 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
 import { foldUnfold, mountain, valley } from '../../../../engine/fold/ops';
-import { O1, O2, O3 } from '../../../../engine/fold/axioms';
-import { L, P } from '../../../../engine/fold/refs';
+import { O1, O2 } from '../../../../engine/fold/axioms';
+import { P } from '../../../../engine/fold/refs';
 
 export const snowman: ModelDef = {
   id: 'origami.model.snowman',
@@ -23,12 +23,12 @@ export const snowman: ModelDef = {
   paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.blue', back: 'paper.white', kinds: ['kami'] },
   difficulty: 1,
   minutes: 6,
-  designNote: bi('Без базовой формы: ступенька из двух параллельных складок поднимает верхнюю полосу листа над туловищем, а косые складки назад превращают эту полосу в голову. Косые складки начинаются на линии ступеньки, отступив от края, поэтому по бокам головы остаются плечи. Все складки ложатся по опорным линиям: средней, линии на четверти и линии посередине между ними.', 'No base: a step of two parallel folds lifts the top band of the sheet above the body, and slanting folds behind turn that band into the head. The slanting folds start on the edge of the step, set in from the side, so shoulders are left on either side of the head. Every fold lands on a reference line: the centre crease, the quarter crease or the crease halfway between them.'),
+  designNote: bi('Без базовой формы: верхние углы отгибаются назад, получается домик с плоской крышей, а ступенька из двух параллельных складок поднимает верх домика над туловищем и делает из него голову. Косые складки начинаются выше ступеньки, поэтому по бокам головы остаются плечи. Все складки ложатся по опорным линиям: средней, линии на четверти от низа и линии, которая получается, когда верхний край складывают к ней.', 'No base: the top corners are folded behind into a flat-roofed house shape, and a step of two parallel folds lifts the top of the house above the body and turns it into the head. The slanting folds start above the step, so shoulders are left on either side of the head. Every fold lands on a reference line: the centre crease, the crease a quarter up from the bottom, or the crease made by folding the top edge down to it.'),
   steps: [
     {
-      do: [foldUnfold({ line: O2(P.corner('bl'), P.corner('tl')), moving: P.corner('bl'), as: 'valley' }), foldUnfold({ line: O2(P.mid('top'), P.center()), moving: P.mid('top'), as: 'valley' })],
-      say: bi('Положите квадрат белой стороной вверх. Сложите его пополам снизу вверх и разверните, а потом сложите верхний край к получившейся средней линии и тоже разверните. На листе останутся две горизонтальные линии: посередине и на четверти от верхнего края.', 'Lay the square white side up. Fold it in half from bottom to top and unfold, then fold the top edge to the centre crease and unfold it too. Two horizontal creases are left on the sheet: one across the middle and one a quarter of the way down from the top edge.'),
-      check: bi('Средняя линия делит квадрат пополам, а вторая линия лежит ровно посередине между средней линией и верхним краем.', 'The centre crease divides the square in half, and the second crease lies exactly halfway between the centre crease and the top edge.'),
+      do: [foldUnfold({ line: O2(P.corner('bl'), P.corner('tl')), moving: P.corner('bl'), as: 'valley' }), foldUnfold({ line: O2(P.mid('bottom'), P.center()), moving: P.mid('bottom'), as: 'valley' })],
+      say: bi('Положите квадрат белой стороной вверх. Сложите его пополам снизу вверх и разверните, а потом сложите нижний край к получившейся средней линии и тоже разверните. На листе останутся две горизонтальные линии: посередине и на четверти от нижнего края.', 'Lay the square white side up. Fold it in half from bottom to top and unfold, then fold the bottom edge to the centre crease and unfold it too. Two horizontal creases are left on the sheet: one across the middle and one a quarter of the way up from the bottom edge.'),
+      check: bi('Средняя линия делит квадрат пополам, а нижняя линия лежит посередине между средней линией и нижним краем.', 'The centre crease divides the square in half, and the lower crease lies halfway between the centre crease and the bottom edge.'),
     },
     {
       do: [foldUnfold({ line: O2(P.corner('bl'), P.center()), moving: P.corner('bl'), as: 'valley' }), foldUnfold({ line: O2(P.corner('br'), P.center()), moving: P.corner('br'), as: 'valley' })],
@@ -36,26 +36,26 @@ export const snowman: ModelDef = {
       check: bi('Внизу на листе видны две косые линии, каждая соединяет середину нижнего края с серединой бокового.', 'Two slanting creases are visible at the bottom of the sheet; each joins the middle of the bottom edge with the middle of a side edge.'),
     },
     {
-      do: [foldUnfold({ line: O3(L.through(P.frac('left', 3, 4), P.frac('right', 3, 4)), L.through(P.mid('left'), P.mid('right'))), moving: P.mid('top'), as: 'valley' })],
-      say: bi('Сложите верх листа вниз так, чтобы линия на четверти легла на среднюю линию, и разверните. Новая линия пройдёт посередине между ними.', 'Fold the top of the sheet down so that the quarter crease lies on the centre crease, and unfold. The new crease runs halfway between them.'),
-      check: bi('Над средней линией теперь три горизонтальные линии на равных расстояниях: средняя, новая и линия на четверти.', 'Above the centre there are now three evenly spaced horizontal creases: the centre crease, the new one and the quarter crease.'),
+      do: [foldUnfold({ line: O2(P.mid('top'), P.paper(0.5, 0.25)), moving: P.mid('top'), as: 'valley' })],
+      say: bi('Сложите верхний край вниз до нижней линии и разверните. Новая линия пройдёт над средней, на трёх восьмых высоты от верхнего края.', 'Fold the top edge down to the lower crease and unfold. The new crease runs above the centre crease, three eighths of the height down from the top edge.'),
+      check: bi('Над средней линией появилась ещё одна горизонтальная линия, и она ближе к средней линии, чем к верхнему краю.', 'Another horizontal crease has appeared above the centre crease, closer to the centre crease than to the top edge.'),
     },
     {
-      do: [valley({ line: O1(P.mid('left'), P.mid('right')), moving: P.mid('top') })],
-      say: bi('Сложите верхнюю половину листа вниз по средней линии, на нижнюю.', 'Fold the upper half of the sheet down along the centre crease onto the lower half.'),
-      check: bi('Лист стал прямоугольником вдвое ниже квадрата, а его верхний край лёг на нижний.', 'The sheet has become a rectangle half the height of the square, and its top edge lies on the bottom edge.'),
+      do: [mountain({ line: O1(P.frac('left', 5, 8), P.frac('top', 3, 8)), moving: P.corner('tl') }), mountain({ line: O1(P.frac('right', 5, 8), P.frac('top', 5, 8)), moving: P.corner('tr') })],
+      say: bi('Отогните верхние углы назад горой так, чтобы верхняя часть бокового края легла на новую линию. Сверху лист сузится и станет похож на домик с плоской крышей.', 'Fold the top corners back with mountain folds so that the upper part of each side edge lies on the new crease. The top of the sheet narrows and looks like a house with a flat roof.'),
+      check: bi('Косые края начинаются на новой линии и поднимаются к плоскому верху шириной в четверть стороны квадрата.', 'The slanting edges start on the new crease and rise to a flat top a quarter of the square’s side wide.'),
+      mistakes: [{ do: [valley({ line: O1(P.frac('left', 5, 8), P.frac('top', 3, 8)), moving: P.corner('tl') }), valley({ line: O1(P.frac('right', 5, 8), P.frac('top', 5, 8)), moving: P.corner('tr') })], why: bi('Углы сложены вперёд долиной, и спереди оказалась цветная сторона. Снеговик должен остаться белым, поэтому разверните углы и отогните их назад горой.', 'The corners were folded forward as valleys, so the coloured side came to the front. The snowman must stay white, so unfold the corners and fold them back as mountains.') }],
     },
     {
-      do: [valley({ line: O3(L.through(P.paper(0.25, 0.75), P.paper(0.75, 0.75)), L.through(P.mid('left'), P.mid('right'))), moving: P.now(0.5, 0.1) })],
-      say: bi('Поднимите верхний край обратно вверх, сгибая по новой линии с третьего шага, так чтобы линия на четверти легла на среднюю. Получится ступенька, и над туловищем поднимется полоса, из которой выйдет голова.', 'Bring the top edge back up, folding along the new crease from step 3 so that the quarter crease lies on the centre crease. This makes a step, and a band rises above the body that will become the head.'),
-      check: bi('Над туловищем выступает белая полоса шириной во весь лист, а между полосой и туловищем видна линия ступеньки, под которой спрятана сложенная полоска бумаги.', 'A white band as wide as the sheet sticks up above the body, and between the band and the body you can see the edge of the step, which hides a folded strip of paper.'),
-      mistakes: [{ do: [valley({ line: O1(P.paper(0.25, 0.75), P.paper(0.75, 0.75)), moving: P.now(0.5, 0.1) })], why: bi('Край поднят по самой линии на четверти, и полоса почти целиком спряталась за туловищем. Ступенька получается, только когда линия на четверти ложится на среднюю, а сгиб проходит по новой линии.', 'The edge was lifted along the quarter crease itself, so the band is almost hidden behind the body. The step appears only when the quarter crease lies on the centre crease and the fold runs along the new crease.') }],
+      do: [mountain({ line: O1(P.mid('left'), P.mid('right')), moving: P.mid('top') })],
+      say: bi('Отогните верхнюю часть с крышей назад по средней линии, за туловище.', 'Fold the top part with the roof back along the centre crease, behind the body.'),
+      check: bi('Крыша спряталась сзади, а спереди виден белый прямоугольник туловища вдвое ниже квадрата.', 'The roof is hidden at the back, and the front shows a white rectangle of the body half the height of the square.'),
     },
     {
-      do: [mountain({ line: O1(P.frac('left', 5, 8), P.frac('top', 3, 8)), moving: P.now(0.03, 0.72), layers: 'all' }), mountain({ line: O1(P.frac('right', 5, 8), P.frac('top', 5, 8)), moving: P.now(0.97, 0.72), layers: 'all' })],
-      say: bi('Отогните верхние углы полосы назад горой под углом 45 градусов. Косой сгиб начинается на линии ступеньки, на одну восьмую ширины от бокового края, и полоса превращается в голову, по бокам которой остаются плечи.', 'Fold the top corners of the band back with mountain folds at 45 degrees. Each slanting fold starts on the edge of the step, an eighth of the width in from the side, and the band turns into a head with shoulders left on either side.'),
-      check: bi('Голова сужается кверху до плоской макушки шириной в четверть листа, а у её основания с обеих сторон видны узкие плечи туловища.', 'The head narrows upward to a flat top a quarter of the sheet wide, and narrow shoulders of the body show on both sides of its base.'),
-      mistakes: [{ do: [valley({ line: O1(P.frac('left', 5, 8), P.frac('top', 3, 8)), moving: P.now(0.03, 0.72), layers: 'all' }), valley({ line: O1(P.frac('right', 5, 8), P.frac('top', 5, 8)), moving: P.now(0.97, 0.72), layers: 'all' })], why: bi('Углы сложены вперёд долиной, и на голове появились цветные треугольники. Снеговик должен остаться белым, поэтому разверните углы и отогните их назад горой.', 'The corners were folded forward as valleys, so coloured triangles appeared on the head. The snowman must stay white, so unfold the corners and fold them back as mountains.') }],
+      do: [mountain({ line: O1(P.frac('left', 5, 8), P.frac('right', 5, 8)), moving: P.mid('top') })],
+      say: bi('Отогните крышу обратно вверх, сгибая её назад по линии с третьего шага. Крыша выйдет из-за туловища ступенькой, и над туловищем появится голова, которая уже туловища.', 'Fold the roof back up, bending it backward along the crease from step 3. The roof comes out from behind the body as a step, and a head narrower than the body appears above it.'),
+      check: bi('Голова начинается от средней линии, по бокам от неё остаются узкие плечи туловища, а верхний край туловища закрывает сложенную полоску бумаги, спрятанную за ним.', 'The head starts at the centre crease with narrow shoulders of the body on either side, and the top edge of the body covers a folded strip of paper hidden behind it.'),
+      mistakes: [{ do: [mountain({ line: O1(P.frac('left', 5, 8), P.frac('right', 5, 8)), moving: P.mid('top'), layers: 'all' })], why: bi('Назад сложены все слои сразу, и низ туловища тоже загнулся. Разверните его: отгибать нужно только крышу, которая лежит сзади.', 'All the layers were folded back together, so the bottom of the body folded too. Unfold it: only the roof lying at the back is folded.') }],
     },
     {
       do: [mountain({ line: O2(P.corner('bl'), P.paper(0.25, 0.25)), moving: P.corner('bl') }), mountain({ line: O2(P.corner('br'), P.paper(0.75, 0.25)), moving: P.corner('br') })],
@@ -64,7 +64,7 @@ export const snowman: ModelDef = {
     },
   ],
   expect: {
-    flat: { silhouette: [[0, 0.375], [0.375, 0.75], [0.625, 0.75], [1, 0.375], [1, 0.25], [0.75, 0], [0.25, 0], [0, 0.25]], tol: 0.01 },
-    layersAt: [{ at: [0.5, 0.25], count: 1 }],
+    flat: { silhouette: [[0, 0.25], [0, 0.5], [0.125, 0.5], [0.375, 0.75], [0.625, 0.75], [0.875, 0.5], [1, 0.5], [1, 0.25], [0.75, 0], [0.25, 0]], tol: 0.01 },
+    layersAt: [{ at: [0.513, 0.271], count: 1 }],
   },
 };

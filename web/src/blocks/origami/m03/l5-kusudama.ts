@@ -3,7 +3,8 @@
 // (kusuri «medicine» + tama «ball»). The traditional flower kusudama is
 // glued from flowers of five petals and hung on a thread with a tassel;
 // modern modular kusudamas lock by tabs and pockets (Wikipedia «Kusudama»).
-// Paper practice: one flower of five petals, then the whole ball as an option.
+// The course draws the modular kusudama of thirty Sonobe units; the flower
+// kusudama waits for the kernel's squash of a two-layer flap (requests.md 20).
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
@@ -22,12 +23,12 @@ export const KUSUDAMA_QUIZ: QuizItem[] = [
     ['origami.kusudama'],
   ),
   mcq(
-    'origami.q.m03-flower-count',
-    bi('Цветочную кусудаму собирают из цветков по пять лепестков, и цветки садятся на грани додекаэдра. У додекаэдра двенадцать граней, двадцать вершин и тридцать рёбер. Сколько лепестков нужно сложить?', 'A flower kusudama is assembled from flowers of five petals, and the flowers sit on the faces of a dodecahedron. A dodecahedron has twelve faces, twenty vertices and thirty edges. How many petals must be folded?'),
+    'origami.q.m03-ball-count',
+    bi('Шар из модулей Сонобе стоит на икосаэдре: каждый модуль лежит на одном ребре, а на каждой грани стоит пирамида. У икосаэдра двадцать граней, двенадцать вершин и тридцать рёбер. Сколько модулей нужно сложить?', 'The ball of Sonobe units stands on an icosahedron: every unit lies on one edge, and a pyramid stands on every face. An icosahedron has twenty faces, twelve vertices and thirty edges. How many units must be folded?'),
     options(
-      [bi('Шестьдесят.', 'Sixty.'), bi('Цветок занимает грань, граней двенадцать, в каждом цветке пять лепестков: 12 × 5 = 60.', 'A flower takes a face, there are twelve faces, and each flower has five petals: 12 × 5 = 60.')],
-      [bi('Тридцать.', 'Thirty.'), bi('Тридцать — число рёбер додекаэдра. Лепестки собираются в цветки на гранях, поэтому считать нужно грани.', 'Thirty is the number of the dodecahedron’s edges. The petals gather into flowers on the faces, so the faces are what to count.')],
-      [bi('Сто.', 'A hundred.'), bi('Сто лепестков дали бы двадцать цветков по числу вершин, но цветки садятся на грани, а их двенадцать.', 'A hundred petals would give twenty flowers, one per vertex, but the flowers sit on the faces, and there are twelve.')],
+      [bi('Тридцать.', 'Thirty.'), bi('Модуль занимает ребро, а рёбер у икосаэдра тридцать, поэтому модулей тоже тридцать.', 'A unit takes an edge, and an icosahedron has thirty edges, so there are thirty units too.')],
+      [bi('Двадцать.', 'Twenty.'), bi('Двадцать — число граней, на которых стоят пирамиды. Каждую пирамиду складывают три модуля, и каждый модуль служит двум соседним пирамидам, поэтому считать нужно рёбра.', 'Twenty is the number of faces carrying the pyramids. Every pyramid is made of three units, and every unit serves two neighbouring pyramids, so the edges are what to count.')],
+      [bi('Шестьдесят.', 'Sixty.'), bi('Шестьдесят модулей получилось бы, если бы у каждой пирамиды были свои три модуля, но соседние пирамиды делят модуль на общем ребре.', 'Sixty units would be needed if every pyramid had three units of its own, but neighbouring pyramids share the unit on their common edge.')],
     ),
     ['origami.kusudama', 'origami.polyhedron-edge-vertex-face'],
   ),
@@ -36,21 +37,21 @@ export const KUSUDAMA_QUIZ: QuizItem[] = [
 export const kusudama: Lesson = {
   id: 'origami.kusudama',
   block: 'origami',
-  title: bi('Кусудама: шар из бумажных цветов', 'Kusudama: a ball of paper flowers'),
+  title: bi('Кусудама: шар из одинаковых деталей', 'Kusudama: a ball of identical pieces'),
   summary: bi(
-    'Кусудамой в старой Японии называли душистый шар с благовониями, а сегодня так называют бумажный шар из одинаковых деталей. Традиционную кусудаму склеивают из цветков и вешают на нитке с кистью, а модульную собирают на клапанах и карманах, как звёзды прошлых уроков. Вы узнаете историю кусудамы и сложите один цветок из пяти лепестков.',
-    'In old Japan a kusudama was a fragrant ball of incense, and today the name means a paper ball of identical pieces. A traditional kusudama is glued together from flowers and hung on a thread with a tassel, while a modular one locks by tabs and pockets, like the stars of the earlier lessons. You learn the history of the kusudama and fold one flower of five petals.',
+    'Кусудамой в старой Японии называли душистый шар с благовониями, а сегодня так называют бумажный шар из одинаковых деталей. Традиционную кусудаму склеивают из цветков и вешают на нитке с кистью, а модульную собирают на клапанах и карманах, как звёзды прошлых уроков. Вы узнаете историю кусудамы и посмотрите, как из тридцати модулей Сонобе собирается шар.',
+    'In old Japan a kusudama was a fragrant ball of incense, and today the name means a paper ball of identical pieces. A traditional kusudama is glued together from flowers and hung on a thread with a tassel, while a modular one locks by tabs and pockets, like the stars of the earlier lessons. You learn the history of the kusudama and watch a ball come together from thirty Sonobe units.',
   ),
   introduces: ['origami.kusudama'],
-  uses: ['origami.unit', 'origami.polyhedron-edge-vertex-face', 'origami.squash', 'origami.valley', 'origami.mountain'],
+  uses: ['origami.unit', 'origami.sonobe-unit', 'origami.tab-pocket', 'origami.polyhedron-edge-vertex-face'],
   tier: 'core',
-  minutes: 30,
+  minutes: 20,
   sources: src([M.kusudama, M.modular, M.euler], [M.ruKusudama, M.ruModular, M.euler]),
   sections: [
     text(
       'idea',
-      'Под потолком висит шар из бумажных цветов, внизу у него кисточка, а наверху нитка. Похожий шар вешали в японских домах сотни лет назад, только внутри него лежали благовония. Сложить такой шар целиком можно за несколько вечеров, а один цветок для него — за полчаса, и этот цветок вы сложите в конце урока.',
-      'A ball of paper flowers hangs from the ceiling, with a tassel at the bottom and a thread at the top. A similar ball hung in Japanese homes hundreds of years ago, except that it held incense inside. The whole ball takes a few evenings to fold, while one flower for it takes half an hour, and you will fold that flower at the end of the lesson.',
+      'Под потолком висит бумажный шар на нитке, а внизу у него кисточка. Похожий шар вешали в японских домах сотни лет назад, только внутри него лежали благовония. Сегодня такой шар складывают из одинаковых деталей, и в конце урока вы увидите, как тридцать модулей Сонобе, которые вы уже умеете складывать, собираются в шар без капли клея.',
+      'A paper ball hangs from the ceiling on a thread, with a tassel at the bottom. A similar ball hung in Japanese homes hundreds of years ago, except that it held incense inside. Today such a ball is folded from identical pieces, and at the end of the lesson you will see thirty Sonobe units, which you can already fold, come together into a ball without a drop of glue.',
       'hook',
     ),
     text(
@@ -59,31 +60,23 @@ export const kusudama: Lesson = {
       'The word [[origami.kusudama|kusudama]] is made of two Japanese words: kusuri means “medicine” and tama means “ball”. In old Japan a kusudama was filled with incense and fragrant herbs, and the ball scented the room. The first kusudamas may have been simply bunches of flowers or herbs. Today a kusudama is folded mostly as a decoration or a gift.\n\nA traditional kusudama is made from identical flowers that are sewn or glued into a ball, often with a tassel hanging below. The flowers vary, and one of them is the traditional lily. Modern kusudamas are more often modular: their pieces hold each other by tabs in pockets, like the stars of Sonobe units, and the balls of the earlier lessons are called kusudamas too. Some folders regard glue and thread as breaking the rules, but early Japanese origami also cut and glued paper. The Japanese folder Tomoko Fuse has designed many kusudamas that need neither glue nor thread, except for a loop to hang them; her models are protected by copyright, so the course does not draw them and refers to her books.',
     ),
     text(
-      'flower-ball',
-      'Кусудама курса собрана из цветков по пять лепестков. Каждый лепесток складывают из своего квадрата, а пять лепестков склеивают в цветок. Цветок садится на одну грань додекаэдра, многогранника с двенадцатью пятиугольными гранями, поэтому для целого шара нужно двенадцать цветков, то есть шестьдесят лепестков. Есть и малая кусудама из шести цветков, которые садятся на грани куба: на неё уходит тридцать лепестков. Цветки склеивают краями лепестков, а через два противоположных цветка продевают нитку с кистью.',
-      'The course’s kusudama is assembled from flowers of five petals. Each petal is folded from its own square, and five petals are glued into a flower. A flower sits on one face of a dodecahedron, a polyhedron with twelve pentagonal faces, so the whole ball needs twelve flowers, that is, sixty petals. There is also a small kusudama of six flowers that sit on the faces of a cube: it takes thirty petals. The flowers are glued at the edges of their petals, and a thread with a tassel goes through two opposite flowers.',
-    ),
-    ...widget(
-      'petal',
-      'fold.player',
-      { model: 'origami.unit.kusudama-flower-petal', mode: 'learn' },
-      bi('Схема лепестка опирается на приёмы второго модуля: складки долиной и горой, предварительные складки и расплющивание. В конце лепесток сворачивают конусом и склеивают его края. Возьмите пять квадратов одного цвета со стороной около 7,5 см и клей-карандаш.', 'The petal’s diagram relies on the moves of module 2: valley and mountain folds, precreases and the squash fold. At the end the petal is rolled into a cone and its edges are glued. Take five squares of one colour with a side of about 7.5 cm and a glue stick.'),
-      bi('«Смотреть сборку» показывает каждый шаг в 3D, «Дальше» и «Назад» листают шаги. На шаге с конусом модель можно повернуть, чтобы увидеть, какой край ложится на какой. После каждого шага сверьтесь с эталоном.', '“Watch the fold” shows every step in 3D, and “Next” and “Back” turn the steps. At the cone step you can rotate the model to see which edge lies on which. After each step check against the reference.'),
-      bi('Когда пять лепестков готовы, склейте их боковыми сторонами в цветок, чтобы острые концы конусов сошлись в середине. Цветок готов, и если вам понравилось, в практике модуля вы соберёте из таких цветков целый шар.', 'When the five petals are ready, glue them together side by side into a flower, with the sharp tips of the cones meeting in the middle. The flower is done, and if you liked it, the module’s practice shows how to make a whole ball from such flowers.'),
-      { step: 'practice' },
+      'modular-ball',
+      'Модульная кусудама курса собрана из тридцати модулей Сонобе. Каждый модуль лежит на одном ребре икосаэдра, многогранника с двадцатью треугольными гранями, а на каждой грани три модуля образуют пирамиду. Клапан каждого модуля входит в карман соседа, поэтому шару не нужны ни клей, ни нитка, кроме петли для подвешивания. Модули раскрашивают в три цвета так, чтобы у каждой пирамиды все три ребра были разного цвета, по правилу из прошлого урока.',
+      'The course’s modular kusudama is assembled from thirty Sonobe units. Each unit lies on one edge of an icosahedron, a polyhedron with twenty triangular faces, and on every face three units form a pyramid. The tab of each unit goes into a neighbour’s pocket, so the ball needs neither glue nor thread, apart from a loop to hang it by. The units are coloured in three colours so that the three edges of every pyramid differ, by the rule of the last lesson.',
     ),
     ...widget(
       'ball',
       'fold.assembly',
-      { model: 'origami.model.kusudama-flower-12', mode: 'watch' },
-      bi('Живая модель собирает цветочную кусудаму: двенадцать цветков садятся на грани бледного додекаэдра по одному, а в конце сквозь два противоположных цветка проходит нитка с кистью.', 'The living model assembles the flower kusudama: twelve flowers sit on the faces of a pale dodecahedron one at a time, and at the end a thread with a tassel passes through two opposite flowers.'),
-      bi('«Дальше» добавляет следующий цветок, «Назад» убирает его. Модель вращается перетаскиванием, а переключатель «Многогранник» показывает или прячет додекаэдр.', '“Next” adds the next flower, and “Back” takes it away. Drag to rotate the model, and the “Polyhedron” toggle shows or hides the dodecahedron.'),
-      bi('Настоящий шар удобнее собирать по половинам: сначала склеить шесть цветков в одну половину шара, потом шесть цветков во вторую и только затем соединить половинки. Так клей успевает схватиться, и шар не разваливается в руках.', 'A real ball is easier to assemble in halves: first glue six flowers into one half, then six flowers into the other, and only then join the halves. That way the glue has time to set, and the ball does not fall apart in your hands.'),
+      { model: 'origami.model.kusudama-sonobe-30', mode: 'watch' },
+      bi('Живая модель собирает шар из тридцати модулей: модули садятся на рёбра бледного икосаэдра по одному, а пирамиды вырастают на гранях одна за другой.', 'The living model assembles the ball of thirty units: the units settle on the edges of a pale icosahedron one at a time, and the pyramids grow on the faces one after another.'),
+      bi('«Дальше» ставит следующий модуль, «Назад» убирает его. Модель вращается перетаскиванием, а переключатель «Многогранник» показывает или прячет икосаэдр.', '“Next” puts in the next unit, and “Back” takes it out. Drag to rotate the model, and the “Polyhedron” toggle shows or hides the icosahedron.'),
+      bi('Настоящий шар удобнее собирать вокруг одной вершины: сначала пять пирамид вокруг неё, потом следующий ряд. Последние модули входят туго, и их клапаны помогает подвести тупой конец карандаша.', 'A real ball is easiest to assemble round one vertex: first the five pyramids round it, then the next row. The last units go in tightly, and the blunt end of a pencil helps to guide their tabs.'),
+      { step: 'practice' },
     ),
-    quiz('check', 'origami.q.m03-kusudama-name', 'origami.q.m03-flower-count'),
+    quiz('check', 'origami.q.m03-kusudama-name', 'origami.q.m03-ball-count'),
     summary(
-      'Кусудама — бумажный шар из одинаковых деталей; её имя значит «лекарственный шар», потому что в старой Японии в ней хранили благовония. Традиционную кусудаму склеивают или сшивают из цветков и вешают на нитке с кистью, а модульные кусудамы держатся на клапанах и карманах. Кусудама курса собрана из двенадцати цветков по пять лепестков на гранях додекаэдра. Дальше идёт практика модуля, где вы соберёте куб, звезду и, по желанию, шар и кусудаму.',
-      'A kusudama is a paper ball of identical pieces; its name means “medicine ball”, because in old Japan it held incense. A traditional kusudama is glued or sewn from flowers and hung on a thread with a tassel, while modular kusudamas hold by tabs and pockets. The course’s kusudama is made of twelve flowers of five petals on the faces of a dodecahedron. Next comes the module’s practice, where you assemble a cube, a star and, if you like, the ball and the kusudama.',
+      'Кусудама — бумажный шар из одинаковых деталей; её имя значит «лекарственный шар», потому что в старой Японии в ней хранили благовония. Традиционную кусудаму склеивают или сшивают из цветков и вешают на нитке с кистью, а модульные кусудамы держатся на клапанах и карманах. Кусудама курса собрана из тридцати модулей Сонобе на рёбрах икосаэдра. Дальше идёт практика модуля, где вы соберёте куб, звезду и, по желанию, шар.',
+      'A kusudama is a paper ball of identical pieces; its name means “medicine ball”, because in old Japan it held incense. A traditional kusudama is glued or sewn from flowers and hung on a thread with a tassel, while modular kusudamas hold by tabs and pockets. The course’s kusudama is made of thirty Sonobe units on the edges of an icosahedron. Next comes the module’s practice, where you assemble a cube, a star and, if you like, the ball.',
     ),
   ],
 };

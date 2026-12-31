@@ -29,7 +29,7 @@ export const FINAL_QUIZ: QuizItem[] = [
     pairs: [
       { id: 'cube', left: bi('куб из модулей Сонобе', 'a cube of Sonobe units'), right: bi('грани куба', 'the cube’s faces') },
       { id: 'star', left: bi('звезда из модулей Сонобе', 'a star of Sonobe units'), right: bi('рёбра многогранника', 'the polyhedron’s edges') },
-      { id: 'flowers', left: bi('цветки цветочной кусудамы', 'the flowers of a flower kusudama'), right: bi('грани додекаэдра', 'the dodecahedron’s faces') },
+      { id: 'pyramids', left: bi('пирамиды шара из тридцати модулей', 'the pyramids of the ball of thirty units'), right: bi('грани икосаэдра', 'the icosahedron’s faces') },
     ],
     concepts: ['origami.polyhedron-edge-vertex-face', 'origami.assembly-map'],
   },

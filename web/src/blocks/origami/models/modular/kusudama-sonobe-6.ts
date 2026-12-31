@@ -9,7 +9,7 @@ export const kusudamaSonobe6: ModelDef = {
   id: 'origami.model.kusudama-sonobe-6',
   title: bi('Куб из шести модулей Сонобе', 'Cube from six Sonobe units'),
   blurb: bi('Самая простая сборка из модулей Сонобе: шесть модулей складываются в куб, каждая грань которого — квадратная середина одного модуля.', 'The simplest Sonobe assembly: six units make a cube, each face of which is the square middle of one unit.'),
-  origin: { kind: 'traditional', note: bi('Сборка из модулей Сонобе: число модулей и многогранник, который они образуют (6 — куб или триакистетраэдр, 12 — триакисоктаэдр, 30 — триакисикосаэдр), описаны в статье о модуле Сонобе. Модуль приписывают Мицунобу Сонобэ (журнал «Оригами», № 2, 1968).', 'An assembly of Sonobe units: the number of units and the polyhedron they form (6 — a cube or a triakis tetrahedron, 12 — a triakis octahedron, 30 — a triakis icosahedron) are described in the article on the Sonobe unit. The unit is credited to Mitsunobu Sonobe (Origami no. 2, 1968).'), sources: ['sonobe-wikipedia'] },
+  origin: { kind: 'traditional', note: bi('Сборка из модулей Сонобе: число модулей и многогранник, который они образуют (6 — куб или триакистетраэдр, 12 — триакисоктаэдр, 30 — триакисикосаэдр), описаны в статье о модуле Сонобе. Модуль приписывают Мицунобу Сонобэ (журнал «Оригами», № 2, 1968).', 'An assembly of Sonobe units: the number of units and the polyhedron they form (6 — a cube or a triakis tetrahedron, 12 — a triakis octahedron, 30 — a triakis icosahedron) are described in the article on the Sonobe unit. The unit is credited to Mitsunobu Sonobe (Origami no. 2, 1968).'), sources: ['wiki-sonobe'] },
   catalog: {
     category: 'modular',
     tags: ['kusudama', 'sonobe', 'cube'],

@@ -10,7 +10,7 @@ import { P } from '../../../../engine/fold/refs';
 export const snowflakeCutHexagon: ModelDef = {
   id: 'origami.model.snowflake-cut-hexagon',
   title: bi('Снежинка одним резом: шестиугольник', 'Snowflake by cutting: hexagon'),
-  blurb: bi('Шестиугольник складывается в клин из двенадцати слоёв, и три прямых реза дают шестилучевую снежинку.', 'A hexagon is folded into a wedge of twelve layers, and three straight cuts give a six-point snowflake.'),
+  blurb: bi('Шестиугольник складывается в клин из двенадцати слоёв, и два прямых реза дают шестилучевую снежинку.', 'A hexagon is folded into a wedge of twelve layers, and two straight cuts give a six-point snowflake.'),
   origin: { kind: 'course', note: bi('Модель придумана для курса как практика складывания с разрезом: последовательность складок задаёт симметрию снежинки, а прямые резы — её узор. Теорема об одном разрезе разбирается в модуле 16.', 'Designed for the course as fold-and-cut practice: the folding sequence sets the snowflake’s symmetry and the straight cuts set its pattern. The fold-and-cut theorem is covered in module 16.'), sources: [] },
   catalog: {
     category: 'new-year',
@@ -23,7 +23,7 @@ export const snowflakeCutHexagon: ModelDef = {
   paper: { shape: 'hexagon', sizeCm: [15, 30], front: 'paper.white', back: 'paper.white', kinds: ['printer', 'kami'], cuts: true },
   difficulty: 1,
   minutes: 8,
-  designNote: bi('Шестиугольник складывается в клин двенадцатой части: пополам, на трети и ещё раз пополам, так что каждый рез повторяется двенадцать раз с отражением. Первый рез идёт от угла шестиугольника к точке на двух третях пути от центра к середине стороны, и при развёртке получается правильная шестиконечная звезда; второй делает вырез на конце каждого луча, третий вырезает отверстие в середине. Бумажные снежинки из сложенного листа — общее народное ремесло, а эта последовательность резов составлена для курса. В базе Гилада Аарони (giladorigami.com) по запросу «snowflake» нашлись 74 записи, и ни одна из них не отмечена как модель с резами (проверка 31.12.2026).', 'The hexagon is folded into a twelfth-part wedge: in half, into thirds and in half again, so every cut is repeated twelve times with reflection. The first cut runs from a corner of the hexagon to the point two thirds of the way from the centre to the middle of an edge, and the unfolded result is a regular six-pointed star; the second notches the end of every point and the third cuts a hole in the middle. Paper snowflakes from a folded sheet are a common folk craft, and this sequence of cuts was composed for the course. Gilad Aharoni’s database (giladorigami.com) returns 74 entries for “snowflake”, and none of them is marked as using cuts (checked 31.12.2026).'),
+  designNote: bi('Шестиугольник складывается в клин двенадцатой части: пополам, на трети и ещё раз пополам, так что каждый рез повторяется двенадцать раз с отражением. Первый рез идёт от угла шестиугольника к точке на двух третях пути от центра к середине стороны, и при развёртке получается правильная шестиконечная звезда; второй делает вырез на конце каждого луча. Бумажные снежинки из сложенного листа — общее народное ремесло, а эта последовательность резов составлена для курса. В базе Гилада Аарони (giladorigami.com) по запросу «snowflake» нашлись 74 записи, и ни одна из них не отмечена как модель с резами (проверка 31.12.2026).', 'The hexagon is folded into a twelfth-part wedge: in half, into thirds and in half again, so every cut is repeated twelve times with reflection. The first cut runs from a corner of the hexagon to the point two thirds of the way from the centre to the middle of an edge, and the unfolded result is a regular six-pointed star; the second notches the end of every point. Paper snowflakes from a folded sheet are a common folk craft, and this sequence of cuts was composed for the course. Gilad Aharoni’s database (giladorigami.com) returns 74 entries for “snowflake”, and none of them is marked as using cuts (checked 31.12.2026).'),
   steps: [
     {
       do: [valley({ line: O2(P.corner('v1'), P.corner('v5')), moving: P.corner('v1') })],
@@ -58,14 +58,9 @@ export const snowflakeCutHexagon: ModelDef = {
       check: bi('У угла клина появилась маленькая косая грань, из которой после развёртки получится вырез в форме ласточкина хвоста на конце каждого луча.', 'A small slanted edge now sits at the corner of the wedge, and once unfolded it becomes a swallow-tail notch at the end of every point.'),
     },
     {
-      do: [cut({ line: O1(P.paper(0.450000000000, 0.413397459622), P.paper(0.500000000000, 0.413397459622)), keep: P.paper(0.500000000000, 0.283493649054) })],
-      say: bi('Третьим резом срежьте острый угол клина у центра, по прямой поперёк клина на пятой части его длины.', 'With the third cut, trim the sharp corner of the wedge at the centre, straight across the wedge a fifth of the way along.'),
-      check: bi('Острого угла у центра больше нет, и клин заканчивается коротким прямым краем.', 'The sharp corner at the centre is gone, and the wedge ends in a short straight edge.'),
-    },
-    {
       do: [unfold({ all: true })],
       say: bi('Осторожно разверните все слои.', 'Carefully unfold all the layers.'),
-      check: bi('Получилась шестилучевая снежинка с вырезами на концах лучей и шестиугольным отверстием в середине. Все шесть лучей одинаковы.', 'You have a six-point snowflake with notched points and a hexagonal hole in the middle. All six points are the same.'),
+      check: bi('Получилась шестилучевая снежинка с вырезами в форме ласточкина хвоста на концах лучей, и все шесть лучей одинаковы.', 'You have a six-point snowflake with a swallow-tail notch at the end of every point, and all six points are the same.'),
     },
   ],
   expect: {
