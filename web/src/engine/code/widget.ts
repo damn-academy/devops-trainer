@@ -164,6 +164,11 @@ export function onlyDefines(src: string): string | null {
   const top = src.split('\n').filter((l) => /^\S/.test(l) && !/^#/.test(l));
   return top.every((l) => /^(def|class|import|from)\b|^@|^\w+\s*=(?!=)/.test(l)) ? name : null;
 }
+/** The first line whose code (not its comment) holds the `...` gap of a starter, or null. */
+export function ellipsisLine(src: string): number | null {
+  const i = src.split('\n').findIndex((l) => l.split('#')[0].includes('...'));
+  return i < 0 ? null : i + 1;
+}
 const LEARNER_KEY = 'dt.learner.v1';
 
 /** The learner's id kept in this browser (shared with the proof engine), the base of check seeds. */
@@ -341,7 +346,10 @@ export function mountCode(el: HTMLElement, props: CodeWidgetProps, ctx: WidgetCt
       runner.answerInput(v);
     });
   };
-  const showError = (e: ErrInfo | undefined) => {
+  const showError = (e0: ErrInfo | undefined) => {
+    // Python names the line where the `...` gap was used, not where it stands: point at the gap itself.
+    const gap = e0 && lang === 'python' && /'ellipsis'/.test(e0.message) ? ellipsisLine(editor.get()) : null;
+    const e = e0 && gap ? { ...e0, line: gap } : e0;
     errBox.replaceChildren();
     errBox.hidden = !e;
     editor.mark(e?.line ?? null, 'error');

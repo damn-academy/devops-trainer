@@ -13,7 +13,7 @@ import { setLang } from '../src/core/i18n';
 import { createNodeRunner, type NodeRunner } from '../src/engine/code/node';
 import { explain } from '../src/engine/code/errors';
 import { ruleLine } from '../src/engine/code/report-view';
-import { onlyDefines } from '../src/engine/code/widget';
+import { ellipsisLine, onlyDefines } from '../src/engine/code/widget';
 
 const FORMULA_BARE_LOG = 'import math\n\ndef months_formula(used, total, rate):\n    x = log(total / used) / log(1 + rate)\n    return math.ceil(x)\n\nprint(months_formula(1.2, 10, 0.08))\n';
 const LAB = [LAB_LOOP_BEGINNER, LAB_LOOP_EXPERIENCED, LAB_FORMULA_BEGINNER, LAB_FORMULA_EXPERIENCED];
@@ -77,6 +77,10 @@ describe('code engine explanations met in the lab', () => {
   it('the ... gap of a starter is named as a gap to fill in', () => {
     const e = explain({ type: 'TypeError', message: "unsupported operand type(s) for /: 'ellipsis' and 'ellipsis'", line: 8 }, 'python');
     expect(e.ru).toContain('многоточие `...`');
+    // The run panel points at the gap, not at the line where Python used its value.
+    expect(ellipsisLine(starters(LAB_LOOP_BEGINNER)[0])).toBe(6);
+    expect(ellipsisLine(starters(LAB_FORMULA_BEGINNER)[0])).toBe(7);
+    expect(ellipsisLine('x = 1  # ...\n')).toBeNull();
   });
 
   it('a structure rule reads as a whole sentence that cannot be taken for its opposite', () => {

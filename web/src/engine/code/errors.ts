@@ -214,8 +214,8 @@ const PY_MESSAGE: [string, RegExp, Bi][] = [
     'В строке {line} функцию вызвали с другим числом аргументов, чем она принимает: она ждёт {a}, а получила {b}. Если в вызове есть дробные числа, проверьте, что они записаны через точку: `1.2`, а не `1,2`. Запятая в Python разделяет аргументы, поэтому `1,2` Python читает как два аргумента, 1 и 2.',
     'On line {line} the function was called with a different number of arguments than it takes: it expects {a} and got {b}. If the call has fractions, make sure they are written with a point: `1.2`, not `1,2`. A comma in Python separates arguments, so `1,2` is two arguments, 1 and 2.')],
   ['TypeError', /'ellipsis'/, bi(
-    'В строке {line} вместо значения стоит многоточие `...`: так заготовка отмечает место, которое нужно дописать. Замените каждое `...` выражением, о котором говорит комментарий рядом, и запустите программу снова.',
-    'On line {line} there is an ellipsis `...` instead of a value: this is how the starter marks a place you need to fill in. Replace each `...` with the expression the comment next to it describes, and run the program again.')],
+    'В строке {line} программе встретилось многоточие `...` там, где нужно значение. Так заготовка отмечает места, которые нужно дописать. Замените каждое `...` выражением, о котором говорит комментарий рядом, и запустите программу снова.',
+    'On line {line} the program met an ellipsis `...` where a value is needed. This is how the starter marks the places you need to fill in. Replace each `...` with the expression the comment next to it describes, and run the program again.')],
 ];
 
 /**
