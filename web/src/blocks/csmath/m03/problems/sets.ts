@@ -48,10 +48,10 @@ def verify(p, ref):
 
 const TWO: { tex: string; f: SetOp; wrong?: { f: SetOp; why: [string, string] } }[] = [
   { tex: '(A \\cup B) \\setminus C', f: (A, B, C) => diff(uni(A, B), C), wrong: { f: (A, B, C) => uni(A, diff(B, C)), why: ['Скобки задают порядок: сначала объединение A ∪ B, и только потом из него убирается C. Ваш ответ — это A ∪ (B \\ C): из A ничего не убрано.', 'The brackets set the order: first the union A ∪ B, and only then C is removed from it. Your answer is A ∪ (B \\ C): nothing was removed from A.'] } },
-  { tex: '(A \\cap B) \\cup C', f: (A, B, C) => uni(inter(A, B), C), wrong: { f: (A, B, C) => inter(A, uni(B, C)), why: ['Это A ∩ (B ∪ C): скобки стоят не там. В задаче сначала берётся пересечение A ∩ B, а к нему добавляется всё множество C.', 'This is A ∩ (B ∪ C): the brackets are in the wrong place. The task takes the intersection A ∩ B first and then adds the whole set C.'] } },
+  { tex: '(A \\cap B) \\cup C', f: (A, B, C) => uni(inter(A, B), C), wrong: { f: (A, B, C) => inter(A, uni(B, C)), why: ['Ваш ответ — это A ∩ (B ∪ C), то есть скобки стоят не там. В задаче сначала берётся пересечение A ∩ B, а к нему добавляется всё множество C.', 'This is A ∩ (B ∪ C): the brackets are in the wrong place. The task takes the intersection A ∩ B first and then adds the whole set C.'] } },
   { tex: 'A \\setminus (B \\cup C)', f: (A, B, C) => diff(A, uni(B, C)), wrong: { f: (A, B, C) => uni(diff(A, B), C), why: ['Из A нужно убрать всё, что лежит в B или в C. Ваш ответ — это (A \\ B) ∪ C: множество C добавлено, а не убрано.', 'Everything in B or in C must be removed from A. Your answer is (A \\ B) ∪ C: the set C was added, not removed.'] } },
-  { tex: '(A \\setminus B) \\cap C', f: (A, B, C) => inter(diff(A, B), C), wrong: { f: (A, B) => diff(A, B), why: ['Это только A \\ B. Осталось пересечь его с C, то есть оставить из него те элементы, которые лежат в C.', 'This is only A \\ B. It still has to be intersected with C, keeping only the elements that lie in C.'] } },
-  { tex: 'A \\cap (B \\cup C)', f: (A, B, C) => inter(A, uni(B, C)), wrong: { f: (A, B, C) => uni(inter(A, B), C), why: ['Это (A ∩ B) ∪ C: в ответ попали элементы C, которых нет в A. Пересечение с A оставляет только элементы A.', 'This is (A ∩ B) ∪ C: elements of C that are not in A got into the answer. Intersecting with A keeps only elements of A.'] } },
+  { tex: '(A \\setminus B) \\cap C', f: (A, B, C) => inter(diff(A, B), C), wrong: { f: (A, B) => diff(A, B), why: ['Вы нашли только A \\ B. Осталось пересечь его с C, то есть оставить из него те элементы, которые лежат в C.', 'This is only A \\ B. It still has to be intersected with C, keeping only the elements that lie in C.'] } },
+  { tex: 'A \\cap (B \\cup C)', f: (A, B, C) => inter(A, uni(B, C)), wrong: { f: (A, B, C) => uni(inter(A, B), C), why: ['Ваш ответ — это (A ∩ B) ∪ C: в ответ попали элементы C, которых нет в A. Пересечение с A оставляет только элементы A.', 'This is (A ∩ B) ∪ C: elements of C that are not in A got into the answer. Intersecting with A keeps only elements of A.'] } },
 ];
 
 export const setOps: MathGenerator = {
@@ -79,10 +79,10 @@ export const setOps: MathGenerator = {
 // ── 2. complement in a universe of ten ──
 
 const COMP: { tex: string; f: SetOp; wrong: { f: SetOp; why: [string, string] } }[] = [
-  { tex: "(A \\cap B)'", f: (A, B, _C, U) => diff(U, inter(A, B)), wrong: { f: (A, B, _C, U) => inter(diff(U, A), diff(U, B)), why: ['Дополнение пересечения — это объединение дополнений: (A ∩ B)′ = A′ ∪ B′. Вы взяли пересечение дополнений, и потеряли элементы, которые лежат только в одном из множеств.', 'The complement of an intersection is the union of the complements: (A ∩ B)′ = A′ ∪ B′. You took the intersection of the complements and lost the elements that lie in only one of the sets.'] } },
+  { tex: "(A \\cap B)'", f: (A, B, _C, U) => diff(U, inter(A, B)), wrong: { f: (A, B, _C, U) => inter(diff(U, A), diff(U, B)), why: ['Дополнение пересечения — это объединение дополнений: (A ∩ B)′ = A′ ∪ B′. Вы взяли пересечение дополнений и потеряли элементы, которые лежат только в одном из множеств.', 'The complement of an intersection is the union of the complements: (A ∩ B)′ = A′ ∪ B′. You took the intersection of the complements and lost the elements that lie in only one of the sets.'] } },
   { tex: "(A \\cup B)'", f: (A, B, _C, U) => diff(U, uni(A, B)), wrong: { f: (A, B, _C, U) => uni(diff(U, A), diff(U, B)), why: ['Дополнение объединения — это пересечение дополнений: (A ∪ B)′ = A′ ∩ B′. Вы взяли объединение дополнений, и в ответ попали элементы, которые лежат в одном из множеств.', 'The complement of a union is the intersection of the complements: (A ∪ B)′ = A′ ∩ B′. You took the union of the complements, and elements that lie in one of the sets got into the answer.'] } },
   { tex: "A' \\cup B", f: (A, B, _C, U) => uni(diff(U, A), B), wrong: { f: (A, B, _C, U) => diff(U, uni(A, B)), why: ['Штрих стоит только над A, поэтому дополнение берётся от A, а потом к нему добавляется B. Вы взяли дополнение всего объединения.', 'The prime is over A alone, so the complement is taken of A and then B is added. You took the complement of the whole union.'] } },
-  { tex: "(A \\setminus B)'", f: (A, B, _C, U) => diff(U, diff(A, B)), wrong: { f: (A, B) => diff(B, A), why: ['Дополнение A \\ B — это всё, что лежит вне A или внутри B, то есть A′ ∪ B. Множество B \\ A — только его часть.', 'The complement of A \\ B is everything outside A or inside B, that is A′ ∪ B. The set B \\ A is only part of it.'] } },
+  { tex: "(A \\setminus B)'", f: (A, B, _C, U) => diff(U, diff(A, B)), wrong: { f: (A, B) => diff(B, A), why: ['Дополнение A \\ B — это всё, что лежит вне A или внутри B, то есть A′ ∪ B, а множество B \\ A составляет только его часть.', 'The complement of A \\ B is everything outside A or inside B, that is A′ ∪ B. The set B \\ A is only part of it.'] } },
 ];
 
 export const complement: MathGenerator = {
@@ -157,7 +157,7 @@ export const pairsCount: MathGenerator = {
       if (k < 1 || k === total) continue;
       return {
         vars: { A: `$A = ${tex(A)}$`, B: `$B = ${tex(B)}$`, cond: COND[c].ru, condEn: COND[c].en },
-        spec: { type: 'number', value: String(k), exact: true, mistakes: [{ id: 'all', answer: String(total), why: { ru: 'Это число всех пар в A × B. Условие отбирает только часть из них: проверьте каждую пару.', en: 'This is the number of all pairs in A × B. The condition keeps only some of them: check each pair.' } }] },
+        spec: { type: 'number', value: String(k), exact: true, mistakes: [{ id: 'all', answer: String(total), why: { ru: 'Ваш ответ — число всех пар в A × B, а условие отбирает только часть из них: проверьте каждую пару.', en: 'This is the number of all pairs in A × B. The condition keeps only some of them: check each pair.' } }] },
         sympy: { params: { c, A, B }, ref: String(k) },
         difficulty: { steps: 2, magnitude: total },
       };
@@ -272,7 +272,7 @@ export const fnKindGen: MathGenerator = {
     const swapped = [ref[1], ref[0]];
     return {
       vars: { table: f.map((y, i) => `$f(${i + 1}) = ${y + 1}$`).join(', '), m: String(m) },
-      spec: { type: 'tuple', value: ref, mistakes: swapped.join() !== ref.join() ? [{ id: 'swap', answer: `(${swapped.join(', ')})`, why: { ru: 'Ответ перепутан местами: первая цифра отвечает за инъекцию (разные входы — разные выходы), вторая — за сюръекцию (каждый элемент B получен).', en: 'The answer is swapped: the first digit is for injection (different inputs, different outputs), the second for surjection (every element of B is hit).' } }] : [] },
+      spec: { type: 'tuple', value: ref, mistakes: swapped.join() !== ref.join() ? [{ id: 'swap', answer: `(${swapped.join(', ')})`, why: { ru: 'Цифры в ответе переставлены: первая цифра отвечает за инъекцию (разные входы дают разные выходы), а вторая отвечает за сюръекцию (каждый элемент B получен).', en: 'The answer is swapped: the first digit is for injection (different inputs, different outputs), the second for surjection (every element of B is hit).' } }] : [] },
       sympy: { params: { m, f }, ref },
       difficulty: { steps: 2, magnitude: m },
     };
@@ -359,7 +359,7 @@ export const pairRoom: MathGenerator = {
     const d = b + s - 1;
     return {
       vars: { b: String(b), s: String(s) },
-      spec: { type: 'number', value: ref, exact: true, mistakes: [{ id: 'start', answer: String((d * (d + 1)) / 2), why: { ru: 'Это число клеток на всех диагоналях до нужной. Осталось пройти по самой диагонали до клетки: на ней клетка (b, s) стоит на месте b + 1.', en: 'This is the number of cells on all the diagonals before the one you need. You still have to walk along that diagonal to the cell: on it, the cell (b, s) is in place b + 1.' } }].filter((m) => m.answer !== ref) },
+      spec: { type: 'number', value: ref, exact: true, mistakes: [{ id: 'start', answer: String((d * (d + 1)) / 2), why: { ru: 'Ваш ответ — число клеток на всех диагоналях до нужной. Осталось пройти по самой диагонали до клетки: на ней клетка (b, s) стоит на месте b + 1.', en: 'This is the number of cells on all the diagonals before the one you need. You still have to walk along that diagonal to the cell: on it, the cell (b, s) is in place b + 1.' } }].filter((m) => m.answer !== ref) },
       sympy: { params: { b, s }, ref },
       difficulty: { steps: 3, magnitude: d },
     };
@@ -388,7 +388,7 @@ export const diagFlip: MathGenerator = {
     const diag = rows.map((r, k) => r[k]);
     return {
       vars: { rows: rows.map((r, i) => `строка ${i + 1}: \`${r}…\``).join('  \n'), rowsEn: rows.map((r, i) => `row ${i + 1}: \`${r}…\``).join('  \n') },
-      spec: { type: 'sequence', value: ref, mistakes: [{ id: 'diag', answer: diag.join(', '), why: { ru: 'Это сама диагональ. Её цифры нужно перевернуть: только тогда новая строка разойдётся со строкой k в разряде k.', en: 'This is the diagonal itself. Its digits must be turned over: only then does the new string differ from row k in place k.' } }] },
+      spec: { type: 'sequence', value: ref, mistakes: [{ id: 'diag', answer: diag.join(', '), why: { ru: 'Вы выписали саму диагональ, а её цифры нужно перевернуть: только тогда новая строка разойдётся со строкой k в разряде k.', en: 'This is the diagonal itself. Its digits must be turned over: only then does the new string differ from row k in place k.' } }] },
       sympy: { params: { rows: rows.map((r) => r.split('').map(Number)) }, ref },
       difficulty: { steps: 2, magnitude: n },
     };
@@ -501,8 +501,8 @@ export const examCard: MathGenerator = {
     const ref = String(2 ** a * b);
     const mistakes = [
       { id: 'sum', answer: String(2 ** a + b), why: { ru: 'Число пар декартова произведения равно произведению чисел элементов, а не их сумме.', en: 'The number of pairs of a Cartesian product is the product of the numbers of elements, not their sum.' } },
-      { id: 'noPower', answer: String(a * b), why: { ru: 'Это число элементов A × B. Первый множитель здесь — множество подмножеств A, в нём 2ⁿ элементов, где n = |A|.', en: 'This is the number of elements of A × B. The first factor here is the power set of A, which has 2ⁿ elements, where n = |A|.' } },
-      { id: 'allPower', answer: String(2 ** (a * b)), why: { ru: 'Это число подмножеств A × B. В задаче множество подмножеств берётся только от A.', en: 'This is the number of subsets of A × B. In the task the power set is taken of A alone.' } },
+      { id: 'noPower', answer: String(a * b), why: { ru: 'Ваш ответ — число элементов A × B, а первым множителем здесь служит множество подмножеств A, в котором 2ⁿ элементов, где n = |A|.', en: 'This is the number of elements of A × B. The first factor here is the power set of A, which has 2ⁿ elements, where n = |A|.' } },
+      { id: 'allPower', answer: String(2 ** (a * b)), why: { ru: 'Ваш ответ — число подмножеств A × B, а в задаче множество подмножеств берётся только от A.', en: 'This is the number of subsets of A × B. In the task the power set is taken of A alone.' } },
     ].filter((m, i, arr) => m.answer !== ref && arr.findIndex((x) => x.answer === m.answer) === i);
     return {
       vars: { A: `$A = ${tex(A)}$`, B: `$B = \\{${B.join(', ')}\\}$` },
@@ -553,7 +553,7 @@ export const examDiag: MathGenerator = {
     const ref = rows.map((r, k) => (r[k] === '1' ? '0' : '1'));
     return {
       vars: { rows: rows.map((r, i) => `строка ${i + 1}: \`${r}…\``).join('  \n'), rowsEn: rows.map((r, i) => `row ${i + 1}: \`${r}…\``).join('  \n') },
-      spec: { type: 'sequence', value: ref, mistakes: [{ id: 'diag', answer: rows.map((r, k) => r[k]).join(', '), why: { ru: 'Это диагональ без переворота.', en: 'This is the diagonal without turning it over.' } }] },
+      spec: { type: 'sequence', value: ref, mistakes: [{ id: 'diag', answer: rows.map((r, k) => r[k]).join(', '), why: { ru: 'Вы выписали диагональ, не перевернув её цифры.', en: 'This is the diagonal without turning it over.' } }] },
       sympy: { params: { rows: rows.map((r) => r.split('').map(Number)) }, ref },
       difficulty: { steps: 2, magnitude: n },
     };
@@ -575,7 +575,7 @@ export const examShortlex: MathGenerator = {
     const ref = String(2 ** len + val);
     return {
       vars: { w: `\`${w}\`` },
-      spec: { type: 'number', value: ref, exact: true, mistakes: [{ id: 'within', answer: String(val + 1), why: { ru: 'Это номер строки среди строк той же длины. Перед ними в нумерации стоят все более короткие строки, включая пустую.', en: 'This is the string’s number among strings of the same length. All shorter strings, the empty one included, come before them in the numbering.' } }] },
+      spec: { type: 'number', value: ref, exact: true, mistakes: [{ id: 'within', answer: String(val + 1), why: { ru: 'Ваш ответ — номер строки среди строк той же длины, а перед ними в нумерации стоят все более короткие строки, включая пустую.', en: 'This is the string’s number among strings of the same length. All shorter strings, the empty one included, come before them in the numbering.' } }] },
       sympy: { params: { bits }, ref },
       difficulty: { steps: 3, magnitude: len },
     };

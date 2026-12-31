@@ -48,8 +48,8 @@ export function hotelRun(p: Params): Frame<HS>[] {
     {
       id: 'place-new',
       caption: check.homeless
-        ? fmt(bi('Новые гости занимают освободившиеся комнаты, но мест хватает не всем: {g} комнаты не получает, потому что правило для него никакой комнаты не называет.', 'The newcomers take the rooms that were freed, but not everyone gets one: {g} gets no room, because the rule names no room for him.'), { g: t(guestName(check.homeless)) })
-        : bi('Новые гости занимают освободившиеся комнаты. Зелёные комнаты достались новым гостям, синие — старым жильцам.', 'The newcomers take the rooms that were freed. The green rooms went to the newcomers, the blue ones to the old residents.'),
+        ? fmt(bi('Новые гости занимают освободившиеся комнаты, но мест хватает не всем: {g} комнаты не получает, потому что правило для него никакой комнаты не называет.', 'The newcomers take the rooms that were freed, but not everyone gets one: {g} gets no room, because the rule names no room for them.'), { g: t(guestName(check.homeless)) })
+        : bi('Новые гости занимают освободившиеся комнаты. Зелёные комнаты достались новым гостям, а синие остались старым жильцам.', 'The newcomers take the rooms that were freed. The green rooms went to the newcomers, the blue ones to the old residents.'),
       focus: 'newcomers',
       state: { ...base, phase: 3 },
     },
@@ -66,8 +66,8 @@ export function hotelRun(p: Params): Frame<HS>[] {
     frames.push({
       id: 'verdict',
       caption: rule === 'diag'
-        ? bi('Все размещены. Гость с местом s в автобусе b получает комнату с номером его клетки в обходе по диагоналям, и у разных клеток разные номера, поэтому двух гостей в одной комнате не бывает. Модель проверила первые 40 мест каждого из первых четырёх автобусов и первых 40 старых жильцов: все получили комнаты, совпадений нет.', 'Everyone is housed. The guest in seat s of bus b gets the room numbered by their cell in the diagonal walk, and different cells have different numbers, so no two guests share a room. The model checked the first 40 seats of each of the first four buses and the first 40 old residents: all got rooms, with no clashes.')
-        : bi('Все размещены, и в каждой комнате ровно один гость. Правило задаёт для каждого гостя номер комнаты формулой, поэтому каждый знает, куда идти, а двум разным гостям формула даёт разные комнаты. Модель проверила первых 40 жильцов и первых 40 новых гостей.', 'Everyone is housed, with exactly one guest in each room. The rule gives each guest a room number by a formula, so everyone knows where to go, and the formula gives different guests different rooms. The model checked the first 40 residents and the first 40 newcomers.'),
+        ? bi('Все гости размещены: гость с местом s в автобусе b получает комнату с номером его клетки в обходе по диагоналям, и у разных клеток разные номера, поэтому двух гостей в одной комнате не бывает. Модель проверила первые 40 мест каждого из первых четырёх автобусов и первых 40 старых жильцов: все получили комнаты, и совпадений не нашлось.', 'Everyone is housed. The guest in seat s of bus b gets the room numbered by their cell in the diagonal walk, and different cells have different numbers, so no two guests share a room. The model checked the first 40 seats of each of the first four buses and the first 40 old residents: all got rooms, with no clashes.')
+        : bi('Все гости размещены, и в каждой комнате ровно один гость. Правило задаёт для каждого гостя номер комнаты формулой, поэтому каждый знает, куда идти, а двум разным гостям формула даёт разные комнаты. Модель проверила первых 40 жильцов и первых 40 новых гостей.', 'Everyone is housed, with exactly one guest in each room. The rule gives each guest a room number by a formula, so everyone knows where to go, and the formula gives different guests different rooms. The model checked the first 40 residents and the first 40 newcomers.'),
       focus: 'check',
       state: { ...base, phase: 4 },
     });
@@ -80,8 +80,8 @@ export const hotelScene: Scene<HS> = {
   id: 'csmath.m03.hotel',
   title: bi('Гостиница Гильберта', 'Hilbert’s hotel'),
   summary: bi(
-    'Коридор бесконечной гостиницы: видны первые 30 комнат, и в каждой живёт гость. Приезжает один гость, автобус с бесконечным числом мест или бесконечная колонна таких автобусов; вы выбираете правило переселения, а модель переселяет гостей и проверяет, что каждому досталась своя комната. Синяя комната занята старым жильцом, зелёная — новым гостем, пустая осталась свободной, красная отмечает гостя без комнаты.',
-    'The corridor of an infinite hotel: the first 30 rooms are visible, and a guest lives in each. One guest arrives, or a bus with infinitely many seats, or an endless column of such buses; you choose the rule of moving, and the model moves the guests and checks that each got a room of their own. A blue room holds an old resident, a green one a newcomer, an empty one stays free, and a red one marks a guest without a room.',
+    'Схема показывает коридор бесконечной гостиницы: видны первые 30 комнат, и в каждой живёт гость. Приезжает один гость, автобус с бесконечным числом мест или бесконечная колонна таких автобусов; вы выбираете правило переселения, а модель переселяет гостей и проверяет, что каждому досталась своя комната. Синяя комната занята старым жильцом, зелёная занята новым гостем, пустая комната осталась свободной, а красный цвет отмечает гостя без комнаты.',
+    'The diagram shows the corridor of an infinite hotel: the first 30 rooms are visible, and a guest lives in each. One guest arrives, or a bus with infinitely many seats, or an endless column of such buses; you choose the rule of moving, and the model moves the guests and checks that each got a room of their own. A blue room holds an old resident, a green room holds a newcomer, an empty room stays free, and red marks a guest without a room.',
   ),
   legend: [
     { cls: 'sw-m3-old', text: bi('комната старого жильца', 'a room of an old resident') },
@@ -126,20 +126,20 @@ export const hotelScene: Scene<HS> = {
     },
     {
       id: 'buses-double',
-      prompt: bi('Приехала бесконечная колонна автобусов, а правило — n → 2n. Хватит ли комнат пассажирам второго автобуса?', 'An endless column of buses has arrived, and the rule is n → 2n. Will the passengers of the second bus get rooms?'),
+      prompt: bi('Приехала бесконечная колонна автобусов, а портье выбрал правило n → 2n. Хватит ли комнат пассажирам второго автобуса?', 'An endless column of buses has arrived, and the porter has chosen the rule n → 2n. Will the passengers of the second bus get rooms?'),
       options: [
         { id: 'no', text: bi('Нет, нечётные комнаты займёт первый автобус', 'No, the first bus will take the odd rooms') },
         { id: 'yes', text: bi('Да, нечётных комнат бесконечно много, хватит всем', 'Yes, there are infinitely many odd rooms, enough for everyone') },
       ],
       trigger: (c, p) => c.kind === 'param' && ((c.id === 'arrival' && c.value === 'buses' && p.rule === 'double') || (c.id === 'rule' && c.value === 'double' && p.arrival === 'buses')),
       resolve: (f) => (f[f.length - 1].state.check.homeless && f[f.length - 1].state.check.homeless!.bus >= 2 ? 'no' : 'yes'),
-      why: bi('Правило должно назвать комнату каждому гостю. Нечётные комнаты по правилу 2s − 1 уже отданы пассажирам первого автобуса, и для пассажира 1 второго автобуса правило комнаты не называет, хотя комнат в гостинице бесконечно много. Помогает обход по диагоналям.', 'The rule must name a room for every guest. By the rule 2s − 1 the odd rooms already went to the first bus, and for passenger 1 of the second bus the rule names no room, although the hotel has infinitely many rooms. The walk along the diagonals helps.'),
+      why: bi('Правило должно назвать комнату каждому гостю. Нечётные комнаты по правилу 2s − 1 уже отданы пассажирам первого автобуса, и для пассажира 1 второго автобуса правило комнаты не называет, хотя комнат в гостинице бесконечно много. Разместить всех помогает обход по диагоналям.', 'The rule must name a room for every guest. By the rule 2s − 1 the odd rooms already went to the first bus, and for passenger 1 of the second bus the rule names no room, although the hotel has infinitely many rooms. The walk along the diagonals houses everyone.'),
     },
   ],
   cards: {
-    corridor: { title: bi('Коридор', 'The corridor'), what: bi('Комнаты с номерами 1, 2, 3 и так далее — это натуральные числа. Видны первые 30 комнат, но гостиница продолжается без конца, и у каждой комнаты есть следующая.', 'The rooms numbered 1, 2, 3 and so on are the natural numbers. The first 30 rooms are visible, but the hotel goes on without end, and every room has a next one.'), who: bi('Гостиницу придумал Давид Гильберт для лекций о бесконечном; модель показывает её начало.', 'David Hilbert invented the hotel for his lectures on the infinite; the model shows its beginning.') },
+    corridor: { title: bi('Коридор', 'The corridor'), what: bi('Номера комнат 1, 2, 3 и так далее пробегают все натуральные числа. Видны первые 30 комнат, но гостиница продолжается без конца, и у каждой комнаты есть следующая.', 'The room numbers 1, 2, 3 and so on run through all the natural numbers. The first 30 rooms are visible, but the hotel goes on without end, and every room has a next one.'), who: bi('Гостиницу придумал Давид Гильберт для лекций о бесконечном; модель показывает её начало.', 'David Hilbert invented the hotel for his lectures on the infinite; the model shows its beginning.') },
     newcomers: { title: bi('Новые гости', 'The newcomers'), what: bi('Пассажир s автобуса b записан парой (b, s). Множество таких пар — это декартово произведение номеров автобусов и номеров мест.', 'Passenger s of bus b is written as the pair (b, s). The set of such pairs is the Cartesian product of bus numbers and seat numbers.'), who: bi('Число приехавших задаёт ручка «Кто приехал».', 'The knob “Who has arrived” sets how many arrive.') },
-    check: { title: bi('Проверка портье', 'The porter’s check'), what: bi('Правило годится, если оно каждому гостю называет комнату и разным гостям называет разные комнаты. На языке функций это значит, что правило — инъекция из множества гостей в множество комнат.', 'A rule works if it names a room for every guest and different rooms for different guests. In the language of functions, the rule is an injection from the set of guests to the set of rooms.'), who: bi('Проверку делает модель на первых 40 жильцах и первых 40 местах каждого из первых четырёх автобусов.', 'The model makes the check on the first 40 residents and the first 40 seats of each of the first four buses.') },
+    check: { title: bi('Проверка портье', 'The porter’s check'), what: bi('Правило годится, если оно каждому гостю называет комнату и разным гостям называет разные комнаты. На языке функций это значит, что правило задаёт инъекцию из множества гостей в множество комнат.', 'A rule works if it names a room for every guest and different rooms for different guests. In the language of functions, the rule is an injection from the set of guests to the set of rooms.'), who: bi('Проверку делает модель на первых 40 жильцах и первых 40 местах каждого из первых четырёх автобусов.', 'The model makes the check on the first 40 residents and the first 40 seats of each of the first four buses.') },
   },
   size: (n) => (n ? { w: 380, h: 430 } : { w: 860, h: 330 }),
   run: (p) => hotelRun(p),

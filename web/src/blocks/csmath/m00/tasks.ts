@@ -59,7 +59,7 @@ export const PY_SUM: CsTask = {
   starter: { ru: 'def sum_squares(n):\n    total = 0\n    # пройдите i от 1 до n и прибавьте i ** 2\n    return total\n', en: 'def sum_squares(n):\n    total = 0\n    # run i from 1 to n and add i ** 2\n    return total\n' },
   tests: [
     { kind: 'values', id: 'values', fn: 'sum_squares', cases: [{ args: [4], expect: 30 }, { args: [1], expect: 1 }, { args: [0], expect: 0 }, { args: [10], expect: 385, hidden: true }, { args: [100], expect: 338350, hidden: true }] },
-    { kind: 'structure', id: 'loop', rules: [{ rule: 'loop', fn: 'sum_squares', say: bi('Здесь нужно потренировать цикл `for`: посчитайте сумму циклом.', 'This task practises the `for` loop: compute the sum with a loop.') }] },
+    { kind: 'structure', id: 'loop', rules: [{ rule: 'loop', fn: 'sum_squares', say: bi('Это задание тренирует цикл `for`, поэтому посчитайте сумму циклом.', 'This task practises the `for` loop: compute the sum with a loop.') }] },
   ],
   pass: ['def sum_squares(n):\n    total = 0\n    for i in range(1, n + 1):\n        total = total + i ** 2\n    return total\n', 'def sum_squares(n):\n    s = 0\n    for i in range(n):\n        s += (i + 1) * (i + 1)\n    return s\n'],
   fail: ['def sum_squares(n):\n    total = 0\n    for i in range(1, n):\n        total = total + i ** 2\n    return total\n', 'def sum_squares(n):\n    return n * (n + 1) * (2 * n + 1) // 6\n', 'def sum_squares(n):\n    total = 0\n    for i in range(1, n + 1):\n        total = total + i * 2\n    return total\n'],
@@ -120,7 +120,7 @@ const property = (fn: string) => ({ kind: 'property' as const, id: 'random', fn,
 
 const LOOP_TESTS: TestSpec[] = [fixed('months_to_fill'), property('months_to_fill')];
 const FORMULA_TESTS: TestSpec[] = [
-  { kind: 'structure', id: 'no-loop', rules: [{ rule: 'loop', must: false, fn: 'months_formula', say: bi('Во второй версии не должно быть цикла: ответ даёт одна формула с логарифмом.', 'The second version must have no loop: one formula with a logarithm gives the answer.') }, { rule: 'recursion', must: false, fn: 'months_formula', say: bi('Рекурсия здесь тоже перебор по месяцам; нужна формула.', 'Recursion here is also going month by month; a formula is needed.') }] },
+  { kind: 'structure', id: 'no-loop', rules: [{ rule: 'loop', must: false, fn: 'months_formula', say: bi('Во второй версии не должно быть цикла: ответ даёт одна формула с логарифмом.', 'The second version must have no loop: one formula with a logarithm gives the answer.') }, { rule: 'recursion', must: false, fn: 'months_formula', say: bi('Рекурсия здесь тоже перебирает месяцы один за другим, а нужна формула.', 'Recursion here is also going month by month; a formula is needed.') }] },
   fixed('months_formula'),
   property('months_formula'),
 ];
@@ -142,11 +142,11 @@ const FORMULA_FAIL = [
 ];
 
 const LOOP_PROMPT = bi(
-  'Напишите функцию `months_to_fill(used, total, rate)`: сейчас занято `used` терабайт из `total`, каждый месяц объём умножается на `1 + rate`. Функция возвращает наименьшее целое число месяцев n, при котором объём станет не меньше `total`. Если хранилище уже заполнено, ответ 0. Считайте месяц за месяцем, циклом. Проверка сравнит ответ с эталоном на примерах и на 50 случайных входах.',
+  'Напишите функцию `months_to_fill(used, total, rate)`. Сейчас занято `used` терабайт из `total`, и каждый месяц объём умножается на `1 + rate`. Функция возвращает наименьшее целое число месяцев n, при котором объём станет не меньше `total`. Если хранилище уже заполнено, функция возвращает 0. Считайте месяц за месяцем в цикле. Проверка сравнит ответ с эталоном на примерах и на 50 случайных входах.',
   'Write a function `months_to_fill(used, total, rate)`: `used` terabytes of `total` are taken now, and every month the volume is multiplied by `1 + rate`. The function returns the smallest whole number of months n after which the volume is at least `total`. If the storage is already full, the answer is 0. Count month by month, with a loop. The check compares the answer with a reference on examples and on 50 random inputs.',
 );
 const FORMULA_PROMPT = bi(
-  'Теперь напишите `months_formula(used, total, rate)`, которая возвращает то же число без цикла, одной формулой с логарифмом: n — наименьшее целое, для которого n ≥ log(total/used) / log(1 + rate). Округлить вверх до целого помогает `math.ceil`. Проверка разберёт синтаксическое дерево функции и убедится, что цикла в ней нет.',
+  'Теперь напишите `months_formula(used, total, rate)`, которая возвращает то же число без цикла, одной формулой с логарифмом: n — наименьшее целое число, для которого n ≥ log(total/used) / log(1 + rate). Округлить вверх до целого помогает `math.ceil`. Проверка разберёт синтаксическое дерево функции и убедится, что цикла в ней нет.',
   'Now write `months_formula(used, total, rate)`, which returns the same number without a loop, with one formula with a logarithm: n is the smallest whole number with n ≥ log(total/used) / log(1 + rate). `math.ceil` rounds up to a whole number. The check parses the syntax tree of the function and makes sure it has no loop.',
 );
 
@@ -195,12 +195,12 @@ export const EXAM_BITS: CsTask = {
   id: 'csmath.exam.m00.bits',
   title: bi('Сколько битов у числа', 'How many bits a number has'),
   prompt: bi(
-    'Напишите функцию `bits(n)`, которая для целого n ≥ 1 возвращает число цифр в двоичной записи n: `bits(1)` равно 1, `bits(5)` равно 3, `bits(8)` равно 4. Строки, функцию `bin` и метод `bit_length` не используйте; цикл можно.',
+    'Напишите функцию `bits(n)`, которая для целого n ≥ 1 возвращает число цифр в двоичной записи n: `bits(1)` равно 1, `bits(5)` равно 3, `bits(8)` равно 4. Не используйте строки, функцию `bin` и метод `bit_length`, а цикл использовать можно.',
     'Write a function `bits(n)` that for a whole number n ≥ 1 returns the number of digits in the binary notation of n: `bits(1)` is 1, `bits(5)` is 3, `bits(8)` is 4. Do not use strings, the function `bin` or the method `bit_length`; a loop is allowed.',
   ),
   starter: 'def bits(n):\n    pass\n',
   tests: [
-    { kind: 'structure', id: 'rules', rules: [{ rule: { call: 'bin' }, must: false, say: bi('Функция `bin` даёт готовую двоичную запись; посчитайте цифры сами.', 'The function `bin` gives the binary notation ready-made; count the digits yourself.') }, { rule: { call: 'bit_length' }, must: false, say: bi('Метод `bit_length` отвечает на вопрос задачи за вас.', 'The method `bit_length` answers the question for you.') }, { rule: { call: 'str' }, must: false, say: bi('Строки здесь не нужны: посчитайте делением на 2.', 'Strings are not needed here: count by dividing by 2.') }, { rule: { call: 'format' }, must: false }] },
+    { kind: 'structure', id: 'rules', rules: [{ rule: { call: 'bin' }, must: false, say: bi('Функция `bin` даёт готовую двоичную запись; посчитайте цифры сами.', 'The function `bin` gives the binary notation ready-made; count the digits yourself.') }, { rule: { call: 'bit_length' }, must: false, say: bi('Метод `bit_length` отвечает на вопрос задачи за вас.', 'The method `bit_length` answers the question for you.') }, { rule: { call: 'str' }, must: false, say: bi('Строки здесь не нужны: посчитайте цифры делением на 2.', 'Strings are not needed here: count by dividing by 2.') }, { rule: { call: 'format' }, must: false }] },
     { kind: 'values', id: 'examples', fn: 'bits', cases: [{ args: [1], expect: 1 }, { args: [5], expect: 3 }, { args: [8], expect: 4 }, { args: [7], expect: 3 }, { args: [1024], expect: 11, hidden: true }, { args: [2 ** 40 - 1], expect: 40, hidden: true }] },
     { kind: 'property', id: 'random', fn: 'bits', ref: 'def bits(n):\n    return n.bit_length()\n', gen: 'def gen(rng, i):\n    return [rng.randint(1, 2 ** rng.randint(1, 60))]\n', count: 200 },
   ],

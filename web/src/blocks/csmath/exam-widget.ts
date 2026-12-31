@@ -26,7 +26,7 @@ export interface CsmathExamProps {
 }
 
 const T = {
-  how: bi('Доказательства и программы решаются в редакторах ниже. Нажмите «Проверить», когда решение готово: результат попадёт в карточку задания.', 'Proofs and programs are solved in the editors below. Press Check when a solution is ready: the result goes into the task’s card.'),
+  how: bi('Доказательства и программы вы пишете в редакторах ниже. Нажмите «Проверить», когда решение готово: результат попадёт в карточку задания.', 'Write proofs and programs in the editors below. Press Check when a solution is ready: the result goes into the task’s card.'),
   task: bi('Редактор задания «{title}»', 'Editor of the task “{title}”'),
 };
 

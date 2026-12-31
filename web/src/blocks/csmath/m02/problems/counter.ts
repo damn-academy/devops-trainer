@@ -34,7 +34,7 @@ export const primeCounter: MathGenerator = {
       vars: { f: tp.f },
       spec: {
         type: 'counterexample', claim: `isprime(${tp.claim})`, vars: ['n'], where: ['n >= 1'], int: true,
-        mistakes: [{ id: 'holds', answer: 'n = 1', why: bi('При n = 1 число простое, и утверждение на этом случае верно. Контрпример — такое n, при котором число составное.', 'At n = 1 the number is prime, so the claim holds on this case. A counterexample is an n for which the number is composite.') }],
+        mistakes: [{ id: 'holds', answer: 'n = 1', why: bi('При n = 1 число простое, и утверждение в этом случае верно. Контрпримером служит такое n, при котором число составное.', 'At n = 1 the number is prime, so the claim holds in this case. A counterexample is an n for which the number is composite.') }],
         hints: [bi('Подставляйте n = 1, 2, 3 и так далее и раскладывайте результат на множители. Для выражений вида n² + n + p попробуйте n, при котором каждое слагаемое делится на p.', 'Substitute n = 1, 2, 3 and so on and factor the result. For expressions like n² + n + p try an n at which every term is divisible by p.')],
       },
       sympy: { params: { t }, ref: `n = ${n}` },

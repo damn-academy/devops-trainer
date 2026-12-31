@@ -15,8 +15,8 @@ export const PYTHON_CALCULATOR: Lesson = {
   block: 'csmath',
   title: bi('Python как калькулятор', 'Python as a calculator'),
   summary: bi(
-    'Переменные, арифметика, возведение в степень `**`, модуль `math`, цикл `for` и функции: то подмножество Python, на котором написаны лабораторные курса. Вы пересчитываете на Python рабочую задачу модуля, сумму по знаку ∑ и логарифм по любому основанию.',
-    'Variables, arithmetic, the power operator `**`, the `math` module, the `for` loop and functions: the subset of Python the course labs are written in. You recompute in Python the working problem of the module, a sum by the ∑ sign and a logarithm to any base.',
+    'Урок знакомит с тем подмножеством Python, на котором написаны лабораторные работы курса: с переменными, арифметикой, возведением в степень `**`, модулем `math`, циклом `for` и функциями. Вы пересчитаете на Python рабочую задачу модуля, сумму по знаку ∑ и логарифм по любому основанию.',
+    'The lesson introduces the subset of Python the course labs are written in: variables, arithmetic, the power operator `**`, the `math` module, the `for` loop and functions. You recompute in Python the working problem of the module, a sum by the ∑ sign and a logarithm to any base.',
   ),
   introduces: ['csmath.python-calc'],
   uses: ['csmath.power', 'csmath.logarithm', 'csmath.natural-log', 'csmath.sum-notation', 'csmath.exponent-growth', 'csmath.function'],
@@ -27,19 +27,19 @@ export const PYTHON_CALCULATOR: Lesson = {
   sections: [
     text(
       'hook',
-      'Рабочую задачу модуля вы уже решили на бумаге: хранилище заполнится через 28 месяцев. Пересчитывать её для каждого нового прироста вручную скучно, а в лабораторных курса формулы придётся проверять на тысячах входов. Для этого нужен [[csmath.python-calc|Python как калькулятор]]: небольшая часть языка, которой хватает для всех расчётов курса. Ниже программа, которая считает рабочую задачу; запустите её.',
+      'Рабочую задачу модуля вы уже решили на бумаге: хранилище заполнится через 28 месяцев. Пересчитывать её для каждого нового прироста вручную скучно, а в лабораторных работах курса формулы придётся проверять на тысячах входов. Для этого нужен [[csmath.python-calc|Python как калькулятор]]: небольшая часть языка, которой хватает для всех расчётов курса. Ниже приведена программа, которая решает рабочую задачу; запустите её.',
       'You have already solved the working problem of the module on paper: the storage fills up in 28 months. Recomputing it by hand for every new growth rate is dull, and in the course labs formulas must be checked on thousands of inputs. For that you need [[csmath.python-calc|Python as a calculator]]: a small part of the language that is enough for every computation in the course. Below is a program that computes the working problem; run it.',
       'hook',
     ),
     howto(
       'editor-howto',
-      'Кнопка «Запустить» выполняет программу и показывает напечатанное в панели под редактором. У заданий есть кнопка «Проверить»: она запускает вашу функцию на примерах из условия и на скрытых входах и объясняет, что не совпало. Код сохраняется в браузере, а кнопка «Сбросить» возвращает исходный текст.',
+      'Кнопка «Запустить» выполняет программу и показывает в панели под редактором всё, что она напечатала. У заданий есть кнопка «Проверить»: она запускает вашу функцию на примерах из условия и на скрытых входах и объясняет, что не совпало. Код сохраняется в браузере, а кнопка «Сбросить» возвращает исходный текст.',
       'The Run button runs the program and shows what it printed in the panel under the editor. Tasks have a Check button: it runs your function on the examples from the task and on hidden inputs and explains what did not match. The code is saved in the browser, and the Reset button brings back the original text.',
     ),
     code('play', PY_PLAY, { step: 'hook' }),
     text(
       'basics',
-      'В программе пять приёмов, и других в лабораторных почти не понадобится. Строка `used = 1.2` создаёт переменную: имя, под которым хранится число. Дробную часть Python отделяет точкой, а не запятой. Знаки `+ - * /` работают как на калькуляторе, а `**` возводит в степень: `rate ** 12` — это 1,08¹². Строка `import math` подключает модуль с математическими функциями: `math.log(x)` — натуральный логарифм, `math.log(x, b)` — логарифм по основанию b, `math.sqrt(x)` — квадратный корень, `math.e` — число e. Всё, что после знака `#`, — комментарий, и Python его не выполняет.\n\nЧтобы посчитать то же самое для другого объёма, удобно завернуть формулу в функцию. Строка `def volume(used, rate, months):` объявляет функцию с тремя входами, а `return` отдаёт её выход. Функция в Python — та же машина из урока 0.3а: вход, правило, выход.',
+      'В программе используются пять приёмов, и других в лабораторных работах почти не понадобится. Строка `used = 1.2` создаёт переменную: имя, под которым хранится число. Дробную часть Python отделяет точкой, а не запятой. Знаки `+ - * /` работают как на калькуляторе, а `**` возводит в степень: `rate ** 12` — это 1,08¹². Строка `import math` подключает модуль с математическими функциями: `math.log(x)` вычисляет натуральный логарифм, `math.log(x, b)` вычисляет логарифм по основанию b, `math.sqrt(x)` извлекает квадратный корень, а `math.e` хранит число e. Всё, что стоит после знака `#`, считается комментарием, и Python его не выполняет.\n\nЧтобы посчитать то же самое для другого объёма, удобно завернуть формулу в функцию. Строка `def volume(used, rate, months):` объявляет функцию с тремя входами, а `return` отдаёт её выход. Функция в Python — та же машина из урока 0.3а: вход, правило, выход.',
       'The program uses five devices, and the labs need hardly any others. The line `used = 1.2` creates a variable: a name under which a number is stored. Python separates the fractional part with a point, not a comma. The signs `+ - * /` work as on a calculator, and `**` raises to a power: `rate ** 12` is 1.08¹². The line `import math` brings in the module of mathematical functions: `math.log(x)` is the natural logarithm, `math.log(x, b)` the logarithm to base b, `math.sqrt(x)` the square root, and `math.e` the number e. Everything after the `#` sign is a comment, and Python does not run it.\n\nTo compute the same for another volume, it is convenient to wrap the formula in a function. The line `def volume(used, rate, months):` declares a function with three inputs, and `return` gives back its output. A function in Python is the same machine as in lesson 0.3a: an input, a rule, an output.',
     ),
     code('growth', PY_GROWTH),
@@ -70,14 +70,14 @@ export const PYTHON_CALCULATOR: Lesson = {
       mcq(
         'csmath.python-calculator.exit-power',
         bi('Что вернёт выражение `2 ** 10` в Python?', 'What does the expression `2 ** 10` return in Python?'),
-        options('1024', ['20', bi('`**` — возведение в степень, а не умножение: 2¹⁰ = 1024.', '`**` is raising to a power, not multiplication: 2¹⁰ = 1024.')], ['100', bi('Это 10², а здесь основание 2 и показатель 10.', 'That is 10², but here the base is 2 and the exponent 10.')]),
+        options('1024', ['20', bi('`**` — возведение в степень, а не умножение: 2¹⁰ = 1024.', '`**` is raising to a power, not multiplication: 2¹⁰ = 1024.')], ['100', bi('Число 100 равно 10², а здесь основание 2 и показатель 10.', 'That is 10², but here the base is 2 and the exponent 10.')]),
         { concepts: ['csmath.python-calc'] },
       ),
       mcq(
         'csmath.python-calculator.exit-next',
         bi('Python печатает `0.1 + 0.2` как `0.30000000000000004`. Следующий урок объяснит почему. Как вы думаете, где возникает лишняя четвёрка?', 'Python prints `0.1 + 0.2` as `0.30000000000000004`. The next lesson explains why. Where do you think the stray 4 comes from?'),
         options(
-          [bi('Числа хранятся неточно', 'The numbers are stored inexactly'), bi('Компьютер хранит 0,1 и 0,2 не точно, а ближайшими числами, которые умеет записать.', 'The computer stores 0.1 and 0.2 not exactly but as the nearest numbers it can write.')],
+          [bi('Числа хранятся неточно', 'The numbers are stored inexactly'), bi('Компьютер хранит 0,1 и 0,2 не точно, а в виде ближайших чисел, которые он может записать.', 'The computer stores 0.1 and 0.2 not exactly but as the nearest numbers it can write.')],
           [bi('В Python ошибка в сложении', 'Python has a bug in addition'), bi('Сложение работает правильно; неточны уже сами слагаемые, сохранённые в памяти.', 'Addition works correctly; the stored terms themselves are already inexact.')],
           [bi('Компьютер случайно добавляет шум к результату', 'The computer adds random noise to the result'), bi('Результат всегда один и тот же, случайности здесь нет.', 'The result is always the same; there is no randomness here.')],
         ),

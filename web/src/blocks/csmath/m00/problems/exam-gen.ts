@@ -233,7 +233,7 @@ export const powersOfTwo: MathGenerator = {
           type: 'number',
           value: v,
           exact: true,
-          mistakes: [{ id: 'bases', answer: naive >= 0 ? String(2 ** naive) : `1/${2 ** -naive}`, why: bi('Показатели складывают только у степеней с одним основанием: сначала 4 = 2² и 8 = 2³.', 'Exponents add only for powers with one base: first 4 = 2² and 8 = 2³.') }],
+          mistakes: [{ id: 'bases', answer: naive >= 0 ? String(2 ** naive) : `1/${2 ** -naive}`, why: bi('Показатели складывают только у степеней с одним основанием: сначала запишите 4 = 2² и 8 = 2³.', 'Exponents add only for powers with one base: first 4 = 2² and 8 = 2³.') }],
         },
         sympy: { params: { a, b, c }, ref: v },
         difficulty: { steps: 3, magnitude: Math.max(a, b, c) * 2 },

@@ -69,7 +69,7 @@ export function machineRun(p: Params): Frame<MachineState>[] {
     {
       id: 'start',
       caption: fmt(
-        bi('Машина пуста, график рядом тоже. Правило машины записано на ящике: {r}. Выберите шарик и бросьте его в воронку.', 'The machine is empty, and so is the graph beside it. The machine’s rule is written on the box: {r}. Choose a ball and drop it into the funnel.'),
+        bi('Машина пуста, и на графике рядом с ней пока нет ни одной точки. Правило машины записано на ящике: {r}. Выберите шарик и бросьте его в воронку.', 'The machine is empty, and so is the graph beside it. The machine’s rule is written on the box: {r}. Choose a ball and drop it into the funnel.'),
         { r: rulePlain(p) },
       ),
       focus: 'box',
@@ -119,14 +119,14 @@ export const machineScene: Scene<MachineState> = {
   id: 'csmath.m00.machine',
   title: bi('Машина-функция и её след', 'The function machine and its trace'),
   summary: bi(
-    'Слева ящик с воронкой сверху и лотком снизу, на ящике написано правило. Справа маленький график. Каждый шарик, брошенный в воронку, несёт число x; ящик применяет правило, результат y скатывается в лоток, и на графике появляется точка (x; y). Зелёная рамка у ящика значит, что шарик прошёл, красная — что он застрял, потому что для его числа правило не имеет смысла. Пунктир на графике — весь след, который оставили бы все возможные шарики.',
+    'Слева нарисован ящик с воронкой сверху и лотком снизу, и на ящике написано правило. Справа находится маленький график. Каждый шарик, брошенный в воронку, несёт число x; ящик применяет правило, результат y скатывается в лоток, и на графике появляется точка (x; y). Зелёная рамка у ящика означает, что шарик прошёл через него, а красная рамка означает, что шарик застрял, потому что для его числа правило не имеет смысла. Пунктир на графике показывает весь след, который оставили бы все возможные шарики.',
     'On the left is a box with a funnel on top and a tray below; the rule is written on the box. On the right is a small graph. Each ball dropped into the funnel carries a number x; the box applies the rule, the result y rolls into the tray, and the point (x; y) appears on the graph. A green frame around the box means the ball went through; a red one means it got stuck, because the rule makes no sense for its number. The dashed curve on the graph is the whole trace all possible balls would leave.',
   ),
   legend: [
-    { cls: 'sw-run', text: bi('точка графика: вход и выход шарика, который уже прошёл через ящик', 'a point of the graph: the input and output of a ball that has gone through the box') },
+    { cls: 'sw-run', text: bi('точка графика, то есть вход и выход шарика, который уже прошёл через ящик', 'a point of the graph: the input and output of a ball that has gone through the box') },
     { cls: 'sw-warn', text: bi('шарик, брошенный последним, и его точка', 'the ball dropped last and its point') },
-    { cls: 'sw-err', text: bi('шарик застрял: для его числа правило не имеет смысла', 'the ball is stuck: the rule makes no sense for its number') },
-    { cls: 'sw-zombie', text: bi('пунктир: весь след правила, если включить «Показать весь след»', 'dashed curve: the whole trace of the rule, when Show the whole trace is on') },
+    { cls: 'sw-err', text: bi('шарик, который застрял, потому что для его числа правило не имеет смысла', 'the ball is stuck: the rule makes no sense for its number') },
+    { cls: 'sw-zombie', text: bi('пунктир показывает весь след правила, когда включён переключатель «Показать весь след»', 'dashed curve: the whole trace of the rule, when Show the whole trace is on') },
   ],
   knobs: [
     {
