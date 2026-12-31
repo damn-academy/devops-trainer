@@ -36,7 +36,9 @@ export function paintRun(p: Record<string, unknown>, broken: Set<string> = new S
   const a = Number(p.a), b = Number(p.b);
   const sprays = Number(p.spray) || 0;
   const cloud = sprayCoefs(SPRAY * sprays).map(([x, y]) => combo(x, u, y, v));
-  return [{ id: 'now', caption: bi('Векторы u и v — две краски, а каждая точка вида a·u + b·v — их смесь. Нажмите «Набрызгать ещё 60 смесей» и смотрите, какую часть плоскости закрывают бирюзовые точки.', 'The vectors u and v are two paints, and every point of the form a·u + b·v is a mix of them. Press Spray 60 more mixes and watch which part of the plane the teal dots cover.'), state: { u, v, a, b, w: combo(a, u, b, v), sprays, cloud, rank: rank([u, v]), zeroV } }];
+  return [{ id: 'now', caption: sprays > 0
+    ? bi(`Векторы u и v — две краски, и модель только что набрызгала ${SPRAY * sprays} случайных смесей a·u + b·v: бирюзовые точки показывают, какую часть плоскости закрывают эти две краски. Сотрите краску, поставьте u и v иначе и брызните снова.`, `The vectors u and v are two paints, and the model has just sprayed ${SPRAY * sprays} random mixes a·u + b·v: the teal dots show which part of the plane these two paints cover. Wipe the paint, place u and v differently and spray again.`)
+    : bi('Краска стёрта. Каждая точка вида a·u + b·v — смесь двух красок u и v. Нажмите «Набрызгать ещё 60 смесей» и смотрите, какую часть плоскости закроют бирюзовые точки.', 'The paint is wiped. Every point of the form a·u + b·v is a mix of the two paints u and v. Press “Spray 60 more mixes” and watch which part of the plane the teal dots cover.'), state: { u, v, a, b, w: combo(a, u, b, v), sprays, cloud, rank: rank([u, v]), zeroV } }];
 }
 
 const range = (id: string, ru: string, en: string, d: number, group: [string, string]) => ({ id, label: bi(ru, en), kind: 'range' as const, default: d, min: -4, max: 4, step: 1, group: bi(group[0], group[1]) });
@@ -60,7 +62,7 @@ export const paintModel: PlaneModel<PaintState> = {
     range('vy', 'Конец v: y', 'Tip of v: y', 2, ['Краска v', 'Paint v']),
     coef('a', 'Коэффициент a при u', 'Coefficient a of u', 1),
     coef('b', 'Коэффициент b при v', 'Coefficient b of v', 1),
-    { id: 'spray', label: bi('Сколько раз брызнули', 'How many sprays'), kind: 'range', default: 0, min: 0, max: 10, step: 1, hidden: true },
+    { id: 'spray', label: bi('Сколько раз брызнули', 'How many sprays'), kind: 'range', default: 1, min: 0, max: 10, step: 1, hidden: true },
   ],
   actions: [
     { id: 'spray', label: bi('Набрызгать ещё 60 смесей', 'Spray 60 more mixes'), apply: (p) => ({ ...p, spray: Math.min(10, Number(p.spray) + 1) }) },
@@ -80,7 +82,7 @@ export const paintModel: PlaneModel<PaintState> = {
   asks: [
     {
       id: 'what-fills',
-      prompt: bi('Сейчас вы набрызгаете 60 случайных смесей a·u + b·v тех векторов u и v, что стоят на экране. Какую фигуру начнут заполнять точки?', 'You are about to spray 60 random mixes a·u + b·v of the vectors u and v now on screen. What shape will the dots begin to fill?'),
+      prompt: bi('Вы видели, куда легли первые смеси. Краска стёрта, и вы снова набрызгаете 60 смесей a·u + b·v тех векторов u и v, что стоят на экране сейчас. Какую фигуру начнут заполнять точки?', 'You saw where the first mixes landed. The paint is wiped, and you spray 60 mixes a·u + b·v again for the vectors u and v now on screen. What shape will the dots begin to fill?'),
       options: [
         { id: 'plane', text: bi('Всю плоскость вокруг начала координат', 'The whole plane around the origin') },
         { id: 'line', text: bi('Одну прямую через начало координат', 'One line through the origin') },
@@ -95,6 +97,7 @@ export const paintModel: PlaneModel<PaintState> = {
     { id: 'reach', label: bi('Подберите a и b так, чтобы смесь a·u + b·v попала в точку (4; 5).', 'Choose a and b so that the mix a·u + b·v lands at the point (4; 5).'), check: { when: 'plane.values.wx = 4 && plane.values.wy = 5' }, hint: bi('При u = (2; 1) и v = (1; 2) нужно 2a + b = 4 и a + 2b = 5.', 'With u = (2; 1) and v = (1; 2) you need 2a + b = 4 and a + 2b = 5.') },
     { id: 'line', label: bi('Поставьте ненулевые u и v на одну прямую и набрызгайте краску.', 'Put nonzero u and v on one line and spray the paint.'), check: { when: 'plane.values.rank = 1 && plane.values.sprays > 0 && plane.values.ulen > 0 && plane.values.vlen > 0' }, hint: bi('Например, u = (1; 2) и v = (2; 4).', 'For example, u = (1; 2) and v = (2; 4).') },
   ],
+  firstTouch: 'act-clear',
   run: (p, broken) => paintRun(p, broken),
   size: (n) => (n ? { w: 360, h: 360 } : { w: 440, h: 440 }),
   plane: (f) => {
@@ -164,7 +167,11 @@ export function paint3Run(p: Record<string, unknown>): Frame<Paint3State>[] {
     const c = withW ? extra[i] : 0;
     return [a * U3[0] + b * V3_[0] + c * w[0], a * U3[1] + b * V3_[1] + c * w[1], a * U3[2] + b * V3_[2] + c * w[2]] as V3;
   });
-  return [{ id: 'now', caption: bi('Поворачивайте рисунок перетаскиванием. Ручка «Где третий вектор w» ставит w в плоскость u и v, на прямую u или выводит из плоскости; набрызгайте смеси и смотрите, заполняют они плоскость или всё пространство.', 'Turn the drawing by dragging it. The knob Where the third vector w is puts w in the plane of u and v, on the line of u, or out of the plane; spray mixes and watch whether they fill a plane or the whole of space.'), state: { u: U3, v: V3_, w, yaw: Number(p.yaw), pitch: Number(p.pitch), third, rank: rank([U3, V3_, w]), cloud } }];
+  return [{ id: 'now', caption: !Number(p.spray)
+    ? bi('Краска стёрта. Нажмите «Набрызгать ещё 60 смесей» и смотрите, заполнят точки плоскость или всё пространство.', 'The paint is wiped. Press “Spray 60 more mixes” and watch whether the dots fill a plane or the whole of space.')
+    : rank([U3, V3_, w]) === 3 && p.withw !== false
+    ? bi('Вектор w выходит из плоскости u и v, и смеси трёх векторов больше не помещаются в плоскость: набрызгайте ещё и посмотрите, как точки занимают пространство. Верните w в плоскость, и модель спросит, независимы ли тогда три вектора.', 'The vector w leaves the plane of u and v, and the mixes of the three vectors no longer fit in the plane: spray more and watch the dots fill space. Put w back into the plane, and the model will ask whether the three vectors are then independent.')
+    : bi('Модель набрызгала случайные смеси трёх векторов u, v и w, и сейчас все точки лежат в одной плоскости. Ручка «Где третий вектор w» выводит w из плоскости; выведите его, набрызгайте ещё и смотрите, останутся точки в плоскости или займут всё пространство. Рисунок поворачивается перетаскиванием.', 'The model has sprayed random mixes of the three vectors u, v and w, and now all the dots lie in one plane. The knob “Where the third vector w is” takes w out of the plane; take it out, spray more and watch whether the dots stay in the plane or fill the whole of space. Drag the drawing to turn it.'), state: { u: U3, v: V3_, w, yaw: Number(p.yaw), pitch: Number(p.pitch), third, rank: rank([U3, V3_, w]), cloud } }];
 }
 
 export const paint3Model: PlaneModel<Paint3State> = {
@@ -181,7 +188,7 @@ export const paint3Model: PlaneModel<Paint3State> = {
     { id: 'withw', label: bi('Подмешивать w в смеси', 'Mix in w'), kind: 'toggle', default: true },
     { id: 'yaw', label: bi('Поворот вокруг оси z, градусы', 'Turn about the z axis, degrees'), kind: 'range', default: 30, min: 0, max: 345, step: 15 },
     { id: 'pitch', label: bi('Наклон камеры, градусы', 'Camera tilt, degrees'), kind: 'range', default: 15, min: 0, max: 90, step: 15 },
-    { id: 'spray', label: bi('Сколько раз брызнули', 'How many sprays'), kind: 'range', default: 0, min: 0, max: 10, step: 1, hidden: true },
+    { id: 'spray', label: bi('Сколько раз брызнули', 'How many sprays'), kind: 'range', default: 1, min: 0, max: 10, step: 1, hidden: true },
   ],
   actions: [
     { id: 'spray', label: bi('Набрызгать ещё 60 смесей', 'Spray 60 more mixes'), apply: (p) => ({ ...p, spray: Math.min(10, Number(p.spray) + 1) }) },
@@ -199,17 +206,19 @@ export const paint3Model: PlaneModel<Paint3State> = {
   asks: [
     {
       id: 'out-independent',
-      prompt: bi('Вектор w выходит из плоскости u и v. Будут ли три вектора u, v, w независимы?', 'The vector w leaves the plane of u and v. Will the three vectors u, v, w be independent?'),
+      prompt: bi('Вы видели, как w вне плоскости вывел смеси в объём. Теперь w вернётся в плоскость u и v. Будут ли три вектора u, v, w независимы?', 'You saw w outside the plane carry the mixes into space. Now w goes back into the plane of u and v. Will the three vectors u, v, w be independent?'),
       options: [
-        { id: 'yes', text: bi('Да: w нельзя собрать из u и v', 'Yes: w cannot be assembled from u and v') },
-        { id: 'no', text: bi('Нет: трёх векторов всегда слишком много', 'No: three vectors are always too many') },
+        { id: 'yes', text: bi('Да: векторов по-прежнему три', 'Yes: there are still three vectors') },
+        { id: 'no', text: bi('Нет: w теперь собирается из u и v', 'No: w is now assembled from u and v') },
         { id: 'depends', text: bi('Зависит от длины w', 'It depends on the length of w') },
       ],
-      trigger: (c) => c.kind === 'param' && c.id === 'third' && c.value === 'out',
+      trigger: (c, p) => c.kind === 'param' && c.id === 'third' && c.value === 'in' && p.third === 'out',
       resolve: (f) => (f[f.length - 1].state.rank === 3 ? 'yes' : 'no'),
-      why: bi('Все смеси u и v лежат в их плоскости, а w из неё выходит, поэтому w не смесь u и v. Ни один из трёх векторов не выражается через остальные, и они независимы. В пространстве трёх независимых векторов хватает, а лишним оказался бы четвёртый.', 'All mixes of u and v lie in their plane, and w leaves it, so w is not a mix of u and v. None of the three vectors is a combination of the others, so they are independent. In space three independent vectors fit, and a fourth would be one too many.'),
+      why: bi('Все смеси u и v лежат в их плоскости. Пока w выходил из неё, w не был смесью u и v, и три вектора были независимы. Вернувшись в плоскость, w стал смесью u и v, и вся краска снова легла в плоскость: векторы зависимы, сколько бы их ни было.', 'All mixes of u and v lie in their plane. While w left it, w was not a mix of u and v, and the three vectors were independent. Back in the plane, w became a mix of u and v, and all the paint lay in the plane again: the vectors are dependent, however many there are.'),
     },
   ],
+  firstTouch: 'knob-third',
+  firstTouchLabel: bi('Выведите w из плоскости', 'Take w out of the plane'),
   run: (p) => paint3Run(p),
   plane: (f) => {
     const s = f.state;

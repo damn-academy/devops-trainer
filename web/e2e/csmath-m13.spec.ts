@@ -48,6 +48,8 @@ for (const width of [1280, 390])
       await host.scrollIntoViewIfNeeded();
       const svg = host.locator('svg').first();
       await expect(svg).toBeVisible();
+      // Rule of 31.12.2026: the first touch is guided by a «press here» mark on one control.
+      await expect(host.locator('.dx-touch-label'), `${name} guides the first touch`).toHaveCount(1);
       const box = await svg.boundingBox();
       expect(box!.width, `${name} fits ${width}`).toBeLessThanOrEqual(width);
       await expect(page.locator('main#main')).not.toContainText('NaN');
@@ -63,7 +65,7 @@ test('the paint model sprays mixes', async ({ page }) => {
   await page.getByRole('button', { name: 'Spray 60 more mixes' }).first().click();
   const skip = page.getByRole('button', { name: 'Skip prediction' }).first();
   await skip.waitFor({ timeout: 1500 }).then(() => skip.click(), () => undefined);
-  await expect(page.locator('main#main')).toContainText('Mixes sprayed: 60');
+  await expect(page.locator('main#main')).toContainText('Mixes sprayed: 120');
   expect(errors.filter((e) => !ignorable(e))).toEqual([]);
 });
 

@@ -110,13 +110,13 @@ export const bigPictureModel: PlaneModel<BigState> = {
   asks: [
     {
       id: 'where-ax',
-      prompt: bi('Матрица ранга 1 сплющивает плоскость. Куда бы вы ни поставили x, где окажется Ax на правой плоскости?', 'A matrix of rank 1 squashes the plane. Wherever you put x, where will Ax be on the right plane?'),
+      prompt: bi('Вы уже переставляли x и видели, куда попадает Ax. Матрица ранга 1 сплющивает плоскость. Куда бы вы ни поставили x теперь, где окажется Ax на правой плоскости?', 'You have already moved x and seen where Ax lands. A matrix of rank 1 squashes the plane. Wherever you put x now, where will Ax be on the right plane?'),
       options: [
         { id: 'line', text: bi('Всегда на прямой пространства столбцов', 'Always on the line of the column space') },
         { id: 'anywhere', text: bi('Где угодно: у разных x разные выходы', 'Anywhere: different x give different outputs') },
         { id: 'zero', text: bi('Всегда в нуле, раз матрица сплющивает', 'Always at zero, since the matrix squashes') },
       ],
-      trigger: (c, p) => c.kind === 'param' && (c.id === 'xx' || c.id === 'xy') && String(p.matrix) !== 'full',
+      trigger: (c, p) => c.kind === 'param' && (c.id === 'xx' || c.id === 'xy') && String(p.matrix) !== 'full' && !(Number(p.xx) === -3 && Number(p.xy) === 1),
       resolve: (f) => (f[f.length - 1].state.rank === 1 ? 'line' : 'anywhere'),
       why: bi('Ax — комбинация столбцов, а при ранге 1 оба столбца лежат на одной прямой, поэтому любая их комбинация тоже на ней. В ноль попадают не все x, а только точки ядра; остальные разбегаются по прямой пространства столбцов.', 'Ax is a combination of the columns, and with rank 1 both columns lie on one line, so every combination of them does too. Not every x goes to zero, only the points of the null space; the rest spread along the line of the column space.'),
     },
@@ -125,6 +125,8 @@ export const bigPictureModel: PlaneModel<BigState> = {
     { id: 'kernel', label: bi('Поставьте ненулевой x так, чтобы Ax = 0.', 'Place a nonzero x so that Ax = 0.'), check: { when: 'plane.values.innull = true' }, hint: bi('Поставьте x на пунктирную прямую ядра.', 'Put x on the dashed line of the null space.') },
     { id: 'rowonly', label: bi('Поставьте x так, чтобы его часть из ядра исчезла.', 'Place x so that its null-space part vanishes.'), check: { when: 'plane.values.inrow = true' }, hint: bi('Тогда x лежит в пространстве строк, на сплошной прямой.', 'Then x lies in the row space, on the solid line.') },
   ],
+  firstTouch: 'knob-xx',
+  firstTouchLabel: bi('Сдвиньте x', 'Move x'),
   run: (p, broken) => bigRun(p, broken),
   size: (n) => (n ? { w: 360, h: 200 } : { w: 720, h: 330 }),
   plane: (f, _p, narrow) => {

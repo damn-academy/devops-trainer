@@ -163,7 +163,7 @@ export const FINAL_LESSON: Lesson = {
       math(`${MOD}.f.editor`, bi('Редактор отражает картинку относительно оси $x$ (матрица $M = \\begin{pmatrix} 1 & 0 \\\\ 0 & -1 \\end{pmatrix}$), а затем растягивает её втрое по вертикали ($S = \\begin{pmatrix} 1 & 0 \\\\ 0 & 3 \\end{pmatrix}$). Во сколько раз со знаком меняется площадь картинки? Найдите определитель матрицы общего действия.', 'The editor mirrors the picture in the $x$ axis (the matrix $M = \\begin{pmatrix} 1 & 0 \\\\ 0 & -1 \\end{pmatrix}$) and then stretches it three times vertically ($S = \\begin{pmatrix} 1 & 0 \\\\ 0 & 3 \\end{pmatrix}$). By what signed factor does the area of the picture change? Find the determinant of the matrix of the total action.'), { type: 'number', value: '-3', exact: true, mistakes: [{ id: 'abs', answer: '3', why: bi('Площадь растёт втрое, но отражение меняет ориентацию: det(SM) = 3 · (−1) = −3.', 'The area triples, but the mirror image changes the orientation: det(SM) = 3 · (−1) = −3.') }] }, { concepts: ['csmath.determinant', 'csmath.matrix-multiplication'] }),
       mcq(
         `${MOD}.f.order`,
-        bi('Картинку повернули матрицей $R$, а потом растянули матрицей $S$. Какая матрица вернёт её в исходное положение?', 'A picture was turned with the matrix $R$ and then stretched with the matrix $S$. Which matrix brings it back to where it was?'),
+        bi('Картинку повернули матрицей R, а потом растянули матрицей S. Какая матрица вернёт её в исходное положение?', 'A picture was turned with the matrix R and then stretched with the matrix S. Which matrix brings it back to where it was?'),
         options(
           [bi('R⁻¹S⁻¹', 'R⁻¹S⁻¹'), bi('Действие записано как SR, и его отменяют в обратном порядке: сначала S⁻¹, потом R⁻¹.', 'The action is written SR, and it is undone in reverse order: first S⁻¹, then R⁻¹.')],
           [bi('S⁻¹R⁻¹', 'S⁻¹R⁻¹'), bi('Эта матрица сначала отменяет поворот, который был сделан первым, а растяжение отменяет уже после.', 'This matrix first undoes the turn, which was done first, and only then the stretch.')],
@@ -174,7 +174,7 @@ export const FINAL_LESSON: Lesson = {
       math(`${MOD}.f.solve`, bi('Решите систему $x + 2y = 7$, $3x - y = 0$ и запишите пару $(x, y)$.', 'Solve the system $x + 2y = 7$, $3x - y = 0$ and write the pair $(x, y)$.'), { type: 'tuple', value: ['1', '3'], mistakes: [{ id: 'swap', answer: '(3, 1)', why: bi('Проверьте второе уравнение: 3 · 3 − 1 ≠ 0. Из него y = 3x.', 'Check the second equation: 3 · 3 − 1 ≠ 0. It gives y = 3x.') }] }, { concepts: ['csmath.gaussian-elimination'] }),
       mcq(
         `${MOD}.f.many`,
-        bi('Матрица $A$ размера $3 \\times 3$ имеет ранг 2. Что можно сказать о системе $Ax = b$?', 'A $3 \\times 3$ matrix $A$ has rank 2. What can be said about the system $Ax = b$?'),
+        bi('Матрица A размера 3 × 3 имеет ранг 2. Что можно сказать о системе Ax = b?', 'A 3 × 3 matrix A has rank 2. What can be said about the system Ax = b?'),
         options(
           [bi('У неё либо нет решений, либо их бесконечно много', 'It has either no solutions or infinitely many'), bi('Ядро — прямая, поэтому решение, если оно есть, не одно; а b вне плоскости столбцов даёт 0 = c.', 'The null space is a line, so a solution, if there is one, is not unique; and b outside the plane of the columns gives 0 = c.')],
           [bi('У неё всегда единственное решение', 'It always has a unique solution'), bi('Одно решение бывает только при ранге 3: тогда ядро состоит из нуля.', 'A unique solution happens only at rank 3: then the null space is zero.')],

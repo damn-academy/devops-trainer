@@ -165,3 +165,15 @@ describe('big picture', () => {
     expect(Math.hypot(...s.axn)).toBeGreaterThan(1e-6);
   });
 });
+
+describe('questions come after the learner has acted (rule of 31.12.2026)', () => {
+  const tr = (m: { asks?: { id: string }[] }, id: string) => ask(m, id).trigger as unknown as (c: unknown, p: unknown) => boolean;
+  it('no model asks on the first touch from its opening state', () => {
+    expect(tr(gridModel, 'x-follows')({ kind: 'param', id: 'ax', value: 2 }, defaults(gridModel))).toBe(false);
+    expect(tr(gridModel, 'x-follows')({ kind: 'param', id: 'by', value: 2 }, { ...defaults(gridModel), ax: 2 })).toBe(true);
+    expect(tr(gridModel, 'order')({ kind: 'param', id: 'mode', value: 'compare' }, defaults(gridModel))).toBe(false);
+    expect(tr(areaModel, 'shear-area')({ kind: 'param', id: 'bx', value: 1 }, { ...defaults(areaModel), ax: 2, ay: 0 })).toBe(false);
+    expect(tr(bigPictureModel, 'where-ax')({ kind: 'param', id: 'xx', value: -4 }, defaults(bigPictureModel))).toBe(false);
+    expect(tr(eliminationModel, 'point-stays')({ kind: 'action', id: 'sub' }, defaults(eliminationModel))).toBe(false);
+  });
+});
