@@ -36,8 +36,8 @@ function outlineName(s: FlatState): Bi {
     if (right && eq) return { ru: 'квадрат', en: 'a square' };
     if (right) return { ru: 'прямоугольник', en: 'a rectangle' };
     if (eq) return { ru: 'ромб', en: 'a rhombus' };
-    if (Math.abs(side[0] - side[1]) < 1e-6 && Math.abs(side[2] - side[3]) < 1e-6) return { ru: 'воздушный змей', en: 'a kite shape' };
-    if (Math.abs(side[1] - side[2]) < 1e-6 && Math.abs(side[3] - side[0]) < 1e-6) return { ru: 'воздушный змей', en: 'a kite shape' };
+    if (Math.abs(side[0] - side[1]) < 1e-6 && Math.abs(side[2] - side[3]) < 1e-6) return { ru: 'дельтоид, похожий на воздушного змея', en: 'a kite shape' };
+    if (Math.abs(side[1] - side[2]) < 1e-6 && Math.abs(side[3] - side[0]) < 1e-6) return { ru: 'дельтоид, похожий на воздушного змея', en: 'a kite shape' };
   }
   return SHAPES[h.length] ?? { ru: `многоугольник с ${h.length} углами`, en: `a polygon with ${h.length} corners` };
 }
@@ -79,11 +79,11 @@ export function describeState(s: FlatState): Bi {
   const front = s.up[top] === s.colourUp;
   if (n <= 1)
     return {
-      ru: `Лист лежит развёрнутым, его контур — ${shape.ru}; сверху ${front ? 'цветная' : 'белая'} сторона.`,
+      ru: `Лист лежит развёрнутым, ${front ? 'цветной' : 'белой'} стороной вверх; по очертанию это ${shape.ru}.`,
       en: `The sheet lies open as ${shape.en}, with the ${front ? 'coloured' : 'white'} side up.`,
     };
   return {
-    ru: `Контур модели — ${shape.ru}, в самом толстом месте ${n} ${plural(n, 'слой', 'слоя', 'слоёв')}; посередине сверху видна ${front ? 'цветная' : 'белая'} сторона.`,
+    ru: `Модель сложена в ${shape.ru}; в самом толстом месте у неё ${n} ${plural(n, 'слой', 'слоя', 'слоёв')}, а посередине сверху видна ${front ? 'цветная' : 'белая'} сторона бумаги.`,
     en: `The model's outline is ${shape.en}, ${n} layers thick at most; the ${front ? 'coloured' : 'white'} side shows in the middle.`,
   };
 }

@@ -116,11 +116,11 @@ export function axiom7(p: Vec2, l1: Line, l2: Line): Line[] {
 
 /** The words of each operation, for the text alternative and module 13. */
 export const AXIOM_NAMES: Record<'O1' | 'O2' | 'O3' | 'O4' | 'O5' | 'O6' | 'O7', { ru: string; en: string }> = {
-  O1: { ru: 'складка через две точки', en: 'a fold through two points' },
-  O2: { ru: 'складка, совмещающая две точки', en: 'a fold that places one point onto another' },
-  O3: { ru: 'складка, совмещающая две линии', en: 'a fold that places one line onto another' },
-  O4: { ru: 'складка через точку перпендикулярно линии', en: 'a fold through a point, perpendicular to a line' },
-  O5: { ru: 'складка через точку, переносящая другую точку на линию', en: 'a fold through a point that places another point onto a line' },
-  O6: { ru: 'складка, переносящая две точки на две линии (складка Белох)', en: 'a fold that places two points onto two lines (the Beloch fold)' },
-  O7: { ru: 'складка, переносящая точку на линию перпендикулярно другой линии', en: 'a fold that places a point onto a line, perpendicular to another line' },
+  O1: { ru: 'сгиб через две точки', en: 'a fold through two points' },
+  O2: { ru: 'сгиб, который совмещает одну точку с другой', en: 'a fold that places one point onto another' },
+  O3: { ru: 'сгиб, который совмещает одну линию с другой', en: 'a fold that places one line onto another' },
+  O4: { ru: 'сгиб через точку перпендикулярно линии', en: 'a fold through a point, perpendicular to a line' },
+  O5: { ru: 'сгиб через точку, который переносит другую точку на линию', en: 'a fold through a point that places another point onto a line' },
+  O6: { ru: 'сгиб, который переносит две точки на две линии (складка Белох)', en: 'a fold that places two points onto two lines (the Beloch fold)' },
+  O7: { ru: 'сгиб перпендикулярно линии, который переносит точку на другую линию', en: 'a fold that places a point onto a line, perpendicular to another line' },
 };

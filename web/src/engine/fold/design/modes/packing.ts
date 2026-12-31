@@ -216,11 +216,11 @@ export function packingMode(c: ModeCtx, kind: 'circles' | 'rivers' | 'molecule')
     // status
     if (task?.kind === 'find-overlap') st.set(bi('Одна пара кругов перекрывается. Щёлкните по очереди два круга этой пары.', 'One pair of circles overlaps. Click the two circles of that pair one after the other.'));
     else if (task?.kind === 'scale') st.set(bi('Найдите масштаб базы для этого расположения и введите его с точностью до сотых.', 'Find the scale of the base for this placement and type it to two decimals.'));
-    else if (rep.outside.length) st.set(bi('Один из листьев оказался за краем листа бумаги: кончик клапана должен лежать на бумаге.', 'One of the leaves is off the sheet: the tip of a flap must lie on the paper.'), 'err');
+    else if (rep.outside.length) st.set(bi('Кончик одного из клапанов оказался за краем бумаги, а он должен лежать на листе.', 'One of the leaves is off the sheet: the tip of a flap must lie on the paper.'), 'err');
     else if (rep.overlaps.length) {
       const o = rep.overlaps[0];
-      st.set(bi(`Круги «${t(leafName(tree, o.a), 'ru')}» и «${t(leafName(tree, o.b), 'ru')}» перекрываются: на бумаге между ними ${fmtNum(o.have)}, а клапанам нужно ${fmtNum(o.need)}.`, `The circles “${t(leafName(tree, o.a), 'en')}” and “${t(leafName(tree, o.b), 'en')}” overlap: there is ${fmtNum(o.have)} of paper between them, and the flaps need ${fmtNum(o.need)}.`), 'err');
-    } else st.set(bi(`Перекрытий нет. Масштаб базы ${fmtNum(own)}: клапан длиной в одну единицу дерева займёт ${fmtNum(own)} стороны листа.`, `No overlaps. The scale of the base is ${fmtNum(own)}: a flap one tree unit long takes ${fmtNum(own)} of the side of the sheet.`), 'ok');
+      st.set(bi(`Круги «${t(leafName(tree, o.a), 'ru')}» и «${t(leafName(tree, o.b), 'ru')}» перекрываются: расстояние между ними на бумаге равно ${fmtNum(o.have)} стороны листа, а клапанам нужно ${fmtNum(o.need)}.`, `The circles “${t(leafName(tree, o.a), 'en')}” and “${t(leafName(tree, o.b), 'en')}” overlap: there is ${fmtNum(o.have)} of paper between them, and the flaps need ${fmtNum(o.need)}.`), 'err');
+    } else st.set(bi(`Круги не перекрываются. Масштаб базы равен ${fmtNum(own)}: клапан длиной в одну единицу дерева займёт ${fmtNum(own)} стороны листа.`, `No overlaps. The scale of the base is ${fmtNum(own)}: a flap one tree unit long takes ${fmtNum(own)} of the side of the sheet.`), 'ok');
     // goals
     if (task?.kind === 'pack') {
       const ok = rep.overlaps.length === 0 && rep.outside.length === 0;
@@ -230,7 +230,7 @@ export function packingMode(c: ModeCtx, kind: 'circles' | 'rivers' | 'molecule')
 
   function clickLeaf(id: string) {
     cd.show(leafName(tree, id), [
-      bi(`Кончик этого клапана лежит в центре круга. Радиус круга — длина клапана на бумаге: ${fmtNum(leafEdge(tree, id), 1)} единицы дерева × масштаб ${fmtNum(target)} = ${fmtNum(leafEdge(tree, id) * target)} стороны листа.`, `The tip of this flap lies at the centre of the circle. The radius is the length of the flap on paper: ${fmtNum(leafEdge(tree, id), 1)} tree units × scale ${fmtNum(target)} = ${fmtNum(leafEdge(tree, id) * target)} of the side of the sheet.`),
+      bi(`Кончик этого клапана лежит в центре круга. Радиус круга равен длине клапана на бумаге: ${fmtNum(leafEdge(tree, id), 1)} единицы дерева × масштаб ${fmtNum(target)} = ${fmtNum(leafEdge(tree, id) * target)} стороны листа.`, `The tip of this flap lies at the centre of the circle. The radius is the length of the flap on paper: ${fmtNum(leafEdge(tree, id), 1)} tree units × scale ${fmtNum(target)} = ${fmtNum(leafEdge(tree, id) * target)} of the side of the sheet.`),
       bi('Бумага внутри круга уйдёт на этот клапан, поэтому круги соседних клапанов не должны перекрываться.', 'The paper inside the circle goes into this flap, so the circles of neighbouring flaps must not overlap.'),
     ]);
     if (task?.kind === 'find-overlap') {
@@ -239,7 +239,7 @@ export function packingMode(c: ModeCtx, kind: 'circles' | 'rivers' | 'molecule')
         const worst = [...pairs].sort((a, b) => ratio(a) - ratio(b))[0];
         const ok = (picked[0] === worst.a && picked[1] === worst.b) || (picked[0] === worst.b && picked[1] === worst.a);
         c.report({ pass: ok, score: ok ? 1 : 0, seen: picked.join('+') });
-        st.set(ok ? bi('Верно: эти два клапана требуют больше бумаги, чем есть между их кончиками.', 'Right: these two flaps need more paper than there is between their tips.') : bi('Эти два круга не перекрываются. Посмотрите, где расстояние между кончиками меньше суммы радиусов и рек между ними.', 'These two circles do not overlap. Look for the pair whose tips are closer than the sum of their radii and the rivers between them.'), ok ? 'ok' : 'warn');
+        st.set(ok ? bi('Верно: эти два клапана требуют больше бумаги, чем есть между их кончиками.', 'Right: these two flaps need more paper than there is between their tips.') : bi('Эти два круга не перекрываются. Найдите пару клапанов, у которых расстояние между кончиками меньше суммы радиусов и ширины рек между ними.', 'These two circles do not overlap. Look for the pair whose tips are closer than the sum of their radii and the rivers between them.'), ok ? 'ok' : 'warn');
       }
     }
     update();
@@ -269,7 +269,7 @@ export function packingMode(c: ModeCtx, kind: 'circles' | 'rivers' | 'molecule')
       const [a, b] = r.id.split('-');
       const edge = tree.edges.find((x) => x.a === a && x.b === b)!;
       cd.show(bi('Река', 'River'), [
-        bi(`Эта полоса — ребро дерева между узлами внутри модели длиной ${fmtNum(edge.len, 1)}. На бумаге оно становится рекой шириной ${fmtNum(edge.len * target)}: полосой, которая уйдёт на участок тела между клапанами.`, `This band is an edge of the tree between nodes inside the model, ${fmtNum(edge.len, 1)} long. On paper it becomes a river ${fmtNum(edge.len * target)} wide: a band that goes into the part of the body between the flaps.`),
+        bi(`Эта полоса изображает ребро дерева длиной ${fmtNum(edge.len, 1)}, которое соединяет два узла внутри модели. На бумаге ребро становится рекой шириной ${fmtNum(edge.len * target)}, то есть полосой, которая уйдёт на участок тела между клапанами.`, `This band is an edge of the tree between nodes inside the model, ${fmtNum(edge.len, 1)} long. On paper it becomes a river ${fmtNum(edge.len * target)} wide: a band that goes into the part of the body between the flaps.`),
         bi('Справа на дереве это ребро подсвечено.', 'The edge is highlighted on the tree on the right.'),
       ]);
       update();
@@ -286,7 +286,7 @@ export function packingMode(c: ModeCtx, kind: 'circles' | 'rivers' | 'molecule')
         el.addEventListener('click', (e) => {
           e.stopPropagation();
           cd.show(bi(`Активный многоугольник из ${pg.leaves.length} вершин`, `Active polygon with ${pg.leaves.length} corners`), [
-            pg.supported ? bi('Его стороны — активные пути. Внутри него строится своя молекула складок, независимо от соседних многоугольников.', 'Its sides are active paths. A molecule of creases is built inside it, independently of the neighbouring polygons.') : bi('Этот многоугольник не выпуклый, и модель не строит для него молекулу. Подвиньте кончики клапанов, чтобы активные пути разбили его на выпуклые части.', 'This polygon is not convex, and the model builds no molecule for it. Move the flap tips so that the active paths split it into convex parts.'),
+            pg.supported ? bi('Стороны этого многоугольника служат активными путями. Внутри него строится своя молекула складок, независимо от соседних многоугольников.', 'Its sides are active paths. A molecule of creases is built inside it, independently of the neighbouring polygons.') : bi('Этот многоугольник не выпуклый, и программа не строит для него молекулу. Подвиньте кончики клапанов, чтобы активные пути разбили его на выпуклые части.', 'This polygon is not convex, and the model builds no molecule for it. Move the flap tips so that the active paths split it into convex parts.'),
           ]);
         });
         gMain.append(el);
@@ -311,19 +311,19 @@ export function packingMode(c: ModeCtx, kind: 'circles' | 'rivers' | 'molecule')
         if (!f.conflicts.length) {
           const sil = silhouette(f);
           if (Math.abs(area(sil)) > 1e-6) gTop.append(poly(sil, 'fd-shadow'));
-        } else gTop.append(s('text.fd-label', { x: PAD + SIZE / 2, y: PAD + 16, 'text-anchor': 'middle' }, t(bi('Тень базы не построена: в узоре не хватает складок между молекулами.', 'No shadow of the base: the pattern lacks creases between the molecules.'))));
+        } else gTop.append(s('text.fd-label', { x: PAD + SIZE / 2, y: PAD + 16, 'text-anchor': 'middle' }, t(bi('Тень базы не построена, потому что в узоре не хватает сгибов между молекулами.', 'No shadow of the base: the pattern lacks creases between the molecules.'))));
       }
     }
   }
 
   function creaseCard(cr: Crease) {
     const what: Record<string, Bi> = {
-      axial: bi('Осевая складка. Она идёт по активному пути, и в сложенной базе все осевые складки ложатся на одну линию, ось базы.', 'Axial crease. It runs along an active path, and in the folded base all axial creases lie on one line, the axis of the base.'),
-      ridge: bi('Складка-гребень. Она идёт по биссектрисе угла многоугольника и в базе становится ребром, по которому сходятся слои одного клапана.', 'Ridge crease. It runs along the bisector of a corner of the polygon and becomes the edge where the layers of one flap meet in the base.'),
-      hinge: bi('Шарнирная складка. Она перпендикулярна стороне многоугольника и в базе становится границей между соседними клапанами, вокруг которой клапан поворачивается.', 'Hinge crease. It is perpendicular to a side of the polygon and becomes the boundary between neighbouring flaps, about which a flap swings.'),
-      gusset: bi('Разделяющая складка. Здесь сокращённый путь между двумя вершинами стал активным, и многоугольник разделился на два, которые дальше сжимаются по отдельности.', 'Splitting crease. Here the reduced path between two corners became active, and the polygon split into two that shrink separately from here on.'),
+      axial: bi('Осевой сгиб. Он идёт по активному пути, и в сложенной базе все осевые сгибы ложатся на одну линию, ось базы.', 'Axial crease. It runs along an active path, and in the folded base all axial creases lie on one line, the axis of the base.'),
+      ridge: bi('Сгиб по гребню. Он идёт по биссектрисе угла многоугольника и в базе становится ребром, по которому сходятся слои одного клапана.', 'Ridge crease. It runs along the bisector of a corner of the polygon and becomes the edge where the layers of one flap meet in the base.'),
+      hinge: bi('Шарнирный сгиб. Он перпендикулярен стороне многоугольника и в базе становится границей между соседними клапанами, вокруг которой клапан поворачивается.', 'Hinge crease. It is perpendicular to a side of the polygon and becomes the boundary between neighbouring flaps, about which a flap swings.'),
+      gusset: bi('Разделяющий сгиб. Здесь сокращённый путь между двумя вершинами стал активным, и многоугольник разделился на два многоугольника, которые дальше сжимаются по отдельности.', 'Splitting crease. Here the reduced path between two corners became active, and the polygon split into two that shrink separately from here on.'),
     };
-    cd.show(bi('Складка', 'Crease'), [what[cr.role ?? 'axial'] ?? what.axial]);
+    cd.show(bi('Линия сгиба', 'Crease'), [what[cr.role ?? 'axial'] ?? what.axial]);
   }
 
   // controls
@@ -337,7 +337,7 @@ export function packingMode(c: ModeCtx, kind: 'circles' | 'rivers' | 'molecule')
         place = o.placement;
         if (task?.kind !== 'pack') target = o.scale;
         tries.push(o.scale);
-        log.textContent = t(bi(`Попытки: ${tries.map((x, i) => `${i + 1}) ${fmtNum(x, 3)}`).join(', ')}.`, `Tries: ${tries.map((x, i) => `${i + 1}) ${fmtNum(x, 3)}`).join(', ')}.`));
+        log.textContent = t(bi(`Масштаб после каждой попытки: ${tries.map((x, i) => `${i + 1}) ${fmtNum(x, 3)}`).join(', ')}.`, `Tries: ${tries.map((x, i) => `${i + 1}) ${fmtNum(x, 3)}`).join(', ')}.`));
         update();
       }),
       button(bi('Сбросить', 'Reset'), () => { place = { ...initial }; if (task?.kind !== 'pack') target = packingReport(tree, place).scale; update(); }),
@@ -353,12 +353,12 @@ export function packingMode(c: ModeCtx, kind: 'circles' | 'rivers' | 'molecule')
       const v = Number(answer);
       const ok = Number.isFinite(v) && Math.abs(v - want) <= 0.0051;
       c.report({ pass: ok, score: ok ? 1 : 0, seen: answer });
-      st.set(ok ? bi('Верно.', 'Right.') : bi('Пока неверно. Масштаб — наименьшее отношение расстояния между кончиками к длине пути между ними по дереву.', 'Not yet. The scale is the smallest ratio of the distance between two tips to the length of the path between them along the tree.'), ok ? 'ok' : 'warn');
+      st.set(ok ? bi('Верно.', 'Right.') : bi('Пока неверно. Масштаб равен наименьшему отношению расстояния между двумя кончиками к длине пути между ними по дереву.', 'Not yet. The scale is the smallest ratio of the distance between two tips to the length of the path between them along the tree.'), ok ? 'ok' : 'warn');
     };
     controls.append(h('label.fd-select', {}, h('span.fd-lab', {}, t(bi('Масштаб базы', 'Scale of the base'))), inp), button(bi('Проверить', 'Check'), check));
   }
   if (kind === 'molecule') {
-    const names: Bi[] = [bi('упаковка кругов', 'the circle packing'), bi('активные пути', 'active paths'), bi('активные многоугольники', 'active polygons'), bi('осевые складки и гребни', 'axial creases and ridges'), bi('шарнирные складки', 'hinge creases'), bi('весь узор', 'the whole pattern')];
+    const names: Bi[] = [bi('упаковка кругов', 'the circle packing'), bi('активные пути', 'active paths'), bi('активные многоугольники', 'active polygons'), bi('осевые сгибы и сгибы по гребням', 'axial creases and ridges'), bi('шарнирные сгибы', 'hinge creases'), bi('весь узор', 'the whole pattern')];
     const stepLab = h('span.fd-val', {}, t(names[stepNo]));
     controls.append(
       button(bi('◀ Шаг назад', '◀ Step back'), () => { stepNo = Math.max(0, stepNo - 1); stepLab.textContent = t(names[stepNo]); update(); }),
@@ -384,9 +384,9 @@ export function packingMode(c: ModeCtx, kind: 'circles' | 'rivers' | 'molecule')
 }
 
 function legend(kind: string): Bi {
-  if (kind === 'molecule') return bi('Чёрные линии — осевые складки, красные — гребни, синие — шарнирные складки, зелёные — разделяющие складки. Щелчок по линии объясняет её.', 'Black lines are axial creases, red ones ridges, blue ones hinge creases, green ones splitting creases. Click a line to have it explained.');
-  if (kind === 'rivers') return bi('Круги — клапаны, цветные полосы — реки, то есть рёбра дерева внутри модели. Щелчок по реке подсвечивает её ребро на дереве.', 'Circles are flaps, coloured bands are rivers, the edges of the tree inside the model. Click a river to highlight its edge on the tree.');
-  return bi('Точка — кончик клапана, круг — бумага, которая уйдёт на клапан. Тёмная линия соединяет клапаны, чьи круги касаются, красная — те, чьи круги перекрываются.', 'A dot is the tip of a flap, a circle the paper that goes into the flap. A dark line joins flaps whose circles touch, a red one those whose circles overlap.');
+  if (kind === 'molecule') return bi('Чёрные линии показывают осевые сгибы, красные — сгибы по гребням, синие — шарнирные сгибы, зелёные — разделяющие сгибы. Щёлкните линию, чтобы прочитать, что она делает.', 'Black lines are axial creases, red ones ridges, blue ones hinge creases, green ones splitting creases. Click a line to have it explained.');
+  if (kind === 'rivers') return bi('Круги изображают клапаны, а цветные полосы изображают реки, то есть рёбра дерева внутри модели. Щёлкните реку, и её ребро подсветится на дереве.', 'Circles are flaps, coloured bands are rivers, the edges of the tree inside the model. Click a river to highlight its edge on the tree.');
+  return bi('Точка отмечает кончик клапана, а круг вокруг неё — бумагу, которая уйдёт на этот клапан. Тёмная линия соединяет клапаны, круги которых касаются, а красная линия соединяет клапаны, круги которых перекрываются.', 'A dot is the tip of a flap, a circle the paper that goes into the flap. A dark line joins flaps whose circles touch, a red one those whose circles overlap.');
 }
 
 export { px, X, Y };
