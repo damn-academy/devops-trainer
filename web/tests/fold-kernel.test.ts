@@ -4,10 +4,10 @@
 import { describe, expect, it } from 'vitest';
 import { axiom1, axiom2, axiom3, axiom5, axiom6, O1, O2, O3 } from '../src/engine/fold/axioms';
 import { silhouette } from '../src/engine/fold/check/shape';
-import { collisions, flatPose, rigidPose } from '../src/engine/fold/collide';
+import { collisions, convexOverlap, flatPose, rigidPose } from '../src/engine/fold/collide';
 import { area, lineAngle, lineThrough, reflect, side } from '../src/engine/fold/geom';
 import { applyOp } from '../src/engine/fold/ops/apply';
-import { collapse, foldUnfold, insideReverse, mountain, petal, squash, turnOver, valley } from '../src/engine/fold/ops';
+import { collapse, foldUnfold, insideReverse, mountain, petal, squash, tag, turnOver, valley } from '../src/engine/fold/ops';
 import { L, P } from '../src/engine/fold/refs';
 import { facesAt, initialState } from '../src/engine/fold/state';
 import type { FlatState, Op, PaperDef, Vec2 } from '../src/engine/fold/types';
@@ -196,5 +196,41 @@ describe('fold kernel: poses', () => {
     // Before the fold the corner br (x − y = 1) is in place; after it no paper lies below the diagonal.
     close(maxX(start), 1, 1e-6);
     expect(maxX(end)).toBeLessThan(1e-6);
+  });
+});
+
+describe('fold kernel: requests of the model packages', () => {
+  it('faces that only touch do not overlap; the hinge ignores stationary faces the moving body never covers', () => {
+    const a: Vec2[] = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    expect(convexOverlap(a, [[1, 0], [2, 0], [2, 1], [1, 1]])).toBe(false);
+    expect(convexOverlap(a, [[1, 1], [2, 1], [2, 2]])).toBe(false);
+    expect(convexOverlap(a, [[0.5, 0.5], [2, 0.5], [2, 2]])).toBe(true);
+  });
+  it('a tuck under a flap animates with the solver, not as a rigid turn', () => {
+    let s = initialState(PAPER);
+    const c = P.center();
+    s = applyOp(s, valley({ line: O2(P.corner('bl'), c), moving: P.corner('bl') }), 0).state;
+    s = applyOp(s, tag('first', { flapAt: P.corner('bl') }), 0).state;
+    for (const k of ['br', 'tr'] as const) s = applyOp(s, valley({ line: O2(P.corner(k), c), moving: P.corner(k) }), 1).state;
+    const r = applyOp(s, valley({ line: O2(P.corner('tl'), c), moving: P.corner('tl'), under: 'first' }), 2);
+    expect(r.plan.anim.kind).toBe('solver');
+  });
+  it('a squash opens the hinge of the lower layer of a flap whose layers hang on different layers', () => {
+    let s = initialState(PAPER);
+    for (const op of [
+      valley({ line: L.diag('b'), moving: P.corner('tr') }),
+      valley({ line: O2(P.corner('br'), P.corner('bl')), moving: P.corner('br') }),
+      valley({ line: O2(P.corner('tl'), P.corner('bl')), moving: P.corner('tl') }),
+      squash({ moving: P.now(0.2, 0.05), line: O1(P.now(0.5, 0.5), P.now(1 - Math.SQRT1_2, 0)) }),
+    ])
+      s = applyOp(s, op, 0).state;
+    // A kite symmetric about x = 0.5 with its tip at (0.5, 0.5 − √½).
+    close(Math.min(...s.Vf.map((p) => p[1])), 0.5 - Math.SQRT1_2, 1e-6);
+  });
+  it('folding a flap back along its folded crease opens the crease (a page turned like a book)', () => {
+    const s1 = applyOp(initialState(PAPER), valley({ line: L.diag('a'), moving: P.corner('br') }), 0).state;
+    const s2 = applyOp(s1, valley({ line: L.diag('a'), moving: P.now(0.3, 0.6) }), 1).state;
+    const xs = s2.Vf.map((p) => p[0] - p[1]);
+    expect(Math.max(...xs)).toBeGreaterThan(0.99);
   });
 });

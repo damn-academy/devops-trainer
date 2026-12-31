@@ -62,6 +62,20 @@ export function rigidPose(s: FlatState, plan: AnimPlan, t: number, gap = LAYER_G
   let zMaxStay = -Infinity;
   let wSum = 0;
   let wN = 0;
+  // The hinge sits between the moving body and the stationary layers it covers
+  // before or after the fold. Stationary faces that it never overlaps have an
+  // arbitrary rank and must not lift the hinge (a narrowing to a shared tip).
+  const polyOf = (f: number): Vec2[] => s.FV[f].map((v) => s.Vf[v]);
+  const mirror = (q: Vec2): Vec2 => {
+    const t = (q[0] - p0[0]) * d[0] + (q[1] - p0[1]) * d[1];
+    const f: Vec2 = [p0[0] + t * d[0], p0[1] + t * d[1]];
+    return [2 * f[0] - q[0], 2 * f[1] - q[1]];
+  };
+  const movingPolys: Vec2[][] = [];
+  for (const f of moving) {
+    const P = polyOf(f);
+    movingPolys.push(P, P.map(mirror));
+  }
   s.z.forEach((z, f) => {
     if (moving.has(f)) {
       zMinMove = Math.min(zMinMove, z);
@@ -71,7 +85,7 @@ export function rigidPose(s: FlatState, plan: AnimPlan, t: number, gap = LAYER_G
         wSum += -(q[0] - p0[0]) * d[1] + (q[1] - p0[1]) * d[0];
         wN++;
       }
-    } else {
+    } else if (plan.back || movingPolys.some((M) => convexOverlap(M, polyOf(f)) || edgeContact(M, polyOf(f)))) {
       zMinStay = Math.min(zMinStay, z);
       zMaxStay = Math.max(zMaxStay, z);
     }
@@ -89,9 +103,62 @@ export function rigidPose(s: FlatState, plan: AnimPlan, t: number, gap = LAYER_G
     // The state after the step is folded: the body starts turned back by the full angle.
     amount = Math.PI - target * t;
     hinge = dir > 0 ? ((Number.isFinite(zMaxStay) ? zMaxStay : zMinMove - 1) + zMinMove) / 2 : ((Number.isFinite(zMinStay) ? zMinStay : zMaxMove + 1) + zMaxMove) / 2;
+    // A turn by 180° about height H takes rank z to 2H − z. Where a moving face
+    // lay before the fold it must start beyond every stationary face it covered
+    // there, so each such pair bounds H (ranks of faces that never meet do not).
+    s.z.forEach((zm, m) => {
+      if (!moving.has(m)) return;
+      const before = polyOf(m).map(mirror);
+      s.z.forEach((zs, f) => {
+        if (moving.has(f)) return;
+        const P = polyOf(f);
+        if (!convexOverlap(before, P) && !edgeContact(before, P)) return;
+        hinge = dir > 0 ? Math.max(hinge, (zs + zm) / 2 + 0.5) : Math.min(hinge, (zs + zm) / 2 - 0.5);
+      });
+    });
   }
   const angle = amount * side * dir;
   return buildPose(s, (f) => (moving.has(f) ? { p0, d, hinge, angle } : null), gap);
+}
+
+/** Whether two convex polygons share interior area (touching edges or corners do not count). */
+export function convexOverlap(A: Vec2[], B: Vec2[], eps = 1e-7): boolean {
+  for (const P of [A, B]) {
+    for (let i = 0; i < P.length; i++) {
+      const a = P[i];
+      const b = P[(i + 1) % P.length];
+      const n: Vec2 = [a[1] - b[1], b[0] - a[0]];
+      const len = Math.hypot(n[0], n[1]);
+      if (len < 1e-12) continue;
+      let minA = Infinity, maxA = -Infinity, minB = Infinity, maxB = -Infinity;
+      for (const q of A) { const t = (q[0] * n[0] + q[1] * n[1]) / len; minA = Math.min(minA, t); maxA = Math.max(maxA, t); }
+      for (const q of B) { const t = (q[0] * n[0] + q[1] * n[1]) / len; minB = Math.min(minB, t); maxB = Math.max(maxB, t); }
+      if (maxA <= minB + eps || maxB <= minA + eps) return false;
+    }
+  }
+  return true;
+}
+
+/** Whether two polygons share a piece of boundary of positive length (a shared point does not count). */
+export function edgeContact(A: Vec2[], B: Vec2[], eps = 1e-7): boolean {
+  for (let i = 0; i < A.length; i++) {
+    const a = A[i];
+    const b = A[(i + 1) % A.length];
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const L = Math.hypot(dx, dy);
+    if (L < 1e-12) continue;
+    for (let j = 0; j < B.length; j++) {
+      const c = B[j];
+      const e = B[(j + 1) % B.length];
+      // Both ends of B's edge on the line of A's edge.
+      if (Math.abs(((c[0] - a[0]) * dy - (c[1] - a[1]) * dx) / L) > eps || Math.abs(((e[0] - a[0]) * dy - (e[1] - a[1]) * dx) / L) > eps) continue;
+      const t1 = ((c[0] - a[0]) * dx + (c[1] - a[1]) * dy) / L;
+      const t2 = ((e[0] - a[0]) * dx + (e[1] - a[1]) * dy) / L;
+      if (Math.min(L, Math.max(t1, t2)) - Math.max(0, Math.min(t1, t2)) > 1e-6) return true;
+    }
+  }
+  return false;
 }
 
 interface Turn {
