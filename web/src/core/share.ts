@@ -40,6 +40,8 @@ import { LAB_PAGES } from '../blocks/linux/reallab/labs';
 import { VERSIONS } from '../blocks/time-machine/data/versions';
 import { COMPARE_DESCRIPTION, COMPARE_TITLE, HUB_DESCRIPTION, LANDSCAPE_DESCRIPTION, LANDSCAPE_TITLE, MAP_DESCRIPTION, MAP_TITLE, TOOL_TITLE, versionDescription } from '../blocks/time-machine/pages/texts';
 import { TASKS } from '../blocks/time-machine/tasks';
+import { CATALOG_LEDE, CATALOG_TITLE, DIFFICULTY_SHORT } from '../engine/fold/catalog';
+import { CATALOG } from '../engine/fold/catalog-data';
 import { bi, lang as getLang, LANGS, OG_LOCALES, setLang, t, type Bi, type Lang } from './i18n';
 import { PRODUCTS, productRoute, type Product } from './products';
 import type { Registry } from './registry';
@@ -207,6 +209,15 @@ export function shareEntries(r: Registry): ShareEntry[] {
     add({ name: 'exam', id: e.id }, block ? join(e.title, ' · ', block.title) : e.title, e.intro);
   }
 
+  // The origami model catalogue and every listed model (FOLD-ENGINE.md §11).
+  add({ name: 'origami' }, CATALOG_TITLE, CATALOG_LEDE);
+  for (const m of CATALOG)
+    add(
+      { name: 'origami', slug: m.slug },
+      join(m.title, ' · ', bi('оригами', 'origami')),
+      mapBi(m.blurb, (blurb, l) => `${blurb} ${l === 'ru' ? 'Сложность' : 'Difficulty'}: ${DIFFICULTY_SHORT[m.difficulty][l]}, ${m.minutes} ${l === 'ru' ? 'мин' : 'min'}.`),
+    );
+
   // The sandbox and its emulators; a lab page is shared under the emulator, exam or workshop it belongs to.
   add({ name: 'sandbox' }, SANDBOX_TEXT.title, SANDBOX_TEXT.lede);
   const labOwners = new Map<string, { title: Bi; description: Bi }>();
@@ -283,6 +294,18 @@ export function shareCovers(): { id: string; route: string }[] {
   return [...SECTION_COVERS, ...PRODUCTS.map((p) => ({ id: shareSlug(routePath(productRoute(p))), route: routePath(productRoute(p)) }))];
 }
 
+/**
+ * Whether a cover exists in public/covers in every language. Only the model
+ * pages ask: their renders (scripts/origami-render.ts) are added model by
+ * model, and a model without one shows the course cover. The share pages are
+ * built in Node, where the file system is at hand; anywhere else the answer is no.
+ */
+function hasCover(id: string): boolean {
+  const fs = (globalThis as { process?: { getBuiltinModule?: (m: string) => unknown } }).process?.getBuiltinModule?.('node:fs') as { existsSync(p: URL): boolean } | undefined;
+  if (!fs) return false;
+  return SHARE_LANGS.every((l) => fs.existsSync(new URL(`../../public/covers/${id}.${l}.jpg`, import.meta.url)));
+}
+
 /** The public path of a cover in a language: /covers/course-deep.en.jpg. */
 export const coverPath = (id: string, lang: Lang): string => `/covers/${id}.${lang}.jpg`;
 
@@ -336,6 +359,8 @@ export function coverOf(route: string, r: Registry): string {
     case 'local-lab':
     case 'lab':
       return 'labs';
+    case 'origami':
+      return x.slug && hasCover(`origami-${x.slug}`) ? `origami-${x.slug}` : 'course-origami';
     default:
       return 'home';
   }

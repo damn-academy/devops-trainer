@@ -1,0 +1,125 @@
+// The typed boundary of the Flat-Folder port (Jason S. Ku, MIT; see
+// ./LICENSE.txt). Flat-Folder computes the valid layer orders of a flat
+// crease pattern: it overlays the folded faces into cells, writes the
+// taco-taco, taco-tortilla, tortilla-tortilla and transitivity constraints of
+// every overlapping face pair, and solves them by propagation and search.
+// The engine adds one thing: a preference for each pair, tried first, so the
+// solution it returns is the one closest to the previous step's layers.
+
+import type { Assign, Vec2 } from '../types';
+import { CON } from './constraints';
+import { X } from './conversion';
+import { M } from './math';
+import { SOLVER } from './solver';
+
+let built = false;
+function ensureBuilt(): void {
+  if (!built) {
+    CON.build();
+    built = true;
+  }
+}
+
+export interface CPGraph {
+  V: Vec2[];
+  EV: [number, number][];
+  /** Input line indices on every edge. */
+  EL: number[][];
+  FV: number[][];
+  EF: number[][];
+}
+
+/** The planar crease pattern of a set of segments: vertices, edges, faces. */
+export function linesToCP(lines: [Vec2, Vec2][]): CPGraph {
+  const [V, EV, EL] = X.L_2_V_EV_EL(lines) as [Vec2[], [number, number][], number[][]];
+  if (!V.length) throw new Error('the crease pattern could not be built from its segments');
+  const [, FV] = X.V_EV_2_VV_FV(V, EV) as [number[][], number[][]];
+  const [EF] = X.EV_FV_2_EF_FE(EV, FV) as [number[][], number[][]];
+  return { V, EV, EL, FV, EF };
+}
+
+/** Folded vertex positions and face flips (Flat-Folder's frame: face 0 not flipped). */
+export function foldVertices(V: Vec2[], FV: number[][], EV: [number, number][], EA: Assign[]): { Vf: Vec2[]; Ff: boolean[] } {
+  const [Vf, Ff] = X.V_FV_EV_EA_2_Vf_Ff(V, FV, EV, EA) as [Vec2[], boolean[]];
+  return { Vf, Ff };
+}
+
+/** Kawasaki deviation per vertex (0 for boundary vertices), Maekawa failures as 1. */
+export function kawasaki(V: Vec2[], EV: [number, number][], EA: Assign[]): number[] {
+  const [VV] = X.V_EV_2_VV_FV(V, EV) as [number[][], number[][]];
+  return X.V_VV_EV_EA_2_VK(V, VV, EV, EA) as number[];
+}
+
+export type SolveResult =
+  | {
+      ok: true;
+      /** Overlapping face pairs [f, g] with f < g. */
+      pairs: [number, number][];
+      /** For each pair: true when f lies higher along the normal of unflipped faces (Flat-Folder's +z). */
+      fAbove: boolean[];
+    }
+  | { ok: false; reason: string; faces: number[] };
+
+/**
+ * Solves the layer order. `pref(f, g)` (f < g) returns +1 when f should lie
+ * higher along Flat-Folder's +z, -1 when lower, 0 for no preference.
+ */
+export function solveLayers(
+  EV: [number, number][],
+  EA: Assign[],
+  EF: number[][],
+  FV: number[][],
+  Vf: Vec2[],
+  Ff: boolean[],
+  pref?: (f: number, g: number) => number,
+): SolveResult {
+  ensureBuilt();
+  const L = EV.map(([a, b]) => [Vf[a], Vf[b]]);
+  const [P, SP, SE] = X.L_2_V_EV_EL(L) as [Vec2[], [number, number][], number[][]];
+  if (!P.length) return { ok: false, reason: 'the folded state could not be overlaid', faces: [] };
+  const [, CP] = X.V_EV_2_VV_FV(P, SP);
+  const [SC] = X.EV_FV_2_EF_FE(SP, CP);
+  const [CF, FC] = X.EF_FV_P_SP_SE_CP_SC_2_CF_FC(EF, FV, P, SP, SE, CP, SC);
+  const BF = X.EF_SP_SE_CP_CF_2_BF(EF, SP, SE, CP, CF) as string[];
+  const BI = new Map<string, number>();
+  BF.forEach((k, i) => BI.set(k, i));
+  const BT = X.BF_BI_EF_SE_CF_SC_2_BT(BF, BI, EF, SE, CF, SC);
+  const CC = X.FC_BF_BI_BT_2_CC(FC, BF, BI, BT);
+  const BA0 = SOLVER.EF_EA_Ff_BF_BI_2_BA0(EF, EA, Ff, BF, BI);
+  const count = { all: 0, reduced: 0 };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const out: any = SOLVER.initial_assignment(BA0, BF, BT, BI, FC, CF, CC, count);
+  if (out.length === 3 && Array.isArray(out[1])) {
+    const [type, , E] = out as [number, number[], number[]];
+    return { ok: false, reason: `the layers cannot be ordered (${CON.names[type]})`, faces: E };
+  }
+  const BA: number[] = out;
+  const GB = SOLVER.get_components(BI, BF, BT, BA, FC, CF, CC, count);
+  // Flat-Folder's value 1 for the pair [f, g] (f < g) means f is "over" g, which is lower along +z.
+  const prefFF = pref
+    ? (bi: number) => {
+        const [f, g] = M.decode(BF[bi]) as [number, number];
+        const p = pref(f, g);
+        return p > 0 ? 2 : p < 0 ? 1 : 0;
+      }
+    : undefined;
+  const GA = SOLVER.solve(BI, BF, BT, BA, GB, FC, CF, CC, 1, prefFF);
+  if (!Array.isArray(GA)) {
+    const F = new Set<number>();
+    for (const bi of GB[GA]) for (const f of M.decode(BF[bi])) F.add(f);
+    return { ok: false, reason: 'no layer order folds this crease pattern flat', faces: [...F] };
+  }
+  // Read every group's single solution back into the assignment array.
+  for (let gi = 1; gi < GB.length; gi++) {
+    const orders = M.bit_decode(GA[gi][0], GB[gi].length) as number[];
+    GB[gi].forEach((bi: number, j: number) => (BA[bi] = orders[j]));
+  }
+  const pairs: [number, number][] = [];
+  const fAbove: boolean[] = [];
+  BF.forEach((k, i) => {
+    const [f, g] = M.decode(k) as [number, number];
+    pairs.push([f, g]);
+    fAbove.push(BA[i] === 2);
+  });
+  return { ok: true, pairs, fAbove };
+}

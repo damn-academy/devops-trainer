@@ -9,6 +9,7 @@ import type { QuizItem, QuizOption, Section, Sources } from '../../../core/types
 import { historyCard } from '../history';
 import { cardSection, cardSourceKeys, factText, sourcesOf } from '../history/render';
 import { HISTORY_SOURCES } from '../history/sources';
+import { shuffle } from '../../../engine/quiz/shuffle';
 import type { HistoryFact } from '../history/types';
 
 /** A sentence that needs no source: a transition, an instruction, a question to the learner. */
@@ -83,10 +84,18 @@ export const examLink = (id: string) => `@@exam/${id}@@`;
 export const siteLinks = (text: string, l: 'ru' | 'en') => text.replace(/@@([a-z0-9/._-]+)@@/g, (_, path: string) => `/${l}/${path}`);
 
 /** A multiple-choice item: the first option is right; every wrong one says why. */
+let mcqCount = 0;
+
 export function mcq(id: string, prompt: Bi, right: Bi, wrong: [Bi, Bi][], explain: Bi, concepts: string[] = []): QuizItem {
   const options: QuizOption[] = [
     { id: 'a', text: right, correct: true },
     ...wrong.map(([text, why], i) => ({ id: String.fromCharCode(98 + i), text, why })),
   ];
+  // The quiz shuffles options by question id; put the right answer where the
+  // shuffle shows it in the next slot in turn, so no slot holds it too often.
+  const target = mcqCount++ % options.length;
+  const order = shuffle(options.map((_, i) => i), id);
+  const at = order[target]!;
+  if (at !== 0) [options[0], options[at]] = [options[at]!, options[0]!];
   return { id, kind: 'mcq', prompt, options, explain, concepts };
 }

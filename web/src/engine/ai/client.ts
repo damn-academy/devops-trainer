@@ -8,6 +8,25 @@ import { isLocalUrl, normalizeBase } from './providers';
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
   content: string;
+  /** Optional pictures for providers that accept images, as data URLs (`data:image/jpeg;base64,…`). */
+  images?: string[];
+}
+
+/**
+ * A message in the provider's wire format: plain text stays a string; a message
+ * with images becomes a list of parts (OpenAI-compatible `image_url`, which the
+ * Gemini OpenAI endpoint accepts too, or Anthropic `image` with a base64 source).
+ */
+export function wireMessage(m: ChatMessage, api?: 'anthropic'): { role: string; content: unknown } {
+  if (!m.images?.length) return { role: m.role, content: m.content };
+  const parts: unknown[] = [{ type: 'text', text: m.content }];
+  for (const url of m.images) {
+    if (api === 'anthropic') {
+      const mt = /^data:([^;,]+);base64,(.*)$/s.exec(url);
+      if (mt) parts.push({ type: 'image', source: { type: 'base64', media_type: mt[1], data: mt[2] } });
+    } else parts.push({ type: 'image_url', image_url: { url } });
+  }
+  return { role: m.role, content: parts };
 }
 
 export interface ChatRequest {
@@ -171,7 +190,7 @@ export async function* streamChat(ep: Endpoint, req: ChatRequest, signal?: Abort
     res = await f(`${base}/${ep.api === 'anthropic' ? 'messages' : 'chat/completions'}`, {
       method: 'POST',
       headers: headers(ep),
-      body: JSON.stringify({ model: ep.model, ...(ep.api === 'anthropic' ? { system: req.messages.filter(m => m.role === 'system').map(m => m.content).join('\n\n'), messages: req.messages.filter(m => m.role !== 'system') } : { messages: req.messages }), max_tokens: req.maxTokens, temperature: req.temperature, stream: true }),
+      body: JSON.stringify({ model: ep.model, ...(ep.api === 'anthropic' ? { system: req.messages.filter(m => m.role === 'system').map(m => m.content).join('\n\n'), messages: req.messages.filter(m => m.role !== 'system').map((m) => wireMessage(m, 'anthropic')) } : { messages: req.messages.map((m) => wireMessage(m)) }), max_tokens: req.maxTokens, temperature: req.temperature, stream: true }),
       signal,
     });
   } catch (e) {

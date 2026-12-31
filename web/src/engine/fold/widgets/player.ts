@@ -1,0 +1,517 @@
+// fold.player: the 2D diagram of a model and «Смотреть сборку», the 3D stage
+// that folds the paper step by step (FOLD-ENGINE.md §7).
+//
+// Props: { model: id, start?: step, mode?: 'diagram' | 'build' | 'learn' | 'exam', alternative?: id }
+// (and `def`, an inline ModelDef, for previews and tests).
+
+import { h, calm } from '../../../core/dom';
+import { bi, lang, t, type Bi } from '../../../core/i18n';
+import type { Mounted, WidgetCtx, WidgetReg } from '../../../core/types';
+import { frameAt, setSolverAnimator, stepDuration } from '../anim';
+import { timeline } from '../seq';
+import type { ModelDef, Timeline, TimelineStep } from '../types';
+import { Stage } from '../view3d/stage';
+import { assemblyWidget, describeText, findModel, paintOf, selfcheckMount, stateSvg, stepDescriber, stepRenderer } from '../view3d/support';
+import '../fold.css';
+
+export interface PlayerProps {
+  model?: string;
+  def?: ModelDef;
+  /** An inline model (design tools pass the model they generate). */
+  modelDef?: ModelDef;
+  start?: number;
+  mode?: 'diagram' | 'build' | 'learn' | 'exam';
+  alternative?: string;
+}
+
+const T = {
+  loading: bi('Загружаю модель…', 'Loading the model…'),
+  watch: bi('Смотреть сборку', 'Watch it fold'),
+  watchFrom: bi('Смотреть сборку с этого шага', 'Watch it fold from this step'),
+  toDiagram: bi('Вернуться к схеме', 'Back to the diagram'),
+  next: bi('Дальше', 'Next'),
+  prev: bi('Назад', 'Back'),
+  play: bi('Сложить до конца', 'Play to the end'),
+  pause: bi('Остановить', 'Pause'),
+  speed: bi('Скорость', 'Speed'),
+  scrub: bi('Положение на шкале сборки', 'Position in the folding sequence'),
+  behind: bi('Посмотреть сзади', 'View from behind'),
+  front: bi('Посмотреть спереди', 'View from the front'),
+  xray: bi('Просвет', 'X-ray'),
+  creases: bi('Развернуть', 'Unfold'),
+  refold: bi('Сложить обратно', 'Fold back'),
+  reset: bi('Сбросить вид', 'Reset the view'),
+  zoomIn: bi('Приблизить', 'Zoom in'),
+  zoomOut: bi('Отдалить', 'Zoom out'),
+  legend: bi('Клавиши и цвета', 'Keys and colours'),
+  start: bi('Перед вами чистый лист. Нажмите «Дальше», и бумага сложится по первому шагу.', 'This is the blank sheet. Press «Next» and the paper folds the first step.'),
+  done: bi('Модель сложена. Покрутите её мышью или пальцем и сравните со своей.', 'The model is folded. Turn it with the mouse or a finger and compare it with yours.'),
+  check: bi('Проверьте', 'Check'),
+  stage: bi('Объёмная модель бумаги, которая складывается по шагам схемы', 'A 3D model of the paper folding through the steps of the diagram'),
+  creaseView: bi(
+    'Лист развёрнут: синие линии — складки долиной, красные — горой, серые — намеченные складки; складки текущего шага светятся оранжевым.',
+    'The sheet is unfolded: blue lines are valley folds, red are mountain folds, grey are precreases; the creases of the current step glow orange.',
+  ),
+  stepOf: (i: number, n: number): Bi => bi(`Шаг ${i} из ${n}`, `Step ${i} of ${n}`),
+};
+
+const LEGEND: [string | Bi, Bi][] = [
+  ['← →', bi('предыдущий и следующий шаг', 'previous and next step')],
+  ['Shift + ← →', bi('прокрутить шкалу на десятую долю шага', 'scrub by a tenth of a step')],
+  [bi('Пробел', 'Space'), bi('сложить до конца или остановить', 'play to the end or pause')],
+  ['Alt + ← → ↑ ↓', bi('повернуть модель', 'turn the model')],
+  ['+ −', bi('приблизить и отдалить', 'zoom in and out')],
+  ['T', bi('посмотреть сзади и вернуться', 'view from behind and back')],
+  ['X', bi('просвет: бумага становится полупрозрачной', 'x-ray: the paper turns translucent')],
+  ['C', bi('развернуть лист и увидеть все складки', 'unfold the sheet and see every crease')],
+  ['0', bi('вернуть вид по умолчанию', 'reset the view')],
+];
+
+let uid = 0;
+
+function btn(label: Bi, cls: string, onClick: () => void, aria?: Bi): HTMLButtonElement {
+  const b = h('button', { type: 'button', class: `btn small ${cls}`, onclick: onClick }, t(label)) as HTMLButtonElement;
+  if (aria) b.setAttribute('aria-label', t(aria));
+  return b;
+}
+
+let solverAsked = false;
+
+/** Composite folds animate with the bar-and-hinge solver, loaded on first use; until it answers they cross-fade. */
+function askSolver(): void {
+  if (solverAsked) return;
+  solverAsked = true;
+  import('../solver/player').then((m) => setSolverAnimator(m.frameAnimator)).catch(() => undefined);
+}
+
+export function mountPlayer(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mounted {
+  askSolver();
+  const props = (rawProps ?? {}) as PlayerProps;
+  const root = h('div', { class: 'fold-player' });
+  el.append(root);
+  root.append(h('p', { class: 'muted small' }, t(T.loading)));
+  let inner: { dispose(): void; describe(): string } | null = null;
+  let disposed = false;
+  findModel(props)
+    .then((model) => {
+      if (disposed) return;
+      const tl = timeline(model, props.alternative);
+      root.replaceChildren();
+      inner = buildPlayer(root, model, tl, props, ctx);
+    })
+    .catch((e: Error) => {
+      if (disposed) return;
+      root.replaceChildren(h('p', { class: 'err' }, e.message));
+    });
+  return {
+    dispose() {
+      disposed = true;
+      inner?.dispose();
+      root.remove();
+    },
+    describe: () => inner?.describe() ?? '',
+  };
+}
+
+function buildPlayer(root: HTMLElement, model: ModelDef, tl: Timeline, props: PlayerProps, ctx: WidgetCtx): { dispose(): void; describe(): string } {
+  const mode = props.mode ?? 'diagram';
+  const exam = mode === 'exam' || !!ctx.exam;
+  const paint = paintOf(model);
+  const N = tl.steps.length;
+  const id = `fold-player-${++uid}`;
+  let build: BuildView | null = null;
+  const diagram = h('div', { class: 'fold-diagram' });
+  const buildHost = h('div', { class: 'fold-build-host' });
+  root.append(diagram, buildHost);
+
+  const openBuild = (from: number) => {
+    diagram.hidden = true;
+    buildHost.hidden = false;
+    if (!build) build = new BuildView(buildHost, model, tl, { id, exam, learn: mode === 'learn', paint, ctx, onBack: mode === 'build' || mode === 'learn' ? null : closeBuild });
+    build.goTo(Math.max(0, Math.min(N, from)));
+    build.focus();
+  };
+  const closeBuild = () => {
+    buildHost.hidden = true;
+    diagram.hidden = false;
+  };
+
+  // The diagram sheet: every step as a 2D drawing with its text.
+  const head = h('div', { class: 'fold-diagram-head' }, h('h3', { class: 'fold-title' }, t(model.title)), btn(T.watch, 'primary', () => openBuild(props.start ?? 0)));
+  const list = h('ol', { class: 'fold-steps' });
+  diagram.append(head, list);
+  const describer = stepDescriber();
+  const renderer = stepRenderer();
+  tl.steps.forEach((s, i) => {
+    const pic = h('div', { class: 'fold-step-pic' });
+    pic.append(stateSvg(s.before, paint, { marks: s.plans.flatMap((p) => p.marks) }));
+    const li = h(
+      'li',
+      { class: 'fold-step' },
+      h('span', { class: 'fold-step-no', 'aria-hidden': 'true' }, String(i + 1)),
+      pic,
+      h('p', { class: 'fold-say' }, exam ? '' : t(s.def.say)),
+      s.def.check && !exam ? h('p', { class: 'fold-check muted small' }, `${t(T.check)}: ${t(s.def.check)}`) : null,
+      btn(T.watchFrom, 'ghost', () => openBuild(i)),
+    );
+    li.setAttribute('aria-label', t(T.stepOf(i + 1, N)));
+    list.append(li);
+    renderer.then((r) => {
+      if (!r) return;
+      try {
+        const out = r(tl, i, { lang: lang() });
+        if (typeof out === 'string') pic.innerHTML = out;
+        else pic.replaceChildren(out);
+        li.classList.add('fold-step-drawn');
+      } catch {
+        /* keep the plain still */
+      }
+    });
+    describer.then((d) => {
+      const txt = describeText(d, s);
+      if (txt) li.append(h('p', { class: 'fold-describe visually-hidden' }, txt));
+    });
+  });
+  const fin = h('li', { class: 'fold-step fold-step-final' }, h('span', { class: 'fold-step-no', 'aria-hidden': 'true' }, '✓'), h('div', { class: 'fold-step-pic' }, stateSvg(tl.final, paint)), h('p', { class: 'fold-say' }, t(T.done)));
+  list.append(fin);
+
+  // A modular model: the steps above fold one unit; the assembly of all units follows in fold.assembly.
+  let assembly: Mounted | null = null;
+  if (model.units) {
+    const host = h('div', { class: 'fold-assembly-host' });
+    root.append(host);
+    assemblyWidget().then((w) => {
+      if (w) assembly = w.mount(host, { model: model.id, modelDef: model, mode: exam ? 'task' : 'watch' }, ctx);
+    });
+  }
+
+  if (mode === 'build' || mode === 'learn') openBuild(props.start ?? 0);
+  else buildHost.hidden = true;
+
+  return {
+    dispose() {
+      build?.dispose();
+      assembly?.dispose();
+    },
+    describe: () => (build && !buildHost.hidden ? build.describe() : `${t(model.title)}: ${t(T.stepOf(N, N))}`),
+  };
+}
+
+interface BuildOpts {
+  id: string;
+  exam: boolean;
+  learn: boolean;
+  paint: ReturnType<typeof paintOf>;
+  ctx: WidgetCtx;
+  onBack: (() => void) | null;
+}
+
+/** The build mode: the 3D stage with «Дальше» and «Назад», the scrubber, the view toggles and the step text. */
+class BuildView {
+  private tl: Timeline;
+  private stage: Stage;
+  private t = 0;
+  private goal = 0;
+  private playing = false;
+  private speed = 1;
+  private raf = 0;
+  private last = 0;
+  private creaseOn = false;
+  private shownStep = -2;
+  private el: HTMLElement;
+  private slider: HTMLInputElement;
+  private counter: HTMLElement;
+  private say: HTMLElement;
+  private check: HTMLElement;
+  private desc: HTMLElement;
+  private pic: HTMLElement;
+  private self: HTMLElement;
+  private selfMounted: { dispose(): void } | null = null;
+  private playBtn: HTMLButtonElement;
+  private behindBtn: HTMLButtonElement;
+  private xrayBtn: HTMLButtonElement;
+  private creaseBtn: HTMLButtonElement;
+  private legend: HTMLElement;
+  private o: BuildOpts;
+  private onKey: (e: KeyboardEvent) => void;
+
+  constructor(host: HTMLElement, _model: ModelDef, tl: Timeline, o: BuildOpts) {
+    this.tl = tl;
+    this.o = o;
+
+    const N = tl.steps.length;
+    this.stage = new Stage({ paint: o.paint, label: t(T.stage) });
+    this.stage.canvas.setAttribute('aria-describedby', `${o.id}-text`);
+    this.slider = h('input', { type: 'range', min: 0, max: N, step: 0.01, value: 0, class: 'fold-scrub', 'aria-label': t(T.scrub) }) as HTMLInputElement;
+    this.slider.addEventListener('input', () => {
+      this.stop();
+      this.setT(Number(this.slider.value));
+    });
+    this.counter = h('span', { class: 'fold-counter', 'aria-live': 'polite' });
+    this.playBtn = btn(T.play, 'fold-play', () => (this.playing ? this.stop() : this.play()));
+    const speed = h('select', { class: 'fold-speed', 'aria-label': t(T.speed) }) as HTMLSelectElement;
+    for (const v of [0.5, 1, 2]) speed.append(h('option', { value: v, selected: v === 1 }, `×${String(v).replace('.', lang() === 'ru' ? ',' : '.')}`));
+    speed.addEventListener('change', () => (this.speed = Number(speed.value)));
+    const bar = h(
+      'div',
+      { class: 'fold-bar' },
+      h('div', { class: 'fold-bar-row' }, btn(T.prev, '', () => this.back()), btn(T.next, 'primary', () => this.next()), this.counter),
+      h('div', { class: 'fold-bar-row' }, this.playBtn, speed, this.slider),
+    );
+    this.behindBtn = btn(T.behind, 'ghost', () => this.toggleBehind());
+    this.xrayBtn = btn(T.xray, 'ghost', () => this.toggleXray());
+    this.creaseBtn = btn(T.creases, 'ghost', () => this.toggleCreases());
+    for (const b of [this.behindBtn, this.xrayBtn, this.creaseBtn]) b.setAttribute('aria-pressed', 'false');
+    this.legend = h(
+      'div',
+      { class: 'fold-legend', hidden: true },
+      h('dl', {}, ...LEGEND.flatMap(([k, v]) => [h('dt', {}, typeof k === 'string' ? k : t(k)), h('dd', {}, t(v))])),
+      h('p', { class: 'small' }, t(T.creaseView)),
+    );
+    const legendBtn = btn(T.legend, 'ghost', () => {
+      this.legend.hidden = !this.legend.hidden;
+      legendBtn.setAttribute('aria-expanded', String(!this.legend.hidden));
+    });
+    legendBtn.setAttribute('aria-expanded', 'false');
+    const tools = h(
+      'div',
+      { class: 'fold-tools' },
+      this.behindBtn,
+      this.xrayBtn,
+      this.creaseBtn,
+      btn({ ru: '+', en: '+' }, 'ghost fold-zoom', () => this.stage.zoomBy(1.25), T.zoomIn),
+      btn({ ru: '−', en: '−' }, 'ghost fold-zoom', () => this.stage.zoomBy(0.8), T.zoomOut),
+      btn(T.reset, 'ghost', () => this.resetView()),
+      legendBtn,
+      o.onBack ? btn(T.toDiagram, 'ghost', o.onBack) : null,
+    );
+    this.say = h('p', { class: 'fold-say' });
+    this.check = h('p', { class: 'fold-check small' });
+    this.desc = h('p', { class: 'fold-describe muted small' });
+    this.pic = h('div', { class: 'fold-step-pic fold-step-pic-small' });
+    this.self = h('div', { class: 'fold-selfcheck-host' });
+    const text = h('div', { class: 'fold-text', id: `${o.id}-text` }, this.say, this.check, this.desc);
+    this.el = h('div', { class: 'fold-build', tabindex: '-1' }, bar, this.stage.el, tools, this.legend, h('div', { class: 'fold-under' }, text, this.pic), this.self);
+    host.append(this.el);
+    this.stage.frameOn([tl.start]);
+    this.onKey = (e) => this.key(e);
+    this.el.addEventListener('keydown', this.onKey);
+    this.render();
+  }
+
+  focus(): void {
+    this.el.focus({ preventScroll: true });
+  }
+
+  describe(): string {
+    return [this.counter.textContent, this.say.textContent, this.check.textContent, this.desc.textContent].filter(Boolean).join(' ');
+  }
+
+  /** Jump to the state after `k` steps. */
+  goTo(k: number): void {
+    this.stop();
+    this.setT(k);
+  }
+
+  next(): void {
+    const N = this.tl.steps.length;
+    const base = this.goal > this.t ? Math.ceil(this.goal) : Math.floor(this.t + 1e-9);
+    const target = Math.min(N, base + 1);
+    if (calm()) return this.setT(target);
+    this.playing = false;
+    this.animateTo(target);
+  }
+
+  back(): void {
+    const base = this.goal < this.t ? Math.floor(this.goal) : Math.ceil(this.t - 1e-9);
+    const target = Math.max(0, base - 1);
+    // Going back is a quick rewind, never a slow animation.
+    this.stop();
+    this.setT(target);
+  }
+
+  play(): void {
+    const N = this.tl.steps.length;
+    if (this.t >= N) this.setT(0);
+    if (calm()) return this.setT(N);
+    this.playing = true;
+    this.playBtn.textContent = t(T.pause);
+    this.animateTo(N);
+  }
+
+  stop(): void {
+    this.playing = false;
+    this.goal = this.t;
+    this.playBtn.textContent = t(T.play);
+    if (this.raf) cancelAnimationFrame(this.raf);
+    this.raf = 0;
+  }
+
+  private animateTo(goal: number): void {
+    this.goal = goal;
+    if (this.raf) return;
+    this.last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - this.last) / 1000);
+      this.last = now;
+      const i = Math.min(this.tl.steps.length - 1, Math.max(0, Math.floor(this.t)));
+      const rate = (this.speed / stepDuration(this.tl.steps[i])) * dt;
+      const d = this.goal - this.t;
+      const nt = Math.abs(d) <= rate ? this.goal : this.t + Math.sign(d) * rate;
+      this.setT(nt);
+      if (nt !== this.goal) this.raf = requestAnimationFrame(tick);
+      else {
+        this.raf = 0;
+        if (this.playing) this.stop();
+      }
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+
+  private setT(v: number): void {
+    const N = this.tl.steps.length;
+    this.t = Math.max(0, Math.min(N, v));
+    if (!this.raf) this.goal = this.t;
+    this.slider.value = String(this.t);
+    this.render();
+  }
+
+  private render(): void {
+    const N = this.tl.steps.length;
+    const i = Math.floor(this.t + 1e-9);
+    const atRest = Math.abs(this.t - Math.round(this.t)) < 1e-9;
+    // The step being folded, or the next one to fold when the paper is at rest.
+    const cur = atRest ? Math.round(this.t) : i;
+    const step: TimelineStep | undefined = this.tl.steps[Math.min(cur, N - 1)];
+    if (this.creaseOn) {
+      const s = cur >= N ? this.tl.final : atRest && cur > 0 ? this.tl.steps[cur - 1].after : step.after;
+      this.stage.showCreases(s, atRest && cur > 0 ? cur - 1 : cur);
+    } else this.stage.show(frameAt(this.tl, this.t));
+    if (step) this.stage.frameOn([step.before, step.after]);
+    if (cur !== this.shownStep) {
+      this.shownStep = cur;
+      this.showText(cur, atRest);
+    }
+  }
+
+  private showText(cur: number, atRest: boolean): void {
+    const N = this.tl.steps.length;
+    const exam = this.o.exam;
+    if (cur >= N) {
+      this.counter.textContent = t(T.stepOf(N, N));
+      this.say.textContent = t(T.done);
+      const lastCheck = this.tl.steps[N - 1]?.def.check;
+      this.check.textContent = lastCheck && !exam ? `${t(T.check)}: ${t(lastCheck)}` : '';
+      this.desc.textContent = '';
+      this.pic.replaceChildren(stateSvg(this.tl.final, this.o.paint));
+      this.mountSelfcheck(N - 1);
+      return;
+    }
+    const step = this.tl.steps[cur];
+    this.counter.textContent = t(T.stepOf(cur + 1, N));
+    this.say.textContent = exam ? '' : cur === 0 && atRest && this.t === 0 ? `${t(T.start)} ${t(step.def.say)}` : t(step.def.say);
+    const prevCheck = atRest && cur > 0 ? this.tl.steps[cur - 1].def.check : step.def.check;
+    this.check.textContent = prevCheck && !exam ? `${t(T.check)}: ${t(prevCheck)}` : '';
+    this.desc.textContent = '';
+    stepDescriber().then((d) => {
+      if (this.shownStep === cur) this.desc.textContent = describeText(d, step);
+    });
+    this.pic.replaceChildren(stateSvg(step.before, this.o.paint, { marks: step.plans.flatMap((p) => p.marks) }));
+    stepRenderer().then((r) => {
+      if (!r || this.shownStep !== cur) return;
+      try {
+        const out = r(this.tl, cur, { lang: lang(), hideResult: true });
+        if (typeof out === 'string') this.pic.innerHTML = out;
+        else this.pic.replaceChildren(out);
+      } catch {
+        /* keep the plain still */
+      }
+    });
+    if (atRest && cur > 0) this.mountSelfcheck(cur - 1);
+    else this.unmountSelfcheck();
+  }
+
+  private mountSelfcheck(stepIndex: number): void {
+    this.unmountSelfcheck();
+    if (!this.o.learn || this.o.exam) return;
+    selfcheckMount().then((mount) => {
+      if (!mount || this.shownStep - 1 !== stepIndex) return;
+      this.selfMounted = mount(this.self, this.tl, stepIndex, this.o.ctx);
+    });
+  }
+
+  private unmountSelfcheck(): void {
+    this.selfMounted?.dispose();
+    this.selfMounted = null;
+    this.self.replaceChildren();
+  }
+
+  private toggleBehind(): void {
+    this.stage.turnOver();
+    const b = this.stage.behind;
+    this.behindBtn.textContent = t(b ? T.front : T.behind);
+    this.behindBtn.setAttribute('aria-pressed', String(b));
+  }
+
+  private toggleXray(): void {
+    this.stage.setXray(!this.stage.xray);
+    this.xrayBtn.setAttribute('aria-pressed', String(this.stage.xray));
+  }
+
+  private toggleCreases(): void {
+    this.creaseOn = !this.creaseOn;
+    this.creaseBtn.textContent = t(this.creaseOn ? T.refold : T.creases);
+    this.creaseBtn.setAttribute('aria-pressed', String(this.creaseOn));
+    this.stage.canvas.setAttribute('aria-label', t(this.creaseOn ? T.creaseView : T.stage));
+    this.render();
+  }
+
+  private resetView(): void {
+    this.stage.resetView();
+    this.behindBtn.textContent = t(T.behind);
+    this.behindBtn.setAttribute('aria-pressed', 'false');
+  }
+
+  private key(e: KeyboardEvent): void {
+    const tag = (e.target as HTMLElement).tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (e.ctrlKey || e.metaKey) return;
+    const k = e.key;
+    let used = true;
+    if (e.altKey && k.startsWith('Arrow')) {
+      const s = 0.2;
+      if (k === 'ArrowLeft') this.stage.orbit(-s, 0);
+      else if (k === 'ArrowRight') this.stage.orbit(s, 0);
+      else if (k === 'ArrowUp') this.stage.orbit(0, -s);
+      else this.stage.orbit(0, s);
+    } else if (k === 'ArrowRight' && e.shiftKey) {
+      this.stop();
+      this.setT(this.t + 0.1);
+    } else if (k === 'ArrowLeft' && e.shiftKey) {
+      this.stop();
+      this.setT(this.t - 0.1);
+    } else if (k === 'ArrowRight') this.next();
+    else if (k === 'ArrowLeft') this.back();
+    else if (k === ' ') this.playing ? this.stop() : this.play();
+    else if (k === '+' || k === '=') this.stage.zoomBy(1.25);
+    else if (k === '-' || k === '_') this.stage.zoomBy(0.8);
+    else if (k === 't' || k === 'T' || k === 'е' || k === 'Е') this.toggleBehind();
+    else if (k === 'x' || k === 'X' || k === 'ч' || k === 'Ч') this.toggleXray();
+    else if (k === 'c' || k === 'C' || k === 'с' || k === 'С') this.toggleCreases();
+    else if (k === '0') this.resetView();
+    else if (k === '?') {
+      this.legend.hidden = !this.legend.hidden;
+    } else used = false;
+    if (used) e.preventDefault();
+  }
+
+  dispose(): void {
+    this.stop();
+    this.unmountSelfcheck();
+    this.el.removeEventListener('keydown', this.onKey);
+    this.stage.dispose();
+    this.el.remove();
+  }
+}
+
+export const widget: WidgetReg = { id: 'fold.player', mount: mountPlayer };

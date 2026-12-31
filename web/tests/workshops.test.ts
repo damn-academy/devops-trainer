@@ -23,12 +23,12 @@ afterEach(() => {
 describe('categories', () => {
   it('gives every product a known category', () => {
     const ids = CATEGORIES.map((c) => c.id);
-    expect(ids).toEqual(['infra', 'tools', 'business', 'languages', 'text-media', 'science']);
+    expect(ids).toEqual(['infra', 'tools', 'business', 'languages', 'text-media', 'arts', 'science']);
     for (const p of PRODUCTS) expect(ids, p.id).toContain(p.category);
   });
 
   it('groups products in category order', () => {
-    expect(catalogGroups(PRODUCTS).map((g) => g.category)).toEqual(['infra', 'tools', 'business', 'languages', 'text-media', 'science']);
+    expect(catalogGroups(PRODUCTS).map((g) => g.category)).toEqual(['infra', 'tools', 'business', 'languages', 'text-media', 'arts', 'science']);
   });
 });
 

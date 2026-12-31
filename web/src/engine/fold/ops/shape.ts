@@ -1,0 +1,225 @@
+// Non-flat shaping (§5.3): the 3D pose of a model after its last flat step.
+//
+// A pose is a solve of the bar-and-hinge solver (../solver) that starts from
+// the flat-folded state, with every fold angle where the state has it, and
+// changes the targets the shapings name:
+//
+//   spread(flap, angle)   the folds on the flap's hinge open by `angle` degrees
+//   open(region, angle)   every fold inside the region opens by `angle` degrees
+//   inflate()             every fold opens to 55 % of its angle (a blown-up box or balloon)
+//   bend(line, angle)     a new crease along the line through all layers, bent by `angle`
+//                         degrees towards the viewer (negative: away)
+//   curl(flap|region, radius)  six parallel bends across the flap, so it curls with that radius
+//   twist(region, deg)    the region turns by `deg` about its axis after the solve
+//   sim (R-P8-4)          the crease pattern folds from the flat sheet to `percent` of its
+//                         fold angles (every crease or the tagged ones, with `assign` overrides)
+//
+// The solver runs only when shaping is asked for: import this module lazily.
+
+import type { FlatState, LineRef, Shaping, ShapingSim, Vec2 } from '../types';
+import { faceAffines, rebuild } from '../state';
+import { resolveLine } from '../resolve';
+import { applyA, clipLineToConvex, interiorPoint, invertA, pointInPolygon, side, type Line } from '../geom';
+import { Sim } from '../solver/core';
+import { anglesIn, foldedPose, simInput, stateMesh } from '../solver/mesh';
+import { solvePose, type Pose } from '../solver';
+
+export type { ShapingSim } from '../types';
+
+export type AnyShaping = Shaping | ShapingSim;
+
+export interface ShapedPose extends Pose {
+  /** The state the pose is built on (with the creases bend and curl added). */
+  state: FlatState;
+}
+
+const DEG = Math.PI / 180;
+
+/** Faces of the state inside a flap or region tag. */
+export function facesOfTag(s: FlatState, name: string | undefined): Set<number> {
+  const out = new Set<number>();
+  if (!name) return out;
+  const tag = s.tags[name];
+  if (!tag || (tag.kind !== 'flap' && tag.kind !== 'region')) throw new Error(`shaping: no flap or region tagged "${name}"`);
+  s.FV.forEach((F, f) => {
+    const q = interiorPoint(F.map((v) => s.V[v]));
+    if (tag.polys.some((poly) => pointInPolygon(q, poly))) out.add(f);
+  });
+  return out;
+}
+
+/** Adds a crease along a folded line through every layer (a bend line), returning the new state. */
+function addLine(s: FlatState, l: Line, only?: Set<number>, tag?: string): FlatState {
+  const aff = faceAffines(s);
+  const added = s.FV.flatMap((F, f) => {
+    if (only && only.size && !only.has(f)) return [];
+    const folded = F.map((v) => s.Vf[v]);
+    const seg = clipLineToConvex(l, folded);
+    if (!seg) return [];
+    const inv = invertA(aff[f]);
+    const a = applyA(inv, seg[0]);
+    const b = applyA(inv, seg[1]);
+    if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6) return [];
+    return [{ a, b, as: 'F' as const, step: s.step, tag }];
+  });
+  if (!added.length) return s;
+  const anchor = interiorPoint(s.FV[0].map((v) => s.V[v]));
+  return rebuild(s, [...s.creases, ...added], { anchor, step: s.step });
+}
+
+/** Direction from a flap's hinge to its tip in the folded frame, and its length. */
+function flapAxis(s: FlatState, faces: Set<number>, tip?: Vec2): { base: Vec2; dir: Vec2; len: number } {
+  const aff = faceAffines(s);
+  const pts: Vec2[] = [];
+  for (const f of faces) for (const v of s.FV[f]) pts.push(s.Vf[v]);
+  const tipF = tip ? applyA(aff[[...faces][0]], tip) : pts[0];
+  // The hinge is the part of the flap farthest from the tip.
+  let far = pts[0];
+  let best = -1;
+  for (const p of pts) {
+    const d = Math.hypot(p[0] - tipF[0], p[1] - tipF[1]);
+    if (d > best) {
+      best = d;
+      far = p;
+    }
+  }
+  const len = best || 1;
+  return { base: far, dir: [(tipF[0] - far[0]) / len, (tipF[1] - far[1]) / len], len };
+}
+
+/** The 3D pose of a flat state after the given shapings. */
+export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
+  const sim = shaping.find((x): x is ShapingSim => x.kind === 'sim');
+  if (sim) {
+    const pose = solvePose(s0, { creases: sim.creases, percent: sim.percent, assign: sim.assign });
+    return { ...pose, state: s0 };
+  }
+  let s = s0;
+  // Bend lines become creases first, so the mesh has hinges there.
+  const bends: { line: Line; deg: number }[] = [];
+  for (const sh of shaping as Shaping[]) {
+    if (sh.kind === 'bend') {
+      if (!sh.line) throw new Error('shaping bend needs a line');
+      const line = resolveLine(s, sh.line as LineRef);
+      s = addLine(s, line);
+      bends.push({ line, deg: sh.angle ?? 90 });
+    } else if (sh.kind === 'curl') {
+      const faces = facesOfTag(s, sh.flap ?? sh.region);
+      const tag = s.tags[(sh.flap ?? sh.region)!];
+      const ax = flapAxis(s, faces, tag?.kind === 'flap' ? tag.tip : undefined);
+      const r = sh.radius ?? 0.2;
+      const k = 6;
+      for (let i = 1; i <= k; i++) {
+        const at: Vec2 = [ax.base[0] + (ax.dir[0] * ax.len * i) / (k + 1), ax.base[1] + (ax.dir[1] * ax.len * i) / (k + 1)];
+        const line: Line = { p: at, d: [-ax.dir[1], ax.dir[0]] };
+        s = addLine(s, line, facesOfTag(s, sh.flap ?? sh.region));
+        bends.push({ line, deg: ((ax.len / (k + 1)) / r) / DEG });
+      }
+    }
+  }
+  const mesh = stateMesh(s);
+  const start = foldedPose(s, mesh);
+  const theta0 = anglesIn(s, mesh);
+  const target = Float64Array.from(theta0);
+  const faceL = (h: number) => s.EF[mesh.edge[h]][0];
+  const faceR = (h: number) => s.EF[mesh.edge[h]][1];
+  const openBy = (h: number, deg: number) => {
+    const t = theta0[h];
+    if (!t) return;
+    target[h] = Math.sign(t) * Math.max(0, Math.abs(t) - deg * DEG);
+  };
+  for (const sh of shaping as Shaping[]) {
+    switch (sh.kind) {
+      case 'spread': {
+        const faces = facesOfTag(s, sh.flap ?? sh.region);
+        mesh.hinges.forEach((_, h) => {
+          if (faces.has(faceL(h)) !== faces.has(faceR(h))) openBy(h, sh.angle ?? 60);
+        });
+        break;
+      }
+      case 'open': {
+        const faces = facesOfTag(s, sh.region ?? sh.flap);
+        mesh.hinges.forEach((_, h) => {
+          if (faces.has(faceL(h)) && faces.has(faceR(h))) openBy(h, sh.angle ?? 60);
+        });
+        break;
+      }
+      case 'inflate':
+        mesh.hinges.forEach((_, h) => {
+          target[h] = theta0[h] * 0.55;
+        });
+        break;
+      default:
+        break;
+    }
+  }
+  // Bends: valley as the viewer sees it, so the sign depends on which side of the paper faces up.
+  for (const b of bends) {
+    mesh.hinges.forEach((hg, h) => {
+      const p = s.Vf[hg.a], q = s.Vf[hg.b];
+      if (Math.abs(side(b.line, p)) > 1e-7 || Math.abs(side(b.line, q)) > 1e-7) return;
+      if (theta0[h]) return;
+      const f = faceL(h);
+      const towardViewer = b.deg >= 0;
+      const valleyInPaper = s.up[f] === towardViewer;
+      target[h] = (valleyInPaper ? -1 : 1) * Math.min(Math.abs(b.deg), 179) * DEG;
+    });
+  }
+  // Keep a little gap at full folds so stacked layers stay apart.
+  for (let h = 0; h < target.length; h++) target[h] = Math.max(-Math.PI * 0.985, Math.min(Math.PI * 0.985, target[h]));
+  const sim2 = new Sim(simInput(mesh, start, theta0));
+  for (let k = 1; k <= 8; k++) {
+    for (let h = 0; h < target.length; h++) sim2.setTarget(h, theta0[h] + ((target[h] - theta0[h]) * k) / 8);
+    sim2.run(600, 1e-4, 150);
+  }
+  sim2.run(1500, 5e-5, 150);
+  const positions = Float32Array.from(sim2.pos);
+  for (const sh of shaping as Shaping[]) if (sh.kind === 'twist') twistRegion(s, mesh.paper, positions, sh);
+  return {
+    positions,
+    tris: mesh.tris,
+    faceOf: mesh.faceOf,
+    vertexCount: s.V.length,
+    paper: mesh.paper,
+    strain: sim2.strain(),
+    angleError: sim2.angleError(),
+    steps: sim2.steps,
+    state: s,
+  };
+}
+
+/** Turns the vertices of a region about its own axis (hinge → tip) by `deg`. */
+function twistRegion(s: FlatState, paper: Vec2[], pos: Float32Array, sh: Shaping): void {
+  const name = sh.region ?? sh.flap;
+  const tag = name ? s.tags[name] : undefined;
+  if (!tag || (tag.kind !== 'flap' && tag.kind !== 'region')) throw new Error(`shaping twist: no flap or region tagged "${name}"`);
+  const inside = paper.map((p) => tag.polys.some((poly) => pointInPolygon(p, poly)));
+  const idx = inside.flatMap((b, i) => (b ? [i] : []));
+  if (idx.length < 2) return;
+  // Axis: from the region's vertex nearest to the rest of the sheet to its farthest vertex.
+  const c = [0, 0, 0];
+  for (const i of idx) for (let k = 0; k < 3; k++) c[k] += pos[3 * i + k] / idx.length;
+  let far = idx[0];
+  let fd = -1;
+  for (const i of idx) {
+    const d = (pos[3 * i] - c[0]) ** 2 + (pos[3 * i + 1] - c[1]) ** 2 + (pos[3 * i + 2] - c[2]) ** 2;
+    if (d > fd) {
+      fd = d;
+      far = i;
+    }
+  }
+  const ax = [pos[3 * far] - c[0], pos[3 * far + 1] - c[1], pos[3 * far + 2] - c[2]];
+  const al = Math.sqrt(ax[0] ** 2 + ax[1] ** 2 + ax[2] ** 2) || 1;
+  const [ux, uy, uz] = [ax[0] / al, ax[1] / al, ax[2] / al];
+  const th = (sh.deg ?? sh.angle ?? 30) * DEG;
+  const co = Math.cos(th), si = Math.sin(th);
+  for (const i of idx) {
+    const x = pos[3 * i] - c[0], y = pos[3 * i + 1] - c[1], z = pos[3 * i + 2] - c[2];
+    const d = ux * x + uy * y + uz * z;
+    // Rodrigues' rotation formula.
+    const cx = uy * z - uz * y, cy = uz * x - ux * z, cz = ux * y - uy * x;
+    pos[3 * i] = c[0] + x * co + cx * si + ux * d * (1 - co);
+    pos[3 * i + 1] = c[1] + y * co + cy * si + uy * d * (1 - co);
+    pos[3 * i + 2] = c[2] + z * co + cz * si + uz * d * (1 - co);
+  }
+}

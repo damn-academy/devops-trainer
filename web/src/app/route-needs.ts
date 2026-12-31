@@ -73,6 +73,9 @@ export function routeNeeds(r: Route, lookup: NeedLookup): Need {
     case 'block':
     case 'placement':
       return { kind: 'blocks', blocks: [r.id] };
+    case 'origami':
+      // The catalogue and the model pages need the course block, which brings the fold widgets.
+      return { kind: 'blocks', blocks: ['origami'] };
     case 'lesson': {
       const block = lookup.lessonBlock(r.id);
       return block ? { kind: 'blocks', blocks: [block] } : { kind: 'all' };
