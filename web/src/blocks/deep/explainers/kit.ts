@@ -380,11 +380,18 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       return { label: t(a.label), run: () => act(a) };
     }
     if (kind === 'knob') {
-      const [id, raw] = rest.split('=');
+      // `knob:ax=2;ay=1`: a drag that sets two knobs at once (a point on a plane); the first is the change, the rest come with it.
+      const parts = rest.split(';').map((x) => x.split('='));
+      const valueOf = (k: Knob, raw: string | undefined): Val => (raw === undefined ? p[k.id] : k.kind === 'range' ? Number(raw) : k.kind === 'toggle' ? raw === 'true' : raw);
+      const [id, raw] = parts[0];
       const k = scene.knobs.find((x) => x.id === id && !x.hidden);
       if (!k) return null;
-      const value: Val = raw === undefined ? p[id] : k.kind === 'range' ? Number(raw) : k.kind === 'toggle' ? raw === 'true' : raw;
-      return { label: t(k.label), run: () => api.change({ kind: 'param', id, value }) };
+      const patch: Params = {};
+      for (const [pid, praw] of parts.slice(1)) {
+        const pk = scene.knobs.find((x) => x.id === pid && !x.hidden);
+        if (pk) patch[pid] = valueOf(pk, praw);
+      }
+      return { label: t(k.label), run: () => api.change({ kind: 'param', id, value: valueOf(k, raw) }, parts.length > 1 ? patch : undefined) };
     }
     return null;
   };
