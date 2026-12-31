@@ -56,8 +56,13 @@ export type LineRef =
   | { k: 'now'; a: Vec2; b: Vec2 };
 
 /** Which layers an operation takes (§4.1). */
-/** Layers a fold takes at its moving point: the top one, the top n, the bottom n (back flaps), a tagged flap, the backmost one, or all. */
-export type LayerSel = 'all' | 'top' | { top: number } | { bottom: number } | { flap: string } | { behind: true };
+/**
+ * Layers a fold takes at its moving point: the top one, the top n, the bottom n (back
+ * flaps), a tagged flap, the backmost one, or all. 'page' is a book fold: the layer
+ * under the moving point and every layer that lies over it on the moving side, so the
+ * whole page of a flap stack turns about the spine.
+ */
+export type LayerSel = 'all' | 'top' | 'page' | { top: number } | { bottom: number } | { flap: string } | { behind: true };
 
 /** What a tag names (§4.1). */
 export type TagSelector =
