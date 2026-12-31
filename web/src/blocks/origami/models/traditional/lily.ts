@@ -40,7 +40,7 @@ export const petalsDownSteps = () => [
   ),
   st(
     [pageRight(), pageRight()],
-    ['Переложите две страницы слева направо: сверху окажется следующая грань с поднятым клапаном.', 'Turn two pages from left to right: the next face with its flap still up comes to the top.'],
+    ['Переложите две страницы слева направо, и сверху окажется следующая грань с поднятым клапаном.', 'Turn two pages from left to right: the next face with its flap still up comes to the top.'],
     ['Сверху снова лежит клапан, который смотрит вверх.', 'A flap pointing up lies on top again.'],
   ),
   st(petalDown, ['Опустите и этот клапан.', 'Fold this flap down too.'], ['На этой стороне оба верхних клапана смотрят вниз.', 'On this side both top flaps now point down.']),
@@ -84,7 +84,7 @@ export const lily: ModelDef = {
     st(
       rotate({ deg: 180 }),
       [
-        'Поверните модель узким концом вверх: четыре узких клапана станут лепестками. Отведите каждый лепесток от середины и закрутите его наружу, намотав на круглый карандаш, а потом осторожно снимите карандаш.',
+        'Поверните модель узким концом вверх, и четыре узких клапана станут лепестками. Отведите каждый лепесток от середины и закрутите его наружу, намотав на круглый карандаш, а потом осторожно снимите карандаш.',
         'Turn the model with the narrow end up: the four narrow flaps become the petals. Pull each petal away from the middle and curl it outward around a round pencil, then slide the pencil out carefully.',
       ],
       ['Четыре лепестка одинаковой длины расходятся от середины и закручены наружу, а внизу остался короткий острый конец.', 'Four petals of equal length spread from the middle and curl outward, and a short sharp point stays at the bottom.'],
