@@ -115,8 +115,8 @@ export function runnersRun(p: Params): Frame<RS>[] {
   const last = Math.max(...times);
   for (let k = 0; k < MARKS.length; k++) {
     const m = MARKS[k];
-    const fin = LANES.filter((l, i) => times[i] <= m);
-    const run = LANES.filter((l, i) => times[i] > m);
+    const fin = LANES.filter((_l, i) => times[i] <= m);
+    const run = LANES.filter((_l, i) => times[i] > m);
     const names = (ls: LaneId[]) => ls.map((l) => laneLabel(l, c[l]));
     const join = (bs: Bi[]) => bi(bs.map((b) => b.ru).join(', '), bs.map((b) => b.en).join(', '));
     frames.push({
