@@ -3,6 +3,7 @@ import type { ModelDef } from '../../../../engine/fold/types';
 import { valley, mountain } from '../../../../engine/fold/ops';
 import { O1 } from '../../../../engine/fold/axioms';
 import { P, L } from '../../../../engine/fold/refs';
+import { chinToTop, flapAcross, triangleInside } from '../animals/_faces';
 
 // Captain Soot: a pirate captain of an imaginary harbour town.
 // Recognisable by the black hat cocked to one side with its front point over one eye and the black beard,
@@ -70,12 +71,60 @@ const portrait = [
   },
 ];
 
+/**
+ * The head of the main version (third pass): the triangle with black outside; the white inside
+ * is uncovered as the face, the point of the white triangle folds back at a slant as the strap
+ * and the patch over one eye, and the back chin comes forward as the black beard.
+ */
+const head = [
+  triangleInside('белой', 'white'),
+  chinToTop(
+    'Поднимите подбородок только переднего слоя к середине верхнего края и прогладьте складку поперёк головы. Под чёрной шляпой появится белое лицо.',
+    'Lift the chin of the front layer only to the middle of the top edge and crease across the head. A white face appears under the black hat.',
+    'Вершина белого треугольника лежит точно в середине верхнего края, а задний слой внизу остался на месте.',
+    'The point of the white triangle lies exactly at the middle of the top edge, and the back layer below has stayed where it was.',
+  ),
+  {
+    do: [valley({ line: L.now([0.42, 0.38], [0.75, 0.24]), moving: P.paper(0.95, 0.03), layers: { top: 1 } })],
+    say: bi(
+      'Отогните вершину белого треугольника вниз и вправо косым сгибом, который идёт от точки чуть левее середины вниз к правой стороне лица. Чёрный уголок ляжет на правый глаз: это повязка с ремешком.',
+      'Fold the point of the white triangle down and to the right with a slanting fold that runs from a point just left of the middle down to the right side of the face. The black corner lies over the right eye: this is the patch with its strap.',
+    ),
+    check: bi(
+      'Через лицо наискосок идёт чёрный клин, он закрывает правый глаз, а левая половина лица осталась белой.',
+      'A black wedge runs across the face at a slant and covers the right eye, while the left half of the face is still white.',
+    ),
+  },
+  flapAcross(
+    -0.05,
+    [0.01, 0.985],
+    'Поднимите подбородок заднего слоя вперёд так, чтобы его вершина остановилась на трети высоты лица. Он покажет чёрную сторону и станет бородой.',
+    'Lift the chin of the back layer to the front so that its point stops a third of the way up the face. It shows its black side and becomes the beard.',
+    'Внизу лица торчит вверх чёрный треугольник бороды, а по бокам от него белеют щёки.',
+    'A black triangle of beard points up at the bottom of the face, with the white cheeks on either side of it.',
+  ),
+  {
+    do: [
+      mountain({ line: L.now([0.25, 0.5], [0, 0.25]), moving: P.now(-0.15, 0.48), layers: 'all' }),
+      mountain({ line: L.now([0.75, 0.5], [1, 0.25]), moving: P.now(1.15, 0.48), layers: 'all' }),
+    ],
+    say: bi(
+      'Отогните назад оба боковых угла через все слои косыми сгибами от верхнего края, на четверть его длины от каждого конца, к боковым сторонам. Чёрная шляпа станет треуголкой со скошенными полями. Капитан Сажа готов.',
+      'Fold both side corners behind through all the layers with slanting folds from the top edge, a quarter of its length in from each end, to the sides. The black hat becomes a cocked hat with slanting brims. Captain Soot is finished.',
+    ),
+    check: bi(
+      'Чёрная треуголка, под ней белое лицо с чёрной повязкой на правом глазу и чёрной бородой.',
+      'A black cocked hat, and under it a white face with a black patch over the right eye and a black beard.',
+    ),
+  },
+];
+
 export const captainSoot: ModelDef = {
   id: 'origami.model.captain-soot',
   title: bi('Капитан Сажа: портрет', 'Captain Soot: portrait'),
   blurb: bi(
-    'Пиратский капитан в чёрной шляпе, сбитой набок, с чёрной повязкой на глазу и узкой чёрной бородой клином: шесть шагов.',
-    'A pirate captain in a black hat cocked to one side, with a black patch over one eye and a narrow black wedge of beard: six steps.',
+    'Голова пиратского капитана в чёрной треуголке, с чёрной повязкой на глазу и чёрной бородой: пять шагов из треугольника.',
+    'The head of a pirate captain in a black cocked hat, with a black patch over one eye and a black beard: five steps from a triangle.',
   ),
   origin: {
     kind: 'course',
@@ -83,8 +132,8 @@ export const captainSoot: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Портрет делится на три полосы: два нижних угла, сложенных к середине, дают чёрную бороду клином, которую два отгиба назад делают уже лица, верхний край, опущенный всеми слоями, даёт чёрную шляпу, а между ними остаётся белая полоса лица. Левый угол шляпы складывается вниз через все слои, поэтому на лицо ложится чёрная сторона бумаги: это повязка на глазу, а шляпа заодно садится набок. Правый угол отогнут назад, и шляпа сужается кверху. Первая версия, по словам слепого зрителя, походила на заснеженную гору или пингвина, поэтому во втором проходе лицо, шляпа и борода разведены по отдельным полосам, а повязка получила собственный сгиб; в третьем проходе лицо стало шире, повязка крупнее, а борода уже; результат проверен рендером настоящего движка. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
-    'The portrait is split into three bands: the two bottom corners folded to the middle make a black wedge of beard, which two folds behind make narrower than the face, the top edge folded down through all the layers makes the black hat, and a white band of face remains between them. The left corner of the hat is folded down through all the layers, so the black side of the paper lands on the face: this is the eye patch, and the hat comes to sit askew at the same time. The right corner is folded behind, and the hat narrows towards the top. A blind viewer said the first version looked like a snowy mountain or a penguin, so the second pass gives the face, the hat and the beard separate bands and the eye patch a fold of its own; the third pass made the face wider, the eye patch larger and the beard narrower; the result was checked on a render of the real engine. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
+    'В третьем проходе основная версия переделана, потому что слепой зритель принял прежний портрет за чёрно-белый драгоценный камень или морду панды. Теперь голова складывается из треугольника чёрной стороной наружу, как головы зверей этого курса. Подбородок переднего слоя поднимается и открывает белое лицо под чёрной шляпой. Вершина белого треугольника отгибается обратно не прямо, а наискосок, поэтому чёрный клин ложится только на один глаз и читается как повязка с ремешком; у панды пятна симметричны, а у капитана повязка одна. Задний подбородок поднимается вперёд чёрной стороной и становится бородой, а боковые углы, отогнутые назад, превращают шляпу в треуголку. Узнаваемость проверена рендером настоящего движка в том виде, в каком его показывает каталог. Прежний портрет из трёх полос остался версией с подстриженной бородой. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
+    'In the third pass the main version was redesigned, because a blind viewer took the earlier portrait for a black and white gem or a panda\'s face. The head is now folded from a triangle with the black side outside, like the animal heads of this course. The chin of the front layer is lifted to show a white face under the black hat. The point of the white triangle is folded back at a slant rather than straight, so the black wedge lies over one eye only and reads as a patch with its strap; a panda has symmetrical patches, the captain has one. The back chin is lifted to the front with its black side out and becomes the beard, and the side corners folded behind turn the hat into a cocked hat. Recognisability was checked on a render of the real engine as the catalogue shows it. The earlier portrait in three bands remains as the version with a trimmed beard. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
   ),
   catalog: {
     hidden: true,
@@ -96,9 +145,9 @@ export const captainSoot: ModelDef = {
     techniques: ['origami.valley', 'origami.mountain', 'origami.colour-change'],
   },
   paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.black', back: 'paper.white', kinds: ['kami'] },
-  difficulty: 1,
-  minutes: 5,
-  steps: portrait,
+  difficulty: 2,
+  minutes: 6,
+  steps: head,
   alternatives: [
     {
       id: 'origami.model.captain-soot.v2',
@@ -108,8 +157,8 @@ export const captainSoot: ModelDef = {
         'The same captain with the tip of the beard folded behind, so the beard is shorter and broader.',
       ),
       note: bi(
-        'Семь шагов: к портрету добавляется сгиб назад через все слои бороды, и он должен пройти точно по горизонтали.',
-        'Seven steps: the portrait gains a fold behind through all the layers of the beard, and it must run exactly horizontally.',
+        'Прежний портрет из трёх полос в семь шагов: шляпа из верхнего края, борода из нижних углов и сгиб назад через все слои бороды, который должен пройти точно по горизонтали.',
+        'The earlier portrait in three bands, in seven steps: the hat from the top edge, the beard from the bottom corners, and a fold behind through all the layers of the beard, which must run exactly horizontally.',
       ),
       difficulty: 1,
       minutes: 7,
@@ -132,7 +181,7 @@ export const captainSoot: ModelDef = {
   ],
   final: { view: { yaw: 0, pitch: 15 } },
   expect: {
-    flat: { silhouette: /* sil:origami.model.captain-soot */ [[0.5, 0], [0.6933, 0.1933], [1, 0.6082], [1, 0.72], [0.7, 0.88], [0.28, 0.88], [0.0334, 0.563], [0.3067, 0.1933]], tol: 0.01 },
+    flat: { silhouette: /* sil:origami.model.captain-soot */ [[0.9786,0.2714],[0.75,0.5],[0.25,0.5],[0.0214,0.2714],[0.3429,-0.05],[0.6571,-0.05]], tol: 0.01 },
   },
 };
 
@@ -142,8 +191,8 @@ export const captainSootGallery = {
   name: bi('Капитан Сажа', 'Captain Soot'),
   archetype: bi('пират в треуголке с повязкой на глазу', 'a pirate in a cocked hat with an eye patch'),
   recognisedBy: bi(
-    'Пирата узнают по чёрной шляпе, сбитой набок, по чёрной повязке на глазу и по чёрной бороде под белым лицом.',
-    'The pirate is recognised by the black hat cocked to one side, the black patch over one eye and the black beard under the white face.',
+    'Пирата узнают по чёрной треуголке, по чёрной повязке на одном глазу и по чёрной бороде под белым лицом.',
+    'The pirate is recognised by the black cocked hat, the black patch over one eye and the black beard under the white face.',
   ),
   rightsCheck: bi(
     'У капитана нет черепа с костями, попугая, названного корабля и узнаваемого костюма какого-либо киношного или книжного пирата, а имя придумано для курса.',

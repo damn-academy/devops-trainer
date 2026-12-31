@@ -1,5 +1,7 @@
 // The cat face: a triangle with both side corners folded up as pointed ears
-// and the tip of the front layer folded up as the chin. Traditional (Gilad
+// and the tip of the front layer folded up as a white muzzle; the tip of
+// the back layer folds behind on the same line, so the chin is broad and
+// straight. Grey paper with the white muzzle reads as a cat, not a fox. Traditional (Gilad
 // database, "Cat face").
 //
 // An ear crease runs from the top edge at paper (0.1818, 0.8182) (frame
@@ -8,17 +10,17 @@
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { rotate, valley } from '../../../../engine/fold/ops';
+import { mountain, rotate, valley } from '../../../../engine/fold/ops';
 import { L, P } from '../../../../engine/fold/refs';
 import { st, traditional } from './_kit';
 
 export const catFace: ModelDef = {
   id: 'origami.model.cat-face',
   title: bi('Морда кошки', 'Cat face'),
-  blurb: bi('Морда с острыми ушами: те же три складки, что у собаки, только уши поднимаются вверх.', 'A face with pointed ears: the same three folds as the dog, only the ears go up.'),
+  blurb: bi('Серая кошачья морда с острыми ушами и белым носом: те же складки, что у собаки, только уши поднимаются вверх, а подбородок становится широким.', 'A grey cat face with pointed ears and a white nose: the same folds as the dog, only the ears go up and the chin becomes broad.'),
   origin: traditional('Традиционная модель без известного автора.', 'A traditional model with no known author.', []),
   catalog: { category: 'traditional', tags: ['cat', 'animal', 'face', 'first'], occasions: ['children'], sheets: 1, techniques: ['origami.valley'] },
-  paper: { shape: 'square', sizeCm: [10, 20], front: 'paper.orange', back: 'paper.white', kinds: ['kami'] },
+  paper: { shape: 'square', sizeCm: [10, 20], front: 'paper.grey', back: 'paper.white', kinds: ['kami'] },
   difficulty: 1,
   minutes: 5,
   steps: [
@@ -40,13 +42,18 @@ export const catFace: ModelDef = {
       ['Два уха одинаковой высоты, между ними прямой верхний край.', 'The two ears are the same height, with the straight top edge between them.'],
     ),
     st(
-      valley({ line: L.through(P.paper(0.85, 1), P.paper(1, 0.85)), moving: P.corner('tr') }),
-      ['Поднимите кончик переднего слоя внизу, и получится подбородок.', 'Fold up the tip of the front layer at the bottom: this is the chin.'],
-      ['Нижний кончик переднего слоя загнут вверх, а задний слой остался на месте.', 'The tip of the front layer is folded up, and the back layer stays in place.'],
+      valley({ line: L.through(P.paper(0.7, 1), P.paper(1, 0.7)), moving: P.corner('tr') }),
+      ['Поднимите кончик переднего слоя внизу так высоко, чтобы получился белый треугольник носа и рта.', 'Fold the tip of the front layer up, high enough to make a white triangle for the nose and mouth.'],
+      ['Внизу морды белый треугольник, а под ним ещё торчит серый кончик заднего слоя.', 'There is a white triangle at the bottom of the face, and the grey tip of the back layer still sticks out below it.'],
+    ),
+    st(
+      mountain({ line: L.through(P.paper(0.3, 0), P.paper(0, 0.3)), moving: P.corner('bl') }),
+      ['Отогните кончик заднего слоя назад по той же линии, и подбородок станет широким и ровным.', 'Fold the tip of the back layer behind along the same line: the chin becomes broad and straight.'],
+      ['Внизу морды ровный край, а над ним белый треугольник носа и рта.', 'The bottom of the face is a straight edge, with the white triangle of the nose and mouth above it.'],
     ),
   ],
   final: { view: { yaw: 0, pitch: 10 } },
   expect: {
-    flat: { silhouette: [[0.05, 0.5], [0.2318, 0.6818], [0.2318, 0.5], [0.7682, 0.5], [0.7682, 0.6818], [0.95, 0.5], [0.7682, 0.0611], [0.5, -0.2071], [0.2318, 0.0611]], tol: 0.01 },
+    flat: { silhouette: [[0.7682, 0.0611], [0.95, 0.5], [0.7682, 0.6818], [0.7682, 0.5], [0.2318, 0.5], [0.2318, 0.6818], [0.05, 0.5], [0.2318, 0.0611], [0.2879, 0.005], [0.7121, 0.005]], tol: 0.01 },
   },
 };

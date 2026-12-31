@@ -1,66 +1,70 @@
-// The fan: the sheet is precreased into eighths, collapsed into an accordion
-// strip, and the strip is folded in half; the folded end is pinched and the
-// pleats are spread into a fan. Traditional (Gilad database, "Fan").
+// The fan: a half circle is cut from a 2 : 1 rectangle, it is creased into eight equal wedges that radiate from the
+// middle of the bottom edge, the wedges are collapsed into an accordion that
+// pleats towards that point, and the point is pinched while the pleats are
+// spread into a fan. Traditional (Gilad database, "Fan").
 //
-// The precreases lie at x = k/8. The accordion alternates valley and mountain
-// (odd k valley, even k mountain from the white side), and the strip that
-// stays in place is the last eighth, [0.875, 1] × [0, 1]. Folding its lower
-// half up leaves the strip [0.875, 1] × [0.5, 1].
+// The rays leave the hub H = (0.5, 0) at k · 22.5°, k = 1..7, and end on the
+// round top, radius 0.5 about the hub (eight straight cuts make the top).
+// Odd rays are valleys and even rays mountains seen from the white side; the
+// wedge between the bottom edge and the first ray stays in place. A hub on the
+// edge of the paper has no flat-foldability condition, so the pleats also open
+// rigidly: the 3D ending opens every pleat partway and stands the fan upright.
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { collapse, foldUnfold, valley } from '../../../../engine/fold/ops';
+import { collapse, cut, foldUnfold, rotate } from '../../../../engine/fold/ops';
 import { L, P } from '../../../../engine/fold/refs';
 import { st, traditional } from './_kit';
 
-const vline = (x: number) => L.through(P.paper(x, 0), P.paper(x, 1));
-const pre = (x: number, moving: 'bl' | 'br') => foldUnfold({ line: vline(x), moving: P.corner(moving) });
-const accordion = (assign: (k: number) => 'V' | 'M') =>
-  collapse({
-    cp: { creases: [1, 2, 3, 4, 5, 6, 7].map((k) => ({ a: [k / 8, 0] as [number, number], b: [k / 8, 1] as [number, number], assign: assign(k) })) },
-    fixed: P.paper(0.95, 0.5),
-  });
-const halfUp = (y: number) => valley({ line: L.through(P.now(0, y), P.now(1, y)), moving: P.paper(0.95, 0.02), layers: 'all' });
+/** Where ray k (k · 22.5° from the bottom edge, about the hub) meets the round top edge. */
+const END: [number, number][] = Array.from({ length: 9 }, (_, k) => [0.5 + 0.5 * Math.cos((k * Math.PI) / 8), 0.5 * Math.sin((k * Math.PI) / 8)] as [number, number]);
+/** The round top: eight straight cuts between the ends of the rays leave a half-polygon of radius 0.5 about the hub. */
+const roundTop = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => cut({ line: L.through(P.paper(END[k][0], END[k][1]), P.paper(END[k + 1][0], END[k + 1][1])), keep: P.paper(0.5, 0.1) }));
+const ray = (k: number) => L.through(P.paper(0.5, 0), P.paper(END[k][0], END[k][1]));
+const pre = (k: number) => foldUnfold({ line: ray(k), moving: P.corner(k <= 4 ? 'br' : 'bl') });
+const accordion = collapse({
+  cp: { creases: [1, 2, 3, 4, 5, 6, 7].map((k) => ({ a: [0.5, 0] as [number, number], b: END[k], assign: (k % 2 ? 'V' : 'M') as 'V' | 'M' })) },
+  fixed: P.paper(0.95, 0.05),
+});
 
 export const fan: ModelDef = {
   id: 'origami.model.fan',
   title: bi('Веер', 'Fan'),
-  blurb: bi('Гармошка из квадрата, которую складывают пополам и раскрывают веером.', 'An accordion folded from a square, bent in half and spread into a fan.'),
+  blurb: bi('Полукруг складывают гармошкой из восьми клиньев, которые расходятся от середины нижнего края, а потом зажимают этот край пальцами и раскрывают складки веером.', 'A half circle is pleated into eight wedges that radiate from the middle of its bottom edge; that point is pinched and the pleats are spread into a fan.'),
   origin: traditional('Традиционная модель без известного автора.', 'A traditional model with no known author.', []),
-  catalog: { category: 'traditional', tags: ['fan', 'accordion', 'summer', 'useful'], occasions: ['children', 'party'], sheets: 1, techniques: ['origami.precrease', 'origami.pleat', 'origami.valley'] },
-  paper: { shape: 'square', sizeCm: [15, 25], front: 'paper.red', back: 'paper.white', kinds: ['kami'] },
+  catalog: { category: 'traditional', tags: ['fan', 'accordion', 'summer', 'useful'], occasions: ['children', 'party'], sheets: 1, techniques: ['origami.precrease', 'origami.pleat', 'origami.valley', 'origami.shaping'] },
+  paper: { shape: 'rect', ratio: 2, sizeCm: [30, 15], front: 'paper.red', back: 'paper.white', kinds: ['kami', 'printer'], cuts: true },
   difficulty: 1,
-  minutes: 10,
+  minutes: 12,
   steps: [
     st(
-      pre(0.5, 'bl'),
-      ['Сложите лист пополам слева направо и разверните его.', 'Fold the sheet in half from left to right and unfold it.'],
-      ['Вертикальная складка делит лист на две равные половины.', 'A vertical crease divides the sheet into two equal halves.'],
+      roundTop,
+      ['Положите прямоугольник длинной стороной к себе, цветной стороной вниз. Вырежьте из него полукруг, центр которого лежит в середине нижнего края: срежьте ножницами оба верхних угла несколькими короткими прямыми резами.', 'Lay the rectangle with a long side towards you, coloured side down. Cut a half circle out of it, centred on the middle of the bottom edge: trim both top corners with a few short straight cuts.'],
+      ['Остался полукруг, у которого нижний край прямой, а верх закруглён.', 'A half circle is left: the bottom edge is straight and the top is rounded.'],
     ),
     st(
-      [pre(0.25, 'bl'), pre(0.75, 'br')],
-      ['Сложите левый и правый края к средней складке и разверните оба.', 'Fold the left and right edges to the middle crease and unfold both.'],
-      ['Три вертикальные складки делят лист на четыре полосы одинаковой ширины.', 'Three vertical creases divide the sheet into four strips of equal width.'],
+      pre(4),
+      ['Сложите полукруг пополам слева направо и разверните.', 'Fold the half circle in half from left to right and unfold it.'],
+      ['Вертикальная складка делит лист пополам, а её нижний конец, середина нижнего края, станет ручкой веера.', 'A vertical crease halves the sheet, and its lower end, the middle of the bottom edge, will become the handle of the fan.'],
     ),
     st(
-      [pre(0.125, 'bl'), pre(0.375, 'bl'), pre(0.625, 'br'), pre(0.875, 'br')],
-      ['Разделите каждую полосу пополам, складывая её край к соседней складке, и снова разверните лист.', 'Halve each strip by folding its edge to the next crease, then unfold the sheet again.'],
-      ['Теперь семь складок делят лист на восемь узких полос одинаковой ширины.', 'Seven creases now divide the sheet into eight narrow strips of equal width.'],
+      [pre(2), pre(6)],
+      ['Поднимите правую половину нижнего края на среднюю складку, не сдвигая середину края, и разверните. Так же сложите и разверните левую половину.', 'Fold the right half of the bottom edge up onto the middle crease, keeping the middle of the edge in place, and unfold. Fold and unfold the left half in the same way.'],
+      ['Из середины нижнего края расходятся три складки, и они делят полукруг на четыре равных клина.', 'Three creases radiate from the middle of the bottom edge and divide the half circle into four equal wedges.'],
     ),
     st(
-      accordion((k) => (k % 2 ? 'V' : 'M')),
-      ['Сложите лист гармошкой по намеченным складкам, чтобы долины и горы чередовались.', 'Fold the sheet into an accordion along the creases so that valleys and mountains alternate.'],
-      ['Получилась узкая полоса шириной в одну восьмую листа, в которой все слои лежат ровной стопкой.', 'You have a narrow strip one eighth of the sheet wide, with all its layers in a neat stack.'],
+      [pre(1), pre(3), pre(5), pre(7)],
+      ['Разделите каждый клин пополам: кладите одну его сторону на другую, всегда сгибая лист через середину нижнего края, и разворачивайте.', 'Halve each wedge: lay one of its sides on the other, always folding through the middle of the bottom edge, and unfold.'],
+      ['Семь складок расходятся лучами из одной точки и делят полукруг на восемь одинаковых клиньев.', 'Seven creases radiate from one point and divide the half circle into eight equal wedges.'],
     ),
     st(
-      halfUp(0.5),
-      ['Сложите полосу пополам снизу вверх и крепко сожмите сгиб пальцами.', 'Fold the strip in half from bottom to top and pinch the fold firmly.'],
-      ['Нижние концы полосы легли точно на верхние, а сгиб оказался внизу.', 'The lower ends of the strip lie exactly on the upper ends, and the fold is at the bottom.'],
-      [[halfUp(0.4), 'Полоса сложена не пополам, и концы торчат один над другим. Нижний край нужно положить точно на верхний.', 'The strip was not folded in half, and one end sticks out above the other. Lay the bottom edge exactly on the top edge.']],
+      [accordion, rotate({ deg: 78.75 })],
+      ['Сложите лист гармошкой по лучам, чтобы долины и горы чередовались, и крепко сожмите пальцами нижнюю точку, где сходятся все складки.', 'Fold the sheet into an accordion along the rays so that valleys and mountains alternate, and pinch the bottom point where all the creases meet.'],
+      ['Получился узкий клин: все складки сходятся внизу в одну точку, а сверху лежит закруглённый край. Держа точку, разведите складки, и они раскроются веером.', 'You have a narrow wedge: all the creases meet in one point at the bottom, and the rounded edge lies at the top. Holding the point, spread the pleats, and they open into a fan.'],
     ),
   ],
-  final: { view: { yaw: 0, pitch: 10 } },
+  final: { shaping: [{ kind: 'open', angle: 110 }, { kind: 'stand', up: { from: P.paper(0.5, 0), to: P.paper(0.5, 0.4) } }], view: { yaw: 259, pitch: 70 } },
   expect: {
-    flat: { silhouette: [[0.875, 0.5], [1, 0.5], [1, 1], [0.875, 1]], tol: 0.01 },
+    flat: { silhouette: [[0.7951, -0.1682], [0.8926, 0.3222], [0.6975, 0.3222]], tol: 0.01 },
   },
 };

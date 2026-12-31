@@ -2,9 +2,10 @@ import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
 import { valley, mountain } from '../../../../engine/fold/ops';
 import { P, L } from '../../../../engine/fold/refs';
+import { chinToTop, flapAcross, triangleInside } from '../animals/_faces';
 
-// Father Frost: the winter gift-bringer of the New Year tree. Recognised by the round blue
-// hat with white fur trim, the blue coat and the long white beard. A folklore figure.
+// Father Frost: the winter gift-bringer of the New Year tree. Recognised by the big white beard
+// and the blue hat; the version in the coat adds the blue coat and the white fur trim. A folklore figure.
 
 /** A point of the flat sheet: x from the left edge, y from the bottom edge. */
 const pt = (x: number, y: number) => P.paper(x, y);
@@ -66,12 +67,60 @@ const hatCorners = (k: number, ru: string, en: string) => ({
   ),
 });
 
+/**
+ * The portrait of the main version (third pass): the triangle with blue outside, the white
+ * inside uncovered as the face and the big beard, and the side corners folded behind so that
+ * the blue of the back layers frames the face like a hat and a coat collar.
+ */
+const portrait = [
+  triangleInside('белой', 'white'),
+  chinToTop(
+    'Поднимите подбородок только переднего слоя к середине верхнего края и прогладьте складку поперёк головы. Нижняя половина станет белой: это лицо и большая борода.',
+    'Lift the chin of the front layer only to the middle of the top edge and crease across the head. The lower half turns white: this is the face and the big beard.',
+    'Вершина белого треугольника лежит точно в середине верхнего края, а белая борода внизу осталась на месте.',
+    'The point of the white triangle lies exactly at the middle of the top edge, and the white beard below has stayed where it was.',
+  ),
+  flapAcross(
+    0.38,
+    [0.95, 0.03],
+    'Отогните самую вершину белого треугольника вниз на шестую часть его высоты. Синий уголок станет краем шапки, надвинутой на лоб.',
+    'Fold the very point of the white triangle down by a sixth of its height. The blue corner becomes the edge of the hat pulled down over the forehead.',
+    'Над белым лицом синяя шапка спускается на лоб уголком.',
+    'Above the white face the blue hat comes down over the forehead in a point.',
+  ),
+  {
+    do: [
+      mountain({ line: L.now([0.32, 0.5], [0, 0.22]), moving: P.now(-0.15, 0.48), layers: 'all' }),
+      mountain({ line: L.now([0.68, 0.5], [1, 0.22]), moving: P.now(1.15, 0.48), layers: 'all' }),
+    ],
+    say: bi(
+      'Отогните назад оба боковых угла через все слои косыми сгибами от верхнего края, на треть его длины от каждого конца, к боковым сторонам. Синие края задних слоёв обрамят белое лицо, как шапка и воротник шубы.',
+      'Fold both side corners behind through all the layers with slanting folds from the top edge, a third of its length in from each end, to the sides. The blue edges of the back layers frame the white face like a hat and a coat collar.',
+    ),
+    check: bi(
+      'Голова сверху скруглилась, белое лицо с бородой окружено синей каймой.',
+      'The top of the head is rounded, and the white face with its beard is surrounded by a blue border.',
+    ),
+  },
+  {
+    do: [mountain({ line: L.now([0.38, -0.1], [0.62, -0.1]), moving: P.now(0.5, -0.2), layers: 'all' })],
+    say: bi(
+      'Отогните назад кончик бороды по горизонтали, чтобы борода стала широкой и окладистой. Дед Мороз готов.',
+      'Fold the tip of the beard behind along a horizontal line, so that the beard becomes broad and full. Father Frost is finished.',
+    ),
+    check: bi(
+      'Белое лицо с широкой бородой в синей шапке, которая уголком спускается на лоб.',
+      'A white face with a broad beard in a blue hat that comes down over the forehead in a point.',
+    ),
+  },
+];
+
 export const fatherFrost: ModelDef = {
   id: 'origami.model.father-frost',
-  title: bi('Дед Мороз: в шубе', 'Father Frost: in his coat'),
+  title: bi('Дед Мороз: портрет', 'Father Frost: portrait'),
   blurb: bi(
-    'Дед Мороз в круглой синей шапке с белой опушкой и синей шубе, с длинной белой бородой клином, сложенный за шесть шагов.',
-    'Father Frost in a round blue hat with white fur trim and a blue coat, with a long white wedge of beard, folded in six steps.',
+    'Голова Деда Мороза в синей шапке с большой белой бородой, сложенная из треугольника за пять шагов.',
+    'The head of Father Frost in a blue hat with a big white beard, folded from a triangle in five steps.',
   ),
   origin: {
     kind: 'course',
@@ -79,8 +128,8 @@ export const fatherFrost: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Полы шубы получаются из двух боковых краёв, сложенных косыми сгибами от верхних углов к точкам на нижнем крае: синие створки широки вверху и сходятся книзу, а между ними остаётся белый клин бороды, широкий у лица и острый внизу. Верхний край, опущенный всеми слоями, даёт синюю шапку, нижний край шапки, отогнутый обратно, открывает белую сторону и становится меховой опушкой, а верхние углы шапки, отогнутые назад, скругляют её. Шапка остаётся синей и круглой, без колпака и помпона, и этим Дед Мороз отличается от Санты. Первая версия, собранная из ромба, по словам слепого зрителя, походила на корону или кристалл, вторая, из горизонтальных полос, на щит или флаг, поэтому в третьем проходе борода легла между синими полами шубы; результат проверен рендером настоящего движка. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
-    'The sides of the coat come from the two side edges folded with slanting folds from the top corners to points on the bottom edge: the blue flaps are wide at the top and come together towards the bottom, and between them a white wedge of beard remains, wide at the face and pointed at the bottom. The top edge folded down through all the layers makes the blue hat, the lower edge of the hat folded back shows the white side and becomes the fur trim, and the top corners of the hat folded behind round it off. The hat stays blue and round, with no pointed cap and no pompom, which sets Father Frost apart from Santa. A blind viewer said the first version, folded from a diamond, looked like a crown or a crystal, and the second, made of horizontal bands, like a shield or a flag, so the third pass lays the beard between the blue sides of the coat; the result was checked on a render of the real engine. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
+    'В третьем проходе основной стала голова, потому что слепой зритель принял фигуру в шубе за чашку или стол: у неё не было лица. Голова складывается из треугольника синей стороной наружу, как головы зверей этого курса. Подбородок переднего слоя поднимается и открывает белую изнанку, а белый задний подбородок внизу становится большой бородой. Вершина белого треугольника отгибается обратно синим уголком шапки на лбу. Боковые углы отгибаются назад, и синие края задних слоёв обрамляют белое лицо, как шапка и воротник шубы. Узнаваемость проверена рендером настоящего движка в том виде, в каком его показывает каталог. Фигура в шубе осталась версией. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
+    'In the third pass the head became the main version, because a blind viewer took the figure in the coat for a cup or a table: it had no face. The head is folded from a triangle with the blue side outside, like the animal heads of this course. The chin of the front layer is lifted to show the white reverse side, and the white back chin below becomes the big beard. The point of the white triangle is folded back as a blue corner of the hat on the forehead. The side corners are folded behind, and the blue edges of the back layers frame the white face like a hat and a coat collar. Recognisability was checked on a render of the real engine as the catalogue shows it. The figure in the coat remains as a version. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
   ),
   catalog: {
     hidden: true,
@@ -92,15 +141,28 @@ export const fatherFrost: ModelDef = {
     techniques: ['origami.valley', 'origami.mountain', 'origami.colour-change'],
   },
   paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.blue', back: 'paper.white', kinds: ['kami'] },
-  difficulty: 1,
-  minutes: 5,
-  steps: [
-    ...figure,
-    hatCorners(0.11, 'Отогните назад верхние углы шапки небольшими косыми сгибами, чтобы она скруглилась сверху.', 'Fold the top corners of the hat behind with small slanting folds, so that it becomes rounded on top.'),
-  ],
+  difficulty: 2,
+  minutes: 6,
+  steps: portrait,
   final: { view: { yaw: 0, pitch: 15 } },
-  expect: { flat: { silhouette: /* sil:origami.model.father-frost */ [[0.216, 0.1], [0.784, 0.1], [0.9112, 0.63], [0.9928, 0.63], [1, 0.66], [0.9856, 0.66], [0.9709, 0.7213], [0.82, 0.8], [0.18, 0.8], [0.0291, 0.7213], [0.0144, 0.66], [0, 0.66], [0.0072, 0.63], [0.0888, 0.63]], tol: 0.01 } },
+  expect: { flat: { silhouette: /* sil:origami.model.father-frost */ [[0.9611,0.254],[0.68,0.5],[0.32,0.5],[0.0389,0.254],[0.25,-0.0224],[0.2577,0.0351],[0.3929,-0.1],[0.6071,-0.1],[0.7423,0.0351],[0.75,-0.0224]], tol: 0.01 } },
   alternatives: [
+    {
+      id: 'origami.model.father-frost.v3',
+      title: bi('Дед Мороз: в шубе', 'Father Frost: in his coat'),
+      difficulty: 1,
+      minutes: 5,
+      note: bi(
+        'Дед Мороз в полный рост: синяя шуба, длинная белая борода клином и круглая шапка с белой опушкой. Эта последовательность была основной до третьего прохода.',
+        'Father Frost at full length: a blue coat, a long white wedge of beard and a round hat with white fur trim. This sequence was the main one before the third pass.',
+      ),
+      steps: [
+        ...figure,
+        hatCorners(0.11, 'Отогните назад верхние углы шапки небольшими косыми сгибами, чтобы она скруглилась сверху.', 'Fold the top corners of the hat behind with small slanting folds, so that it becomes rounded on top.'),
+      ],
+      final: { view: { yaw: 0, pitch: 15 } },
+      expect: { flat: { silhouette: /* sil:origami.model.father-frost.v3 */ [[0.216, 0.1], [0.784, 0.1], [0.9112, 0.63], [0.9928, 0.63], [1, 0.66], [0.9856, 0.66], [0.9709, 0.7213], [0.82, 0.8], [0.18, 0.8], [0.0291, 0.7213], [0.0144, 0.66], [0, 0.66], [0.0072, 0.63], [0.0888, 0.63]], tol: 0.01 } },
+    },
     {
       id: 'origami.model.father-frost.v2',
       title: bi('Дед Мороз: шапка-боярка', 'Father Frost: round boyar hat'),
@@ -128,12 +190,12 @@ export const fatherFrostGallery = {
   name: bi('Дед Мороз', 'Father Frost'),
   archetype: bi('новогодний зимний дед', 'the New Year winter grandfather'),
   recognisedBy: bi(
-    'Деда Мороза узнают по круглой синей шапке с белой опушкой, синей шубе и длинной белой бороде клином; от Санты его отличают цвет и форма шапки.',
-    'Father Frost is recognised by the round blue hat with white fur trim, the blue coat and the long white wedge of beard; the colour and shape of the hat set him apart from Santa.',
+    'Деда Мороза узнают по большой белой бороде и синей шапке: в портрете шапка спускается уголком на лоб и обрамляет лицо, в фигуре в шубе она круглая, с белой опушкой; от Санты его отличают цвет и форма шапки.',
+    'Father Frost is recognised by the big white beard and the blue hat: in the portrait the hat comes down over the forehead in a point and frames the face, in the figure in the coat it is round, with white fur trim; the colour and shape of the hat set him apart from Santa.',
   ),
   rightsCheck: bi(
     'Дед Мороз — фольклорный персонаж; силуэт собран из общих примет образа и не повторяет ни одного мультипликационного или рекламного варианта.',
     'Father Frost is a folklore figure; the silhouette is built from the shared traits of the figure and copies no cartoon or advertising version.',
   ),
-  models: ['origami.model.father-frost', 'origami.model.father-frost.v2'],
+  models: ['origami.model.father-frost', 'origami.model.father-frost.v2', 'origami.model.father-frost.v3'],
 };

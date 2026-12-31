@@ -15,8 +15,8 @@ const SIDE = 0.33;
 /** The width of each bandage pleat. */
 const W = 0.018;
 /** The top and bottom edges of the head once the four pleats are made. */
-const TOP = 0.688;
-const BOT = 0.312;
+const TOP = 0.728;
+const BOT = 0.362;
 
 /**
  * One bandage pleat: the band beyond the line `a` is folded over the face through all the layers,
@@ -39,32 +39,32 @@ const pleat = (a: [number, number], up: boolean, say: ReturnType<typeof bi>, che
 /** The bandaged head: two flaps that stop short of the middle, so a dark slit stays open between them. */
 const head = [
   {
-    do: [valley({ line: O1(pt(0, 0.76), pt(1, 0.76)), moving: pt(0.5, 1), layers: 'all' })],
+    do: [valley({ line: O1(pt(0, 0.8), pt(1, 0.8)), moving: pt(0.5, 1), layers: 'all' })],
     say: bi(
-      'Положите квадрат тёмной стороной вверх. Сложите верхний край вниз так, чтобы он не дошёл до середины листа на ширину пальца. Светлая створка станет верхними витками бинта.',
-      'Lay the square dark side up. Fold the top edge down so that it stops a finger\'s width short of the middle of the sheet. The pale flap becomes the upper turns of bandage.',
+      'Положите квадрат тёмной стороной вверх. Сложите верхний край вниз так, чтобы он остановился выше середины листа на десятую часть стороны. Светлая створка станет верхними витками бинта, а прорезь для глаз окажется выше середины, где у головы глаза.',
+      'Lay the square dark side up. Fold the top edge down so that it stops a tenth of the side above the middle of the sheet. The pale flap becomes the upper turns of bandage, and the eye slit will lie above the middle, where a head has its eyes.',
     ),
-    check: bi('Светлая створка закрывает почти всю верхнюю половину, а под её краем видна тёмная полоска.', 'The pale flap covers almost the whole top half, and a dark strip shows below its edge.'),
+    check: bi('Светлая створка закрывает верхние две пятых листа, а под её краем видна тёмная сторона.', 'The pale flap covers the top two fifths of the sheet, and the dark side shows below its edge.'),
     mistakes: [
       {
         do: [valley({ line: O1(pt(0, 0.75), pt(1, 0.75)), moving: pt(0.5, 1), layers: 'all' })],
         why: bi(
-          'Край створки лёг точно на середину, и для прорези не осталось места. Разверните сгиб и сложите чуть выше.',
-          'The edge of the flap landed exactly on the middle, leaving no room for the slit. Undo the fold and fold a little higher.',
+          'Край створки лёг точно на середину, и прорезь для глаз окажется посередине головы, где она читается как пояс. Разверните сгиб и сложите выше.',
+          'The edge of the flap landed exactly on the middle, so the eye slit would lie in the middle of the head, where it reads as a belt. Undo the fold and fold higher.',
         ),
       },
     ],
   },
   {
-    do: [valley({ line: O1(pt(0, 0.24), pt(1, 0.24)), moving: pt(0.5, 0), layers: 'all' })],
+    do: [valley({ line: O1(pt(0, 0.29), pt(1, 0.29)), moving: pt(0.5, 0), layers: 'all' })],
     say: bi(
-      'Так же сложите нижний край вверх, не доводя его до середины. Между краями двух створок осталась узкая тёмная прорезь: это глаза мумии в щели между бинтами.',
-      'Fold the bottom edge up in the same way, stopping short of the middle. A narrow dark slit remains between the edges of the two flaps: these are the mummy\'s eyes in the gap between the bandages.',
+      'Сложите нижний край вверх так, чтобы он не дошёл до края верхней створки на ширину спички. Между краями двух створок осталась узкая тёмная прорезь: это глаза мумии в щели между бинтами.',
+      'Fold the bottom edge up so that it stops a matchstick\'s width short of the edge of the upper flap. A narrow dark slit remains between the edges of the two flaps: these are the mummy\'s eyes in the gap between the bandages.',
     ),
-    check: bi('Тёмная прорезь одинаковой ширины по всей длине и лежит точно посередине.', 'The dark slit is the same width along its whole length and lies exactly in the middle.'),
+    check: bi('Тёмная прорезь одинаковой ширины по всей длине и лежит немного выше середины.', 'The dark slit is the same width along its whole length and lies a little above the middle.'),
   },
   pleat(
-    [0.67, 0.7],
+    [0.72, 0.75],
     true,
     bi(
       'Сделайте на верхней створке первый виток бинта. Сложите верх головы вниз всеми слоями по линии, которая слегка поднимается вправо, а затем отогните его обратно вверх по параллельной линии чуть ниже. Поперёк головы встал узкий валик.',
@@ -73,7 +73,7 @@ const head = [
     bi('Поперёк верхней створки идёт узкая складка, немного наискосок.', 'A narrow pleat runs across the upper flap, at a slight slant.'),
   ),
   pleat(
-    [0.33, 0.3],
+    [0.37, 0.34],
     false,
     bi(
       'Так же сделайте виток на нижней створке, но наклоните линию в другую сторону. Бинты на настоящей мумии лежат неровно, поэтому складки и не должны быть параллельны.',
@@ -82,7 +82,7 @@ const head = [
     bi('На нижней створке появилась складка с наклоном в другую сторону.', 'The lower flap now has a pleat slanting the other way.'),
   ),
   pleat(
-    [0.6, 0.585],
+    [0.665, 0.65],
     true,
     bi(
       'Сделайте второй виток на верхней створке, ближе к прорези, с лёгким наклоном вниз вправо.',
@@ -91,7 +91,7 @@ const head = [
     bi('Над прорезью лежат два витка бинта под разными углами.', 'Two turns of bandage lie above the slit at different angles.'),
   ),
   pleat(
-    [0.41, 0.425],
+    [0.49, 0.505],
     false,
     bi(
       'Сделайте второй виток на нижней створке, ближе к прорези. Голова обмотана четырьмя неровными витками.',
@@ -155,7 +155,7 @@ export const bandagedAnkhet: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Голова сложена из двух створок, которые не доходят до середины листа, поэтому между их краями остаётся узкая полоса тёмной стороны бумаги: это прорезь для глаз между витками бинта. Четыре узкие складки поперёк створок, сделанные под разными углами, изображают неровные витки бинта. Боковые края уходят назад глубже четверти листа, и голова становится чуть выше, чем шире, а отогнутые назад углы скругляют её. В первой версии края створок отгибались обратно полосками, но у такой полоски наружу выходит тёмная сторона, и вместо узкой прорези получалась широкая тёмная лента; во втором проходе створки просто не доводятся до середины; но с одной полосой голова походила на подарочную коробку, поэтому в третьем проходе добавлены складки-витки, а результат проверен рендером настоящего движка. Узнаваемость держится на светлой голове в неровных витках с одной тёмной прорезью. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
+    'Голова сложена из двух створок, которые не доходят до середины листа, поэтому между их краями остаётся узкая полоса тёмной стороны бумаги: это прорезь для глаз между витками бинта. Четыре узкие складки поперёк створок, сделанные под разными углами, изображают неровные витки бинта. Боковые края уходят назад глубже четверти листа, и голова становится чуть выше, чем шире, а отогнутые назад углы скругляют её. В первой версии края створок отгибались обратно полосками, но у такой полоски наружу выходит тёмная сторона, и вместо узкой прорези получалась широкая тёмная лента; во втором проходе створки просто не доводятся до середины; но с одной полосой голова походила на подарочную коробку, поэтому в третьем проходе добавлены складки-витки, а результат проверен рендером настоящего движка. Узнаваемость держится на светлой голове в неровных витках с одной тёмной прорезью. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском. В третьем проходе прорезь поднята выше середины, где у головы глаза, а углы отогнуты глубже, особенно снизу, потому что слепой зритель принял прямоугольник с прорезью посередине за полосатую коробку или торт. In the third pass the slit was raised above the middle, where a head has its eyes, and the corners were folded behind further, especially at the bottom, because a blind viewer took the rectangle with a slit across its middle for a striped box or a cake.',
     'The head is made from two flaps that stop short of the middle of the sheet, so a narrow band of the dark side of the paper stays open between their edges: this is the eye slit between turns of bandage. Four narrow pleats across the flaps, made at different angles, show the uneven turns of bandage. The side edges go behind by more than a quarter of the sheet, which makes the head a little taller than it is wide, and the corners folded behind round it off. In the first version the edges of the flaps were folded back as strips, but such a strip shows its dark side, and the result was a wide dark band instead of a narrow slit; the second pass simply stops the flaps short of the middle; with a single band, however, the head looked like a gift box, so the third pass added the pleats as turns of bandage, and the result was checked on a render of the real engine. The character is recognised by the pale head in uneven turns with one dark slit. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
   ),
   catalog: {
@@ -170,7 +170,7 @@ export const bandagedAnkhet: ModelDef = {
   paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.ivory', back: 'paper.brown', kinds: ['kami'] },
   difficulty: 2,
   minutes: 10,
-  steps: [...head, ...corners(0.04, 0.04)],
+  steps: [...head, ...corners(0.055, 0.09)],
   alternatives: [
     {
       id: 'origami.model.bandaged-ankhet.v2',
@@ -188,13 +188,13 @@ export const bandagedAnkhet: ModelDef = {
       steps: [...head, ...corners(0.04, 0.12)],
       final: { view: { yaw: 0, pitch: 15 } },
       expect: {
-        flat: { silhouette: /* sil:origami.model.bandaged-ankhet.v2 */ [[0.45, 0.312], [0.55, 0.312], [0.67, 0.432], [0.67, 0.648], [0.63, 0.688], [0.37, 0.688], [0.33, 0.648], [0.33, 0.432]], tol: 0.01 },
+        flat: { silhouette: /* sil:origami.model.bandaged-ankhet.v2 */ [[0.33,0.482],[0.45,0.362],[0.55,0.362],[0.67,0.482],[0.67,0.688],[0.63,0.728],[0.37,0.728],[0.33,0.688]], tol: 0.01 },
       },
     },
   ],
   final: { view: { yaw: 0, pitch: 15 } },
   expect: {
-    flat: { silhouette: /* sil:origami.model.bandaged-ankhet */ [[0.33, 0.352], [0.37, 0.312], [0.63, 0.312], [0.67, 0.352], [0.67, 0.648], [0.63, 0.688], [0.37, 0.688], [0.33, 0.648]], tol: 0.01 },
+    flat: { silhouette: /* sil:origami.model.bandaged-ankhet */ [[0.33,0.452],[0.42,0.362],[0.58,0.362],[0.67,0.452],[0.67,0.673],[0.615,0.728],[0.385,0.728],[0.33,0.673]], tol: 0.01 },
   },
 };
 

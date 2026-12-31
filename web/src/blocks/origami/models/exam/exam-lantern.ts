@@ -1,25 +1,32 @@
 // Exam model: a flat New Year lantern: the waterbomb triangle made by pushing both
-// top corners of a folded rectangle inside, then the top folded behind as a flat
-// lid. Hidden from the catalogue (R-P14-1); used by the part 3 exam (the inside
+// top corners of a folded rectangle inside, then a diamond, a tall body with a lid,
+// a base and two rib pleats. Hidden from the catalogue (R-P14-1); used by the part 3 exam (the inside
 // reverse fold on a new model, see roles.ts).
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { foldUnfold, insideReverse, mountain, valley } from '../../../../engine/fold/ops';
+import { foldUnfold, insideReverse, mountain, pleat, valley } from '../../../../engine/fold/ops';
 import { O1, O3 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
+
+/** Steps 6 to 8: where the sides go behind, the lid and base, and the two rib pleats (folded frame). */
+const SIDE = 0.33;
+const CAP_TOP = 0.45;
+const CAP_BOTTOM = 0.05;
+const RIB = 0.06;
+const PLEAT = 0.02;
 
 export const examLantern: ModelDef = {
   id: 'origami.model.exam-lantern',
   title: bi('Новогодний фонарик', 'New Year lantern'),
   blurb: bi(
-    'Красный фонарик с петелькой: два угла, вдавленные внутрь, дают треугольник, вершина превращается в петельку, а бока уходят назад и делают корпус прямым.',
-    'A red lantern with a loop: two corners pushed inside give a triangle, the apex becomes the loop, and the sides go behind to make the body straight.',
+    'Высокий красный фонарик с крышкой и донцем: два угла, вдавленные внутрь, дают треугольник, из него складывается ромб, бока уходят назад, а две узкие складки-гармошки становятся рёбрами корпуса.',
+    'A tall red lantern with a lid and a base: two corners pushed inside give a triangle, the triangle becomes a diamond, the sides go behind, and two narrow pleats become the ribs of the body.',
   ),
   origin: { kind: 'course', note: bi('Модель придумана для экзамена курса.', 'Designed for the course exam.'), sources: [] },
   designNote: bi(
-    'Модель построена из листа, сложенного пополам: оба верхних угла вдавлены внутрь обратными складками, так что получается треугольник «водяной бомбочки». Во втором проходе модель переделана, потому что плоская трапеция не читалась как фонарь: вершина отгибается вперёд и возвращается вверх петелькой, бока уходят назад по вертикалям через концы верхнего края, а нижние углы скругляются. Перед выпуском её сравнивают по названию предмета с базой моделей Гилада Аарони (https://www.giladorigami.com); автоматический доступ к базе закрыт, поэтому сверку делает рецензент прав.',
-    'Built from a sheet folded in half: both top corners are pushed inside with reverse folds, giving the waterbomb triangle. In the second pass the model was redesigned because the flat trapezoid did not read as a lantern: the apex is folded forward and comes back up as a loop, the sides go behind along verticals through the ends of the top edge, and the bottom corners are rounded off. Before release it is compared by subject name with the Gilad Aharoni origami database (https://www.giladorigami.com); the database refuses automated access, so the rights reviewer does the comparison.',
+    'Модель построена из листа, сложенного пополам: оба верхних угла вдавлены внутрь обратными складками, так что получается треугольник базовой формы «водяная бомбочка». Дальше углы передних и задних клапанов поднимаются к вершине, как у бомбочки, бока ромба уходят назад, кончики сверху и снизу отгибаются в крышку и донце, а две узкие вертикальные складки-гармошки сужают верх и низ и рисуют рёбра. Во втором проходе фонарик был широким восьмиугольником с петелькой, и слепой зритель увидел в нём сердце или божью коровку; поэтому в третьем проходе корпус стал высоким, с узкими крышкой и донцем и рёбрами, как у китайского фонарика. Цветных деталей нет: каждый клапан на лицевой стороне бомбочки связан с внутренними слоями, поэтому видна только красная сторона. Результат проверен складыванием на движке и отрисовкой без подписи.',
+    'Built from a sheet folded in half: both top corners are pushed inside with reverse folds, giving the triangle of the waterbomb base. Then the corners of the front and back flaps are folded up to the apex as on a waterbomb, the sides of the diamond go behind, the tips at the top and bottom are folded back into a lid and a base, and two narrow vertical pleats narrow the top and the bottom and draw the ribs. In the second pass the lantern was a wide octagon with a loop, and a blind viewer saw a heart or a ladybird in it; so in the third pass the body became tall, with a narrow lid and base and ribs, like a Chinese lantern. There are no coloured details: every flap on the front of the waterbomb is joined to the inner layers, so only the red side shows. The result was checked by folding on the engine and on an unlabelled render.',
   ),
   catalog: {
     category: 'new-year', hidden: true, tags: ['exam', 'lantern', 'christmas', 'ornament'], occasions: ['new-year'],
@@ -66,45 +73,56 @@ export const examLantern: ModelDef = {
       check: bi('Треугольник симметричен, его вершина — середина верхнего края, а основание — нижний край листа.', 'The triangle is symmetric, its apex is the middle of the top edge, and its base is the bottom edge of the sheet.'),
     },
     {
-      do: [valley({ line: L.now([0, 1 / 3], [1, 1 / 3]), moving: P.center(), layers: 'top' })],
-      say: bi(
-        'Сложите вершину треугольника вниз, к себе, по горизонтальной линии, которая отсекает верхнюю треть его высоты. Отогнутый уголок ляжет на лицевую сторону, а у треугольника появится прямой верхний край.',
-        'Fold the apex of the triangle down towards you along the horizontal line that cuts off the top third of its height. The folded corner lies on the front, and the triangle gets a straight top edge.',
-      ),
-      check: bi('Сверху прямой край, а на лицевой стороне лежит маленький треугольник вершиной вниз.', 'The top edge is straight, and a small triangle lies on the front with its point down.'),
-      mistakes: [
-        {
-          do: [valley({ line: L.now([0, 0.25], [1, 0.25]), moving: P.center(), layers: 'top' })],
-          why: bi('Вершина сложена по середине высоты, и её кончик лёг на нижний край. Корпус вышел низким и широким. Разверните вершину и сложите её так, чтобы отогнулась только верхняя треть.', 'The apex was folded at half the height, and its point landed on the bottom edge, so the body came out low and wide. Unfold the apex and fold it so that only the top third turns down.'),
-        },
+      do: [
+        valley({ line: L.now([0.5, 0], [0, 0.5]), moving: P.now(0.02, 0.01), layers: { top: 2 } }),
+        valley({ line: L.now([0.5, 0], [1, 0.5]), moving: P.now(0.98, 0.01), layers: { top: 2 } }),
+        mountain({ line: L.now([0.5, 0], [0, 0.5]), moving: P.now(0.02, 0.01), layers: 'all' }),
+        mountain({ line: L.now([0.5, 0], [1, 0.5]), moving: P.now(0.98, 0.01), layers: 'all' }),
       ],
+      say: bi(
+        'Поднимите оба нижних угла передних клапанов к вершине треугольника, переверните фигуру и так же поднимите углы с другой стороны. Получится ромб, поставленный на угол.',
+        'Fold both bottom corners of the front flaps up to the apex of the triangle, turn the model over and fold up the corners on the other side in the same way. You get a diamond standing on a corner.',
+      ),
+      check: bi('Ромб одинаков с обеих сторон, его верхний угол — вершина треугольника.', 'The diamond is the same on both sides, and its top corner is the apex of the triangle.'),
     },
     {
-      do: [valley({ line: L.now([0, 0.29], [1, 0.29]), moving: P.center(), layers: 'top' })],
+      do: [
+        mountain({ line: L.now([SIDE, 0], [SIDE, 1]), moving: P.now(0.26, 0.25), layers: 'all' }),
+        mountain({ line: L.now([1 - SIDE, 0], [1 - SIDE, 1]), moving: P.now(0.74, 0.25), layers: 'all' }),
+      ],
       say: bi(
-        'Отогните кончик маленького треугольника обратно вверх так, чтобы он немного выступил над верхним краем. Этот выступ станет петелькой, за которую фонарик вешают на ёлку.',
-        'Fold the point of the small triangle back up so that it sticks out a little above the top edge. This point becomes the loop by which the lantern hangs on the tree.',
+        'Отогните назад левый и правый углы ромба всеми слоями по вертикальным линиям, примерно на треть ширины от каждого угла. Ромб станет высоким шестиугольником, как корпус фонарика.',
+        'Fold the left and right corners of the diamond behind through all the layers along vertical lines, about a third of the width in from each corner. The diamond becomes a tall hexagon, like the body of a lantern.',
       ),
-      check: bi('Над серединой верхнего края торчит маленький треугольный выступ.', 'A small triangular point sticks up above the middle of the top edge.'),
+      check: bi('Бока стали прямыми и вертикальными, а сверху и снизу остались острые углы.', 'The sides are straight and vertical, and sharp corners are left at the top and the bottom.'),
     },
     {
-      do: [mountain({ line: L.now([1 / 3, 0], [1 / 3, 1]), moving: P.now(0.1, 0.05), layers: 'all' }), mountain({ line: L.now([2 / 3, 0], [2 / 3, 1]), moving: P.now(0.9, 0.05), layers: 'all' })],
+      do: [
+        mountain({ line: L.now([0, CAP_TOP], [1, CAP_TOP]), moving: P.now(0.5, 0.49), layers: 'all' }),
+        mountain({ line: L.now([0, CAP_BOTTOM], [1, CAP_BOTTOM]), moving: P.now(0.5, 0.01), layers: 'all' }),
+      ],
       say: bi(
-        'Отогните назад левую и правую части по вертикальным линиям, которые проходят через концы верхнего края, захватив все слои. Корпус фонарика станет прямым и почти квадратным.',
-        'Fold the left and right parts behind along the vertical lines through the ends of the top edge, taking all the layers. The body of the lantern becomes straight and almost square.',
+        'Отогните назад самые кончики верхнего и нижнего углов. Получатся две узкие плоские площадки: крышка и донце фонарика.',
+        'Fold the very tips of the top and bottom corners behind. You get two narrow flat ends: the lid and the base of the lantern.',
       ),
-      check: bi('Боковые стороны вертикальны, а косые края треугольника спрятались сзади.', 'The sides are vertical, and the slanted edges of the triangle are hidden at the back.'),
+      check: bi('Сверху и снизу у фонарика короткие прямые края одинаковой ширины.', 'The lantern has short straight edges of the same width at the top and the bottom.'),
     },
     {
-      do: [mountain({ line: L.now([1 / 3, 0.05], [1 / 3 + 0.05, 0]), moving: P.now(0.34, 0.01), layers: 'all' }), mountain({ line: L.now([2 / 3, 0.05], [2 / 3 - 0.05, 0]), moving: P.now(0.66, 0.01), layers: 'all' })],
+      do: [
+        pleat({ lineA: L.now([0.5 - RIB, 0], [0.5 - RIB, 1]), lineB: L.now([0.5 - RIB - PLEAT, 0], [0.5 - RIB - PLEAT, 1]), moving: P.now(0.36, 0.25), layers: 'all' }),
+        pleat({ lineA: L.now([0.5 + RIB, 0], [0.5 + RIB, 1]), lineB: L.now([0.5 + RIB + PLEAT, 0], [0.5 + RIB + PLEAT, 1]), moving: P.now(0.64, 0.25), layers: 'all' }),
+      ],
       say: bi(
-        'Отогните назад оба нижних угла маленькими косыми складками, чтобы низ фонарика скруглился.',
-        'Fold both bottom corners behind with small slanted folds so that the bottom of the lantern is rounded.',
+        'Сложите по обе стороны от середины по узкой вертикальной складке-гармошке через все слои, бока к середине. Складки станут рёбрами фонарика, а над и под корпусом выступят узкие крышка и донце.',
+        'On both sides of the middle, make a narrow vertical pleat through all the layers, sides towards the middle. The pleats become the ribs of the lantern, and the narrow lid and base stick out above and below the body.',
       ),
-      check: bi('Внизу фонарика срезаны оба угла, а сверху над корпусом висит петелька.', 'Both bottom corners of the lantern are cut off, and the loop rises above the body.'),
+      check: bi(
+        'Получился высокий красный фонарик: широкий корпус с двумя рёбрами, а сверху и снизу узкие крышка и донце.',
+        'The result is a tall red lantern: a wide body with two ribs, and a narrow lid and base at the top and the bottom.',
+      ),
     },
   ],
-  // Checked against the gate render: the body runs from x = 1/3 to 2/3 and up to y = 1/3,
-  // the loop rises to y ≈ 0.413, the bottom corners are cut by 0.05.
-  expect: { flat: { silhouette: [[0.3833, 0], [0.3333, 0.05], [0.3333, 0.3333], [0.42, 0.3333], [0.5, 0.4133], [0.58, 0.3333], [0.6667, 0.3333], [0.6667, 0.05], [0.6167, 0]], tol: 0.01 } },
+  // Checked against the gate render: the body runs from x = 0.37 to 0.63, the lid and the base
+  // (x = 0.44 to 0.56) stick out to y = 0.45 and 0.05.
+  expect: { flat: { silhouette: [[0.55, 0.45], [0.45, 0.45], [0.44, 0.44], [0.44, 0.4], [0.37, 0.33], [0.37, 0.17], [0.44, 0.1], [0.44, 0.06], [0.45, 0.05], [0.55, 0.05], [0.56, 0.06], [0.56, 0.1], [0.63, 0.17], [0.63, 0.33], [0.56, 0.4], [0.56, 0.44]], tol: 0.01 } },
 };

@@ -1,6 +1,7 @@
 // Christmas bauble, a course design. Pass 2 redesign: the flat red octagon read as an
 // apple, so the ball now carries a gold cap that stands above it, made by a colour
-// change and a step fold.
+// change and a step fold. Pass 3: steeper shoulders and larger bottom corners make the ball
+// rounder and the cap narrower.
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
@@ -80,16 +81,16 @@ export const bauble: ModelDef = {
     },
     {
       do: [
-        mountain({ line: L.now([0.125, 0.375], [0.375, 0.875]), moving: P.now(0.15, 0.84), layers: 'all' }),
-        mountain({ line: L.now([0.875, 0.375], [0.625, 0.875]), moving: P.now(0.85, 0.84), layers: 'all' }),
+        mountain({ line: L.now([0.125, 0.4375], [0.375, 0.8125]), moving: P.now(0.15, 0.84), layers: 'all' }),
+        mountain({ line: L.now([0.875, 0.4375], [0.625, 0.8125]), moving: P.now(0.85, 0.84), layers: 'all' }),
       ],
       say: bi(
-        'Отогните назад верхние углы. Каждая линия сгиба идёт от точки на верхнем крае, которая стоит прямо над отметкой четверти, вниз к боковому краю, чуть ниже середины его высоты.',
-        'Fold the top corners behind. Each fold line runs from the point on the top edge straight above the quarter mark down to the side edge, a little below the middle of its height.',
+        'Отогните назад верхние углы. Каждая линия сгиба идёт от середины золотой полосы по высоте, прямо над отметкой четверти, вниз к боковому краю, чуть ниже середины его высоты.',
+        'Fold the top corners behind. Each fold line runs from the middle of the gold band’s height, straight above the quarter mark, down to the side edge, a little below the middle of its height.',
       ),
       check: bi(
-        'Верх заготовки сузился до половины ширины, а золотая полоса стала трапецией.',
-        'The top of the piece has narrowed to half its width, and the gold band has become a trapezoid.',
+        'Бока заготовки сходятся наверху косыми плечами, а от золотой полосы осталась узкая трапеция посередине.',
+        'The sides of the piece now meet at the top in slanted shoulders, and only a narrow trapezoid of the gold band is left in the middle.',
       ),
     },
     {
@@ -122,12 +123,12 @@ export const bauble: ModelDef = {
     },
     {
       do: [
-        mountain({ line: L.now([0.125, 0.2], [0.325, 0]), moving: P.now(0.14, 0.02), layers: 'all' }),
-        mountain({ line: L.now([0.875, 0.2], [0.675, 0]), moving: P.now(0.86, 0.02), layers: 'all' }),
+        mountain({ line: L.now([0.125, 0.25], [0.3125, 0]), moving: P.now(0.14, 0.02), layers: 'all' }),
+        mountain({ line: L.now([0.875, 0.25], [0.6875, 0]), moving: P.now(0.86, 0.02), layers: 'all' }),
       ],
       say: bi(
-        'Отогните назад нижние углы шара, примерно на пятую часть его ширины с каждой стороны. Шар станет круглее.',
-        'Fold the bottom corners of the ball behind, by about a fifth of its width on each side. The ball becomes rounder.',
+        'Отогните назад нижние углы шара, примерно на четверть его ширины с каждой стороны. Шар станет круглее.',
+        'Fold the bottom corners of the ball behind, by about a quarter of its width on each side. The ball becomes rounder.',
       ),
       check: bi(
         'Шар готов: красный восьмиугольник с плечами и золотой колпачок наверху.',
@@ -135,5 +136,5 @@ export const bauble: ModelDef = {
       ),
     },
   ],
-  expect: { flat: { silhouette: [[0.25, 0.625], [0.3125, 0.625], [0.375, 0.75], [0.625, 0.75], [0.6875, 0.625], [0.75, 0.625], [0.875, 0.375], [0.875, 0.2], [0.675, 0.0], [0.325, 0.0], [0.125, 0.2], [0.125, 0.375]], tol: 0.01 } },
+  expect: { flat: { silhouette: [[0.3125, 0], [0.6875, 0], [0.875, 0.25], [0.875, 0.4375], [0.75, 0.625], [0.6667, 0.625], [0.5833, 0.75], [0.4167, 0.75], [0.3333, 0.625], [0.25, 0.625], [0.125, 0.4375], [0.125, 0.25]], tol: 0.01 } },
 };
