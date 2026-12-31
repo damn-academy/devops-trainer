@@ -213,6 +213,7 @@ export const L = {
   stoppedAt: bi('Остановилось', 'Stopped'),
   legend: bi('Как читать схему', 'How to read the diagram'),
   hint: bi('Нажмите на любой элемент схемы, и появится карточка с его объяснением.', 'Tap or click any element of the diagram to open a card that explains it.'),
+  hintTap: bi('Нажмите на элемент схемы: переключатели на ней срабатывают от нажатия, а остальные элементы открывают карточку с объяснением.', 'Tap an element of the diagram: the switches on it work when tapped, and the other elements open a card that explains them.'),
   wide: bi('Схема шире экрана: листайте её вбок. Она открывается на том месте, где идёт текущий шаг.', 'The diagram is wider than the screen: swipe it sideways. It opens at the place of the current step.'),
   done: bi('Просмотр завершён. Можно продолжить сравнивать параметры.', 'Walkthrough complete. You can continue comparing parameters.'),
   /** The completion line of a run that stopped: the scene's own `done` may describe the run that went through. */
@@ -848,7 +849,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
         box.scrollLeft = Math.max(0, Math.min(bb.x + bb.width / 2 - box.clientWidth / 2, bb.x - 8));
       }
     }
-    wrapEl.append(h('p.dx-hint', {}, t(L.hint)));
+    wrapEl.append(h('p.dx-hint', {}, t(scene.tap ? L.hintTap : L.hint)));
     if (scene.cardUnderStage) cardEl();
 
     if (f.stop) wrapEl.append(h('div.dx-stop', { role: 'status' }, h('p.dx-ask-title', {}, t(scene.stopTitle ?? L.stoppedAt)), h('pre.dx-tool', {}, f.stop.tool), h('p', {}, ...inline(t(f.stop.note)))));

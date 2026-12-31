@@ -156,6 +156,7 @@ export const switchesScene: Scene<SwState> = {
   size: (n) => (n ? { w: 380, h: 600 } : { w: 860, h: 360 }),
   run: switchesRun,
   autoplay: true,
+  compactPhone: true,
   // A tap on a switch in the drawing flips it, as on a real switch; the battery, lamp and table open their cards.
   tap: (id, p) => (id === 'A' || id === 'B' || id === 'C' ? `knob:${id.toLowerCase()}=${p[id.toLowerCase()] ? 'false' : 'true'}` : null),
   // While the walk goes through the rows, the boxes above the drawing show the positions of the row on screen.
@@ -209,13 +210,13 @@ export const switchesScene: Scene<SwState> = {
       wire([mid, T], [mid + 20, T], lit && on('B')); sw('B', mid + 20, T, mid + 80, lit && on('B')); wire([mid + 80, T], [R, T], lit);
       wire([mid, T], [mid, y2], lit && on('C')); wire([mid, y2], [mid + 20, y2], lit && on('C')); sw('C', mid + 20, y2, mid + 80, lit && on('C')); wire([mid + 80, y2], [mid + 110, y2], lit && on('C')); wire([mid + 110, y2], [mid + 110, T], lit && on('C'));
     }
-    g.append(text(n ? 190 : mid, n ? 256 : 340, `${t(bi('формула схемы', 'formula of the circuit'))}: ${c.formula}`, 'dx-small dx-mono', 0, 'middle'));
-    // The first touch is led by the hand: on the series circuit with B off, a mark sends the learner to switch B.
-    if (st.circuit === 'and' && !v.p.b && !st.jammed && (f.id === 'now' || f.id === 'verdict')) {
+    g.append(text(n ? 190 : mid, n ? 296 : 340, `${t(bi('формула схемы', 'formula of the circuit'))}: ${c.formula}`, 'dx-small dx-mono', 0, 'middle'));
+    // The first touch is led by the hand: when the walk of the series circuit with B off is over, a mark sends the learner to switch B.
+    if (st.circuit === 'and' && !v.p.b && !st.jammed && f.id === 'verdict') {
       g.append(text(mid + 90, T + 46, t(bi('нажмите на B', 'tap B')), 'dx-small cm-tap-me', 0, 'middle'));
     }
     // the truth table
-    const tx = n ? 40 : 600, ty = n ? 310 : 40;
+    const tx = n ? 40 : 600, ty = n ? 336 : 40;
     const cw = 52, rh = n ? 30 : 34;
     const tab = el('table', switchesScene, '');
     const cols = [...c.vars, t(bi('лампа', 'lamp'))];

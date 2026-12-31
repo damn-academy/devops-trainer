@@ -122,7 +122,8 @@ export const hunterModel: PlaneModel<HunterState> = {
     const label = s.first ? [{ t: 'label' as const, at: [0.6, 0.4] as V2, text: s.first.note, fam: 'error' as const }] : [];
     // The value of n at the start of every row, so each dot can be read.
     const rowsN = s.cases.filter((_, i) => i % 10 === 0).map((c, r) => ({ t: 'label' as const, at: [-1.9, -r - 1] as V2, text: `n = ${c.n}`, fam: 'muted' as const }));
-    return { props: { x: [-2, 11], y: [-rows - 1, 1], grid: 0, items: [...items, ...rowsN, ...label] } };
+    // The board is a table of checks, not a coordinate plane: no axes and no axis numbers (persona round of 31.12.2026).
+    return { props: { x: [-2, 11], y: [-rows - 1, 1], grid: 0, axes: false, numbers: false, items: [...items, ...rowsN, ...label] } };
   },
   values: (f) => ({
     checked: f.state.cases.length,
