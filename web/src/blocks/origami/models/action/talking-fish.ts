@@ -22,7 +22,14 @@ export const talkingFish: ModelDef = {
     'Рыба из базовой формы «водяная бомбочка», которая открывает и закрывает рот, когда вы сводите и разводите её нижние уголки.',
     'A fish from a waterbomb base that opens and closes its mouth when you push its lower corners together and pull them apart.',
   ),
-  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.') },
+  origin: {
+    kind: 'course',
+    note: bi(
+      'Говорящая рыба придумана для курса: её рот — это сама базовая форма «водяная бомбочка», которая раскрывается, когда сводят её нижние уголки.',
+      'The talking fish was designed for the course: its mouth is the waterbomb base itself, which opens when its lower corners are pushed together.',
+    ),
+    sources: ['gilad-db'],
+  },
   designNote: bi(
     'Рот рыбы — это сама базовая форма «водяная бомбочка»: если сжать её нижние углы друг к другу, передняя и задняя стенки расходятся посередине основания, потому что там сходятся вогнутые внутрь середины сторон листа. Вершину треугольника мы загибаем вниз через все слои, чтобы получить короткое плотное тело, а кончик загнутого клапана отворачиваем обратно наружу как хвост. В базе Гилада Аарони (giladorigami.com) есть традиционная «говорящая рыба» в изложении Питера Сайдака из книги Рэндлетта и говорящие куклы других авторов; их схемы мы не использовали, а наша последовательность из трёх сгибов от «водяной бомбочки» совпадений в поиске не дала.',
     'The fish’s mouth is the waterbomb base itself: when its lower corners are pushed towards each other, the front and back walls part at the middle of the base, because the sunken middles of the sheet’s edges meet there. We fold the apex of the triangle down through all layers to get a short, solid body, and turn the tip of the folded flap back out as the tail. The Gilad Aharoni database (giladorigami.com) lists a traditional talking fish as folded by Peter Saydak in Randlett’s book and talking puppets by other authors; we did not use their diagrams, and a search for our three-fold sequence from the waterbomb base found no match.',
@@ -45,10 +52,10 @@ export const talkingFish: ModelDef = {
       ),
       mistakes: [
         {
-          do: [valley({ line: O2(C, P.mid('bottom')), moving: C, layers: { top: 2 } })],
+          do: [valley({ line: O2(C, P.on(L.through(P.mid('bottom'), C), 0.25)), moving: C, layers: 'all' })],
           why: bi(
-            'Вершину загнули только у передних слоёв, и задняя половина осталась торчать вверх треугольником. Рыба выйдет вдвое выше и не будет держать форму: разверните сгиб и загните вершину через все слои сразу.',
-            'Only the front layers of the apex were folded, so the back half still sticks up as a triangle. The fish comes out twice as tall and will not keep its shape: unfold and fold the apex through all layers at once.',
+            'Вершину загнули не до самого основания, а только на три четверти пути, и тело вышло высоким. Хвост на следующем шаге тогда получится крошечным, а рот почти пропадёт под загнутым клапаном: разверните сгиб и положите вершину точно на середину нижнего края.',
+            'The apex was folded only three quarters of the way down, not all the way to the base, so the body came out tall. The tail in the next step then comes out tiny, and the mouth almost disappears under the folded flap: unfold and put the apex exactly on the middle of the bottom edge.',
           ),
         },
       ],

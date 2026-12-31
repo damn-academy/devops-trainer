@@ -61,7 +61,7 @@ export const phoneStand: ModelDef = {
         foldUnfold({ line: O4(P.frac('bottom', 3, 4), L.crease('half')), moving: P.corner('br'), layers: 'all', name: 'apex' }),
       ],
       say: bi(
-        'Сделайте три поперечные складки через все слои и каждую разверните. Первая отделяет губу длиной в восьмую часть полосы от левого конца. Вторая проходит ровно посередине полосы. Третья делит пополам правую половину. Найти эти места проще всего, складывая полосу концом к концу. Затем поднимите губу вертикально, согните полосу по двум другим складкам в треугольник и заправьте правый конец под губу: телефон встанет на губу и обопрётся на наклонную грань.',
+        'Сделайте три поперечные складки через все слои и каждую разверните. Первая отделяет губу длиной в восьмую часть полосы от левого конца. Вторая проходит посередине полосы. Третья делит пополам правую половину. Найти эти места проще всего, складывая полосу концом к концу. Затем поднимите губу вертикально, согните полосу по двум другим складкам в треугольник и заправьте правый конец под губу: телефон встанет на губу и обопрётся на наклонную грань.',
         'Make three cross creases through all the layers and unfold each one. The first separates a lip one eighth of the strip long at the left end. The second runs across the very middle of the strip. The third halves the right half. The easiest way to find these places is to fold the strip end to end. Then raise the lip upright, bend the strip at the other two creases into a triangle and tuck the right end under the lip: the phone stands on the lip and leans on the slanted face.',
       ),
       check: bi(

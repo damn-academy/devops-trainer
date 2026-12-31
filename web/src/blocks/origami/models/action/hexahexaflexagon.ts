@@ -1,6 +1,6 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { foldUnfold, mountain, valley } from '../../../../engine/fold/ops';
+import { cut, foldUnfold, mountain, valley } from '../../../../engine/fold/ops';
 import { O1, O5 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
@@ -8,9 +8,13 @@ import { L, P } from '../../../../engine/fold/refs';
 // nineteen equilateral triangles of side s = 2/√3 plus a half triangle at each
 // end. The grid g0…g19 is built exactly as in hexaflexagon.ts (each line by O5
 // from the previous one). Triangle i (1…19) lies between g(i−1) and g(i).
-// The strip is first rolled by valley folds on every odd line g1…g17, which
-// turns it into a doubled straight strip of ten triangles, and then wound into
-// a hexagon by valley folds on g6, g12 and g18.
+// The half triangles at the ends are cut off along g0 and g19 (folded back,
+// they made the rigid roll pass through them). The strip is then rolled by
+// valley folds on every odd line g1…g17, which turns it into a doubled straight
+// strip of ten triangles, and wound into a hexagon: a mountain fold on g6, a
+// valley fold on g12 that lays the wound half over the tail, and a valley fold
+// on g18. This order and these directions are the ones whose rigid motions do
+// not pass through the folded layers.
 
 // Grid line g(i) through its exact ends: bottom vertices sit at odd twentieths of
 // the strip, top vertices at even ones (the O5 construction in the text gives the same lines).
@@ -41,7 +45,7 @@ export const hexahexaflexagon: ModelDef = {
     sources: ['flexagon-wiki', 'ru-flexagon-wiki', 'gardner-1956-flexagons'],
   },
   catalog: { category: 'action', tags: ['flexagon', 'strip', 'math', 'toy'], occasions: ['children', 'party'], sheets: 1, bases: [], techniques: ['origami.precrease', 'origami.valley', 'origami.mountain', 'origami.flexagon'] },
-  paper: { shape: 'strip', ratio: 20 / Math.sqrt(3), sizeCm: [2.5, 28.9], front: 'paper.white', back: 'paper.white', kinds: ['printer'] },
+  paper: { shape: 'strip', ratio: 20 / Math.sqrt(3), sizeCm: [2.5, 28.9], front: 'paper.white', back: 'paper.white', kinds: ['printer'], cuts: true },
   difficulty: 3,
   minutes: 30,
   steps: [
@@ -83,14 +87,14 @@ export const hexahexaflexagon: ModelDef = {
     },
     {
       do: [
-        mountain({ line: C(0), moving: P.corner('bl') }),
-        mountain({ line: C(19), moving: P.corner('br') }),
+        cut({ line: C(0), keep: P.center() }),
+        cut({ line: C(19), keep: P.center() }),
       ],
       say: bi(
-        'Загните обе половинки треугольника на концах назад, горой, по крайним складкам. Пронумеруйте треугольники слева направо от 1 до 19.',
-        'Mountain-fold both half triangles at the ends backwards along the outermost creases. Number the triangles from left to right, 1 to 19.',
+        'Отрежьте ножницами обе половинки треугольника на концах полоски точно по крайним складкам. Пронумеруйте оставшиеся треугольники слева направо от 1 до 19.',
+        'Cut off both half triangles at the ends of the strip with scissors, exactly along the outermost creases. Number the remaining triangles from left to right, 1 to 19.',
       ),
-      check: bi('Оба конца полоски стали косыми, и на ней видно девятнадцать треугольников.', 'Both ends of the strip have become slanted, and nineteen triangles show on it.'),
+      check: bi('Оба конца полоски стали косыми, и на ней осталось девятнадцать треугольников.', 'Both ends of the strip are now slanted, and nineteen triangles are left on it.'),
     },
     {
       do: roll,
@@ -104,18 +108,18 @@ export const hexahexaflexagon: ModelDef = {
       ),
     },
     {
-      do: [mountain({ line: C(6), moving: P.on(C(5), 0.5) })],
+      do: [mountain({ line: C(6), moving: nextMid(6) })],
       say: bi(
-        'Теперь работайте со сдвоенной полоской так же, как с полоской гексафлексагона. Согните её долиной по складке между третьим и четвёртым видимыми треугольниками, так чтобы четвёртый лёг на третий.',
-        'Now work with the doubled strip as you did with the hexaflexagon strip. Valley-fold it along the crease between the third and the fourth visible triangle, so that the fourth lies on the third.',
+        'Теперь работайте со сдвоенной полоской так же, как с полоской гексафлексагона. Согните её горой по складке между третьим и четвёртым видимыми треугольниками, так чтобы четвёртый треугольник ушёл назад и лёг под третий.',
+        'Now work with the doubled strip as you did with the hexaflexagon strip. Mountain-fold it along the crease between the third and the fourth visible triangle, so that the fourth triangle goes behind and lies under the third.',
       ),
       check: bi('Остаток полоски уходит вниз под углом, а третий и четвёртый треугольники совпали.', 'The rest of the strip runs downwards at an angle, and the third and fourth triangles coincide.'),
     },
     {
-      do: [valley({ line: C(12), moving: nextMid(12) })],
+      do: [valley({ line: C(12), moving: P.on(C(11), 0.5) })],
       say: bi(
-        'Согните полоску долиной по складке между шестым и седьмым видимыми треугольниками.',
-        'Valley-fold the strip along the crease between the sixth and the seventh visible triangle.',
+        'Согните полоску долиной по складке между шестым и седьмым видимыми треугольниками: держите хвост полоски на столе и переложите на него уже сложенную половину шестиугольника.',
+        'Valley-fold the strip along the crease between the sixth and the seventh visible triangle: keep the tail of the strip on the table and lay the half hexagon you have already folded over onto it.',
       ),
       check: bi('Полоска сложилась в половину шестиугольника с хвостом.', 'The strip has folded into half a hexagon with a tail.'),
     },

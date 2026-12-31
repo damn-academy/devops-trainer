@@ -20,7 +20,14 @@ export const jumpingFrog: ModelDef = {
     'Лягушка из прямоугольного листа или старой визитки: проведите пальцем по её спине и отпустите, и она подпрыгнет.',
     'A frog from a rectangular sheet or an old business card: slide your finger down its back and let go, and it jumps.',
   ),
-  origin: { kind: 'course', sources: ['pphp-jumping-frog', 'action-origami-wiki'] },
+  origin: {
+    kind: 'course',
+    note: bi(
+      'Это упрощённый для курса вариант прыгающей лягушки из прямоугольника. По данным историка оригами Дэвида Митчелла, эта лягушка впервые появилась в книге Шари Льюис и Лиллиан Оппенгеймер «Folding Paper Toys» 1963 года.',
+      'This is a version of the rectangle jumping frog simplified for the course. According to the origami historian David Mitchell, this frog first appeared in Shari Lewis and Lillian Oppenheimer’s Folding Paper Toys of 1963.',
+    ),
+    sources: ['pphp-jumping-frog', 'action-origami-wiki'],
+  },
   designNote: bi(
     'Схема лягушки с головой из «водяной бомбочки» на одном конце прямоугольника и пружиной из складки-гармошки впервые напечатана в книге Шари Льюис и Лиллиан Оппенгеймер «Folding Paper Toys» (1963). Наш вариант для курса проще: боковые края тела не подгибаются, а пружина складывается одной операцией из ровно отмеренных четвертей листа, поэтому лягушку можно сложить за пять шагов из листа 1\u00a0:\u00a02. Мы проверили базу Гилада Аарони: прыгающих лягушек из прямоугольника там много, и наша опирается на ту же схему, поэтому мы указываем её источник.',
     'The frog with a waterbomb head at one end of a rectangle and a zigzag spring first appeared in Shari Lewis and Lillian Oppenheimer’s Folding Paper Toys (1963). Our course version is simpler: the long edges of the body are not folded in, and the spring is made in a single operation from accurately measured quarters of the sheet, so the frog takes five steps from a 1\u00a0:\u00a02 sheet. We checked Gilad Aharoni’s database: it lists many jumping frogs from rectangles, and ours follows the same scheme, so we name its source.',
@@ -43,10 +50,10 @@ export const jumpingFrog: ModelDef = {
       check: bi('На правом квадрате видна буква X, а через её центр сверху вниз идёт складка-гора.', 'An X shows on the right square, and a mountain crease runs from top to bottom through its centre.'),
       mistakes: [
         {
-          do: [foldUnfold({ line: O1(P.corner('bl'), P.corner('tr')), moving: P.corner('br') })],
+          do: [valley({ line: O1(P.corner('bl'), P.corner('tr')), moving: P.corner('br') })],
           why: bi(
-            'Намечена диагональ всего листа, а не правого квадрата. Голова получится косой: складки должны начинаться в середине верхнего и нижнего краёв.',
-            'This is the diagonal of the whole sheet, not of the right square. The head will come out skewed: the creases must start at the middle of the top and bottom edges.',
+            'Лист сложили по диагонали всего листа, а не правого квадрата. Голова из такой складки получится косой: диагонали головы должны начинаться в середине верхнего и нижнего краёв. Разверните лист и сложите правый край на верхний.',
+            'The sheet was folded along the diagonal of the whole sheet, not of the right square. A head from this crease comes out skewed: the diagonals of the head must start at the middle of the top and bottom edges. Unfold the sheet and lay the right edge on the top edge.',
           ),
         },
       ],

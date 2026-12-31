@@ -34,7 +34,7 @@ export const lab: Lesson = {
     text('masu-t', 'Первой сложите масу с крышкой. Коробку складывают первой, крышку второй, и, прежде чем запирать крышку, примерьте её к коробке: если она туго идёт уже на этапе стенок, лист был мал.', 'Fold the masu with its lid first. The box comes first and the lid second, and before you lock the lid, try it on the box: if it is tight already at the stage of the walls, the sheet was too small.', 'practice'),
     player('masu-p', 'origami.model.masu-with-lid', { mode: 'learn' }),
     photo('masu-photo', 'origami.model.masu-with-lid'),
-    text('tato-t', 'Затем тато. Проверьте замок, прежде чем считать модель готовой: переверните тато и слегка встряхните, клапаны не должны подниматься.', 'Next the tato. Test the lock before you call the model done: turn the tato over and shake it gently; the flaps must not lift.', 'practice'),
+    text('tato-t', 'Затем сложите тато. Проверьте замок, прежде чем считать модель готовой: переверните тато и слегка встряхните, клапаны не должны подниматься.', 'Next fold the tato. Test the lock before you call the model done: turn the tato over and shake it gently; the flaps must not lift.', 'practice'),
     player('tato-p', 'origami.model.tato', { mode: 'learn' }),
     photo('tato-photo', 'origami.model.tato'),
     text('stand-t', 'Последней сложите подставку для телефона. Поставьте на неё телефон и посмотрите, держит ли она его под углом, при котором удобно читать экран. Если подставка проседает, проверьте, плотно ли прижат её упор.', 'Last, fold the phone stand. Put a phone on it and see whether it holds the phone at an angle that is comfortable for reading the screen. If the stand sags, check that its rest is pressed firmly.', 'practice'),

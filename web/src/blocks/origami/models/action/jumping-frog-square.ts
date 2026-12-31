@@ -1,6 +1,6 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { mountain, turnOver, use, valley } from '../../../../engine/fold/ops';
+import { turnOver, use, valley } from '../../../../engine/fold/ops';
 import { O1, O2 } from '../../../../engine/fold/axioms';
 import { P } from '../../../../engine/fold/refs';
 
@@ -18,12 +18,19 @@ export const jumpingFrogSquare: ModelDef = {
     'Коренастая лягушка из квадрата на базовой форме «водяная бомбочка»: у неё толстая пружина из многих слоёв, поэтому прыгает она высоко.',
     'A stocky frog from a square on the waterbomb base: its spring is many layers thick, so it jumps high.',
   ),
-  origin: { kind: 'course', sources: ['action-origami-wiki'] },
+  origin: {
+    kind: 'course',
+    note: bi(
+      'Лягушка из квадрата придумана для курса как пара к прыгающей лягушке из прямоугольника: голова и лапки складываются из базовой формы «водяная бомбочка», а пружиной служит задняя половина треугольника.',
+      'The frog from a square was designed for the course as a companion to the jumping frog from a rectangle: the head and feet come from the waterbomb base, and the back half of the triangle serves as the spring.',
+    ),
+    sources: ['action-origami-wiki'],
+  },
   designNote: bi(
     'Модель придумана для курса как пара к прыгающей лягушке из прямоугольника: здесь «водяная бомбочка» занимает весь квадрат, а пружиной служит задняя половина треугольника, сложенная гармошкой. В пружине до шести слоёв, поэтому лягушка из тонкой бумаги прыгает не хуже лягушки из картона. В базе Гилада Аарони есть прыгающие лягушки из квадрата, например у Ника Робинсона; наша складывается проще, потому что после базовой формы в ней всего два приёма: лапки и пружина.',
     'The model was designed for the course as a companion to the jumping frog from a rectangle: here the waterbomb takes up the whole square, and the back half of the triangle, folded into a zigzag, serves as the spring. The spring is up to six layers thick, so a frog from thin paper jumps as well as one from card. Gilad Aharoni’s database lists jumping frogs from a square, for example by Nick Robinson; ours is simpler, because after the base it takes only two techniques: the feet and the spring.',
   ),
-  catalog: { category: 'action', tags: ['frog', 'animal', 'jumping', 'toy'], occasions: ['children', 'party'], sheets: 1, bases: ['origami.base.waterbomb'], techniques: ['origami.valley', 'origami.mountain', 'origami.turn-over', 'origami.pleat', 'origami.action-model'] },
+  catalog: { category: 'action', tags: ['frog', 'animal', 'jumping', 'toy'], occasions: ['children', 'party'], sheets: 1, bases: ['origami.base.waterbomb'], techniques: ['origami.valley', 'origami.turn-over', 'origami.pleat', 'origami.action-model'] },
   paper: { shape: 'square', sizeCm: [15, 15], front: 'paper.green', back: 'paper.white', kinds: ['kami', 'printer'] },
   difficulty: 2,
   minutes: 8,
@@ -57,7 +64,7 @@ export const jumpingFrogSquare: ModelDef = {
     {
       do: [
         valley({ line: O1(P.now(-0.25, 0.5), P.now(0.75, 0.5)), moving: P.now(0.25, 0.3), layers: 'all', name: 'spring-a' }),
-        mountain({ line: O1(P.now(-0.25, 0.625), P.now(0.75, 0.625)), moving: P.now(0.23, 0.65), layers: { top: 6 }, name: 'spring-b' }),
+        valley({ line: O1(P.now(-0.25, 0.625), P.now(0.75, 0.625)), moving: P.now(0.23, 0.65), layers: { top: 6 }, name: 'spring-b' }),
       ],
       say: bi(
         'Сделайте пружину. Перегните всю заднюю половину треугольника вверх, положив длинную сторону на острие головы, а затем отогните половину этого пакета обратно вниз, так чтобы длинная сторона вернулась к первому сгибу.',

@@ -4,7 +4,7 @@ import { foldUnfold, mountain, valley } from '../../../../engine/fold/ops';
 import { O1, O2, O3 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
-// Catapult. A4 landscape ([0, √2] × [0, 1]). The sheet becomes a stiff
+// Catapult. A4 landscape (rect √2: [0, 1] × [0, 1/√2]). The sheet becomes a stiff
 // four-layer lever: the left quarter folded over thickens the striking end,
 // the right eighth folded over makes a lip that is raised into a cup, the long
 // edges go to the middle and the strip is folded in half lengthwise.
@@ -61,16 +61,16 @@ export const catapult: ModelDef = {
         valley({ line: O1(P.frac('bottom', 7, 8), P.frac('top', 7, 8)), moving: P.corner('br'), layers: 'all', name: 'lip' }),
       ],
       say: bi(
-        'Загните правый край к поперечной метке середины, прогладьте и разверните. Затем загните правый край к этой новой складке, так что поверх ляжет узкая полоска в восьмую часть длины листа: это будущий бортик чашечки.',
-        'Fold the right edge to the crosswise middle mark, crease and unfold. Then fold the right edge to this new crease, so that a narrow strip an eighth of the sheet’s length lies on top: this will be the rim of the cup.',
+        'Загните правый край влево так, чтобы поверх легла узкая полоска в восьмую часть длины листа: это будущий бортик чашечки. Чтобы найти линию сгиба, мысленно разделите правую половину листа на четыре части: сгиб проходит по первой четверти от правого края.',
+        'Fold the right edge to the left so that a narrow strip an eighth of the sheet’s length lies on top: this will be the rim of the cup. To find the fold line, divide the right half of the sheet into four parts in your mind: the fold runs along the first quarter from the right edge.',
       ),
       check: bi('Справа лежит узкая двойная полоска, а длина фигуры теперь равна пяти восьмым длины листа.', 'A narrow double strip lies on the right, and the shape is now five eighths of the sheet’s length.'),
       mistakes: [
         {
           do: [valley({ line: O1(P.frac('bottom', 3, 4), P.frac('top', 3, 4)), moving: P.corner('br'), layers: 'all' })],
           why: bi(
-            'Правый край загнули сразу по четвертной складке, и полоска вышла вдвое шире. Рычаг стал слишком коротким, и чашечка окажется над самой опорой: разверните сгиб и загните край только до складки.',
-            'The right edge was folded straight along the quarter crease, so the strip came out twice as wide. The lever is now too short, and the cup will end up right over the pivot: unfold and fold the edge only up to the crease.',
+            'Правый край загнули на четверть длины листа, и полоска вышла вдвое шире. Рычаг стал слишком коротким, и чашечка окажется над самой опорой: разверните сгиб и загните край вдвое меньше.',
+            'The right edge was folded over a quarter of the sheet’s length, so the strip came out twice as wide. The lever is now too short, and the cup will end up right over the pivot: unfold and fold the edge over half as much.',
           ),
         },
       ],
@@ -104,9 +104,10 @@ export const catapult: ModelDef = {
     action: { kind: 'jump', frames: [[{ kind: 'inflate' }]] },
   },
   expect: {
-    // Hand check: the left quarter (√2/4) and the right eighth (√2/8) are folded
-    // over, so the length is 5√2/8 = 0.8839; the bands to the middle halve the
-    // height to 0.5 and the fold in half to 0.25.
-    flat: { silhouette: [[0.8750, 0.1768], [0.2500, 0.1768], [0.2500, 0.3536], [0.8750, 0.3536]], tol: 0.01 },
+    // Hand check (sheet 1 × 1/√2): the left quarter and the right eighth are
+    // folded over, so the bar runs from x = 0.25 to x = 0.875; the bands to the
+    // middle halve the height to 0.3536 and the fold in half, which takes the
+    // bottom half back, leaves the strip between y = 0.3536 and y = 0.5303.
+    flat: { silhouette: [[0.2500, 0.5303], [0.8750, 0.5303], [0.8750, 0.3536], [0.2500, 0.3536]], tol: 0.01 },
   },
 };

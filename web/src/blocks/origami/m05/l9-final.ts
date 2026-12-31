@@ -60,7 +60,7 @@ export const FINAL_QUIZ: QuizItem[] = [
     options: [
       { id: 'a', text: bi('Форму при нём не раскрывают.', 'The form is not opened during it.'), correct: true },
       { id: 'b', text: bi('Вершина выворачивается внутри кармана.', 'The tip turns inside out within the pocket.'), correct: true },
-      { id: 'c', text: bi('Его можно сложить, не изгибая ни одной грани.', 'It can be folded without bending any face.'), why: bi('Именно это отличает его от открытого: грани приходится на время изогнуть.', 'This is what sets it apart from the open sink: the faces have to bend for a while.') },
+      { id: 'c', text: bi('Его можно сложить, не изгибая ни одной грани.', 'It can be folded without bending any face.'), why: bi('Этим он и отличается от открытого: грани приходится на время изогнуть.', 'This is what sets it apart from the open sink: the faces have to bend for a while.') },
       { id: 'd', text: bi('Для него нужна опорная складка, сделанная заранее.', 'It needs a reference crease made in advance.'), correct: true },
     ],
     concepts: ['origami.closed-sink'],
@@ -83,7 +83,7 @@ export const final: Lesson = {
   sections: [
     text(
       'intro',
-      'Вопросы ниже перемешивают уроки модуля: важно не помнить определения, а узнавать, какой приём нужен в конкретной модели и откуда в ней берётся ошибка. После проверки откройте экзамен модуля.',
+      'Вопросы ниже перемешивают уроки модуля: важно не помнить определения, а узнавать, какой приём нужен в каждой модели и откуда в ней берётся ошибка. После проверки откройте экзамен модуля.',
       'The questions below mix the module’s lessons: what matters is not remembering definitions but recognising which move a given model needs and where its error comes from. After the quiz, open the module exam.',
       'hook',
     ),

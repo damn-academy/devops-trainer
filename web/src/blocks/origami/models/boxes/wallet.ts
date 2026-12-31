@@ -78,7 +78,7 @@ export const wallet: ModelDef = {
       check: bi('Полоса стала вдвое короче, и её короткие края встречаются на средней складке.', 'The strip is half as long, and its short edges meet on the centre crease.'),
       mistakes: [
         {
-          do: [valley({ line: O1(P.frac('top', 1, 8), P.frac('bottom', 1, 8)), moving: P.mid('left') })],
+          do: [valley({ line: O1(P.paper(0.125, 0.3), P.paper(0.125, 0.4)), moving: P.mid('left') })],
           why: bi(
             'Край загнули слишком мало, и карман вышел узким, так что карточка в него не войдёт. Разверните край и доведите его до средней складки.',
             'The edge was folded too little, and the pocket is so narrow that a card will not go in. Unfold the edge and bring it all the way to the centre crease.',
