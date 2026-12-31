@@ -1,7 +1,8 @@
 // Dolphin (dolphin): pass 2 of the animals category. A kite whose wide end is
 // narrowed so that one corner crosses the axis and stands out as the dorsal
 // fin; folded in half with the axis as the belly, it gets a fluke from an
-// inside reverse fold and a beak from a crimp. The L.now segments are in the
+// inside reverse fold, a beak from a crimp, and (pass 3) an arch from a wedge
+// crimp in front of the fin. The L.now segments are in the
 // frame of the step they belong to (after step 5 the belly runs along y = 0.7758,
 // the tail end on the left, the snout on the right).
 
@@ -19,15 +20,15 @@ const C = Math.cos((33.75 * Math.PI) / 180), S = Math.sin((33.75 * Math.PI) / 18
 export const dolphin: ModelDef = {
   id: 'origami.model.dolphin',
   title: bi('Дельфин', 'Dolphin'),
-  blurb: bi('Дельфин с длинным клювом, выпуклым лбом, спинным плавником и поднятым хвостом.', 'A dolphin with a long beak, a rounded forehead, a dorsal fin and a raised tail.'),
+  blurb: bi('Дельфин в прыжке: тело выгнуто дугой, на её верху стоит спинной плавник, хвост поднят, а выпуклый лоб и клюв опущены вниз.', 'A dolphin in a leap: the body arches, the dorsal fin stands at the top of the arch, the tail is raised, and the rounded forehead and the beak point down.'),
   origin: courseOrigin('Модель курса damn.academy.', 'A damn.academy course model.'),
   catalog: { category: 'animals', tags: ['dolphin', 'sea'], occasions: ['children'], sheets: 1, bases: ['origami.base.kite'], techniques: ['origami.valley', 'origami.mountain', 'origami.inside-reverse', 'origami.crimp'] },
   paper: square('paper.grey', ['kami'], [15, 25], 'paper.grey'),
   difficulty: 3,
   minutes: 15,
   designNote: designNote2(
-    'Модель придумана для курса во втором проходе категории: первая версия читалась как лебедь, потому что хвост стоял вертикально, как шея. Теперь широкий конец воздушного змея сужают так, что угол одного клапана переходит через ось и выступает за край: после складывания пополам он становится спинным плавником. Самое широкое место змея становится лбом, острый конец становится клювом, а узкий конец с тупого угла становится хвостом. Положение каждой линии подобрано на движке курса, пока силуэт не стал похож на дельфина, а все шаги не прошли тест складываемости.',
-    'Designed for the course in the second pass of the category: the first version read as a swan, because its tail stood upright like a neck. Now the wide end of the kite is narrowed so that the corner of one flap crosses the axis and sticks out past the edge: once the model is folded in half, that corner becomes the dorsal fin. The widest part of the kite becomes the forehead, the sharp end becomes the beak, and the narrowed blunt end becomes the tail. The place of every line was tuned on the course engine until the silhouette looked like a dolphin and every step passed the fold test.',
+    'Модель придумана для курса во втором проходе категории: первая версия читалась как лебедь, потому что хвост стоял вертикально, как шея. Теперь широкий конец воздушного змея сужают так, что угол одного клапана переходит через ось и выступает за край: после складывания пополам он становится спинным плавником. Самое широкое место змея становится лбом, острый конец становится клювом, а узкий конец с тупого угла становится хвостом. В третьем проходе прямое тело казалось зрителю самолётом или акулой, поэтому в конце его выгибают дугой клиновидной ступенькой за плавником, как у дельфина в прыжке. Положение каждой линии подобрано на движке курса, а все шаги прошли тест складываемости.',
+    'Designed for the course in the second pass of the category: the first version read as a swan, because its tail stood upright like a neck. Now the wide end of the kite is narrowed so that the corner of one flap crosses the axis and sticks out past the edge: once the model is folded in half, that corner becomes the dorsal fin. The widest part of the kite becomes the forehead, the sharp end becomes the beak, and the narrowed blunt end becomes the tail. In the third pass the straight body made viewers think of a jet plane or a shark, so at the end it is arched with a wedge-shaped crimp in front of the fin, like a dolphin in a leap. The place of every line was tuned on the course engine, and every step passed the fold test.',
   ),
   steps: [
     ...KITE,
@@ -60,6 +61,14 @@ export const dolphin: ModelDef = {
       say: bi('Сложите острый правый конец ступенькой через все слои: две обратные складки рядом опускают его чуть ниже. Над ступенькой остаётся выпуклый лоб, а под ней получается клюв.', 'Crimp the sharp right end through every layer: two reverse folds side by side lower it a little. The rounded forehead stays above the step, and the beak forms below it.'),
       check: bi('Клюв отделён от лба ступенькой и смотрит вперёд, а обе половины сложены одинаково.', 'The beak is set off from the forehead by a step and points forward, and both halves are folded the same way.'),
     },
+    {
+      do: [crimp({ moving: BL, lineA: L.now([0.28, 0.7758], [0.3, 1.0]), lineB: L.now([0.32, 0.7758], [0.3, 1.0]) })],
+      say: bi(
+        'Сложите тело клиновидной ступенькой через все слои сразу за плавником: две обратные складки идут от брюха вверх и сходятся над спиной. Передняя половина тела наклонится вниз, и дельфин выгнется дугой, как в прыжке.',
+        'Crimp the body through every layer just in front of the fin with a wedge-shaped step: two reverse folds run up from the belly and meet above the back. The front half of the body tilts down, and the dolphin arches as if in a leap.',
+      ),
+      check: bi('Хвост поднят, плавник стоит на верху дуги, а лоб и клюв опущены вперёд и вниз.', 'The tail is raised, the fin stands at the top of the arch, and the forehead and the beak point forwards and down.'),
+    },
   ],
-  expect: { flat: { silhouette: [[0.6993, 0.7758], [0.7003, 0.7606], [0.8839, 0.7366], [0.7516, 0.8128], [0.7423, 0.8826], [0.5412, 0.9659], [0.2242, 0.9028], [0.127, 1], [-0.2008, 0.8642], [-0.282, 1.0049], [-0.2602, 0.8396], [-0.1497, 0.7758]] } },
+  expect: { flat: { silhouette: [[0.2242, 0.9028], [0.127, 1], [-0.201, 0.8641], [-0.2821, 1.0046], [-0.2604, 0.8395], [-0.1501, 0.7758], [0.2597, 0.7758], [0.5962, 0.6508], [0.5918, 0.6361], [0.7556, 0.5497], [0.6581, 0.6672], [0.6737, 0.7358], [0.5142, 0.884], [0.2786, 0.9219], [0.2763, 0.9132]] } },
 };

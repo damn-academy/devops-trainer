@@ -73,11 +73,11 @@ export const M09_EXAM: Exam = {
     )),
     q('read-b', 30, 'read', mcq(
       'origami.x.m09-read-b',
-      bi('Схема лепки совы: сначала «раскрыть уши», затем «выгнуть лицевой диск внутрь», затем «закрепить и дать высохнуть». Почему уши раскрывают первыми?', 'An owl shaping diagram: first “open the ears”, then “curve the facial disc inward”, then “hold and let dry”. Why are the ears opened first?'),
+      bi('Схема лепки рыси: сначала «раскрыть уши», затем «выгнуть скулы вперёд», затем «закрепить и дать высохнуть». Почему уши раскрывают первыми?', 'A lynx shaping diagram: first “open the ears”, then “curve the cheekbones forward”, then “hold and let dry”. Why are the ears opened first?'),
       options(
-        [bi('Лепят от отдельных частей к общей форме, а сушат последней.', 'Shaping goes from the separate parts to the overall form, and drying comes last.'), bi('Раскрытые уши не мешают выгибать диск, а выгнутый диск не придётся расплющивать ради ушей. Сушат в самом конце, когда форма готова.', 'Opened ears do not get in the way of curving the disc, and a curved disc will not have to be flattened for the ears. Drying comes at the very end, when the form is ready.')],
+        [bi('Лепят от отдельных частей к общей форме, а сушат последней.', 'Shaping goes from the separate parts to the overall form, and drying comes last.'), bi('Раскрытые уши не мешают выгибать скулы, а выгнутые скулы не придётся расплющивать ради ушей. Сушат в самом конце, когда форма готова.', 'Opened ears do not get in the way of curving the cheekbones, and curved cheekbones will not have to be flattened for the ears. Drying comes at the very end, when the form is ready.')],
         [bi('Уши складывают по новым линиям складок.', 'The ears are folded along new fold lines.'), bi('Раскрывание — это лепка: слои разводят, но новых линий складок не делают.', 'Opening is shaping: the layers are spread, but no new fold lines are made.')],
-        [bi('Порядок не важен.', 'The order does not matter.'), bi('Порядок важен: если сначала выгнуть диск, раскрывая уши, его придётся снова сплющить.', 'The order matters: curve the disc first, and opening the ears will flatten it again.')],
+        [bi('Порядок не важен.', 'The order does not matter.'), bi('Порядок важен: если сначала выгнуть скулы, то, раскрывая уши, их придётся снова сплющить.', 'The order matters: curve the cheekbones first, and opening the ears will flatten them again.')],
       ),
       ['origami.shaping'],
     )),
