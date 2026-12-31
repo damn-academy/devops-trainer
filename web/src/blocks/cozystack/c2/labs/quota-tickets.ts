@@ -109,6 +109,8 @@ const wrongPath = (f: CozyStepFacts) => {
 /** The databases the tickets must not touch: Orders' orders (one instance) and Nordline's shop (two t1.medium), Ready. */
 const ordersKept = (c: CozyFacts) => ready(appIn(c, 'Postgres', 'orders', ORDERS_NS));
 const shopKept = (c: CozyFacts) => { const a = appIn(c, 'Postgres', 'shop', NORDLINE); return ready(a) && a!.spec.resourcesPreset === 't1.medium' && Number(a!.spec.replicas) === 2; };
+/** Nordline's CPU quota once the ticket is closed: the 6 the setup leaves plus the one CPU the account manager agreed on. */
+const NORDLINE_AGREED = 7;
 const quotaOf = (c: CozyFacts, ns: string) => cores(c.tenants.find((x) => x.namespace === ns)?.quotas.cpu);
 
 const reportsUpgraded = (c: CozyFacts) => {
@@ -236,8 +238,11 @@ export const quotaTickets: CozyLab = {
           hint: bi('Пул Nordline для его собственных подов — `tenant-quota-allocated` в `tenant-vellum-nordline`. Его целиком занимает база `shop`. Квота клиента ограничена договором, и увеличивают её только по решению владельца пула `vellum`; менеджер уже согласовал с Nordline ещё один процессор. Выдайте его из пула `vellum`, и загрузчик запустится при следующей попытке CDI.', 'Nordline’s pool for its own pods is `tenant-quota-allocated` in `tenant-vellum-nordline`. The database `shop` takes all of it. A customer’s quota is a limit of its contract, and only the owner of the `vellum` pool can decide to raise it; the account manager has already agreed on one more CPU with Nordline. Give it from the pool of `vellum`, and the importer starts on CDI’s next try.'),
           why: (f) => wrongPath(f) ?? (!shopKept(f.c)
             ? bi('База `shop` — рабочая база клиента. Квоту освобождают из пула `vellum`, а не уменьшением или удалением приложений клиента: верните `shop` на два экземпляра `t1.medium`.', 'The database `shop` is the customer’s working database. The quota comes from the pool of `vellum`, not from shrinking or deleting the customer’s applications: put `shop` back on two `t1.medium` instances.')
-            : undefined),
-          check: (f) => diskLoaded(f.c) && shopKept(f.c),
+            : quotaOf(f.c, NORDLINE) > NORDLINE_AGREED
+              ? bi(`Менеджер согласовал с Nordline один процессор, то есть квоту ${NORDLINE_AGREED}, а у Nordline сейчас ${quotaOf(f.c, NORDLINE)}. Лишние процессоры клиент получил без договора: верните квоте значение ${NORDLINE_AGREED}.`, `The account manager agreed on one CPU with Nordline, that is a quota of ${NORDLINE_AGREED}, and Nordline now has ${quotaOf(f.c, NORDLINE)}. The customer got the extra CPUs without a contract: set the quota back to ${NORDLINE_AGREED}.`)
+              : undefined),
+          // Persona p32 Нино (31.12.2026): six CPUs instead of the agreed one counted; the quota must be the agreed 6 + 1.
+          check: (f) => diskLoaded(f.c) && shopKept(f.c) && quotaOf(f.c, NORDLINE) === NORDLINE_AGREED,
         },
       ],
     },

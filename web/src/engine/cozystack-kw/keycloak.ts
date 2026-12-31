@@ -95,13 +95,20 @@ export function groupNamesOf(r: Realm, u: KcUser): string[] {
   return u.groups.map((id) => r.groups.find((g) => g.id === id)?.name).filter((n): n is string => !!n).sort();
 }
 
-/** The identities the users of realm cozy sign in as: user `<issuer>#<username>`, their groups and system:authenticated. */
+/**
+ * The identities the users of realm cozy sign in as: user `<issuer>#<username>`, their groups and
+ * system:authenticated. A user switched off with `enabled: false` stays in the list marked
+ * `disabled`: the stage keeps acting as them, and their commands fail at the login, as kubectl
+ * oidc-login fails for a disabled Keycloak account (persona p32 Нино, 31.12.2026: the list showed
+ * tomas while the terminal had fallen back to the cluster administrator).
+ */
 export function realmIdentities(): Identity[] {
   const r = realms.get('cozy');
   if (!r) return [];
-  return r.users.filter((u) => u.enabled).sort((a, b) => a.username.localeCompare(b.username)).map((u) => ({
+  return [...r.users].sort((a, b) => a.username.localeCompare(b.username)).map((u) => ({
     id: `kc:${u.username}`, user: `${OIDC_ISSUER}#${u.username}`, name: u.username,
     groups: [...groupNamesOf(r, u), 'system:authenticated'],
+    ...(u.enabled ? {} : { disabled: true }),
   }));
 }
 

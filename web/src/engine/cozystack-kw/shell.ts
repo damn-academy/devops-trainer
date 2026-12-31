@@ -537,7 +537,7 @@ export class CozyShell implements Machine {
       case 'watch': return this.watch(args, io);
       case 'node': return this.node(args, io);
       case 'psql': return this.psql(args, io, env);
-      case 'virtctl': return this.virtctl(args, io);
+      case 'virtctl': return this.identity().disabled ? this.loginRefused(io) : this.virtctl(args, io);
       case 'k':
       case 'kubectl': return this.kubectl(args, io, env, stdin);
       default: {
@@ -546,6 +546,7 @@ export class CozyShell implements Machine {
           try { const probe = new Contexts(undefined, (path) => workspace.path(path)); probe.select(args, env, this.files()); this.ranIn = probe.current; } catch { /* flux reports it */ }
         }
         const ext = extensionCommand(cmd);
+        if (ext && this.identity().disabled && (cmd === 'flux' || cmd === 'helm')) return this.loginRefused(io);
         if (ext) return ext.run(this.commandCtx(), args, io, env);
         // `command not found` is bash's; the hint after it is the terminal's own.
         io.err(`${cmd}: command not found ${t(bi('(список команд — help)', '(type help)'))}\n`);
@@ -560,6 +561,23 @@ export class CozyShell implements Machine {
       tab: this.tab, identity: this.identity, files: () => this.files(), record: this.record,
       allowed: (a) => this.allowed(a), kubectl: (args, io) => this.kubectl(args, io),
     };
+  }
+
+  /**
+   * A command of a Keycloak user switched off with `enabled: false`. The kubeconfig of an OIDC
+   * platform gets the token from `kubectl oidc-login` (packages/apps/kubernetes/templates/NOTES.txt
+   * and docs/security/threat-model.md of v1.8.0), and Keycloak 26 refuses a disabled user both the
+   * refresh of the token (TokenManager: invalid_grant «User disabled») and a new login
+   * (AbstractUsernameFormAuthenticator: «Account is disabled, contact your administrator.»), so the
+   * credential plugin fails and client-go reports it (plugin/pkg/client/auth/exec/exec.go:
+   * «getting credentials: exec: executable … failed with exit code 1»). A token issued before the
+   * switch-off stays valid until it expires; the stage, like the rest of its identities, models
+   * a fresh login.
+   */
+  private loginRefused(io: ShellIO): number {
+    io.err('error: get-token: authentication error: Keycloak: Account is disabled, contact your administrator.\n');
+    io.err('Unable to connect to the server: getting credentials: exec: executable kubectl failed with exit code 1\n');
+    return 1;
   }
 
   /**
@@ -658,6 +676,7 @@ export class CozyShell implements Machine {
       }
     } catch (e) { io.err(`${(e as Error).message}\n`); return 1; }
     const target = selected.endpoint;
+    if (!target && this.identity().disabled) return this.loginRefused(io);
     if (!target) {
       const denied = await this.impersonationDenied(args);
       if (denied) { io.err(denied); return 1; }

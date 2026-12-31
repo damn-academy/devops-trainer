@@ -1,4 +1,4 @@
-// Lab c2.onboard-team «Доступ для команды» (module 4, lesson
+// Lab c2.onboard-team «Подключить команду „Аналитика“» (module 4, lesson
 // cozystack-platform-operator.lab-onboard-team; C2-DESIGN «Модуль 4»). OIDC is
 // on, the tenant analytics has its four Keycloak groups, and the realm cozy
 // has three new Analytics staff without groups (mira, tomas, kai) and
@@ -69,9 +69,25 @@ const only = (c: CozyFacts, name: string, group: string) => { const g = groupsOf
 
 /** The learner asked the API server `kubectl auth can-i <verb> <resource>` for this user: as the user, or with --as-group of the user's group. */
 const askedCanI = (c: CozyFacts, name: string, group: string, resource: RegExp) => c.typed.some((x) => kubectlCalls(x.line).some((k) => k.verb === 'auth' && k.args[0] === 'can-i' && k.args[1] === 'create' && resource.test(k.args[2] ?? '') && (x.who === `kc:${name}` || x.line.includes(`--as-group=${group}`) || x.line.includes(`--as-group ${group}`))) && /^(yes|no)\b/m.test(x.out));
-/** A SubjectAccessReview for the console asked for this group came back (its output names the group and the answer). */
-const askedConsole = (c: CozyFacts, group: string, allowed: string) => c.typed.some((x) => /SubjectAccessReview/.test(x.out) && x.out.includes(group) && /subresource: console/.test(x.out) && new RegExp(`allowed: ${allowed}\\b`).test(x.out));
-const checked = (c: CozyFacts) => STAFF.every((s) => askedCanI(c, s.user, GROUP(s.level), /^postgres/) && askedCanI(c, s.user, GROUP(s.level), /^tenants?/) && askedConsole(c, GROUP(s.level), s.console));
+/**
+ * A SubjectAccessReview for the console asked for this group came back with the expected answer. The
+ * shell remembers the answer of every review a line created from a file or from a pipe
+ * (TypedFact.reviews), whatever the output printed: `sed … sar.yaml | kubectl create -f -` and
+ * `… -o yaml | grep allowed` count as `kubectl create -f sar.yaml -o yaml` does (persona p32 Нино,
+ * 31.12.2026: reviews through a pipe did not count). A printed review is read as before.
+ */
+const askedConsole = (c: CozyFacts, group: string, allowed: string) => c.typed.some((x) =>
+  (x.reviews ?? []).some((r) => r.groups.includes(group) && r.resourceAttributes.subresource === 'console' && String(r.allowed) === allowed)
+  || (/SubjectAccessReview/.test(x.out) && x.out.includes(group) && /subresource: console/.test(x.out) && new RegExp(`allowed: ${allowed}\\b`).test(x.out)));
+/** What is still missing for one of the three staff: the two can-i questions and the console review. */
+const missingFor = (c: CozyFacts, s: (typeof STAFF)[number]) => {
+  const g = GROUP(s.level), out: { ru: string; en: string }[] = [];
+  if (!askedCanI(c, s.user, g, /^postgres/)) out.push({ ru: 'can-i о заказе приложения', en: 'can-i about ordering an application' });
+  if (!askedCanI(c, s.user, g, /^tenants?/)) out.push({ ru: 'can-i о создании тенанта', en: 'can-i about creating a tenant' });
+  if (!askedConsole(c, g, s.console)) out.push({ ru: `SubjectAccessReview о консоли с группой \`${g}\``, en: `a SubjectAccessReview about the console with the group \`${g}\`` });
+  return out;
+};
+const checked = (c: CozyFacts) => STAFF.every((s) => !missingFor(c, s).length);
 
 /** A RoleBinding the learner made by hand: a new one (created), or a change to one of the chart's `cozy:tenant:*` (configured, patched). */
 const handRoleBinding = (c: CozyFacts) => c.typed.some((x) => /rolebinding\.rbac\.authorization\.k8s\.io\/\S+ created/.test(x.out) || (kubectlCalls(x.line).some((k) => k.verb === 'create' && /^rolebindings?$/.test(k.args[0] ?? '')) && x.exit === 0));
@@ -85,12 +101,26 @@ const wrongPath = (f: CozyStepFacts) => {
   if (handRoleBinding(f.c)) return bi('Отдельный RoleBinding Helm не тронет, но он выдаёт доступ мимо групп Keycloak: его не видно в группах пользователя, он не действует в дочерних тенантах и останется, когда человека уберут из группы. Удалите свой RoleBinding и добавьте пользователя в группу Keycloak.', 'Helm leaves a separately created RoleBinding alone, but that RoleBinding bypasses the Keycloak groups: it does not appear among the user’s groups, it does not apply in child tenants, and it stays when the person is removed from the group. Delete your RoleBinding and add the user to a Keycloak group.');
   return undefined;
 };
+/**
+ * A refusal of a request about Analytics' namespace made as tomas after his groups changed: as him from the
+ * role list (Forbidden from RBAC, or the failed login of a user switched off with `enabled: false`, shell.ts
+ * loginRefused), or by the cluster administrator with `--as` of tomas and no Analytics group (persona p32
+ * Нино, 31.12.2026: after `enabled: false` the goal could not be reached).
+ */
+const tomasRefused = (c: CozyFacts) => {
+  const at = tomasChangedAt(c);
+  if (at < 0) return false;
+  return c.typed.some((x) => x.at > at && x.line.includes(ANALYTICS_NS) && (
+    (x.who === 'kc:tomas' && /forbidden|cannot|Account is disabled|Unauthorized/i.test(x.out))
+    || (kubectlCalls(x.line).some((k) => k.args.some((a) => /^--as=(\S*#)?tomas$/.test(a)) || k.args.some((a, i) => a === '--as' && /^(\S*#)?tomas$/.test(k.args[i + 1] ?? ''))) && !x.line.includes(`--as-group=${ANALYTICS_NS}`) && !x.line.includes(`--as-group ${ANALYTICS_NS}`) && /forbidden|cannot/i.test(x.out))));
+};
+
 /** When the learner last changed tomas's groups (the stage clock of that command), or -1. */
 const tomasChangedAt = (c: CozyFacts) => Math.max(-1, ...c.typed.filter((x) => x.exit === 0 && (/keycloakrealmuser\S*\/tomas (configured|patched|edited|replaced)/.test(x.out) || kubectlCalls(x.line).some((k) => ['patch', 'apply', 'replace', 'label'].includes(k.verb) && /keycloakrealmusers?|kcru/.test(k.args[0] ?? '') && k.args.some((a) => a === 'tomas' || a.endsWith('/tomas'))))).map((x) => x.at));
 
 export const onboardTeam: CozyLab = {
   id: ID,
-  title: bi('Доступ для команды', 'Access for a team'),
+  title: bi('Подключить команду „Аналитика“', 'Onboard the Analytics team'),
   intro: bi(
     'Вы раскладываете трёх новых сотрудников «Аналитики» по группам Keycloak, проверяете каждого вопросом к API-серверу, пускаете подрядчика Nordline только в `dev` и закрываете доступ аналитику, который ушёл из компании.',
     'You put three new Analytics staff into Keycloak groups, check each of them by asking the API server, let Nordline’s contractor into `dev` only, and close access for an analyst who has left the company.',
@@ -155,9 +185,16 @@ export const onboardTeam: CozyLab = {
           id: 'checked',
           text: bi('Каждый проверен на заказ приложения, создание тенанта и консоль машины', 'Each of them is checked for ordering an application, creating a tenant and opening a VM console'),
           hint: bi('Для каждого из трёх нужны два ответа `kubectl auth can-i` (от его имени или с `--as-group` его группы) и SubjectAccessReview с его группой.', 'Each of the three needs two answers of `kubectl auth can-i` (as the user, or with `--as-group` of their group) and a SubjectAccessReview with their group.'),
+          // The hint names what is missing for whom, so a check the learner believes done is easy to find.
           why: (f) => {
-            const missing = STAFF.filter((s) => !(askedCanI(f.c, s.user, GROUP(s.level), /^postgres/) && askedCanI(f.c, s.user, GROUP(s.level), /^tenants?/) && askedConsole(f.c, GROUP(s.level), s.console))).map((s) => `\`${s.user}\``);
-            return missing.length && missing.length < 3 ? bi(`Ещё не проверены: ${missing.join(', ')}.`, `Not checked yet: ${missing.join(', ')}.`) : wrongPath(f);
+            const wrong = wrongPath(f);
+            if (wrong) return wrong;
+            const rows = STAFF.map((s) => ({ s, m: missingFor(f.c, s) })).filter((r) => r.m.length);
+            if (!rows.length || rows.length === 3 && rows.every((r) => r.m.length === 3)) return undefined;
+            return bi(
+              `Не хватает ответов API-сервера: ${rows.map((r) => `для \`${r.s.user}\` — ${r.m.map((x) => x.ru).join(', ')}`).join('; ')}.`,
+              `Answers of the API server still missing: ${rows.map((r) => `for \`${r.s.user}\`, ${r.m.map((x) => x.en).join(', ')}`).join('; ')}.`,
+            );
           },
           check: (f) => checked(f.c),
         },
@@ -189,18 +226,24 @@ export const onboardTeam: CozyLab = {
       minutes: '33–40',
       body: [
         bi(
-          'Аналитик `tomas` уходит из компании. Сначала от его имени выведите приложения «Аналитики»: `kubectl get postgreses -n tenant-vellum-analytics` — уровень `use` это позволяет. Затем от имени администратора кластера уберите его из группы, оставив пустой список `spec.groups`, и повторите тот же запрос от его имени: теперь он должен получить отказ. У настоящего человека группы приходят в токене, и уже выданный токен действует до конца своего срока, поэтому при уходе сотрудника его ещё выключают полем `enabled: false` того же объекта и завершают его сессии в консоли Keycloak.',
-          'The analyst `tomas` is leaving the company. First list the applications of Analytics as him: `kubectl get postgreses -n tenant-vellum-analytics` — the `use` level allows it. Then, as the cluster administrator, take him out of the group by leaving the list `spec.groups` empty, and repeat the same request as him: now he must be refused. A real person’s groups come in a token, and a token that was already issued stays valid until it expires, so when someone leaves, you also disable the account with `enabled: false` on the same object and end their sessions in the Keycloak console.',
+          'Аналитик `tomas` уходит из компании. Сначала от его имени выведите приложения «Аналитики»: `kubectl get postgreses -n tenant-vellum-analytics` — уровень `use` это позволяет. Затем от имени администратора кластера уберите его из группы, оставив пустой список `spec.groups`, и повторите тот же запрос от его имени: теперь он должен получить отказ. У настоящего человека группы приходят в токене, и уже выданный токен действует до конца своего срока, поэтому при уходе сотрудника его ещё выключают полем `enabled: false` того же объекта и завершают его сессии в консоли Keycloak. Если вы выключите `tomas` в этой лабораторной, он останется в списке ролей с пометкой «выключен», а его запрос получит отказ уже при входе, потому что Keycloak не выдаст ему токен; цель засчитывает и такой отказ.',
+          'The analyst `tomas` is leaving the company. First list the applications of Analytics as him: `kubectl get postgreses -n tenant-vellum-analytics` — the `use` level allows it. Then, as the cluster administrator, take him out of the group by leaving the list `spec.groups` empty, and repeat the same request as him: now he must be refused. A real person’s groups come in a token, and a token that was already issued stays valid until it expires, so when someone leaves, you also disable the account with `enabled: false` on the same object and end their sessions in the Keycloak console. If you disable `tomas` in this lab, he stays in the role list marked “disabled”, and his request is refused already at the login, because Keycloak issues him no token; the goal counts that refusal too.',
         ),
       ],
       goals: [
         {
           id: 'leaver',
           text: bi('`tomas` убран из группы, и его запрос получил отказ', '`tomas` is out of the group, and his request was refused'),
-          hint: bi('Оставьте у объекта KeycloakRealmUser `tomas` пустой список групп, затем повторите запрос от его имени.', 'Leave the KeycloakRealmUser object `tomas` with an empty list of groups, then repeat the request as him.'),
-          why: wrongPath,
+          hint: bi('Оставьте у объекта KeycloakRealmUser `tomas` пустой список групп, затем выберите `tomas` в списке ролей и повторите запрос `kubectl get postgreses -n tenant-vellum-analytics`. От имени администратора кластера тот же вопрос задают с ключом `--as=tomas` без группы «Аналитики».', 'Leave the KeycloakRealmUser object `tomas` with an empty list of groups, then pick `tomas` in the role list and repeat the request `kubectl get postgreses -n tenant-vellum-analytics`. As the cluster administrator you ask the same with `--as=tomas` and no Analytics group.'),
+          why: (f) => {
+            const wrong = wrongPath(f);
+            if (wrong) return wrong;
+            const me = (f.c.identities ?? []).find((i) => i.realm === 'cozy' && i.username === 'tomas');
+            if (me && !me.enabled && me.groups.some((g) => g.startsWith(ANALYTICS_NS))) return bi('Выключенный пользователь не войдёт заново, но уже выданный ему токен с группой `use` действует до конца своего срока. Уберите `tomas` и из группы: оставьте пустой список `spec.groups`.', 'A disabled user cannot log in again, but a token already issued to him with the `use` group stays valid until it expires. Take `tomas` out of the group as well: leave the list `spec.groups` empty.');
+            return undefined;
+          },
           // ПРА-8/2: only a refusal asked after the change of his groups shows that the access is closed.
-          check: (f) => !(groupsOf(f.c, 'tomas') ?? []).some((g) => g.startsWith(ANALYTICS_NS)) && f.c.typed.some((x) => x.who === 'kc:tomas' && x.at > tomasChangedAt(f.c) && tomasChangedAt(f.c) >= 0 && x.line.includes(ANALYTICS_NS) && /forbidden|cannot/i.test(x.out)),
+          check: (f) => !(groupsOf(f.c, 'tomas') ?? []).some((g) => g.startsWith(ANALYTICS_NS)) && tomasRefused(f.c),
         },
       ],
     },

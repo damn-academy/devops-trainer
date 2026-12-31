@@ -56,12 +56,12 @@ export const KUBECONFIG_QUIZ: QuizItem[] = [
   ),
 ];
 
-/** workshop-2026-12-23/13-access-checks.txt, cut: what a tenant admin may not create. */
-const PIPELINE = `$ kubectl auth can-i create serviceaccounts -n tenant-cozycourse --as=erin@example.org --as-group=tenant-cozycourse-admin --as-group=system:authenticated
+/** workshop-2026-12-23/13-access-checks.txt, cut: what a tenant admin may not create; names replaced with the course's (tenant-cozycourse → tenant-vellum-nordline, erin@example.org → dev@nordline.example.net; persona p32 Нино). */
+const PIPELINE = `$ kubectl auth can-i create serviceaccounts -n tenant-vellum-nordline --as=dev@nordline.example.net --as-group=tenant-vellum-nordline-admin --as-group=system:authenticated
 no
 [exit code 1]
 
-$ kubectl auth can-i create rolebindings -n tenant-cozycourse --as=erin@example.org --as-group=tenant-cozycourse-admin --as-group=system:authenticated
+$ kubectl auth can-i create rolebindings -n tenant-vellum-nordline --as=dev@nordline.example.net --as-group=tenant-vellum-nordline-admin --as-group=system:authenticated
 no
 [exit code 1]`;
 

@@ -106,10 +106,11 @@ export const refusals: Lesson = {
     ),
     text(
       'tenant',
-      'Первое такое место находится в заказе тенанта. Квоту дочернего тенанта cozystack-api проверяет сразу и отвечает ошибкой, если она больше остатка ближайшего предка, у которого эта квота задана. В сообщении названы все три слагаемых остатка, по каждому ресурсу отдельной строкой:',
-      'The first place is a tenant order. cozystack-api checks a child tenant’s quota at once and replies with an error if it is larger than what is left at the nearest ancestor that sets this quota. The message names all three terms of the remainder, one line per resource:',
+      'Первое такое место находится в заказе тенанта. Квоту дочернего тенанта cozystack-api проверяет сразу и отвечает ошибкой, если она больше остатка ближайшего предка, у которого эта квота задана. В сообщении названы все три слагаемых остатка, по каждому ресурсу отдельной строкой. Этот отказ и примеры ниже записаны на платформе Cozystack 1.8.0 с деревом тенантов из курса «Cozystack для команд приложений», где тенант `academy` играет роль «Веллума», а его дочерний тенант `teama` — роль клиента:',
+      'The first place is a tenant order. cozystack-api checks a child tenant’s quota at once and replies with an error if it is larger than what is left at the nearest ancestor that sets this quota. The message names all three terms of the remainder, one line per resource. This refusal and the examples below were recorded on a Cozystack 1.8.0 platform with the tenant tree of the course Cozystack for Application Teams, where the tenant `academy` plays the part of Vellum and its child tenant `teama` the part of a customer:',
     ),
-    figure('tenant-out', TENANT),
+    // ```wrap: on a phone the refusal's numbers stay on the screen (persona p32 Нино).
+    figure('tenant-out', TENANT, TENANT, 'wrap'),
     quiz('check-remainder', 'cozy.q.c2-refusal-remainder'),
     text(
       'pods',

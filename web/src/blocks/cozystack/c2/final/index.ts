@@ -85,7 +85,7 @@ export const FINAL_QUIZ: QuizItem[] = [
   },
   mcq(
     'cozy.q.c2-final-remainder',
-    bi(`Платформа отказала в создании дочернего тенанта. Сколько процессоров ещё можно отдать дочерним тенантам этого родителя?\n\n\`\`\`\n${TOOBIG}\n\`\`\``, `The platform refused to create a child tenant. How many CPUs can still go to this parent’s child tenants?\n\n\`\`\`\n${TOOBIG}\n\`\`\``),
+    bi(`Платформа отказала в создании дочернего тенанта. Сколько процессоров ещё можно отдать дочерним тенантам этого родителя?\n\n\`\`\`wrap\n${TOOBIG}\n\`\`\``, `The platform refused to create a child tenant. How many CPUs can still go to this parent’s child tenants?\n\n\`\`\`wrap\n${TOOBIG}\n\`\`\``),
     options(
       [bi('5: из квоты в 8 отдано 2 другим дочерним тенантам и 1 занят пулом', '5: of the 8 in the quota, 2 went to other child tenants and 1 to the pool'), bi('Отказ сам называет остаток и три слагаемых, из которых он сложился.', 'The refusal itself names the remainder and the three terms it is made of.')],
       [bi('8, потому что такова вся квота родительского тенанта', '8, because that is the whole quota of the parent tenant'), bi('Часть квоты уже отдана другим дочерним тенантам и занята пулом самого родителя.', 'Part of the quota already went to other child tenants and is used by the parent’s own pool.')],
