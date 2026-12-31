@@ -5,7 +5,7 @@
 // leaves the flat state, and assembly maps are collision-free and colourable.
 
 import { describe, expect, it } from 'vitest';
-import { Sim } from '../src/engine/fold/solver/core';
+import { Sim, weldMap } from '../src/engine/fold/solver/core';
 import { foldedPose, GAP, stateMesh } from '../src/engine/fold/solver/mesh';
 import { collisions } from '../src/engine/fold/collide';
 import { keyframes, layerCheck, cpGraph, solvePose } from '../src/engine/fold/solver';
@@ -363,5 +363,30 @@ describe('fold.sim helpers', () => {
     expect([r.m, r.v, r.maekawa, r.kawasaki]).toEqual([3, 1, true, true]);
     expect(scoreCurve([[0, 0.2], [0.3, 0.35], [0.6, 0.45], [1, 0.5]]).score).toBe(1);
     expect(scoreCurve([[0.3, 0.3], [0.5, 0.5]]).score).toBe(0);
+  });
+});
+
+describe('shaping on a sheet with slits', () => {
+  // The strip a slit cuts away is a thousandth of the sheet wide: its sides leave edges a few
+  // ten-thousandths long and sliver triangles. The solve welds them, so a pose that changes no
+  // fold stays where the flat state put it (before the weld the strain reached 40 and the angle
+  // error 63 radians on this model).
+  it('keeps the connected cranes of Imoseyama together when no fold changes', async () => {
+    const { imoseyama } = await import('../src/blocks/origami/models/traditional/imoseyama');
+    const { timeline } = await import('../src/engine/fold/seq');
+    const s = timeline(imoseyama).final;
+    expect(s.removed?.length).toBeGreaterThan(0);
+    const tagged: FlatState = { ...s, tags: { ...s.tags, R: { kind: 'region', polys: [[[0.5, 0], [1, 0], [1, 0.5], [0.5, 0.5]]] } } };
+    const pose = shapePose(tagged, [{ kind: 'spread', region: 'R', angle: 0 }]);
+    expect(pose.strain).toBeLessThan(0.1);
+    expect(pose.angleError).toBeLessThan(1.5);
+  });
+
+  it('welds the vertices on the sides of a slit and leaves the rest of the sheet alone', () => {
+    // Two triangles side by side; vertices 1 and 2 are 0.0004 apart on a slit's side.
+    const rest = Float64Array.from([0, 0, 0, 0.5, 0, 0, 0.5, 0.0004, 0, 0, 0.5, 0, 0.5004, 0.5, 0]);
+    const tris = Uint32Array.from([0, 1, 3, 1, 2, 3, 2, 4, 3]);
+    expect(Array.from(weldMap(rest, tris, 1.5e-3))).toEqual([0, 1, 2, 3, 4]);
+    expect(Array.from(weldMap(rest, tris, 1.5e-3, [0, 1, 1, 0, 0]))).toEqual([0, 1, 1, 3, 4]);
   });
 });

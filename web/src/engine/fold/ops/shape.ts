@@ -31,7 +31,7 @@
 import type { FlatState, LineRef, PointRef, Shaping, ShapingSim, Vec2 } from '../types';
 import { faceAffines, rebuild } from '../state';
 import { paperPoint, resolveLine } from '../resolve';
-import { applyA, clipLineToConvex, interiorPoint, invertA, pointInPolygon, segDistance, side, type Line } from '../geom';
+import { applyA, area, clipLineToConvex, interiorPoint, invertA, pointInPolygon, segDistance, side, type Line } from '../geom';
 import { Sim } from '../solver/core';
 import { anglesIn, foldedPose, GAP, simInput, stateMesh } from '../solver/mesh';
 import { solvePose, type Pose } from '../solver';
@@ -155,6 +155,18 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
     }
   }
   const mesh = stateMesh(s);
+  // The vertices on the sides of slits may be welded in the solve: the thin strip a slit cuts
+  // away (a removed region whose area is under a thousandth of its perimeter) leaves edges and
+  // sliver triangles too small for the bar-and-hinge model.
+  const strips = (s.removed ?? []).filter((r) => {
+    let per = 0;
+    for (let i = 0; i < r.length; i++) per += Math.hypot(r[(i + 1) % r.length][0] - r[i][0], r[(i + 1) % r.length][1] - r[i][1]);
+    return Math.abs(area(r)) < 1e-3 * per;
+  });
+  // The sides of a slit also run on as flat seam creases across the faces it split, half a kerf from the paper beside them.
+  const seams = s.creases.filter((c) => c.seam);
+  const onStrip = (p: Vec2) => strips.some((r) => r.some((a, i) => segDistance(p, a, r[(i + 1) % r.length]) < 1e-7)) || seams.some((c) => segDistance(p, c.a, c.b) < 1e-7);
+  const weldable = strips.length ? Uint8Array.from(mesh.paper, (p) => (onStrip(p) ? 1 : 0)) : undefined;
   const start = foldedPose(s, mesh);
   if (cones.length) {
     // Cones change no fold and leave the flat state as it is: the mesh of each strip end is cut
@@ -181,7 +193,7 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
   // little less than ±π there. Folds no shaping changes keep that measured
   // angle; targeting ±π (or opening every fold a little) would swing whole
   // flaps through the layers stacked on them.
-  const probe = new Sim(simInput(mesh, start, flat));
+  const probe = new Sim({ ...simInput(mesh, start, flat), weldable });
   const theta0 = Float64Array.from(flat, (t, h) => (t ? probe.measuredOf(h, t) : t));
   const target = Float64Array.from(theta0);
   const changed = new Uint8Array(target.length);
@@ -266,7 +278,7 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
   }
   // Keep a little gap at the folds a shaping changed, so stacked layers stay apart.
   for (let h = 0; h < target.length; h++) if (changed[h]) target[h] = Math.max(-Math.PI * 0.985, Math.min(Math.PI * 0.985, target[h]));
-  const sim2 = new Sim(simInput(mesh, start, theta0));
+  const sim2 = new Sim({ ...simInput(mesh, start, theta0), weldable });
   // Crease angles move whole walls and gussets a long way: those solves ramp in more stages
   // and run until the angles arrive, not only until the sheet slows down.
   const rigid = (shaping as Shaping[]).some((x) => x.kind === 'fold');
