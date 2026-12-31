@@ -26,7 +26,7 @@ const MODELS: { lesson: string; sec: string; act: (s: Locator) => Promise<void> 
   { lesson: 'greedy', sec: 'change', act: async (s) => {
     await s.getByRole('button', { name: 'Add the coin 10' }).click();
     await s.getByRole('button', { name: 'Add the coin 5' }).click();
-    for (let i = 0; i < 4; i++) await s.getByRole('button', { name: 'Greedy step' }).click();
+    for (let i = 0; i < 4; i++) await s.getByRole('button', { name: 'Greedy algorithm step' }).click();
     await expect(s).toContainText('made up the amount');
   } },
   { lesson: 'dynamic-programming', sec: 'knapsack', act: async (s) => {
