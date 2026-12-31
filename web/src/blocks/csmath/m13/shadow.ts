@@ -40,7 +40,7 @@ export function shadowRun(p: Record<string, unknown>, broken: Set<string> = new 
   const foot = lv ? shadowFoot(u, v) : [0, 0];
   const bad = broken.has('no-divide');
   const drawn = lv ? scale((bad ? d : shadow) / lv, v) : [0, 0];
-  return [{ id: 'now', caption: bi('Модель в текущем состоянии.', 'The model in its current state.'), state: { u, v, theta, ulen, dot: d, shadow, foot, drawn, broken: bad } }];
+  return [{ id: 'now', caption: bi('Меняйте угол θ и длину u, тяните конец v: тень u на прямой v меняет длину, а при тупом угле краснеет и уходит за начало координат. Две строки внизу считают скалярное произведение двумя способами, и числа в них совпадают.', 'Change the angle θ and the length of u, drag the tip of v: the shadow of u on the line of v changes its length, and with an obtuse angle it turns red and falls behind the origin. The two lines at the bottom compute the dot product in two ways, and their numbers agree.'), state: { u, v, theta, ulen, dot: d, shadow, foot, drawn, broken: bad } }];
 }
 
 export const shadowModel: PlaneModel<ShadowState> = {

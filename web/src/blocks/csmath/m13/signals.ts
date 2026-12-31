@@ -58,7 +58,7 @@ export function signalsRun(p: Record<string, unknown>, broken: Set<string> = new
   const plusOne = broken.has('plus-one');
   const h = combine(family, a, b, plusOne);
   const r = (x: number) => Math.round(x * 1e9) / 1e9;
-  return [{ id: 'now', caption: bi('Модель в текущем состоянии.', 'The model in its current state.'), state: { family, a, b, h0: r(h(0)), h1: r(h(1)), samples: SAMPLES.map((x) => r(h(x))), show: !!p.samples, plusOne } }];
+  return [{ id: 'now', caption: bi('Выберите набор функций и коэффициенты a и b: бирюзовая кривая — комбинация a·f + b·g. Красная точка на вертикальной оси показывает её значение при x = 0, и по ней видно, остаётся ли комбинация в выбранном наборе.', 'Choose a set of functions and the coefficients a and b: the teal curve is the combination a·f + b·g. The red point on the vertical axis shows its value at x = 0, and it tells whether the combination stays in the chosen set.'), state: { family, a, b, h0: r(h(0)), h1: r(h(1)), samples: SAMPLES.map((x) => r(h(x))), show: !!p.samples, plusOne } }];
 }
 
 const coef = (id: string, ru: string, en: string) => ({ id, label: bi(ru, en), kind: 'range' as const, default: 1, min: -2, max: 2, step: 0.5, group: bi('Коэффициенты', 'Coefficients') });
@@ -89,11 +89,11 @@ export const signalsModel: PlaneModel<SignalsState> = {
   asks: [
     {
       id: 'one-plus-one',
-      prompt: bi('Вы выбираете функции с условием f(0) = 1, коэффициенты a = 1 и b = 1. Чему будет равна сумма f + g при x = 0?', 'You choose the functions with f(0) = 1 and the coefficients a = 1 and b = 1. What will the sum f + g be at x = 0?'),
+      prompt: bi('Вы выбираете набор функций с условием f(0) = 1, а коэффициенты равны a = 1 и b = 1. Красная точка на вертикальной оси покажет значение суммы f + g при x = 0. На какой высоте она окажется и останется ли сумма в наборе?', 'You choose the set of functions with f(0) = 1, and the coefficients are a = 1 and b = 1. The red point on the vertical axis will show the value of the sum f + g at x = 0. At what height will it be, and will the sum stay in the set?'),
       options: [
-        { id: 'two', text: bi('2: значения при x = 0 складываются', '2: the values at x = 0 add up') },
-        { id: 'one', text: bi('1: сумма остаётся в том же наборе', '1: the sum stays in the same set') },
-        { id: 'zero', text: bi('0: единицы взаимно уничтожаются', '0: the ones cancel out') },
+        { id: 'two', text: bi('На высоте 2: значения складываются, и сумма выпадает из набора', 'At height 2: the values add up, and the sum falls out of the set') },
+        { id: 'one', text: bi('На высоте 1: сумма функций набора остаётся в наборе', 'At height 1: the sum of functions of the set stays in the set') },
+        { id: 'zero', text: bi('В нуле: единицы взаимно уничтожаются', 'At zero: the ones cancel out') },
       ],
       trigger: (c, p) => c.kind === 'param' && c.id === 'family' && c.value === 'one' && Number(p.a) === 1 && Number(p.b) === 1,
       resolve: (f) => {

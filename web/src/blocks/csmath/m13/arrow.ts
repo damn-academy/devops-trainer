@@ -28,7 +28,7 @@ export function arrowRun(p: Record<string, unknown>, broken: Set<string> = new S
   const k = Number(p.k);
   const bad = broken.has('first-only');
   const ku = bad ? [k * u[0], u[1]] : scale(k, u);
-  return [{ id: 'now', caption: bi('Модель в текущем состоянии.', 'The model in its current state.'), state: { u, v, k, ku, sum: add(ku, v), showSum: !!p.sum, broken: bad } }];
+  return [{ id: 'now', caption: bi('Тяните концы стрелок u и v и меняйте число k: коричневая стрелка k·u растягивается и разворачивается вместе с k. Включите «Сложить k·u и v», и модель достроит параллелограмм, бирюзовая диагональ которого и есть сумма.', 'Drag the tips of the arrows u and v and change the number k: the brown arrow k·u stretches and turns round together with k. Turn on Add k·u and v, and the model completes a parallelogram whose teal diagonal is the sum.'), state: { u, v, k, ku, sum: add(ku, v), showSum: !!p.sum, broken: bad } }];
 }
 
 const range = (id: string, ru: string, en: string, d: number, group: [string, string]) => ({ id, label: bi(ru, en), kind: 'range' as const, default: d, min: -4, max: 4, step: 1, group: bi(group[0], group[1]) });
@@ -64,11 +64,11 @@ export const arrowModel: PlaneModel<ArrowState> = {
   asks: [
     {
       id: 'sum-tip',
-      prompt: bi('Сейчас u = (2; 1), v = (1; 3) и k = 1. Вы включаете сложение. Где окажется конец суммы u + v?', 'Now u = (2; 1), v = (1; 3) and k = 1. You turn on the sum. Where will the tip of u + v be?'),
+      prompt: bi('Сейчас u = (2; 1), v = (1; 3) и k = 1. Когда вы включите «Сложить», модель приставит начало стрелки v к концу стрелки u. Где окажется конец суммы u + v?', 'Now u = (2, 1), v = (1, 3) and k = 1. When you turn on Add, the model will put the start of the arrow v at the tip of the arrow u. Where will the tip of u + v be?'),
       options: [
-        { id: 's33', text: bi('В точке (3; 4): координаты складываются', 'At (3; 4): the coordinates add up') },
-        { id: 's23', text: bi('В точке (2; 3): берётся большая координата', 'At (2; 3): the larger coordinate is taken') },
-        { id: 's12', text: bi('В точке (1; −2): из v вычитается u', 'At (1; −2): u is subtracted from v') },
+        { id: 's33', text: bi('В дальней вершине параллелограмма на u и v, в точке (3; 4)', 'At the far corner of the parallelogram on u and v, at (3, 4)') },
+        { id: 's23', text: bi('На конце более длинной стрелки v, в точке (1; 3)', 'At the tip of the longer arrow v, at (1, 3)') },
+        { id: 's12', text: bi('Посередине между концами u и v, в точке (1,5; 2)', 'Halfway between the tips of u and v, at (1.5, 2)') },
       ],
       trigger: (c, p) => c.kind === 'param' && c.id === 'sum' && c.value === true && p.ux === 2 && p.uy === 1 && p.vx === 1 && p.vy === 3 && p.k === 1,
       resolve: (f) => {
