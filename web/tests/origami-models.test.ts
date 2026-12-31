@@ -26,7 +26,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { cpFromState, globalFlat } from '../src/engine/fold/check/cp';
 import { checkExpect, type PoseInput } from '../src/engine/fold/check/shape';
 import { statesEqual } from '../src/engine/fold/check/state-equal';
-import { collisions, type Pose, rigidPose } from '../src/engine/fold/collide';
+import { collisions, type Pose, reverseSide, rigidPose } from '../src/engine/fold/collide';
 import { type Affine, applyA, area } from '../src/engine/fold/geom';
 import { loadAllModels, slugOf } from '../src/engine/fold/models';
 import { applyOp } from '../src/engine/fold/ops/apply';
@@ -230,6 +230,13 @@ function foldTest(m: ModelDef, alt?: AlternativeDef): Row {
         r = applyOp(s, op, st.index);
       } catch {
         break;
+      }
+      // A reverse fold puts the moved pieces between the layers (inside) or around them (outside).
+      if ((op.op === 'insideReverse' || op.op === 'outsideReverse') && r.plan.anim.moving?.length) {
+        const got = reverseSide(r.state, r.plan.anim.moving);
+        const want = op.op === 'insideReverse' ? 'inside' : 'outside';
+        const where = got === 'mixed' ? 'lie partly inside and partly outside the stationary layers' : got === 'folded' ? 'all lie on one side of the stationary layers (a plain fold of the flap)' : `lie ${got} the stationary layers`;
+        if (got !== want) failures.push(`step ${st.index + 1} (${op.op}): the moved pieces ${where}, not ${want}`);
       }
       if (r.plan.anim.kind === 'rigid') {
         for (let k = 1; k < SAMPLES; k++) {

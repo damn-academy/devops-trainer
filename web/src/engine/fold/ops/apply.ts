@@ -18,6 +18,7 @@ import {
   dist,
   EPS,
   interiorPoint,
+  intersectConvex,
   type Line,
   lineThrough,
   mid,
@@ -235,11 +236,44 @@ function prepareLineFold(s: FlatState, lineRef: LineRef, movingRef: PointRef, la
   const sg = Math.sign(d);
   const seeds = allAtPoint ? allAt(s, q, line, sg) : seedsFor(s, q, layers, line, sg, paperPoint(s, movingRef));
   if (!seeds.length) throw new FoldError('no layer under the moving point reaches the fold line side that moves');
-  const moving = closure(s, line, sg, seeds);
+  const moving = sandwiched(s, line, sg, closure(s, line, sg, seeds), seeds);
   const segs = creaseSegments(s, line, moving);
   if (!segs.length) throw new FoldError('the fold line does not cross the layers that move');
   const anchor = anchorFor(s, line, sg, moving);
   return { line, sg, moving, segs, anchor, q };
+}
+
+/**
+ * A layer that the fold line crosses and that lies between two moving layers on
+ * the moving side cannot stay: the layers above and below it close on it like a
+ * book. It folds with them (with everything hinged to it), as a hand folds a flap
+ * with the layers tucked inside it.
+ */
+function sandwiched(s: FlatState, line: Line, sg: number, moving: Set<number>, seeds: number[]): Set<number> {
+  const part = (f: number) => clipConvex(foldedPoly(s, f), line, sg as 1 | -1);
+  for (let round = 0; round < 8; round++) {
+    const mv = [...moving].map((f) => ({ f, P: part(f) })).filter((x) => x.P.length >= 3);
+    const add: number[] = [];
+    for (let f = 0; f < s.FV.length; f++) {
+      if (moving.has(f)) continue;
+      const P = part(f);
+      if (P.length < 3 || Math.abs(area(P)) < 1e-9) continue;
+      const Q = clipConvex(foldedPoly(s, f), line, -sg as 1 | -1);
+      if (Q.length < 3 || Math.abs(area(Q)) < 1e-9) continue; // the line does not cross f
+      let above = false;
+      let below = false;
+      for (const m of mv) {
+        const I = intersectConvex(P, m.P);
+        if (I.length < 3 || Math.abs(area(I)) < 1e-9) continue;
+        if (s.z[m.f] > s.z[f]) above = true;
+        else below = true;
+      }
+      if (above && below) add.push(f);
+    }
+    if (!add.length) return moving;
+    moving = closure(s, line, sg, [...seeds, ...moving, ...add]);
+  }
+  return moving;
 }
 
 function tagNewCrease(s: FlatState, name: string | undefined, segs: { a: Vec2; b: Vec2 }[], line: [Vec2, Vec2] | null): Record<string, Tag> {
@@ -380,23 +414,35 @@ function reverseFold(s: FlatState, op: Extract<Op, { op: 'insideReverse' | 'outs
   const inside = op.op === 'insideReverse' || (op.op === 'sink' && op.mode === 'open') || (op.op === 'sink' && op.mode === 'closed');
   const added: Crease[] = lf.segs.map((x) => ({ a: x.a, b: x.b, as: 'U' as Assign, step: stepIdx, tag: 'name' in op ? op.name : undefined }));
   // Existing folded creases inside the moving part turn over with it: their assignment is solved again.
-  added.push(...insideCreases(s, lf, stepIdx));
+  // In a reverse fold this includes the moving part of the flap's spine, which turns inside out.
+  added.push(...insideCreases(s, lf, stepIdx, 'U', undefined, op.op !== 'sink'));
   // Inner side of each moving face: the faces above the middle of the flap turn their moved part down.
   const ranks = [...lf.moving].sort((a, b) => s.z[a] - s.z[b]);
   const midRank = (ranks.length - 1) / 2;
   const upper = new Set(ranks.filter((_, i) => i > midRank));
+  // The flap is a stack: upper layers U1..Uk above lower layers L1..Lm. An inside reverse turns
+  // the moved parts in between: U1..Uk, m(Uk)..m(U1), m(Lm)..m(L1), L1..Lm (each half reverses its
+  // order as it turns over, the front half stays above the back half). An outside reverse wraps
+  // them round: m(Uk)..m(U1), U1..Uk, L1..Lm, m(L1)..m(Lm). Faces outside the flap keep their order.
   let movedIdx: boolean[] = [];
   const prefer: Pref = (f, g, ctx) => {
     if (!movedIdx.length) movedIdx = movedFaces(ctx, lf.line, lf.sg, lf.moving);
     const pf = ctx.parent[f];
     const pg = ctx.parent[g];
-    if (pf === pg && movedIdx[f] !== movedIdx[g]) {
-      const m = movedIdx[f] ? f : g;
-      const towardInside = upper.has(ctx.parent[m]) ? -1 : 1; // moved piece below an upper face, above a lower one
-      const want = inside ? towardInside : -towardInside;
-      return m === f ? want : -want;
+    const mf = movedIdx[f];
+    const mg = movedIdx[g];
+    if (!lf.moving.has(pf) || !lf.moving.has(pg) || (!mf && !mg)) return oldOrder(ctx, pf, pg);
+    const uf = upper.has(pf);
+    const ug = upper.has(pg);
+    if (mf && mg) {
+      if (uf !== ug) return uf ? 1 : -1;
+      return -oldOrder(ctx, pf, pg);
     }
-    return oldOrder(ctx, pf, pg);
+    // One moved piece m and one stationary face t.
+    const [m, um, ut] = mf ? [f, uf, ug] : [g, ug, uf];
+    const above = inside ? (!um && !ut ? true : um && ut ? false : um) : um;
+    const v = above ? 1 : -1;
+    return m === f ? v : -v;
   };
   const next = rebuild(s, [...s.creases, ...added], { anchor: lf.anchor, step: stepIdx, prefer });
   const ext = extent(lf.segs, lf.line);
@@ -453,7 +499,7 @@ function restrictToFlap(s: FlatState, lf: LineFold, flap: number[]): void {
 }
 
 /** Folded creases between two moving faces that lie on the moving side: they are solved again. */
-function insideCreases(s: FlatState, lf: LineFold, stepIdx: number, as: Assign = 'U', filter?: (f: number, g: number) => boolean): Crease[] {
+function insideCreases(s: FlatState, lf: LineFold, stepIdx: number, as: Assign = 'U', filter?: (f: number, g: number) => boolean, clip = false): Crease[] {
   const out: Crease[] = [];
   s.EV.forEach(([a, b], e) => {
     const F = s.EF[e];
@@ -461,6 +507,15 @@ function insideCreases(s: FlatState, lf: LineFold, stepIdx: number, as: Assign =
     if (!lf.moving.has(F[0]) || !lf.moving.has(F[1])) return;
     const sa = side(lf.line, s.Vf[a]) * lf.sg;
     const sb = side(lf.line, s.Vf[b]) * lf.sg;
+    if (clip && ((sa > 1e-9 && sb < -1e-9) || (sb > 1e-9 && sa < -1e-9))) {
+      // A folded edge that crosses the line (the spine of a reversed flap): its part on the
+      // moving side turns over with the flap, so its direction is solved again.
+      if (filter && !filter(F[0], F[1])) return;
+      const t = sa / (sa - sb);
+      const x: Vec2 = [s.V[a][0] + (s.V[b][0] - s.V[a][0]) * t, s.V[a][1] + (s.V[b][1] - s.V[a][1]) * t];
+      out.push({ a: sa > 0 ? s.V[a] : s.V[b], b: x, as, step: stepIdx });
+      return;
+    }
     if (sa < -1e-9 || sb < -1e-9 || (sa < 1e-9 && sb < 1e-9)) return;
     if (filter && !filter(F[0], F[1])) return;
     // Only the part on the moving side.
@@ -689,7 +744,7 @@ function closureIn(s: FlatState, seeds: number[], planes: { l: Line; sg: number 
       const sb = side(l, b) * sg;
       if (sa <= 1e-9 && sb <= 1e-9) return false;
       if (sa < 1e-9 || sb < 1e-9) {
-        const t = sa / (sa - sb);
+      const t = sa / (sa - sb);
         if (sa < sb) t0 = Math.max(t0, t);
         else t1 = Math.min(t1, t);
       }
