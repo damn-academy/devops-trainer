@@ -46,15 +46,15 @@ export interface PlayerProps {
 const OPS_PAPER: PaperDef = { shape: 'square', sizeCm: [15, 15], front: 'paper.crimson', back: 'paper.white' };
 
 const SAY: Record<string, Bi> = {
-  valley: bi('Сложите складкой долиной по отмеченной линии.', 'Valley fold along the marked line.'),
-  mountain: bi('Сложите складкой горой по отмеченной линии.', 'Mountain fold along the marked line.'),
+  valley: bi('Согните долиной по отмеченной линии.', 'Valley fold along the marked line.'),
+  mountain: bi('Согните горой по отмеченной линии.', 'Mountain fold along the marked line.'),
   foldUnfold: bi('Сложите по отмеченной линии и разверните: на листе останется след.', 'Fold along the marked line and unfold: a crease stays on the sheet.'),
   cut: bi('Разрежьте все слои по отмеченной линии.', 'Cut through every layer along the marked line.'),
   turnOver: bi('Переверните модель.', 'Turn the model over.'),
   rotate: bi('Поверните модель.', 'Rotate the model.'),
   unfold: bi('Разверните лист и посмотрите, что получилось.', 'Unfold the sheet and look at the result.'),
 };
-const SAY_ANY = bi('Сделайте отмеченную складку.', 'Make the marked fold.');
+const SAY_ANY = bi('Сделайте отмеченный сгиб.', 'Make the marked fold.');
 
 /** A bare op list as a model: one step per op, and an opening step at the end when asked. */
 export function opsModel(p: Pick<PlayerProps, 'ops' | 'unfoldAtEnd' | 'paper'>): ModelDef {
@@ -65,7 +65,7 @@ export function opsModel(p: Pick<PlayerProps, 'ops' | 'unfoldAtEnd' | 'paper'>):
   for (let i = 0; i < key.length; i++) hash = Math.imul(hash ^ key.charCodeAt(i), 16777619) >>> 0;
   return {
     id: `origami.inline.ops-${hash.toString(36)}`,
-    title: bi('Складки по порядку', 'The folds in order'),
+    title: bi('Сгибы по порядку', 'The folds in order'),
     paper: { ...OPS_PAPER, ...(p.paper ?? {}) },
     steps,
   } as unknown as ModelDef;
@@ -100,7 +100,7 @@ const T = {
   check: bi('Проверьте', 'Check'),
   stage: bi('Объёмная модель бумаги, которая складывается по шагам схемы', 'A 3D model of the paper folding through the steps of the diagram'),
   creaseView: bi(
-    'Лист развёрнут: синие линии — складки долиной, красные — горой, серые — намеченные складки; складки текущего шага светятся оранжевым.',
+    'Лист развёрнут: синие линии показывают сгибы долиной, красные показывают сгибы горой, серые показывают намеченные сгибы, а сгибы текущего шага светятся оранжевым.',
     'The sheet is unfolded: blue lines are valley folds, red are mountain folds, grey are precreases; the creases of the current step glow orange.',
   ),
   stepOf: (i: number, n: number): Bi => bi(`Шаг ${i} из ${n}`, `Step ${i} of ${n}`),
@@ -114,7 +114,7 @@ const LEGEND: [string | Bi, Bi][] = [
   ['+ −', bi('приблизить и отдалить', 'zoom in and out')],
   ['T', bi('посмотреть сзади и вернуться', 'view from behind and back')],
   ['X', bi('просвет: бумага становится полупрозрачной', 'x-ray: the paper turns translucent')],
-  ['C', bi('развернуть лист и увидеть все складки', 'unfold the sheet and see every crease')],
+  ['C', bi('развернуть лист и увидеть все сгибы', 'unfold the sheet and see every crease')],
   ['0', bi('вернуть вид по умолчанию', 'reset the view')],
 ];
 

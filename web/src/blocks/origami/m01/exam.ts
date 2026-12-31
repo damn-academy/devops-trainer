@@ -59,7 +59,7 @@ export const M01_EXAM: Exam = toExam({
         figure: { ops: [valley({ line: HALF_V, moving: P.paper(0.1, 0.5) })], as: 'diagram' },
         options: [
           { pic: { ops: [valley({ line: HALF_V, moving: P.paper(0.1, 0.5) })], as: 'state' }, correct: true, why: bi('Левая половина легла сверху и показала цветную сторону.', 'The left half came over the top and showed the coloured side.') },
-          { pic: { ops: [mountain({ line: HALF_V, moving: P.paper(0.1, 0.5) })], as: 'state' }, why: bi('Так выглядит гора: половина ушла назад, и сверху осталась белая сторона.', 'That is a mountain: the half went behind, and the white side stayed on top.') },
+          { pic: { ops: [mountain({ line: HALF_V, moving: P.paper(0.1, 0.5) })], as: 'state' }, why: bi('Так выглядит сгиб горой: половина ушла назад, и сверху осталась белая сторона.', 'That is a mountain fold: the half went behind, and the white side stayed on top.') },
           { pic: { ops: [foldUnfold({ line: HALF_V, moving: P.paper(0.1, 0.5) })], as: 'state' }, why: bi('Так выглядит лист, сложенный и развёрнутый обратно.', 'That is a sheet folded and opened out again.') },
         ],
       }),
@@ -77,7 +77,7 @@ export const M01_EXAM: Exam = toExam({
         figure: { ops: [mountain({ line: DIAG, moving: P.corner('tr') })], as: 'diagram' },
         options: [
           { pic: { ops: [mountain({ line: DIAG, moving: P.corner('tr') })], as: 'state' }, correct: true, why: bi('Угол ушёл назад, и сверху остался белый треугольник.', 'The corner went behind, leaving a white triangle on top.') },
-          { pic: { ops: [valley({ line: DIAG, moving: P.corner('tr') })], as: 'state' }, why: bi('Так выглядит долина: угол лёг сверху цветной стороной.', 'That is a valley: the corner came over the top coloured side up.') },
+          { pic: { ops: [valley({ line: DIAG, moving: P.corner('tr') })], as: 'state' }, why: bi('Так выглядит сгиб долиной: угол лёг сверху цветной стороной.', 'That is a valley fold: the corner came over the top coloured side up.') },
           { pic: { ops: [mountain({ line: DIAG, moving: P.corner('bl') })], as: 'state' }, why: bi('Здесь назад ушёл другой угол, левый нижний, а стрелка начинается у правого верхнего.', 'Here the other corner, the bottom left one, went behind, but the arrow starts at the top right one.') },
         ],
       }),
@@ -94,8 +94,8 @@ export const M01_EXAM: Exam = toExam({
         prompt: bi('Какой шаг просит сложить и сразу развернуть?', 'Which step asks you to fold and unfold at once?'),
         options: [
           { pic: { ops: [foldUnfold({ line: DIAG, moving: P.corner('tr') })], as: 'diagram' }, correct: true, why: bi('Стрелка с двумя наконечниками: сложить и вернуть обратно.', 'An arrow with two heads: fold and bring back.') },
-          { pic: { ops: [valley({ line: DIAG, moving: P.corner('tr') })], as: 'diagram' }, why: bi('Стрелка с одним залитым наконечником: долина, лист остаётся сложенным.', 'An arrow with one filled head: a valley, the sheet stays folded.') },
-          { pic: { ops: [mountain({ line: DIAG, moving: P.corner('tr') })], as: 'diagram' }, why: bi('Полый наконечник: гора, лист остаётся сложенным.', 'A hollow head: a mountain, the sheet stays folded.') },
+          { pic: { ops: [valley({ line: DIAG, moving: P.corner('tr') })], as: 'diagram' }, why: bi('Стрелка с одним залитым наконечником: сгиб долиной, лист остаётся сложенным.', 'An arrow with one filled head: a valley fold, the sheet stays folded.') },
+          { pic: { ops: [mountain({ line: DIAG, moving: P.corner('tr') })], as: 'diagram' }, why: bi('Полый наконечник: сгиб горой, лист остаётся сложенным.', 'A hollow head: a mountain fold, the sheet stays folded.') },
         ],
       }),
     }),
@@ -112,7 +112,7 @@ export const M01_EXAM: Exam = toExam({
         options: [
           { pic: { ops: [valley({ line: HALF_V, moving: P.paper(0.1, 0.5) }), turnOver()], as: 'diagram' }, correct: true, why: bi('Петля со стрелкой означает переворот.', 'A looped arrow means turning over.') },
           { pic: { ops: [valley({ line: HALF_V, moving: P.paper(0.1, 0.5) }), rotate({ deg: 90 })], as: 'diagram' }, why: bi('Круговая стрелка с градусами означает поворот на столе.', 'A circular arrow with degrees means rotating on the table.') },
-          { pic: { ops: [valley({ line: HALF_V, moving: P.paper(0.1, 0.5) }), mountain({ line: L.through(P.paper(0.5, 0.5), P.paper(1, 0.5)), moving: P.paper(0.75, 0.9) })], as: 'diagram' }, why: bi('Это гора: часть модели уходит назад, но модель не переворачивают.', 'That is a mountain: part of the model goes behind, but the model is not turned over.') },
+          { pic: { ops: [valley({ line: HALF_V, moving: P.paper(0.1, 0.5) }), mountain({ line: L.through(P.paper(0.5, 0.5), P.paper(1, 0.5)), moving: P.paper(0.75, 0.9) })], as: 'diagram' }, why: bi('Это сгиб горой: часть модели уходит назад, но модель не переворачивают.', 'That is a mountain fold: part of the model goes behind, but the model is not turned over.') },
         ],
       }),
     }),

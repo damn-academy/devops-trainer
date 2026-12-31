@@ -29,19 +29,19 @@ const T = {
   valley: bi('Долина', 'Valley'),
   mountain: bi('Гора', 'Mountain'),
   valleySay: bi(
-    'Правую половину листа поднимают и кладут поверх листа, и бумага прогибается впадиной, буквой V. На схеме такую складку рисуют пунктиром, а стрелка с залитым наконечником показывает, что бумага ложится сверху.',
+    'Правую половину листа поднимают и кладут поверх листа, и бумага прогибается впадиной, буквой V. На схеме такой сгиб рисуют пунктиром, а стрелка с залитым наконечником показывает, что бумага ложится сверху.',
     'The right half of the sheet is lifted and laid over the sheet, and the paper dips into a trough, a V. A diagram draws this fold as a dashed line, and an arrow with a filled head shows that the paper comes over the top.',
   ),
   mountainSay: bi(
-    'Правую половину листа уводят назад, под лист, и бумага встаёт гребнем, буквой Λ. На столе это делают так: лист переворачивают, складывают долиной и переворачивают обратно. На схеме такую складку рисуют штрихом с двумя точками, а стрелка с полым наконечником показывает, что бумага уходит за лист.',
+    'Правую половину листа уводят назад, под лист, и бумага встаёт гребнем, буквой Λ. На столе это делают так: лист переворачивают, складывают долиной и переворачивают обратно. На схеме такой сгиб рисуют штрихом с двумя точками, а стрелка с полым наконечником показывает, что бумага уходит за лист.',
     'The right half of the sheet is taken back, under the sheet, and the paper rises into a ridge, a Λ. On a table you do it like this: turn the sheet over, valley fold it and turn it back. A diagram draws this fold as a dash and two dots, and an arrow with a hollow head shows that the paper goes behind the sheet.',
   ),
   flip: bi('Перевернуть оба листа', 'Turn both sheets over'),
   nowLooks: (k: Bi): Bi => bi(`Лист перевернули, и теперь сверху видна ${k.ru.toLowerCase()}`, `The sheet is turned over, and from above it now shows a ${k.en.toLowerCase()}`),
   unflip: bi('Вернуть листы как было', 'Turn the sheets back'),
   flipped: bi(
-    'Листы перевернули, а складки не трогали. Долина с обратной стороны выглядит горой, а гора — долиной: название складки зависит от того, с какой стороны на неё смотрят.',
-    'The sheets were turned over and the folds left alone. A valley seen from the back is a mountain, and a mountain is a valley: the name of a fold depends on the side you look at it from.',
+    'Листы перевернули, а сгибы не трогали. Сгиб долиной с обратной стороны выглядит сгибом горой, а сгиб горой выглядит сгибом долиной: название сгиба зависит от того, с какой стороны на него смотрят.',
+    'The sheets were turned over and the folds left alone. A valley fold seen from the back is a mountain fold, and a mountain fold is a valley fold: the name of a fold depends on the side you look at it from.',
   ),
   stage: (k: Bi): Bi => bi(`Лист на столе сгибается: ${k.ru.toLowerCase()}`, `A sheet on the table bends: ${k.en.toLowerCase()}`),
   you: bi('вы смотрите сверху', 'you look from above'),

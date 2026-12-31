@@ -23,10 +23,10 @@ const w = (id: string, widget: string, props: unknown, step: WidgetSection['step
 export const firstFold: Lesson = {
   id: 'origami.first-fold',
   block: BLOCK,
-  title: bi('Первая модель: долина и гора', 'The first model: valley and mountain'),
+  title: bi('Первая модель: сгибы долиной и горой', 'The first model: valley and mountain folds'),
   summary: bi(
-    'В этом уроке вы сложите бумажный стаканчик. Лист на экране показывает каждое движение, а вы повторяете его на своём листе. По пути вы узнаете две складки, из которых состоит любая модель: долину, когда часть листа кладут поверх листа, и гору, когда её убирают под лист.',
-    'In this lesson you fold a paper cup. The sheet on the screen shows every movement, and you repeat it on your own sheet. On the way you learn the two folds every model is made of: the valley, when part of the sheet is laid over it, and the mountain, when it is taken under it.',
+    'В этом уроке вы сложите бумажный стаканчик. Лист на экране показывает каждое движение, а вы повторяете его на своём листе. По пути вы узнаете два сгиба, из которых состоит любая модель: сгиб долиной, когда часть листа кладут поверх листа, и сгиб горой, когда её убирают под лист.',
+    'In this lesson you fold a paper cup. The sheet on the screen shows every movement, and you repeat it on your own sheet. On the way you learn the two folds every model is made of: the valley fold, when part of the sheet is laid over it, and the mountain fold, when it is taken under it.',
   ),
   introduces: ['origami.sheet', 'origami.valley', 'origami.mountain', 'origami.crease'],
   uses: [],
@@ -43,8 +43,8 @@ export const firstFold: Lesson = {
     w('cup-loop', 'fold.player', { model: CUP, mode: 'loop' }, 'hook'),
     text(
       'two-folds',
-      'В оригами складывают двумя способами. Если край или угол листа кладут поверх листа, сгиб уходит вниз впадиной, и такую складку называют [[origami.valley|долиной]]. Если край уводят назад, под лист, сгиб встаёт гребнем, и это [[origami.mountain|гора]]. Ниже оба листа сгибаются у вас на глазах: на листе «Долина» сгиб проваливается буквой V, а на листе «Гора» поднимается буквой Λ. Под каждым листом нарисовано, как эту складку показывает схема. Нажмите «Перевернуть оба листа», и вы увидите, что долина с обратной стороны выглядит горой, а гора выглядит долиной.',
-      'Origami folds paper in two ways. When an edge or a corner is laid over the sheet, the fold sinks into a trough, and the fold is called a [[origami.valley|valley]]. When the edge is taken back, under the sheet, the fold rises into a ridge, and that is a [[origami.mountain|mountain]]. Below, both sheets bend in front of you: on the “Valley” sheet the fold sinks into a V, and on the “Mountain” sheet it rises into a Λ. Under each sheet is the way a diagram draws the fold. Press “Turn both sheets over”, and you will see that a valley seen from the back looks like a mountain, and a mountain looks like a valley.',
+      'В оригами складывают двумя способами. Если край или угол листа кладут поверх листа, сгиб уходит вниз впадиной, и это [[origami.valley|сгиб долиной]]. Если край уводят назад, под лист, сгиб встаёт гребнем, и это [[origami.mountain|сгиб горой]]. Ниже оба листа сгибаются у вас на глазах: на листе «Долина» сгиб проваливается буквой V, а на листе «Гора» поднимается буквой Λ. Под каждым листом нарисовано, как этот сгиб показывает схема. Нажмите «Перевернуть оба листа», и вы увидите, что сгиб долиной с обратной стороны выглядит сгибом горой, а сгиб горой выглядит сгибом долиной.',
+      'Origami folds paper in two ways. When an edge or a corner is laid over the sheet, the fold sinks into a trough, and that is a [[origami.valley|valley fold]]. When the edge is taken back, under the sheet, the fold rises into a ridge, and that is a [[origami.mountain|mountain fold]]. Below, both sheets bend in front of you: on the “Valley” sheet the fold sinks into a V, and on the “Mountain” sheet it rises into a Λ. Under each sheet is the way a diagram draws the fold. Press “Turn both sheets over”, and you will see that a valley fold seen from the back looks like a mountain fold, and a mountain fold looks like a valley fold.',
       'look',
     ),
     w('valley-mountain', 'fold.vm', {}, 'look'),
@@ -57,8 +57,8 @@ export const firstFold: Lesson = {
     w('fold-cup', 'fold.task', { id: 'origami.first-fold.cup', start: 'square', goal: { model: CUP, step: 'last' } }, 'try'),
     text(
       'after-cup',
-      'Сожмите свой бумажный стаканчик пальцами с боков, и между передней и задней стенками откроется место для воды. Все складки стаканчика были долинами, поэтому на схеме каждая из них нарисована пунктиром. Гору тоже стоит один раз сложить руками. Возьмите ещё один квадрат или разверните стаканчик и разгладьте лист, а затем сложите квадрат горой по диагонали. На столе гору удобно делать так: переверните лист, сложите его долиной и переверните обратно.',
-      'Squeeze your paper cup at the sides with your fingers, and a space for water opens between its front and back walls. Every fold of the cup was a valley, so the diagram draws each of them as a dashed line. A mountain is worth folding by hand once too. Take another square, or open the cup out and smooth the sheet, and then fold the square as a mountain along the diagonal. On a table a mountain is easiest like this: turn the sheet over, fold it as a valley and turn it back.',
+      'Сожмите свой бумажный стаканчик пальцами с боков, и между передней и задней стенками откроется место для воды. Все сгибы стаканчика были сгибами долиной, поэтому на схеме каждый из них нарисован пунктиром. Сгиб горой тоже стоит один раз сделать руками. Возьмите ещё один квадрат или разверните стаканчик и разгладьте лист, а затем сложите квадрат горой по диагонали. На столе сгиб горой удобно делать так: переверните лист, сложите его долиной и переверните обратно.',
+      'Squeeze your paper cup at the sides with your fingers, and a space for water opens between its front and back walls. Every fold of the cup was a valley fold, so the diagram draws each of them as a dashed line. A mountain fold is worth making by hand once too. Take another square, or open the cup out and smooth the sheet, and then fold the square as a mountain along the diagonal. On a table a mountain fold is easiest like this: turn the sheet over, fold it as a valley and turn it back.',
       'exit',
     ),
     w('fold-mountain', 'fold.task', { id: 'origami.first-fold.mountain', prompt: bi('Положите квадрат белой стороной вверх и сложите его по диагонали горой: угол уходит назад, под лист, и ложится на противоположный угол. Мигающая точка покажет, какой угол взять.', 'Lay the square white side up and fold it along the diagonal as a mountain: a corner goes back, under the sheet, and lands on the opposite corner. A blinking point shows which corner to take.'), start: 'square', goal: { ops: [mountain({ line: DIAG, moving: P.paper(0.1, 0.1) })] } }, 'exit'),
@@ -72,15 +72,15 @@ export const firstFold: Lesson = {
           {
             pic: { ops: [mountain({ line: MID, moving: P.paper(0.5, 0.1) })], as: 'diagram' },
             correct: true,
-            why: bi('Линия из штрихов с двумя точками и стрелка с полым наконечником, которая уходит за лист, — это гора.', 'A line of dashes with two dots and an arrow with a hollow head going behind the sheet mean a mountain.'),
+            why: bi('Линия из штрихов с двумя точками и стрелка с полым наконечником, которая уходит за лист, — это сгиб горой.', 'A line of dashes with two dots and an arrow with a hollow head going behind the sheet mean a mountain fold.'),
           },
           {
             pic: { ops: [valley({ line: MID, moving: P.paper(0.5, 0.1) })], as: 'diagram' },
-            why: bi('Здесь линия из одинаковых штрихов и стрелка с залитым наконечником: нижняя половина ложится поверх листа. Это долина.', 'Here the line is of equal dashes and the arrow has a filled head: the bottom half is laid over the sheet. That is a valley.'),
+            why: bi('Здесь линия из одинаковых штрихов и стрелка с залитым наконечником: нижняя половина ложится поверх листа. Это сгиб долиной.', 'Here the line is of equal dashes and the arrow has a filled head: the bottom half is laid over the sheet. That is a valley fold.'),
           },
           {
             pic: { ops: [valley({ line: DIAG, moving: P.paper(0.1, 0.1) })], as: 'diagram' },
-            why: bi('Здесь тоже долина, только по диагонали: линия из одинаковых штрихов и залитый наконечник стрелки.', 'This is a valley too, only along the diagonal: a line of equal dashes and a filled arrowhead.'),
+            why: bi('Здесь тоже сгиб долиной, только по диагонали: линия из одинаковых штрихов и залитый наконечник стрелки.', 'This is a valley fold too, only along the diagonal: a line of equal dashes and a filled arrowhead.'),
           },
         ],
       },
@@ -101,7 +101,7 @@ export const firstFold: Lesson = {
           },
           {
             pic: { ops: [valley({ line: DIAG, moving: P.paper(0.1, 0.1) })], as: 'state' },
-            why: bi('Цветной треугольник получается при долине: угол ложится сверху и показывает цветную обратную сторону.', 'A coloured triangle comes from a valley: the corner comes over the top and shows the coloured back.'),
+            why: bi('Цветной треугольник получается при сгибе долиной: угол ложится сверху и показывает цветную обратную сторону.', 'A coloured triangle comes from a valley fold: the corner comes over the top and shows the coloured back.'),
           },
           {
             pic: { ops: [foldUnfold({ line: DIAG, moving: P.paper(0.1, 0.1) })], as: 'state' },
@@ -116,10 +116,10 @@ export const firstFold: Lesson = {
       'fold.pick',
       {
         id: 'origami.q.ff-flip',
-        prompt: bi('На листе сложили долину и развернули его обратно. Потом лист перевернули. Какой сгиб вы теперь видите сверху?', 'A valley was folded on a sheet, and the sheet was opened out again. Then the sheet was turned over. Which fold do you see from above now?'),
+        prompt: bi('Лист согнули долиной и развернули обратно. Потом лист перевернули. Какой сгиб вы теперь видите сверху?', 'A sheet was valley-folded and opened out again. Then the sheet was turned over. Which fold do you see from above now?'),
         options: [
-          { text: bi('Гору: сгиб стоит гребнем', 'A mountain: the fold stands as a ridge'), correct: true, why: bi('С обратной стороны впадина долины выглядит гребнем, поэтому та же складка становится горой.', 'From the back, the trough of a valley looks like a ridge, so the same fold becomes a mountain.') },
-          { text: bi('Долину: сгиб остаётся впадиной', 'A valley: the fold stays a trough'), why: bi('Впадиной сгиб виден только с той стороны, с которой его складывали. Вспомните листы «Долина» и «Гора» после переворота.', 'The fold looks like a trough only from the side it was folded on. Remember the “Valley” and “Mountain” sheets after turning them over.') },
+          { text: bi('Сгиб горой: он стоит гребнем', 'A mountain fold: it stands as a ridge'), correct: true, why: bi('С обратной стороны впадина сгиба долиной выглядит гребнем, поэтому тот же сгиб становится сгибом горой.', 'From the back, the trough of a valley fold looks like a ridge, so the same fold becomes a mountain fold.') },
+          { text: bi('Сгиб долиной: он остаётся впадиной', 'A valley fold: it stays a trough'), why: bi('Впадиной сгиб виден только с той стороны, с которой его складывали. Вспомните листы «Долина» и «Гора» после переворота.', 'The fold looks like a trough only from the side it was folded on. Remember the “Valley” and “Mountain” sheets after turning them over.') },
           { text: bi('Ровный лист: сгиб пропадает', 'A flat sheet: the fold disappears'), why: bi('Линия сгиба остаётся на бумаге с обеих сторон, переворот её не стирает.', 'A crease stays in the paper on both sides; turning over does not erase it.') },
         ],
       },
@@ -127,7 +127,7 @@ export const firstFold: Lesson = {
     ),
     text(
       'exit',
-      'Вы сложили первую модель и знаете две складки, из которых состоит любая другая. Следующий урок учит читать схему без подсказок: как на ней показывают переворот и поворот листа и что означает каждая стрелка.',
+      'Вы сложили первую модель и знаете два сгиба, из которых состоит любая другая. Следующий урок учит читать схему без подсказок: как на ней показывают переворот и поворот листа и что означает каждая стрелка.',
       'You have folded your first model and know the two folds every other model is made of. The next lesson teaches you to read a diagram without guidance: how it shows turning the sheet over and rotating it, and what each arrow means.',
       'exit',
     ),

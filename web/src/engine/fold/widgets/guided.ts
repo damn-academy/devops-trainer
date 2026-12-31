@@ -2,8 +2,8 @@
 // goal and takes the learner through them one at a time on a large 3D sheet.
 // For a fold it asks the learner to touch the point that moves (a pulsing
 // marker on the paper), then the point where it lands (or to drag the first
-// point onto the second), then to choose «К себе — долина» or «От себя —
-// гора». A wrong choice is shown on the sheet: the flap starts to move the way
+// point onto the second), then to choose «Поверх листа — сгиб долиной» or «Под
+// лист — сгиб горой». A wrong choice is shown on the sheet: the flap starts to move the way
 // the learner chose and a bubble says why that is not this fold. A right one
 // folds the paper and shows the step as a diagram draws it. Turning over and
 // rotating are one button each; any other operation is shown by «Показать».
@@ -46,24 +46,24 @@ const T = {
     bi(`Теперь нажмите на ${name.ru}: сюда ляжет первая точка. Можно и перетащить первую точку сюда пальцем или мышью.`, `Now tap ${name.en}: the first point lands here. You can also drag the first point here with a finger or the mouse.`),
   choose: bi('Оранжевая линия показывает, где пройдёт сгиб. Куда положить эту часть листа: поверх листа или назад, под лист?', 'The orange line shows where the fold goes. Where does this part of the sheet go: over the sheet, or back under it?'),
   chooseOne: bi('Оранжевая линия показывает, где пройдёт сгиб. Сложите по ней и сразу разверните.', 'The orange line shows where the fold goes. Fold along it and unfold at once.'),
-  valleyBtn: bi('Поверх листа — долина', 'Over the sheet — valley'),
-  mountainBtn: bi('Под лист — гора', 'Under the sheet — mountain'),
+  valleyBtn: bi('Поверх листа — сгиб долиной', 'Over the sheet — valley fold'),
+  mountainBtn: bi('Под лист — сгиб горой', 'Under the sheet — mountain fold'),
   precreaseBtn: bi('Сложить и развернуть', 'Fold and unfold'),
   turnBtn: bi('Перевернуть лист', 'Turn the sheet over'),
   rotateBtn: bi('Повернуть лист', 'Rotate the sheet'),
   turnSay: bi('Переверните лист слева направо, как страницу книги: то, что лежало сверху, окажется снизу. Нажмите кнопку, и лист на экране перевернётся так же.', 'Turn the sheet over from left to right, like the page of a book: what lay on top ends up underneath. Press the button, and the sheet on the screen turns over the same way.'),
   rotateSay: bi('Поверните лист на столе, не переворачивая его. Нажмите кнопку, и лист на экране повернётся так же.', 'Rotate the sheet on the table without turning it over. Press the button, and the sheet on the screen rotates the same way.'),
   showBtn: bi('Показать этот шаг', 'Show this step'),
-  showSay: bi('Этот шаг сложнее одной складки. Нажмите «Показать этот шаг» и повторите движение на своём листе.', 'This step is more than one fold. Press “Show this step” and repeat the movement on your sheet.'),
+  showSay: bi('Этот шаг сложнее одного сгиба. Нажмите «Показать этот шаг» и повторите движение на своём листе.', 'This step is more than one fold. Press “Show this step” and repeat the movement on your sheet.'),
   wrongPoint: bi('Это другая точка. Нужна та, что мигает оранжевым.', 'That is another point. You need the one blinking orange.'),
   dropMiss: bi('Угол нужно отпустить на мигающей точке. Попробуйте ещё раз.', 'Let go of the corner on the blinking point. Try again.'),
   wrongValley: bi(
-    'Не туда: так часть листа ушла бы назад, под лист, а в этом шаге её кладут поверх листа. Это долина: выберите «Поверх листа».',
-    'Not this way: the part of the sheet would go back, under the sheet, but in this step it is laid over the sheet. This is a valley: choose “Over the sheet”.',
+    'Не туда: так часть листа ушла бы назад, под лист, а в этом шаге её кладут поверх листа. Это сгиб долиной: выберите «Поверх листа».',
+    'Not this way: the part of the sheet would go back, under the sheet, but in this step it is laid over the sheet. This is a valley fold: choose “Over the sheet”.',
   ),
   wrongMountain: bi(
-    'Не туда: так часть листа легла бы поверх листа, а в этом шаге её убирают назад, под лист. Это гора: выберите «Под лист».',
-    'Not this way: the part of the sheet would be laid over the sheet, but in this step it goes back, under the sheet. This is a mountain: choose “Under the sheet”.',
+    'Не туда: так часть листа легла бы поверх листа, а в этом шаге её убирают назад, под лист. Это сгиб горой: выберите «Под лист».',
+    'Not this way: the part of the sheet would be laid over the sheet, but in this step it goes back, under the sheet. This is a mountain fold: choose “Under the sheet”.',
   ),
   doneValley: bi(
     'Получилось. На схеме этот шаг нарисован так: пунктир — линия сгиба долиной, стрелка с залитым наконечником показывает, куда ложится бумага.',

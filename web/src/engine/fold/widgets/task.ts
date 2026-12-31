@@ -57,7 +57,7 @@ export interface TaskProps {
 const DEFAULT_PAPER: PaperDef = { shape: 'square', sizeCm: [15, 15], front: 'paper.crimson', back: 'paper.white' };
 
 const T = {
-  pickA: bi('Нажмите на первую точку: угол, середину края или пересечение складок.', 'Tap the first point: a corner, the middle of an edge or where creases cross.'),
+  pickA: bi('Нажмите на первую точку: угол, середину края или пересечение линий сгиба.', 'Tap the first point: a corner, the middle of an edge or where creases cross.'),
   pickB: bi('Нажмите на вторую точку.', 'Tap the second point.'),
   pickMode: bi('Выберите, как пройдёт линия сгиба.', 'Choose how the fold line goes.'),
   through: bi('Через обе точки', 'Through both points'),
@@ -78,7 +78,7 @@ const T = {
   solved: bi('Получилось: лист сложен так, как требует задание.', 'Done: the sheet is folded as the task asks.'),
   notYet: bi('Пока не совпадает с целью. Можно отменить сгиб или продолжить.', 'This does not match the goal yet. Undo the fold or keep going.'),
   creases: bi(
-    'Лист развёрнут: синие линии остались от складок долиной, красные — от складок горой.',
+    'Лист развёрнут: синие линии остались от сгибов долиной, а красные остались от сгибов горой.',
     'The sheet is unfolded: blue lines are left by valley folds, red by mountain folds.',
   ),
   sheet: bi('Лист сверху: точки, на которые можно нажать, отмечены кружками', 'The sheet from above: the points you can tap are marked with circles'),

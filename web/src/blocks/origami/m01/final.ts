@@ -33,7 +33,7 @@ export const m01Final: Lesson = {
   sections: [
     text(
       'hook',
-      'За модуль вы прошли путь от первой складки до семи моделей на настоящей бумаге. Теперь проверьте, читаете ли вы схему без подсказок: в каждом вопросе ниже нарисован шаг или модель, и нужно выбрать рисунок, который получится, если сложить по схеме.',
+      'За модуль вы прошли путь от первого сгиба до семи моделей на настоящей бумаге. Теперь проверьте, читаете ли вы схему без подсказок: в каждом вопросе ниже нарисован шаг или модель, и нужно выбрать рисунок, который получится, если сложить по схеме.',
       'Over this module you went from the first fold to seven models on real paper. Now check that you read a diagram without guidance: each question below shows a step or a model, and you pick the picture you get by folding as the diagram says.',
       'hook',
     ),
@@ -46,7 +46,7 @@ export const m01Final: Lesson = {
         figure: { ops: [mountain({ line: DIAG, moving: P.corner('tr') })], as: 'diagram' },
         options: [
           { pic: { ops: [mountain({ line: DIAG, moving: P.corner('tr') })], as: 'state' }, correct: true, why: bi('Штрих с двумя точками и полый наконечник: правый верхний угол ушёл назад, сверху остался белый треугольник.', 'A dash and two dots and a hollow head: the top right corner went behind, leaving a white triangle on top.') },
-          { pic: { ops: [valley({ line: DIAG, moving: P.corner('tr') })], as: 'state' }, why: bi('Цветной треугольник получается при долине, когда угол ложится сверху.', 'A coloured triangle comes from a valley, when the corner comes over the top.') },
+          { pic: { ops: [valley({ line: DIAG, moving: P.corner('tr') })], as: 'state' }, why: bi('Цветной треугольник получается при сгибе долиной, когда угол ложится сверху.', 'A coloured triangle comes from a valley fold, when the corner comes over the top.') },
           { pic: { ops: [foldUnfold({ line: DIAG, moving: P.corner('tr') })], as: 'state' }, why: bi('Развёрнутый лист с линией сгиба получается, когда стрелка просит сложить и развернуть.', 'An opened sheet with a crease comes when the arrow asks you to fold and unfold.') },
         ],
       },
