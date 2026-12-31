@@ -15,7 +15,7 @@ export const bear: ModelDef = {
   title: bi('Медведь', 'Bear'),
   blurb: bi('Медведь с маленькими круглыми ушами и широкой мордой; из влажной бумаги морда получается объёмной.', 'A bear with small round ears and a wide muzzle; from damp paper the muzzle turns out rounded.'),
   origin: courseOrigin('Модель курса damn.academy.', 'A damn.academy course model.'),
-  catalog: { category: 'animals', tags: ['bear', 'face'], occasions: ['children'], sheets: 1, techniques: ['origami.valley', 'origami.mountain', 'origami.pleat', 'origami.wet-folding', 'origami.shaping'] },
+  catalog: { category: 'animals', tags: ['bear', 'face'], occasions: ['children'], sheets: 1, techniques: ['origami.valley', 'origami.mountain', 'origami.pleat', 'origami.wet-folding'] },
   paper: square('paper.brown', ['elephant-hide', 'kami'], [15, 25], 'paper.white'),
   difficulty: 3,
   minutes: 15,
@@ -43,9 +43,5 @@ export const bear: ModelDef = {
       check: bi('Задний слой по-прежнему заканчивается острым углом, а на переднем видна ступенька с ровным краем.', 'The back layer still ends in a sharp corner, and the front layer shows a step with a straight edge.'),
     },
   ],
-  final: {
-    shaping: [{ kind: 'bend', line: O1(P.corner('tl'), P.center()), angle: 12 }],
-    view: { yaw: 20, pitch: 15 },
-  },
   expect: { flat: { silhouette: [[0.8296, 0.5000], [0.1704, 0.5000], [0.1516, 0.6168], [0.0985, 0.6185], [0.0129, 0.5000], [0.2428, 0.0501], [0.5000, -0.2071], [0.7572, 0.0501], [0.9871, 0.5000], [0.9015, 0.6185], [0.8484, 0.6168]] } },
 };

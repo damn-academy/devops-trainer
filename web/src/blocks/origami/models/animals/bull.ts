@@ -15,7 +15,7 @@ export const bull: ModelDef = {
   title: bi('Бык', 'Bull'),
   blurb: bi('Тяжёлая голова быка с широким лбом; на влажной бумаге лоб и морду можно вылепить.', 'A heavy bull’s head with a broad forehead; on damp paper the forehead and muzzle can be shaped.'),
   origin: courseOrigin('Модель курса damn.academy.', 'A damn.academy course model.'),
-  catalog: { category: 'animals', tags: ['bull', 'face', 'farm'], occasions: ['children'], sheets: 1, techniques: ['origami.valley', 'origami.mountain', 'origami.wet-folding', 'origami.shaping'] },
+  catalog: { category: 'animals', tags: ['bull', 'face', 'farm'], occasions: ['children'], sheets: 1, techniques: ['origami.valley', 'origami.mountain', 'origami.wet-folding'] },
   paper: square('paper.black', ['elephant-hide', 'kraft'], [25, 35], 'paper.white'),
   difficulty: 4,
   minutes: 25,
@@ -38,9 +38,5 @@ export const bull: ModelDef = {
       check: bi('Внизу вместо острого угла ровный край, и оба слоя загнуты вместе.', 'Instead of a sharp corner there is a straight edge at the bottom, and both layers are folded together.'),
     },
   ],
-  final: {
-    shaping: [{ kind: 'bend', line: O1(P.corner('tl'), P.center()), angle: 12 }],
-    view: { yaw: 20, pitch: 15 },
-  },
   expect: { flat: { silhouette: [[0.8072, 0.5000], [0.1929, 0.5000], [0.0429, 0.2500], [0.3729, -0.0800], [0.6271, -0.0800], [0.9571, 0.2500]] } },
 };

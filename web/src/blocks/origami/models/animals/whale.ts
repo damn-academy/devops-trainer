@@ -33,7 +33,6 @@ export const whale: ModelDef = {
       do: [insideReverse({ line: O1(P.paper(0.4803, 0.1803), P.paper(0.3318, 0.0318)), moving: BL })],
       say: bi('Выверните острый конец вверх обратной складкой внутрь: раскройте половины, продавите угол между ними по линии и снова сложите. Конец станет хвостом.', 'Inside-reverse fold the sharp end upward: open the halves, push the point between them along the line and close them again. The end becomes the tail.'),
       check: bi('Хвост стоит вертикально, а половины корпуса снова лежат вместе.', 'The tail stands upright, and the halves of the body lie together again.'),
-      mistakes: [{ do: [valley({ line: O1(P.paper(0.4803, 0.1803), P.paper(0.3318, 0.0318)), moving: BL })], why: bi('Конец согнут долиной только верхним слоем, а не вывернут между половинами: хвост раздвоился, и одна его половина лежит поверх корпуса.', 'The end is valley-folded through the top layer only instead of being reversed between the halves: the tail has split, and one half of it lies over the body.') }],
     },
     {
       do: [outsideReverse({ line: O1(P.paper(0.712, 0.2658), P.paper(0.5322, 0.0516)), moving: BL })],

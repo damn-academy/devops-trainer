@@ -30,7 +30,6 @@ export const dolphin: ModelDef = {
       do: [insideReverse({ line: O1(P.paper(0.4815, 0.1758), P.paper(0.3979, 0.031)), moving: BL })],
       say: bi('Выверните острый конец вверх и немного вперёд обратной складкой внутрь.', 'Inside-reverse fold the sharp end up and slightly forward.'),
       check: bi('Хвост наклонён в сторону головы.', 'The tail leans toward the head.'),
-      mistakes: [{ do: [valley({ line: O1(P.paper(0.4815, 0.1758), P.paper(0.3979, 0.031)), moving: BL })], why: bi('Конец согнут долиной только верхним слоем, а не вывернут между половинами: хвост раздвоился, и одна его половина лежит поверх корпуса.', 'The end is valley-folded through the top layer only instead of being reversed between the halves: the tail has split, and one half of it lies over the body.') }],
     },
     {
       do: [outsideReverse({ line: O1(P.paper(0.735, 0.2658), P.paper(0.6461, 0.0515)), moving: BL })],

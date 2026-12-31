@@ -15,7 +15,7 @@ export const mouse: ModelDef = {
   title: bi('Мышь', 'Mouse'),
   blurb: bi('Мышь с острой мордочкой и большими закруглёнными ушами; влажная бумага позволяет выгнуть уши чашечкой.', 'A mouse with a pointed face and big rounded ears; damp paper lets you cup the ears.'),
   origin: courseOrigin('Модель курса damn.academy.', 'A damn.academy course model.'),
-  catalog: { category: 'animals', tags: ['mouse', 'face'], occasions: ['children'], sheets: 1, techniques: ['origami.valley', 'origami.mountain', 'origami.wet-folding', 'origami.shaping'] },
+  catalog: { category: 'animals', tags: ['mouse', 'face'], occasions: ['children'], sheets: 1, techniques: ['origami.valley', 'origami.mountain', 'origami.wet-folding'] },
   paper: square('paper.grey', ['elephant-hide', 'kami'], [15, 25], 'paper.white'),
   difficulty: 3,
   minutes: 12,
@@ -38,9 +38,5 @@ export const mouse: ModelDef = {
       check: bi('Кончики обоих ушей срезаны одинаково и спрятаны сзади.', 'The tips of both ears are cut off by the same amount and tucked behind.'),
     },
   ],
-  final: {
-    shaping: [{ kind: 'bend', line: O1(P.corner('tl'), P.center()), angle: 12 }],
-    view: { yaw: 20, pitch: 15 },
-  },
   expect: { flat: { silhouette: [[0.5000, -0.2071], [0.7571, 0.0500], [0.9071, 0.5000], [0.7323, 0.6311], [0.6773, 0.6087], [0.6928, 0.5000], [0.3072, 0.5000], [0.3227, 0.6087], [0.2677, 0.6311], [0.0929, 0.5000], [0.2429, 0.0500]] } },
 };
