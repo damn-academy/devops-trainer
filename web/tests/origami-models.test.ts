@@ -367,8 +367,11 @@ const models = await loadAllModels();
 
 describe('origami models: every diagram folds (§9)', () => {
   it('loads the model files with unique ids', () => {
-    const ids = models.map((m) => m.id);
-    expect(new Set(ids).size).toBe(ids.length);
+    // Packages add models in parallel, in different categories: name the clash, not just the count.
+    const seen = new Map<string, number>();
+    for (const m of models) seen.set(m.id, (seen.get(m.id) ?? 0) + 1);
+    const twice = [...seen].filter(([, n]) => n > 1).map(([id]) => id);
+    expect(twice, `model ids defined more than once: ${twice.join(', ')}`).toEqual([]);
   });
   for (const m of models) {
     it(m.id, () => {

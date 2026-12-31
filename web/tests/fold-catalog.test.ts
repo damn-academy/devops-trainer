@@ -129,7 +129,9 @@ describe('the catalogue index', () => {
 describe('the models of the course', () => {
   it('lists every model file once, with unique ids and catalogue addresses', () => {
     expect(new Set(ALL_MODELS.map((m) => m.id)).size).toBe(ALL_MODELS.length);
-    expect(new Set(CATALOG.map((e) => e.slug)).size).toBe(CATALOG.length);
+    const slugs = CATALOG.map((e) => e.slug);
+    const twice = [...new Set(slugs.filter((x, i) => slugs.indexOf(x) !== i))];
+    expect(twice, `catalogue addresses used by more than one model: ${twice.join(', ')}`).toEqual([]);
     for (const e of CATALOG) expect(modelBySlug(e.slug)?.model.id).toBe(e.id);
     for (const m of ALL_MODELS) if (m.catalog.hidden || m.catalog.category === 'exam' || m.catalog.category === 'demo') expect(CATALOG.some((e) => e.id === m.id), m.id).toBe(false);
   });
