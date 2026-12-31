@@ -22,7 +22,7 @@ export const designSeaTurtle: ModelDef = {
   origin: {
     kind: 'course',
     note: bi('Спроектирована в курсе damn.academy методом дерева.', 'Designed in the damn.academy course by the tree method.'),
-    sources: ['lang-ods-2003'],
+    sources: ['lang-ods'],
   },
   designNote: bi(
     'Дерево — звезда из девяти рёбер. Клапаны из середин сторон длиной √2/4 ≈ 0,354 становятся передними ластами, головой и хвостом; клапаны из углов и из центра длиной ½ − √2/4 ≈ 0,146 — задними ластами, а лишние три прячутся под панцирь. Восемь треугольников упаковки складываются заячьими ушами.',

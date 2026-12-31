@@ -16,7 +16,7 @@ export const labBpBase: Lesson = {
     'You lay out the beetle’s flaps on a 16 × 16 grid, compare your layout with the course design and fold the real model from it: first the grid of precreases, then the whole base at once, and then you narrow the legs and antennae.',
   ),
   introduces: [],
-  uses: ['origami.box-pleating', 'origami.pleat-flap', 'origami.tree', 'origami.collapse', 'origami.uniaxial-base'],
+  uses: ['origami.box-pleating', 'origami.pleat-flap', 'origami.tree', 'origami.uniaxial-base'],
   tier: 'core',
   minutes: 60,
   sources: src([S.ods2, S.bpStudioApp]),

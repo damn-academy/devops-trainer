@@ -32,7 +32,7 @@ export const treemakerLesson: Lesson = {
     'Finding the best packing is an optimisation problem: make the scale of the base as large as possible without breaking any condition between pairs of leaves. Robert Lang began writing the program TreeMaker in the early 1990s, and its fifth version of 2005 builds the full crease pattern of a base with mountains and valleys. The course’s model solves the same problem more simply and can export a pattern in the FOLD format for checking in other programs.',
   ),
   introduces: [],
-  uses: ['origami.tree', 'origami.circle-packing', 'origami.scale-of-base', 'origami.active-path', 'origami.molecule', 'origami.mv-assignment'],
+  uses: ['origami.tree', 'origami.circle-packing', 'origami.scale-of-base', 'origami.active-path', 'origami.molecule'],
   tier: 'plus',
   minutes: 25,
   sources: src([S.treemaker, S.algorithm, S.mathFolding, S.ods]),

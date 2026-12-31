@@ -32,7 +32,7 @@ export const T225_QUIZ: QuizItem[] = [
     ),
     options(
       [bi('Их находят складыванием биссектрис углов, а не делением стороны на равные части.', 'They are found by folding angle bisectors rather than by dividing the edge into equal parts.'), bi('Биссектриса прямого угла даёт 45°, биссектриса угла 45° — 22,5°, и пересечения таких линий с краями листа задают точки проекта.', 'The bisector of a right angle gives 45°, the bisector of a 45° angle gives 22.5°, and where such lines cross the edges of the sheet lie the points of the design.')],
-      [bi('Их находят теми же делениями на 16 частей, только сетка мельче.', 'They are found by the same divisions into 16 parts, only the grid is finer.'), bi('Точки 22,5° в общем случае иррациональны в долях стороны, например 0,4142, и ни одним делением на равные части не получаются.', 'The 22.5° points are generally irrational fractions of the side, 0.4142 for example, and no division into equal parts gives them.')],
+      [bi('Их находят теми же делениями стороны на равные части, только сторону делят не на 16, а на 32 или 64 части.', 'They are found by the same divisions of the side into equal parts, only into 32 or 64 parts instead of 16.'), bi('Точки 22,5° в общем случае иррациональны в долях стороны, например 0,4142, и ни одним делением на равные части не получаются.', 'The 22.5° points are generally irrational fractions of the side, 0.4142 for example, and no division into equal parts gives them.')],
       [bi('Опорных точек в системе 22,5° нет: всё складывают на глаз.', 'The 22.5° system has no reference points: everything is folded by eye.'), bi('Все точки проекта строятся точно, складыванием биссектрис.', 'Every point of the design is built exactly, by folding bisectors.')],
     ),
     ['origami.22-5-grid'],
@@ -48,7 +48,7 @@ export const t225Lesson: Lesson = {
     'The second regular design system allows crease angles that are multiples of 22.5°. The bird base and the crane belong to it. Its reference points are built with bisectors, its designs are economical, and the 45° grid and 22.5° molecules can be combined in one pattern.',
   ),
   introduces: ['origami.22-5-grid'],
-  uses: ['origami.box-pleating', 'origami.bird-base', 'origami.crease-pattern', 'origami.molecule', 'origami.circle-packing'],
+  uses: ['origami.box-pleating', 'origami.molecule', 'origami.circle-packing'],
   tier: 'core',
   minutes: 30,
   sources: src([S.ods2, S.bpStudioApp, S.mathFolding]),

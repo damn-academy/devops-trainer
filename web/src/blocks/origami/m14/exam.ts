@@ -139,7 +139,7 @@ const beyondTasks: ExamTask[] = [
       ),
       options(
         [bi('Разбить палочку туловища точкой посередине на две и вырастить из этой новой развилки лист плавника.', 'Split the body stick in two with a point in the middle and grow the fin’s leaf from this new branching.'), bi('Развилку можно поставить в любое место палочки; туловище станет двумя внутренними палочками и двумя реками, а плавник получит свой круг.', 'A branching can go anywhere on a stick; the body becomes two inner sticks and two rivers, and the fin gets its own circle.')],
-        [bi('Никак: из середины туловища клапан не вырастить, его придётся приклеить.', 'There is no way: a flap cannot grow from the middle of the body; it would have to be glued on.'), bi('Метод позволяет поставить развилку где угодно; клеить ничего не нужно.', 'The method allows a branching anywhere; nothing needs gluing.')],
+        [bi('Никак: метод кругов и рек выращивает клапаны только из концов палочек, поэтому плавник придётся сложить отдельно и приклеить.', 'There is no way: the circle and river method grows flaps only from the ends of sticks, so the fin would have to be folded separately and glued on.'), bi('Метод позволяет поставить развилку где угодно; клеить ничего не нужно.', 'The method allows a branching anywhere; nothing needs gluing.')],
         [bi('Сделать туловище листом и упаковать его круг в центр листа.', 'Make the body a leaf and pack its circle in the centre of the sheet.'), bi('Лист даёт кончик клапана, а туловище — это отрезок оси между развилками; плавник так не появится.', 'A leaf gives the tip of a flap, while the body is a stretch of axis between branchings; the fin would not appear this way.')],
       ),
       ['origami.tree', 'origami.river'],

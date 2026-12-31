@@ -32,7 +32,7 @@ export const colourChangeLesson: Lesson = {
     'The side of the paper that shows on a flap depends on how many times the paper there has been turned over. To make a flap show the back, it is reversed, and the spare paper the reversal needs is often added by grafting. That is how two-coloured paper gives white fangs, stripes and eyes.',
   ),
   introduces: ['origami.colour-change'],
-  uses: ['origami.grafting', 'origami.box-pleating', 'origami.layer', 'origami.flap', 'origami.outside-reverse'],
+  uses: ['origami.grafting', 'origami.box-pleating'],
   tier: 'core',
   minutes: 25,
   sources: src([S.ods2]),

@@ -36,7 +36,7 @@ export const bpFlapsLesson: Lesson = {
     'On the grid a flap is gathered from a strip of paper pleated parallel to the grid lines. A corner flap takes a quarter of its square, an edge flap half of it, a middle flap the whole square. The inner edges of the tree become square river bands, and the whole base folds into a uniaxial form in which all flaps lie along one line.',
   ),
   introduces: ['origami.pleat-flap'],
-  uses: ['origami.box-pleating', 'origami.river', 'origami.uniaxial-base', 'origami.pleat', 'origami.flap', 'origami.scale-of-base'],
+  uses: ['origami.box-pleating', 'origami.river', 'origami.uniaxial-base', 'origami.scale-of-base'],
   tier: 'core',
   minutes: 35,
   sources: src([S.ods2, S.bpStudioApp]),

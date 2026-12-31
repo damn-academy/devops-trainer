@@ -3,6 +3,7 @@
 // lessons with the living models of fold.design inline, two practice lessons
 // on real paper, the final lesson with the module quiz and the module exam.
 
+import { spreadCorrect } from '../m14/kit';
 import { bi } from '../../../core/i18n';
 import type { CourseModule, Exam, Lesson, QuizItem } from '../../../core/types';
 import { foldAndCutLesson, FOLD_CUT_QUIZ } from './l1-fold-and-cut';
@@ -20,7 +21,7 @@ export const M16_THEORY: Lesson[] = [foldAndCutLesson, rigidLesson, yoshimuraLes
 export const M16_PRACTICE: Lesson[] = [labOneCut, labPopup];
 
 export const M16_LESSONS: Lesson[] = [...M16_THEORY, ...M16_PRACTICE, finalLesson];
-export const M16_QUIZ: QuizItem[] = [...FOLD_CUT_QUIZ, ...RIGID_QUIZ, ...YOSHIMURA_QUIZ, ...KIRIGAMI_QUIZ, ...FINAL_QUIZ];
+export const M16_QUIZ: QuizItem[] = spreadCorrect([...FOLD_CUT_QUIZ, ...RIGID_QUIZ, ...YOSHIMURA_QUIZ, ...KIRIGAMI_QUIZ, ...FINAL_QUIZ]);
 export const M16_EXAMS: Exam[] = [M16_EXAM];
 
 export const M16_MODULE: CourseModule = {

@@ -114,7 +114,7 @@ export interface FoldFile {
  *  - yoshimura: a paper cylinder under compression and the diamond pattern; strain shown on the faces.
  *  - kirigami:  cuts plus folds: a pop-up card with an opening slider, and a rotating-squares lattice that stretches.
  *  - steps:     the step editor of the final project: a list of fold steps written with O1–O7, exported as a ModelDef.
- *  - tasks:     the exam view: the goals of `tasks` one after another, each in the mode it needs.
+ *  - tasks:     the exam view: the goals of `goals` one after another, each in the mode it needs.
  */
 export type DesignMode = 'tree' | 'circles' | 'rivers' | 'molecule' | 'grid' | 'graft' | 'colour' | 'cut' | 'rigid' | 'yoshimura' | 'kirigami' | 'steps' | 'tasks';
 
@@ -165,7 +165,7 @@ export interface DesignProps {
   /** A live goal (lessons). */
   task?: DesignTask;
   /** All goals of an exam: the widget shows them one after another and reports facts. */
-  tasks?: DesignTask[];
+  goals?: DesignTask[];
 }
 
 /** The facts scope an exam reads: facts.design[taskId]. */

@@ -5,6 +5,7 @@
 // module exam in fold.design. The layout follows Kubernetes Deep Dive
 // (~/projects/damn-academy/deep/STRUCTURE.md).
 
+import { spreadCorrect } from './kit';
 import { bi } from '../../../core/i18n';
 import type { CourseModule, Exam, Lesson, QuizItem } from '../../../core/types';
 import { TREE_QUIZ, treeLesson } from './l1-tree';
@@ -27,7 +28,7 @@ export const M14_THEORY: Lesson[] = [treeLesson, circlesLesson, riversLesson, ac
 export const M14_PRACTICE: Lesson[] = [labLizard, labStar8];
 
 export const M14_LESSONS: Lesson[] = [...M14_THEORY, ...M14_PRACTICE, final];
-export const M14_QUIZ: QuizItem[] = [...TREE_QUIZ, ...CIRCLES_QUIZ, ...RIVERS_QUIZ, ...ACTIVE_QUIZ, ...TREEMAKER_QUIZ, ...BASE_MODEL_QUIZ, ...FINAL_QUIZ];
+export const M14_QUIZ: QuizItem[] = spreadCorrect([...TREE_QUIZ, ...CIRCLES_QUIZ, ...RIVERS_QUIZ, ...ACTIVE_QUIZ, ...TREEMAKER_QUIZ, ...BASE_MODEL_QUIZ, ...FINAL_QUIZ]);
 export const M14_EXAMS: Exam[] = [M14_EXAM];
 
 export const M14_MODULE: CourseModule = {

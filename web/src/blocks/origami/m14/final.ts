@@ -39,7 +39,7 @@ export const FINAL_QUIZ: QuizItem[] = [
     options(
       [bi('1/3: левая передняя и левая задняя нога стоят на расстоянии 1, а путь между ними 3.', '1/3: the left front and left hind legs are 1 apart, and the path between them is 3.'), bi('Для передних ног отношение 1/2, для диагональной пары √2/3 ≈ 0,47, а наименьшее отношение даёт пара нога — нога по одной стороне.', 'For the front legs the ratio is 1/2, for a diagonal pair √2/3 ≈ 0.47, and the smallest ratio comes from a leg–leg pair along one side.')],
       [bi('1/2: две передние ноги стоят на расстоянии 1, путь 2.', '1/2: the two front legs are 1 apart, path 2.'), bi('Это отношение одной пары, а масштаб — наименьшее из отношений всех пар; пара передняя — задняя даёт меньше.', 'That is the ratio of one pair, and the scale is the smallest ratio of all pairs; a front–hind pair gives less.')],
-      [bi('√2/3 ≈ 0,47: противоположные углы на расстоянии √2, путь 3.', '√2/3 ≈ 0.47: opposite corners are √2 apart, path 3.'), bi('Диагональ не самое тесное место: у ног по одной стороне то же расстояние пути при меньшем расстоянии на листе.', 'The diagonal is not the tightest place: legs along one side have the same path with a smaller distance on the sheet.')],
+      [bi('√2/3 ≈ 0,47: противоположные углы стоят дальше всех друг от друга, на расстоянии √2, а путь между ними равен 3.', '√2/3 ≈ 0.47: opposite corners stand farthest from each other, √2 apart, and the path between them is 3.'), bi('Диагональ не самое тесное место: у ног по одной стороне то же расстояние пути при меньшем расстоянии на листе.', 'The diagonal is not the tightest place: legs along one side have the same path with a smaller distance on the sheet.')],
     ),
     ['origami.scale-of-base'],
   ),

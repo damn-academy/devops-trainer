@@ -47,7 +47,7 @@ export const circlesLesson: Lesson = {
     'Folding never increases distances between points of the paper, so a flap of length L needs all the paper in a circle of radius L around its tip. Flaps growing from one branching get circles that do not overlap, and an arrangement of such circles on the square is called a packing. The scale of the base shows how much of the square’s side one unit of tree length gets.',
   ),
   introduces: ['origami.circle-packing', 'origami.scale-of-base'],
-  uses: ['origami.tree', 'origami.uniaxial-base', 'origami.flap', 'origami.bird-base'],
+  uses: ['origami.tree', 'origami.uniaxial-base'],
   tier: 'core',
   minutes: 35,
   sources: src([S.ods, S.algorithm, S.mit6849]),
