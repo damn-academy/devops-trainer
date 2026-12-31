@@ -40,7 +40,7 @@ export const chevron: ModelDef = cpModel({
   slug: 'chevron',
   title: bi("Ёлочка", "Chevron pleats"),
   blurb: bi("Складки-ступеньки, которые посередине листа ломаются уголком: один столбец узора Миуры.", "Pleats that bend into a chevron in the middle of the sheet: one column of the Miura pattern."),
-  origin: { kind: 'mathematical', note: bi("Узор назван по имени японского астрофизика Корё Миуры, который его описал. В 1996 году японский аппарат Space Flyer Unit раскрыл в космосе панель, сложенную по этому узору.", "The pattern is named after the Japanese astrophysicist Koryo Miura, who described it. In 1996 the Japanese Space Flyer Unit deployed in orbit a panel folded in this pattern."), sources: ["miura-fold"] },
+  origin: { kind: 'mathematical', note: bi("Узор назван по имени японского астрофизика Корё Миуры, который его описал. Японский аппарат Space Flyer Unit, который работал на орбите с марта 1995 по январь 1996 года, раскрыл в космосе панель, сложенную по этому узору.", "The pattern is named after the Japanese astrophysicist Koryo Miura, who described it. The Japanese Space Flyer Unit, in orbit from March 1995 to January 1996, deployed a panel folded in this pattern."), sources: ["miura-fold", "jaxa-sfu"] },
   catalog: { category: 'tessellations', tags: ["pleat", "miura", "relief"], occasions: ["table"], sheets: 1, bases: [], techniques: ["origami.pleat", "origami.miura-ori"] },
   paper: { shape: 'square', sizeCm: [15, 25], front: PAPER.crimson, back: PAPER.white, kinds: ['kami'] } as ModelDef['paper'],
   difficulty: 2,

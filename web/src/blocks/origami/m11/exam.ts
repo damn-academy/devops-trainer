@@ -234,7 +234,31 @@ const BEYOND = mcq(
   ),
 );
 
-export const M11_EXAM_ITEMS: QuizItem[] = [DEV_A, DEV_B, CREASE_A, CREASE_B, HYPAR_A, HYPAR_B, CIRCLES_A, CIRCLES_B, BEYOND];
+const BEYOND_B = mcq(
+  'origami.q.m11-exam-beyond-b',
+  bi(
+    'В 1992 году Дэвид Хаффман нарисовал узор из повторяющихся «линз», каждая из которых образована двумя выпуклыми дугами, и сделал по нему модель, судя по всему, с дугами окружностей. Что в 2015 году доказали о таких узорах Эрик и Мартин Демейны, Дукс Кошиц и Томохиро Тати?',
+    'In 1992 David Huffman drew a pattern of repeating “lenses”, each formed by two convex arcs, and made a model of it, apparently with circular arcs. What did Erik and Martin Demaine, Duks Koschitz and Tomohiro Tachi prove about such patterns in 2015?',
+  ),
+  options(
+    bi('Вместо дуг окружности можно взять любую гладкую выпуклую кривую без точек перегиба, и узор сложится без дополнительных складок.', 'Any smooth convex curve without inflection points can replace the circular arcs, and the pattern folds with no additional creases.'),
+    [
+      bi('Узор складывается только тогда, когда дуги — части окружностей.', 'The pattern folds only when the arcs are parts of circles.'),
+      bi('Доказательство охватывает любую гладкую выпуклую кривую без точек перегиба, а не только окружность.', 'The proof covers any smooth convex curve without inflection points, not only the circle.'),
+    ],
+    [
+      bi('Узор, как и гиперпараболоид, нельзя сложить без дополнительных складок.', 'Like the hypar, the pattern cannot be folded without additional creases.'),
+      bi('Для линз доказано обратное: сложенная форма существует без дополнительных складок.', 'For lenses the opposite is proved: the folded form exists with no additional creases.'),
+    ],
+  ),
+  ['origami.curved-crease'],
+  bi(
+    'Демейны, Хаффман, Кошиц и Тати описали семейство тесселяций из линз и с помощью дифференциальной геометрии доказали, что сложенная форма существует без дополнительных складок для любой гладкой выпуклой кривой без перегибов. Этим линзы отличаются от гиперпараболоида, которому дополнительные складки нужны.',
+    'The Demaines, Huffman, Koschitz and Tachi described a family of lens tessellations and proved with differential geometry that the folded form exists with no additional creases for any smooth convex curve without inflections. In this the lenses differ from the hypar, which needs additional creases.',
+  ),
+);
+
+export const M11_EXAM_ITEMS: QuizItem[] = [DEV_A, DEV_B, CREASE_A, CREASE_B, HYPAR_A, HYPAR_B, CIRCLES_A, CIRCLES_B, BEYOND, BEYOND_B];
 
 export const M11_EXAM: Exam = {
   id: 'origami.exam.m11',
@@ -258,6 +282,7 @@ export const M11_EXAM: Exam = {
     q('circles-a', 'circles', 25, CIRCLES_A),
     q('circles-b', 'circles', 25, CIRCLES_B),
     q('beyond', 'beyond', 10, BEYOND, { beyond: true }),
+    q('beyond-b', 'beyond', 10, BEYOND_B, { beyond: true }),
   ],
 };
 

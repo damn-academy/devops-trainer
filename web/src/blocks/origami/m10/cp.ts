@@ -215,7 +215,7 @@ function completeTask(o: { id: string; title: Bi; prompt: Bi; hints: Bi[]; expla
 }
 
 const HINT_PLEATS = bi(
-  'От каждого угла центрального квадрата отходят ровно две складки-ступеньки, и обе идут по линиям сетки, а не по диагоналям.',
+  'От каждого угла центрального квадрата отходят две складки-ступеньки, и обе идут по линиям сетки, а не по диагоналям.',
   'Exactly two pleat lines leave every corner of the centre square, and both run along grid lines, not along diagonals.',
 );
 const HINT_PAIR = bi(

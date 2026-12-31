@@ -15,6 +15,11 @@ export const P8_MODEL_SOURCES: Record<string, SourceLink> = {
     url: 'https://erikdemaine.org/papers/HuffmanTess_JMD2013/',
   },
   'miura-fold': { title: 'Miura fold — Wikipedia', url: 'https://en.wikipedia.org/wiki/Miura_fold' },
+  'lens-2015': {
+    title: 'E. D. Demaine, M. L. Demaine, D. A. Huffman, D. Koschitz, T. Tachi, Characterization of Curved Creases and Rulings: Design and Analysis of Lens Tessellations, arXiv:1502.03191 (2015)',
+    url: 'https://arxiv.org/abs/1502.03191',
+  },
+  'jaxa-sfu': { title: 'Space Flyer Unit (SFU) — ISAS/JAXA', url: 'https://www.isas.jaxa.jp/en/missions/spacecraft/past/sfu.html' },
   'yoshimura-1955': {
     title: 'Y. Yoshimura, "On the mechanism of buckling of a circular cylindrical shell under axial compression", NACA TM 1390 (1955)',
     url: 'https://ntrs.nasa.gov/citations/19930093840',

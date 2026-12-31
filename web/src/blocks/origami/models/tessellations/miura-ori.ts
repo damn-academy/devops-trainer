@@ -70,7 +70,7 @@ export const miuraOri: ModelDef = cpModel({
   slug: 'miura-ori',
   title: bi("Складка Миуры", "Miura fold"),
   blurb: bi("Лист из параллелограммов, который складывается и раскрывается одним движением за два угла.", "A sheet of parallelograms that folds and opens in one motion when you pull two corners."),
-  origin: { kind: 'mathematical', note: bi("Узор назван по имени японского астрофизика Корё Миуры, который его описал. В 1996 году японский аппарат Space Flyer Unit раскрыл в космосе панель, сложенную по этому узору.", "The pattern is named after the Japanese astrophysicist Koryo Miura, who described it. In 1996 the Japanese Space Flyer Unit deployed in orbit a panel folded in this pattern."), sources: ["miura-fold"] },
+  origin: { kind: 'mathematical', note: bi("Узор назван по имени японского астрофизика Корё Миуры, который его описал. Японский аппарат Space Flyer Unit, который работал на орбите с марта 1995 по январь 1996 года, раскрыл в космосе панель, сложенную по этому узору.", "The pattern is named after the Japanese astrophysicist Koryo Miura, who described it. The Japanese Space Flyer Unit, in orbit from March 1995 to January 1996, deployed a panel folded in this pattern."), sources: ["miura-fold", "jaxa-sfu"] },
   catalog: { category: 'tessellations', tags: ["miura", "deployable", "engineering"], occasions: ["table"], sheets: 1, bases: [], techniques: ["origami.pleat", "origami.miura-ori"] },
   paper: { shape: 'square', sizeCm: [15, 25], front: PAPER.crimson, back: PAPER.white, kinds: ['kami'] } as ModelDef['paper'],
   difficulty: 3,

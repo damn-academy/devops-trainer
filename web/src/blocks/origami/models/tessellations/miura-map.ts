@@ -78,7 +78,7 @@ export const miuraMap: ModelDef = cpModel({
   slug: 'miura-map',
   title: bi("Карта Миуры", "Miura map"),
   blurb: bi("Лист формата A4, сложенный узором Миуры, как карта, которая раскрывается за два угла и складывается обратно без ошибок.", "An A4 sheet folded in the Miura pattern, like a map that opens by two corners and folds back without mistakes."),
-  origin: { kind: 'mathematical', note: bi("Узор назван по имени японского астрофизика Корё Миуры, который его описал. В 1996 году японский аппарат Space Flyer Unit раскрыл в космосе панель, сложенную по этому узору.", "The pattern is named after the Japanese astrophysicist Koryo Miura, who described it. In 1996 the Japanese Space Flyer Unit deployed in orbit a panel folded in this pattern."), sources: ["miura-fold"] },
+  origin: { kind: 'mathematical', note: bi("Узор назван по имени японского астрофизика Корё Миуры, который его описал. Японский аппарат Space Flyer Unit, который работал на орбите с марта 1995 по январь 1996 года, раскрыл в космосе панель, сложенную по этому узору.", "The pattern is named after the Japanese astrophysicist Koryo Miura, who described it. The Japanese Space Flyer Unit, in orbit from March 1995 to January 1996, deployed a panel folded in this pattern."), sources: ["miura-fold", "jaxa-sfu"] },
   catalog: { category: 'tessellations', tags: ["miura", "map", "deployable"], occasions: ["gift-wrap"], sheets: 1, bases: [], techniques: ["origami.pleat", "origami.miura-ori"] },
   paper: { shape: 'rect', ratio: Math.SQRT1_2, sizeCm: [21, 30], front: PAPER.crimson, back: PAPER.white, kinds: ['kami'] } as ModelDef['paper'],
   difficulty: 4,

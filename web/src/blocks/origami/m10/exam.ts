@@ -56,7 +56,7 @@ export const M10_EXAM_FOLD_TASKS: M10FoldTask[] = [
   ...EXAM_COMPLETE.map(completeTask),
   {
     id: 'm10-assign',
-    weight: 25,
+    weight: 15,
     title: bi('Горы и долины квадратного поворота', 'Mountains and valleys of a square twist'),
     prompt: EXAM_ASSIGN.prompt,
     goal: bi('Каждой складке назначена гора или долина, и поворот складывается плоско.', 'Every crease is a mountain or a valley, and the twist folds flat.'),
@@ -175,6 +175,56 @@ const QUIZ_TASKS: ExamTask[] = [
       bi('Зигзаги чередуют гору и долину от складки к складке, а прямые складки чередуют их по длине.', 'Zigzags alternate mountain and valley from crease to crease, while straight creases alternate them along their length.'),
     ),
   },
+
+  // Beyond the course: the corner of a twist read with Maekawa's theorem, which module 12 teaches.
+  {
+    id: 'm10-q-beyond-a',
+    weight: 10,
+    pool: 'q-beyond',
+    beyond: true,
+    kind: 'quiz',
+    item: mcq(
+      'origami.q.m10-exam-beyond-a',
+      bi(
+        'Вы развернули сложенный квадратный поворот. В каждом углу центрального ромба сходятся четыре складки: две стороны ромба и две линии ступеньки, и обе стороны ромба — долины. Какими должны быть две линии ступеньки, чтобы этот угол лежал плоско?',
+        'You have unfolded a folded square twist. Four creases meet at each corner of the central diamond: two sides of the diamond and the two lines of a pleat, and both sides of the diamond are valleys. What must the two lines of the pleat be for this corner to lie flat?',
+      ),
+      options(
+        [bi('Одна гора и одна долина.', 'One mountain and one valley.'), bi('Тогда в углу три долины и одна гора: число гор и долин в плоской вершине различается на два.', 'Then the corner has three valleys and one mountain: in a flat vertex the numbers of mountains and valleys differ by two.')],
+        [bi('Обе горы.', 'Both mountains.'), bi('Две горы и две долины не складываются плоско: в плоской вершине гор и долин не может быть поровну.', 'Two mountains and two valleys do not fold flat: a flat vertex cannot have equal numbers of mountains and valleys.')],
+        [bi('Обе долины.', 'Both valleys.'), bi('Четыре долины свернули бы угол в конус, а не уложили бы его плоско.', 'Four valleys would roll the corner into a cone instead of laying it flat.')],
+      ),
+      ['origami.square-twist'],
+      bi(
+        'Теорема Маэкавы, которую разбирает модуль 12, говорит, что в каждой вершине, которая складывается плоско, число гор и число долин различаются на два. В углу поворота четыре складки, поэтому их три одного вида и одна другого.',
+        'Maekawa’s theorem, which module 12 covers, says that at every vertex that folds flat the numbers of mountains and valleys differ by exactly two. A corner of a twist has four creases, so three are of one kind and one of the other.',
+      ),
+    ),
+  },
+  {
+    id: 'm10-q-beyond-b',
+    weight: 10,
+    pool: 'q-beyond',
+    beyond: true,
+    kind: 'quiz',
+    item: mcq(
+      'origami.q.m10-exam-beyond-b',
+      bi(
+        'Вы развернули сложенный шестиугольный поворот и смотрите на один угол центрального шестиугольника. В нём сходятся две стороны шестиугольника и две линии ступеньки, всего четыре складки. Сколько среди них гор, если сторон-гор нет?',
+        'You have unfolded a folded hexagon twist and look at one corner of the central hexagon. Two sides of the hexagon and the two lines of a pleat meet there, four creases in all. How many of them are mountains if neither side is a mountain?',
+      ),
+      options(
+        [bi('Одна.', 'One.'), bi('Одна гора и три долины: в плоской вершине гор и долин всегда на два больше одних, чем других.', 'One mountain and three valleys: in a flat vertex one kind always outnumbers the other by two.')],
+        [bi('Две.', 'Two.'), bi('Тогда гор и долин было бы поровну, и угол не лёг бы плоско.', 'Then mountains and valleys would be equal in number, and the corner would not lie flat.')],
+        [bi('Ни одной.', 'None.'), bi('Четыре долины в одной точке не складываются плоско.', 'Four valleys at one point do not fold flat.')],
+      ),
+      ['origami.twist-fold'],
+      bi(
+        'Это та же теорема Маэкавы из модуля 12: у вершины, которая складывается плоско, гор и долин на два больше одних, чем других, и форма центральной фигуры поворота на это не влияет.',
+        'This is again Maekawa’s theorem from module 12: at a vertex that folds flat one kind outnumbers the other by two, and the shape of the twist’s centre does not change that.',
+      ),
+    ),
+  },
 ];
 
 const HOW: Bi[] = [
@@ -194,8 +244,8 @@ export const M10_EXAM: Exam = {
   block: 'origami',
   title: bi('Экзамен модуля 10: тесселяции', 'Module 10 exam: tessellations'),
   intro: bi(
-    'Экзамен проверяет, умеете ли вы продолжить тесселяцию из квадратных поворотов, расставить горы и долины поворота и предсказать, что получится на шаге сборки, а также два вопроса о сетке и складке Миуры. Главное задание — продолжить сетку поворотов: без него экзамен не засчитывается. Экзамен засчитан при 70 баллах из 100, подсказок нет, а пересдача с другим вариантом открывается через сутки.',
-    'The exam checks that you can continue a tessellation of square twists, assign the mountains and valleys of a twist and predict what comes out of a folding step, and asks two questions about the grid and the Miura fold. The main task is to continue the grid of twists: the exam does not pass without it. The exam passes with 70 points of 100, there are no hints, and a retake with another variant opens after a day.',
+    'Экзамен проверяет, умеете ли вы продолжить тесселяцию из квадратных поворотов, расставить горы и долины поворота и предсказать, что получится на шаге сборки, а также задаёт два вопроса о сетке и складке Миуры и один вопрос за пределами модуля, об угле поворота. Главное задание — продолжить сетку поворотов: без него экзамен не засчитывается. Экзамен засчитан при 70 баллах из 100, подсказок нет, а пересдача с другим вариантом открывается через сутки.',
+    'The exam checks that you can continue a tessellation of square twists, assign the mountains and valleys of a twist and predict what comes out of a folding step, and asks two questions about the grid and the Miura fold and one question beyond the module, about the corner of a twist. The main task is to continue the grid of twists: the exam does not pass without it. The exam passes with 70 points of 100, there are no hints, and a retake with another variant opens after a day.',
   ),
   minutes: 30,
   pass: 0.7,
