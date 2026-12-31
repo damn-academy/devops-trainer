@@ -242,7 +242,7 @@ export const CRACK: CsTask = {
     { args: ['Опэншж фэоляцёз о милцэбё алялнёп, фпл алнлбозёв фэош лмэебшяэып нлякл кэоплищзл, кэозлищзл лмэебшяэвп явощ алнлб.', 'о'], expect: 30, hidden: true }, { args: ['Rfc epcclepmacp iccnq rfc dpcqfcqr afccqc ylb rfc quccrcqr zcppgcq fgbbcl slbcp rfc rpcc zcfglb rfc kypicr.', 'e'], expect: 24, hidden: true },
   ] }],
   pass: [CRACK_REF],
-  fail: [CRACK_REF.replace('% len(alphabet)', '% 26'), CRACK_REF.replace('(alphabet.index(top) - alphabet.index(common))', '(alphabet.index(common) - alphabet.index(top))'), CRACK_REF.replace('for ch in cipher.lower():', 'for ch in cipher:')],
+  fail: [CRACK_REF.replace('% len(alphabet)', '% 26'), CRACK_REF.replace('(alphabet.index(top) - alphabet.index(common))', '(alphabet.index(common) - alphabet.index(top))'), CRACK_REF.replace('if ch in LATIN or ch in CYRILLIC:', 'if ch in LATIN:')],
 };
 
 export const RSA_REF = `def rsa_keys(p, q, e):
@@ -298,7 +298,7 @@ export const EXAM_DECRYPT: CsTask = {
     { args: ['Опэншж фэоляцёз о милцэбё алялнёп, фпл алнлбозёв фэош лмэебшяэып нлякл кэоплищзл, кэозлищзл лмэебшяэвп явощ алнлб.', 'о'], expect: 'Старый часовщик с площади говорит, что городские часы опаздывают ровно настолько, насколько опаздывает весь город.', hidden: true }, { args: ['Rfc epcclepmacp iccnq rfc dpcqfcqr afccqc ylb rfc quccrcqr zcppgcq fgbbcl slbcp rfc rpcc zcfglb rfc kypicr.', 'e'], expect: 'The greengrocer keeps the freshest cheese and the sweetest berries hidden under the tree behind the market.', hidden: true },
   ] }],
   pass: [DECRYPT_REF],
-  fail: [DECRYPT_REF.replace('shift_letter(ch, -shift)', 'shift_letter(ch, shift)'), DECRYPT_REF.replace('for ch in cipher.lower():', 'for ch in cipher:')],
+  fail: [DECRYPT_REF.replace('shift_letter(ch, -shift)', 'shift_letter(ch, shift)'), DECRYPT_REF.replace('for ch in cipher)', 'for ch in cipher.lower())')],
 };
 
 export const WORDS_REF = `def shift_text(text, shift, alphabet):
@@ -355,7 +355,7 @@ export const EXAM_COMPARE: CsTask = {
     'An ordinary string comparison `==` stops at the first mismatching character, and the response time can reveal how many characters matched. Read the description of `hmac.compare_digest` in the Python documentation; the lessons did not cover it. Rewrite `check_password(stored, password)` from the lesson for `salt$hash` records so that this function compares the hashes.'),
   starter: "import hashlib\nimport hmac\n\n\ndef check_password(stored, password):\n    ...\n",
   tests: [
-    { kind: 'structure', id: 'compare', rules: [{ rule: { call: 'compare_digest' }, say: bi('Хеши должна сравнивать функция `hmac.compare_digest`.', 'The hashes must be compared by the function `hmac.compare_digest`.') }] },
+    { kind: 'structure', id: 'compare', rules: [{ rule: { call: 'hmac.compare_digest' }, say: bi('Хеши должна сравнивать функция `hmac.compare_digest`.', 'The hashes must be compared by the function `hmac.compare_digest`.') }] },
     { kind: 'values', id: 'check', fn: 'check_password', cases: [
       { args: ['a$ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad', 'bc'], expect: true },
       { args: ['a$ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad', 'bd'], expect: false },
@@ -383,7 +383,7 @@ export const EXAM_SALT: CsTask = {
     'A salt must be random and different for every password, and the module `random` does not suit this: its numbers can be predicted. Read the description of `secrets.token_hex` in the Python documentation; the lessons did not cover it. Write `new_record(password)`: it takes a salt of 8 random bytes, that is, of 16 hexadecimal digits, and returns the record `salt$hash`, as in the lesson.'),
   starter: "import hashlib\nimport secrets\n\n\ndef new_record(password):\n    ...\n",
   tests: [
-    { kind: 'structure', id: 'secrets', rules: [{ rule: { call: 'token_hex' }, say: bi('Соль должна давать функция `secrets.token_hex`.', 'The salt must come from the function `secrets.token_hex`.') }] },
+    { kind: 'structure', id: 'secrets', rules: [{ rule: { call: 'secrets.token_hex' }, say: bi('Соль должна давать функция `secrets.token_hex`.', 'The salt must come from the function `secrets.token_hex`.') }] },
     { kind: 'values', id: 'record', fn: 'new_record', compare: { checker: SALT_CHECK }, cases: [{ args: ['abc'], expect: null }, { args: ['мельник1'], expect: null }, { args: [''], expect: null }] },
   ],
   pass: [SALT_REF],
