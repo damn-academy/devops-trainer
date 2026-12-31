@@ -44,8 +44,8 @@ const T = {
   tapFrom: (name: Bi): Bi => bi(`Нажмите на ${name.ru}: эту часть листа вы сейчас согнёте.`, `Tap ${name.en}: this is the part of the sheet you are about to fold.`),
   tapTo: (name: Bi): Bi =>
     bi(`Теперь нажмите на ${name.ru}: сюда ляжет первая точка. Можно и перетащить первую точку сюда пальцем или мышью.`, `Now tap ${name.en}: the first point lands here. You can also drag the first point here with a finger or the mouse.`),
-  choose: bi('Синяя линия показывает, где пройдёт сгиб. Куда положить эту часть листа: поверх листа или назад, под лист?', 'The blue line shows where the fold goes. Where does this part of the sheet go: over the sheet, or back under it?'),
-  chooseOne: bi('Синяя линия показывает, где пройдёт сгиб. Сложите по ней и сразу разверните.', 'The blue line shows where the fold goes. Fold along it and unfold at once.'),
+  choose: bi('Оранжевая линия показывает, где пройдёт сгиб. Куда положить эту часть листа: поверх листа или назад, под лист?', 'The orange line shows where the fold goes. Where does this part of the sheet go: over the sheet, or back under it?'),
+  chooseOne: bi('Оранжевая линия показывает, где пройдёт сгиб. Сложите по ней и сразу разверните.', 'The orange line shows where the fold goes. Fold along it and unfold at once.'),
   valleyBtn: bi('Поверх листа — долина', 'Over the sheet — valley'),
   mountainBtn: bi('Под лист — гора', 'Under the sheet — mountain'),
   precreaseBtn: bi('Сложить и развернуть', 'Fold and unfold'),

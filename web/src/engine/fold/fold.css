@@ -112,7 +112,8 @@
 .fold-guide-instr { margin: 0; min-height: 4.4em; padding: 8px 12px; border-radius: 8px; background: var(--bg-2); border-left: 4px solid oklch(0.72 0.17 60); }
 .fold-guide-instr.ok { border-left-color: var(--c-ok, green); }
 .fold-guide-overlay { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
-.fold-guide-line { stroke: rgb(41, 107, 217); stroke-width: 3; stroke-dasharray: 10 6; }
+/* A solid line: dashes would already say valley before the learner chooses. */
+.fold-guide-line { stroke: oklch(0.68 0.19 50); stroke-width: 4; stroke-linecap: round; }
 .fold-guide-drag { stroke: oklch(0.65 0.18 55); stroke-width: 3; stroke-linecap: round; }
 .fold-guide-marks { position: absolute; inset: 0; pointer-events: none; }
 .fold-guide-mark { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 0; padding: 0; background: transparent; pointer-events: auto; cursor: pointer; touch-action: none; }
