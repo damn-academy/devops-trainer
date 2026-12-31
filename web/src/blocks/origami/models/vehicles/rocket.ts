@@ -8,7 +8,7 @@ import { P, L } from '../../../../engine/fold/refs';
 export const rocket: ModelDef = {
   id: 'origami.model.rocket',
   title: bi('Ракета', 'Rocket'),
-  blurb: bi('Ракета с острым носом и стабилизаторами, которые дают ступенька и подогнутый хвост.', 'A rocket with a sharp nose and fins made by a pleat and a tucked tail.'),
+  blurb: bi('Ракета с острым носом, стабилизаторами из складки-молнии и подогнутым хвостом.', 'A rocket with a sharp nose, fins made by a pleat and a tucked tail.'),
   origin: { kind: 'course', note: bi('Модель придумана для курса damn.academy.', 'Designed for the damn.academy course.'), sources: [] },
   catalog: {
     category: 'vehicles', tags: ['space'], occasions: ['children', 'party'],
@@ -17,37 +17,40 @@ export const rocket: ModelDef = {
   paper: { shape: 'square', sizeCm: [15, 25], front: 'paper.silver', back: 'paper.red', kinds: ['kami'] },
   difficulty: 2,
   minutes: 10,
-  designNote: bi('Длинный ромб даёт корпус, ступенька у одного конца — стабилизаторы.', 'A long diamond gives the body, and a pleat at one end gives the fins.'),
+  designNote: bi(
+    'Корпусом ракеты служит длинный ромб, который получается из базовой формы «воздушный змей», а складка-молния у одного конца ромба образует стабилизаторы. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'A long diamond folded from the kite base makes the body, and a pleat at one end makes the fins. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
+  ),
   steps: [
     {
       do: [foldUnfold({ line: O2(P.corner('br'), P.corner('tl')), moving: P.corner('br'), as: 'valley' })],
-      say: bi('Сложите квадрат пополам по диагонали от левого нижнего угла к правому верхнему и разверните: эта складка станет осью модели.', 'Fold the square in half along the diagonal from the bottom left corner to the top right one, then unfold: this crease becomes the axis of the model.'),
-      check: bi('Посередине листа видна одна диагональная складка, лист снова лежит плоско.', 'One diagonal crease runs across the sheet, and the sheet lies flat again.'),
+      say: bi('Сложите квадрат пополам по диагонали от левого нижнего угла к правому верхнему и разверните, чтобы наметить диагональный сгиб. Этот сгиб станет осью модели.', 'Fold the square in half along the diagonal from the bottom left corner to the top right one, then unfold to precrease it. This crease becomes the axis of the model.'),
+      check: bi('Через весь лист по диагонали проходит намеченный сгиб, и лист снова лежит плоско.', 'One diagonal crease runs across the sheet, and the sheet lies flat again.'),
     },
     {
       do: [valley({ line: O3(L.edge('bottom'), L.diag('a'), 0), moving: P.corner('br') }), valley({ line: O3(L.edge('left'), L.diag('a'), 0), moving: P.corner('tl') })],
-      say: bi('Совместите нижний и левый края с осевой складкой, сгибая их от левого нижнего угла: получится «воздушный змей».', 'Fold the bottom and left edges onto the axis crease, folding from the bottom left corner: this gives the kite base.'),
+      say: bi('Согните нижний и левый края к осевому сгибу так, чтобы они легли на него вплотную от левого нижнего угла. Получится базовая форма «воздушный змей».', 'Fold the bottom and left edges onto the axis crease, folding from the bottom left corner: this gives the kite base.'),
       check: bi('Края встретились на оси без зазора, у фигуры острый угол внизу слева и тупой вверху справа.', 'The edges meet on the axis without a gap; the shape has a sharp corner at the bottom left and a blunt one at the top right.'),
     },
     {
       do: [valley({ line: O3(L.through(P.mid('top'), P.corner('tr')), L.diag('a'), 0), moving: P.mid('top') }), valley({ line: O3(L.through(P.mid('right'), P.corner('tr')), L.diag('a'), 0), moving: P.mid('right') })],
-      say: bi('Совместите с осью и верхние края у тупого угла: «змей» превратится в длинный ромб.', 'Fold the edges at the blunt corner onto the axis as well: the kite turns into a long diamond.'),
+      say: bi('Теперь согните к оси два других края, которые сходятся у тупого угла. «Воздушный змей» превратится в длинный ромб.', 'Now fold the two other edges, which meet at the blunt corner, onto the axis. The kite turns into a long diamond.'),
       check: bi('Оба конца ромба острые, а все четыре клапана сходятся на оси.', 'Both ends of the diamond are sharp, and all four flaps meet on the axis.'),
     },
     {
       do: [pleat({ lineA: O4(P.on(L.diag('a'), 0.32), L.diag('a')), lineB: O4(P.on(L.diag('a'), 0.26), L.diag('a')), moving: P.corner('bl') })],
-      say: bi('Заложите складку-ступеньку поперёк оси: у нижнего конца сдвиньте кончик вверх.', 'Pleat across the axis: shift the tip up near the bottom end.'),
-      check: bi('Внизу ракеты появились уступы-стабилизаторы.', 'Steps appear near the bottom as fins.'),
+      say: bi('Ближе к нижнему левому концу ромба заложите поперёк оси складку-молнию: согните ромб долиной и сразу рядом горой, так чтобы кончик сдвинулся к центру.', 'Near the bottom left end of the diamond, pleat across the axis: valley-fold and then mountain-fold right next to it, so that the tip moves towards the centre.'),
+      check: bi('Поперёк нижней части ромба появилась ступенька, и её выступающие края станут стабилизаторами ракеты.', 'A step now crosses the lower part of the diamond, and its protruding edges become the fins of the rocket.'),
     },
     {
       do: [mountain({ line: O4(P.on(L.diag('a'), 0.12), L.diag('a')), moving: P.corner('bl') })],
-      say: bi('Отогните назад нижний кончик: у ракеты появится сопло.', 'Mountain-fold the bottom tip behind: the rocket gets its nozzle.'),
-      check: bi('Низ ракеты обрезан прямо.', 'The bottom of the rocket is cut straight.'),
+      say: bi('Отогните назад, то есть горой, самый кончик нижнего конца поперёк оси. Срезанный конец станет соплом ракеты.', 'Mountain-fold the very tip of the bottom end behind, across the axis. The blunt end becomes the nozzle of the rocket.'),
+      check: bi('Нижний конец ракеты теперь срезан прямо поперёк оси.', 'The bottom end of the rocket is now cut straight across the axis.'),
     },
     {
       do: [rotate({ deg: 45 })],
-      say: bi('Поверните модель так, чтобы нос смотрел вверх.', 'Rotate the model so that the nose points up.'),
-      check: bi('Модель стоит так, как на картинке результата.', 'The model stands as in the result picture.'),
+      say: bi('Поверните модель на 45° так, чтобы нос ракеты смотрел вверх.', 'Rotate the model by 45° so that the nose of the rocket points up.'),
+      check: bi('Ракета стоит вертикально носом вверх, как на картинке результата.', 'The rocket stands upright with its nose up, as in the result picture.'),
     },
   ],
   final: { view: { yaw: 0, pitch: 15 } },

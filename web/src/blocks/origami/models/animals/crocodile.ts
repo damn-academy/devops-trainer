@@ -26,8 +26,8 @@ export const crocodile: ModelDef = {
   difficulty: 3,
   minutes: 15,
   designNote: designNote2(
-    'Модель появилась в третьем проходе вместо выдры. Выдра на скелете лошади курса читалась как ящерица: туловище из базовой формы «птица» выходит тонким, а голова острой. Эти же черты и делают узнаваемым крокодила, поэтому модель строится прямо на них. Базовую форму сужают, складывают пополам и кладут на бок, как лошадь курса. Узкий клапан опускается передней лапой, часть широкого конца уходит задней лапой, и обе лапы укорачивают почти до брюха. Второй узкий клапан никуда не складывают: он остаётся вытянутым вперёд длинной мордой, а широкий конец сзади сам сужается в длинный хвост. Положение каждой складки подобрано на движке курса и проверено тестом складываемости.',
-    'The model appeared in the third pass in place of the otter. The otter on the course horse’s skeleton read as a lizard: the body from the bird base comes out thin and the head pointed. Those same features are what make a crocodile recognisable, so the model is built right on them. The base is narrowed, folded in half and laid on its side, as for the course horse. One narrow flap goes down as the front leg, part of the wide end goes down as the hind leg, and both legs are shortened almost to the belly. The second narrow flap is not folded at all: it stays stretched forward as the long snout, and the wide end behind tapers by itself into the long tail. Every fold was placed on the course engine and checked by the fold test.',
+    'Туловище, сложенное из базовой формы «птица», выходит тонким, а голова острой, и по этим же чертам узнают крокодила, поэтому модель строится на них. Базовую форму сужают, складывают пополам и кладут на бок, как в модели лошади. Один узкий клапан опускается передней лапой, часть широкого конца уходит вниз задней лапой, и обе лапы укорачивают почти до брюха. Второй узкий клапан никуда не сгибают: он остаётся вытянутым вперёд длинной мордой, а широкий конец сзади сам сужается в длинный хвост.',
+    'A body folded from the bird base comes out thin and the head pointed, and these are the features that make a crocodile recognisable, so the model is built on them. The base is narrowed, folded in half and laid on its side, as in the horse. One narrow flap goes down as the front leg, part of the wide end goes down as the hind leg, and both legs are shortened almost to the belly. The second narrow flap is not folded at all: it stays stretched forward as the long snout, and the wide end behind tapers by itself into the long tail.',
   ),
   steps: [
     ...NARROWED,
@@ -38,13 +38,13 @@ export const crocodile: ModelDef = {
         'Поверните модель на четверть оборота против часовой стрелки, чтобы сгиб лёг сверху горизонтально. Сгиб станет спиной, широкий конец слева станет задней лапой и хвостом, а узкие клапаны справа станут передней лапой и мордой.',
         'Turn the model a quarter turn anticlockwise so that the fold lies horizontally at the top. The fold becomes the back, the wide end on the left becomes the hind leg and the tail, and the narrow flaps on the right become the front leg and the snout.',
       ),
-      check: bi('Спина лежит сверху ровно, оба узких клапана смотрят вправо.', 'The back lies straight at the top, and both narrow flaps point to the right.'),
+      check: bi('Спина ровной линией лежит сверху, а оба узких клапана смотрят вправо.', 'The back lies straight at the top, and both narrow flaps point to the right.'),
     },
     FRONT_LEG,
     {
       do: [insideReverse({ line: N([0.2, 0.3], [0.5, 0.3]), moving: P.corner('tr') })],
       say: bi(
-        'Укоротите переднюю лапу: вдавите её кончик внутрь лапы внутренним обратным сгибом по горизонтальной линии сразу под брюхом.',
+        'Укоротите переднюю лапу: вдавите её кончик внутрь лапы внутренней обратной складкой по горизонтальной линии сразу под брюхом.',
         'Shorten the front leg: push its tip into the leg with an inside reverse fold along a horizontal line right below the belly.',
       ),
       check: bi('От передней лапы остался короткий обрубок под брюхом, а второй узкий клапан по-прежнему вытянут вправо.', 'Only a short stump of the front leg is left below the belly, and the second narrow flap still stretches to the right.'),

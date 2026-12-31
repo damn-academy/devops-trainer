@@ -47,7 +47,7 @@ export function hanoiRun(p: Params): Frame<HState>[] {
   const auto = !!p.auto;
   const pegs = startPegs(n);
   const clone = () => ({ A: [...pegs.A], B: [...pegs.B], C: [...pegs.C] });
-  const fr: Frame<HState>[] = [{ id: 'm-0', focus: 'pegs', caption: fmt(bi('На стержне A {n} дисков, самый большой внизу. Нужно перенести их все на стержень C: за ход берут верхний диск одного стержня и кладут на другой, но никогда не кладут больший диск на меньший.', 'Peg A holds {n} discs, the biggest at the bottom. All of them have to go to peg C: a move takes the top disc of one peg and puts it on another, but never puts a bigger disc on a smaller one.'), { n }), state: { n, pegs: clone(), moves: 0, auto, done: false } }];
+  const fr: Frame<HState>[] = [{ id: 'm-0', focus: 'pegs', caption: fmt(bi('Все диски, а их здесь {n}, лежат на стержне A, самый большой внизу. Их нужно перенести на стержень C: за ход берут верхний диск одного стержня и кладут на другой, но никогда не кладут больший диск на меньший.', 'Peg A holds {n} discs, the biggest at the bottom. All of them have to go to peg C: a move takes the top disc of one peg and puts it on another, but never puts a bigger disc on a smaller one.'), { n }), state: { n, pegs: clone(), moves: 0, auto, done: false } }];
   const minimal = 2 ** n - 1;
   if (auto) {
     hanoiMoves(n).forEach((m, i) => {
@@ -57,10 +57,10 @@ export function hanoiRun(p: Params): Frame<HState>[] {
         id: `a-${i + 1}`,
         focus: 'pegs',
         caption: done
-          ? fmt(bi('Последний ход {f} → {t}, и все диски на стержне C. Рекурсивное решение сделало {m} ходов: 2 в степени {n} минус 1. Каждый лишний диск удваивает число ходов и добавляет ещё один.', 'The last move {f} → {t}, and all the discs are on peg C. The recursive solution made {m} moves: 2 to the power {n}, minus 1. Each extra disc doubles the number of moves and adds one more.'), { f: m.from, t: m.to, m: i + 1, n })
+          ? fmt(bi('Последним ходом {f} → {t} все диски собраны на стержне C. Число ходов рекурсивного решения равно {m}, то есть 2 в степени {n} минус 1. Каждый лишний диск удваивает число ходов и добавляет к нему ещё один ход.', 'With the last move {f} → {t}, all the discs are on peg C. The recursive solution made {m} moves, that is, 2 to the power {n}, minus 1. Each extra disc doubles the number of moves and adds one more move.'), { f: m.from, t: m.to, m: i + 1, n })
           : m.k === 1
-            ? fmt(bi('Ход {i}: вызов hanoi(1, {f} → {t}) переносит один диск сразу, это базовый случай.', 'Move {i}: the call hanoi(1, {f} → {t}) moves a single disc at once; this is the base case.'), { i: i + 1, f: m.from, t: m.to })
-            : fmt(bi('Ход {i}: вызов hanoi({k}, {f} → {t}) уже убрал {k1} верхних дисков на третий стержень и теперь переносит свой самый большой диск {f} → {t}. Следом он перенесёт те {k1} дисков поверх него.', 'Move {i}: the call hanoi({k}, {f} → {t}) has already moved the {k1} top discs to the third peg and now moves its biggest disc {f} → {t}. Next it moves those {k1} discs on top of it.'), { i: i + 1, k: m.k, k1: m.k - 1, f: m.from, t: m.to }),
+            ? fmt(bi('Ход {i}: вызов hanoi(1, {f} → {t}) переносит один диск сразу, потому что его вызовы для нуля дисков ничего не делают.', 'Move {i}: the call hanoi(1, {f} → {t}) moves a single disc at once, because its calls for zero discs do nothing.'), { i: i + 1, f: m.from, t: m.to })
+            : fmt(bi('Ход {i}: вызов hanoi({k}, {f} → {t}) уже убрал на третий стержень верхние диски, а их {k1}, и теперь переносит свой самый большой диск {f} → {t}. Следом этот вызов перенесёт убранные диски поверх большого.', 'Move {i}: the call hanoi({k}, {f} → {t}) has already moved the {k1} top discs to the third peg and now moves its biggest disc {f} → {t}. Next it moves those {k1} discs on top of it.'), { i: i + 1, k: m.k, k1: m.k - 1, f: m.from, t: m.to }),
         state: { n, pegs: clone(), moves: i + 1, last: m, auto, call: { k: m.k, from: m.from, to: m.to, node: m.node }, done },
       });
     });
@@ -77,8 +77,8 @@ export function hanoiRun(p: Params): Frame<HState>[] {
         id: `m-${i + 1}`,
         focus: 'pegs',
         caption: disc === undefined
-          ? fmt(bi('На стержне {f} нет дисков, переносить нечего. Ход не сделан, выберите другой.', 'Peg {f} has no discs, there is nothing to move. The move is not made; choose another.'), { f: m.from })
-          : fmt(bi('Диск {d} нельзя положить на диск {o}: он больше. Ход не сделан, выберите другой.', 'Disc {d} cannot go onto disc {o}: it is bigger. The move is not made; choose another.'), { d: disc, o: onto }),
+          ? fmt(bi('На стержне {f} нет дисков, поэтому переносить нечего. Схема не сделала этот ход, выберите другой.', 'Peg {f} has no discs, so there is nothing to move. The diagram did not make this move; choose another.'), { f: m.from })
+          : fmt(bi('Диск {d} нельзя положить на диск {o}, потому что диск {d} больше. Схема не сделала этот ход, выберите другой.', 'Disc {d} cannot go onto disc {o}, because disc {d} is bigger. The diagram did not make this move; choose another.'), { d: disc, o: onto }),
         state: { n, pegs: clone(), moves: count, illegal: m, auto, done: false },
       });
       continue;
@@ -91,8 +91,8 @@ export function hanoiRun(p: Params): Frame<HState>[] {
       focus: 'pegs',
       caption: done
         ? count === minimal
-          ? fmt(bi('Все диски на стержне C за {c} ходов. Меньше нельзя: для {n} дисков нужно не меньше 2 в степени {n} минус 1, то есть {c} ходов. Теперь нажмите «Решить рекурсивно» и сравните.', 'All the discs are on peg C in {c} moves. Fewer is impossible: {n} discs need at least 2 to the power {n} minus 1, that is {c} moves. Now press “Solve recursively” and compare.'), { c: count, n })
-          : fmt(bi('Все диски на стержне C за {c} ходов. Можно обойтись {m} ходами: нажмите «Решить рекурсивно» и посмотрите как.', 'All the discs are on peg C in {c} moves. It can be done in {m}: press “Solve recursively” and see how.'), { c: count, m: minimal })
+          ? fmt(bi('Все диски перенесены на стержень C, и число сделанных ходов равно {c}. Меньшим числом ходов не обойтись: для такого числа дисков нужно не меньше чем 2 в степени {n} минус 1, то есть {c}. Теперь нажмите «Решить рекурсивно» и сравните.', 'All the discs are on peg C in {c} moves. Fewer is impossible: {n} discs need at least 2 to the power {n} minus 1, that is {c} moves. Now press “Solve recursively” and compare.'), { c: count, n })
+          : fmt(bi('Все диски перенесены на стержень C, и число сделанных ходов равно {c}. Головоломку можно решить за меньшее число ходов, равное {m}: нажмите «Решить рекурсивно» и посмотрите, как это сделать.', 'All the discs are on peg C in {c} moves. It can be done in {m}: press “Solve recursively” and see how.'), { c: count, m: minimal })
         : fmt(bi('Диск {d} перенесён со стержня {f} на стержень {t}. Сделано ходов: {c}.', 'Disc {d} moved from peg {f} to peg {t}. Moves made: {c}.'), { d: pegs[m.to][pegs[m.to].length - 1], f: m.from, t: m.to, c: count }),
       state: { n, pegs: clone(), moves: count, last: m, auto, done },
     });
@@ -111,7 +111,7 @@ export const hanoiScene: Scene<HState> = {
   id: 'csintro.hanoi',
   title: bi('Ханойские башни', 'The towers of Hanoi'),
   summary: bi(
-    'Три стержня A, B и C и диски разного размера. Кнопки «A → B» и другие переносят верхний диск, счётчик считает ходы. Кнопка «Решить рекурсивно» показывает решение функцией hanoi, и под стержнями растёт дерево её вызовов: в каждом узле один вызов и один ход.',
+    'На схеме три стержня A, B и C и диски разного размера. Кнопки «A → B» и другие переносят верхний диск, а счётчик считает ходы. Кнопка «Решить рекурсивно» показывает решение функцией hanoi, и под стержнями растёт дерево её вызовов: каждый узел обозначает один вызов, и каждый вызов делает один ход.',
     'Three pegs A, B and C and discs of different sizes. The buttons “A → B” and the others move the top disc, and the counter counts the moves. The button “Solve recursively” shows the solution by the function hanoi, and under the pegs the tree of its calls grows: each node is one call and one move.',
   ),
   legend: [
@@ -130,7 +130,7 @@ export const hanoiScene: Scene<HState> = {
   asks: [
     {
       id: 'moves3',
-      prompt: bi('Дисков три. Сколько ходов сделает рекурсивное решение?', 'There are three discs. How many moves will the recursive solution make?'),
+      prompt: bi('На стержне A три диска. Сколько ходов сделает рекурсивное решение?', 'Peg A holds three discs. How many moves will the recursive solution make?'),
       options: [
         { id: '7', text: bi('7', '7') },
         { id: '8', text: bi('8', '8') },
@@ -138,13 +138,13 @@ export const hanoiScene: Scene<HState> = {
       ],
       trigger: (c, p) => c.kind === 'action' && c.id === 'solve' && Number(p.n) === 3,
       resolve: (f) => String(f[f.length - 1].state.moves),
-      why: bi('Два диска переносятся за 3 хода, поэтому три диска — это 3 хода, чтобы убрать верхние два, 1 ход для большого диска и ещё 3, чтобы вернуть два диска на него: 3 + 1 + 3 = 7.', 'Two discs take 3 moves, so three discs take 3 moves to clear the top two away, 1 move for the big disc and 3 more to put the two back on it: 3 + 1 + 3 = 7.'),
+      why: bi('Два диска переносятся за 3 хода, поэтому для трёх дисков нужно 3 хода, чтобы убрать верхние два диска, 1 ход для большого диска и ещё 3 хода, чтобы вернуть два диска на него: 3 + 1 + 3 = 7.', 'Two discs take 3 moves, so three discs take 3 moves to clear the top two away, 1 move for the big disc and 3 more to put the two back on it: 3 + 1 + 3 = 7.'),
     },
   ],
   cards: {
-    pegs: { title: bi('Стержни и диски', 'The pegs and discs'), what: bi('Каждый стержень — стопка: брать можно только верхний диск. Больший диск никогда не лежит на меньшем.', 'Each peg is a pile: only the top disc can be taken. A bigger disc never lies on a smaller one.'), who: bi('Кнопки ходов над схемой или функция hanoi.', 'The move buttons above the diagram or the function hanoi.'), whoLabel: bi('Кто переносит диски', 'Who moves the discs') },
-    counter: { title: bi('Счётчик ходов', 'The move counter'), what: bi('Сколько ходов сделано. Наименьшее возможное число ходов для n дисков — 2ⁿ − 1.', 'How many moves have been made. The smallest possible number of moves for n discs is 2ⁿ − 1.'), who: bi('Каждый сделанный ход прибавляет единицу; ход по правилам запрещённый не считается.', 'Each move made adds one; a move the rules forbid does not count.'), whoLabel: bi('Что его меняет', 'What changes it') },
-    tree: { title: bi('Дерево вызовов hanoi', 'The tree of hanoi calls'), what: bi('Вызов hanoi(k, откуда → куда) делает два вызова для k − 1 дисков и между ними один свой ход. Поэтому узлов в дереве столько же, сколько ходов.', 'The call hanoi(k, from → to) makes two calls for k − 1 discs and one move of its own between them. So the tree has as many nodes as there are moves.'), who: bi('Рисуется для четырёх дисков и меньше.', 'Drawn for four discs or fewer.'), whoLabel: bi('Когда видно', 'When shown') },
+    pegs: { title: bi('Стержни и диски', 'The pegs and discs'), what: bi('Каждый стержень работает как стопка: брать с него можно только верхний диск. Больший диск никогда не лежит на меньшем.', 'Each peg is a pile: only the top disc can be taken. A bigger disc never lies on a smaller one.'), who: bi('Диски переносят кнопки ходов над схемой или функция hanoi.', 'The move buttons above the diagram or the function hanoi move the discs.'), whoLabel: bi('Кто переносит диски', 'Who moves the discs') },
+    counter: { title: bi('Счётчик ходов', 'The move counter'), what: bi('Счётчик показывает, сколько ходов сделано. Наименьшее возможное число ходов для n дисков равно 2ⁿ − 1.', 'The counter shows how many moves have been made. The smallest possible number of moves for n discs is 2ⁿ − 1.'), who: bi('Каждый сделанный ход прибавляет единицу; запрещённый правилами ход не считается.', 'Each move made adds one; a move the rules forbid does not count.'), whoLabel: bi('Что его меняет', 'What changes it') },
+    tree: { title: bi('Дерево вызовов hanoi', 'The tree of hanoi calls'), what: bi('Вызов hanoi(k, откуда → куда) делает два вызова для k − 1 дисков и между ними один свой ход. Поэтому узлов в дереве столько же, сколько ходов.', 'The call hanoi(k, from → to) makes two calls for k − 1 discs and one move of its own between them. So the tree has as many nodes as there are moves.'), who: bi('Дерево рисуется, когда дисков четыре или меньше.', 'The tree is drawn when there are four discs or fewer.'), whoLabel: bi('Когда видно', 'When shown') },
   },
   size: (narrow) => (narrow ? { w: 380, h: 470 } : { w: 860, h: 400 }),
   run: (p) => hanoiRun(p),
@@ -191,12 +191,12 @@ export const hanoiScene: Scene<HState> = {
   },
   delta(_prev, next, c) {
     const st = next[next.length - 1].state;
-    if (c.kind === 'param' && c.id === 'n') return fmt(bi('Дисков теперь {n}, и всё начинается заново: наименьшее число ходов для них — {m}.', 'There are now {n} discs, and everything starts again: the fewest moves for them is {m}.'), { n: st.n, m: 2 ** st.n - 1 });
+    if (c.kind === 'param' && c.id === 'n') return fmt(bi('Число дисков теперь равно {n}, и головоломка начинается заново. Наименьшее число ходов для неё равно {m}.', 'There are now {n} discs, and everything starts again: the fewest moves for them is {m}.'), { n: st.n, m: 2 ** st.n - 1 });
     return null;
   },
   doneFor(frames) {
     const st = frames[frames.length - 1].state;
     if (!st.done) return { ok: false, text: bi('Диски ещё не все на стержне C. Продолжайте переносить их кнопками или нажмите «Решить рекурсивно».', 'Not all the discs are on peg C yet. Keep moving them with the buttons or press “Solve recursively”.') };
-    return { ok: true, text: fmt(bi('Готово за {m} ходов. Измените число дисков и посмотрите, как растёт наименьшее число ходов: 1, 3, 7, 15, 31, 63.', 'Done in {m} moves. Change the number of discs and see how the fewest moves grow: 1, 3, 7, 15, 31, 63.'), { m: st.moves }) };
+    return { ok: true, text: fmt(bi('Головоломка решена, и число сделанных ходов равно {m}. Измените число дисков и посмотрите, как растёт наименьшее число ходов: 1, 3, 7, 15, 31, 63.', 'Done in {m} moves. Change the number of discs and see how the fewest moves grow: 1, 3, 7, 15, 31, 63.'), { m: st.moves }) };
   },
 };

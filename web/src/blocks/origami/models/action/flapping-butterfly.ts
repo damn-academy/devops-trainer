@@ -20,15 +20,15 @@ export const flappingButterfly: ModelDef = {
   id: 'origami.model.flapping-butterfly',
   title: bi('Порхающая бабочка', 'Flapping butterfly'),
   blurb: bi(
-    'Бабочка из «водяной бомбочки», у которой крылья поднимаются и опускаются, когда вы нажимаете на тельце и отпускаете его.',
+    'Бабочка из базовой формы «двойной треугольник», у которой крылья поднимаются и опускаются, когда вы нажимаете на тельце и отпускаете его.',
     'A butterfly from a waterbomb base whose wings rise and fall when you press its body and let go.',
   ),
   origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.'),
     sources: ['gilad-db'],
   },
   designNote: bi(
-    'Передние углы «водяной бомбочки», поднятые к вершине, лежат внутри модели двумя пружинящими клапанами. Когда вершину загибают через все слои за основание, сгиб на 5/8 высоты от вершины выводит её кончик наружу на четверть высоты: этот кончик — тельце, а половины трапеции по обе стороны оси — крылья. Если слегка согнуть крылья вдоль тельца, то нажатие на тельце сжимает внутренние клапаны, а когда палец отпускает тельце, клапаны распрямляются и поднимают крылья. В базе Гилада Аарони (giladorigami.com) есть «порхающие бабочки» разных авторов; их схем мы не использовали, а совпадения с нашей последовательностью от «водяной бомбочки» поиск не дал.',
-    'The front corners of the waterbomb base, raised to the apex, lie inside the model as two springy flaps. When the apex is folded through all layers past the base, a fold at 5/8 of the height from the apex brings its tip out by a quarter of the height: this tip is the body, and the halves of the trapezoid on both sides of the axis are the wings. If the wings are bent slightly along the body, pressing the body squeezes the inner flaps, and when the finger lets go of the body the flaps straighten and lift the wings. The Gilad Aharoni database (giladorigami.com) lists flapping butterflies by several authors; we did not use their diagrams, and the search found no match for our sequence from the waterbomb base.',
+    'Передние углы базовой формы «двойной треугольник», поднятые к вершине, лежат внутри модели двумя пружинящими клапанами. Когда вершину загибают через все слои за основание, сгиб на 5/8 высоты от вершины выводит её кончик наружу на четверть высоты. Этот кончик становится тельцем, а половины трапеции по обе стороны оси становятся крыльями. Если слегка согнуть крылья вдоль тельца, то нажатие на тельце сжимает внутренние клапаны, а когда палец отпускает тельце, клапаны распрямляются и поднимают крылья. Перед публикацией модель сверили с базой моделей Гилада Аарони (giladorigami.com). В ней есть «порхающие бабочки» разных авторов, но их схем мы не использовали, а последовательности, совпадающей с нашей, в базе нет.',
+    'The front corners of the waterbomb base, raised to the apex, lie inside the model as two springy flaps. When the apex is folded through all layers past the base, a fold at 5/8 of the height from the apex brings its tip out by a quarter of the height: this tip is the body, and the halves of the trapezoid on both sides of the axis are the wings. If the wings are bent slightly along the body, pressing the body squeezes the inner flaps, and when the finger lets go of the body the flaps straighten and lift the wings. Before publication the model was checked against Gilad Aharoni’s origami database (giladorigami.com). It lists flapping butterflies by several designers; we did not use their diagrams, and the database holds no sequence that matches ours.',
   ),
   catalog: { category: 'action', tags: ['butterfly', 'insect', 'flapping', 'toy'], occasions: ['children', 'party'], sheets: 1, bases: ['origami.base.waterbomb'], techniques: ['origami.valley', 'origami.action-model'] },
   paper: { shape: 'square', sizeCm: [15, 15], front: 'paper.pink', back: 'paper.yellow', kinds: ['kami'] },
@@ -53,8 +53,8 @@ export const flappingButterfly: ModelDef = {
         {
           do: [valley({ line: O2(LC, C), moving: LC, layers: 'all' })],
           why: bi(
-            'Угол подняли вместе с задними слоями, и сзади тоже ушёл клапан. Крыльям не на чем держаться, и бабочка выйдет узкой: разверните угол и поднимите только передний слой.',
-            'The corner was lifted together with the back layers, so a back flap went up too. The wings have nothing to rest on, and the butterfly comes out narrow: unfold the corner and lift only the front layer.',
+            'Угол подняли вместе с задними слоями, и сзади тоже ушёл клапан. Крыльям не на чем держаться, и бабочка выйдет узкой. Разверните угол и поднимите только передний слой.',
+            'The corner was lifted together with the back layers, so a back flap went up too. The wings have nothing to rest on, and the butterfly comes out narrow. Unfold the corner and lift only the front layer.',
           ),
         },
       ],
@@ -67,19 +67,19 @@ export const flappingButterfly: ModelDef = {
     {
       do: [valley({ line: O4(P.on(axis, 0.625), axis), moving: C, layers: 'all', name: 'body' })],
       say: bi(
-        'Загните вершину вниз через все слои так, чтобы её кончик выступил за нижний край на четверть высоты треугольника. Сгиб при этом проходит горизонтально, на пять восьмых высоты от вершины. Выступивший кончик — тельце бабочки, а половины фигуры слева и справа от него — крылья.',
+        'Загните вершину вниз через все слои так, чтобы её кончик выступил за нижний край на четверть высоты треугольника. Сгиб при этом проходит горизонтально, на пять восьмых высоты от вершины. Выступивший кончик станет тельцем бабочки, а половины фигуры слева и справа от него станут крыльями.',
         'Fold the apex down through all layers so that its tip sticks out past the bottom edge by a quarter of the triangle’s height. The fold then runs horizontally, five eighths of the height below the apex. The tip that sticks out is the butterfly’s body, and the halves of the shape to its left and right are the wings.',
       ),
       check: bi(
-        'Под нижним краем торчит острый кончик, а над ним лежит широкая трапеция, верхний край которой — новый сгиб.',
+        'Под нижним краем торчит острый кончик, а над ним лежит широкая трапеция, верхним краем которой служит новый сгиб.',
         'A sharp tip sticks out below the bottom edge, and above it lies a wide trapezoid whose top edge is the new fold.',
       ),
       mistakes: [
         {
           do: [valley({ line: O2(C, P.mid('bottom')), moving: C, layers: 'all' })],
           why: bi(
-            'Вершину загнули только до нижнего края, и тельце не выступает. Бабочку не за что держать, и крылья не будут двигаться: разверните сгиб и опустите вершину ниже края.',
-            'The apex was folded only down to the bottom edge, so no body sticks out. There is nothing to hold the butterfly by, and the wings will not move: unfold and bring the apex lower than the edge.',
+            'Вершину загнули только до нижнего края, и тельце не выступает. Бабочку не за что держать, и крылья не будут двигаться. Разверните сгиб и опустите вершину ниже края.',
+            'The apex was folded only down to the bottom edge, so no body sticks out. There is nothing to hold the butterfly by, and the wings will not move. Unfold and bring the apex lower than the edge.',
           ),
         },
       ],

@@ -6,8 +6,8 @@ export const prismHexagonal = modularModel({
   slug: 'prism-hexagonal',
   title: bi('Шестигранная коробочка', 'Hexagonal box'),
   blurb: bi(
-    'Два шестиугольника и шесть квадратов на восемнадцати скрепках: призма, похожая на коробочку для подарка.',
-    'Two hexagons and six squares on eighteen clips: a prism that looks like a gift box.',
+    'Два шестиугольника и шесть квадратов собирают на восемнадцати скрепках в призму, похожую на коробочку для подарка.',
+    'Two hexagons and six squares are joined with eighteen clips into a prism that looks like a gift box.',
   ),
   note: bi(
     'Шесть квадратов по кругу раскрашиваются через один в два цвета, а оба шестиугольника касаются всех квадратов, но не друг друга, поэтому им хватает третьего цвета на двоих.',

@@ -11,8 +11,8 @@ import { MEM_B, MEM_C, SHARE_PREDICT, FINAL_ALIAS } from './quiz';
 import { EXAM_COUNTER, FORECAST, WORD_COUNTS } from './tasks';
 
 const counterPrompt = bi(
-  'Этого средства в курсе не было. Найдите класс `collections.Counter` в документации Python и решите задачу в редакторе этого задания.',
-  'The course has not covered this tool. Find the class `collections.Counter` in the Python documentation and solve the task in this task’s editor.',
+  'Этот инструмент в курсе не разбирали, поэтому найдите класс `collections.Counter` в документации Python и решите задачу в редакторе этого задания.',
+  'The course has not covered this tool, so find the class `collections.Counter` in the Python documentation and solve the task in this task’s editor.',
 );
 const codePrompt = bi(
   'Решите задачу в редакторе этого задания. Проверка вызывает функцию на скрытых данных.',
@@ -28,7 +28,7 @@ export const M08_EXAM: Exam = {
   block: 'csintro',
   title: bi('Экзамен модуля 8: данные и ссылки', 'Module 8 exam: data and references'),
   intro: bi(
-    'Экзамен проверяет, понимаете ли вы, куда ведут ссылки после программы со списками, умеете ли писать функции, которые не портят чужие данные, и умеете ли работать со словарями. Одно задание требует найти в документации Python то, чего в курсе не было. Задание о состоянии памяти обязательное: без него экзамен не засчитывается, даже если остальные решены. Документация Python открыта, пользоваться ею можно.',
+    'Экзамен проверяет, понимаете ли вы, куда ведут ссылки после программы со списками, умеете ли писать функции, которые не портят чужие данные, и умеете ли работать со словарями. Одно задание требует найти в документации Python то, чего в курсе не было. Задание о состоянии памяти обязательное: без него экзамен не засчитывается, даже если остальные задания решены. Документация Python открыта, пользоваться ею можно.',
     'The exam checks whether you understand where references lead after a program with lists, whether you can write functions that do not spoil someone else’s data, and whether you can work with dictionaries. One task asks you to find in the Python documentation something the course has not covered. The memory task is required: without it the exam does not count, even if the others are solved. The Python documentation is open, and you may use it.',
   ),
   minutes: 50,
@@ -51,7 +51,7 @@ export const M08_EXAM: Exam = {
         prompt: bi('Функция получила список `items` и должна проверить, не передали ли ей тот самый список `stock`, а не его копию. Какое условие это проверяет?', 'A function got a list `items` and must check whether it was given the very list `stock` rather than a copy of it. Which condition checks this?'),
         options: [
           { id: 'a', correct: true, text: bi('`items is stock`', '`items is stock`') },
-          { id: 'b', text: bi('`items == stock`', '`items == stock`'), why: bi('`==` истинно и для копии с тем же содержимым.', '`==` is true for a copy with the same contents too.') },
+          { id: 'b', text: bi('`items == stock`', '`items == stock`'), why: bi('Выражение `items == stock` истинно и для копии с тем же содержимым, поэтому копию оно от самого списка не отличит.', 'The expression `items == stock` is true for a copy with the same contents too, so it cannot tell a copy from the list itself.') },
           { id: 'c', text: bi('`len(items) == len(stock)`', '`len(items) == len(stock)`'), why: bi('Длина ничего не говорит о том, один ли это объект.', 'The length says nothing about whether it is one object.') },
         ],
         concepts: ['csintro.reference'],
@@ -68,8 +68,8 @@ export const M08_EXAM: Exam = {
       ),
       keyPoints: [
         bi('Имя хранит ссылку на объект, а присваивание `plan = counts` копирует ссылку, а не список.', 'A name holds a reference to an object, and the assignment `plan = counts` copies the reference, not the list.'),
-        bi('После него у одного списка два имени, и изменение через `plan` видно через `counts`.', 'After it one list has two names, and a change through `plan` shows through `counts`.'),
-        bi('Исправление — отдельный список: `counts.copy()`, срез `counts[:]` или новый список, собранный в цикле.', 'The fix is a separate list: `counts.copy()`, the slice `counts[:]` or a new list built in a loop.'),
+        bi('После такого присваивания у одного списка два имени, и изменение через `plan` видно через `counts`.', 'After this assignment one list has two names, and a change through `plan` shows through `counts`.'),
+        bi('Чтобы исправить ошибку, нужно создать отдельный список: вызвать `counts.copy()`, взять срез `counts[:]` или собрать новый список в цикле.', 'The fix is a separate list: `counts.copy()`, the slice `counts[:]` or a new list built in a loop.'),
         bi('Если внутри лежат списки или словари, поверхностной копии мало: их тоже нужно копировать.', 'If lists or dictionaries lie inside, a shallow copy is not enough: they need copying too.'),
       ],
     },

@@ -31,9 +31,9 @@ const EVEN: LamExam = {
 export const EXAM_QUIZ: QuizItem[] = [
   mcq('csintro.exam.m16.e-nf-a', bi('Какова нормальная форма терма `(λx.λy.x y) (λz.z) w`?', 'What is the normal form of the term `(λx.λy.x y) (λz.z) w`?'),
     options(
-      [bi('`w`', '`w`'), bi('Шаги: `(λy.(λz.z) y) w`, затем `(λz.z) w`, затем `w`.', 'The steps: `(λy.(λz.z) y) w`, then `(λz.z) w`, then `w`.')],
+      [bi('`w`', '`w`'), bi('Редукция проходит через `(λy.(λz.z) y) w` и `(λz.z) w` и заканчивается термом `w`.', 'The reduction goes through `(λy.(λz.z) y) w` and `(λz.z) w` and ends with `w`.')],
       [bi('`λz.z`', '`λz.z`'), bi('Тождественная функция применяется к w и возвращает w.', 'The identity function is applied to w and returns w.')],
-      [bi('`(λz.z) w`', '`(λz.z) w`'), bi('Здесь ещё есть редекс: `(λz.z) w` сокращается до w.', 'There is still a redex here: `(λz.z) w` reduces to w.')],
+      [bi('`(λz.z) w`', '`(λz.z) w`'), bi('В терме `(λz.z) w` ещё есть редекс, и он сокращается до w.', 'There is still a redex here: `(λz.z) w` reduces to w.')],
     ), { concepts: ['csintro.beta-reduction', 'csintro.normal-form'] }),
   mcq('csintro.exam.m16.e-nf-b', bi('Какова нормальная форма терма `(λf.λx.f (f x)) (λy.y y) a`?', 'What is the normal form of the term `(λf.λx.f (f x)) (λy.y y) a`?'),
     options(
@@ -45,27 +45,27 @@ export const EXAM_QUIZ: QuizItem[] = [
     'compose = lambda f: lambda g: lambda x: f(g(x))\nprint(compose(lambda x: x + 1)(lambda x: x * 2)(5))\n',
     { options: options(
       ['11', bi('`compose(f)(g)(x)` вычисляет f(g(x)): сначала 5 × 2 = 10, затем 10 + 1.', '`compose(f)(g)(x)` computes f(g(x)): first 5 × 2 = 10, then 10 + 1.')],
-      ['12', bi('Это g(f(x)); `compose` применяет f последней.', 'That is g(f(x)); `compose` applies f last.')],
+      ['12', bi('Число 12 получилось бы при вычислении g(f(x)), а `compose` применяет f последней.', '12 would come from g(f(x)), but `compose` applies f last.')],
       [bi('Ошибка: у `compose` три параметра', 'An error: `compose` has three parameters'), bi('Функция каррирована: каждый вызов принимает один аргумент.', 'The function is curried: each call takes one argument.')],
     ), concepts: ['csintro.currying'] }),
   predict('csintro.exam.m16.e-py-b', bi('Что напечатает программа?', 'What will the program print?'),
     'two = lambda f: lambda x: f(f(x))\nprint(two(two)(lambda k: k + 1)(0))\n',
     { options: options(
       ['4', bi('`two(two)` применяет «применить дважды» дважды, то есть применяет функцию четыре раза.', '`two(two)` applies “apply twice” twice, that is, applies the function four times.')],
-      ['2', bi('Внешнее `two` применяет к функции не саму функцию, а `two`, и повторений становится больше.', 'The outer `two` applies `two` rather than the function itself, so there are more repetitions.')],
-      ['3', bi('Это было бы сложение 2 + 1; здесь число применяют к числу, что даёт степень.', 'That would be the addition 2 + 1; here a numeral is applied to a numeral, which gives a power.')],
+      ['2', bi('Внешнее `two` дважды применяет не прибавление единицы, а саму функцию `two`, поэтому повторений становится больше.', 'The outer `two` applies `two` rather than the function itself, so there are more repetitions.')],
+      ['3', bi('Тройка получилась бы при сложении 2 + 1, а здесь одно число применяют к другому, и получается степень.', '3 would come from the addition 2 + 1, but here one numeral is applied to another, which gives a power.')],
     ), concepts: ['csintro.church-numeral'] }),
   mcq('csintro.exam.m16.e-fix-a', bi('Программа на Python строит факториал через Y = `lambda f: (lambda x: f(x(x)))(lambda x: f(x(x)))`. Что произойдёт при вызове `Y(step)`?', 'A Python program builds a factorial through Y = `lambda f: (lambda x: f(x(x)))(lambda x: f(x(x)))`. What happens on the call `Y(step)`?'),
     options(
-      [bi('Бесконечная рекурсия и ошибка RecursionError ещё до вычисления факториала', 'Endless recursion and a RecursionError before any factorial is computed'), bi('Python вычисляет аргумент `x(x)` до вызова f, а тот снова вызывает `x(x)`; нужен Z, который откладывает это вычисление.', 'Python computes the argument `x(x)` before calling f, and it calls `x(x)` again; Z is needed, which delays this computation.')],
+      [bi('Бесконечная рекурсия и ошибка RecursionError ещё до вычисления факториала', 'Endless recursion and a RecursionError before any factorial is computed'), bi('Python вычисляет аргумент `x(x)` до вызова f, а это вычисление снова вызывает `x(x)`. Поэтому нужен комбинатор Z, который откладывает самоприменение.', 'Python computes the argument `x(x)` before calling f, and it calls `x(x)` again; Z is needed, which delays this computation.')],
       [bi('Получится работающая функция факториала', 'A working factorial function comes out'), bi('Так было бы в нормальном порядке, а Python вычисляет аргументы заранее.', 'That would happen in normal order, but Python computes arguments in advance.')],
-      [bi('Синтаксическая ошибка', 'A syntax error'), bi('Запись синтаксически верна; беда в порядке вычисления.', 'The code is syntactically correct; the trouble is the evaluation order.')],
+      [bi('Синтаксическая ошибка', 'A syntax error'), bi('Запись синтаксически верна, а ошибка возникает из-за порядка вычисления.', 'The code is syntactically correct; the trouble is the evaluation order.')],
     ), { concepts: ['csintro.fixed-point-combinator', 'csintro.evaluation-order'] }),
   mcq('csintro.exam.m16.e-fix-b', bi('Что делает комбинатор неподвижной точки с функцией F?', 'What does a fixed-point combinator do with a function F?'),
     options(
-      [bi('Возвращает терм, который равен F, применённой к нему самому: Y F = F (Y F)', 'It returns a term equal to F applied to that term itself: Y F = F (Y F)'), bi('Поэтому F получает свою «рекурсивную» копию параметром.', 'So F gets its “recursive” copy as a parameter.')],
+      [bi('Возвращает терм, который равен F, применённой к нему самому: Y F = F (Y F)', 'It returns a term equal to F applied to that term itself: Y F = F (Y F)'), bi('Благодаря этому функция F получает свою «рекурсивную» копию параметром.', 'So F gets its “recursive” copy as a parameter.')],
       [bi('Вычисляет F до нормальной формы', 'It computes F to normal form'), bi('Нормальную форму ищет редукция, а Y даёт F доступ к самой себе.', 'Reduction looks for the normal form, while Y gives F access to itself.')],
-      [bi('Даёт F имя, по которому её можно вызвать', 'It gives F a name to call it by'), bi('Имён в лямбда-исчислении нет; Y обходится без них.', 'There are no names in the lambda calculus; Y does without them.')],
+      [bi('Даёт F имя, по которому её можно вызвать', 'It gives F a name to call it by'), bi('Имён в лямбда-исчислении нет, и Y обходится без них.', 'There are no names in the lambda calculus; Y does without them.')],
     ), { concepts: ['csintro.fixed-point-combinator'] }),
 ];
 

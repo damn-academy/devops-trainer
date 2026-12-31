@@ -30,7 +30,7 @@ export const CATEGORY_LABELS: Record<Category, Bi> = {
   characters: bi('Галерея персонажей', 'Character gallery'),
   design: bi('Спроектированные модели', 'Designed models'),
   exam: bi('Экзаменационные модели', 'Exam models'),
-  demo: bi('Демонстрации движка', 'Engine demos'),
+  demo: bi('Демонстрационные модели', 'Demonstration models'),
 };
 
 /** The order of the category filter. */
@@ -66,11 +66,11 @@ export const SHAPE_LABELS: Record<SheetShape, Bi> = {
 
 /** The words of the difficulty scale (plan §4). */
 export const DIFFICULTY_LABELS: Record<1 | 2 | 3 | 4 | 5, Bi> = {
-  1: bi('очень просто: 5–10 шагов, простые складки', 'very easy: 5–10 steps, simple folds'),
-  2: bi('просто: 10–20 шагов, одна базовая форма и обратные складки', 'easy: 10–20 steps, one base and reverse folds'),
-  3: bi('средне: 20–35 шагов, «лепесток» и утапливание', 'intermediate: 20–35 steps, petal folds and sinks'),
-  4: bi('сложно: 35–60 шагов, закрытое утапливание и складывание по заготовленным складкам', 'complex: 35–60 steps, closed sinks and collapses'),
-  5: bi('очень сложно: больше 60 шагов, мокрое складывание или проектирование', 'very complex: more than 60 steps, wet folding or design'),
+  1: bi('очень просто: от 5 до 10 шагов и только простые сгибы долиной и горой', 'very easy: 5 to 10 steps, only simple valley and mountain folds'),
+  2: bi('просто: от 10 до 20 шагов, одна базовая форма и обратные складки', 'easy: 10 to 20 steps, one base and reverse folds'),
+  3: bi('средне: от 20 до 35 шагов, складки-лепестки и утопленные внутрь углы', 'intermediate: 20 to 35 steps, petal folds and sinks'),
+  4: bi('сложно: от 35 до 60 шагов, закрытое утапливание и складывание по намеченным сгибам', 'complex: 35 to 60 steps, closed sinks and collapses'),
+  5: bi('очень сложно: больше 60 шагов, мокрое складывание или модели, спроектированные с нуля', 'very complex: more than 60 steps, wet folding or models designed from scratch'),
 };
 
 /** A short word of the scale for cards. */
@@ -294,6 +294,6 @@ export function techniqueLabel(id: string): Bi {
 /** The catalogue page's heading and lede; the share pages use them too. */
 export const CATALOG_TITLE: Bi = bi('Каталог моделей оригами', 'Origami model catalogue');
 export const CATALOG_LEDE: Bi = bi(
-  'Выберите любую модель и сложите её прямо сейчас: у каждой есть схема в нотации Ёсидзавы — Рэндлетта, сборка в объёме шаг за шагом и проверка после каждого шага. Фильтры подбирают модели по сложности, категории, базовой форме, приёму и поводу, а отметка «Только то, что я уже могу сложить» оставляет модели, все приёмы которых вы прошли в курсе.',
+  'Выберите любую модель и сложите её прямо сейчас: у каждой есть схема в нотации Ёсидзавы — Рэндлетта, объёмная анимация, которая показывает сборку шаг за шагом, и проверка после каждого шага. Фильтры подбирают модели по сложности, категории, базовой форме, приёму и поводу, а отметка «Только то, что я уже могу сложить» оставляет модели, все приёмы которых вы прошли в курсе.',
   'Pick any model and fold it right now: each has a diagram in Yoshizawa–Randlett notation, a 3D build you can step through and a self-check after every step. The filters find models by difficulty, category, base, technique and occasion, and “Only what I can fold now” keeps the models whose techniques you have already done in the course.',
 );

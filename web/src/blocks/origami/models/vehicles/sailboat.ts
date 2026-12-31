@@ -12,7 +12,7 @@ export const sailboat: ModelDef = {
   id: 'origami.model.sailboat',
   title: bi('Парусник', 'Sailboat'),
   blurb: bi(
-    'Парусная лодка: синий корпус со скошенными носом и кормой, синий передний парус и белый грот, которые сходятся на вершине мачты.',
+    'Парусная лодка с синим корпусом, скошенными носом и кормой, синим передним парусом и белым гротом, которые сходятся на вершине мачты.',
     'A sailboat: a blue hull with slanted bow and stern, a blue jib and a white mainsail that meet at the top of the mast.',
   ),
   origin: courseOrigin,
@@ -42,7 +42,7 @@ export const sailboat: ModelDef = {
         'Перегните левый верхний угол вперёд по линии от верхнего края корпуса у левой кромки до середины верхнего края листа: синий треугольник станет передним парусом.',
         'Fold the top left corner forward along a line from the top of the hull at the left edge to the middle of the top edge: the blue triangle becomes the jib.',
       ),
-      check: bi('Синий парус острым концом смотрит вправо, его вершина — середина верхнего края.', 'The blue sail points to the right, and its top is the middle of the top edge.'),
+      check: bi('Синий парус смотрит острым концом вправо, а его вершина лежит на середине верхнего края.', 'The blue sail points to the right, and its top is the middle of the top edge.'),
     },
     {
       do: [mountain({ line: now([0.5, 1], [1, 0.42]), moving: P.paper(0.99, 0.99) })],

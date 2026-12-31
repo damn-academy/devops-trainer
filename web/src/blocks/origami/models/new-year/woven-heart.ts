@@ -43,7 +43,7 @@ export const wovenHeart: ModelDef = {
   blurb: bi('Две детали складывают пополам, надрезают от сгиба и сплетают полоски в шахматном порядке: получается сердечко-корзинка, в которое можно положить конфету.', 'Two pieces are folded in half, slit from the fold, and their strips are woven in a checkerboard: the result is a heart-shaped basket that can hold a sweet.'),
   origin: {
     kind: 'traditional',
-    note: bi('Плетёные рождественские сердечки — датская, норвежская и северогерманская традиция. Самые старые известные сердечки сплёл Ганс Христиан Андерсен в 1860 году, а первая известная инструкция напечатана в датском журнале «Nordisk Husflidstidende» в 1871 году. Схема нарисована движком курса.', 'Woven Christmas hearts are a Danish, Norwegian and north German tradition. The oldest known hearts were woven by Hans Christian Andersen in 1860, and the first known instructions appeared in the Danish journal Nordisk Husflidstidende in 1871. The diagram is drawn by the course engine.'),
+    note: bi('Плетёные рождественские сердечки — датская, норвежская и северогерманская традиция. Самые старые известные сердечки сплёл Ганс Христиан Андерсен в 1860 году, а первая известная инструкция напечатана в датском журнале «Nordisk Husflidstidende» в 1871 году.', 'Woven Christmas hearts are a Danish, Norwegian and north German tradition. The oldest known hearts were woven by Hans Christian Andersen in 1860, and the first known instructions appeared in the Danish journal Nordisk Husflidstidende in 1871.'),
     sources: ['wiki-pleated-hearts'],
   },
   catalog: {
@@ -69,11 +69,11 @@ export const wovenHeart: ModelDef = {
   },
   difficulty: 2,
   minutes: 15,
-  designNote: bi('Каждая деталь — полоска со скруглёнными концами, втрое длиннее своей ширины. Сложенная пополам, она даёт квадрат у сгиба и круглую лопасть. Два надреза от сгиба на длину квадрата делят его на три полоски, и полоски одной детали вплетаются в полоски другой: одна полоска проходит внутрь другой, следующая сама принимает соседнюю внутрь себя. Сплетённые детали держат друг друга без клея, а между слоями остаётся карман.', 'Each piece is a strip with rounded ends, three times as long as it is wide. Folded in half, it gives a square at the fold and a round lobe. Two slits from the fold, as long as the square, divide it into three strips, and the strips of one piece are woven through the strips of the other: one strip passes inside the other, and the next one takes its neighbour inside itself. The woven pieces hold each other without glue, and a pocket stays between the layers.'),
+  designNote: bi('Каждая деталь вырезана в виде полоски со скруглёнными концами, втрое длиннее своей ширины. Если сложить деталь пополам, у сгиба получится квадрат, а с другой стороны круглая лопасть. Два надреза от сгиба на длину квадрата делят его на три полоски, и полоски одной детали вплетаются в полоски другой: одна полоска проходит внутрь другой, а следующая сама принимает соседнюю внутрь себя. Сплетённые детали держат друг друга без клея, а между слоями остаётся карман.', 'Each piece is a strip with rounded ends, three times as long as it is wide. Folded in half, it gives a square at the fold and a round lobe. Two slits from the fold, as long as the square, divide it into three strips, and the strips of one piece are woven through the strips of the other: one strip passes inside the other, and the next one takes its neighbour inside itself. The woven pieces hold each other without glue, and a pocket stays between the layers.'),
   steps: [
     {
       do: [half(0), half(1)],
-      say: bi('Положите обе детали длинной стороной к себе и сложите каждую пополам, совместив скруглённые концы. Сгиб красной детали окажется справа, у белой тоже справа.', 'Lay both pieces with a long side towards you and fold each in half, bringing the rounded ends together. The fold of the red piece is on the right, and so is the fold of the white one.'),
+      say: bi('Положите обе детали длинной стороной к себе и сложите каждую пополам, совместив скруглённые концы. Сгиб красной детали окажется справа, и у белой детали сгиб тоже справа.', 'Lay both pieces with a long side towards you and fold each in half, bringing the rounded ends together. The fold of the red piece is on the right, and so is the fold of the white one.'),
       check: bi('Каждая деталь стала вдвое короче: с одной стороны у неё прямой сгиб, с другой — круглая лопасть.', 'Each piece is half as long: it has a straight fold at one end and a round lobe at the other.'),
     },
     {
@@ -89,7 +89,7 @@ export const wovenHeart: ModelDef = {
     {
       do: [rotate({ deg: -45 })],
       say: bi('Поверните сердечко углом, где встретились сгибы, вниз, а лопастями вверх.', 'Turn the heart so that the corner where the folds meet points down and the lobes point up.'),
-      check: bi('Перед вами сердечко из двух лопастей и плетёной клетки. Его можно раскрыть, как корзинку.', 'You have a heart of two lobes and a woven checkerboard. It opens like a basket.'),
+      check: bi('Перед вами сердечко из двух лопастей и плетёной клетки, которое раскрывается, как корзинка.', 'You have a heart of two lobes and a woven checkerboard. It opens like a basket.'),
     },
   ],
   expect: {

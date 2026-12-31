@@ -6,8 +6,8 @@ export const platonicDodecahedron = modularModel({
   slug: 'platonic-dodecahedron',
   title: bi('Додекаэдр из пятиугольных граней', 'Dodecahedron of pentagonal faces'),
   blurb: bi(
-    'Двенадцать пятиугольников и тридцать скрепок: тело, которое Платон связывал с небом.',
-    'Twelve pentagons and thirty clips: the solid Plato associated with the heavens.',
+    'Двенадцать пятиугольников собирают на тридцати скрепках в многогранник, который Платон связывал с небом.',
+    'Twelve pentagons are joined with thirty clips into the solid that Plato associated with the heavens.',
   ),
   note: bi(
     'Пятиугольные грани складываются из пятиугольного листа, который четвёртая часть курса учит получать из квадрата. Чтобы соседние грани различались, нужно четыре цвета.',

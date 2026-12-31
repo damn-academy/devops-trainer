@@ -527,8 +527,10 @@ export function rebuild(prev: FlatState, creases: Crease[], opt: RebuildOptions)
       const pre = G.EL[e].map((l) => creases[l].pre).filter(Boolean).pop();
       if (pre) c.pre = pre;
     }
-    const tag = G.EL[e].map((l) => creases[l].tag).filter(Boolean).pop();
-    if (tag) c.tag = tag;
+    // Every tag of the lines on this edge stays: the newest as `tag`, the rest in `tags`.
+    const all = [...new Set(G.EL[e].flatMap((l) => [...(creases[l].tags ?? []), ...(creases[l].tag ? [creases[l].tag!] : [])]))];
+    if (all.length) c.tag = all.pop();
+    if (all.length) c.tags = all;
     if (EAout[e] === 'F' && G.EL[e].every((l) => creases[l].seam)) c.seam = true;
     return c;
   });
@@ -805,6 +807,9 @@ export function stackRanks(n: number, orders: [number, number, 1][]): number[] {
   }
   return z;
 }
+
+/** Whether a crease carries a tag, as its newest one or as an older one of the same edge. */
+export const creaseHas = (c: Crease, tag: string): boolean => c.tag === tag || !!c.tags?.includes(tag);
 
 /** A copy of the state with other tags (states are immutable). */
 export const withTags = (s: FlatState, tags: FlatState['tags']): FlatState => ({ ...s, tags });

@@ -50,15 +50,15 @@ export interface EqualResult {
 
 const MESSAGES: Record<EqualFailure, Bi> = {
   silhouette: {
-    ru: 'Очертания фигуры другие: даже если повернуть или перевернуть модель, контуры не совпадают.',
+    ru: 'Очертания модели не совпадают с образцом, даже если повернуть или перевернуть модель.',
     en: 'The outline is different: the contours do not match even when the model is rotated or turned over.',
   },
   faces: {
-    ru: 'Очертания совпадают, но бумага легла иначе: в отмеченном месте другое число слоёв или другие части листа.',
+    ru: 'Очертания совпадают с образцом, но бумага легла иначе: в отмеченном месте другое число слоёв или там лежат другие части листа.',
     en: 'The outline matches, but the paper lies differently: the marked place has a different number of layers or other parts of the sheet.',
   },
   order: {
-    ru: 'Те же части листа лежат в отмеченном месте в другом порядке: какой-то слой оказался сверху, а должен быть снизу.',
+    ru: 'В отмеченном месте лежат те же части листа, но в другом порядке: какой-то слой оказался сверху, хотя должен лежать снизу.',
     en: 'The same parts of the sheet lie in the marked place in another order: some layer ended up on top where it should be underneath.',
   },
 };

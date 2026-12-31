@@ -44,7 +44,7 @@ export const MEASURE_FIND: CsTask = {
   id: 'csintro-m09-measure-find',
   title: bi('Замер поиска', 'Measuring the search'),
   prompt: bi(
-    'Под редактором — панель замера. Выберите, где лежит искомый код, и нажмите «Замерить»: функция `find` выполнится на полках из 1000, 2000, 4000, 8000 и 16 000 коробок. Сравните четыре случая: в каком шагов меньше всего и не зависит ли их число от размера полки, а в каком их больше всего.',
+    'Под редактором находится панель замера. Выберите, где лежит искомый код, и нажмите «Замерить»: функция `find` выполнится на полках из 1000, 2000, 4000, 8000 и 16 000 коробок. Сравните четыре случая: в каком шагов меньше всего и не зависит ли их число от размера полки, а в каком их больше всего.',
     'Under the editor is the measuring panel. Choose where the wanted code lies and press Measure: the function `find` runs on shelves of 1000, 2000, 4000, 8000 and 16,000 boxes. Compare the four cases: in which there are fewest steps and whether their number depends on the size of the shelf, and in which there are the most.'),
   starter: FIND_LINEAR,
 };
@@ -59,7 +59,7 @@ export const FIRST_OVER: CsTask = {
   id: 'csintro-m09-first-over',
   title: bi('Первый дорогой товар', 'The first expensive item'),
   prompt: bi(
-    'Напишите функцию `first_over(prices, limit)`, которая возвращает номер первой цены в списке `prices`, строго большей `limit`, или -1, если таких цен нет. Проверка сравнит ответы с эталоном на случайных списках и замерит шаги в худшем случае, когда дорогих товаров нет вовсе: на вдвое большем списке шагов должно становиться не больше чем примерно вдвое больше.',
+    'Напишите функцию `first_over(prices, limit)`, которая возвращает номер первой цены в списке `prices`, строго большей `limit`, или -1, если таких цен нет. Проверка сравнит ответы с эталоном на случайных списках и замерит шаги в худшем случае, когда дорогих товаров нет вовсе: если список удлиняется вдвое, число шагов должно вырасти не больше чем примерно вдвое.',
     'Write a function `first_over(prices, limit)` that returns the position of the first price in the list `prices` strictly greater than `limit`, or -1 if there is no such price. The check compares the answers with a reference on random lists and measures the steps in the worst case, when there are no expensive items at all: on a list twice as long there should be at most about twice as many steps.'),
   starter: 'def first_over(prices, limit):\n    ...\n\n\nprint(first_over([30, 80, 120, 95], 100))\n',
   tests: [
@@ -87,7 +87,7 @@ export const SIX_MEASURE: CsTask = {
   id: 'csintro-m09-six',
   title: bi('Шесть функций на замере', 'Six functions measured'),
   prompt: bi(
-    'В редакторе — те же шесть функций, что в задании на сопоставление. Выберите функцию на панели под редактором и нажмите «Замерить»: она выполнится для n = 2, 4, 8 и так далее до 1024, а таблица покажет, во сколько раз выросло число шагов при каждом удвоении n. Проверьте свои ответы: у постоянной функции рост около 1, у n — около 2, у n² — около 4, у n log n — чуть больше 2, у log n шаги прибавляются по одному, а 2ⁿ остановится на первых десятках, не уложившись в пять секунд.',
+    'В редакторе записаны те же шесть функций, что и в задании на сопоставление. Выберите функцию на панели под редактором и нажмите «Замерить»: она выполнится для n = 2, 4, 8 и так далее до 1024, а таблица покажет, во сколько раз выросло число шагов при каждом удвоении n. Проверьте свои ответы: у постоянной функции рост около 1, у n — около 2, у n² — около 4, у n log n — чуть больше 2, у log n шаги прибавляются по одному, а 2ⁿ остановится на первых десятках, не уложившись в пять секунд.',
     'The editor holds the same six functions as the matching task. Choose a function on the panel under the editor and press Measure: it runs for n = 2, 4, 8 and so on up to 1024, and the table shows how many times the step count grew at each doubling of n. Check your answers: a constant function grows by about 1, n by about 2, n² by about 4, n log n by a little more than 2, log n adds one step at a time, and 2ⁿ stops in the first few dozen, not finishing within five seconds.'),
   starter: SIX_FUNCTIONS,
 };
@@ -108,8 +108,8 @@ export const BINARY_SEARCH: CsTask = {
   id: 'csintro-m09-binary-search',
   title: bi('Двоичный поиск по полке', 'Binary search on a shelf'),
   prompt: bi(
-    'Допишите функцию `find(shelf, code)`: полка `shelf` упорядочена по возрастанию, коды на ней не повторяются, и функция должна вернуть номер коробки с кодом `code` или -1, если такого кода нет. Используйте двоичный поиск с указателями `lo` и `hi`. Проверка пройдёт 500 случайных полок, среди них пустую и полку из одной коробки, и на каждой следит, чтобы функция заглянула не больше чем в ⌈log₂(n + 1)⌉ коробок: на полке из 200 коробок это 8.',
-    'Complete the function `find(shelf, code)`: the shelf `shelf` is sorted in ascending order, its codes do not repeat, and the function must return the position of the box with the code `code`, or -1 if there is no such code. Use binary search with the pointers `lo` and `hi`. The check goes through 500 random shelves, among them the empty shelf and a shelf of one box, and on each makes sure the function looks into no more than ⌈log₂(n + 1)⌉ boxes: on a shelf of 200 boxes that is 8.'),
+    'Допишите функцию `find(shelf, code)`: полка `shelf` упорядочена по возрастанию, коды на ней не повторяются, и функция должна вернуть номер коробки с кодом `code` или -1, если такого кода нет. Используйте двоичный поиск с указателями `lo` и `hi`. Проверка пройдёт по 500 случайным полкам, среди которых есть пустая полка и полка из одной коробки, и на каждой проследит, чтобы функция заглянула не больше чем в ⌈log₂(n + 1)⌉ коробок: на полке из 200 коробок это 8.',
+    'Complete the function `find(shelf, code)`: the shelf `shelf` is sorted in ascending order, its codes do not repeat, and the function must return the position of the box with the code `code`, or -1 if there is no such code. Use binary search with the pointers `lo` and `hi`. The check goes through 500 random shelves, including an empty shelf and a shelf of one box, and on each makes sure the function looks into no more than ⌈log₂(n + 1)⌉ boxes: on a shelf of 200 boxes that is 8.'),
   starter: 'def find(shelf, code):\n    lo = 0\n    hi = len(shelf) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        ...\n    return -1\n\n\nprint(find([3, 8, 15, 23, 42], 23))\n',
   tests: [{ kind: 'values', id: 'examples', fn: 'find', cases: [{ args: [[3, 8, 15, 23, 42], 23], expect: 3 }, { args: [[3, 8, 15, 23, 42], 4], expect: -1 }, { args: [[], 4], expect: -1 }] }, probes('shelves', 'find')],
   layers: COST,
@@ -151,7 +151,7 @@ export const MISSING: CsTask = {
   id: 'csintro-m09-missing',
   title: bi('Сверка за один проход', 'Reconciliation in one pass'),
   prompt: bi(
-    'Функция `missing(book, shelf)` возвращает коды из учётной книги `book`, которых нет на полке `shelf`, в порядке книги. Сейчас она для каждого кода книги просматривает всю полку. Перепишите её так, чтобы она сначала один раз прошла по полке и записала её коды в словарь, а потом проверяла коды книги по словарю. Проверка сравнит ответы с эталоном и посчитает операции на 1000, 2000, 4000 и 8000 кодах: каждое повторение цикла, каждый вызов и каждую коробку, которую просматривает `in` по списку. При удвоении n операций должно становиться не больше чем в 2,3 раза больше.',
+    'Функция `missing(book, shelf)` возвращает коды из учётной книги `book`, которых нет на полке `shelf`, в порядке книги. Сейчас она для каждого кода книги просматривает всю полку. Перепишите её так, чтобы она сначала один раз прошла по полке и записала её коды в словарь, а потом проверяла коды книги по словарю. Проверка сравнит ответы с эталоном и посчитает операции на 1000, 2000, 4000 и 8000 кодах: каждое повторение цикла, каждый вызов и каждую коробку, которую просматривает `in` по списку. При удвоении n число операций должно расти не больше чем в 2,3 раза.',
     'The function `missing(book, shelf)` returns the codes of the ledger `book` that are not on the shelf `shelf`, in the order of the ledger. Now it looks through the whole shelf for every code of the ledger. Rewrite it so that it first goes over the shelf once and writes its codes into a dictionary, and then checks the codes of the ledger against the dictionary. The check compares the answers with a reference and counts the operations on 1000, 2000, 4000 and 8000 codes: every repetition of a loop, every call and every box that `in` looks at in a list. When n doubles, the operations must grow at most 2.3 times.'),
   starter: `${MISSING_SLOW}\nprint(missing([5, 8, 13, 21], [21, 5]))\n`,
   tests: [
@@ -181,7 +181,7 @@ export const LAB_RECONCILE: CsTask = {
   id: 'csintro-m09-lab-reconcile',
   title: bi('Сверка остатков', 'Stock reconciliation'),
   prompt: bi(
-    'Учётная книга `book` — список пар `[код, количество]`: столько единиц товара должно лежать на складе. Список `counted` — коды, которые сканер прочитал при пересчёте, по одному на каждую найденную единицу. Функция `reconcile` возвращает коды из книги, у которых число сканов не совпадает с количеством, в порядке книги. Сейчас для каждого кода она пересчитывает весь список сканов методом `count`, и на тысяче товаров это 12 секунд. Перепишите её так, чтобы сканы считались за один проход по `counted`.',
+    'Учётная книга `book` — это список пар `[код, количество]`, где количество показывает, сколько единиц товара должно лежать на складе. Список `counted` содержит коды, которые сканер прочитал при пересчёте, по одному на каждую найденную единицу. Функция `reconcile` возвращает коды из книги, у которых число сканов не совпадает с количеством, в порядке книги. Сейчас для каждого кода она пересчитывает весь список сканов методом `count`, и на тысяче товаров это 12 секунд. Перепишите её так, чтобы сканы считались за один проход по `counted`.',
     'The ledger `book` is a list of pairs `[code, quantity]`: that many units of the item should be in the warehouse. The list `counted` holds the codes the scanner read during the stocktake, one for each unit found. The function `reconcile` returns the codes of the ledger whose number of scans does not match the quantity, in the order of the ledger. Now it recounts the whole list of scans with the method `count` for every code, and on a thousand items that takes 12 seconds. Rewrite it so that the scans are counted in one pass over `counted`.'),
   starter: `${RECONCILE_SLOW}\nprint(reconcile([[101, 2], [102, 1], [103, 0]], [101, 102, 102]))\n`,
   tests: [
@@ -191,7 +191,7 @@ export const LAB_RECONCILE: CsTask = {
   layers: COST,
   goals: [
     { id: 'same', label: bi('Цель 1: новая сверка даёт тот же результат, что и эталон, на скрытых тестах', 'Goal 1: the new reconciliation gives the same result as the reference on hidden tests'), check: { when: "code.tasks[id=csintro-m09-lab-reconcile].tests[id=same].pass = true" } },
-    { id: 'linear', label: bi('Цель 2: на 1000, 2000, 4000 и 8000 товарах операции растут при удвоении не больше чем в 2,3 раза', 'Goal 2: on 1000, 2000, 4000 and 8000 items the operations grow at most 2.3 times per doubling'), check: { when: "code.tasks[id=csintro-m09-lab-reconcile].tests[id=linear].pass = true" } },
+    { id: 'linear', label: bi('Цель 2: на 1000, 2000, 4000 и 8000 товарах число операций при каждом удвоении растёт не больше чем в 2,3 раза', 'Goal 2: on 1000, 2000, 4000 and 8000 items the operations grow at most 2.3 times per doubling'), check: { when: "code.tasks[id=csintro-m09-lab-reconcile].tests[id=linear].pass = true" } },
   ],
   pass: [
     `${RECONCILE_REF}\nprint(reconcile([[101, 2], [102, 1], [103, 0]], [101, 102, 102]))\n`,
@@ -212,8 +212,8 @@ export const LAB_GROWTH: CsTask = {
   id: 'csintro-m09-lab-growth',
   title: bi('Три функции отчёта', 'Three report functions'),
   prompt: bi(
-    'Отчёт склада вызывает три функции: `f` считает пары товаров для сравнения, `g` — сколько раз партию можно разделить пополам, `h` — строки сводки, по одной на три товара. Прочитайте их код и запишите в словарь `answer` порядок роста каждой: `"1"`, `"log n"`, `"n"`, `"n log n"`, `"n^2"` или `"2^n"`. Проверка замерит шаги каждой функции на удвоенных размерах и покажет замер рядом с вашим ответом.',
-    'The warehouse report calls three functions: `f` counts pairs of items to compare, `g` how many times a batch can be split in half, `h` the rows of a summary, one per three items. Read their code and write into the dictionary `answer` the growth rate of each: `"1"`, `"log n"`, `"n"`, `"n log n"`, `"n^2"` or `"2^n"`. The check measures the steps of each function on doubling sizes and shows the measurement next to your answer.'),
+    'Отчёт склада вызывает три функции: `f` считает пары товаров для сравнения, `g` считает, сколько раз партию можно разделить пополам, а `h` считает строки сводки, по одной на три товара. Прочитайте их код и запишите в словарь `answer` порядок роста каждой: `"1"`, `"log n"`, `"n"`, `"n log n"`, `"n^2"` или `"2^n"`. Проверка замерит шаги каждой функции на удвоенных размерах и покажет замер рядом с вашим ответом.',
+    'The warehouse report calls three functions: `f` counts pairs of items to compare, `g` counts how many times a batch can be split in half, and `h` counts the rows of a summary, one per three items. Read their code and write into the dictionary `answer` the growth rate of each: `"1"`, `"log n"`, `"n"`, `"n log n"`, `"n^2"` or `"2^n"`. The check measures the steps of each function on doubling sizes and shows the measurement next to your answer.'),
   starter: `${LAB_GROWTH_FNS}\n\nanswer = {"f": "?", "g": "?", "h": "?"}\n`,
   tests: [declared],
   layers: COST,
@@ -288,14 +288,14 @@ export const EXAM_REPEAT: CsTask = {
 };
 
 const BETWEEN_REF = 'import bisect\n\n\ndef count_between(prices, lo, hi):\n    return bisect.bisect_right(prices, hi) - bisect.bisect_left(prices, lo)\n';
-const bisectRule: TestSpec = { kind: 'structure', id: 'bisect', rules: [{ rule: { import: 'bisect' }, say: bi('Задача — разобраться с модулем `bisect` по документации, поэтому решение должно им пользоваться.', 'The task is to learn the module `bisect` from the documentation, so the solution has to use it.') }] };
+const bisectRule: TestSpec = { kind: 'structure', id: 'bisect', rules: [{ rule: { import: 'bisect' }, say: bi('В этой задаче нужно разобраться с модулем `bisect` по документации, поэтому решение должно им пользоваться.', 'The task is to learn the module `bisect` from the documentation, so the solution has to use it.') }] };
 
 export const EXAM_BETWEEN: CsTask = {
   id: 'csintro.exam.m09.between',
   title: bi('Цены в диапазоне', 'Prices in a range'),
   prompt: bi(
-    'Модуль `bisect` стандартной библиотеки, которого в курсе не было, ищет место в упорядоченном списке двоичным поиском. Найдите в документации Python его функции и напишите `count_between(prices, lo, hi)`: сколько цен в упорядоченном списке `prices` (цены могут повторяться) лежат от `lo` до `hi` включительно.',
-    'The standard library module `bisect`, which the course has not covered, finds a place in a sorted list by binary search. Find its functions in the Python documentation and write `count_between(prices, lo, hi)`: how many prices in the sorted list `prices` (prices may repeat) lie from `lo` to `hi` inclusive.'),
+    'Модуль `bisect` стандартной библиотеки, который в курсе не разбирали, ищет место в упорядоченном списке двоичным поиском. Найдите в документации Python его функции и напишите функцию `count_between(prices, lo, hi)`, которая возвращает, сколько цен в упорядоченном списке `prices` (цены могут повторяться) лежит в диапазоне от `lo` до `hi` включительно.',
+    'The standard library module `bisect`, which the course has not covered, finds a place in a sorted list by binary search. Find its functions in the Python documentation and write a function `count_between(prices, lo, hi)` that returns how many prices in the sorted list `prices` (prices may repeat) lie between `lo` and `hi` inclusive.'),
   starter: 'import bisect\n\n\ndef count_between(prices, lo, hi):\n    ...\n',
   tests: [
     { kind: 'property', id: 'same', fn: 'count_between', ref: BETWEEN_REF, gen: 'def gen(rng, i):\n    prices = sorted(rng.randint(1, 50) for _ in range(rng.randint(0, 30)))\n    lo = rng.randint(0, 50)\n    return [prices, lo, lo + rng.randint(0, 20)]\n', count: 80, edge: [[[], 1, 5], [[3, 3, 3], 3, 3], [[1, 2, 3], 4, 9]] },
@@ -311,8 +311,8 @@ export const EXAM_INSORT: CsTask = {
   id: 'csintro.exam.m09.insort',
   title: bi('Новый читательский билет', 'A new library card'),
   prompt: bi(
-    'Модуль `bisect` стандартной библиотеки, которого в курсе не было, умеет вставлять элемент в упорядоченный список так, что порядок не нарушается. Найдите нужную функцию в документации Python и напишите `add_card(cards, number)`: вставьте номер в упорядоченный список `cards` на своё место и верните этот же список.',
-    'The standard library module `bisect`, which the course has not covered, can insert an element into a sorted list so that the order is kept. Find the right function in the Python documentation and write `add_card(cards, number)`: insert the number into the sorted list `cards` at its place and return that same list.'),
+    'Модуль `bisect` стандартной библиотеки, который в курсе не разбирали, вставляет элемент в упорядоченный список так, что порядок не нарушается. Найдите нужную функцию в документации Python и напишите функцию `add_card(cards, number)`, которая вставляет номер в упорядоченный список `cards` на своё место и возвращает этот же список.',
+    'The standard library module `bisect`, which the course has not covered, can insert an element into a sorted list so that the order is kept. Find the right function in the Python documentation and write a function `add_card(cards, number)` that inserts the number into the sorted list `cards` at its place and returns that same list.'),
   starter: 'import bisect\n\n\ndef add_card(cards, number):\n    ...\n',
   tests: [
     { kind: 'property', id: 'same', fn: 'add_card', ref: INSERT_REF, gen: 'def gen(rng, i):\n    return [sorted(rng.sample(range(1, 100), rng.randint(0, 20))), rng.randint(0, 101)]\n', count: 60, edge: [[[], 5], [[1, 2], 0], [[1, 2], 9]] },

@@ -41,7 +41,7 @@ export const banger: ModelDef = {
         'Положите лист горизонтально. Сложите его пополам вдоль и разверните, затем сложите пополам поперёк и тоже разверните.',
         'Lay the sheet landscape. Fold it in half lengthwise and unfold, then fold it in half crosswise and unfold that too.',
       ),
-      check: bi('Лист разделён крестом из двух складок на четыре одинаковых прямоугольника.', 'A cross of two creases divides the sheet into four equal rectangles.'),
+      check: bi('Два намеченных сгиба крестом делят лист на четыре одинаковых прямоугольника.', 'A cross of two creases divides the sheet into four equal rectangles.'),
     },
     {
       do: [
@@ -51,24 +51,24 @@ export const banger: ModelDef = {
         valley({ line: O5(P.corner('br'), L.crease('axis'), P.mid('right'), 0), moving: P.corner('br') }),
       ],
       say: bi(
-        'Загните все четыре угла к продольной складке так, чтобы каждый угол лёг на неё, а линия сгиба прошла через середину короткого края.',
+        'Загните все четыре угла к продольному сгибу так, чтобы каждый угол лёг на неё, а линия сгиба прошла через середину короткого края.',
         'Fold all four corners to the lengthwise crease so that each corner lands on it while the fold line passes through the middle of the short edge.',
       ),
-      check: bi('Лист стал шестиугольником с острыми концами слева и справа, а загнутые углы сходятся на средней складке.', 'The sheet has become a hexagon pointed at the left and right ends, and the folded corners meet on the centre crease.'),
+      check: bi('Лист стал шестиугольником с острыми концами слева и справа, а загнутые углы сходятся на средней линии сгиба.', 'The sheet has become a hexagon pointed at the left and right ends, and the folded corners meet on the centre crease.'),
       mistakes: [
         {
           do: [valley({ line: O1(P.frac('top', 1, 4), P.mid('left')), moving: P.corner('tl') })],
           why: bi(
-            'Угол не дошёл до средней складки. Карман внутри получится узким и хлопать будет тихо: разверните угол и положите его на складку.',
-            'The corner stops short of the centre crease. The pocket inside will be narrow and the bang weak: unfold the corner and lay it on the crease.',
+            'Угол не дошёл до средней линии сгиба. Карман внутри получится узким, и хлопушка будет хлопать тихо. Разверните угол и положите его на саму линию сгиба.',
+            'The corner stops short of the centre crease. The pocket inside will be narrow and the bang weak. Unfold the corner and lay it on the crease.',
           ),
         },
       ],
     },
     {
       do: [valley({ line: L.crease('axis'), moving: P.mid('top'), layers: 'all' })],
-      say: bi('Сложите лист пополам по продольной складке, опустив верхнюю половину на нижнюю, так чтобы загнутые углы оказались внутри.', 'Fold the sheet in half along the lengthwise crease, bringing the top half down onto the bottom half so that the folded corners end up inside.'),
-      check: bi('Получилась длинная трапеция: длинная сторона сверху, короткая снизу.', 'You have a long trapezoid with the long side at the top and the short side at the bottom.'),
+      say: bi('Сложите лист пополам по продольному сгибу, опустив верхнюю половину на нижнюю, так чтобы загнутые углы оказались внутри.', 'Fold the sheet in half along the lengthwise crease, bringing the top half down onto the bottom half so that the folded corners end up inside.'),
+      check: bi('Получилась длинная трапеция, у которой длинная сторона лежит сверху, а короткая снизу.', 'You have a long trapezoid with the long side at the top and the short side at the bottom.'),
     },
     {
       do: [
@@ -76,18 +76,18 @@ export const banger: ModelDef = {
         valley({ line: O5(P.mid('right'), cross, P.center(), 1), moving: P.mid('right'), layers: 'all', name: 'end-r' }),
       ],
       say: bi(
-        'Опустите левую половину трапеции вниз так, чтобы её верхний край лёг вдоль поперечной складки. Так же опустите правую половину. Линии сгиба начинаются в середине верхнего края.',
+        'Опустите левую половину трапеции вниз так, чтобы её верхний край лёг вдоль поперечного сгиба. Так же опустите правую половину. Линии сгиба начинаются в середине верхнего края.',
         'Fold the left half of the trapezoid down so that its top edge lies along the crosswise crease. Fold the right half down the same way. Both fold lines start at the middle of the top edge.',
       ),
-      check: bi('Модель стала похожа на квадрат, стоящий на углу, и обе половины сходятся на поперечной складке.', 'The model looks like a square standing on a corner, and both halves meet on the crosswise crease.'),
+      check: bi('Модель стала похожа на квадрат, стоящий на углу, и обе половины сходятся на поперечном сгибе.', 'The model looks like a square standing on a corner, and both halves meet on the crosswise crease.'),
     },
     {
       do: [mountain({ line: cross, moving: P.now(0.4243, 0.0707), layers: 'all' }), tag('pocket-l', { flapAt: P.mid('left') })],
       say: bi(
-        'Сложите модель пополам горой по поперечной складке, назад, чтобы получился треугольник. Возьмите его за два острых угла, поднимите над головой и резко взмахните вниз: внутренний карман вылетит из длинной стороны и громко хлопнет.',
+        'Сложите модель пополам горой, назад, по поперечному сгибу, чтобы получился треугольник. Возьмите его за два острых угла, поднимите над головой и резко взмахните вниз: внутренний карман вылетит из длинной стороны и громко хлопнет.',
         'Mountain-fold the model in half backwards along the crosswise crease to make a triangle. Hold it by the two sharp corners, raise it above your head and swing it down sharply: the inner pocket shoots out of the long side with a loud bang.',
       ),
-      check: bi('Хлопушка готова: это треугольник с двумя острыми углами, за которые её держат.', 'The banger is ready: a triangle with two sharp corners to hold it by.'),
+      check: bi('Хлопушка готова: получился треугольник с двумя острыми углами, за которые её держат.', 'The banger is ready: a triangle with two sharp corners to hold it by.'),
     },
   ],
   final: {

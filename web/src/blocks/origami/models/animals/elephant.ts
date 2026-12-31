@@ -32,14 +32,14 @@ export const elephant: ModelDef = {
   difficulty: 2,
   minutes: 15,
   designNote: designNote2(
-    'Модель придумана для курса в третьем проходе по категории. Слона узнают по хоботу и большому уху, поэтому он стоит в профиль, и оба признака вырезаны из того же сложенного листа: хобот — узкая полоска у переднего края, которая свисает от головы до земли и загибается на конце, а ухо — верх головы, отделённый надрезом и поднятый над спиной.',
-    'Designed for the course in the third pass over the category. An elephant is known by its trunk and its big ear, so it stands in profile, and both marks are cut from the same folded sheet: the trunk is a narrow strip at the front edge that hangs from the head to the ground and curls at its tip, and the ear is the top of the head, freed by a slit and raised above the back.',
+    'Слона узнают по хоботу и большому уху, поэтому он стоит в профиль, и оба признака получаются из того же сложенного листа. Хоботом становится узкая полоска у переднего края, которая свисает от головы до земли и загибается на конце, а ухом становится верх головы, отделённый надрезом и поднятый над спиной.',
+    'An elephant is known by its trunk and its big ear, so it stands in profile, and both marks are cut from the same folded sheet: the trunk is a narrow strip at the front edge that hangs from the head to the ground and curls at its tip, and the ear is the top of the head, freed by a slit and raised above the back.',
   ),
   steps: [
     {
       do: [halfFold()],
       say: bi(
-        'Положите квадрат белой стороной вверх и сложите его пополам сверху вниз. Сгиб наверху станет спиной слона, голова будет слева.',
+        'Положите квадрат белой стороной вверх и согните его пополам сверху вниз. Сгиб наверху станет спиной слона, а голова будет слева.',
         'Lay the square white side up and fold it in half from top to bottom. The fold at the top becomes the elephant’s back, and the head will be on the left.',
       ),
       check: bi('Получился серый прямоугольник со сгибом по верхнему краю.', 'The result is a grey rectangle with the fold along its top edge.'),
@@ -47,39 +47,39 @@ export const elephant: ModelDef = {
     {
       do: [...bellySlits([TRUNK, EX], HY), ...bellySlits(LEG_SLITS, LEG)],
       say: bi(
-        'Надрежьте оба слоя снизу вверх. У переднего края сделайте узкий разрез до двух пятых высоты, а второй такой же разрез на трёх десятых длины: между ними выйдет полоска под головой, а узкая полоска у самого края станет хоботом. Ещё три коротких разреза, около половины длины и около трёх четвертей, отделят ноги.',
+        'Надрежьте оба слоя снизу вверх. У переднего края сделайте узкий разрез до двух пятых высоты, а второй такой же разрез на трёх десятых длины: между ними выйдет полоска под головой, а узкая полоска у самого края станет хоботом. Ещё три коротких разреза, около половины длины и около трёх четвертей длины, отделят ноги.',
         'Slit both layers from the bottom edge upward. Near the front edge make a cut up to two fifths of the height, and a second such cut at three tenths of the length: between them is the strip under the head, and the narrow strip right at the edge becomes the trunk. Three more short cuts, near half the length and near three quarters, free the legs.',
       ),
       check: bi('Внизу висят узкая полоска у переднего края, полоска под головой и две широкие полоски ног.', 'A narrow strip at the front edge, the strip under the head and the two wide strips of the legs hang at the bottom.'),
     },
     {
       do: [...tuckNear([0.18], HY), ...tuckNear(TUCKED, LEG)],
-      say: bi('Загните вверх внутрь передний слой полоски под головой, а также полосок между ногами и под крупом. Хобот и ноги не трогайте.', 'Fold the front layer of the strip under the head, and of the strips between the legs and under the rump, up inside. Leave the trunk and the legs as they are.'),
+      say: bi('Загните вверх, внутрь модели, передний слой полоски под головой, а также полосок между ногами и под крупом. Хобот и ноги не трогайте.', 'Fold the front layer of the strip under the head, and of the strips between the legs and under the rump, up inside. Leave the trunk and the legs as they are.'),
       check: bi('Передние слои этих полосок спрятаны между слоями тела.', 'The front layers of these strips are hidden between the layers of the body.'),
     },
     {
       do: [...tuckFar([0.18], HY), ...tuckFar(TUCKED, LEG)],
       say: bi('Так же загните внутрь задний слой тех же полосок.', 'Fold the back layer of the same strips inside in the same way.'),
-      check: bi('От головы до земли свисает хобот, под телом стоят две толстые ноги.', 'The trunk hangs from the head to the ground, and two thick legs stand below the body.'),
+      check: bi('От головы до земли свисает хобот, а под телом стоят две толстые ноги.', 'The trunk hangs from the head to the ground, and two thick legs stand below the body.'),
     },
     {
       do: [swing([0, 0.05], [TRUNK, 0.12], [0.035, 0.01])],
-      say: bi('Отогните конец хобота вперёд по линии под углом сорок пять градусов, через оба слоя: хобот загнётся на конце.', 'Fold the end of the trunk forward along a line at forty-five degrees, through both layers: the trunk curls at its tip.'),
-      check: bi('Конец хобота смотрит вперёд.', 'The tip of the trunk points forward.'),
+      say: bi('Отогните конец хобота вперёд через оба слоя по линии под углом сорок пять градусов, и хобот загнётся на конце.', 'Fold the end of the trunk forward through both layers along a line at forty-five degrees, so that the trunk curls at its tip.'),
+      check: bi('Загнутый конец хобота смотрит вперёд.', 'The tip of the trunk points forward.'),
     },
     {
       do: [slit([-0.05, EY], [EX, EY])],
-      say: bi('Надрежьте оба слоя от переднего края вглубь на три десятых длины, чуть выше середины высоты: верх головы станет ухом.', 'Slit both layers from the front edge inward for three tenths of the length, a little above half the height: the top of the head becomes the ear.'),
-      check: bi('Верх головы держится только сзади.', 'The top of the head is held only at the back.'),
+      say: bi('Надрежьте оба слоя от переднего края вглубь на три десятых длины, чуть выше середины высоты. Отделённый верх головы станет ухом.', 'Slit both layers from the front edge inward for three tenths of the length, a little above half the height. The freed top of the head becomes the ear.'),
+      check: bi('Верх головы теперь соединён с телом только сзади.', 'The top of the head is held only at the back.'),
     },
     {
       do: [swing([EX, EY], EB, [0.01, EY + 0.02])],
-      say: bi('Поднимите верх головы вверх и назад, сложив его по наклонной линии от конца разреза к спине: над головой встанет большое ухо.', 'Lift the top of the head up and back, folding it along a slanted line from the end of the slit to the back: a big ear stands up above the head.'),
+      say: bi('Отогните верх головы вверх и назад по наклонной линии от конца разреза к спине, и над головой встанет большое ухо.', 'Fold the top of the head up and back along a slanted line from the end of the slit to the back, and a big ear stands up above the head.'),
       check: bi('За головой поднято большое серое ухо.', 'A big grey ear is raised behind the head.'),
     },
     {
       do: [reverse([0.85, H], [1, H - 0.15], [0.99, H - 0.01])],
-      say: bi('Вогните верхний задний угол внутрь обратной складкой: круп станет покатым.', 'Inside-reverse fold the top rear corner: the rump becomes rounded.'),
+      say: bi('Вогните верхний задний угол внутренней обратной складкой, чтобы круп стал покатым.', 'Inside-reverse fold the top rear corner so that the rump becomes rounded.'),
       check: bi('Спина плавно переходит в круп, и слон стоит на четырёх толстых ногах.', 'The back slopes down into the rump, and the elephant stands on its thick legs.'),
     },
   ],

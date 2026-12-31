@@ -12,13 +12,13 @@ export const cardJoint: ModelDef = {
   id: 'origami.unit.card-joint',
   title: bi('Планка из визитки', 'Card joint strip'),
   blurb: bi(
-    'Визитка, сложенная вдоль вчетверо: узкая жёсткая планка, которая стягивает два соседних куба из визиток.',
+    'Визитку складывают вдоль вчетверо и получают узкую жёсткую планку, которая соединяет два соседних куба из визиток.',
     'A business card folded lengthwise into quarters: a narrow stiff strip that ties two neighbouring business-card cubes together.',
   ),
-  origin: { kind: 'course', note: bi('Соединение придумано для курса.', 'The joint was designed for the course.'), sources: ['wiki-jeannine-mosely'] },
+  origin: { kind: 'course', note: bi('Такое соединение придумано для этого курса.', 'The joint was designed for the course.'), sources: ['wiki-jeannine-mosely'] },
   designNote: bi(
-    'Планка придумана для курса как соединение кубов из визиток. Джинин Мозли соединяет кубы по-другому, заводя клапан одного куба под клапаны соседнего; наша планка — отдельная деталь, которая лежит под клапанами обоих кубов.',
-    'The strip was designed for the course to join business-card cubes. Jeannine Mosely joins cubes differently, sliding a flap of one cube under the flaps of its neighbour; our strip is a separate part that lies under the flaps of both cubes.',
+    'Планка придумана для курса как соединение кубов из визиток. Джинин Мозли соединяет кубы по-другому, заводя клапан одного куба под клапаны соседнего. Наша планка служит отдельной деталью, которая лежит под клапанами обоих кубов.',
+    'The strip was designed for the course to join business-card cubes. Jeannine Mosely joins cubes differently, sliding a flap of one cube under the flaps of its neighbour. Our strip is a separate part that lies under the flaps of both cubes.',
   ),
   catalog: { category: 'modular', tags: ['unit', 'card'], occasions: [], sheets: 1, bases: [], techniques: ['origami.business-card-cube'] },
   paper: { shape: 'rect', ratio: 85 / 55, sizeCm: [8.5, 9], front: 'paper.white', back: 'paper.white', kinds: ['card'] },
@@ -27,21 +27,21 @@ export const cardJoint: ModelDef = {
   steps: [
     {
       do: [foldUnfold({ line: O2(P.corner('bl'), P.corner('tl')), moving: P.corner('bl'), name: 'mid' })],
-      say: bi('Сложите визитку пополам вдоль, нижний длинный край к верхнему, и разверните.', 'Fold the card in half lengthwise, bottom long edge to top, and unfold.'),
-      check: bi('Посередине визитки вдоль идёт одна складка.', 'One crease runs along the middle of the card.'),
+      say: bi('Сложите визитку пополам вдоль, совместив нижний длинный край с верхним, и разверните.', 'Fold the card in half lengthwise, bottom long edge to top, and unfold.'),
+      check: bi('Посередине визитки вдоль неё идёт одна линия сгиба.', 'One crease runs along the middle of the card.'),
     },
     {
       do: [
         valley({ line: O3(L.edge('bottom'), L.crease('mid')), moving: P.corner('bl'), name: 'low' }),
         valley({ line: O3(L.edge('top'), L.crease('mid')), moving: P.corner('tl'), name: 'high' }),
       ],
-      say: bi('Сложите оба длинных края к средней складке.', 'Fold both long edges to the middle crease.'),
-      check: bi('Края встретились на средней складке, не заходя друг на друга.', 'The edges meet on the middle crease without overlapping.'),
+      say: bi('Согните оба длинных края к средней линии сгиба.', 'Fold both long edges to the middle crease.'),
+      check: bi('Края встретились на средней линии и не заходят друг на друга.', 'The edges meet on the middle crease without overlapping.'),
     },
     {
       do: [valley({ line: L.crease('mid'), moving: P.paper(0.5, 0.05), layers: 'all' })],
-      say: bi('Сложите полосу пополам по средней складке и хорошо прогладьте.', 'Fold the strip in half along the middle crease and crease it firmly.'),
-      check: bi('Получилась планка в четыре слоя шириной в четверть высоты визитки, и её края спрятаны внутри.', 'The strip has four layers, a quarter of the card\'s height, and its edges are hidden inside.'),
+      say: bi('Сложите полосу пополам по средней линии сгиба и хорошо прогладьте сгиб.', 'Fold the strip in half along the middle crease and crease it firmly.'),
+      check: bi('Получилась планка в четыре слоя шириной в четверть высоты визитки, и её края спрятаны внутри.', 'The strip has four layers and is a quarter of the card\'s height wide, with its edges hidden inside.'),
     },
   ],
   expect: {

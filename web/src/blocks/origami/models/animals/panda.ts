@@ -21,8 +21,8 @@ export const panda: ModelDef = {
   difficulty: 2,
   minutes: 12,
   designNote: designNote2(
-    'Модель придумана для курса во втором проходе по категории: первая голова панды из треугольника читалась как морда собаки, потому что у неё не было пятен вокруг глаз. Теперь чёрная изнанка выходит наружу в четырёх местах: уши получаются наружными обратными складками верхних углов, пятна вокруг глаз появляются, когда подбородок переднего слоя поднимают к макушке и отгибают его вершину вниз, а белая морда и чёрный нос получаются из подбородка заднего слоя. Каждая линия проверена складыванием на движке курса.',
-    'Designed for the course in the second pass over the category: the first panda head from a triangle read as a dog’s face because it had no eye patches. Now the black back of the paper comes out in four places: the ears are outside reverse folds of the top corners, the eye patches appear when the chin of the front layer is lifted to the top of the head and its point is folded back down, and the white muzzle and the black nose come from the chin of the back layer. Every line was checked by folding on the course engine.',
+    'Панду узнают по чёрным пятнам вокруг глаз, поэтому чёрная изнанка выходит наружу в четырёх местах: уши получаются наружными обратными складками верхних углов, пятна вокруг глаз появляются, когда подбородок переднего слоя поднимают к макушке и отгибают его вершину вниз, а белая мордочка и чёрный нос получаются из подбородка заднего слоя.',
+    'A panda is recognised by its black eye patches, so the black back of the paper comes out in four places: the ears are outside reverse folds of the top corners, the eye patches appear when the chin of the front layer is lifted to the top of the head and its point is folded back down, and the white muzzle and the black nose come from the chin of the back layer.',
     true,
   ),
   steps: [
@@ -36,7 +36,7 @@ export const panda: ModelDef = {
       'Two matching black ears stand above the top of the head, and the layers of each ear wrap around the head at the front and at the back.',
     ),
     chinToTop(
-      'Поднимите подбородок только переднего слоя к середине макушки и прогладьте складку поперёк морды. Нижняя половина морды станет чёрной.',
+      'Поднимите подбородок только переднего слоя к середине макушки и прогладьте сгиб поперёк морды. После этого нижняя половина морды станет чёрной.',
       'Lift the chin of the front layer only to the middle of the top edge and crease across the face. The lower half of the face turns black.',
       'Вершина переднего слоя лежит точно в середине макушки, а задний слой внизу остался на месте.',
       'The point of the front layer lies exactly at the middle of the top edge, and the back layer below has stayed where it was.',
@@ -52,7 +52,7 @@ export const panda: ModelDef = {
     flapAcross(
       -0.03,
       [0.01, 0.985],
-      'Поднимите подбородок заднего слоя, чтобы его вершина коснулась белого треугольника. Подбородок станет белой мордочкой.',
+      'Поднимите подбородок заднего слоя так, чтобы его вершина коснулась белого треугольника, и подбородок станет белой мордочкой.',
       'Lift the chin of the back layer so that its point touches the white triangle. The chin becomes a white muzzle.',
       'Низ головы стал прямым, а белая мордочка встречается с белым треугольником между пятнами.',
       'The bottom of the head is now straight, and the white muzzle meets the white triangle between the patches.',
@@ -60,8 +60,8 @@ export const panda: ModelDef = {
     flapAcross(
       0.1,
       [0.01, 0.985],
-      'Отогните самый кончик мордочки вниз: под ним покажется чёрный изнаночный треугольник, это нос.',
-      'Fold the very tip of the muzzle down: a black triangle of the back of the paper shows under it, and this is the nose.',
+      'Отогните самый кончик мордочки вниз, и под ним покажется чёрный треугольник изнанки, который станет носом.',
+      'Fold the very tip of the muzzle down, and a black triangle of the back of the paper shows under it as the nose.',
       'Между пятнами внизу виден маленький чёрный нос, направленный вниз.',
       'A small black nose pointing down shows between the patches at the bottom.',
     ),

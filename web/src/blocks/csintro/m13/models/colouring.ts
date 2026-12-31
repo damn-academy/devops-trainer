@@ -78,8 +78,8 @@ function mountColouring(el: HTMLElement, p: ColouringProps, ctx: WidgetCtx): Mou
     clicks = 0;
     checked = false;
     status.textContent = mode === 'check'
-      ? t(bi('Районы уже раскрашены в три цвета. Соседние районы должны быть разного цвета. Проверьте раскраску: сначала глазами, потом кнопкой.', 'The districts are already coloured in three colours. Neighbouring districts must have different colours. Check the colouring: first by eye, then with the button.'))
-      : t(bi('Раскрасьте районы в три цвета так, чтобы соседние районы были разного цвета. Щелчок по району даёт ему следующий цвет; конфликты сразу краснеют.', 'Colour the districts in three colours so that neighbouring districts have different colours. A click on a district gives it the next colour; clashes turn red at once.'));
+      ? t(bi('Районы уже раскрашены в три цвета. Соседние районы должны быть разного цвета. Проверьте раскраску сначала глазами, а потом кнопкой «Проверить раскраску».', 'The districts are already coloured in three colours. Neighbouring districts must have different colours. Check the colouring first by eye and then with the button “Check the colouring”.'))
+      : t(bi('Раскрасьте районы в три цвета так, чтобы соседние районы были разного цвета. Щелчок по району даёт ему следующий цвет, а граница между районами одного цвета сразу становится красной.', 'Colour the districts in three colours so that neighbouring districts have different colours. A click on a district gives it the next colour, and a border between districts of the same colour turns red at once.'));
     draw();
   }
 
@@ -90,8 +90,8 @@ function mountColouring(el: HTMLElement, p: ColouringProps, ctx: WidgetCtx): Mou
     status.textContent = t(fmt(bi('Проверка посмотрела на каждую из {b} границ по одному разу. {r}', 'The check looked at each of the {b} borders once. {r}'), {
       b: g.borders.length,
       r: t(bad.length
-        ? fmt(bi('Конфликтов: {k}, например {x} и {y} одного цвета. Раскраска неправильная.', 'Clashes: {k}, for example {x} and {y} have the same colour. The colouring is wrong.'), { k: bad.length, x: names()[bad[0][0]], y: names()[bad[0][1]] })
-        : blank ? fmt(bi('Конфликтов нет, но не раскрашено районов: {n}.', 'There are no clashes, but {n} districts are not coloured.'), { n: blank }) : bi('Конфликтов нет: раскраска правильная.', 'There are no clashes: the colouring is correct.')),
+        ? fmt(bi('Границ между районами одного цвета: {k}; например, районы «{x}» и «{y}» окрашены одинаково. Раскраска неправильная.', 'Borders between districts of the same colour: {k}; for example, {x} and {y} have the same colour. The colouring is wrong.'), { k: bad.length, x: names()[bad[0][0]], y: names()[bad[0][1]] })
+        : blank ? fmt(bi('Соседних районов одного цвета нет, но районов без цвета осталось: {n}.', 'No neighbouring districts share a colour, but districts without a colour remain: {n}.'), { n: blank }) : bi('Соседних районов одного цвета нет, поэтому раскраска правильная.', 'No neighbouring districts share a colour, so the colouring is correct.')),
     }));
     ctx.record({ kind: 'x.csintro.colouring.checked', mode, clashes: bad.length } as never);
     if (mode === 'check') ctx.complete();
@@ -102,7 +102,7 @@ function mountColouring(el: HTMLElement, p: ColouringProps, ctx: WidgetCtx): Mou
     const r = findColouring(g, 3);
     col = r.colours ?? col;
     checked = true;
-    status.textContent = t(fmt(bi('Программа красила районы по порядку и отступала на шаг назад при конфликте. Ей понадобилось попыток: {n}. Всего способов раскрасить {m} районов в три цвета 3{e} = {all}; проверить любой из них можно за {b} взглядов на границы.', 'The program coloured the districts in order and stepped back on a clash. It needed {n} tries. In all there are 3{e} = {all} ways to colour {m} districts in three colours; any of them can be checked in {b} looks at the borders.'),
+    status.textContent = t(fmt(bi('Программа красила районы по порядку и отступала на шаг назад, когда соседние районы оказывались одного цвета. Попыток ей понадобилось: {n}. Всего способов раскрасить {m} районов в три цвета 3{e} = {all}, а проверка любого из них смотрит на каждую из {b} границ один раз.', 'The program coloured the districts in order and stepped back whenever neighbouring districts got the same colour. It needed {n} tries. In all there are 3{e} = {all} ways to colour {m} districts in three colours, and checking any of them looks at each of the {b} borders once.'),
       { n: r.tried, m: g.regions.length, e: String(g.regions.length).replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(d)]), all: (3 ** g.regions.length).toLocaleString(lang() === 'ru' ? 'ru-RU' : 'en-GB'), b: g.borders.length }));
     draw();
   }
@@ -115,8 +115,8 @@ function mountColouring(el: HTMLElement, p: ColouringProps, ctx: WidgetCtx): Mou
     const bad = clashes(g, col);
     const done = col.every((c) => c >= 0) && !bad.length;
     status.textContent = done
-      ? t(fmt(bi('Готово: все районы раскрашены без конфликтов, щелчков понадобилось {c}. Найти раскраску было долго, а проверить её можно за {b} взглядов.', 'Done: all districts are coloured without clashes, and it took {c} clicks. Finding the colouring took long, while checking it takes {b} looks.'), { c: clicks, b: g.borders.length }))
-      : t(fmt(bi('{n}: {c}. Конфликтов сейчас: {k}.', '{n}: {c}. Clashes now: {k}.'), { n: names()[v], c: t(COLOUR[col[v]]), k: bad.length }));
+      ? t(fmt(bi('Готово: все районы раскрашены так, что соседние районы различаются цветом, и щелчков понадобилось {c}. Поиск раскраски занял много времени, а проверка смотрит на каждую из {b} границ один раз.', 'Done: all districts are coloured so that neighbouring districts differ in colour, and it took {c} clicks. Finding the colouring took a long time, while the check looks at each of the {b} borders once.'), { c: clicks, b: g.borders.length }))
+      : t(fmt(bi('Район «{n}» теперь {c}. Границ между районами одного цвета сейчас: {k}.', '{n} is now {c}. Borders between districts of the same colour now: {k}.'), { n: names()[v], c: t(COLOUR[col[v]]), k: bad.length }));
     if (done) { ctx.record({ kind: 'x.csintro.colouring.found', clicks } as never); ctx.complete(); }
     draw();
   }
@@ -170,7 +170,7 @@ function mountReduction(el: HTMLElement, ctx: WidgetCtx): Mounted {
   const status = h('p.m13-status', { role: 'status', 'aria-live': 'polite' });
 
   el.append(h('div.m13-w', {},
-    h('div.m13-two', {}, h('div.m13-map', {}, svg), h('div', {}, sels, h('p.m13-legend', {}, t(bi('Запись «A=к» — переменная, которая истинна, когда район A красный; ¬ значит «не», ∨ значит «или». Формула — это все условия вместе, соединённые «и».', 'The notation “A=r” is a variable that is true when district A is red; ¬ means “not”, ∨ means “or”. The formula is all the clauses together, joined by “and”.'))))),
+    h('div.m13-two', {}, h('div.m13-map', {}, svg), h('div', {}, sels, h('p.m13-legend', {}, t(bi('Запись «A=к» обозначает переменную, которая истинна, когда район A красный; знак ¬ значит «не», а знак ∨ значит «или». Формула состоит из всех условий, соединённых «и».', 'The notation “A=r” stands for a variable that is true when district A is red; the sign ¬ means “not”, and the sign ∨ means “or”. The formula consists of all the clauses joined by “and”.'))))),
     status, list));
 
   function draw() {
@@ -183,11 +183,11 @@ function mountReduction(el: HTMLElement, ctx: WidgetCtx): Mounted {
     const groups: [Clause['kind'], ReturnType<typeof bi>][] = [
       ['some', bi('у каждого района есть цвет', 'every district has a colour')],
       ['one', bi('у района не больше одного цвета', 'a district has at most one colour')],
-      ['edge', bi('соседние районы разного цвета', 'neighbouring districts differ')],
+      ['edge', bi('соседние районы окрашены в разные цвета', 'neighbouring districts have different colours')],
     ];
     list.replaceChildren(...groups.map(([kind, label]) => h('li', {}, h('b', {}, t(label)), h('ul', {}, ...formula.map((cl, k) => [cl, k] as const).filter(([cl]) => cl.kind === kind).map(([cl, k]) => h(`li.${truth[k] ? 'is-true' : 'is-false'}`, {}, `${clauseText(cl)}  ${truth[k] ? '✓' : '✗'}`))))));
     const ok = truth.filter(Boolean).length;
-    status.textContent = t(fmt(bi('Истинно условий: {k} из {n}. {r}', 'True clauses: {k} of {n}. {r}'), { k: ok, n: formula.length, r: t(ok === formula.length ? bi('Формула истинна, и раскраска правильная: это одно и то же.', 'The formula is true, and the colouring is correct: they are the same thing.') : bi('Формула ложна: какое-то условие нарушено.', 'The formula is false: some clause is broken.')) }));
+    status.textContent = t(fmt(bi('Истинно условий: {k} из {n}. {r}', 'True clauses: {k} of {n}. {r}'), { k: ok, n: formula.length, r: t(ok === formula.length ? bi('Формула истинна, и раскраска правильная: по построению формулы одно означает другое.', 'The formula is true, and the colouring is correct: by the way the formula is built, each means the other.') : bi('Формула ложна, потому что хотя бы одно условие нарушено.', 'The formula is false, because at least one clause is broken.')) }));
     if (ok === formula.length) { ctx.record({ kind: 'x.csintro.reduction.satisfied' } as never); ctx.complete(); }
   }
 

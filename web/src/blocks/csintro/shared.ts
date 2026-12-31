@@ -148,7 +148,7 @@ export function examTab(tasks: CsTask[]): NonNullable<Exam['inTab']> {
     how: [
       bi('Каждое задание с кодом решается в своём редакторе в блоке над списком заданий.', 'Each code task is solved in its own editor in the block above the list of tasks.'),
       bi('Запускайте программу сколько угодно раз, а когда решение готово, нажмите «Проверить»: результат проверки появится в карточке задания.', 'Run the program as many times as you like, and when the solution is ready, press Check: the result appears in the task’s card.'),
-      bi('Встроенная справка Python открывается прямо в редакторе: `help(abs)` печатает описание функции `abs`.', 'Python’s built-in help opens right in the editor: `help(abs)` prints the description of the function `abs`.'),
+      bi('Встроенную справку Python можно вызвать в самом редакторе: команда `help(abs)` печатает описание функции `abs`.', 'You can call Python’s built-in help in the editor itself: `help(abs)` prints the description of the function `abs`.'),
     ],
   };
 }

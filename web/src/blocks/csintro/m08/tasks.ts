@@ -94,7 +94,7 @@ export const LIST_RUN: CsTask = {
   id: 'csintro-m08-list-run',
   title: bi('Список остатков по шагам', 'The stock list step by step'),
   prompt: bi(
-    'Нажмите «По шагам» и пройдите программу до конца. С этого урока трассировщик рисует каждый список отдельным объектом справа, а от имени к нему ведёт стрелка. Следите, как `append`, присваивание `counts[1] = 38` и `pop` меняют тот же самый объект и стрелка `counts` при этом никуда не переходит.',
+    'Нажмите «По шагам» и пройдите программу до конца. С этого урока трассировщик рисует каждый список отдельным объектом справа, а от имени к нему ведёт стрелка. Следите, как `append`, присваивание `counts[1] = 38` и `pop` меняют один и тот же объект, а стрелка `counts` при этом остаётся на месте.',
     'Press Step by step and walk through the program to the end. From this lesson on the tracer draws each list as an object of its own on the right, with an arrow from the name to it. Watch how `append`, the assignment `counts[1] = 38` and `pop` change the same object while the arrow of `counts` stays where it is.',
   ),
   starter: 'counts = [120, 40, 7]\ncounts.append(15)\ncounts[1] = 38\nlast = counts.pop()\nprint(counts, last, len(counts))\n',
@@ -133,8 +133,8 @@ export const CAP: CsTask = {
   id: 'csintro-m08-cap',
   title: bi('Обрезать остатки на месте', 'Cap the stock in place'),
   prompt: bi(
-    'В каждую ячейку стеллажа помещается не больше `limit` коробок, и лишние уезжают на другой склад. Напишите функцию `cap(counts, limit)`, которая меняет сам список `counts`: каждое число больше `limit` заменяется на `limit`. Функция ничего не возвращает, а новый список не создаёт: изменение должно быть видно через то имя, с которым её вызвали. Готовую функцию `capped` не меняйте, через неё работает проверка.',
-    'Each rack cell holds at most `limit` boxes, and the extra ones go to another warehouse. Write a function `cap(counts, limit)` that changes the list `counts` itself: every number above `limit` is replaced with `limit`. The function returns nothing and makes no new list: the change must show through the name it was called with. Do not change the ready function `capped`; the check works through it.',
+    'В каждую ячейку стеллажа помещается не больше `limit` коробок, и лишние коробки отправляют на другой склад. Напишите функцию `cap(counts, limit)`, которая меняет сам список `counts`: каждое число больше `limit` заменяется на `limit`. Функция ничего не возвращает и нового списка не создаёт, поэтому изменение должно быть видно через имя списка, который ей передали при вызове. Готовую функцию `capped` не меняйте, через неё работает проверка.',
+    'Each rack cell holds at most `limit` boxes, and the extra boxes are sent to another warehouse. Write a function `cap(counts, limit)` that changes the list `counts` itself: every number above `limit` is replaced with `limit`. The function returns nothing and makes no new list, so the change must show through the name of the list passed to it. Do not change the ready function `capped`; the check works through it.',
   ),
   starter: { ru: `def cap(counts, limit):\n    pass\n${CAP_HELP.ru}\n\nstock = [120, 8, 40]\ncap(stock, 50)\nprint(stock)\n`, en: `def cap(counts, limit):\n    pass\n${CAP_HELP.en}\n\nstock = [120, 8, 40]\ncap(stock, 50)\nprint(stock)\n` },
   tests: [
@@ -159,7 +159,7 @@ export const FORECAST: CsTask = {
   id: 'csintro-m08-forecast',
   title: bi('Ошибка стажёра', 'The trainee’s bug'),
   prompt: bi(
-    'Это функция стажёра из истории в начале модуля. Она должна вернуть прогноз остатков после заказов и оставить исходный список нетронутым. Запустите программу: вторая строка вывода показывает, что исходный список тоже изменился. Исправьте функцию так, чтобы прогноз был верен, а `stock` остался прежним. Проверка вызывает функцию на случайных данных, сравнивает вход до и после вызова и следит, чтобы прогноз не был тем же объектом, что вход.',
+    'Это функция стажёра из истории в начале модуля. Она должна вернуть прогноз остатков после заказов и оставить исходный список нетронутым. Запустите программу: вторая строка вывода показывает, что исходный список тоже изменился. Исправьте функцию так, чтобы прогноз был верен, а `stock` остался прежним. Проверка вызывает функцию на случайных данных, сравнивает вход до и после вызова и следит, чтобы прогноз не оказался тем же объектом, что и входной список.',
     'This is the trainee’s function from the story at the start of the module. It must return the forecast of the stock after the orders and leave the original list untouched. Run the program: the second line of the output shows that the original list has changed too. Fix the function so that the forecast is right and `stock` stays as it was. The check calls the function on random data, compares the input before and after the call, and makes sure the forecast is not the same object as the input.',
   ),
   starter: `${FORECAST_BUG}\n\nstock = [120, 8, 40]\nprint(forecast(stock, [20, 8, 5]))\nprint(stock)\n`,
@@ -203,8 +203,8 @@ export const WORD_COUNTS: CsTask = {
   id: 'csintro-m08-word-counts',
   title: bi('Частоты слов', 'Word frequencies'),
   prompt: bi(
-    'Напишите функцию `word_counts(text)`, которая возвращает словарь: ключ — слово текста, значение — сколько раз оно встретилось. Слова разделены пробелами, и метод `text.split()` возвращает их списком. Для `"bolts nuts bolts"` ответ `{"bolts": 2, "nuts": 1}`.',
-    'Write a function `word_counts(text)` that returns a dictionary: the key is a word of the text, the value is how many times it occurs. The words are separated by spaces, and the method `text.split()` returns them as a list. For `"bolts nuts bolts"` the answer is `{"bolts": 2, "nuts": 1}`.',
+    'Напишите функцию `word_counts(text)`, которая возвращает словарь, в котором ключами служат слова текста, а значениями — сколько раз каждое слово встретилось. Слова разделены пробелами, и метод `text.split()` возвращает их списком. Для `"bolts nuts bolts"` ответ `{"bolts": 2, "nuts": 1}`.',
+    'Write a function `word_counts(text)` that returns a dictionary whose keys are the words of the text and whose values are how many times each word occurs. The words are separated by spaces, and the method `text.split()` returns them as a list. For `"bolts nuts bolts"` the answer is `{"bolts": 2, "nuts": 1}`.',
   ),
   starter: 'def word_counts(text):\n    counts = {}\n    return counts\n\n\nprint(word_counts("bolts nuts bolts"))\n',
   tests: [
@@ -237,7 +237,7 @@ export const DICT_RUN: CsTask = {
   id: 'csintro-m08-dict-run',
   title: bi('Словарь остатков', 'A dictionary of stock'),
   prompt: bi(
-    'Пройдите программу по шагам. Словарь — один объект, и присваивание по ключу меняет его так же, как присваивание ячейке меняет список. Цикл по `stock.items()` получает пары-кортежи и сразу раскладывает каждую на два имени, `name` и `qty`.',
+    'Пройдите программу по шагам. Словарь хранится в памяти одним объектом, и присваивание по ключу меняет его так же, как присваивание ячейке меняет список. Цикл по `stock.items()` получает пары-кортежи и сразу раскладывает каждую на два имени, `name` и `qty`.',
     'Step through the program. A dictionary is one object, and assigning by a key changes it just as assigning to a cell changes a list. The loop over `stock.items()` gets tuple pairs and unpacks each into two names at once, `name` and `qty`.',
   ),
   starter: 'stock = {"bolts": 120, "nuts": 8}\nstock["glue"] = 15\nstock["nuts"] = stock["nuts"] + 40\nfor name, qty in stock.items():\n    print(name, qty)\nplace = (3, 4)\nrow, shelf = place\nprint(row, shelf, len(stock))\n',
@@ -248,8 +248,8 @@ export const SET_RUN: CsTask = {
   id: 'csintro-m08-set-run',
   title: bi('Множество без повторов', 'A set without repeats'),
   prompt: bi(
-    'Запустите программу. `set(...)` собирает из списка множество: каждое значение попадает в него один раз, а порядок элементов не сохраняется. Проверка `in` для множества отвечает так же, как для словаря.',
-    'Run the program. `set(...)` builds a set from a list: each value gets into it once, and the order of elements is not kept. The test `in` answers for a set just as for a dictionary.',
+    'Запустите программу. Вызов `set(...)` собирает из списка множество: каждое значение попадает в него один раз, а порядок элементов не сохраняется. Проверка `in` работает с множеством так же, как со словарём, и отвечает, есть ли в нём такое значение.',
+    'Run the program. The call `set(...)` builds a set from a list: each value gets into it once, and the order of elements is not kept. The test `in` works on a set just as on a dictionary and tells whether the value is in it.',
   ),
   starter: 'shipped = ["bolts", "nuts", "bolts", "glue", "nuts"]\nkinds = set(shipped)\nprint(len(shipped), len(kinds))\nprint("glue" in kinds, "tape" in kinds)\nprint(sorted(kinds))\n',
   trace: 'full',
@@ -264,8 +264,8 @@ export const TOTAL_QTY: CsTask = {
   id: 'csintro-m08-total-qty',
   title: bi('Таблица остатков', 'The stock table'),
   prompt: bi(
-    'Склад хранит остатки списком словарей: каждый словарь — строка таблицы с ключами `"name"`, `"category"` и `"qty"`. Напишите функцию `total_qty(rows, category)`, которая возвращает, сколько всего единиц товаров данной категории на складе. Для категории, которой нет, ответ 0.',
-    'The warehouse keeps its stock as a list of dictionaries: each dictionary is a row of the table with the keys `"name"`, `"category"` and `"qty"`. Write a function `total_qty(rows, category)` that returns how many units of the given category the warehouse has in all. For a category that is not there, the answer is 0.',
+    'Склад хранит остатки списком словарей: каждый словарь описывает строку таблицы с ключами `"name"`, `"category"` и `"qty"`. Напишите функцию `total_qty(rows, category)`, которая возвращает, сколько всего единиц товаров заданной категории лежит на складе. Если товаров такой категории на складе нет, функция возвращает 0.',
+    'The warehouse keeps its stock as a list of dictionaries: each dictionary is a row of the table with the keys `"name"`, `"category"` and `"qty"`. Write a function `total_qty(rows, category)` that returns how many units of the given category the warehouse has in all. If the warehouse has no items of that category, the function returns 0.',
   ),
   starter: 'def total_qty(rows, category):\n    return 0\n\n\nrows = [\n    {"name": "bolts", "category": "fasteners", "qty": 120},\n    {"name": "nuts", "category": "fasteners", "qty": 8},\n    {"name": "glue", "category": "glue", "qty": 15},\n]\nprint(total_qty(rows, "fasteners"))\n',
   tests: [
@@ -285,7 +285,7 @@ export const FILE_READ: CsTask = {
   id: 'csintro-m08-file-read',
   title: bi('Журнал отгрузок из файла', 'The shipment log from a file'),
   prompt: bi(
-    'Рядом с программой лежит файл `shipments.txt`: каждая его строка — одна отгрузка в виде «дата название количество». Программа открывает файл через `open`, и цикл `for line in f:` читает его строку за строкой. Допишите программу так, чтобы она посчитала, сколько раз отгружали каждый товар, и напечатала по строке на товар: название и число отгрузок через пробел, в порядке первого появления. Проверка запустит программу и на другом файле.',
+    'Рядом с программой лежит файл `shipments.txt`: каждая его строка описывает одну отгрузку в виде «дата название количество». Программа открывает файл через `open`, и цикл `for line in f:` читает его строку за строкой. Допишите программу так, чтобы она посчитала, сколько раз отгружали каждый товар, и напечатала по строке на товар: название и число отгрузок через пробел, в порядке первого появления. Проверка запустит программу и на другом файле.',
     'Next to the program lies the file `shipments.txt`: each of its lines is one shipment written as “date name quantity”. The program opens the file with `open`, and the loop `for line in f:` reads it line by line. Finish the program so that it counts how many times each item was shipped and prints one line per item: the name and the number of shipments separated by a space, in the order of first appearance. The check runs the program on another file as well.',
   ),
   starter: 'counts = {}\nwith open("shipments.txt") as f:\n    for line in f:\n        parts = line.split()\n        print(parts)\n',
@@ -363,7 +363,7 @@ export const EXAM_COUNTER: CsTask[] = [
     id: 'csintro-m08-exam-counter-letters',
     title: bi('Буквы, которых не хватает', 'The letters that are missing'),
     prompt: bi(
-      'Для вывески склада вырезают буквы из набора. Напишите функцию `missing(sign, kit)`, которая возвращает, сколько букв не хватает в строке `kit`, чтобы набрать строку `sign` (пробелы не считаются): для `"BRG STORE"` и `"BRGSTOR"` не хватает одной `E`, ответ 1. В модуле `collections` стандартной библиотеки есть класс `Counter`, который считает символы строки и умеет вычитать один счётчик из другого; найдите его в документации.',
+      'Для вывески склада вырезают буквы из набора. Напишите функцию `missing(sign, kit)`, которая возвращает, сколько букв не хватает в строке `kit`, чтобы набрать строку `sign` (пробелы не считаются): для `"BRG STORE"` и `"BRGSTOR"` не хватает одной `E`, ответ 1. В модуле `collections` стандартной библиотеки есть класс `Counter`, который считает символы строки и позволяет вычесть один счётчик из другого; найдите его в документации.',
       'Letters for the warehouse sign are cut from a kit. Write a function `missing(sign, kit)` that returns how many letters the string `kit` lacks to spell the string `sign` (spaces do not count): for `"BRG STORE"` and `"BRGSTOR"` one `E` is missing, so the answer is 1. The module `collections` of the standard library has a class `Counter` that counts the characters of a string and can subtract one counter from another; find it in the documentation.',
     ),
     starter: 'def missing(sign, kit):\n    ...\n\n\nprint(missing("BRG STORE", "BRGSTOR"))\n',

@@ -20,22 +20,22 @@ export const wolf: ModelDef = {
   difficulty: 2,
   minutes: 8,
   designNote: designNote(
-    'Вариант курса: голова из треугольника, уши сложены от макушки к боковому краю по линии, которая задаёт их наклон, а подбородок загнут вверх обоими слоями. Положение каждой линии подобрано на симуляторе курса, а форма проверена тестом складываемости.',
-    'A course variant: a head from a triangle, with the ears folded from the top of the head to the side edge along a line that sets their slant, and the chin folded up through both layers. Every line was placed on the course simulator, and the shape is checked by the fold test.',
+    'Голову складывают из треугольника. Уши отгибают по линии от макушки к боковому краю, и наклон этой линии задаёт их форму, а подбородок подгибают вверх сразу через оба слоя.',
+    'The head is folded from a triangle. The ears are folded along a line from the top of the head to the side edge, and the slant of that line sets their shape; the chin is folded up through both layers at once.',
     true,
   ),
   steps: [
     TRIANGLE,
     {
       do: [valley({ line: O1(P.paper(0.2744, 0.1683), P.paper(0.6307, 0.0297)), moving: BL }), valley({ line: O1(P.paper(0.8317, 0.7256), P.paper(0.9703, 0.3692)), moving: TR })],
-      say: bi('Сложите левый и правый углы вверх долиной: складка идёт от макушки к боковому краю, а углы ложатся выше макушки. Так получается голова с широко поставленными ушами.', 'Valley-fold the left and right corners up: the crease runs from the top of the head to the side edge, and the corners land above the top of the head. This gives a head with wide-set ears.'),
+      say: bi('Согните левый и правый углы вверх долиной по линиям, которые идут от макушки к боковым краям, так чтобы углы легли выше макушки. Так получается голова с широко поставленными ушами.', 'Valley-fold the left and right corners up along creases that run from the top of the head to the side edges, so that the corners land above the top of the head. This gives a head with wide-set ears.'),
       check: bi('Оба уха одинаковые и стоят симметрично относительно середины.', 'Both ears are the same and sit symmetrically about the middle.'),
-      mistakes: [{ do: [valley({ line: O1(P.paper(0.2744, 0.1683), P.paper(0.6307, 0.0297)), moving: BL })], why: bi('Сложено только одно ухо. Сложите второй угол так же, по зеркальной линии, иначе голова получится кривой.', 'Only one ear is folded. Fold the other corner the same way along the mirrored line, or the head will come out lopsided.') }],
+      mistakes: [{ do: [valley({ line: O1(P.paper(0.2744, 0.1683), P.paper(0.6307, 0.0297)), moving: BL })], why: bi('Согнуто только одно ухо. Согните второй угол так же, по зеркальной линии, иначе голова получится кривой.', 'Only one ear is folded. Fold the other corner the same way along the mirrored line, or the head will come out lopsided.') }],
     },
     {
       do: [valley({ line: O1(P.paper(0.9076, 0.0308), P.paper(0.9692, 0.0924)), moving: BR, layers: 'all' })],
-      say: bi('Загните подбородок вверх долиной сразу обоими слоями по горизонтальной линии. Получится подбородок.', 'Valley-fold the chin up through both layers at once along a horizontal line. This makes the chin.'),
-      check: bi('Внизу вместо острого угла ровный край, и оба слоя загнуты вместе.', 'Instead of a sharp corner there is a straight edge at the bottom, and both layers are folded together.'),
+      say: bi('Согните нижний угол головы вверх долиной по горизонтальной линии сразу через оба слоя, чтобы подбородок стал тупым.', 'Valley-fold the bottom corner of the head up along a horizontal line through both layers at once, so that the chin becomes blunt.'),
+      check: bi('Внизу вместо острого угла теперь ровный край, и оба слоя согнуты вместе.', 'Instead of a sharp corner there is a straight edge at the bottom, and both layers are folded together.'),
     },
   ],
   expect: { flat: { silhouette: [[0.7289, 0.5000], [0.2711, 0.5000], [0.2621, 0.7065], [0.0729, 0.5000], [0.2929, -0.0000], [0.4129, -0.1200], [0.5871, -0.1200], [0.7071, 0.0000], [0.9271, 0.5000], [0.7378, 0.7064]] } },

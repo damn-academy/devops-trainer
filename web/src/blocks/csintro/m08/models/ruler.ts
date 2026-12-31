@@ -56,7 +56,7 @@ export function rulerRun(p: Params, broken: ReadonlySet<string>): Frame<RState>[
   const base = { mode, a, b, step };
   if (mode === 'index') {
     const expr = `s[${a}]`;
-    fr.push({ id: 'r-0', focus: 'ruler', caption: fmt(bi('Строка `s` хранит код товара «{s}», в нём {n} символов. Метки линейки стоят между символами: 0 перед первым, {n} после последнего, а отрицательные метки считают от конца. Запись `{e}` просит символ, который стоит справа от метки {a}.', 'The string `s` holds the item code “{s}”, which has {n} characters. The ruler’s marks stand between characters: 0 before the first, {n} after the last, and negative marks count from the end. `{e}` asks for the character standing right of mark {a}.'), { s, n, e: expr, a: String(a) }), state: { ...base, picked: [], result: null, error: false, expr } });
+    fr.push({ id: 'r-0', focus: 'ruler', caption: fmt(bi('Строка `s` хранит код товара «{s}», в нём {n} символов. Метки линейки стоят между символами: метка 0 стоит перед первым символом, метка {n} — после последнего, а отрицательные метки отсчитываются от конца. Запись `{e}` просит символ, который стоит справа от метки {a}.', 'The string `s` holds the item code “{s}”, which has {n} characters. The ruler’s marks stand between characters: 0 before the first, {n} after the last, and negative marks count from the end. `{e}` asks for the character standing right of mark {a}.'), { s, n, e: expr, a: String(a) }), state: { ...base, picked: [], result: null, error: false, expr } });
     const i = a! < 0 ? a! + n : a!;
     if (i < 0 || i >= n) {
       fr.push({ id: 'r-1', focus: 'ruler', caption: fmt(bi('Справа от метки {a} символа нет: последний символ стоит перед меткой {n}. Python не может вернуть то, чего нет, и останавливает программу.', 'There is no character right of mark {a}: the last character stands before mark {n}. Python cannot return what is not there, and it stops the program.'), { a: String(a), n }), state: { ...base, picked: [], result: null, error: true, expr }, stop: { tool: 'IndexError: string index out of range', note: bi('Индекс должен быть от −len(s) до len(s) − 1. Срез с той же границей ошибки не даёт: его границы обрезаются по строке.', 'An index must lie from −len(s) to len(s) − 1. A slice with the same bound gives no error: its bounds are cut to the string.') } });
@@ -99,8 +99,8 @@ export const rulerScene: Scene<RState> = {
   id: 'csintro.ruler',
   title: bi('Линейка индексов', 'The index ruler'),
   summary: bi(
-    'В клетках стоят символы кода товара, а под ними линейка: метки стоят на границах между символами, сверху положительные, снизу отрицательные. Выбранные символы подсвечены, а справа внизу — значение выражения.',
-    'The cells hold the characters of an item code, and under them is a ruler: the marks stand on the boundaries between characters, positive ones above and negative ones below. The chosen characters are highlighted, and the value of the expression is at the bottom right.',
+    'В клетках стоят символы кода товара, а под ними лежит линейка. Её метки стоят на границах между символами: в верхнем ряду подписаны положительные номера, в нижнем — отрицательные. Символы, которые берёт выражение, подсвечены, а под линейкой выводится само выражение и его значение.',
+    'The cells hold the characters of an item code, and under them lies a ruler. Its marks stand on the boundaries between characters: the upper row shows the positive numbers and the lower row the negative ones. The characters the expression takes are highlighted, and the expression with its value is shown under the ruler.',
   ),
   legend: [{ cls: 'cs-pick', text: bi('символ, который берёт выражение', 'a character the expression takes') }],
   knobs: [
@@ -115,7 +115,7 @@ export const rulerScene: Scene<RState> = {
   asks: [
     {
       id: 'reverse',
-      prompt: bi('Обе границы не записаны, шаг −1: получился срез `s[::-1]`. Что он даст?', 'Both bounds are left out and the step is −1: the slice is `s[::-1]`. What will it give?'),
+      prompt: bi('Обе границы не записаны, а шаг равен −1, поэтому получился срез `s[::-1]`. Что он даст?', 'Both bounds are left out and the step is −1, so the slice is `s[::-1]`. What will it give?'),
       options: [
         { id: 'rev', text: bi('Строку задом наперёд: \'2400-GRB\'', 'The string backwards: \'2400-GRB\'') },
         { id: 'same', text: bi('Ту же строку \'BRG-0042\'', 'The same string \'BRG-0042\'') },
@@ -127,8 +127,8 @@ export const rulerScene: Scene<RState> = {
     },
   ],
   cards: {
-    ruler: { title: bi('Линейка меток', 'The ruler of marks'), what: bi('Метки стоят между символами. Индекс a берёт символ справа от метки a, срез a:b — все символы между метками a и b.', 'The marks stand between characters. An index a takes the character right of mark a, and a slice a:b takes all characters between marks a and b.'), who: bi('Python считает метки сам: 0 — перед первым символом, len(s) — после последнего, −1 — перед последним символом.', 'Python counts the marks itself: 0 is before the first character, len(s) after the last, −1 before the last character.'), whoLabel: bi('Кто ставит метки', 'Who sets the marks') },
-    result: { title: bi('Значение выражения', 'The value of the expression'), what: bi('Индекс даёт строку из одного символа, срез — новую строку из выбранных символов. Исходная строка не меняется.', 'An index gives a string of one character, a slice gives a new string of the chosen characters. The original string does not change.'), who: bi('Выражение в правом нижнем углу схемы.', 'The expression at the bottom right of the diagram.'), whoLabel: bi('Откуда', 'Where from') },
+    ruler: { title: bi('Линейка меток', 'The ruler of marks'), what: bi('Метки стоят между символами. Индекс a берёт символ справа от метки a, а срез a:b берёт все символы между метками a и b.', 'The marks stand between characters. An index a takes the character right of mark a, and a slice a:b takes all characters between marks a and b.'), who: bi('Python считает метки сам: 0 — перед первым символом, len(s) — после последнего, −1 — перед последним символом.', 'Python counts the marks itself: 0 is before the first character, len(s) after the last, −1 before the last character.'), whoLabel: bi('Кто ставит метки', 'Who sets the marks') },
+    result: { title: bi('Значение выражения', 'The value of the expression'), what: bi('Индекс даёт строку из одного символа, а срез даёт новую строку из выбранных символов. Исходная строка при этом не меняется.', 'An index gives a string of one character, and a slice gives a new string of the chosen characters. The original string does not change.'), who: bi('Значение вычисляет Python по выражению, записанному в строке под линейкой.', 'Python computes the value from the expression written in the line under the ruler.'), whoLabel: bi('Откуда оно берётся', 'Where it comes from') },
   },
   size: (narrow) => (narrow ? { w: 380, h: 250 } : { w: 860, h: 260 }),
   run: (p, broken) => rulerRun(p, broken),

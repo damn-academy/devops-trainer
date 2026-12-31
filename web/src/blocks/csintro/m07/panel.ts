@@ -21,8 +21,8 @@ export interface CanvasPanelProps {
 
 const T = {
   empty: bi('Холст пуст: программа ещё не запускалась или её черепаха ничего не нарисовала. Нажмите «Запустить».', 'The canvas is empty: the program has not run yet, or its turtle drew nothing. Press Run.'),
-  count: bi('Черепаха нарисовала отрезков: {n}.', 'The turtle drew {n} lines.'),
-  cut: bi('Рисунок обрезан: холст хранит не больше 40 000 отрезков.', 'The drawing is cut short: the canvas keeps at most 40,000 lines.'),
+  count: bi('Число отрезков, которые нарисовала черепаха: {n}.', 'The turtle drew {n} lines.'),
+  cut: bi('Рисунок обрезан, потому что холст хранит не больше 40 000 отрезков.', 'The drawing is cut short: the canvas keeps at most 40,000 lines.'),
   knob: bi('Глубина рекурсии (строка {name} = …)', 'Recursion depth (the line {name} = …)'),
   noLine: bi('В программе нет строки «{name} = …», и ручке нечего менять.', 'The program has no line “{name} = …”, so the slider has nothing to change.'),
   label: bi('Рисунок программы', 'The program’s drawing'),

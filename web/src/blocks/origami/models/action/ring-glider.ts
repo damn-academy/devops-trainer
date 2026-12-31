@@ -20,8 +20,8 @@ export const ringGlider: ModelDef = {
     sources: ['gilad-db'],
   },
   designNote: bi(
-    'Кольцевое крыло — известный принцип: тяжёлый передний край смещает центр тяжести вперёд, а лёгкий задний край работает как хвостовое оперение, поэтому кольцо летит устойчиво и не кувыркается. Такие планеры давно складывают в школах, в том числе по учебному занятию NASA JPL «The Ring Wing Glider». Наша последовательность рассчитана на лист A4 без клея: нижний край загибается к средней складке, а полученная полоса ещё раз поднимается вверх, так что передний край набирает четыре слоя на восьмой части высоты, а один конец полосы вставляется в карман другого. В базе Гилада Аарони (giladorigami.com) и в поиске мы нашли кольцевые планеры с диагональным первым сгибом и с клеем; совпадающей последовательности не нашлось.',
-    'The ring wing is a well-known principle: the heavy leading edge moves the centre of gravity forwards, while the light trailing edge works like a tail, so the ring flies steadily without tumbling. Such gliders have long been folded at schools, including in the NASA JPL lesson “The Ring Wing Glider”. Our sequence is worked out for an A4 sheet without glue: the bottom edge is folded to the centre crease and the resulting band is turned up once more, so the leading edge gains four layers over an eighth of the height, and one end of the strip slides into the pocket of the other. In the Gilad Aharoni database (giladorigami.com) and in the search we found ring gliders that start with a diagonal fold or use glue; no matching sequence turned up.',
+    'Кольцевое крыло давно известно: тяжёлый передний край смещает центр тяжести вперёд, а лёгкий задний край работает как хвостовое оперение, поэтому кольцо летит устойчиво и не кувыркается. Такие планеры давно складывают в школах, в том числе по учебному занятию NASA JPL «The Ring Wing Glider». Наша последовательность рассчитана на лист A4 без клея: нижний край сгибают к средней линии сгиба, а получившуюся полосу ещё раз поднимают вверх, так что передний край набирает четыре слоя на восьмой части высоты, а один конец полосы вставляется в карман другого. Перед публикацией модель сверили с базой моделей Гилада Аарони (giladorigami.com). В ней есть кольцевые планеры с диагональным первым сгибом и с клеем, а последовательности, совпадающей с нашей, в базе нет.',
+    'The ring wing is a well-known principle: the heavy leading edge moves the centre of gravity forwards, while the light trailing edge works like a tail, so the ring flies steadily without tumbling. Such gliders have long been folded at schools, including in the NASA JPL lesson “The Ring Wing Glider”. Our sequence is worked out for an A4 sheet without glue: the bottom edge is folded to the centre crease and the resulting band is turned up once more, so the leading edge gains four layers over an eighth of the height, and one end of the strip slides into the pocket of the other. Before publication the model was checked against Gilad Aharoni’s origami database (giladorigami.com). It lists ring gliders that start with a diagonal fold or use glue, but no sequence that matches ours.',
   ),
   catalog: { category: 'action', tags: ['glider', 'ring', 'flying', 'physics'], occasions: ['children', 'party'], sheets: 1, bases: [], techniques: ['origami.precrease', 'origami.valley', 'origami.lock', 'origami.paper-airplane-cg'] },
   paper: { shape: 'rect', ratio: Math.SQRT2, sizeCm: [21, 30], front: 'paper.sky', back: 'paper.navy', kinds: ['printer'] },
@@ -34,20 +34,20 @@ export const ringGlider: ModelDef = {
         'Положите лист горизонтально. Сложите его пополам вдоль, верхний край к нижнему, прогладьте и разверните.',
         'Lay the sheet landscape. Fold it in half lengthwise, top edge to bottom edge, crease and unfold.',
       ),
-      check: bi('Посередине листа вдоль длинной стороны идёт складка.', 'A crease runs along the middle of the sheet, parallel to the long edges.'),
+      check: bi('Посередине листа вдоль длинной стороны проходит намеченный сгиб.', 'A crease runs along the middle of the sheet, parallel to the long edges.'),
     },
     {
       do: [valley({ line: O3(L.edge('bottom'), L.crease('mid')), moving: P.corner('bl'), name: 'band' })],
       say: bi(
-        'Загните нижний край вверх, к средней складке, и хорошо прогладьте сгиб.',
+        'Загните нижний край вверх, к средней линии сгиба, и хорошо прогладьте сгиб.',
         'Fold the bottom edge up to the centre crease and crease well.',
       ),
-      check: bi('Внизу лежит двойная полоса шириной в четверть листа, и её край касается средней складки.', 'A double band a quarter of the sheet wide lies along the bottom, its edge touching the centre crease.'),
+      check: bi('Внизу лежит двойная полоса шириной в четверть листа, и её край касается средней линии сгиба.', 'A double band a quarter of the sheet wide lies along the bottom, its edge touching the centre crease.'),
     },
     {
       do: [valley({ line: O3(L.crease('band'), L.crease('mid')), moving: P.now(0.495, 0.2121), layers: 'all' })],
       say: bi(
-        'Поднимите нижний сгиб полосы вверх, к средней складке, так чтобы полоса сложилась ещё раз пополам. Передний край планера готов: он в четыре слоя и вдвое уже прежней полосы. Сверните лист в кольцо полосой внутрь и вставьте один конец полосы в карман между слоями другого конца примерно на 2\u00a0см. Возьмите кольцо за задний край, полосой вперёд, и плавно толкните его вперёд от плеча.',
+        'Сложите полосу ещё раз пополам: поднимите её нижний сгиб вверх, к средней линии сгиба. Теперь передний край планера готов: в нём четыре слоя, и он вдвое уже прежней полосы. Сверните лист в кольцо полосой внутрь и вставьте один конец полосы в карман между слоями другого конца примерно на 2\u00a0см. Возьмите кольцо за задний край, полосой вперёд, и плавно толкните его вперёд от плеча.',
         'Lift the bottom fold of the band up to the centre crease, so that the band is folded in half once more. The leading edge of the glider is ready: it has four layers and is half as wide as the band was. Curl the sheet into a ring with the band inside, and slide one end of the band about 2\u00a0cm into the pocket between the layers of the other end. Hold the ring by its back edge, band forwards, and push it smoothly forwards from your shoulder.',
       ),
       check: bi(
@@ -58,8 +58,8 @@ export const ringGlider: ModelDef = {
         {
           do: [valley({ line: L.crease('mid'), moving: P.now(0.495, 0.2121), layers: 'all' })],
           why: bi(
-            'Полосу подняли по средней складке, и лист сложился пополам целиком. Передний край стал слишком широким и лёгким по сравнению с хвостом, и кольцо будет падать: разверните сгиб и поднимите только полосу.',
-            'The band was lifted along the centre crease, so the whole sheet folded in half. The leading edge is now too wide and too light compared with the tail, and the ring will drop: unfold and lift only the band.',
+            'Полосу подняли по средней линии сгиба, и лист сложился пополам целиком. Передний край стал слишком широким и лёгким по сравнению с хвостом, и кольцо будет падать. Разверните лист и поднимите только полосу.',
+            'The band was lifted along the centre crease, so the whole sheet folded in half. The leading edge is now too wide and too light compared with the tail, and the ring will drop. Unfold the sheet and lift only the band.',
           ),
         },
       ],

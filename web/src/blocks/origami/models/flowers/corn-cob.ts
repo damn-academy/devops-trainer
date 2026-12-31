@@ -19,19 +19,19 @@ export const cornCob: ModelDef = {
   difficulty: 2,
   minutes: 12,
   designNote: bi(
-    'Кукурузный початок заменил бамбук. Бамбук в первом проходе был зелёной колонной квадратов, которую зритель принимал за лестницу: узлы стебля нужно выделить цветными поясками, а пояски, спрятанные под складками, в модели не видны. Початок узнаётся по жёлтой клетке зёрен и зелёной обёртке, и оба признака получаются на одном листе. Сетка из четырёх вертикальных и четырёх горизонтальных складок, намеченная в начале, после сборки «воздушного змея» ложится на клапаны косой клеткой и показывает ряды зёрен. Короткий конец змея остаётся зелёным, а две горные складки сужают его в острый лист обёртки; длинный конец притупляется складкой назад и становится верхушкой початка. Базу моделей Гилада Аарони (giladorigami.com) автоматически проверить не удалось, потому что сайт отклоняет запросы программ; последовательность собрана из стандартных приёмов (сетка, змей, сужение, смена цвета), и сверку по названию «Corn» нужно повторить вручную в браузере.',
-    'The ear of corn replaced the bamboo. In the first pass the bamboo was a green column of squares that viewers took for a staircase: the nodes of the stem have to be marked with coloured bands, and bands hidden under folds do not show in the model. A corn cob is recognised by its yellow grid of kernels and its green husk, and both features come from one sheet. A grid of four vertical and four horizontal creases made at the start falls across the flaps of the kite as a slanting lattice and shows the rows of kernels. The short end of the kite stays green, and two mountain folds narrow it into a pointed husk leaf; the long end is blunted with a fold behind and becomes the tip of the cob. The Gilad Aharoni database (giladorigami.com) could not be checked automatically, because the site refuses requests from programs; the sequence is built from standard moves (grid, kite, narrowing, colour change), and the comparison by the title «Corn» has to be repeated by hand in a browser.',
+    'Початок узнают по жёлтой клетке зёрен и зелёной обёртке, и оба признака получаются из одного листа. Сетка из четырёх вертикальных и четырёх горизонтальных сгибов, намеченная в начале, после сборки «воздушного змея» ложится на клапаны косой клеткой и показывает ряды зёрен. Короткий конец «змея» остаётся зелёным, а два сгиба горой сужают его в острый лист обёртки. Длинный конец притупляется сгибом назад и становится верхушкой початка. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'A corn cob is recognised by its yellow grid of kernels and its green husk, and both features come from one sheet. A grid of four vertical and four horizontal creases made at the start falls across the flaps of the kite as a slanting lattice and shows the rows of kernels. The short end of the kite stays green, and two mountain folds narrow it into a pointed husk leaf. The long end is blunted with a fold behind and becomes the tip of the cob. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   steps: [
     {
       do: [crease([0.2, -1], [0.2, 2]), crease([0.4, -1], [0.4, 2]), crease([0.6, -1], [0.6, 2]), crease([0.8, -1], [0.8, 2])],
-      say: bi('Положите квадрат зелёной стороной вверх. Наметьте четыре вертикальные складки, которые делят лист на пять равных полос: сложите и разверните по каждой линии.', 'Lay the square green side up. Make four vertical creases that divide the sheet into five equal strips: fold and unfold along each line.'),
+      say: bi('Положите квадрат зелёной стороной вверх. Наметьте четыре вертикальных сгиба, которые делят лист на пять равных полос: сложите лист по каждой линии и разверните.', 'Lay the square green side up. Make four vertical creases that divide the sheet into five equal strips: fold and unfold along each line.'),
       check: bi('На листе видны четыре вертикальные линии на равном расстоянии друг от друга.', 'Four evenly spaced vertical lines show on the sheet.'),
     },
     {
       do: [crease([-1, 0.2], [2, 0.2]), crease([-1, 0.4], [2, 0.4]), crease([-1, 0.6], [2, 0.6]), crease([-1, 0.8], [2, 0.8])],
-      say: bi('Так же наметьте четыре горизонтальные складки.', 'Make four horizontal creases in the same way.'),
-      check: bi('Лист расчерчен на клетку пять на пять: это будущие ряды зёрен.', 'The sheet is ruled into a five-by-five grid: these are the future rows of kernels.'),
+      say: bi('Так же наметьте четыре горизонтальных сгиба.', 'Make four horizontal creases in the same way.'),
+      check: bi('Лист расчерчен на клетку пять на пять, и из этих клеток получатся ряды зёрен.', 'The sheet is ruled into a five-by-five grid: these are the future rows of kernels.'),
     },
     {
       do: [foldUnfold({ line: O2(P.corner('br'), P.corner('tl')), moving: P.corner('br'), as: 'valley' })],
@@ -43,7 +43,7 @@ export const cornCob: ModelDef = {
         valley({ line: O3(L.edge('bottom'), L.diag('a'), 0), moving: P.corner('br') }),
         valley({ line: O3(L.edge('left'), L.diag('a'), 0), moving: P.corner('tl') }),
       ],
-      say: bi('Загните нижнюю и левую стороны к диагональной складке так, чтобы они легли на неё вплотную.', 'Fold the bottom and the left edge to the diagonal crease so that they lie right along it.'),
+      say: bi('Загните нижнюю и левую стороны к диагональной линии сгиба так, чтобы они легли на неё вплотную.', 'Fold the bottom and the left edge to the diagonal crease so that they lie right along it.'),
       check: bi('Получился «воздушный змей»: жёлтые клапаны в косую клетку закрывают длинный конец, а короткий конец в правом верхнем углу остался зелёным.', 'You have a kite: yellow flaps with a slanting lattice cover the long end, while the short end at the top right stays green.'),
     },
     {
@@ -63,7 +63,7 @@ export const cornCob: ModelDef = {
     {
       do: [rotate({ deg: 225 })],
       say: bi('Поверните модель так, чтобы зелёный лист оказался внизу.', 'Rotate the model so that the green leaf is at the bottom.'),
-      check: bi('Початок стоит, как на картинке результата: жёлтые зёрна сверху и зелёная обёртка снизу.', 'The cob stands as in the result picture: yellow kernels above and the green husk below.'),
+      check: bi('Початок стоит, как на рисунке готовой модели: жёлтые зёрна сверху и зелёная обёртка снизу.', 'The cob stands as in the picture of the finished model: yellow kernels above and the green husk below.'),
     },
   ],
   final: { view: { yaw: 0, pitch: 15 } },

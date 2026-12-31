@@ -25,7 +25,7 @@ export const triangleBox: ModelDef = {
   ),
   origin: { kind: 'course', note: bi('Модель придумана для курса как трёхсторонний вариант масу.', 'Designed for the course as a three-sided version of the masu.'), sources: ['gilad-db'] },
   designNote: bi(
-    'Идея масу перенесена с квадрата на правильный шестиугольник. Если загнуть к центру три вершины через одну, получается равносторонний треугольник, а три клапана сходятся в центре, как четыре клапана у «блинчика». Стенки отмечаются складками на половине расстояния от края до центра, поэтому высота стенки равна половине радиуса вписанной окружности, а клапаны, загнутые через стенки, доходят до центра дна и запирают коробку. Поиск по сети показал треугольные коробки других конструкций, например на странице Эрика Демейна, но коробки из шестиугольника по схеме масу среди найденных описаний нет.',
+    'Идея масу перенесена с квадрата на правильный шестиугольник. Если загнуть к центру три вершины через одну, получается равносторонний треугольник, а три клапана сходятся в центре, как четыре клапана у «блинчика». Стенки размечаются сгибами на половине расстояния от края до центра, поэтому высота стенки равна половине радиуса вписанной окружности, а клапаны, загнутые через стенки, доходят до центра дна и запирают коробку. Поиск по сети показал треугольные коробки других конструкций, например на странице Эрика Демейна, но коробки из шестиугольника по схеме масу среди найденных описаний нет.',
     'The masu idea is moved from the square to the regular hexagon. Folding every other vertex to the centre gives an equilateral triangle, and three flaps meet at the centre like the four flaps of the blintz. The walls are marked by creases halfway from the edge to the centre, so the wall height is half the radius of the inscribed circle, and the flaps folded over the walls reach the centre of the bottom and lock the box. A web search showed triangular boxes of other constructions, for example on Erik Demaine’s page, but none of the descriptions found is a masu-style box from a hexagon.',
   ),
   catalog: { category: 'boxes', tags: ['box', 'gift', 'hexagon'], occasions: ['gift-wrap', 'birthday', 'table'], sheets: 1, bases: [], techniques: ['origami.valley', 'origami.precrease', 'origami.masu'] },
@@ -39,10 +39,10 @@ export const triangleBox: ModelDef = {
         foldUnfold({ line: O1(v[1], v[4]), moving: v[0], name: 'd14' }),
       ],
       say: bi(
-        'Положите шестиугольник белой стороной вверх. Сложите его пополам по линии между двумя противоположными вершинами и разверните, затем так же по линии между соседней парой вершин. Точка, где пересекаются складки, — центр листа.',
+        'Положите шестиугольник белой стороной вверх. Сложите его пополам по линии между двумя противоположными вершинами и разверните, затем так же по линии между соседней парой вершин. Точка, где пересекаются линии сгиба, будет центром листа.',
         'Lay the hexagon white side up. Fold it in half along the line between two opposite vertices and unfold, then do the same along the line between the next pair of vertices. The point where the creases cross is the centre of the sheet.',
       ),
-      check: bi('Две складки пересекаются в центре под углом 60°.', 'Two creases cross at the centre at an angle of 60°.'),
+      check: bi('Две линии сгиба пересекаются в центре под углом 60°.', 'Two creases cross at the centre at an angle of 60°.'),
     },
     {
       do: [
@@ -72,11 +72,11 @@ export const triangleBox: ModelDef = {
         foldUnfold({ line: O2(P.on(L.through(v[4], v[0]), 0.5), C), moving: P.on(L.through(v[4], v[0]), 0.5), layers: 'all', name: 'wall-c' }),
       ],
       say: bi(
-        'Сложите каждую сторону треугольника к центру через все слои и разверните. Эти складки отмечают стенки. Затем раскройте три клапана, поднимите стенки по складкам, дайте углам сложиться внутрь по диагоналям и заверните каждый клапан через стенку внутрь, до центра дна.',
+        'Сложите каждую сторону треугольника к центру через все слои и разверните. Эти линии сгиба отмечают стенки. Затем раскройте три клапана, поднимите стенки по линиям сгиба, дайте углам сложиться внутрь по диагоналям и заверните каждый клапан через стенку внутрь, до центра дна.',
         'Fold each side of the triangle to the centre through all the layers and unfold. These creases mark the walls. Then open the three flaps, raise the walls along the creases, let the corners fold inwards along their diagonals, and wrap each flap over its wall into the box, down to the centre of the bottom.',
       ),
       check: bi(
-        'Внутри треугольника видны три складки, параллельные его сторонам, а собранная коробка стоит на треугольном дне с тремя одинаковыми стенками.',
+        'Внутри треугольника видны три линии сгиба, параллельные его сторонам, а собранная коробка стоит на треугольном дне с тремя одинаковыми стенками.',
         'Three creases parallel to the sides show inside the triangle, and the assembled box stands on a triangular bottom with three equal walls.',
       ),
     },

@@ -22,16 +22,16 @@ export const starFlower: ModelDef = {
     {
       do: [foldUnfold({ line: O2(P.corner('bl'), P.corner('tl')), moving: P.corner('bl'), as: 'valley' })],
       say: bi('Сложите квадрат пополам по горизонтали и разверните.', 'Fold the square in half horizontally and unfold.'),
-      check: bi('Посередине листа видна горизонтальная складка.', 'A horizontal crease runs across the middle of the sheet.'),
+      check: bi('Посередине листа видна горизонтальная линия сгиба.', 'A horizontal crease runs across the middle of the sheet.'),
     },
     {
       do: [foldUnfold({ line: O2(P.corner('bl'), P.corner('br')), moving: P.corner('bl'), as: 'valley' })],
-      say: bi('Сложите квадрат пополам по вертикали и разверните: складки пересекаются в центре листа.', 'Fold the square in half vertically and unfold: the creases cross at the centre of the sheet.'),
-      check: bi('Две складки делят лист на четыре равных квадрата.', 'Two creases divide the sheet into four equal squares.'),
+      say: bi('Сложите квадрат пополам по вертикали и разверните: линии сгиба пересекутся в центре листа.', 'Fold the square in half vertically and unfold: the creases cross at the centre of the sheet.'),
+      check: bi('Две линии сгиба делят лист на четыре равных квадрата.', 'Two creases divide the sheet into four equal squares.'),
     },
     {
       do: [valley({ line: O2(P.corner('bl'), P.center()), moving: P.corner('bl') }), valley({ line: O2(P.corner('br'), P.center()), moving: P.corner('br') }), valley({ line: O2(P.corner('tr'), P.center()), moving: P.corner('tr') }), valley({ line: O2(P.corner('tl'), P.center()), moving: P.corner('tl') })],
-      say: bi('Загните все четыре угла к центру: получится форма «блинчик».', 'Fold all four corners to the centre: this is the blintz base.'),
+      say: bi('Загните все четыре угла к центру: получится базовая форма «блинчик».', 'Fold all four corners to the centre: this is the blintz base.'),
       check: bi('Углы сошлись в центре без зазоров и наложений, модель стала ромбом.', 'The corners meet at the centre without gaps or overlaps, and the model is now a diamond.'),
     },
     {
@@ -42,7 +42,7 @@ export const starFlower: ModelDef = {
     {
       do: [turnOver({ axis: 'vertical' })],
       say: bi('Переверните модель на другую сторону.', 'Turn the model over.'),
-      check: bi('Модель лежит обратной стороной вверх, складки предыдущих шагов теперь сзади.', 'The model lies with its other side up, and the folds of the previous steps are now at the back.'),
+      check: bi('Модель лежит обратной стороной вверх, и клапаны, сложенные на прежних шагах, оказались сзади.', 'The model lies with its other side up, and the flaps folded in the previous steps are now at the back.'),
     },
   ],
   final: { view: { yaw: 0, pitch: 15 } },

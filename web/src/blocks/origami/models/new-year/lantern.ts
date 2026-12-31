@@ -30,7 +30,7 @@ export const lantern: ModelDef = {
   id: 'origami.model.lantern',
   title: bi('Фонарик', 'Paper lantern'),
   blurb: bi('Красный бумажный фонарик с прорезями: полоски между прорезями выгибаются наружу, как рёбра настоящего фонаря.', 'A red paper lantern with slits: the strips between the slits bow outwards like the ribs of a real lantern.'),
-  origin: { kind: 'course', note: bi('Модель курса по мотивам детского фонарика с прорезями, который складывают к Новому году.', 'A course model after the children’s slit lantern made for New Year.'), sources: [] },
+  origin: { kind: 'course', note: bi('Модель придумана для курса по мотивам детского фонарика с прорезями, который складывают к Новому году.', 'A course model after the children’s slit lantern made for New Year.'), sources: [] },
   catalog: {
     category: 'new-year',
     tags: ['lantern', 'decoration', 'garland'],
@@ -42,7 +42,7 @@ export const lantern: ModelDef = {
   paper: { shape: 'rect', ratio: 1.6667, sizeCm: [20, 12], front: 'paper.red', back: 'paper.white', kinds: ['kami', 'printer'], cuts: true, start: 'colour-up' },
   difficulty: 1,
   minutes: 8,
-  designNote: bi('Фонарик сложен из прямоугольника: от него отрезается полоска для ручки, лист складывается пополам вдоль, от сгиба через оба слоя делаются восемь прорезей, не доходящих до краёв, и лист разворачивается. Потом его сворачивают в трубку красной стороной наружу, склеивают края и слегка сжимают сверху, чтобы полоски выгнулись наружу. Так делают детский фонарик с надрезами; ход общий и встречается во многих сборниках поделок. Перед выпуском проверена база моделей Гилада Аарони (giladorigami.com): в ней есть фонарик Йенса-Хельге Дамена, сложенный без надрезов, так что совпадения с ним нет. База даёт названия и источники, а не схемы, поэтому совпадение сверялось по названиям, авторам и материалу (31.12.2026).', 'The lantern is folded from a rectangle: a strip is cut off for the handle, the sheet is folded in half lengthwise, eight slits that stop short of the edges are cut from the fold through both layers, and the sheet is unfolded. Then it is rolled into a tube with the red side out, the edges are glued, and the tube is pressed gently from the top so that the strips bow outwards. This is the children’s slit lantern; the method is common and appears in many craft books. Before release the Gilad Aharoni database (giladorigami.com) was checked: it lists a lantern by Jens-Helge Dahmen folded without slits, so there is no match with it. The database gives titles and sources rather than diagrams, so the comparison was made by title, designer and paper (31.12.2026).'),
+  designNote: bi('Фонарик сложен из прямоугольника: от него отрезается полоска для ручки, лист складывается пополам вдоль, от сгиба через оба слоя делаются восемь прорезей, не доходящих до краёв, и лист разворачивается. Потом его сворачивают в трубку красной стороной наружу, склеивают края и слегка сжимают сверху, чтобы полоски выгнулись наружу. Так делают детский фонарик с надрезами; этот способ общеизвестен и встречается во многих сборниках поделок. Перед публикацией модель сверили с базой моделей Гилада Аарони (giladorigami.com): в ней есть фонарик Йенса-Хельге Дамена, сложенный без надрезов, так что совпадения с ним нет.', 'The lantern is folded from a rectangle: a strip is cut off for the handle, the sheet is folded in half lengthwise, eight slits that stop short of the edges are cut from the fold through both layers, and the sheet is unfolded. Then it is rolled into a tube with the red side out, the edges are glued, and the tube is pressed gently from the top so that the strips bow outwards. This is the children’s slit lantern; the method is common and appears in many craft books. Before publication the model was checked against Gilad Aharoni’s origami database (giladorigami.com): it lists a lantern by Jens-Helge Dahmen folded without slits, so there is no match with it.'),
   steps: [
     {
       do: [cut({ line: O1(P.paper(0.9, 0), P.paper(0.9, 0.3)), keep: P.paper(0.4, 0.3) })],
@@ -52,7 +52,7 @@ export const lantern: ModelDef = {
     {
       do: [valley({ line: O1(P.paper(0, 0.3), P.paper(0.9, 0.3)), moving: P.paper(0.4, 0), layers: 'all' })],
       say: bi('Сложите лист пополам вдоль, подняв нижний край к верхнему.', 'Fold the sheet in half lengthwise, bringing the bottom edge up to the top one.'),
-      check: bi('Получилась длинная полоска в два слоя: сгиб внизу, а оба края листа сверху.', 'The result is a long strip of two layers: the fold is at the bottom and both edges of the sheet are at the top.'),
+      check: bi('Получилась длинная полоска в два слоя, у которой сгиб внизу, а оба края листа сверху.', 'The result is a long strip of two layers: the fold is at the bottom and both edges of the sheet are at the top.'),
     },
     {
       do: SLITS.map((x) => cut({ from: P.now(x, 0.25), to: P.now(x, 0.5) })),

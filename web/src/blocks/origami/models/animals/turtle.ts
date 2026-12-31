@@ -28,8 +28,8 @@ export const turtle: ModelDef = {
   difficulty: 2,
   minutes: 12,
   designNote: designNote2(
-    'Модель придумана для курса во втором проходе, когда в категории не хватало животных целиком. Из базовой формы «водяная бомбочка» передние и задние клапаны подняты к вершине, как в начале надувного шарика, и получается ромб с четырьмя остриями у вершины. Острия отогнуты наружу: передние стали широкими ластами, задние короткими лапами, а вершина базовой формы и нижний угол ромба остались головой и хвостом. Каждая линия проверена тестом складываемости на движке курса.',
-    'Designed for the course in the second pass, when the category lacked whole animals. From the waterbomb base the front and back flaps are lifted to the point, as at the start of the waterbomb balloon, which gives a diamond with four tips at the top. The tips are folded out: the front ones become broad flippers and the back ones short legs, while the point of the base and the bottom corner of the diamond stay as the head and the tail. Every line is checked by the fold test on the course engine.',
+    'Модель придумана для курса во втором проходе, когда в категории не хватало животных целиком. Из базовой формы «водяная бомбочка» передние и задние клапаны подняты к вершине, как в начале надувного шарика, и получается ромб с четырьмя остриями у вершины. Острия отогнуты наружу: передние стали широкими ластами, задние короткими лапами, а вершина базовой формы и нижний угол ромба остались головой и хвостом. В объёме панцирь выгнут куполом, ласты опускаются по его краям, а брюшко с задними лапами остаётся плоским. Каждая линия проверена тестом складываемости на движке курса.',
+    'Designed for the course in the second pass, when the category lacked whole animals. From the waterbomb base the front and back flaps are lifted to the point, as at the start of the waterbomb balloon, which gives a diamond with four tips at the top. The tips are folded out: the front ones become broad flippers and the back ones short legs, while the point of the base and the bottom corner of the diamond stay as the head and the tail. In 3D the shell rises into a dome, the flippers slope down along its edges, and the belly with the hind legs stays flat. Every line is checked by the fold test on the course engine.',
   ),
   steps: [
     use('origami.base.waterbomb'),
@@ -60,9 +60,10 @@ export const turtle: ModelDef = {
     },
     {
       do: [mountain({ line: LEG_R, moving: P.now(0.26, 0.72), layers: { bottom: 1 } })],
-      say: bi('Так же отогните назад острие правого заднего клапана: получится правая задняя лапа. Вершина базовой формы остаётся головой, а нижний угол ромба становится хвостом.', 'In the same way, fold the tip of the right back flap behind to make the right hind leg. The point of the base stays as the head, and the bottom corner of the diamond becomes the tail.'),
+      say: bi('Так же отогните назад острие правого заднего клапана: получится правая задняя лапа. Вершина базовой формы остаётся головой, а нижний угол ромба становится хвостом. Затем положите черепаху брюшком на стол и слегка сожмите ромб с боков, чтобы панцирь выгнулся куполом.', 'In the same way, fold the tip of the right back flap behind to make the right hind leg. The point of the base stays as the head, and the bottom corner of the diamond becomes the tail. Then lay the turtle on its belly and press the diamond gently from the sides so that the shell rises into a dome.'),
       check: bi('У черепахи голова сверху, по два выступа с каждой стороны и хвост снизу.', 'The turtle has its head at the top, two projections on each side and the tail at the bottom.'),
     },
   ],
+  final: { shaping: [{ kind: 'puff', height: 0.6, dent: 0, under: 0 }], view: { yaw: 0, pitch: 50 } },
   expect: { flat: { silhouette: [[0.398, 0.602], [0.25, 0.75], [0.102, 0.602], [-0.1005, 0.549], [0.0127, 0.4828], [-0.0805, 0.3303], [0.1211, 0.3789], [0.25, 0.25], [0.3795, 0.3795], [0.565, 0.3215], [0.4829, 0.4783], [0.5946, 0.5302]] } },
 };

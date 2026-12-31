@@ -8,7 +8,7 @@ import { P, L } from '../../../../engine/fold/refs';
 export const cypress: ModelDef = {
   id: 'origami.model.cypress',
   title: bi('Кипарис', 'Cypress'),
-  blurb: bi('Узкое высокое дерево: длинный ромб с подрезанным основанием.', 'A tall narrow tree: a long diamond with a trimmed base.'),
+  blurb: bi('Узкое высокое дерево, сложенное из длинного ромба с подогнутым основанием.', 'A tall narrow tree folded from a long diamond with its base folded up.'),
   origin: { kind: 'course', note: bi('Модель придумана для курса damn.academy.', 'Designed for the damn.academy course.'), sources: [] },
   catalog: {
     category: 'flowers', tags: ['tree'], occasions: ['children'],
@@ -17,21 +17,21 @@ export const cypress: ModelDef = {
   paper: { shape: 'square', sizeCm: [15, 25], front: 'paper.dark-green', back: 'paper.brown', kinds: ['kami'] },
   difficulty: 1,
   minutes: 6,
-  designNote: bi('Длинный ромб из «змея» с подогнутым кончиком сам читается как кипарис.', 'A long diamond from a kite with one tip folded under reads as a cypress on its own.'),
+  designNote: bi('Длинный ромб, сложенный из «воздушного змея», с подогнутым нижним кончиком уже похож на кипарис, и других приёмов модели не нужно.', 'A long diamond folded from the kite base, with its bottom tip folded up, already looks like a cypress, and the model needs no other techniques.'),
   steps: [
     {
       do: [foldUnfold({ line: O2(P.corner('br'), P.corner('tl')), moving: P.corner('br'), as: 'valley' })],
-      say: bi('Сложите квадрат пополам по диагонали от левого нижнего угла к правому верхнему и разверните: эта складка станет осью модели.', 'Fold the square in half along the diagonal from the bottom left corner to the top right one, then unfold: this crease becomes the axis of the model.'),
-      check: bi('Посередине листа видна одна диагональная складка, лист снова лежит плоско.', 'One diagonal crease runs across the sheet, and the sheet lies flat again.'),
+      say: bi('Сложите квадрат пополам по диагонали от левого нижнего угла к правому верхнему и разверните: эта линия сгиба станет осью модели.', 'Fold the square in half along the diagonal from the bottom left corner to the top right one, then unfold: this crease becomes the axis of the model.'),
+      check: bi('Через середину листа проходит диагональная линия сгиба, а сам лист снова лежит плоско.', 'One diagonal crease runs across the sheet, and the sheet lies flat again.'),
     },
     {
       do: [valley({ line: O3(L.edge('bottom'), L.diag('a'), 0), moving: P.corner('br') }), valley({ line: O3(L.edge('left'), L.diag('a'), 0), moving: P.corner('tl') })],
-      say: bi('Совместите нижний и левый края с осевой складкой, сгибая их от левого нижнего угла: получится «воздушный змей».', 'Fold the bottom and left edges onto the axis crease, folding from the bottom left corner: this gives the kite base.'),
-      check: bi('Края встретились на оси без зазора, у фигуры острый угол внизу слева и тупой вверху справа.', 'The edges meet on the axis without a gap; the shape has a sharp corner at the bottom left and a blunt one at the top right.'),
+      say: bi('Согните нижний и левый края к осевой линии так, чтобы оба сгиба начинались в левом нижнем углу: получится базовая форма «воздушный змей».', 'Fold the bottom and left edges onto the axis crease, folding from the bottom left corner: this gives the kite base.'),
+      check: bi('Края встретились на оси без зазора, и у фигуры получился острый угол внизу слева и тупой угол вверху справа.', 'The edges meet on the axis without a gap; the shape has a sharp corner at the bottom left and a blunt one at the top right.'),
     },
     {
       do: [valley({ line: O3(L.through(P.mid('top'), P.corner('tr')), L.diag('a'), 0), moving: P.mid('top') }), valley({ line: O3(L.through(P.mid('right'), P.corner('tr')), L.diag('a'), 0), moving: P.mid('right') })],
-      say: bi('Совместите с осью и верхние края у тупого угла: «змей» превратится в длинный ромб.', 'Fold the edges at the blunt corner onto the axis as well: the kite turns into a long diamond.'),
+      say: bi('Так же согните к оси два края у тупого угла: «воздушный змей» превратится в длинный ромб.', 'Fold the edges at the blunt corner onto the axis as well: the kite turns into a long diamond.'),
       check: bi('Оба конца ромба острые, а все четыре клапана сходятся на оси.', 'Both ends of the diamond are sharp, and all four flaps meet on the axis.'),
     },
     {
@@ -42,12 +42,12 @@ export const cypress: ModelDef = {
     {
       do: [turnOver({ axis: 'vertical' })],
       say: bi('Переверните модель на другую сторону.', 'Turn the model over.'),
-      check: bi('Модель лежит обратной стороной вверх, складки предыдущих шагов теперь сзади.', 'The model lies with its other side up, and the folds of the previous steps are now at the back.'),
+      check: bi('Модель лежит обратной стороной вверх, и клапаны, сложенные на прежних шагах, оказались сзади.', 'The model lies with its other side up, and the flaps folded in the previous steps are now at the back.'),
     },
     {
       do: [rotate({ deg: -45 })],
       say: bi('Поверните модель так, чтобы ось стояла вертикально.', 'Rotate the model so that the axis stands vertically.'),
-      check: bi('Модель стоит так, как на картинке результата.', 'The model stands as in the result picture.'),
+      check: bi('Теперь модель повёрнута так же, как на рисунке готовой модели.', 'The model is now turned the same way as in the picture of the finished model.'),
     },
   ],
   final: { view: { yaw: 0, pitch: 15 } },

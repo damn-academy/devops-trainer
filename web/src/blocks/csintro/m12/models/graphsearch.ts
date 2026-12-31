@@ -74,9 +74,9 @@ const T = {
   reset: bi('Заново', 'Reset'),
   mine: bi('Мой алгоритм', 'My algorithm'),
   mineBusy: bi('Запускаю вашу функцию на этом же графе…', 'Running your function on this same graph…'),
-  mineNoFn: bi('В редакторе нет функции `{fn}`: панель запускает именно её.', 'The editor has no function `{fn}`: the panel runs exactly that one.'),
+  mineNoFn: bi('В редакторе нет функции `{fn}`: панель запускает функцию с этим именем.', 'The editor has no function `{fn}`: the panel runs the function with this name.'),
   mineErr: bi('Ваша функция завершилась ошибкой: {e}', 'Your function ended with an error: {e}'),
-  mineDone: bi('Ваша функция прочитала соседей {n} вершин; ниже они раскрываются в том же порядке. Её ответ: {r}.', 'Your function read the neighbours of {n} vertices; below they are expanded in the same order. Its answer: {r}.'),
+  mineDone: bi('Ваша функция прочитала соседей {n} вершин; ниже они раскрываются в том же порядке. Функция вернула такой ответ: {r}.', 'Your function read the neighbours of {n} vertices; below they are expanded in the same order. The function returned: {r}.'),
   edge: bi('Перегон', 'Stretch'),
   close: bi('Закрыть перегон', 'Close the stretch'),
   open: bi('Открыть перегон', 'Open the stretch'),
@@ -84,10 +84,10 @@ const T = {
   plus: bi('На минуту больше', 'One minute more'),
   counter: bi('Раскрыто вершин: {n}', 'Vertices expanded: {n}'),
   empty: bi('пусто', 'empty'),
-  begin: bi('Нажмите «Шаг» или «Пуск»: поиск начнёт со стартовой вершины, которая лежит во фронтире одна.', 'Press Step or Play: the search starts from the start vertex, which lies in the frontier alone.'),
-  gridHelp: bi('Поле: стрелки двигают рамку, пробел ставит или убирает стену, S ставит старт, G ставит цель. Щелчок по клетке тоже ставит или убирает стену.', 'The grid: the arrows move the frame, Space puts or removes a wall, S sets the start, G sets the goal. A click on a cell also puts or removes a wall.'),
+  begin: bi('Нажмите «Шаг» или «Пуск»: поиск начнёт со стартовой вершины, которая пока одна лежит на фронте поиска.', 'Press Step or Play: the search starts from the start vertex, which lies in the frontier alone.'),
+  gridHelp: bi('На поле стрелки двигают рамку, пробел ставит или убирает стену, S ставит старт, G ставит цель. Щелчок по клетке тоже ставит или убирает стену.', 'On the grid the arrows move the frame, Space puts or removes a wall, S sets the start, G sets the goal. A click on a cell also puts or removes a wall.'),
   minutes: bi('{w} мин', '{w} min'),
-  legend: bi('Пунктирное кольцо — вершина во фронтире, двойное — вершина, которую раскрывают сейчас, закрашенная с галочкой — раскрытая. Число под вершиной — найденное расстояние; зачёркнутые числа — прежние, худшие расстояния.', 'A dashed ring is a vertex in the frontier, a double ring the vertex being expanded now, a filled one with a tick an expanded one. The number under a vertex is the distance found; struck-through numbers are earlier, worse distances.'),
+  legend: bi('Пунктирное кольцо отмечает вершину на фронте поиска, двойное кольцо отмечает вершину, которую раскрывают сейчас, а закрашенная вершина с галочкой уже раскрыта. Число под вершиной показывает найденное расстояние, а зачёркнутые числа показывают прежние, худшие расстояния.', 'A dashed ring marks a vertex in the frontier, a double ring marks the vertex being expanded now, and a filled vertex with a tick has already been expanded. The number under a vertex is the distance found, and struck-through numbers are earlier, worse distances.'),
 };
 
 const nameOf = (g: Graph, id: string) => {
@@ -101,15 +101,15 @@ function describeEv(g: Graph, run: SearchRun, k: number, algo: Algo, weighted: b
   const N = (v: string) => nameOf(g, v);
   const unit = (d: number) => (weighted ? t(fmt(T.minutes, { w: Math.round(d * 10) / 10 })) : String(d));
   switch (e.kind) {
-    case 'start': return t(fmt(bi('Стартовая вершина {v} легла во фронтир с расстоянием 0.', 'The start vertex {v} went into the frontier with distance 0.'), { v: N(e.v) }));
+    case 'start': return t(fmt(bi('Стартовая вершина {v} попала на фронт поиска с расстоянием 0.', 'The start vertex {v} went into the frontier with distance 0.'), { v: N(e.v) }));
     case 'take': return t(fmt(algo === 'bfs' || algo === 'dfs'
-      ? bi('Из фронтира взята вершина {v}: её соседи сейчас будут просмотрены.', 'Vertex {v} was taken from the frontier: its neighbours will now be looked at.')
-      : bi('Из фронтира взята вершина {v} с наименьшим приоритетом; её расстояние {d} теперь окончательное.', 'Vertex {v} with the smallest priority was taken from the frontier; its distance {d} is now final.'), { v: N(e.v), d: unit(e.d) }));
-    case 'push': return t(fmt(bi('Соседа {v} впервые увидели из {f} и положили во фронтир с расстоянием {d}.', 'Neighbour {v} was seen for the first time from {f} and put into the frontier with distance {d}.'), { v: N(e.v), f: N(e.from), d: unit(e.d) }));
-    case 'improve': return t(fmt(bi('Через {f} до {v} ближе: {d} вместо {o}. Старое расстояние зачёркнуто.', 'Through {f}, {v} is closer: {d} instead of {o}. The old distance is struck through.'), { v: N(e.v), f: N(e.from), d: unit(e.d), o: unit(e.old) }));
-    case 'skip': return t(fmt(bi('Вершина {v} уже раскрыта, поэтому её старую запись во фронтире пропустили.', 'Vertex {v} has already been expanded, so its old entry in the frontier was skipped.'), { v: N(e.v) }));
-    case 'found': return t(fmt(bi('Цель найдена. Путь: {p}; длина {d}. Раскрыто вершин: {n}.', 'The goal is found. Path: {p}; length {d}. Vertices expanded: {n}.'), { p: e.path.map(N).join(' → '), d: unit(e.d), n: run.expanded.length }));
-    case 'none': return t(bi('Фронтир опустел, а цель так и не встретилась: до неё нет пути.', 'The frontier is empty, and the goal never appeared: there is no path to it.'));
+      ? bi('Поиск забрал с фронта вершину {v} и сейчас просмотрит её соседей.', 'Vertex {v} was taken from the frontier: its neighbours will now be looked at.')
+      : bi('Поиск забрал с фронта вершину {v} с наименьшим приоритетом, и её расстояние {d} теперь окончательное.', 'Vertex {v} with the smallest priority was taken from the frontier; its distance {d} is now final.'), { v: N(e.v), d: unit(e.d) }));
+    case 'push': return t(fmt(bi('Соседа {v} впервые увидели из {f} и добавили на фронт поиска с расстоянием {d}.', 'Neighbour {v} was seen for the first time from {f} and put into the frontier with distance {d}.'), { v: N(e.v), f: N(e.from), d: unit(e.d) }));
+    case 'improve': return t(fmt(bi('Путь до вершины {v} через {f} оказался короче: {d} вместо {o}. Старое расстояние зачёркнуто.', 'Through {f}, {v} is closer: {d} instead of {o}. The old distance is struck through.'), { v: N(e.v), f: N(e.from), d: unit(e.d), o: unit(e.old) }));
+    case 'skip': return t(fmt(bi('Вершина {v} уже раскрыта, поэтому её старую запись на фронте поиска пропустили.', 'Vertex {v} has already been expanded, so its old entry in the frontier was skipped.'), { v: N(e.v) }));
+    case 'found': return t(fmt(bi('Цель найдена: путь {p} имеет длину {d}, а всего раскрыто вершин: {n}.', 'The goal is found: the path {p} has length {d}, and the number of vertices expanded is {n}.'), { p: e.path.map(N).join(' → '), d: unit(e.d), n: run.expanded.length }));
+    case 'none': return t(bi('Фронт поиска опустел, а цель так и не встретилась, значит, до неё нет пути.', 'The frontier is empty, and the goal never appeared: there is no path to it.'));
   }
 }
 

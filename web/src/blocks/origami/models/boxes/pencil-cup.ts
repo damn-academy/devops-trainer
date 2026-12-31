@@ -43,8 +43,8 @@ export const pencilCup: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Треугольник выбран потому, что это единственный многоугольник, который не перекашивается без дна: три стенки по 7,5\u00a0см держат форму сами. Полоса сложена вдвое, поэтому на каждом её конце есть карман между слоями, и четвёртая четверть уходит в этот карман целиком. Загнутый край сверху делает кромку жёсткой и прячет срез бумаги. Поиск по сети показал стаканчики из треугольных призм, склеенных из нескольких листов, но стаканчика из одной полосы с концом, вставленным в карман, среди найденных нет. Объёмная картинка показывает стаканчик в деле, с тремя карандашами внутри.',
-    'A triangle was chosen because it is the only polygon that does not skew without a bottom: three walls of 7.5\u00a0cm keep their shape by themselves. The strip is doubled, so each end has a pocket between the layers, and the fourth quarter goes into that pocket entirely. The edge turned down at the top makes the rim stiff and hides the cut edge of the paper. A web search showed cups made of triangular prisms glued from several sheets, but none from a single strip with its end slipped into a pocket. The 3D picture shows the cup in use, with three pencils in it.',
+    'Треугольник выбран потому, что это единственный многоугольник, который не перекашивается без дна: три стенки по 7,5\u00a0см держат форму сами. Полоса сложена вдвое, поэтому на каждом её конце есть карман между слоями, и четвёртая четверть уходит в этот карман целиком. Загнутый край сверху делает кромку жёсткой и прячет срез бумаги. Поиск по сети показал стаканчики из треугольных призм, склеенных из нескольких листов, но стаканчика из одной полосы с концом, вставленным в карман, среди найденных нет. На объёмной картинке в стаканчике стоят три карандаша.',
+    'A triangle was chosen because it is the only polygon that does not skew without a bottom: three walls of 7.5\u00a0cm keep their shape by themselves. The strip is doubled, so each end has a pocket between the layers, and the fourth quarter goes into that pocket entirely. The edge turned down at the top makes the rim stiff and hides the cut edge of the paper. A web search showed cups made of triangular prisms glued from several sheets, but none from a single strip with its end slipped into a pocket. The 3D picture shows the cup with three pencils in it.',
   ),
   catalog: { category: 'boxes', tags: ['useful', 'desk', 'organiser'], occasions: ['table'], sheets: 1, bases: [], techniques: ['origami.valley', 'origami.precrease', 'origami.lock'] },
   paper: { shape: 'rect', ratio: Math.SQRT2, sizeCm: [21, 30], front: 'paper.green', back: 'paper.green', kinds: ['printer', 'card'], start: 'colour-up',
@@ -59,12 +59,12 @@ export const pencilCup: ModelDef = {
         'Положите лист горизонтально цветной стороной вверх и сложите пополам вдоль, опустив верхний край на нижний.',
         'Lay the sheet landscape, coloured side up, and fold it in half lengthwise, bringing the top edge down to the bottom edge.',
       ),
-      check: bi('Перед вами полоса в половину высоты листа, сгиб наверху.', 'You see a strip half the sheet’s height with the fold at the top.'),
+      check: bi('Перед вами полоса в половину высоты листа, и её сгиб находится наверху.', 'You see a strip half the sheet’s height with the fold at the top.'),
     },
     {
       do: [valley({ line: O1(P.frac('left', 3, 8), P.frac('right', 3, 8)), moving: P.now(0.495, 0.3182), layers: 'all', name: 'rim' })],
       say: bi(
-        'Отогните верхний сгиб вниз на четверть высоты полосы через все слои. Это кромка стаканчика: она делает верх жёстким.',
+        'Отогните верхний сгиб вниз на четверть высоты полосы через все слои. Загнутая полоса станет кромкой стаканчика и сделает его верх жёстким.',
         'Fold the top fold down by a quarter of the strip’s height through all the layers. This is the rim of the cup, and it makes the top stiff.',
       ),
       check: bi('Вдоль верха полосы идёт ровная загнутая кромка одинаковой ширины.', 'A straight folded rim of even width runs along the top of the strip.'),
@@ -85,11 +85,11 @@ export const pencilCup: ModelDef = {
         foldUnfold({ line: O4(P.frac('bottom', 3, 4), L.edge('bottom')), moving: P.corner('br'), layers: 'all', name: 'w3' }),
       ],
       say: bi(
-        'Сложите полосу пополам концом к концу и разверните, затем сложите каждый конец к средней складке и тоже разверните. Три поперечные складки делят полосу на четыре равные части. Сверните полосу в треугольную трубку по этим складкам и вставьте последнюю часть в карман между слоями первой до упора.',
+        'Сложите полосу пополам концом к концу и разверните, затем сложите каждый конец к средней линии сгиба и тоже разверните. Три поперечные линии сгиба делят полосу на четыре равные части. Сверните полосу в треугольную трубку по этим линиям и вставьте последнюю часть в карман между слоями первой до упора.',
         'Fold the strip in half end to end and unfold, then fold each end to the middle crease and unfold as well. Three cross creases divide the strip into four equal parts. Roll the strip into a triangular tube along these creases and push the last part all the way into the pocket between the layers of the first part.',
       ),
       check: bi(
-        'Поперечные складки делят полосу на четыре равные части, а в собранном виде трубка стоит на столе равносторонним треугольником.',
+        'Поперечные линии сгиба делят полосу на четыре равные части, а в собранном виде трубка стоит на столе равносторонним треугольником.',
         'The cross creases divide the strip into four equal parts, and when assembled the tube stands on the table as an equilateral triangle.',
       ),
     },

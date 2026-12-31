@@ -19,7 +19,7 @@ import { L, P } from '../../../../engine/fold/refs';
 export const triangleInside = (ru: string, en: string): StepDef => ({
   do: [valley({ line: O1(P.corner('bl'), P.corner('tr')), moving: P.corner('br'), layers: 'all' }), rotate({ deg: 135 })],
   say: bi(
-    `Положите квадрат ${ru} стороной вверх и сложите его пополам по диагонали, перенося правый нижний угол на левый верхний. Поверните треугольник длинной складкой вверх: складка станет макушкой, а прямой угол внизу станет подбородком. Цвет этой стороны теперь спрятан внутри и появится там, где у зверя метки.`,
+    `Положите квадрат ${ru} стороной вверх и согните его пополам по диагонали, перенося правый нижний угол на левый верхний. Поверните треугольник длинным сгибом вверх: этот сгиб станет макушкой, а прямой угол внизу станет подбородком. Цвет этой стороны теперь спрятан внутри и покажется там, где у зверя отметины другого цвета.`,
     `Lay the square ${en} side up and fold it in half along the diagonal, taking the bottom right corner onto the top left one. Turn the triangle with its long fold at the top: the fold becomes the top of the head, and the right angle at the bottom becomes the chin. This colour is now hidden inside and will show where the animal has its markings.`,
   ),
   check: bi('Углы совпали, края обоих слоёв лежат точно друг на друге, и снаружи виден только цвет морды.', 'The corners meet, the edges of both layers lie exactly on top of each other, and only the colour of the face shows outside.'),

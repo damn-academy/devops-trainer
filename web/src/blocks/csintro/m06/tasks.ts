@@ -232,8 +232,8 @@ export const TEST_FARE: CsTask = {
   id: 'csintro-m06-test-fare',
   title: bi('Тесты к тарифу', 'Tests for the fare'),
   prompt: bi(
-    'Тариф депо такой: до 7 лет проезд бесплатный, с 7 до 17 лет включительно он стоит 20 монет, с 18 до 64 лет 30 монет, с 65 лет 15 монет. Напишите функцию `test_fare(f)`, которая проверяет переданную ей функцию тарифа через `assert`. Проверка вызовет ваши тесты сначала на верной реализации, и тогда ни один `assert` не должен упасть, а затем на нескольких неверных, и каждую из них ваши тесты должны поймать. Неверные версии ошибаются на границах тарифов.',
-    'The depot’s fares are as follows: travel is free under 7, it costs 20 coins from 7 to 17 inclusive, 30 coins from 18 to 64 and 15 coins from 65. Write a function `test_fare(f)` that checks the fare function it is given with `assert`. The check calls your tests first on the correct implementation, and then no `assert` may fail, and then on several wrong ones, and your tests must catch each of them. The wrong versions are mistaken at the edges of the fares.',
+    'Тариф депо такой: до 7 лет проезд бесплатный, с 7 до 17 лет включительно он стоит 20 монет, с 18 до 64 лет 30 монет, с 65 лет 15 монет. Напишите функцию `test_fare(f)`, которая проверяет переданную ей функцию тарифа через `assert`. Проверка вызовет ваши тесты сначала на верной реализации, и тогда все `assert` должны пройти, а затем на нескольких неверных, и каждую из них ваши тесты должны поймать. Неверные версии ошибаются на границах тарифов.',
+    'The depot’s fares are as follows: travel is free under 7, it costs 20 coins from 7 to 17 inclusive, 30 coins from 18 to 64 and 15 coins from 65. Write a function `test_fare(f)` that checks the fare function it is given with `assert`. The check calls your tests first on the correct implementation, and then every `assert` must pass, and then on several wrong ones, and your tests must catch each of them. The wrong versions are mistaken at the edges of the fares.',
   ),
   starter: 'def test_fare(f):\n    assert f(40) == 30\n',
   tests: [
@@ -265,8 +265,8 @@ export const ASSERT_PLAY: CsTask = {
   id: 'csintro-m06-assert-play',
   title: bi('Первые assert', 'The first asserts'),
   prompt: bi(
-    'Запустите программу: все три проверки верны, поэтому она ничего не печатает и завершается без ошибки. Допишите четвёртый `assert`, который не выполняется, например `assert wait(30, 25) >= 0`, запустите программу снова и прочитайте, что сообщает Python.',
-    'Run the program: all three checks hold, so it prints nothing and ends without an error. Add a fourth `assert` that does not hold, for example `assert wait(30, 25) >= 0`, run the program again and read what Python reports.',
+    'Запустите программу: все три проверки верны, поэтому она ничего не печатает и завершается без ошибки. Допишите четвёртый `assert` с ложным условием, например `assert wait(30, 25) >= 0`, запустите программу снова и прочитайте, что сообщает Python.',
+    'Run the program: all three checks hold, so it prints nothing and ends without an error. Add a fourth `assert` with a false condition, for example `assert wait(30, 25) >= 0`, run the program again and read what Python reports.',
   ),
   starter: 'def wait(now, dep):\n    return dep - now\n\n\nassert wait(10, 25) == 15\nassert wait(0, 0) == 0\nassert wait(100, 112) == 12\n',
 };
@@ -320,7 +320,7 @@ const LAB_STUBS = {
   ru: `def travel(a, b, per_stop):
     """Сколько минут ехать от остановки номер a до остановки номер b.
 
-    Остановки на линии пронумерованы подряд, перегон между соседними
+    Остановки на линии пронумерованы подряд, перегон между соседними остановками
     занимает per_stop минут, а ехать можно в любую сторону.
     """
     ...
@@ -483,8 +483,8 @@ export const LAB_TESTS: CsTask = {
   id: 'csintro-m06-lab-tests',
   title: bi('Тесты, которые ловят ошибки', 'Tests that catch mistakes'),
   prompt: bi(
-    'Напишите три тестовые функции: `test_next_tram(f)`, `test_clock(f)` и `test_arrival(f)`. Каждая получает реализацию функции из прошлого редактора и проверяет её через `assert` по тем же строкам документации. Проверка запустит ваши тесты на верных реализациях, и тогда они должны пройти, а затем на трёх подложенных неверных: в одной ближайший трамвай считается неверно, когда пассажир приходит ровно к отправлению, в другой минуты иногда пишутся одной цифрой, в третьей время прибытия после полуночи выходит за 1439. Каждый из тестов должен поймать свою неверную реализацию. Тесты в заготовке верны, но слишком слабы.',
-    'Write three test functions: `test_next_tram(f)`, `test_clock(f)` and `test_arrival(f)`. Each takes an implementation of the function from the previous editor and checks it with `assert` against the same docstrings. The check runs your tests on correct implementations, and then they must pass, and then on three planted wrong ones: in one the nearest tram is wrong when the passenger comes exactly at a departure, in another the minutes are sometimes written with one digit, and in the third the arrival time after midnight goes past 1439. Each of your tests must catch its wrong implementation. The tests in the stub are correct but too weak.',
+    'Напишите три тестовые функции: `test_next_tram(f)`, `test_clock(f)` и `test_arrival(f)`. Каждая получает реализацию функции из прошлого редактора и проверяет её через `assert` по тем же строкам документации. Проверка запустит ваши тесты на верных реализациях, и тогда они должны пройти, а затем на трёх подложенных неверных: в одной ближайший трамвай считается неверно, когда пассажир приходит ровно к отправлению, в другой минуты иногда пишутся одной цифрой, в третьей время прибытия после полуночи выходит за 1439. Каждый из тестов должен поймать свою неверную реализацию. Тесты, которые уже стоят в заготовке, верны, но слишком слабы, чтобы поймать эти ошибки.',
+    'Write three test functions: `test_next_tram(f)`, `test_clock(f)` and `test_arrival(f)`. Each takes an implementation of the function from the previous editor and checks it with `assert` against the same docstrings. The check runs your tests on correct implementations, and then they must pass, and then on three planted wrong ones: in one the nearest tram is wrong when the passenger comes exactly at a departure, in another the minutes are sometimes written with one digit, and in the third the arrival time after midnight goes past 1439. Each of your tests must catch its wrong implementation. The tests already in the stub are correct but too weak to catch these mistakes.',
   ),
   starter: LAB_TEST_STARTER,
   tests: [
@@ -548,8 +548,8 @@ export const EXAM_COUNT: CsTask = {
   id: 'csintro-m06-exam-count',
   title: bi('Сколько отправлений', 'How many departures'),
   prompt: bi(
-    'Напишите функцию `departures(first, last, step)`, которая возвращает, сколько трамваев уходит с остановки за день. Первый уходит в `first`, следующие через каждые `step` минут, последний не позже `last`; все времена в минутах от полуночи. Если `last` раньше `first`, трамваев нет и функция возвращает 0.',
-    'Write a function `departures(first, last, step)` that returns how many trams leave the stop in a day. The first leaves at `first`, the next ones every `step` minutes, the last no later than `last`; all times are in minutes since midnight. If `last` is earlier than `first`, there are no trams and the function returns 0.',
+    'Напишите функцию `departures(first, last, step)`, которая возвращает, сколько трамваев уходит с остановки за день. Первый трамвай уходит в `first`, следующие уходят через каждые `step` минут, а последний уходит не позже `last`. Все времена записаны в минутах от полуночи. Если `last` раньше `first`, трамваев нет, и функция возвращает 0.',
+    'Write a function `departures(first, last, step)` that returns how many trams leave the stop in a day. The first tram leaves at `first`, the next ones leave every `step` minutes, and the last leaves no later than `last`. All times are in minutes since midnight. If `last` is earlier than `first`, there are no trams and the function returns 0.',
   ),
   starter: 'def departures(first, last, step):\n    ...\n',
   tests: [
@@ -564,7 +564,7 @@ export const EXAM_VALID: CsTask = {
   id: 'csintro-m06-exam-valid',
   title: bi('Действует ли пересадка', 'Is a transfer still valid'),
   prompt: bi(
-    'Напишите функцию `transfer_valid(bought, now, limit)`. Билет куплен в `bought`, сейчас `now`, оба времени в минутах от полуночи, и пересадка по билету действует `limit` минут включительно. Функция возвращает `True`, если пересадка сейчас действует, и `False`, если её срок вышел или время `now` раньше покупки.',
+    'Напишите функцию `transfer_valid(bought, now, limit)`. Билет куплен в момент `bought`, а текущее время равно `now`; оба времени записаны в минутах от полуночи, и пересадка по билету действует `limit` минут включительно. Функция возвращает `True`, если пересадка сейчас действует, и `False`, если её срок вышел или время `now` раньше покупки.',
     'Write a function `transfer_valid(bought, now, limit)`. The ticket was bought at `bought`, the time now is `now`, both in minutes since midnight, and a transfer on the ticket is valid for `limit` minutes inclusive. The function returns `True` if the transfer is valid now and `False` if its time is up or `now` is earlier than the purchase.',
   ),
   starter: 'def transfer_valid(bought, now, limit):\n    ...\n',
@@ -593,7 +593,7 @@ export const EXAM_TEST_COUNT: CsTask = {
   id: 'csintro-m06-exam-test-count',
   title: bi('Тесты к счёту отправлений', 'Tests for the departure count'),
   prompt: bi(
-    'Функция `departures(first, last, step)` возвращает, сколько трамваев уходит с остановки: первый в `first`, затем через каждые `step` минут, последний не позже `last`, а если `last` раньше `first`, то 0. Напишите функцию `test_departures(f)`, которая проверяет переданную реализацию через `assert`. Верную реализацию ваши тесты должны пропустить, а каждую из нескольких неверных поймать.',
+    'Функция `departures(first, last, step)` возвращает, сколько трамваев уходит с остановки: первый трамвай уходит в `first`, следующие уходят через каждые `step` минут, а последний уходит не позже `last`. Если `last` раньше `first`, функция возвращает 0. Напишите функцию `test_departures(f)`, которая проверяет переданную реализацию через `assert`. Верную реализацию ваши тесты должны пропустить, а каждую из нескольких неверных поймать.',
     'The function `departures(first, last, step)` returns how many trams leave the stop: the first at `first`, then every `step` minutes, the last no later than `last`, and 0 if `last` is earlier than `first`. Write a function `test_departures(f)` that checks the implementation it is given with `assert`. Your tests must let the correct implementation pass and catch each of several wrong ones.',
   ),
   starter: 'def test_departures(f):\n    ...\n',
@@ -606,7 +606,7 @@ export const EXAM_BY_LENGTH: CsTask = {
   id: 'csintro-m06-exam-by-length',
   title: bi('Остановки по длине названия', 'Stops by name length'),
   prompt: bi(
-    'Напишите функцию `by_length(names)`, которая возвращает названия остановок от самого короткого к самому длинному, а названия одной длины оставляет в том порядке, в каком они шли. В курсе этого не было: найдите в документации встроенной функции `sorted` (вызовите `help(sorted)` или откройте справку Python), как задать, по какому признаку упорядочивать, и сохраняет ли она порядок равных элементов. Длину строки возвращает встроенная функция `len`.',
+    'Напишите функцию `by_length(names)`, которая возвращает названия остановок от самого короткого к самому длинному, а названия одной длины оставляет в том порядке, в каком они шли. Такой возможности в курсе не было: найдите в документации встроенной функции `sorted` (вызовите `help(sorted)` или откройте справку Python), как задать, по какому признаку упорядочивать, и сохраняет ли она порядок равных элементов. Длину строки возвращает встроенная функция `len`.',
     'Write a function `by_length(names)` that returns the names of stops from the shortest to the longest and keeps names of the same length in the order in which they came. The course has not covered this: find in the documentation of the built-in function `sorted` (call `help(sorted)` or open the Python documentation) how to set what to order by and whether it keeps the order of equal elements. The built-in function `len` returns the length of a string.',
   ),
   starter: 'def by_length(names):\n    ...\n',
@@ -622,7 +622,7 @@ export const EXAM_LATEST: CsTask = {
   id: 'csintro-m06-exam-latest',
   title: bi('Отправления от позднего к раннему', 'Departures from latest to earliest'),
   prompt: bi(
-    'Напишите функцию `latest_first(deps)`, которая возвращает времена отправления от самого позднего к самому раннему. В курсе этого не было: найдите в документации встроенной функции `sorted` (вызовите `help(sorted)` или откройте справку Python), какой её параметр меняет порядок на обратный.',
+    'Напишите функцию `latest_first(deps)`, которая возвращает времена отправления от самого позднего к самому раннему. Такой возможности в курсе не было: найдите в документации встроенной функции `sorted` (вызовите `help(sorted)` или откройте справку Python), какой её параметр меняет порядок на обратный.',
     'Write a function `latest_first(deps)` that returns the departure times from the latest to the earliest. The course has not covered this: find in the documentation of the built-in function `sorted` (call `help(sorted)` or open the Python documentation) which of its parameters reverses the order.',
   ),
   starter: 'def latest_first(deps):\n    ...\n',

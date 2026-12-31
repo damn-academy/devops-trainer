@@ -30,10 +30,10 @@ export const planeDart: ModelDef = {
     {
       do: [foldUnfold({ line: O1(P.mid('bottom'), P.mid('top')), moving: P.corner('tl'), name: 'axis' })],
       say: bi(
-        'Положите лист вертикально. Сложите его пополам вдоль, совместив левый край с правым, хорошо прогладьте складку и разверните лист обратно.',
+        'Положите лист вертикально. Сложите его пополам вдоль, совместив левый край с правым, хорошо прогладьте сгиб и разверните лист обратно.',
         'Lay the sheet portrait. Fold it in half lengthwise, bringing the left edge over to the right edge, crease it well and unfold the sheet again.',
       ),
-      check: bi('Посередине листа вдоль длинной стороны идёт прямая складка-долина.', 'A straight valley crease runs along the middle of the sheet, parallel to the long edges.'),
+      check: bi('Посередине листа вдоль длинной стороны проходит прямой сгиб долиной.', 'A straight valley crease runs along the middle of the sheet, parallel to the long edges.'),
     },
     {
       do: [
@@ -41,19 +41,19 @@ export const planeDart: ModelDef = {
         valley({ line: O5(P.corner('tr'), L.crease('axis'), P.mid('top'), 1), moving: P.corner('tr'), name: 'nose-bottom' }),
       ],
       say: bi(
-        'Нос самолёта будет сверху, в середине короткой стороны. Загните левый верхний угол к центру так, чтобы он лёг на среднюю складку, а линия сгиба прошла через середину верхнего края. Затем так же загните правый верхний угол.',
+        'Нос самолёта будет сверху, в середине короткой стороны. Загните левый верхний угол к центру так, чтобы он лёг на среднюю линию сгиба, а линия сгиба прошла через середину верхнего края. Затем так же загните правый верхний угол.',
         'The nose of the plane will be at the top, at the middle of the short edge. Fold the top left corner in so that it lands on the centre crease while the fold line passes through the middle of the top edge. Then fold the top right corner in the same way.',
       ),
       check: bi(
-        'Верхний конец листа стал прямым углом, и оба загнутых угла сходятся на средней складке.',
+        'Верхний конец листа стал прямым углом, и оба загнутых угла сходятся на средней линии сгиба.',
         'The top end of the sheet has become a right-angled point, and both folded corners meet on the centre crease.',
       ),
       mistakes: [
         {
           do: [valley({ line: O1(P.frac('left', 3, 4), P.mid('top')), moving: P.corner('tl') })],
           why: bi(
-            'Угол загнули на глаз, и он не дошёл до средней складки. Нос получится кривым, и самолёт будет заваливаться набок: разверните угол и положите его на саму складку.',
-            'The corner was folded by eye and stops short of the centre crease. The nose comes out crooked and the plane will roll to one side: unfold the corner and put it on the crease itself.',
+            'Угол загнули на глаз, и он не дошёл до средней линии сгиба. Нос получится кривым, и самолёт будет заваливаться набок. Разверните угол и положите его на саму линию сгиба.',
+            'The corner was folded by eye and stops short of the centre crease. The nose comes out crooked and the plane will roll to one side. Unfold the corner and put it on the crease itself.',
           ),
         },
       ],
@@ -64,18 +64,18 @@ export const planeDart: ModelDef = {
         valley({ line: O3(L.crease('nose-bottom'), L.crease('axis'), 1), moving: P.now(0.6364, 0.7071), name: 'edge-bottom' }),
       ],
       say: bi(
-        'Теперь у листа сверху два наклонных края. Загните левый наклонный край к средней складке так, чтобы он лёг вдоль неё, и прогладьте. Повторите то же с правым наклонным краем.',
+        'Теперь у листа сверху два наклонных края. Загните левый наклонный край к средней линии сгиба так, чтобы он лёг вдоль неё, и прогладьте. Повторите то же с правым наклонным краем.',
         'The sheet now has two slanted edges at the top. Fold the left slanted edge to the centre crease so that it lies along it, and crease. Repeat with the right slanted edge.',
       ),
       check: bi(
-        'Нос стал ещё острее, а оба наклонных края лежат на средней складке и не заходят друг на друга.',
+        'Нос стал ещё острее, а оба наклонных края лежат на средней линии сгиба и не заходят друг на друга.',
         'The nose is sharper still, and both slanted edges lie on the centre crease without overlapping each other.',
       ),
     },
     {
       do: [mountain({ line: L.crease('axis'), moving: P.corner('bl'), layers: 'all' })],
       say: bi(
-        'Сложите самолёт пополам горой по средней складке, так чтобы загнутые слои оказались снаружи.',
+        'Сложите самолёт пополам горой по средней линии сгиба, так чтобы загнутые слои оказались снаружи.',
         'Mountain-fold the plane in half along the centre crease so that the folded layers end up outside.',
       ),
       check: bi('Самолёт лежит на боку узким треугольником, нос смотрит вверх.', 'The plane lies on its side as a narrow triangle with the nose pointing up.'),
@@ -97,8 +97,8 @@ export const planeDart: ModelDef = {
         {
           do: [valley({ line: O1(P.mid('top'), P.now(0.6718, 0)), moving: P.now(0.5657, 0.3536), layers: { top: 1 } })],
           why: bi(
-            'Крыло загнули слишком узко, и киль получился почти во всю высоту самолёта. Такой самолёт мало опирается на воздух и падает носом вниз: разверните крыло и опустите его край до самого сгиба.',
-            'The wing was folded too narrow, so the keel takes up almost the whole height of the plane. Such a plane has little to lean on in the air and dives nose first: unfold the wing and bring its edge all the way to the fold.',
+            'Крыло загнули слишком узко, и киль получился почти во всю высоту самолёта. Такой самолёт мало опирается на воздух и падает носом вниз. Разверните крыло и опустите его край до самого сгиба.',
+            'The wing was folded too narrow, so the keel takes up almost the whole height of the plane. Such a plane has little to lean on in the air and dives nose first. Unfold the wing and bring its edge all the way to the fold.',
           ),
         },
       ],

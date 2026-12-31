@@ -16,8 +16,8 @@ export const pumpkin: ModelDef = {
   difficulty: 2,
   minutes: 10,
   designNote: bi(
-    'Тыкву узнают по трём признакам: она шире, чем выше, у неё вертикальные рёбра и короткий зелёный хвостик. Рёбра дают четыре вертикальные складки, которые сгибают и разгибают в начале. Верхний край загибается вниз узкой полосой, показывая зелёную изнанку, а косые горные складки на плечах убирают эту полосу почти целиком, оставляя посередине короткий хвостик. Нижний край и нижние углы отгибаются назад, и плод становится приплюснутым. В конце модель выгибается по крайним рёбрам, и тыква получает объём. В первом проходе тыква была плоским восьмиугольником с крестом складок, и зритель не видел в ней плода; хвостик и рёбра это исправляют. Базу моделей Гилада Аарони (giladorigami.com) автоматически проверить не удалось, потому что сайт отклоняет запросы программ; последовательность собрана из стандартных приёмов (предварительные складки, смена цвета, горные складки), и сверку по названию «Pumpkin» нужно повторить вручную в браузере.',
-    'A pumpkin is recognised by three features: it is wider than it is tall, it has vertical ribs, and it has a short green stem. The ribs come from four vertical creases that are folded and unfolded at the start. The top edge is folded down as a narrow band that shows the green back of the paper, and slanting mountain folds at the shoulders remove almost all of that band, leaving a short stem in the middle. The bottom edge and the bottom corners are folded behind, and the fruit becomes squat. At the end the model is bent along the outer ribs, and the pumpkin gains volume. In the first pass the pumpkin was a flat octagon with a cross of creases, and viewers did not see a fruit in it; the stem and the ribs fix that. The Gilad Aharoni database (giladorigami.com) could not be checked automatically, because the site refuses requests from programs; the sequence is built from standard moves (precreases, colour change, mountain folds), and the comparison by the title «Pumpkin» has to be repeated by hand in a browser.',
+    'Тыкву узнают по трём признакам: она шире, чем выше, у неё вертикальные рёбра и короткий зелёный хвостик. Рёбра получаются из четырёх вертикальных сгибов, которые намечают в начале. Верхний край загибается вниз узкой полосой и показывает зелёную изнанку, а косые сгибы горой на плечах убирают эту полосу почти целиком и оставляют посередине короткий хвостик. Нижний край и нижние углы отгибаются назад, и плод становится приплюснутым. В конце модель выгибают по крайним рёбрам, и тыква становится объёмной. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'A pumpkin is recognised by three features: it is wider than it is tall, it has vertical ribs, and it has a short green stem. The ribs come from four vertical precreases made at the start. The top edge is folded down as a narrow band that shows the green back of the paper, and slanting mountain folds at the shoulders remove almost all of that band, leaving a short stem in the middle. The bottom edge and the bottom corners are folded behind, and the fruit becomes squat. At the end the model is bent along the outer ribs, and the pumpkin gains volume. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   steps: [
     {
@@ -27,7 +27,7 @@ export const pumpkin: ModelDef = {
         foldUnfold({ line: L.now([0.6, 0], [0.6, 1]), moving: P.corner('br'), as: 'valley' }),
         foldUnfold({ line: L.now([0.8, 0], [0.8, 1]), moving: P.corner('br'), as: 'valley' }),
       ],
-      say: bi('Положите квадрат оранжевой стороной вверх. Наметьте четыре вертикальные складки, которые делят лист на пять равных полос: сложите и разверните по каждой линии.', 'Lay the square orange side up. Make four vertical creases that divide the sheet into five equal strips: fold and unfold along each line.'),
+      say: bi('Положите квадрат оранжевой стороной вверх. Наметьте четыре вертикальных сгиба, которые делят лист на пять равных полос: сложите лист по каждой линии и разверните.', 'Lay the square orange side up. Make four vertical creases that divide the sheet into five equal strips: fold and unfold along each line.'),
       check: bi('На листе видны четыре вертикальные линии на равном расстоянии друг от друга: это будущие рёбра тыквы.', 'Four evenly spaced vertical lines show on the sheet: these are the future ribs of the pumpkin.'),
     },
     {
@@ -55,7 +55,7 @@ export const pumpkin: ModelDef = {
         mountain({ line: L.now([1, 0.38], [0.82, 0.2]), moving: P.now(0.97, 0.22), layers: 'all' }),
       ],
       say: bi('Отогните назад оба нижних угла, чтобы скруглить низ тыквы.', 'Mountain-fold both bottom corners behind to round off the bottom of the pumpkin.'),
-      check: bi('Тыква лежит, как на картинке результата: приплюснутый оранжевый плод с рёбрами и зелёным хвостиком.', 'The pumpkin lies as in the result picture: a squat orange fruit with ribs and a green stem.'),
+      check: bi('Тыква лежит, как на рисунке готовой модели: приплюснутый оранжевый плод с рёбрами и зелёным хвостиком.', 'The pumpkin lies as in the picture of the finished model: a squat orange fruit with ribs and a green stem.'),
     },
   ],
   final: {

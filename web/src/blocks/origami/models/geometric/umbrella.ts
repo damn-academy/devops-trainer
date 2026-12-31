@@ -26,8 +26,8 @@ const SILHOUETTE: [number, number][] = [[0.5, 0.5], [0.9976, 0.451], [0.9976, 0.
 export const umbrella: ModelDef = cpModel({
   slug: 'umbrella',
   title: bi("Зонтик", "Umbrella"),
-  blurb: bi("Круг с восемью складками от центра, который складывается в узкий сектор, как зонтик.", "A circle with eight creases from the centre that folds into a narrow sector like an umbrella."),
-  origin: { kind: 'mathematical', note: bi("Узор задан геометрией: восемь равных секторов, у которых горы и долины чередуются так, чтобы гор было на две больше или меньше, чем долин.", "Geometry fixes the pattern: eight equal sectors whose mountains and valleys are arranged so that there are two more of one kind than of the other."), sources: ["math-folding"] },
+  blurb: bi("На круге намечают восемь сгибов от центра, и круг складывается в узкий сектор, как закрытый зонтик.", "A circle with eight creases from the centre that folds into a narrow sector like an umbrella."),
+  origin: { kind: 'mathematical', note: bi("Узор задаёт геометрия: круг делят на восемь равных секторов, а горы и долины расставляют так, чтобы гор было на две больше или на две меньше, чем долин.", "Geometry fixes the pattern: eight equal sectors whose mountains and valleys are arranged so that there are two more of one kind than of the other."), sources: ["math-folding"] },
   catalog: { category: 'geometric', tags: ["radial", "circle"], occasions: ["children", "party"], sheets: 1, bases: [], techniques: ["origami.collapse"] },
   paper: { shape: 'circle', sizeCm: [15, 25], front: PAPER.crimson, back: PAPER.white, kinds: ['kami'] } as ModelDef['paper'],
   difficulty: 2,
@@ -37,7 +37,7 @@ export const umbrella: ModelDef = cpModel({
   segs: SEGS,
   final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.15 }], view: { yaw: 30, pitch: 30 } },
   collapse: {
-    say: bi("Переложите складки: пять долин и три горы в порядке, который показывает схема. Сведите все сектора вместе, как спицы закрывающегося зонтика.", "Reassign the creases: five valleys and three mountains in the order the diagram shows. Bring all the sectors together like the ribs of a closing umbrella."),
+    say: bi("Сложите пять сгибов долиной и три сгиба горой в том порядке, который показывает схема. Сведите все сектора вместе, как спицы закрывающегося зонтика.", "Fold five creases as valleys and three as mountains, in the order the diagram shows. Bring all the sectors together like the ribs of a closing umbrella."),
     check: bi("Круг сложился в один сектор с углом 45°, и все восемь слоёв лежат друг на друге.", "The circle has folded into a single 45° sector with all eight layers on one another."),
   },
   silhouette: SILHOUETTE,

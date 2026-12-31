@@ -34,7 +34,7 @@ export const SUM_DIGITS: CsTask = {
   id: 'csintro-m07-sum-digits',
   title: bi('Сумма цифр', 'The sum of digits'),
   prompt: bi(
-    'Напишите рекурсивную функцию `sum_digits(n)`, которая возвращает сумму цифр неотрицательного целого числа `n`: для 2026 это 2 + 0 + 2 + 6 = 10. Подсказка: последняя цифра числа — это `n % 10`, а число без последней цифры — `n // 10`. Подумайте, для каких чисел ответ известен сразу: это и будет базовый случай. Цикл здесь не годится: проверка требует, чтобы функция вызывала саму себя.',
+    'Напишите рекурсивную функцию `sum_digits(n)`, которая возвращает сумму цифр неотрицательного целого числа `n`: для 2026 это 2 + 0 + 2 + 6 = 10. Подсказка: последнюю цифру числа даёт выражение `n % 10`, а число без последней цифры даёт выражение `n // 10`. Подумайте, для каких чисел ответ известен сразу: это и будет базовый случай. Цикл здесь не годится: проверка требует, чтобы функция вызывала саму себя.',
     'Write a recursive function `sum_digits(n)` that returns the sum of the digits of a non-negative whole number `n`: for 2026 it is 2 + 0 + 2 + 6 = 10. Hint: the last digit of a number is `n % 10`, and the number without its last digit is `n // 10`. Think about which numbers have an answer known at once: that is the base case. A loop will not do here: the check requires the function to call itself.',
   ),
   starter: 'def sum_digits(n):\n    ...\n\n\nprint(sum_digits(2026))\n',
@@ -88,8 +88,8 @@ export const REVERSE: CsTask = {
   id: 'csintro-m07-reverse',
   title: bi('Строка задом наперёд', 'A string backwards'),
   prompt: bi(
-    'Напишите рекурсивную функцию `reverse(s)`, которая возвращает строку `s`, записанную задом наперёд: из `"трамвай"` получается `"йавмарт"`. В заготовке уже есть две готовые функции: `first(s)` возвращает первый символ строки, а `rest(s)` — строку без первого символа; как они устроены внутри, курс объяснит в модуле 8. Базовый случай — пустая строка `""`: её разворот тоже пустая строка.',
-    'Write a recursive function `reverse(s)` that returns the string `s` written backwards: `"tramway"` becomes `"yawmart"`. The template already has two ready functions: `first(s)` returns the first character of a string, and `rest(s)` returns the string without its first character; how they work inside, the course explains in module 8. The base case is the empty string `""`: reversed, it is empty too.',
+    'Напишите рекурсивную функцию `reverse(s)`, которая возвращает строку `s`, записанную задом наперёд: из `"трамвай"` получается `"йавмарт"`. В заготовке уже есть две готовые функции: `first(s)` возвращает первый символ строки, а `rest(s)` возвращает строку без первого символа. Как они устроены внутри, курс объяснит в модуле 8. Базовым случаем служит пустая строка `""`: записанная задом наперёд, она остаётся пустой.',
+    'Write a recursive function `reverse(s)` that returns the string `s` written backwards: `"tramway"` becomes `"yawmart"`. The template already has two ready functions: `first(s)` returns the first character of a string, and `rest(s)` returns the string without its first character; module 8 explains how they work inside. The base case is the empty string `""`: reversed, it is empty too.',
   ),
   starter: { ru: `${HELPERS.ru}\n\ndef reverse(s):\n    ...\n\n\nprint(reverse("трамвай"))\n`, en: `${HELPERS.en}\n\ndef reverse(s):\n    ...\n\n\nprint(reverse("tramway"))\n` },
   tests: [
@@ -147,7 +147,7 @@ export const LIMIT_PLAY: CsTask = {
   id: 'csintro-m07-limit',
   title: bi('Предел глубины', 'The depth limit'),
   prompt: bi(
-    'Программа печатает предел глубины рекурсии и спускается рекурсией на 500 уровней. Запустите её, затем замените 500 на 2000 и запустите снова. Вызов `sys.setrecursionlimit()` может поднять предел, но слишком большой предел приводит к аварийному завершению самого интерпретатора, поэтому глубокую рекурсию обычно переписывают циклом.',
+    'Программа печатает предел глубины рекурсии и спускается рекурсией на 500 уровней. Запустите её, затем замените 500 на 2000 и запустите снова. Вызов `sys.setrecursionlimit()` может увеличить предел, но слишком большой предел приводит к аварийному завершению самого интерпретатора, поэтому глубокую рекурсию обычно переписывают циклом.',
     'The program prints the recursion depth limit and descends 500 levels by recursion. Run it, then replace 500 with 2000 and run it again. The call `sys.setrecursionlimit()` can raise the limit, but too high a limit makes the interpreter itself crash, so deep recursion is usually rewritten as a loop.',
   ),
   starter: 'import sys\n\nprint(sys.getrecursionlimit())\n\n\ndef down(n):\n    if n == 0:\n        return 0\n    return 1 + down(n - 1)\n\n\nprint(down(500))\n',
@@ -159,8 +159,8 @@ export const FIB_COUNT: CsTask = {
   id: 'csintro-m07-fib-count',
   title: bi('Сколько раз вызывается fib', 'How many times fib is called'),
   prompt: bi(
-    'Программа считает шестое число Фибоначчи и заодно считает вызовы: первая строка функции прибавляет единицу к глобальному счётчику `calls`. Запустите её и сравните второе напечатанное число со счётчиком на схеме. Затем замените `fib(6)` на `fib(20)` и посмотрите, во что превращается число вызовов.',
-    'The program computes the sixth Fibonacci number and counts the calls on the way: the first line of the function adds one to the global counter `calls`. Run it and compare the second printed number with the counter in the diagram. Then replace `fib(6)` with `fib(20)` and see what the number of calls turns into.',
+    'Программа считает шестое число Фибоначчи и заодно считает вызовы: первая строка функции прибавляет единицу к глобальному счётчику `calls`. Запустите её и сравните второе напечатанное число со счётчиком на схеме. Затем замените `fib(6)` на `fib(20)` и посмотрите, насколько вырастет число вызовов.',
+    'The program computes the sixth Fibonacci number and counts the calls on the way: the first line of the function adds one to the global counter `calls`. Run it and compare the second printed number with the counter in the diagram. Then replace `fib(6)` with `fib(20)` and see how much the number of calls grows.',
   ),
   starter: 'calls = 0\n\n\ndef fib(n):\n    global calls\n    calls = calls + 1\n    if n < 2:\n        return n\n    return fib(n - 1) + fib(n - 2)\n\n\nprint(fib(6))\nprint(calls)\n',
 };
@@ -169,8 +169,8 @@ export const MEMO_RUN: CsTask = {
   id: 'csintro-m07-memo-run',
   title: bi('fib с памятью', 'fib with a memory'),
   prompt: bi(
-    'Здесь fib запоминает каждый найденный ответ в таблице `known`, а повторный вызов сначала заглядывает в неё. Запись `known = {}`, проверка `n in known` и присваивание `known[n] = value` устроены как таблица «аргумент — ответ»; подробно такие таблицы разбирает модуль 8. Запустите программу и сравните число вызовов с прошлым редактором, затем попробуйте `fib(90)`.',
-    'Here fib remembers every answer found in the table `known`, and a repeated call looks into it first. `known = {}`, the test `n in known` and the assignment `known[n] = value` work as a table of “argument and answer”; module 8 covers such tables in detail. Run the program and compare the number of calls with the previous editor, then try `fib(90)`.',
+    'Здесь fib запоминает каждый найденный ответ в таблице `known`, а повторный вызов сначала заглядывает в неё. В такой таблице каждому аргументу сопоставлен ответ: запись `known = {}` создаёт пустую таблицу, проверка `n in known` ищет в ней аргумент, а присваивание `known[n] = value` записывает ответ. Подробно такие таблицы разбирает модуль 8. Запустите программу и сравните число вызовов с тем, что напечатал предыдущий редактор, затем попробуйте `fib(90)`.',
+    'Here fib remembers every answer found in the table `known`, and a repeated call looks into it first. Such a table pairs each argument with its answer: `known = {}` makes an empty table, the test `n in known` looks for an argument in it, and the assignment `known[n] = value` writes an answer down. Module 8 covers such tables in detail. Run the program and compare the number of calls with what the previous editor printed, then try `fib(90)`.',
   ),
   starter: 'calls = 0\nknown = {}\n\n\ndef fib(n):\n    global calls\n    calls = calls + 1\n    if n in known:\n        return known[n]\n    if n < 2:\n        value = n\n    else:\n        value = fib(n - 1) + fib(n - 2)\n    known[n] = value\n    return value\n\n\nprint(fib(6))\nprint(calls)\n',
 };
@@ -181,7 +181,7 @@ export const MOVES_COUNT: CsTask = {
   id: 'csintro-m07-moves',
   title: bi('Число ходов', 'The number of moves'),
   prompt: bi(
-    'Напишите рекурсивную функцию `moves(n)`, которая возвращает, сколько ходов делает рекурсивное решение ханойских башен для `n` дисков. Опирайтесь на устройство решения: перенести n − 1 дисков, сделать один ход большим диском и снова перенести n − 1 дисков. Ноль дисков переносятся за ноль ходов.',
+    'Напишите рекурсивную функцию `moves(n)`, которая возвращает, сколько ходов делает рекурсивное решение ханойских башен для `n` дисков. Опирайтесь на устройство решения: перенести n − 1 дисков, сделать один ход большим диском и снова перенести n − 1 дисков. Чтобы перенести ноль дисков, ходов не нужно.',
     'Write a recursive function `moves(n)` that returns how many moves the recursive solution of the towers of Hanoi makes for `n` discs. Rely on how the solution works: move n − 1 discs, make one move with the big disc, and move n − 1 discs again. Zero discs take zero moves.',
   ),
   starter: 'def moves(n):\n    ...\n\n\nprint(moves(3))\n',
@@ -234,7 +234,7 @@ export const COUNT_BOOKS: CsTask = {
   id: 'csintro-m07-count-books',
   title: bi('Книги во вложенных полках', 'Books on nested shelves'),
   prompt: bi(
-    'Раздел каталога записан списком в квадратных скобках. Его элементы — либо числа (столько книг стоит на полке), либо вложенные разделы, которые сами записаны такими же списками. Напишите рекурсивную функцию `count_books(section)`, которая возвращает число книг в разделе со всеми вложенными. Цикл `for item in section:` проходит по элементам списка, а проверка `type(item) == list` отвечает, раздел ли перед вами.',
+    'Раздел каталога записан списком в квадратных скобках. Элементами списка служат либо числа (столько книг стоит на полке), либо вложенные разделы, которые сами записаны такими же списками. Напишите рекурсивную функцию `count_books(section)`, которая возвращает число книг в разделе со всеми вложенными. Цикл `for item in section:` проходит по элементам списка, а проверка `type(item) == list` отвечает, раздел ли перед вами.',
     'A section of the catalogue is written as a list in square brackets. Its elements are either numbers (that many books stand on a shelf) or nested sections, written as lists of the same kind. Write a recursive function `count_books(section)` that returns the number of books in the section with all the nested ones. The loop `for item in section:` goes through the elements of a list, and the test `type(item) == list` tells whether an element is a section.',
   ),
   starter: 'def count_books(section):\n    total = 0\n    for item in section:\n        if type(item) == list:\n            total = total + 0\n        else:\n            total = total + item\n    return total\n\n\nscience = [12, [4, [7, 3], 1], [9]]\nprint(count_books(science))\n',
@@ -256,7 +256,7 @@ export const DEPTH: CsTask = {
   id: 'csintro-m07-depth',
   title: bi('Сколько уровней в каталоге', 'How many levels the catalogue has'),
   prompt: bi(
-    'Напишите рекурсивную функцию `depth(section)`, которая возвращает число уровней раздела: раздел без вложенных разделов имеет один уровень, раздел с вложенным разделом без вложенных — два, и так далее. Глубина раздела на единицу больше, чем глубина самого глубокого из вложенных в него.',
+    'Напишите рекурсивную функцию `depth(section)`, которая возвращает число уровней раздела: раздел без вложенных разделов имеет один уровень, раздел, в который вложен раздел без вложенных разделов, имеет два уровня, и так далее. Глубина раздела на единицу больше, чем глубина самого глубокого из вложенных в него разделов.',
     'Write a recursive function `depth(section)` that returns the number of levels of a section: a section with no nested sections has one level, a section holding a section with no nested ones has two, and so on. The depth of a section is one more than the depth of the deepest section nested in it.',
   ),
   starter: 'def depth(section):\n    ...\n\n\nscience = [12, [4, [7, 3], 1], [9]]\nprint(depth(science))\n',
@@ -278,8 +278,8 @@ export const KOCH: CsTask = {
   id: 'csintro-m07-koch',
   title: bi('Снежинка Коха', 'The Koch snowflake'),
   prompt: bi(
-    'Модуль `canvas` управляет черепахой: `forward(d)` ведёт её вперёд на `d` и рисует линию, `left(a)` и `right(a)` поворачивают на `a` градусов. Сейчас функция `koch` рисует отрезок прямой линией, и программа рисует треугольник. Сделайте её рекурсивной: при глубине больше нуля отрезок заменяется четырьмя отрезками втрое короче, а между ними черепаха поворачивает налево на 60°, направо на 120° и снова налево на 60°. Каждый из четырёх коротких отрезков рисуется той же функцией с глубиной на единицу меньше. Ручка глубины под редактором меняет строку `depth = …` и перезапускает программу.',
-    'The module `canvas` drives a turtle: `forward(d)` moves it forward by `d` and draws a line, `left(a)` and `right(a)` turn it by `a` degrees. Right now the function `koch` draws a segment as a straight line, and the program draws a triangle. Make it recursive: at a depth above zero, the segment is replaced with four segments a third as long, and between them the turtle turns left by 60°, right by 120° and left by 60° again. Each of the four short segments is drawn by the same function with the depth one smaller. The depth slider under the editor changes the line `depth = …` and runs the program again.',
+    'Модуль `canvas` управляет черепахой: `forward(d)` ведёт её вперёд на `d` шагов и рисует линию, а `left(a)` и `right(a)` поворачивают её на `a` градусов. Сейчас функция `koch` рисует отрезок прямой линией, и программа рисует треугольник. Сделайте функцию `koch` рекурсивной: при глубине больше нуля отрезок заменяется четырьмя отрезками втрое короче, а между ними черепаха поворачивает налево на 60°, направо на 120° и снова налево на 60°. Каждый из четырёх коротких отрезков рисуется той же функцией с глубиной на единицу меньше. Ручка глубины под редактором меняет строку `depth = …` и перезапускает программу.',
+    'The module `canvas` drives a turtle: `forward(d)` moves it forward by `d` steps and draws a line, and `left(a)` and `right(a)` turn it by `a` degrees. Right now the function `koch` draws a segment as a straight line, and the program draws a triangle. Make the function `koch` recursive: at a depth above zero, the segment is replaced with four segments a third as long, and between them the turtle turns left by 60°, right by 120° and left by 60° again. Each of the four short segments is drawn by the same function with the depth one smaller. The depth slider under the editor changes the line `depth = …` and runs the program again.',
   ),
   starter: 'from canvas import forward, left, right\n\ndepth = 2\n\n\ndef koch(length, depth):\n    forward(length)\n\n\nfor side in range(3):\n    koch(300, depth)\n    right(120)\n',
   tests: [
@@ -323,7 +323,7 @@ export const PYTHAGORAS: CsTask = {
   id: 'csintro-m07-pythagoras',
   title: bi('Дерево Пифагора', 'The Pythagoras tree'),
   prompt: bi(
-    'Дерево Пифагора — квадрат, на верхней стороне которого стоят два квадрата поменьше под углом 45°, на каждом из них ещё по два, и так далее. Функция `tree` уже рисует квадрат, переходит в его левый верхний угол и рисует левую ветку. Затем она проходит вдоль основания левой ветки и оказывается в вершине, где сходятся обе ветки, лицом вправо-вверх. Допишите правую ветку в отмеченном месте: черепаха должна повернуть направо на 90°, нарисовать ветку тем же вызовом `tree`, что и левую, и повернуть обратно налево на 90°.',
+    'Дерево Пифагора состоит из квадрата, на верхней стороне которого стоят два квадрата поменьше под углом 45°, на каждом из них стоят ещё по два квадрата, и так далее. Функция `tree` уже рисует квадрат, переходит в его левый верхний угол и рисует левую ветку. Затем она проходит вдоль основания левой ветки и оказывается в вершине, где сходятся обе ветки, лицом вправо-вверх. Допишите правую ветку в отмеченном месте: черепаха должна повернуть направо на 90°, нарисовать ветку тем же вызовом `tree`, что и левую, и повернуть обратно налево на 90°.',
     'The Pythagoras tree is a square with two smaller squares standing on its top side at 45°, two more on each of them, and so on. The function `tree` already draws a square, goes to its top left corner and draws the left branch. Then it walks along the base of the left branch and ends up at the top point where both branches meet, facing up and to the right. Write the right branch at the marked place: the turtle must turn right by 90°, draw the branch with the same call of `tree` as the left one, and turn back left by 90°.',
   ),
   starter: {
@@ -341,7 +341,7 @@ export const STACK_RUN: CsTask = {
   id: 'csintro-m07-stack-run',
   title: bi('Тот же подсчёт без рекурсии', 'The same count without recursion'),
   prompt: bi(
-    'Здесь `count_books` считает книги без рекурсии. Разделы, которые ещё предстоит просмотреть, лежат в списке `todo`: `todo.pop()` снимает с него последний раздел, а `todo.append(item)` кладёт новый в конец. Подробно эти операции разберёт модуль 8. Запустите программу и сравните ответ с рекурсивной функцией, а затем пройдите её по шагам и посмотрите, как растёт и тает список `todo`.',
+    'Здесь `count_books` считает книги без рекурсии. Разделы, которые ещё предстоит просмотреть, лежат в списке `todo`: `todo.pop()` снимает с него последний раздел, а `todo.append(item)` кладёт новый в конец. Подробно эти операции разберёт модуль 8. Запустите программу и сравните ответ с рекурсивной функцией, а затем пройдите её по шагам и посмотрите, как список `todo` растёт и уменьшается.',
     'Here `count_books` counts books without recursion. The sections still to be looked through lie in the list `todo`: `todo.pop()` takes the last section off it, and `todo.append(item)` puts a new one at the end. Module 8 covers these operations in detail. Run the program and compare the answer with the recursive function, then step through it and watch the list `todo` grow and shrink.',
   ),
   starter: 'def count_books(section):\n    total = 0\n    todo = [section]\n    while todo:\n        current = todo.pop()\n        for item in current:\n            if type(item) == list:\n                todo.append(item)\n            else:\n                total = total + item\n    return total\n\n\nscience = [12, [4, [7, 3], 1], [9]]\nprint(count_books(science))\n',
@@ -449,8 +449,8 @@ export const LAB: CsTask = {
   id: LABT,
   title: bi('Каталог библиотеки', 'The library catalogue'),
   prompt: bi(
-    'Каждый раздел каталога — список, первый элемент которого — имя раздела, а дальше идут числа книг на полках и вложенные разделы, устроенные так же. Готовая функция `name(section)` возвращает имя раздела. Напишите две функции. `count_books(section)` возвращает число книг в разделе со всеми вложенными. `deepest(section)` возвращает имя самого глубокого раздела; если таких несколько, то того, который встречается первым при обходе разделов по порядку. В первой строке укажите, каким способом написана `count_books`: `my_way = "recursion"`, если функция вызывает саму себя, или `my_way = "stack"`, если она обходит разделы циклом с явным стеком.',
-    'Each section of the catalogue is a list whose first element is the section’s name, followed by the numbers of books on shelves and by nested sections built the same way. The ready function `name(section)` returns the name of a section. Write two functions. `count_books(section)` returns the number of books in the section with all the nested ones. `deepest(section)` returns the name of the deepest section; if there are several, the one met first when the sections are gone through in order. In the first line, say how `count_books` is written: `my_way = "recursion"` if the function calls itself, or `my_way = "stack"` if it goes through the sections with a loop and an explicit stack.',
+    'Каждый раздел каталога записан списком, первым элементом которого стоит имя раздела, а дальше идут числа книг на полках и вложенные разделы, устроенные так же. Готовая функция `name(section)` возвращает имя раздела. Напишите две функции. `count_books(section)` возвращает число книг в разделе со всеми вложенными. `deepest(section)` возвращает имя самого глубокого раздела; если самых глубоких разделов несколько, функция возвращает имя того, который встречается первым при обходе разделов по порядку. В первой строке укажите, каким способом написана `count_books`: `my_way = "recursion"`, если функция вызывает саму себя, или `my_way = "stack"`, если она обходит разделы циклом с явным стеком.',
+    'Each section of the catalogue is a list whose first element is the section’s name, followed by the numbers of books on shelves and by nested sections built the same way. The ready function `name(section)` returns the name of a section. Write two functions. `count_books(section)` returns the number of books in the section with all the nested ones. `deepest(section)` returns the name of the deepest section; if several sections are equally deep, it returns the name of the one met first when the sections are walked in order. In the first line, say how `count_books` is written: `my_way = "recursion"` if the function calls itself, or `my_way = "stack"` if it goes through the sections with a loop and an explicit stack.',
   ),
   starter: LAB_STARTER,
   tests: [
@@ -460,7 +460,7 @@ export const LAB: CsTask = {
   ],
   layers: CANVAS,
   goals: [
-    { id: 'count', label: bi('Функция считает книги в каталоге любой глубины: 20 сгенерированных каталогов глубиной до 12 уровней', 'The function counts the books in a catalogue of any depth: 20 generated catalogues up to 12 levels deep'), check: { when: `code.tasks[id="${LABT}"].tests[id=count].pass = true` } },
+    { id: 'count', label: bi('Функция считает книги в каталоге любой глубины: проверка запускает её на 20 случайных каталогах глубиной до 12 уровней', 'The function counts the books in a catalogue of any depth: the check runs it on 20 random catalogues up to 12 levels deep'), check: { when: `code.tasks[id="${LABT}"].tests[id=count].pass = true` } },
     { id: 'deepest', label: bi('Функция находит самый глубокий раздел', 'The function finds the deepest section'), check: { when: `code.tasks[id="${LABT}"].tests[id=deepest].pass = true` } },
     { id: 'way', label: bi('Подсчёт книг написан тем способом, который указан в строке my_way: рекурсией или циклом с явным стеком', 'The book count is written the way the line my_way says: by recursion or by a loop with an explicit stack'), check: { when: `code.tasks[id="${LABT}"].tests[id=way].pass = true` } },
   ],
@@ -485,7 +485,7 @@ export const EXAM_REC: CsTask[] = [
   {
     id: 'csintro-m07-exam-digits',
     title: bi('Число цифр', 'The number of digits'),
-    prompt: bi('Напишите рекурсивную функцию `digits(n)`, которая возвращает, сколько цифр в записи неотрицательного целого числа `n`: у 2026 их 4, у 0 — одна. Функция должна вызывать саму себя.', 'Write a recursive function `digits(n)` that returns how many digits a non-negative whole number `n` has: 2026 has 4, and 0 has one. The function must call itself.'),
+    prompt: bi('Напишите рекурсивную функцию `digits(n)`, которая возвращает, сколько цифр в записи неотрицательного целого числа `n`: в числе 2026 четыре цифры, а в числе 0 одна. Функция должна вызывать саму себя.', 'Write a recursive function `digits(n)` that returns how many digits a non-negative whole number `n` has: 2026 has 4, and 0 has one. The function must call itself.'),
     starter: 'def digits(n):\n    ...\n\n\nprint(digits(2026))\n',
     tests: [
       { kind: 'values', id: 'cases', fn: 'digits', cases: [{ args: [2026], expect: 4 }, { args: [0], expect: 1 }, { args: [9], expect: 1 }, { args: [10], expect: 2, hidden: true }] },
@@ -498,7 +498,7 @@ export const EXAM_REC: CsTask[] = [
   {
     id: 'csintro-m07-exam-gcd',
     title: bi('Наибольший общий делитель', 'The greatest common divisor'),
-    prompt: bi('Напишите рекурсивную функцию `gcd(a, b)`, которая возвращает наибольший общий делитель неотрицательных целых `a` и `b` по правилу Евклида: если `b` равно нулю, ответ `a`, иначе ответ тот же, что у пары `b` и `a % b`. Функция должна вызывать саму себя.', 'Write a recursive function `gcd(a, b)` that returns the greatest common divisor of non-negative whole numbers `a` and `b` by Euclid’s rule: if `b` is zero, the answer is `a`; otherwise the answer is the same as for the pair `b` and `a % b`. The function must call itself.'),
+    prompt: bi('Напишите рекурсивную функцию `gcd(a, b)`, которая возвращает наибольший общий делитель неотрицательных целых `a` и `b` по правилу Евклида: если `b` равно нулю, ответом служит `a`, а иначе ответ такой же, как у пары `b` и `a % b`. Функция должна вызывать саму себя.', 'Write a recursive function `gcd(a, b)` that returns the greatest common divisor of non-negative whole numbers `a` and `b` by Euclid’s rule: if `b` is zero, the answer is `a`; otherwise the answer is the same as for the pair `b` and `a % b`. The function must call itself.'),
     starter: 'def gcd(a, b):\n    ...\n\n\nprint(gcd(84, 36))\n',
     tests: [
       { kind: 'values', id: 'cases', fn: 'gcd', cases: [{ args: [84, 36], expect: 12 }, { args: [7, 0], expect: 7 }, { args: [0, 5], expect: 5 }, { args: [17, 5], expect: 1, hidden: true }] },

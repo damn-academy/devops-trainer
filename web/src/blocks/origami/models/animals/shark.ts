@@ -26,8 +26,8 @@ export const shark: ModelDef = {
   difficulty: 2,
   minutes: 12,
   designNote: designNote2(
-    'Модель придумана для курса во втором проходе категории, когда в каталог вернули полные фигуры. Широкий конец воздушного змея сужают так, что угол одного клапана переходит через ось и выступает за край: после складывания пополам он становится спинным плавником. Узкий конец обратной складкой поднимается в высокий хвост, а острый конец остаётся длинным рылом. С дельфином курса модель делит начало, но у акулы нет клюва и хвост выше. Положение каждой линии подобрано на движке курса, пока силуэт не стал похож на акулу, а все шаги не прошли тест складываемости.',
-    'Designed for the course in the second pass of the category, when full bodies came back to the catalogue. The wide end of the kite is narrowed so that the corner of one flap crosses the axis and sticks out past the edge: once the model is folded in half, that corner becomes the dorsal fin. A reverse fold raises the narrow end into a tall tail, and the sharp end stays a long snout. The model starts like the course dolphin, but the shark has no beak and a taller tail. The place of every line was tuned on the course engine until the silhouette looked like a shark and every step passed the fold test.',
+    'Широкий конец воздушного змея сужают так, что угол одного клапана переходит через ось и выступает за край, и когда модель сгибают пополам, этот угол становится спинным плавником. Суженный конец поднимают обратной складкой в высокий хвост, а острый конец остаётся длинным рылом. Начало у акулы такое же, как у дельфина из этого курса, но у акулы нет клюва и хвост выше.',
+    'The wide end of the kite is narrowed so that the corner of one flap crosses the axis and sticks out past the edge: once the model is folded in half, that corner becomes the dorsal fin. A reverse fold raises the narrowed end into a tall tail, and the sharp end stays a long snout. The model starts like the dolphin of this course, but the shark has no beak and a taller tail.',
   ),
   steps: [
     ...KITE,
@@ -37,22 +37,22 @@ export const shark: ModelDef = {
         valley({ line: O1(TR, P.paper(1 - 0.5 * S, 1 - 0.5 * C)), moving: P.paper(0.85, 0.97), layers: 'all' }),
       ],
       say: bi(
-        'Сузьте тупой конец змея: сначала сложите правый край вместе со всеми слоями по линии, которая начинается в тупом углу и идёт чуть в стороне от оси. Край перейдёт через ось, и угол клапана выступит за противоположный край. Затем так же сложите левый край к оси.',
+        'Сузьте тупой конец змея: сначала согните правый край через все слои по линии, которая начинается в тупом углу и идёт чуть в стороне от оси. Край перейдёт через ось, и угол клапана выступит за противоположный край. Затем так же согните левый край к оси.',
         'Narrow the blunt end of the kite: first fold the right edge with every layer along a line that starts at the blunt corner and runs just beside the axis. The edge crosses the axis, and the corner of the flap sticks out past the opposite edge. Then fold the left edge to the axis in the same way.',
       ),
-      check: bi('Тупой конец стал острым, а с одной стороны за край выступает небольшой треугольник: это будущий плавник.', 'The blunt end has become sharp, and a small triangle sticks out past the edge on one side: this is the future fin.'),
+      check: bi('Тупой конец стал острым, а с одной стороны за край выступает небольшой треугольник, который станет плавником.', 'The blunt end has become sharp, and a small triangle sticks out past the edge on one side; it will become the fin.'),
     },
     {
       do: [mountain({ line: L.diag('a'), moving: P.paper(0.3, 0.6), layers: 'all' }), rotate({ deg: 180 })],
       say: bi(
-        'Сложите модель пополам по оси горой и положите её сгибом вниз, суженным концом влево. Сгиб станет брюхом акулы, а выступающий треугольник встанет над спиной плавником.',
+        'Согните модель пополам горой по оси и положите её сгибом вниз, суженным концом влево. Сгиб станет брюхом акулы, а выступающий треугольник встанет над спиной плавником.',
         'Mountain-fold the model in half along the axis and lay it with the fold at the bottom and the narrowed end on the left. The fold becomes the shark’s belly, and the triangle that sticks out stands above the back as the fin.',
       ),
       check: bi('Снизу проходит ровный сгиб, а над спиной торчит острый плавник.', 'A straight fold runs along the bottom, and a pointed fin stands above the back.'),
     },
     {
       do: [insideReverse({ line: L.now([-0.05, 0.7758], [-0.1366, 0.8258]), moving: TR })],
-      say: bi('Выверните левый конец вверх обратной складкой внутрь: чуть раскройте половины, продавите конец между ними по наклонной линии и снова сложите. Конец встанет высоким хвостом, наклонённым назад.', 'Inside-reverse fold the left end upward: open the halves a little, push the end in between them along the slanted line and close them again. The end stands up as a tall tail leaning back.'),
+      say: bi('Вогните левый конец вверх внутренней обратной складкой: чуть раскройте половины модели, вдавите конец между ними по наклонной линии и снова сложите половины. Конец встанет высоким хвостом, наклонённым назад.', 'Inside-reverse fold the left end upward: open the halves a little, push the end in between them along the slanted line and close them again. The end stands up as a tall tail leaning back.'),
       check: bi('Хвост поднимается выше плавника и наклонён назад, а его слои спрятаны между половинами тела.', 'The tail rises higher than the fin and leans back, and its layers are hidden between the halves of the body.'),
     },
   ],

@@ -37,7 +37,7 @@ export const drawerBox: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Ящик и чехол складываются из одинаковых квадратов, и поэтому чехол сам выходит чуть больше ящика: ящик занимает половину стороны листа в длину, четверть в ширину и восьмую часть в высоту, а чехол обнимает его по четырём продольным складкам, сделанным по самому ящику. Двойные торцевые стенки держат ящик без клея, а за загнутый край торца его удобно выдвигать. Из квадратов со стороной 15\u00a0см выходит коробок 7,5 на 3,75\u00a0см высотой около 1,9\u00a0см, чуть больше спичечного. Коробки с выдвижным ящиком из двух квадратов складывают давно, и эта разметка из сгибов к средним линиям самая простая из возможных, поэтому мы не считаем её своим изобретением. Чехол цветной снаружи, а ящик внутри белый, поэтому на объёмной картинке выдвинутый ящик хорошо виден.',
+    'Ящик и чехол складываются из одинаковых квадратов, и поэтому чехол сам выходит чуть больше ящика: ящик занимает половину стороны листа в длину, четверть в ширину и восьмую часть в высоту, а чехол охватывает его по четырём продольным сгибам, намеченным по самому ящику. Двойные торцевые стенки держат ящик без клея, а за загнутый край торца его удобно выдвигать. Из квадратов со стороной 15\u00a0см выходит коробок 7,5 на 3,75\u00a0см высотой около 1,9\u00a0см, чуть больше спичечного. Коробки с выдвижным ящиком из двух квадратов складывают давно, и эта разметка из сгибов к средним линиям самая простая из возможных, поэтому мы не считаем её своим изобретением. Чехол цветной снаружи, а ящик внутри белый, поэтому на объёмной картинке выдвинутый ящик хорошо виден.',
     'The drawer and the sleeve are folded from identical squares, so the sleeve naturally comes out slightly larger than the drawer: the drawer is half the side of the sheet long, a quarter wide and an eighth high, and the sleeve wraps it along four lengthwise creases made around the drawer itself. Double end walls hold the drawer together without glue, and the turned-in end gives a grip for pulling it out. Squares with a 15\u00a0cm side give a box of 7.5 by 3.75\u00a0cm and about 1.9\u00a0cm high, slightly larger than a matchbox. Drawer boxes from two squares have been folded for a long time, and this layout of folds to the middle lines is the simplest possible, so we do not count it as our invention. The sleeve is coloured outside and the drawer is white inside, so the pulled-out drawer stands out in the 3D picture.',
   ),
   catalog: { category: 'boxes', tags: ['box', 'drawer', 'desk', 'useful'], occasions: ['gift-wrap', 'table'], sheets: 2, bases: ['origami.base.cupboard'], techniques: ['origami.valley', 'origami.precrease', 'origami.lock'] },
@@ -59,7 +59,7 @@ export const drawerBox: ModelDef = {
         'Возьмите первый квадрат, положите его белой стороной вверх, сложите пополам и разверните.',
         'Take the first square, lay it white side up, fold it in half and unfold.',
       ),
-      check: bi('Посередине листа идёт горизонтальная складка.', 'A horizontal crease runs along the middle of the sheet.'),
+      check: bi('Посередине листа проходит горизонтальная линия сгиба.', 'A horizontal crease runs along the middle of the sheet.'),
     },
     {
       do: [
@@ -67,10 +67,10 @@ export const drawerBox: ModelDef = {
         valley({ line: O2(P.mid('top'), P.center()), moving: P.mid('top'), name: 'side-t' }),
       ],
       say: bi(
-        'Поднимите нижний край к средней складке, затем опустите к ней верхний. Это сложение называют «шкафом»: две створки сходятся посередине.',
+        'Поднимите нижний край к средней линии сгиба, затем опустите к ней верхний край. Получится базовая форма «шкаф»: две створки сходятся посередине, как дверцы.',
         'Bring the bottom edge up to the centre crease, then bring the top edge down to it. This is called the cupboard fold: two doors meet in the middle.',
       ),
-      check: bi('Края встретились на средней складке, и лист стал вдвое ниже.', 'The edges have met on the centre crease, and the sheet is half as tall.'),
+      check: bi('Края встретились на средней линии сгиба, и лист стал вдвое ниже.', 'The edges have met on the centre crease, and the sheet is half as tall.'),
     },
     {
       do: [
@@ -78,7 +78,7 @@ export const drawerBox: ModelDef = {
         valley({ line: O2(P.mid('right'), P.now(0.5, 0.5)), moving: P.mid('right'), layers: 'all', name: 'end-r' }),
       ],
       say: bi(
-        'Загните левый конец полосы через все слои к середине её длины, затем так же правый конец: концы встретятся посередине. Это будущие двойные торцевые стенки ящика.',
+        'Загните левый конец полосы через все слои к середине её длины, затем так же правый конец: концы встретятся посередине. Из сложенных концов получатся двойные торцевые стенки ящика.',
         'Fold the left end of the strip through all the layers to the middle of its length, then the right end in the same way: the ends meet in the middle. These will be the double end walls of the drawer.',
       ),
       check: bi('Полоса стала вдвое короче и превратилась в квадрат, а концы сошлись посередине.', 'The strip is half as long and has become a square, and the ends meet in the middle.'),
@@ -98,7 +98,7 @@ export const drawerBox: ModelDef = {
         foldUnfold({ line: O1(P.now(0.3, 0.625), P.now(0.7, 0.625)), moving: P.now(0.5, 0.7), layers: 'all', name: 'wall-t' }),
       ],
       say: bi(
-        'Сложите нижний край полосы к средней линии, прогладьте и разверните, затем так же верхний. Поднимите боковые стенки по этим складкам, а торцы раскройте, поставьте вертикально и заправьте их уголки внутрь: ящик готов.',
+        'Сложите нижний край полосы к средней линии, прогладьте и разверните, затем так же верхний. Поднимите боковые стенки по этим линиям сгиба, а торцы раскройте, поставьте вертикально и заправьте их уголки внутрь: ящик готов.',
         'Fold the bottom edge of the strip to the centre line, crease and unfold, then do the same with the top edge. Raise the side walls along these creases, open the ends, stand them upright and tuck their corners inside: the drawer is done.',
       ),
       check: bi('Ящик стоит на дне, и все его стенки одной высоты.', 'The drawer stands on its bottom, and all its walls have the same height.'),
@@ -117,7 +117,7 @@ export const drawerBox: ModelDef = {
     {
       do: SY.map((y, i) => foldUnfold({ line: O1(P.now(X1 + 0.3, Y1 + y), P.now(X1 + 0.7, Y1 + y)), moving: P.now(X1 + 0.5, Y1 + y + 0.02), layers: 'all', name: `sleeve-${i}` })),
       say: bi(
-        'Положите ящик дном вверх на лист у его нижнего края и оберните лист вокруг ящика, прогладив сгиб у каждого из четырёх продольных рёбер; оставьте между листом и ящиком зазор толщиной в лист, чтобы ящик потом скользил. Разверните лист, сверните его по складкам в трубку цветной стороной наружу и заправьте последнюю узкую полосу внутрь, под первую широкую полосу: чехол готов. Вставьте в него ящик.',
+        'Положите ящик дном вверх на лист у его нижнего края и оберните лист вокруг ящика, прогладив сгиб у каждого из четырёх продольных рёбер; оставьте между листом и ящиком зазор толщиной в лист, чтобы ящик потом скользил. Разверните лист, сверните его по намеченным сгибам в трубку цветной стороной наружу и заправьте последнюю узкую полосу внутрь, под первую широкую полосу: чехол готов. Вставьте в него ящик.',
         'Lay the drawer bottom up on the sheet at its lower edge and wrap the sheet around the drawer, creasing a fold at each of its four long edges; leave a gap as thick as the paper between the sheet and the drawer, so that the drawer slides later. Unfold the sheet, roll it along the creases into a tube with the coloured side outside and tuck the last narrow strip inside, under the first wide strip: the sleeve is done. Slide the drawer into it.',
       ),
       check: bi(

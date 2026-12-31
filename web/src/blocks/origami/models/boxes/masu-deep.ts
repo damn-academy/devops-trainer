@@ -83,8 +83,8 @@ export const masuDeep: ModelDef = {
     sources: ['gilad-db'],
   },
   designNote: bi(
-    'Модель курса, вариант традиционной масу. Последовательность масу не меняется до разметки стенок: сторону блинчика делят не на четыре полосы, а на три, поэтому стенка поднимается на треть стороны блинчика, а дно занимает среднюю треть, и коробка выходит такой же высоты, как ширины. Расчёт проверен тем, что клапаны блинчика по-прежнему доходят до центра дна. У обычного замка масу все четыре уголка ложатся на торцы, но в коробке выше половины своей ширины два уголка на одном торце перекрещиваются, поэтому здесь два противоположных уголка ложатся на торцы, а два других на длинные стенки. В базе Гилада Аарони есть десятки вариаций масу, высокие среди них встречаются как общий приём, и отдельной авторской модели с такой разметкой мы не нашли.',
-    'A course model, a variation of the traditional masu. The masu sequence is unchanged until the walls are marked: the blintz side is divided into three strips instead of four, so the wall rises a third of the blintz side and the bottom takes the middle third, which makes the box as tall as it is wide. The proportions check out because the blintz flaps still reach the centre of the bottom. In the ordinary masu lock all four corner flaps lie on the end walls, but in a box taller than half its width two corner flaps on one end wall would cross, so here two opposite corner flaps lie on the end walls and the other two on the long walls. Gilad Aharoni’s database lists dozens of masu variations, tall ones among them as a common technique, and we found no authored model with this layout.',
+    'Высокая масу складывается так же, как традиционная, до разметки стенок. Сторону «блинчика» делят не на четыре полосы, а на три, поэтому стенка поднимается на треть стороны «блинчика», дно занимает среднюю треть, и коробка выходит такой же высоты, как ширины. Расчёт подтверждается тем, что клапаны «блинчика» по-прежнему доходят до центра дна. В обычной масу все четыре уголка ложатся на торцевые стенки, но в коробке выше половины своей ширины два уголка на одной торцевой стенке перекрестились бы. Поэтому здесь два противоположных уголка ложатся на торцевые стенки, а два других на длинные стенки. Перед публикацией модель сверили с базой моделей Гилада Аарони (giladorigami.com): в ней десятки вариаций масу, высокие встречаются среди них как общий приём, а отдельной авторской модели с такой разметкой не нашли.',
+    'The tall masu is folded like the traditional one until the walls are marked. The blintz side is divided into three strips instead of four, so the wall rises a third of the blintz side, the bottom takes the middle third, and the box comes out as tall as it is wide. The proportions check out because the blintz flaps still reach the centre of the bottom. In the ordinary masu all four corner flaps lie on the end walls, but in a box taller than half its width two corner flaps on one end wall would cross. So here two opposite corner flaps lie on the end walls and the other two on the long walls. Before publication the model was checked against Gilad Aharoni’s origami database (giladorigami.com): it lists dozens of masu variations, tall ones among them as a common technique, but no authored model with this layout was found.',
   ),
   catalog: { category: 'boxes', tags: ['box', 'masu', 'tall', 'desk'], occasions: ['table', 'gift-wrap'], sheets: 1, bases: ['origami.base.blintz'], techniques: ['origami.precrease', 'origami.blintz-base', 'origami.masu', 'origami.box-size-formula'] },
   paper: { shape: 'square', sizeCm: [20, 35], front: 'paper.navy', back: 'paper.white', kinds: ['kami', 'tant', 'kraft'] },
@@ -98,10 +98,10 @@ export const masuDeep: ModelDef = {
         foldUnfold({ line: through([1, H], [H, 1]), moving: P.paper(0.8, 0.8), layers: 'all', name: 'w-tr' }),
       ],
       say: bi(
-        'Поверните квадрат так, чтобы одна из его сторон была вверху. Разделите его на три равные полосы, как письмо в конверт: загните верхнюю сторону вниз, а нижнюю поверх неё, и подвигайте слои, пока сгибы не лягут точно на края. Прогладьте обе складки и разверните.',
+        'Поверните квадрат так, чтобы одна из его сторон была вверху. Разделите его на три равные полосы, как письмо в конверт: загните верхнюю сторону вниз, а нижнюю поверх неё, и подвигайте слои, пока сгибы не лягут точно на края. Прогладьте оба сгиба и разверните.',
         'Turn the square so that one of its sides is at the top. Divide it into three equal strips the way you fold a letter: fold the top side down and the bottom side up over it, and shift the layers until each fold lies exactly on an edge. Crease both folds and unfold.',
       ),
-      check: bi('Две складки делят квадрат на три полосы одинаковой ширины.', 'Two creases divide the square into three strips of the same width.'),
+      check: bi('Две линии сгиба делят квадрат на три полосы одинаковой ширины.', 'Two creases divide the square into three strips of the same width.'),
       mistakes: [
         {
           do: [valley({ line: through([0, 0.75], [0.75, 0]), moving: P.paper(0.2, 0.2), layers: 'all' })],
@@ -121,7 +121,7 @@ export const masuDeep: ModelDef = {
         'Поверните квадрат на четверть оборота и так же разделите его на три полосы в другую сторону. Прогладьте и разверните.',
         'Turn the square a quarter turn and divide it into three strips the other way in the same manner. Crease and unfold.',
       ),
-      check: bi('Складки расчертили квадрат на девять равных клеток, и средняя клетка станет дном коробки.', 'The creases divide the square into nine equal cells, and the middle cell will become the bottom of the box.'),
+      check: bi('Линии сгиба расчертили квадрат на девять равных клеток, и средняя клетка станет дном коробки.', 'The creases divide the square into nine equal cells, and the middle cell will become the bottom of the box.'),
     },
     {
       // Undo the corner folds of the third step (tl and br).
@@ -138,7 +138,7 @@ export const masuDeep: ModelDef = {
       // white side outside.
       do: [collapse({ creases: [{ line: L.crease('w-bl'), assign: 'V' }, { line: L.crease('w-tr'), assign: 'V' }], fixed: P.center() })],
       say: bi(
-        'Сложите к середине обе стороны с загнутыми уголками, каждую по ближней складке: сначала одну, потом вторую поверх неё. Уголки блинчика остаются внутри, между сложенной стороной и средней полосой. Теперь поднимите две длинные стенки и разведите торцы: острый конец каждого торца заведите через край внутрь и прижмите ко дну. В двух противоположных углах уголок ложится на торец, а в двух других на длинную стенку, иначе в высокой коробке уголки упрутся друг в друга.',
+        'Сложите к середине обе стороны с загнутыми уголками, каждую по ближней линии сгиба: сначала одну, потом вторую поверх неё. Уголки блинчика остаются внутри, между сложенной стороной и средней полосой. Теперь поднимите две длинные стенки и разведите торцы: острый конец каждого торца заведите через край внутрь и прижмите ко дну. В двух противоположных углах уголок ложится на торец, а в двух других на длинную стенку, иначе в высокой коробке уголки упрутся друг в друга.',
         'Fold both sides with the folded corners to the middle, each along its nearer crease: first one, then the other on top of it. The blintz corners stay inside, between each folded side and the middle strip. Now raise the two long walls and open out the ends: bring the pointed end of each over the rim into the box and press it onto the bottom. In two opposite corners the corner flap lies against the end wall, and in the other two against the long wall; otherwise the corner flaps of a tall box would run into each other.',
       ),
       check: bi('Коробка стоит ровно, её высота равна ширине, а острые концы лежат на дне и сходятся в центре.', 'The box stands level, its height equals its width, and the pointed ends lie on the bottom and meet at the centre.'),

@@ -23,13 +23,13 @@ export const submarine: ModelDef = {
   id: 'origami.model.submarine',
   title: bi('Подводная лодка', 'Submarine'),
   blurb: bi(
-    'Жёлтая подводная лодка: корпус-сигара со скруглённым носом, маленькая рубка ближе к носу, тонкий загнутый перископ и синий винт на корме.',
+    'Жёлтая подводная лодка с корпусом-сигарой и скруглённым носом, маленькой рубкой ближе к носу, тонким загнутым перископом и синим винтом на корме.',
     'A yellow submarine: a cigar-shaped hull with a rounded bow, a small tower towards the bow, a thin bent periscope and a navy propeller at the stern.',
   ),
   origin: courseOrigin,
   designNote: designNote(
-    'Лодка собрана из четырёх листов: корпуса, рубки, перископа и винта. Корпус — жёлтая полоска 4 : 1, у которой углы отогнуты назад по длинным пологим линиям: короткие складки у носа, длинные у кормы, поэтому корпус становится сигарой, а две маленькие складки скругляют кончик носа. Маленькая рубка стоит ближе к носу, из неё поднимается тонкий чёрный перископ, загнутый вперёд, а синий квадрат, поставленный на угол, становится винтом на корме. Во втором проходе лодка была полосой с едва заметным уступом, и зритель её не узнал; в третьем проходе у неё был синий киль и высокая рубка посередине, и зритель увидел пароход с трубой. Сигара без ватерлинии, низкая рубка у носа, тонкий перископ и винт отличают лодку от надводного судна.',
-    'The submarine is made of four sheets: the hull, the tower, the periscope and the propeller. The hull is a yellow 4 : 1 strip with its corners folded behind along long shallow lines, short ones at the bow and long ones at the stern, so the hull becomes a cigar, and two small folds round the tip of the bow. A small tower stands towards the bow, a thin black periscope bent forward rises from it, and a navy square standing on a corner becomes the propeller at the stern. In the second pass the submarine was a strip with a barely visible step, and viewers did not recognise it; in the third pass it had a navy keel and a tall tower in the middle, and a viewer saw a steamboat with a funnel in it. The cigar without a waterline, the low tower near the bow, the thin periscope and the propeller tell the submarine apart from a surface ship.',
+    'Лодка собрана из четырёх листов: корпуса, рубки, перископа и винта. Корпусом служит жёлтая полоска 4 : 1, у которой углы отогнуты назад по длинным пологим линиям. У носа эти сгибы короткие, а у кормы длинные, поэтому корпус становится похож на сигару, а два маленьких сгиба скругляют кончик носа. Маленькая рубка стоит ближе к носу, из неё поднимается тонкий чёрный перископ, загнутый вперёд, а синий квадрат, поставленный на угол, становится винтом на корме. Сигара без ватерлинии, низкая рубка у носа, тонкий перископ и винт отличают подводную лодку от надводного судна.',
+    'The submarine is made of four sheets: the hull, the tower, the periscope and the propeller. The hull is a yellow 4 : 1 strip with its corners folded behind along long shallow lines, short ones at the bow and long ones at the stern, so the hull becomes a cigar, and two small folds round the tip of the bow. A small tower stands towards the bow, a thin black periscope bent forward rises from it, and a navy square standing on a corner becomes the propeller at the stern. The cigar without a waterline, the low tower near the bow, the thin periscope and the propeller tell the submarine apart from a surface ship.',
   ),
   catalog: {
     category: 'vehicles', tags: ['boat', 'sea'], occasions: ['children'],
@@ -84,8 +84,8 @@ export const submarine: ModelDef = {
       'Slide the periscope under the tower so that it rises above it, with the bent end facing forward.',
     ), check: bi('Над рубкой стоит тонкий перископ, загнутый к носу.', 'A thin periscope bent towards the bow stands above the tower.') },
     { do: [weave({ piece: P.sheet(3, R / 2, R / 2), to: P.now(1.0, 0.125), under: true })], say: bi(
-      'Поставьте синий квадрат на угол и подложите его под кончик кормы так, чтобы половина квадрата выступала за корму: это винт.',
-      'Stand the navy square on a corner and slide it under the tip of the stern so that half of the square sticks out past the stern: this is the propeller.',
+      'Поставьте синий квадрат на угол и подложите его под кончик кормы так, чтобы половина квадрата выступала за корму. Этот ромб станет винтом лодки.',
+      'Stand the navy square on a corner and slide it under the tip of the stern so that half of the square sticks out past the stern. This diamond becomes the propeller.',
     ), check: bi('На корме виден синий ромб винта.', 'A navy diamond of the propeller shows at the stern.') },
   ],
   final: { view: { yaw: 0, pitch: 15 } },

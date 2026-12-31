@@ -75,7 +75,7 @@ export function mixedTab(editors: Record<string, ExamEditor>, extraHow: Bi[] = [
     props: { editors } satisfies MixedExamProps,
     how: [
       bi('Каждое практическое задание решается в своём блоке над списком заданий: машина в редакторе машин, определения в редукторе, код в редакторе Python.', 'Each practical task is solved in its own block above the list of tasks: a machine in the machine editor, definitions in the reducer, code in the Python editor.'),
-      bi('Запускайте сколько угодно раз, а когда решение готово, нажмите «Проверить»: результат проверки появится в карточке задания.', 'Run as many times as you like, and when the solution is ready, press Check: the result appears in the task’s card.'),
+      bi('Запускайте решение сколько угодно раз, а когда решение готово, нажмите «Проверить»: результат проверки появится в карточке задания.', 'Run your solution as many times as you like, and when the solution is ready, press Check: the result appears in the task’s card.'),
       ...extraHow,
     ],
   };

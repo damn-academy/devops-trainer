@@ -30,8 +30,8 @@ export const unitCircleModel: PlaneModel<CircleState> = {
   block: 'csmath',
   title: bi('Единичная окружность и радиан', 'The unit circle and the radian'),
   summary: bi(
-    'Окружность радиуса 1 с центром в начале координат и точка на ней. Угол отсчитывают от луча, идущего вправо, против часовой стрелки. Коричневая дуга — путь точки от (1; 0), её длина и есть угол в радианах. Бирюзовый отрезок по горизонтали — косинус угла, тёмно-серый по вертикали — синус. В режиме «Развернуть в волну» справа от окружности над каждым углом откладываются обе координаты точки, и получаются волны синуса и косинуса.',
-    'A circle of radius 1 centred at the origin, with a point on it. The angle is measured from the ray pointing right, counterclockwise. The brown arc is the path of the point from (1; 0); its length is the angle in radians. The teal horizontal segment is the cosine of the angle and the dark grey vertical one is the sine. In the mode Unroll into a wave both coordinates of the point are plotted against the angle to the right of the circle, giving the waves of the sine and the cosine.',
+    'Модель показывает окружность радиуса 1 с центром в начале координат и точку на ней. Угол отсчитывают от луча, идущего вправо, против часовой стрелки. Коричневая дуга показывает путь точки от (1; 0), и её длина равна углу в радианах. Бирюзовый горизонтальный отрезок изображает косинус угла, а тёмно-серый вертикальный отрезок изображает синус. В режиме «Развернуть в волну» справа от окружности над каждым углом откладываются обе координаты точки, и получаются волны синуса и косинуса.',
+    'The model shows a circle of radius 1 centred at the origin, with a point on it. The angle is measured from the ray pointing right, counterclockwise. The brown arc is the path of the point from (1; 0); its length is the angle in radians. The teal horizontal segment is the cosine of the angle and the dark grey vertical one is the sine. In the mode Unroll into a wave both coordinates of the point are plotted against the angle to the right of the circle, giving the waves of the sine and the cosine.',
   ),
   concepts: ['csmath.angle-radian', 'csmath.sine-cosine'],
   knobs: [
@@ -48,7 +48,7 @@ export const unitCircleModel: PlaneModel<CircleState> = {
     },
   },
   legend: [
-    { cls: 'pl-fam-accent', text: bi('дуга от (1; 0) до точки: её длина — угол в радианах', 'the arc from (1; 0) to the point: its length is the angle in radians') },
+    { cls: 'pl-fam-accent', text: bi('дуга от (1; 0) до точки, длина которой равна углу в радианах', 'the arc from (1; 0) to the point: its length is the angle in radians') },
     { cls: 'pl-fam-model', text: bi('косинус: горизонтальная координата точки', 'cosine: the horizontal coordinate of the point') },
     { cls: 'pl-fam-data', text: bi('синус: вертикальная координата точки и его волна', 'sine: the vertical coordinate of the point, and its wave') },
     { cls: 'pl-fam-error', text: bi('дуга длиной в один радиус: угол в 1 радиан', 'an arc one radius long: an angle of 1 radian') },
@@ -68,7 +68,7 @@ export const unitCircleModel: PlaneModel<CircleState> = {
     },
   ],
   tasks: [
-    { id: 'rad1', label: bi('Подберите угол, при котором дуга длиннее радиуса, но короче двух радиусов.', 'Choose an angle at which the arc is longer than the radius but shorter than two radii.'), check: { when: 'plane.values.rad > 1 && plane.values.rad < 2' }, hint: bi('Один радиан — примерно 57°.', 'One radian is about 57°.') },
+    { id: 'rad1', label: bi('Подберите угол, при котором дуга длиннее радиуса, но короче двух радиусов.', 'Choose an angle at which the arc is longer than the radius but shorter than two radii.'), check: { when: 'plane.values.rad > 1 && plane.values.rad < 2' }, hint: bi('Один радиан равен примерно 57°.', 'One radian is about 57°.') },
     { id: 'half', label: bi('Найдите угол, при котором дуга равна π, половине окружности.', 'Find the angle at which the arc equals π, half the circle.'), check: { when: 'plane.values.deg = 180' } },
   ],
   run: (p) => {
@@ -109,7 +109,7 @@ export const unitCircleModel: PlaneModel<CircleState> = {
   describe: (f) => {
     const s = f.state;
     return bi(
-      `Угол ${s.deg}°, дуга длиной ${ru(s.rad)}, то есть ${ru(s.rad)} радиана. Точка стоит в (${ru(s.x)}; ${ru(s.y)}): косинус ${ru(s.x)}, синус ${ru(s.y)}.`,
+      `Угол равен ${s.deg}°, а дуга имеет длину ${ru(s.rad)}, то есть угол равен ${ru(s.rad)} рад. Точка находится в (${ru(s.x)}; ${ru(s.y)}), поэтому косинус равен ${ru(s.x)}, а синус равен ${ru(s.y)}.`,
       `The angle is ${s.deg}°, the arc has length ${en(s.rad)}, that is ${en(s.rad)} radians. The point is at (${en(s.x)}; ${en(s.y)}): the cosine is ${en(s.x)} and the sine ${en(s.y)}.`,
     );
   },
@@ -119,7 +119,7 @@ export const unitCircleModel: PlaneModel<CircleState> = {
     if (!a || !b) return null;
     if (c.id === 'units') return b.units === 'rad' ? bi('Угол теперь подписан в радианах, а красная дуга показывает угол, у которого дуга равна радиусу: это один радиан, около 57°.', 'The angle is now labelled in radians, and the red arc shows the angle whose arc equals the radius: one radian, about 57°.') : bi('Угол снова подписан в градусах.', 'The angle is labelled in degrees again.');
     if (c.id === 'wave') return b.wave ? bi('Справа появились две волны: над каждым углом отложены высота точки, то есть синус, и её горизонтальная координата, то есть косинус.', 'Two waves appeared on the right: above each angle the height of the point, the sine, and its horizontal coordinate, the cosine, are plotted.') : bi('Волна убрана, осталась окружность.', 'The wave is gone; the circle remains.');
-    return bi(`Угол изменился с ${a.deg}° на ${b.deg}°: точка прошла по окружности дугу длиной ${ru(Math.abs(b.rad - a.rad))}, синус стал ${ru(b.y)}, косинус ${ru(b.x)}.`, `The angle changed from ${a.deg}° to ${b.deg}°: the point travelled an arc of length ${en(Math.abs(b.rad - a.rad))}, the sine is now ${en(b.y)} and the cosine ${en(b.x)}.`);
+    return bi(`Угол изменился с ${a.deg}° на ${b.deg}°: точка прошла по окружности дугу длиной ${ru(Math.abs(b.rad - a.rad))}, синус стал равен ${ru(b.y)}, а косинус стал равен ${ru(b.x)}.`, `The angle changed from ${a.deg}° to ${b.deg}°: the point travelled an arc of length ${en(Math.abs(b.rad - a.rad))}, the sine is now ${en(b.y)} and the cosine ${en(b.x)}.`);
   },
-  done: bi('Включите волну и проведите угол от 0° до 360°: точка на окружности делает один оборот, а волна — одно колебание длиной 2π.', 'Turn on the wave and run the angle from 0° to 360°: the point makes one turn of the circle, and the wave one swing of length 2π.'),
+  done: bi('Включите волну и проведите угол от 0° до 360°: точка на окружности делает один оборот, а волна совершает одно колебание длиной 2π.', 'Turn on the wave and run the angle from 0° to 360°: the point makes one turn of the circle, and the wave one swing of length 2π.'),
 };

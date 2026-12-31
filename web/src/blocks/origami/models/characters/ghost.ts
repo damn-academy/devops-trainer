@@ -36,7 +36,7 @@ function ghostSteps(s: Shape, laid = false) {
         `${laid ? '' : 'Положите полоску чёрной стороной вверх и длинной стороной к себе. '}Сложите правый нижний угол вверх по косой линии от точки на нижнем крае, отстоящей от правого конца примерно на треть длины, к середине правого края.`,
         `${laid ? '' : 'Lay the strip black side up with a long side towards you. '}Fold the lower right corner up along a slanted line from a point on the bottom edge about a third of the length from the right end to the middle of the right edge.`,
       ),
-      check: T('Справа снизу лежит белый треугольник, его кончик заходит за середину высоты.', 'A white triangle lies at the lower right, and its tip reaches past the middle of the height.'),
+      check: T('Справа снизу лежит белый треугольник, и его кончик заходит за середину высоты полоски.', 'A white triangle lies at the lower right, and its tip reaches past the middle of the height.'),
     },
     {
       do: [valley({ line: L.now([1 - k, Hh], [1, m]), moving: c('tr') })],
@@ -44,7 +44,7 @@ function ghostSteps(s: Shape, laid = false) {
         'Так же сложите вниз правый верхний угол. Правый конец полоски стал острым, как наконечник стрелы.',
         'Fold the upper right corner down in the same way. The right end of the strip is now pointed like an arrowhead.',
       ),
-      check: T('Справа полоска заканчивается острием, обе косые стороны белые.', 'The strip ends in a point on the right, and both slanted sides are white.'),
+      check: T('Справа полоска заканчивается остриём, и обе косые стороны острия белые.', 'The strip ends in a point on the right, and both slanted sides are white.'),
     },
     {
       do: [valley({ line: Xl(f), moving: pp(0.97, m), layers: 'all' })],
@@ -52,12 +52,12 @@ function ghostSteps(s: Shape, laid = false) {
         'Сложите острый конец влево по вертикальной линии через точки, где начинаются косые сгибы. Белый треугольник ляжет на чёрную полоску остриём влево.',
         'Fold the pointed end to the left along a vertical line through the points where the slanted folds begin. The white triangle lies on the black strip with its point to the left.',
       ),
-      check: T('Правый край полоски снова прямой, на чёрном лежит белый треугольник.', 'The right edge of the strip is straight again, and a white triangle lies on the black paper.'),
+      check: T('Правый край полоски снова прямой, а на чёрной бумаге лежит белый треугольник.', 'The right edge of the strip is straight again, and a white triangle lies on the black paper.'),
     },
     {
       do: [valley({ line: Xl(g), moving: c('bl'), layers: 'all' })],
       say: T(
-        'Сложите левый конец полоски вправо так, чтобы его край лёг чуть правее острия белого треугольника. Острие и край отворота разделяют чёрный участок на два треугольника: это будущие глаза.',
+        'Сложите левый конец полоски вправо так, чтобы его край лёг чуть правее острия белого треугольника. Острие и край отворота разделяют чёрный участок на два треугольника, и из них получатся глаза.',
         'Fold the left end of the strip to the right so that its edge lies just to the right of the point of the white triangle. The point and the edge of the flap divide the black patch into two triangles, which will become the eyes.',
       ),
       check: T(
@@ -71,21 +71,21 @@ function ghostSteps(s: Shape, laid = false) {
         'Подогните нижний длинный край вверх узкой полоской, примерно на седьмую часть ширины модели.',
         'Fold the lower long edge up as a narrow strip, about a seventh of the width of the model.',
       ),
-      check: T('Нижний край модели белый и ровный, нижний глаз стал меньше.', 'The bottom edge of the model is white and straight, and the lower eye is smaller.'),
+      check: T('Нижний край модели белый и ровный, а нижний глаз стал меньше.', 'The bottom edge of the model is white and straight, and the lower eye is smaller.'),
     },
     {
       do: [valley({ line: Yl(Hh - e), moving: pp(0.5, Hh - 0.002), layers: 'all' })],
       say: T(
-        'Так же подогните вниз верхний длинный край. Теперь оба глаза закрыты белым со всех сторон.',
+        'Так же подогните вниз верхний длинный край. Теперь оба глаза со всех сторон окружены белой бумагой.',
         'Fold the upper long edge down in the same way. Both eyes are now surrounded by white on every side.',
       ),
-      check: T('Чёрного видно только два треугольника посередине.', 'Only two black triangles in the middle are still visible.'),
+      check: T('От чёрной стороны листа видны только два треугольника посередине.', 'Only two black triangles in the middle are still visible.'),
     },
     {
       do: [mountain({ line: L.now([g, e], [f, e + t]), moving: P.now(f - 0.003, e + 0.001), layers: 'all' })],
       say: T(
-        'Отогните назад узкий клин вдоль нижнего длинного края: у левого конца клин сходит на нет, а к правому расширяется примерно до полусантиметра. Фигура станет чуть уже к макушке, а подол останется широким.',
-        'Fold a narrow wedge behind along the lower long edge: the wedge starts at nothing at the left end and widens to about half a centimetre at the right end. The figure becomes slightly narrower towards the top of the head, and the hem stays wide.',
+        'Отогните назад узкий клин вдоль нижнего длинного края. У левого конца клин сходит на нет, а к правому расширяется примерно до полусантиметра. Фигура станет чуть уже к макушке, а подол останется широким.',
+        'Fold a narrow wedge behind along the lower long edge. The wedge starts at nothing at the left end and widens to about half a centimetre at the right end. The figure becomes slightly narrower towards the top of the head, and the hem stays wide.',
       ),
       check: T('Нижний край модели слегка скошен к правому концу.', 'The lower edge of the model slopes slightly towards the right end.'),
     },
@@ -97,8 +97,8 @@ function ghostSteps(s: Shape, laid = false) {
     {
       do: [mountain({ line: L.now(q(90), q(45)), moving: P.now(f - 0.003, e + t + 0.001), layers: 'all' })],
       say: T(
-        'Отогните назад правый нижний угол модели длинным пологим скосом: от нижнего края, отступив от правого конца на половину ширины модели, к правому концу.',
-        'Fold the lower right corner of the model behind with a long, shallow bevel: from the lower edge, half the width of the model away from the right end, towards the right end.',
+        'Отогните назад правый нижний угол модели длинным пологим скосом. Линия сгиба идёт от точки на нижнем крае, отстоящей от правого конца на половину ширины модели, к правому концу.',
+        'Fold the lower right corner of the model behind with a long, shallow bevel. The fold line runs from a point on the lower edge, half the width of the model away from the right end, to the right end.',
       ),
       check: T('Справа снизу угол срезан длинным пологим скосом.', 'The lower right corner is cut off with a long, shallow bevel.'),
     },
@@ -123,8 +123,8 @@ function ghostSteps(s: Shape, laid = false) {
     {
       do: [mountain({ line: L.now([f - cap, 0], [f - cap, Hh]), moving: P.now(f - 0.002, m), layers: 'all' })],
       say: T(
-        'Отогните назад самый кончик правого конца по прямой линии поперёк модели. Правый конец стал округлым куполом: это макушка привидения.',
-        'Fold the very tip of the right end behind along a straight line across the model. The right end is now a rounded dome: this is the top of the ghost’s head.',
+        'Отогните назад самый кончик правого конца по прямой линии поперёк модели. Правый конец стал округлым куполом, и этот купол станет макушкой привидения.',
+        'Fold the very tip of the right end behind along a straight line across the model. The right end is now a rounded dome, and this dome becomes the top of the ghost’s head.',
       ),
       check: T('Правый конец модели похож на купол, а левый конец прямой, с двумя острыми углами подола.', 'The right end of the model looks like a dome, and the left end is straight with the two sharp corners of the hem.'),
     },
@@ -135,7 +135,7 @@ function ghostSteps(s: Shape, laid = false) {
         'Turn the model so that the top of the head points up. The ghost in its white sheet looks at you with two black eyes.',
       ),
       check: T(
-        'Белая фигура стоит макушкой вверх, под макушкой два чёрных глаза, скошенных к середине.',
+        'Белая фигура стоит макушкой вверх, а под макушкой видны два чёрных глаза, скошенных к середине.',
         'The white figure stands with its head up, and below the top of the head there are two black eyes slanting towards the middle.',
       ),
     },
@@ -146,8 +146,8 @@ export const ghost: ModelDef = {
   id: 'origami.model.ghost',
   title: bi('Привидение-простыня', 'Sheet ghost'),
   blurb: bi(
-    'Белое привидение в простыне с двумя чёрными глазами, сложенное из полоски бумаги. Глаза ничем не рисуют: это чёрная сторона листа, которую сгибы оставили открытой.',
-    'A white ghost in a sheet with two black eyes, folded from a strip of paper. Nothing is drawn for the eyes: they are the black side of the sheet that the folds leave uncovered.',
+    'Белое привидение в простыне с двумя чёрными глазами, сложенное из полоски бумаги. Глаза ничем не рисуют, потому что их образует чёрная сторона листа, которую сгибы оставили открытой.',
+    'A white ghost in a sheet with two black eyes, folded from a strip of paper. Nothing is drawn for the eyes, because they are the black side of the sheet that the folds leave uncovered.',
   ),
   origin: {
     kind: 'course',
@@ -155,8 +155,8 @@ export const ghost: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Схему придумали для курса и проверили складыванием на движке: каждый шаг ложится плоско, а итоговый силуэт сверен с картинкой. Глаза здесь ничем не нарисованы, это открытый участок чёрной стороны полоски. Острый правый конец, отогнутый назад на полоску, кладёт на чёрное белый треугольник, а отворот левого конца закрывает чёрное чуть правее его острия, и от чёрного участка остаются два треугольника. Подогнутые длинные края закрывают глаза сверху и снизу, узкие клинья вдоль краёв сужают фигуру к макушке, так что подол выходит шире, а два скоса с каждой стороны и отогнутый кончик складывают из правого конца округлый купол. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
-    'The diagram was designed for the course and checked by folding it on the engine: every step lies flat, and the final silhouette was compared with the picture. Nothing is drawn for the eyes: they are an open patch of the black side of the strip. The pointed right end, folded back over the strip, lays a white triangle on the black, and the folded-over left end covers the black just past the point of that triangle, so two black triangles remain. The long edges, folded in, close the eyes from above and below, narrow wedges along the edges taper the figure towards the top so that the hem comes out wider, and two bevels on each side plus the folded-back tip turn the right end into a rounded dome. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
+    'Глаза здесь ничем не нарисованы: их образует открытый участок чёрной стороны полоски. Острый правый конец, отогнутый назад на полоску, кладёт на чёрное белый треугольник, а отворот левого конца закрывает чёрное чуть правее его острия, и от чёрного участка остаются два треугольника. Подогнутые длинные края закрывают глаза сверху и снизу, узкие клинья вдоль краёв сужают фигуру к макушке, так что подол выходит шире, а два скоса с каждой стороны и отогнутый кончик складывают из правого конца округлый купол. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'Nothing is drawn for the eyes: they are an open patch of the black side of the strip. The pointed right end, folded back over the strip, lays a white triangle on the black, and the folded-over left end covers the black just past the point of that triangle, so two black triangles remain. The long edges, folded in, close the eyes from above and below, narrow wedges along the edges taper the figure towards the top so that the hem comes out wider, and two bevels on each side plus the folded-back tip turn the right end into a rounded dome. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   catalog: {
     hidden: true,
@@ -182,17 +182,17 @@ export const ghost: ModelDef = {
       difficulty: 2,
       minutes: 7,
       note: bi(
-        'Острый конец полоски длиннее, поэтому глаза выходят большими и сильно скошенными к середине, и привидение хмурится. Начинается схема с разметочной складки вдоль полоски.',
+        'Острый конец полоски длиннее, поэтому глаза выходят большими и сильно скошенными к середине, и привидение хмурится. Начинается схема с разметочного сгиба вдоль полоски.',
         'The pointed end of the strip is longer, so the eyes come out large and slanting steeply towards the middle, and the ghost frowns. The diagram starts with a reference crease along the strip.',
       ),
       steps: [
         {
           do: [foldUnfold({ line: Yl(m), moving: c('tr'), layers: 'all', as: 'valley' })],
           say: bi(
-            'Положите полоску чёрной стороной вверх и длинной стороной к себе, сложите её пополам вдоль, совместив длинные края, и разверните. Складка посередине покажет, куда класть кончики косых сгибов на правом конце.',
+            'Положите полоску чёрной стороной вверх и длинной стороной к себе, сложите её пополам вдоль, совместив длинные края, и разверните. Намеченный посередине сгиб покажет, куда класть кончики косых сгибов на правом конце.',
             'Lay the strip black side up with a long side towards you, fold it in half lengthwise so that the long edges meet, and unfold. The crease along the middle shows where the slanted folds at the right end meet.',
           ),
-          check: bi('Вдоль всей полоски посередине идёт одна складка.', 'One crease runs along the middle of the whole strip.'),
+          check: bi('Посередине вдоль всей полоски идёт один сгиб.', 'One crease runs along the middle of the whole strip.'),
         },
         ...ghostSteps({ f: 0.74, g: 0.25, e: 0.05, k: 0.34, t: 0.02 }, true),
       ],
@@ -214,8 +214,8 @@ export const ghostGallery = {
     'The ghost is recognised by the white sheet-like figure without arms and its two dark eyes.',
   ),
   rightsCheck: bi(
-    'Привидение в простыне — общий образ; силуэт не повторяет ни одного персонажа из фильмов, игр или мультфильмов.',
-    'The sheet ghost is a shared image; the silhouette copies no character from films, games or cartoons.',
+    'Привидение в простыне принадлежит к общим образам, а силуэт модели не повторяет ни одного персонажа из фильмов, игр или мультфильмов.',
+    'The sheet ghost is a shared image, and the silhouette of the model copies no character from films, games or cartoons.',
   ),
   models: ['origami.model.ghost', 'origami.model.ghost.v2'],
 };

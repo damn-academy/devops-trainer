@@ -88,7 +88,7 @@ async function route(test: LayerTest, api: LayerApi): Promise<TestReport> {
   if (!r.ok) return report(t, title, [{ pass: false, ...(r.error ? { error: r.error } : {}) }]);
   const [status, ...rest] = toJS(r.value as Val) as [string, ...unknown[]];
   if (status === 'error') return report(t, title, [{ pass: false, say: bi(`Программа завершилась ошибкой: ${rest[0]}.`, `The program ended with an error: ${rest[0]}.`) }]);
-  if (status === 'nofn') return report(t, title, [{ pass: false, say: bi('В программе нет функции `route`: проверка вызывает именно её.', 'The program has no function `route`: the check calls exactly that one.') }]);
+  if (status === 'nofn') return report(t, title, [{ pass: false, say: bi('В программе нет функции `route`, а проверка вызывает эту функцию.', 'The program has no function `route`, and the check calls that function.') }]);
   if (status === 'fail') {
     const [, why, a, b] = rest as [number, string, unknown, unknown];
     const say =
@@ -104,11 +104,11 @@ async function route(test: LayerTest, api: LayerApi): Promise<TestReport> {
     const short = q <= t.ratio;
     const fast = sec <= t.seconds;
     const head = (lang: 'ru' | 'en') => lang === 'ru'
-      ? `Набор ${k + 1}: длина маршрута ${fix(len, 0, 'ru')}, эталон ${fix(ref, 0, 'ru')}, отношение ${fix(q, 3, 'ru')} при пределе ${fix(t.ratio, 2, 'ru')}; время ${fix(sec, 2, 'ru')} с при пределе ${t.seconds} с.`
-      : `Set ${k + 1}: route length ${fix(len, 0, 'en')}, reference ${fix(ref, 0, 'en')}, ratio ${fix(q, 3, 'en')} with a limit of ${fix(t.ratio, 2, 'en')}; time ${fix(sec, 2, 'en')} s with a limit of ${t.seconds} s.`;
+      ? `В наборе ${k + 1} маршрут имеет длину ${fix(len, 0, 'ru')}, а эталонный маршрут — ${fix(ref, 0, 'ru')}; их отношение равно ${fix(q, 3, 'ru')} при пределе ${fix(t.ratio, 2, 'ru')}. Функция работала ${fix(sec, 2, 'ru')} с при пределе ${t.seconds} с.`
+      : `In set ${k + 1} the route is ${fix(len, 0, 'en')} long and the reference route is ${fix(ref, 0, 'en')}, a ratio of ${fix(q, 3, 'en')} with a limit of ${fix(t.ratio, 2, 'en')}. The function ran for ${fix(sec, 2, 'en')} s with a limit of ${t.seconds} s.`;
     const tail = !short
-      ? bi(' Маршрут слишком длинный: попробуйте распутать пересечения.', ' The route is too long: try untangling the crossings.')
-      : !fast ? bi(' Программа работает слишком долго.', ' The program takes too long.') : bi('', '');
+      ? bi(' Маршрут получился слишком длинным. Найдите места, где он пересекает сам себя, и распутайте их.', ' The route is too long. Find the places where it crosses itself and untangle them.')
+      : !fast ? bi(' Функция `route` работает дольше допустимого времени.', ' The function `route` takes longer than the time limit allows.') : bi('', '');
     return { pass: short && fast, say: bi(head('ru') + tail.ru, head('en') + tail.en) };
   });
   return report(t, title, cases);

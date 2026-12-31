@@ -16,7 +16,7 @@
 // next to the built-in ones.
 
 import { h } from '../../../../core/dom';
-import { bi, fmt, t, type Bi } from '../../../../core/i18n';
+import { bi, count, fmt, t, type Bi } from '../../../../core/i18n';
 import type { Mounted, WidgetCtx, WidgetReg } from '../../../../core/types';
 import { registerPanel, type PanelApi } from '../../../../engine/code/panels';
 import { RACE_CAP, type RaceLog } from '../race-layer';
@@ -52,29 +52,29 @@ const T = {
   mine: bi('Выпустить мою сортировку', 'Release my sort'),
   ask: bi('Кто придёт первым на этом начальном порядке?', 'Who will finish first with this starting order?'),
   askFirst: bi('Сначала ответьте на вопрос над дорожками: так вы проверите своё предсказание.', 'First answer the question above the lanes: this is how you check your forecast.'),
-  clock: bi('модельные часы: {n} тиков (одна операция — один тик, а не секунды)', 'model clock: {n} ticks (one operation is one tick, not seconds)'),
+  clock: bi('модельные часы, тиков: {n} (каждая операция занимает один тик, а секунды здесь не считаются)', 'model clock, ticks: {n} (each operation takes one tick; seconds are not counted here)'),
   counters: bi('сравнений: {c} · перемещений: {m}', 'comparisons: {c} · moves: {m}'),
   finished: bi('финиш на тике {n}', 'finished at tick {n}'),
-  idle: bi('Выберите алгоритмы, размер и порядок, ответьте на вопрос и нажмите «Старт». «Шаг» выполняет одну операцию на каждой дорожке.', 'Choose the algorithms, the size and the order, answer the question and press Start. Step performs one operation on every lane.'),
+  idle: bi('Выберите алгоритмы, размер и порядок, ответьте на вопрос и нажмите «Старт». Кнопка «Шаг» выполняет одну операцию на каждой дорожке.', 'Choose the algorithms, the size and the order, answer the question and press Start. Step performs one operation on every lane.'),
   result: bi('Первой пришла дорожка «{w}» на тике {t}. ', 'The lane “{w}” finished first at tick {t}. '),
   guessRight: bi('Ваше предсказание сбылось. ', 'Your forecast came true. '),
   guessWrong: bi('Вы предсказывали дорожку «{g}». ', 'You forecast the lane “{g}”. '),
-  running: bi('Гонка идёт. Подсветка показывает последнюю операцию каждой дорожки: жёлтые столбики сравниваются, синий только что записан на новое место.', 'The race is on. The highlight shows each lane’s last operation: the yellow bars are being compared, the blue one has just been written into a new place.'),
+  running: bi('Гонка идёт. Подсветка показывает последнюю операцию каждой дорожки: жёлтые столбики сравниваются, а синий столбик только что записан на новое место.', 'The race is on. The highlight shows each lane’s last operation: the yellow bars are being compared, the blue one has just been written into a new place.'),
   mineErr: bi('Ваша сортировка не выпущена: {e}', 'Your sort was not released: {e}'),
   mineNotSorted: bi('Ваша функция закончила работу, но ряд не упорядочен: проверьте её на маленьком списке в редакторе.', 'Your function finished, but the row is not sorted: check it on a small list in the editor.'),
-  mineCut: bi('Журнал вашей сортировки обрезан на {cap} событиях; всего она сделала {c} сравнений и {m} перемещений, и счётчики показывают полные числа.', 'The log of your sort was cut at {cap} events; in all it made {c} comparisons and {m} moves, and the counters show the full numbers.'),
+  mineCut: bi('Журнал вашей сортировки обрезан на {cap} событиях. Всего она сделала {c} и {m}, и счётчики показывают полные числа.', 'The log of your sort was cut at {cap} events. In all it made {c} and {m}, and the counters show the full numbers.'),
   mineNoFn: bi('В редакторе нет функции `{fn}`.', 'The editor has no function `{fn}`.'),
   mineBusy: bi('Сортировка выполняется в редакторе…', 'The sort is running in the editor…'),
   aux: bi('вспомогательный список', 'helper list'),
-  legend: bi('Высота столбика — значение элемента. Жёлтые — сравниваются сейчас, синий — только что записан на новое место. Перемещение — запись элемента на новое место: обмен двух элементов — это два перемещения.', 'The height of a bar is the element’s value. Yellow bars are being compared now, the blue one has just been written into a new place. A move is writing an element into a new place: swapping two elements is two moves.'),
-  legendDots: bi('При 500 и 2000 элементах каждый элемент — точка: по горизонтали его место в ряду, по вертикали значение. Упорядоченный ряд — прямая линия снизу слева вверх направо.', 'With 500 and 2000 elements each element is a dot: across is its place in the row, up is its value. A sorted row is a straight line from bottom left to top right.'),
+  legend: bi('Высота столбика равна значению элемента. Жёлтые столбики сравниваются сейчас, а синий только что записан на новое место. Перемещением считается каждая запись элемента на новое место, поэтому обмен двух элементов даёт два перемещения.', 'The height of a bar is the element’s value. Yellow bars are being compared now, and the blue one has just been written into a new place. Every write of an element into a new place counts as a move, so swapping two elements makes two moves.'),
+  legendDots: bi('При 500 и 2000 элементах каждый элемент нарисован точкой: по горизонтали отложено его место в ряду, а по вертикали значение. Упорядоченный ряд выглядит как прямая линия из нижнего левого угла в верхний правый.', 'With 500 and 2000 elements each element is a dot: across is its place in the row, up is its value. A sorted row is a straight line from bottom left to top right.'),
   says: {
     cmp: bi('сравнивает {a} и {b}', 'compares {a} and {b}'),
     write: bi('ставит {a} на место {p}', 'puts {a} into place {p}'),
     swap: bi('меняет местами {a} и {b}', 'swaps {a} and {b}'),
     aux: bi('копирует {a} во вспомогательный список', 'copies {a} into the helper list'),
     clear: bi('очищает вспомогательный список', 'clears the helper list'),
-    read: bi('читает {a} и прибавляет его к счётчику своего значения', 'reads {a} and adds it to the counter of its value'),
+    read: bi('читает {a} и увеличивает на единицу счётчик этого значения', 'reads {a} and adds one to the counter of that value'),
     done: bi('финишировала', 'has finished'),
   },
 };
@@ -354,7 +354,7 @@ export function mountRace(el: HTMLElement, p: RaceProps, ctx: Pick<WidgetCtx, 'c
     if (mine) {
       const mv = views.find((v) => v.lane.id === 'mine');
       if (mv && !sortedNow(mv.lane) && !mine.summary.cut) msg += ` ${t(T.mineNotSorted)}`;
-      if (mine.summary.cut) msg += ` ${t(fmt(T.mineCut, { cap: RACE_CAP.toLocaleString(t(bi('ru-RU', 'en-US'))).replace(/\s/g, ' '), c: mine.summary.cmp, m: mine.summary.mov }))}`;
+      if (mine.summary.cut) msg += ` ${t(fmt(T.mineCut, { cap: RACE_CAP.toLocaleString(t(bi('ru-RU', 'en-US'))).replace(/\s/g, ' '), c: count(mine.summary.cmp, ['сравнение', 'сравнения', 'сравнений'], ['comparison', 'comparisons']), m: count(mine.summary.mov, ['перемещение', 'перемещения', 'перемещений'], ['move', 'moves']) }))}`;
     }
     status.textContent = msg;
     ctx?.record({ kind: 'x.csintro.race.finished', winner: w.lane.id, order, size, guess } as never);

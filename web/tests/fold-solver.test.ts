@@ -218,6 +218,23 @@ describe('shaping', () => {
     expect(() => shapePose(flat, [{ kind: 'fold', crease: { from: P.paper(0, 0.3), to: P.paper(1, 0.3) }, angle: 90 }])).toThrow();
   });
 
+  it('keeps the tag of a crease that a later fold creases again (R-P3C-3)', () => {
+    // A precrease named 'pre', then a valley fold named 'wing' along the same line: the edge
+    // carries both names, and a shaping by the older name still finds the crease.
+    const { states: f } = fold([
+      foldUnfold({ line: L.diag('a'), moving: P.corner('br'), name: 'pre' }),
+      valley({ line: L.diag('a'), moving: P.corner('br'), name: 'wing' }),
+    ]);
+    const s = f[f.length - 1];
+    const both = s.creases.filter((c) => c.tag === 'wing');
+    expect(both.length).toBeGreaterThan(0);
+    for (const c of both) expect(c.tags).toEqual(['pre']);
+    const byOld = shapePose(s, [{ kind: 'fold', crease: 'pre', angle: 90 }]);
+    const byNew = shapePose(s, [{ kind: 'fold', crease: 'wing', angle: 90 }]);
+    expect(byOld.angleError).toBeLessThan(0.05);
+    expect(Array.from(byOld.positions)).toEqual(Array.from(byNew.positions));
+  });
+
   it('folds a precrease through a two-layer stack together with sense viewer', () => {
     // A book fold, then a precrease through both layers: the layers face opposite ways,
     // so the crease-pattern sense would fold them apart, and the viewer's sense folds them together.
@@ -500,17 +517,102 @@ describe('shaping puff', () => {
     }
     // Puffy: the star is at least a third as thick as it is wide.
     expect((zhi - zlo) / (xhi - xlo)).toBeGreaterThan(0.33);
-    // A corner of the pentagon stays where it was; the middle of a side dents towards the centre.
-    const flat = foldedPose(s, stateMesh(s));
-    const n0 = flat.length / 3;
+    // A corner of the pentagon stays where it was (the dent moves only the middles of the sides;
+    // it is drawn on the lattice of the swelling, so a corner between lattice points moves a little).
+    const { faceAffines } = await import('../src/engine/fold/state');
+    const { applyA } = await import('../src/engine/fold/geom');
     let cx = 0, cy = 0;
-    for (let i = 0; i < n0; i++) { cx += flat[3 * i] / n0; cy += flat[3 * i + 1] / n0; }
-    let far = 0, farNow = 0;
-    for (let i = 0; i < n0; i++) {
-      const r = Math.hypot(flat[3 * i] - cx, flat[3 * i + 1] - cy);
-      if (r > far) { far = r; farNow = Math.hypot(P[3 * i] - cx, P[3 * i + 1] - cy); }
-    }
-    expect(Math.abs(farNow - far)).toBeLessThan(0.01 * far + 1e-9);
+    for (const q of s.Vf) { cx += q[0] / s.Vf.length; cy += q[1] / s.Vf.length; }
+    const corner = s.Vf.reduce((a, q) => (Math.hypot(q[0] - cx, q[1] - cy) > Math.hypot(a[0] - cx, a[1] - cy) ? q : a));
+    const far = Math.hypot(corner[0] - cx, corner[1] - cy);
+    const A = faceAffines(s);
+    let checked = 0;
+    for (let t = 0; t < pose.faceOf.length; t++)
+      for (let k = 0; k < 3; k++) {
+        const v = pose.tris[3 * t + k];
+        const q = applyA(A[pose.faceOf[t]], pose.paper[v]);
+        if (Math.hypot(q[0] - corner[0], q[1] - corner[1]) > 1e-7) continue;
+        checked++;
+        expect(Math.hypot(P[3 * v] - corner[0], P[3 * v + 1] - corner[1])).toBeLessThan(0.06 * far);
+      }
+    expect(checked).toBeGreaterThan(0);
+  });
+
+  it('keeps the outer layers of an inflated waterbomb outside (R-P3C-2)', async () => {
+    const { waterbomb } = await import('../src/blocks/origami/models/traditional/waterbomb');
+    const { timeline } = await import('../src/engine/fold/seq');
+    const { shapedFrame } = await import('../src/engine/fold/solver/player');
+    const { facesAt } = await import('../src/engine/fold/state');
+    const s = timeline(waterbomb).final;
+    const pose = shapePose(s, waterbomb.final!.shaping!);
+    const layer = shapedFrame(pose).layers[0];
+    // Sample the inner two thirds of the outline (the hexagon about (0.5, 0.25)): over each point
+    // the top face of the flat stack stays above every other face and the bottom face below, so
+    // no inner layer shows through the outside of the balloon.
+    let points = 0, crossed = 0, lift = 0;
+    for (let i = 1; i < 30; i++)
+      for (let j = 1; j < 30; j++) {
+        const q: [number, number] = [0.5 + (i / 30 - 0.5) * 0.25 * 0.67 * 2, 0.25 + (j / 30 - 0.5) * 0.5 * 0.67];
+        const fs = facesAt(s, q);
+        if (fs.length < 2) continue;
+        points++;
+        const z = fs.map((f) => layer.point(f, q)[2]);
+        lift = Math.max(lift, z[0] - z[z.length - 1]);
+        if (Math.max(...z) > z[0] + 1e-4 || Math.min(...z) < z[z.length - 1] - 1e-4) crossed++;
+      }
+    expect(points).toBeGreaterThan(300);
+    // The balloon is blown up: front and back stand apart by more than a third of its width.
+    expect(lift).toBeGreaterThan(0.25 * 0.33);
+    // The global-rank rise this replaces crossed at 615 of the 643 points.
+    expect(crossed).toBeLessThan(0.02 * points);
+  });
+
+  it('reaches the screen: the player frame draws the swollen mesh, not the flat face corners (R-P3C-1)', async () => {
+    const { starLucky } = await import('../src/blocks/origami/models/new-year/star-lucky');
+    const { timeline } = await import('../src/engine/fold/seq');
+    const { shapedFrame } = await import('../src/engine/fold/solver/player');
+    const { buildScene, triangleCount } = await import('../src/engine/fold/view3d/scene');
+    const s = timeline(starLucky).final;
+    const pose = shapePose(s, starLucky.final!.shaping!);
+    const paint = { front: [1, 0.8, 0.2] as [number, number, number], back: [1, 1, 1] as [number, number, number] };
+    const b = buildScene(shapedFrame(pose), { paint });
+    // Every triangle of the pose is drawn, within the player's budget of 4000.
+    expect(triangleCount(b)).toBe(pose.tris.length / 3);
+    expect(triangleCount(b)).toBeLessThanOrEqual(4000);
+    // The drawn star is as thick as the pose, not a flat stack of faces.
+    let zlo = Infinity, zhi = -Infinity;
+    for (let i = 0; i < pose.positions.length; i += 3) { zlo = Math.min(zlo, pose.positions[i + 2]); zhi = Math.max(zhi, pose.positions[i + 2]); }
+    expect(b.max[2] - b.min[2]).toBeCloseTo(zhi - zlo, 5);
+    // Halfway through the shaping the star is thinner than at the end and thicker than flat.
+    const half = buildScene(shapedFrame(pose, 0.5), { paint });
+    expect(half.max[2] - half.min[2]).toBeLessThan(b.max[2] - b.min[2]);
+    expect(half.max[2] - half.min[2]).toBeGreaterThan(0.2 * (zhi - zlo));
+    // Edge lines follow the surface: each face edge is cut into pieces.
+    expect(b.lines.pos.length / 6).toBeGreaterThan(4 * s.EV.length);
+  });
+});
+
+describe('shaping puff with a flat underside', () => {
+  it('domes the turtle\'s shell and keeps its belly flat (under: 0)', async () => {
+    const { turtle } = await import('../src/blocks/origami/models/animals/turtle');
+    const { waterbomb } = await import('../src/blocks/origami/models/bases/waterbomb');
+    const { registerModels, timeline } = await import('../src/engine/fold/seq');
+    registerModels([waterbomb, turtle]);
+    const s = timeline(turtle).final;
+    const shaping = turtle.final!.shaping!;
+    const pose = shapePose(s, shaping);
+    const both = shapePose(s, shaping.map((x) => ({ ...x, under: 1 })));
+    const range = (p: { positions: ArrayLike<number> }) => {
+      let lo = Infinity, hi = -Infinity;
+      for (let i = 2; i < p.positions.length; i += 3) { lo = Math.min(lo, p.positions[i]); hi = Math.max(hi, p.positions[i]); }
+      return [lo, hi];
+    };
+    const [lo, hi] = range(pose);
+    const [lo2, hi2] = range(both);
+    // The shell rises as high as a puff that sinks its lower half too, but nothing sinks below the belly's layers.
+    expect(hi).toBeCloseTo(hi2, 6);
+    expect(hi - lo).toBeGreaterThan(0.1);
+    expect(lo).toBeGreaterThan(lo2 + 0.05);
   });
 });
 

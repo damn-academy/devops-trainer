@@ -74,10 +74,10 @@ export function treeRun(n: number, remember: boolean): Frame<TState>[] {
     const times = (seen.get(nd.n) ?? 0) + 1;
     seen.set(nd.n, times);
     let cap;
-    if (i === 0) cap = fmt(bi('Программа вызывает fib({n}). Это первый вызов и корень дерева: чтобы ответить, функции нужны fib({a}) и fib({b}), и она вызывает их по очереди, сначала левый.', 'The program calls fib({n}). This is the first call and the root of the tree: to answer, the function needs fib({a}) and fib({b}), and it calls them in turn, the left one first.'), { n, a: n - 1, b: n - 2 });
-    else if (nd.memo) cap = fmt(bi('Вызов fib({k}): ответ {v} уже найден раньше и запомнен, поэтому функция возвращает его сразу, и под этим вызовом новых вызовов не появляется.', 'The call fib({k}): the answer {v} was found earlier and remembered, so the function returns it at once, and no new calls appear under this call.'), { k: nd.n, v: nd.value });
-    else if (nd.n < 2) cap = fmt(bi('Вызов fib({k}) — базовый случай: функция сразу возвращает {k}. Это лист дерева, у него нет своих вызовов.', 'The call fib({k}) is a base case: the function returns {k} at once. This is a leaf of the tree, with no calls of its own.'), { k: nd.n });
-    else if (times > 1) cap = fmt(bi('Вызов fib({k}) уже был, и это его {c}-й раз. Функция ничего не помнит и заново строит под ним такое же поддерево того же цвета.', 'The call fib({k}) has happened before, and this is its time number {c}. The function remembers nothing and builds the same subtree of the same colour under it again.'), { k: nd.n, c: times });
+    if (i === 0) cap = fmt(bi('Программа вызывает fib({n}). Этот вызов первый, и он стоит в корне дерева. Чтобы ответить, функции нужны fib({a}) и fib({b}), и она вызывает их по очереди, сначала fib({a}).', 'The program calls fib({n}). This is the first call, and it sits at the root of the tree. To answer, the function needs fib({a}) and fib({b}), and it calls them in turn, fib({a}) first.'), { n, a: n - 1, b: n - 2 });
+    else if (nd.memo) cap = fmt(bi('Для вызова fib({k}) ответ {v} уже найден раньше и запомнен, поэтому функция возвращает его сразу, и под этим вызовом новых вызовов не появляется.', 'For the call fib({k}), the answer {v} was found earlier and remembered, so the function returns it at once, and no new calls appear under this call.'), { k: nd.n, v: nd.value });
+    else if (nd.n < 2) cap = fmt(bi('Вызов fib({k}) попадает в базовый случай, и функция сразу возвращает {k}. Такой вызов становится листом дерева: своих вызовов у него нет.', 'The call fib({k}) hits the base case, and the function returns {k} at once. Such a call is a leaf of the tree: it makes no calls of its own.'), { k: nd.n });
+    else if (times > 1) cap = fmt(bi('Вызов fib({k}) уже был, и сейчас он происходит в {c}-й раз. Функция ничего не помнит и заново строит под ним такое же поддерево того же цвета.', 'The call fib({k}) has happened before, and this is occurrence number {c}. The function remembers nothing and builds the same subtree of the same colour under it again.'), { k: nd.n, c: times });
     else cap = fmt(bi('Вызов fib({k}) нужен впервые. Чтобы ответить, он вызывает fib({a}), а потом fib({b}).', 'The call fib({k}) is needed for the first time. To answer, it calls fib({a}) and then fib({b}).'), { k: nd.n, a: nd.n - 1, b: nd.n - 2 });
     fr.push({ id: `c-${i}`, focus: i === 0 ? 'tree' : 'tree', caption: cap, state: st(i + 1) });
   });
@@ -85,7 +85,7 @@ export function treeRun(n: number, remember: boolean): Frame<TState>[] {
     id: 'end',
     focus: 'counter',
     caption: remember
-      ? fmt(bi('fib({n}) = {v}. Вызовов {total}: {c} из них вычисляют ответ, по одному на каждое число от {n} до 0, а {m} берут готовый ответ из памяти.', 'fib({n}) = {v}. There were {total} calls: {c} of them compute an answer, one for each number from {n} down to 0, and {m} take a ready answer from memory.'), { n, v: nodes[0].value, total, c: computed, m: total - computed })
+      ? fmt(bi('fib({n}) = {v}. Всего вызовов было {total}: {c} из них вычисляют ответ, по одному на каждое число от {n} до 0, а {m} берут готовый ответ из памяти.', 'fib({n}) = {v}. There were {total} calls: {c} of them compute an answer, one for each number from {n} down to 0, and {m} take a ready answer from memory.'), { n, v: nodes[0].value, total, c: computed, m: total - computed })
       : fmt(bi('fib({n}) = {v}, и для этого понадобилось {total} вызовов. Большая часть из них повторяет уже сделанную работу: посмотрите, сколько раз встретились fib(2) и fib(1).', 'fib({n}) = {v}, and it took {total} calls. Most of them repeat work already done: see how many times fib(2) and fib(1) appear.'), { n, v: nodes[0].value, total }),
     state: st(total),
   });
@@ -98,7 +98,7 @@ export const calltreeScene: Scene<TState> = {
   id: 'csintro.calltree',
   title: bi('Дерево вызовов', 'The call tree'),
   summary: bi(
-    'Каждый кружок — один вызов fib, число в кружке — его аргумент. Линия идёт от вызова к тем, кого он вызвал; вызовы появляются в том порядке, в каком их делает Python. Одинаковые вызовы одного цвета. Кружок с пунктиром — вызов, который взял готовый ответ из памяти. Внизу счётчик вызовов.',
+    'Каждый кружок обозначает один вызов fib, а число в кружке показывает его аргумент. Линия идёт от вызова к тем вызовам, которые он сделал, и вызовы появляются в том порядке, в каком их делает Python. Одинаковые вызовы покрашены в один цвет. Кружок с пунктиром обозначает вызов, который взял готовый ответ из памяти. Внизу стоит счётчик вызовов.',
     'Each circle is one call of fib, and the number in it is its argument. A line goes from a call to the calls it made; calls appear in the order Python makes them. Equal calls have the same colour. A dashed circle is a call that took a ready answer from memory. The counter of calls is at the bottom.',
   ),
   legend: [
@@ -123,8 +123,8 @@ export const calltreeScene: Scene<TState> = {
     },
   ],
   cards: {
-    tree: { title: bi('Дерево вызовов', 'The call tree'), what: bi('Каждый вызов fib — узел, а линии ведут от вызова к вызовам, которые он сделал. Вызов fib(0) и fib(1) — листья: базовый случай отвечает сразу.', 'Each call of fib is a node, and lines lead from a call to the calls it made. The calls fib(0) and fib(1) are leaves: the base case answers at once.'), who: bi('Python, по одному узлу на вызов, слева направо и сверху вниз.', 'Python, one node per call, left to right and top down.') },
-    counter: { title: bi('Счётчик вызовов', 'The call counter'), what: bi('Сколько раз функция fib была вызвана с начала программы. Его можно проверить в коде: заведите глобальный счётчик и прибавляйте единицу в первой строке функции.', 'How many times the function fib has been called since the program started. You can check it in code: keep a global counter and add one in the first line of the function.'), who: bi('Каждый вызов прибавляет единицу.', 'Each call adds one.') },
+    tree: { title: bi('Дерево вызовов', 'The call tree'), what: bi('Каждый вызов fib становится узлом дерева, а линии ведут от вызова к вызовам, которые он сделал. Вызовы fib(0) и fib(1) становятся листьями, потому что базовый случай отвечает сразу.', 'Each call of fib is a node, and lines lead from a call to the calls it made. The calls fib(0) and fib(1) are leaves: the base case answers at once.'), who: bi('Узлы появляются, когда Python делает вызовы: по одному узлу на вызов, слева направо и сверху вниз.', 'Nodes appear as Python makes the calls: one node per call, left to right and top down.') },
+    counter: { title: bi('Счётчик вызовов', 'The call counter'), what: bi('Счётчик показывает, сколько раз функция fib была вызвана с начала программы. Это число можно проверить в коде: заведите глобальный счётчик и прибавляйте единицу в первой строке функции.', 'The counter shows how many times the function fib has been called since the program started. You can check this number in code: keep a global counter and add one in the first line of the function.'), who: bi('Каждый вызов прибавляет единицу.', 'Each call adds one.') },
   },
   size: (narrow) => (narrow ? { w: 380, h: 420 } : { w: 860, h: 380 }),
   run: (p) => treeRun(Number(p.n ?? 6), !!p.remember),

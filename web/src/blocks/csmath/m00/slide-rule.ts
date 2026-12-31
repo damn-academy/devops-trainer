@@ -52,8 +52,8 @@ export function slideRun(p: Params, broken: Set<string>): Frame<SlideState>[] {
       caption: r.off
         ? fmt(bi('Под числом {b} верхней шкалы нижней шкалы уже нет: ответ {v} больше 10 и уходит за её край. На настоящей линейке тогда ставят над a не 1, а 10 верхней шкалы и помнят, что ответ надо умножить на 10.', 'Under {b} of the upper scale there is no lower scale left: the answer {v} is above 10 and runs off its end. On a real slide rule one then puts the 10 of the upper scale over a, not the 1, and remembers to multiply the answer by 10.'), { b: t(N(b)), v: t(N(r.value)) })
         : uniform
-          ? fmt(bi('Под числом {b} верхней шкалы читаем на нижней {v}. На равномерной шкале расстояния складываются как сами числа: вышло {a} + {b} − 1, а вовсе не произведение.', 'Under {b} of the upper scale we read {v} on the lower one. On an even scale distances add like the numbers themselves: we got {a} + {b} − 1, not the product at all.'), { a: t(N(a)), b: t(N(b)), v: t(N(r.value)) })
-          : fmt(bi('Под числом {b} верхней шкалы читаем на нижней {v}. Расстояния сложились: log {a} + log {b} = log {v}, поэтому {a}·{b} = {v}. Умножение превратилось в сложение длин.', 'Under {b} of the upper scale we read {v} on the lower one. The distances added: log {a} + log {b} = log {v}, so {a}·{b} = {v}. Multiplication turned into adding lengths.'), { a: t(N(a)), b: t(N(b)), v: t(N(r.value)) }),
+          ? fmt(bi('Под числом {b} верхней шкалы на нижней шкале читаем {v}. На равномерной шкале расстояния складываются как сами числа, поэтому получилось {a} + {b} − 1, а не произведение.', 'Under {b} of the upper scale we read {v} on the lower one. On an even scale distances add like the numbers themselves: we got {a} + {b} − 1, not the product at all.'), { a: t(N(a)), b: t(N(b)), v: t(N(r.value)) })
+          : fmt(bi('Под числом {b} верхней шкалы на нижней шкале читаем {v}. Расстояния сложились: log {a} + log {b} = log {v}, поэтому {a}·{b} = {v}. Умножение превратилось в сложение длин.', 'Under {b} of the upper scale we read {v} on the lower one. The distances added: log {a} + log {b} = log {v}, so {a}·{b} = {v}. Multiplication turned into adding lengths.'), { a: t(N(a)), b: t(N(b)), v: t(N(r.value)) }),
       focus: 'cursor',
       state: { ...base, phase: 'read' },
     },
@@ -64,13 +64,13 @@ export const slideRuleScene: Scene<SlideState> = {
   id: 'csmath.m00.slide-rule',
   title: bi('Логарифмическая линейка', 'The slide rule'),
   summary: bi(
-    'Две шкалы от 1 до 10: нижняя неподвижна, верхняя сдвигается. Деления расставлены так, что расстояние от 1 до числа равно его логарифму по основанию 10. Синяя скобка показывает сдвиг верхней шкалы, зелёная — расстояние от 1 до b на верхней шкале, красная черта — визир, под которым читается ответ.',
+    'Модель состоит из двух шкал от 1 до 10: нижняя шкала неподвижна, а верхняя сдвигается. Деления расставлены так, что расстояние от 1 до числа равно его логарифму по основанию 10. Синяя скобка показывает сдвиг верхней шкалы, зелёная скобка показывает расстояние от 1 до b на верхней шкале, а красная черта обозначает визир, под которым читают ответ.',
     'Two scales from 1 to 10: the lower one stays put, the upper one slides. The marks are placed so that the distance from 1 to a number equals its base-10 logarithm. The blue bracket shows the shift of the upper scale, the green one the distance from 1 to b on the upper scale, and the red line is the cursor under which the answer is read.',
   ),
   legend: [
     { cls: 'sw-upper', text: bi('сдвиг верхней шкалы: расстояние от 1 до a', 'the shift of the upper scale: the distance from 1 to a') },
     { cls: 'sw-ok', text: bi('расстояние от 1 до b на верхней шкале', 'the distance from 1 to b on the upper scale') },
-    { cls: 'sw-err', text: bi('визир: под ним читается ответ', 'the cursor: the answer is read under it') },
+    { cls: 'sw-err', text: bi('визир, под которым читают ответ', 'the cursor: the answer is read under it') },
   ],
   knobs: [
     { id: 'a', label: bi('Первый множитель a', 'First factor a'), kind: 'choice', default: '2', options: [1.5, 2, 2.5, 3, 4, 5].map((x) => ({ id: String(x), label: N(x) })) },
@@ -89,13 +89,13 @@ export const slideRuleScene: Scene<SlideState> = {
       ],
       trigger: (c, p, broken) => c.kind === 'frame' && c.id === 'read' && Number(p.a) === 2 && Number(p.b) === 4 && !broken?.has('uniform'),
       resolve: (f) => String(Math.round(f[f.length - 1].state.value)),
-      why: bi('Расстояния на этих шкалах — логарифмы: log 2 + log 4 = log 8. Число 6 получилось бы, если бы складывались сами числа, а 5 — на равномерной шкале, где 2 + 4 − 1 = 5.', 'The distances on these scales are logarithms: log 2 + log 4 = log 8. The number 6 would come from adding the numbers themselves, and 5 from the even scale, where 2 + 4 − 1 = 5.'),
+      why: bi('Расстояния на этих шкалах — логарифмы: log 2 + log 4 = log 8. Число 6 получилось бы, если бы складывались сами числа, а число 5 получилось бы на равномерной шкале, где 2 + 4 − 1 = 5.', 'The distances on these scales are logarithms: log 2 + log 4 = log 8. The number 6 would come from adding the numbers themselves, and 5 from the even scale, where 2 + 4 − 1 = 5.'),
     },
   ],
   cards: {
-    lower: { title: bi('Нижняя шкала', 'The lower scale'), what: bi('Неподвижная шкала от 1 до 10. На ней ставят первый множитель и на ней же читают ответ.', 'The fixed scale from 1 to 10. The first factor is set on it, and the answer is read on it too.'), who: bi('Деления расставляет правило «расстояние от 1 равно логарифму»; в режиме поломки — равные шаги.', 'The marks are placed by the rule “the distance from 1 equals the logarithm”; in the broken mode, by equal steps.'), whoLabel: bi('Что задаёт деления', 'What sets the marks') },
-    upper: { title: bi('Верхняя шкала', 'The upper scale'), what: bi('Такая же шкала, только подвижная. Её 1 ставят над первым множителем; так к расстоянию log a прибавляется расстояние log b.', 'The same scale, only it moves. Its 1 is put over the first factor; this adds the distance log b to the distance log a.'), who: bi('Вы двигаете её ручкой «Первый множитель a».', 'You move it with the knob First factor a.'), whoLabel: bi('Кто двигает', 'Who moves it') },
-    cursor: { title: bi('Визир', 'The cursor'), what: bi('Тонкая черта поперёк обеих шкал. Её ставят на второй множитель верхней шкалы и читают под ней число нижней шкалы.', 'A thin line across both scales. It is put on the second factor of the upper scale, and the number of the lower scale is read under it.'), who: bi('Вы ставите его ручкой «Второй множитель b».', 'You set it with the knob Second factor b.'), whoLabel: bi('Кто ставит', 'Who sets it') },
+    lower: { title: bi('Нижняя шкала', 'The lower scale'), what: bi('Это неподвижная шкала от 1 до 10. На ней ставят первый множитель и на ней же читают ответ.', 'The fixed scale from 1 to 10. The first factor is set on it, and the answer is read on it too.'), who: bi('Деления расставляет правило «расстояние от 1 равно логарифму», а в режиме поломки деления стоят через равные шаги.', 'The marks are placed by the rule “the distance from 1 equals the logarithm”; in the broken mode, by equal steps.'), whoLabel: bi('Что задаёт деления', 'What sets the marks') },
+    upper: { title: bi('Верхняя шкала', 'The upper scale'), what: bi('Это такая же шкала, только подвижная. Её 1 ставят над первым множителем; так к расстоянию log a прибавляется расстояние log b.', 'The same scale, only it moves. Its 1 is put over the first factor; this adds the distance log b to the distance log a.'), who: bi('Вы двигаете её ручкой «Первый множитель a».', 'You move it with the knob First factor a.'), whoLabel: bi('Кто двигает', 'Who moves it') },
+    cursor: { title: bi('Визир', 'The cursor'), what: bi('Визир — тонкая черта поперёк обеих шкал. Её ставят на второй множитель верхней шкалы и читают под ней число нижней шкалы.', 'A thin line across both scales. It is put on the second factor of the upper scale, and the number of the lower scale is read under it.'), who: bi('Вы ставите его ручкой «Второй множитель b».', 'You set it with the knob Second factor b.'), whoLabel: bi('Кто ставит', 'Who sets it') },
   },
   size: (n) => (n ? { w: 380, h: 300 } : { w: 820, h: 260 }),
   run: (p, broken) => slideRun(p, broken),
@@ -142,5 +142,5 @@ export const slideRuleScene: Scene<SlideState> = {
     }
     return null;
   },
-  done: bi('Включите поломку «Равномерная шкала» и умножьте 2 на 4: линейка покажет 5. Логарифмические деления нужны затем, чтобы сложение длин означало умножение чисел.', 'Turn on the break Even scale and multiply 2 by 4: the rule shows 5. Logarithmic marks are needed so that adding lengths means multiplying numbers.'),
+  done: bi('Включите поломку «Равномерная шкала» и умножьте 2 на 4: линейка покажет 5. Логарифмические деления нужны для того, чтобы сложение длин означало умножение чисел.', 'Turn on the break Even scale and multiply 2 by 4: the rule shows 5. Logarithmic marks are needed so that adding lengths means multiplying numbers.'),
 };

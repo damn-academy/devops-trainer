@@ -34,7 +34,7 @@ const T = {
   fn: bi('Какую функцию замерить', 'Which function to measure'),
   measure: bi('Замерить', 'Measure'),
   busy: bi('Идёт замер…', 'Measuring…'),
-  idle: bi('Нажмите «Замерить»: функция выполнится на входах размером {sizes}, а движок посчитает её шаги.', 'Press Measure: the function runs on inputs of size {sizes}, and the runner counts its steps.'),
+  idle: bi('Нажмите «Замерить»: функция выполнится на входах размером {sizes}, а панель посчитает её шаги.', 'Press Measure: the function runs on inputs of size {sizes}, and the panel counts its steps.'),
   n: bi('размер n', 'size n'),
   steps: bi('шагов', 'steps'),
   ratio: bi('во сколько раз больше, чем при n вдвое меньшем', 'how many times more than at half the n'),

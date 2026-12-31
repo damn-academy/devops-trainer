@@ -18,17 +18,17 @@ type Ax = 'O1' | 'O2' | 'O3' | 'O4';
 interface Step { op: Op; ax: Ax; a: string; b: string; tag: string; sayRu: string; sayEn: string; checkRu: string; checkEn: string }
 
 const OPS: { id: Op; label: Bi }[] = [
-  { id: 'valley', label: bi('складка долиной', 'valley fold') },
-  { id: 'mountain', label: bi('складка горой', 'mountain fold') },
-  { id: 'foldUnfold', label: bi('сложить и развернуть', 'fold and unfold') },
+  { id: 'valley', label: bi('сгиб долиной', 'valley fold') },
+  { id: 'mountain', label: bi('сгиб горой', 'mountain fold') },
+  { id: 'foldUnfold', label: bi('сложить и разогнуть', 'fold and unfold') },
   { id: 'turnOver', label: bi('перевернуть', 'turn over') },
   { id: 'rotate', label: bi('повернуть', 'rotate') },
   { id: 'insideReverse', label: bi('внутренняя обратная складка', 'inside reverse fold') },
-  { id: 'outsideReverse', label: bi('внешняя обратная складка', 'outside reverse fold') },
-  { id: 'squash', label: bi('расплющивание', 'squash fold') },
-  { id: 'petal', label: bi('лепесток', 'petal fold') },
-  { id: 'rabbitEar', label: bi('заячье ухо', 'rabbit ear') },
-  { id: 'sink', label: bi('утапливание', 'sink') },
+  { id: 'outsideReverse', label: bi('наружная обратная складка', 'outside reverse fold') },
+  { id: 'squash', label: bi('раскрыть и расплющить', 'squash fold') },
+  { id: 'petal', label: bi('складка-лепесток', 'petal fold') },
+  { id: 'rabbitEar', label: bi('складка «заячье ухо»', 'rabbit ear') },
+  { id: 'sink', label: bi('утопить угол внутрь', 'sink') },
 ];
 const AXES: { id: Ax; label: Bi }[] = [
   { id: 'O1', label: bi('О1: через две точки', 'O1: through two points') },
@@ -98,7 +98,7 @@ export function stepsMode(c: ModeCtx): ModeApi {
   let slug = 'my-model', titleRu = 'Моя модель', titleEn = 'My model';
   const st = status();
   const cd = card();
-  const svg = sheetSvg(t(bi('Линии складок на развёрнутом листе', 'Fold lines on the unfolded sheet')));
+  const svg = sheetSvg(t(bi('Линии сгибов на развёрнутом листе', 'Fold lines on the unfolded sheet')));
   const list = h('ol.fd-steps');
   const form = h('div.fd-form');
   const out = h('pre.fd-code');
@@ -127,10 +127,10 @@ export function stepsMode(c: ModeCtx): ModeApi {
       const txt = (lab: Bi, v: string, on: (x: string) => void) => { const i = h('input', { type: 'text', value: v, 'aria-label': t(lab) }) as HTMLInputElement; i.addEventListener('change', () => on(i.value)); return h('label.fd-select', {}, h('span.fd-lab', {}, t(lab)), i); };
       form.append(
         select(bi('Операция', 'Operation'), OPS, s0.op, (v) => set({ op: v })),
-        select(bi('Линия складки', 'Fold line'), AXES, s0.ax, (v) => set({ ax: v, a: v === 'O3' ? 'eb' : 'bl', b: v === 'O3' || v === 'O4' ? 'el' : 'tr' })),
+        select(bi('Линия сгиба', 'Fold line'), AXES, s0.ax, (v) => set({ ax: v, a: v === 'O3' ? 'eb' : 'bl', b: v === 'O3' || v === 'O4' ? 'el' : 'tr' })),
         select(bi('Первая опора', 'First landmark'), firstIsLine ? lineOpts : pointOpts, s0.a, (v) => set({ a: v })),
         select(bi('Вторая опора', 'Second landmark'), secondIsLine ? lineOpts : pointOpts, s0.b, (v) => set({ b: v })),
-        txt(bi('Имя складки для следующих шагов', 'Name of the crease for later steps'), s0.tag, (v) => set({ tag: v })),
+        txt(bi('Имя линии сгиба для следующих шагов', 'Name of the crease for later steps'), s0.tag, (v) => set({ tag: v })),
         txt(bi('Текст шага по-русски', 'Step text in Russian'), s0.sayRu, (v) => set({ sayRu: v })),
         txt(bi('Текст шага по-английски', 'Step text in English'), s0.sayEn, (v) => set({ sayEn: v })),
         txt(bi('Что проверить по-русски', 'What to check, in Russian'), s0.checkRu, (v) => set({ checkRu: v })),
@@ -138,7 +138,7 @@ export function stepsMode(c: ModeCtx): ModeApi {
       );
     }
     out.textContent = exportModel(steps, slug, titleRu, titleEn);
-    st.set(steps.length ? bi(`В черновике шагов: ${steps.length}. Линии показаны на развёрнутом листе; после первых складок настоящее положение линий покажет «Смотреть сборку».`, `Steps in the draft: ${steps.length}. Lines are shown on the unfolded sheet; after the first folds, «Watch the fold» shows where they really are.`) : bi('Добавьте первый шаг своей модели.', 'Add the first step of your model.'));
+    st.set(steps.length ? bi(`Шагов в черновике: ${steps.length}. Линии сгибов показаны на развёрнутом листе, а после первых шагов их настоящее положение покажет кнопка «Смотреть сборку».`, `Steps in the draft: ${steps.length}. The lines are shown on the unfolded sheet; after the first folds, the “Watch it fold” button shows where they really are.`) : bi('Добавьте первый шаг своей модели.', 'Add the first step of your model.'));
   }
   const meta = h('div.fd-controls');
   const mk = (lab: Bi, v: string, on: (x: string) => void) => { const i = h('input', { type: 'text', value: v, 'aria-label': t(lab) }) as HTMLInputElement; i.addEventListener('change', () => { on(i.value); update(); }); return h('label.fd-select', {}, h('span.fd-lab', {}, t(lab)), i); };
@@ -147,7 +147,7 @@ export function stepsMode(c: ModeCtx): ModeApi {
     button(bi('Добавить шаг', 'Add a step'), () => { steps = [...steps.slice(0, cur + 1), blank(), ...steps.slice(cur + 1)]; cur = Math.min(steps.length - 1, cur + 1); save(); update(); }),
     button(bi('Удалить шаг', 'Delete the step'), () => { steps = steps.filter((_, i) => i !== cur); cur = Math.max(0, cur - 1); save(); update(); }),
     button(bi('Шаг выше', 'Move up'), () => { if (cur > 0) { [steps[cur - 1], steps[cur]] = [steps[cur], steps[cur - 1]]; cur--; save(); update(); } }),
-    button(bi('Скопировать файл модели', 'Copy the model file'), () => { void navigator.clipboard?.writeText(out.textContent ?? ''); cd.show(bi('Файл модели скопирован', 'Model file copied'), [bi('Вставьте его в файл своей модели и запустите проверку складываемости: она сложит модель шаг за шагом и скажет, на каком шаге бумага рвётся или проходит сквозь себя.', 'Paste it into the file of your model and run the fold test: it folds the model step by step and says at which step the paper tears or passes through itself.')]); }),
+    button(bi('Скопировать файл модели', 'Copy the model file'), () => { void navigator.clipboard?.writeText(out.textContent ?? ''); cd.show(bi('Файл модели скопирован', 'Model file copied'), [bi('Вставьте скопированный текст в файл своей модели и запустите проверку складываемости: она сложит модель шаг за шагом и покажет, на каком шаге бумага рвётся или проходит сквозь саму себя.', 'Paste it into the file of your model and run the fold test: it folds the model step by step and says at which step the paper tears or passes through itself.')]); }),
   );
   c.host.append(st.el, meta, h('div.fd-row', {}, svg, h('div.fd-side', {}, list, form)), controls, h('details', {}, h('summary', {}, t(bi('Файл модели в общем формате', 'The model file in the shared format'))), out), cd.el);
   cd.clear();

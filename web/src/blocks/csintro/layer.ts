@@ -28,7 +28,7 @@
 // question limit; the test plays the author's secrets and `count` more
 // drawn from the check's seed.
 
-import { bi } from '../../core/i18n';
+import { bi, pluralRu } from '../../core/i18n';
 import { registerLayer, type LayerApi } from '../../engine/code/extensions';
 import { makeRng, testSeed } from '../../engine/code/rng';
 import type { CaseReport, LayerTest, TestReport, Val } from '../../engine/code/types';
@@ -145,7 +145,7 @@ async function inputs(test: LayerTest, api: LayerApi): Promise<TestReport> {
     }
     const [pass, missing, got, want, err] = toJS(r.value as Val) as [boolean, string[], string, string, string | null];
     const say = missing.length
-      ? bi(`В программе нет строки, которая начинается с «${missing[0]} =»: проверке некуда подставить другие числа. Верните эту строку в начало программы.`, `The program has no line that starts with “${missing[0]} =”: the check has nowhere to put other numbers. Put that line back at the top of the program.`)
+      ? bi(`В программе нет строки, которая начинается с «${missing[0]} =», поэтому проверке некуда подставить другие числа. Верните эту строку в начало программы.`, `The program has no line that starts with “${missing[0]} =”, so the check has nowhere to put other numbers. Put that line back at the top of the program.`)
       : err
         ? bi(`С числами ${args} программа завершилась ошибкой ${err}.`, `With the numbers ${args} the program ended with the error ${err}.`)
         : pass
@@ -202,7 +202,7 @@ async function output(test: LayerTest, api: LayerApi): Promise<TestReport> {
       : !okNot
         ? bi('Программа печатает то же, что и до ваших изменений.', 'The program prints the same as before your changes.')
         : !okLines
-          ? bi(`Нужно строк вывода: ${t.lines}, а программа напечатала ${lines}.`, `Lines of output needed: ${t.lines}, and the program printed ${lines}.`)
+          ? bi(`Программа должна напечатать ${t.lines} ${pluralRu(t.lines ?? 0, ['строку', 'строки', 'строк'])}, а напечатала ${lines}.`, `The program should print ${t.lines} ${t.lines === 1 ? 'line' : 'lines'}, but it printed ${lines}.`)
           : !okAny
             ? bi('Вывод не совпадает с тем, что просит задание.', 'The output does not match what the task asks for.')
             : undefined;
@@ -232,8 +232,8 @@ async function dialog(test: LayerTest, api: LayerApi): Promise<TestReport> {
     const say = pass
       ? undefined
       : over
-        ? bi(`Задуманное число ${secret}: программа задала больше ${t.limit} вопросов.`, `The secret number was ${secret}: the program asked more than ${t.limit} questions.`)
-        : bi(`Задуманное число ${secret}: программа завершилась, не угадав его, после ${asked} вопросов.`, `The secret number was ${secret}: the program ended without guessing it after ${asked} questions.`);
+        ? bi(`Было задумано число ${secret}, и программа задала больше ${t.limit} вопросов.`, `The secret number was ${secret}, and the program asked more than ${t.limit} questions.`)
+        : bi(`Было задумано число ${secret}, но программа завершилась после ${asked} ${pluralRu(asked, ['вопроса', 'вопросов', 'вопросов'])}, так и не угадав его.`, `The secret number was ${secret}, but the program ended after ${asked} ${asked === 1 ? 'question' : 'questions'} without guessing it.`);
     cases.push({ pass, args: `secret = ${secret}`, ...(api.exam ? {} : { got: out.slice(-400) }), ...(say ? { say } : {}) });
   }
   const passed = cases.filter((c) => c.pass).length;

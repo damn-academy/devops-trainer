@@ -17,8 +17,8 @@ export const sonobeJewel3 = modularModel({
   slug: 'sonobe-jewel-3',
   title: bi('Драгоценность из трёх модулей', 'Three-unit jewel'),
   blurb: bi(
-    'Самая маленькая сборка Сонобе: три модуля дают двойную пирамидку, похожую на огранённый камень.',
-    'The smallest Sonobe assembly: three units make a double pyramid that looks like a cut gem.',
+    'В самой маленькой сборке Сонобе три модуля образуют двойную пирамидку, похожую на огранённый камень.',
+    'In the smallest Sonobe assembly, three units make a double pyramid that looks like a cut gem.',
   ),
   note: bi(
     'Схему этой сборки Тосиэ Такахама опубликовала в 1969 году в книге «Creative Life with Creative Origami» и написала, что взяла модуль из «цветной шкатулки» Мицунобу Сонобе. Три модуля держат друг друга и образуют по пирамиде с каждой стороны плоского треугольника.',

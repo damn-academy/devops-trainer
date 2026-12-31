@@ -8,7 +8,7 @@ import { P, L } from '../../../../engine/fold/refs';
 export const strawberry: ModelDef = {
   id: 'origami.model.strawberry',
   title: bi('Клубника', 'Strawberry'),
-  blurb: bi('Красная ягода с зелёными чашелистиками, сложенная из «змея» с тремя горными складками.', 'A red berry with a green calyx, folded from a kite base with three mountain folds.'),
+  blurb: bi('Красная ягода с зелёными чашелистиками, сложенная из базовой формы «воздушный змей» тремя сгибами горой.', 'A red berry with a green calyx, folded from a kite base with three mountain folds.'),
   origin: { kind: 'course', note: bi('Модель придумана для курса damn.academy.', 'Designed for the damn.academy course.'), sources: [] },
   catalog: {
     category: 'flowers', tags: ['fruit', 'berry', 'colour-change'], occasions: ['children', 'table'],
@@ -17,17 +17,17 @@ export const strawberry: ModelDef = {
   paper: { shape: 'square', sizeCm: [15, 25], front: 'paper.red', back: 'paper.green', kinds: ['kami'] },
   difficulty: 2,
   minutes: 8,
-  designNote: bi('Форма «змея» уже похожа на ягоду; три горные складки срезают углы, а изнанка у тупого угла становится чашелистиками.', 'The kite already resembles a berry; three mountain folds trim its corners, and the back of the paper at the blunt corner becomes the calyx.'),
+  designNote: bi('Базовая форма «воздушный змей» уже похожа на ягоду: три сгиба горой срезают её углы, а обратная сторона листа у тупого угла становится чашелистиками.', 'The kite base already resembles a berry: three mountain folds trim its corners, and the back of the paper at the blunt corner becomes the calyx.'),
   steps: [
     {
       do: [foldUnfold({ line: O2(P.corner('br'), P.corner('tl')), moving: P.corner('br'), as: 'valley' })],
-      say: bi('Сложите квадрат пополам по диагонали от левого нижнего угла к правому верхнему и разверните: эта складка станет осью модели.', 'Fold the square in half along the diagonal from the bottom left corner to the top right one, then unfold: this crease becomes the axis of the model.'),
-      check: bi('Посередине листа видна одна диагональная складка, лист снова лежит плоско.', 'One diagonal crease runs across the sheet, and the sheet lies flat again.'),
+      say: bi('Сложите квадрат пополам по диагонали от левого нижнего угла к правому верхнему и разверните: эта линия сгиба станет осью модели.', 'Fold the square in half along the diagonal from the bottom left corner to the top right one, then unfold: this crease becomes the axis of the model.'),
+      check: bi('Через середину листа проходит диагональная линия сгиба, а сам лист снова лежит плоско.', 'One diagonal crease runs across the sheet, and the sheet lies flat again.'),
     },
     {
       do: [valley({ line: O3(L.edge('bottom'), L.diag('a'), 0), moving: P.corner('br') }), valley({ line: O3(L.edge('left'), L.diag('a'), 0), moving: P.corner('tl') })],
-      say: bi('Совместите нижний и левый края с осевой складкой, сгибая их от левого нижнего угла: получится «воздушный змей».', 'Fold the bottom and left edges onto the axis crease, folding from the bottom left corner: this gives the kite base.'),
-      check: bi('Края встретились на оси без зазора, у фигуры острый угол внизу слева и тупой вверху справа.', 'The edges meet on the axis without a gap; the shape has a sharp corner at the bottom left and a blunt one at the top right.'),
+      say: bi('Согните нижний и левый края к осевой линии так, чтобы оба сгиба начинались в левом нижнем углу: получится базовая форма «воздушный змей».', 'Fold the bottom and left edges onto the axis crease, folding from the bottom left corner: this gives the kite base.'),
+      check: bi('Края встретились на оси без зазора, и у фигуры получился острый угол внизу слева и тупой угол вверху справа.', 'The edges meet on the axis without a gap; the shape has a sharp corner at the bottom left and a blunt one at the top right.'),
     },
     {
       do: [mountain({ line: O4(P.on(L.diag('a'), 0.85), L.diag('a')), moving: P.corner('tr') })],
@@ -42,7 +42,7 @@ export const strawberry: ModelDef = {
     {
       do: [rotate({ deg: 45 })],
       say: bi('Поверните модель так, чтобы зелёная часть была наверху.', 'Rotate the model so that the green part is at the top.'),
-      check: bi('Модель стоит так, как на картинке результата.', 'The model stands as in the result picture.'),
+      check: bi('Теперь модель повёрнута так же, как на рисунке готовой модели.', 'The model is now turned the same way as in the picture of the finished model.'),
     },
   ],
   final: { view: { yaw: 0, pitch: 15 } },

@@ -32,8 +32,8 @@ export const bus: ModelDef = {
   ),
   origin: courseOrigin,
   designNote: designNote(
-    'Автобус собран из трёх листов: корпуса и двух колёс. Корпус — прямоугольник 1 : 0,44, у которого верхний край отогнут вперёд, поэтому чёрная изнанка становится полосой окон под крышей, а уголок, отогнутый назад, скашивает лобовое стекло. Колёса — маленькие чёрные квадраты со срезанными нижними углами, заправленные за нижний край корпуса, поэтому видна только их скруглённая нижняя половина. В первых двух проходах автобус был сплошной полосой без колёс, и зритель видел в нём пенал или ролл; отдельные колёса и окна дают силуэт автобуса.',
-    'The bus is made of three sheets: the body and two wheels. The body is a 1 : 0.44 rectangle with its top edge folded forward, so the black back of the paper becomes a band of windows under the roof, and a corner folded behind slopes the windscreen. The wheels are small black squares with their bottom corners folded in, tucked behind the bottom edge of the body, so only their rounded lower half shows. In the first two passes the bus was a plain strip without wheels, and viewers saw a pencil case or a sushi roll in it; separate wheels and the windows give the silhouette of a bus.',
+    'Автобус собран из трёх листов: корпуса и двух колёс. Корпусом служит прямоугольник 1 : 0,44, у которого верхний край отогнут вперёд, поэтому чёрная изнанка становится полосой окон под крышей, а уголок, отогнутый назад, скашивает лобовое стекло. Колёса сделаны из маленьких чёрных квадратов со срезанными нижними углами. Их заправляют за нижний край корпуса, поэтому видна только скруглённая нижняя половина колеса. Отдельные колёса и полоса окон делают силуэт автобуса узнаваемым.',
+    'The bus is made of three sheets: the body and two wheels. The body is a 1 : 0.44 rectangle with its top edge folded forward, so the black back of the paper becomes a band of windows under the roof, and a corner folded behind slopes the windscreen. The wheels are small black squares with their bottom corners folded in, tucked behind the bottom edge of the body, so only their rounded lower half shows. The separate wheels and the band of windows make the silhouette recognisable as a bus.',
   ),
   catalog: {
     category: 'vehicles', tags: ['car', 'city'], occasions: ['children'],
@@ -53,8 +53,8 @@ export const bus: ModelDef = {
     {
       do: [valley({ line: now([0, 0.34], [1, 0.34]), moving: P.paper(0.5, 0.44) })],
       say: bi(
-        'Положите длинный жёлтый прямоугольник жёлтой стороной вверх, длинной стороной к себе. Отогните верхний край вперёд и вниз на четверть высоты листа: чёрная полоса под сгибом станет окнами автобуса, а сам сгиб станет крышей.',
-        'Lay the long yellow rectangle yellow side up, with a long side towards you. Fold the top edge forward and down by a quarter of the sheet’s height: the black band under the fold becomes the windows of the bus, and the fold itself becomes the roof.',
+        'Положите длинный жёлтый прямоугольник жёлтой стороной вверх, длинной стороной к себе. Отогните верхний край вперёд и вниз на четверть высоты листа. Чёрная полоса под сгибом станет окнами автобуса, а сам сгиб станет крышей.',
+        'Lay the long yellow rectangle yellow side up, with a long side towards you. Fold the top edge forward and down by a quarter of the sheet’s height. The black band under the fold becomes the windows of the bus, and the fold itself becomes the roof.',
       ),
       check: bi('Вдоль всего верха лежит ровная чёрная полоса, а под ней жёлтый борт.', 'An even black band runs along the whole top, with the yellow side below it.'),
     },

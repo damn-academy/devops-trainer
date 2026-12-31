@@ -6,11 +6,11 @@ export const platonicIcosahedron = modularModel({
   slug: 'platonic-icosahedron',
   title: bi('Икосаэдр из граней', 'Icosahedron of faces'),
   blurb: bi(
-    'Двадцать треугольников и тридцать скрепок: самый круглый из правильных многогранников.',
-    'Twenty triangles and thirty clips: the roundest of the regular polyhedra.',
+    'Двадцать треугольников собирают на тридцати скрепках в самый круглый из правильных многогранников.',
+    'Twenty triangles are joined with thirty clips into the roundest of the regular polyhedra.',
   ),
   note: bi(
-    'У икосаэдра столько же рёбер, сколько у додекаэдра, — тридцать: они двойники, и скрепок в обеих сборках поровну.',
+    'У икосаэдра тридцать рёбер, столько же, сколько у додекаэдра, потому что эти многогранники двойственны друг другу, и скрепок в обеих сборках уходит поровну.',
     'The icosahedron has as many edges as the dodecahedron, thirty: they are duals, and both assemblies use the same number of clips.',
   ),
   polyhedron: POLY.icosahedron(),

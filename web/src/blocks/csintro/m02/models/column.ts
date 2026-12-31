@@ -38,7 +38,7 @@ export function columnRun(p: Params): Frame<CS>[] {
   let st: CS = { a, b, sum: Array(N).fill(null), carry: 0, place: -1, move: null, overflow: false, done: false };
   const frames: Frame<CS>[] = [{
     id: 'set',
-    caption: fmt(bi('В верхнем ряду число {a}, в среднем {b}, оба записаны восемью лампами. Сложение пойдёт столбиком справа налево, по одному разряду за шаг, как на бумаге.', 'The top row holds the number {a}, the middle one {b}, both written with eight lamps. The addition will go column by column from right to left, one place per step, as on paper.'), { a, b }),
+    caption: fmt(bi('В верхнем ряду число {a}, в среднем ряду число {b}, и оба числа записаны восемью лампами. Сложение пойдёт столбиком справа налево, по одному разряду за шаг, как на бумаге.', 'The top row holds the number {a} and the middle row the number {b}, both written with eight lamps. The addition will go column by column from right to left, one place per step, as on paper.'), { a, b }),
     focus: 'rows',
     state: st,
   }];
@@ -51,8 +51,8 @@ export function columnRun(p: Params): Frame<CS>[] {
     st = { ...st, sum, carry: out, place: i, move: out ? [i, i + 1] : null };
     const parts = `${A[i]} + ${B[i]}${carry ? ' + 1' : ''} = ${s}`;
     const caption = out
-      ? fmt(bi('Разряд веса {w}: {p}. Это двоичное 1{bit}: в сумму пишется {bit}, а единица уходит переносом в следующий разряд.', 'The place of weight {w}: {p}. In binary that is 1{bit}: {bit} goes into the sum, and a one goes as a carry into the next place.'), { w: 2 ** i, p: parts, bit })
-      : fmt(bi('Разряд веса {w}: {p}. В сумму пишется {bit}, переноса нет.', 'The place of weight {w}: {p}. {bit} goes into the sum, with no carry.'), { w: 2 ** i, p: parts, bit });
+      ? fmt(bi('Разряд веса {w}: {p}. В двоичной записи эта сумма равна 1{bit}, поэтому в сумму пишется {bit}, а единица уходит переносом в следующий разряд.', 'The place of weight {w}: {p}. In binary this sum is 1{bit}, so {bit} goes into the sum, and a one goes as a carry into the next place.'), { w: 2 ** i, p: parts, bit })
+      : fmt(bi('Разряд веса {w}: {p}. В сумму пишется {bit}, и переноса в следующий разряд нет.', 'The place of weight {w}: {p}. {bit} goes into the sum, and there is no carry into the next place.'), { w: 2 ** i, p: parts, bit });
     frames.push({ id: `place-${i}`, caption, focus: out ? 'chip' : 'sum', state: st });
     carry = out;
   }
@@ -114,10 +114,10 @@ export const columnScene: Scene<CS> = {
     },
   ],
   cards: {
-    rows: { title: bi('Слагаемые', 'The addends'), what: bi('Два числа по восемь битов, младший разряд справа. Над каждым столбцом написан вес разряда.', 'Two numbers of eight bits each, the lowest place on the right. The weight of the place is written over each column.'), who: bi('Ручки «Первое слагаемое» и «Второе слагаемое».', 'The First addend and Second addend knobs.'), whoLabel: bi('Что их задаёт', 'What sets them') },
-    sum: { title: bi('Сумма', 'The sum'), what: bi('Ряд, который заполняется справа налево, по одному биту на шаг. В нём столько же ламп, сколько в слагаемых: восемь.', 'A row that fills from right to left, one bit per step. It has as many lamps as the addends: eight.'), who: bi('Каждый шаг пишет бит суммы своего разряда.', 'Each step writes the sum bit of its place.'), whoLabel: bi('Когда меняется', 'When it changes') },
-    chip: { title: bi('Перенос', 'The carry'), what: bi('Когда в разряде получается 2 или 3, это двоичные 10 или 11: младшая цифра остаётся в сумме, а единица переходит в следующий разряд и складывается там вместе с битами слагаемых.', 'When a place gives 2 or 3, that is binary 10 or 11: the low digit stays in the sum, and a one moves into the next place and is added there along with the bits of the addends.'), who: bi('Разряд, где сумма двух битов и переноса не меньше двух.', 'A place where the sum of the two bits and the carry is at least two.'), whoLabel: bi('Откуда берётся', 'Where it comes from') },
-    overflow: { title: bi('Лампа переполнения', 'The overflow lamp'), what: bi('Загорается, когда перенос выходит из старшего разряда. Для него нет места, и результат в восьми битах оказывается на 256 меньше настоящей суммы.', 'It lights when the carry leaves the highest place. There is no room for it, and the result in eight bits is 256 less than the real sum.'), who: bi('Перенос из восьмого разряда.', 'The carry out of the eighth place.'), whoLabel: bi('Что её зажигает', 'What lights it') },
+    rows: { title: bi('Слагаемые', 'The addends'), what: bi('Слагаемые — два числа по восемь битов, и младший разряд у них справа. Над каждым столбцом написан вес разряда.', 'The addends are two numbers of eight bits each, with the lowest place on the right. The weight of the place is written over each column.'), who: bi('Слагаемые задают ручки «Первое слагаемое» и «Второе слагаемое».', 'The addends are set by the First addend and Second addend knobs.'), whoLabel: bi('Что их задаёт', 'What sets them') },
+    sum: { title: bi('Сумма', 'The sum'), what: bi('Ряд суммы заполняется справа налево, по одному биту на шаг. В нём столько же ламп, сколько в каждом слагаемом, то есть восемь.', 'The sum row fills from right to left, one bit per step. It has as many lamps as each addend, that is eight.'), who: bi('Каждый шаг пишет бит суммы своего разряда.', 'Each step writes the sum bit of its place.'), whoLabel: bi('Когда меняется', 'When it changes') },
+    chip: { title: bi('Перенос', 'The carry'), what: bi('Когда в разряде получается 2 или 3, то есть двоичные 10 или 11, младшая цифра остаётся в сумме, а единица переходит в следующий разряд и складывается там вместе с битами слагаемых.', 'When a place gives 2 or 3, that is binary 10 or 11: the low digit stays in the sum, and a one moves into the next place and is added there along with the bits of the addends.'), who: bi('Перенос появляется в разряде, где сумма двух битов и переноса не меньше двух.', 'A carry appears in a place where the sum of the two bits and the carry is at least two.'), whoLabel: bi('Откуда берётся', 'Where it comes from') },
+    overflow: { title: bi('Лампа переполнения', 'The overflow lamp'), what: bi('Лампа переполнения загорается, когда перенос выходит из старшего разряда. Для этого переноса нет места, и результат в восьми битах оказывается на 256 меньше настоящей суммы.', 'The overflow lamp lights when the carry leaves the highest place. There is no room for that carry, and the result in eight bits is 256 less than the real sum.'), who: bi('Лампу зажигает перенос из восьмого разряда.', 'The lamp is lit by the carry out of the eighth place.'), whoLabel: bi('Что её зажигает', 'What lights it') },
   },
   size: (narrow) => (narrow ? { w: 380, h: 330 } : { w: 860, h: 300 }),
   run: (p) => columnRun(p),

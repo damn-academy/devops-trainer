@@ -27,12 +27,12 @@ const frame = [
   {
     do: [valley({ line: vertical(0.86), moving: c('br') })],
     say: bi('Так же сложите правый край. Белые полосы станут боками шлема.', 'Fold the right edge in the same way. The white strips become the sides of the helmet.'),
-    check: bi('Две белые полосы одинаковой ширины, а между ними широкое тёмно-синее поле.', 'The two white strips are the same width, with a wide dark blue field between them.'),
+    check: bi('Две белые полосы получились одинаковой ширины, а между ними осталось широкое тёмно-синее поле.', 'The two white strips are the same width, with a wide dark blue field between them.'),
   },
   {
     do: [valley({ line: horizontal(0.82), moving: pt(0.5, 1), layers: 'all' })],
     say: bi(
-      'Сложите верхний край вниз всеми слоями на полосу чуть шире боковых. Это купол шлема над забралом.',
+      'Сложите верхний край вниз всеми слоями на полосу чуть шире боковых полос. Эта полоса станет куполом шлема над забралом.',
       'Fold the top edge down through all the layers by a strip a little wider than the side ones. This is the dome of the helmet above the visor.',
     ),
     check: bi('Сверху поперёк листа лежит белая полоса, и с боковыми полосами она образует букву П.', 'A white band lies across the top of the sheet, and together with the side strips it forms an upside-down U.'),
@@ -44,7 +44,7 @@ const frame = [
       'Fold the bottom edge up through all the layers by a band of the same width. The dark blue window in the middle becomes the visor that hides the face.',
     ),
     check: bi(
-      'Тёмное забрало со всех сторон окружено белой рамкой, и оно шире, чем выше.',
+      'Тёмное забрало со всех сторон окружено белой рамкой, и его ширина больше высоты.',
       'The dark visor is framed in white on every side, and it is wider than it is tall.',
     ),
   },
@@ -86,11 +86,11 @@ const bust = [
   {
     do: [cut({ from: pt(0, NECK), to: pt(SIDE, NECK) }), cut({ from: pt(1, NECK), to: pt(1 - SIDE, NECK) })],
     say: bi(
-      'Положите квадрат тёмно-синей стороной вверх. Ножницами сделайте два коротких горизонтальных надреза: от левого и от правого края, чуть ниже середины листа, вглубь на пятую часть ширины.',
+      'Положите квадрат тёмно-синей стороной вверх. Ножницами сделайте два коротких горизонтальных надреза, один от левого края и другой от правого, чуть ниже середины листа и вглубь на пятую часть ширины.',
       'Lay the square dark blue side up. With scissors, make two short horizontal cuts: from the left and from the right edge, a little below the middle of the sheet, a fifth of the width deep.',
     ),
     check: bi(
-      'По бокам листа видны два одинаковых надреза на одной высоте; лист остался целым.',
+      'По бокам листа видны два одинаковых надреза на одной высоте, а сам лист остался целым.',
       'Two matching cuts at the same height show on the sides of the sheet, and the sheet is still in one piece.',
     ),
   },
@@ -119,7 +119,7 @@ const bust = [
   {
     do: [valley({ line: nowH(TOP), moving: P.now(0.5, 0.99), layers: 'all' })],
     say: bi(
-      'Сложите верхний край вниз всеми слоями на широкую полосу. Это купол шлема над забралом.',
+      'Сложите верхний край вниз всеми слоями на широкую полосу. Эта полоса станет куполом шлема над забралом.',
       'Fold the top edge down through all the layers by a wide band. This is the dome of the helmet above the visor.',
     ),
     check: bi(
@@ -130,11 +130,11 @@ const bust = [
   {
     do: [valley({ line: nowH(BOTTOM), moving: P.now(0.5, 0.01), layers: 'all' })],
     say: bi(
-      'Сложите нижний край вверх всеми слоями так, чтобы он лёг немного выше надрезов. Широкая белая полоса станет плечами скафандра, а тёмное окно над ней — забралом.',
+      'Сложите нижний край вверх всеми слоями так, чтобы он лёг немного выше надрезов. Широкая белая полоса станет плечами скафандра, а тёмное окно над ней станет забралом.',
       'Fold the bottom edge up through all the layers so that it lies a little above the cuts. The wide white band becomes the shoulders of the spacesuit, and the dark window above it becomes the visor.',
     ),
     check: bi(
-      'Внизу широкие белые плечи, над ними узкий белый шлем с тёмным забралом.',
+      'Внизу лежат широкие белые плечи, а над ними стоит узкий белый шлем с тёмным забралом.',
       'Wide white shoulders are at the bottom, with a narrower white helmet and a dark visor above them.',
     ),
   },
@@ -160,7 +160,7 @@ export const lyraAstronaut: ModelDef = {
   id: 'origami.model.lyra-astronaut',
   title: bi('Космонавтка Лира', 'Lyra the Astronaut'),
   blurb: bi(
-    'Космонавтка по грудь: белый шлем с тёмным забралом на широких плечах скафандра, сложенный из двухцветного квадрата с двумя короткими надрезами.',
+    'Портрет космонавтки по грудь, у которой белый шлем с тёмным забралом стоит на широких плечах скафандра. Модель складывают из двухцветного квадрата с двумя короткими надрезами.',
     'An astronaut from the chest up: a white helmet with a dark visor on the wide shoulders of a spacesuit, folded from a two-coloured square with two short cuts.',
   ),
   origin: {
@@ -169,8 +169,8 @@ export const lyraAstronaut: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Лира сложена по грудь: шлем стоит на плечах скафандра. Два коротких надреза на уровне шеи отделяют верхние углы листа, и они дважды подворачиваются внутрь как бока шлема, а бумага под надрезами остаётся во всю ширину и после того, как нижний край сложен вверх, становится плечами. Верхний край, сложенный вниз, даёт купол, и тёмно-синяя сторона остаётся открытой только между куполом, боками и плечами: это забрало. Первая версия складывала забрало из кончиков «конвертика», и слепой зритель увидел плитку орнамента; во втором проходе в белом восьмиугольнике с золотым окном зритель увидел кошелёк, а в третьем, с тёмным окном в белой рамке, — подарочную коробку или рамку для фотографии. Поэтому теперь у шлема есть плечи: силуэт «шлем на плечах» не похож ни на коробку, ни на рамку. Результат проверен складыванием на движке и отрисовкой без подписи. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
-    'Lyra is folded from the chest up: the helmet sits on the shoulders of the spacesuit. Two short cuts at neck height free the top corners of the sheet, which are rolled in twice as the sides of the helmet, while the paper below the cuts keeps its full width and becomes the shoulders once the bottom edge is folded up. The top edge folded down gives the dome, and the dark blue side stays open only between the dome, the sides and the shoulders: this is the visor. The first version built the visor from the tips of a blintz, and a blind viewer saw an ornamental tile; in the second pass a white octagon with a gold window looked like a wallet, and in the third, a dark window in a white frame looked like a gift box or a picture frame. So the helmet now has shoulders: a helmet on shoulders resembles neither a box nor a frame. The result was checked by folding on the engine and on an unlabelled render. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
+    'Лира сложена по грудь, и её шлем стоит на плечах скафандра. Два коротких надреза на уровне шеи отделяют верхние углы листа, и эти углы дважды подворачиваются внутрь, становясь боками шлема. Бумага под надрезами остаётся во всю ширину и, когда нижний край сложен вверх, превращается в плечи. Верхний край, сложенный вниз, даёт купол, а тёмно-синяя сторона остаётся открытой только между куполом, боками и плечами, и этот участок служит забралом. Плечи здесь главная деталь: шлем без плеч, тёмное окно в белой рамке, легко принять за коробку или рамку для фотографии, а шлем на плечах узнаётся сразу. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'Lyra is folded from the chest up, so the helmet sits on the shoulders of the spacesuit. Two short cuts at neck height free the top corners of the sheet, which are rolled in twice as the sides of the helmet, while the paper below the cuts keeps its full width and becomes the shoulders once the bottom edge is folded up. The top edge folded down gives the dome, and the dark blue side stays open only between the dome, the sides and the shoulders, which makes the visor. The shoulders are the key detail: a helmet alone, a dark window in a white frame, is easy to take for a box or a picture frame, while a helmet on shoulders is recognised at once. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   catalog: {
     hidden: true,
@@ -194,7 +194,7 @@ export const lyraAstronaut: ModelDef = {
       difficulty: 1,
       minutes: 8,
       note: bi(
-        'Один шлем без плеч и без ножниц: все четыре края подогнуты к середине, а углы отогнуты назад неглубоко, поэтому шлем выходит восьмиугольным, с тёмным забралом в белой рамке.',
+        'В этом варианте складывается один шлем, без плеч и без ножниц. Все четыре края подогнуты к середине, а углы отогнуты назад неглубоко, поэтому шлем выходит восьмиугольным, с тёмным забралом в белой рамке.',
         'The helmet alone, without shoulders or scissors: all four edges are folded in to the middle and the corners are folded behind only a little, so the helmet comes out octagonal, with a dark visor in a white frame.',
       ),
       steps: [...frame, ...round(0.18, 0.12)],
@@ -214,7 +214,7 @@ export const lyraAstronautGallery = {
     'The astronaut is recognised by the white helmet with a dark visor that hides the face, and by the wide shoulders of the spacesuit below it.',
   ),
   rightsCheck: bi(
-    'Белый скафандр с тёмным забралом — общий облик космонавтов, а не чей-то персонаж; на шлеме нет эмблем агентств, флагов и нашивок, имя придумано для курса.',
+    'Белый скафандр с тёмным забралом передаёт общий облик космонавтов и не принадлежит ничьему персонажу. На шлеме нет эмблем агентств, флагов и нашивок, а имя придумано для курса.',
     'A white suit with a dark visor is the common look of astronauts rather than anyone’s character; the helmet carries no agency logos, flags or patches, and the name was invented for the course.',
   ),
   models: ['origami.model.lyra-astronaut', 'origami.model.lyra-astronaut.v2'],

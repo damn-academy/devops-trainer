@@ -18,7 +18,7 @@ export const businessCard: ModelDef = {
   id: 'origami.unit.business-card',
   title: bi('Модуль из визитной карточки', 'Business-card unit'),
   blurb: bi(
-    'Визитка, у которой концы загнуты так, что середина стала квадратом: шесть таких модулей держат куб без клея.',
+    'У визитки загибают концы так, чтобы середина стала квадратом, и шесть таких модулей держат куб без клея.',
     'A business card with its ends folded over so that the middle becomes a square: six of these hold a cube together without glue.',
   ),
   origin: {
@@ -44,8 +44,8 @@ export const businessCard: ModelDef = {
         'Lay the card with a long edge towards you. Bring the right edge onto the top edge so that the top right corner folds at 45°, crease and unfold. Repeat with the top left corner.',
       ),
       check: bi(
-        'Две наклонные складки идут из верхних углов к нижнему краю, и каждая отмечает на нижнем крае сторону квадрата.',
-        'Two slanted creases run from the top corners to the bottom edge, and each cuts a square off the card.',
+        'Две наклонные линии сгиба идут из верхних углов к нижнему краю, и каждая отмечает на нижнем крае сторону квадрата.',
+        'Two slanted creases run from the top corners to the bottom edge, and each marks the side of a square on the bottom edge.',
       ),
     },
     {
@@ -54,26 +54,26 @@ export const businessCard: ModelDef = {
         foldUnfold({ line: O4(P.intersect(L.crease('diag-l'), L.edge('bottom')), L.edge('bottom')), moving: P.corner('bl'), name: 'side-l' }),
       ],
       say: bi(
-        'Там, где каждая наклонная складка встретила нижний край, сложите визитку поперёк, перпендикулярно длинному краю, и разверните.',
+        'В точке, где каждая наклонная линия сгиба встречает нижний край, согните визитку поперёк, под прямым углом к длинному краю, и разогните.',
         'Where each slanted crease meets the bottom edge, fold the card across, at right angles to the long edge, and unfold.',
       ),
       check: bi(
-        'Две поперечные складки отделяют справа и слева по квадрату со стороной, равной высоте визитки; квадраты заходят друг на друга посередине.',
+        'Две поперечные линии сгиба отделяют справа и слева по квадрату со стороной, равной высоте визитки, и посередине эти квадраты заходят друг на друга.',
         'Two crosswise creases mark off a square on the right and one on the left, each as wide as the card is high; the squares overlap in the middle.',
       ),
     },
     {
       do: [valley({ line: O3(L.edge('left'), L.crease('side-r')), moving: P.corner('tl'), name: 'flap-l' })],
       say: bi(
-        'Сложите левый край долиной к правой поперечной складке: так полоса, которая осталась слева от правого квадрата, делится пополам.',
+        'Согните левый край долиной к правой поперечной линии сгиба. Так вы разделите пополам полосу, которая осталась слева от правого квадрата.',
         'Valley-fold the left edge to the right crosswise crease: this halves the strip left over to the left of the right-hand square.',
       ),
-      check: bi('Левый край лежит ровно на правой поперечной складке, без зазора и нахлёста.', 'The left edge lies exactly on the right crosswise crease, with no gap and no overlap.'),
+      check: bi('Левый край лежит точно на правой поперечной линии сгиба, без зазора и нахлёста.', 'The left edge lies exactly on the right crosswise crease, with no gap and no overlap.'),
       mistakes: [
         {
           do: [valley({ line: O3(L.edge('left'), L.crease('diag-r')), moving: P.corner('tl') })],
           why: bi(
-            'Левый край совместили с наклонной складкой, а не с поперечной: клапан вышел косым, и середина не станет квадратом. Разверните и совместите край с поперечной линией.',
+            'Левый край совместили с наклонной линией сгиба, а не с поперечной, поэтому клапан вышел косым, и середина визитки не станет квадратом. Разогните клапан и совместите край с поперечной линией.',
             'The left edge was laid on the slanted crease instead of the crosswise one: the flap is skewed and the middle will not become a square. Unfold and lay the edge on the crosswise crease.',
           ),
         },
@@ -82,7 +82,7 @@ export const businessCard: ModelDef = {
     {
       do: [valley({ line: O3(L.edge('right'), L.crease('side-l')), moving: P.corner('tr'), name: 'flap-r' })],
       say: bi(
-        'Так же сложите правый край долиной к левой поперечной складке: правый клапан выйдет такой же ширины, как левый.',
+        'Так же согните правый край долиной к левой поперечной линии сгиба, и правый клапан выйдет такой же ширины, как левый.',
         'In the same way, valley-fold the right edge to the left crosswise crease: the right flap comes out as wide as the left one.',
       ),
       check: bi(

@@ -243,7 +243,7 @@ async function canvasCheck(test: LayerTest, api: LayerApi): Promise<TestReport> 
         ? bi(`При ${args} программа завершилась ошибкой ${err}.`, `With ${args} the program ended with the error ${err}.`)
         : pass
           ? undefined
-          : bi(`При ${args} рисунок не совпадает с образцом: у вас отрезков ${mine}, в образце ${theirs}.`, `With ${args} the drawing does not match the sample: you drew ${mine} lines, the sample has ${theirs}.`);
+          : bi(`При ${args} рисунок не совпадает с образцом: число отрезков у вас ${mine}, а в образце ${theirs}.`, `With ${args} the drawing does not match the sample: you drew ${mine} lines, the sample has ${theirs}.`);
     cases.push({ pass, args, ...(say ? { say } : {}) });
   }
   const passed = cases.filter((c) => c.pass).length;

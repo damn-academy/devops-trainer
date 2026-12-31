@@ -31,8 +31,8 @@ export const eclipseKnight: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Шлем сложен без базовой формы. Края листа подгибаются узкими полосами, затем верхняя и нижняя створки складываются навстречу друг другу так, что между ними остаётся узкая щель, и чёрная изнанка в этой щели становится смотровой прорезью, как у закрытых шлемов средневековых рыцарей. Боковые края отгибаются назад и оставляют у концов прорези серебристую кайму, поэтому прорезь лежит внутри шлема, а не режет его поперёк. Во втором проходе шлем был чёрным с серебристой прорезью в виде буквы Т, и слепой зритель принял его за драгоценный камень или рубашку; к тому же прорезь в виде буквы Т напоминает шлемы известных киногероев. В третьем проходе цвета поменялись местами, прорезь стала одной горизонтальной щелью, а силуэт получил купол. Узнаваемость проверена рендером настоящего движка в том виде, в каком его показывает каталог. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
-    'The helmet uses no base. The edges of the sheet are folded in as narrow strips, then the upper and lower flaps are folded towards each other so that a narrow gap stays open between them, and the black reverse side in this gap becomes the eye slit, as on the closed helms of medieval knights. The side edges are folded behind and leave a silver border at the ends of the slit, so the slit lies inside the helmet instead of cutting across it. In the second pass the helmet was black with a silver T-shaped slit, and a blind viewer took it for a gem or a shirt; a T-shaped slit also recalls the helmets of well-known film heroes. In the third pass the colours were swapped, the slit became one horizontal gap, and the outline got a dome. Recognisability was checked on a render of the real engine as the catalogue shows it. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
+    'Шлем сложен без базовой формы. Края листа подгибаются узкими полосами, затем верхняя и нижняя створки складываются навстречу друг другу так, что между ними остаётся узкая щель, и чёрная изнанка в этой щели становится смотровой прорезью, как у закрытых шлемов средневековых рыцарей. Боковые края отгибаются назад и оставляют у концов прорези серебристую кайму, поэтому прорезь лежит внутри шлема, а не режет его поперёк. Прорезь сделана одной горизонтальной щелью, а не в виде буквы Т, потому что прорезь в виде буквы Т напоминает шлемы известных киногероев, а купол наверху отличает шлем от простого прямоугольника. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'The helmet uses no base. The edges of the sheet are folded in as narrow strips, then the upper and lower flaps are folded towards each other so that a narrow gap stays open between them, and the black reverse side in this gap becomes the eye slit, as on the closed helms of medieval knights. The side edges are folded behind and leave a silver border at the ends of the slit, so the slit lies inside the helmet instead of cutting across it. The slit is a single horizontal gap rather than a T, because a T-shaped slit recalls the helmets of well-known film heroes, and the dome on top sets the helmet apart from a plain rectangle. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   catalog: {
     hidden: true,
@@ -68,15 +68,15 @@ export const eclipseKnight: ModelDef = {
         'Fold the top edge down through all the layers so that it lies a little above the middle of the sheet. The silver flap becomes the forehead and crown of the helmet.',
       ),
       check: bi(
-        'Верхняя серебристая створка закрывает верхнюю треть, а её нижний край идёт ровно поперёк листа.',
+        'Верхняя серебристая створка закрывает верхнюю треть, а её нижний край прямой линией идёт поперёк листа.',
         'The upper silver flap covers the top third, and its lower edge runs straight across the sheet.',
       ),
     },
     {
       do: [valley({ line: L.now([0, 0.33], [1, 0.33]), moving: row(0.5, 0.01), layers: 'all' })],
       say: bi(
-        'Сложите нижний край вверх всеми слоями так, чтобы он не дошёл до края верхней створки на ширину спички. Между створками останется узкая чёрная щель: это смотровая прорезь шлема.',
-        'Fold the bottom edge up through all the layers so that it stops a matchstick\'s width short of the edge of the upper flap. A narrow black gap remains between the flaps: this is the eye slit of the helmet.',
+        'Сложите нижний край вверх всеми слоями так, чтобы он не дошёл до края верхней створки на ширину спички. Между створками останется узкая чёрная щель, которая станет смотровой прорезью шлема.',
+        'Fold the bottom edge up through all the layers so that it stops a matchstick\'s width short of the edge of the upper flap. A narrow black gap remains between the flaps, and it becomes the eye slit of the helmet.',
       ),
       check: bi(
         'Поперёк шлема выше середины идёт ровная чёрная прорезь, а по её концам видны серебристые полосы краёв.',
@@ -102,8 +102,8 @@ export const eclipseKnight: ModelDef = {
         'Fold both side edges behind through all the layers, so that only a narrow border of each silver strip remains at the ends of the slit. The helmet becomes a little wider than it is tall, like a real closed helm seen from the front.',
       ),
       check: bi(
-        'Прорезь не доходит до боковых краёв шлема: с обеих сторон её закрывает серебристая кайма.',
-        'The slit stops short of the sides of the helmet: a silver border closes it on both sides.',
+        'Прорезь не доходит до боковых краёв шлема, потому что с обеих сторон её ограничивает серебристая кайма.',
+        'The slit stops short of the sides of the helmet, because a silver border closes it off on both sides.',
       ),
     },
     {
@@ -130,8 +130,8 @@ export const eclipseKnight: ModelDef = {
         'Fold both bottom corners behind with slanting folds, so that the bottom of the helmet narrows. The knight\'s closed helmet with its eye slit is finished.',
       ),
       check: bi(
-        'Серебристый шлем с куполом наверху, поперёк него у верха узкая чёрная прорезь для глаз.',
-        'A silver helmet with a domed top, and a narrow black eye slit across it near the top.',
+        'Получился серебристый шлем с куполом наверху, и поперёк него у верха идёт узкая чёрная прорезь для глаз.',
+        'You have a silver helmet with a domed top, and a narrow black eye slit runs across it near the top.',
       ),
     },
   ],
@@ -140,12 +140,12 @@ export const eclipseKnight: ModelDef = {
       id: 'origami.model.eclipse-knight.v2',
       title: bi('Рыцарь Затмения: бюст в доспехах', 'Eclipse Knight: armoured bust'),
       blurb: bi(
-        'Рыцарь по плечи: шлем с двумя косыми прорезями для глаз и широкие плечи с серебристыми наплечниками.',
-        'The knight from the shoulders up: a helmet with two slanted eye slits and broad shoulders with silver pauldrons.',
+        'Рыцарь, сложенный по плечи. У его шлема две косые прорези для глаз, а на широких плечах лежат серебристые наплечники.',
+        'The knight from the shoulders up. The helmet has two slanted eye slits, and silver pauldrons lie on the broad shoulders.',
       ),
       note: bi(
-        'Версия посложнее: глаза, сужение шлема и наплечники складываются из уголков, которые в первой версии оставались нетронутыми.',
-        'A harder version: the eyes, the narrower helmet and the pauldrons are folded from corners that the first version leaves untouched.',
+        'Эта версия сложнее: в ней глаза, сужение шлема и наплечники складываются из уголков, которые в первой версии оставались нетронутыми.',
+        'This version is harder: the eyes, the narrower helmet and the pauldrons are folded from corners that the first version leaves untouched.',
       ),
       paper: { front: 'paper.black', back: 'paper.silver', kinds: ['kami'] },
       difficulty: 2,
@@ -154,22 +154,22 @@ export const eclipseKnight: ModelDef = {
         {
           do: [foldUnfold({ line: centre, moving: c('br'), layers: 'all', as: 'valley' })],
           say: bi(
-            'Положите квадрат серебристой стороной вверх. Сложите его пополам справа налево и разверните, чтобы посередине осталась вертикальная складка.',
+            'Положите квадрат серебристой стороной вверх. Сложите его пополам справа налево и разверните, чтобы наметить посередине вертикальный сгиб.',
             'Lay the square silver side up. Fold it in half from right to left and unfold, leaving a vertical crease down the middle.',
           ),
           check: bi(
-            'Посередине листа сверху вниз идёт одна ровная складка, лист лежит плоско.',
+            'Посередине листа сверху вниз идёт прямой сгиб, а сам лист лежит плоско.',
             'One straight crease runs down the middle of the sheet, and the sheet lies flat.',
           ),
         },
         {
           do: [valley({ line: O1(P.mid('top'), P.mid('left')), moving: c('tl') })],
           say: bi(
-            'Сложите левый верхний угол к середине так, чтобы верхний край лёг на вертикальную складку. Чёрный треугольник станет левой половиной шлема.',
+            'Сложите левый верхний угол к середине так, чтобы верхний край лёг на вертикальный сгиб. Чёрный треугольник станет левой половиной шлема.',
             'Fold the top left corner towards the middle so that the top edge lies on the vertical crease. The black triangle becomes the left half of the helmet.',
           ),
           check: bi(
-            'Кончик угла лежит на вертикальной складке посередине высоты листа.',
+            'Кончик угла лежит на вертикальном сгибе посередине высоты листа.',
             'The tip of the corner lies on the vertical crease exactly halfway up the sheet.',
           ),
         },
@@ -187,7 +187,7 @@ export const eclipseKnight: ModelDef = {
         {
           do: [valley({ line: O1(on(c('tl'), P.mid('top'), 1 / 8), on(c('tl'), P.mid('left'), 1 / 2)), moving: c('tl') })],
           say: bi(
-            'Отогните кончик левого треугольника наружу, вверх и влево. Линия сгиба идёт от точки на вертикальной складке, на шестнадцатую часть стороны выше кончика, к середине нижнего края треугольника. Серебристый уголок станет левым глазом, косой прорезью в шлеме.',
+            'Отогните кончик левого треугольника наружу, вверх и влево. Линия сгиба идёт от точки на вертикальном сгибе, на шестнадцатую часть стороны выше кончика, к середине нижнего края треугольника. Серебристый уголок станет левым глазом, косой прорезью в шлеме.',
             'Fold the tip of the left triangle outwards, up and to the left. The fold runs from a point on the vertical crease, one sixteenth of the side above the tip, to the middle of the lower edge of the triangle. The silver corner becomes the left eye, a slanted slit in the helmet.',
           ),
           check: bi(
@@ -198,7 +198,7 @@ export const eclipseKnight: ModelDef = {
             {
               do: [valley({ line: O1(on(c('tl'), P.mid('top'), 1 / 2), on(c('tl'), P.mid('left'), 1 / 2)), moving: c('tl') })],
               why: bi(
-                'Сгиб начат слишком высоко на вертикальной складке, поэтому глаз вышел широким треугольником и похож на маску. Разверните уголок и начните сгиб у самого кончика.',
+                'Сгиб начат слишком высоко на вертикальном сгибе, поэтому глаз вышел широким треугольником и похож на маску. Разверните уголок и начните сгиб у самого кончика.',
                 'The fold starts too high on the vertical crease, so the eye is a wide triangle that looks like a mask. Unfold the corner and start the fold right next to the tip.',
               ),
             },
@@ -211,7 +211,7 @@ export const eclipseKnight: ModelDef = {
             'Fold the tip of the right triangle up and to the right in the same way. The two slits slope towards the middle of the helmet, which gives the knight a stern look.',
           ),
           check: bi(
-            'Два серебристых глаза одинаковы по размеру и сходятся к вертикальной складке.',
+            'Два серебристых глаза одинаковы по размеру и сходятся к вертикальному сгибу.',
             'The two silver eyes are the same size and slope towards the vertical crease.',
           ),
         },
@@ -240,7 +240,7 @@ export const eclipseKnight: ModelDef = {
         {
           do: [valley({ line: O2(P.mid('bottom'), P.center()), moving: P.mid('bottom'), layers: 'all' })],
           say: bi(
-            'Поднимите нижний край и положите его вплотную к нижнему краю шлема. Чёрная полоса станет плечами рыцаря, и они выступят по бокам шире шлема.',
+            'Согните нижний край вверх и положите его вплотную к нижнему краю шлема. Чёрная полоса станет плечами рыцаря, и они выступят по бокам шире шлема.',
             'Fold the bottom edge up and lay it right against the lower edge of the helmet. The black band becomes the knight\'s shoulders, which stick out wider than the helmet on both sides.',
           ),
           check: bi(
@@ -273,7 +273,7 @@ export const eclipseKnight: ModelDef = {
         {
           do: [mountain({ line: O2(P.mid('top'), P.on(centre, 7 / 8)), moving: P.mid('top'), layers: 'all' })],
           say: bi(
-            'Отогните кончик гребня назад так, чтобы вершина легла на вертикальную складку на одну восьмую стороны листа ниже. Верх шлема станет плоским, и бюст рыцаря готов.',
+            'Отогните кончик гребня назад так, чтобы вершина легла на вертикальный сгиб на одну восьмую стороны листа ниже. Верх шлема станет плоским, и бюст рыцаря готов.',
             'Fold the tip of the crest behind so that the point lands on the vertical crease one eighth of the sheet lower. The top of the helmet becomes flat, and the knight\'s bust is finished.',
           ),
           check: bi(
@@ -300,8 +300,8 @@ export const eclipseKnightGallery = {
   name: bi('Рыцарь Затмения', 'Eclipse Knight'),
   archetype: bi('тёмный рыцарь в закрытом шлеме', 'a dark knight in a closed helmet'),
   recognisedBy: bi(
-    'Рыцаря узнают по закрытому шлему: в простой версии он серебристый, с куполом и узкой чёрной смотровой прорезью, в бюсте — чёрный, с двумя косыми прорезями для глаз над широкими плечами.',
-    'The knight is recognised by the closed helmet: in the simple version it is silver, with a dome and a narrow black eye slit, in the bust it is black, with two slanted eye slits above broad shoulders.',
+    'Рыцаря узнают по закрытому шлему: в простой версии он серебристый, с куполом и узкой чёрной смотровой прорезью, а в бюсте он чёрный, с двумя косыми прорезями для глаз над широкими плечами.',
+    'The knight is recognised by the closed helmet: in the simple version it is silver, with a dome and a narrow black eye slit, and in the bust it is black, with two slanted eye slits above broad shoulders.',
   ),
   rightsCheck: bi(
     'Горизонтальная смотровая прорезь взята у исторических закрытых шлемов, которые давно стали общественным достоянием. Шлем не повторяет ни одного киношного: у него нет прорези в виде буквы Т, решётки рта, линз и расширенного назатыльника, а имя придумано для курса.',

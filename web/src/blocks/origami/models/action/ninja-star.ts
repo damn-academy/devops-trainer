@@ -35,8 +35,8 @@ export const ninjaStar: ModelDef = {
     sources: ['gilad-db'],
   },
   designNote: bi(
-    'Каждый модуль — это квадрат с двумя прямоугольными треугольниками по краям, и треугольники смотрят в разные стороны. Когда два модуля кладут крест-накрест, квадраты совпадают, а четыре треугольника расходятся по кругу в одну сторону и становятся лучами звезды. Поэтому звезда симметрична при повороте на четверть оборота и в полёте вращается ровно. Модули из бумаги разного цвета делают лучи заметными. В настоящей звезде концы каждого модуля заправляют в кармашки другого; здесь модули показаны просто лежащими друг на друге, а заправка описана в последнем шаге. В первой версии курса на этом месте была голова дракона на механизме гадалки, но в слепой проверке её принимали за бумажный самолётик. Перед выпуском модель сравнивают по названию предмета с базой моделей Гилада Аарони (https://www.giladorigami.com); автоматический доступ к базе закрыт, поэтому сверку делает рецензент прав.',
-    'Each unit is a square with a right triangle at either end, and the triangles point opposite ways. When the two units are laid crosswise, the squares coincide, and the four triangles turn out around the centre in the same direction and become the points of the star. The star is therefore symmetric under a quarter turn and spins evenly in flight. Units in two colours make the points stand out. In a real star the ends of each unit are tucked into pockets of the other; here the units are shown simply lying one on the other, and the tucking is described in the last step. In the course’s first version this place held a dragon head on the fortune-teller mechanism, but in the blind check it was taken for a paper airplane. Before release the model is compared by subject name with the Gilad Aharoni origami database (https://www.giladorigami.com); the database refuses automated access, so the rights reviewer does the comparison.',
+    'Каждый модуль состоит из квадрата с двумя прямоугольными треугольниками по краям, и треугольники смотрят в разные стороны. Когда два модуля кладут крест-накрест, квадраты совпадают, а четыре треугольника расходятся по кругу в одну сторону и становятся лучами звезды. Поэтому звезда симметрична при повороте на четверть оборота и в полёте вращается ровно. Модули из бумаги разного цвета делают лучи заметными. В настоящей звезде концы каждого модуля заправляют в кармашки другого. На схеме модули показаны лежащими друг на друге, а то, как заправить концы, описано в последнем шаге. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'Each unit is a square with a right triangle at either end, and the triangles point opposite ways. When the two units are laid crosswise, the squares coincide, and the four triangles turn out around the centre in the same direction and become the points of the star. The star is therefore symmetric under a quarter turn and spins evenly in flight. Units in two colours make the points stand out. In a real star the ends of each unit are tucked into pockets of the other; in the diagram the units are shown lying one on the other, and the last step describes how to tuck the ends. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   catalog: { category: 'action', tags: ['ninja-star', 'shuriken', 'star', 'throwing', 'toy'], occasions: ['children', 'party'], sheets: 2, bases: [], techniques: ['origami.valley', 'origami.action-model'] },
   paper: {
@@ -65,21 +65,21 @@ export const ninjaStar: ModelDef = {
     {
       do: [...corners(0), ...corners(DX)],
       say: bi(
-        'На каждой полоске загните левый верхний угол вниз, а правый нижний угол вверх, оба под углом 45\u00a0градусов, так чтобы срез угла шёл от угла полоски до точки на противоположном крае на расстоянии ширины полоски.',
+        'На каждой полоске загните левый верхний угол вниз, а правый нижний угол вверх, оба под углом 45\u00a0градусов, так чтобы линия сгиба шла от угла полоски до точки на противоположном крае на расстоянии ширины полоски.',
         'On each strip fold the top left corner down and the bottom right corner up, both at 45 degrees, so that each fold runs from a corner of the strip to the point on the opposite edge one strip width along.',
       ),
       check: bi(
-        'Каждая полоска стала модулем: квадрат посередине и по прямоугольному треугольнику на концах, один смотрит вниз, другой вверх.',
+        'Каждая полоска стала модулем: посередине лежит квадрат, а на концах по прямоугольному треугольнику, причём один треугольник смотрит вниз, а другой вверх.',
         'Each strip has become a unit: a square in the middle and a right triangle at each end, one pointing down and the other up.',
       ),
     },
     {
       do: [tag('star', { region: [[0, W], [1, W], [1, 2 * W], [0, 2 * W]] })],
       say: bi(
-        'Положите второй модуль на первый крест-накрест, повернув его на четверть оборота, так чтобы квадраты совпали, а треугольники разошлись по кругу в одну сторону. Заправьте концы каждого модуля в складки другого. Чтобы бросить звезду, возьмите её за луч и резко бросьте плашмя, крутанув кистью.',
-        'Lay the second unit crosswise on the first, turned a quarter turn, so that the squares coincide and the triangles turn out around the centre in the same direction. Tuck the ends of each unit into the folds of the other. To throw the star, hold it by a point and throw it flat with a sharp flick of the wrist.',
+        'Положите второй модуль на первый крест-накрест, повернув его на четверть оборота, так чтобы квадраты совпали, а треугольники разошлись по кругу в одну сторону. Заправьте концы каждого модуля в кармашки другого. Чтобы бросить звезду, возьмите её за луч и резко бросьте плашмя, крутанув кистью.',
+        'Lay the second unit crosswise on the first, turned a quarter turn, so that the squares coincide and the triangles turn out around the centre in the same direction. Tuck the ends of each unit into the pockets of the other. To throw the star, hold it by a point and throw it flat with a sharp flick of the wrist.',
       ),
-      check: bi('Получилась четырёхконечная звезда с квадратом посередине, лучи двух цветов чередуются.', 'You have a four-pointed star with a square in the middle, its points alternating in two colours.'),
+      check: bi('Получилась четырёхконечная звезда с квадратом посередине, и лучи двух цветов чередуются.', 'You have a four-pointed star with a square in the middle, its points alternating in two colours.'),
     },
   ],
   final: {

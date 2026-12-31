@@ -41,32 +41,32 @@ export const hedgehog: ModelDef = {
   difficulty: 2,
   minutes: 20,
   designNote: designNote2(
-    'Модель придумана для курса в третьем проходе по категории: прежний ёж был гладким треугольником без иголок и читался как мышь. Ежа узнают по иголкам, поэтому треугольник теперь стоит на длинном сгибе, а обе его наклонные стороны надрезаны рядом коротких полосок, и каждая полоска отогнута так, что её задний уголок торчит иголкой. Острый нос показывает светлую изнанку бумаги.',
-    'Designed for the course in the third pass over the category: the old hedgehog was a smooth triangle with no spines and read as a mouse. A hedgehog is known by its spines, so the triangle now stands on its long fold, both of its sloping sides are cut into a row of short strips, and each strip is folded so that its rear corner sticks out as a spine. The pointed snout shows the pale back of the paper.',
+    'Ежа узнают по иголкам, поэтому треугольник теперь стоит на длинном сгибе, а обе его наклонные стороны надрезаны рядом коротких полосок, и каждая полоска отогнута так, что её задний уголок торчит иголкой. Острый нос показывает светлую изнанку бумаги.',
+    'A hedgehog is known by its spines, so the triangle now stands on its long fold, both of its sloping sides are cut into a row of short strips, and each strip is folded so that its rear corner sticks out as a spine. The pointed snout shows the pale back of the paper.',
   ),
   steps: [
     {
       do: [valley({ line: O1(P.corner('bl'), P.corner('tr')), moving: P.corner('tl'), layers: 'all' }), rotate({ deg: 135 })],
       say: bi(
-        'Положите квадрат светлой стороной вверх и сложите его пополам по диагонали. Поставьте треугольник на длинный сгиб, вершиной вверх: сгиб станет животом ежа, голова будет слева.',
+        'Положите квадрат светлой стороной вверх и согните его пополам по диагонали. Поставьте треугольник на длинный сгиб вершиной вверх: сгиб станет животом ежа, а голова будет слева.',
         'Lay the square pale side up and fold it in half along the diagonal. Stand the triangle on its long fold with the apex up: the fold becomes the hedgehog’s belly, and the head will be on the left.',
       ),
       check: bi('Получился бурый треугольник, который стоит на длинном сгибе.', 'The result is a brown triangle standing on its long fold.'),
     },
     {
       do: [slit([-0.3, 0.5], [SNOUT[0][0], 0.5])],
-      say: bi('Разрежьте сгиб от левого угла вправо примерно на четверть длины живота: два слоя носа станут свободными.', 'Cut along the fold from the left corner to the right for about a quarter of the length of the belly: the two layers of the snout come apart.'),
+      say: bi('Разрежьте сгиб от левого угла вправо примерно на четверть длины живота, чтобы два слоя будущего носа разъединились.', 'Cut along the fold from the left corner to the right for about a quarter of the length of the belly: the two layers of the snout come apart.'),
       check: bi('У левого угла два слоя больше не соединены сгибом.', 'At the left corner the two layers are no longer joined by the fold.'),
     },
     {
       do: [nearFold(SNOUT[0], SNOUT[1], SNOUT[2])],
-      say: bi('Отогните на себя левый угол переднего слоя по наклонной линии от конца разреза вверх: он перевернётся светлой стороной наружу.', 'Fold the left corner of the front layer towards you along a slanted line up from the end of the cut: it turns over and shows its pale side.'),
+      say: bi('Отогните к себе левый угол переднего слоя по наклонной линии, идущей от конца разреза вверх: угол перевернётся светлой стороной наружу.', 'Fold the left corner of the front layer towards you along a slanted line up from the end of the cut: the corner turns over and shows its pale side.'),
       check: bi('Спереди у ежа светлый треугольный нос.', 'A pale triangular snout shows at the front of the hedgehog.'),
     },
     {
       do: [farFold(SNOUT[0], SNOUT[1], SNOUT[2])],
       say: bi('Так же отогните левый угол заднего слоя на другую сторону.', 'Fold the left corner of the back layer to the other side in the same way.'),
-      check: bi('Нос светлый с обеих сторон.', 'The snout is pale on both sides.'),
+      check: bi('Теперь нос ежа светлый с обеих сторон.', 'The snout is pale on both sides.'),
     },
     {
       do: SPINES.map(([o, n, u]) => slit(at(o, n, u, -0.05), at(o, n, u, D))),
@@ -79,8 +79,8 @@ export const hedgehog: ModelDef = {
     {
       do: SPINES.map(([o, n, u]) => swing(at(o, n, u, D), at(o, n, u + D, 0), at(o, n, u + 0.006, 0.004))),
       say: bi(
-        'У каждой полоски отогните один уголок внутрь под углом сорок пять градусов от конца надреза, через оба слоя: второй уголок останется торчать иголкой.',
-        'On each strip, fold one corner in at forty-five degrees from the end of the slit, through both layers: the other corner stays out as a spine.',
+        'У каждой полоски отогните внутрь через оба слоя один уголок по линии под углом сорок пять градусов от конца надреза, и второй уголок останется торчать иголкой.',
+        'On each strip, fold one corner in through both layers along a line at forty-five degrees from the end of the slit, and the other corner stays out as a spine.',
       ),
       check: bi('Вся спина ежа покрыта рядом острых иголок.', 'The whole back of the hedgehog is covered with a row of sharp spines.'),
     },

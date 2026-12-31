@@ -46,8 +46,8 @@ export function fifteenRun(p: Params): Frame<FifteenState>[] {
       id: 'start',
       caption:
         p.start === 'solved'
-          ? fmt(bi('Собранная головоломка: беспорядков {i}, пустая клетка в строке {r}, сумма {i} + {r} чётна. Сделайте несколько ходов и посмотрите, как меняется счётчик.', 'The solved puzzle: {i} inversions, the blank in row {r}, the sum {i} + {r} is even. Make a few moves and watch the counter.'), { i: String(s0.inv), r: String(s0.row) })
-          : fmt(bi('Всё на месте, кроме 14 и 15: они переставлены. Пара (15, 14) стоит не по порядку — это один беспорядок. Пустая клетка в строке {r}, и сумма 1 + {r} = {s} нечётна, а у собранной головоломки она чётна.', 'Everything is in place except 14 and 15: they are swapped. The pair (15, 14) is out of order: that is one inversion. The blank is in row {r}, and the sum 1 + {r} = {s} is odd, while for the solved puzzle it is even.'), { r: String(s0.row), s: String(1 + s0.row) }),
+          ? fmt(bi('Головоломка собрана: беспорядков {i}, пустая клетка стоит в строке {r}, и сумма {i} + {r} чётна. Сделайте несколько ходов и посмотрите, как меняется счётчик.', 'The solved puzzle: {i} inversions, the blank in row {r}, the sum {i} + {r} is even. Make a few moves and watch the counter.'), { i: String(s0.inv), r: String(s0.row) })
+          : fmt(bi('Все фишки стоят на своих местах, кроме переставленных 14 и 15. Пара (15, 14) стоит не по порядку, и это единственный беспорядок. Пустая клетка находится в строке {r}, и сумма 1 + {r} = {s} нечётна, а у собранной головоломки она чётна.', 'Everything is in place except 14 and 15: they are swapped. The pair (15, 14) is out of order: that is one inversion. The blank is in row {r}, and the sum 1 + {r} = {s} is odd, while for the solved puzzle it is even.'), { r: String(s0.row), s: String(1 + s0.row) }),
       focus: 'counter',
       state: s0,
     },
@@ -56,7 +56,7 @@ export function fifteenRun(p: Params): Frame<FifteenState>[] {
   moves.forEach((d, i) => {
     const tile = tileFor(board, d);
     if (tile === null) {
-      frames.push({ id: `move-${i}`, caption: bi('С этой стороны от пустой клетки фишки нет, ход не сделан.', 'There is no tile on that side of the blank, so the move was not made.'), focus: 'blank', state: stateOf(board, null) });
+      frames.push({ id: `move-${i}`, caption: bi('С этой стороны от пустой клетки фишки нет, поэтому ход не сделан.', 'There is no tile on that side of the blank, so the move was not made.'), focus: 'blank', state: stateOf(board, null) });
       return;
     }
     const before = stateOf(board, null);
@@ -66,7 +66,7 @@ export function fifteenRun(p: Params): Frame<FifteenState>[] {
     frames.push({
       id: `move-${i}`,
       caption: vertical
-        ? fmt(bi('Фишка {t} сдвинулась по вертикали и обогнала в порядке чтения три фишки: беспорядков стало {i} вместо {i0}, на нечётное число больше или меньше. Пустая клетка ушла в соседнюю строку, {r0} → {r}. Сумма изменилась на чётное число, и её чётность осталась прежней: {p}.', 'Tile {t} moved vertically and passed three tiles in reading order: there are now {i} inversions instead of {i0}, an odd number more or fewer. The blank went to the next row, {r0} → {r}. The sum changed by an even number, and its parity stayed the same: {p}.'), { t: String(tile), i: String(after.inv), i0: String(before.inv), r0: String(before.row), r: String(after.row), p: after.parity ? t(bi('нечётна', 'odd')) : t(bi('чётна', 'even')) })
+        ? fmt(bi('Фишка {t} сдвинулась по вертикали и обогнала в порядке чтения три фишки: беспорядков стало {i} вместо {i0}, на нечётное число больше или меньше. Пустая клетка перешла из строки {r0} в соседнюю строку {r}. Сумма изменилась на чётное число, и её чётность осталась прежней: {p}.', 'Tile {t} moved vertically and passed three tiles in reading order: there are now {i} inversions instead of {i0}, an odd number more or fewer. The blank went to the next row, {r0} → {r}. The sum changed by an even number, and its parity stayed the same: {p}.'), { t: String(tile), i: String(after.inv), i0: String(before.inv), r0: String(before.row), r: String(after.row), p: after.parity ? t(bi('нечётна', 'odd')) : t(bi('чётна', 'even')) })
         : fmt(bi('Фишка {t} сдвинулась по горизонтали. Порядок фишек при чтении по строкам не изменился, беспорядков по-прежнему {i}, и пустая клетка осталась в строке {r}. Чётность суммы та же: {p}.', 'Tile {t} moved horizontally. The order of the tiles read row by row did not change, there are still {i} inversions, and the blank stayed in row {r}. The parity of the sum is the same: {p}.'), { t: String(tile), i: String(after.inv), r: String(after.row), p: after.parity ? t(bi('нечётна', 'odd')) : t(bi('чётна', 'even')) }),
       focus: 'counter',
       state: after,
@@ -81,7 +81,7 @@ export const fifteenScene: Scene<FifteenState> = {
   id: 'csmath.m04.fifteen',
   title: bi('Головоломка «15»', 'The 15 puzzle'),
   summary: bi(
-    'Рамка 4 × 4 с пятнадцатью фишками и одной пустой клеткой; соседняя с пустой клеткой фишка может в неё сдвинуться. Справа счётчик: число беспорядков (пар фишек, которые при чтении по строкам стоят не по возрастанию), номер строки пустой клетки сверху и чётность их суммы.',
+    'В рамке 4 × 4 стоят пятнадцать фишек и есть одна пустая клетка; соседняя с ней фишка может в неё сдвинуться. Справа счётчик показывает число беспорядков (пар фишек, которые при чтении по строкам стоят не по возрастанию), номер строки пустой клетки сверху и чётность их суммы.',
     'A 4 × 4 frame with fifteen tiles and one blank square; a tile next to the blank may slide into it. On the right is the counter: the number of inversions (pairs of tiles that are not in increasing order when read row by row), the row of the blank counted from the top, and the parity of their sum.',
   ),
   legend: [
@@ -119,13 +119,13 @@ export const fifteenScene: Scene<FifteenState> = {
     },
   ],
   cards: {
-    frame: { title: bi('Рамка и фишки', 'The frame and the tiles'), what: bi('Состояние головоломки — расстановка фишек. Переход — сдвиг соседней фишки в пустую клетку.', 'The state of the puzzle is the arrangement of the tiles. A transition is sliding a neighbouring tile into the blank.'), who: bi('Вы двигаете фишки кнопками.', 'You move the tiles with the buttons.'), whoLabel: bi('Кто двигает', 'Who moves them') },
-    blank: { title: bi('Пустая клетка', 'The blank'), what: bi('Её строка, считая сверху, входит в счётчик. Вертикальный ход меняет строку на единицу.', 'Its row, counted from the top, goes into the counter. A vertical move changes the row by one.'), who: bi('Перемещается вместе с ходами.', 'It moves with the moves.'), whoLabel: bi('Как меняется', 'How it changes') },
-    counter: { title: bi('Счётчик беспорядков', 'The inversion counter'), what: bi('Беспорядок — пара фишек, у которой большая стоит раньше меньшей при чтении по строкам. Сумма «беспорядки + строка пустой клетки» меняет величину, но не чётность: это инвариант.', 'An inversion is a pair of tiles in which the larger stands before the smaller when read row by row. The sum “inversions + row of the blank” changes its value but not its parity: it is an invariant.'), who: bi('Пересчитывается после каждого хода.', 'Recomputed after every move.'), whoLabel: bi('Кто считает', 'Who computes it') },
+    frame: { title: bi('Рамка и фишки', 'The frame and the tiles'), what: bi('Состоянием головоломки служит расстановка фишек, а переходом служит сдвиг соседней фишки в пустую клетку.', 'The state of the puzzle is the arrangement of the tiles. A transition is sliding a neighbouring tile into the blank.'), who: bi('Вы двигаете фишки кнопками.', 'You move the tiles with the buttons.'), whoLabel: bi('Кто двигает', 'Who moves them') },
+    blank: { title: bi('Пустая клетка', 'The blank'), what: bi('Строка пустой клетки, считая сверху, входит в счётчик. Вертикальный ход меняет строку на единицу.', 'Its row, counted from the top, goes into the counter. A vertical move changes the row by one.'), who: bi('Пустая клетка перемещается при каждом ходе.', 'It moves with the moves.'), whoLabel: bi('Как меняется', 'How it changes') },
+    counter: { title: bi('Счётчик беспорядков', 'The inversion counter'), what: bi('Беспорядком называется пара фишек, в которой фишка с большим номером стоит раньше фишки с меньшим, если читать по строкам. Сумма «беспорядки + строка пустой клетки» меняет величину, но не меняет чётность, поэтому чётность этой суммы служит инвариантом.', 'An inversion is a pair of tiles in which the larger stands before the smaller when read row by row. The sum “inversions + row of the blank” changes its value but not its parity: it is an invariant.'), who: bi('Модель пересчитывает его после каждого хода.', 'Recomputed after every move.'), whoLabel: bi('Кто считает', 'Who computes it') },
     history: {
       title: bi('История головоломки', 'The history of the puzzle'),
       what: bi(
-        'Головоломка стала повальным увлечением в США на рубеже 1879 и 1880 годов: первые экземпляры продавались в Бостоне в декабре 1879 года, а к январю их выпускали фабрики игрушек по всей стране. Расстановку с переставленными 14 и 15 предлагали как задачу с призом; дантист Чарльз Певи обещал за её решение набор зубов, а потом сто долларов. В декабре 1879 года У. Джонсон и У. Стори напечатали в American Journal of Mathematics две заметки, где доказали, что такую расстановку собрать нельзя. Сэма Лойда долго считали автором головоломки, но историки Джерри Слокум и Дик Сонневельд проследили её происхождение до Нойеса Чепмена и показали, что Лойд начал приписывать её себе только в 1891 году.',
+        'Головоломка стала повальным увлечением в США на рубеже 1879 и 1880 годов: первые экземпляры продавались в Бостоне в декабре 1879 года, а к январю 1880 года головоломку выпускали фабрики игрушек по всей стране. Расстановку с переставленными 14 и 15 предлагали как задачу с призом; дантист Чарльз Певи обещал за её решение вставные зубы, а потом сто долларов. В декабре 1879 года У. Джонсон и У. Стори напечатали в American Journal of Mathematics две заметки, где доказали, что такую расстановку собрать нельзя. Сэма Лойда долго считали автором головоломки, но историки Джерри Слокум и Дик Сонневельд проследили её происхождение до Нойеса Чепмена и показали, что Лойд начал приписывать её себе только в 1891 году.',
         'The puzzle became a craze in the USA at the turn of 1879 and 1880: the first copies were sold in Boston in December 1879, and by January toy makers across the country were producing it. The position with 14 and 15 swapped was offered as a prize problem; the dentist Charles Pevey promised a set of teeth for solving it, and later a hundred dollars. In December 1879 W. W. Johnson and W. E. Story published two notes in the American Journal of Mathematics proving that this position cannot be solved. Sam Loyd was long taken for the puzzle’s inventor, but the historians Jerry Slocum and Dic Sonneveld traced its origin to Noyes Chapman and showed that Loyd began to claim it only in 1891.',
       ),
       who: bi('MCS, задача 6.7; Johnson W. W., Story W. E. Notes on the «15» Puzzle. American Journal of Mathematics 2:4 (1879), 397–404; JSTOR Daily о книге Слокума и Сонневельда «The 15 Puzzle».', 'MCS, problem 6.7; Johnson W. W., Story W. E. Notes on the “15” Puzzle. American Journal of Mathematics 2:4 (1879), 397–404; JSTOR Daily on Slocum and Sonneveld’s book The 15 Puzzle.'),
@@ -155,14 +155,14 @@ export const fifteenScene: Scene<FifteenState> = {
     c.append(text(cx, cy + 62, t(fmt(bi('сумма {s}: {p}', 'sum {s}: {p}'), { s: String(s.inv + s.row), p: s.parity ? t(bi('нечётная', 'odd')) : t(bi('чётная', 'even')) })), s.parity ? 'dx-big dx-errt' : 'dx-big'));
     c.append(text(cx, cy + 92, t(bi('у собранной головоломки сумма чётная', 'the solved puzzle has an even sum')), 'dx-small dx-muted', n ? 340 : 320));
     g.append(c);
-    g.append(el('history', fifteenScene, '', text(cx, cy + (n ? 118 : 130), t(bi('история головоломки — в карточке', 'the history of the puzzle is in this card')), 'dx-small', n ? 340 : 320)));
+    g.append(el('history', fifteenScene, '', text(cx, cy + (n ? 118 : 130), t(bi('щёлкните, чтобы прочитать историю головоломки', 'click to read the history of the puzzle')), 'dx-small', n ? 340 : 320)));
   },
   delta(_prev, next, c) {
     const s = next[next.length - 1]?.state;
     if (!s) return null;
     if (c.kind === 'action' && c.id === 'reset') return bi('Фишки вернулись в начальную расстановку.', 'The tiles are back in the starting position.');
     if (c.kind === 'param' && c.id === 'start') return s.parity ? bi('Начальная расстановка теперь с переставленными 14 и 15: сумма нечётна.', 'The starting position now has 14 and 15 swapped: the sum is odd.') : bi('Начальная расстановка теперь собранная: сумма чётна.', 'The starting position is now the solved one: the sum is even.');
-    if (c.kind === 'action') return fmt(bi('Беспорядков {i}, пустая клетка в строке {r}; чётность суммы не изменилась.', '{i} inversions, the blank in row {r}; the parity of the sum did not change.'), { i: String(s.inv), r: String(s.row) });
+    if (c.kind === 'action') return fmt(bi('Теперь беспорядков {i}, пустая клетка стоит в строке {r}, а чётность суммы не изменилась.', '{i} inversions, the blank in row {r}; the parity of the sum did not change.'), { i: String(s.inv), r: String(s.row) });
     return null;
   },
   done: bi('Сколько бы ходов вы ни сделали, сумма остаётся нечётной, а у собранной головоломки она чётна. Поэтому расстановку с переставленными 14 и 15 собрать нельзя: это доказывает инвариант, перебирать ходы не нужно.', 'However many moves you make, the sum stays odd, while for the solved puzzle it is even. So the position with 14 and 15 swapped cannot be solved: the invariant proves it, with no need to try the moves.'),

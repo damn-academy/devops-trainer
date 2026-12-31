@@ -15,8 +15,8 @@ const recPrompt = bi(
   'Write the recursive function described in this task’s editor. The check calls it on hidden inputs, the smallest ones included, and requires the function to call itself.',
 );
 const cachePrompt = bi(
-  'Этого средства в курсе не было. Найдите декоратор `functools.lru_cache` в документации Python и решите задачу в редакторе этого задания.',
-  'The course has not covered this tool. Find the decorator `functools.lru_cache` in the Python documentation and solve the task in this task’s editor.',
+  'Декоратор `functools.lru_cache` курс не разбирал. Найдите его в документации Python и решите задачу в редакторе этого задания.',
+  'The course has not covered the decorator `functools.lru_cache`. Find it in the Python documentation and solve the task in this task’s editor.',
 );
 
 export const M07_EXAM: Exam = {
@@ -24,8 +24,8 @@ export const M07_EXAM: Exam = {
   block: 'csintro',
   title: bi('Экзамен модуля 7: рекурсия', 'Module 7 exam: recursion'),
   intro: bi(
-    'Экзамен проверяет, умеете ли вы написать рекурсивную функцию по описанию и понимаете ли, в каком порядке идут вызовы древовидной рекурсии. Одно задание требует найти в документации Python то, чего в курсе не было. Задание с рекурсивной функцией обязательное: без него экзамен не засчитывается, даже если остальные решены. Документация Python открыта, пользоваться ею можно.',
-    'The exam checks whether you can write a recursive function from a description and whether you understand the order of calls in a tree recursion. One task asks you to find in the Python documentation something the course has not covered. The recursive function task is required: without it the exam does not count, even if the others are solved. The Python documentation is open, and you may use it.',
+    'Экзамен проверяет, умеете ли вы написать рекурсивную функцию по описанию и понимаете ли, в каком порядке идут вызовы древовидной рекурсии. Одно задание требует найти в документации Python то, чего в курсе не было. Задание с рекурсивной функцией обязательное: без него экзамен не засчитывается, даже если остальные задания решены. Документация Python открыта, пользоваться ею можно.',
+    'The exam checks whether you can write a recursive function from a description and whether you understand the order of calls in a tree recursion. One task asks you to find in the Python documentation something the course has not covered. The recursive function task is required: without it the exam does not count, even if the other tasks are solved. The Python documentation is open, and you may use it.',
   ),
   minutes: 45,
   pass: 0.7,
@@ -45,7 +45,7 @@ export const M07_EXAM: Exam = {
         prompt: bi('Функция `def f(n): return n * f(n - 1)` должна вычислять факториал. Что произойдёт при вызове `f(3)`?', 'The function `def f(n): return n * f(n - 1)` is meant to compute the factorial. What happens on the call `f(3)`?'),
         options: [
           { id: 'a', correct: true, text: bi('Вызовы f(2), f(1), f(0), f(−1) и дальше пойдут без конца, пока Python не остановит программу ошибкой `RecursionError`', 'The calls f(2), f(1), f(0), f(−1) and on go without end until Python stops the program with a `RecursionError`') },
-          { id: 'b', text: bi('Функция вернёт 6', 'The function returns 6'), why: bi('Без базового случая ни один вызов не возвращает значение: каждый ждёт следующего.', 'Without a base case no call returns a value: each waits for the next.') },
+          { id: 'b', text: bi('Функция вернёт 6', 'The function returns 6'), why: bi('Без базового случая ни один вызов не возвращает значение: каждый вызов ждёт ответа от следующего.', 'Without a base case no call returns a value: each call waits for an answer from the next one.') },
           { id: 'c', text: bi('Функция вернёт 0, потому что дойдёт до f(0)', 'The function returns 0 because it reaches f(0)'), why: bi('При n = 0 функция не останавливается: в ней нет условия, которое вернуло бы ответ без вызова.', 'At n = 0 the function does not stop: it has no condition that returns an answer without a call.') },
         ],
         concepts: ['csintro.base-case', 'csintro.recursion-depth'],
@@ -64,7 +64,7 @@ export const M07_EXAM: Exam = {
         bi('Базовый случай отвечает сразу, не вызывая функцию снова.', 'The base case answers at once, without calling the function again.'),
         bi('Рекурсивный шаг вызывает функцию для меньшей задачи того же вида и собирает ответ из её ответа.', 'The recursive case calls the function for a smaller task of the same kind and builds the answer from its answer.'),
         bi('Каждый рекурсивный вызов должен приближаться к базовому случаю.', 'Each recursive call must come closer to the base case.'),
-        bi('Без базового случая кадры копятся в стеке, пока Python не остановит программу ошибкой RecursionError около тысячи кадров.', 'Without a base case frames pile up on the stack until Python stops the program with a RecursionError at about a thousand frames.'),
+        bi('Без базового случая кадры копятся в стеке, пока Python не остановит программу ошибкой RecursionError, когда их наберётся около тысячи.', 'Without a base case frames pile up on the stack until Python stops the program with a RecursionError when there are about a thousand of them.'),
       ],
     },
   ],

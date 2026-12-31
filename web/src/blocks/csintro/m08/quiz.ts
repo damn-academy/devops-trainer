@@ -19,9 +19,9 @@ export const INDEX_PREDICT = predict(
       'E 7 THE LE',
       ['L 7 THE LE', bi('Нумерация начинается с нуля: `s[0]` — это L, а `s[1]` — E.', 'Numbering starts at zero: `s[0]` is L, and `s[1]` is E.')],
       ['E 7 THE- LE', bi('Срез `s[2:5]` берёт символы с индексами 2, 3 и 4; символ с индексом 5 в него не входит.', 'The slice `s[2:5]` takes the characters with indices 2, 3 and 4; the character with index 5 is not included.')],
-      ['E - THE LE', bi('`s[-1]` — последний символ строки, это 7.', '`s[-1]` is the last character of the string, which is 7.')],
+      ['E - THE LE', bi('`s[-1]` даёт последний символ строки, а это цифра 7.','`s[-1]` is the last character of the string, which is 7.')],
     ),
-    explain: bi('Индексы стоят между символами: `s[a:b]` берёт всё между метками a и b, а `s[-1]` — символ перед концом строки.', 'Indices stand between characters: `s[a:b]` takes everything between marks a and b, and `s[-1]` is the character before the end of the string.'),
+    explain: bi('Индексы стоят между символами: `s[a:b]` берёт всё между метками a и b, а `s[-1]` даёт символ перед концом строки.', 'Indices stand between characters: `s[a:b]` takes everything between marks a and b, and `s[-1]` is the character before the end of the string.'),
     concepts: ['csintro.index', 'csintro.slice'],
   },
 );
@@ -48,7 +48,7 @@ export const LIST_PREDICT = predict(
       '[4, 8, 2] 4',
       ['[5, 8, 2] 4', bi('Присваивание `counts[0] = counts[-1]` записало в первую ячейку последнее число, 4.', 'The assignment `counts[0] = counts[-1]` wrote the last number, 4, into the first cell.')],
       ['[4, 8, 2, 4] 4', bi('`pop()` не только возвращает последний элемент, но и убирает его из списка.', '`pop()` not only returns the last element but also removes it from the list.')],
-      ['[8, 2, 4] 5', bi('`pop()` без аргумента снимает последний элемент, а не первый.', '`pop()` without an argument takes off the last element, not the first.')],
+      ['[8, 2, 4] 5', bi('`pop()` без аргумента убирает из списка последний элемент, а не первый.', '`pop()` without an argument removes the last element, not the first.')],
     ),
     concepts: ['csintro.list', 'csintro.mutability'],
   },
@@ -74,11 +74,11 @@ export const SHARE_PREDICT = predict(
   {
     options: options(
       "['bolts', 'tape'] ['glue']",
-      ["['bolts'] ['glue']", bi('`append` меняет тот самый список, на который указывают и `items`, и `cart`, поэтому лента попадает в корзину.', '`append` changes the very list both `items` and `cart` refer to, so the tape gets into the cart.')],
+      ["['bolts'] ['glue']", bi('`append` меняет тот самый список, на который указывают и `items`, и `cart`, поэтому строка `"tape"` попадает в корзину `cart`.', '`append` changes the very list both `items` and `cart` refer to, so `"tape"` ends up in `cart`.')],
       ["['glue'] ['glue']", bi('Присваивание `items = ["glue"]` перенаправляет только стрелку локального имени `items`; `cart` по-прежнему указывает на старый список.', 'The assignment `items = ["glue"]` redirects only the arrow of the local name `items`; `cart` still refers to the old list.')],
       ["['bolts', 'tape'] ['bolts', 'tape']", bi('Функция возвращает новый список `["glue"]`, созданный присваиванием.', 'The function returns the new list `["glue"]` made by the assignment.')],
     ),
-    explain: bi('Метод меняет объект, а присваивание меняет только стрелку имени. Первое видно через все ссылки, второе — только в кадре функции.', 'A method changes the object, while an assignment changes only a name’s arrow. The first shows through every reference, the second only in the function’s frame.'),
+    explain: bi('Метод `append` меняет сам объект, а присваивание меняет только стрелку имени. Изменение объекта видно через все ссылки на него, а новая стрелка существует только внутри кадра функции.', 'The method `append` changes the object itself, while an assignment changes only a name’s arrow. A change to the object shows through every reference to it, and the new arrow exists only inside the function’s frame.'),
     concepts: ['csintro.reference', 'csintro.aliasing'],
   },
 );
@@ -89,7 +89,7 @@ export const EQ_IS = mcq(
   options(
     bi('`True` и `False`', '`True` and `False`'),
     [bi('`True` и `True`', '`True` and `True`'), bi('Каждая пара квадратных скобок создаёт свой список: содержимое равно, но объекты разные.', 'Each pair of square brackets makes its own list: the contents are equal, but the objects are different.')],
-    [bi('`False` и `False`', '`False` and `False`'), bi('`==` сравнивает содержимое, а оно одинаковое.', '`==` compares the contents, and they are the same.')],
+    [bi('`False` и `False`', '`False` and `False`'), bi('Оператор `==` сравнивает содержимое списков, а оно у них одинаковое, поэтому `a == b` истинно.', 'The operator `==` compares the contents of the lists, and they are the same, so `a == b` is true.')],
   ),
   { concepts: ['csintro.reference'] },
 );
@@ -121,7 +121,7 @@ export const MEM_A = memLabel(
     { id: 'c2', text: bi('c → второй список: [1, 2, 7]', 'c → the second list: [1, 2, 7]') },
     { id: 'aold', text: bi('a → первый список: [1, 2]', 'a → the first list: [1, 2]'), why: bi('`b.append(5)` меняет тот же список, на который указывает `a`: после `b = a` у списка два имени.', '`b.append(5)` changes the same list `a` refers to: after `b = a` the list has two names.') },
     { id: 'bown', text: bi('b → свой список: [1, 2, 5]', 'b → a list of its own: [1, 2, 5]'), why: bi('`b = a` не создаёт список, а копирует ссылку.', '`b = a` makes no list; it copies the reference.') },
-    { id: 'call', text: bi('c → второй список: [1, 2, 5, 7]', 'c → the second list: [1, 2, 5, 7]'), why: bi('Копия сделана до `b.append(5)`, и после неё `c` живёт своей жизнью.', 'The copy was made before `b.append(5)`, and after that `c` lives a life of its own.') },
+    { id: 'call', text: bi('c → второй список: [1, 2, 5, 7]', 'c → the second list: [1, 2, 5, 7]'), why: bi('Копия сделана до `b.append(5)`, и изменения через `b` её уже не затрагивают.', 'The copy was made before `b.append(5)`, and changes through `b` no longer reach it.') },
   ],
 );
 
@@ -136,7 +136,7 @@ export const MEM_B = memLabel(
     { id: 'x1', text: bi('x → внешний список: [[0, 9], [1], [2]]', 'x → an outer list: [[0, 9], [1], [2]]') },
     { id: 'y2', text: bi('y → другой внешний список: [[0, 9], [1]]', 'y → another outer list: [[0, 9], [1]]') },
     { id: 'z1', text: bi('z → тот же внешний список, что у x', 'z → the same outer list as x') },
-    { id: 'xno9', text: bi('x → внешний список: [[0], [1], [2]]', 'x → an outer list: [[0], [1], [2]]'), why: bi('`copy` поверхностная: внутренний список `[0]` общий для `x` и `y`, и девятка видна через оба.', '`copy` is shallow: the inner list `[0]` is shared by `x` and `y`, and the nine shows through both.') },
+    { id: 'xno9', text: bi('x → внешний список: [[0], [1], [2]]', 'x → an outer list: [[0], [1], [2]]'), why: bi('Метод `copy` делает поверхностную копию: внутренний список `[0]` общий для `x` и `y`, и девятка видна через оба.', 'The method `copy` makes a shallow copy: the inner list `[0]` is shared by `x` and `y`, and the nine shows through both.') },
     { id: 'y2all', text: bi('y → другой внешний список: [[0, 9], [1], [2]]', 'y → another outer list: [[0, 9], [1], [2]]'), why: bi('`z.append([2])` меняет внешний список `x`, а у `y` свой внешний список.', '`z.append([2])` changes the outer list of `x`, and `y` has an outer list of its own.') },
     { id: 'zown', text: bi('z → третий внешний список: [[0, 9], [1], [2]]', 'z → a third outer list: [[0, 9], [1], [2]]'), why: bi('`z = x` копирует ссылку, а не список.', '`z = x` copies the reference, not the list.') },
   ],
@@ -167,8 +167,8 @@ export const DICT_PREDICT = predict(
     options: options(
       '3 13 0',
       ['3 3 0', bi('Присваивание по существующему ключу заменяет значение: болтов стало 13.', 'Assigning to an existing key replaces the value: there are now 13 bolts.')],
-      ['4 13 0', bi('Ключ `"bolts"` уже был, поэтому новой пары не появилось: пар три.', 'The key `"bolts"` was already there, so no new pair appeared: there are three pairs.')],
-      ['3 13 None', bi('`get` со вторым аргументом возвращает его, когда ключа нет.', '`get` with a second argument returns it when the key is missing.')],
+      ['4 13 0', bi('Ключ `"bolts"` в словаре уже был, поэтому новой пары не появилось, и пар в словаре три.', 'The key `"bolts"` was already in the dictionary, so no new pair appeared, and the dictionary has three pairs.')],
+      ['3 13 None', bi('Метод `get` со вторым аргументом возвращает этот аргумент, когда ключа нет, поэтому напечатается 0, а не None.', 'The method `get` with a second argument returns that argument when the key is missing, so it prints 0, not None.')],
     ),
     concepts: ['csintro.dictionary', 'csintro.key-value'],
   },
@@ -198,7 +198,7 @@ export const NESTED_PREDICT = predict(
     options: options(
       'nuts 4 2',
       ['bolts 2 2', bi('`rows[1]` — второй словарь списка, то есть строка с гайками.', '`rows[1]` is the second dictionary of the list, the row with nuts.')],
-      ['nuts 5 2', bi('Присваивание `rows[1]["qty"] = …` меняет словарь внутри списка.', 'The assignment `rows[1]["qty"] = …` changes the dictionary inside the list.')],
+      ['nuts 5 2', bi('Присваивание `rows[1]["qty"] = …` меняет словарь внутри списка, поэтому гаек становится 4.', 'The assignment `rows[1]["qty"] = …` changes the dictionary inside the list, so the nuts go down to 4.')],
       ['nuts 4 4', bi('`len(rows)` считает элементы списка, а их два; ключи словарей не считаются.', '`len(rows)` counts the elements of the list, and there are two; the keys of the dictionaries do not count.')],
     ),
     concepts: ['csintro.nested-data'],
@@ -216,7 +216,7 @@ export const FINAL_ALIAS = predict(
       '[9, 2, 3] True False',
       ['[9, 8, 3] True False', bi('Срез `a[:]` создаёт новый список, поэтому `c[1] = 8` не трогает `a`.', 'The slice `a[:]` makes a new list, so `c[1] = 8` does not touch `a`.')],
       ['[1, 2, 3] True False', bi('`b = a` даёт списку второе имя, и `b[0] = 9` меняет тот же список.', '`b = a` gives the list a second name, and `b[0] = 9` changes the same list.')],
-      ['[9, 2, 3] True True', bi('`c` — это `[1, 8, 3]`, а `a` — `[9, 2, 3]`: содержимое разное.', '`c` is `[1, 8, 3]` and `a` is `[9, 2, 3]`: the contents differ.')],
+      ['[9, 2, 3] True True', bi('В `c` лежит `[1, 8, 3]`, а в `a` — `[9, 2, 3]`, поэтому содержимое разное и `c == a` ложно.', '`c` holds `[1, 8, 3]` and `a` holds `[9, 2, 3]`, so the contents differ and `c == a` is false.')],
     ),
     concepts: ['csintro.aliasing', 'csintro.slice'],
   },

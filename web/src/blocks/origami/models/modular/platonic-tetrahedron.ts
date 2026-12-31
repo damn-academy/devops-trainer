@@ -6,8 +6,8 @@ export const platonicTetrahedron = modularModel({
   slug: 'platonic-tetrahedron',
   title: bi('Тетраэдр из граней', 'Tetrahedron of faces'),
   blurb: bi(
-    'Четыре треугольные грани и шесть скрепок: самый простой из правильных многогранников, у него меньше всего граней.',
-    'Four triangular faces and six clips: the simplest of the regular polyhedra, with the fewest faces.',
+    'Тетраэдр собирают из четырёх треугольных граней на шести скрепках. Это самый простой из правильных многогранников, потому что граней у него меньше всего.',
+    'The tetrahedron is assembled from four triangular faces with six clips. It is the simplest of the regular polyhedra, with the fewest faces.',
   ),
   note: bi(
     'Каждые две грани тетраэдра соседствуют, поэтому раскраска, при которой соседи различаются, требует всех четырёх цветов.',

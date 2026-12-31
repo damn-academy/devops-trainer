@@ -26,27 +26,27 @@ export const octopus: ModelDef = {
   difficulty: 2,
   minutes: 15,
   designNote: designNote2(
-    'Модель придумана для курса: квадрат пополам, голова скруглена у сгиба, нижняя половина надрезана на восемь полос через оба слоя, и каждая полоса разведена в сторону своей складкой, так что ноги расходятся веером.',
-    'Designed for the course: a square folded in half, the head rounded at the fold, the lower half slit into eight strips through both layers, and each strip turned out to the side with its own fold, so that the legs spread like a fan.',
+    'Квадрат складывают пополам и скругляют голову у сгиба, отогнув углы назад. Нижнюю половину надрезают через оба слоя на восемь полос, и каждую полосу отгибают в сторону отдельным сгибом, так что ноги расходятся веером.',
+    'The square is folded in half, and the head is rounded at the fold by folding the corners behind. The lower half is slit into eight strips through both layers, and each strip is turned out to the side with its own fold, so that the legs spread like a fan.',
   ),
   steps: [
     {
       do: [valley({ line: O1(P.paper(0, 0.5), P.paper(1, 0.5)), moving: P.corner('tl'), layers: 'all' })],
-      say: bi('Положите квадрат белой стороной вверх и сложите его пополам сверху вниз.', 'Lay the square white side up and fold it in half from top to bottom.'),
-      check: bi('Получился прямоугольник, цветной снаружи, и сгиб проходит по его верхнему краю.', 'The result is a rectangle, coloured outside, with the fold along its top edge.'),
+      say: bi('Положите квадрат белой стороной вверх и согните его пополам сверху вниз.', 'Lay the square white side up and fold it in half from top to bottom.'),
+      check: bi('Получился прямоугольник, цветной снаружи, а сгиб проходит по его верхнему краю.', 'The result is a rectangle, coloured outside, with the fold along its top edge.'),
     },
     {
       do: [
         mountain({ line: O1(P.now(0, 0.25), P.now(0.25, 0.5)), moving: P.now(0.02, 0.49), layers: 'all' }),
         mountain({ line: O1(P.now(1, 0.25), P.now(0.75, 0.5)), moving: P.now(0.98, 0.49), layers: 'all' }),
       ],
-      say: bi('Отогните оба верхних угла назад: так голова станет круглой.', 'Fold both top corners behind: this makes the head round.'),
-      check: bi('Верхний край стал вдвое короче, а углы ушли назад.', 'The top edge is half as long, and the corners have gone behind.'),
+      say: bi('Отогните оба верхних угла назад, чтобы голова стала круглой.', 'Fold both top corners behind to make the head round.'),
+      check: bi('Верхний край стал вдвое короче, а углы спрятались за модель.', 'The top edge is half as long, and the corners have gone behind.'),
     },
     {
       do: SLITS.map((x) => cut({ from: P.now(x, -0.05), to: P.now(x, H) })),
       say: bi('Надрежьте нижнюю половину через оба слоя семью разрезами снизу вверх, до середины высоты.', 'Slit the lower half through both layers with seven cuts from the bottom edge upward, up to half the height.'),
-      check: bi('Внизу восемь полос, каждая из двух слоёв.', 'There are eight strips at the bottom, each of two layers.'),
+      check: bi('Внизу получились восемь полос, и каждая состоит из двух слоёв.', 'There are eight strips at the bottom, each of two layers.'),
     },
     {
       do: [
@@ -61,7 +61,7 @@ export const octopus: ModelDef = {
         valley({ line: O1(P.now(2 * W, H), P.now(W, H - W * T30)), moving: P.now(W + 0.02, 0.01), layers: 'stack' }),
         valley({ line: O1(P.now(1 - 2 * W, H), P.now(1 - W, H - W * T30)), moving: P.now(1 - W - 0.02, 0.01), layers: 'stack' }),
       ],
-      say: bi('Следующие полосы отогните наискосок вниз, под углом около тридцати градусов к крайним ногам.', 'Fold the next strips out at a slant, downward, at about thirty degrees to the outer legs.'),
+      say: bi('Две следующие полосы отогните наискосок вниз, под углом около тридцати градусов к крайним ногам.', 'Fold the next two strips out at a slant, downward, at about thirty degrees to the outer legs.'),
       check: bi('Теперь четыре ноги расходятся от головы веером, по две с каждой стороны.', 'Four legs now spread from the head like a fan, two on each side.'),
     },
     {
@@ -71,7 +71,7 @@ export const octopus: ModelDef = {
         valley({ line: O1(P.now(4 * W, 0.07), P.now(4 * W - 0.07, 0)), moving: P.now(3 * W + 0.06, 0.003), layers: 'stack' }),
         valley({ line: O1(P.now(4 * W, 0.07), P.now(4 * W + 0.07, 0)), moving: P.now(5 * W - 0.06, 0.003), layers: 'stack' }),
       ],
-      say: bi('У четырёх средних ног загните кончики наружу, каждый в свою сторону.', 'Fold the tips of the four middle legs outward, each to its own side.'),
+      say: bi('Отогните кончики четырёх средних ног наружу, каждый в свою сторону.', 'Fold the tips of the four middle legs outward, each to its own side.'),
       check: bi('Кончики четырёх средних ног отогнуты и смотрят в разные стороны.', 'The tips of the four middle legs are folded and point in different directions.'),
     },
   ],

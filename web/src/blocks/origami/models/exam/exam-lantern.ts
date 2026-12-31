@@ -20,13 +20,13 @@ export const examLantern: ModelDef = {
   id: 'origami.model.exam-lantern',
   title: bi('Новогодний фонарик', 'New Year lantern'),
   blurb: bi(
-    'Высокий красный фонарик с крышкой и донцем: два угла, вдавленные внутрь, дают треугольник, из него складывается ромб, бока уходят назад, а две узкие складки-гармошки становятся рёбрами корпуса.',
+    'Высокий красный фонарик с крышкой и донцем. Два угла, вдавленные внутрь, дают треугольник, из треугольника складывается ромб, бока ромба уходят назад, а две узкие складки-молнии становятся рёбрами корпуса.',
     'A tall red lantern with a lid and a base: two corners pushed inside give a triangle, the triangle becomes a diamond, the sides go behind, and two narrow pleats become the ribs of the body.',
   ),
   origin: { kind: 'course', note: bi('Модель придумана для экзамена курса.', 'Designed for the course exam.'), sources: [] },
   designNote: bi(
-    'Модель построена из листа, сложенного пополам: оба верхних угла вдавлены внутрь обратными складками, так что получается треугольник базовой формы «водяная бомбочка». Дальше углы передних и задних клапанов поднимаются к вершине, как у бомбочки, бока ромба уходят назад, кончики сверху и снизу отгибаются в крышку и донце, а две узкие вертикальные складки-гармошки сужают верх и низ и рисуют рёбра. Во втором проходе фонарик был широким восьмиугольником с петелькой, и слепой зритель увидел в нём сердце или божью коровку; поэтому в третьем проходе корпус стал высоким, с узкими крышкой и донцем и рёбрами, как у китайского фонарика. Цветных деталей нет: каждый клапан на лицевой стороне бомбочки связан с внутренними слоями, поэтому видна только красная сторона. Результат проверен складыванием на движке и отрисовкой без подписи.',
-    'Built from a sheet folded in half: both top corners are pushed inside with reverse folds, giving the triangle of the waterbomb base. Then the corners of the front and back flaps are folded up to the apex as on a waterbomb, the sides of the diamond go behind, the tips at the top and bottom are folded back into a lid and a base, and two narrow vertical pleats narrow the top and the bottom and draw the ribs. In the second pass the lantern was a wide octagon with a loop, and a blind viewer saw a heart or a ladybird in it; so in the third pass the body became tall, with a narrow lid and base and ribs, like a Chinese lantern. There are no coloured details: every flap on the front of the waterbomb is joined to the inner layers, so only the red side shows. The result was checked by folding on the engine and on an unlabelled render.',
+    'Модель построена из листа, сложенного пополам: оба верхних угла вдавлены внутрь обратными складками, и получается базовая форма «двойной треугольник». Затем углы передних и задних клапанов поднимают к вершине, как при складывании водяной бомбочки, бока ромба отгибают назад, кончики сверху и снизу отгибают в крышку и донце, а две узкие вертикальные складки-молнии сужают верх и низ и рисуют рёбра. Высокий корпус с рёбрами, узкой крышкой и узким донцем делает модель похожей на китайский фонарик. Цветных деталей у фонарика нет: каждый клапан на лицевой стороне базовой формы связан с внутренними слоями, поэтому видна только красная сторона бумаги.',
+    'Built from a sheet folded in half: both top corners are pushed inside with reverse folds, giving the triangle of the waterbomb base. Then the corners of the front and back flaps are folded up to the apex as on a waterbomb, the sides of the diamond go behind, the tips at the top and bottom are folded back into a lid and a base, and two narrow vertical pleats narrow the top and the bottom and draw the ribs. The tall ribbed body with a narrow lid and a narrow base makes the model look like a Chinese lantern. There are no coloured details: every flap on the front of the base is joined to the inner layers, so only the red side shows.',
   ),
   catalog: {
     category: 'new-year', hidden: true, tags: ['exam', 'lantern', 'christmas', 'ornament'], occasions: ['new-year'],
@@ -39,18 +39,18 @@ export const examLantern: ModelDef = {
     {
       do: [valley({ line: O3(L.edge('top'), L.edge('bottom')), moving: P.corner('tl') })],
       say: bi('Положите лист золотой стороной вверх и сложите его пополам, совместив верхний край с нижним. Снаружи окажется красная сторона.', 'Lay the sheet gold side up and fold it in half, bringing the top edge to the bottom one. The red side ends up outside.'),
-      check: bi('Сложенный край сверху, открытые края снизу.', 'The folded edge is at the top and the open edges at the bottom.'),
+      check: bi('Сложенный край оказался сверху, а открытые края снизу.', 'The folded edge is at the top and the open edges at the bottom.'),
     },
     {
       do: [foldUnfold({ line: O3(L.edge('left'), L.edge('right')), moving: P.corner('bl') })],
-      say: bi('Сложите прямоугольник пополам слева направо и разверните: вертикальная складка отметит середину.', 'Fold the rectangle in half from left to right and unfold: the vertical crease marks the middle.'),
-      check: bi('Посередине прямоугольника проходит вертикальная складка.', 'A vertical crease runs down the middle of the rectangle.'),
+      say: bi('Сложите прямоугольник пополам слева направо и разверните: вертикальный сгиб отметит середину.', 'Fold the rectangle in half from left to right and unfold: the vertical crease marks the middle.'),
+      check: bi('Посередине прямоугольника проходит вертикальный сгиб.', 'A vertical crease runs down the middle of the rectangle.'),
     },
     {
       do: [insideReverse({ line: O1(P.center(), P.corner('br')), moving: P.mid('right') })],
       say: bi(
-        'Вдавите правый верхний угол внутрь, между слоями, по линии от верхнего конца средней складки к правому нижнему углу. Сложенный край уходит внутрь, и правая половина становится треугольником.',
-        'Push the top right corner inside, between the layers, along the line from the top end of the middle crease to the bottom right corner. The folded edge goes inside, and the right half becomes a triangle.',
+        'Вогните правый верхний угол внутрь, между слоями, внутренней обратной складкой по линии от верхнего конца среднего сгиба к правому нижнему углу. Сложенный край уходит внутрь, и правая половина становится треугольником.',
+        'Inside-reverse-fold the top right corner between the layers along the line from the top end of the middle crease to the bottom right corner. The folded edge goes inside, and the right half becomes a triangle.',
       ),
       check: bi('Справа получился скат от середины верхнего края к правому нижнему углу, а угол спрятан между слоями.', 'On the right there is a slope from the middle of the top edge to the bottom right corner, and the corner is hidden between the layers.'),
       mistakes: [
@@ -60,17 +60,17 @@ export const examLantern: ModelDef = {
         },
         {
           do: [insideReverse({ line: O1(P.center(), P.mid('bottom')), moving: P.mid('right') })],
-          why: bi('Линия взята вертикально по средней складке, и внутрь ушла вся правая половина. Линия идёт наискось к правому нижнему углу.', 'The line runs straight down the middle crease, and the whole right half went inside. The line runs at a slant to the bottom right corner.'),
+          why: bi('Линия взята вертикально по среднему сгибу, и внутрь ушла вся правая половина. Линия должна идти наискось от верхнего конца среднего сгиба к правому нижнему углу.', 'The line runs straight down the middle crease, and the whole right half went inside. The line must run at a slant from the top end of the middle crease to the bottom right corner.'),
         },
       ],
     },
     {
       do: [insideReverse({ line: O1(P.center(), P.corner('bl')), moving: P.mid('left') })],
       say: bi(
-        'Так же вдавите внутрь левый верхний угол. Получится треугольник, у которого все слои спрятаны внутри: это базовая форма «водяная бомбочка».',
+        'Так же вогните внутрь левый верхний угол. Получится треугольник, у которого все слои спрятаны внутри: это базовая форма «двойной треугольник».',
         'Push the top left corner inside in the same way. You get a triangle with all the layers hidden inside: this is the waterbomb base.',
       ),
-      check: bi('Треугольник симметричен, его вершина — середина верхнего края, а основание — нижний край листа.', 'The triangle is symmetric, its apex is the middle of the top edge, and its base is the bottom edge of the sheet.'),
+      check: bi('Треугольник симметричен: его вершина лежит в середине верхнего края, а основанием служит нижний край листа.', 'The triangle is symmetric, its apex is the middle of the top edge, and its base is the bottom edge of the sheet.'),
     },
     {
       do: [
@@ -83,7 +83,7 @@ export const examLantern: ModelDef = {
         'Поднимите оба нижних угла передних клапанов к вершине треугольника, переверните фигуру и так же поднимите углы с другой стороны. Получится ромб, поставленный на угол.',
         'Fold both bottom corners of the front flaps up to the apex of the triangle, turn the model over and fold up the corners on the other side in the same way. You get a diamond standing on a corner.',
       ),
-      check: bi('Ромб одинаков с обеих сторон, его верхний угол — вершина треугольника.', 'The diamond is the same on both sides, and its top corner is the apex of the triangle.'),
+      check: bi('Ромб одинаков с обеих сторон, а его верхний угол совпадает с вершиной треугольника.', 'The diamond is the same on both sides, and its top corner is the apex of the triangle.'),
     },
     {
       do: [
@@ -102,8 +102,8 @@ export const examLantern: ModelDef = {
         mountain({ line: L.now([0, CAP_BOTTOM], [1, CAP_BOTTOM]), moving: P.now(0.5, 0.01), layers: 'all' }),
       ],
       say: bi(
-        'Отогните назад самые кончики верхнего и нижнего углов. Получатся две узкие плоские площадки: крышка и донце фонарика.',
-        'Fold the very tips of the top and bottom corners behind. You get two narrow flat ends: the lid and the base of the lantern.',
+        'Отогните назад самые кончики верхнего и нижнего углов. Получатся две узкие плоские площадки, которые станут крышкой и донцем фонарика.',
+        'Fold the very tips of the top and bottom corners behind. You get two narrow flat ends, which become the lid and the base of the lantern.',
       ),
       check: bi('Сверху и снизу у фонарика короткие прямые края одинаковой ширины.', 'The lantern has short straight edges of the same width at the top and the bottom.'),
     },
@@ -113,7 +113,7 @@ export const examLantern: ModelDef = {
         pleat({ lineA: L.now([0.5 + RIB, 0], [0.5 + RIB, 1]), lineB: L.now([0.5 + RIB + PLEAT, 0], [0.5 + RIB + PLEAT, 1]), moving: P.now(0.64, 0.25), layers: 'all' }),
       ],
       say: bi(
-        'Сложите по обе стороны от середины по узкой вертикальной складке-гармошке через все слои, бока к середине. Складки станут рёбрами фонарика, а над и под корпусом выступят узкие крышка и донце.',
+        'По обе стороны от середины сложите через все слои по узкой вертикальной складке-молнии, направив бока к середине. Эти складки станут рёбрами фонарика, а над корпусом и под ним выступят узкие крышка и донце.',
         'On both sides of the middle, make a narrow vertical pleat through all the layers, sides towards the middle. The pleats become the ribs of the lantern, and the narrow lid and base stick out above and below the body.',
       ),
       check: bi(

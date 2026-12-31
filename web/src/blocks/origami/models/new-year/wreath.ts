@@ -34,8 +34,8 @@ export const wreath: ModelDef = {
   difficulty: 1,
   minutes: 10,
   designNote: bi(
-    'Первый проход каталога давал на этом месте плоского Деда Мороза, который повторял персонажа галереи и без подписи читался как синяя рубашка с белым воротником. Венок взят вместо него, потому что его узнают по силуэту: кольцо с зубчатым краем. Квадрат складывается четыре раза пополам, и клин в 22,5° содержит шестнадцать слоёв. Два реза, сходящиеся в вершину посередине клина, дают после развёртки шестнадцать иголок, а третий рез поперёк узкого конца вырезает середину. Последняя складка поднимает нижние иголки красной изнанкой вверх, и они ложатся внутрь кольца, как бант. Приём реза по сложенному листу тот же, что у снежинок урока о снежинках. Венки из бумаги в базе моделей Гилада Аарони (giladorigami.com) нужно сверить вручную, потому что сайт закрыт для автоматических запросов; автоматически сверка не проводилась.',
-    'In the first pass of the catalogue this slot held a flat Ded Moroz, which repeated the character of the gallery and read without its caption as a blue shirt with a white collar. The wreath replaces it because it is recognised by its outline: a ring with a jagged edge. The square is folded in half four times, and the 22.5° wedge holds sixteen layers. Two cuts that meet at a peak in the middle of the wedge give sixteen needles once the sheet is opened, and a third cut across the narrow end takes out the middle. The last fold lifts the lower needles red side up, and they lie inside the ring like a bow. Cutting through a folded sheet is the same technique as for the snowflakes of the snowflake lesson. Paper wreaths in the Gilad Aharoni database (giladorigami.com) need to be compared by hand, because the site refuses automated requests; no automated comparison was made.',
+    'Венок узнают по силуэту: кольцо с зубчатым краем. Квадрат складывается четыре раза пополам, и клин в 22,5° содержит шестнадцать слоёв. Два реза, сходящиеся в вершину посередине клина, дают после развёртки шестнадцать иголок, а третий рез поперёк узкого конца вырезает середину. Последний сгиб поднимает нижние иголки красной изнанкой вверх, и они ложатся внутрь кольца, как бант. Приём с резом по сложенному листу тот же, что у снежинок из урока о снежинках. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'The wreath is recognised by its outline: a ring with a jagged edge. The square is folded in half four times, and the 22.5° wedge holds sixteen layers. Two cuts that meet at a peak in the middle of the wedge give sixteen needles once the sheet is opened, and a third cut across the narrow end takes out the middle. The last fold lifts the lower needles red side up, and they lie inside the ring like a bow. Cutting through a folded sheet is the same technique as for the snowflakes of the snowflake lesson. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   steps: [
     {
@@ -46,21 +46,21 @@ export const wreath: ModelDef = {
     {
       do: [valley({ line: O2(P.corner('bl'), P.corner('tr')), moving: P.corner('bl'), layers: 'all' })],
       say: bi('Сложите треугольник пополам, совместив два его острых угла. Прямой угол нового треугольника приходится на центр квадрата, и от этого центра венок будет расходиться кольцом.', 'Fold the triangle in half, bringing its two sharp corners together. The right angle of the new triangle is the centre of the square, and the wreath will spread from this centre as a ring.'),
-      check: bi('Треугольник в четыре слоя, его прямой угол — центр листа.', 'The triangle is four layers thick, and its right angle is the centre of the sheet.'),
+      check: bi('Получился треугольник в четыре слоя, и его прямой угол приходится на центр листа.', 'The triangle is four layers thick, and its right angle is the centre of the sheet.'),
     },
     {
       do: [valley({ line: O3(L.through(P.center(), P.corner('br')), L.through(P.center(), P.corner('tr')), 0), moving: P.corner('br'), layers: 'all' })],
       say: bi('Сложите прямой угол пополам через все слои: положите одну короткую сторону треугольника на другую. Получится клин с углом 45° у центра листа.', 'Fold the right angle in half through all the layers by laying one short side of the triangle on the other. The result is a wedge with a 45° angle at the centre of the sheet.'),
-      check: bi('Клин в восемь слоёв, обе его стороны сходятся в центре листа.', 'The wedge is eight layers thick, and both of its sides meet at the centre of the sheet.'),
+      check: bi('Получился клин в восемь слоёв, обе стороны которого сходятся в центре листа.', 'The wedge is eight layers thick, and both of its sides meet at the centre of the sheet.'),
     },
     {
       do: [valley({ line: O3(L.now([0.5, 0.5], [1, 0.5]), L.now([0.5, 0.5], [1, 1]), 0), moving: P.now(0.95, 0.52), layers: 'all' })],
-      say: bi('Сложите клин пополам ещё раз, так же положив одну его сторону на другую. Клин стал вдвое уже, его угол у центра — 22,5°, и в нём шестнадцать слоёв.', 'Fold the wedge in half once more, again laying one side on the other. The wedge is now half as wide, its angle at the centre is 22.5°, and it has sixteen layers.'),
-      check: bi('Узкий клин, обе стороны которого совпадают по всей длине.', 'A narrow wedge whose two sides match along their whole length.'),
+      say: bi('Сложите клин пополам ещё раз, так же положив одну его сторону на другую. Клин стал вдвое уже, угол у центра теперь равен 22,5°, и в клине шестнадцать слоёв.', 'Fold the wedge in half once more, again laying one side on the other. The wedge is now half as wide, its angle at the centre is 22.5°, and it has sixteen layers.'),
+      check: bi('Получился узкий клин, обе стороны которого совпадают по всей длине.', 'A narrow wedge whose two sides match along their whole length.'),
       mistakes: [
         {
           do: [cut({ line: O1(P.now(0.8326, 0.6378), P.now(0.8908, 0.7611)), keep: P.now(0.6, 0.55) })],
-          why: bi('Клин не сложен в четвёртый раз, и резать начали раньше времени. Иголок выйдет восемь, а не шестнадцать, и они будут широкими, как лучи звезды. Сначала сложите клин пополам.', 'The wedge was not folded a fourth time, and cutting began too early. There will be eight needles instead of sixteen, and they will be wide like the points of a star. Fold the wedge in half first.'),
+          why: bi('Клин не сложили в четвёртый раз, и резать начали раньше времени. Иголок выйдет восемь, а не шестнадцать, и они будут широкими, как лучи звезды. Сначала сложите клин пополам.', 'The wedge was not folded a fourth time, and cutting began too early. There will be eight needles instead of sixteen, and they will be wide like the points of a star. Fold the wedge in half first.'),
         },
       ],
     },
@@ -81,7 +81,7 @@ export const wreath: ModelDef = {
       mistakes: [
         {
           do: [cut({ line: O1(P.now(0.79, 0.62), P.now(0.71, 0.71)), keep: P.now(0.85, 0.72) })],
-          why: bi('Рез сделан слишком далеко от центра, и от кольца осталась узкая полоска у самых иголок: венок порвётся при развёртке. Режьте ближе к узкому концу, на трети длины клина.', 'The cut was made too far from the centre, and only a narrow band next to the needles is left of the ring, so the wreath will tear when you open it. Cut nearer the narrow end, a third of the way along the wedge.'),
+          why: bi('Рез сделали слишком далеко от центра, и от кольца осталась узкая полоска у самых иголок, так что венок порвётся при развёртке. Режьте ближе к узкому концу, на трети длины клина.', 'The cut was made too far from the centre, and only a narrow band next to the needles is left of the ring, so the wreath will tear when you open it. Cut nearer the narrow end, a third of the way along the wedge.'),
         },
       ],
     },
@@ -97,7 +97,7 @@ export const wreath: ModelDef = {
       mistakes: [
         {
           do: [mountain({ line: L.now([0, 0.2], [1, 0.2]), moving: P.paper(0.5, 0.17) })],
-          why: bi('Нижние иголки сложены назад, за венок, и красного банта спереди не видно: низ просто стал прямым. Разверните их и сложите вверх, к себе.', 'The lowest needles were folded behind the wreath, so no red bow shows on the front: the bottom has only become straight. Unfold them and fold them up towards you.'),
+          why: bi('Нижние иголки сложили назад, за венок, поэтому красного банта спереди не видно, а низ венка лишь стал прямым. Разверните иголки и сложите их вверх, к себе.', 'The lowest needles were folded behind the wreath, so no red bow shows on the front: the bottom has only become straight. Unfold them and fold them up towards you.'),
         },
       ],
     },

@@ -28,20 +28,20 @@ export const masuDivider: ModelDef = {
   id: 'origami.model.masu-divider',
   title: bi('Перегородка-крестовина для масу', 'Cross divider for a masu'),
   blurb: bi(
-    'Вставка из одного квадрата, которая делит масу на четыре отделения для мелочей, скрепок или конфет; на картинке она стоит в своей коробке. Сторона квадрата для неё равна стороне дна масу: если коробка сложена из листа 15\u00a0см, возьмите квадрат 5,3\u00a0см.',
+    'Вставка из одного квадрата, которая делит масу на четыре отделения для мелочей, скрепок или конфет; на рисунке готовой модели она стоит в своей коробке. Сторона квадрата для неё равна стороне дна масу: если коробка сложена из листа 15\u00a0см, возьмите квадрат 5,3\u00a0см.',
     'An insert from one square that divides a masu into four compartments for small things, paper clips or sweets; the picture shows it standing in its box. The side of its square equals the side of the masu’s bottom: for a box from a 15\u00a0cm sheet, take a 5.3\u00a0cm square.',
   ),
   origin: {
     kind: 'course',
     note: bi(
-      'Вставку придумали для этого курса: это базовая форма «водяная бомбочка», лист для которой подобран по размеру дна масу.',
+      'Вставку придумали для этого курса: это базовая форма «двойной треугольник», лист для которой подобран по размеру дна масу.',
       'The insert was designed for this course: it is a waterbomb base folded from a sheet sized to the bottom of the masu.',
     ),
     sources: ['gilad-db'],
   },
   designNote: bi(
-    'Модель курса. Мы взяли базовую форму «водяная бомбочка» и подобрали размер листа так, чтобы её высота в центре совпала с высотой стенки масу, а клапаны дотягивались до стенок: для этого сторона вставки равна стороне дна. В базе Гилада Аарони есть традиционная масу с перегородкой и крышкой, но перегородка в ней устроена иначе; вставки из водяной бомбочки с таким расчётом мы там не нашли. Коробку здесь тоже складывают, поэтому объёмная картинка показывает перегородку в деле, стоящей в своей масу, как в модели масу с перегородкой.',
-    'A course model. We took the waterbomb base and chose the sheet size so that its height at the centre equals the height of the masu wall and its flaps reach the walls: for that the side of the insert equals the side of the bottom. Gilad Aharoni’s database has a traditional masu with a divider and a lid, but its divider is built differently; we found no waterbomb insert with these proportions there. The box is folded too, so the 3D picture shows the divider in use, standing in its masu, as masu-with-divider does.',
+    'Мы взяли базовую форму «двойной треугольник» и подобрали размер листа так, чтобы её высота в центре совпала с высотой стенки масу, а клапаны дотягивались до стенок: для этого сторона вставки должна быть равна стороне дна. Перед публикацией модель сверили с базой моделей Гилада Аарони (giladorigami.com): в ней есть традиционная масу с перегородкой и крышкой, но перегородка там устроена иначе, а вставки из «двойного треугольника» с таким расчётом не нашли. На объёмной картинке перегородка стоит в своей масу, как в модели «Масу с перегородкой».',
+    'We took the waterbomb base and chose the sheet size so that its height at the centre equals the height of the masu wall and its flaps reach the walls: for that the side of the insert must equal the side of the bottom. Before publication the model was checked against Gilad Aharoni’s origami database (giladorigami.com): it has a traditional masu with a divider and a lid, but its divider is built differently, and no waterbomb-base insert with these proportions was found. The 3D picture shows the divider standing in its masu, as in the masu box with a divider.',
   ),
   catalog: { category: 'boxes', tags: ['box', 'masu', 'insert', 'organizer'], occasions: ['table'], sheets: 2, bases: ['origami.base.waterbomb', 'origami.base.blintz'], techniques: ['origami.precrease', 'origami.waterbomb-base', 'origami.divider', 'origami.masu'] },
   paper: {
@@ -68,7 +68,7 @@ export const masuDivider: ModelDef = {
         'Возьмите для перегородки квадрат со стороной, равной стороне дна масу: для коробки из листа 15\u00a0см это 5,3\u00a0см. Положите его белой стороной вверх и сложите по обеим диагоналям, каждый раз разворачивая.',
         'For the divider, take a square whose side equals the side of the masu floor: for a box from a 15\u00a0cm sheet that is 5.3\u00a0cm. Lay it white side up and fold it along both diagonals, unfolding it each time.',
       ),
-      check: bi('Две диагональные складки маленького квадрата пересекаются в его центре.', 'Two diagonal creases of the small square cross at its centre.'),
+      check: bi('Две диагональные линии сгиба маленького квадрата пересекаются в его центре.', 'Two diagonal creases of the small square cross at its centre.'),
     },
     {
       do: [
@@ -76,15 +76,15 @@ export const masuDivider: ModelDef = {
         foldUnfold({ line: O1(D(0, 0.5), D(1, 0.5)), moving: D(0.5, 1), as: 'mountain', name: 'd-mid-h' }),
       ],
       say: bi(
-        'Не переворачивая квадрат, сложите его пополам в обе стороны горой, то есть назад, и каждый раз разверните.',
+        'Не переворачивая квадрат, согните его пополам горой, то есть от себя, сначала в одну сторону, потом в другую, и каждый раз разверните.',
         'Without turning the square over, fold it in half both ways as a mountain, that is backwards, and unfold it each time.',
       ),
-      check: bi('Диагонали прогнуты впадиной, а средние линии выступают гребнями.', 'The diagonals are troughs, and the middle lines stand up as ridges.'),
+      check: bi('Диагональные сгибы прогнуты внутрь, как долины, а средние линии выступают гребнями, как горы.', 'The diagonals are troughs, and the middle lines stand up as ridges.'),
     },
     {
       do: [collapse({ creases: [{ line: L.crease('d-diag-a') }, { line: L.crease('d-diag-b') }, { line: L.crease('d-mid-h') }], fixed: D(0.5, 0.1) })],
       say: bi(
-        'Сведите левую и правую стороны внутрь по готовым складкам и прижмите верх: квадрат сложится в треугольник «водяной бомбочки». Разведите четыре его клапана под прямым углом друг к другу и поставьте крестовину в масу вершиной вверх, чтобы клапаны упёрлись в середины стенок.',
+        'Сведите левую и правую стороны внутрь по намеченным сгибам и прижмите верх: квадрат сложится в базовую форму «двойной треугольник». Разведите четыре его клапана под прямым углом друг к другу и поставьте крестовину в масу вершиной вверх, чтобы клапаны упёрлись в середины стенок.',
         'Push the left and right sides inward along the existing creases and press the top down: the square collapses into the waterbomb triangle. Spread its four flaps at right angles to each other and stand the cross in the masu with its point up, so that the flaps rest against the middles of the walls.',
       ),
       check: bi(

@@ -9,10 +9,10 @@ import { R } from './refs';
 import { uses } from './uses';
 
 const RATES: Record<string, Bi> = {
-  '1': bi('O(1): шагов одно и то же число при любом n', 'O(1): the same number of steps for any n'),
+  '1': bi('O(1): число шагов не зависит от n', 'O(1): the same number of steps for any n'),
   'log n': bi('O(log n): при удвоении n добавляется один шаг', 'O(log n): doubling n adds one step'),
   n: bi('O(n): при удвоении n шагов вдвое больше', 'O(n): doubling n doubles the steps'),
-  'n log n': bi('O(n log n): при удвоении n шагов чуть больше чем вдвое больше', 'O(n log n): doubling n gives a little more than twice the steps'),
+  'n log n': bi('O(n log n): при удвоении n шагов становится чуть больше чем вдвое больше', 'O(n log n): doubling n gives a little more than twice the steps'),
   'n^2': bi('O(n²): при удвоении n шагов вчетверо больше', 'O(n²): doubling n gives four times the steps'),
 };
 
@@ -41,14 +41,14 @@ export const FRAGMENTS: GrowthFragment[] = [
   {
     id: 'twice', right: 'n',
     code: 'def f(codes):\n    total = 0\n    for c in codes:\n        total = total + c\n    biggest = 0\n    for c in codes:\n        if c > biggest:\n            biggest = c\n    return total, biggest\n',
-    why: bi('Два цикла идут друг за другом, а не один внутри другого: 2n шагов, это порядок n.', 'The two loops come one after the other, not one inside the other: 2n steps, which grows as n.'),
-    wrong: [['n^2', bi('n² получилось бы, если бы второй цикл был вложен в первый. Здесь циклы идут по очереди, и их шаги складываются.', 'n² would come from the second loop being nested in the first. Here the loops run in turn, and their steps add up.')], ['n log n', bi('Ни один из циклов не делит данные пополам; оба просто проходят список.', 'Neither loop halves the data; both simply go through the list.')]],
+    why: bi('Два цикла идут друг за другом, а не один внутри другого: всего получается 2n шагов, а это порядок n.', 'The two loops come one after the other, not one inside the other: 2n steps, which grows as n.'),
+    wrong: [['n^2', bi('n² получилось бы, если бы второй цикл был вложен в первый. Здесь циклы идут по очереди, и их шаги складываются.', 'n² would come from the second loop being nested in the first. Here the loops run in turn, and their steps add up.')], ['n log n', bi('Ни один из циклов не делит данные пополам: оба проходят список подряд.', 'Neither loop halves the data; both simply go through the list.')]],
   },
   {
     id: 'inlist', right: 'n^2',
     code: 'def f(codes):\n    unique = []\n    for c in codes:\n        if c not in unique:\n            unique.append(c)\n    return unique\n',
-    why: bi('`c not in unique` просматривает список `unique` по очереди, а он растёт до n элементов: цикл в цикле, порядок n², если коды почти не повторяются.', '`c not in unique` looks through the list `unique` one by one, and it grows up to n elements: a loop inside a loop, which grows as n² when the codes hardly repeat.'),
-    wrong: [['n', bi('Цикл виден один, но `in` по списку — это скрытый второй цикл.', 'Only one loop is visible, but `in` on a list is a hidden second loop.')], ['log n', bi('`in` по списку не делит его пополам: он просматривает элементы подряд.', '`in` on a list does not halve it: it looks at the elements one by one.')]],
+    why: bi('`c not in unique` просматривает список `unique` по очереди, а он растёт до n элементов: получается цикл внутри цикла и порядок n², если коды почти не повторяются.', '`c not in unique` looks through the list `unique` one by one, and it grows up to n elements: a loop inside a loop, which grows as n² when the codes hardly repeat.'),
+    wrong: [['n', bi('В коде виден один цикл, но `in` по списку — это скрытый второй цикл.', 'Only one loop is visible, but `in` on a list is a hidden second loop.')], ['log n', bi('`in` по списку не делит его пополам: он просматривает элементы подряд.', '`in` on a list does not halve it: it looks at the elements one by one.')]],
   },
 ];
 
@@ -67,7 +67,7 @@ export const RECONCILE_BUG: BugfindItem = {
   why: {
     4: bi('Каждый скан записывает в словарь единицу, поэтому повторные сканы не считаются. Нужно `scans[code] = scans.get(code, 0) + 1`.', 'Each scan writes a one into the dictionary, so repeated scans are not counted. It must be `scans[code] = scans.get(code, 0) + 1`.'),
     7: bi('Эта строка верна: `scans.get(code, 0)` даёт 0 для кода без сканов.', 'This line is correct: `scans.get(code, 0)` gives 0 for a code without scans.'),
-    3: bi('Эта строка верна: один проход по сканам — то, что нужно для линейной сверки.', 'This line is correct: one pass over the scans is what a linear reconciliation needs.'),
+    3: bi('Эта строка верна: один проход по сканам и нужен для линейной сверки.', 'This line is correct: one pass over the scans is what a linear reconciliation needs.'),
   },
   concepts: ['csintro.step-count'],
 };
@@ -89,13 +89,13 @@ export const FINAL_QUIZ: QuizItem[] = [
     options(
       [bi('Двоичному — 24, линейному — 10 000 000', 'Binary 24, linear 10,000,000'), bi('2²⁴ = 16 777 216 больше десяти миллионов, а 2²³ = 8 388 608 меньше, поэтому двоичному поиску хватает 24 сравнений. Линейный в худшем случае просматривает все элементы.', '2²⁴ = 16,777,216 is more than ten million, while 2²³ = 8,388,608 is less, so binary search needs 24 comparisons. Linear search looks at all the elements in the worst case.')],
       [bi('Обоим около 5 000 000', 'Both about 5,000,000'), bi('Половину списка линейный поиск просматривает в среднем, а двоичный поиск каждым сравнением отбрасывает половину.', 'Linear search looks at half the list on average, while binary search throws away half with each comparison.')],
-      [bi('Двоичному — 3162, линейному — 10 000 000', 'Binary 3162, linear 10,000,000'), bi('3162 — квадратный корень из десяти миллионов. Двоичный поиск делит пополам, и ему нужен логарифм, а не корень.', '3162 is the square root of ten million. Binary search halves, so it needs the logarithm, not the root.')],
+      [bi('Двоичному — 3162, линейному — 10 000 000', 'Binary 3162, linear 10,000,000'), bi('3162 — квадратный корень из десяти миллионов. Двоичный поиск делит отрезок пополам, поэтому ему нужен логарифм, а не корень.', '3162 is the square root of ten million. Binary search halves the range, so it needs the logarithm, not the root.')],
     ), { concepts: ['csintro.binary-search', 'csintro.linear-search', 'csintro.logarithm'] }),
   mcq('csintro.m09.qf-factor', bi('Программа A делает 50 · n · log₂ n шагов, программа B — n² шагов. Какая из них быстрее при n = 1 000 000?', 'Program A takes 50 · n · log₂ n steps, program B takes n² steps. Which of them is faster at n = 1,000,000?'),
     options(
       [bi('A: около 10⁹ шагов, а у B — 10¹²', 'A: about 10⁹ steps, while B takes 10¹²'), bi('log₂ 1 000 000 ≈ 20, поэтому A делает около 50 · 10⁶ · 20 = 10⁹ шагов, а B — 10¹², в тысячу раз больше. Множитель 50 проигрывает порядку роста.', 'log₂ 1,000,000 ≈ 20, so A takes about 50 · 10⁶ · 20 = 10⁹ steps, and B takes 10¹², a thousand times more. The factor 50 loses to the growth rate.')],
       [bi('B, потому что у A множитель 50', 'B, because A has a factor of 50'), bi('Множитель 50 важен только при малых n: здесь n² в тысячу раз больше.', 'The factor 50 matters only for small n: here n² is a thousand times larger.')],
-      [bi('Одинаково', 'The same'), bi('Сравниваются они около n = 440; при миллионе разница тысячекратная.', 'They are equal around n = 440; at a million the difference is a thousandfold.')],
+      [bi('Одинаково', 'The same'), bi('Число шагов у программ совпадает около n = 440, а при миллионе разница тысячекратная.', 'They are equal around n = 440; at a million the difference is a thousandfold.')],
     ), { concepts: ['csintro.constant-factor', 'csintro.big-o'] }),
 ];
 
@@ -120,7 +120,7 @@ export const FINAL: Lesson = {
   id: 'csintro.m09.final',
   block: 'csintro',
   title: bi('Итог модуля 9', 'Module 9 summary'),
-  summary: bi('Квиз по всему модулю: определить порядок роста по коду, предсказать число делений пополам, найти ошибку в сверке, сравнить двоичный и линейный поиск и решить, что важнее — множитель или порядок роста.', 'A quiz on the whole module: find the growth rate from code, predict the number of halvings, find the bug in a reconciliation, compare binary and linear search and decide what matters more, the factor or the growth rate.'),
+  summary: bi('Квиз по всему модулю проверяет, умеете ли вы определить порядок роста по коду, предсказать число делений пополам, найти ошибку в сверке, сравнить двоичный и линейный поиск и решить, что важнее: множитель или порядок роста.', 'A quiz on the whole module checks whether you can find the growth rate from code, predict the number of halvings, find the bug in a reconciliation, compare binary and linear search and decide what matters more: the factor or the growth rate.'),
   introduces: [],
   uses: uses('step-count', 'input-size', 'worst-case', 'growth-rate', 'big-o', 'constant-factor', 'logarithm', 'linear-search', 'binary-search', 'benchmark', 'dictionary'),
   tier: 'core',

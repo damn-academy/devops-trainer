@@ -49,8 +49,8 @@ const SILHOUETTE: [number, number][] = [[-0.1667, 0.5], [-0.125, 0.4278], [-0.25
 export const triangleTwistTess: ModelDef = cpModel({
   slug: 'triangle-twist-tess',
   title: bi("Соты из треугольных поворотов", "Triangle twist honeycomb"),
-  blurb: bi("Четыре треугольных поворота на шестиугольнике: центральный и три соседних, повёрнутых в обратную сторону.", "Four triangle twists on a hexagon: a central one and three neighbours turning the other way."),
-  origin: { kind: 'mathematical', note: bi("Поворот — геометрический узор: его складки задаёт сама геометрия, а не автор. Историк оригами Дэвид Листер считал, что тесселяции из поворотов начал складывать японский учитель математики Сюдзо Фудзимото, который в 1976 году сам издал первую книгу о них.", "A twist is a geometric pattern: geometry fixes its creases, not an author. The origami historian David Lister traced twist tessellations to Shuzo Fujimoto, a Japanese mathematics teacher who self-published the first book about them in 1976."), sources: ["huffman-tess", "lang-twists"] },
+  blurb: bi("На шестиугольнике складывают четыре треугольных поворота: центральный и три соседних, которые вращаются в обратную сторону.", "Four triangle twists are folded on a hexagon: a central one and three neighbours that turn the other way."),
+  origin: { kind: 'mathematical', note: bi("Поворот относится к геометрическим узорам: расположение его сгибов следует из геометрии, и автора у него нет. Историк оригами Дэвид Листер считал, что тесселяции из поворотов начал складывать японский учитель математики Сюдзо Фудзимото, который в 1976 году сам издал первую книгу о них.", "A twist is a geometric pattern: its creases follow from geometry, so it has no author. The origami historian David Lister traced twist tessellations to Shuzo Fujimoto, a Japanese mathematics teacher who self-published the first book about them in 1976."), sources: ["huffman-tess", "lang-twists"] },
   catalog: { category: 'tessellations', tags: ["twist", "hexagon", "tessellation", "triangle-grid"], occasions: ["table"], sheets: 1, bases: [], techniques: ["origami.grid", "origami.twist-fold", "origami.tessellation", "origami.haga-thirds"] },
   paper: { shape: 'hexagon', sizeCm: [30, 40], front: PAPER.crimson, back: PAPER.white, kinds: ['kami'] } as ModelDef['paper'],
   difficulty: 5,
@@ -58,10 +58,10 @@ export const triangleTwistTess: ModelDef = cpModel({
   frame: polygonFrame(6, 0, 'hexagon'),
   precrease: (book) => hexGridSteps(book, 6),
   segs: SEGS,
-  edges: { say: bi("Сложите и разверните долинами четыре маленьких треугольника: один в центре вершиной вверх и три вокруг него, каждый в двух шагах сетки от центра и повёрнутый в обратную сторону.", "Fold and unfold four small valley triangles: one at the centre pointing up and three round it, each two grid steps from the centre and turned the other way."), check: bi("Вокруг центрального треугольника на равных расстояниях лежат три треугольника, повёрнутые зеркально к нему.", "Three triangles mirrored to the central one lie round it at equal distances.") },
+  edges: { say: bi("Наметьте долиной четыре маленьких треугольника: один в центре вершиной вверх и три вокруг него, каждый в двух шагах сетки от центра и повёрнутый в обратную сторону.", "Fold and unfold four small valley triangles: one at the centre pointing up and three round it, each two grid steps from the centre and turned the other way."), check: bi("Вокруг центрального треугольника на равных расстояниях лежат три треугольника, повёрнутые зеркально к нему.", "Three triangles mirrored to the central one lie round it at equal distances.") },
   collapse: {
     say: plus(twistWords.collapseSay(bi("каждый треугольник", "each triangle")), bi(" Сначала сложите центральный поворот, потом соседей: каждая общая ступенька соединяет центральный треугольник с одним из соседних.", " Fold the central twist first, then the neighbours: each shared pleat joins the central triangle to one neighbour.")),
-    check: bi("Все четыре треугольника повернулись, общие ступеньки легли между ними без складок поперёк, а свободные ступеньки ушли к краям.", "All four triangles have turned, the shared pleats lie between them without cross-creases, and the free pleats run out to the edges."),
+    check: bi("Все четыре треугольника повернулись, общие ступеньки легли между ними без поперечных заломов, а свободные ступеньки ушли к краям.", "All four triangles have turned, the shared pleats lie between them without cross-creases, and the free pleats run out to the edges."),
   },
   silhouette: SILHOUETTE,
 });

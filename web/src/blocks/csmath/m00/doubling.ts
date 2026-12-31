@@ -7,7 +7,7 @@
 // balance climbs in n steps, and as n grows the end of the year approaches
 // 2.718…, never passing it.
 
-import { bi, type Bi } from '../../../core/i18n';
+import { bi, pluralRu, type Bi } from '../../../core/i18n';
 import type { Frame } from '../../deep/explainers/kit';
 import type { PlaneModel } from '../../../engine/plane/model';
 import type { PlaneItem } from '../../../engine/scene/plane';
@@ -49,8 +49,8 @@ export const doublingModel: PlaneModel<DoublingState> = {
   block: 'csmath',
   title: bi('Удвоение и прибавление', 'Doubling and adding'),
   summary: bi(
-    'В режиме «Гонка двух полос» каждая точка — число клеток в полосе в конце дня: серые точки принадлежат полосе, к которой каждый день прибавляют одну клетку, а бирюзовые — полосе, которую каждый день умножают на одно и то же число. Переключатель «Логарифмическая шкала» меняет вертикальную ось: равные шаги по ней означают не прибавление, а умножение в 10 раз. В режиме «Сложные проценты» лестница показывает вклад 1 под 100 % годовых, когда проценты начисляют n раз в год, а пунктир отмечает уровень 2,718.',
-    'In the mode Race of two strips each point is the number of cells in a strip at the end of a day: grey points belong to the strip that gets one cell a day, and teal ones to the strip that is multiplied by the same number every day. The Logarithmic scale switch changes the vertical axis: equal steps along it mean not adding but multiplying by 10. In the mode Compound interest the staircase shows a deposit of 1 at 100 % a year when interest is added n times a year, and the dashed line marks the level 2.718.',
+    'В режиме «Гонка двух полос» каждая точка показывает число клеток в полосе в конце дня: серые точки принадлежат полосе, к которой каждый день прибавляют одну клетку, а бирюзовые точки принадлежат полосе, которую каждый день умножают на одно и то же число. Переключатель «Логарифмическая шкала по вертикали» меняет вертикальную ось: равные шаги по ней означают не прибавление, а умножение в 10 раз. В режиме «Сложные проценты» лестница показывает вклад в 1 монету под 100 % годовых, когда проценты начисляют n раз в год, а пунктир отмечает уровень 2,718.',
+    'In the mode Race of two strips each point is the number of cells in a strip at the end of a day: grey points belong to the strip that gets one cell a day, and teal ones to the strip that is multiplied by the same number every day. The Logarithmic vertical scale switch changes the vertical axis: equal steps along it mean not adding but multiplying by 10. In the mode Compound interest the staircase shows a deposit of 1 coin at 100 % a year when interest is added n times a year, and the dashed line marks the level 2.718.',
   ),
   concepts: ['csmath.exponent-growth', 'csmath.logarithm'],
   knobs: [
@@ -63,7 +63,7 @@ export const doublingModel: PlaneModel<DoublingState> = {
   cards: {
     pl: {
       title: bi('Поле графика', 'The plot'),
-      what: bi('По горизонтали отложены дни или доли года, по вертикали — сколько клеток в полосе или сколько денег на вкладе. На логарифмической шкале подписи по вертикали растут в 10 раз на каждом шаге.', 'Days or parts of a year run horizontally; the number of cells in a strip or the money in the deposit runs vertically. On the logarithmic scale the vertical labels grow 10 times at each step.'),
+      what: bi('По горизонтали отложены дни или доли года, а по вертикали отложено число клеток в полосе или сумма на вкладе. На логарифмической шкале подписи по вертикали растут в 10 раз на каждом шаге.', 'Days or parts of a year run horizontally; the number of cells in a strip or the money in the deposit runs vertically. On the logarithmic scale the vertical labels grow 10 times at each step.'),
       who: bi('Что нарисовано, решают ручки над моделью: режим, число дней, множитель, шкала и частота начисления.', 'The knobs above the model decide what is drawn: the mode, the number of days, the factor, the scale and how often interest is added.'),
       whoLabel: bi('Что меняет картину', 'What changes the picture'),
     },
@@ -96,7 +96,7 @@ export const doublingModel: PlaneModel<DoublingState> = {
       ],
       trigger: (c, p) => c.kind === 'param' && c.id === 'n' && p.mode === 'interest' && Number(c.value) >= 12,
       resolve: () => 'cap',
-      why: bi('Чем чаще начисление, тем меньше процент за один раз: при n начислениях вклад умножается на (1 + 1/n) n раз. Рост от частоты быстро замедляется: 2,6130 при 12 начислениях, 2,7146 при 365, и ни при каком n сумма не переходит 2,7183.', 'The more often interest is added, the smaller each portion: with n additions the deposit is multiplied by (1 + 1/n) n times. The gain from frequency slows quickly: 2.6130 with 12 additions, 2.7146 with 365, and no n takes the sum past 2.7183.'),
+      why: bi('Чем чаще начисляют проценты, тем меньше процент за один раз: при n начислениях вклад умножается на (1 + 1/n) n раз. Рост от частоты быстро замедляется: 2,6130 при 12 начислениях, 2,7146 при 365, и ни при каком n сумма не переходит 2,7183.', 'The more often interest is added, the smaller each portion: with n additions the deposit is multiplied by (1 + 1/n) n times. The gain from frequency slows quickly: 2.6130 with 12 additions, 2.7146 with 365, and no n takes the sum past 2.7183.'),
     },
   ],
   run: (p) => doublingRun(p),
@@ -131,10 +131,10 @@ export const doublingModel: PlaneModel<DoublingState> = {
   },
   describe: (f) => {
     const s = f.state;
-    if (s.mode === 'interest') return bi(`Проценты начисляют ${s.n} раз в год, каждый раз по 1/${s.n} от суммы на вкладе. К концу года на вкладе ${dec(s.balance[s.n]).ru}.`, `Interest is added ${s.n} times a year, each time 1/${s.n} of the balance. By the end of the year the deposit holds ${dec(s.balance[s.n]).en}.`);
+    if (s.mode === 'interest') return bi(`Проценты начисляют ${s.n} ${pluralRu(s.n, ['раз', 'раза', 'раз'])} в год, каждый раз по 1/${s.n} от суммы на вкладе. К концу года на вкладе будет ${dec(s.balance[s.n]).ru}.`, `Interest is added ${s.n} times a year, each time 1/${s.n} of the balance. By the end of the year the deposit holds ${dec(s.balance[s.n]).en}.`);
     const r = s.rows[s.days];
     return bi(
-      `Прошло ${s.days} дн. В полосе, к которой прибавляют по клетке, ${big(r.add).ru} клеток, в полосе, которую умножают на ${String(s.factor).replace('.', ',')}, — ${big(r.mul).ru}. Шкала ${s.log ? 'логарифмическая' : 'обычная'}.`,
+      `Позади ${s.days} ${pluralRu(s.days, ['день', 'дня', 'дней'])}. В полосе, к которой каждый день прибавляют одну клетку, число клеток равно ${big(r.add).ru}, а в полосе, которую каждый день умножают на ${String(s.factor).replace('.', ',')}, оно равно ${big(r.mul).ru}. Шкала по вертикали ${s.log ? 'логарифмическая' : 'обычная'}.`,
       `${s.days} days have passed. The strip that gets a cell a day has ${big(r.add).en} cells; the strip multiplied by ${s.factor} has ${big(r.mul).en}. The scale is ${s.log ? 'logarithmic' : 'ordinary'}.`,
     );
   },
@@ -144,8 +144,8 @@ export const doublingModel: PlaneModel<DoublingState> = {
     if (!a || !b) return null;
     if (c.id === 'log') return b.log ? bi('Вертикальная ось стала логарифмической: теперь каждый шаг вверх означает умножение на 10, и точки умножаемой полосы выстроились в прямую.', 'The vertical axis became logarithmic: every step up now means multiplying by 10, and the points of the multiplied strip lined up straight.') : bi('Вертикальная ось снова обычная: равные шаги означают прибавление, и умножаемая полоса снова уходит круто вверх.', 'The vertical axis is ordinary again: equal steps mean adding, and the multiplied strip shoots steeply up again.');
     if (c.id === 'n') return bi(`Начислений в год было ${a.n}, стало ${b.n}. К концу года на вкладе было ${dec(a.balance[a.n]).ru}, стало ${dec(b.balance[b.n]).ru}.`, `There were ${a.n} additions a year, now there are ${b.n}. The year-end balance was ${dec(a.balance[a.n]).en} and is now ${dec(b.balance[b.n]).en}.`);
-    if (c.id === 'days') return bi(`Прошло ${b.days} дн. вместо ${a.days}: прибавляемая полоса выросла на ${b.days - a.days} клеток, а умножаемая — в ${String(Math.round(b.factor ** (b.days - a.days) * 100) / 100).replace('.', ',')} раза.`, `${b.days} days have passed instead of ${a.days}: the added strip grew by ${b.days - a.days} cells and the multiplied one ${Math.round(b.factor ** (b.days - a.days) * 100) / 100} times.`);
+    if (c.id === 'days') return bi((b.days >= a.days ? `Позади ${b.days} ${pluralRu(b.days, ['день', 'дня', 'дней'])} вместо ${a.days}: прибавляемая полоса выросла на ${b.days - a.days} ${pluralRu(b.days - a.days, ['клетку', 'клетки', 'клеток'])}, а умножаемая полоса выросла в ${String(Math.round(b.factor ** (b.days - a.days) * 100) / 100).replace('.', ',')} раза.` : `Позади ${b.days} ${pluralRu(b.days, ['день', 'дня', 'дней'])} вместо ${a.days}: прибавляемая полоса стала короче на ${a.days - b.days} ${pluralRu(a.days - b.days, ['клетку', 'клетки', 'клеток'])}, а умножаемая полоса уменьшилась в ${String(Math.round(b.factor ** (a.days - b.days) * 100) / 100).replace('.', ',')} раза.`), (b.days >= a.days ? `${b.days} days have passed instead of ${a.days}: the added strip grew by ${b.days - a.days} cells and the multiplied one ${Math.round(b.factor ** (b.days - a.days) * 100) / 100} times.` : `${b.days} days have passed instead of ${a.days}: the added strip is ${a.days - b.days} cells shorter and the multiplied one is ${Math.round(b.factor ** (a.days - b.days) * 100) / 100} times smaller.`));
     return null;
   },
-  done: bi('Поставьте множитель 1,08 и 40 дней, затем включите логарифмическую шкалу: даже медленный рост на 8 % в день на такой шкале — прямая, только пологая.', 'Set the factor to 1.08 and 40 days, then turn on the logarithmic scale: even slow growth of 8 % a day is a straight line on such a scale, only a gentle one.'),
+  done: bi('Поставьте множитель 1,08 и 40 дней, затем включите логарифмическую шкалу: даже медленный рост на 8 % в день выглядит на такой шкале прямой, только пологой.', 'Set the factor to 1.08 and 40 days, then turn on the logarithmic scale: even slow growth of 8 % a day is a straight line on such a scale, only a gentle one.'),
 };

@@ -68,12 +68,12 @@ function opCaption(e: SetExpr, members: number[]): Bi {
   const list = n ? members.join(', ') : t(bi('ни одного', 'none'));
   const label = showSetExpr(e);
   if (e.k === 'not')
-    return fmt(bi('Дополнение {x}: закрашено всё, что лежит в рамке U, но не входит в {a}. Внутри оказалось точек: {n} ({list}).', 'The complement {x}: everything inside the frame U that is not in {a} is shaded. Dots inside: {n} ({list}).'), { x: label, a: showSetExpr(e.a), n, list });
+    return fmt(bi('Дополнение {x} закрашивает всё, что лежит в рамке U, но не входит в {a}. Внутри оказалось точек: {n} ({list}).', 'The complement {x}: everything inside the frame U that is not in {a} is shaded. Dots inside: {n} ({list}).'), { x: label, a: showSetExpr(e.a), n, list });
   if (e.k === 'bin' && e.op === 'union')
-    return fmt(bi('Объединение {x}: закрашено всё, что лежит хотя бы в одном из двух множеств. Внутри оказалось точек: {n} ({list}).', 'The union {x}: everything that lies in at least one of the two sets is shaded. Dots inside: {n} ({list}).'), { x: label, n, list });
+    return fmt(bi('Объединение {x} закрашивает всё, что лежит хотя бы в одном из двух множеств. Внутри оказалось точек: {n} ({list}).', 'The union {x}: everything that lies in at least one of the two sets is shaded. Dots inside: {n} ({list}).'), { x: label, n, list });
   if (e.k === 'bin' && e.op === 'inter')
-    return fmt(bi('Пересечение {x}: закрашено только то, что лежит в обоих множествах сразу. Внутри оказалось точек: {n} ({list}).', 'The intersection {x}: only what lies in both sets at once is shaded. Dots inside: {n} ({list}).'), { x: label, n, list });
-  if (e.k === 'bin') return fmt(bi('Разность {x}: из первого множества убрано всё, что лежит во втором. Осталось точек: {n} ({list}).', 'The difference {x}: everything that lies in the second set is removed from the first. Dots left: {n} ({list}).'), { x: label, n, list });
+    return fmt(bi('Пересечение {x} закрашивает только то, что лежит в обоих множествах сразу. Внутри оказалось точек: {n} ({list}).', 'The intersection {x}: only what lies in both sets at once is shaded. Dots inside: {n} ({list}).'), { x: label, n, list });
+  if (e.k === 'bin') return fmt(bi('Разность {x} убирает из первого множества всё, что лежит во втором. Осталось точек: {n} ({list}).', 'The difference {x}: everything that lies in the second set is removed from the first. Dots left: {n} ({list}).'), { x: label, n, list });
   return bi('', '');
 }
 
@@ -86,8 +86,8 @@ export function vennRun(p: Params): Frame<VS>[] {
     {
       id: 'start',
       caption: sets === 3
-        ? bi('В рамке U двенадцать точек, по одной на каждого пользователя компании. Круг A собрал тех, кто пользуется почтой, круг B — календарём, круг C — диском. Одна точка может лежать сразу в нескольких кругах, а точка вне кругов означает человека, который пока не открыл ни один из трёх сервисов.', 'The frame U holds twelve dots, one for each user of the company. Circle A gathers those who use mail, circle B those who use the calendar, circle C those who use the drive. One dot may lie in several circles at once, and a dot outside the circles is a person who has not opened any of the three services yet.')
-        : bi('В рамке U двенадцать точек, по одной на каждого пользователя компании. Круг A собрал тех, кто пользуется почтой, круг B — тех, кто пользуется календарём. Точка в обоих кругах — человек, у которого есть оба сервиса, а точка вне кругов пока не открыла ни один.', 'The frame U holds twelve dots, one for each user of the company. Circle A gathers those who use mail, circle B those who use the calendar. A dot in both circles is a person with both services, and a dot outside the circles has opened neither yet.'),
+        ? bi('В рамке U двенадцать точек, по одной на каждого пользователя компании. Круг A собрал тех, кто пользуется почтой, круг B собрал пользователей календаря, а круг C собрал пользователей диска. Одна точка может лежать сразу в нескольких кругах, а точка вне кругов означает человека, который пока не открыл ни один из трёх сервисов.', 'The frame U holds twelve dots, one for each user of the company. Circle A gathers those who use mail, circle B those who use the calendar, circle C those who use the drive. One dot may lie in several circles at once, and a dot outside the circles is a person who has not opened any of the three services yet.')
+        : bi('В рамке U двенадцать точек, по одной на каждого пользователя компании. Круг A собрал тех, кто пользуется почтой, а круг B собрал тех, кто пользуется календарём. Точка в обоих кругах изображает человека, у которого есть оба сервиса, а точка вне кругов изображает человека, который пока не открыл ни одного сервиса.', 'The frame U holds twelve dots, one for each user of the company. Circle A gathers those who use mail, circle B those who use the calendar. A dot in both circles is a person with both services, and a dot outside the circles stands for a person who has opened neither yet.'),
       focus: 'u',
       state: base,
     },
@@ -109,7 +109,7 @@ export function vennRun(p: Params): Frame<VS>[] {
     const members = membersOf(e, masks, sets);
     frames.push({
       id: `op-${i}`,
-      caption: e.k === 'set' ? fmt(bi('Множество {x} само по себе: закрашен его круг, внутри точек: {n}.', 'The set {x} on its own: its circle is shaded, with {n} dots inside.'), { x: e.name, n: members.length }) : opCaption(e, members),
+      caption: e.k === 'set' ? fmt(bi('Модель закрасила круг множества {x}; точек внутри него: {n}.', 'The model has shaded the circle of the set {x}; it has {n} dots inside.'), { x: e.name, n: members.length }) : opCaption(e, members),
       focus: 'shade',
       state: { ...base, shown: { label: showSetExpr(e), regions: regionsOf(e, sets) } },
     });
@@ -118,7 +118,7 @@ export function vennRun(p: Params): Frame<VS>[] {
   frames.push({
     id: 'count',
     caption: fmt(
-      bi('Ответ: в множестве {x} {n} элементов из двенадцати. Счётчик справа показывает их номера, а закрашенные области показывают, почему в ответ попали именно эти точки и никакие другие.', 'The answer: the set {x} has {n} elements out of twelve. The counter on the right lists their numbers, and the shaded regions show why exactly these dots got into the answer and no others.'),
+      bi('Ответ готов: множество {x} содержит {n} из двенадцати элементов. Счётчик справа показывает их номера, а закрашенные области показывают, почему в ответ попали именно эти точки и никакие другие.', 'The answer: the set {x} has {n} elements out of twelve. The counter on the right lists their numbers, and the shaded regions show why exactly these dots got into the answer and no others.'),
       { x: showSetExpr(parsed.e), n: total.length },
     ),
     focus: 'count',
@@ -168,8 +168,8 @@ export const vennScene: Scene<VS> = {
   id: 'csmath.m03.venn',
   title: bi('Диаграмма Венна, которая считает', 'A Venn diagram that counts'),
   summary: bi(
-    'Круги A, B и C внутри рамки U изображают множества пользователей трёх сервисов, а точки с номерами — самих пользователей. Наберите выражение над множествами, и модель вычислит его по одной операции: закрасит области промежуточного результата, зальёт цветом точки внутри и сосчитает их. Закрашенная область означает результат текущего шага, залитая точка — элемент этого результата.',
-    'Circles A, B and C inside the frame U show the sets of users of three services, and the numbered dots are the users themselves. Type an expression over the sets, and the model computes it one operation at a time: it shades the regions of the intermediate result, fills the dots inside and counts them. A shaded region is the result of the current step, a filled dot is an element of that result.',
+    'Круги A, B и C внутри рамки U изображают множества пользователей трёх сервисов, а точки с номерами — самих пользователей. Наберите выражение над множествами, и модель вычислит его по одной операции: закрасит области промежуточного результата, зальёт цветом точки внутри и сосчитает их. Закрашенная область означает результат текущего шага, а залитая точка означает элемент этого результата.',
+    'Circles A, B and C inside the frame U show the sets of users of three services, and the numbered dots are the users themselves. Type an expression over the sets, and the model computes it one operation at a time: it shades the regions of the intermediate result, fills the dots inside and counts them. A shaded region is the result of the current step, and a filled dot is an element of that result.',
   ),
   legend: [
     { cls: 'sw-m3-shade', text: bi('области, которые входят в результат текущего шага', 'regions that belong to the result of the current step') },
@@ -230,16 +230,16 @@ export const vennScene: Scene<VS> = {
   ],
   cards: {
     u: { title: bi('Рамка U', 'The frame U'), what: bi('Рамка изображает всех пользователей компании, о которых идёт речь. Дополнение множества считается внутри этой рамки: A′ — это пользователи компании, у которых нет почты.', 'The frame stands for all the users of the company under discussion. The complement of a set is taken inside this frame: A′ is the users of the company who have no mail.'), who: bi('Рамку задаёт задача: здесь это все двенадцать пользователей компании.', 'The problem sets the frame: here it is all twelve users of the company.') },
-    a: { title: bi('Круг A', 'Circle A'), what: bi('Множество пользователей почты. Точка внутри круга означает, что человек есть в списке почтового сервиса.', 'The set of mail users. A dot inside the circle means the person is on the mail service’s list.'), who: bi('Состав множества берётся из выгрузки пользователей почты; точки можно переносить под схемой.', 'The members come from the export of mail users; the dots can be moved under the diagram.') },
-    b: { title: bi('Круг B', 'Circle B'), what: bi('Множество пользователей календаря.', 'The set of calendar users.'), who: bi('Состав берётся из выгрузки календаря.', 'The members come from the calendar export.') },
-    c: { title: bi('Круг C', 'Circle C'), what: bi('Множество пользователей диска. Он появляется, когда переключатель «Сколько сервисов сравниваем» стоит на трёх.', 'The set of drive users. It appears when “How many services we compare” is set to three.'), who: bi('Состав берётся из выгрузки диска.', 'The members come from the drive export.') },
-    shade: { title: bi('Закрашенные области', 'Shaded regions'), what: bi('Области, которые входят в результат текущего шага. Модель вычисляет выражение изнутри наружу, как арифметику со скобками, и на каждом шаге закрашивает результат одной операции.', 'The regions that belong to the result of the current step. The model computes the expression from the inside out, like arithmetic with brackets, and at each step shades the result of one operation.'), who: bi('Области выбирает модель по выражению, которое вы набрали под схемой.', 'The model picks the regions from the expression you typed under the diagram.') },
-    count: { title: bi('Счётчик', 'The counter'), what: bi('Число точек в результате и их номера. Это число элементов множества, которое задаёт выражение.', 'The number of dots in the result and their numbers. It is the number of elements of the set the expression defines.'), who: bi('Счётчик пересчитывает модель на каждом шаге.', 'The model recounts it at every step.') },
-    expr: { title: bi('Выражение', 'The expression'), what: bi('Запись множества через A, B, C и операции ∪, ∩, \\ и ′. Скобки задают порядок операций.', 'A set written with A, B, C and the operations ∪, ∩, \\ and ′. Brackets set the order of operations.'), who: bi('Выражение набираете вы в поле под схемой или выбираете готовое.', 'You type the expression in the field under the diagram or pick a ready one.') },
+    a: { title: bi('Круг A', 'Circle A'), what: bi('Круг A изображает множество пользователей почты. Точка внутри круга означает, что человек есть в списке почтового сервиса.', 'The set of mail users. A dot inside the circle means the person is on the mail service’s list.'), who: bi('Состав множества берётся из выгрузки пользователей почты; точки можно переносить под схемой.', 'The members come from the export of mail users; the dots can be moved under the diagram.') },
+    b: { title: bi('Круг B', 'Circle B'), what: bi('Круг B изображает множество пользователей календаря.', 'The set of calendar users.'), who: bi('Состав множества берётся из выгрузки пользователей календаря.', 'The members come from the calendar export.') },
+    c: { title: bi('Круг C', 'Circle C'), what: bi('Круг C изображает множество пользователей диска и появляется, когда переключатель «Сколько сервисов сравниваем» стоит на трёх.', 'The set of drive users. It appears when “How many services we compare” is set to three.'), who: bi('Состав множества берётся из выгрузки пользователей диска.', 'The members come from the drive export.') },
+    shade: { title: bi('Закрашенные области', 'Shaded regions'), what: bi('Закрашены области, которые входят в результат текущего шага. Модель вычисляет выражение изнутри наружу, как арифметику со скобками, и на каждом шаге закрашивает результат одной операции.', 'The regions that belong to the result of the current step. The model computes the expression from the inside out, like arithmetic with brackets, and at each step shades the result of one operation.'), who: bi('Области выбирает модель по выражению, которое вы набрали под схемой.', 'The model picks the regions from the expression you typed under the diagram.') },
+    count: { title: bi('Счётчик', 'The counter'), what: bi('Счётчик показывает, сколько точек попало в результат, и их номера; это число равно числу элементов множества, которое задаёт выражение.', 'The number of dots in the result and their numbers. It is the number of elements of the set the expression defines.'), who: bi('Счётчик пересчитывает модель на каждом шаге.', 'The model recounts it at every step.') },
+    expr: { title: bi('Выражение', 'The expression'), what: bi('Выражение записывает множество через A, B, C и операции ∪, ∩, \\ и ′, а скобки задают порядок операций.', 'A set written with A, B, C and the operations ∪, ∩, \\ and ′. Brackets set the order of operations.'), who: bi('Выражение набираете вы в поле под схемой или выбираете готовое.', 'You type the expression in the field under the diagram or pick a ready one.') },
     ...Object.fromEntries(
       VENN_START.map((_, i) => [
         `p${i + 1}`,
-        { title: fmt(bi('Пользователь {n}', 'User {n}'), { n: i + 1 }), what: bi('Один элемент рамки U. Его положение показывает, какими сервисами он пользуется: круг, в котором лежит точка, — сервис, который у человека есть.', 'One element of the frame U. Its position shows which services the person uses: a circle that contains the dot is a service the person has.'), who: bi('Перенести точку в другую область можно в поле «Перенести точку» под схемой: так вы меняете данные и проверяете законы на своих примерах.', 'You can move the dot to another region in the Move a dot field under the diagram: this changes the data and lets you test the laws on your own examples.') },
+        { title: fmt(bi('Пользователь {n}', 'User {n}'), { n: i + 1 }), what: bi('Точка изображает одного пользователя из рамки U. Её положение показывает, какими сервисами человек пользуется: каждый круг, в котором лежит точка, означает сервис, который у человека есть.', 'One element of the frame U. Its position shows which services the person uses: a circle that contains the dot is a service the person has.'), who: bi('Перенести точку в другую область можно в поле «Перенести точку» под схемой: так вы меняете данные и проверяете законы на своих примерах.', 'You can move the dot to another region in the Move a dot field under the diagram: this changes the data and lets you test the laws on your own examples.') },
       ]),
     ),
   },
@@ -338,11 +338,11 @@ export const vennScene: Scene<VS> = {
     };
     if (c.kind === 'param' && c.id === 'expr') {
       const a = count(prev), b = count(next);
-      if (b === null) return bi('Новое выражение модель прочитать не смогла, и вычисление остановилось на первом шаге.', 'The model could not read the new expression, and the computation stopped at the first step.');
-      return fmt(bi('Выражение сменилось с {x} на {y}. Теперь в результате {b} точек{was}.', 'The expression changed from {x} to {y}. The result now has {b} dots{was}.'), { x: String(p0.expr), y: String(p1.expr), b, was: a === null ? '' : t(fmt(bi(', а было {a}', ' where it had {a}'), { a })) });
+      if (b === null) return bi('Модель не прочитала новое выражение, и вычисление остановилось на первом шаге.', 'The model could not read the new expression, and the computation stopped at the first step.');
+      return fmt(bi('Выражение сменилось с {x} на {y}. Теперь в результате точек: {b}{was}.', 'The expression changed from {x} to {y}. The result now has {b} dots{was}.'), { x: String(p0.expr), y: String(p1.expr), b, was: a === null ? '' : t(fmt(bi(', а было {a}', ' where it had {a}'), { a })) });
     }
     if (c.kind === 'param' && c.id === 'moves') return bi('Точка перешла в другую область, поэтому изменился состав множеств A, B и C. Модель вычислила то же выражение заново на новых данных.', 'The dot moved to another region, so the members of A, B and C changed. The model computed the same expression again on the new data.');
-    if (c.kind === 'param' && c.id === 'sets') return Number(p1.sets) === 2 ? bi('Круг C убран: точки, которые лежали только в C, оказались вне кругов, а выражения с C больше не читаются.', 'Circle C is gone: the dots that lay only in C are now outside the circles, and expressions with C no longer read.') : bi('Появился круг C, и часть точек оказалась внутри него.', 'Circle C has appeared, and some dots are now inside it.');
+    if (c.kind === 'param' && c.id === 'sets') return Number(p1.sets) === 2 ? bi('Круг C убран: точки, которые лежали только в C, оказались вне кругов, а выражения с буквой C модель больше не принимает.', 'Circle C is gone: the dots that lay only in C are now outside the circles, and the model no longer accepts expressions with C.') : bi('Появился круг C, и часть точек оказалась внутри него.', 'Circle C has appeared, and some dots are now inside it.');
     return null;
   },
   done: bi('Наберите (A ∪ B)′, затем A′ ∩ B′ и сравните закрашенные области. Потом перенесите любую точку и повторите сравнение.', 'Type (A ∪ B)′, then A′ ∩ B′ and compare the shaded regions. Then move any dot and compare again.'),

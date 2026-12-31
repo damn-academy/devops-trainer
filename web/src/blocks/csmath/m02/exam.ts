@@ -29,18 +29,18 @@ const BEYOND = [
   proofTask(E('beyond-b'), EXAM_6K5.blocks, bi('Простые вида 6k + 5', 'Primes of the form 6k + 5'), bi('В уроках такого доказательства не было. В редакторе «Простые вида 6k + 5» соберите из блоков доказательство того, что простых вида 6k + 5 бесконечно много. Подсказка: произведение чисел вида 6k + 1 снова имеет вид 6k + 1.', 'The lessons had no such proof. In the editor “Primes of the form 6k + 5”, assemble from blocks the proof that there are infinitely many primes of the form 6k + 5. Hint: a product of numbers of the form 6k + 1 is again of the form 6k + 1.'), { weight: 15, beyond: true, pool: 'beyond', concepts: ['csmath.contradiction-proof'] }),
 ];
 
-const COUNTER: ExamTask[] = ['a', 'b'].map((k) => mathTask(E(`counter-${k}`), math(E(`counter-${k}-q`), bi('Утверждение: «для каждого натурального n число {f} простое». Найдите n ≥ 1, при котором оно ложно; проверка подставит его в выражение.', 'Claim: “for every natural n the number {f} is prime”. Find an n ≥ 1 for which it fails; the check will substitute it into the expression.'), primeCounter, { concepts: ['csmath.counterexample'] }), { weight: 25, critical: true, pool: 'counter' }));
+const COUNTER: ExamTask[] = ['a', 'b'].map((k) => mathTask(E(`counter-${k}`), math(E(`counter-${k}-q`), bi('Рассмотрим утверждение «для каждого натурального n число {f} простое». Найдите n ≥ 1, при котором это утверждение ложно. Проверка подставит ваше n в выражение.', 'Consider the claim “for every natural n the number {f} is prime”. Find an n ≥ 1 for which the claim fails. The check will substitute your n into the expression.'), primeCounter, { concepts: ['csmath.counterexample'] }), { weight: 25, critical: true, pool: 'counter' }));
 
 const METHOD: ExamTask[] = [
-  { id: E('method-a'), weight: 15, pool: 'method', kind: 'quiz', item: mcq(E('method-a-q'), bi('Утверждение: «если n² делится на 3, то n делится на 3». Какой способ доказательства подходит лучше всего?', 'Claim: “if n² is divisible by 3, then n is divisible by 3”. Which method of proof fits best?'), options(
-    [bi('Контрапозиция и разбор остатков', 'The contrapositive with remainders'), bi('Да: (3k + 1)² и (3k + 2)² дают остаток 1.', 'Yes: (3k + 1)² and (3k + 2)² leave remainder 1.')],
-    [bi('Контрпример', 'A counterexample'), bi('Утверждение верно, контрпримера нет.', 'The claim is true; there is no counterexample.')],
+  { id: E('method-a'), weight: 15, pool: 'method', kind: 'quiz', item: mcq(E('method-a-q'), bi('Нужно доказать утверждение «если n² делится на 3, то n делится на 3». Какой способ доказательства подходит для этого лучше всего?', 'You need to prove the claim “if n² is divisible by 3, then n is divisible by 3”. Which method of proof fits best?'), options(
+    [bi('Контрапозиция и разбор остатков', 'The contrapositive with remainders'), bi('Верно: контрапозиция утверждает, что если n не делится на 3, то и n² не делится на 3, а квадраты (3k + 1)² и (3k + 2)² при делении на 3 дают остаток 1.', 'Right: the contrapositive says that if n is not divisible by 3, then n² is not either, and the squares (3k + 1)² and (3k + 2)² leave remainder 1 when divided by 3.')],
+    [bi('Контрпример', 'A counterexample'), bi('Утверждение верно, поэтому контрпримера к нему не существует.', 'The claim is true, so there is no counterexample to it.')],
     [bi('Проверка для n от 1 до 100', 'Checking n from 1 to 100'), bi('Проверка конечного числа случаев не доказывает утверждение о всех n.', 'Checking finitely many cases does not prove a claim about all n.')],
   ), { concepts: ['csmath.contrapositive'] }) },
-  { id: E('method-b'), weight: 15, pool: 'method', kind: 'quiz', item: mcq(E('method-b-q'), bi('Утверждение: «каждое натуральное число больше 1 имеет простой делитель». Какой способ доказательства подходит лучше всего?', 'Claim: “every natural number greater than 1 has a prime divisor”. Which method of proof fits best?'), options(
-    [bi('Наименьший контрпример', 'The least counterexample'), bi('Да: у наименьшего числа без простого делителя есть меньший делитель, а у того — простой делитель.', 'Yes: the least number with no prime divisor has a smaller divisor, which has a prime divisor.')],
-    [bi('Контрпример', 'A counterexample'), bi('Утверждение верно.', 'The claim is true.')],
-    [bi('Разбор двух случаев: число чётно или нечётно', 'Two cases: the number is even or odd'), bi('Для нечётных чисел этот разбор ничего не даёт.', 'For odd numbers this split gives nothing.')],
+  { id: E('method-b'), weight: 15, pool: 'method', kind: 'quiz', item: mcq(E('method-b-q'), bi('Нужно доказать утверждение «каждое натуральное число больше 1 имеет простой делитель». Какой способ доказательства подходит для этого лучше всего?', 'You need to prove the claim “every natural number greater than 1 has a prime divisor”. Which method of proof fits best?'), options(
+    [bi('Наименьший контрпример', 'The least counterexample'), bi('Верно: наименьшее число без простого делителя само не простое, поэтому у него есть делитель больше 1 и меньше самого числа. У этого меньшего делителя есть простой делитель, и он же делит исходное число, а это противоречие.', 'Right: the least number with no prime divisor is not prime itself, so it has a divisor greater than 1 and smaller than the number. That smaller divisor has a prime divisor, which also divides the original number, and this is a contradiction.')],
+    [bi('Контрпример', 'A counterexample'), bi('Утверждение верно, поэтому контрпримера к нему не существует.', 'The claim is true, so there is no counterexample to it.')],
+    [bi('Разбор двух случаев: число чётно или нечётно', 'Two cases: the number is even or odd'), bi('Для нечётного числа такой разбор не подсказывает, где искать простой делитель.', 'For an odd number this split gives no clue where to look for a prime divisor.')],
   ), { concepts: ['csmath.well-ordering'] }) },
 ];
 
@@ -49,8 +49,8 @@ export const M02_EXAM: Exam = {
   block: 'csmath',
   title: bi('Экзамен модуля 2', 'Module 2 exam'),
   intro: bi(
-    'В экзамене пять заданий: доказательство от противного шагами, контрпример с проверкой подстановкой, выбор способа доказательства, прямое доказательство из блоков и задание за пределами уроков. Доказательство от противного и контрпример — критические задания: без них экзамен не засчитывается. Доказательства строятся в редакторах над списком заданий. Справочник курса открыт на всё время экзамена.',
-    'The exam has five tasks: a proof by contradiction in steps, a counterexample checked by substitution, choosing a method of proof, a direct proof from blocks and a task beyond the lessons. The proof by contradiction and the counterexample are critical tasks: without them the exam does not count. Proofs are built in the editors above the task list. The course handbook is open for the whole exam.',
+    'В экзамене пять заданий: доказательство от противного шагами, контрпример с проверкой подстановкой, выбор способа доказательства, прямое доказательство из блоков и задание за пределами уроков. Доказательство от противного и контрпример считаются критическими заданиями: без верного решения этих двух заданий экзамен не засчитывается. Доказательства строятся в редакторах над списком заданий. Справочник курса открыт на всё время экзамена.',
+    'The exam has five tasks: a proof by contradiction in steps, a counterexample checked by substitution, choosing a method of proof, a direct proof from blocks and a task beyond the lessons. The proof by contradiction and the counterexample are critical tasks: the exam does not count unless both are solved correctly. Proofs are built in the editors above the task list. The course handbook is open for the whole exam.',
   ),
   minutes: 45,
   pass: 0.7,
@@ -62,8 +62,8 @@ export const M02_EXAM: Exam = {
       id: E('explain-checks'),
       prompt: bi('Коллега проверил утверждение о натуральных числах программой до миллиона и считает его доказанным. Объясните, почему это не доказательство и что нужно, чтобы его опровергнуть.', 'A colleague checked a claim about natural numbers with a program up to a million and considers it proved. Explain why this is not a proof and what is needed to refute it.'),
       keyPoints: [
-        bi('Утверждение «для каждого n» говорит о бесконечном количестве случаев, а проверено конечное.', 'A “for every n” claim speaks about infinitely many cases, and only finitely many were checked.'),
-        bi('Доказательство — рассуждение, верное для всех n сразу.', 'A proof is an argument valid for all n at once.'),
+        bi('Утверждение «для каждого n» говорит о бесконечном количестве случаев, а программа проверила лишь конечное их число.', 'A “for every n” claim speaks about infinitely many cases, and the program checked only finitely many of them.'),
+        bi('Доказательством называют рассуждение, которое верно для всех n сразу.', 'A proof is an argument valid for all n at once.'),
         bi('Для опровержения достаточно одного контрпримера, например 40 для n² + n + 41.', 'One counterexample is enough to refute it, for example 40 for n² + n + 41.'),
       ],
     },

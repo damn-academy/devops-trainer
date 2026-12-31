@@ -76,12 +76,12 @@ export function worldRun(p: Params): Frame<WorldState>[] {
   const f = readFormula(src);
   const w = toWorld(figs);
   const base = { figs, formula: src, sel };
-  if (!f) return [{ id: 'bad', caption: bi('Формулу не удалось прочитать. Пишите кванторы ∀x и ∃y (или Ax и Ey), предикаты — заглавными буквами T, S, C, L, B перед переменными: Sx, Lyx.', 'The formula cannot be read. Write the quantifiers ∀x and ∃y (or Ax and Ey), and the predicates as the capital letters T, S, C, L, B before the variables: Sx, Lyx.'), state: { ...base, ok: false } }];
+  if (!f) return [{ id: 'bad', caption: bi('Формулу не удалось прочитать. Пишите кванторы ∀x и ∃y (или Ax и Ey), а предикаты записывайте заглавными буквами T, S, C, L, B перед переменными: Sx, Lyx.', 'The formula cannot be read. Write the quantifiers ∀x and ∃y (or Ax and Ey), and the predicates as the capital letters T, S, C, L, B before the variables: Sx, Lyx.'), state: { ...base, ok: false } }];
   let value: boolean;
   try {
     value = evalFO(f, w);
   } catch {
-    return [{ id: 'bad', caption: bi('В формуле осталась переменная без квантора или предикат, которого в этом мире нет. Здесь есть только T, S и C с одной переменной и L и B с двумя.', 'The formula has a variable without a quantifier or a predicate this world does not have. There are only T, S and C with one variable and L and B with two.'), state: { ...base, ok: false } }];
+    return [{ id: 'bad', caption: bi('В формуле осталась переменная без квантора или предикат, которого в этом мире нет. В этом мире есть только предикаты T, S и C с одной переменной и предикаты L и B с двумя переменными.', 'The formula has a variable without a quantifier, or a predicate this world does not have. This world has only the predicates T, S and C with one variable and the predicates L and B with two.'), state: { ...base, ok: false } }];
   }
   const frames: Frame<WorldState>[] = [];
   const outer: Formula = f.k === 'not' ? f.a : f;
@@ -100,7 +100,7 @@ export function worldRun(p: Params): Frame<WorldState>[] {
             name: t(figName(figs[i])),
             body: show(body),
             res: t(held ? bi('истинна', 'true') : bi('ложна', 'false')),
-            tail: t(mark === i ? (outer.k === 'all' ? bi(' Это фигура, на которой формула «для всех» ломается: одной такой достаточно, чтобы она стала ложной.', ' This is the figure on which the “for all” formula breaks: one such figure is enough to make it false.') : bi(' Это свидетель: одной такой фигуры достаточно, чтобы формула «существует» стала истинной.', ' This is a witness: one such figure is enough to make the “there exists” formula true.')) : bi('', '')),
+            tail: t(mark === i ? (outer.k === 'all' ? bi(' На этой фигуре тело формулы «для всех» не выполняется, а одной такой фигуры достаточно, чтобы вся формула стала ложной.', ' The body of the “for all” formula fails on this figure, and one such figure is enough to make the whole formula false.') : bi(' Эта фигура служит свидетелем: одной такой фигуры достаточно, чтобы формула «существует» стала истинной.', ' This figure is a witness: one such figure is enough to make the “there exists” formula true.')) : bi('', '')),
           },
         ),
         focus: `fig-${figs[i].id}`,
@@ -110,14 +110,14 @@ export function worldRun(p: Params): Frame<WorldState>[] {
     frames.push({
       id: 'verdict',
       caption: fmt(
-        bi('Итог: формула {f} в этом мире {v}. {why}', 'The verdict: the formula {f} is {v} in this world. {why}'),
+        bi('В итоге формула {f} в этом мире {v}. {why}', 'In the end, the formula {f} is {v} in this world. {why}'),
         {
           f: show(f),
           v: t(value ? bi('истинна', 'true') : bi('ложна', 'false')),
           why: t(
             outer.k === 'all'
-              ? mark === undefined ? bi('Тело формулы выполнено на каждой фигуре.', 'The body holds on every figure.') : fmt(bi('Тело ломается на фигуре {m}.', 'The body breaks on the figure {m}.'), { m: figs[mark].id })
-              : mark === undefined ? bi('Ни одна фигура не подошла.', 'No figure fits.') : fmt(bi('Свидетель — фигура {m}.', 'The witness is the figure {m}.'), { m: figs[mark].id }),
+              ? mark === undefined ? bi('Тело формулы выполнено на каждой фигуре.', 'The body of the formula holds on every figure.') : fmt(bi('Тело формулы не выполняется на фигуре {m}.', 'The body of the formula fails on the figure {m}.'), { m: figs[mark].id })
+              : mark === undefined ? bi('Тело формулы не выполнено ни на одной фигуре.', 'The body of the formula holds on no figure.') : fmt(bi('Свидетелем служит фигура {m}.', 'The witness is the figure {m}.'), { m: figs[mark].id }),
           ) + (f.k === 'not' ? t(bi(' Перед квантором стоит отрицание, поэтому значение всей формулы обратное.', ' A negation stands before the quantifier, so the value of the whole formula is the opposite.')) : ''),
         },
       ),
@@ -141,13 +141,13 @@ export const worldScene: Scene<WorldState> = {
   id: 'csmath.m01.world',
   title: bi('Мир фигур', 'A world of figures'),
   summary: bi(
-    'Доска 8 × 8 с шестью фигурами: треугольниками, квадратами и кругами трёх размеров. Формула с кванторами говорит об этом мире через предикаты T, S, C (фигура — треугольник, квадрат, круг), L (x левее y) и B (x крупнее y). Модель проверяет формулу фигура за фигурой и отмечает свидетеля для ∃ и фигуру, на которой ломается ∀. Фигуры можно двигать и менять, а формулу — выбрать из списка или написать свою.',
-    'An 8 × 8 board with six figures: triangles, squares and circles of three sizes. A formula with quantifiers speaks about this world through the predicates T, S, C (the figure is a triangle, a square, a circle), L (x is left of y) and B (x is bigger than y). The model checks the formula figure by figure and marks the witness of ∃ and the figure on which ∀ breaks. You can move and change the figures, and choose a formula from the list or write your own.',
+    'Доска 8 × 8 с шестью фигурами: треугольниками, квадратами и кругами трёх размеров. Формула с кванторами говорит об этом мире через предикаты T, S, C (фигура — треугольник, квадрат, круг), L (x левее y) и B (x крупнее y). Модель проверяет формулу фигура за фигурой и отмечает свидетеля формулы с ∃ или фигуру, на которой не выполняется тело формулы с ∀. Фигуры можно двигать и менять, а формулу можно выбрать из списка или написать свою.',
+    'An 8 × 8 board with six figures: triangles, squares and circles of three sizes. A formula with quantifiers speaks about this world through the predicates T, S, C (the figure is a triangle, a square, a circle), L (x is left of y) and B (x is bigger than y). The model checks the formula figure by figure and marks the witness of a formula with ∃ or the figure on which the body of a formula with ∀ fails. You can move and change the figures, and choose a formula from the list or write your own.',
   ),
   legend: [
     { cls: 'sw-warn', text: bi('фигура, которую модель проверяет на этом шаге', 'the figure the model checks at this step') },
     { cls: 'sw-ok', text: bi('свидетель формулы «существует»', 'the witness of a “there exists” formula') },
-    { cls: 'sw-err', text: bi('фигура, на которой ломается формула «для всех»', 'the figure on which a “for all” formula breaks') },
+    { cls: 'sw-err', text: bi('фигура, на которой не выполняется тело формулы «для всех»', 'the figure on which the body of a “for all” formula fails') },
   ],
   knobs: [
     { id: 'formula', label: bi('Формула', 'Formula'), kind: 'choice', default: 'f1', group: bi('Что проверяем', 'What we check'), options: [...FORMULAS.map((x) => ({ id: x.id, label: bi(`${x.f}: ${x.read.ru}`, `${x.f}: ${x.read.en}`) })), { id: 'own', label: bi('Своя формула (поле под доской)', 'My own formula (the field under the board)') }] },
@@ -170,18 +170,18 @@ export const worldScene: Scene<WorldState> = {
       prompt: bi('В исходном мире формула «для каждого квадрата найдётся круг левее него» истинна. Будет ли истинна формула «есть круг, который левее всех квадратов»?', 'In the original world the formula “for every square there is a circle to its left” is true. Will the formula “there is a circle that is left of all the squares” be true?'),
       options: [
         { id: 'yes', text: bi('Да, в этом мире будет', 'Yes, in this world it will') },
-        { id: 'no', text: bi('Нет', 'No') },
+        { id: 'no', text: bi('Нет, не будет', 'No, it will not') },
         { id: 'same', text: bi('Это одна и та же формула, поэтому значение всегда совпадёт', 'It is the same formula, so the value always matches') },
       ],
       trigger: (c, p) => c.kind === 'param' && c.id === 'formula' && c.value === 'f2' && String(p.world || DEFAULT_WORLD) === DEFAULT_WORLD,
       resolve: (f) => (f[f.length - 1].state.value ? 'yes' : 'no'),
-      why: bi('Здесь круг b стоит левее обоих квадратов, поэтому вторая формула тоже истинна. Но это совпадение этого мира, а не одна и та же формула: в первой круг для каждого квадрата свой, во второй он один на всех. Передвиньте круг b правее квадрата a, и вторая формула станет ложной, а первая может остаться истинной.', 'Here the circle b stands left of both squares, so the second formula is true too. But this is a coincidence of this world, not one formula: in the first each square has a circle of its own, in the second one circle serves all. Move the circle b to the right of the square a, and the second formula becomes false while the first may stay true.'),
+      why: bi('Здесь круг b стоит левее обоих квадратов, поэтому вторая формула тоже истинна. Но значения совпали только в этом мире, а сами формулы разные: в первой формуле у каждого квадрата может быть свой круг, а во второй один круг должен стоять левее всех квадратов сразу. Передвиньте круг b правее квадрата a, и вторая формула станет ложной, а первая может остаться истинной.', 'Here the circle b stands left of both squares, so the second formula is true too. But the values match only in this world, and the formulas themselves differ: in the first formula each square may have a circle of its own, while in the second one circle must stand left of all the squares at once. Move the circle b to the right of the square a, and the second formula becomes false while the first may stay true.'),
     },
   ],
   cards: {
-    board: { title: bi('Доска', 'The board'), what: bi('Поле 8 × 8. Предикат L сравнивает только столбцы: x левее y, если столбец x меньше столбца y.', 'An 8 × 8 field. The predicate L compares only columns: x is left of y if the column of x is smaller than that of y.'), who: bi('Фигуры двигаете вы кнопками «Фигуру влево» и другими.', 'You move the figures with the Figure left buttons and the others.'), whoLabel: bi('Кто меняет', 'Who changes it') },
-    verdict: { title: bi('Значение формулы', 'The value of the formula'), what: bi('Истинна формула в этом мире или ложна. Формула с ∀ истинна, если её тело выполнено на каждой фигуре, а формула с ∃ — если хотя бы на одной.', 'Whether the formula is true or false in this world. A formula with ∀ is true if its body holds on every figure, and a formula with ∃ if it holds on at least one.'), who: bi('Его вычисляет модель.', 'The model computes it.'), whoLabel: bi('Кто вычисляет', 'Who computes it') },
-    ...Object.fromEntries('abcdef'.split('').map((id) => [`fig-${id}`, { title: bi(`Фигура ${id}`, `Figure ${id}`), what: bi('Предмет мира. У него есть форма (T, S или C), размер от 1 до 3 и клетка на доске; формулы говорят только об этих свойствах.', 'An object of the world. It has a shape (T, S or C), a size from 1 to 3 and a square on the board; formulas speak only about these properties.'), who: bi('Её меняете вы: выберите её ручкой «Фигура, которую меняем».', 'You change it: pick it with the knob The figure to change.'), whoLabel: bi('Кто меняет', 'Who changes it') }])),
+    board: { title: bi('Доска', 'The board'), what: bi('Доска состоит из 8 × 8 клеток. Предикат L сравнивает только столбцы: фигура x левее фигуры y, если столбец фигуры x стоит левее столбца фигуры y.', 'The board has 8 × 8 squares. The predicate L compares only columns: figure x is left of figure y if the column of x is to the left of the column of y.'), who: bi('Фигуры двигаете вы кнопками «Фигуру влево» и другими.', 'You move the figures with the Figure left buttons and the others.'), whoLabel: bi('Кто меняет', 'Who changes it') },
+    verdict: { title: bi('Значение формулы', 'The value of the formula'), what: bi('Здесь показано, истинна формула в этом мире или ложна. Формула с ∀ истинна, если её тело выполнено на каждой фигуре, а формула с ∃ истинна, если её тело выполнено хотя бы на одной фигуре.', 'This shows whether the formula is true or false in this world. A formula with ∀ is true if its body holds on every figure, and a formula with ∃ is true if its body holds on at least one.'), who: bi('Значение формулы вычисляет модель.', 'The model computes the value of the formula.'), whoLabel: bi('Кто вычисляет', 'Who computes it') },
+    ...Object.fromEntries('abcdef'.split('').map((id) => [`fig-${id}`, { title: bi(`Фигура ${id}`, `Figure ${id}`), what: bi('Фигура служит одним из предметов мира, о котором говорят формулы. У неё есть форма (T, S или C), размер от 1 до 3 и клетка на доске, и формулы говорят только об этих свойствах.', 'The figure is one of the objects of the world the formulas speak about. It has a shape (T, S or C), a size from 1 to 3 and a square on the board, and formulas speak only about these properties.'), who: bi('Фигуру меняете вы: выберите её ручкой «Фигура, которую меняем» и нажимайте кнопки «Фигуру влево», «Сменить форму» и другие.', 'You change the figure: pick it with the knob The figure to change and press the Figure left, Change the shape and other buttons.'), whoLabel: bi('Кто меняет', 'Who changes it') }])),
   },
   size: (n) => (n ? { w: 380, h: 470 } : { w: 860, h: 380 }),
   run: (p) => worldRun(p),
@@ -213,7 +213,7 @@ export const worldScene: Scene<WorldState> = {
     return h('div.dx-cmds', {},
       h('label', {}, t(bi('Своя формула: ', 'Your own formula: ')), input),
       h('button.btn', { type: 'button', onclick: go }, t(bi('Проверить в этом мире', 'Check in this world'))),
-      h('p.small', {}, t(bi('Пишите ∀x и ∃y или Ax и Ey, «и» как &, «или» как |, «не» как ~, «если…, то» как ->. Переменные — буквы от s до z.', 'Write ∀x and ∃y or Ax and Ey, “and” as &, “or” as |, “not” as ~, “if … then” as ->. Variables are the letters s to z.'))),
+      h('p.small', {}, t(bi('Пишите ∀x и ∃y или Ax и Ey, «и» как &, «или» как |, «не» как ~, «если…, то» как ->. Переменные обозначайте буквами от s до z.', 'Write ∀x and ∃y or Ax and Ey, “and” as &, “or” as |, “not” as ~, “if … then” as ->. Use the letters s to z for variables.'))),
     );
   },
   delta(_prev, next, c) {

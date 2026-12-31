@@ -103,7 +103,7 @@ const countConnectives = (f: Formula, k: Formula['k']): number => {
 const M = {
   read: bi('Формулу не удалось прочитать. Пишите буквы переменных заглавными, «не» как ~ или ¬, «и» как & или ∧, «или» как | или ∨, «если…, то» как -> или →, а скобки ставьте там, где порядок действий не очевиден.', 'The formula cannot be read. Write the variables as capital letters, “not” as ~ or ¬, “and” as & or ∧, “or” as | or ∨, “if … then” as -> or →, and put brackets wherever the order of operations is not obvious.'),
   vars: (v: string[]) => bi(`В формуле должны быть только переменные ${v.join(', ')}.`, `The formula may use only the variables ${v.join(', ')}.`),
-  differ: (row: string, yours: boolean) => bi(`Формулы расходятся на строке ${row}: ваша формула там ${yours ? 'истинна' : 'ложна'}, а нужная ${yours ? 'ложна' : 'истинна'}.`, `The formulas differ on the row ${row}: your formula is ${yours ? 'true' : 'false'} there and the required one is ${yours ? 'false' : 'true'}.`),
+  differ: (row: string, yours: boolean) => bi(`Формулы расходятся на строке ${row}: ваша формула там ${yours ? 'истинна' : 'ложна'}, а нужная формула ${yours ? 'ложна' : 'истинна'}.`, `The formulas differ on the row ${row}: your formula is ${yours ? 'true' : 'false'} there and the required one is ${yours ? 'false' : 'true'}.`),
 };
 
 const rowText = (r: Assign, vars: string[]) => vars.map((v) => `${v} = ${r[v] ? 1 : 0}`).join(', ');
@@ -264,11 +264,11 @@ export function negationInside(f: Formula): boolean {
 }
 
 const FM = {
-  read: bi('Формулу не удалось прочитать. Кванторы пишутся как ∀x и ∃y (или Ax и Ey), переменные — строчные буквы от s до z, предикаты — заглавные буквы перед своими переменными: Px, Rxy.', 'The formula cannot be read. Quantifiers are written ∀x and ∃y (or Ax and Ey), variables are the lowercase letters s to z, predicates are capital letters before their variables: Px, Rxy.'),
+  read: bi('Формулу не удалось прочитать. Кванторы пишутся как ∀x и ∃y (или Ax и Ey), переменные обозначаются строчными буквами от s до z, а предикаты записываются заглавными буквами перед своими переменными: Px, Rxy.', 'The formula cannot be read. Quantifiers are written ∀x and ∃y (or Ax and Ey), variables are the lowercase letters s to z, and predicates are capital letters before their variables: Px, Rxy.'),
   free: bi('В формуле осталась переменная, которую не связывает ни один квантор, и формула перестала быть высказыванием.', 'A variable in the formula is not bound by any quantifier, so the formula is no longer a proposition.'),
   preds: (p: string[]) => bi(`Пользуйтесь только предикатами ${p.join(', ')} из условия.`, `Use only the predicates ${p.join(', ')} from the task.`),
-  inside: bi('Формула равносильна нужной, но отрицание ещё стоит перед квантором или скобкой. Пронесите его внутрь до самих предикатов.', 'The formula is equivalent to the required one, but a negation still stands before a quantifier or a bracket. Carry it inside, down to the predicates themselves.'),
-  differ: (w: Bi, yours: boolean) => bi(`Вот мир, где ваша формула и нужная расходятся: ${w.ru}. В нём ваша формула ${yours ? 'истинна' : 'ложна'}, а нужная ${yours ? 'ложна' : 'истинна'}.`, `Here is a world where your formula and the required one differ: ${w.en}. In it your formula is ${yours ? 'true' : 'false'} and the required one is ${yours ? 'false' : 'true'}.`),
+  inside: bi('Ваша формула равносильна нужной формуле, но отрицание ещё стоит перед квантором или скобкой. Пронесите его внутрь до самих предикатов.', 'Your formula is equivalent to the required one, but a negation still stands before a quantifier or a bracket. Carry it inside, down to the predicates themselves.'),
+  differ: (w: Bi, yours: boolean) => bi(`Вот мир, в котором ваша формула расходится с нужной формулой: ${w.ru}. В этом мире ваша формула ${yours ? 'истинна' : 'ложна'}, а нужная формула ${yours ? 'ложна' : 'истинна'}.`, `Here is a world where your formula and the required one differ: ${w.en}. In it your formula is ${yours ? 'true' : 'false'} and the required one is ${yours ? 'false' : 'true'}.`),
 };
 
 /** A first-order sentence equivalent to `ref`, optionally with the negation carried down to the atoms. */

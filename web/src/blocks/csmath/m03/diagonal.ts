@@ -41,7 +41,7 @@ export function diagonalRun(p: Params): Frame<DS>[] {
       id: 'list',
       caption: added
         ? fmt(bi('В начало списка поставлена строка, которую диагональ построила в прошлый раз (добавлено строк: {n}). Теперь она первая, а все остальные строки сдвинулись на одну вниз. Диагональ придётся строить заново по новому списку.', 'The string the diagonal built last time is now at the head of the list (strings added: {n}). It is first, and all the other rows moved one place down. The diagonal has to be built again from the new list.'), { n: added })
-        : bi('Каждая строка таблицы — бесконечная последовательность нулей и единиц, видны первые 12 разрядов. Допустим, кто-то утверждает, что в этом списке, который продолжается вниз без конца, есть все такие последовательности: строка 1, строка 2, строка 3 и так далее.', 'Each row of the table is an endless sequence of zeros and ones, and the first 12 places are visible. Suppose someone claims that this list, which goes on downwards without end, contains every such sequence: row 1, row 2, row 3 and so on.'),
+        : bi('Каждая строка таблицы изображает бесконечную последовательность нулей и единиц, и на схеме видны первые 12 разрядов. Допустим, кто-то утверждает, что в этом списке, который продолжается вниз без конца, есть все такие последовательности: строка 1, строка 2, строка 3 и так далее.', 'Each row of the table is an endless sequence of zeros and ones, and the first 12 places are visible. Suppose someone claims that this list, which goes on downwards without end, contains every such sequence: row 1, row 2, row 3 and so on.'),
       focus: 'table',
       state: base,
     },
@@ -50,14 +50,14 @@ export function diagonalRun(p: Params): Frame<DS>[] {
     const bit = rows[k - 1][k - 1];
     frames.push({
       id: `flip-${k}`,
-      caption: fmt(bi('Строка {k}, разряд {k}: там стоит {b}. В разряд {k} новой строки модель пишет противоположную цифру {c}, поэтому новая строка уже точно не совпадает со строкой {k}.', 'Row {k}, place {k}: it holds {b}. In place {k} of the new string the model writes the opposite digit {c}, so the new string can no longer equal row {k}.'), { k, b: bit, c: bit === '1' ? '0' : '1' }),
+      caption: fmt(bi('В строке {k} разряд {k} содержит цифру {b}. В разряд {k} новой строки модель пишет противоположную цифру {c}, поэтому новая строка заведомо не совпадает со строкой {k}.', 'In row {k}, place {k} holds {b}. In place {k} of the new string the model writes the opposite digit {c}, so the new string can no longer equal row {k}.'), { k, b: bit, c: bit === '1' ? '0' : '1' }),
       focus: 'diag',
       state: { ...base, k, built: full.slice(0, k) },
     });
   }
   frames.push({
     id: 'compare',
-    caption: bi('Новая строка готова, и её разряды можно продолжать вниз по диагонали сколько угодно. С каждой строкой списка она расходится хотя бы в одном месте: с k-й строкой — в k-м разряде, он выделен красным. Значит, этой строки в списке нет, хотя список обещал все. Так устроен диагональный аргумент: какой бы список ни дали, по нему строится строка вне списка.', 'The new string is ready, and its places can be continued down the diagonal as far as you like. It differs from every row of the list in at least one place: from row k in place k, shown in red. So this string is not in the list, although the list promised all of them. This is how the diagonal argument works: whatever list you are given, it yields a string outside the list.'),
+    caption: bi('Новая строка готова, и её разряды можно продолжать вниз по диагонали сколько угодно. С каждой строкой списка она расходится хотя бы в одном месте: с k-й строкой она расходится в k-м разряде, и этот разряд выделен красным. Значит, новой строки в списке нет, хотя список обещал содержать все строки. Так устроен диагональный аргумент: какой бы список ни дали, по нему строится строка вне списка.', 'The new string is ready, and its places can be continued down the diagonal as far as you like. It differs from every row of the list in at least one place: from row k in place k, shown in red. So this string is not in the list, although the list promised to contain every string. This is how the diagonal argument works: whatever list you are given, it yields a string outside the list.'),
     focus: 'new',
     state: { ...base, k: SIZE, built: full, compare: true },
   });
@@ -68,8 +68,8 @@ export const diagonalScene: Scene<DS> = {
   id: 'csmath.m03.diagonal',
   title: bi('Диагональ Кантора', 'Cantor’s diagonal'),
   summary: bi(
-    'Таблица бесконечных строк из нулей и единиц, видно 12 строк по 12 разрядов, и будто бы в ней перечислены все такие строки. Модель идёт по диагонали, где номер строки совпадает с номером разряда, и переворачивает каждую цифру: так собирается новая строка под таблицей. Жёлтые клетки — диагональ, зелёные — разряды новой строки, красные — место, где новая строка расходится со строкой списка.',
-    'A table of endless strings of zeros and ones, 12 rows of 12 places visible, as if it listed every such string. The model walks down the diagonal, where the row number equals the place number, and turns each digit over: this builds a new string under the table. Yellow cells are the diagonal, green ones the places of the new string, red ones the place where the new string differs from a row of the list.',
+    'Таблица содержит бесконечные строки из нулей и единиц, на схеме видно 12 строк по 12 разрядов, и будто бы в таблице перечислены все такие строки. Модель идёт по диагонали, где номер строки совпадает с номером разряда, и переворачивает каждую цифру: так собирается новая строка под таблицей. Жёлтые клетки образуют диагональ, зелёные клетки содержат разряды новой строки, а красные отмечают место, где новая строка расходится со строкой списка.',
+    'The table holds endless strings of zeros and ones, 12 rows of 12 places are visible, and the table supposedly lists every such string. The model walks down the diagonal, where the row number equals the place number, and turns each digit over: this builds a new string under the table. Yellow cells form the diagonal, green cells hold the places of the new string, and red cells mark the place where the new string differs from a row of the list.',
   ),
   legend: [
     { cls: 'sw-m3-diag', text: bi('диагональ: разряд k строки k', 'the diagonal: place k of row k') },
@@ -115,13 +115,13 @@ export const diagonalScene: Scene<DS> = {
         const last = f[f.length - 1].state;
         return firstDifference(last.rows, last.built).every((d) => d >= 0) ? 'no' : 'yes';
       },
-      why: bi('Рассуждение не зависит от того, какой список дан: по любому списку диагональ строит строку, которая отличается от k-й строки в k-м разряде. Добавленная строка стала первой, и новая диагональ отличается уже от неё в первом разряде.', 'The argument does not depend on which list is given: from any list the diagonal builds a string that differs from row k in place k. The added string became the first row, and the new diagonal differs from it in place 1.'),
+      why: bi('Рассуждение не зависит от того, какой список дан: по любому списку диагональ строит строку, которая отличается от k-й строки в k-м разряде. Добавленная строка стала первой, и новая диагональная строка отличается уже от неё в первом разряде.', 'The argument does not depend on which list is given: from any list the diagonal builds a string that differs from row k in place k. The added string became the first row, and the new diagonal differs from it in place 1.'),
     },
   ],
   cards: {
-    table: { title: bi('Список строк', 'The list of strings'), what: bi('Предполагаемая нумерация всех бесконечных строк из нулей и единиц: строка 1, строка 2 и так далее. Если бы такая нумерация существовала, множество строк было бы счётным.', 'A supposed numbering of all endless strings of zeros and ones: row 1, row 2 and so on. If such a numbering existed, the set of strings would be countable.'), who: bi('Список предъявляет тот, кто утверждает, что занумеровал все строки; ручка «Какой список нам предъявили» меняет его.', 'The person who claims to have numbered all strings presents the list; the knob “Which list we were shown” changes it.') },
-    diag: { title: bi('Диагональ', 'The diagonal'), what: bi('Клетки, где номер строки совпадает с номером разряда. Из каждой строки диагональ берёт ровно одну цифру, и поэтому новая строка спорит с каждой строкой списка.', 'The cells where the row number equals the place number. The diagonal takes exactly one digit from each row, which is why the new string disagrees with every row of the list.'), who: bi('Диагональ проходит модель, по шагу на строку.', 'The model walks the diagonal, one step per row.') },
-    new: { title: bi('Новая строка', 'The new string'), what: bi('Строка, у которой k-я цифра противоположна k-й цифре строки k. Она отличается от каждой строки списка, поэтому её в списке нет.', 'The string whose k-th digit is the opposite of the k-th digit of row k. It differs from every row of the list, so it is not in the list.'), who: bi('Строку собирает модель из перевёрнутых цифр диагонали.', 'The model assembles it from the turned-over digits of the diagonal.') },
+    table: { title: bi('Список строк', 'The list of strings'), what: bi('Таблица изображает предполагаемую нумерацию всех бесконечных строк из нулей и единиц: строка 1, строка 2 и так далее. Если бы такая нумерация существовала, множество строк было бы счётным.', 'A supposed numbering of all endless strings of zeros and ones: row 1, row 2 and so on. If such a numbering existed, the set of strings would be countable.'), who: bi('Список предъявляет тот, кто утверждает, что занумеровал все строки; ручка «Какой список нам предъявили» меняет его.', 'The person who claims to have numbered all strings presents the list; the knob “Which list we were shown” changes it.') },
+    diag: { title: bi('Диагональ', 'The diagonal'), what: bi('Диагональ состоит из клеток, где номер строки совпадает с номером разряда. Из каждой строки диагональ берёт ровно одну цифру, и поэтому новая строка расходится с каждой строкой списка.', 'The cells where the row number equals the place number. The diagonal takes exactly one digit from each row, which is why the new string disagrees with every row of the list.'), who: bi('Диагональ проходит модель, по шагу на строку.', 'The model walks the diagonal, one step per row.') },
+    new: { title: bi('Новая строка', 'The new string'), what: bi('У новой строки k-я цифра противоположна k-й цифре строки k, поэтому новая строка отличается от каждой строки списка и в списке её нет.', 'The string whose k-th digit is the opposite of the k-th digit of row k. It differs from every row of the list, so it is not in the list.'), who: bi('Строку собирает модель из перевёрнутых цифр диагонали.', 'The model assembles it from the turned-over digits of the diagonal.') },
   },
   size: (n) => (n ? { w: 380, h: 470 } : { w: 860, h: 470 }),
   run: (p) => diagonalRun(p),
@@ -167,7 +167,7 @@ export const diagonalScene: Scene<DS> = {
     }
   },
   delta(_prev, next, c) {
-    if (c.kind === 'action') return fmt(bi('Строка встала первой, список сдвинулся вниз, и диагональ проходит по другим клеткам. Новая диагональная строка — {s}…, и её снова нет в списке.', 'The string became the first row, the list moved down, and the diagonal runs through other cells. The new diagonal string is {s}…, and again it is not in the list.'), { s: next[next.length - 1].state.built });
+    if (c.kind === 'action') return fmt(bi('Строка встала первой, список сдвинулся вниз, и диагональ проходит по другим клеткам. Новая диагональная строка начинается с {s}…, и её снова нет в списке.', 'The string became the first row, the list moved down, and the diagonal runs through other cells. The new diagonal string starts with {s}…, and again it is not in the list.'), { s: next[next.length - 1].state.built });
     if (c.kind === 'param' && c.id === 'list') return bi('Нам предъявили другой список, и диагональ построила по нему другую строку, которой в этом списке тоже нет.', 'We were shown another list, and the diagonal built another string from it, which is not in this list either.');
     return null;
   },

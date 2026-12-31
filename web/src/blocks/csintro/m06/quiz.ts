@@ -19,7 +19,7 @@ export const FARE_PREDICT = predict(
       '0\n30\n45',
       ['30\n30\n60', bi('Строка `def` только создаёт функцию, а при каждом вызове Python заново проверяет условия для нового возраста: для пятилетнего пассажира первое условие верно, и функция сразу возвращает 0.', 'The `def` line only creates the function, and at every call Python checks the conditions again for the new age: for a five-year-old the first condition holds, and the function returns 0 at once.')],
       ['0\n30\n15\n30', bi('Вызовы `fare(70)` и `fare(30)` стоят в одном выражении: сначала каждый заменяется своим значением, 15 и 30, а затем `print` печатает их сумму одной строкой.', 'The calls `fare(70)` and `fare(30)` are in one expression: first each is replaced by its value, 15 and 30, and then `print` prints their sum on one line.')],
-      ['Ничего: функцию определили, но не напечатали', bi('Определение функции действительно ничего не печатает, но три строки с `print` внизу вызывают её и печатают результаты.', 'Defining the function indeed prints nothing, but the three `print` lines at the bottom call it and print the results.')],
+      ['Ничего: функцию определили, но не напечатали', bi('Само определение функции ничего не печатает, но три строки с `print` внизу вызывают её и печатают результаты.', 'Defining the function indeed prints nothing, but the three `print` lines at the bottom call it and print the results.')],
     ),
     explain: bi('Каждый вызов `fare(...)` выполняет тело функции с новым значением `age`, и инструкция `return` подставляет результат на место вызова. Поэтому `fare(70) + fare(30)` превращается в `15 + 30`.', 'Each call `fare(...)` runs the body of the function with a new value of `age`, and the `return` statement puts the result in place of the call. So `fare(70) + fare(30)` becomes `15 + 30`.'),
     concepts: ['csintro.function', 'csintro.return-value'],
@@ -44,7 +44,7 @@ export const PRINT_NONE = predict(
   {
     options: options(
       '8\nNone',
-      ['8\n8', bi('Функция печатает 8, но ничего не возвращает: в ней нет `return`, поэтому вызов даёт `None`, и именно это значение получает `y`.', 'The function prints 8 but returns nothing: it has no `return`, so the call gives `None`, and that is the value `y` gets.')],
+      ['8\n8', bi('Функция печатает 8, но ничего не возвращает: в ней нет `return`, поэтому вызов даёт `None`, и это значение получает `y`.', 'The function prints 8 but returns nothing: it has no `return`, so the call gives `None`, and that is the value `y` gets.')],
       ['8', bi('Вторая строка `print(y)` тоже печатает: значение `y` равно `None`, и Python выводит это слово.', 'The second line `print(y)` prints too: the value of `y` is `None`, and Python prints that word.')],
       ['None\n8', bi('Сначала выполняется вызов `double(4)`, и печать внутри функции происходит в этот момент, то есть раньше, чем `print(y)`.', 'The call `double(4)` runs first, and the printing inside the function happens at that moment, before `print(y)`.')],
     ),
@@ -81,7 +81,7 @@ export const SHADOW_PREDICT = predict(
       ['101\n100', bi('Присваивание внутри функции создаёт локальную переменную, поэтому глобальное `x` после вызовов остаётся равным 10.', 'An assignment inside a function makes a local variable, so the global `x` stays 10 after the calls.')],
       ['110\n10', bi('В `a` имя `x` означает локальное `x`, равное 1, а не глобальное: Python ищет имя сначала в кадре функции.', 'In `a` the name `x` means the local `x`, equal to 1, not the global one: Python looks for a name in the function’s frame first.')],
     ),
-    explain: bi('Три `x` — три разных имени в трёх кадрах: глобальном, кадре `a` и кадре `b`. Функция видит своё имя, а глобальное остаётся нетронутым.', 'The three `x` are three different names in three frames: the global frame, the frame of `a` and the frame of `b`. A function sees its own name, and the global one stays untouched.'),
+    explain: bi('Три `x` в этой программе — это три разных имени в трёх кадрах: глобальном, кадре `a` и кадре `b`. Каждая функция видит своё имя, а глобальное имя остаётся нетронутым.', 'The three `x` are three different names in three frames: the global frame, the frame of `a` and the frame of `b`. A function sees its own name, and the global one stays untouched.'),
     concepts: ['csintro.local-scope', 'csintro.stack-frame'],
   },
 );
@@ -160,7 +160,7 @@ export const STACK_LABEL_EXAM = frameLabel(
     { id: 'minutes', text: bi('кадр minutes: h = 8, m = 15', 'frame of minutes: h = 8, m = 15') },
     { id: 'between', text: bi('кадр between: h1 = 7, m1 = 50, h2 = 8, m2 = 15, start = 470', 'frame of between: h1 = 7, m1 = 50, h2 = 8, m2 = 15, start = 470') },
     { id: 'global', text: bi('глобальный кадр: minutes и between, имени d ещё нет', 'global frame: minutes and between, no name d yet') },
-    { id: 'first', text: bi('кадр minutes: h = 7, m = 50', 'frame of minutes: h = 7, m = 50'), why: bi('Это кадр первого вызова `minutes`: он исчез, когда вызов вернул 470, и для второго вызова создан новый кадр.', 'This is the frame of the first call of `minutes`: it disappeared when the call returned 470, and a new frame was made for the second call.') },
+    { id: 'first', text: bi('кадр minutes: h = 7, m = 50', 'frame of minutes: h = 7, m = 50'), why: bi('Такой кадр был у первого вызова `minutes`, и он исчез, когда вызов вернул 470, и для второго вызова создан новый кадр.', 'This is the frame of the first call of `minutes`: it disappeared when the call returned 470, and a new frame was made for the second call.') },
     { id: 'end', text: bi('кадр between: start = 470, end = 495', 'frame of between: start = 470, end = 495'), why: bi('Имя `end` появится в кадре `between` только после того, как второй вызов `minutes` вернёт значение.', 'The name `end` appears in the frame of `between` only after the second call of `minutes` returns a value.') },
   ],
 );
@@ -199,7 +199,7 @@ export const PARSONS: OrderItem = {
     { id: 'none', text: bi('`return None` — внутри `if`', '`return None` — inside `if`') },
     { id: 'ret', text: bi('`return t`', '`return t`') },
   ],
-  explain: bi('Сначала функция начинает с первого трамвая, затем шагает по расписанию, пока не дойдёт до времени `now`, и только после цикла проверяет, не вышла ли за последний рейс.', 'First the function starts from the first tram, then steps through the timetable until it reaches `now`, and only after the loop checks whether it has gone past the last tram.'),
+  explain: bi('Функция начинает с первого трамвая, затем перебирает рейсы по расписанию, пока не дойдёт до времени `now`, и только после цикла проверяет, не вышла ли она за последний рейс.', 'First the function starts from the first tram, then steps through the timetable until it reaches `now`, and only after the loop checks whether it has gone past the last tram.'),
   concepts: ['csintro.function', 'csintro.while-loop'],
 };
 
@@ -208,7 +208,7 @@ export const ABSTRACTION_MCQ = mcq(
   bi('Коллега пишет программу табло и хочет вызвать вашу функцию `clock(t)`. Что ему нужно знать, чтобы ею пользоваться?', 'A colleague is writing the program of a station screen and wants to call your function `clock(t)`. What does he need to know to use it?'),
   options(
     bi('Что функция получает минуты от полуночи и возвращает запись вида 7:05', 'That the function takes minutes since midnight and returns text like 7:05'),
-    [bi('Как устроено тело функции: где деление и где остаток', 'How the body of the function is built: where the division and the remainder are'), bi('Чтобы пользоваться функцией, достаточно знать, что она делает: это и описывает строка документации. Тело можно переписать, и программа коллеги этого не заметит.', 'To use a function, it is enough to know what it does: that is what the docstring describes. The body can be rewritten, and the colleague’s program will not notice.')],
+    [bi('Как устроено тело функции: где деление и где остаток', 'How the body of the function is built: where the division and the remainder are'), bi('Чтобы пользоваться функцией, достаточно знать, что она делает, а это описывает строка документации. Тело функции можно переписать, и программа коллеги этого не заметит.', 'To use a function, it is enough to know what it does: that is what the docstring describes. The body can be rewritten, and the colleague’s program will not notice.')],
     [bi('Имена переменных внутри функции, чтобы не назвать свои так же', 'The names of the variables inside the function, so as not to give his own the same names'), bi('Имена внутри функции локальны и не пересекаются с именами в программе коллеги, даже если совпадают.', 'The names inside the function are local and do not clash with the names in the colleague’s program, even if they are the same.')],
   ),
   { concepts: ['csintro.abstraction', 'csintro.docstring'] },
@@ -221,8 +221,8 @@ export const KEY_PREDICT = predict(
   {
     options: options(
       '[40, 31, 12, 25]',
-      ['[12, 25, 31, 40]', bi('Так числа шли бы по возрастанию самих чисел, а здесь `sorted` сравнивает последние цифры: 0, 1, 2 и 5.', 'That would be the order of the numbers themselves, but here `sorted` compares the last digits: 0, 1, 2 and 5.')],
-      ['[0, 1, 2, 5]', bi('Функция `key` только подсказывает порядок, а в ответе остаются сами числа.', 'The `key` function only tells the order, and the answer holds the numbers themselves.')],
+      ['[12, 25, 31, 40]', bi('В таком порядке числа шли бы, если бы `sorted` сравнивала сами числа, а здесь она сравнивает последние цифры: 0, 1, 2 и 5.', 'That would be the order of the numbers themselves, but here `sorted` compares the last digits: 0, 1, 2 and 5.')],
+      ['[0, 1, 2, 5]', bi('Функция `key` только определяет порядок, а в результате остаются сами числа.', 'The `key` function only tells the order, and the answer holds the numbers themselves.')],
     ),
     concepts: ['csintro.higher-order-function'],
   },
@@ -250,8 +250,8 @@ export const EDGE_MCQ = mcq(
   bi('В функции тарифа вместо `age < 18` написано `age < 17`, и семнадцатилетние платят как взрослые. Какой тест поймает эту ошибку?', 'In the fare function, `age < 17` is written instead of `age < 18`, and seventeen-year-olds pay like adults. Which test will catch this mistake?'),
   options(
     '`assert f(17) == 20`',
-    ['`assert f(12) == 20`', bi('Для двенадцатилетнего обе версии возвращают 20, так что тест пройдёт и на неверной функции. Ошибки прячутся на границах.', 'For a twelve-year-old both versions return 20, so the test passes on the wrong function too. Mistakes hide at the edges.')],
-    ['`assert f(40) == 30`', bi('Для взрослого обе версии верны: ошибка касается только возраста 17.', 'For an adult both versions are right: the mistake affects only age 17.')],
+    ['`assert f(12) == 20`', bi('Для двенадцатилетнего обе версии возвращают 20, так что тест пройдёт и на неверной функции: ошибка прячется на границе тарифа, у возраста 17.', 'For a twelve-year-old both versions return 20, so the test passes on the wrong function too: the mistake hides at the edge of the fare, at age 17.')],
+    ['`assert f(40) == 30`', bi('Для взрослого обе версии возвращают верную цену, потому что ошибка касается только возраста 17.', 'For an adult both versions return the right price, because the mistake affects only age 17.')],
   ),
   { concepts: ['csintro.test-case'] },
 );
@@ -279,7 +279,7 @@ export const FINAL_SHADOW = predict(
   {
     options: options(
       '6\n5',
-      ['6\n6', bi('Параметр `n` — имя в кадре `grow`; присваивание ему не меняет глобальное `n`.', 'The parameter `n` is a name in the frame of `grow`; assigning to it does not change the global `n`.')],
+      ['6\n6', bi('Параметр `n` — это имя в кадре `grow`, и присваивание ему не меняет глобальное `n`.', 'The parameter `n` is a name in the frame of `grow`; assigning to it does not change the global `n`.')],
       ['5\n5', bi('Функция возвращает новое значение своего `n`, то есть 6.', 'The function returns the new value of its own `n`, which is 6.')],
     ),
     concepts: ['csintro.local-scope', 'csintro.parameter'],
@@ -297,7 +297,7 @@ export const FINAL_PRINT: QuizItem = {
   why: {
     2: bi('`travel` печатает 12, но возвращает `None`, и в `arrival` к числу 600 прибавляется `None`. Нужно `return stops * per_stop`.', '`travel` prints 12 but returns `None`, and `arrival` adds `None` to 600. It must be `return stops * per_stop`.'),
     5: bi('Python сообщает об ошибке в этой строке, но сама строка верна: она складывает то, что вернула `travel`.', 'Python reports the error on this line, but the line itself is right: it adds what `travel` returned.'),
-    7: bi('Вызов верен: 600, 4 и 3 становятся значениями параметров `dep`, `stops` и `per_stop`.', 'The call is right: 600, 4 and 3 become the values of the parameters `dep`, `stops` and `per_stop`.'),
+    7: bi('Вызов в этой строке верен: 600, 4 и 3 становятся значениями параметров `dep`, `stops` и `per_stop`.', 'The call is right: 600, 4 and 3 become the values of the parameters `dep`, `stops` and `per_stop`.'),
   },
   concepts: ['csintro.return-value'],
   key: true,
@@ -321,7 +321,7 @@ export const FINAL_TESTS_MCQ = mcq(
   L('final-tests'),
   bi('Все семь `assert` к функции тарифа прошли. Что это доказывает?', 'All seven asserts for the fare function passed. What does this prove?'),
   options(
-    bi('Что функция верна на этих семи возрастах; на остальных ошибка ещё возможна', 'That the function is right for these seven ages; a mistake is still possible for the others'),
+    bi('Что функция верна на этих семи возрастах, а на остальных ошибка ещё возможна', 'That the function is right for these seven ages; a mistake is still possible for the others'),
     [bi('Что функция верна для любого возраста', 'That the function is right for any age'), bi('Тест проверяет только те случаи, которые в нём записаны. Поэтому тесты пишут на границах, где ошибаются чаще всего, но доказательством верности они не становятся.', 'A test checks only the cases written in it. That is why tests are written at the edges, where mistakes happen most often, but they do not become a proof of correctness.')],
     [bi('Ничего: `assert` проверяет только, что программа запускается', 'Nothing: `assert` checks only that the program starts'), bi('`assert` проверяет условие: если `fare(17)` вернёт не 20, программа остановится с `AssertionError`.', '`assert` checks a condition: if `fare(17)` returns something other than 20, the program stops with an `AssertionError`.')],
   ),
@@ -333,8 +333,8 @@ export const FINAL_SCOPE_MCQ = mcq(
   bi('В программе есть глобальное имя `total = 0`, а внутри функции `board` написано `total = 12`. Что станет с глобальным `total` после вызова `board()`?', 'The program has a global name `total = 0`, and the function `board` contains `total = 12`. What happens to the global `total` after the call `board()`?'),
   options(
     bi('Останется равным 0: функция создала свою локальную переменную `total`', 'It stays 0: the function made its own local variable `total`'),
-    [bi('Станет равным 12', 'It becomes 12'), bi('Присваивание внутри функции создаёт имя в её кадре, и глобальное имя оно не трогает. Изменить его можно только инструкцией `global`, а лучше вернуть значение через `return`.', 'An assignment inside a function makes a name in its frame and does not touch the global name. It can be changed only with the `global` statement, and it is better to return the value with `return`.')],
-    [bi('Python остановится с ошибкой, потому что имя уже занято', 'Python stops with an error because the name is taken'), bi('Одно и то же имя может жить в разных кадрах, и ошибки в этом нет.', 'The same name can live in different frames, and that is not an error.')],
+    [bi('Станет равным 12', 'It becomes 12'), bi('Присваивание внутри функции создаёт имя в её кадре, и глобальное имя оно не трогает. Изменить глобальное имя изнутри функции можно только инструкцией `global`, но лучше вернуть значение через `return`.', 'An assignment inside a function makes a name in its frame and does not touch the global name. It can be changed only with the `global` statement, and it is better to return the value with `return`.')],
+    [bi('Python остановится с ошибкой, потому что имя уже занято', 'Python stops with an error because the name is taken'), bi('Одно и то же имя может существовать в разных кадрах, и ошибки в этом нет.', 'The same name can live in different frames, and that is not an error.')],
   ),
   { concepts: ['csintro.local-scope', 'csintro.global-scope'] },
 );
@@ -346,7 +346,7 @@ export const EXAM_ABSTRACTION = mcq(
   bi('Депо переписало тело функции `fare`: раньше она проверяла возраст цепочкой `if`, теперь считает иначе, но для любого возраста возвращает ту же цену. Что нужно поменять в двадцати местах программы, где вызывается `fare`?', 'The depot rewrote the body of the function `fare`: it used to check the age with a chain of `if`, now it computes differently, but for any age it returns the same price. What has to change in the twenty places of the program that call `fare`?'),
   options(
     bi('Ничего: места вызова зависят только от того, что функция получает и возвращает', 'Nothing: the places that call it depend only on what the function takes and returns'),
-    [bi('Каждое место вызова, потому что поменялась функция', 'Every place that calls it, because the function changed'), bi('Поменялось то, как функция считает, а то, что она делает, осталось прежним. Вызывающий код видит только второе: в этом смысл абстракции.', 'What changed is how the function computes, and what it does stayed the same. The calling code sees only the latter: that is the point of abstraction.')],
+    [bi('Каждое место вызова, потому что поменялась функция', 'Every place that calls it, because the function changed'), bi('Поменялось то, как функция считает, а то, что она делает, осталось прежним. Вызывающий код видит только второе, и в этом состоит смысл абстракции.', 'What changed is how the function computes, and what it does stayed the same. The calling code sees only the latter: that is the point of abstraction.')],
     [bi('Имена переменных в местах вызова, чтобы они совпадали с новыми именами внутри функции', 'The variable names at the calling places, so that they match the new names inside the function'), bi('Имена внутри функции локальны, и вызывающему коду до них нет дела.', 'The names inside the function are local, and the calling code does not care about them.')],
   ),
   { concepts: ['csintro.abstraction'] },
