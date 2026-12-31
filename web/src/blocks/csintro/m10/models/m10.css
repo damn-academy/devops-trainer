@@ -1,0 +1,27 @@
+/* Module 10 of csintro: the sorting races and the hand sort. */
+.m10-race { display: flex; flex-direction: column; gap: 8px; font: 14px var(--font-ui); }
+.m10-knobs { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.m10-knob { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--ink-2); min-width: 0; }
+.m10-knob select { font: inherit; color: var(--ink); max-width: 100%; }
+.m10-ask { border: 1px solid var(--line-2); border-radius: var(--r, 6px); padding: 6px 10px; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; }
+.m10-ask legend { padding: 0 4px; font-weight: 600; }
+.m10-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.m10-clock { margin: 0; font: 13px var(--font-mono); color: var(--ink-2); }
+.m10-lanes { display: flex; flex-direction: column; gap: 10px; }
+.m10-lane { border: 1px solid var(--line-2); border-radius: var(--r, 6px); padding: 6px 8px; background: var(--surface); }
+.m10-lane-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: 13px; margin-bottom: 4px; }
+.m10-info { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.m10-canvas { display: block; width: 100%; height: 110px; }
+.m10-legend { margin: 0; color: var(--muted); font-size: 13px; }
+.m10-status { margin: 0; min-height: 2.6em; }
+
+.m10-hand { display: flex; flex-direction: column; gap: 10px; font: 14px var(--font-ui); }
+.m10-boxes { display: flex; flex-wrap: wrap; gap: 6px; }
+.m10-box { width: 56px; height: 64px; border: 2px solid var(--line-2); border-radius: 8px; background: var(--bg-2); color: var(--ink); font: 600 15px var(--font-ui); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.m10-box small { font-weight: 400; color: var(--muted); font-size: 11px; }
+.m10-box[aria-pressed="true"] { border-color: var(--focus); box-shadow: 0 0 0 2px var(--focus); }
+.m10-box.is-heavy { background: var(--c-warn-bg); }
+.m10-box.is-light { background: var(--c-ok-bg); }
+.m10-hand-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.m10-scale { margin: 0; min-height: 1.4em; }
+@media (max-width: 480px) { .m10-box { width: 40px; height: 56px; font-size: 13px; } }

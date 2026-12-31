@@ -1,0 +1,6 @@
+/* The canvas panel of the layer csintro.canvas (panel.ts). */
+.cs-canvas { display: block; max-width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md, 8px); }
+.cs-canvas-note { margin: 6px 0 0; font: 0.85rem/1.4 var(--font-ui); color: var(--muted); }
+.cs-canvas-knob { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; font: 0.9rem/1.4 var(--font-ui); }
+.cs-canvas-knob input { flex: 1 1 160px; min-height: 44px; }
+.cs-canvas-val { min-width: 2ch; font-family: var(--font-mono); font-weight: 650; }

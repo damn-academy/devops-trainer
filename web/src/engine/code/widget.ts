@@ -60,6 +60,8 @@ export interface CodeWidgetProps {
   trace?: 'simple' | 'full' | false;
   limits?: Limits;
   layers?: string[];
+  /** Files of the task put into the program's file system before each run (plan §10.1: «файлы задания кладутся в файловую систему до запуска»). */
+  files?: Record<string, string>;
   /** Panels of course layers to show under the editor (panels.ts). */
   panels?: string[];
   /** Props given to the panels. */
@@ -357,7 +359,7 @@ export function mountCode(el: HTMLElement, props: CodeWidgetProps, ctx: WidgetCt
     status.textContent = t(T.running);
     let r: RunResult;
     try {
-      r = await runner.run({ lang, src: editor.get(), limits: props.limits, layers: props.layers, ...(runner.isolated ? {} : { stdin: stdinLines() ?? [] }) }, { onOut: write, onInput: askInput });
+      r = await runner.run({ lang, src: editor.get(), limits: props.limits, layers: props.layers, ...(props.files ? { files: props.files } : {}), ...(runner.isolated ? {} : { stdin: stdinLines() ?? [] }) }, { onOut: write, onInput: askInput });
     } finally {
       busy(false);
     }

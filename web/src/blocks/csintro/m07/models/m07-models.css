@@ -1,0 +1,26 @@
+/* Living models of csintro module 7: dolls, frames, call trees, discs. */
+.dx-svg .cs-doll { fill: color-mix(in oklch, var(--c-err) 22%, var(--surface)); stroke: var(--c-err); stroke-width: 1.6; }
+.dx-svg .cs-ghost { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.dx-svg .cs-face { fill: oklch(0.95 0.03 80); stroke: var(--ink-2); stroke-width: 1; }
+.dx-svg .cs-ans { fill: oklch(0.9 0.14 95); stroke: oklch(0.6 0.14 80); stroke-width: 1.6; }
+.dx-svg .cs-node { stroke: var(--ink-2); stroke-width: 1.4; }
+.dx-svg .cs-node-memo { stroke-dasharray: 3 2; stroke-width: 2; }
+.dx-svg .cs-node-now { stroke: var(--focus); stroke-width: 3; }
+.dx-svg .cs-fib-0 { fill: oklch(0.93 0.04 250); }
+.dx-svg .cs-fib-1 { fill: oklch(0.92 0.07 150); }
+.dx-svg .cs-fib-2 { fill: oklch(0.9 0.09 95); }
+.dx-svg .cs-fib-3 { fill: oklch(0.88 0.08 40); }
+.dx-svg .cs-fib-4 { fill: oklch(0.88 0.08 320); }
+.dx-svg .cs-fib-5 { fill: oklch(0.88 0.07 200); }
+.dx-svg .cs-fib-6 { fill: oklch(0.86 0.06 280); }
+.dx-svg .cs-fib-7 { fill: oklch(0.88 0.05 120); }
+.dx-svg .cs-peg { stroke: var(--ink-2); stroke-width: 4; stroke-linecap: round; }
+.dx-svg .cs-disc { fill: color-mix(in oklch, var(--c-process) 30%, var(--surface)); stroke: var(--c-process); stroke-width: 1.4; }
+.dx-svg .cs-disc-moved { stroke: var(--focus); stroke-width: 2.6; }
+.dx-svg .cs-flash { fill: none; }
+.dx-sw.cs-ans { background: oklch(0.9 0.14 95); border-color: oklch(0.6 0.14 80); }
+.dx-sw.cs-ghost { background: none; border: 1px dashed var(--muted); }
+.dx-sw.cs-node-memo { background: var(--surface); border: 2px dashed var(--ink-2); border-radius: 50%; }
+.dx-sw.cs-node-now { background: var(--surface); border: 3px solid var(--focus); }
+.dx-sw.box-warn { background: var(--c-warn-bg); border-color: var(--c-warn); }
+.dx-sw.box-zombie { background: var(--bg-2); border: 1px dashed var(--muted); }
