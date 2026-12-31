@@ -381,7 +381,9 @@ export function hexGridSteps(book: RefBook, div: number): Step[] {
 
 /** The step that creases the short edges of twist polygons (segments between grid points). */
 export function segmentsStep(book: RefBook, prefix: string, segs: readonly Seg[], say: Bi, check: Bi): Step {
-  return { do: segs.map((s, i) => precreaseSegment(book, `${prefix}${i}`, s)), say, check } as Step;
+  // Scored marks: they do not split faces, so a grid of 144 faces takes them
+  // without re-solving layers, and the collapse folds them like any crease.
+  return { do: segs.map((s, i) => markSegment(book, `${prefix}${i}`, s)), say, check } as Step;
 }
 
 /** The segments of a pattern that no precreased line covers yet (the short edges of twist polygons). */
