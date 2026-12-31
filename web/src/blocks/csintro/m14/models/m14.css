@@ -1,0 +1,4 @@
+/* Module 14 of csintro: the cellular automaton scene; modules 15 and 16 reuse these classes. */
+.dx-svg .ca-on { fill: var(--ink); }
+.dx-svg .ca-off { fill: var(--surface); stroke: var(--line-2); stroke-width: 1; }
+.dx-svg .ca-frame { fill: none; stroke: var(--line-2); stroke-width: 1; }
