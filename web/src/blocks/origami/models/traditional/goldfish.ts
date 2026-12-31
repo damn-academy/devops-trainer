@@ -67,7 +67,7 @@ export const goldfish: ModelDef = {
       [[[valley({ line: O2(P.corner('bl'), P.center()), moving: P.corner('bl') }), valley({ line: O2(P.corner('br'), P.center()), moving: P.corner('br') })], 'Углы подняты прямо к вершине, как у бомбочки, и хвоста не видно. Их нужно отогнуть наискосок, чтобы кончики вышли за края.', 'The corners went straight to the apex as on the waterbomb, and no tail shows. They must be folded at a slant so that the points stick out past the edges.']],
     ),
   ],
-  final: { view: { yaw: 30, pitch: 20 } },
+  final: { shaping: [{ kind: 'puff', height: 0.5, dent: 0 }], view: { yaw: 30, pitch: 20 } },
   expect: {
     flat: { silhouette: [[0.1757, 0.1757], [0.24, 0.4157], [0.3043, 0.3043], [0.5, 0.5], [0.6957, 0.3043], [0.76, 0.4157], [0.8243, 0.1757], [0.52, 0], [0.48, 0]], tol: 0.01 },
   },

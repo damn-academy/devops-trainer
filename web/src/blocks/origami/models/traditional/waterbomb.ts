@@ -80,7 +80,7 @@ export const waterbomb: ModelDef = {
       ['Модель плоская и плотная. Внизу, где сходятся слои, есть маленькое отверстие, и в него вы будете дуть.', 'The model is flat and tight. At the bottom, where the layers meet, there is a small hole: this is where you will blow.'],
     ),
   ],
-  final: { view: { yaw: 30, pitch: 20 } },
+  final: { shaping: [{ kind: 'puff', height: 0.5, dent: 0 }], view: { yaw: 30, pitch: 20 } },
   expect: {
     flat: { silhouette: [[0.5, 0], [0.625, 0.125], [0.625, 0.375], [0.5, 0.5], [0.375, 0.375], [0.375, 0.125]], tol: 0.01 },
   },
