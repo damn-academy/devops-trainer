@@ -25,6 +25,7 @@
 | `facts.ts` | Факты в `dt.facts/v1`, область `mathcheck` |
 | `widget.ts`, `mathcheck.css` | Виджеты `mathcheck` и `formula` |
 | `quiz.ts` | Вопрос `math` для движка тестов и экзаменов |
+| `attached.ts` | `whenAttached`: тяжёлые части начинают загружаться только для виджетов и разделов, которые уже на странице |
 | `licences.ts` | Краткие уведомления о лицензиях загруженных библиотек, которые остаются в собранных файлах |
 | `licenses/` | Тексты лицензий KaTeX, MathLive, Algebrite и big-integer |
 

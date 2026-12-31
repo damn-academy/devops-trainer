@@ -3,6 +3,7 @@ import { registerFeedbackSnapshot } from '../engine/feedback/data';
 // read (scrolled into view), an explainer when every step was seen, a lab
 // when every goal passed, a quiz when every item was answered.
 
+import { whenAttached } from '../engine/mathcheck/attached';
 import { clear, h, icon, onVisible } from '../core/dom';
 import { bi, t, type Bi } from '../core/i18n';
 import { registry } from '../core/registry';
@@ -45,7 +46,13 @@ const HOWTO: Bi = { ru: 'Как пользоваться схемой', en: 'How
 
 /** Typeset the $…$ formulas of a section of a lesson with `math: true`; KaTeX loads on first use. */
 function typesetLater(el: HTMLElement): void {
-  void import('../engine/mathcheck/tex').then((m) => m.typesetIn(el));
+  if (!el.textContent?.includes('$')) return;
+  // Only for a section on the page; if KaTeX fails to load, the formulas stay as their source text.
+  whenAttached(el, () =>
+    void import('../engine/mathcheck/tex')
+      .then((m) => m.typesetIn(el))
+      .catch(() => {}),
+  );
 }
 
 function howtoPanel(body: Bi, title?: Bi): HTMLElement {

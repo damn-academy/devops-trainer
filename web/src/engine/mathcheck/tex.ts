@@ -12,16 +12,33 @@ let katex: Promise<Katex> | null = null;
 
 /** Load KaTeX and its stylesheet (fonts load when a glyph needs them). */
 export function loadKatex(): Promise<Katex> {
-  katex ??= Promise.all([import('katex'), import('katex/dist/katex.min.css')]).then(([m]) => {
-    notice('katex');
-    return m.default;
-  });
+  // Without the stylesheet the formulas are still readable, so its failure is not KaTeX's failure.
+  katex ??= Promise.all([import('katex'), import('katex/dist/katex.min.css').catch(() => undefined)]).then(
+    ([m]) => {
+      notice('katex');
+      return m.default;
+    },
+    (e: unknown) => {
+      katex = null; // a later formula tries again
+      throw e;
+    },
+  );
   return katex;
 }
 
-/** Render LaTeX into an element. A formula that does not parse is shown as its source, marked as an error. */
+/**
+ * Render LaTeX into an element. A formula that does not parse is shown as its
+ * source, marked as an error; if KaTeX cannot load (offline before it was
+ * cached), the element keeps the source text.
+ */
 export async function renderTex(el: HTMLElement, tex: string, display = false): Promise<void> {
-  const k = await loadKatex();
+  let k: Katex;
+  try {
+    k = await loadKatex();
+  } catch {
+    el.textContent = tex;
+    return;
+  }
   try {
     k.render(tex, el, { displayMode: display, output: 'htmlAndMathml', throwOnError: true, strict: 'ignore', trust: false });
     el.classList.remove('mc-tex-error');

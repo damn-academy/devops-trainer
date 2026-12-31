@@ -25,6 +25,7 @@ The hidden showcase lesson `mathcheck-demo.tour` (`/en/lesson/mathcheck-demo.tou
 | `facts.ts` | Facts in `dt.facts/v1`, scope `mathcheck` |
 | `widget.ts`, `mathcheck.css` | The widgets `mathcheck` and `formula` |
 | `quiz.ts` | The quiz item `math` for the quiz engine and exams |
+| `attached.ts` | `whenAttached`: the heavy parts start loading only for widgets and sections that are on the page |
 | `licences.ts` | The short notices of the loaded libraries, kept in the built files |
 | `licenses/` | Licence texts of KaTeX, MathLive, Algebrite and big-integer |
 

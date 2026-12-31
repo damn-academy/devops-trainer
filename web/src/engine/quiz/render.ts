@@ -3,6 +3,7 @@
 // Quizzes teach rather than measure: retry is free, the first attempt is
 // what goes into progress.
 
+import { whenAttached } from '../mathcheck/attached';
 import { answeredQuiz, externalButton } from '../ai/external-panel';
 import { shuffle } from './shuffle';
 import { instantiate, seedFor, seedOf } from './params';
@@ -314,7 +315,7 @@ export function mountQuiz(root: HTMLElement, source: QuizItem, ctx: QuizCtx, fre
       answer = () => field?.value() ?? null;
       hasAnswer = () => !!field?.has();
       restore = (a) => { if (field) field.restore(a); else pendingRestore = a; };
-      void import('../mathcheck/quiz').then((m) => {
+      whenAttached(body, () => void import('../mathcheck/quiz').then((m) => {
         field = m.mountMathItem(body, root.querySelector<HTMLElement>('.q-prompt'), item as MathItem, seed, md, update, () => { if (!checkBtn.disabled) checkBtn.click(); });
         if (pendingRestore !== undefined) {
           field.restore(pendingRestore);
@@ -322,7 +323,7 @@ export function mountQuiz(root: HTMLElement, source: QuizItem, ctx: QuizCtx, fre
           if (field.has() && restoredGrade) restoredGrade();
         }
         update();
-      });
+      }));
       break;
     }
   }
@@ -341,7 +342,10 @@ export function mountQuiz(root: HTMLElement, source: QuizItem, ctx: QuizCtx, fre
     );
     if (extra) feedback.append(extra);
     // The explanations of a math item hold formulas.
-    if (item.kind === 'math') void import('../mathcheck/tex').then((m) => m.typesetIn(feedback));
+    if (item.kind === 'math')
+      import('../mathcheck/tex')
+        .then((m) => m.typesetIn(feedback))
+        .catch(() => {}); // the checked answer is on the page, so the item is attached
     if (!g.correct || item.kind === 'predict-output') {
       const again = h('button.btn.ghost', { type: 'button' }, icon('repeat'), t(UI.retry));
       again.addEventListener('click', () => {

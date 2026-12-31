@@ -7,11 +7,31 @@
 // blocks/mathcheck-demo.
 
 import { defineModule } from '../../core/define';
+import type { Mounted, WidgetReg } from '../../core/types';
 import { lazyWidget } from '../v86/lazy';
+import { whenAttached } from './attached';
+
+/** A lazy widget whose code starts loading once its element is on the page. */
+function onPage(reg: WidgetReg): WidgetReg {
+  return {
+    id: reg.id,
+    mount(el, props, ctx) {
+      let inner: Mounted | null = null;
+      const cancel = whenAttached(el, () => (inner = reg.mount(el, props, ctx)));
+      return {
+        dispose() {
+          cancel();
+          inner?.dispose();
+        },
+        describe: () => inner?.describe?.() ?? '',
+      };
+    },
+  };
+}
 
 export default defineModule({
   widgets: [
-    lazyWidget('mathcheck', async () => (await import('./widget')).mountMathcheck as never),
-    lazyWidget('formula', async () => (await import('./widget')).mountFormula as never),
+    onPage(lazyWidget('mathcheck', async () => (await import('./widget')).mountMathcheck as never)),
+    onPage(lazyWidget('formula', async () => (await import('./widget')).mountFormula as never)),
   ],
 });
