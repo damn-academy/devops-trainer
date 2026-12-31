@@ -882,6 +882,28 @@ describe('fold kernel: frog base petals (R-NYF-1)', () => {
     });
     expect(expected).toBe(4);
   });
+
+  it('narrows the four petal flaps page by page after a half turn (R-TRAD2-C1)', () => {
+    // After the half turn the petal flaps hang from the side corners to the bottom point.
+    const yTip = (Math.SQRT2 - 1) / 4;
+    const ySide = Math.SQRT1_2 - HINGE;
+    const tn = Math.tan(Math.PI / 16);
+    // Fold a lower edge of the front petal flap to the spine (the line halves the 22.5° at the tip).
+    const narrow = (sg: -1 | 1, reach: number) =>
+      valley({ line: L.now([SP, yTip], [SP + sg * tn * (ySide - yTip), ySide]), moving: P.now(SP + sg * reach, ySide - 0.02), layers: { top: 1 } });
+    const pageTo = (dx: number) => valley({ line: L.now([SP, -2], [SP, 2]), moving: P.now(SP + dx, 0.5), layers: 'page' });
+    let s = run([rotate({ deg: 180 })], frogState());
+    const width = (t: FlatState) => Math.max(...t.Vf.map((v) => v[0])) - Math.min(...t.Vf.map((v) => v[0]));
+    const w0 = width(s);
+    const plan: Op[] = [narrow(-1, 0.12), narrow(1, 0.12), pageTo(0.05), pageTo(0.05), narrow(-1, 0.12), narrow(1, 0.12), turnOver(), narrow(-1, 0.12), narrow(1, 0.12), pageTo(-0.05), pageTo(-0.05), narrow(-1, 0.12), narrow(1, 0.078)];
+    plan.forEach((op, i) => {
+      s = applyOp(s, op, 200 + i).state;
+    });
+    // With all four flaps narrowed on both sides, the outline is narrower on both sides of the spine.
+    expect(width(s)).toBeLessThan(w0 - 0.1);
+    expect(Math.min(...s.Vf.map((v) => v[0]))).toBeGreaterThan(SP - 0.1);
+    expect(Math.max(...s.Vf.map((v) => v[0]))).toBeLessThan(SP + 0.1);
+  });
 });
 
 describe('collapse that the hands make by pulling (paper boat)', () => {
