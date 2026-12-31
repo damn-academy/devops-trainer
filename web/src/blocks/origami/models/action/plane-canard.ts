@@ -91,7 +91,10 @@ export const planeCanard: ModelDef = {
       do: [
         valley({ line: mainFront, moving: P.now(0.0707, 0.0354), layers: { top: 1 } }),
         mountain({ line: mainBack, moving: P.now(0.0707, 0.0354), layers: 'all' }),
-      tag('model', { region: [[-0.01, -0.01], [1.01, -0.01], [1.01, 0.3844], [-0.01, 0.3844]] })],
+      // The two body panels (both layers) under the small squares round their centres; spreading them opens the wings and the foreplanes.
+        tag('body-rear', { region: [[0.3, 0.19], [0.35, 0.19], [0.35, 0.23], [0.3, 0.23]] }),
+        tag('body-front', { region: [[0.65, 0.215], [0.69, 0.215], [0.69, 0.25], [0.65, 0.25]] }),
+      ],
       say: bi(
         'Сделайте основное крыло. Отогните вверх хвостовой угол по линии от конца сгиба киля у хвоста к точке нижнего края на трёх восьмых его длины, отмеренной от хвоста. Второе крыло отогните так же назад.',
         'Make the main wing. Fold the tail corner up along the line from the tail end of the keel fold to the point on the bottom edge three eighths of its length from the tail. Fold the second wing back in the same way.',
@@ -100,9 +103,9 @@ export const planeCanard: ModelDef = {
     },
   ],
   final: {
-    shaping: [{ kind: 'open', region: 'model', angle: 45 }],
+    shaping: [{ kind: 'spread', region: 'body-rear', angle: 80 }, { kind: 'spread', region: 'body-front', angle: 80 }],
     view: { yaw: -35, pitch: 20 },
-    action: { kind: 'fly', frames: [[{ kind: 'open', region: 'model', angle: 10 }], [{ kind: 'open', region: 'model', angle: 45 }]] },
+    action: { kind: 'fly', frames: [[{ kind: 'spread', region: 'body-rear', angle: 80 }, { kind: 'spread', region: 'body-front', angle: 80 }]] },
   },
   expect: {
     // Hand check: folded in half, the plane is (0,0)-(0.914,0)-(1.414,0.5)-(0,0.5).
