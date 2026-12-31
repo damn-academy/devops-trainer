@@ -3,7 +3,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { insideReverse, outsideReverse } from '../../../../engine/fold/ops';
+import { insideReverse } from '../../../../engine/fold/ops';
 import { O1 } from '../../../../engine/fold/axioms';
 import { P } from '../../../../engine/fold/refs';
 import { KITE, KITE_HALF, square } from './_kit';
@@ -22,7 +22,7 @@ export const whale: ModelDef = {
     ),
     sources: ['pphp-whale'],
   },
-  catalog: { category: 'animals', tags: ['whale', 'sea'], occasions: ['children'], sheets: 1, bases: ['origami.base.kite'], techniques: ['origami.valley', 'origami.mountain', 'origami.inside-reverse', 'origami.outside-reverse'] },
+  catalog: { category: 'animals', tags: ['whale', 'sea'], occasions: ['children'], sheets: 1, bases: ['origami.base.kite'], techniques: ['origami.valley', 'origami.mountain', 'origami.inside-reverse'] },
   paper: square('paper.blue'),
   difficulty: 2,
   minutes: 10,
@@ -35,8 +35,8 @@ export const whale: ModelDef = {
       check: bi('Хвост стоит вертикально, а половины корпуса снова лежат вместе.', 'The tail stands upright, and the halves of the body lie together again.'),
     },
     {
-      do: [outsideReverse({ line: O1(P.paper(0.712, 0.2658), P.paper(0.5322, 0.0516)), moving: BL })],
-      say: bi('Отогните кончик хвоста назад наружной обратной складкой: оберните его вокруг хвоста по линии. Получится хвостовой плавник.', 'Outside-reverse fold the tip of the tail backward, wrapping it around the tail along the line. This makes the fluke.'),
+      do: [insideReverse({ line: O1(P.paper(0.712, 0.2658), P.paper(0.5322, 0.0516)), moving: BL })],
+      say: bi('Отогните кончик хвоста назад обратной складкой внутрь: чуть раскройте хвост, продавите кончик между его слоями по линии и снова сложите. Получится хвостовой плавник.', 'Inside-reverse fold the tip of the tail backward: open the tail a little, push the tip between its layers along the line and close it again. This makes the fluke.'),
       check: bi('Кончик хвоста смотрит назад и чуть вниз.', 'The tip of the tail points back and slightly down.'),
     },
     {

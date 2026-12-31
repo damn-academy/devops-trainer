@@ -1,42 +1,45 @@
-// Bull (bull): a head from a triangle, package P5. Geometry placed on the
-// course simulator; P.paper points are where each fold line meets the paper.
+// Bull (bull): package P5, pass 2. A bull's head seen from the front, folded
+// from the bird base: the narrow lower flaps become long horns with turned-up
+// tips, and the wide flaps hang down as the face (shared steps in _horned.ts).
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { valley } from '../../../../engine/fold/ops';
-import { O1 } from '../../../../engine/fold/axioms';
-import { P } from '../../../../engine/fold/refs';
-import { TRIANGLE, courseOrigin, designNote, square } from './_kit';
-
-const BL = P.corner('bl'), TR = P.corner('tr'), BR = P.corner('br');
+import { use } from '../../../../engine/fold/ops';
+import { NARROW_LOWER, TURN_HEAD, hornsStep, muzzleStep, pollStep, tipsStep } from './_horned';
+import { square } from './_kit';
 
 export const bull: ModelDef = {
   id: 'origami.model.bull',
   title: bi('Бык', 'Bull'),
-  blurb: bi('Тяжёлая голова быка с широким лбом; на влажной бумаге лоб и морду можно вылепить.', 'A heavy bull’s head with a broad forehead; on damp paper the forehead and muzzle can be shaped.'),
-  origin: courseOrigin('Модель курса damn.academy.', 'A damn.academy course model.'),
-  catalog: { category: 'animals', tags: ['bull', 'face', 'farm'], occasions: ['children'], sheets: 1, techniques: ['origami.valley', 'origami.mountain', 'origami.wet-folding'] },
-  paper: square('paper.black', ['elephant-hide', 'kraft'], [25, 35], 'paper.white'),
-  difficulty: 4,
-  minutes: 25,
-  designNote: designNote(
-    'Вариант курса: голова из треугольника, уши сложены от макушки к боковому краю по линии, которая задаёт их наклон, а подбородок загнут вверх обоими слоями. Положение каждой линии подобрано на симуляторе курса, а форма проверена тестом складываемости.',
-    'A course variant: a head from a triangle, with the ears folded from the top of the head to the side edge along a line that sets their slant, and the chin folded up through both layers. Every line was placed on the course simulator, and the shape is checked by the fold test.',
-    true,
+  blurb: bi('Голова быка анфас: длинная морда и широко расставленные рога с загнутыми вверх концами.', 'A bull’s head seen from the front: a long face and wide-set horns with upturned tips.'),
+  origin: { kind: 'course', note: bi('Модель курса damn.academy.', 'A damn.academy course model.'), sources: [] },
+  catalog: { category: 'animals', tags: ['bull', 'face', 'farm', 'horns'], occasions: ['children'], sheets: 1, bases: ['origami.base.bird'], techniques: ['origami.valley', 'origami.mountain', 'origami.inside-reverse', 'origami.outside-reverse'] },
+  paper: square('paper.black', ['kami', 'kraft'], [20, 30], 'paper.dark-grey'),
+  difficulty: 3,
+  minutes: 20,
+  designNote: bi(
+    'Модель придумана для курса во втором проходе по животным. Голова складывается из базовой формы «птица», но смотрит на зрителя анфас: узкие нижние клапаны выворачиваются наружу обратными складками, как шея и хвост журавля, и становятся рогами, концы рогов поднимаются наружными обратными складками, а широкие клапаны после поворота модели повисают вниз и образуют длинную морду. Положение каждой складки подобрано на движке курса и проверено тестом складываемости.',
+    'Designed for the course in the second pass over the animals. The head is folded from the bird base but faces the viewer: the narrow lower flaps are reverse-folded outwards, like the neck and tail of the crane, and become the horns, the tips of the horns are raised by outside reverse folds, and once the model is turned upside down the wide flaps hang down as the long face. Every fold was placed on the course engine and checked by the fold test.',
   ),
   steps: [
-    TRIANGLE,
-    {
-      do: [valley({ line: O1(P.paper(0.2934, 0.2404), P.paper(0.3429, 0.0424)), moving: BL }), valley({ line: O1(P.paper(0.7596, 0.7065), P.paper(0.9576, 0.657)), moving: TR })],
-      say: bi('Сложите левый и правый углы вниз долиной: складка идёт от макушки к боковому краю, а углы ложатся на мордочку. Так получается голова с ушами, опущенными на лоб.', 'Valley-fold the left and right corners down: the crease runs from the top of the head to the side edge, and the corners land on the face. This gives a head with ears lowered over the forehead.'),
-      check: bi('Оба уха одинаковые и стоят симметрично относительно середины.', 'Both ears are the same and sit symmetrically about the middle.'),
-      mistakes: [{ do: [valley({ line: O1(P.paper(0.2934, 0.2404), P.paper(0.3429, 0.0424)), moving: BL })], why: bi('Сложено только одно ухо. Сложите второй угол так же, по зеркальной линии, иначе голова получится кривой.', 'Only one ear is folded. Fold the other corner the same way along the mirrored line, or the head will come out lopsided.') }],
-    },
-    {
-      do: [valley({ line: O1(P.paper(0.8652, 0.0449), P.paper(0.9551, 0.1348)), moving: BR, layers: 'all' })],
-      say: bi('Загните подбородок вверх долиной сразу обоими слоями по горизонтальной линии. Получится морду.', 'Valley-fold the chin up through both layers at once along a horizontal line. This makes the muzzle.'),
-      check: bi('Внизу вместо острого угла ровный край, и оба слоя загнуты вместе.', 'Instead of a sharp corner there is a straight edge at the bottom, and both layers are folded together.'),
-    },
+    use('origami.base.bird'),
+    ...NARROW_LOWER,
+    hornsStep(
+      0.66,
+      0.86,
+      bi('Выверните оба узких клапана наружу обратной складкой внутрь: раскройте клапан, продавите его по линии между слоями и снова сложите. Клапаны лягут почти горизонтально, это будущие рога.', 'Inside-reverse fold both narrow flaps outwards: open each flap, push it between its layers along the line and close it again. The flaps lie almost horizontally; they will be the horns.'),
+      bi('Оба клапана торчат в стороны на одной высоте и одинаковой длины.', 'Both flaps stick out sideways at the same height and are the same length.'),
+    ),
+    tipsStep(
+      0.25,
+      0.2,
+      true,
+      bi('Загните концы рогов наружной обратной складкой: оберните кончик каждого клапана вокруг него самого по линии.', 'Outside-reverse fold the tips of the horns: wrap the tip of each flap around itself along the line.'),
+      bi('Кончики обоих рогов загнуты одинаково и смотрят в одну сторону.', 'The tips of both horns are bent the same way and point in the same direction.'),
+    ),
+    TURN_HEAD,
+    muzzleStep(0.15),
+    pollStep(0.79),
   ],
-  expect: { flat: { silhouette: [[0.8072, 0.5000], [0.1929, 0.5000], [0.0429, 0.2500], [0.3729, -0.0800], [0.6271, -0.0800], [0.9571, 0.2500]] } },
+  expect: { flat: { silhouette: [[0.272,0.4162],[0.3833,0.685],[0.5399,0.6867],[0.5813,0.7141],[0.5938,0.7706],[0.611,0.7314],[0.598,0.79],[0.5853,0.79],[0.5541,0.7192],[0.3713,0.7534],[0.3656,0.7821],[0.3576,0.79],[0.1424,0.79],[0.1344,0.7821],[0.1287,0.7534],[-0.0541,0.7192],[-0.0853,0.79],[-0.098,0.79],[-0.111,0.7314],[-0.0938,0.7706],[-0.0813,0.7141],[-0.0399,0.6867],[0.1167,0.685],[0.228,0.4162]] } },
 };
