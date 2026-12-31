@@ -121,7 +121,8 @@ function noteStage(onComplete: () => void): Stage<NoteFacts> {
     isCommand: () => false,
     type() {},
     announce(goal) { status.textContent = `✓ ${goal}`; },
-  } as Stage<NoteFacts>;
+    dispose() { persist(); },
+  };
 }
 
 export const CUSTOMER_NOTE: SimLab<NoteFacts> = {
