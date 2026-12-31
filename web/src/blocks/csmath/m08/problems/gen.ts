@@ -5,7 +5,7 @@
 // Every generator stays inside its own lesson: a variant never needs a
 // concept of a later lesson.
 
-import { bi, type Bi } from '../../../../core/i18n';
+import { bi, pluralRu, type Bi } from '../../../../core/i18n';
 import type { MathGenerator } from '../../../../engine/mathcheck/gen';
 import type { MathSpec } from '../../../../engine/mathcheck/spec';
 import { arrangements, binom, binomBig, derangements, starsBars } from '../logic';
@@ -130,7 +130,7 @@ export const gridPaths: MathGenerator = {
     const r = binom(a + b, a);
     return {
       vars: { a: String(a), b: String(b) },
-      spec: num(r, [{ id: 'prod', answer: String(a * b), why: bi(`Путь — это последовательность из ${a + b} шагов, где нужно выбрать, какие ${a} из них идут вправо. Таких выборов C(${a + b}, ${a}).`, `A path is a sequence of ${a + b} steps in which we choose which ${a} of them go right. There are C(${a + b}, ${a}) such choices.`) }, { id: 'pow', answer: String(2 ** (a + b)), why: bi(`2${sup(a + b)} считает все последовательности из ${a + b} шагов, а нужны только те, где вправо ровно ${a} шагов.`, `2${sup(a + b)} counts all sequences of ${a + b} steps, but only those with exactly ${a} steps right are needed.`) }]),
+      spec: num(r, [{ id: 'prod', answer: String(a * b), why: bi(`Путь — это последовательность шагов длины ${a + b}, где нужно выбрать, какие ${a} из них идут вправо. Таких выборов C(${a + b}, ${a}).`, `A path is a sequence of ${a + b} steps in which we choose which ${a} of them go right. There are C(${a + b}, ${a}) such choices.`) }, { id: 'pow', answer: String(2 ** (a + b)), why: bi(`2${sup(a + b)} считает все последовательности шагов длины ${a + b}, а нужны только те, где шагов вправо ровно ${a}.`, `2${sup(a + b)} counts all sequences of ${a + b} steps, but only those with exactly ${a} steps right are needed.`) }]),
       sympy: { params: { a, b }, ref: String(r) },
       difficulty: { steps: 2, magnitude: a + b },
     };
@@ -388,7 +388,7 @@ export const roundTable: MathGenerator = {
     let f = 1; for (let i = 2; i < n; i++) f *= i;
     return {
       vars: { n: String(n) },
-      spec: num(f, [{ id: 'line', answer: String(f * n), why: bi(`${n}! считает рассадки в ряд. За круглым столом поворот всех на одно место ничего не меняет, и каждая рассадка встречается ${n} раз: разделите на ${n}.`, `${n}! counts seatings in a row. At a round table turning everyone one place does not change anything, and each seating appears ${n} times: divide by ${n}.`) }]),
+      spec: num(f, [{ id: 'line', answer: String(f * n), why: bi(`${n}! считает рассадки в ряд. За круглым столом поворот всех на одно место ничего не меняет, и каждая рассадка встречается ${n} ${pluralRu(n, ['раз', 'раза', 'раз'])}: разделите на ${n}.`, `${n}! counts seatings in a row. At a round table turning everyone one place does not change anything, and each seating appears ${n} times: divide by ${n}.`) }]),
       sympy: { params: { n }, ref: String(f) },
       difficulty: { steps: 2, magnitude: n },
     };
@@ -514,7 +514,7 @@ export const rowSum: MathGenerator = {
     const r = 2 ** n;
     return {
       vars: { n: String(n) },
-      spec: num(r, [{ id: 'n1', answer: String(n + 1), why: bi(`В ряду ${n + 1} чисел, но спрашивают об их сумме. Сумма считает все подмножества множества из ${n} элементов: 2${sup(n)}.`, `The row has ${n + 1} numbers, but the question is about their sum. The sum counts all subsets of a set of ${n} elements: 2${sup(n)}.`) }]),
+      spec: num(r, [{ id: 'n1', answer: String(n + 1), why: bi(`Чисел в ряду ${n + 1}, но спрашивают об их сумме. Сумма считает все подмножества множества из ${n} элементов: 2${sup(n)}.`, `The row has ${n + 1} numbers, but the question is about their sum. The sum counts all subsets of a set of ${n} elements: 2${sup(n)}.`) }]),
       sympy: { params: { n }, ref: String(r) },
       difficulty: { steps: 1, magnitude: n },
     };

@@ -1,9 +1,10 @@
-// The level check of part 3 «Дискретная математика», built so far from module
-// 8 (modules 9 and 10 add their tasks when they are built): the product rule,
-// arrangements, combinations, a binomial coefficient, stars and bars, the
-// pigeonhole principle and inclusion–exclusion. The key tasks are the
-// committee, the equation in non-negative integers and the count of
-// multiples. None of the tasks repeats a lesson task.
+// The level check of part 3 «Дискретная математика», built so far from
+// modules 8 and 9 (module 10 adds its tasks when it is built): the product
+// rule, arrangements, combinations, a binomial coefficient, stars and bars,
+// the pigeonhole principle, inclusion–exclusion, a geometric sum and a linear
+// recurrence. The key tasks are the committee, the equation in non-negative
+// integers, the count of multiples and the linear recurrence. None of the
+// tasks repeats a lesson task.
 
 import { bi } from '../../../core/i18n';
 import type { PlacementTask } from '../../../core/types';
@@ -40,4 +41,13 @@ export const M08_PLACEMENT: PlacementTask[] = [
     id: P('multiples'), kind: 'quiz', level: 'experienced', key: true, concepts: ['csmath.inclusion-exclusion'],
     item: math(P('multiples-q'), bi('Сколько чисел от 1 до 1000 делятся на 3 или на 7?', 'How many numbers from 1 to 1000 are divisible by 3 or by 7?'), { type: 'number', value: '428', exact: true, mistakes: [{ id: 'twice', answer: '475', why: bi('333 + 142 = 475 считает дважды 47 чисел, кратных 21. Их нужно вычесть: 475 − 47 = 428.', '333 + 142 = 475 counts the 47 multiples of 21 twice. They must be subtracted: 475 − 47 = 428.') }] }),
   },
+  {
+    id: P('powers'), kind: 'quiz', level: 'intermediate', key: false, concepts: ['csmath.geometric-series'],
+    item: math(P('powers-q'), bi('Найдите сумму 1 + 2 + 4 + 8 + … + 2¹².', 'Find the sum 1 + 2 + 4 + 8 + … + 2¹².'), { type: 'number', value: '8191', exact: true, mistakes: [{ id: 'top', answer: '8192', why: bi('8192 = 2¹³ на единицу больше суммы: 1 + 2 + … + 2¹² = 2¹³ − 1.', '8192 = 2¹³ is one more than the sum: 1 + 2 + … + 2¹² = 2¹³ − 1.') }, { id: 'last', answer: '4096', why: bi('4096 = 2¹² — только последнее слагаемое.', '4096 = 2¹² is only the last term.') }] }, { concepts: ['csmath.geometric-series'] }),
+  },
+  {
+    id: P('recurrence'), kind: 'quiz', level: 'experienced', key: true, concepts: ['csmath.linear-recurrence'],
+    item: math(P('recurrence-q'), bi('Последовательность задана так: a₀ = 1, a₁ = 4 и aₙ = 4aₙ₋₁ − 4aₙ₋₂ при n ≥ 2. Найдите формулу для aₙ. Степень можно записать знаком «^», например 2^n.', 'A sequence is given by a₀ = 1, a₁ = 4 and aₙ = 4aₙ₋₁ − 4aₙ₋₂ for n ≥ 2. Find a formula for aₙ. A power may be written with the sign ^, for example 2^n.'), { type: 'expr', value: '(n + 1)*2^n', vars: { n: { min: 0, max: 12, int: true } }, mistakes: [{ id: 'pow', answer: '2^n', why: bi('2ⁿ даёт a₁ = 2, а a₁ = 4. Корень характеристического уравнения r² = 4r − 4 двойной, r = 2, поэтому решение ищут в виде (A + B·n)·2ⁿ: A = 1, B = 1.', '2ⁿ gives a₁ = 2, but a₁ = 4. The characteristic equation r² = 4r − 4 has the double root r = 2, so the solution is sought as (A + B·n)·2ⁿ: A = 1, B = 1.') }, { id: 'four', answer: '4^n', why: bi('4ⁿ даёт a₂ = 16, а по правилу a₂ = 4·4 − 4·1 = 12.', '4ⁿ gives a₂ = 16, but the rule gives a₂ = 4·4 − 4·1 = 12.') }] }, { concepts: ['csmath.linear-recurrence'] }),
+  },
 ];
+

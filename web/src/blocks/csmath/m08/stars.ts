@@ -61,7 +61,7 @@ export function starsRun(p: Params, broken: Set<string>): Frame<StarsState>[] {
     {
       id: 'all',
       caption: labeled
-        ? fmt(bi('Перегородки стали разными, и расстановок вышло {t}: каждое распределение по коробкам записано {f} раз, по одному на каждый порядок перегородок. Шары и перегородки годятся для подсчёта, только когда перегородки одинаковые.', 'The bars became different, and there are {t} arrangements: every distribution over the boxes is written {f} times, once for each order of the bars. Stars and bars counts correctly only when the bars are identical.'), { t: String(total), f: String(fact(k - 1)) })
+        ? fmt(bi('Перегородки стали разными, и расстановок вышло {t}: каждое распределение по коробкам записано по одному разу на каждый порядок перегородок, а порядков {f}. Шары и перегородки годятся для подсчёта, только когда перегородки одинаковые.', 'The bars became different, and there are {t} arrangements: every distribution over the boxes is written {f} times, once for each order of the bars. Stars and bars counts correctly only when the bars are identical.'), { t: String(total), f: String(fact(k - 1)) })
         : fmt(bi('Все расстановки по очереди: каждая — это выбор {b} мест для перегородок из {s} мест ряда. Их C({s}, {b}) = {t}, и столько же способов разложить шары.', 'All arrangements in turn: each is a choice of {b} places for the bars out of the {s} places of the row. There are C({s}, {b}) = {t} of them, and as many ways to put the balls into boxes.'), { b: String(k - 1), s: String(n + k - 1), t: String(total) }),
       focus: 'list',
       state: st('all'),
