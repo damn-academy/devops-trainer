@@ -14,7 +14,7 @@ export const FINAL_QUIZ: QuizItem[] = [
       ['shape', bi('Нарисовать фигуру из прямых отрезков на листе.', 'Draw the shape from straight segments on the sheet.')],
       ['skeleton', bi('Сдвинуть все стороны внутрь с одной скоростью и записать следы вершин: прямой скелет.', 'Move all sides inwards at one speed and record the traces of the vertices: the straight skeleton.')],
       ['perp', bi('Опустить из вершин скелета перпендикуляры на стороны и продолжить их, отражая на линиях скелета.', 'Drop perpendiculars from the skeleton’s vertices onto the sides and continue them, reflecting them at the skeleton’s lines.')],
-      ['mv', bi('Расставить складкам горы и долины.', 'Assign mountains and valleys to the creases.')],
+      ['mv', bi('Расставить сгибам горы и долины.', 'Assign mountains and valleys to the creases.')],
       ['fold', bi('Сложить лист плоско: стороны фигуры ложатся на одну прямую.', 'Fold the sheet flat: the sides of the shape lie on one line.')],
       ['cut', bi('Разрезать по этой прямой один раз.', 'Cut once along that line.')],
     ],
@@ -24,8 +24,8 @@ export const FINAL_QUIZ: QuizItem[] = [
     'origami.q.m16-which-rigid',
     bi('Какие из этих узоров складываются жёстко, то есть при плоских гранях на всём пути?', 'Which of these patterns fold rigidly, that is, with flat faces all the way?'),
     [
-      { id: 'a', text: bi('Складка Миуры.', 'The Miura fold.'), correct: true, why: bi('Одинаковые вершины из четырёх складок согласуются, и у листа одна степень свободы.', 'Identical four-crease vertices agree, and the sheet has one degree of freedom.') },
-      { id: 'b', text: bi('Одна вершина из четырёх складок.', 'A single vertex of four creases.'), correct: true, why: bi('У такой вершины одна степень свободы: угол одной складки задаёт остальные.', 'Such a vertex has one degree of freedom: the angle of one crease sets the others.') },
+      { id: 'a', text: bi('Складка Миуры.', 'The Miura fold.'), correct: true, why: bi('Одинаковые вершины из четырёх сгибов согласуются, и у листа одна степень свободы.', 'Identical four-crease vertices agree, and the sheet has one degree of freedom.') },
+      { id: 'b', text: bi('Одна вершина из четырёх сгибов.', 'A single vertex of four creases.'), correct: true, why: bi('У такой вершины одна степень свободы: угол одного сгиба задаёт остальные.', 'Such a vertex has one degree of freedom: the angle of one crease sets the others.') },
       { id: 'c', text: bi('Стандартный бумажный пакет.', 'The standard paper bag.'), why: bi('Балкком и Демейны показали, что пакет складывается только с изгибом бумаги.', 'Balkcom and the Demaines showed that the bag folds only with the paper bending.') },
       { id: 'd', text: bi('Паттерн Ёсимуры на цилиндре.', 'The Yoshimura pattern on a cylinder.'), why: bi('Между гладким цилиндром и сложенными ромбами граням пришлось бы растягиваться.', 'Between the smooth cylinder and the folded rhombi the faces would have to stretch.') },
     ],
@@ -37,7 +37,7 @@ export const FINAL_QUIZ: QuizItem[] = [
     [
       ['can', bi('Банка сминается ромбами рывком.', 'A can crumples into rhombi with a jump.'), bi('Узор Ёсимуры жёстко не складывается, и стенка теряет устойчивость.', 'The Yoshimura pattern does not fold rigidly, and the wall buckles.')],
       ['panel', bi('Солнечная панель раскрывается одним движением.', 'A solar panel opens with one motion.'), bi('У листа Миуры одна степень свободы.', 'A Miura sheet has one degree of freedom.')],
-      ['star', bi('Несимметричная стрелка вырезается одним разрезом.', 'A non-symmetric arrow is cut out with one cut.'), bi('Складки прямого скелета и перпендикуляров укладывают все стороны на одну прямую.', 'The creases of the straight skeleton and the perpendiculars bring all sides onto one line.')],
+      ['star', bi('Несимметричная стрелка вырезается одним разрезом.', 'A non-symmetric arrow is cut out with one cut.'), bi('Сгибы прямого скелета и перпендикуляров укладывают все стороны на одну прямую.', 'The creases of the straight skeleton and the perpendiculars bring all sides onto one line.')],
       ['lattice', bi('Лист с надрезами растягивается в обе стороны.', 'A sheet with cuts stretches in both directions.'), bi('Квадраты, соединённые уголками, поворачиваются в разные стороны.', 'Squares joined at their corners turn in opposite directions.')],
     ],
     ['origami.yoshimura-pattern', 'origami.rigid-origami', 'origami.fold-and-cut-theorem', 'origami.kirigami'],
@@ -85,7 +85,7 @@ export const finalLesson: Lesson = {
       step: 'review',
       title: bi('Что дальше', 'What comes next'),
       body: bi(
-        'Попробуйте сами построить складки для одного разреза на невыпуклой фигуре, например на букве или звезде, и сложите жёсткий лист Миуры из открытки: на бумаге хорошо видно, где грани держат форму, а где им приходится гнуться. Семнадцатый модуль показывает, как те же узоры работают в инженерии: в солнечных панелях спутников, в стентах, в подушках безопасности, в ДНК-оригами и в роботах.',
+        'Попробуйте сами построить сгибы для одного разреза на невыпуклой фигуре, например на букве или звезде, и сложите жёсткий лист Миуры из открытки: на бумаге хорошо видно, где грани держат форму, а где им приходится гнуться. Семнадцатый модуль показывает, как те же узоры работают в инженерии: в солнечных панелях спутников, в стентах, в подушках безопасности, в ДНК-оригами и в роботах.',
         'Try to build the creases for one cut on a nonconvex shape yourself, for instance a letter or a star, and fold a rigid Miura sheet from a postcard: on paper you see clearly where the faces keep their shape and where they have to bend. Module 17 shows how the same patterns work in engineering: in the solar panels of satellites, in stents, in airbags, in DNA origami and in robots.',
       ),
     },

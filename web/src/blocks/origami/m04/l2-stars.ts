@@ -55,7 +55,7 @@ export const stars: Lesson = {
     ),
     text(
       'four',
-      'Четырёхлучевую звезду курса складывают из квадрата за пять шагов. Сначала обе диагонали намечают и разворачивают, чтобы найти центр. Потом все четыре угла складывают к центру, и получается квадрат поменьше, поставленный на угол, а на нём сходятся четыре цветных треугольника. Вершину каждого треугольника складывают к середине его наружной складки и разворачивают, чтобы отметить поперечную линию. На последнем шаге вершину отгибают наружу так, чтобы эта линия легла на наружную складку, и кончик выходит за край квадрата лучом.',
+      'Четырёхлучевую звезду курса складывают из квадрата за пять шагов. Сначала обе диагонали намечают и разворачивают, чтобы найти центр. Потом все четыре угла складывают к центру, и получается квадрат поменьше, поставленный на угол, а на нём сходятся четыре цветных треугольника. Вершину каждого треугольника складывают к середине его наружного сгиба и разворачивают, чтобы отметить поперечную линию. На последнем шаге вершину отгибают наружу так, чтобы эта линия легла на наружный сгиб, и кончик выходит за край квадрата лучом.',
       'The course’s four-point star is folded from a square in five steps. First both diagonals are creased and unfolded to find the centre. Then all four corners are folded to the centre, giving a smaller square standing on a corner, with four coloured triangles meeting on it. The tip of each triangle is folded to the middle of its outer crease and unfolded to mark a cross line. In the last step the tip is turned outwards so that this line lies on the outer crease, and the tip goes beyond the edge of the square as a point.',
     ),
     ...widget(
@@ -64,7 +64,7 @@ export const stars: Lesson = {
       model('star-four'),
       bi('Схема четырёхлучевой звезды показывает все пять шагов на одном листе, а кнопка «Смотреть сборку» открывает трёхмерную сборку с того шага, который вам непонятен.', 'The diagram of the four-point star shows all five steps on one sheet, and the button «Watch it fold» opens the 3D fold at the step you do not understand.'),
       bi('Плеер сразу складывает модель по шагам: «Дальше» делает следующий шаг, «Назад» его отменяет, а рядом со сценой нарисован этот шаг на схеме. «Вернуться к схеме» показывает всю схему целиком, а «Просвет» лежит в меню «Ещё».', 'The player folds the model step by step straight away: “Next” makes the next step, “Back” undoes it, and the step is drawn beside the stage as the diagram shows it. “Back to the diagram” shows the whole diagram, and “X-ray” is in the “More” menu.'),
-      bi('Самое трудное место — последний шаг: если поперечная линия не легла точно на наружную складку, луч выходит коротким. Сложите звезду из квадрата со стороной 15 см, и все четыре луча будут хорошо видны.', 'The hardest part is the last step: if the cross line does not lie exactly on the outer crease, the point comes out short. Fold the star from a 15 cm square, and all four points will be clearly visible.'),
+      bi('Самое трудное место — последний шаг: если поперечная линия не легла точно на наружный сгиб, луч выходит коротким. Сложите звезду из квадрата со стороной 15 см, и все четыре луча будут хорошо видны.', 'The hardest part is the last step: if the cross line does not lie exactly on the outer crease, the point comes out short. Fold the star from a 15 cm square, and all four points will be clearly visible.'),
     ),
     text(
       'five',

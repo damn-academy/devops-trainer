@@ -20,7 +20,7 @@ const B = (Math.sqrt(3) / 2) * K;
 export const tulip: ModelDef = {
   id: 'origami.model.tulip',
   title: bi('Тюльпан', 'Tulip'),
-  blurb: bi('Плоская головка тюльпана из треугольника: два лепестка заходят друг за друга, и цветок готов за три складки.', 'A flat tulip head from a triangle: two petals cross each other, and the flower is done in three folds.'),
+  blurb: bi('Плоская головка тюльпана из треугольника: два лепестка заходят друг за друга, и цветок готов за три сгиба.', 'A flat tulip head from a triangle: two petals cross each other, and the flower is done in three folds.'),
   origin: traditional('Традиционная модель без известного автора.', 'A traditional model with no known author.', []),
   catalog: { category: 'traditional', tags: ['flower', 'tulip', 'spring', 'first'], occasions: ['children', 'birthday'], sheets: 1, techniques: ['origami.valley'] },
   paper: { shape: 'square', sizeCm: [7.5, 15], front: 'paper.red', back: 'paper.white', kinds: ['kami'] },

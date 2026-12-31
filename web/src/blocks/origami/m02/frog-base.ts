@@ -15,7 +15,7 @@ export const frogBase: Lesson = {
   block: BLOCK,
   title: bi('Лягушка и лилия', 'The frog base, the frog and the lily'),
   summary: bi(
-    'Базовая форма «лягушка» получается из предварительной формы, когда каждый из четырёх клапанов расплющивают и делают лепестком. У неё четыре длинных узких клапана: из них складывают лапы традиционной лягушки и лепестки лилии.',
+    'Базовая форма «лягушка» получается из предварительной базовой формы, когда каждый из четырёх клапанов расплющивают и делают лепестком. У неё четыре длинных узких клапана: из них складывают лапы традиционной лягушки и лепестки лилии.',
     'The frog base comes from the preliminary base when each of its four flaps is squashed and petal-folded. It has four long narrow flaps: they become the legs of the traditional frog and the petals of the lily.',
   ),
   introduces: ['origami.frog-base'],
@@ -32,7 +32,7 @@ export const frogBase: Lesson = {
     ),
     text(
       'frog-base',
-      'Начните с предварительной формы открытым концом к себе. Поднимите один из клапанов вертикально и расплющьте его, так чтобы корешок лёг на среднюю линию: клапан превратится в маленький ромб. Повторите со вторым клапаном спереди, потом переверните модель и сделайте то же с двумя клапанами сзади. Теперь у модели четыре ромба, и на каждом из них нужно сделать лепесток, как на «птице»: сложить нижние края к середине, опустить верхний треугольник, развернуть всё обратно и приподнять нижний угол. После четырёх лепестков получится [[origami.frog-base|базовая форма «лягушка»]]: узкая, вытянутая, с четырьмя длинными клапанами внизу и четырьмя короткими сверху.\n\nСхемы «лягушки» почти целиком состоят из знаков повторения, потому что каждое движение делают четыре раза. Поэтому достаточно разобрать движение на первом клапане, а с остальными тремя повторить его самому.',
+      'Начните с предварительной базовой формы открытым концом к себе. Поднимите один из клапанов вертикально и расплющьте его, так чтобы корешок лёг на среднюю линию: клапан превратится в маленький ромб. Повторите со вторым клапаном спереди, потом переверните модель и сделайте то же с двумя клапанами сзади. Теперь у модели четыре ромба, и на каждом из них нужно сделать лепесток, как на «птице»: сложить нижние края к середине, опустить верхний треугольник, развернуть всё обратно и приподнять нижний угол. После четырёх лепестков получится [[origami.frog-base|базовая форма «лягушка»]]: узкая, вытянутая, с четырьмя длинными клапанами внизу и четырьмя короткими сверху.\n\nСхемы «лягушки» почти целиком состоят из знаков повторения, потому что каждое движение делают четыре раза. Поэтому достаточно разобрать движение на первом клапане, а с остальными тремя повторить его самому.',
       'Start with the preliminary base, open end towards you. Raise one of the flaps upright and squash it so that its spine lies on the middle line: the flap becomes a small diamond. Repeat with the second flap in front, then turn the model over and do the same with the two flaps behind. The model now has four diamonds, and on each of them you make a petal fold, as in the bird base: the lower edges to the middle, the top triangle down, unfold, lift the bottom corner. After four petal folds you have the [[origami.frog-base|frog base]]: narrow, elongated, with four long flaps below and four short ones above.\n\nDiagrams of the frog base consist almost entirely of repeat symbols, because each movement is made four times. So it is enough to work out the movement on the first flap and repeat it yourself on the other three.',
     ),
     text(
@@ -56,7 +56,7 @@ export const frogBase: Lesson = {
     ),
     text(
       'exit-intro',
-      'Теорию модуля вы прошли и теперь знаете шесть базовых форм, обратные складки, расплющивание и лепесток. Дальше идут практические уроки, где вы сложите пять моделей модуля на настоящей бумаге, а после них итоговый урок с квизом по всему модулю.',
+      'Теорию модуля вы прошли и теперь знаете шесть базовых форм, обратные складки, приём «раскрыть и расплющить» и лепесток. Дальше идут практические уроки, где вы сложите пять моделей модуля на настоящей бумаге, а после них итоговый урок с квизом по всему модулю.',
       'You have covered the theory of the module: you know six bases, the reverse folds, the squash fold and the petal fold. The practice lessons come next, where you will fold the five models of the module on real paper, followed by the final lesson with a quiz on the whole module.',
       'exit',
     ),
@@ -66,16 +66,16 @@ export const frogBase: Lesson = {
       options: [
         yes({ pic: after('origami.base.frog', 7) }, bi('Клапан расплющен: его корешок лёг на среднюю линию, и из клапана получился маленький ромб.', 'The flap is squashed: its spine lies on the middle line, and the flap has become a small diamond.')),
         no({ pic: after('origami.base.frog', 6) }, bi('Это модель до шага: клапан ещё не поднят и не раскрыт.', 'This is the model before the step: the flap has not been raised or opened yet.')),
-        no({ pic: after('origami.base.bird', 9) }, bi('Это лепесток: нижний угол поднят вверх, и модель вытянулась в длинный ромб. Расплющивание кладёт клапан плоско, не поднимая угол.', 'This is a petal fold: the bottom corner is lifted, and the model has stretched into a long diamond. A squash fold lays the flap flat without lifting a corner.')),
+        no({ pic: after('origami.base.bird', 9) }, bi('Это лепесток: нижний угол поднят вверх, и модель вытянулась в длинный ромб. Если клапан раскрыть и расплющить, он ляжет плоско, а угол не поднимется.', 'This is a petal fold: the bottom corner is lifted, and the model has stretched into a long diamond. A squash fold lays the flap flat without lifting a corner.')),
       ],
     }),
     pick('exit-pick-frog-next', {
-      prompt: bi('Все четыре клапана предварительной формы расплющены в ромбы. Какой шаг делают с каждым ромбом дальше?', 'All four flaps of the preliminary base are squashed into diamonds. Which step is made on each diamond next?'),
+      prompt: bi('Все четыре клапана предварительной базовой формы расплющены в ромбы. Какой шаг делают с каждым ромбом дальше?', 'All four flaps of the preliminary base are squashed into diamonds. Which step is made on each diamond next?'),
       figure: after('origami.base.frog', 16),
       options: [
-        yes({ pic: dia('origami.base.frog', 17) }, bi('Нижние края гладкой грани кладут на среднюю линию и разворачивают: так намечают складки для лепестка, как в «птице».', 'The lower edges of the smooth face are laid on the middle line and unfolded: this marks the creases for a petal fold, as in the bird base.')),
-        no({ pic: dia('origami.base.frog', 7) }, bi('Это расплющивание. Все четыре клапана уже расплющены, второй раз их не расплющивают.', 'This is the squash fold. All four flaps are already squashed, and they are not squashed a second time.')),
-        no({ pic: dia('origami.base.frog', 18) }, bi('Лепесток без намеченных складок не ляжет ровно: бокам не по чему сложиться к середине. Сначала нужны складки.', 'A petal fold without creases does not lie flat: the sides have nothing to fold along to the middle. The creases come first.')),
+        yes({ pic: dia('origami.base.frog', 17) }, bi('Нижние края гладкой грани кладут на среднюю линию и разворачивают: так намечают сгибы для лепестка, как в «птице».', 'The lower edges of the smooth face are laid on the middle line and unfolded: this marks the creases for a petal fold, as in the bird base.')),
+        no({ pic: dia('origami.base.frog', 7) }, bi('Здесь клапаны раскрывают и расплющивают. Все четыре клапана уже расплющены, второй раз их не расплющивают.', 'This is the squash fold. All four flaps are already squashed, and they are not squashed a second time.')),
+        no({ pic: dia('origami.base.frog', 18) }, bi('Лепесток без намеченных сгибов не ляжет ровно: бокам не по чему сложиться к середине. Сначала нужны сгибы.', 'A petal fold without creases does not lie flat: the sides have nothing to fold along to the middle. The creases come first.')),
       ],
     }),
   ],

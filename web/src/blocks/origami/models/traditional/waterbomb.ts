@@ -58,8 +58,8 @@ export const waterbomb: ModelDef = {
     ),
     st(
       topL(),
-      ['Опустите левый маленький верхний клапан вниз и заправьте его в кармашек боковой складки под ним.', 'Fold the small top left flap down and tuck it into the pocket of the side fold below it.'],
-      ['Левый верхний клапан лежит на боковой складке, и его уголок спрятан в кармашке.', 'The top left flap lies on the side fold, and its corner is hidden in the pocket.'],
+      ['Опустите левый маленький верхний клапан вниз и заправьте его в кармашек бокового сгиба под ним.', 'Fold the small top left flap down and tuck it into the pocket of the side fold below it.'],
+      ['Левый верхний клапан лежит на боковом сгибе, и его уголок спрятан в кармашке.', 'The top left flap lies on the side fold, and its corner is hidden in the pocket.'],
     ),
     st(
       topR(),

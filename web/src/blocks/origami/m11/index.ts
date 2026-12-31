@@ -1,4 +1,4 @@
-// Module 11 «Криволинейные складки» of the origami course (package P8, plan
+// Module 11 «Кривые сгибы» of the origami course (package P8, plan
 // §7). Three theory lessons (the hypar; the curved crease with rulings and
 // developable surfaces; concentric circles with the work of Huffman and of
 // the Demaines), one practice lesson on real paper (hypar, concentric circles,
@@ -30,7 +30,7 @@ export const M11_EXAMS: Exam[] = [M11_EXAM];
 export const M11_WIDGETS: WidgetReg[] = [rulingsWidget];
 
 export const M11_MODULE: CourseModule = {
-  title: bi('Модуль 11. Криволинейные складки', 'Module 11. Curved creases'),
+  title: bi('Модуль 11. Кривые сгибы', 'Module 11. Curved creases'),
   lessons: M11_LESSONS.map((l) => l.id),
   exam: M11_EXAM.id,
 };

@@ -39,7 +39,7 @@ export const bases: Lesson = {
   sections: [
     text(
       'hook',
-      'Ребёнок просит сделать вертушку, которая крутится на ветру, а вы помните только, что у неё четыре лопасти. Вертушку складывают из базовой формы «мельница», мельницу — из «шкафа», а шкаф — двумя складками от краёв к середине. Если знать эту цепочку, вертушка складывается за пять минут без схемы. В этом уроке вы сложите три базовые формы, которые используют больше всего простых моделей, и увидите, как одна вырастает из другой.',
+      'Ребёнок просит сделать вертушку, которая крутится на ветру, а вы помните только, что у неё четыре лопасти. Вертушку складывают из базовой формы «мельница», мельницу — из «шкафа», а шкаф — двумя сгибами от краёв к середине. Если знать эту цепочку, вертушка складывается за пять минут без схемы. В этом уроке вы сложите три базовые формы, которые используют больше всего простых моделей, и увидите, как одна вырастает из другой.',
       'A child asks for a pinwheel that spins in the wind, and you only remember that it has four blades. The pinwheel is folded from the windmill base, the windmill from the cupboard base, and the cupboard with two folds from the edges to the middle. If you know this chain, the pinwheel takes five minutes without a diagram. In this lesson you will fold the three bases that the most simple models use, and see how one grows out of another.',
       'hook',
     ),
@@ -51,7 +51,7 @@ export const bases: Lesson = {
     player('player-blintz', 'origami.base.blintz', { mode: 'build' }),
     text(
       'cupboard',
-      '[[origami.cupboard-base|Шкаф]] складывают от средней линии. Сложите лист пополам и разверните, а затем загните левый и правый края к этой складке. Две створки сойдутся посередине, как двери шкафа, а лист станет вдвое уже. Обратите внимание, что здесь опорная линия одна, и обе створки кладут на неё: если средняя складка сделана точно, обе створки выйдут одинаковой ширины.',
+      '[[origami.cupboard-base|Шкаф]] складывают от средней линии. Сложите лист пополам и разверните, а затем загните левый и правый края к этому сгибу. Две створки сойдутся посередине, как двери шкафа, а лист станет вдвое уже. Обратите внимание, что здесь опорная линия одна, и обе створки кладут на неё: если средний сгиб сделан точно, обе створки выйдут одинаковой ширины.',
       'The [[origami.cupboard-base|cupboard base]] is folded from the centre line. Fold the sheet in half and unfold it, then fold the left and right edges to that crease. The two flaps meet in the middle like cupboard doors, and the sheet becomes half as wide. Notice that there is one reference line here and both flaps are laid on it: if the centre crease is accurate, both flaps come out the same width.',
     ),
     foldTask('task-cupboard', {
@@ -70,12 +70,12 @@ export const bases: Lesson = {
       },
       hints: [
         bi('Средняя линия соединяет середины верхней и нижней сторон.', 'The centre line joins the midpoints of the top and bottom sides.'),
-        bi('Здесь на складку ложится весь край, а не один угол: следите, чтобы край лёг вдоль линии от начала до конца.', 'Here the whole edge lies on the crease, not just a corner: make sure the edge runs along the line from end to end.'),
+        bi('Здесь на сгиб ложится весь край, а не один угол: следите, чтобы край лёг вдоль линии от начала до конца.', 'Here the whole edge lies on the crease, not just a corner: make sure the edge runs along the line from end to end.'),
       ],
     }),
     text(
       'windmill',
-      '[[origami.windmill-base|Мельница]] получается из шкафа, сложенного в обе стороны. Сложите шкаф, разверните его, поверните лист на 90° и сложите шкаф ещё раз, а затем снова разверните. Лист разделён складками на сетку из шестнадцати квадратиков. Теперь сложите шкаф третий раз и, не разворачивая, вытяните наружу углы, спрятанные под створками: каждый угол выходит треугольником, а под ним бумага расплющивается. Этот приём вы знаете из второго модуля, он называется [[origami.squash|расплющиванием]]. Когда вытянуты все четыре угла, у формы четыре [[origami.flap|клапана]], и если загнуть два противоположных в одну сторону, а два других в другую, они встанут по кругу, как крылья мельницы.',
+      '[[origami.windmill-base|Мельница]] получается из шкафа, сложенного в обе стороны. Сложите шкаф, разверните его, поверните лист на 90° и сложите шкаф ещё раз, а затем снова разверните. Лист разделён сгибами на сетку из шестнадцати квадратиков. Теперь сложите шкаф третий раз и, не разворачивая, вытяните наружу углы, спрятанные под створками: каждый угол выходит треугольником, а под ним бумага расплющивается. Этот приём вы знаете из второго модуля, он называется «[[origami.squash|раскрыть и расплющить]]». Когда вытянуты все четыре угла, у формы четыре [[origami.flap|клапана]], и если загнуть два противоположных в одну сторону, а два других в другую, они встанут по кругу, как крылья мельницы.',
       'The [[origami.windmill-base|windmill base]] comes from the cupboard made both ways. Fold the cupboard, unfold it, turn the sheet by 90° and fold the cupboard again, then unfold it once more. The creases divide the sheet into a grid of sixteen small squares. Now fold the cupboard a third time and, without unfolding, pull out the corners hidden under the flaps: each corner comes out as a triangle, and the paper under it is flattened. You know this move from the second module as the [[origami.squash|squash fold]]. When all four corners are out, the form has four [[origami.flap|flaps]], and if you fold two opposite ones one way and the other two the other way, they stand around the centre like the sails of a windmill.',
     ),
     player('player-windmill', 'origami.base.windmill', { mode: 'build' }),
@@ -96,7 +96,7 @@ export const bases: Lesson = {
     callout(
       'summary',
       'note',
-      'Блинчик загибает четыре угла к центру и даёт квадрат вдвое меньшей площади. Шкаф загибает два противоположных края к средней линии. Мельница получается из шкафа, сложенного в обе стороны: углы вытягивают из-под створок и расплющивают. Все три формы складываются от опорных точек листа, поэтому их точность зависит от первых складок, по диагоналям или пополам.',
+      'Блинчик загибает четыре угла к центру и даёт квадрат вдвое меньшей площади. Шкаф загибает два противоположных края к средней линии. Мельница получается из шкафа, сложенного в обе стороны: углы вытягивают из-под створок и расплющивают. Все три формы складываются от опорных точек листа, поэтому их точность зависит от первых сгибов, по диагоналям или пополам.',
       'The blintz folds four corners to the centre and gives a square of half the area. The cupboard folds two opposite edges to the centre line. The windmill comes from the cupboard made both ways: the corners are pulled out from under the flaps and squashed. All three are folded from the sheet’s reference points, so their accuracy depends on the first creases, along the diagonals or in half.',
       undefined,
       'review',

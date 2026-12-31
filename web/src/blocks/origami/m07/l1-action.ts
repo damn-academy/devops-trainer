@@ -11,11 +11,11 @@ import { after, no, pick, yes } from '../pick-kit';
 export const ACTION_QUIZ: QuizItem[] = [
   mcq(
     'origami.q.m07-hinge-crease',
-    bi('Почему складку, вокруг которой машет крыло, не проглаживают ногтем до конца?', 'Why is the fold the wing flaps about not pressed flat with a fingernail?'),
+    bi('Почему сгиб, вокруг которого машет крыло, не проглаживают ногтем до конца?', 'Why is the fold the wing flaps about not pressed flat with a fingernail?'),
     options(
-      [bi('Складка служит шарниром и должна раскрываться и закрываться много раз.', 'The fold works as a hinge and has to open and close many times.'), bi('Проглаженная до конца складка становится жёсткой и после нескольких взмахов надрывается на сгибе.', 'A fold pressed completely flat turns stiff and tears at the crease after a few flaps.')],
-      [bi('Так модель получается аккуратнее и красивее на фотографии, где видны все складки.', 'That way the model looks neater and better in a photo where every fold shows.'), bi('Внешний вид здесь ни при чём: недожатая складка нужна для движения, а не для красоты.', 'Looks have nothing to do with it: the fold is left soft for the movement, not for beauty.')],
-      [bi('Проглаженная складка не даст модели стоять.', 'A pressed fold will not let the model stand.'), bi('Машущая птица и не должна стоять: её держат в руке за шею.', 'The flapping bird is not meant to stand: you hold it by the neck.')],
+      [bi('Сгиб служит шарниром и должен раскрываться и закрываться много раз.', 'The fold works as a hinge and has to open and close many times.'), bi('Проглаженный до конца сгиб становится жёстким и после нескольких взмахов надрывается на сгибе.', 'A fold pressed completely flat turns stiff and tears at the crease after a few flaps.')],
+      [bi('Так модель получается аккуратнее и красивее на фотографии, где видны все сгибы.', 'That way the model looks neater and better in a photo where every fold shows.'), bi('Внешний вид здесь ни при чём: недожатый сгиб нужен для движения, а не для красоты.', 'Looks have nothing to do with it: the fold is left soft for the movement, not for beauty.')],
+      [bi('Проглаженный сгиб не даст модели стоять.', 'A pressed fold will not let the model stand.'), bi('Машущая птица и не должна стоять: её держат в руке за шею.', 'The flapping bird is not meant to stand: you hold it by the neck.')],
     ),
     ['origami.mechanism-hinge'],
   ),
@@ -26,7 +26,7 @@ export const action: Lesson = {
   block: 'origami',
   title: bi('Как бумага двигается: шарнир и рычаг', 'How paper moves: the hinge and the lever'),
   summary: bi(
-    'Модель с действием двигается потому, что её слои соединены складками-шарнирами, а одна из частей работает рычагом. На машущей птице видно, как хвост поворачивает тело, а тело приводит в движение крылья.',
+    'Модель с действием двигается потому, что её слои соединены сгибами-шарнирами, а одна из частей работает рычагом. На машущей птице видно, как хвост поворачивает тело, а тело приводит в движение крылья.',
     'An action model moves because its layers are joined by hinge folds and one of its parts works as a lever. On the flapping bird you can see how the tail turns the body and the body sets the wings in motion.',
   ),
   introduces: ['origami.action-model', 'origami.mechanism-hinge'],
@@ -43,7 +43,7 @@ export const action: Lesson = {
     ),
     text(
       'what-moves',
-      'До сих пор каждая складка в курсе была окончательной: вы проглаживали её, и она оставалась на месте. В [[origami.action-model|модели с действием]] часть складок работает иначе. Две части модели соединены складкой, и одна из них может поворачиваться вокруг этой складки, как дверь вокруг петель. Такую складку мы будем называть [[origami.mechanism-hinge|бумажным шарниром]]. Шарнир сгибают чётко, чтобы он стоял на своём месте, но не проглаживают ногтем до конца: проглаженная складка становится жёсткой, а после нескольких десятков движений бумага на ней надрывается.\n\nОдного шарнира для движения мало. Нужна ещё часть, за которую удобно взяться и которая передаёт движение дальше, то есть рычаг. В машущей птице рычагом служит хвост. Вы держите птицу за основание шеи и тянете хвост вниз и назад; хвост поворачивает тело, а тело соединено с основаниями крыльев, поэтому крылья поднимаются и опускаются.',
+      'До сих пор каждый сгиб в курсе был окончательным: вы проглаживали её, и она оставалась на месте. В [[origami.action-model|модели с действием]] часть сгибов работает иначе. Две части модели соединены сгибом, и одна из них может поворачиваться вокруг этого сгиба, как дверь вокруг петель. Такой сгиб мы будем называть [[origami.mechanism-hinge|бумажным шарниром]]. Шарнир сгибают чётко, чтобы он стоял на своём месте, но не проглаживают ногтем до конца: проглаженный сгиб становится жёстким, а после нескольких десятков движений бумага на нём надрывается.\n\nОдного шарнира для движения мало. Нужна ещё часть, за которую удобно взяться и которая передаёт движение дальше, то есть рычаг. В машущей птице рычагом служит хвост. Вы держите птицу за основание шеи и тянете хвост вниз и назад; хвост поворачивает тело, а тело соединено с основаниями крыльев, поэтому крылья поднимаются и опускаются.',
       'Until now every fold in the course was final: you creased it, and it stayed where it was. In an [[origami.action-model|action model]] some folds work differently. Two parts of the model are joined by a fold, and one of them can turn about that fold like a door about its hinges. We will call such a fold a [[origami.mechanism-hinge|paper hinge]]. A hinge is folded cleanly so that it stays in its place, but it is not pressed flat with a fingernail: a fold pressed flat turns stiff, and after a few dozen movements the paper tears along it.\n\nOne hinge is not enough for movement. You also need a part that is easy to hold and that passes the movement on, that is, a lever. In the flapping bird the tail is the lever. You hold the bird at the base of the neck and pull the tail down and back; the tail turns the body, and the body is joined to the bases of the wings, so the wings rise and fall.',
     ),
     callout(
@@ -55,7 +55,7 @@ export const action: Lesson = {
     ),
     text(
       'look-intro',
-      'Ниже машущая птица в плеере. Она складывается из базовой формы «птица», которую вы сложили во втором модуле, когда делали журавля: нижние клапаны поднимают внутренними обратными складками и превращают в шею и хвост, а верхние клапаны становятся крыльями. Посмотрите сборку до конца, а на последнем шаге поверните модель и найдите две складки, вокруг которых поворачиваются крылья. Это и есть шарниры, о которых шла речь выше.',
+      'Ниже машущая птица в плеере. Она складывается из базовой формы «птица», которую вы сложили во втором модуле, когда делали журавля: нижние клапаны поднимают внутренними обратными складками и превращают в шею и хвост, а верхние клапаны становятся крыльями. Посмотрите сборку до конца, а на последнем шаге поверните модель и найдите два сгиба, вокруг которых поворачиваются крылья. Это и есть шарниры, о которых шла речь выше.',
       'Below is the flapping bird in the player. It is folded from the bird base you made in module 2 for the crane: the lower flaps are lifted with inside reverse folds and become the neck and the tail, and the upper flaps become the wings. Watch the whole sequence, and at the last step turn the model and find the two folds the wings turn about. These are the hinges this lesson is about.',
       'look',
     ),
@@ -89,7 +89,7 @@ export const action: Lesson = {
       tone: 'note',
       step: 'review',
       body: bi(
-        'Модель с действием двигается благодаря шарнирам и рычагу. Шарнир — складка, вокруг которой одна часть поворачивается относительно другой; его сгибают чётко, но не проглаживают до конца. Рычаг — часть, за которую берутся и которая передаёт движение дальше. В следующем уроке шарнир превратится в пружину, и лягушка будет прыгать сама.',
+        'Модель с действием двигается благодаря шарнирам и рычагу. Шарнир — сгиб, вокруг которого одна часть поворачивается относительно другой; его сгибают чётко, но не проглаживают до конца. Рычаг — часть, за которую берутся и которая передаёт движение дальше. В следующем уроке шарнир превратится в пружину, и лягушка будет прыгать сама.',
         'An action model moves thanks to hinges and a lever. A hinge is a fold about which one part turns relative to another; it is folded cleanly but not pressed flat. A lever is the part you hold that passes the movement on. In the next lesson the hinge becomes a spring, and the frog will jump by itself.',
       ),
     },

@@ -1,4 +1,4 @@
-// Sources of module 11 «Криволинейные складки». Every link was opened while
+// Sources of module 11 «Кривые сгибы». Every link was opened while
 // the module was written (31.12.2026) and the claim it supports was checked
 // on the page; titles are in the language of the source. No Russian source
 // covers curved-crease folding, so the Russian lists reuse the English papers

@@ -106,10 +106,10 @@ export const inazuma: ModelDef = {
     st(
       collapseStage(1, ALL, FIX, SLITS, J),
       [
-        'Сложите из каждого квадрата предварительную форму, как в начале журавля. Мостики между первым и вторым квадратом перегните долиной, а между вторым и третьим горой: формы лягут стопкой, как страницы книжки-гармошки.',
+        'Сложите из каждого квадрата предварительную базовую форму, как в начале журавля. Мостики между первым и вторым квадратом перегните долиной, а между вторым и третьим горой: формы лягут стопкой, как страницы книжки-гармошки.',
         'Collapse each square into a preliminary base, as at the start of the crane. Fold the bridges between the first and the second square as valleys and those between the second and the third as mountains: the bases stack like the pages of a zigzag book.',
       ],
-      ['Три предварительные формы лежат стопкой, а мостики стали сгибами по их общим краям.', 'Three preliminary bases lie in a stack, and the bridges have become folds along their shared edges.'],
+      ['Три предварительные базовые формы лежат стопкой, а мостики стали сгибами по их общим краям.', 'Three preliminary bases lie in a stack, and the bridges have become folds along their shared edges.'],
     ),
     st(
       collapseStage(2, ALL, FIX, SLITS),

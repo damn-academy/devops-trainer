@@ -17,7 +17,7 @@ export const PLEAT_QUIZ: QuizItem[] = [
       'A pleat was folded on a 20\u00a0cm strip: a valley and a mountain 2\u00a0cm apart. How long is the strip now?',
     ),
     options(
-      [bi('16\u00a0см.', '16\u00a0cm.'), bi('Полоса между складками ложится назад, а следующая за ней полоса той же ширины возвращается вперёд, поэтому лист становится короче на две ширины ступеньки, на 4\u00a0см.', 'The strip between the creases lies back, and the next strip of the same width returns forwards, so the sheet becomes shorter by two widths of the pleat, by 4\u00a0cm.')],
+      [bi('16\u00a0см.', '16\u00a0cm.'), bi('Полоса между сгибами ложится назад, а следующая за ней полоса той же ширины возвращается вперёд, поэтому лист становится короче на две ширины ступеньки, на 4\u00a0см.', 'The strip between the creases lies back, and the next strip of the same width returns forwards, so the sheet becomes shorter by two widths of the pleat, by 4\u00a0cm.')],
       [bi('18\u00a0см.', '18\u00a0cm.'), bi('Так было бы, если бы назад ушла только одна полоса шириной 2\u00a0см. В ступеньке бумага делает зигзаг, и под верхним слоем прячутся две полосы.', 'That would be so if only one 2\u00a0cm strip went back. In a pleat the paper makes a zigzag, and two strips hide under the top layer.')],
       [bi('20\u00a0см, ведь ступенька ничего не загибает к краю.', '20\u00a0cm, since a pleat folds nothing to the edge.'), bi('Ступенька не трогает края, но прячет часть бумаги в зигзаг посередине, и концы полоски сближаются.', 'A pleat leaves the edges alone but hides some paper in a zigzag in the middle, and the ends of the strip move closer together.')],
     ),
@@ -58,7 +58,7 @@ export const pleatCrimpSwivel: Lesson = {
     ),
     text(
       'pleat',
-      '[[origami.pleat|Ступенька]] — это две параллельные складки рядом: сначала долина, за ней гора. Полоса бумаги между ними ложится назад, а следующая полоса возвращается вперёд, и на листе получается ступенька, как на лестнице, если смотреть сбоку. Лист при этом становится короче на две ширины ступеньки. В схеме ступеньку рисуют двумя линиями, долиной и горой, а сбоку от модели ставят маленький зигзаг, профиль ступеньки.\n\nСтупеньку проще сложить в два приёма. Сначала сложите лист долиной по первой линии, а потом загните верхний слой обратно долиной по второй: снизу эта складка окажется горой. Обе линии удобно сделать заранее, например разделив лист пополам и ещё раз пополам.',
+      '[[origami.pleat|Ступенька]] — это два параллельных сгиба рядом: сначала долина, за ней гора. Полоса бумаги между ними ложится назад, а следующая полоса возвращается вперёд, и на листе получается ступенька, как на лестнице, если смотреть сбоку. Лист при этом становится короче на две ширины ступеньки. В схеме ступеньку рисуют двумя линиями, долиной и горой, а сбоку от модели ставят маленький зигзаг, профиль ступеньки.\n\nСтупеньку проще сложить в два приёма. Сначала сложите лист долиной по первой линии, а потом загните верхний слой обратно долиной по второй: снизу этот сгиб окажется горой. Обе линии удобно сделать заранее, например разделив лист пополам и ещё раз пополам.',
       'A [[origami.pleat|pleat]] is two parallel folds side by side: first a valley, then a mountain. The strip of paper between them lies back, the next strip comes forwards again, and the sheet gets a step like a staircase seen from the side. The sheet becomes shorter by two widths of the pleat. In a diagram a pleat is drawn as two lines, a valley and a mountain, and a small zigzag beside the model shows its profile.\n\nA pleat is easier to fold in two moves. First valley-fold the sheet along the first line, then fold the top layer back with a valley along the second: from below this fold is a mountain. Both lines are handy to make in advance, for example by dividing the sheet in half and in half again.',
     ),
     foldTask('task-pleat', {
@@ -77,8 +77,8 @@ export const pleatCrimpSwivel: Lesson = {
         ],
       },
       hints: [
-        bi('Линия посередине между средней складкой и правым краем получается, если положить правый край на среднюю складку.', 'The line halfway between the centre crease and the right edge appears when you lay the right edge on the centre crease.'),
-        bi('После первой складки правая половина лежит поверх левой; загните её верхний слой обратно по линии четверти.', 'After the first fold the right half lies over the left one; fold its top layer back along the quarter line.'),
+        bi('Линия посередине между средним сгибом и правым краем получается, если положить правый край на средний сгиб.', 'The line halfway between the centre crease and the right edge appears when you lay the right edge on the centre crease.'),
+        bi('После первого сгиба правая половина лежит поверх левой; загните её верхний слой обратно по линии четверти.', 'After the first fold the right half lies over the left one; fold its top layer back along the quarter line.'),
       ],
     }),
     quiz('quiz-pleat-length', 'origami.q.m05-pleat-length'),

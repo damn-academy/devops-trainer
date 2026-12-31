@@ -26,7 +26,7 @@ export const FINAL_QUIZ: QuizItem[] = [
       ['leaf', bi('лист дерева', 'a leaf of the tree'), bi('центр круга, кончик клапана', 'the centre of a circle, the tip of a flap')],
       ['leafstick', bi('концевая палочка длины L', 'a leaf stick of length L'), bi('радиус круга mL', 'the radius mL of the circle')],
       ['inner', bi('внутренняя палочка между развилками', 'an inner stick between branchings'), bi('река постоянной ширины', 'a river of constant width')],
-      ['tight', bi('пара листьев, условие для которых выполнено с равенством', 'a pair of leaves whose condition holds with equality'), bi('складка оси, активный путь', 'an axial crease, an active path')],
+      ['tight', bi('пара листьев, условие для которых выполнено с равенством', 'a pair of leaves whose condition holds with equality'), bi('сгиб оси, активный путь', 'an axial crease, an active path')],
     ],
     ['origami.circle-packing', 'origami.river', 'origami.active-path'],
   ),
@@ -74,7 +74,7 @@ export const final: Lesson = {
   sections: [
     text(
       'intro',
-      'За модуль вы прошли весь путь от палочной фигуры до узора складок: нарисовали дерево, упаковали круги и реки, нашли масштаб и активные пути, заполнили многоугольники молекулами и сложили спроектированную базу. Вопросы ниже смешивают уроки модуля и спрашивают, как эти части связаны.',
+      'За модуль вы прошли весь путь от палочной фигуры до схемы сгибов, или развёртки: нарисовали дерево, упаковали круги и реки, нашли масштаб и активные пути, заполнили многоугольники молекулами и сложили спроектированную базу. Вопросы ниже смешивают уроки модуля и спрашивают, как эти части связаны.',
       'In this module you walked the whole path from a stick figure to a [[origami.crease-pattern|crease pattern]]: drew a tree, packed circles and rivers, found the scale and the active paths, filled the polygons with molecules and folded a designed base. The questions below mix the module’s lessons and ask how these parts connect.',
       'review',
     ),

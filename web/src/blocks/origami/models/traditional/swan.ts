@@ -57,7 +57,7 @@ export const swan: ModelDef = {
     st(
       mountain({ line: L.diag('a'), moving: P.paper(0.25, 0.5), layers: 'all' }),
       ['Сложите модель пополам вдоль горой, чтобы левая половина ушла назад.', 'Mountain fold the model in half lengthwise: the left half goes behind.'],
-      ['Видна одна половина, а все складки спрятаны внутри.', 'One half shows, and all the folds are hidden inside.'],
+      ['Видна одна половина, а все сгибы спрятаны внутри.', 'One half shows, and all the folds are hidden inside.'],
     ),
     st(
       [tag('neck', { flapAt: P.now(0.55, 0.1) }), insideReverse({ flap: 'neck', line: NECK, moving: P.now(0.55, 0.1) })],

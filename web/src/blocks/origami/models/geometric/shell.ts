@@ -16,7 +16,7 @@ export const shell: ModelDef = cpModel({
   slug: 'shell',
   title: bi("Раковина", "Shell"),
   blurb: bi("Семь дуг вокруг одного угла складывают попеременно горой и долиной, и лист закручивается в раковину.", "Seven arcs round one corner are folded alternately as mountains and valleys, and the sheet curls into a shell."),
-  origin: { kind: 'mathematical', note: bi("Концентрические дуги вокруг точки повторяют узор концентрических кругов Баухауса, только на четверти круга, и форму модели задаёт геометрия кривой складки.", "Concentric arcs round a point are the Bauhaus concentric-circle pattern on a quarter circle. Curved-crease geometry fixes its shape."), sources: ["pleated-folds", "curved-crease-2008"] },
+  origin: { kind: 'mathematical', note: bi("Концентрические дуги вокруг точки повторяют узор концентрических кругов Баухауса, только на четверти круга, и форму модели задаёт геометрия кривого сгиба.", "Concentric arcs round a point are the Bauhaus concentric-circle pattern on a quarter circle. Curved-crease geometry fixes its shape."), sources: ["pleated-folds", "curved-crease-2008"] },
   catalog: { category: 'geometric', tags: ["curved", "shell"], occasions: ['table'], sheets: 1, bases: [], techniques: ['origami.curved-crease'] },
   paper: { shape: 'square', sizeCm: [15, 25], front: PAPER.crimson, back: PAPER.white, kinds: ['kami'] } as ModelDef['paper'],
   difficulty: 3,

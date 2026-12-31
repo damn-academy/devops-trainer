@@ -58,7 +58,7 @@ export const labBpBase: Lesson = {
     ),
     text(
       'fold-intro',
-      'Ниже схема модели. Первые шаги размечают сетку 4 × 4 предварительными складками: лист складывают пополам в обе стороны, затем каждый край к средней линии. Следующий шаг добавляет диагонали и ромб через середины сторон, после чего база складывается целиком по уже намеченным складкам. Кнопка «Дальше ›» складывает модель на один шаг, и рядом с объёмной бумагой стоит схема этого шага; после каждого шага сверьтесь с эталоном.',
+      'Ниже схема модели. Первые шаги размечают сетку 4 × 4 намеченными сгибами: лист складывают пополам в обе стороны, затем каждый край к средней линии. Следующий шаг добавляет диагонали и ромб через середины сторон, после чего база складывается целиком по уже намеченным сгибам. Кнопка «Дальше ›» складывает модель на один шаг, и рядом с объёмной бумагой стоит схема этого шага; после каждого шага сверьтесь с эталоном.',
       'Below is the model’s diagram. The first steps mark out the 4 × 4 grid with precreases: the sheet is folded in half both ways, then each edge to the midline. The next step adds the diagonals and the diamond through the side middles, after which the base is collapsed as a whole along the creases already in place. “Next ›” folds the model one step, with the diagram of that step beside the 3D paper; after every step compare with the reference.',
       'practice',
     ),
@@ -66,7 +66,7 @@ export const labBpBase: Lesson = {
     selfcheck('check', 'origami.model.design-bp-beetle'),
     note(
       'summary',
-      'Сеточная база складывается в три приёма: разметить сетку предварительными складками, добавить диагонали и сложить базу целиком, а затем сузить клапаны. Если лапы вышли разной толщины, вернитесь к раскладке: чаще всего толстый клапан стоит в середине края, а не в углу.',
+      'Сеточная база складывается в три приёма: разметить сетку намеченными сгибами, добавить диагонали и сложить базу целиком, а затем сузить клапаны. Если лапы вышли разной толщины, вернитесь к раскладке: чаще всего толстый клапан стоит в середине края, а не в углу.',
       'A grid base folds in three stages: mark out the grid with precreases, add the diagonals and collapse the base as a whole, then narrow the flaps. If the legs came out of different thickness, go back to the layout: most often the thick flap stands in the middle of an edge rather than in a corner.',
       'practice',
     ),

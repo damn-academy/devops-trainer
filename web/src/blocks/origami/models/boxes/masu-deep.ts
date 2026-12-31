@@ -77,7 +77,7 @@ export const masuDeep: ModelDef = {
   origin: {
     kind: 'course',
     note: bi(
-      'Высокую масу придумали для этого курса: она повторяет последовательность традиционной масу и меняет только положение складок, по которым поднимаются стенки.',
+      'Высокую масу придумали для этого курса: она повторяет последовательность традиционной масу и меняет только положение сгибов, по которым поднимаются стенки.',
       'The deep masu was designed for this course: it follows the sequence of the traditional masu and changes only where the creases that raise the walls lie.',
     ),
     sources: ['gilad-db'],

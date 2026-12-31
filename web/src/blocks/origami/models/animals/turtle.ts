@@ -35,7 +35,7 @@ export const turtle: ModelDef = {
     use('origami.base.waterbomb'),
     {
       do: [valley({ line: UP_L, moving: P.now(-0.2, 0.27), layers: { top: 1 } }), valley({ line: UP_R, moving: P.now(0.7, 0.27), layers: { top: 1 } })],
-      say: bi('Поднимите нижние углы двух передних клапанов к вершине базовой формы: складка каждого клапана идёт от середины нижнего края к середине боковой стороны.', 'Lift the bottom corners of the two front flaps to the point of the base: the crease of each flap runs from the middle of the bottom edge to the middle of the side.'),
+      say: bi('Поднимите нижние углы двух передних клапанов к вершине базовой формы: сгиб каждого клапана идёт от середины нижнего края к середине боковой стороны.', 'Lift the bottom corners of the two front flaps to the point of the base: the crease of each flap runs from the middle of the bottom edge to the middle of the side.'),
       check: bi('Спереди получился ромб, а оба поднятых угла сошлись у вершины.', 'The front now shows a diamond, and both lifted corners meet at the point.'),
     },
     {
@@ -45,7 +45,7 @@ export const turtle: ModelDef = {
     },
     {
       do: [valley({ line: FLIPPER_L, moving: P.now(0.24, 0.72), layers: { top: 1 } })],
-      say: bi('Отогните острие левого переднего клапана влево и чуть вниз: складка идёт от левого края к середине модели. Острие выйдет за край ромба и станет левым передним ластом.', 'Fold the tip of the left front flap out to the left and slightly down: the crease runs from the left edge to the middle of the model. The tip goes beyond the edge of the diamond and becomes the left front flipper.'),
+      say: bi('Отогните острие левого переднего клапана влево и чуть вниз: сгиб идёт от левого края к середине модели. Острие выйдет за край ромба и станет левым передним ластом.', 'Fold the tip of the left front flap out to the left and slightly down: the crease runs from the left edge to the middle of the model. The tip goes beyond the edge of the diamond and becomes the left front flipper.'),
       check: bi('Слева из-под верхней половины ромба торчит широкий острый ласт.', 'A broad pointed flipper sticks out to the left from the upper half of the diamond.'),
     },
     {

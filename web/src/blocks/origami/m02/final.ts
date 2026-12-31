@@ -13,7 +13,7 @@ export const M02_FINAL_QUIZ: QuizItem[] = [
     bi('Расставьте этапы журавля по порядку.', 'Put the stages of the crane in order.'),
     [
       bi('Разметить квадрат следами диагоналей и средних линий.', 'Mark the square with the creases of the diagonals and middle lines.'),
-      bi('Собрать предварительную форму.', 'Collapse the preliminary base.'),
+      bi('Собрать предварительную базовую форму.', 'Collapse the preliminary base.'),
       bi('Сделать лепесток спереди и сзади: получится база «птица».', 'Make a petal fold in front and behind: this gives the bird base.'),
       bi('Сузить нижние клапаны, положив края на среднюю линию.', 'Narrow the lower flaps by laying their edges on the middle line.'),
       bi('Поднять шею и хвост внутренними обратными складками.', 'Raise the neck and the tail with inside reverse folds.'),
@@ -25,7 +25,7 @@ export const M02_FINAL_QUIZ: QuizItem[] = [
     'origami.q.m02-xray',
     bi('На шаге схемы часть контура клапана нарисована точками. Что это значит?', 'In a diagram step, part of a flap’s outline is drawn as dots. What does it mean?'),
     options(
-      [bi('Этот край скрыт за слоями бумаги, и схема показывает его, как будто бумага прозрачная.', 'This edge is hidden behind layers of paper, and the diagram shows it as if the paper were transparent.'), bi('Точками рисуют линию просвета: скрытый край или складку, которых не видно спереди.', 'Dots draw an x-ray line: a hidden edge or fold that cannot be seen from the front.')],
+      [bi('Этот край скрыт за слоями бумаги, и схема показывает его, как будто бумага прозрачная.', 'This edge is hidden behind layers of paper, and the diagram shows it as if the paper were transparent.'), bi('Точками рисуют линию просвета: скрытый край или сгиб, которых не видно спереди.', 'Dots draw an x-ray line: a hidden edge or fold that cannot be seen from the front.')],
       [bi('Здесь нужно сложить горой: пунктир с точками показывает сгиб, который уходит назад, за слои бумаги.', 'A mountain fold is to be made here: a dot-dash line shows a fold that goes behind the layers of paper.'), bi('Гору рисуют штрихами с точками между ними. Ряд одних точек — линия просвета.', 'A mountain is drawn as dashes with dots between them. A row of dots alone is an x-ray line.')],
       [bi('Здесь бумагу нужно разрезать.', 'The paper is to be cut here.'), bi('Разрез рисуют сплошной линией со знаком ножниц. Точки показывают скрытое.', 'A cut is drawn as a solid line with a scissors sign. Dots show what is hidden.')],
     ),
@@ -37,7 +37,7 @@ export const M02_FINAL_QUIZ: QuizItem[] = [
     options(
       [bi('Подуть в отверстие, чтобы модель расправилась в объём.', 'Blow into the hole so that the model opens out in three dimensions.'), bi('Это знак «надуть»: так заканчиваются бомбочка, лягушка и традиционный журавль.', 'This is the inflate symbol: the waterbomb, the frog and the traditional crane end this way.')],
       [bi('Вставить в отверстие клапан.', 'Tuck a flap into the hole.'), bi('Заправку клапана рисуют стрелкой, которая идёт от клапана к карману, без облачка.', 'Tucking a flap is drawn as an arrow from the flap to the pocket, with no puff.')],
-      [bi('Раскрыть модель, разгладить все складки и сложить её заново, уже с объёмом.', 'Open the model, smooth out all the folds and fold it again, this time with volume.'), bi('Раскрытие рисуют стрелкой, которая тянет слои в стороны. Облачко означает воздух.', 'Opening is drawn as an arrow that pulls the layers apart. The puff stands for air.')],
+      [bi('Раскрыть модель, разгладить все сгибы и сложить её заново, уже с объёмом.', 'Open the model, smooth out all the folds and fold it again, this time with volume.'), bi('Раскрытие рисуют стрелкой, которая тянет слои в стороны. Облачко означает воздух.', 'Opening is drawn as an arrow that pulls the layers apart. The puff stands for air.')],
     ),
     ['origami.inflate'],
   ),
@@ -69,7 +69,7 @@ export const m02Final: Lesson = {
       options: [
         yes({ pic: after('origami.base.bird', 'last') }, bi('Журавль складывается из «птицы»: её нижние клапаны сужают и выворачивают в шею и хвост, а верхние становятся крыльями.', 'The crane is folded from the bird base: its lower flaps are narrowed and turned into the neck and the tail, and the upper ones become the wings.')),
         no({ pic: after('origami.base.frog', 'last') }, bi('Из «лягушки» складывают лягушку и лилию. У неё восемь клапанов, а журавлю хватает четырёх.', 'The frog base gives the frog and the lily. It has eight flaps, while the crane needs four.')),
-        no({ pic: after('origami.base.preliminary', 'last') }, bi('С предварительной формы журавль только начинается: длинных клапанов для шеи и хвоста у неё ещё нет.', 'The crane only starts from the preliminary base: it has no long flaps for the neck and the tail yet.')),
+        no({ pic: after('origami.base.preliminary', 'last') }, bi('С предварительной базовой формы журавль только начинается: длинных клапанов для шеи и хвоста у неё ещё нет.', 'The crane only starts from the preliminary base: it has no long flaps for the neck and the tail yet.')),
       ],
     }),
     pick('final-pick-whale-base', {

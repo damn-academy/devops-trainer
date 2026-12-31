@@ -18,11 +18,11 @@ export const WATERBOMB_QUIZ: QuizItem[] = [
     options(
       [
         bi('Труба сожмётся, а потом расправится обратно.', 'The tube squashes and then springs back.'),
-        bi('Бомбочки работают как маленькие пружины: складки поддаются, а потом возвращают трубу в прежнюю форму.', 'The waterbombs act as small springs: the creases give way and then bring the tube back to its shape.'),
+        bi('Бомбочки работают как маленькие пружины: сгибы поддаются, а потом возвращают трубу в прежнюю форму.', 'The waterbombs act as small springs: the creases give way and then bring the tube back to its shape.'),
       ],
       [
         bi('Труба сомнётся и останется мятой, как бумажный стакан.', 'The tube crumples and stays crumpled, like a paper cup.'),
-        bi('Бумажный стакан мнётся вне складок, а у трубы сгибаются сами складки, поэтому она не мнётся.', 'A paper cup crumples away from its creases, while the tube bends at its own creases, so it does not crumple.'),
+        bi('Бумажный стакан мнётся вне сгибов, а у трубы складываются сами сгибы, поэтому она не мнётся.', 'A paper cup crumples away from its creases, while the tube bends at its own creases, so it does not crumple.'),
       ],
       [
         bi('Труба развернётся обратно в плоскую полосу.', 'The tube unrolls back into a flat strip.'),
@@ -31,7 +31,7 @@ export const WATERBOMB_QUIZ: QuizItem[] = [
     ),
     ['origami.waterbomb-tessellation'],
     bi(
-      'Сложенная бомбочковая тесселяция упругая: её клетки сжимаются и расправляются по своим складкам, поэтому из неё получаются пружинящие трубы.',
+      'Сложенная бомбочковая тесселяция упругая: её клетки сжимаются и расправляются по своим сгибам, поэтому из неё получаются пружинящие трубы.',
       'A folded waterbomb tessellation is springy: its cells squash and spread along their creases, so it makes springy tubes.',
     ),
   ),
@@ -39,14 +39,14 @@ export const WATERBOMB_QUIZ: QuizItem[] = [
     'origami.q.m10-wb-order',
     bi('Расставьте шаги складывания бомбочковой тесселяции по порядку', 'Put the steps of folding a waterbomb tessellation in order'),
     [
-      bi('Сложить сетку предварительными складками.', 'Fold the grid as precreases.'),
+      bi('Сложить сетку намеченными сгибами.', 'Fold the grid as precreases.'),
       bi('Сложить и развернуть диагонали в каждой клетке.', 'Fold and unfold the diagonals of every cell.'),
-      bi('Переложить складки: горизонтальные сделать горами, диагональные долинами.', 'Reassign the creases: make the horizontal ones mountains and the diagonal ones valleys.'),
+      bi('Переложить сгибы: горизонтальные сделать горами, диагональные долинами.', 'Reassign the creases: make the horizontal ones mountains and the diagonal ones valleys.'),
       bi('Сложить нижний ряд клеток в бомбочки одну за другой, затем следующий ряд.', 'Collapse the bottom row of cells into waterbombs one by one, then the next row.'),
     ],
     ['origami.waterbomb-tessellation', 'origami.grid', 'origami.collapse'],
     bi(
-      'Как и у поворотов, сначала готовят все складки, потом дают каждой её направление и только потом складывают лист по заготовленным складкам, ряд за рядом.',
+      'Как и у поворотов, сначала готовят все сгибы, потом дают каждому сгибу его направление и только потом складывают лист по заготовленным сгибам, ряд за рядом.',
       'As with twists, all creases are prepared first, then each gets its direction, and only then is the sheet collapsed along the prepared creases, row by row.',
     ),
   ),
@@ -69,19 +69,19 @@ export const waterbombLesson: Lesson = {
     text(
       'hook',
       'hook',
-      'Во втором модуле вы складывали базовую форму «водяная бомбочка»: две диагонали долинами, средняя линия горой, и квадрат сам собирается в треугольник. Если повторить эту форму на каждой клетке сетки, лист превращается в упругую ткань из маленьких пирамидок, а полоса с таким узором, свёрнутая в трубу, сжимается под пальцами и пружинит обратно. Из такого узора складывают шары и трубы, которые можно мять, не боясь их испортить.\n\nВ этом уроке вы увидите, из каких складок состоит бомбочковая тесселяция, посмотрите на решателе, как складывается плоский лист и как полоса замыкается в трубу, и узнаете, как складывать такой узор на бумаге. Сам лист вы сложите в практическом уроке модуля.',
+      'Во втором модуле вы складывали базовую форму «водяная бомбочка»: две диагонали долинами, средняя линия горой, и квадрат сам собирается в треугольник. Если повторить эту форму на каждой клетке сетки, лист превращается в упругую ткань из маленьких пирамидок, а полоса с таким узором, свёрнутая в трубу, сжимается под пальцами и пружинит обратно. Из такого узора складывают шары и трубы, которые можно мять, не боясь их испортить.\n\nВ этом уроке вы увидите, из каких сгибов состоит бомбочковая тесселяция, посмотрите на решателе, как складывается плоский лист и как полоса замыкается в трубу, и узнаете, как складывать такой узор на бумаге. Сам лист вы сложите в практическом уроке модуля.',
       'In module 2 you folded the waterbomb base: two diagonals as valleys, the middle line as a mountain, and the square gathers itself into a triangle. Repeat this base on every cell of a grid, and the sheet becomes a springy fabric of small pyramids, while a strip with this pattern rolled into a tube squashes under your fingers and springs back. Balls and tubes that you can squeeze without fear of spoiling them are folded from this pattern.\n\nIn this lesson you will see which creases make up a waterbomb tessellation, watch on the solver how the flat sheet folds and how a strip closes into a tube, and learn how to fold such a pattern on paper. You will fold the sheet itself in the practice lesson of the module.',
     ),
     text(
       'pattern',
       'explain',
-      'Начертите на сетке в каждой клетке обе диагонали, а горизонтальные линии сетки оставьте как есть. Каждая клетка теперь устроена как квадрат базовой формы «водяная бомбочка»: две диагонали и средняя линия. Если сделать горизонтальные складки горами, а диагональные долинами, каждая клетка сложится в маленькую бомбочку, но клетки не самостоятельны: соседние делят общие складки, поэтому, когда складывается одна, она тянет за собой соседей. Такой узор называют [[origami.waterbomb-tessellation|бомбочковой тесселяцией]].\n\nСкладывают его так же, как повороты: сначала сетку, потом диагонали, потом каждой складке дают её направление, а затем складывают лист по заготовленным складкам, ряд за рядом снизу вверх. Сложенный лист сжимается сразу по длине и по ширине и становится упругим, потому что каждая бомбочка может немного раскрыться и снова сложиться.',
+      'Начертите на сетке в каждой клетке обе диагонали, а горизонтальные линии сетки оставьте как есть. Каждая клетка теперь устроена как квадрат базовой формы «водяная бомбочка»: две диагонали и средняя линия. Если сделать горизонтальные сгибы горами, а диагональные долинами, каждая клетка сложится в маленькую бомбочку, но клетки не самостоятельны: соседние делят общие сгибы, поэтому, когда складывается одна, она тянет за собой соседей. Такой узор называют [[origami.waterbomb-tessellation|бомбочковой тесселяцией]].\n\nСкладывают его так же, как повороты: сначала сетку, потом диагонали, потом каждому сгибу дают его направление, а затем складывают лист по заготовленным сгибам, ряд за рядом снизу вверх. Сложенный лист сжимается сразу по длине и по ширине и становится упругим, потому что каждая бомбочка может немного раскрыться и снова сложиться.',
       'Draw both diagonals in every cell of a grid and leave the horizontal grid lines as they are. Every cell is now built like the square of the waterbomb base: two diagonals and a middle line. Make the horizontal creases mountains and the diagonal ones valleys, and every cell will fold into a small waterbomb; but the cells are not independent: neighbours share creases, so as one folds, it pulls its neighbours along. This pattern is called a [[origami.waterbomb-tessellation|waterbomb tessellation]].\n\nIt is folded like the twists: first the grid, then the diagonals, then each crease gets its direction, and then the sheet is collapsed along the prepared creases, row by row from the bottom up. The folded sheet shrinks lengthwise and crosswise at once and becomes springy, because every waterbomb can open a little and fold again.',
     ),
     text(
       'look-intro',
       'look',
-      'Ниже решатель показывает бомбочковую тесселяцию из каталога: лист из шестнадцати клеток со всеми складками. Горы и долины нарисованы разными цветами, а легенда под листом говорит какими. Ползунок задаёт, насколько сложены складки, от плоского листа до полностью сложенного, и решатель на каждом положении ищет форму бумаги, при которой ни одна грань не растягивается.',
+      'Ниже решатель показывает бомбочковую тесселяцию из каталога: лист из шестнадцати клеток со всеми сгибами. Горы и долины нарисованы разными цветами, а легенда под листом говорит какими. Ползунок задаёт, насколько сложены сгибы, от плоского листа до полностью сложенного, и решатель на каждом положении ищет форму бумаги, при которой ни одна грань не растягивается.',
       'Below, the solver shows the waterbomb tessellation from the catalogue: a sheet of sixteen cells with all its creases. Mountains and valleys are drawn in different colours, and the legend under the sheet says which. The slider sets how far the creases are folded, from the flat sheet to fully folded, and at every position the solver finds the shape of the paper in which no face stretches.',
     ),
     howto(
@@ -105,7 +105,7 @@ export const waterbombLesson: Lesson = {
     text(
       'look-after',
       'explain',
-      'Плоский лист сжимался в обоих направлениях сразу, а на полосе бомбочки, раскрытые наполовину, вставали пирамидками и выгибали её. Остаётся свести короткие края полосы и вставить крайний ряд пирамидок в соседний, и труба держится без клея. Если на готовую трубу надавить, бомбочки сожмутся, а потом расправятся, и труба вернётся к прежней форме. Если сжать края трубы, бомбочки у краёв сходятся теснее, и труба округляется к концам, напоминая шар; так из бомбочковой тесселяции получаются гибкие шары.\n\nНа бумаге этот узор требует терпения: в каждой клетке три складки, и все их нужно заготовить заранее. Берите лист не меньше 20' + NB + 'см и тонкую бумагу, потому что в сложенной бомбочке сходятся несколько слоёв.',
+      'Плоский лист сжимался в обоих направлениях сразу, а на полосе бомбочки, раскрытые наполовину, вставали пирамидками и выгибали её. Остаётся свести короткие края полосы и вставить крайний ряд пирамидок в соседний, и труба держится без клея. Если на готовую трубу надавить, бомбочки сожмутся, а потом расправятся, и труба вернётся к прежней форме. Если сжать края трубы, бомбочки у краёв сходятся теснее, и труба округляется к концам, напоминая шар; так из бомбочковой тесселяции получаются гибкие шары.\n\nНа бумаге этот узор требует терпения: в каждой клетке три сгиба, и все их нужно заготовить заранее. Берите лист не меньше 20' + NB + 'см и тонкую бумагу, потому что в сложенной бомбочке сходятся несколько слоёв.',
       'The flat sheet shrank in both directions at once, while on the strip the half-opened waterbombs stood up as pyramids and bent it. All that is left is to bring the short ends of the strip together and tuck the end row of pyramids into the next, and the tube holds without glue. Press the finished tube, and the waterbombs squash and then spread, and the tube returns to its shape. Squeeze the ends of the tube, and the waterbombs at the ends draw closer, so the tube rounds off towards its ends like a ball; this is how flexible balls come out of a waterbomb tessellation.\n\nOn paper this pattern takes patience: every cell has three creases, and all of them must be prepared in advance. Use a sheet of at least 20' + NB + 'cm and thin paper, because several layers meet in a folded waterbomb.',
     ),
     quiz('quiz', WATERBOMB_QUIZ),

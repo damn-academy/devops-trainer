@@ -27,11 +27,11 @@ export const kite: ModelDef = {
         'Сложите квадрат пополам по диагонали от нижнего левого угла к верхнему правому и разверните его.',
         'Fold the square in half along the diagonal from the bottom left corner to the top right corner, then unfold it.',
       ),
-      check: bi('Через лист проходит одна диагональная складка, а углы при сгибе совпали точно.', 'One diagonal crease runs across the sheet, and the corners met exactly when you folded.'),
+      check: bi('Через лист проходит один диагональный сгиб, а углы при сгибе совпали точно.', 'One diagonal crease runs across the sheet, and the corners met exactly when you folded.'),
     },
     {
       do: [valley({ line: L.foldEdgeTo(L.edge('bottom'), L.diag('a'), 0), moving: P.corner('br'), name: 'kite-r' })],
-      say: bi('Положите нижний край на диагональную складку и прогладьте сгиб от нижнего левого угла.', 'Lay the bottom edge on the diagonal crease and flatten the fold from the bottom left corner.'),
+      say: bi('Положите нижний край на диагональный сгиб и прогладьте сгиб от нижнего левого угла.', 'Lay the bottom edge on the diagonal crease and flatten the fold from the bottom left corner.'),
       check: bi('Нижний край лежит ровно вдоль диагонали, без щели и без нахлёста.', 'The bottom edge lies exactly along the diagonal, with no gap and no overlap.'),
     },
     {

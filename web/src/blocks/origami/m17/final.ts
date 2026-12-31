@@ -74,7 +74,7 @@ export const finalLesson: Lesson = {
   sections: [
     text(
       'intro',
-      'В модуле вы видели, как узоры складок работают за пределами бумаги: в космосе, в сосудах, в автомобилях, в молекулах и в роботах. Вопросы ниже перемешивают эти темы и спрашивают не определения, а то, какой узор и какой механизм раскрытия подойдут для задачи.',
+      'В модуле вы видели, как узоры сгибов работают за пределами бумаги: в космосе, в сосудах, в автомобилях, в молекулах и в роботах. Вопросы ниже перемешивают эти темы и спрашивают не определения, а то, какой узор и какой механизм раскрытия подойдут для задачи.',
       'In this module you saw crease patterns at work beyond paper: in space, in blood vessels, in cars, in molecules and in robots. The questions below mix these topics and ask not for definitions but for which pattern and which opening mechanism suit a problem.',
       'review',
     ),

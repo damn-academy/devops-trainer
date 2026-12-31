@@ -21,10 +21,10 @@ export const FINAL_QUIZ: QuizItem[] = [
   },
   mcq(
     'origami.q.m13-star',
-    bi('Для звезды с девятью концами нужно разметить угол в 40° от нижнего края квадрата. Угол в 120° вы уже умеете получать складками. Какой путь короче всего ведёт к цели?', 'A nine-pointed star needs a 40° angle marked from the bottom edge of a square. You can already get 120° by folding. Which route leads to the goal most directly?'),
+    bi('Для звезды с девятью концами нужно разметить угол в 40° от нижнего края квадрата. Угол в 120° вы уже умеете получать сгибами. Какой путь короче всего ведёт к цели?', 'A nine-pointed star needs a 40° angle marked from the bottom edge of a square. You can already get 120° by folding. Which route leads to the goal most directly?'),
     opts(
       bi('Разделить на три способом Абэ угол в 60°, смежный с углом в 120°, и взять линию, которая отсекает от нижнего края две трети этого угла, то есть 40°', 'Trisect with Abe’s method the 60° angle adjacent to 120°, and take the line that cuts off two thirds of that angle from the bottom edge, that is, 40°'),
-      [bi('Разделить сторону на девять частей правилом 1/n → 1/(n + 1) и провести складку в девятую отметку', 'Divide a side into nine parts with the 1/n → 1/(n + 1) rule and fold to the ninth mark'), bi('Отметки на стороне дают углы с рациональным тангенсом, а tg 40° не рационален. Такая складка даст угол около 6°, а не 40°.', 'Marks on a side give angles with rational tangents, and tan 40° is not rational. Such a fold gives about 6°, not 40°.')],
+      [bi('Разделить сторону на девять частей правилом 1/n → 1/(n + 1) и провести сгиб в девятую отметку', 'Divide a side into nine parts with the 1/n → 1/(n + 1) rule and fold to the ninth mark'), bi('Отметки на стороне дают углы с рациональным тангенсом, а tg 40° не рационален. Такой сгиб даст угол около 6°, а не 40°.', 'Marks on a side give angles with rational tangents, and tan 40° is not rational. Such a fold gives about 6°, not 40°.')],
       [bi('Построить 40° операциями О1–О5, как циркулем', 'Construct 40° with O1–O5, as with a compass'), bi('40° — треть от 120°, и циркуль с линейкой его не строят: cos 40° — корень неприводимого кубического уравнения. Значит, О1–О5 тоже не построят.', '40° is a third of 120°, and compass and straightedge cannot construct it: cos 40° is a root of an irreducible cubic. So O1–O5 cannot either.')],
     ),
     ['origami.angle-trisection', 'origami.ruler-compass-limits'],
@@ -45,11 +45,11 @@ export const FINAL_QUIZ: QuizItem[] = [
   },
   mcq(
     'origami.q.m13-pick',
-    bi('Вы выполняете складку Белох для уравнения x³ − 3x + 1 = 0, и движок предлагает три складки. Что означает выбор одной из них?', 'You make Beloch’s fold for x³ − 3x + 1 = 0, and the engine offers three folds. What does choosing one of them mean?'),
+    bi('Вы выполняете складку Белох для уравнения x³ − 3x + 1 = 0, и движок предлагает три сгиба. Что означает выбор одной из них?', 'You make Beloch’s fold for x³ − 3x + 1 = 0, and the engine offers three folds. What does choosing one of them mean?'),
     opts(
       bi('Выбор одного из трёх вещественных корней уравнения', 'Choosing one of the equation’s three real roots'),
-      [bi('Две складки ошибочны, и движок показывает их для проверки внимательности', 'Two folds are wrong, and the engine shows them to test attention'), bi('Все три складки верны: каждая кладёт O на L1 и T на L2, и каждая даёт свой корень.', 'All three folds are right: each lays O on L1 and T on L2, and each gives its own root.')],
-      [bi('Выбор масштаба, в котором будет отложен корень', 'Choosing the scale at which the root is laid off'), bi('Масштаб задан путём Лилля до складки; складки различаются корнями, а не масштабом.', 'The scale is fixed by Lill’s path before the fold; the folds differ by root, not by scale.')],
+      [bi('Два сгиба ошибочны, и движок показывает их для проверки внимательности', 'Two folds are wrong, and the engine shows them to test attention'), bi('Все три сгиба верны: каждая кладёт O на L1 и T на L2, и каждая даёт свой корень.', 'All three folds are right: each lays O on L1 and T on L2, and each gives its own root.')],
+      [bi('Выбор масштаба, в котором будет отложен корень', 'Choosing the scale at which the root is laid off'), bi('Масштаб задан путём Лилля до сгиба; сгибы различаются корнями, а не масштабом.', 'The scale is fixed by Lill’s path before the fold; the folds differ by root, not by scale.')],
     ),
     ['origami.beloch-fold', 'origami.lill-method'],
   ),
@@ -71,7 +71,7 @@ export const m13Final: Lesson = {
   sections: [
     txt(
       'intro',
-      'Модуль о построениях складыванием пройден. Проверка ниже состоит из четырёх заданий. Она спрашивает не о каком-то одном уроке, а о том, как уроки связаны: какая операция нужна для какой задачи, почему циркуля не хватает для угла в 40° и что значит выбор между решениями складки О6.',
+      'Модуль о построениях складыванием пройден. Проверка ниже состоит из четырёх заданий. Она спрашивает не о каком-то одном уроке, а о том, как уроки связаны: какая операция нужна для какой задачи, почему циркуля не хватает для угла в 40° и что значит выбор между решениями сгиба О6.',
       'The module on constructions by folding is done. The quiz below has four items. It checks not a single lesson but how the lessons connect: which operation each task needs, why the compass is not enough for a 40° angle and what choosing between the solutions of an O6 fold means.',
       'hook',
     ),
@@ -83,7 +83,7 @@ export const m13Final: Lesson = {
       tone: 'note',
       title: bi('Что дальше', 'What comes next'),
       body: bi(
-        'Если какой-то вопрос поставил вас в тупик, вернитесь к уроку об операциях складывания и сложите на листе бумаги одно построение, например деление угла на три способом Абэ: на бумаге легче увидеть, какая операция совмещает какие точки и прямые. В четырнадцатом модуле геометрия складок служит проектированию: вы научитесь размещать на листе круги и реки по дереву будущей модели и получать из них узор её базовой формы.',
+        'Если какой-то вопрос поставил вас в тупик, вернитесь к уроку об операциях складывания и сложите на листе бумаги одно построение, например деление угла на три способом Абэ: на бумаге легче увидеть, какая операция совмещает какие точки и прямые. В четырнадцатом модуле геометрия сгибов служит проектированию: вы научитесь размещать на листе круги и реки по дереву будущей модели и получать из них узор её базовой формы.',
         'If a question left you stuck, go back to the lesson on the folding operations and fold one construction on a sheet of paper, for example Abe’s trisection of an angle: on paper it is easier to see which operation brings which points and lines together. In the fourteenth module the geometry of creases serves design: you will learn to place circles and rivers on the sheet from the tree of a future model and get the pattern of its base from them.',
       ),
     },

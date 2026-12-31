@@ -15,7 +15,7 @@ import { st, T22, traditional } from './_kit';
 export const kite: ModelDef = {
   id: 'origami.model.kite',
   title: bi('Воздушный змей', 'Kite'),
-  blurb: bi('Плоский воздушный змей из трёх складок: та же форма, что у базы «воздушный змей», только перевёрнутая.', 'A flat kite in three folds: the same shape as the kite base, turned over.'),
+  blurb: bi('Плоский воздушный змей из трёх сгибов: та же форма, что у базы «воздушный змей», только перевёрнутая.', 'A flat kite in three folds: the same shape as the kite base, turned over.'),
   origin: traditional('Традиционная модель без известного автора.', 'A traditional model with no known author.', []),
   catalog: { category: 'traditional', tags: ['kite', 'toy', 'first'], occasions: ['children'], sheets: 1, bases: ['origami.base.kite'], techniques: ['origami.valley', 'origami.precrease'] },
   paper: { shape: 'square', sizeCm: [10, 20], front: 'paper.yellow', back: 'paper.white', kinds: ['kami'] },

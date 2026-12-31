@@ -46,7 +46,7 @@ const STENT_A: QuizItem = mcq(
   options(
     [bi('Температура превращения сплава не выше 28\u00a0°C, и для этого склада она слишком низкая.', 'The alloy’s transformation temperature is no higher than 28\u00a0°C, too low for this warehouse.'), bi('Стент раскрывается, когда сплав доходит до температуры превращения. Раз он раскрылся при 28\u00a0°C, превращение наступает при этой температуре или ниже, и стент нужно хранить холоднее или взять сплав с более высокой температурой превращения, но ниже температуры тела.', 'A stent opens when the alloy reaches its transformation temperature. Since it opened at 28\u00a0°C, the transformation happens at that temperature or below, so the stent must be stored cooler or the alloy must transform higher, though still below body temperature.')],
     [bi('Сплав превращается выше температуры тела.', 'The alloy transforms above body temperature.'), bi('Тогда стент не раскрылся бы даже в сосуде, а тем более на складе при 28\u00a0°C.', 'Then the stent would not open even in the vessel, let alone in a warehouse at 28\u00a0°C.')],
-    [bi('Складки стента нарушают теорему Маэкавы.', 'The stent’s creases break Maekawa’s theorem.'), bi('Нарушенная вершина мешала бы стенту сложиться, а не раскрыться от тепла. Раскрытие от тепла задаёт сплав.', 'A broken vertex would keep the stent from folding, not make it open with heat. Opening with heat is the alloy’s doing.')],
+    [bi('Сгибы стента нарушают теорему Маэкавы.', 'The stent’s creases break Maekawa’s theorem.'), bi('Нарушенная вершина мешала бы стенту сложиться, а не раскрыться от тепла. Раскрытие от тепла задаёт сплав.', 'A broken vertex would keep the stent from folding, not make it open with heat. Opening with heat is the alloy’s doing.')],
   ),
   ['origami.stent'],
 );
@@ -114,9 +114,9 @@ const AIRBAG: QuizItem = mcq(
     'A new airbag is sewn from two round panels, while the old one was a 3D bag with side inserts. Which step of preparing the computation becomes simpler for the new bag?',
   ),
   options(
-    [bi('Уплощение, потому что плоской подушке не нужны складки, чтобы лечь плоско.', 'Flattening, because a flat bag needs no creases to lie flat.'), bi('Подушка из двух плоских панелей уже лежит плоско, и алгоритм поиска складок уплощения ей не нужен. Складывать в пакет и рассчитывать раскрытие всё равно придётся.', 'A bag of two flat panels already lies flat and needs no algorithm to find flattening creases. Folding it into a packet and computing the opening are still needed.')],
+    [bi('Уплощение, потому что плоской подушке не нужны сгибы, чтобы лечь плоско.', 'Flattening, because a flat bag needs no creases to lie flat.'), bi('Подушка из двух плоских панелей уже лежит плоско, и алгоритм поиска сгибов уплощения ей не нужен. Складывать в пакет и рассчитывать раскрытие всё равно придётся.', 'A bag of two flat panels already lies flat and needs no algorithm to find flattening creases. Folding it into a packet and computing the opening are still needed.')],
     [bi('Расчёт раскрытия подушки, который для плоской подушки теперь можно пропустить целиком.', 'The opening computation, which a flat bag can now skip altogether.'), bi('Ради расчёта раскрытия всё и делается, пропустить его нельзя.', 'The opening computation is the point of it all and cannot be skipped.')],
-    [bi('Ничего не упрощается.', 'Nothing becomes simpler.'), bi('Упрощается первый шаг: искать складки, при которых объёмный многогранник ложится плоско, больше не нужно.', 'The first step does: there is no longer any need to find creases that bring a 3D polyhedron flat.')],
+    [bi('Ничего не упрощается.', 'Nothing becomes simpler.'), bi('Упрощается первый шаг: искать сгибы, при которых объёмный многогранник ложится плоско, больше не нужно.', 'The first step does: there is no longer any need to find creases that bring a 3D polyhedron flat.')],
   ),
   ['origami.deployable-structure', 'origami.molecule'],
 );
@@ -130,7 +130,7 @@ const BEYOND: QuizItem = mcq(
   options(
     [bi('Барьер станет выше, и перещёлкнуть башенку будет труднее, а высоты двух устойчивых состояний останутся прежними.', 'The barrier gets higher, so the tower is harder to snap, while the heights of the two stable states stay the same.'), bi('Устойчивые состояния задаёт геометрия: в них грани плоские, и от материала это не зависит. Энергия же на полпути запасается в деформированных гранях, и для более жёсткого материала её нужно больше.', 'The geometry sets the stable states: in them the facets are flat, which does not depend on the material. The energy halfway is stored in the deformed facets, and a stiffer material needs more of it.')],
     [bi('Башенка перестанет быть бистабильной.', 'The tower stops being bistable.'), bi('Бистабильность следует из геометрии узора, а жёсткость меняет лишь высоту барьера. Только абсолютно жёсткие грани не дали бы башенке сложиться вовсе.', 'Bistability follows from the pattern’s geometry, and stiffness changes only the barrier height. Only perfectly rigid facets would keep the tower from folding at all.')],
-    [bi('Сложенная башенка станет выше.', 'The folded tower gets taller.'), bi('Высоту сложенного состояния задают длины складок, и при той же форме она та же. Толщина бумаги чуть добавит к ней, но не изменит состояния.', 'The height of the folded state is set by the crease lengths, and for the same shape it is the same. The paper thickness adds a little but does not change the state.')],
+    [bi('Сложенная башенка станет выше.', 'The folded tower gets taller.'), bi('Высоту сложенного состояния задают длины сгибов, и при той же форме она та же. Толщина бумаги чуть добавит к ней, но не изменит состояния.', 'The height of the folded state is set by the crease lengths, and for the same shape it is the same. The paper thickness adds a little but does not change the state.')],
   ),
   ['origami.kresling', 'origami.metamaterial'],
 );

@@ -48,7 +48,7 @@ function petalCorner(c: Corner, a1: PointRef, a2: PointRef, again: boolean): Ste
               'Положите нижние края гладкой грани на среднюю линию, прогладьте и разверните.',
               'Lay the lower edges of the smooth face on the middle line, crease and unfold.',
             ),
-            check: bi('Две складки сходятся в нижнем углу грани.', 'Two creases meet at the bottom corner of the face.'),
+            check: bi('Два сгиба сходятся в нижнем углу грани.', 'Two creases meet at the bottom corner of the face.'),
           },
         ]
       : []),
@@ -57,7 +57,7 @@ function petalCorner(c: Corner, a1: PointRef, a2: PointRef, again: boolean): Ste
       say: again
         ? bi('Так же сложите эту гладкую грань «лепестком».', 'Petal-fold this smooth face in the same way.')
         : bi(
-            'Поднимите нижний угол верхнего слоя вверх по линии, соединяющей концы складок, и бока лягут к середине.',
+            'Поднимите нижний угол верхнего слоя вверх по линии, соединяющей концы сгибов, и бока лягут к середине.',
             'Lift the bottom corner of the top layer up along the line joining the ends of the creases, and the sides fold in to the middle.',
           ),
       check: bi('Нижний угол поднялся до верхней точки, получился узкий ромб.', 'The bottom corner has risen to the top point, and the layer is a narrow diamond.'),

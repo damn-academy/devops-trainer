@@ -36,7 +36,7 @@ const sections = [
     T.f('Его считают великим мастером оригами, и ему приписывают превращение оригами из ремесла в живое искусство.', 'He is considered the grandmaster of origami and is credited with raising origami from a craft to a living art.', 'en-yoshizawa'),
     T.p('Этого человека звали Акира Ёсидзава, и из урока вы узнаете, что он изменил в складывании и почему каждая схема этого курса нарисована на придуманном им языке.', 'This is Akira Yoshizawa. In this lesson you will learn what he changed in folding and why every diagram of this course is drawn in the language he invented.'),
   ),
-  T.text('life', bi('Чертёжник, который учил геометрии на складках', 'A draughtsman who taught geometry by folding'), 'explain',
+  T.text('life', bi('Чертёжник, который учил геометрии на сгибах', 'A draughtsman who taught geometry by folding'), 'explain',
     T.f('Акира Ёсидзава родился 14 марта 1911 года и в тринадцать лет пошёл работать на завод в Токио.', 'Akira Yoshizawa was born on 14 March 1911 and went to work in a factory in Tokyo at thirteen.', 'en-yoshizawa', 'ru-yoshizawa'),
     T.f('Позже, уже чертёжником, он учил молодых рабочих геометрии и объяснял её на сложенной бумаге.', 'Later, as a draughtsman, he taught junior employees geometry and explained it with folded paper.', 'en-yoshizawa'),
     null,

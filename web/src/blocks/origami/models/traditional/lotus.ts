@@ -39,7 +39,7 @@ const third = [
 export const lotus: ModelDef = {
   id: 'origami.model.lotus',
   title: bi('Лотос', 'Lotus'),
-  blurb: bi('Цветок с рядами лепестков, который складывают из одних и тех же складок к центру, а потом раскрывают снизу.', 'A flower with rows of petals, folded from the same folds to the centre again and again and then opened from below.'),
+  blurb: bi('Цветок с рядами лепестков, который складывают из одних и тех же сгибов к центру, а потом раскрывают снизу.', 'A flower with rows of petals, folded from the same folds to the centre again and again and then opened from below.'),
   origin: traditional(
     'Традиционная модель, известная как способ складывания салфетки по немецкой книге, предисловие к которой датировано октябрём 1876 года. Исао Хонда в 1944 году опубликовал свои варианты из квадрата, сложенного к центру дважды и трижды.',
     'A traditional model, known as a napkin fold from a German book whose foreword is dated October 1876. In 1944 Isao Honda published his own versions from a square folded to the centre twice and three times.',
@@ -69,9 +69,9 @@ export const lotus: ModelDef = {
     st(turnOver(), ['Переверните модель.', 'Turn the model over.']),
     st(
       third,
-      ['С этой стороны сложите все четыре угла почти до центра и крепко прогладьте складки.', 'On this side, fold all four corners almost to the centre and crease firmly.'],
+      ['С этой стороны сложите все четыре угла почти до центра и крепко прогладьте сгибы.', 'On this side, fold all four corners almost to the centre and crease firmly.'],
       ['Получился маленький плотный ромб, и на его гладкой стороне почти сходятся четыре угла.', 'This is a small tight diamond, and four corners nearly meet on its smooth side.'],
-      [[third.slice(0, 2), 'Сложены только два угла. Без всех четырёх складок лепестки не удержатся, поэтому сложите и остальные углы.', 'Only two corners are folded. Without all four folds the petals will not hold, so fold the other corners too.']],
+      [[third.slice(0, 2), 'Сложены только два угла. Без всех четырёх сгибов лепестки не удержатся, поэтому сложите и остальные углы.', 'Only two corners are folded. Without all four folds the petals will not hold, so fold the other corners too.']],
     ),
     st(turnOver(), ['Переверните модель обратно. Придерживая центр, вытяните из-под модели по очереди каждый угол, и он раскроется лепестком; затем вытяните следующий ряд.', 'Turn the model back over. Holding the centre, pull each corner out from underneath in turn, and it opens into a petal; then pull out the next row.']),
   ],

@@ -59,14 +59,14 @@ export const giftBag: ModelDef = {
   id: 'origami.model.gift-bag',
   title: bi('Подарочный пакет', 'Gift bag'),
   blurb: bi(
-    'Пакет с квадратным дном и складками по бокам, как у магазинного, из одного листа A4: в него помещается небольшой подарок или открытка.',
+    'Пакет с квадратным дном и сгибами по бокам, как у магазинного, из одного листа A4: в него помещается небольшой подарок или открытка.',
     'A bag with a square bottom and side gussets like a shop bag, from one A4 sheet: it holds a small gift or a card.',
   ),
   origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.'),
     sources: [],
   },
   designNote: bi(
-    'Размеры пакета выведены из листа: стороны листа складываются к середине, поэтому окружность трубки равна длине листа, а боковые складки глубиной в восьмую часть длины делают дно квадратным, 7,5 на 7,5\u00a0см. Полоса дна высотой в половину стороны дна даёт обычное дно бумажного пакета: полосы боковых стенок заправляются внутрь треугольниками с вершиной в центре дна, а передняя и задняя полосы ложатся на них и сходятся посередине, где их закрепляют клеем. Кромку загибают до того, как сложить трубку, и поэтому она по всему краю оказывается внутри. Шов посередине пакета соединяют полоской клея или скотча: без этого трубка расходится. Поиск по сети показал, что такое устройство пакета с клеевым швом и квадратным дном общеизвестно и описано во многих инструкциях; наш вариант рассчитан для листа A4.',
+    'Размеры пакета выведены из листа: стороны листа складываются к середине, поэтому окружность трубки равна длине листа, а боковые сгибы глубиной в восьмую часть длины делают дно квадратным, 7,5 на 7,5\u00a0см. Полоса дна высотой в половину стороны дна даёт обычное дно бумажного пакета: полосы боковых стенок заправляются внутрь треугольниками с вершиной в центре дна, а передняя и задняя полосы ложатся на них и сходятся посередине, где их закрепляют клеем. Кромку загибают до того, как сложить трубку, и поэтому она по всему краю оказывается внутри. Шов посередине пакета соединяют полоской клея или скотча: без этого трубка расходится. Поиск по сети показал, что такое устройство пакета с клеевым швом и квадратным дном общеизвестно и описано во многих инструкциях; наш вариант рассчитан для листа A4.',
     'The bag’s dimensions follow from the sheet: the sides of the sheet fold to the middle, so the tube’s circumference equals the sheet’s length, and side gussets one eighth of the length deep make the bottom square, 7.5 by 7.5\u00a0cm. A bottom strip half as high as the bottom is wide gives the usual paper-bag bottom: the strips of the side walls tuck in as triangles with their tips at the centre of the bottom, and the front and back strips lie over them and meet in the middle, where they are glued. The rim is turned in before the tube is folded, so it ends up inside all the way round. The seam down the middle of the bag is joined with a strip of glue or tape: without it the tube comes apart. A web search showed that this bag construction, with a glued seam and a square bottom, is well known and described in many tutorials; our version is worked out for an A4 sheet.',
   ),
   catalog: { category: 'boxes', tags: ['bag', 'gift', 'wrap'], occasions: ['gift-wrap', 'birthday', 'new-year'], sheets: 1, bases: [], techniques: ['origami.valley', 'origami.mountain', 'origami.precrease'] },
@@ -104,7 +104,7 @@ export const giftBag: ModelDef = {
         {
           do: [valley({ line: O2(P.mid('right'), P.frac('bottom', 3, 8)), moving: P.mid('right') })],
           why: bi(
-            'Правый край завели далеко за середину. Трубка выйдет кривой и узкой, а боковые складки не совпадут с краями: разверните край и остановите его на средней линии сгиба.',
+            'Правый край завели далеко за середину. Трубка выйдет кривой и узкой, а боковые сгибы не совпадут с краями: разверните край и остановите его на средней линии сгиба.',
             'The right edge went far past the middle. The tube comes out crooked and narrow, and the side gussets will not match the edges: unfold the edge and stop it at the centre crease.',
           ),
         },

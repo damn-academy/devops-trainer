@@ -99,37 +99,37 @@ function run(p: Params): Frame<MState>[] {
     'Under a microscope the sheet ({paper}, {gsm} g/m²) turns out to be a mat of {n} cellulose fibres held to one another by hydrogen bonds. Most fibres lie from left to right: this is the grain, set by the machine as the pulp travelled along its wire.'),
   { paper: t(name), gsm: String(PAPER[kind].gsm), n: String(o.total) }) });
   frames.push({ id: 'line', focus: 'fold', state: { phase: 'line' }, caption: dir === 'along'
-    ? fmt(bi('Линию складки кладут вдоль волокон. Её пересекают только {c} волокон из {n}, те немногие, что легли наискосок, и только их складке придётся гнуть.', 'The fold line is laid along the grain. Only {c} of the {n} fibres cross it, the few that lie at a slant, and only these the fold has to bend.'), { c: String(o.crossing), n: String(o.total) })
-    : fmt(bi('Линию складки кладут поперёк волокон. Её пересекают {c} волокон из {n}, и почти все встречают её под прямым углом, так что складке придётся согнуть каждое из них пополам.', 'The fold line is laid across the grain. {c} of the {n} fibres cross it, nearly all of them squarely, so the fold has to bend each of them in half.'), { c: String(o.crossing), n: String(o.total) }) });
+    ? fmt(bi('Линию сгиба кладут вдоль волокон. Её пересекают только {c} волокон из {n}, те немногие, что легли наискосок, и только их сгибу придётся гнуть.', 'The fold line is laid along the grain. Only {c} of the {n} fibres cross it, the few that lie at a slant, and only these the fold has to bend.'), { c: String(o.crossing), n: String(o.total) })
+    : fmt(bi('Линию сгиба кладут поперёк волокон. Её пересекают {c} волокон из {n}, и почти все встречают её под прямым углом, так что сгибу придётся согнуть каждое из них пополам.', 'The fold line is laid across the grain. {c} of the {n} fibres cross it, nearly all of them squarely, so the fold has to bend each of them in half.'), { c: String(o.crossing), n: String(o.total) }) });
   const foldCaption: Bi = water === 'soaked'
     ? bi('Лист промок насквозь: вода разорвала водородные связи, и волокна больше не держатся друг за друга. На сгибе, где напряжение больше всего, они расходятся, и бумага рвётся.', 'The sheet is soaked through: water has broken the hydrogen bonds, and the fibres no longer hold on to one another. At the fold, where the stress is highest, they part, and the paper tears.')
     : water === 'damp'
       ? fmt(bi('Влажный лист: вода ослабила связи между волокнами и размягчила проклейку. Волокна на линии сгибаются, а не ломаются: сломалось {b} из {c}.', 'A damp sheet: water has loosened the bonds between fibres and softened the sizing. The fibres on the line bend instead of breaking: {b} of {c} broke.'), { b: String(o.broken), c: String(o.crossing) })
       : fmt(bi('Сухой лист сгибают. Волокна, которые пересекают линию, сгибаются или ломаются: сломалось {b} из {c}. Чем толще бумага и чем прямее волокно встречает линию, тем скорее оно ломается.', 'The dry sheet is folded. The fibres that cross the line bend or break: {b} of {c} broke. The thicker the paper and the more squarely a fibre meets the line, the sooner it breaks.'), { b: String(o.broken), c: String(o.crossing) });
-  frames.push({ id: 'fold', focus: 'fold', state: { phase: 'fold' }, caption: foldCaption, ...(water === 'soaked' ? { stop: { tool: '', note: bi('Так выглядит лишняя вода в мокром складывании: края лохматятся, а лист расходится там, где складка сильнее всего тянет волокна. Лист нужно увлажнять, а не мочить.', 'This is what too much water does in wet folding: the edges fray, and the sheet splits where the fold pulls hardest on the fibres. The sheet should be damp, not wet.') } } : {}) });
+  frames.push({ id: 'fold', focus: 'fold', state: { phase: 'fold' }, caption: foldCaption, ...(water === 'soaked' ? { stop: { tool: '', note: bi('Так выглядит лишняя вода в мокром складывании: края лохматятся, а лист расходится там, где сгиб сильнее всего тянет волокна. Лист нужно увлажнять, а не мочить.', 'This is what too much water does in wet folding: the edges fray, and the sheet splits where the fold pulls hardest on the fibres. The sheet should be damp, not wet.') } } : {}) });
   if (water === 'soaked') return frames;
   const afterCaption: Bi = o.verdict === 'soft-set'
     ? bi('Лист сохнет. Вода уходит, водородные связи возникают заново, уже между согнутыми волокнами, а проклейка схватывается. Изгиб, который вы придали влажному листу, остаётся в бумаге и после высыхания: на этом стоит мокрое складывание.', 'The sheet dries. The water leaves, the hydrogen bonds form again, now between the bent fibres, and the sizing sets. The curve you gave the damp sheet stays in the paper after it dries: wet folding rests on this.')
     : o.verdict === 'cracked'
-      ? fmt(bi('Складку разворачивают. На ней {b} сломанных волокон: с наружной стороны сгиба видна белая трещина, а сама линия получилась рыхлой. Поперёк волокон толстую бумагу лучше не складывать или складывать по заранее продавленной линии.', 'The fold is opened. It has {b} broken fibres: a white crack shows on the outside of the fold, and the line itself is ragged. Thick paper is best not folded across the grain, or folded along a scored line.'), { b: String(o.broken) })
-      : bi('Складку разворачивают. Сломанных волокон почти нет, и след получился ровным и острым: по нему бумага снова согнётся легко и точно.', 'The fold is opened. Hardly any fibres broke, and the crease is even and sharp: the paper will bend along it again easily and accurately.');
+      ? fmt(bi('Сгиб разворачивают. На ней {b} сломанных волокон: с наружной стороны сгиба видна белая трещина, а сама линия получилась рыхлой. Поперёк волокон толстую бумагу лучше не складывать или складывать по заранее продавленной линии.', 'The fold is opened. It has {b} broken fibres: a white crack shows on the outside of the fold, and the line itself is ragged. Thick paper is best not folded across the grain, or folded along a scored line.'), { b: String(o.broken) })
+      : bi('Сгиб разворачивают. Сломанных волокон почти нет, и след получился ровным и острым: по нему бумага снова согнётся легко и точно.', 'The fold is opened. Hardly any fibres broke, and the crease is even and sharp: the paper will bend along it again easily and accurately.');
   frames.push({ id: 'after', focus: o.verdict === 'cracked' ? 'cracks' : 'fold', state: { phase: 'after' }, caption: afterCaption });
   return frames;
 }
 
 export const microscopeScene: Scene<MState> = {
   id: 'origami.paper-microscope',
-  title: bi('Под микроскопом: волокна и складка', 'Under the microscope: fibres and the fold'),
+  title: bi('Под микроскопом: волокна и сгиб', 'Under the microscope: fibres and the fold'),
   summary: bi(
-    'Участок листа при большом увеличении: каждая чёрточка — волокно целлюлозы. Пунктир — линия будущей складки. Волокна, которые её пересекают, подсвечены: только их складке придётся гнуть. После сгиба целые волокна синие, сломанные красные.',
+    'Участок листа при большом увеличении: каждая чёрточка — волокно целлюлозы. Пунктир — линия будущего сгиба. Волокна, которые её пересекают, подсвечены: только их сгибу придётся гнуть. После сгиба целые волокна синие, сломанные красные.',
     'A patch of the sheet at high magnification: every stroke is a cellulose fibre. The dashed line is where the fold will go. The fibres that cross it are highlighted: only these the fold has to bend. After folding the whole fibres are blue and the broken ones red.'),
   titleFor: (p) => (p.wet ? bi('Под микроскопом: вода в бумаге', 'Under the microscope: water in the paper') : undefined),
   legend: [
-    { cls: 'om-sw-cross', text: bi('волокно пересекает линию складки', 'the fibre crosses the fold line') },
+    { cls: 'om-sw-cross', text: bi('волокно пересекает линию сгиба', 'the fibre crosses the fold line') },
     { cls: 'om-sw-broken', text: bi('волокно сломалось', 'the fibre broke') },
   ],
   knobs: [
-    { id: 'dir', label: bi('Линия складки', 'Fold line'), kind: 'choice', default: 'along', options: [{ id: 'along', label: bi('вдоль волокон', 'along the grain') }, { id: 'across', label: bi('поперёк волокон', 'across the grain') }] },
+    { id: 'dir', label: bi('Линия сгиба', 'Fold line'), kind: 'choice', default: 'along', options: [{ id: 'along', label: bi('вдоль волокон', 'along the grain') }, { id: 'across', label: bi('поперёк волокон', 'across the grain') }] },
     { id: 'paper', label: bi('Бумага', 'Paper'), kind: 'choice', default: 'kami', options: [{ id: 'kami', label: bi('ками, 60 г/м²', 'kami, 60 g/m²') }, { id: 'tant', label: bi('тант, 75 г/м²', 'tant, 75 g/m²') }, { id: 'elephant', label: bi('слоновья кожа, 110 г/м²', 'elephant hide, 110 g/m²') }] },
     { id: 'water', label: bi('Влажность листа', 'Moisture of the sheet'), kind: 'choice', default: 'damp', when: (p) => !!p.wet, options: [{ id: 'dry', label: bi('сухой', 'dry') }, { id: 'damp', label: bi('влажный', 'damp') }, { id: 'soaked', label: bi('промокший', 'soaked') }] },
     { id: 'wet', label: bi('Вода', 'Water'), kind: 'toggle', default: false, hidden: true },
@@ -148,7 +148,7 @@ export const microscopeScene: Scene<MState> = {
   }],
   cards: {
     fibres: { title: bi('Волокна и направление волокон', 'Fibres and the grain'), what: bi('Бумага — это сетка из волокон целлюлозы, скреплённых водородными связями. В машинной бумаге волокна ложатся вдоль хода машины, и это направление называют направлением волокон.', 'Paper is a mat of cellulose fibres held together by hydrogen bonds. In machine-made paper the fibres line up with the travel of the machine, and that direction is called the grain.'), who: bi('Направление задаёт бумагоделательная машина; в ручной бумаге его почти нет.', 'The paper machine sets it; handmade paper has almost none.'), whoLabel: bi('Откуда берётся', 'Where it comes from') },
-    fold: { title: bi('Линия складки', 'The fold line'), what: bi('Складка гнёт только те волокна, которые её пересекают. Вдоль волокон их мало, поперёк — почти все.', 'A fold bends only the fibres that cross it. Along the grain there are few of them, across the grain almost all.'), who: bi('Её кладёт тот, кто складывает: направление волокон стоит проверить заранее.', 'The folder lays it: the grain is worth checking beforehand.'), whoLabel: bi('Кто решает', 'Who decides') },
+    fold: { title: bi('Линия сгиба', 'The fold line'), what: bi('Сгиб гнёт только те волокна, которые его пересекают. Вдоль волокон их мало, поперёк — почти все.', 'A fold bends only the fibres that cross it. Along the grain there are few of them, across the grain almost all.'), who: bi('Её кладёт тот, кто складывает: направление волокон стоит проверить заранее.', 'The folder lays it: the grain is worth checking beforehand.'), whoLabel: bi('Кто решает', 'Who decides') },
     cracks: { title: bi('Трещина на сгибе', 'A crack at the fold'), what: bi('Сломанные волокна на наружной стороне сгиба: на цветной бумаге они видны белой полосой, потому что краска лежит на поверхности, а внутри волокна светлые.', 'Broken fibres on the outside of the fold: on coloured paper they show as a white streak, because the colour sits on the surface and the fibres inside are pale.'), who: bi('Её получают, когда толстую бумагу складывают сухой поперёк волокон.', 'You get one when thick paper is folded dry across the grain.'), whoLabel: bi('Когда появляется', 'When it appears') },
   },
   size: (n) => (n ? { w: 380, h: 470 } : { w: 860, h: 300 }),
@@ -200,7 +200,7 @@ export const microscopeScene: Scene<MState> = {
       text(rx + bw, y, String(val), 'dx-mono dx-small', 0, 'end'),
     ];
     g.append(el('fibres', microscopeScene, '', text(rx, ry, t(fmt(bi('Волокон на участке: {n}', 'Fibres in the patch: {n}'), { n: String(total) })), 'dx-small dx-muted')));
-    if (phase !== 'mat') g.append(el('fold', microscopeScene, '', ...bar(ry + 26, t(bi('пересекают линию складки', 'cross the fold line')), crossing, 'om-bar-cross')));
+    if (phase !== 'mat') g.append(el('fold', microscopeScene, '', ...bar(ry + 26, t(bi('пересекают линию сгиба', 'cross the fold line')), crossing, 'om-bar-cross')));
     if (phase === 'fold' || phase === 'after') g.append(el('cracks', microscopeScene, '', ...bar(ry + 70, t(water === 'soaked' ? bi('разошлись на сгибе', 'parted at the fold') : bi('сломались', 'broke')), water === 'soaked' ? crossing : broken, 'om-bar-broken')));
     if (p.wet) g.append(text(rx, ry + 124, t(water === 'dry' ? bi('Лист сухой: волокна жёсткие.', 'The sheet is dry: the fibres are stiff.') : water === 'damp' ? bi('Лист влажный: связи ослабли, проклейка размягчилась.', 'The sheet is damp: the bonds are loose, the sizing soft.') : bi('Лист промок: связи между волокнами разорваны.', 'The sheet is soaked: the bonds between fibres are broken.')), 'dx-small', n ? 52 : 46));
   },
@@ -212,7 +212,7 @@ export const microscopeScene: Scene<MState> = {
       : fmt(bi('Линия легла вдоль волокон: её пересекают всего {c} волокон.', 'The line now lies along the grain: only {c} fibres cross it.'), { c: String(o.crossing) });
     if (c.id === 'paper') return fmt(bi('Другая бумага: на участке {n} волокон, и на сгибе сломалось {b}.', 'Another paper: the patch has {n} fibres, and {b} broke at the fold.'), { n: String(o.total), b: String(o.broken) });
     if (c.id === 'water') return c.value === 'soaked'
-      ? bi('Лист промок: волокна расходятся, и складка рвёт бумагу.', 'The sheet is soaked: the fibres part, and the fold tears the paper.')
+      ? bi('Лист промок: волокна расходятся, и сгиб рвёт бумагу.', 'The sheet is soaked: the fibres part, and the fold tears the paper.')
       : c.value === 'damp'
         ? bi('Лист влажный: волокна гнутся, не ломаясь, и после высыхания держат изгиб.', 'The sheet is damp: the fibres bend without breaking and keep the curve once dry.')
         : bi('Лист сухой: жёсткие волокна на сгибе ломаются.', 'The sheet is dry: stiff fibres break at the fold.');

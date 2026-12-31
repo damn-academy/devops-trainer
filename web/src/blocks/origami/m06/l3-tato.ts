@@ -18,7 +18,7 @@ export const TATO_QUIZ: QuizItem[] = [
         bi('У такого замка нет верхнего клапана: чтобы поднять любой, нужно сначала поднять соседний, а тот лежит под следующим.', 'Such a lock has no top flap: to lift any of them you first have to lift its neighbour, which lies under the next one.'),
       ],
       [bi('Клапаны держатся за счёт трения между гладкими слоями.', 'The flaps are held by friction between the smooth layers.'), bi('Трение помогает, но без заправки последнего клапана под первый верхний клапан поднимается сразу.', 'Friction helps, but if the last flap is not tucked under the first, the top flap lifts at once.')],
-      [bi('Центр тато проглажен так сильно, что клапаны уже не могут разогнуться и раскрыть его.', 'The centre of the tato is creased so hard that the flaps can no longer unbend and open it.'), bi('Проглаженная складка без замка раскрывается, когда бумагу отпускают, это видно на любом сложенном пополам листе.', 'A crease without a lock springs open when the paper is released, as any sheet folded in half shows.')],
+      [bi('Центр тато проглажен так сильно, что клапаны уже не могут разогнуться и раскрыть его.', 'The centre of the tato is creased so hard that the flaps can no longer unbend and open it.'), bi('Проглаженный сгиб без замка раскрывается, когда бумагу отпускают, это видно на любом сложенном пополам листе.', 'A crease without a lock springs open when the paper is released, as any sheet folded in half shows.')],
     ),
     ['origami.tato', 'origami.lock'],
   ),

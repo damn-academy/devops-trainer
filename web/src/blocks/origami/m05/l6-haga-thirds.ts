@@ -17,7 +17,7 @@ export const HAGA_QUIZ: QuizItem[] = [
     ),
     options(
       [bi('На трети высоты от нижнего угла.', 'A third of the way up from the bottom corner.'), bi('Это первая теорема Хаги: точка делит правую сторону на две трети сверху и одну треть снизу.', 'This is Haga’s first theorem: the point divides the right side into two thirds above and one third below.')],
-      [bi('Посередине правой стороны.', 'At the middle of the right side.'), bi('Середину стороны даёт складка пополам. Здесь угол уходит наискосок, и край пересекает сторону ниже середины.', 'The middle of a side comes from folding in half. Here the corner goes diagonally, and the edge crosses the side below the middle.')],
+      [bi('Посередине правой стороны.', 'At the middle of the right side.'), bi('Середину стороны даёт сгиб пополам. Здесь угол уходит наискосок, и край пересекает сторону ниже середины.', 'The middle of a side comes from folding in half. Here the corner goes diagonally, and the edge crosses the side below the middle.')],
       [bi('На четверти высоты от нижнего угла.', 'A quarter of the way up from the bottom corner.'), bi('Четверть получилась бы делением пополам дважды. Измерьте на листе: точка лежит выше, на одной трети.', 'A quarter would come from halving twice. Measure on the sheet: the point lies higher, at one third.')],
     ),
     ['origami.haga-thirds'],
@@ -40,13 +40,13 @@ export const hagaThirds: Lesson = {
   sections: [
     text(
       'hook',
-      'Схема начинается словами «разделите лист на три равные полосы», а под рукой нет линейки, да и сторона квадрата не делится на три ровно. Пополам лист делится одной складкой, на четыре части — двумя, а с третями так не выйдет: на глаз полосы получатся разными, и к концу модели это станет заметно. Есть способ найти треть стороны одной складкой, и он точен для листа любого размера.',
+      'Схема начинается словами «разделите лист на три равные полосы», а под рукой нет линейки, да и сторона квадрата не делится на три ровно. Пополам лист делится одним сгибом, на четыре части — двумя, а с третями так не выйдет: на глаз полосы получатся разными, и к концу модели это станет заметно. Есть способ найти треть стороны одним сгибом, и он точен для листа любого размера.',
       'A diagram starts with the words “divide the sheet into three equal strips”, there is no ruler at hand, and the side of the square does not divide evenly by three anyway. A sheet divides in half with one fold and into quarters with two, but thirds do not work that way: by eye the strips come out different, and by the end of the model it shows. There is a way to find a third of a side with one fold, and it is exact for a sheet of any size.',
       'hook',
     ),
     text(
       'method',
-      'Сложите квадрат пополам и сделайте лёгкую отметку посередине верхней стороны, не проглаживая складку целиком. Затем положите левый нижний угол на эту отметку и прогладьте. Нижний край листа теперь идёт наискосок и пересекает правую сторону квадрата. Точка пересечения лежит на высоте одной трети от нижнего правого угла: это первая теорема Хаги. Её назвали по имени японского биохимика Кадзуо Хаги, профессора Университета Цукубы, который много лет изучал математику оригами и придумал для этой области слово «оригамика».\n\nЗащипните правую сторону в этой точке, разверните лист и сложите нижний край к отметке: получится полоса в треть листа. Оставшиеся две трети сложите пополам, и сторона разделена на три равные части. Этот способ мы будем называть [[origami.haga-thirds|делением на трети по Хаге]]. Почему точка оказывается ровно на трети, мы докажем в модуле о построениях складыванием, а пока проверьте на листе: три полосы совпадут, если сложить их стопкой.',
+      'Сложите квадрат пополам и сделайте лёгкую отметку посередине верхней стороны, не проглаживая сгиб целиком. Затем положите левый нижний угол на эту отметку и прогладьте. Нижний край листа теперь идёт наискосок и пересекает правую сторону квадрата. Точка пересечения лежит на высоте одной трети от нижнего правого угла: это первая теорема Хаги. Её назвали по имени японского биохимика Кадзуо Хаги, профессора Университета Цукубы, который много лет изучал математику оригами и придумал для этой области слово «оригамика».\n\nЗащипните правую сторону в этой точке, разверните лист и сложите нижний край к отметке: получится полоса в треть листа. Оставшиеся две трети сложите пополам, и сторона разделена на три равные части. Этот способ мы будем называть [[origami.haga-thirds|делением на трети по Хаге]]. Почему точка оказывается ровно на трети, мы докажем в модуле о построениях складыванием, а пока проверьте на листе: три полосы совпадут, если сложить их стопкой.',
       'Fold the square in half and make a light mark at the middle of the top side without creasing the whole fold. Then lay the bottom left corner on this mark and crease. The bottom edge of the sheet now runs diagonally and crosses the right side of the square. The crossing point lies a third of the way up from the bottom right corner: this is Haga’s first theorem. It is named after Kazuo Haga, a Japanese biochemist and professor at the University of Tsukuba, who studied the mathematics of origami for many years and coined the word “origamics” for the field.\n\nPinch the right side at this point, unfold the sheet and fold the bottom edge up to the mark: this gives a strip a third of the sheet wide. Fold the remaining two thirds in half, and the side is divided into three equal parts. We will call this way [[origami.haga-thirds|Haga thirds]]. Why the point is exactly at a third we will prove in the module on folding constructions; for now check it on the sheet: the three strips match when stacked.',
     ),
     foldTask('task-haga', {
@@ -65,7 +65,7 @@ export const hagaThirds: Lesson = {
       },
       hints: [
         bi('Левый нижний угол ложится на середину верхней стороны.', 'The bottom left corner goes onto the midpoint of the top side.'),
-        bi('Запомните, где загнутый нижний край пересёк правую сторону, разверните лист и сложите горизонтальную складку через эту точку.', 'Remember where the folded bottom edge crossed the right side, unfold the sheet and fold a horizontal crease through that point.'),
+        bi('Запомните, где загнутый нижний край пересёк правую сторону, разверните лист и сложите горизонтальный сгиб через эту точку.', 'Remember where the folded bottom edge crossed the right side, unfold the sheet and fold a horizontal crease through that point.'),
       ],
     }),
     callout(

@@ -1,4 +1,4 @@
-// Hidden course «Оригами: от первой складки до собственных моделей» (plan:
+// Hidden course «Оригами: от первого сгиба до собственных моделей» (plan:
 // arts/origami/COURSE-PLAN.ru.md, engine contract FOLD-ENGINE.md). Not in
 // the catalog yet (hidden: true); reachable by /ru/course/origami and
 // /en/course/origami, its model catalogue by /ru/origami/models.
@@ -71,11 +71,11 @@ const block: Block = {
   order: 1100,
   hidden: true,
   casual: true,
-  title: bi('Оригами: от первой складки до собственных моделей', 'Origami: from the first fold to your own models'),
+  title: bi('Оригами: от первого сгиба до собственных моделей', 'Origami: from the first fold to your own models'),
   summary:
     pageText?.summary ??
     bi(
-      'Курс ведёт от первого сгиба долиной до моделей, которые вы придумаете и начертите сами. Сначала вы научитесь читать схемы и сложите девять базовых форм, затем освоите модули, коробки, модели с действием, тесселяции и криволинейные складки, а потом узнаете, почему узор складок складывается или не складывается, и как проектируют модели. Каждую схему можно посмотреть на объёмной модели шаг за шагом, а каталог моделей открыт с первого дня.',
+      'Курс ведёт от первого сгиба долиной до моделей, которые вы придумаете и начертите сами. Сначала вы научитесь читать схемы и сложите девять базовых форм, затем освоите модули, коробки, модели с действием, тесселяции и кривые сгибы, а потом узнаете, почему схема сгибов складывается или не складывается, и как проектируют модели. Каждую схему можно посмотреть на объёмной модели шаг за шагом, а каталог моделей открыт с первого дня.',
       'The course leads from the first valley fold to models you design and draw yourself. First you learn to read diagrams and fold the nine bases, then modular models, boxes, action models, tessellations and curved creases, and then why a crease pattern folds flat or does not, and how models are designed. Every diagram can be watched folding on a 3D model step by step, and the model catalogue is open from day one.',
     ),
   checklistStep: null,

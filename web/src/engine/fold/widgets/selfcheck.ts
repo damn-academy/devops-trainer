@@ -103,10 +103,10 @@ const L = {
   front: bi('Посмотреть спереди', 'View from the front'),
   reference: bi('Так должно получиться', 'This is how it should look'),
   good: bi('Отлично, переходите к следующему шагу.', 'Good, go on to the next step.'),
-  gallery: bi('Сравните свою модель с частыми ошибками этого шага. Если узнали свою, разверните последнюю складку и сложите шаг ещё раз.', 'Compare your model with the usual mistakes of this step. If you recognise yours, unfold the last fold and do the step again.'),
-  noMistakes: bi('Для этого шага типичных ошибок не записано. Сравните свою бумагу со схемой шага: совпадают ли линия сгиба и направление стрелки? Разверните последнюю складку и повторите шаг.', 'No typical mistakes are recorded for this step. Compare your paper with the step diagram: do the fold line and the arrow match? Unfold the last fold and repeat the step.'),
+  gallery: bi('Сравните свою модель с частыми ошибками этого шага. Если узнали свою, разверните последний сгиб и сложите шаг ещё раз.', 'Compare your model with the usual mistakes of this step. If you recognise yours, unfold the last fold and do the step again.'),
+  noMistakes: bi('Для этого шага типичных ошибок не записано. Сравните свою бумагу со схемой шага: совпадают ли линия сгиба и направление стрелки? Разверните последний сгиб и повторите шаг.', 'No typical mistakes are recorded for this step. Compare your paper with the step diagram: do the fold line and the arrow match? Unfold the last fold and repeat the step.'),
   mistake: bi('Так бывает, если ошибиться', 'This happens after a mistake'),
-  undo: bi('Как исправить: разверните последнюю складку и повторите шаг: ', 'How to fix it: unfold the last fold and repeat the step: '),
+  undo: bi('Как исправить: разверните последний сгиб и повторите шаг: ', 'How to fix it: unfold the last fold and repeat the step: '),
 };
 
 export interface SelfcheckOptions {

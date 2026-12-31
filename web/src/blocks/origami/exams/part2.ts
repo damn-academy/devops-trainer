@@ -51,7 +51,7 @@ export const PART2: OrigamiExamDef = {
       item: mcq(
         'origami.exam.part2.box-30',
         bi('Коробка масу из квадрата со стороной 15 см получается со стороной дна около 5,3 см. Подарок требует коробку со стороной дна 10,6 см. Квадрат какого размера взять?', 'A masu box from a 15 cm square comes out with a base of about 5.3 cm. A present needs a box with a 10.6 cm base. What size of square should you take?'),
-        [bi('30 см', '30 cm'), bi('Все складки масу строятся от сторон и середин листа, поэтому коробка растёт вместе с листом: дно вдвое больше, значит, и лист вдвое больше.', 'Every fold of the masu is built from the edges and midpoints of the sheet, so the box grows with the sheet: a base twice as large needs a sheet twice as large.')],
+        [bi('30 см', '30 cm'), bi('Все сгибы масу строятся от сторон и середин листа, поэтому коробка растёт вместе с листом: дно вдвое больше, значит, и лист вдвое больше.', 'Every fold of the masu is built from the edges and midpoints of the sheet, so the box grows with the sheet: a base twice as large needs a sheet twice as large.')],
         [
           [bi('около 21 см', 'about 21 cm'), bi('21 см получится, если умножить сторону на √2, будто нужно удвоить площадь дна; но удвоить нужно сторону, а не площадь.', '21 cm comes from multiplying by √2 as if the area of the base were doubled; the side must double, not the area.')],
           [bi('60 см', '60 cm'), bi('60 см учетверяют лист, а с ним и дно: коробка выйдет со стороной около 21 см.', '60 cm quadruples the sheet and the base with it: the box would come out about 21 cm wide.')],
@@ -104,7 +104,7 @@ export const PART2: OrigamiExamDef = {
         [
           [bi('Толстую бумагу не нужно смачивать: она гнётся мягко и сухой.', 'Thick paper need not be moistened: it bends softly when dry.'), bi('Плотную бумагу как раз смачивают, иначе на сгибах она ломается и трескается.', 'Heavy paper is exactly what gets moistened, otherwise it cracks along the folds.')],
           [bi('Толстая бумага лучше впитывает воду и быстрее сохнет.', 'Thick paper absorbs water better and dries faster.'), bi('Толстая бумага сохнет медленнее тонкой; выбирают её за прочность, а не за скорость.', 'Thick paper dries more slowly than thin paper; it is chosen for strength, not speed.')],
-          [bi('На толстой бумаге легче делать точные острые складки.', 'Sharp, precise creases are easier on thick paper.'), bi('Острые точные складки даёт тонкая бумага; мокрое складывание ценят за мягкие округлые формы.', 'Sharp precise creases come from thin paper; wet folding is valued for soft rounded forms.')],
+          [bi('На толстой бумаге легче делать точные острые сгибы.', 'Sharp, precise creases are easier on thick paper.'), bi('Острые точные сгибы даёт тонкая бумага; мокрое складывание ценят за мягкие округлые формы.', 'Sharp precise creases come from thin paper; wet folding is valued for soft rounded forms.')],
         ],
         ['origami.wet-folding', 'origami.paper-weight-gsm'],
       ),
@@ -153,7 +153,7 @@ export const PART2: OrigamiExamDef = {
         bi('В программе Origami Simulator ползунок Fold Percent показывает, насколько сложен узор: 0 % — лист развёрнут, 100 % — сложен полностью. Найдите в описании программы (https://github.com/amandaghassaei/OrigamiSimulator), что показывает значение −100 %.', 'In Origami Simulator the Fold Percent slider shows how far the pattern is folded: 0% is the flat sheet, 100% is fully folded. Find in the program’s description (https://github.com/amandaghassaei/OrigamiSimulator) what the value −100% shows.'),
         [bi('Узор сложен полностью, но горы и долины поменялись местами.', 'The pattern is fully folded with mountains and valleys swapped.'), bi('В описании сказано, что при −100 % узор сложен полностью с противоположным назначением гор и долин.', 'The description says that at −100% the pattern is fully folded with the opposite mountain and valley assignments.')],
         [
-          [bi('Лист развёрнут, и все складки стёрты.', 'The sheet is flat and every crease is erased.'), bi('Развёрнутому листу соответствует 0 %, а складки при этом остаются.', 'The flat sheet is 0%, and the creases stay.')],
+          [bi('Лист развёрнут, и все сгибы стёрты.', 'The sheet is flat and every crease is erased.'), bi('Развёрнутому листу соответствует 0 %, а сгибы при этом остаются.', 'The flat sheet is 0%, and the creases stay.')],
           [bi('Модель сложена вдвое сильнее, чем при 100 %.', 'The model is folded twice as far as at 100%.'), bi('Дальше полностью сложенного состояния бумагу сложить нельзя: 100 % уже предел.', 'Paper cannot fold beyond fully folded: 100% is already the limit.')],
           [bi('Программа показывает ту же сложенную модель с обратной стороны листа.', 'The program shows the same folded model from the other side of the sheet.'), bi('Вид с обратной стороны меняет только точку зрения, а модель остаётся той же; при −100 % программа складывает узор по-другому, с обратными горами и долинами.', 'A view from the other side changes only the point of view and the model stays the same; at −100% the program folds the pattern differently, with mountains and valleys reversed.')],
         ],

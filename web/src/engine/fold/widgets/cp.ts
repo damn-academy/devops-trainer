@@ -42,22 +42,22 @@ const SQUARE: Pt[] = [
 ];
 
 const L = {
-  board: bi('Узор складок', 'Crease pattern'),
+  board: bi('Схема сгибов', 'Crease pattern'),
   creaseLabel: (i: number, as: CpAssign) =>
-    bi(`Складка ${i + 1}: ${as === 'M' ? 'гора' : as === 'V' ? 'долина' : 'не назначена'}`, `Crease ${i + 1}: ${as === 'M' ? 'mountain' : as === 'V' ? 'valley' : 'not assigned'}`),
+    bi(`Сгиб ${i + 1}: ${as === 'M' ? 'гора' : as === 'V' ? 'долина' : 'не назначена'}`, `Crease ${i + 1}: ${as === 'M' ? 'mountain' : as === 'V' ? 'valley' : 'not assigned'}`),
   locked: bi('задана условием', 'given by the task'),
   vertexLabel: (i: number) => bi(`Вершина ${i}`, `Vertex ${i}`),
-  left: (n: number) => bi(`Осталось назначить складок: ${n}.`, `Creases left to assign: ${n}.`),
+  left: (n: number) => bi(`Осталось назначить сгибов: ${n}.`, `Creases left to assign: ${n}.`),
   ok: bi('Узор складывается плоско.', 'The pattern folds flat.'),
   okExam: bi('Ответ записан.', 'The answer is recorded.'),
   wrongExam: bi('Ответ записан.', 'The answer is recorded.'),
-  notFound: bi('Эта складка не мешает: узор не складывается из-за другой.', 'This crease is not the problem: another one keeps the pattern from folding.'),
+  notFound: bi('Этот сгиб не мешает: узор не складывается из-за другой.', 'This crease is not the problem: another one keeps the pattern from folding.'),
   notFoundV: bi('С этой вершиной всё в порядке: ищите другую.', 'This vertex is fine: look for another one.'),
   found: bi('Верно, мешает именно она.', 'Right, this is the one.'),
   fixFlip: bi('Если поменять её на противоположную, узор складывается плоско.', 'Flipped to the other kind, it lets the pattern fold flat.'),
   fixRemove: bi('Без неё узор складывается плоско.', 'Without it, the pattern folds flat.'),
-  addRay: (deg: number) => bi(`Добавить складку под углом ${deg}°`, `Add a crease at ${deg}°`),
-  needMore: (n: number) => bi(`Добавьте ещё складок: ${n}.`, `Add ${n} more crease(s).`),
+  addRay: (deg: number) => bi(`Добавить сгиб под углом ${deg}°`, `Add a crease at ${deg}°`),
+  needMore: (n: number) => bi(`Добавьте ещё сгибов: ${n}.`, `Add ${n} more crease(s).`),
   pick: bi('Выберите, во что сложится этот узор.', 'Choose what this pattern folds into.'),
   global: bi('Проверить весь лист', 'Check the whole sheet'),
   unknown: bi('Не удалось проверить за отведённое время.', 'Could not check within the time limit.'),
@@ -433,7 +433,7 @@ export const widget: WidgetReg = {
     const root = h('section', { class: 'fold-cpw' });
     el.append(root);
     if (!tasks.length) {
-      root.append(h('p', {}, t(bi('В задании нет узора складок.', 'The task has no crease pattern.'))));
+      root.append(h('p', {}, t(bi('В задании нет схемы сгибов.', 'The task has no crease pattern.'))));
       return { dispose: () => root.remove() };
     }
     const run = series(root, tasks, { id: p.id, exam, ctx, showProgress: p.series !== false }, (box, task, done) => mountTask(box, task, ctx, exam, done));

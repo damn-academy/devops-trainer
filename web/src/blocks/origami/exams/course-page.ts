@@ -5,15 +5,15 @@
 import { bi, type Bi } from '../../../core/i18n';
 import type { Level } from '../../../core/types';
 
-export const ORIGAMI_TITLE = bi('Оригами: от первой складки до собственных моделей', 'Origami: from the first fold to your own models');
+export const ORIGAMI_TITLE = bi('Оригами: от первого сгиба до собственных моделей', 'Origami: from the first fold to your own models');
 
 export const ORIGAMI_CARD = bi(
-  'Журавль, звёзды и шары из модулей, тесселяции, математика складок и свои модели. Каждую модель можно смотреть в 3D по шагам, а в каталоге больше трёхсот моделей.',
+  'Журавль, звёзды и шары из модулей, тесселяции, математика сгибов и свои модели. Каждую модель можно смотреть в 3D по шагам, а в каталоге больше трёхсот моделей.',
   'Cranes, stars and modular balls, tessellations, the mathematics of creases and models of your own. Every model can be watched folding step by step in 3D, and the catalogue holds over three hundred models.',
 );
 
 export const ORIGAMI_SUMMARY = bi(
-  'Курс ведёт от первого сгиба долиной до моделей, которые вы придумаете и начертите сами. Вы научитесь читать схемы в стандартной нотации, складывать базовые формы и все основные приёмы, собирать модульные звёзды и шары, складывать тесселяции и криволинейные складки, а затем поймёте, почему одни узоры складываются, а другие нет, научитесь строить складыванием точки и углы и проектировать модели по дереву. Каждая модель курса показана в трёх видах: схема, пошаговая сборка в 3D с кнопкой «Дальше» и самопроверка после шага.',
+  'Курс ведёт от первого сгиба долиной до моделей, которые вы придумаете и начертите сами. Вы научитесь читать схемы в стандартной нотации, складывать базовые формы и все основные приёмы, собирать модульные звёзды и шары, складывать тесселяции и кривые сгибы, а затем поймёте, почему одни узоры складываются, а другие нет, научитесь строить складыванием точки и углы и проектировать модели по дереву. Каждая модель курса показана в трёх видах: схема, пошаговая сборка в 3D с кнопкой «Дальше» и самопроверка после шага.',
   'The course leads from the first valley fold to models you design and draw yourself. You learn to read diagrams in the standard notation, fold the bases and all the main techniques, assemble modular stars and balls, fold tessellations and curved creases, and then understand why some patterns fold and others do not, construct points and angles by folding and design models from a tree. Every model of the course comes in three views: the diagram, the step-by-step fold in 3D with a «Next» button, and a self-check after each step.',
 );
 

@@ -23,7 +23,7 @@ export const labLizard: Lesson = {
   sections: [
     text(
       'intro',
-      'Эта практика проходит путь проектировщика целиком. Сначала вы получите ящерицу на бумаге в виде дерева и упаковки, затем [[origami.crease-pattern|узор складок]] из молекул, а в конце сложите из квадрата ящерицу курса и сравните её базу со своей. Для складывания возьмите тонкую бумагу, лучше всего кальку или тонкую упаковочную, квадрат со стороной от 25\u00a0см: в базе с восемью клапанами много слоёв, и на толстой бумаге они не лягут.',
+      'Эта практика проходит путь проектировщика целиком. Сначала вы получите ящерицу на бумаге в виде дерева и упаковки, затем [[origami.crease-pattern|схему сгибов]], или развёртку, из молекул, а в конце сложите из квадрата ящерицу курса и сравните её базу со своей. Для складывания возьмите тонкую бумагу, лучше всего кальку или тонкую упаковочную, квадрат со стороной от 25\u00a0см: в базе с восемью клапанами много слоёв, и на толстой бумаге они не лягут.',
       'This practice walks the designer’s whole path. First you get the lizard on paper as a tree and a packing, then a [[origami.crease-pattern|crease pattern]] of molecules, and at the end you fold the course’s lizard from a square and compare its base with yours. For folding take thin paper, ideally tracing paper or thin wrapping paper, a square with a side of 25\u00a0cm or more: a base with eight flaps has many layers, and on thick paper they will not lie flat.',
       'hook',
     ),
@@ -54,7 +54,7 @@ export const labLizard: Lesson = {
       'cp',
       { mode: 'molecule', preset: 'lizard' },
       bi(
-        'Теперь постройте из упаковки узор складок. Найдите активные пути, многоугольники и молекулы, а затем включите «Сложить» и проверьте, что тень сложенной базы повторяет дерево ящерицы.',
+        'Теперь постройте из упаковки схему сгибов. Найдите активные пути, многоугольники и молекулы, а затем включите «Сложить» и проверьте, что тень сложенной базы повторяет дерево ящерицы.',
         'Now build a crease pattern from the packing. Find the active paths, polygons and molecules, then switch on “Fold” and check that the shadow of the folded base repeats the lizard tree.',
       ),
       bi(

@@ -50,9 +50,9 @@ export const FINAL_QUIZ: QuizItem[] = [
     kind: 'order',
     prompt: bi('Расставьте по порядку шаги, которые превращают шесть визиток в куб', 'Put in order the steps that turn six business cards into a cube'),
     steps: [
-      { id: '1', text: bi('Совместить боковой край с верхним и наметить наклонные складки от верхних углов', 'Lay a side edge on the top edge and crease slanted folds from the top corners') },
-      { id: '2', text: bi('Через точки, где наклонные складки встретили нижний край, наметить поперечные складки', 'Crease crosswise folds through the points where the slanted creases meet the bottom edge') },
-      { id: '3', text: bi('Сложить каждый конец визитки к поперечной складке противоположного квадрата', 'Fold each end of the card to the crosswise crease of the opposite square') },
+      { id: '1', text: bi('Совместить боковой край с верхним и наметить наклонные сгибы от верхних углов', 'Lay a side edge on the top edge and crease slanted folds from the top corners') },
+      { id: '2', text: bi('Через точки, где наклонные сгибы встретили нижний край, наметить поперечные сгибы', 'Crease crosswise folds through the points where the slanted creases meet the bottom edge') },
+      { id: '3', text: bi('Сложить каждый конец визитки к поперечному сгибу противоположного квадрата', 'Fold each end of the card to the crosswise crease of the opposite square') },
       { id: '4', text: bi('Поставить модули попарно крест-накрест и собрать три пары в куб', 'Set the units crosswise in pairs and assemble the three pairs into a cube') },
     ],
     concepts: ['origami.business-card-cube'],
@@ -95,7 +95,7 @@ export const FINAL: Lesson = {
       tone: 'note',
       title: bi('Что дальше', 'What comes next'),
       body: bi(
-        'Формула Эйлера работает на любом выпуклом многограннике, поэтому её удобно проверить на теле, которого в уроках не было: возьмите модель из каталога, сосчитайте её вершины, рёбра и грани и убедитесь, что V\u00a0−\u00a0E\u00a0+\u00a0F\u00a0=\u00a02. В девятом модуле разговор переходит от геометрии к материалу: вы узнаете, как устройство и толщина бумаги влияют на складку, научитесь подбирать бумагу для модели, складывать мокрым способом и лепить из плоской модели объём.',
+        'Формула Эйлера работает на любом выпуклом многограннике, поэтому её удобно проверить на теле, которого в уроках не было: возьмите модель из каталога, сосчитайте её вершины, рёбра и грани и убедитесь, что V\u00a0−\u00a0E\u00a0+\u00a0F\u00a0=\u00a02. В девятом модуле разговор переходит от геометрии к материалу: вы узнаете, как устройство и толщина бумаги влияют на сгиб, научитесь подбирать бумагу для модели, складывать мокрым способом и лепить из плоской модели объём.',
         'Euler’s formula holds for any convex polyhedron, so it is worth trying on a solid the lessons did not show: take a model from the catalogue, count its vertices, edges and faces and check that V − E + F = 2. In the ninth module the talk moves from geometry to material: you will learn how the make-up and thickness of paper affect a fold, how to choose paper for a model, how to wet-fold and how to shape a flat model into volume.',
       ),
     },

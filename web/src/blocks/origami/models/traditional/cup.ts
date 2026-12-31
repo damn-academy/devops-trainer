@@ -44,7 +44,7 @@ export const cup: ModelDef = {
     ),
     st(
       valley({ line: O2(P.corner('br'), P.paper(0, T22)), moving: P.corner('br') }),
-      ['Перенесите правый угол на левую сторону треугольника так, чтобы верхний край сложенной части лёг горизонтально, параллельно основанию.', 'Carry the right corner across to the left side of the triangle so that the top edge of the folded part lies level, parallel to the base.'],
+      ['Перенесите правый угол на левую сторону треугольника, чуть выше её середины. Чтобы найти точное место, ведите угол по левой стороне вверх и вниз, не проглаживая сгиб: место найдено, когда верхний край сложенной части лёг параллельно основанию треугольника. Тогда прогладьте сгиб.', 'Carry the right corner across to the left side of the triangle, a little above its middle. To find the exact spot, slide the corner up and down the left side without creasing: you have it when the top edge of the folded part lies parallel to the base of the triangle. Then crease.'],
       ['Правый угол касается левой стороны, а верхний край сложенной части горизонтален.', 'The right corner touches the left side, and the top edge of the folded part is level.'],
       [[valley({ line: O2(P.corner('br'), P.corner('tl')), moving: P.corner('br') }), 'Угол лёг на левый угол треугольника, и треугольник сложился пополам. Правый угол должен лечь на левую сторону, выше, туда, где верхний край сложенной части становится горизонтальным.', 'The corner landed on the left corner, and the triangle folded in half. The right corner must land on the left side, higher up, where the top edge of the folded part turns level.']],
     ),

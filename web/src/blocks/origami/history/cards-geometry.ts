@@ -77,7 +77,7 @@ export const YOSHIMURA: HistoryCard = {
     ), src: ['en-yoshimura'] },
   ],
   result: { text: bi(
-    'Узор, найденный как форма разрушения металла, стал узором складок из равнобедренных треугольников, и по нему складывают из плоского листа так называемый фонарь Шварца. В отличие от складки Миуры, сложить такой цилиндр в компактное положение можно, только если грани слегка изгибаются.',
+    'Узор, найденный как форма разрушения металла, стал узором сгибов из равнобедренных треугольников, и по нему складывают из плоского листа так называемый фонарь Шварца. В отличие от складки Миуры, сложить такой цилиндр в компактное положение можно, только если грани слегка изгибаются.',
     'A pattern found as a way metal fails became a crease pattern of isosceles triangles, and a flat sheet folded along it makes the so-called Schwarz lantern. Unlike the Miura fold, such a cylinder reaches a compact state only if its panels bend slightly.',
   ), src: ['en-yoshimura'] },
 };
@@ -98,12 +98,12 @@ export const KRESLING: HistoryCard = {
       'The pattern is named after the researcher Biruta Kresling, who studied how a thin-walled cylinder folds when it is twisted. Her papers on the pattern have appeared since the 1990s.',
     ), src: ['kresling-2020'] },
     { text: bi(
-      'В закрученном цилиндре нет ни растяжения, ни коробления: стенка только поворачивается, складываясь по прямым складкам.',
+      'В закрученном цилиндре нет ни растяжения, ни коробления: стенка только поворачивается, складываясь по прямым сгибам.',
       'In the twisted cylinder there is neither stretching nor warping: the wall only twists, folding along straight creases.',
     ), src: ['kresling-2020'] },
   ],
   result: { text: bi(
-    'Название «узор Кресслинг» ввёл Стюарт в 1999 году. В 2020 году Кресслинг описала пять форм этого узора, которые прежде считали невозможными для листа с прямыми складками.',
+    'Название «узор Кресслинг» ввёл Стюарт в 1999 году. В 2020 году Кресслинг описала пять форм этого узора, которые прежде считали невозможными для листа с прямыми сгибами.',
     'The name “Kresling pattern” was introduced by Stewart in 1999. In 2020 Kresling described five forms of the pattern that had been held impossible to make from a sheet with straight folds.',
   ), src: ['kresling-2020'] },
 };
@@ -119,23 +119,23 @@ export const HYPAR: HistoryCard = {
   lesson: 'origami.europe-froebel',
   facts: [
     { text: bi(
-      'В 1927–1928 годах на занятиях Йозефа Альберса в Баухаусе студенты сложили одни из самых ранних известных фигур из прямых складок, в том числе ранний гиперболический параболоид из концентрических квадратов.',
+      'В 1927–1928 годах на занятиях Йозефа Альберса в Баухаусе студенты сложили одни из самых ранних известных фигур из прямых сгибов, в том числе ранний гиперболический параболоид из концентрических квадратов.',
       'In 1927–1928 the students of Josef Albers’s class at the Bauhaus made some of the earliest known straight-crease foldings, including an early hyperbolic paraboloid from concentric squares.',
     ), src: ['demaine-curved-history', 'en-albers'] },
     { text: bi(
-      'В 2011 году Эрик и Мартин Демейны, Ви Харт, Грегори Прайс и Томохиро Тати доказали, что из бумаги нулевой толщины эту фигуру по её обычному узору сложить нельзя, а с дополнительными складками можно.',
+      'В 2011 году Эрик и Мартин Демейны, Ви Харт, Грегори Прайс и Томохиро Тати доказали, что из бумаги нулевой толщины эту фигуру по её обычному узору сложить нельзя, а с дополнительными сгибами можно.',
       'In 2011 Erik and Martin Demaine, Vi Hart, Gregory Price and Tomohiro Tachi proved that zero-thickness paper cannot be folded into this shape along its usual crease pattern, but can be with extra creases.',
     ), src: ['demaine-hypar'] },
   ],
   result: { text: bi(
-    'Фигура, которую складывают почти сто лет, оказалась не тем, чем выглядит: настоящая бумага изгибается между складками или незаметно добавляет новые.',
+    'Фигура, которую складывают почти сто лет, оказалась не тем, чем выглядит: настоящая бумага изгибается между сгибами или незаметно добавляет новые.',
     'A figure folded for almost a hundred years turned out not to be what it seems: real paper bends between the creases or adds new ones unnoticed.',
   ), src: ['demaine-hypar'] },
 };
 
 export const CURVED: HistoryCard = {
   id: 'origami.history.curved-crease',
-  title: bi('Кривые складки', 'Curved creases'),
+  title: bi('Кривые сгибы', 'Curved creases'),
   kind: 'mathematical',
   models: ['curved-crease', 'concentric-circles', 'huffman-tower', 'curved-folding'],
   year: 1927,
@@ -148,12 +148,12 @@ export const CURVED: HistoryCard = {
       'The earliest known curved-crease sculpture is a student’s work at the Bauhaus in the 1920s.',
     ), src: ['demaine-curved-history'] },
     { text: bi(
-      'Дэвид Хаффман (1925–1999), автор кода Хаффмана, с 1970-х годов складывал фигуры с кривыми складками и стал одним из первых исследователей математики оригами.',
+      'Дэвид Хаффман (1925–1999), автор кода Хаффмана, с 1970-х годов складывал фигуры с кривыми сгибами и стал одним из первых исследователей математики оригами.',
       'David Huffman (1925–1999), the inventor of Huffman coding, folded curved-crease figures from the 1970s on and became one of the pioneers of mathematical origami.',
     ), src: ['en-huffman', 'demaine-huffman'] },
   ],
   result: { text: bi(
-    'Хаффман придумал и сложил больше сотни тесселяций с прямыми складками. После его смерти Эрик Демейн с соавторами восстановили их узоры складок по сохранившимся моделям и наброскам и опубликовали разбор в 2013 году.',
+    'Хаффман придумал и сложил больше сотни тесселяций с прямыми сгибами. После его смерти Эрик Демейн с соавторами восстановили их схемы сгибов по сохранившимся моделям и наброскам и опубликовали разбор в 2013 году.',
     'Huffman designed and folded over a hundred straight-crease tessellations. After his death Erik Demaine and his co-authors reverse-engineered their crease patterns from his models and sketches and published the analysis in 2013.',
   ), src: ['demaine-huffman'] },
 };
@@ -224,7 +224,7 @@ export const STENT: HistoryCard = {
     ), src: ['doi-stent'] },
   ],
   result: { text: bi(
-    'Стент из одного сложенного листа показал, что складку можно рассчитать так, чтобы сложенное изделие раскрывалось само.',
+    'Стент из одного сложенного листа показал, что сгиб можно рассчитать так, чтобы сложенное изделие раскрывалось само.',
     'A stent from one folded sheet showed that a fold can be designed so that a folded device deploys by itself.',
   ), src: ['doi-stent'] },
 };

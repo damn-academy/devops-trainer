@@ -80,7 +80,7 @@ export const ORIGAMI_TERMS: OrigamiTerm[] = [
   T(5, 'crimp', 'складка-ступенька', 'crimp'),
   T(5, 'swivel', 'складка с поворотом', 'swivel fold'),
   T(5, 'haga-thirds', 'деление на трети по Хаге', 'Haga’s thirds'),
-  T(5, 'collapse', 'складывание по заготовленным складкам', 'collapse'),
+  T(5, 'collapse', 'складывание по заготовленным сгибам', 'collapse'),
   // Module 6: boxes.
   T(6, 'masu', 'коробка масу', 'masu box'),
   T(6, 'box-lid-scaling', 'крышка к коробке', 'box lid scaling'),
@@ -107,7 +107,7 @@ export const ORIGAMI_TERMS: OrigamiTerm[] = [
   T(9, 'shaping', 'лепка формы', 'shaping'),
   T(9, 'tissue-foil', 'фольга с папиросной бумагой', 'tissue foil'),
   // Module 10: tessellations.
-  T(10, 'grid', 'сетка складок', 'grid'),
+  T(10, 'grid', 'сетка сгибов', 'grid'),
   T(10, 'twist-fold', 'складка-поворот', 'twist fold'),
   T(10, 'square-twist', 'квадратный поворот', 'square twist'),
   T(10, 'tessellation', 'тесселяция', 'tessellation'),
@@ -115,12 +115,12 @@ export const ORIGAMI_TERMS: OrigamiTerm[] = [
   T(10, 'waterbomb-tessellation', 'бомбочковая тесселяция', 'waterbomb tessellation'),
   T(10, 'flat-vs-3d-tessellation', 'плоские и объёмные тесселяции', 'flat and 3D tessellations'),
   // Module 11: curved creases.
-  T(11, 'curved-crease', 'криволинейная складка', 'curved crease'),
+  T(11, 'curved-crease', 'кривой сгиб', 'curved crease'),
   T(11, 'hypar', 'гиперболический параболоид', 'hyperbolic paraboloid'),
   T(11, 'ruling', 'прямые на изогнутой поверхности', 'rulings'),
   T(11, 'developable-surface', 'развёртывающаяся поверхность', 'developable surface'),
   // Module 12: flat foldability.
-  T(12, 'crease-pattern', 'узор складок', 'crease pattern'),
+  T(12, 'crease-pattern', 'схема сгибов', 'crease pattern'),
   T(12, 'mv-assignment', 'расстановка гор и долин', 'mountain–valley assignment'),
   T(12, 'single-vertex', 'одна вершина', 'single vertex'),
   T(12, 'maekawa', 'теорема Маэкавы', 'Maekawa’s theorem'),
@@ -153,7 +153,7 @@ export const ORIGAMI_TERMS: OrigamiTerm[] = [
   T(14, 'circle-packing', 'упаковка кругов', 'circle packing'),
   T(14, 'river', 'река', 'river'),
   T(14, 'active-path', 'активный путь', 'active path'),
-  T(14, 'molecule', 'молекула складок', 'crease molecule'),
+  T(14, 'molecule', 'молекула', 'crease molecule'),
   T(14, 'scale-of-base', 'масштаб базы', 'scale of a base'),
   // Module 15: box pleating.
   T(15, 'box-pleating', 'коробчатое складывание', 'box pleating'),

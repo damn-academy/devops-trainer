@@ -11,11 +11,11 @@ import { S9, src } from './sources';
 export const WET_QUIZ: QuizItem[] = [
   mcq(
     'origami.q.wet-spring',
-    bi('Вы увлажнили лист, сложили маску и придали щекам изгиб, но через минуту щёки распрямились, а складки разошлись. Что пошло не так?', 'You dampened a sheet, folded a mask and curved its cheeks, but a minute later the cheeks straightened and the folds opened. What went wrong?'),
+    bi('Вы увлажнили лист, сложили маску и придали щекам изгиб, но через минуту щёки распрямились, а сгибы разошлись. Что пошло не так?', 'You dampened a sheet, folded a mask and curved its cheeks, but a minute later the cheeks straightened and the folds opened. What went wrong?'),
     options(
       [bi('Воды было мало: лист высох раньше, чем вы закончили.', 'There was too little water: the sheet dried before you finished.'), bi('Пока лист влажный, проклейка мягкая и волокна гнутся. Если он высыхает раньше, чем вы закончили лепить, бумага возвращается к прежней форме.', 'While the sheet is damp, the sizing is soft and the fibres bend. If it dries before you have finished modelling, the paper springs back to its old shape.')],
       [bi('Воды было слишком много.', 'There was too much water.'), bi('Лишняя вода не распрямляет бумагу, а размачивает её: края лохматятся, а лист расходится на сгибах.', 'Too much water does not straighten the paper, it soaks it: the edges fray and the sheet splits at the folds.')],
-      [bi('Маску складывали поперёк волокон.', 'The mask was folded across the grain.'), bi('Поперёк волокон складка выходит рыхлой, но изгиб влажного листа держится в любом направлении, если лист высох в нужной форме.', 'Across the grain a fold comes out ragged, but the curve of a damp sheet holds in any direction if the sheet dries in the right shape.')],
+      [bi('Маску складывали поперёк волокон.', 'The mask was folded across the grain.'), bi('Поперёк волокон сгиб выходит рыхлым, но изгиб влажного листа держится в любом направлении, если лист высох в нужной форме.', 'Across the grain a fold comes out ragged, but the curve of a damp sheet holds in any direction if the sheet dries in the right shape.')],
     ),
     ['origami.wet-folding', 'origami.sizing'],
   ),
@@ -44,11 +44,11 @@ export const wetFoldingLesson: Lesson = {
   minutes: 35,
   sections: [
     text('hook',
-      `Обычное оригами геометрично: прямые складки, острые углы, плоские грани. Но морда зверя, щека или крыло птицы состоят из плавных изгибов, и прямыми складками их не передать. Японский мастер Акира Ёсидзава, тот самый, чьи значки вы читаете на каждой схеме, придумал, как заставить бумагу держать кривую: её нужно слегка увлажнить. Этот приём называют **мокрым складыванием**, и в этом уроке вы узнаете, почему он работает и как не испортить им лист.`,
+      `Обычное оригами геометрично: прямые сгибы, острые углы, плоские грани. Но морда зверя, щека или крыло птицы состоят из плавных изгибов, и прямыми сгибами их не передать. Японский мастер Акира Ёсидзава, тот самый, чьи значки вы читаете на каждой схеме, придумал, как заставить бумагу держать кривую: её нужно слегка увлажнить. Этот приём называют **мокрым складыванием**, и в этом уроке вы узнаете, почему он работает и как не испортить им лист.`,
       `Ordinary origami is geometric: straight folds, sharp corners, flat faces. But an animal’s muzzle, a cheek or a bird’s wing are made of smooth curves, and straight folds cannot render them. The Japanese master Akira Yoshizawa, whose symbols you read in every diagram, found how to make paper hold a curve: you dampen it slightly. The technique is called **wet folding**, and in this lesson you will learn why it works and how not to ruin a sheet with it.`,
       'hook'),
     titled('why', bi('Почему влажная бумага держит изгиб', 'Why damp paper holds a curve'),
-      `Вспомните, из чего состоит лист: волокна целлюлозы, скреплённые водородными связями, и проклейка, которая делает бумагу жёсткой. Вода ослабляет связи между волокнами и размягчает проклейку. Влажный лист становится податливым: волокна на изгибе не ломаются, а гнутся, и бумага принимает форму без складок и морщин.
+      `Вспомните, из чего состоит лист: волокна целлюлозы, скреплённые водородными связями, и проклейка, которая делает бумагу жёсткой. Вода ослабляет связи между волокнами и размягчает проклейку. Влажный лист становится податливым: волокна на изгибе не ломаются, а гнутся, и бумага принимает форму без сгибов и морщин.
 
 Когда лист сохнет, вода уходит, связи между волокнами возникают заново, уже в изогнутом положении, а проклейка схватывается. Бумага становится жёстче и крепче, чем была, и держит форму, которую вы ей придали. Поэтому мокрое складывание любят для животных, лиц и масок: французский мастер Эрик Жуазель складывал так целые фигуры людей и сказочных существ.`,
       `Recall what the sheet is made of: cellulose fibres held together by hydrogen bonds, and sizing that makes the paper stiff. Water loosens the bonds between the fibres and softens the sizing. A damp sheet becomes pliable: the fibres at a curve bend instead of breaking, and the paper takes the shape without creases or wrinkles.
@@ -68,17 +68,17 @@ As the sheet dries, the water leaves, the bonds between the fibres form again, n
 
 The course models meant for wet folding carry the “wet folding” technique in the catalogue, and their paper names elephant hide or kraft.`),
     titled('how', bi('Как увлажнять лист', 'How to dampen the sheet'),
-      `Лист не мочат, а увлажняют. Чаще всего его протирают влажной тканью или губкой с обеих сторон, пока бумага не станет прохладной и мягкой на ощупь, но не блестящей от воды. Затем складывают сначала прямые складки, пока лист ещё ровный, а изгибы и лепку оставляют на конец. Если лист начал подсыхать, его снова слегка увлажняют в том месте, где вы работаете.
+      `Лист не мочат, а увлажняют. Чаще всего его протирают влажной тканью или губкой с обеих сторон, пока бумага не станет прохладной и мягкой на ощупь, но не блестящей от воды. Затем складывают сначала прямые сгибы, пока лист ещё ровный, а изгибы и лепку оставляют на конец. Если лист начал подсыхать, его снова слегка увлажняют в том месте, где вы работаете.
 
 Готовую модель оставляют сохнуть в нужной форме, иногда закрепив части скрепками или малярной лентой, и не трогают, пока бумага не высохнет полностью.`,
       `The sheet is dampened, not wetted. Most often it is wiped with a damp cloth or sponge on both sides until the paper feels cool and soft but does not shine with water. Then the straight folds go first, while the sheet is still flat, and the curves and modelling are left for the end. If the sheet starts to dry, dampen it lightly again where you are working.
 
 The finished model is left to dry in the right shape, sometimes with parts held by clips or masking tape, and nobody touches it until the paper is completely dry.`),
     callout('mistakes', 'warn', bi('Две ошибки, которые портят лист', 'Two mistakes that ruin a sheet'), bi(
-      'Слишком мало воды — и лист высыхает раньше, чем вы закончили: бумага возвращается к прежней форме, и изгибы пропадают. Слишком много воды — и края начинают лохматиться, а лист расходится там, где складка сильнее всего тянет волокна. Если бумага блестит и липнет к пальцам, промокните её сухой тканью и подождите минуту.',
+      'Слишком мало воды — и лист высыхает раньше, чем вы закончили: бумага возвращается к прежней форме, и изгибы пропадают. Слишком много воды — и края начинают лохматиться, а лист расходится там, где сгиб сильнее всего тянет волокна. Если бумага блестит и липнет к пальцам, промокните её сухой тканью и подождите минуту.',
       'Too little water, and the sheet dries before you have finished: the paper springs back to its old shape, and the curves are gone. Too much water, and the edges start to fray and the sheet splits where the fold pulls hardest on the fibres. If the paper shines and sticks to your fingers, blot it with a dry cloth and wait a minute.')),
     text('practice-intro',
-      `Попробуйте приём на мордочке лисы. Её складывают из квадрата слоновьей кожи 25–35${NB}см: сначала все складки по схеме, пока лист влажный, а в конце щёки слегка выгибают вперёд, чтобы мордочка стала объёмной. Первую мордочку лучше сложить из сухого листа, чтобы запомнить шаги, а вторую — уже мокрой.`,
+      `Попробуйте приём на мордочке лисы. Её складывают из квадрата слоновьей кожи 25–35${NB}см: сначала все сгибы по схеме, пока лист влажный, а в конце щёки слегка выгибают вперёд, чтобы мордочка стала объёмной. Первую мордочку лучше сложить из сухого листа, чтобы запомнить шаги, а вторую — уже мокрой.`,
       `Try the technique on the fox face. It is folded from a 25–35${NB}cm square of elephant hide: first all the folds of the diagram while the sheet is damp, and at the end the cheeks are curved slightly forward so that the face gains volume. Fold the first face from a dry sheet to learn the steps, and the second one wet.`,
       'practice'),
     ...player('fox-face', 'origami.model.fox-face'),

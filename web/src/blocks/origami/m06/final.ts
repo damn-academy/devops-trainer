@@ -50,7 +50,7 @@ export const FINAL_QUIZ: QuizItem[] = [
     ),
     options(
       [bi('Взять прибавку к листу крышки больше, чем раньше.', 'Make the extra size of the lid sheet larger than before.'), bi('Стенка из нескольких слоёв плотной бумаги толще, и крышка изнутри становится уже коробки на большую величину.', 'A wall of several layers of thick paper is thicker, and the lid becomes narrower inside than the box by a larger amount.')],
-      [bi('Оставить прибавку прежней: размер листа зависит только от размера коробки.', 'Keep the same extra size: the sheet depends only on the size of the box.'), bi('Расстояние между складками от бумаги не зависит, а толщина стенок зависит, и зазор считается по обоим.', 'The distance between the creases does not depend on the paper, but the wall thickness does, and the gap depends on both.')],
+      [bi('Оставить прибавку прежней: размер листа зависит только от размера коробки.', 'Keep the same extra size: the sheet depends only on the size of the box.'), bi('Расстояние между сгибами от бумаги не зависит, а толщина стенок зависит, и зазор считается по обоим.', 'The distance between the creases does not depend on the paper, but the wall thickness does, and the gap depends on both.')],
       [bi('Взять для крышки такой же лист, как для коробки.', 'Take the same sheet for the lid as for the box.'), bi('С одинаковыми листами крышка не налезет даже на тонкой бумаге.', 'With identical sheets the lid does not go on even with thin paper.')],
     ),
     ['origami.box-lid-scaling'],
@@ -63,7 +63,7 @@ export const FINAL_QUIZ: QuizItem[] = [
       { id: 'a', text: bi('масу', 'a masu'), correct: true, why: bi('Уголки, перегнутые через стенки, запирают коробку.', 'The corners folded over the walls lock the box.') },
       { id: 'b', text: bi('тато', 'a tato'), correct: true, why: bi('Клапаны тато заперты по кругу.', 'The flaps of a tato are locked in a ring.') },
       { id: 'c', text: bi('квадратный конверт', 'a square envelope'), correct: true, why: bi('Четвёртый угол заправлен под первый.', 'The fourth corner is tucked under the first.') },
-      { id: 'd', text: bi('лист, сложенный пополам', 'a sheet folded in half'), why: bi('Складка без замка раскрывается, когда лист отпускают.', 'A fold without a lock springs open when the sheet is released.') },
+      { id: 'd', text: bi('лист, сложенный пополам', 'a sheet folded in half'), why: bi('Сгиб без замка раскрывается, когда лист отпускают.', 'A fold without a lock springs open when the sheet is released.') },
     ],
     concepts: ['origami.lock', 'origami.masu', 'origami.tato'],
   },

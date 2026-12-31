@@ -22,9 +22,9 @@ export const FINAL_QUIZ: QuizItem[] = [
   {
     id: 'origami.q.m05-final-order',
     kind: 'order',
-    prompt: bi('Расставьте по порядку шаги открытого утапливания верхушки предварительной формы', 'Put in order the steps of an open sink of the tip of a preliminary base'),
+    prompt: bi('Расставьте по порядку шаги открытого утапливания верхушки предварительной базовой формы', 'Put in order the steps of an open sink of the tip of a preliminary base'),
     steps: [
-      { id: 'crease', text: bi('Загните верхушку вниз через все слои и разверните, чтобы получилась опорная складка.', 'Fold the tip down through all the layers and unfold it to make the reference crease.') },
+      { id: 'crease', text: bi('Загните верхушку вниз через все слои и разверните, чтобы получился опорный сгиб.', 'Fold the tip down through all the layers and unfold it to make the reference crease.') },
       { id: 'open', text: bi('Раскройте форму почти до плоского листа.', 'Open the form almost to a flat sheet.') },
       { id: 'mountain', text: bi('Переделайте квадратную рамку вокруг центра в гору.', 'Turn the square frame around the centre into a mountain.') },
       { id: 'push', text: bi('Надавите на центр и сложите форму обратно, чтобы центр ушёл внутрь.', 'Press on the centre and fold the form back so that the centre goes inside.') },
@@ -52,7 +52,7 @@ export const FINAL_QUIZ: QuizItem[] = [
       { id: 'a', text: bi('Форму при нём не раскрывают.', 'The form is not opened during it.'), correct: true },
       { id: 'b', text: bi('Вершина выворачивается внутри кармана.', 'The tip turns inside out within the pocket.'), correct: true },
       { id: 'c', text: bi('Его можно сложить, не изгибая ни одной грани.', 'It can be folded without bending any face.'), why: bi('Этим он и отличается от открытого: грани приходится на время изогнуть.', 'This is what sets it apart from the open sink: the faces have to bend for a while.') },
-      { id: 'd', text: bi('Для него нужна опорная складка, сделанная заранее.', 'It needs a reference crease made in advance.'), correct: true },
+      { id: 'd', text: bi('Для него нужен опорный сгиб, сделанный заранее.', 'It needs a reference crease made in advance.'), correct: true },
     ],
     concepts: ['origami.closed-sink'],
   },
@@ -84,7 +84,7 @@ export const final: Lesson = {
       options: [
         yes({ pic: after('origami.base.windmill', 'last') }, bi('Вертушка складывается из «мельницы»: четыре её клапана отгибают в одну сторону по кругу, и получаются лопасти.', 'The pinwheel is folded from the windmill base: its four flaps are turned the same way round, and they become the blades.')),
         no({ pic: after('origami.base.blintz', 'last') }, bi('У «блинчика» нет клапанов, которые торчат наружу, а у вертушки четыре лопасти.', 'The blintz base has no flaps sticking out, while the pinwheel has four blades.')),
-        no({ pic: after('origami.base.preliminary', 'last') }, bi('Предварительная форма складывается по диагоналям и средним линиям, а вертушке нужны края, сложенные к средним линиям, как в шкафу.', 'The preliminary base folds along the diagonals and the middle lines, while the pinwheel needs edges folded to the middle lines, as in the cupboard.')),
+        no({ pic: after('origami.base.preliminary', 'last') }, bi('Предварительная базовая форма складывается по диагоналям и средним линиям, а вертушке нужны края, сложенные к средним линиям, как в шкафу.', 'The preliminary base folds along the diagonals and the middle lines, while the pinwheel needs edges folded to the middle lines, as in the cupboard.')),
       ],
     }),
     quiz('module-quiz', ...FINAL_QUIZ.map((q) => q.id)),

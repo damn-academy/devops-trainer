@@ -30,7 +30,7 @@ const accordion = collapse({
 export const fan: ModelDef = {
   id: 'origami.model.fan',
   title: bi('Веер', 'Fan'),
-  blurb: bi('Полукруг складывают гармошкой из восьми клиньев, которые расходятся от середины нижнего края, а потом зажимают этот край пальцами и раскрывают складки веером.', 'A half circle is pleated into eight wedges that radiate from the middle of its bottom edge; that point is pinched and the pleats are spread into a fan.'),
+  blurb: bi('Полукруг складывают гармошкой из восьми клиньев, которые расходятся от середины нижнего края, а потом зажимают этот край пальцами и раскрывают сгибы веером.', 'A half circle is pleated into eight wedges that radiate from the middle of its bottom edge; that point is pinched and the pleats are spread into a fan.'),
   origin: traditional('Традиционная модель без известного автора.', 'A traditional model with no known author.', []),
   catalog: { category: 'traditional', tags: ['fan', 'accordion', 'summer', 'useful'], occasions: ['children', 'party'], sheets: 1, techniques: ['origami.precrease', 'origami.pleat', 'origami.valley', 'origami.shaping'] },
   paper: { shape: 'rect', ratio: 2, sizeCm: [30, 15], front: 'paper.red', back: 'paper.white', kinds: ['kami', 'printer'], cuts: true },
@@ -45,22 +45,22 @@ export const fan: ModelDef = {
     st(
       pre(4),
       ['Сложите полукруг пополам слева направо и разверните.', 'Fold the half circle in half from left to right and unfold it.'],
-      ['Вертикальная складка делит лист пополам, а её нижний конец, середина нижнего края, станет ручкой веера.', 'A vertical crease halves the sheet, and its lower end, the middle of the bottom edge, will become the handle of the fan.'],
+      ['Вертикальный сгиб делит лист пополам, а его нижний конец, середина нижнего края, станет ручкой веера.', 'A vertical crease halves the sheet, and its lower end, the middle of the bottom edge, will become the handle of the fan.'],
     ),
     st(
       [pre(2), pre(6)],
-      ['Поднимите правую половину нижнего края на среднюю складку, не сдвигая середину края, и разверните. Так же сложите и разверните левую половину.', 'Fold the right half of the bottom edge up onto the middle crease, keeping the middle of the edge in place, and unfold. Fold and unfold the left half in the same way.'],
-      ['Из середины нижнего края расходятся три складки, и они делят полукруг на четыре равных клина.', 'Three creases radiate from the middle of the bottom edge and divide the half circle into four equal wedges.'],
+      ['Поднимите правую половину нижнего края на средний сгиб, не сдвигая середину края, и разверните. Так же сложите и разверните левую половину.', 'Fold the right half of the bottom edge up onto the middle crease, keeping the middle of the edge in place, and unfold. Fold and unfold the left half in the same way.'],
+      ['Из середины нижнего края расходятся три сгиба, и они делят полукруг на четыре равных клина.', 'Three creases radiate from the middle of the bottom edge and divide the half circle into four equal wedges.'],
     ),
     st(
       [pre(1), pre(3), pre(5), pre(7)],
       ['Разделите каждый клин пополам: кладите одну его сторону на другую, всегда сгибая лист через середину нижнего края, и разворачивайте.', 'Halve each wedge: lay one of its sides on the other, always folding through the middle of the bottom edge, and unfold.'],
-      ['Семь складок расходятся лучами из одной точки и делят полукруг на восемь одинаковых клиньев.', 'Seven creases radiate from one point and divide the half circle into eight equal wedges.'],
+      ['Семь сгибов расходятся лучами из одной точки и делят полукруг на восемь одинаковых клиньев.', 'Seven creases radiate from one point and divide the half circle into eight equal wedges.'],
     ),
     st(
       [accordion, rotate({ deg: 78.75 })],
-      ['Сложите лист гармошкой по лучам, чтобы долины и горы чередовались, и крепко сожмите пальцами нижнюю точку, где сходятся все складки.', 'Fold the sheet into an accordion along the rays so that valleys and mountains alternate, and pinch the bottom point where all the creases meet.'],
-      ['Получился узкий клин: все складки сходятся внизу в одну точку, а сверху лежит закруглённый край. Держа точку, разведите складки, и они раскроются веером.', 'You have a narrow wedge: all the creases meet in one point at the bottom, and the rounded edge lies at the top. Holding the point, spread the pleats, and they open into a fan.'],
+      ['Сложите лист гармошкой по лучам, чтобы долины и горы чередовались, и крепко сожмите пальцами нижнюю точку, где сходятся все сгибы.', 'Fold the sheet into an accordion along the rays so that valleys and mountains alternate, and pinch the bottom point where all the creases meet.'],
+      ['Получился узкий клин: все сгибы сходятся внизу в одну точку, а сверху лежит закруглённый край. Держа точку, разведите сгибы, и они раскроются веером.', 'You have a narrow wedge: all the creases meet in one point at the bottom, and the rounded edge lies at the top. Holding the point, spread the pleats, and they open into a fan.'],
     ),
   ],
   final: { shaping: [{ kind: 'open', angle: 110 }, { kind: 'stand', up: { from: P.paper(0.5, 0), to: P.paper(0.5, 0.4) } }], view: { yaw: 259, pitch: 70 } },

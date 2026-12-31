@@ -32,7 +32,7 @@ export const kiteFish: Lesson = {
     ),
     text(
       'kite',
-      'Чтобы сложить [[origami.kite-base|воздушного змея]], положите квадрат белой стороной вверх и поверните его углом к себе, как ромб. Наметьте сгиб по вертикальной диагонали, от верхнего угла к нижнему. Теперь опустите левую нижнюю сторону на этот след так, чтобы она легла вдоль него от нижнего угла, и прогладьте; то же сделайте с правой нижней стороной. Обе стороны легли на диагональ, и нижний угол квадрата стал острым, в 45 градусов вместо 90.\n\nЗдесь работают опорные линии из первого модуля: складку задаёт не точка, а линия, на которую нужно положить край. Держите нижний угол пальцем, ведите край к следу и проглаживайте сгиб от нижнего угла вверх: если край ляжет точно на след, боковой угол листа тоже окажется точно на нём, и это лучшая проверка шага.',
+      'Чтобы сложить [[origami.kite-base|воздушного змея]], положите квадрат белой стороной вверх и поверните его углом к себе, как ромб. Наметьте сгиб по вертикальной диагонали, от верхнего угла к нижнему. Теперь опустите левую нижнюю сторону на этот след так, чтобы она легла вдоль него от нижнего угла, и прогладьте; то же сделайте с правой нижней стороной. Обе стороны легли на диагональ, и нижний угол квадрата стал острым, в 45 градусов вместо 90.\n\nЗдесь работают опорные линии из первого модуля: сгиб задаёт не точка, а линия, на которую нужно положить край. Держите нижний угол пальцем, ведите край к следу и проглаживайте сгиб от нижнего угла вверх: если край ляжет точно на след, боковой угол листа тоже окажется точно на нём, и это лучшая проверка шага.',
       'To fold the [[origami.kite-base|kite base]], lay the square white side up and turn it with a corner towards you, like a diamond. Precrease the vertical diagonal, from the top corner to the bottom one. Now bring the lower left side onto that crease so that it lies along it from the bottom corner, and crease; do the same with the lower right side. Both sides now lie on the diagonal, and the bottom corner of the square has become sharp, 45 degrees instead of 90.\n\nThe reference lines of the first module are at work here: the fold is set not by a point but by a line onto which an edge must be laid. Hold the bottom corner with a finger, bring the edge to the crease and crease the fold from the bottom corner upwards: if the edge lies exactly on the crease, the side corner of the sheet lands exactly on it too, and that is the best check of the step.',
     ),
     text(
@@ -70,18 +70,18 @@ export const kiteFish: Lesson = {
     ...player('whale-player', 'origami.model.whale'),
     text(
       'exit-intro',
-      'У лебедя и кита, которых вы увидите в этом уроке, шея и хвост подняты не простой долиной через все слои: каждый из них вывернут между слоями модели и держится сам. Так же поднята шея журавля. Такая складка называется обратной, и о ней следующий урок.',
+      'У лебедя и кита, которых вы увидите в этом уроке, шея и хвост подняты не простой долиной через все слои: каждый из них вывернут между слоями модели и держится сам. Так же поднята шея журавля. Такой приём называется обратной складкой, и о нём следующий урок.',
       'The swan and the whale you meet in this lesson do not raise the neck and the tail with a plain valley fold through all layers: each is turned inside out between the layers of the model and holds by itself. The crane raises its neck in the same way. Such a fold is called a reverse fold, and it is the subject of the next lesson.',
       'exit',
     ),
     predict('exit-predict-kite', 'origami.model.swan', 2, bi('Это третий шаг лебедя: оба нижних края ложатся на среднюю линию. Какой станет модель после него?', 'This is the third step of the swan: both lower edges are laid on the middle line. What will the model look like after it?')),
     pick('exit-pick-fish', {
-      prompt: bi('На схеме шаг, где по складкам «воздушного змея» с обеих сторон диагонали все четыре края сводят к диагонали. Какая базовая форма получится после него?', 'The diagram shows the step where all four edges are brought to the diagonal along the kite creases on both sides of it. Which base do you get after it?'),
+      prompt: bi('На схеме шаг, где по сгибам «воздушного змея» с обеих сторон диагонали все четыре края сводят к диагонали. Какая базовая форма получится после него?', 'The diagram shows the step where all four edges are brought to the diagonal along the kite creases on both sides of it. Which base do you get after it?'),
       figure: dia('origami.base.fish', 4),
       options: [
         yes({ pic: after('origami.base.fish', 'last') }, bi('Это «рыба»: четыре края сходятся на диагонали, а лишняя бумага у двух углов встаёт торчком и ложится двумя клапанами.', 'This is the fish base: four edges meet on the diagonal, and the spare paper at two corners stands up and lies down as two flaps.')),
         no({ pic: after('origami.base.kite', 'last') }, bi('Так выглядит «воздушный змей»: к диагонали сложены только два края, с одной её стороны.', 'This is the kite base: only two edges are folded to the diagonal, on one side of it.')),
-        no({ pic: after('origami.base.preliminary', 'last') }, bi('Предварительную форму собирают по диагоналям и средним линиям, а складок змея в ней нет.', 'The preliminary base collapses along the diagonals and the middle lines, and it has no kite creases.')),
+        no({ pic: after('origami.base.preliminary', 'last') }, bi('Предварительную базовую форму собирают по диагоналям и средним линиям, а сгибов змея в ней нет.', 'The preliminary base collapses along the diagonals and the middle lines, and it has no kite creases.')),
       ],
     }),
   ],

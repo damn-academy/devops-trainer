@@ -55,7 +55,7 @@ export const waterbombRabbit: ModelDef = {
       ['Сложите левый и правый углы ромба к вертикальной середине.', 'Fold the left and right corners of the diamond to the vertical middle.'],
       ['Боковые углы встретились на средней линии.', 'The side corners meet on the middle line.'],
     ),
-    st(topL, ['Опустите левый верхний клапан и заправьте его в кармашек боковой складки.', 'Fold the top left flap down and tuck it into the pocket of the side fold.'], ['Левый клапан спрятан в кармашке.', 'The left flap is tucked into its pocket.']),
+    st(topL, ['Опустите левый верхний клапан и заправьте его в кармашек бокового сгиба.', 'Fold the top left flap down and tuck it into the pocket of the side fold.'], ['Левый клапан спрятан в кармашке.', 'The left flap is tucked into its pocket.']),
     st(topR, ['Так же опустите и заправьте правый верхний клапан.', 'Fold down and tuck the top right flap in the same way.'], ['Передняя сторона готова и ничем не отличается от бомбочки.', 'The front is finished and looks exactly like the waterbomb.']),
     st(turnOver(), ['Переверните модель. С этой стороны лежат два больших треугольных клапана.', 'Turn the model over. Two large triangular flaps lie on this side.']),
     st(

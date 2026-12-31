@@ -16,12 +16,12 @@ export const FINAL_QUIZ: QuizItem[] = [
     ),
     options(
       [
-        bi('Разделить лист на трети способом Хаги, дальше делить пополам и складывать каждый уровень от готовых складок.', 'Divide the sheet into thirds by the Haga method, then halve, folding each level from finished creases.'),
-        bi('Так каждая складка опирается на две готовые, и ошибки не копятся к дальнему краю, а без ровной сетки ступеньки соседних поворотов не совпадут.', 'This way every crease rests on two finished ones and errors do not pile up towards the far edge, and without an even grid the pleats of neighbouring twists will not meet.'),
+        bi('Разделить лист на трети способом Хаги, дальше делить пополам и складывать каждый уровень от готовых сгибов.', 'Divide the sheet into thirds by the Haga method, then halve, folding each level from finished creases.'),
+        bi('Так каждый сгиб опирается на два готовых, и ошибки не копятся к дальнему краю, а без ровной сетки ступеньки соседних поворотов не совпадут.', 'This way every crease rests on two finished ones and errors do not pile up towards the far edge, and without an even grid the pleats of neighbouring twists will not meet.'),
       ],
       [
-        bi('Отмерить линейкой одну клетку и откладывать каждую следующую складку от предыдущей, сверяя каждую с линейкой ещё раз.', 'Measure one cell with a ruler and lay off every next crease from the previous one, checking each against the ruler again.'),
-        bi('Ошибка каждой складки перейдёт на все следующие, и последняя полоса заметно разойдётся с остальными.', 'The error of each crease will pass on to all the next ones, and the last strip will noticeably differ from the rest.'),
+        bi('Отмерить линейкой одну клетку и откладывать каждый следующий сгиб от предыдущего, сверяя каждый с линейкой ещё раз.', 'Measure one cell with a ruler and lay off every next crease from the previous one, checking each against the ruler again.'),
+        bi('Ошибка каждого сгиба перейдёт на все следующие, и последняя полоса заметно разойдётся с остальными.', 'The error of each crease will pass on to all the next ones, and the last strip will noticeably differ from the rest.'),
       ],
       [
         bi('Сразу складывать первый поворот в углу, а сетку дорисовать по нему.', 'Fold the first twist in the corner straight away and add the grid round it.'),
@@ -65,7 +65,7 @@ export const FINAL_QUIZ: QuizItem[] = [
     bi('Сопоставьте узор с тем, что в нём главное', 'Match each pattern with what matters most in it'),
     [
       [bi('квадратный поворот', 'the square twist'), bi('наклонные ступеньки поворачивают центр на удвоенный угол наклона', 'slanted pleats turn the centre by twice their slant')],
-      [bi('складка Миуры', 'the Miura fold'), bi('зигзаг сцепляет складки, и лист раскрывается одним движением', 'the zigzag links the creases, and the sheet opens in one motion')],
+      [bi('складка Миуры', 'the Miura fold'), bi('зигзаг сцепляет сгибы, и лист раскрывается одним движением', 'the zigzag links the creases, and the sheet opens in one motion')],
       [bi('бомбочковая тесселяция', 'the waterbomb tessellation'), bi('каждая клетка складывается как маленькая бомбочка, и лист становится упругим', 'every cell folds as a small waterbomb, and the sheet becomes springy')],
       [bi('сетка', 'the grid'), bi('деление пополам не даёт ошибкам копиться', 'halving keeps errors from piling up')],
     ],
@@ -84,7 +84,7 @@ export const FINAL_QUIZ: QuizItem[] = [
     options(
       [
         bi('Складка Миуры.', 'The Miura fold.'),
-        bi('Объёмная тесселяция, которая раскрывается по своим складкам одним движением, — это то, что нужно абажуру.', 'A 3D tessellation that opens along its creases in one motion is what a lampshade needs.'),
+        bi('Объёмная тесселяция, которая раскрывается по своим сгибам одним движением, — это то, что нужно абажуру.', 'A 3D tessellation that opens along its creases in one motion is what a lampshade needs.'),
       ],
       [
         bi('Сетка квадратных поворотов.', 'A grid of square twists.'),
@@ -105,14 +105,14 @@ export const FINAL_QUIZ: QuizItem[] = [
     'origami.q.m10-final-order',
     bi('Расставьте этапы складывания любой тесселяции из этого модуля по порядку', 'Put the stages of folding any tessellation of this module in order'),
     [
-      bi('Сложить сетку предварительными складками.', 'Fold the grid as precreases.'),
-      bi('Добавить складки, которых нет в сетке: стороны центральных ромбов, диагонали или зигзаги.', 'Add the creases the grid lacks: the sides of the centre diamonds, diagonals or zigzags.'),
-      bi('Дать каждой складке её направление: гора или долина.', 'Give every crease its direction: mountain or valley.'),
-      bi('Сложить лист по заготовленным складкам, часть за частью или весь сразу.', 'Collapse the sheet along the prepared creases, part by part or all at once.'),
+      bi('Сложить сетку намеченными сгибами.', 'Fold the grid as precreases.'),
+      bi('Добавить сгибы, которых нет в сетке: стороны центральных ромбов, диагонали или зигзаги.', 'Add the creases the grid lacks: the sides of the centre diamonds, diagonals or zigzags.'),
+      bi('Дать каждому сгибу его направление: гора или долина.', 'Give every crease its direction: mountain or valley.'),
+      bi('Сложить лист по заготовленным сгибам, часть за частью или весь сразу.', 'Collapse the sheet along the prepared creases, part by part or all at once.'),
     ],
     ['origami.tessellation', 'origami.grid', 'origami.collapse'],
     bi(
-      'Тесселяции складывают по заготовленным складкам: сначала все линии, потом направления, потом складывание. Поэтому ошибку сетки или направления видно ещё до того, как лист начал складываться.',
+      'Тесселяции складывают по заготовленным сгибам: сначала все линии, потом направления, потом складывание. Поэтому ошибку сетки или направления видно ещё до того, как лист начал складываться.',
       'Tessellations are collapsed along prepared creases: first all the lines, then the directions, then the folding. That is why a mistake in the grid or a direction shows before the sheet starts to fold.',
     ),
   ),

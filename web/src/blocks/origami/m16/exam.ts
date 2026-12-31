@@ -15,14 +15,14 @@ import { mcq, options } from '../m14/kit';
 const CUT_A: DesignTask = {
   kind: 'cut',
   id: 'origami.exam.m16.cut-a',
-  prompt: bi('Постройте складки, после которых одним разрезом вырезается стрелка: невыпуклый многоугольник не меньше чем из семи сторон.', 'Build the creases after which one cut cuts out an arrow: a nonconvex polygon with at least seven sides.'),
+  prompt: bi('Постройте сгибы, после которых одним разрезом вырезается стрелка: невыпуклый многоугольник не меньше чем из семи сторон.', 'Build the creases after which one cut cuts out an arrow: a nonconvex polygon with at least seven sides.'),
   minSides: 7,
   convex: false,
 };
 const CUT_B: DesignTask = {
   kind: 'cut',
   id: 'origami.exam.m16.cut-b',
-  prompt: bi('Постройте складки, после которых одним разрезом вырезается буква «Т»: невыпуклый многоугольник не меньше чем из восьми сторон.', 'Build the creases after which one cut cuts out the letter T: a nonconvex polygon with at least eight sides.'),
+  prompt: bi('Постройте сгибы, после которых одним разрезом вырезается буква «Т»: невыпуклый многоугольник не меньше чем из восьми сторон.', 'Build the creases after which one cut cuts out the letter T: a nonconvex polygon with at least eight sides.'),
   minSides: 8,
   convex: false,
 };
@@ -87,18 +87,18 @@ const POPUP: QuizItem = mcq(
 
 const DOF6: QuizItem = mcq(
   'origami.exam.m16.q-dof6',
-  bi('В уроке говорилось, что у вершины из четырёх складок одна степень свободы. Сколько степеней свободы у жёсткой вершины из шести складок общего вида, если одна грань закреплена?', 'The lesson said that a vertex of four creases has one degree of freedom. How many degrees of freedom does a generic rigid vertex of six creases have if one face is held still?'),
+  bi('В уроке говорилось, что у вершины из четырёх сгибов одна степень свободы. Сколько степеней свободы у жёсткой вершины из шести сгибов общего вида, если одна грань закреплена?', 'The lesson said that a vertex of four creases has one degree of freedom. How many degrees of freedom does a generic rigid vertex of six creases have if one face is held still?'),
   options(
-    [bi('Три: у вершины из n складок общего вида n − 3 степени свободы.', 'Three: a generic vertex of n creases has n − 3 degrees of freedom.'), bi('Грани вершины образуют замкнутую цепь шарниров на сфере вокруг неё. Замыкание цепи даёт три условия, поэтому из n углов складок свободны n − 3; для четырёх складок это одна степень, для шести три.', 'The faces of the vertex form a closed chain of hinges on a sphere around it. Closing the chain gives three conditions, so of the n crease angles n − 3 are free; for four creases that is one degree, for six it is three.')],
-    [bi('Одна, как у любой вершины.', 'One, as for any vertex.'), bi('Одна степень свободы у вершины из четырёх складок; каждая новая складка добавляет ещё одну.', 'One degree of freedom belongs to the vertex of four creases; every extra crease adds one more.')],
-    [bi('Шесть, по одной на складку.', 'Six, one per crease.'), bi('Складки не независимы: грани соединены в замкнутое кольцо, и замыкание отнимает три степени.', 'The creases are not independent: the faces are joined in a closed ring, and closing it takes away three degrees.')],
+    [bi('Три: у вершины из n сгибов общего вида n − 3 степени свободы.', 'Three: a generic vertex of n creases has n − 3 degrees of freedom.'), bi('Грани вершины образуют замкнутую цепь шарниров на сфере вокруг неё. Замыкание цепи даёт три условия, поэтому из n углов сгибов свободны n − 3; для четырёх сгибов это одна степень, для шести три.', 'The faces of the vertex form a closed chain of hinges on a sphere around it. Closing the chain gives three conditions, so of the n crease angles n − 3 are free; for four creases that is one degree, for six it is three.')],
+    [bi('Одна, как у любой вершины.', 'One, as for any vertex.'), bi('Одна степень свободы у вершины из четырёх сгибов; каждый новый сгиб добавляет ещё одну.', 'One degree of freedom belongs to the vertex of four creases; every extra crease adds one more.')],
+    [bi('Шесть, по одной на сгиб.', 'Six, one per crease.'), bi('Сгибы не независимы: грани соединены в замкнутое кольцо, и замыкание отнимает три степени.', 'The creases are not independent: the faces are joined in a closed ring, and closing it takes away three degrees.')],
   ),
   ['origami.rigid-origami', 'origami.single-vertex'],
 );
 
 const TASKS: ExamTask[] = [
-  designExamTask(CUT_A, { weight: 25, critical: true, pool: 'cut', label: bi('Складки для стрелки построены', 'The creases for the arrow are built') }),
-  designExamTask(CUT_B, { weight: 25, critical: true, pool: 'cut', label: bi('Складки для буквы «Т» построены', 'The creases for the letter T are built') }),
+  designExamTask(CUT_A, { weight: 25, critical: true, pool: 'cut', label: bi('Сгибы для стрелки построены', 'The creases for the arrow are built') }),
+  designExamTask(CUT_B, { weight: 25, critical: true, pool: 'cut', label: bi('Сгибы для буквы «Т» построены', 'The creases for the letter T are built') }),
   designExamTask(RIGID_A, { weight: 15, pool: 'rigid', label: bi('Лист Миуры сложен до 30\u00a0% площади', 'The Miura sheet is folded to 30\u00a0% of its area') }),
   designExamTask(RIGID_B, { weight: 15, pool: 'rigid', label: bi('Лист Миуры сложен до 20\u00a0% площади', 'The Miura sheet is folded to 20\u00a0% of its area') }),
   { id: 'q-skel-rect', weight: 15, pool: 'skel', kind: 'quiz', item: SKEL_A },
@@ -113,7 +113,7 @@ export const M16_EXAM: Exam = {
   block: 'origami',
   title: bi('Экзамен модуля 16: один разрез, жёсткость и киригами', 'Module 16 exam: one cut, rigidity and kirigami'),
   intro: bi(
-    'Два задания на модели в этой вкладке и четыре вопроса. На модели засчитывается результат: построенный узор складок или сложенный лист, а не порядок действий. Экзамен засчитан, если набрано 70 баллов из 100 и выполнено обязательное задание с разрезом. Подсказок нет; пересдача открывается через сутки с другим вариантом.',
+    'Два задания на модели в этой вкладке и четыре вопроса. На модели засчитывается результат: построенная схема сгибов или сложенный лист, а не порядок действий. Экзамен засчитан, если набрано 70 баллов из 100 и выполнено обязательное задание с разрезом. Подсказок нет; пересдача открывается через сутки с другим вариантом.',
     'Two tasks on the model in this tab and four questions. On the model what counts is the result, the built crease pattern or the folded sheet, not the order of actions. The exam passes with 70 points of 100 and the required cut task done. There are no hints; a retake opens after a day with another variant.',
   ),
   story: bi(
@@ -131,7 +131,7 @@ export const M16_EXAM: Exam = {
       prompt: bi('Заказчик спрашивает: «Почему любую фигуру можно вырезать одним разрезом? Объясните, что делает складывание.»', 'A customer asks: “Why can any shape be cut out with one cut? Explain what the folding does.”'),
       keyPoints: [
         bi('после складывания все стороны фигуры лежат на одной прямой, и больше ничего на ней нет', 'after folding all sides of the shape lie on one line, and nothing else is on it'),
-        bi('складки берут из прямого скелета: линии делят пополам углы между сторонами', 'the creases come from the straight skeleton: its lines halve the angles between sides'),
+        bi('сгибы берут из прямого скелета: линии делят пополам углы между сторонами', 'the creases come from the straight skeleton: its lines halve the angles between sides'),
         bi('перпендикуляры к сторонам нужны, чтобы лист сложился плоско', 'perpendiculars to the sides are needed for the sheet to fold flat'),
       ],
     },

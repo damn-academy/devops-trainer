@@ -51,7 +51,7 @@ export const windmill: ModelDef = {
         'Сложите квадрат пополам и разверните, затем сложите пополам в другую сторону и снова разверните.',
         'Fold the square in half and unfold it, then fold it in half the other way and unfold it again.',
       ),
-      check: bi('На листе крест из двух складок, который делит его на четыре квадрата.', 'A cross of two creases divides the sheet into four squares.'),
+      check: bi('На листе крест из двух сгибов, который делит его на четыре квадрата.', 'A cross of two creases divides the sheet into four squares.'),
     },
     {
       do: [
@@ -59,10 +59,10 @@ export const windmill: ModelDef = {
         foldUnfold({ line: O3(L.edge('right'), midV), moving: P.corner('br'), name: 'door-r' }),
       ],
       say: bi(
-        'Сложите левый и правый края к вертикальной складке посередине, хорошо прогладьте и разверните оба. Это складки «шкафа».',
+        'Сложите левый и правый края к вертикальному сгибу посередине, хорошо прогладьте и разверните оба. Это сгибы «шкафа».',
         'Fold the left and right edges to the vertical crease in the middle, crease them well and unfold both. These are cupboard creases.',
       ),
-      check: bi('Вертикальные складки делят лист на четыре равные полосы.', 'Vertical creases divide the sheet into four equal strips.'),
+      check: bi('Вертикальные сгибы делят лист на четыре равные полосы.', 'Vertical creases divide the sheet into four equal strips.'),
     },
     {
       do: [
@@ -70,15 +70,15 @@ export const windmill: ModelDef = {
         foldUnfold({ line: O3(L.edge('top'), midH), moving: P.mid('top'), name: 'door-t' }),
       ],
       say: bi(
-        'Так же сложите нижний и верхний края к горизонтальной складке посередине и разверните их.',
+        'Так же сложите нижний и верхний края к горизонтальному сгибу посередине и разверните их.',
         'In the same way, fold the bottom and top edges to the horizontal crease in the middle and unfold them.',
       ),
-      check: bi('Складки делят лист на шестнадцать одинаковых квадратиков.', 'The creases divide the sheet into sixteen equal small squares.'),
+      check: bi('Сгибы делят лист на шестнадцать одинаковых квадратиков.', 'The creases divide the sheet into sixteen equal small squares.'),
     },
     {
       do: [collapse({ creases: WINDMILL, fixed: P.center() })],
       say: bi(
-        'Сложите верхний и нижний края к середине по готовым складкам, но не прижимайте их. Возьмитесь за углы верхней полосы и вытяните левый угол влево, а правый вправо; так же вытяните в стороны углы нижней полосы. Каждый вытянутый угол ложится плоским треугольником, и тогда прижмите всю форму.',
+        'Сложите верхний и нижний края к середине по готовым сгибам, но не прижимайте их. Возьмитесь за углы верхней полосы и вытяните левый угол влево, а правый вправо; так же вытяните в стороны углы нижней полосы. Каждый вытянутый угол ложится плоским треугольником, и тогда прижмите всю форму.',
         'Bring the top and bottom edges to the middle along the existing creases, but do not press them flat. Take the corners of the top strip and pull the left corner out to the left and the right corner out to the right; pull the corners of the bottom strip out to the sides in the same way. Each corner you pull out lies flat as a triangle, and then you press the whole form flat.',
       ),
       check: bi(

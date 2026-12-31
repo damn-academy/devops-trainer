@@ -15,7 +15,7 @@ const order: OrderItem = {
     { id: 'idea', text: bi('описать модель словами: части и их длины', 'describe the model in words: its parts and their lengths'), why: bi('Описание задаёт, что вообще нужно получить.', 'The description sets what is to be made at all.') },
     { id: 'tree', text: bi('построить дерево модели', 'build the model’s tree'), why: bi('Части становятся ветками, а места, где они соединяются, становятся узлами.', 'The parts become branches and the joints become nodes.') },
     { id: 'pack', text: bi('упаковать круги и реки на квадрате', 'pack circles and rivers on the square'), why: bi('Упаковка решает, где на листе лежит каждый клапан.', 'The packing decides where on the sheet each flap lies.') },
-    { id: 'cp', text: bi('построить узор складок и проверить складываемость', 'build the crease pattern and check foldability'), why: bi('Узор строится из упаковки, и только он доказывает, что модель складывается.', 'The pattern is built from the packing, and only it proves that the model folds.') },
+    { id: 'cp', text: bi('построить схему сгибов и проверить складываемость', 'build the crease pattern and check foldability'), why: bi('Узор строится из упаковки, и только он доказывает, что модель складывается.', 'The pattern is built from the packing, and only it proves that the model folds.') },
     { id: 'steps', text: bi('записать шаги и получить из них схему', 'write the steps and get the diagram from them'), why: bi('Шаги нужны, чтобы модель мог сложить человек, а не только программа.', 'The steps let a person fold the model, not only a program.') },
     { id: 'paper', text: bi('сложить модель из бумаги', 'fold the model from paper'), why: bi('Бумага проверяет схему так, как её проверит читатель.', 'Paper tests the diagram the way a reader will.') },
   ],
@@ -40,8 +40,8 @@ export const M19_QUIZ: QuizItem[] = [
     [bi('«Сложите левый угол к точке, где диагональ пересекает среднюю линию».', '«Fold the left corner to the point where the diagonal crosses the midline».'), bi('Шаг опирается на то, что читатель видит на бумаге: угол, диагональ и среднюю линию.', 'The step rests on what the reader sees on the paper: a corner, a diagonal and the midline.')],
     [
       [bi('«Сложите примерно на треть».', '«Fold about a third of the way».'), bi('«Примерно» каждый поймёт по-своему, и ошибка накопится в следующих шагах.', 'Everyone reads «about» differently, and the error builds up in later steps.')],
-      [bi('«Сложите, как вам удобно».', '«Fold as you like».'), bi('Такой шаг не задаёт складки вовсе.', 'Such a step sets no fold at all.')],
-      [bi('«Сложите так, чтобы вышло красиво».', '«Fold so that it looks nice».'), bi('Красота — цель модели, но не способ найти линию складки.', 'Beauty is the aim of a model, not a way to find a fold line.')],
+      [bi('«Сложите, как вам удобно».', '«Fold as you like».'), bi('Такой шаг не задаёт сгибы вовсе.', 'Such a step sets no fold at all.')],
+      [bi('«Сложите так, чтобы вышло красиво».', '«Fold so that it looks nice».'), bi('Красота — цель модели, но не способ найти линию сгиба.', 'Beauty is the aim of a model, not a way to find a fold line.')],
     ],
     ['origami.landmark', 'origami.reference-point', 'origami.diagram-step'],
   ),
@@ -73,7 +73,7 @@ export const m19Final: Lesson = {
       kind: 'text',
       step: 'exit',
       body: bi(
-        'Проект прошёл весь путь, которому учит курс: от замысла через дерево, упаковку и узор складок к шагам, схеме и модели из бумаги. Четыре вопроса ниже помогают вспомнить, как этапы связаны между собой: что делать, когда упаковка не сходится, какая подпись к шагу понятна читателю и как поступить, если похожая модель уже есть у другого автора.',
+        'Проект прошёл весь путь, которому учит курс: от замысла через дерево, упаковку и схему сгибов к шагам, схеме и модели из бумаги. Четыре вопроса ниже помогают вспомнить, как этапы связаны между собой: что делать, когда упаковка не сходится, какая подпись к шагу понятна читателю и как поступить, если похожая модель уже есть у другого автора.',
         'The project has gone the whole way the course teaches: from the idea through the tree, the packing and the crease pattern to the steps, the diagram and the paper model. The four questions below help you recall how the stages fit together: what to do when the packing does not work out, which step caption a reader understands and what to do if another designer already has a similar model.',
       ),
     },

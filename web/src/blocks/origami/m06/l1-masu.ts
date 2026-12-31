@@ -21,7 +21,7 @@ export const MASU_QUIZ: QuizItem[] = [
         bi('Два уголка «блинчика» перегибают через торцевые стенки внутрь, и они прижимают ко дну загнутые углы соседних стенок.', 'Two corners of the blintz are folded over the end walls into the box, and they press the folded-in corners of the neighbouring walls to the floor.'),
         bi('Каждый уголок держит соседние слои, а его самого держит дно коробки, поэтому замок не раскрывается, пока коробку не развернут.', 'Each corner holds the neighbouring layers and is itself held by the floor, so the lock stays shut until the box is unfolded.'),
       ],
-      [bi('Бумагу сминают так сильно, что складки сами держат форму.', 'The paper is creased so hard that the folds hold the shape by themselves.'), bi('Плотные складки помогают, но коробка из проглаженного листа без замка раскрывается, как только её отпускают.', 'Sharp creases help, but a creased sheet without a lock springs open as soon as you let go.')],
+      [bi('Бумагу сминают так сильно, что сгибы сами держат форму.', 'The paper is creased so hard that the folds hold the shape by themselves.'), bi('Плотные сгибы помогают, но коробка из проглаженного листа без замка раскрывается, как только её отпускают.', 'Sharp creases help, but a creased sheet without a lock springs open as soon as you let go.')],
       [bi('Стенки держатся враспор, потому что дно меньше листа.', 'The walls stay up by pressing outwards, because the floor is smaller than the sheet.'), bi('Враспор держится перегородка внутри коробки, а самой коробке нужен замок из уголков.', 'A divider inside a box stays in place by pressing outwards; the box itself needs the lock of corners.')],
     ),
     ['origami.masu', 'origami.lock'],
@@ -35,9 +35,9 @@ export const MASU_QUIZ: QuizItem[] = [
     options(
       [
         bi('Крышка не наденется или наденется, только если смять стенки.', 'The lid will not go on, or only if you squash the walls.'),
-        bi('Расстояние между складками у обеих одинаковое, но слои стенок лежат внутри складок, поэтому крышка изнутри уже, чем коробка снаружи.', 'The distance between the creases is the same in both, but the wall layers lie inside the creases, so the lid is narrower inside than the box is outside.'),
+        bi('Расстояние между сгибами у обеих одинаковое, но слои стенок лежат внутри сгибов, поэтому крышка изнутри уже, чем коробка снаружи.', 'The distance between the creases is the same in both, but the wall layers lie inside the creases, so the lid is narrower inside than the box is outside.'),
       ],
-      [bi('Крышка сядет плотно, потому что листы одинаковые.', 'The lid fits snugly, because the sheets are the same.'), bi('Одинаковые листы дают одинаковые складки, а толщину слоёв в стенках это не учитывает.', 'Identical sheets give identical creases, and that leaves out the thickness of the layers in the walls.')],
+      [bi('Крышка сядет плотно, потому что листы одинаковые.', 'The lid fits snugly, because the sheets are the same.'), bi('Одинаковые листы дают одинаковые сгибы, а толщину слоёв в стенках это не учитывает.', 'Identical sheets give identical creases, and that leaves out the thickness of the layers in the walls.')],
       [bi('Крышка наденется, но будет болтаться, потому что она выше коробки.', 'The lid goes on but wobbles, because it is taller than the box.'), bi('Высота крышки не влияет на то, насколько свободно она сидит: это решает ширина.', 'The height of the lid does not decide how loosely it sits: the width does.')],
     ),
     ['origami.box-lid-scaling'],
@@ -54,7 +54,7 @@ export const masu: Lesson = {
   block: 'origami',
   title: bi('Масу: коробка без клея и крышка к ней', 'The masu: a box without glue and its lid'),
   summary: bi(
-    'Масу складывают из одного квадрата: «блинчик», складки к центру, стенки, замок из уголков. Крышку складывают так же, но из листа на несколько миллиметров больше, потому что стенки коробки толще одного слоя бумаги.',
+    'Масу складывают из одного квадрата: «блинчик», сгибы к центру, стенки, замок из уголков. Крышку складывают так же, но из листа на несколько миллиметров больше, потому что стенки коробки толще одного слоя бумаги.',
     'A masu is folded from one square: a blintz, creases to the centre, walls, and a lock of corners. The lid is folded the same way from a sheet a few millimetres larger, because the walls of the box are thicker than one layer of paper.',
   ),
   introduces: ['origami.masu', 'origami.box-lid-scaling'],
@@ -71,7 +71,7 @@ export const masu: Lesson = {
     ),
     text(
       'plan',
-      'Масу складывается в четыре этапа, и каждый из них вы уже встречали. Сначала из квадрата делают [[origami.blintz-base|«блинчик»]]: все четыре угла сгибают к центру, и получается квадрат поменьше, повёрнутый на сорок пять градусов. Затем каждую сторону этого квадрата сгибают к центру и разгибают обратно: так появляются намеченные сгибы, по которым позже встанут стенки и ляжет дно. Потом два противоположных уголка «блинчика» раскрывают, а две другие стороны сгибают к центру ещё раз и поднимают — это первые две стенки. Последний этап превращает плоскую заготовку в коробку: углы стенок вдавливают внутрь по готовым складкам, а раскрытые уголки перегибают через оставшиеся две стенки и опускают на дно.\n\nНа этом последнем движении держится вся коробка. Уголок, перегнутый через стенку, прижимает ко дну загнутые углы соседних стенок, а сам он прижат этими углами и дном. Получается [[origami.lock|замок]], у которого нет начала и конца: каждая часть держит соседнюю и держится сама. Поэтому масу не раскрывается, пока её не развернут нарочно.',
+      'Масу складывается в четыре этапа, и каждый из них вы уже встречали. Сначала из квадрата делают [[origami.blintz-base|«блинчик»]]: все четыре угла сгибают к центру, и получается квадрат поменьше, повёрнутый на сорок пять градусов. Затем каждую сторону этого квадрата сгибают к центру и разгибают обратно: так появляются намеченные сгибы, по которым позже встанут стенки и ляжет дно. Потом два противоположных уголка «блинчика» раскрывают, а две другие стороны сгибают к центру ещё раз и поднимают — это первые две стенки. Последний этап превращает плоскую заготовку в коробку: углы стенок вдавливают внутрь по готовым сгибам, а раскрытые уголки перегибают через оставшиеся две стенки и опускают на дно.\n\nНа этом последнем движении держится вся коробка. Уголок, перегнутый через стенку, прижимает ко дну загнутые углы соседних стенок, а сам он прижат этими углами и дном. Получается [[origami.lock|замок]], у которого нет начала и конца: каждая часть держит соседнюю и держится сама. Поэтому масу не раскрывается, пока её не развернут нарочно.',
       'A masu is folded in four stages, and you have met each of them before. First the square becomes a [[origami.blintz-base|blintz]]: all four corners are folded to the centre, giving a smaller square turned through forty-five degrees. Then each side of that square is folded to the centre and unfolded again: this adds the precreases along which the walls will stand and the floor will lie. Next, two opposite corners of the blintz are opened out, while the other two sides are folded to the centre again and raised as the first two walls. The last stage turns the flat blank into a box: the corners of the walls are pushed in along the existing creases, and the opened corners are folded over the remaining two walls and down onto the floor.\n\nThe whole box rests on this last move. A corner folded over a wall presses the folded-in corners of the neighbouring walls to the floor, and is itself pressed by those corners and the floor. The result is a [[origami.lock|lock]] with no beginning and no end: every part holds its neighbour and is held in turn. That is why a masu stays shut until it is unfolded on purpose.',
     ),
     howto(
@@ -85,17 +85,17 @@ export const masu: Lesson = {
       kind: 'widget',
       step: 'try',
       widget: 'fold.predict',
-      props: { model: 'origami.model.masu', step: 6, prompt: bi('Это последний шаг масу: стороны поднимают по готовым складкам, и заготовка становится коробкой. Какой станет модель после него?', 'This is the last step of the masu: the sides are raised along the ready creases, and the blank becomes a box. What will the model look like after it?') },
+      props: { model: 'origami.model.masu', step: 6, prompt: bi('Это последний шаг масу: стороны поднимают по готовым сгибам, и заготовка становится коробкой. Какой станет модель после него?', 'This is the last step of the masu: the sides are raised along the ready creases, and the blank becomes a box. What will the model look like after it?') },
     },
     text(
       'walls-intro',
-      'Самый ответственный момент в масу — складки стенок. Если сторона «блинчика» ляжет не точно на центр, дно выйдет прямоугольным, а стенки разной высоты, и замок перестанет сходиться. Сложите эти складки сами на виртуальном листе: так вы увидите, к какой точке тянуть край.',
+      'Самый ответственный момент в масу — сгибы стенок. Если сторона «блинчика» ляжет не точно на центр, дно выйдет прямоугольным, а стенки разной высоты, и замок перестанет сходиться. Сложите эти сгибы сами на виртуальном листе: так вы увидите, к какой точке тянуть край.',
       'The most important moment in a masu is the creases of the walls. If a side of the blintz does not land exactly on the centre, the floor comes out rectangular, the walls differ in height, and the lock no longer closes. Fold these creases yourself on the virtual sheet: this shows you to which point the edge has to go.',
     ),
     foldTask('task-walls', {
       id: 'origami.t.masu-walls',
       prompt: bi(
-        'Перед вами «блинчик». Сложите долиной правую нижнюю сторону к центру листа, а затем левую верхнюю сторону к центру. Обе складки проходят через все слои.',
+        'Перед вами «блинчик». Сложите долиной правую нижнюю сторону к центру листа, а затем левую верхнюю сторону к центру. Оба сгиба проходят через все слои.',
         'Here is a blintz. Valley-fold the lower right side to the centre of the sheet, then the upper left side to the centre. Both folds go through all the layers.',
       ),
       paper: { shape: 'square', front: 'paper.crimson', back: 'paper.white' },
@@ -115,7 +115,7 @@ export const masu: Lesson = {
     quiz('quiz-lock', 'origami.q.masu-lock'),
     text(
       'lid-why',
-      'Теперь займёмся крышкой. Её складывают точно так же, как коробку, и она тоже получается масу, только перевёрнутой. Если взять для неё такой же лист, крышка не наденется. Дело в том, что стенка масу — это не один слой бумаги, а несколько: края «блинчика», сложенные пополам, и уголки, перегнутые внутрь. Все эти слои лежат по внутреннюю сторону складок. Поэтому коробка снаружи такой же ширины, как расстояние между её складками, а крышка внутри уже этого расстояния на две толщины стенки. Чтобы крышка налезла, [[origami.box-lid-scaling|её лист берут чуть больше]]. Насколько больше, зависит от размера коробки, от толщины бумаги и от того, сколько слоёв в стенке, и это удобнее всего увидеть на модели.',
+      'Теперь займёмся крышкой. Её складывают точно так же, как коробку, и она тоже получается масу, только перевёрнутой. Если взять для неё такой же лист, крышка не наденется. Дело в том, что стенка масу — это не один слой бумаги, а несколько: края «блинчика», сложенные пополам, и уголки, перегнутые внутрь. Все эти слои лежат по внутреннюю сторону сгибов. Поэтому коробка снаружи такой же ширины, как расстояние между её сгибами, а крышка внутри уже этого расстояния на две толщины стенки. Чтобы крышка налезла, [[origami.box-lid-scaling|её лист берут чуть больше]]. Насколько больше, зависит от размера коробки, от толщины бумаги и от того, сколько слоёв в стенке, и это удобнее всего увидеть на модели.',
       'Now for the lid. It is folded exactly like the box and also comes out as a masu, only upside down. If you take the same sheet for it, the lid will not go on. The wall of a masu is not one layer of paper but several: the edges of the blintz folded in half and the corners folded inside. All of these layers lie on the inner side of the creases. So the box is as wide on the outside as the distance between its creases, and the lid is narrower on the inside than that distance by two wall thicknesses. To make the lid fit, [[origami.box-lid-scaling|its sheet is taken slightly larger]]. How much larger depends on the size of the box, the thickness of the paper and the number of layers in a wall, and the model shows it best.',
       'explain',
     ),

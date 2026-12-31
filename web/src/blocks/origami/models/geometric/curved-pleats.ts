@@ -15,7 +15,7 @@ export const curvedPleats: ModelDef = cpModel({
   slug: 'curved-pleats',
   title: bi("Кривая гармошка", "Curved pleats"),
   blurb: bi("Шесть параллельных дуг складывают попеременно горой и долиной, и лист выгибается упругой волной.", "Six parallel arcs are folded alternately as mountains and valleys, and the sheet curves into a springy wave."),
-  origin: { kind: 'mathematical', note: bi("Форму гармошки из одинаковых сдвинутых дуг задаёт геометрия: каждая кривая складка заставляет соседние полосы изгибаться, и волна сама держит форму.", "Pleats of equal shifted arcs are fixed by geometry: each curved crease makes the neighbouring strips curve, and the wave keeps its shape by itself."), sources: ["curved-crease-2008"] },
+  origin: { kind: 'mathematical', note: bi("Форму гармошки из одинаковых сдвинутых дуг задаёт геометрия: каждый кривой сгиб заставляет соседние полосы изгибаться, и волна сама держит форму.", "Pleats of equal shifted arcs are fixed by geometry: each curved crease makes the neighbouring strips curve, and the wave keeps its shape by itself."), sources: ["curved-crease-2008"] },
   catalog: { category: 'geometric', tags: ["curved", "pleat"], occasions: ['table'], sheets: 1, bases: [], techniques: ['origami.curved-crease'] },
   paper: { shape: 'square', sizeCm: [15, 25], front: PAPER.crimson, back: PAPER.white, kinds: ['kami'] } as ModelDef['paper'],
   difficulty: 2,

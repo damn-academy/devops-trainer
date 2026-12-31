@@ -55,11 +55,11 @@ export const FINAL_QUIZ: QuizItem[] = [
   ),
   mcq(
     'origami.q.m04-final-pentagon',
-    bi('Почему в пятиугольнике из квадрата каждый луч в 36° строят от опорных точек листа, а не прикладывают к предыдущей складке?', 'Why, in the pentagon from a square, is each 36° ray built from the landmarks of the sheet rather than laid against the previous fold?'),
+    bi('Почему в пятиугольнике из квадрата каждый луч в 36° строят от опорных точек листа, а не прикладывают к предыдущему сгибу?', 'Why, in the pentagon from a square, is each 36° ray built from the landmarks of the sheet rather than laid against the previous fold?'),
     options(
-      [bi('Скопированный угол переносит ошибку предыдущего, и ошибки складываются: при четырёх углах по 37° пятый выйдет 32°.', 'A copied angle carries over the error of the previous one, and the errors add up: with four angles of 37° the fifth comes out 32°.'), bi('Опорные точки не зависят от предыдущих складок, поэтому ошибка одного луча не переходит на следующий.', 'Landmarks do not depend on earlier folds, so the error of one ray does not pass on to the next.')],
-      [bi('Так быстрее.', 'It is quicker.'), bi('Строить от опорных точек дольше, чем прикладывать к предыдущей складке. Так делают ради точности, а не ради скорости.', 'Building from landmarks takes longer than laying against the previous fold. It is done for accuracy, not speed.')],
-      [bi('Предыдущая складка мешает сложить следующую.', 'The previous fold gets in the way of the next.'), bi('Складка не мешает; беда в том, что угол, снятый с неё, повторяет её ошибку.', 'The fold does not get in the way; the trouble is that an angle taken from it repeats its error.')],
+      [bi('Скопированный угол переносит ошибку предыдущего, и ошибки складываются: при четырёх углах по 37° пятый выйдет 32°.', 'A copied angle carries over the error of the previous one, and the errors add up: with four angles of 37° the fifth comes out 32°.'), bi('Опорные точки не зависят от предыдущих сгибов, поэтому ошибка одного луча не переходит на следующий.', 'Landmarks do not depend on earlier folds, so the error of one ray does not pass on to the next.')],
+      [bi('Так быстрее.', 'It is quicker.'), bi('Строить от опорных точек дольше, чем прикладывать к предыдущему сгибу. Так делают ради точности, а не ради скорости.', 'Building from landmarks takes longer than laying against the previous fold. It is done for accuracy, not speed.')],
+      [bi('Предыдущий сгиб мешает сложить следующий.', 'The previous fold gets in the way of the next.'), bi('Сгиб не мешает; беда в том, что угол, снятый с неё, повторяет её ошибку.', 'The fold does not get in the way; the trouble is that an angle taken from it repeats its error.')],
     ),
     ['origami.pentagon-from-square'],
   ),
@@ -82,7 +82,7 @@ export const final: Lesson = {
     { id: 'quiz', kind: 'quiz', step: 'exit', items: FINAL_QUIZ.map((q) => q.id) },
     text(
       'next',
-      'Если вопрос о пятиугольнике вызвал сомнения, сложите клин для пятиугольника ещё раз и проверьте каждый луч по опорным точкам листа, а не по соседней складке. В пятом модуле вы займётесь техникой: научитесь складывать точно, освоите утапливание и приёмы, без которых не обходятся сложные модели.',
+      'Если вопрос о пятиугольнике вызвал сомнения, сложите клин для пятиугольника ещё раз и проверьте каждый луч по опорным точкам листа, а не по соседнему сгибу. В пятом модуле вы займётесь техникой: научитесь складывать точно, освоите утапливание и приёмы, без которых не обходятся сложные модели.',
       'If the pentagon question left you unsure, fold the pentagon wedge again and check every ray against the landmarks of the sheet, not against the neighbouring fold. In the fifth module you turn to technique: you learn to fold accurately and master sink folds and the moves that complex models cannot do without.',
       'review',
     ),
