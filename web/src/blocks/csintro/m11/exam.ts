@@ -15,7 +15,7 @@ export const EXAM_QUIZ: QuizItem[] = [
     options(
       [bi('Хеш-таблицу, например множество или словарь Python', 'A hash table, such as a Python set or dictionary'), bi('Проверка наличия в хеш-таблице в среднем стоит O(1), а порядок здесь не нужен.', 'A membership check in a hash table costs O(1) on average, and order is not needed here.')],
       [bi('Неупорядоченный список', 'An unsorted list'), bi('Каждая проверка прошла бы в худшем случае все пять миллионов кодов.', 'Each check would walk all five million codes in the worst case.')],
-      [bi('Стек', 'A stack'), bi('Стек даёт доступ только к верхнему элементу и не умеет искать.', 'A stack gives access only to the top element and cannot search.')],
+      [bi('Стек', 'A stack'), bi('Стек даёт доступ только к верхнему элементу и не поддерживает поиск.', 'A stack gives access only to the top element and cannot search.')],
     ), { concepts: ['csintro.hash-table', 'csintro.data-structure'] }),
   mcq('csintro.exam.m11.e-choice-b', bi('Диспетчер такси раздаёт вызовы: первым обслуживается вызов с наибольшим приоритетом (вызов скорой помощи важнее обычного), а вызовы приходят постоянно. Какую структуру данных выбрать?', 'A taxi dispatcher hands out calls: the call with the highest priority is served first (an ambulance call matters more than an ordinary one), and calls keep arriving. Which data structure should be chosen?'),
     options(
@@ -37,15 +37,15 @@ export const EXAM_QUIZ: QuizItem[] = [
     'import heapq\n\nh = []\nfor p, name in [(3, "glue"), (1, "saw"), (2, "nails"), (1, "drill")]:\n    heapq.heappush(h, (p, name))\nprint([heapq.heappop(h)[1] for _ in range(4)])\n',
     {
       options: options(
-        ["['drill', 'saw', 'nails', 'glue']", bi('Кортежи сравниваются по приоритету, а при равном приоритете — по названию, поэтому "drill" идёт раньше "saw".', 'The tuples are compared by priority, and with equal priority by name, so "drill" comes before "saw".')],
+        ["['drill', 'saw', 'nails', 'glue']", bi('Кортежи сравниваются по приоритету, а при равном приоритете сравниваются названия, поэтому "drill" идёт раньше "saw".', 'The tuples are compared by priority, and with equal priority by name, so "drill" comes before "saw".')],
         ["['saw', 'drill', 'nails', 'glue']", bi('При равном приоритете куча не сохраняет порядок прихода: она сравнивает вторые элементы кортежей.', 'With equal priority the heap does not keep the order of arrival: it compares the second elements of the tuples.')],
-        ["['glue', 'saw', 'nails', 'drill']", bi('Это порядок прихода, а куча выдаёт наименьший кортеж.', 'That is the order of arrival, while the heap gives out the smallest tuple.')],
+        ["['glue', 'saw', 'nails', 'drill']", bi('Такой порядок совпадает с порядком прихода, а куча каждый раз выдаёт наименьший кортеж.', 'That is the order of arrival, while the heap gives out the smallest tuple each time.')],
       ),
       concepts: ['csintro.heap', 'csintro.priority-queue'],
     }),
-  mcq('csintro.exam.m11.e-cost-a', bi('Хеш-таблица с цепочками на 1024 ячейки, а хеш-функция по ошибке всегда возвращает 7. В таблицу положили 10 000 ключей. Сколько сравнений в среднем сделает поиск ключа, который в таблице есть?', 'A chained hash table has 1024 slots, and by mistake the hash function always returns 7. 10,000 keys were put into the table. How many comparisons will the lookup of a key that is in the table make on average?'),
+  mcq('csintro.exam.m11.e-cost-a', bi('В хеш-таблице с цепочками 1024 ячейки, а хеш-функция по ошибке всегда возвращает 7. В таблицу положили 10 000 ключей. Сколько сравнений в среднем сделает поиск ключа, который в таблице есть?', 'A chained hash table has 1024 slots, and by mistake the hash function always returns 7. 10,000 keys were put into the table. How many comparisons will the lookup of a key that is in the table make on average?'),
     options(
-      [bi('Около 5000', 'About 5000'), bi('Все ключи лежат в одной цепочке, и искомый в среднем стоит в её середине.', 'All keys lie in one chain, and the one sought stands in its middle on average.')],
+      [bi('Около 5000', 'About 5000'), bi('Все ключи лежат в одной цепочке, и искомый ключ в среднем стоит в её середине.', 'All keys lie in one chain, and the one sought stands in its middle on average.')],
       [bi('Около 10', 'About 10'), bi('Так было бы при равномерной хеш-функции: 10 000 / 1024 ≈ 10 ключей на ячейку.', 'That would be so with an even hash function: 10,000 / 1024 ≈ 10 keys per slot.')],
       [bi('Одно', 'One'), bi('Номер ячейки известен сразу, но в ней лежат все 10 000 ключей.', 'The slot number is known at once, but it holds all 10,000 keys.')],
     ), { concepts: ['csintro.hash-function', 'csintro.collision'] }),
@@ -66,7 +66,7 @@ export const EXAM_M11: Exam = {
   block: 'csintro',
   title: bi('Экзамен модуля 11', 'Module 11 exam'),
   intro: bi(
-    'Экзамен проверяет, умеете ли вы построить структуру данных по описанию, выбрать структуру под нагрузку, предсказать поведение стека, очереди и кучи и оценить стоимость операций. Код пишется в редакторах над списком заданий; проверка гоняет его на скрытых тестах, поэтому решение, подогнанное под пример, не пройдёт. Одно задание выходит за пределы курса: его нужно решить по документации Python. Два задания обязательны — структура по описанию и выбор структуры данных: без них экзамен не засчитывается, даже если остальные решены. Для зачёта нужно набрать 70 баллов из 100.',
+    'Экзамен проверяет, умеете ли вы построить структуру данных по описанию, выбрать структуру под нагрузку, предсказать поведение стека, очереди и кучи и оценить стоимость операций. Код пишется в редакторах над списком заданий; проверка запускает его на скрытых тестах, поэтому решение, подогнанное под пример, не пройдёт. Одно задание выходит за пределы курса: его нужно решить по документации Python. Два задания, структура по описанию и выбор структуры данных, обязательны: без них экзамен не засчитывается, даже если остальные задания решены. Для зачёта нужно набрать 70 баллов из 100.',
     'The exam checks whether you can build a data structure from a description, choose a structure for a load, predict the behaviour of a stack, a queue and a heap and estimate the cost of operations. Code is written in the editors above the list of tasks; the check runs it on hidden tests, so a solution fitted to an example will not pass. One task goes beyond the course: you solve it from the Python documentation. Two tasks are required, the structure from a description and the choice of a data structure: without them the exam does not count, even if the rest are solved. To pass you need 70 points out of 100.'),
   minutes: 50,
   pass: 0.7,
@@ -89,7 +89,7 @@ export const EXAM_M11: Exam = {
       id: 'csintro.m11.x-hash',
       prompt: bi('Поиск в словаре Python по ключу в среднем стоит постоянное время, сколько бы ключей ни было, а поиск в списке растёт с его длиной. Объясните, за счёт чего словарь так быстр и при каком условии эта скорость пропадает.', 'A lookup in a Python dictionary by key costs constant time on average, however many keys there are, while a lookup in a list grows with its length. Explain what makes the dictionary so fast and under what condition this speed is lost.'),
       keyPoints: [
-        bi('Словарь — хеш-таблица: хеш-функция по ключу вычисляет номер ячейки, и поиск смотрит только в неё, а не во все.', 'A dictionary is a hash table: the hash function computes a slot number from the key, and the lookup looks only into that slot, not into all of them.'),
+        bi('Словарь устроен как хеш-таблица: хеш-функция по ключу вычисляет номер ячейки, и поиск смотрит только в неё, а не во все.', 'A dictionary is a hash table: the hash function computes a slot number from the key, and the lookup looks only into that slot, not into all of them.'),
         bi('Разным ключам может достаться одна ячейка (коллизия), и тогда поиск сравнивает ключи внутри ячейки.', 'Different keys may get the same slot (a collision), and then the lookup compares the keys within the slot.'),
         bi('Таблица расширяется, когда ключей становится много по сравнению с ячейками, поэтому в среднем в ячейке мало ключей.', 'The table expands when there get to be many keys compared with slots, so on average a slot holds few keys.'),
         bi('Скорость пропадает, если хеш-функция кладёт многие ключи в одну ячейку: тогда поиск идёт по длинной цепочке, в худшем случае за O(n).', 'The speed is lost if the hash function puts many keys into one slot: then the lookup walks a long chain, in O(n) in the worst case.'),

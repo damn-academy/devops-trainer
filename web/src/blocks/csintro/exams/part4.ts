@@ -24,7 +24,7 @@ const ADD: Machine = {
   set: P4_ADD,
   title: bi('Сложение в единичной записи', 'Addition in unary'),
   prompt: bi(
-    'На ленте записаны два числа в единичной записи, разделённые знаком `+`: число n — это n единиц подряд. Напишите машину Тьюринга, которая оставляет на ленте их сумму в той же записи и останавливается в конечном состоянии `done`. Из `11+111` должно получиться `11111`, из `+1` — `1`, из одного знака `+` — пустая лента.',
+    'На ленте записаны два числа в единичной записи, разделённые знаком `+`: число n — это n единиц подряд. Напишите машину Тьюринга, которая оставляет на ленте их сумму в той же записи и останавливается в конечном состоянии `done`. Из `11+111` должно получиться `11111`, из `+1` должна получиться `1`, а из одного знака `+` должна получиться пустая лента.',
     'The tape holds two numbers in unary separated by the sign `+`: the number n is n ones in a row. Write a Turing machine that leaves their sum on the tape in the same notation and halts in the final state `done`. `11+111` must become `11111`, `+1` must become `1`, and a lone `+` must become an empty tape.'),
   inputs: ['11+111', '+1', '+'],
 };
@@ -32,7 +32,7 @@ const PARITY: Machine = {
   set: P4_PARITY,
   title: bi('Чётность числа', 'Whether a number is even'),
   prompt: bi(
-    'На ленте записано число в единичной записи: n единиц подряд. Напишите машину Тьюринга, которая дописывает после числа букву `E`, если n чётное, и букву `O`, если нечётное, и останавливается в конечном состоянии `done`. Из `111` должно получиться `111O`, из `11` — `11E`, из пустой ленты — `E`.',
+    'На ленте записано число в единичной записи: n единиц подряд. Напишите машину Тьюринга, которая дописывает после числа букву `E`, если n чётное, и букву `O`, если n нечётное, и останавливается в конечном состоянии `done`. Из `111` должно получиться `111O`, из `11` должно получиться `11E`, а из пустой ленты должно получиться `E`.',
     'The tape holds a number in unary: n ones in a row. Write a Turing machine that writes the letter `E` after the number if n is even and the letter `O` if it is odd, and halts in the final state `done`. `111` must become `111O`, `11` must become `11E`, and an empty tape must become `E`.'),
   inputs: ['111', '11', ''],
 };
@@ -67,43 +67,43 @@ export const PART4_QUIZ: QuizItem[] = [
     concepts: ['csintro.halting-problem', 'csintro.self-reference', 'csintro.undecidable'],
   } as QuizItem,
   mcq('csintro.exam.part4.proof-b',
-    bi('В доказательстве неразрешимости проблемы остановки строят программу `trouble`, которая поступает наоборот тому, что ответит `halts(p, p)`. Зачем программе `trouble` подают её собственный текст?', 'The proof that the halting problem is undecidable builds a program `trouble` that does the opposite of what `halts(p, p)` answers. Why is `trouble` given its own text?'),
+    bi('В доказательстве неразрешимости проблемы остановки строят программу `trouble`, которая поступает вопреки ответу `halts(p, p)`. Зачем программе `trouble` подают её собственный текст?', 'The proof that the halting problem is undecidable builds a program `trouble` that does the opposite of what `halts(p, p)` answers. Why is `trouble` given its own text?'),
     options(
-      [bi('На собственном тексте `halts` должна предсказать поведение самой `trouble`, а та поступает наоборот предсказанию, поэтому любой ответ оказывается неверным', 'On its own text `halts` has to predict the behaviour of `trouble` itself, and `trouble` does the opposite of the prediction, so any answer turns out wrong'), bi('Противоречие возникает именно потому, что предсказание и поведение относятся к одной программе.', 'The contradiction arises exactly because the prediction and the behaviour concern the same program.')],
-      [bi('Чтобы программа `trouble` наверняка завершилась', 'So that the program `trouble` is sure to finish'), bi('Доказательство разбирает оба случая, завершается программа или нет; ни один из них не гарантирован.', 'The proof looks at both cases, whether the program finishes or not; neither is guaranteed.')],
+      [bi('На собственном тексте `halts` должна предсказать поведение самой `trouble`, а та поступает наоборот предсказанию, поэтому любой ответ оказывается неверным', 'On its own text `halts` has to predict the behaviour of `trouble` itself, and `trouble` does the opposite of the prediction, so any answer turns out wrong'), bi('Противоречие возникает потому, что предсказание и поведение относятся к одной и той же программе.', 'The contradiction arises because the prediction and the behaviour concern the same program.')],
+      [bi('Чтобы программа `trouble` наверняка завершилась', 'So that the program `trouble` is sure to finish'), bi('Доказательство разбирает оба случая, завершается программа или нет, и ни один из них не гарантирован заранее.', 'The proof looks at both cases, whether the program finishes or not, and neither is guaranteed in advance.')],
       [bi('Чтобы проверить `halts` на самом длинном входе', 'To test `halts` on the longest input'), bi('Длина входа роли не играет: важно, что программа спрашивает о себе самой.', 'The length of the input does not matter: what matters is that the program asks about itself.')],
     ), { concepts: ['csintro.halting-problem', 'csintro.self-reference'] }),
   mcq('csintro.exam.part4.reduce-a',
     bi('Нужно доказать, что задача «напечатает ли программа когда-нибудь слово `done`» неразрешима. Какое построение подходит?', 'You need to prove that the problem “will the program ever print the word `done`” is undecidable. Which construction fits?'),
     options(
       [bi('По любой программе src построить новую: выполнить src, не выводя ничего на экран, а затем напечатать `done`', 'From any program src build a new one: run src without printing anything, then print `done`'), bi('Новая программа печатает `done` тогда и только тогда, когда src останавливается, поэтому проверка печати решила бы проблему остановки.', 'The new program prints `done` if and only if src halts, so a check for printing would solve the halting problem.')],
-      [bi('Найти в тексте программы вызов `print("done")`', 'Look for a call `print("done")` in the text of the program'), bi('Вызов может никогда не выполниться, а слово можно собрать из частей; спрашивают о поведении, а не о тексте.', 'The call may never execute, and the word can be put together from parts; the question is about behaviour, not about the text.')],
+      [bi('Найти в тексте программы вызов `print("done")`', 'Look for a call `print("done")` in the text of the program'), bi('Вызов может никогда не выполниться, а слово можно собрать из частей, ведь вопрос задан о поведении программы, а не о её тексте.', 'The call may never execute, and the word can be put together from parts; the question is about behaviour, not about the text.')],
       [bi('Запустить программу и ждать, пока она напечатает `done`', 'Run the program and wait until it prints `done`'), bi('Если программа так и не напечатает слово, ожидание не кончится, и ответа «нет» не будет.', 'If the program never prints the word, the wait never ends, and there is no answer “no”.')],
     ), { concepts: ['csintro.reduction-undecidability'] }),
   mcq('csintro.exam.part4.reduce-b',
     bi('Нужно доказать, что задача «вернёт ли функция 0, если её вызвать с числом 5» неразрешима. Какое рассуждение верно?', 'You need to prove that the problem “will the function return 0 when it is called with the number 5” is undecidable. Which argument is right?'),
     options(
-      [bi('По программе src построить функцию f(x): она не смотрит на x, выполняет src и возвращает 0; тогда f(5) возвращает 0, только если src останавливается', 'From a program src build a function f(x): it ignores x, runs src and returns 0; then f(5) returns 0 only if src halts'), bi('Проверка «вернёт ли 0 на входе 5» решила бы проблему остановки, поэтому её нет.', 'A check “does it return 0 on input 5” would solve the halting problem, so there is none.')],
+      [bi('По программе src построить функцию f(x): она не смотрит на x, выполняет src и возвращает 0; тогда f(5) возвращает 0, только если src останавливается', 'From a program src build a function f(x): it ignores x, runs src and returns 0; then f(5) returns 0 only if src halts'), bi('Проверка «вернёт ли 0 на входе 5» решила бы проблему остановки, поэтому такой проверки не существует.', 'A check “does it return 0 on input 5” would solve the halting problem, so there is none.')],
       [bi('Задача разрешима: вход всего один, достаточно вызвать функцию с числом 5', 'The problem is decidable: there is only one input, so it is enough to call the function with 5'), bi('Вызов может никогда не закончиться, и тогда ответа не будет.', 'The call may never finish, and then there is no answer.')],
       [bi('Задача разрешима, потому что 0 — конкретное число, а не свойство всех входов', 'The problem is decidable because 0 is a specific number, not a property of all inputs'), bi('Неразрешимость не требует вопроса обо всех входах: хватает того, что вопрос касается поведения программы.', 'Undecidability does not need a question about all inputs: it is enough that the question concerns the behaviour of the program.')],
     ), { concepts: ['csintro.reduction-undecidability'] }),
   mcq('csintro.exam.part4.nf-a', bi('Какова нормальная форма терма `(λx.λy.x) b ((λz.z) c)`?', 'What is the normal form of the term `(λx.λy.x) b ((λz.z) c)`?'),
     options(
-      [bi('`b`', '`b`'), bi('Шаги: `(λy.b) ((λz.z) c)`, затем `b`: функция λy.b отбрасывает свой аргумент, и сокращать его не нужно.', 'The steps: `(λy.b) ((λz.z) c)`, then `b`: the function λy.b throws its argument away, and there is no need to reduce it.')],
+      [bi('`b`', '`b`'), bi('Первый шаг даёт `(λy.b) ((λz.z) c)`, второй шаг даёт `b`: функция λy.b отбрасывает свой аргумент, и сокращать его не нужно.', 'The first step gives `(λy.b) ((λz.z) c)`, the second gives `b`: the function λy.b throws its argument away, and there is no need to reduce it.')],
       [bi('`c`', '`c`'), bi('Терм λx.λy.x возвращает первый аргумент, а не второй.', 'The term λx.λy.x returns the first argument, not the second.')],
       [bi('`b c`', '`b c`'), bi('Второй аргумент отбрасывается целиком и к b не применяется.', 'The second argument is thrown away completely and is not applied to b.')],
     ), { concepts: ['csintro.beta-reduction', 'csintro.normal-form'] }),
   mcq('csintro.exam.part4.nf-b', bi('Какова нормальная форма терма `(λf.f (f a)) (λx.x b)`?', 'What is the normal form of the term `(λf.f (f a)) (λx.x b)`?'),
     options(
-      [bi('`a b b`', '`a b b`'), bi('Шаги: `(λx.x b) ((λx.x b) a)`, затем `(λx.x b) a b`, затем `a b b`: функция λx.x b дописывает b справа и применяется дважды.', 'The steps: `(λx.x b) ((λx.x b) a)`, then `(λx.x b) a b`, then `a b b`: the function λx.x b adds b on the right and is applied twice.')],
-      [bi('`a b`', '`a b`'), bi('f применяется к a два раза, а не один.', 'f is applied to a twice, not once.')],
+      [bi('`a b b`', '`a b b`'), bi('Редукция проходит через `(λx.x b) ((λx.x b) a)` и `(λx.x b) a b` и заканчивается термом `a b b`, потому что функция λx.x b дописывает b справа и применяется дважды.', 'The reduction goes through `(λx.x b) ((λx.x b) a)` and `(λx.x b) a b` and ends with `a b b`, because the function λx.x b adds b on the right and is applied twice.')],
+      [bi('`a b`', '`a b`'), bi('Функция f применяется к a два раза, а не один раз.', 'The function f is applied to a twice, not once.')],
       [bi('`a (b b)`', '`a (b b)`'), bi('Применение группируется слева: сначала получается `a b`, и уже к нему применяется b.', 'Application groups to the left: first `a b` comes out, and b is applied to it.')],
     ), { concepts: ['csintro.beta-reduction', 'csintro.normal-form'] }),
   mcq('csintro.exam.part4.model-a', bi('Нужно проверять, что в строке из букв a и b чётное число букв a, а строки могут быть любой длины. Какой самой простой модели из курса для этого достаточно?', 'You need to check that a string of the letters a and b has an even number of the letter a, and the strings may be of any length. Which simplest model of the course is enough for this?'),
     options(
       [bi('Конечный автомат с двумя состояниями', 'A finite automaton with two states'), bi('Помнить нужно только чётность прочитанных a, а для этого хватает двух состояний.', 'Only the parity of the a letters read so far must be remembered, and two states are enough for that.')],
       [bi('Машина Тьюринга, потому что строки могут быть любой длины', 'A Turing machine, because the strings may be of any length'), bi('Длина строки не требует памяти: автомат читает строку один раз и хранит одну из двух возможностей.', 'The length of the string does not need memory: the automaton reads the string once and keeps one of two possibilities.')],
-      [bi('Только универсальная машина Тьюринга', 'Only the universal Turing machine'), bi('Универсальная машина нужна, чтобы выполнять другие машины по их записи, а здесь задача простая.', 'The universal machine is needed to run other machines from their records, and this task is simple.')],
+      [bi('Только универсальная машина Тьюринга', 'Only the universal Turing machine'), bi('Универсальная машина нужна, чтобы выполнять другие машины по их записи, а для этой задачи хватает автомата с двумя состояниями.', 'The universal machine is needed to run other machines from their records, while an automaton with two states is enough for this task.')],
     ), { concepts: ['csintro.finite-automaton'] }),
   mcq('csintro.exam.part4.model-b', bi('Нужно проверять, что строка имеет вид aⁿbⁿ: сначала n букв a, затем столько же букв b, при любом n. Какой самой простой модели из курса для этого достаточно?', 'You need to check that a string has the form aⁿbⁿ: first n letters a, then as many letters b, for any n. Which simplest model of the course is enough for this?'),
     options(
@@ -112,7 +112,7 @@ export const PART4_QUIZ: QuizItem[] = [
       [bi('Конечный автомат с двумя состояниями: «читаю a» и «читаю b»', 'A finite automaton with two states: “reading a” and “reading b”'), bi('Такой автомат проверит порядок букв, но не их число: он примет и `aab`.', 'Such an automaton checks the order of the letters but not their number: it would accept `aab` too.')],
     ), { concepts: ['csintro.finite-automaton', 'csintro.turing-machine'] }),
   predict('csintro.exam.part4.partial',
-    bi('Этого не было в основной части курса. По справке Python о `functools.partial` определите, что напечатает программа.', 'This was not in the main part of the course. Using the Python help on `functools.partial`, work out what the program will print.'),
+    bi('Этой темы не было в основной части курса. По справке Python о `functools.partial` определите, что напечатает программа.', 'This was not in the main part of the course. Using the Python help on `functools.partial`, work out what the program will print.'),
     'from functools import partial\n\n\ndef label(code, prefix="ID", sep="-"):\n    return prefix + sep + str(code)\n\n\ntag = partial(label, prefix="BOX", sep=":")\nprint(tag(7), tag(7, sep="/"))\n',
     { options: options(
       ['BOX:7 BOX/7', bi('`partial` заранее подставляет prefix и sep, а именованный аргумент, переданный при вызове, заменяет заранее заданный.', '`partial` fills in prefix and sep in advance, and a keyword argument passed in the call replaces the one given in advance.')],
@@ -171,9 +171,9 @@ export const EXAM_PART4: Exam = {
         'Машина Тьюринга работает с лентой и таблицей правил, а в лямбда-исчислении есть только функции. Объясните, почему эти две модели вычисляют одно и то же и что из этого следует для вопроса, есть ли у терма нормальная форма.',
         'A Turing machine works with a tape and a table of rules, while the lambda calculus has only functions. Explain why these two models compute the same things and what follows from this for the question whether a term has a normal form.'),
       keyPoints: [
-        bi('Каждая модель умеет изображать другую: машина Тьюринга может по шагам выполнять бета-редукцию терма, записанного на ленте, а ленту и таблицу машины можно закодировать термами.', 'Each model can imitate the other: a Turing machine can carry out the beta reduction of a term written on its tape step by step, and the tape and table of a machine can be encoded as terms.'),
-        bi('Поэтому функции, которые вычисляет машина Тьюринга, и функции, которые задаются термами, — одни и те же; на этом совпадении держится тезис Чёрча — Тьюринга.', 'So the functions a Turing machine computes and the functions terms define are the same; the Church–Turing thesis rests on this agreement.'),
-        bi('Аналог остановки в лямбда-исчислении — нормальная форма: редукция терма вроде `(λx.x x) (λx.x x)` никогда не заканчивается.', 'The analogue of halting in the lambda calculus is the normal form: the reduction of a term like `(λx.x x) (λx.x x)` never ends.'),
+        bi('Каждая модель может имитировать другую: машина Тьюринга может по шагам выполнять бета-редукцию терма, записанного на ленте, а ленту и таблицу машины можно закодировать термами.', 'Each model can imitate the other: a Turing machine can carry out the beta reduction of a term written on its tape step by step, and the tape and table of a machine can be encoded as terms.'),
+        bi('Поэтому функции, которые вычисляет машина Тьюринга, и функции, которые задаются термами, совпадают, и на этом совпадении держится тезис Чёрча — Тьюринга.', 'So the functions a Turing machine computes and the functions terms define are the same; the Church–Turing thesis rests on this agreement.'),
+        bi('В лямбда-исчислении остановке соответствует получение нормальной формы, а редукция терма вроде `(λx.x x) (λx.x x)` никогда не заканчивается.', 'In the lambda calculus halting corresponds to reaching a normal form, and the reduction of a term like `(λx.x x) (λx.x x)` never ends.'),
         bi('Если бы алгоритм решал, есть ли у терма нормальная форма, им можно было бы решить проблему остановки, закодировав машину термом; значит, такого алгоритма нет.', 'If an algorithm decided whether a term has a normal form, it could solve the halting problem by encoding a machine as a term; so there is no such algorithm.'),
       ],
     },

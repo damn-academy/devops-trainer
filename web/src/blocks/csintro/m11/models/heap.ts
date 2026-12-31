@@ -8,7 +8,7 @@
 // skips the rising: the list stays a plain list, and the order taken first
 // is not the most urgent one.
 
-import { bi, fmt, t } from '../../../../core/i18n';
+import { bi, fmt, pluralRu, t } from '../../../../core/i18n';
 import '../../../deep/explainers/explainers.css';
 import { el, line, rect, text, type Frame, type Params, type Scene } from '../../../deep/explainers/kit';
 
@@ -78,10 +78,10 @@ export function heapRun(_p: Params, broken: Set<string>): Frame<HeapState>[] {
     s.hi = [i];
     frames.push({ id: `push-${n}`, focus: 'tree', state: snap(s),
       caption: noSift
-        ? fmt(bi('Сломано: заказ {x} встал в конец списка и остался там, хотя может быть срочнее своего родителя.', 'Broken: order {x} went to the end of the list and stayed there, although it may be more urgent than its parent.'), { x })
+        ? fmt(bi('Поломка включена: заказ {x} встал в конец списка и остался там, хотя может быть срочнее своего родителя.', 'With the break on, order {x} went to the end of the list and stayed there, although it may be more urgent than its parent.'), { x })
         : moves.length
           ? fmt(bi('Заказ {x} встал в конец и поднялся, меняясь с менее срочным родителем: {m}. Теперь над ним нет заказа менее срочного, чем он.', 'Order {x} went to the end and rose, swapping with a less urgent parent: {m}. Now there is no order above it that is less urgent than it.'), { x, m: moves.join(', ') })
-          : fmt(bi('Заказ {x} встал в конец: его родитель срочнее или равен ему, поэтому подниматься не нужно.', 'Order {x} went to the end: its parent is more urgent or equal, so it does not need to rise.'), { x }) });
+          : fmt(bi('Заказ {x} встал в конец списка, а его родитель срочнее или равен ему по срочности, поэтому подниматься новому заказу не нужно.', 'Order {x} went to the end: its parent is more urgent or equal, so it does not need to rise.'), { x }) });
   });
   for (let k = 0; k < 3; k++) {
     const top = s.heap[0];
@@ -108,14 +108,16 @@ export function heapRun(_p: Params, broken: Set<string>): Frame<HeapState>[] {
     frames.push({ id: `pop-${k}`, focus: 'taken', state: snap(s),
       caption: noSift
         ? top === best
-          ? fmt(bi('Сломано: из корня взяли заказ {x}, и пока он оказался самым срочным лишь случайно.', 'Broken: order {x} was taken from the root, and so far it happened to be the most urgent only by chance.'), { x: top })
-          : fmt(bi('Сломано: из корня взяли заказ {x}, хотя в куче ждёт более срочный заказ {b}. Без подъёма и спуска в корне лежит не самый срочный заказ.', 'Broken: order {x} was taken from the root, although the more urgent order {b} is waiting in the heap. Without rising and sinking, the root does not hold the most urgent order.'), { x: top, b: best })
-        : fmt(bi('Сборщик взял из корня заказ {x}, самый срочный. Последний заказ перешёл в корень и опустился на {d} уровня, каждый раз меняясь с более срочным из двух детей.', 'A picker took order {x} from the root, the most urgent one. The last order moved to the root and sank {d} levels, each time swapping with the more urgent of its two children.'), { x: top, d: steps }) });
+          ? fmt(bi('Поломка включена: из корня взяли заказ {x}, и пока он оказался самым срочным лишь случайно.', 'With the break on, order {x} was taken from the root, and so far it happened to be the most urgent only by chance.'), { x: top })
+          : fmt(bi('Поломка включена: из корня взяли заказ {x}, хотя в куче ждёт более срочный заказ {b}. Без подъёма и спуска в корне лежит не самый срочный заказ.', 'With the break on, order {x} was taken from the root, although the more urgent order {b} is waiting in the heap. Without rising and sinking, the root does not hold the most urgent order.'), { x: top, b: best })
+        : steps === 0
+          ? fmt(bi('Сборщик взял из корня заказ {x}, самый срочный. Последний заказ перешёл в корень и остался там, потому что он срочнее своих детей или равен им.', 'A picker took order {x} from the root, the most urgent one. The last order moved to the root and stayed there, because it is at least as urgent as its children.'), { x: top })
+          : fmt(bi('Сборщик взял из корня заказ {x}, самый срочный. Последний заказ перешёл в корень и опустился на {d} {dr}, каждый раз меняясь с более срочным из двух детей.', 'A picker took order {x} from the root, the most urgent one. The last order moved to the root and sank {d} {de}, each time swapping with the more urgent of its two children.'), { x: top, d: steps, dr: pluralRu(steps, ['уровень', 'уровня', 'уровней']), de: steps === 1 ? 'level' : 'levels' }) });
   }
   frames.push({ id: 'end', focus: 'count', state: snap({ ...s, hi: [] }),
     caption: noSift
-      ? bi('Без подъёма и спуска список — просто список в порядке прихода, и брать из начала значит брать первый пришедший, а не самый срочный.', 'Without rising and sinking the list is just a list in the order of arrival, and taking from the front means taking the first to arrive, not the most urgent.')
-      : fmt(bi('Всего обменов: {s}. Каждый подъём или спуск проходит не больше уровней, чем есть в дереве, а уровней около log₂ n, поэтому и вставка, и взятие самого срочного заказа стоят O(log n).', 'Swaps in total: {s}. Each rise or sink passes through at most as many levels as the tree has, and there are about log₂ n levels, so both inserting and taking the most urgent order cost O(log n).'), { s: s.swaps }) });
+      ? bi('Без подъёма и спуска список остаётся списком в порядке прихода, и брать из его начала значит брать заказ, пришедший первым, а не самый срочный.', 'Without rising and sinking the list is just a list in the order of arrival, and taking from the front means taking the first to arrive, not the most urgent.')
+      : fmt(bi('Всего заказы поменялись местами {s} {sr}. Каждый подъём или спуск проходит не больше уровней, чем есть в дереве, а уровней около log₂ n, поэтому и вставка, и взятие самого срочного заказа стоят O(log n).', 'Orders swapped places {s} {se} in total. Each rise or sink passes through at most as many levels as the tree has, and there are about log₂ n levels, so both inserting and taking the most urgent order cost O(log n).'), { s: s.swaps, sr: pluralRu(s.swaps, ['раз', 'раза', 'раз']), se: s.swaps === 1 ? 'time' : 'times' }) });
   return frames;
 }
 
@@ -136,9 +138,9 @@ export const heapScene: Scene<HeapState> = {
   }],
   cards: {
     tree: { title: bi('Куча как дерево', 'The heap as a tree'), what: bi('Каждый родитель срочнее своих детей или равен им. Дерево заполняется по уровням слева направо, поэтому оно всегда невысокое.', 'Every parent is more urgent than its children or equal to them. The tree fills level by level from left to right, so it is always short.'), who: bi('Модуль heapq хранит такое дерево в обычном списке.', 'The module heapq keeps such a tree in an ordinary list.'), whoLabel: bi('Где встречается', 'Where you meet it') },
-    list: { title: bi('Куча как список', 'The heap as a list'), what: bi('Дети заказа на месте k лежат на местах 2k + 1 и 2k + 2, родитель — на месте (k − 1) // 2. Самый срочный заказ всегда на месте 0.', 'The children of the order in place k lie in places 2k + 1 and 2k + 2, and its parent in place (k − 1) // 2. The most urgent order is always in place 0.'), who: bi('Так `heapq.heappush` и `heapq.heappop` работают со списком.', 'This is how `heapq.heappush` and `heapq.heappop` work with a list.'), whoLabel: bi('Где встречается', 'Where you meet it') },
-    taken: { title: bi('Взятые заказы', 'Orders taken'), what: bi('Заказы, которые сборщики забрали из корня, по порядку.', 'The orders pickers took from the root, in order.'), who: bi('Очередь с приоритетом выдаёт их от самого срочного.', 'A priority queue gives them out starting from the most urgent.'), whoLabel: bi('Что видно', 'What you see') },
-    count: { title: bi('Обмены', 'Swaps'), what: bi('Сколько раз заказы поменялись местами при подъёме и спуске.', 'How many times orders swapped places while rising and sinking.'), who: bi('Число обменов на одну операцию не больше числа уровней дерева.', 'The swaps per operation are at most the number of levels of the tree.'), whoLabel: bi('Что значат', 'What they mean') },
+    list: { title: bi('Куча как список', 'The heap as a list'), what: bi('Дети заказа на месте k лежат на местах 2k + 1 и 2k + 2, а родитель лежит на месте (k − 1) // 2. Самый срочный заказ всегда на месте 0.', 'The children of the order in place k lie in places 2k + 1 and 2k + 2, and its parent in place (k − 1) // 2. The most urgent order is always in place 0.'), who: bi('Так `heapq.heappush` и `heapq.heappop` работают со списком.', 'This is how `heapq.heappush` and `heapq.heappop` work with a list.'), whoLabel: bi('Где встречается', 'Where you meet it') },
+    taken: { title: bi('Взятые заказы', 'Orders taken'), what: bi('Здесь по порядку выписаны заказы, которые сборщики забрали из корня.', 'The orders pickers took from the root, in order.'), who: bi('Очередь с приоритетом выдаёт заказы начиная с самого срочного.', 'A priority queue gives them out starting from the most urgent.'), whoLabel: bi('Что видно', 'What you see') },
+    count: { title: bi('Обмены', 'Swaps'), what: bi('Счётчик показывает, сколько раз заказы поменялись местами при подъёме и спуске.', 'How many times orders swapped places while rising and sinking.'), who: bi('Число обменов на одну операцию не больше числа уровней дерева.', 'The swaps per operation are at most the number of levels of the tree.'), whoLabel: bi('Что значат', 'What they mean') },
   },
   size: (narrow) => (narrow ? { w: 380, h: 360 } : { w: 760, h: 320 }),
   run: (p, broken) => heapRun(p, broken),

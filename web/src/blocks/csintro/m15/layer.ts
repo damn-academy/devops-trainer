@@ -367,7 +367,7 @@ async function analyse(test: LayerTest, api: LayerApi): Promise<TestReport> {
   api.adapter.release(p.mine);
   if (!r.ok) return { id: t.id, kind: t.kind, title, pass: false, total: 30, passed: 0, cases: [{ pass: false, ...(r.error ? { error: r.error } : {}) }], ms: 0 };
   const [pass, why, src, got, answered] = toJS(r.value as Val) as [boolean, string, string, string, number];
-  if (pass) return { id: t.id, kind: t.kind, title, pass: true, total: 30, passed: 30, cases: [{ pass: true, say: bi(`Анализатор дал определённый ответ на ${answered} программ из 30 и ни разу не ошибся.`, `The analyser gave a definite answer on ${answered} programs of 30 and was never wrong.`) }], ms: 0 };
+  if (pass) return { id: t.id, kind: t.kind, title, pass: true, total: 30, passed: 30, cases: [{ pass: true, say: bi(`Анализатор ни разу не ошибся, а определённый ответ дал для ${answered} из 30 программ.`, `The analyser gave a definite answer on ${answered} programs of 30 and was never wrong.`) }], ms: 0 };
   const msg =
     why === 'error'
       ? bi(`Функция \`${t.fn}\` завершилась ошибкой ${got}.`, `The function \`${t.fn}\` ended with the error ${got}.`)
@@ -395,7 +395,7 @@ async function fool(test: LayerTest, api: LayerApi): Promise<TestReport> {
   if (pass) msg = bi(`${intro.ru}На вашей программе он сказал «${say(a).ru}», а программа ${b === 'halts' ? 'останавливается' : 'зависает'}: анализатор ошибся.`, `${intro.en}On your program it said “${say(a).en}”, while the program ${b === 'halts' ? 'halts' : 'runs forever'}: the analyser is wrong.`);
   else if (a === 'error') msg = bi(`${intro.ru}Функция \`${t.fn}\` завершилась ошибкой ${b}.`, `${intro.en}The function \`${t.fn}\` ended with the error ${b}.`);
   else if (a === 'type') msg = bi(`${intro.ru}Функция \`${t.fn}\` должна вернуть текст программы (строку), а вернула значение типа ${b}.`, `${intro.en}The function \`${t.fn}\` must return the text of a program (a string), but it returned a value of type ${b}.`);
-  else if (a === 'syntax') msg = bi(`${intro.ru}Это не программа крошечного языка: ${b}.`, `${intro.en}This is not a program of the tiny language: ${b}.`);
+  else if (a === 'syntax') msg = bi(`${intro.ru}Функция \`${t.fn}\` вернула текст, который не получается разобрать как программу крошечного языка: ${b}.`, `${intro.en}The function \`${t.fn}\` returned text that cannot be parsed as a program of the tiny language: ${b}.`);
   else if (a === 'unknown') msg = bi(`${intro.ru}Программа не остановилась за 200 000 шагов, но и не вернулась в состояние, в котором уже была, поэтому проверка не может доказать, что она зависает. Постройте зависающую программу, которая ходит по кругу.`, `${intro.en}The program did not halt within 200,000 steps, but it did not come back to a state it had been in either, so the check cannot prove that it runs forever. Build a looping program that goes round in a circle.`);
   else msg = bi(`${intro.ru}На вашей программе он сказал «${say(a).ru}» и оказался прав. Найдите программу, на которой его правило даёт неверный ответ.`, `${intro.en}On your program it said “${say(a).en}” and was right. Find a program on which its rule gives the wrong answer.`);
   return { id: t.id, kind: t.kind, title, pass, total: 1, passed: pass ? 1 : 0, cases: [{ pass, ...(prog ? { args: prog } : {}), say: msg }], ms: 0 };

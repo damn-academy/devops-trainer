@@ -11,7 +11,7 @@
 // comparisons in a successful lookup. Pure logic: hash-core.ts.
 
 import { h } from '../../../../core/dom';
-import { bi, fmt, lang, t } from '../../../../core/i18n';
+import { bi, fmt, lang, pluralRu, t } from '../../../../core/i18n';
 import type { Mounted, WidgetCtx, WidgetReg } from '../../../../core/types';
 import { articleCodes, avgProbes, find, hashOf, loadFactor, makeTable, put, type HashFn, type Table } from './hash-core';
 import './m11.css';
@@ -33,13 +33,14 @@ const T = {
   drawer: bi('ящик {i}', 'drawer {i}'),
   counts: bi('Артикулов: {n}. Ящиков: {s}. Заполнение: {a} артикула на ящик. Самая длинная цепочка: {l}. Поиск в среднем сравнивает {p} артикула.', 'Codes: {n}. Drawers: {s}. Fullness: {a} codes per drawer. Longest chain: {l}. A lookup compares {p} codes on average.'),
   start: bi('Положите несколько артикулов и посмотрите, в какие ящики они попадают. Потом найдите один из них: поиск открывает только тот ящик, который назвала хеш-функция.', 'Put a few codes in and watch which drawers they land in. Then look one of them up: the lookup opens only the drawer the hash function names.'),
-  placed: bi('Хеш-функция превратила артикул {k} в номер {i}, и он лёг в конец цепочки ящика {i}.', 'The hash function turned code {k} into number {i}, and it went to the end of the chain in drawer {i}.'),
+  placed: bi('Хеш-функция превратила артикул {k} в номер {i}, и артикул лёг в конец цепочки ящика {i}.', 'The hash function turned code {k} into number {i}, and it went to the end of the chain in drawer {i}.'),
   placedHit: bi('Хеш-функция превратила артикул {k} в номер {i}, но в ящике {i} уже лежат другие артикулы: это коллизия, и артикул встал в конец цепочки.', 'The hash function turned code {k} into number {i}, but drawer {i} already holds other codes: this is a collision, and the code went to the end of the chain.'),
   grew: bi('Артикулов стало больше, чем ящиков, поэтому шкаф удвоился до {s} ящиков, и каждый артикул заново прошёл через хеш-функцию: с другим числом ящиков номера меняются.', 'There got to be more codes than drawers, so the cabinet doubled to {s} drawers, and every code went through the hash function again: with a different number of drawers the numbers change.'),
-  found: bi('Хеш-функция назвала ящик {i}. Поиск сравнил искомый артикул с {c} артикулами цепочки и нашёл его. Остальные ящики поиск не открывал.', 'The hash function named drawer {i}. The lookup compared the code with {c} codes of the chain and found it. The lookup did not open the other drawers.'),
-  missing: bi('Хеш-функция назвала ящик {i}. Поиск сравнил искомый артикул со всеми {c} артикулами этой цепочки и не нашёл его: такого артикула в шкафу нет.', 'The hash function named drawer {i}. The lookup compared the code with all {c} codes of this chain and did not find it: there is no such code in the cabinet.'),
+  found: bi('Хеш-функция назвала ящик {i}. Поиск сравнил искомый артикул с {c} {cr} цепочки и нашёл его. Остальные ящики поиск не открывал.', 'The hash function named drawer {i}. The lookup compared the code with {c} {ce} of the chain and found it. The lookup did not open the other drawers.'),
+  missing: bi('Хеш-функция назвала ящик {i}. Поиск сравнил искомый артикул со всеми {c} {cr} этой цепочки и не нашёл его: такого артикула в шкафу нет.', 'The hash function named drawer {i}. The lookup compared the code with all {c} {ce} of this chain and did not find it: there is no such code in the cabinet.'),
+  missingEmpty: bi('Хеш-функция назвала ящик {i}, но этот ящик пуст. Поиску не с чем сравнивать искомый артикул, поэтому он сразу сообщает, что такого артикула в шкафу нет.', 'The hash function named drawer {i}, but this drawer is empty. The lookup has nothing to compare the code with, so it reports at once that there is no such code in the cabinet.'),
   full: bi('Все 200 артикулов уже в шкафу.', 'All 200 codes are already in the cabinet.'),
-  legend: bi('Жёлтым отмечены артикулы, с которыми сравнивал поиск, зелёным — найденный, пунктиром — положенный последним.', 'Yellow marks the codes the lookup compared with, green the one found, and a dashed border the one put in last.'),
+  legend: bi('Жёлтым отмечены артикулы, с которыми сравнивал поиск, зелёным отмечен найденный артикул, а пунктиром обведён артикул, положенный последним.', 'Yellow marks the codes the lookup compared with, green marks the one found, and a dashed border marks the one put in last.'),
 };
 
 const num = (x: number) => (lang() === 'ru' ? x.toFixed(2).replace('.', ',') : x.toFixed(2));
@@ -110,7 +111,8 @@ function mountHashCab(el: HTMLElement, ctx: WidgetCtx): Mounted {
     if (!key) return;
     looked = key;
     lookup = find(table, key);
-    status.textContent = t(fmt(lookup.found ? T.found : T.missing, { i: lookup.slot, c: lookup.compared.length }));
+    const c = lookup.compared.length;
+    status.textContent = t(fmt(lookup.found ? T.found : c === 0 ? T.missingEmpty : T.missing, { i: lookup.slot, c, cr: pluralRu(c, ['артикулом', 'артикулами', 'артикулами']), ce: c === 1 ? 'code' : 'codes' }));
     lookups++;
     if (lookups >= 2 && placed >= 10) { ctx.record({ kind: 'x.csintro.hashcab.lookup', fn, comparisons: lookup.compared.length } as never); ctx.complete(); }
     draw();

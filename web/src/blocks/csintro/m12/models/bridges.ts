@@ -72,7 +72,7 @@ function mountBridges(el: HTMLElement, ctx: WidgetCtx): Mounted {
     at = l;
     used = [];
     tries++;
-    status.textContent = t(fmt(bi('Прогулка начинается: {l}. Переходите мосты по одному; каждый можно пройти только один раз.', 'The walk begins: {l}. Cross the bridges one by one; each may be crossed only once.'), { l: t(NAME[l]) }));
+    status.textContent = t(fmt(bi('Прогулка начинается, и сейчас вы стоите здесь: {l}. Переходите мосты по одному и помните, что каждый мост можно пройти только один раз.', 'The walk begins, and you are now here: {l}. Cross the bridges one by one, and remember that each bridge may be crossed only once.'), { l: t(NAME[l]) }));
     draw();
   }
 
@@ -85,11 +85,11 @@ function mountBridges(el: HTMLElement, ctx: WidgetCtx): Mounted {
     at = b.a === at ? b.b : b.a;
     const left = all().filter((x) => !used.includes(x.id) && (x.a === at || x.b === at));
     if (used.length === all().length) {
-      status.textContent = t(fmt(bi('Все {n} мостов пройдены ровно по одному разу! Так получается, потому что нечётное число мостов только у двух частей города, и прогулка началась в одной из них.', 'All {n} bridges are crossed exactly once! This works because only two parts of the city have an odd number of bridges, and the walk began in one of them.'), { n: all().length }));
+      status.textContent = t(fmt(bi('Все {n} мостов пройдены ровно по одному разу. Так получается, потому что нечётное число мостов только у двух частей города, и прогулка началась в одной из них.', 'All {n} bridges are crossed exactly once. This works because only two parts of the city have an odd number of bridges, and the walk began in one of them.'), { n: all().length }));
       ctx.record({ kind: 'x.csintro.bridges.walked', extra } as never);
       ctx.complete();
     } else if (!left.length) {
-      status.textContent = t(fmt(bi('Тупик: вы стоите здесь — {l}, и все мосты отсюда уже пройдены, а {r} мостов остались непройденными. Каждый раз, проходя через часть города, вы тратите два её моста, на вход и на выход, поэтому у части с нечётным числом мостов прогулка может только начаться или закончиться.', 'A dead end: you stand at {l}, and all bridges from here are already crossed, while {r} bridges are left uncrossed. Each time you pass through a part of the city you use two of its bridges, one in and one out, so a part with an odd number of bridges can only be where the walk starts or ends.'), { l: t(NAME[at]), r: all().length - used.length }));
+      status.textContent = t(fmt(bi('Прогулка зашла в тупик. Вы стоите здесь: {l}, все мосты отсюда уже пройдены, а число непройденных мостов равно {r}. Каждый раз, проходя через часть города, вы тратите два её моста, на вход и на выход, поэтому у части с нечётным числом мостов прогулка может только начаться или закончиться.', 'The walk has reached a dead end. You stand at {l}, all bridges from here are already crossed, and the number of bridges left uncrossed is {r}. Each time you pass through a part of the city you use two of its bridges, one in and one out, so a part with an odd number of bridges can only be where the walk starts or ends.'), { l: t(NAME[at]), r: all().length - used.length }));
       if (tries >= 2) { ctx.record({ kind: 'x.csintro.bridges.stuck', extra } as never); ctx.complete(); }
     } else {
       status.textContent = t(fmt(bi('Пройден мост {b}, теперь вы здесь: {l}.', 'Bridge {b} is crossed; now you are at {l}.'), { b: id, l: t(NAME[at]) }));

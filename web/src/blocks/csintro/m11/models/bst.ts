@@ -8,7 +8,7 @@
 // frame walks the tree in order (left subtree, node, right subtree) and
 // collects the keys sorted.
 
-import { bi, fmt, t } from '../../../../core/i18n';
+import { bi, fmt, pluralRu, t } from '../../../../core/i18n';
 import '../../../deep/explainers/explainers.css';
 import { el, line, rect, text, type Frame, type Params, type Scene } from '../../../deep/explainers/kit';
 
@@ -59,7 +59,7 @@ export function bstRun(_p: Params, broken: Set<string>): Frame<BstState>[] {
   const frames: Frame<BstState>[] = [];
   frames.push({ id: 'start', focus: 'queue', state: snap(s),
     caption: sorted
-      ? bi('Сломано: те же девять ключей приходят по возрастанию, как артикулы, которые склад выдаёт подряд. Дерево пока пустое.', 'Broken: the same nine keys arrive in ascending order, like article codes the warehouse issues in sequence. The tree is empty for now.')
+      ? bi('Поломка включена: те же девять ключей приходят по возрастанию, как артикулы, которые склад выдаёт подряд. Дерево пока пустое.', 'With the break on, the same nine keys arrive in ascending order, like article codes the warehouse issues in sequence. The tree is empty for now.')
       : bi('Девять ключей будут приходить по одному слева направо. Дерево пока пустое: первый ключ станет корнем.', 'Nine keys will arrive one by one from left to right. The tree is empty for now: the first key will become the root.') });
   keys.forEach((k, idx) => {
     s.path = [];
@@ -86,7 +86,7 @@ export function bstRun(_p: Params, broken: Set<string>): Frame<BstState>[] {
     s.height = Math.max(s.height, d);
     s.compares = s.path.length;
     frames.push({ id: `ins-${idx}`, focus: 'tree', state: snap(s),
-      caption: fmt(bi('Ключ {k} спустился от корня: {turns}. Сравнений: {c}, и на свободном месте появился новый узел. Высота дерева: {h}.', 'Key {k} went down from the root: {turns}. Comparisons: {c}, and a new node appeared in the free place. The height of the tree: {h}.'), { k, turns: turns.join(', '), c: s.path.length, h: s.height }) });
+      caption: fmt(bi('Ключ {k} спустился от корня: {turns}. После {c} {cr} на свободном месте появился новый узел, и высота дерева теперь равна {h}.', 'Key {k} went down from the root: {turns}. After {c} {ce} a new node appeared in the free place, and the height of the tree is now {h}.'), { k, turns: turns.join(', '), c: s.path.length, cr: pluralRu(s.path.length, ['сравнения', 'сравнений', 'сравнений']), ce: s.path.length === 1 ? 'comparison' : 'comparisons', h: s.height }) });
   });
   s.fresh = null;
   s.path = [];
@@ -113,7 +113,7 @@ export function bstRun(_p: Params, broken: Set<string>): Frame<BstState>[] {
   };
   walk(0);
   frames.push({ id: 'inorder', focus: 'order', state: snap(s),
-    caption: bi('Обход по порядку: сначала всё левое поддерево, потом сам узел, потом правое. Каждый ключ левее узла меньше его, поэтому ключи выходят отсортированными.', 'An in-order walk: first the whole left subtree, then the node itself, then the right subtree. Every key to the left of a node is smaller than it, so the keys come out sorted.') });
+    caption: bi('Обход по порядку выписывает сначала всё левое поддерево, потом сам узел, потом правое поддерево. Каждый ключ левее узла меньше его, поэтому ключи выходят отсортированными.', 'An in-order walk writes out first the whole left subtree, then the node itself, then the right subtree. Every key to the left of a node is smaller than it, so the keys come out sorted.') });
   return frames;
 }
 
@@ -134,7 +134,7 @@ function layout(nodes: Node[]): { x: number; d: number }[] {
 export const bstScene: Scene<BstState> = {
   id: 'csintro.bst',
   title: bi('Дерево поиска', 'The search tree'),
-  summary: bi('Ключи приходят по одному и спускаются от корня: меньший уходит налево, больший — направо, пока не найдёт свободное место. Смотрите, сколько сравнений стоит вставка и поиск и что станет с деревом, если ключи придут по возрастанию.', 'Keys arrive one by one and go down from the root: a smaller one goes left, a larger one right, until it finds a free place. Watch how many comparisons an insertion and a lookup cost, and what becomes of the tree if the keys arrive in ascending order.'),
+  summary: bi('Ключи приходят по одному и спускаются от корня: меньший уходит налево, а больший направо, пока не найдёт свободное место. Смотрите, сколько сравнений стоят вставка и поиск и что станет с деревом, если ключи придут по возрастанию.', 'Keys arrive one by one and go down from the root: a smaller one goes left, a larger one right, until it finds a free place. Watch how many comparisons an insertion and a lookup cost, and what becomes of the tree if the keys arrive in ascending order.'),
   legend: [
     { cls: 'sw-warn', text: bi('узлы, с которыми сравнивали', 'nodes compared with') },
     { cls: 'sw-ok', text: bi('новый или найденный узел', 'the new or found node') },
@@ -150,10 +150,10 @@ export const bstScene: Scene<BstState> = {
     why: bi('Каждый новый ключ больше всех прежних, поэтому на каждом узле он сворачивает направо, и дерево вытягивается в цепочку.', 'Each new key is larger than all the earlier ones, so at every node it turns right, and the tree stretches into a chain.'),
   }],
   cards: {
-    queue: { title: bi('Ключи на входе', 'Keys on the way in'), what: bi('Порядок, в котором ключи вставляются в дерево. От порядка зависит форма дерева.', 'The order in which the keys are inserted into the tree. The shape of the tree depends on the order.'), who: bi('Склад выдаёт артикулы, и каталог вставляет их по мере появления.', 'The warehouse issues codes, and the catalogue inserts them as they appear.'), whoLabel: bi('Откуда берутся', 'Where they come from') },
-    tree: { title: bi('Двоичное дерево поиска', 'Binary search tree'), what: bi('У каждого узла не больше двух детей. Все ключи в левом поддереве меньше ключа узла, все в правом — больше.', 'Every node has at most two children. All keys in the left subtree are smaller than the node’s key, all in the right one are larger.'), who: bi('В уроке вы построите его из словарей с ключами "left" и "right".', 'In the lesson you build one from dictionaries with the keys "left" and "right".'), whoLabel: bi('Где встречается', 'Where you meet it') },
-    count: { title: bi('Сравнения и высота', 'Comparisons and height'), what: bi('Сколько ключей сравнила последняя вставка или поиск, и сколько узлов на самом длинном пути от корня.', 'How many keys the last insertion or lookup compared, and how many nodes lie on the longest path from the root.'), who: bi('Вставка и поиск сравнивают не больше ключей, чем высота дерева.', 'An insertion or a lookup compares at most as many keys as the height of the tree.'), whoLabel: bi('Что значат', 'What they mean') },
-    order: { title: bi('Обход по порядку', 'In-order walk'), what: bi('Ключи, собранные обходом «левое поддерево, узел, правое поддерево».', 'The keys collected by the walk “left subtree, node, right subtree”.'), who: bi('Так каталог выдаёт артикулы по возрастанию без отдельной сортировки.', 'This is how the catalogue lists codes in ascending order without a separate sort.'), whoLabel: bi('Зачем', 'What for') },
+    queue: { title: bi('Ключи на входе', 'Keys on the way in'), what: bi('Ряд показывает порядок, в котором ключи вставляются в дерево, а от этого порядка зависит форма дерева.', 'The row shows the order in which the keys are inserted into the tree, and the shape of the tree depends on this order.'), who: bi('Склад выдаёт артикулы, и каталог вставляет их по мере появления.', 'The warehouse issues codes, and the catalogue inserts them as they appear.'), whoLabel: bi('Откуда берутся', 'Where they come from') },
+    tree: { title: bi('Двоичное дерево поиска', 'Binary search tree'), what: bi('У каждого узла не больше двух детей. Все ключи в левом поддереве меньше ключа узла, а все ключи в правом поддереве больше.', 'Every node has at most two children. All keys in the left subtree are smaller than the node’s key, all in the right one are larger.'), who: bi('В уроке вы построите такое дерево из словарей с ключами "left" и "right".', 'In the lesson you build one from dictionaries with the keys "left" and "right".'), whoLabel: bi('Где встречается', 'Where you meet it') },
+    count: { title: bi('Сравнения и высота', 'Comparisons and height'), what: bi('Счётчики показывают, со сколькими ключами сравнивали последняя вставка или последний поиск и сколько узлов лежит на самом длинном пути от корня.', 'The counters show how many keys the last insertion or lookup compared with, and how many nodes lie on the longest path from the root.'), who: bi('Вставка и поиск сравнивают не больше ключей, чем высота дерева.', 'An insertion or a lookup compares at most as many keys as the height of the tree.'), whoLabel: bi('Что значат', 'What they mean') },
+    order: { title: bi('Обход по порядку', 'In-order walk'), what: bi('Здесь выписаны ключи, собранные обходом «левое поддерево, узел, правое поддерево».', 'Here are the keys collected by the walk “left subtree, node, right subtree”.'), who: bi('Так каталог выдаёт артикулы по возрастанию без отдельной сортировки.', 'This is how the catalogue lists codes in ascending order without a separate sort.'), whoLabel: bi('Зачем', 'What for') },
   },
   size: (narrow) => (narrow ? { w: 380, h: 520 } : { w: 860, h: 420 }),
   run: (p, broken) => bstRun(p, broken),
