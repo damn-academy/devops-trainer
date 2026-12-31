@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { M13_LESSONS } from '../src/blocks/csmath/m13';
 import { M14_LESSONS } from '../src/blocks/csmath/m14';
 import { M15_LESSONS } from '../src/blocks/csmath/m15';
+import { M16_LESSONS } from '../src/blocks/csmath/m16';
 
 const TEX = /\$[^$\n]+\$|\\(frac|dfrac|cdot|setminus|hat|mathbf|operatorname|begin|times|top|sqrt|imath|jmath|ldots|dots)\b/;
 const strings = (x: unknown, out: string[] = []): string[] => {
@@ -15,7 +16,7 @@ const strings = (x: unknown, out: string[] = []): string[] => {
 };
 
 describe('no raw LaTeX in untypeset learner text of modules 13-15', () => {
-  for (const lesson of [...M13_LESSONS, ...M14_LESSONS, ...M15_LESSONS]) {
+  for (const lesson of [...M13_LESSONS, ...M14_LESSONS, ...M15_LESSONS, ...M16_LESSONS]) {
     it(lesson.id, () => {
       const bad: string[] = [];
       for (const s of lesson.sections as { kind: string; items?: unknown[] }[]) {
