@@ -1,0 +1,58 @@
+/* The living models of module 17: paper faces, creases and plots.
+   Colours come from tokens.css through color-mix, so both themes work.
+   The coloured side of the paper is warm, the back is near the surface. */
+
+.sc-svg .eng-hit { fill: transparent; stroke: none; }
+.sc-svg .eng-face { stroke: color-mix(in oklch, var(--ink) 55%, var(--surface)); stroke-width: 0.8; stroke-linejoin: round; }
+.sc-svg .eng-front.eng-sh-0 { fill: color-mix(in oklch, var(--c-warn) 34%, var(--surface)); }
+.sc-svg .eng-front.eng-sh-1 { fill: color-mix(in oklch, var(--c-warn) 44%, var(--surface)); }
+.sc-svg .eng-front.eng-sh-2 { fill: color-mix(in oklch, var(--c-warn) 54%, var(--surface)); }
+.sc-svg .eng-front.eng-sh-3 { fill: color-mix(in oklch, var(--c-warn) 64%, var(--surface)); }
+.sc-svg .eng-front.eng-sh-4 { fill: color-mix(in oklch, var(--c-warn) 74%, var(--surface)); }
+.sc-svg .eng-back.eng-sh-0 { fill: color-mix(in oklch, var(--ink) 22%, var(--surface)); }
+.sc-svg .eng-back.eng-sh-1 { fill: color-mix(in oklch, var(--ink) 17%, var(--surface)); }
+.sc-svg .eng-back.eng-sh-2 { fill: color-mix(in oklch, var(--ink) 12%, var(--surface)); }
+.sc-svg .eng-back.eng-sh-3 { fill: color-mix(in oklch, var(--ink) 7%, var(--surface)); }
+.sc-svg .eng-back.eng-sh-4 { fill: color-mix(in oklch, var(--ink) 3%, var(--surface)); }
+/* metal foil (the stent) and a membrane (the telescope) */
+.sc-svg .eng-metal.eng-front, .sc-svg .eng-metal.eng-back { fill: color-mix(in oklch, var(--c-neutral) 30%, var(--surface)); }
+.sc-svg .eng-metal.eng-sh-3, .sc-svg .eng-metal.eng-sh-4 { fill: color-mix(in oklch, var(--c-neutral) 14%, var(--surface)); }
+.sc-svg .eng-film { fill-opacity: 0.85; }
+.sc-svg .eng-err.eng-face { fill: var(--c-err-bg); stroke: var(--c-err); stroke-width: 1.4; }
+
+/* creases: mountain dash-dot, valley dashed (the notation of module 1) */
+.sc-svg .eng-mtn { fill: none; stroke: var(--c-err); stroke-width: 1.6; stroke-dasharray: 7 3 1.5 3; }
+.sc-svg .eng-val { fill: none; stroke: var(--c-cp); stroke-width: 1.6; stroke-dasharray: 5 3; }
+.sc-svg .eng-bad { fill: none; stroke: var(--c-err); stroke-width: 3.2; }
+.sc-svg .eng-mark { fill: var(--c-err); stroke: var(--surface); stroke-width: 1.5; }
+.sc-svg .eng-ok-mark { fill: var(--c-ok); stroke: var(--surface); stroke-width: 1.5; }
+
+/* frames, outlines, dimensions */
+.sc-svg .eng-outline { fill: none; stroke: var(--line-2); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.sc-svg .eng-wall { fill: color-mix(in oklch, var(--c-err) 10%, var(--surface)); stroke: color-mix(in oklch, var(--c-err) 55%, var(--surface)); stroke-width: 1.5; }
+.sc-svg .eng-plaque { fill: color-mix(in oklch, var(--c-warn) 30%, var(--surface)); stroke: oklch(0.6 0.13 80); stroke-width: 1.2; }
+.sc-svg .eng-fairing { fill: color-mix(in oklch, var(--c-node) 6%, var(--surface)); stroke: var(--c-node); stroke-width: 1.8; }
+.sc-svg .eng-fit { stroke: var(--c-ok); }
+.sc-svg .eng-nofit { stroke: var(--c-err); stroke-width: 2.4; }
+.sc-svg .eng-dim { fill: none; stroke: var(--muted); stroke-width: 1; }
+.sc-svg .eng-axis { fill: none; stroke: var(--line-2); stroke-width: 1.2; }
+.sc-svg .eng-curve { fill: none; stroke: var(--c-cp); stroke-width: 2.2; }
+.sc-svg .eng-ball { fill: var(--c-warn); stroke: var(--ink); stroke-width: 1.2; }
+.sc-svg .eng-catheter { fill: color-mix(in oklch, var(--c-neutral) 18%, var(--surface)); stroke: var(--c-neutral); stroke-width: 1.4; }
+
+/* the self-folding laminate */
+.sc-svg .eng-psps { fill: color-mix(in oklch, var(--c-l7) 30%, var(--surface)); stroke: var(--c-l7); stroke-width: 1; }
+.sc-svg .eng-paper { fill: color-mix(in oklch, var(--c-warn) 22%, var(--surface)); stroke: oklch(0.6 0.13 80); stroke-width: 1; }
+.sc-svg .eng-circuit { fill: color-mix(in oklch, var(--c-store) 35%, var(--surface)); stroke: var(--c-store); stroke-width: 1; }
+.sc-svg .eng-hot { fill: color-mix(in oklch, var(--c-err) 45%, var(--surface)); stroke: var(--c-err); stroke-width: 1.4; }
+.sc-svg .eng-robot { fill: color-mix(in oklch, var(--c-warn) 40%, var(--surface)); stroke: var(--ink); stroke-width: 1.2; }
+.sc-svg .eng-robot-hot { fill: color-mix(in oklch, var(--c-err) 35%, var(--surface)); stroke: var(--c-err); stroke-width: 2; }
+.sc-svg .eng-ground { fill: none; stroke: var(--line-2); stroke-width: 2; }
+
+/* DNA */
+.sc-svg .eng-scaffold { fill: none; stroke: var(--c-l4); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.sc-svg .eng-scaffold-loose { fill: none; stroke: var(--c-l4); stroke-width: 1.6; stroke-opacity: 0.7; }
+.sc-svg .eng-staple { fill: none; stroke: var(--c-warn); stroke-width: 4; stroke-linecap: round; }
+.sc-svg .eng-staple-free { fill: none; stroke: var(--c-warn); stroke-width: 3; stroke-linecap: round; stroke-opacity: 0.55; }
+.sc-svg .eng-pixel { fill: var(--ink); }
+.sc-svg .eng-target { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
