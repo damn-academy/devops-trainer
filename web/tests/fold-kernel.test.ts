@@ -19,7 +19,6 @@ import { timeline } from '../src/engine/fold/seq';
 import { froebelStar } from '../src/blocks/origami/models/new-year/froebel-star';
 import { wovenHeart } from '../src/blocks/origami/models/new-year/woven-heart';
 import { designWaterStrider } from '../src/blocks/origami/models/design/design-water-strider';
-import { paperToFolded } from '../src/engine/fold/state';
 import { paperHat } from '../src/blocks/origami/models/traditional/paper-hat';
 import { paperBoat } from '../src/blocks/origami/models/traditional/paper-boat';
 import { house } from '../src/blocks/origami/models/traditional/house';
