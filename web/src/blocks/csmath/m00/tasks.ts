@@ -188,8 +188,8 @@ export const LAB_FORMULA_BEGINNER: CsTask = {
   title: bi('Одной формулой', 'With one formula'),
   prompt: FORMULA_PROMPT,
   starter: {
-    ru: 'import math  # math.log и math.ceil\n\ndef months_formula(used, total, rate):\n    if used >= total:\n        return 0\n    # ln(total/used) и ln(1 + rate):\n    a = ...  # math.log(...)\n    b = ...  # math.log(...)\n    x = a / b\n    # x, округлённое вверх:\n    return ...  # math.ceil(...)\n' + CALL('months_formula', true),
-    en: 'import math  # math.log and math.ceil\n\ndef months_formula(used, total, rate):\n    if used >= total:\n        return 0\n    # ln(total/used) and ln(1 + rate):\n    a = ...  # math.log(...)\n    b = ...  # math.log(...)\n    x = a / b\n    # x rounded up:\n    return ...  # math.ceil(...)\n' + CALL('months_formula', false),
+    ru: 'import math\n\ndef months_formula(used, total, rate):\n    if used >= total:\n        return 0\n    # a = ln(total/used)\n    a = ...  # math.log\n    # b = ln(1 + rate)\n    b = ...  # math.log\n    x = a / b\n    # x, округлённое вверх\n    return ...  # math.ceil\n' + CALL('months_formula', true),
+    en: 'import math\n\ndef months_formula(used, total, rate):\n    if used >= total:\n        return 0\n    # a = ln(total/used)\n    a = ...  # math.log\n    # b = ln(1 + rate)\n    b = ...  # math.log\n    x = a / b\n    # x rounded up\n    return ...  # math.ceil\n' + CALL('months_formula', false),
   },
   tests: FORMULA_TESTS,
   pass: FORMULA_PASS,

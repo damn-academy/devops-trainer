@@ -28,7 +28,7 @@ describe('lab starters and text', () => {
   it('the formula starter imports math and names math.log, never a bare log', () => {
     for (const st of starters(LAB_FORMULA_BEGINNER)) {
       expect(st).toMatch(/^import math/);
-      expect(st).toContain('math.log(');
+      expect(st).toContain('# math.log');
       expect(st).not.toMatch(/(^|[^.\w])log\(/m);
     }
   });
