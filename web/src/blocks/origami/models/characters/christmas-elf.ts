@@ -13,7 +13,6 @@ const on = (p: Pt, q: Pt, t: number) => P.on(L.through(p, q), t);
 const A = L.diag('a');
 const B = L.diag('b');
 const a = (t: number) => P.on(A, t);
-const b = (t: number) => P.on(B, t);
 
 const turn = {
   do: [rotate({ deg: 45 })],
@@ -44,20 +43,25 @@ const roll = {
     'The green triangle of the hat is on top, with a wide white part below it and a straight boundary between them.',
   ),
 };
+/** The ears: the side corners folded up and outwards in front, along lines from the bottom edge near
+ * the chin to the upper slanted edges. The corners stick out past the sides of the hat as large pointed ears. */
 const ears = [
   {
-    do: [valley({ line: O1(b(0.58), on(c('tl'), c('tr'), 0.25)), moving: c('tl'), layers: 'all' })],
+    do: [valley({ line: L.now([0.3, 0.5], [0, 0.72]), moving: P.now(-0.15, 0.51), layers: 'all' })],
     say: bi(
-      'Отогните левый угол вверх и наружу по линии от точки чуть левее середины нижнего края к точке на верхнем левом крае, в четверти стороны от угла. Угол встанет торчком и станет острым левым ухом.',
-      'Fold the left corner up and outwards along a line from a point just left of the middle of the bottom edge to a point on the upper left edge, a quarter of a side from the corner. The corner stands up and becomes the pointed left ear.',
+      'Сложите левый угол вверх и наружу по косой линии: от точки на нижнем крае, отступив от середины примерно на пятую часть его длины, к левому верхнему краю чуть выше белой полосы. Угол встанет торчком в сторону и станет большим острым ухом.',
+      'Fold the left corner up and outwards along a slanted line: from a point on the bottom edge about a fifth of its length from the middle to the upper left edge just above the white band. The corner sticks out to the side and becomes a large pointed ear.',
     ),
-    check: bi('Слева торчит вверх острый белый треугольник.', 'A pointed white triangle sticks up on the left.'),
+    check: bi(
+      'Слева торчит вверх и в сторону длинный белый треугольник, его кончик выше полосы и дальше края колпака.',
+      'A long white triangle sticks up and out on the left, and its tip is above the band and beyond the side of the hat.',
+    ),
   },
   {
-    do: [valley({ line: O1(b(0.42), on(c('br'), c('tr'), 0.25)), moving: c('br'), layers: 'all' })],
+    do: [valley({ line: L.now([0.7, 0.5], [1, 0.72]), moving: P.now(1.15, 0.51), layers: 'all' })],
     say: bi(
-      'Так же отогните правый угол. Уши торчат в стороны и чуть вверх, как у эльфа.',
-      'Fold the right corner in the same way. The ears stick out to the sides and slightly up, as an elf’s ears do.',
+      'Так же сложите правый угол. Большие острые уши торчат в стороны, а лицо между ними сужается книзу, как у эльфа.',
+      'Fold the right corner in the same way. The large pointed ears stick out to the sides, and the face between them narrows towards the bottom, as an elf\'s does.',
     ),
     check: bi('Оба уха одинаковы и торчат на одной высоте.', 'Both ears are the same and stick out at the same height.'),
   },
@@ -76,8 +80,8 @@ export const christmasElf: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Эльф собран по той же раскладке, что Санта и Дед Мороз из этого курса, но боковые углы идут не вниз, а вверх и наружу и становятся острыми ушами. Уши и кончик колпака, свесившийся набок, отличают эльфа от остальных новогодних голов. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
-    'The elf follows the same layout as Santa and Father Frost from this course, but the side corners go up and outwards instead of down and become pointed ears. The ears and the drooping hat tip set the elf apart from the other New Year heads. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
+    'Схему придумали для курса и проверили складыванием на движке: каждый шаг ложится плоско, а итоговый силуэт сверен с картинкой. Начало у эльфа то же, что у Санты из этого курса, но боковые углы складывают не вниз, а вверх и наружу: они торчат за краями колпака большими острыми ушами, а лицо между ними сужается книзу. Острые уши и кончик колпака, свесившийся набок, отличают эльфа от остальных новогодних голов. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
+    'The diagram was designed for the course and checked by folding it on the engine: every step lies flat, and the final silhouette was compared with the picture. The elf starts like Santa from this course, but the side corners are folded up and outwards instead of down: they stick out past the sides of the hat as large pointed ears, and the face between them narrows towards the bottom. The pointed ears and the drooping hat tip set the elf apart from the other New Year heads. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
   ),
   catalog: {
     hidden: true,
@@ -86,7 +90,7 @@ export const christmasElf: ModelDef = {
     occasions: ['new-year', 'children'],
     sheets: 1,
     bases: [],
-    techniques: ['origami.valley', 'origami.colour-change'],
+    techniques: ['origami.valley', 'origami.rotate', 'origami.colour-change'],
   },
   paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.green', back: 'paper.white', kinds: ['kami'], start: 'colour-up' },
   difficulty: 1,
@@ -104,13 +108,13 @@ export const christmasElf: ModelDef = {
         'A white triangle stretched to the left lies at the top, and its tip points down and to the right.',
       ),
     },
-    faceFlap(2 / 3, 'на две трети её длины, считая снизу', 'two thirds of the way up, counting from the bottom'),
+    faceFlap(0.6, 'чуть выше середины ромба', 'a little above the middle of the diamond'),
     roll,
     ...ears,
   ],
   final: { view: { yaw: 0, pitch: 15 } },
   expect: {
-    flat: { silhouette: /* sil:origami.model.christmas-elf */ [[-0.0303, 0.6768], [-0.0263, 0.9267], [0.0947, 0.8018], [0.2879, 0.995], [0.6061, 1.101], [0.9053, 0.8018], [1.0263, 0.9267], [1.0303, 0.6768], [0.6131, 0.5], [0.3869, 0.5]], tol: 0.01 },
+    flat: { silhouette: /* sil:origami.model.christmas-elf */ [[0.8215, 0.8856], [0.6061, 1.101], [0.2879, 0.995], [0.1785, 0.8856], [0.1476, 0.9837], [0.0074, 0.7145], [0.3, 0.5], [0.7, 0.5], [0.9926, 0.7145], [0.8524, 0.9837]], tol: 0.01 },
   },
   alternatives: [
     {
@@ -119,8 +123,8 @@ export const christmasElf: ModelDef = {
       difficulty: 2,
       minutes: 7,
       note: bi(
-        'Колпак стоит прямо и заканчивается белым помпоном, а лицо меньше, поэтому колпак выглядит выше.',
-        'The hat stands upright and ends in a white pompom, and the face is smaller, so the hat looks taller.',
+        'Колпак стоит прямо и заканчивается белым помпоном, а разметка начинается с вертикальной складки, по которой уши выходят одинаковыми.',
+        'The hat stands upright and ends in a white pompom, and the layout starts with a vertical crease that keeps the ears even.',
       ),
       steps: [
         turn,
@@ -140,13 +144,13 @@ export const christmasElf: ModelDef = {
           ),
           check: bi('На вершине ромба лежит крошечный белый треугольник.', 'A tiny white triangle lies at the top of the diamond.'),
         },
-        faceFlap(0.58, 'чуть выше середины ромба', 'a little above the middle of the diamond'),
+        faceFlap(0.6, 'чуть выше середины ромба', 'a little above the middle of the diamond'),
         roll,
         ...ears,
       ],
       final: { view: { yaw: 0, pitch: 15 } },
       expect: {
-        flat: { silhouette: /* sil:origami.model.christmas-elf.v2 */ [[-0.0303, 0.6768], [-0.0263, 0.9267], [0.0947, 0.8018], [0.4434, 1.1505], [0.5566, 1.1505], [0.9053, 0.8018], [1.0263, 0.9267], [1.0303, 0.6768], [0.6131, 0.5], [0.3869, 0.5]], tol: 0.01 },
+        flat: { silhouette: /* sil:origami.model.christmas-elf.v2 */ [[0.8215, 0.8856], [0.5566, 1.1505], [0.4434, 1.1505], [0.1785, 0.8856], [0.1476, 0.9837], [0.0074, 0.7145], [0.3, 0.5], [0.7, 0.5], [0.9926, 0.7145], [0.8524, 0.9837]], tol: 0.01 },
       },
     },
   ],

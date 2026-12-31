@@ -1,119 +1,148 @@
 import { bi } from '../../../../core/i18n';
-import type { ModelDef } from '../../../../engine/fold/types';
-import { valley, mountain, foldUnfold, rotate, turnOver } from '../../../../engine/fold/ops';
-import { O1, O2, O4 } from '../../../../engine/fold/axioms';
+import type { ModelDef, StepDef } from '../../../../engine/fold/types';
+import { valley, mountain, collapse } from '../../../../engine/fold/ops';
 import { P, L } from '../../../../engine/fold/refs';
 
-// Violet Comet: a caped superhero of our own.
-// Recognisable by the violet suit, the wide cape flaring behind the shoulders,
-// the gold mask and the gold boots; no letter, bat or red-blue-yellow scheme.
+// Violet Comet: a caped superhero of our own, as a full figure.
+// Recognisable by the violet suit, the gold cape edges widening down behind the body, the gold mask band
+// on the head, the gold shoulder pieces and the legs in gold boots; no letter, bat or red-blue-yellow scheme.
+// The neck and the gap between the legs are pleats narrowed by corner folds at 45 degrees.
 
-const c = P.corner;
-type Pt = Parameters<typeof L.through>[0];
-const on = (p: Pt, q: Pt, t: number) => P.on(L.through(p, q), t);
-const X = P.center();
-/** A point of a corner flap right next to its corner: selects that flap alone. */
-const tip = (k: 'bl' | 'br' | 'tl' | 'tr') => on(c(k), X, 0.02);
-/** The fold line across the half-diagonal from the centre towards `q`, at fraction `s` of it. */
-const across = (q: Pt, s: number) => O4(on(X, q, s), L.through(X, on(X, q, 0.3)));
-const diagonal = L.through(c('bl'), c('tr'));
+type V2 = [number, number];
 
-const hero = [
-  {
-    do: [foldUnfold({ line: diagonal, moving: c('br'), layers: 'all', as: 'valley' })],
-    say: bi(
-      'Положите квадрат золотой стороной вверх, сложите его пополам по диагонали и разверните. Складка отметит центр листа.',
-      'Lay the square gold side up, fold it in half along a diagonal and unfold. The crease marks the centre of the sheet.',
-    ),
-    check: bi('Через лист от угла до угла идёт одна складка.', 'One crease runs across the sheet from corner to corner.'),
-  },
-  {
-    do: [valley({ line: O2(c('tl'), X), moving: c('tl') })],
-    say: bi('Сложите левый верхний угол точно в центр листа.', 'Fold the top left corner exactly to the centre of the sheet.'),
-    check: bi('Кончик угла лежит на складке посередине листа.', 'The tip of the corner lies on the crease in the middle of the sheet.'),
-  },
-  {
-    do: [valley({ line: O2(c('tr'), X), moving: c('tr') })],
-    say: bi('Так же сложите в центр правый верхний угол.', 'Fold the top right corner to the centre in the same way.'),
-    check: bi('Два фиолетовых треугольника встречаются в центре вершинами.', 'Two violet triangles meet with their tips at the centre.'),
-  },
-  {
-    do: [valley({ line: O2(c('br'), X), moving: c('br') })],
-    say: bi('Сложите в центр правый нижний угол.', 'Fold the bottom right corner to the centre.'),
-    check: bi('Три угла сошлись в центре.', 'Three corners meet at the centre.'),
-  },
-  {
-    do: [valley({ line: O2(c('bl'), X), moving: c('bl') })],
-    say: bi('Сложите в центр последний угол.', 'Fold the last corner to the centre.'),
-    check: bi('Спереди квадрат целиком фиолетовый, и все четыре угла сошлись в центре.', 'The front of the square is all violet, and all four corners meet at the centre.'),
-  },
-  {
-    do: [rotate({ deg: 45 })],
-    say: bi('Поверните квадрат так, чтобы он стоял на стороне.', 'Turn the square so that it stands on a side.'),
-  },
-  {
-    do: [turnOver({ axis: 'vertical' })],
-    say: bi(
-      'Переверните модель. Гладкая фиолетовая сторона станет костюмом героя, а из клапанов сзади выйдут голова, плащ и ноги.',
-      'Turn the model over. The smooth violet side becomes the hero’s suit, and the flaps behind will give the head, the cape and the legs.',
-    ),
-  },
-  {
-    do: [mountain({ line: across(c('tr'), 0.48), moving: tip('tr') })],
-    say: bi(
-      'Найдите сзади верхний клапан и выведите его кончик вверх почти целиком: над плечами поднимется голова.',
-      'Find the top flap behind and bring its tip up almost completely: the head rises above the shoulders.',
-    ),
-    check: bi('Над верхним краем стоит фиолетовый треугольник.', 'A violet triangle stands above the top edge.'),
-    mistakes: [
-      {
-        do: [mountain({ line: across(c('tr'), 0.48), moving: tip('tr'), layers: 'all' })],
-        why: bi(
-          'Сложены все слои, и назад ушёл верх костюма. Разверните сгиб и отогните только задний клапан.',
-          'All the layers were folded, so the top of the suit went behind. Undo the fold and fold only the back flap.',
-        ),
-      },
-    ],
-  },
-  {
-    do: [valley({ line: O2(tip('tr'), on(X, c('tr'), 0.62)), moving: tip('tr') })],
-    say: bi(
-      'Загните вершину головы вниз на лицо примерно на треть её высоты. Золотой треугольник станет маской.',
-      'Fold the top of the head down over the face by about a third of its height. The gold triangle becomes the mask.',
-    ),
-    check: bi('На голове лежит золотой треугольник вершиной вниз, а голова сверху стала плоской.', 'A gold triangle lies on the head, pointing down, and the head is now flat on top.'),
-  },
-  {
-    do: [mountain({ line: O1(P.mid('top'), on(P.mid('left'), P.mid('bottom'), 0.2)), moving: tip('tl') })],
-    say: bi(
-      'Выведите левый задний клапан наружу косым сгибом от левого плеча вниз: край плаща расширится книзу.',
-      'Bring the left back flap outwards with a slanting fold from the left shoulder downwards: the edge of the cape widens towards the bottom.',
-    ),
-    check: bi('Слева от фигуры выступает фиолетовый клин, широкий внизу.', 'A violet wedge, wide at the bottom, sticks out on the left of the figure.'),
-  },
-  {
-    do: [mountain({ line: O1(P.mid('right'), on(P.mid('bottom'), P.mid('left'), 0.2)), moving: tip('br') })],
-    say: bi('Так же выведите правый клапан: плащ раскинулся за плечами.', 'Bring out the right flap in the same way: the cape spreads out behind the shoulders.'),
-    check: bi('Плащ выступает с обеих сторон одинаково.', 'The cape sticks out equally on both sides.'),
-  },
-  {
-    do: [mountain({ line: across(c('bl'), 0.42), moving: tip('bl') })],
-    say: bi('Выведите нижний клапан вниз: это ноги героя.', 'Bring the bottom flap down: these are the hero’s legs.'),
-    check: bi('Под фигурой выступает фиолетовый треугольник.', 'A violet triangle sticks out below the figure.'),
-  },
-  {
-    do: [valley({ line: O2(tip('bl'), on(X, c('bl'), 0.8)), moving: tip('bl') })],
-    say: bi('Загните кончик ног вверх, чтобы показались золотые сапоги.', 'Fold the tip of the legs up so that the gold boots show.'),
-    check: bi('Внизу на ногах виден золотой уголок.', 'A gold corner shows at the bottom of the legs.'),
-  },
-];
+interface Shape { cape: number; head: number }
+
+const NECK = { at: 0.6, d: 0.12, c: 0.11 };
+const LEGS = { d: 0.2 };
+const HEIGHT = 1 - 2 * NECK.d;
+const WIDTH = 1 - 2 * LEGS.d;
+const TOP = 0.71;
+const BOOTS = 0.06;
+const PINCH = NECK.at - NECK.d / 2;
+const HEAD_CORNER = PINCH + NECK.c - NECK.d / 2;
+const SHOULDER = PINCH - (NECK.c - NECK.d / 2);
+
+function neckCP() {
+  const { at: uB, d, c } = NECK;
+  const uA = uB + d;
+  const out: { a: V2; b: V2; assign: 'U' }[] = [
+    { a: [0, uA], b: [1, uA], assign: 'U' },
+    { a: [0, uB], b: [1, uB], assign: 'U' },
+  ];
+  for (const e of [0, 1]) {
+    const x = (v: number) => (e === 0 ? v : 1 - v);
+    out.push({ a: [x(c), uA], b: [x(0), uA + c], assign: 'U' });
+    out.push({ a: [x(c), uA], b: [x(0), uA - c], assign: 'U' });
+    out.push({ a: [x(c), uB], b: [x(0), uB + c], assign: 'U' });
+    out.push({ a: [x(c), uB], b: [x(0), uB - c], assign: 'U' });
+  }
+  return out;
+}
+
+const seg = (a: V2, b: V2) => ({ line: L.now(a, b), from: P.now(a[0], a[1]), to: P.now(b[0], b[1]), layers: 'all' as const });
+
+/** The pleat between the legs, narrowed at the bottom edge, which is the fold of the boots. */
+function legCreases() {
+  const d = LEGS.d;
+  const c = d * 0.95;
+  const out = [];
+  for (const x of [0.5 - d / 2, 0.5 + d / 2]) {
+    out.push(seg([x, BOOTS - 0.01], [x, TOP + 0.01]));
+    out.push(seg([x, BOOTS + c], [x + c + 0.001, BOOTS - 0.001]));
+    out.push(seg([x, BOOTS + c], [x - c - 0.001, BOOTS - 0.001]));
+  }
+  return out;
+}
+
+function heroSteps(s: Shape, wide: boolean): StepDef[] {
+  return [
+    {
+      do: [collapse({ cp: { creases: neckCP() }, fixed: P.paper(0.5, 0.05) })],
+      say: bi(
+        'Положите квадрат фиолетовой стороной вверх. Выше середины сложите поперёк листа гармошку: согните верхнюю часть вниз и снова вверх, чтобы ступенька между сгибами была шириной в восьмую часть стороны. Не прижимая гармошку, сузьте её с обоих краёв: на каждом краю загните уголки гармошки под углом 45 градусов так, чтобы сгибы начинались почти от её внутреннего края. Передние уголки ложатся на лицевую сторону и открывают золото, задние уходят назад, а средний слой гармошки поворачивается между ними. Прижмите всё: контур сузился, получилась шея, ниже неё туловище, выше голова.',
+        'Lay the square violet side up. Above the middle fold a pleat across the sheet: bend the upper part down and up again, so that the step between the folds is an eighth of a side wide. Without pressing the pleat flat, narrow it at both edges: at each edge fold the corners of the pleat in at 45 degrees, with the folds starting almost at its inner edge. The front corners lie on the front and show the gold, the back corners go behind, and the middle layer of the pleat swivels between them. Press everything flat: the outline has pinched in, which is the neck, with the body below it and the head above.',
+      ),
+      check: bi(
+        'У шеи контур сужается с обеих сторон, и у краёв видны золотые треугольники, похожие на наплечники.',
+        'The outline pinches in on both sides at the neck, and golden triangles that look like shoulder pieces show at the edges.',
+      ),
+    },
+    {
+      do: [valley({ line: L.now([0, TOP], [1, TOP]), moving: P.now(0.5, HEIGHT - 0.005), layers: 'all' })],
+      say: bi(
+        'Сложите верхний край вниз узкой полосой. Золотая полоса на голове станет маской героя.',
+        'Fold the top edge down as a narrow band. The golden band on the head becomes the hero’s mask.',
+      ),
+      check: bi('Наверху головы лежит золотая полоса во всю ширину.', 'A golden band the full width of the head lies at the top.'),
+    },
+    {
+      do: [valley({ line: L.now([0, BOOTS], [1, BOOTS]), moving: P.now(0.5, 0.005), layers: 'all' })],
+      say: bi(
+        'Сложите нижний край вверх такой же узкой полосой. Внизу появится золото: это сапоги.',
+        'Fold the bottom edge up as an equally narrow band. Gold appears at the bottom: these are the boots.',
+      ),
+      check: bi('Внизу лежит золотая полоса во всю ширину.', 'A golden band the full width of the figure lies at the bottom.'),
+    },
+    {
+      do: [collapse({ creases: legCreases(), fixed: P.now(0.05, 0.3) })],
+      say: bi(
+        'Посередине сложите сверху вниз через всю фигуру гармошку шириной в пятую часть стороны и так же, как у шеи, сузьте её у нижнего края уголками под 45 градусов. Между уголками внизу открывается вырез, и фигура встаёт на две ноги в золотых сапогах.',
+        'In the middle, fold a pleat a fifth of a side wide from top to bottom through the whole figure, and narrow it at the bottom edge with corners at 45 degrees, as at the neck. A gap opens between the corners at the bottom, and the figure stands on two legs in gold boots.',
+      ),
+      check: bi(
+        'Внизу между ногами треугольный вырез, а по середине фигуры сверху вниз идёт складка.',
+        'There is a triangular gap between the legs at the bottom, and a fold runs down the middle of the figure.',
+      ),
+    },
+    {
+      do: [valley({ line: L.now([0, SHOULDER - 0.005], [s.cape, BOOTS]), moving: P.now(0.002, 0.3), layers: 'all' })],
+      say: wide
+        ? bi(
+            'Сложите левый край туловища вперёд по косой линии от плеча к нижнему краю, отступив от угла почти на шестую часть ширины. Широкая золотая полоса станет краем плаща, который развевается за героем.',
+            'Fold the left side of the body forwards along a slanted line from the shoulder to the bottom edge, almost a sixth of the width in from the corner. The wide golden strip becomes the edge of the cape streaming behind the hero.',
+          )
+        : bi(
+            'Сложите левый край туловища вперёд по косой линии от плеча к нижнему краю, отступив от угла на шестую часть ширины. Золотая полоса, широкая внизу и узкая у плеча, станет краем плаща за спиной героя.',
+            'Fold the left side of the body forwards along a slanted line from the shoulder to the bottom edge, a sixth of the width in from the corner. The golden strip, wide at the bottom and narrow at the shoulder, becomes the edge of the cape behind the hero.',
+          ),
+      check: bi('Слева вдоль туловища лежит золотой клин, широкий внизу.', 'A golden wedge, wide at the bottom, lies along the left of the body.'),
+    },
+    {
+      do: [valley({ line: L.now([WIDTH, SHOULDER - 0.005], [WIDTH - s.cape, BOOTS]), moving: P.now(WIDTH - 0.002, 0.3), layers: 'all' })],
+      say: bi(
+        'Так же сложите правый край. Туловище сужается книзу, а плащ виден с обеих сторон.',
+        'Fold the right side in the same way. The body narrows towards the bottom, and the cape shows on both sides.',
+      ),
+      check: bi('Золотые края плаща одинаковы слева и справа.', 'The golden edges of the cape are the same on the left and on the right.'),
+    },
+    {
+      do: [mountain({ line: L.now([0, HEAD_CORNER + 0.005], [s.head, TOP]), moving: P.now(0.002, TOP - 0.01), layers: 'all' })],
+      say: bi(
+        'Отогните назад левый верхний угол головы по косой линии от угла головы у шеи к верхнему краю.',
+        'Fold the upper left corner of the head behind along a slanted line from the corner of the head at the neck to the top edge.',
+      ),
+      check: bi('Голова слева скошена кверху.', 'The head slopes inwards on the left towards the top.'),
+    },
+    {
+      do: [mountain({ line: L.now([WIDTH, HEAD_CORNER + 0.005], [WIDTH - s.head, TOP]), moving: P.now(WIDTH - 0.002, TOP - 0.01), layers: 'all' })],
+      say: bi(
+        'Так же отогните назад правый верхний угол. Герой в золотой маске, с плащом за спиной и в золотых сапогах готов.',
+        'Fold the upper right corner behind in the same way. The hero in a gold mask, with a cape behind and gold boots, is finished.',
+      ),
+      check: bi(
+        'Сверху голова в золотой маске, у шеи золотые наплечники, вдоль туловища золотые края плаща, внизу две ноги в золотых сапогах.',
+        'The head in a gold mask is on top, golden shoulder pieces are at the neck, golden cape edges run along the body, and two legs in gold boots are at the bottom.',
+      ),
+    },
+  ];
+}
 
 export const violetComet: ModelDef = {
   id: 'origami.model.violet-comet',
   title: bi('Фиолетовая Комета', 'Violet Comet'),
   blurb: bi(
-    'Супергерой в фиолетовом костюме с широким плащом, золотой маской и золотыми сапогами, сложенный из квадрата за тринадцать шагов.',
-    'A superhero in a violet suit with a wide cape, a gold mask and gold boots, folded from a square in thirteen steps.',
+    'Супергерой во весь рост: фиолетовый костюм, золотая маска, золотые наплечники, края плаща за спиной и ноги в золотых сапогах.',
+    'A full-length superhero: a violet suit, a gold mask, gold shoulder pieces, the edges of a cape behind and legs in gold boots.',
   ),
   origin: {
     kind: 'course',
@@ -121,8 +150,8 @@ export const violetComet: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Фигура сложена из «конвертика»: четыре угла сложены в центр, модель перевёрнута, и клапаны, спрятанные сзади, выведены наружу. Верхний клапан стал головой, боковые выведены косыми сгибами от плеч и раскрылись за спиной клиньями плаща, нижний стал ногами. Кончики головы и ног загнуты на лицевую сторону и показывают золотую изнанку: так появились маска и сапоги. Эмблему на груди мы не делали: герой узнаётся по плащу, маске и сапогам. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
-    'The figure starts from a blintz: the four corners go to the centre, the model is turned over, and the flaps hidden behind are brought out. The top flap becomes the head, the side flaps come out with slanting folds from the shoulders and spread behind the back as the wedges of the cape, and the bottom flap becomes the legs. The tips of the head and the legs are folded over the front to show the gold reverse side, which gives the mask and the boots. We left out a chest emblem: the hero is recognised by the cape, the mask and the boots. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
+    'Схему придумали для курса и проверили складыванием на движке: каждый шаг ложится плоско, а итоговый силуэт сверен с картинкой. Фигура держится на двух гармошках, суженных уголками под 45 градусов: поперечная даёт шею, продольная даёт вырез между ногами. Передние уголки у шеи открывают золото и становятся наплечниками, верхний и нижний края, сложенные полосами, дают маску и сапоги, а боковые края туловища, сложенные вперёд по косой, показывают золотые края плаща, который шире внизу. Рук у фигуры нет: героя узнают по плащу, маске и сапогам. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
+    'The diagram was designed for the course and checked by folding it on the engine: every step lies flat, and the final silhouette was compared with the picture. The figure rests on two pleats narrowed with corners at 45 degrees: the one across gives the neck, and the one along gives the gap between the legs. The front corners at the neck show the gold and become shoulder pieces, the top and bottom edges folded as bands give the mask and the boots, and the sides of the body folded forwards at a slant show the golden edges of a cape that is wider at the bottom. The figure has no arms: the hero is recognised by the cape, the mask and the boots. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
   ),
   catalog: {
     hidden: true,
@@ -131,42 +160,27 @@ export const violetComet: ModelDef = {
     occasions: ['children', 'party'],
     sheets: 1,
     bases: [],
-    techniques: ['origami.valley', 'origami.mountain', 'origami.colour-change'],
+    techniques: ['origami.valley', 'origami.mountain', 'origami.pleat', 'origami.swivel', 'origami.colour-change'],
   },
-  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.purple', back: 'paper.gold', kinds: ['kami'] },
-  difficulty: 2,
-  minutes: 12,
-  steps: hero,
+  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.purple', back: 'paper.gold', kinds: ['kami'], start: 'colour-up' },
+  difficulty: 3,
+  minutes: 15,
+  steps: heroSteps({ cape: 0.1, head: 0.17 }, false),
   final: { view: { yaw: 0, pitch: 15 } },
-  expect: { flat: { silhouette: /* sil:origami.model.violet-comet */ [[-0.0439, 0.3912], [0.1464, 0.8536], [0.1747, 0.8536], [0.3586, 1.0374], [0.6414, 1.0374], [0.8253, 0.8536], [0.8536, 0.8536], [1.0439, 0.3912], [0.8536, 0.3128], [0.8536, 0.1464], [0.7404, 0.1464], [0.5778, -0.0162], [0.4222, -0.0162], [0.2596, 0.1464], [0.1464, 0.1464], [0.1464, 0.3128]], tol: 0.01 } },
+  expect: { flat: { silhouette: /* sil:origami.model.violet-comet */ [[0.39, 0.06], [0.5, 0.06], [0.6, 0.485], [0.6, 0.49], [0.55, 0.54], [0.6, 0.59], [0.6, 0.595], [0.43, 0.71], [0.17, 0.71], [0, 0.595], [0, 0.59], [0.05, 0.54], [0, 0.49], [0, 0.485], [0.1, 0.06], [0.21, 0.06], [0.3, 0.15]], tol: 0.01 } },
   alternatives: [
     {
       id: 'origami.model.violet-comet.v2',
-      title: bi('Фиолетовая Комета в перчатках', 'Violet Comet with gauntlets'),
-      difficulty: 2,
+      title: bi('Фиолетовая Комета в широком плаще', 'Violet Comet in a wide cape'),
+      difficulty: 3,
       minutes: 15,
       note: bi(
-        'Тот же герой, у которого на концах плаща появляются золотые уголки, похожие на перчатки поднятых рук: пятнадцать шагов.',
-        'The same hero, with gold corners at the ends of the cape that look like the gauntlets of raised arms: fifteen steps.',
+        'Тот же герой, но края плаща шире, а голова круглее: туловище сильнее сужается к ногам, и плащ занимает больше места.',
+        'The same hero, but the cape edges are wider and the head is rounder: the body narrows more towards the legs, and the cape takes up more room.',
       ),
-      steps: [
-        ...hero,
-        {
-          do: [valley({ line: O2(tip('tl'), on(X, c('tl'), 0.85)), moving: tip('tl') })],
-          say: bi(
-            'Загните самый кончик левого клина плаща к фигуре. Золотой уголок станет перчаткой.',
-            'Fold the very tip of the left wedge of the cape towards the figure. The gold corner becomes a gauntlet.',
-          ),
-          check: bi('На конце левого клина виден золотой уголок.', 'A gold corner shows at the end of the left wedge.'),
-        },
-        {
-          do: [valley({ line: O2(tip('br'), on(X, c('br'), 0.85)), moving: tip('br') })],
-          say: bi('Так же сделайте перчатку справа. Герой готов.', 'Make the gauntlet on the right in the same way. The hero is finished.'),
-          check: bi('На обоих концах плаща видны одинаковые золотые уголки.', 'Matching gold corners show at both ends of the cape.'),
-        },
-      ],
+      steps: heroSteps({ cape: 0.14, head: 0.13 }, true),
       final: { view: { yaw: 0, pitch: 15 } },
-      expect: { flat: { silhouette: /* sil:origami.model.violet-comet.v2 */ [[-0.0116, 0.4698], [0.1464, 0.8536], [0.1747, 0.8536], [0.3586, 1.0374], [0.6414, 1.0374], [0.8253, 0.8536], [0.8536, 0.8536], [1.0116, 0.4698], [0.9653, 0.3589], [0.8536, 0.3128], [0.8536, 0.1464], [0.7404, 0.1464], [0.5778, -0.0162], [0.5, -0.0162], [0.4222, -0.0162], [0.2596, 0.1464], [0.1464, 0.1464], [0.1464, 0.3128], [0.0347, 0.3589]], tol: 0.01 } },
+      expect: { flat: { silhouette: /* sil:origami.model.violet-comet.v2 */ [[0.39, 0.06], [0.46, 0.06], [0.6, 0.485], [0.6, 0.49], [0.55, 0.54], [0.6, 0.59], [0.6, 0.595], [0.47, 0.71], [0.13, 0.71], [0, 0.595], [0, 0.59], [0.05, 0.54], [0, 0.49], [0, 0.485], [0.14, 0.06], [0.21, 0.06], [0.3, 0.15]], tol: 0.01 } },
     },
   ],
 };
@@ -177,8 +191,8 @@ export const violetCometGallery = {
   name: bi('Фиолетовая Комета', 'Violet Comet'),
   archetype: bi('супергерой в плаще', 'a caped superhero'),
   recognisedBy: bi(
-    'Героя узнают по широкому плащу, который раскрывается за плечами, по золотой маске и золотым сапогам на фиолетовом костюме.',
-    'The hero is recognised by the wide cape spreading behind the shoulders and by the gold mask and gold boots on the violet suit.',
+    'Героя узнают по золотым краям плаща за спиной, золотой маске и золотым сапогам на фиолетовом костюме.',
+    'The hero is recognised by the golden edges of the cape behind the body and by the gold mask and gold boots on the violet suit.',
   ),
   rightsCheck: bi(
     'Плащ и маска — общие черты жанра; у Кометы фиолетово-золотой костюм без букв, летучих мышей и красно-сине-жёлтой гаммы, а имя придумано для курса.',

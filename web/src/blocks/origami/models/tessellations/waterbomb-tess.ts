@@ -65,6 +65,7 @@ export const waterbombTess: ModelDef = cpModel({
   frame: squareFrame(),
   precrease: waterbombPrecrease(1),
   segs: SEGS,
+  final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.28 }], view: { yaw: 30, pitch: 30 } },
   collapse: {
     say: bi("Переложите складки: все горизонтальные — горы, все диагональные — долины. Сложите нижний ряд клеток в маленькие бомбочки одну за другой, затем следующий ряд, и так до верха.", "Reassign the creases: every horizontal crease is a mountain and every diagonal a valley. Collapse the bottom row of cells into small waterbombs one after another, then the next row, and so on to the top."),
     check: bi("Весь лист собрался в маленький плотный треугольник-бомбочку, внутри которого спрятаны все шестнадцать клеток.", "The whole sheet has gathered into a small dense waterbomb triangle with all sixteen cells hidden inside."),

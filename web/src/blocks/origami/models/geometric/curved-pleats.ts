@@ -6,7 +6,10 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
 import { cpModel } from '../tessellations/build';
+import { curvedShaping, verticals } from './curve-pose';
 import { PAPER, squareFrame, scoreArc, type Step } from '../tessellations/cp-lib';
+
+const F = squareFrame();
 
 export const curvedPleats: ModelDef = cpModel({
   slug: 'curved-pleats',
@@ -28,11 +31,11 @@ export const curvedPleats: ModelDef = cpModel({
   segs: [],
   after: () => [
     {
-      do: [],
-      say: bi("Складывайте дуги попеременно: нижнюю долиной, следующую горой и так далее, понемногу сжимая все сразу. Лист выгнется волной, и чем сильнее сжатие, тем круче изгиб.", "Fold the arcs alternately: the lowest as a valley, the next as a mountain and so on, squeezing them all a little at a time. The sheet curves into a wave, and the harder you squeeze, the steeper the bend."),
+      do: curvedShaping(F, verticals(F, 12), [-0.8, -0.65, -0.5, -0.35, -0.2, -0.05].map((y, i) => ({ tag: `pose-arc${i + 1}`, c: [0.5, y] as const, r: 1, from: 60, to: 120, mv: (i % 2 ? 'M' : 'V') as 'M' | 'V' }))) as never[],
+      say: bi("Складывайте дуги попеременно: нижнюю долиной, следующую горой и так далее, понемногу сжимая все сразу. Лист выгнется волной, и чем сильнее сжатие, тем круче изгиб. Тонкие прямые на схеме показывают, вдоль каких линий бумага изгибается между дугами; их не продавливают, они появляются сами.", "Fold the arcs alternately: the lowest as a valley, the next as a mountain and so on, squeezing them all a little at a time. The sheet curves into a wave, and the harder you squeeze, the steeper the bend. The thin straight lines on the diagram show where the paper bends between the arcs; do not crease them, they appear by themselves."),
       check: bi("Лист больше не лежит плоско: он изогнут вдоль складок и держит форму сам.", "The sheet no longer lies flat: it is curved along the creases and keeps its shape by itself."),
     } as Step,
   ],
-  final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.6 }], view: { yaw: 30, pitch: 30 } },
+  final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.8 }], view: { yaw: 30, pitch: 30 } },
   silhouette: [[0, 0], [1, 0], [1, 1], [0, 1]],
 });

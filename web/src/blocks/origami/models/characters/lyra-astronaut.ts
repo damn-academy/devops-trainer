@@ -1,7 +1,7 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { valley, mountain, foldUnfold, rotate } from '../../../../engine/fold/ops';
-import { O2, O4 } from '../../../../engine/fold/axioms';
+import { valley, mountain } from '../../../../engine/fold/ops';
+import { O1 } from '../../../../engine/fold/axioms';
 import { P, L } from '../../../../engine/fold/refs';
 
 // Lyra the Astronaut: a helmet portrait of our own astronaut.
@@ -9,111 +9,67 @@ import { P, L } from '../../../../engine/fold/refs';
 // no agency logos, flags or mission patches.
 
 const c = P.corner;
-type Pt = Parameters<typeof L.through>[0];
-const on = (p: Pt, q: Pt, t: number) => P.on(L.through(p, q), t);
-const X = P.center();
-/** A point of a corner flap right next to its corner: selects that flap alone. */
-const tip = (k: 'bl' | 'br' | 'tl' | 'tr') => on(c(k), X, 0.02);
-/** The fold line across the half-diagonal from the centre towards `q`, at fraction `s` of it. */
-const across = (q: Pt, s: number) => O4(on(X, q, s), L.through(X, on(X, q, 0.3)));
-const diagonal = L.through(c('bl'), c('tr'));
+/** A point of the flat sheet: x from the left edge, y from the bottom edge. */
+const pt = (x: number, y: number) => P.paper(x, y);
+const vertical = (x: number) => O1(pt(x, 0), pt(x, 1));
+const horizontal = (y: number) => O1(pt(0, y), pt(1, y));
 
-const blintz = [
+/** The white frame around the gold visor: the four edges folded in, the sides first. */
+const frame = [
   {
-    do: [foldUnfold({ line: diagonal, moving: c('br'), layers: 'all', as: 'valley' })],
+    do: [valley({ line: vertical(0.14), moving: c('bl') })],
     say: bi(
-      'Положите квадрат золотой стороной вверх, сложите его пополам по диагонали и разверните. Складка отметит центр листа.',
-      'Lay the square gold side up, fold it in half along a diagonal and unfold. The crease marks the centre of the sheet.',
+      'Положите квадрат золотой стороной вверх. Сложите левый край к середине на узкую полоску, примерно на седьмую часть ширины листа.',
+      'Lay the square gold side up. Fold the left edge in by a narrow strip, about a seventh of the sheet\'s width.',
     ),
-    check: bi('Через лист от угла до угла идёт одна складка.', 'One crease runs across the sheet from corner to corner.'),
+    check: bi('Вдоль левого края лежит белая полоса, остальной лист золотой.', 'A white strip lies along the left edge, and the rest of the sheet is gold.'),
   },
   {
-    do: [valley({ line: O2(c('tl'), X), moving: c('tl') })],
-    say: bi('Сложите левый верхний угол точно в центр листа.', 'Fold the top left corner exactly to the centre of the sheet.'),
-    check: bi('Кончик угла лежит на складке посередине листа.', 'The tip of the corner lies on the crease in the middle of the sheet.'),
+    do: [valley({ line: vertical(0.86), moving: c('br') })],
+    say: bi('Так же сложите правый край. Белые полосы станут боками шлема.', 'Fold the right edge in the same way. The white strips become the sides of the helmet.'),
+    check: bi('Две белые полосы одинаковой ширины, а между ними широкое золотое поле.', 'The two white strips are the same width, with a wide gold field between them.'),
   },
   {
-    do: [valley({ line: O2(c('tr'), X), moving: c('tr') })],
-    say: bi('Так же сложите в центр правый верхний угол.', 'Fold the top right corner to the centre in the same way.'),
-    check: bi('Два белых треугольника встречаются в центре вершинами.', 'Two white triangles meet with their tips at the centre.'),
-  },
-  {
-    do: [valley({ line: O2(c('br'), X), moving: c('br') })],
-    say: bi('Сложите в центр правый нижний угол.', 'Fold the bottom right corner to the centre.'),
-    check: bi('Три угла сошлись в центре.', 'Three corners meet at the centre.'),
-  },
-  {
-    do: [valley({ line: O2(c('bl'), X), moving: c('bl') })],
+    do: [valley({ line: horizontal(0.82), moving: pt(0.5, 1), layers: 'all' })],
     say: bi(
-      'Сложите в центр последний угол. Получился белый квадрат вдвое меньше, в центре которого сходятся четыре клапана.',
-      'Fold the last corner to the centre. You now have a white square half the size, with four flaps meeting at its centre.',
+      'Сложите верхний край вниз всеми слоями на полосу чуть шире боковых. Это купол шлема над забралом.',
+      'Fold the top edge down through all the layers by a strip a little wider than the side ones. This is the dome of the helmet above the visor.',
     ),
-    check: bi('Спереди квадрат целиком белый, и все четыре угла сошлись в центре.', 'The front of the square is all white, and all four corners meet at the centre.'),
+    check: bi('Сверху поперёк листа лежит белая полоса, и с боковыми полосами она образует букву П.', 'A white band lies across the top of the sheet, and together with the side strips it forms an upside-down U.'),
   },
   {
-    do: [rotate({ deg: 45 })],
-    say: bi('Поверните квадрат так, чтобы он стоял на стороне.', 'Turn the square so that it stands on a side.'),
+    do: [valley({ line: horizontal(0.2), moving: pt(0.5, 0), layers: 'all' })],
+    say: bi(
+      'Сложите нижний край вверх всеми слоями на такую же полосу. Золотое окно посередине станет забралом, за которым не видно лица.',
+      'Fold the bottom edge up through all the layers by a band of the same width. The gold window in the middle becomes the visor that hides the face.',
+    ),
+    check: bi(
+      'Золотое забрало со всех сторон окружено белой рамкой, и оно шире, чем выше.',
+      'The gold visor is framed in white on every side, and it is wider than it is tall.',
+    ),
   },
 ];
 
-const visor = [
-  {
-    do: [valley({ line: across(c('tl'), 0.23), moving: tip('tl') })],
-    say: bi(
-      'Отогните кончик левого клапана обратно к краю, но не до конца: сгиб пройдёт примерно на четверти пути от центра. В центре откроется золото.',
-      'Fold the tip of the left flap back towards the edge, but not all the way: the fold runs about a quarter of the way out from the centre. Gold appears at the centre.',
-    ),
-    check: bi('Слева от центра виден золотой участок, а кончик клапана лежит у левого края.', 'A patch of gold shows left of the centre, and the tip of the flap lies near the left edge.'),
-    mistakes: [
-      {
-        do: [valley({ line: across(c('tl'), 0.23), moving: tip('tl'), layers: 'all' })],
-        why: bi(
-          'Сложены все слои, и вместе с клапаном перегнулся весь шлем. Разверните сгиб и отогните только верхний клапан.',
-          'All the layers were folded, so the whole helmet bent together with the flap. Undo the fold and fold only the top flap.',
-        ),
-      },
-    ],
-  },
-  {
-    do: [valley({ line: across(c('br'), 0.23), moving: tip('br') })],
-    say: bi('Так же отогните правый клапан.', 'Fold back the right flap in the same way.'),
-    check: bi('Золотой участок в центре стал шире и симметричен.', 'The gold patch at the centre is wider now and symmetrical.'),
-  },
-  {
-    do: [valley({ line: across(c('tr'), 0.13), moving: tip('tr') })],
-    say: bi('Отогните кончик верхнего клапана совсем немного, на одну восьмую пути от центра.', 'Fold back the tip of the top flap only a little, an eighth of the way out from the centre.'),
-    check: bi('Сверху золотой участок закрыт белым чуть плотнее, чем по бокам.', 'At the top the gold patch is covered by white a little more than at the sides.'),
-  },
-  {
-    do: [valley({ line: across(c('bl'), 0.13), moving: tip('bl') })],
-    say: bi(
-      'Так же отогните кончик нижнего клапана. В белом шлеме появилось широкое золотое забрало.',
-      'Fold back the tip of the bottom flap in the same way. A wide gold visor now sits in the white helmet.',
-    ),
-    check: bi('Золотое забрало шире, чем выше, и стоит посередине шлема.', 'The gold visor is wider than it is tall and sits in the middle of the helmet.'),
-  },
-];
-
+/** The four corners folded behind: the helmet becomes round. */
 const round = (top: number, bottom: number) => [
   {
-    do: [mountain({ line: across(P.mid('top'), top), moving: P.mid('top'), layers: 'all' })],
-    say: bi('Отогните назад левый верхний угол шлема, чтобы он стал круглее.', 'Fold the top left corner of the helmet behind to make it rounder.'),
-    check: bi('Левый верхний угол срезан наискосок.', 'The top left corner is cut off at an angle.'),
+    do: [
+      mountain({ line: L.now([0.14, 0.82 - top], [0.14 + top, 0.82]), moving: P.now(0.15, 0.81), layers: 'all' }),
+      mountain({ line: L.now([0.86, 0.82 - top], [0.86 - top, 0.82]), moving: P.now(0.85, 0.81), layers: 'all' }),
+    ],
+    say: bi('Отогните назад оба верхних угла косыми сгибами, чтобы купол шлема стал круглым.', 'Fold both top corners behind with slanting folds, so that the dome of the helmet becomes round.'),
+    check: bi('Верхние углы срезаны одинаково, и белая рамка над забралом осталась целой.', 'The top corners are cut off equally, and the white frame above the visor is still whole.'),
   },
   {
-    do: [mountain({ line: across(P.mid('right'), top), moving: P.mid('right'), layers: 'all' })],
-    say: bi('Так же отогните назад правый верхний угол.', 'Fold the top right corner behind in the same way.'),
-    check: bi('Верх шлема срезан с обеих сторон одинаково.', 'The top of the helmet is cut off evenly on both sides.'),
-  },
-  {
-    do: [mountain({ line: across(P.mid('left'), bottom), moving: P.mid('left'), layers: 'all' })],
-    say: bi('Отогните назад левый нижний угол.', 'Fold the bottom left corner behind.'),
-    check: bi('Левый нижний угол срезан.', 'The bottom left corner is cut off.'),
-  },
-  {
-    do: [mountain({ line: across(P.mid('bottom'), bottom), moving: P.mid('bottom'), layers: 'all' })],
-    say: bi('Отогните назад правый нижний угол. Шлем космонавтки готов.', 'Fold the bottom right corner behind. The astronaut’s helmet is finished.'),
-    check: bi('Шлем скруглён со всех сторон, а золотое забрало осталось посередине.', 'The helmet is rounded on all sides, and the gold visor is still in the middle.'),
+    do: [
+      mountain({ line: L.now([0.14, 0.2 + bottom], [0.14 + bottom, 0.2]), moving: P.now(0.15, 0.21), layers: 'all' }),
+      mountain({ line: L.now([0.86, 0.2 + bottom], [0.86 - bottom, 0.2]), moving: P.now(0.85, 0.21), layers: 'all' }),
+    ],
+    say: bi('Так же отогните назад нижние углы, но меньше. Шлем космонавтки готов.', 'Fold the bottom corners behind in the same way, but less. The astronaut\'s helmet is finished.'),
+    check: bi(
+      'Шлем почти круглый и белый, а посередине, чуть выше центра, сияет широкое золотое забрало.',
+      'The helmet is almost round and white, and a wide gold visor shines across the middle, a little above the centre.',
+    ),
   },
 ];
 
@@ -121,8 +77,8 @@ export const lyraAstronaut: ModelDef = {
   id: 'origami.model.lyra-astronaut',
   title: bi('Космонавтка Лира', 'Lyra the Astronaut'),
   blurb: bi(
-    'Белый шлем космонавтки с широким золотым забралом, сложенный из двухцветного квадрата за четырнадцать шагов.',
-    'An astronaut’s white helmet with a wide gold visor, folded from a two-coloured square in fourteen steps.',
+    'Круглый белый шлем космонавтки с широким золотым забралом, сложенный из двухцветного квадрата за шесть шагов.',
+    'An astronaut’s round white helmet with a wide gold visor, folded from a two-coloured square in six steps.',
   ),
   origin: {
     kind: 'course',
@@ -130,8 +86,8 @@ export const lyraAstronaut: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Шлем сложен из «конвертика»: четыре угла сложены в центр белой стороной наружу, а потом кончики клапанов отогнуты обратно, и между ними открывается золотая изнанка. Боковые клапаны отогнуты сильнее верхнего и нижнего, поэтому забрало получается широким, как у скафандра. Углы отогнуты назад, чтобы шлем стал круглым. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
-    'The helmet starts from a blintz: the four corners go to the centre with the white side out, then the tips of the flaps are folded back, and the gold reverse side shows between them. The side flaps are folded back further than the top and bottom ones, so the visor comes out wide, as on a spacesuit. The corners are folded behind to round the helmet. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
+    'Все четыре края листа подогнуты к середине белой стороной наружу, и золотая сторона бумаги остаётся открытой только в середине, как забрало в белой рамке шлема. Боковые полосы уже верхней и нижней, поэтому забрало получается широким и низким, как у скафандра. Углы отогнуты назад, чтобы шлем стал круглым. Первая версия складывала забрало из кончиков «конвертика», и слепой зритель увидел в золотом кресте плитку орнамента, поэтому во втором проходе забрало сделано одним сплошным окном; результат проверен рендером настоящего движка. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
+    'All four edges of the sheet are folded in with the white side out, so the gold side of the paper stays open only in the middle, as a visor in the white frame of the helmet. The side strips are narrower than the top and bottom bands, so the visor comes out wide and low, as on a spacesuit. The corners are folded behind to round the helmet. The first version built the visor from the tips of a blintz, and a blind viewer saw an ornamental tile in the gold cross, so the second pass makes the visor one solid window; the result was checked on a render of the real engine. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
   ),
   catalog: {
     hidden: true,
@@ -145,39 +101,22 @@ export const lyraAstronaut: ModelDef = {
   paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.white', back: 'paper.gold', kinds: ['kami', 'foil'] },
   difficulty: 1,
   minutes: 10,
-  steps: [...blintz, ...visor, ...round(0.7, 0.8)],
+  steps: [...frame, ...round(0.18, 0.12)],
   final: { view: { yaw: 0, pitch: 15 } },
-  expect: { flat: { silhouette: /* sil:origami.model.lyra-astronaut */ [[0.1464, 0.6414], [0.3586, 0.8536], [0.6414, 0.8536], [0.8536, 0.6414], [0.8536, 0.2879], [0.7121, 0.1464], [0.2879, 0.1464], [0.1464, 0.2879]], tol: 0.01 } },
+  expect: { flat: { silhouette: /* sil:origami.model.lyra-astronaut */ [[0.26, 0.2], [0.74, 0.2], [0.86, 0.32], [0.86, 0.64], [0.68, 0.82], [0.32, 0.82], [0.14, 0.64], [0.14, 0.32]], tol: 0.01 } },
   alternatives: [
     {
       id: 'origami.model.lyra-astronaut.v2',
-      title: bi('Космонавтка Лира: шлем с бликами', 'Lyra the Astronaut: helmet with highlights'),
+      title: bi('Космонавтка Лира: круглый шлем', 'Lyra the Astronaut: round helmet'),
       difficulty: 2,
-      minutes: 15,
+      minutes: 8,
       note: bi(
-        'К тому же шлему добавлены два белых блика на забрале и более глубокое скругление: шестнадцать шагов.',
-        'The same helmet gains two white highlights on the visor and deeper rounding: sixteen steps.',
+        'Тот же шлем, у которого углы отогнуты глубже, до самых углов забрала, поэтому шлем выходит почти круглым. Здесь нужна точность: сгиб не должен задеть золотое окно.',
+        'The same helmet with its corners folded deeper, right up to the corners of the visor, so the helmet comes out almost round. This takes precision: the fold must not touch the gold window.',
       ),
-      steps: [
-        ...blintz,
-        ...visor,
-        {
-          do: [valley({ line: O2(tip('tl'), on(X, c('tl'), 0.3)), moving: tip('tl') })],
-          say: bi(
-            'Загните кончик левого клапана обратно к центру так, чтобы он лёг на край забрала белым уголком. Это блик на стекле.',
-            'Fold the tip of the left flap back towards the centre, so that it lands on the edge of the visor as a white corner. This is a highlight on the glass.',
-          ),
-          check: bi('На левом краю забрала лежит маленький белый уголок.', 'A small white corner lies on the left edge of the visor.'),
-        },
-        {
-          do: [valley({ line: O2(tip('br'), on(X, c('br'), 0.3)), moving: tip('br') })],
-          say: bi('Так же сделайте блик справа.', 'Make the highlight on the right in the same way.'),
-          check: bi('На забрале два одинаковых белых уголка, слева и справа.', 'The visor has two matching white corners, on the left and on the right.'),
-        },
-        ...round(0.6, 0.6),
-      ],
+      steps: [...frame, ...round(0.27, 0.2)],
       final: { view: { yaw: 0, pitch: 15 } },
-      expect: { flat: { silhouette: /* sil:origami.model.lyra-astronaut.v2 */ [[0.1464, 0.5707], [0.4293, 0.8536], [0.5707, 0.8536], [0.8536, 0.5707], [0.8536, 0.4293], [0.5707, 0.1464], [0.4293, 0.1464], [0.1464, 0.4293]], tol: 0.01 } },
+      expect: { flat: { silhouette: /* sil:origami.model.lyra-astronaut.v2 */ [[0.34, 0.2], [0.66, 0.2], [0.86, 0.4], [0.86, 0.55], [0.59, 0.82], [0.41, 0.82], [0.14, 0.55], [0.14, 0.4]], tol: 0.01 } },
     },
   ],
 };

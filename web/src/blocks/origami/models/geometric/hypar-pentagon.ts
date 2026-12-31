@@ -9,6 +9,7 @@ import type { ModelDef } from '../../../../engine/fold/types';
 import { cpModel } from '../tessellations/build';
 import { PAPER, polygonFrame } from '../tessellations/cp-lib';
 import { ringSteps } from './geo-lib';
+import { ringShaping } from './curve-pose';
 
 export const hyparPentagon: ModelDef = cpModel({
   slug: 'hypar-pentagon',
@@ -24,8 +25,8 @@ export const hyparPentagon: ModelDef = cpModel({
   segs: [],
   after: () => [
     {
-      do: [],
-      say: bi("Возьмите лист за два противоположных угла и сожмите все складки сразу, начиная от центра: кольца сложатся гармошкой, радиусы соберут их в узкий пучок. Отпустите пучок, и лист раскроется изогнутой поверхностью: края пойдут волной вверх и вниз.", "Hold the sheet by two opposite corners and squeeze all the creases at once, starting from the centre: the rings pleat up and the radii gather them into a narrow bundle. Let the bundle go, and the sheet opens into a curved surface whose edges rise and fall in a wave."),
+      do: ringShaping(polygonFrame(5, 90, 'pentagon'), 5, 90) as never[],
+      say: bi("Возьмите лист за два противоположных угла и сожмите все складки сразу, начиная от центра: кольца сложатся гармошкой, радиусы соберут их в узкий пучок. Отпустите пучок, и лист раскроется изогнутой поверхностью: края пойдут волной вверх и вниз. Тонкие линии от центра к серединам сторон на схеме показывают, где полосы между кольцами изгибаются; их не продавливают.", "Hold the sheet by two opposite corners and squeeze all the creases at once, starting from the centre: the rings pleat up and the radii gather them into a narrow bundle. Let the bundle go, and the sheet opens into a curved surface whose edges rise and fall in a wave. The thin lines from the centre to the middles of the edges on the diagram show where the strips between the rings bend; do not crease them."),
       check: bi("Лист больше не лежит плоско: кольца остались слегка сложенными, а поверхность изогнулась и держит форму сама.", "The sheet no longer lies flat: the rings stay slightly folded, and the surface is curved and keeps its shape by itself."),
     },
   ],

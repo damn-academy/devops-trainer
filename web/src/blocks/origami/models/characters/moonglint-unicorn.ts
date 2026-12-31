@@ -1,181 +1,156 @@
 import { bi } from '../../../../core/i18n';
-import type { ModelDef } from '../../../../engine/fold/types';
-import { valley, mountain, foldUnfold, rotate, turnOver, insideReverse, outsideReverse } from '../../../../engine/fold/ops';
-import { O1, O3 } from '../../../../engine/fold/axioms';
+import type { ModelDef, Step } from '../../../../engine/fold/types';
+import { crimp, insideReverse, mountain, rotate, turnOver, use, valley } from '../../../../engine/fold/ops';
+import { O2 } from '../../../../engine/fold/axioms';
 import { P, L } from '../../../../engine/fold/refs';
 
-// Moonglint: a white unicorn of our own.
-// Recognisable by the arched neck, the head held forward and the single horn on the forehead,
-// never by any cartoon or toy unicorn: no rainbow mane, no wings, no stars, no costume.
+// Moonglint: a white unicorn of our own, standing in profile.
+// Recognised by the horse body on two legs, the coloured neck like a mane and the single coloured
+// horn rising from the head; never by any cartoon or toy unicorn: no rainbow mane, no wings, no stars.
+// The bird base is narrowed, halved and turned on its side: one narrow flap becomes the front leg,
+// the other the neck, the wide end the hind leg, and a crimp at the top of the neck gives the head
+// with the horn.
 
-const c = P.corner;
-const diag = L.diag('a');
-/** A point on the bottom-left to top-right diagonal, t = 0 at the bottom left corner. */
-const D = (t: number) => P.on(diag, t);
-/** A point of the unfolded sheet: x from the left edge, y from the bottom edge, in sixty-fourths. */
-const G = (x: number, y: number) =>
-  P.on(L.through(P.frac('left', Math.round(y * 64), 64), P.frac('right', Math.round(y * 64), 64)), x);
+const N = L.now;
 
-const neckLine = O1(D(0.4), G(0.55, 0.37));
-const headLine = O1(D(0.16), G(0.25, 0.14));
-const hornLine = O1(D(0.075), G(0.12, 0.07));
-const tailLine = O1(D(0.86), G(0.95, 0.85));
-
-/** The narrow diamond folded in half: the body of every version. */
-const body = [
-  {
-    do: [foldUnfold({ line: diag, moving: c('br'), layers: 'all', as: 'valley' as const })],
-    say: bi(
-      'Положите квадрат розовой стороной вверх. Сложите его пополам по диагонали от левого нижнего угла к правому верхнему и разверните: эта складка станет спиной единорога.',
-      'Lay the square pink side up. Fold it in half along the diagonal from the bottom left corner to the top right corner and unfold: this crease becomes the unicorn\'s back.',
-    ),
-    check: bi(
-      'Через весь лист наискосок идёт одна складка, лист снова лежит плоско.',
-      'One crease runs across the sheet from corner to corner, and the sheet lies flat again.',
-    ),
-  },
-  {
-    do: [valley({ line: O3(L.edge('bottom'), diag), moving: c('br') })],
-    say: bi(
-      'Сложите нижний край к диагонали так, чтобы он лёг на складку по всей длине. Правый нижний угол уйдёт наверх.',
-      'Fold the bottom edge up to the diagonal so that it lies along the crease for its whole length. The bottom right corner moves up.',
-    ),
-    check: bi(
-      'Нижний край лежит на диагонали, а у левого нижнего угла получился острый кончик.',
-      'The bottom edge lies on the diagonal, and the bottom left corner has become a sharp point.',
-    ),
-  },
-  {
-    do: [valley({ line: O3(L.edge('left'), diag), moving: c('tl') })],
-    say: bi(
-      'Так же сложите левый край к диагонали. Получился воздушный змей, острый конец которого смотрит в левый нижний угол.',
-      'Fold the left edge to the diagonal in the same way. You now have a kite whose sharp end points to the bottom left corner.',
-    ),
-    check: bi(
-      'Оба края встретились на диагонали без зазора и без нахлёста.',
-      'The two edges meet on the diagonal with no gap and no overlap.',
-    ),
-  },
-  {
-    do: [valley({ line: O3(L.through(P.frac('right', 1, 2), c('tr')), diag), moving: P.frac('right', 1, 2) })],
-    say: bi(
-      'Теперь сузьте широкий конец змея. Сложите короткий правый край, который идёт к правому верхнему углу, так, чтобы он лёг на диагональ.',
-      'Now narrow the wide end of the kite. Fold the short right edge that runs to the top right corner so that it lies on the diagonal.',
-    ),
-    check: bi(
-      'Правая сторона широкого конца стала узкой, а её край лежит на диагонали.',
-      'The right side of the wide end has become narrow, and its edge lies on the diagonal.',
-    ),
-  },
-  {
-    do: [valley({ line: O3(L.through(P.frac('top', 1, 2), c('tr')), diag, 0), moving: P.frac('top', 1, 2) })],
-    say: bi(
-      'Так же сложите короткий верхний край к диагонали. Получился узкий ромб с двумя острыми концами.',
-      'Fold the short top edge to the diagonal in the same way. You now have a narrow diamond with two sharp ends.',
-    ),
-    check: bi(
-      'Ромб симметричен относительно диагонали, и оба его конца острые.',
-      'The diamond is symmetrical about the diagonal, and both of its ends are sharp.',
-    ),
-  },
-  {
-    do: [turnOver({ axis: 'vertical' })],
-    say: bi(
-      'Переверните ромб на другую сторону, чтобы клапаны оказались снизу.',
-      'Turn the diamond over so that the flaps are underneath.',
-    ),
-    check: bi(
-      'Сверху лежит гладкая белая сторона без клапанов.',
-      'The smooth white side with no flaps is on top.',
-    ),
-  },
-  {
-    do: [mountain({ line: diag, moving: G(0.6, 0.5), layers: 'all' as const })],
-    say: bi(
-      'Сложите ромб пополам вдоль диагонали складкой горой, то есть отогните одну половину назад под другую. Клапаны окажутся внутри.',
-      'Fold the diamond in half along the diagonal with a mountain fold, that is, fold one half back behind the other. The flaps end up inside.',
-    ),
-    check: bi(
-      'Получился узкий треугольник, у которого прямой сгиб с одной стороны, а снизу выступает тупой угол.',
-      'You have a narrow triangle with a straight fold on one side and a blunt corner sticking out on the other.',
-    ),
-  },
-  {
-    do: [rotate({ deg: -135 })],
-    say: bi(
-      'Поверните фигуру так, чтобы прямой сгиб лёг сверху горизонтально, а острый конец, который был в левом нижнем углу листа, смотрел влево. Сгиб станет спиной, тупой угол внизу — ногами, правый конец — хвостом.',
-      'Turn the shape so that the straight fold lies horizontally at the top and the sharp end that was in the bottom left corner of the sheet points left. The fold becomes the back, the blunt corner underneath becomes the legs, and the right end becomes the tail.',
-    ),
-    check: bi(
-      'Сгиб лежит сверху, оба острых конца смотрят в стороны, а тупой угол — вниз.',
-      'The fold lies at the top, both sharp ends point sideways, and the blunt corner points down.',
-    ),
-  },
+/** The bird base with its lower flaps narrowed on both sides, as for the heron. */
+const narrowed: Step[] = [
+    use('origami.base.bird'),
+    {
+      do: [
+        valley({ line: O2(P.on(L.through(P.mid('top'), P.center()), Math.SQRT2 - 1), P.on(L.through(P.corner('tr'), P.center()), Math.sqrt(2 - Math.SQRT2))), moving: P.on(L.through(P.on(L.through(P.corner('tr'), P.on(L.through(P.mid('top'), P.center()), Math.SQRT2 - 1)), 0.6), P.on(L.through(P.corner('tr'), P.center()), 0.3)), 0.2) }),
+        valley({ line: O2(P.on(L.through(P.mid('left'), P.center()), Math.SQRT2 - 1), P.on(L.through(P.corner('bl'), P.center()), Math.sqrt(2 - Math.SQRT2))), moving: P.on(L.through(P.on(L.through(P.corner('bl'), P.on(L.through(P.mid('left'), P.center()), Math.SQRT2 - 1)), 0.6), P.on(L.through(P.corner('bl'), P.center()), 0.3)), 0.2) }),
+      ],
+      say: bi("Сложите нижние края двух передних слоёв к средней линии: сначала правый край, затем левый.", "Fold the lower edges of the two front layers to the centre line, first the right edge, then the left."),
+      check: bi("Нижняя половина модели спереди стала вдвое уже, а верхний ромб остался прежним.", "The lower half is now half as wide at the front, and the upper diamond has not changed."),
+      mistakes: [
+        {
+          do: [valley({ line: O2(P.on(L.through(P.mid('top'), P.center()), Math.SQRT2 - 1), P.on(L.through(P.corner('tr'), P.center()), Math.sqrt(2 - Math.SQRT2))), moving: P.on(L.through(P.mid('top'), P.center()), Math.SQRT2 - 1), layers: 'all' })],
+          why: bi("Вместе с передним слоем сложились и задние, и сзади края уже не сложить отдельно. Разверните и захватите только два передних слоя.", "The back layers have been folded together with the front one, so the back edges can no longer be folded on their own. Unfold and take only the two front layers."),
+        },
+      ],
+    },
+    {
+      do: [
+        turnOver({ axis: 'vertical' }),
+      ],
+      say: bi("Переверните модель.", "Turn the model over."),
+    },
+    {
+      do: [
+        valley({ line: O2(P.on(L.through(P.mid('right'), P.center()), Math.SQRT2 - 1), P.on(L.through(P.corner('tr'), P.center()), Math.sqrt(2 - Math.SQRT2))), moving: P.on(L.through(P.on(L.through(P.corner('tr'), P.on(L.through(P.mid('right'), P.center()), Math.SQRT2 - 1)), 0.6), P.on(L.through(P.corner('tr'), P.center()), 0.3)), 0.2) }),
+        valley({ line: O2(P.on(L.through(P.mid('bottom'), P.center()), Math.SQRT2 - 1), P.on(L.through(P.corner('bl'), P.center()), Math.sqrt(2 - Math.SQRT2))), moving: P.on(L.through(P.on(L.through(P.corner('bl'), P.on(L.through(P.mid('bottom'), P.center()), Math.SQRT2 - 1)), 0.6), P.on(L.through(P.corner('bl'), P.center()), 0.3)), 0.2) }),
+      ],
+      say: bi("Сложите так же нижние края слоёв этой стороны к средней линии.", "Fold the lower edges of the layers on this side to the centre line in the same way."),
+      check: bi("Нижняя половина стала узкой с обеих сторон, а модель похожа на воздушного змея с ромбом наверху.", "The lower half is narrow on both sides, and the model looks like a kite with a diamond on top."),
+    },
+    {
+      do: [
+        turnOver({ axis: 'vertical' }),
+      ],
+      say: bi("Переверните модель обратно.", "Turn the model back over."),
+    },
 ];
 
-const neckStep = {
-  do: [outsideReverse({ line: neckLine, moving: c('bl') })],
+const halve: Step = {
+  do: [mountain({ line: N([0.25, -1], [0.25, 2]), moving: P.now(0.3, 0.5), layers: 'all' })],
   say: bi(
-    'Поднимите шею наружным обратным сгибом. Наметьте линию от точки на спине чуть левее середины наискосок вниз и вправо, раскройте левый конец и выверните его наверх так, чтобы слои обхватили туловище снаружи.',
-    'Raise the neck with an outside reverse fold. Mark a line from a point on the back just left of the middle running down and to the right, open the left end and turn it up so that its layers wrap around the outside of the body.',
+    'Сложите модель пополам вдоль вертикальной средней линии складкой горой: правую половину отогните назад за левую.',
+    'Fold the model in half along the vertical centre line with a mountain fold: fold the right half back behind the left one.',
   ),
   check: bi(
-    'Шея поднимается над передним краем туловища и немного наклонена вперёд.',
-    'The neck rises above the front of the body and leans slightly forwards.',
+    'Получился узкий треугольник: прямой сгиб справа, широкий угол слева, узкие клапаны внизу.',
+    'You have a narrow triangle: the straight fold on the right, the wide corner on the left and the narrow flaps at the bottom.',
   ),
 };
 
-const headStep = {
-  do: [outsideReverse({ line: headLine, moving: c('bl') })],
+const lieDown: Step = {
+  do: [rotate({ deg: 90 })],
   say: bi(
-    'Сделайте голову ещё одним наружным обратным сгибом. На шестой части длины шеи от кончика раскройте слои и выверните кончик вперёд так, чтобы голова смотрела влево и немного вниз.',
-    'Make the head with another outside reverse fold. A sixth of the neck\'s length from the tip, open the layers and turn the tip forwards so that the head points left and slightly down.',
+    'Поверните модель на четверть оборота против часовой стрелки, чтобы сгиб лёг сверху горизонтально. Сгиб станет спиной единорога, широкий конец слева — задней ногой, узкие клапаны справа — шеей и передней ногой.',
+    'Turn the model a quarter turn anticlockwise so that the fold lies horizontally at the top. The fold becomes the unicorn\'s back, the wide end on the left becomes the hind leg, and the narrow flaps on the right become the neck and the front leg.',
   ),
   check: bi(
-    'Голова вытянута вперёд, а слои головы охватывают шею снаружи.',
-    'The head reaches forwards, and its layers wrap around the outside of the neck.',
+    'Спина лежит сверху ровно, оба узких клапана смотрят вправо.',
+    'The back lies straight at the top, and both narrow flaps point to the right.',
   ),
 };
 
-const hornStep = {
-  do: [outsideReverse({ line: hornLine, moving: c('bl') })],
+const frontLeg: Step = {
+  do: [insideReverse({ line: N([0.3, 0.5], [0.42, 0.38]), moving: P.corner('tr') })],
   say: bi(
-    'Выверните рог. У самого кончика головы раскройте слои и поднимите острый кончик наружным обратным сгибом вверх: он встанет над лбом единорога.',
-    'Turn out the horn. At the very tip of the head, open the layers and raise the sharp tip upwards with an outside reverse fold: it stands up above the unicorn\'s forehead.',
+    'Опустите передний узкий клапан вниз внутренним обратным сгибом: раскройте его слои, вдавите кончик между ними по косой линии чуть правее середины спины и снова сожмите. Клапан встанет почти вертикально и станет передней ногой.',
+    'Lower the front narrow flap with an inside reverse fold: open its layers, push the tip in between them along a slanted line just right of the middle of the back and press them together again. The flap stands almost upright and becomes the front leg.',
   ),
   check: bi(
-    'Над передним краем головы торчит вверх тонкий острый рог.',
-    'A thin sharp horn sticks up above the front of the head.',
+    'Передняя нога смотрит прямо вниз, а второй узкий клапан по-прежнему лежит вправо.',
+    'The front leg points straight down, and the second narrow flap still lies to the right.',
   ),
 };
 
-const tailStep = {
-  do: [insideReverse({ line: tailLine, moving: c('tr') })],
+const neck: Step = {
+  do: [insideReverse({ line: N([0.33, 0.5], [0.19, 0.38]), moving: P.corner('bl') })],
   say: bi(
-    'Опустите хвост внутренним обратным сгибом. Недалеко от правого кончика вдавите его внутрь между слоями так, чтобы кончик повис вниз.',
-    'Lower the tail with an inside reverse fold. Not far from the right tip, push it in between the layers so that the tip hangs down.',
+    'Поднимите второй узкий клапан вверх тоже внутренним обратным сгибом, по линии, которая идёт от спины над передней ногой вниз и влево. Клапан встанет почти вертикально над передней ногой: это шея, и внутри неё открылась цветная сторона, похожая на гриву.',
+    'Raise the second narrow flap with an inside reverse fold too, along a line that runs from the back above the front leg down and to the left. The flap stands almost upright above the front leg: this is the neck, and the coloured side inside it shows like a mane.',
   ),
   check: bi(
-    'Кончик хвоста опущен вниз и спрятан между слоями у основания, единорог готов.',
-    'The tip of the tail hangs down and is tucked between the layers at its base, and the unicorn is finished.',
+    'Шея поднимается над передней ногой и немного наклонена вперёд, складка у её основания одинакова спереди и сзади.',
+    'The neck rises above the front leg and leans slightly forwards, and the crease at its base is the same at the front and at the back.',
+  ),
+  mistakes: [
+    {
+      do: [valley({ line: N([0.33, 0.5], [0.19, 0.38]), moving: P.corner('bl'), layers: 'all' })],
+      why: bi(
+        'Клапан поднят простым сгибом вместе со всеми слоями: шея легла поверх туловища, а цветная грива осталась спрятанной внутри. Разверните сгиб, раскройте слои клапана и вдавите его внутрь, между половинками туловища.',
+        'The flap was raised with a plain fold through all the layers: the neck lies on top of the body, and the coloured mane stays hidden inside. Undo the fold, open the layers of the flap and push it inwards, between the halves of the body.',
+      ),
+    },
+  ],
+};
+
+const hindLeg: Step = {
+  do: [valley({ line: N([-0.05, 0.47], [-0.15, 0.33]), moving: P.corner('br'), layers: 'all' })],
+  say: bi(
+    'Сложите широкий левый конец вниз и вперёд через все слои по косой линии, которая идёт от спины вниз и влево. Конец ляжет наискосок под туловище и станет задней ногой.',
+    'Fold the wide left end down and forwards through all the layers along a slanted line that runs from the back down and to the left. The end lies slanting under the body and becomes the hind leg.',
+  ),
+  check: bi(
+    'Задняя нога опирается рядом с передней на ту же линию земли, а спина стала короче.',
+    'The hind leg stands on the same ground line as the front leg, and the back is shorter.',
   ),
 };
 
-/** The neck without the reverse-direction mistake: after the marking crease both directions give the same flat state. */
-const neckStepMarked = { do: neckStep.do, say: neckStep.say, check: neckStep.check };
-
-const crease = (line: typeof neckLine, moving: ReturnType<typeof c>, ru: string, en: string, checkRu: string, checkEn: string) => ({
-  do: [foldUnfold({ line, moving, layers: 'all' as const, as: 'valley' as const })],
-  say: bi(ru, en),
-  check: bi(checkRu, checkEn),
+const headAndHorn = (a: number, b: number): Step => ({
+  do: [crimp({ moving: P.corner('bl'), lineA: N([0.2, a], [0.42, a + 0.08]), lineB: N([0.2, b], [0.42, b + 0.08]) })],
+  say: bi(
+    'Сложите голову ступенькой у верха шеи: две обратные складки подряд через все слои, по двум параллельным косым линиям. Между ними получится белая голова, вытянутая вперёд и вниз, а кончик шеи над ней снова поднимется вверх цветным рогом.',
+    'Crimp the head near the top of the neck: two reverse folds in a row through all the layers, along two parallel slanted lines. Between them you get a white head reaching forwards and down, and the tip of the neck above it rises up again as a coloured horn.',
+  ),
+  check: bi(
+    'Белая голова смотрит вперёд и вниз, а над её концом торчит острый цветной рог.',
+    'The white head points forwards and down, and a sharp coloured horn sticks up above its end.',
+  ),
 });
+
+const kneeStep: Step = {
+  do: [insideReverse({ line: N([0.25, 0.31], [0.45, 0.23]), moving: P.corner('tr') })],
+  say: bi(
+    'Согните переднюю ногу в колене внутренним обратным сгибом: на середине ноги вдавите её нижнюю часть между слоями так, чтобы копыто поднялось вперёд. Единорог встанет на дыбы.',
+    'Bend the front leg at the knee with an inside reverse fold: halfway down the leg, push its lower part in between the layers so that the hoof rises forwards. The unicorn rears up.',
+  ),
+  check: bi(
+    'Передняя нога согнута в колене, копыто поднято вперёд над землёй.',
+    'The front leg is bent at the knee, and the hoof is raised forwards above the ground.',
+  ),
+};
 
 export const moonglintUnicorn: ModelDef = {
   id: 'origami.model.moonglint-unicorn',
   title: bi('Лунный Блик: единорог', 'Moonglint: unicorn'),
   blurb: bi(
-    'Белый единорог с выгнутой шеей, головой, вытянутой вперёд, и острым рогом, сложенный из квадрата за двенадцать шагов.',
-    'A white unicorn with an arched neck, a head reaching forwards and a sharp horn, folded from a square in twelve steps.',
+    'Белый единорог в профиль: стоит на двух ногах, у него цветная шея, похожая на гриву, белая голова и острый цветной рог. Складывается из базовой формы «птица».',
+    'A white unicorn in profile: it stands on two legs and has a coloured neck like a mane, a white head and a sharp coloured horn. It folds from the bird base.',
   ),
   origin: {
     kind: 'course',
@@ -186,8 +161,8 @@ export const moonglintUnicorn: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Туловище — узкий ромб, сложенный пополам вдоль диагонали. Шею, голову и рог дают три наружных обратных сгиба подряд на одном и том же конце: каждый следующий сгиб меньше предыдущего и поворачивает кончик в новую сторону. Хвост опускает внутренний обратный сгиб на другом конце. Узнаваемость держится на одном рогу над головой: без него фигура читалась бы как лошадь. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
-    'The body is a narrow diamond folded in half along the diagonal. Three outside reverse folds in a row on the same end give the neck, the head and the horn: each fold is smaller than the one before and turns the tip in a new direction. An inside reverse fold at the other end lowers the tail. The character is recognised by the single horn above the head: without it the figure would read as a horse. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
+    'Модель переделана во втором проходе: прежний единорог из узкого ромба читался как сидящая собака или лама, потому что у него не было ног. Теперь базовую форму «птица» сужают, как для цапли, складывают пополам и кладут на бок: один узкий клапан опускается передней ногой, второй поднимается шеей, а широкий конец складывается задней ногой. Шея после внутреннего обратного сгиба показывает цветную сторону бумаги, поэтому выглядит гривой. Ступенька у верха шеи даёт белую голову, а кончик над ней снова становится цветным и торчит рогом. Положение каждой складки подобрано на движке курса и проверено тестом складываемости. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
+    'The model was redesigned in the second pass: the earlier unicorn from a narrow diamond read as a sitting dog or a llama, because it had no legs. Now the bird base is narrowed as for the heron, folded in half and laid on its side: one narrow flap goes down as the front leg, the other rises as the neck, and the wide end folds into the hind leg. After its inside reverse fold the neck shows the coloured side of the paper, so it looks like a mane. A crimp at the top of the neck gives the white head, and the tip above it turns coloured again and sticks up as the horn. Every fold was placed on the course engine and checked by the fold test. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
   ),
   catalog: {
     hidden: true,
@@ -195,53 +170,37 @@ export const moonglintUnicorn: ModelDef = {
     tags: ['unicorn', 'horse', 'fairy-tale', 'profile', 'gallery:moonglint-unicorn'],
     occasions: ['children', 'party', 'new-year'],
     sheets: 1,
-    bases: [],
-    techniques: ['origami.valley', 'origami.mountain', 'origami.turn-over', 'origami.inside-reverse', 'origami.outside-reverse'],
+    bases: ['origami.base.bird'],
+    techniques: ['origami.valley', 'origami.mountain', 'origami.turn-over', 'origami.rotate', 'origami.inside-reverse', 'origami.crimp', 'origami.colour-change'],
   },
-  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.white', back: 'paper.pink', kinds: ['kami'] },
-  difficulty: 2,
-  minutes: 12,
-  steps: [...body, neckStep, headStep, hornStep, tailStep],
+  paper: { shape: 'square', sizeCm: [15, 25], front: 'paper.white', back: 'paper.violet', kinds: ['kami'] },
+  difficulty: 3,
+  minutes: 20,
+  steps: [...narrowed, halve, lieDown, frontLeg, neck, hindLeg, headAndHorn(0.58, 0.68)],
   alternatives: [
     {
       id: 'origami.model.moonglint-unicorn.v2',
-      title: bi('Лунный Блик: единорог по разметке', 'Moonglint: unicorn from marked creases'),
+      title: bi('Лунный Блик: единорог на дыбах', 'Moonglint: rearing unicorn'),
       blurb: bi(
-        'Тот же единорог, но шея и хвост сначала размечаются складками, поэтому большие обратные сгибы встают точно на свои места.',
-        'The same unicorn, but the neck and the tail are first marked with creases, so the large reverse folds land exactly where they belong.',
+        'Тот же единорог, но передняя нога согнута в колене, и он встаёт на дыбы.',
+        'The same unicorn, but the front leg is bent at the knee, and it rears up.',
       ),
       note: bi(
-        'Версия посложнее: каждый большой обратный сгиб сначала намечается складкой через все слои, и ученик учится переводить разметку в обратный сгиб.',
-        'A harder version: every large reverse fold is first marked with a crease through all the layers, and the learner practises turning a marked crease into a reverse fold.',
+        'Версия на один шаг длиннее: в конце переднюю ногу сгибают в колене ещё одним внутренним обратным сгибом.',
+        'A version one step longer: at the end the front leg is bent at the knee with one more inside reverse fold.',
       ),
-      difficulty: 2,
-      minutes: 18,
-      steps: [
-        ...body,
-        crease(neckLine, c('bl'),
-          'Наметьте шею. Сложите левый конец вверх по линии от точки на спине чуть левее середины наискосок вниз и вправо, продавите сгиб через все слои и разверните.',
-          'Mark the neck. Fold the left end up along a line from a point on the back just left of the middle running down and to the right, crease through all the layers and unfold.',
-          'На туловище видна косая складка, и фигура снова лежит, как до этого шага.',
-          'A slanted crease shows on the body, and the shape lies as it did before this step.'),
-        neckStepMarked,
-        headStep,
-        hornStep,
-        crease(tailLine, c('tr'),
-          'Наметьте хвост. Недалеко от правого кончика сложите его вниз через все слои, продавите и разверните.',
-          'Mark the tail. Not far from the right tip, fold it down through all the layers, crease and unfold.',
-          'У правого кончика появилась короткая складка поперёк.',
-          'A short crease runs across the right end near its tip.'),
-        tailStep,
-      ],
-      final: { view: { yaw: 0, pitch: 15 } },
+      difficulty: 3,
+      minutes: 22,
+      steps: [...narrowed, halve, lieDown, frontLeg, neck, hindLeg, headAndHorn(0.58, 0.68), kneeStep],
+      final: { view: { yaw: 0, pitch: 10 } },
       expect: {
-        flat: { silhouette: /* sil:origami.model.moonglint-unicorn.v2 */ [[0.349, 0.8098], [0.3949, 0.9054], [0.3898, 0.8137], [0.4687, 0.8211], [0.5629, 0.7014], [0.5755, 0.5], [1.0091, 0.5], [1.06, 0.4391], [0.9738, 0.3052], [0.993, 0.4113], [0.5523, 0.2288], [0.3586, 0.5], [0.4406, 0.7391], [0.3866, 0.7557]], tol: 0.01 },
+        flat: { silhouette: /* sil:origami.model.moonglint-unicorn.v2 */ [[-0.0545, 0.4636], [-0.1145, 0.3797], [0.0306, 0.2152], [-0.0111, 0.3368], [0.0072, 0.3293], [0.3364, 0.3947], [0.3364, 0.2755], [0.3655, 0.2638], [0.4455, 0.3901], [0.3762, 0.3172], [0.3938, 0.4062], [0.3364, 0.4636], [0.2876, 0.4636], [0.3043, 0.5718], [0.3616, 0.5388], [0.3925, 0.55], [0.4123, 0.6776], [0.3722, 0.5678], [0.3119, 0.6207], [0.2553, 0.6001], [0.2055, 0.4636]], tol: 0.01 },
       },
     },
   ],
-  final: { view: { yaw: 0, pitch: 15 } },
+  final: { view: { yaw: 0, pitch: 10 } },
   expect: {
-    flat: { silhouette: /* sil:origami.model.moonglint-unicorn */ [[0.349, 0.8098], [0.3949, 0.9054], [0.3898, 0.8137], [0.4687, 0.8211], [0.5629, 0.7014], [0.5755, 0.5], [1.0091, 0.5], [1.06, 0.4391], [0.9738, 0.3052], [0.993, 0.4113], [0.5523, 0.2288], [0.3586, 0.5], [0.4406, 0.7391], [0.3866, 0.7557]], tol: 0.01 },
+    flat: { silhouette: /* sil:origami.model.moonglint-unicorn */ [[-0.0545, 0.4636], [-0.1145, 0.3797], [0.0306, 0.2152], [-0.0111, 0.3368], [0.0072, 0.3293], [0.3364, 0.3947], [0.3364, 0.1172], [0.3938, 0.4062], [0.3364, 0.4636], [0.2876, 0.4636], [0.3043, 0.5718], [0.3616, 0.5388], [0.3925, 0.55], [0.4123, 0.6776], [0.3722, 0.5678], [0.3119, 0.6207], [0.2553, 0.6001], [0.2055, 0.4636]], tol: 0.01 },
   },
 };
 
@@ -251,8 +210,8 @@ export const moonglintUnicornGallery = {
   name: bi('Лунный Блик', 'Moonglint'),
   archetype: bi('белый сказочный единорог', 'a white fairy-tale unicorn'),
   recognisedBy: bi(
-    'Лунного Блика узнают по выгнутой шее, голове, вытянутой вперёд, и одному острому рогу над лбом.',
-    'Moonglint is recognised by the arched neck, the head reaching forwards and the single sharp horn above the forehead.',
+    'Лунного Блика узнают по лошадиному туловищу на ногах, цветной шее, похожей на гриву, и одному острому цветному рогу над головой.',
+    'Moonglint is recognised by the horse body on its legs, the coloured neck like a mane and the single sharp coloured horn above the head.',
   ),
   rightsCheck: bi(
     'Единорог не повторяет ни одного персонажа мультфильмов и игрушек: у него нет радужной гривы, крыльев, звёзд и фирменных значков, а имя придумано для курса.',

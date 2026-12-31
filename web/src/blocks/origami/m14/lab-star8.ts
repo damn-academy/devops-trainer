@@ -12,8 +12,8 @@ export const labStar8: Lesson = {
   block: 'origami',
   title: bi('Практика: база с восемью лучами', 'Practice: an eight-ray base'),
   summary: bi(
-    'Восемь одинаковых клапанов из одной точки — база осьминога, паука без туловища или восьмиконечной звезды. Вы упаковываете восемь кругов, находите масштаб и складываете базу курса из бумаги.',
-    'Eight equal flaps from one point make the base of an octopus, a spider without a body or an eight-pointed star. You pack eight circles, find the scale and fold the course’s base from paper.',
+    'Восемь одинаковых клапанов из одной точки — база осьминога, паука без туловища или восьмиконечной звезды. Вы упаковываете восемь кругов, находите масштаб и складываете из бумаги восьмиконечную звезду, у которой клапанами служат только четыре луча.',
+    'Eight equal flaps from one point make the base of an octopus, a spider without a body or an eight-pointed star. You pack eight circles, find the scale and fold an eight-pointed star in which only four rays are flaps.',
   ),
   introduces: [],
   uses: ['origami.tree', 'origami.circle-packing', 'origami.scale-of-base', 'origami.active-path', 'origami.molecule'],
@@ -23,8 +23,8 @@ export const labStar8: Lesson = {
   sections: [
     text(
       'intro',
-      'Четыре угла квадрата дают четыре клапана длиной в половину стороны, и для журавля этого хватает. Если клапанов нужно восемь, углов на всех не хватит: четыре клапана встанут на края, и масштаб упадёт. Насколько упадёт и где встанут новые кончики, вы найдёте сами, а потом сложите базу, которую курс спроектировал для восьми лучей.',
-      'The four corners of the square give four flaps half a side long, and for a crane that is enough. If eight flaps are needed, there are not enough corners for all: four flaps will go onto edges, and the scale will drop. You will find out how far it drops and where exactly the new tips go, and then fold the base the course designed for eight rays.',
+      'Четыре угла квадрата дают четыре клапана длиной в половину стороны, и для журавля этого хватает. Если клапанов нужно восемь, углов на всех не хватит: четыре клапана встанут на края, и масштаб упадёт. Насколько упадёт и где встанут новые кончики, вы найдёте сами, а потом сложите звезду, которая получает восемь лучей всего из четырёх клапанов.',
+      'The four corners of the square give four flaps half a side long, and for a crane that is enough. If eight flaps are needed, there are not enough corners for all: four flaps will go onto edges, and the scale will drop. You will find out how far it drops and where exactly the new tips go, and then fold a star that gets eight rays from only four flaps.',
       'hook',
     ),
     ...design(
@@ -58,16 +58,16 @@ export const labStar8: Lesson = {
     ),
     text(
       'fold-intro',
-      'Теперь сложите базу курса из квадрата со стороной от 20\u00a0см. Сверяйтесь с эталоном после каждого шага; особенно внимательно проверьте шаг, где все восемь клапанов собираются вокруг одной оси.',
-      'Now fold the course’s base from a square with a side of 20\u00a0cm or more. Compare with the reference after every step; check most carefully the step where all eight flaps gather around one axis.',
+      'Восемь лучей обходятся дешевле, если не требовать, чтобы каждый луч был клапаном. Сложите звезду из базовой формы «блинчик»: четыре её луча дают отогнутые клапаны, а ещё четыре луча дают углы квадрата, которые не стоят ни одного клапана. Сравните, сколько бумаги уходит на луч-клапан здесь и в базе, которую вы только что упаковали.',
+      'Eight rays cost less if not every ray has to be a flap. Fold a star from the blintz base: four of its rays come from flaps folded back out, and four more come from the corners of the square, which cost no flap at all. Compare how much paper a flap ray takes here and in the base you have just packed.',
       'practice',
     ),
     player('fold', 'origami.model.design-star8'),
     selfcheck('check', 'origami.model.design-star8'),
     note(
       'summary',
-      'Восемь одинаковых клапанов уже не помещаются в углы: четыре кончика уходят на края или внутрь листа, и масштаб падает с 0,5 у журавля до 0,25–0,26. Каждый лишний клапан стоит бумаги, и метод кругов показывает, во что обходится каждый.',
-      'Eight equal flaps no longer fit into the corners: four tips go onto edges or into the sheet, and the scale drops from the crane’s 0.5 to 0.25–0.26. Every extra flap costs paper, and the circle method shows how much.',
+      'Восемь одинаковых клапанов уже не помещаются в углы: четыре кончика уходят на края или внутрь листа, и масштаб падает с 0,5 у журавля до 0,25–0,26. Каждый лишний клапан стоит бумаги, и метод кругов показывает, во что обходится каждый. Звезда из «блинчика» показывает обходной путь: луч, которому не нужно быть отдельным клапаном, можно взять из угла сложенной фигуры.',
+      'Eight equal flaps no longer fit into the corners: four tips go onto edges or into the sheet, and the scale drops from the crane’s 0.5 to 0.25–0.26. Every extra flap costs paper, and the circle method shows how much. The blintz star shows the way around it: a ray that does not have to be a separate flap can come from a corner of the folded shape.',
     ),
   ],
 };

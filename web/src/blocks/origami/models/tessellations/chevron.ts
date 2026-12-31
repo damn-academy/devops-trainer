@@ -48,6 +48,7 @@ export const chevron: ModelDef = cpModel({
   frame: squareFrame(),
   precrease: (book) => squareGridSteps(book, 2, 'vertical'),
   segs: SEGS,
+  final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.5 }], view: { yaw: 30, pitch: 30 } },
   edges: { say: bi("Сложите и разверните зигзаги: каждый идёт от отметки на левом краю к отметке на средней складке, которая выше на половину полосы, и обратно вниз к правому краю. Зигзаги через один складывайте горой и долиной, как показывают линии.", "Fold and unfold the zigzags: each runs from a mark on the left edge up to a mark on the middle crease half a strip higher, and back down to the right edge. Fold every other zigzag as a mountain and the rest as valleys, as the lines show."), check: bi("На листе семь одинаковых зигзагов, их уголки лежат на средней складке и смотрят вверх.", "The sheet has seven equal zigzags whose points lie on the middle crease and point upwards.") },
   collapse: {
     say: bi("Сожмите лист снизу вверх по зигзагам, одновременно перегибая среднюю складку то горой, то долиной: на каждом зигзаге она меняет направление. Лист сложится в узкую ломаную полосу.", "Squeeze the sheet from the bottom up along the zigzags, bending the middle crease alternately as a mountain and a valley: it changes direction at every zigzag. The sheet folds into a narrow bent strip."),
