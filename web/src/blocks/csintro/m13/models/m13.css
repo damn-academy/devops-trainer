@@ -2,6 +2,7 @@
 .m13-w { display: flex; flex-direction: column; gap: 10px; font: 14px var(--font-ui); }
 .m13-knobs { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: flex-end; }
 .m13-knob { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--ink-2); min-width: 0; max-width: 100%; }
+.m13-knob[hidden] { display: none; }
 .m13-knob select, .m13-knob input { font: inherit; color: var(--ink); max-width: 100%; }
 .m13-knob input[type="number"] { width: 6em; }
 .m13-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -30,6 +31,12 @@
 .m13-cell.is-take { font-weight: 700; }
 .m13-cell.is-src { background: var(--c-ok-bg); outline: 2px solid var(--c-ok); outline-offset: -2px; }
 .m13-cell.is-sel { background: var(--c-warn-bg); outline: 2px solid var(--c-warn); outline-offset: -2px; }
+@media (max-width: 480px) {
+  .m13-table { font-size: 11px; }
+  .m13-table th { padding: 2px 3px; white-space: normal; }
+  .m13-table thead th:first-child { max-width: 64px; }
+  .m13-cell { width: 27px; height: 28px; }
+}
 .m13-small-table td { padding: 3px 8px; text-align: left; font-family: var(--font-ui); }
 .m13-small-table th { text-align: left; }
 

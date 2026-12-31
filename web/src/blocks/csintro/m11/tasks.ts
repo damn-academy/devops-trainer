@@ -188,7 +188,7 @@ export const LAB_DESK: CsTask = {
     { kind: 'property', id: 'stack', fn: 'returns_desk', ref: DESK_REF, gen: DESK_GEN, count: 100, edge: [[[]], [['take']], [['R1', 'R2', 'take', 'take']]] },
     { kind: 'property', id: 'queue', fn: 'order_line', ref: DESK_REF, gen: DESK_GEN, count: 100, edge: [[[]], [['take']], [['R1', 'R2', 'take', 'take']]] },
   ],
-  goals: [{ id: 'desk', label: bi('Цель 1: стопка возвратов и очередь заказов ведут себя по правилам на случайных последовательностях событий', 'Goal 1: the returns pile and the order queue follow the rules on random sequences of events'), check: { when: 'code.tasks[id=csintro-m11-lab-desk].tests[id=stack].pass == true && code.tasks[id=csintro-m11-lab-desk].tests[id=queue].pass == true' } }],
+  goals: [{ id: 'desk', label: bi('Цель 1: стопка возвратов и очередь заказов ведут себя по правилам на случайных последовательностях событий', 'Goal 1: the returns pile and the order queue follow the rules on random sequences of events'), check: { when: 'code.tasks[id=csintro-m11-lab-desk].tests[id=stack].pass = true && code.tasks[id=csintro-m11-lab-desk].tests[id=queue].pass = true' } }],
   pass: [DESK_REF + DESK_DEMO],
   fail: [DESK_REF.replace('done.append(pile.pop())', 'done.append(pile.pop(0))'), DESK_REF.replace('done.append(line.popleft())', 'done.append(line.pop())')],
 };
@@ -205,7 +205,7 @@ export const LAB_TABLE: CsTask = {
   starter: 'def my_hash(key, size):\n    h = 0\n    for ch in key:\n        h = (h * 31 + ord(ch)) % size\n    return h\n\n\ndef make_table():\n    ...\n\n\ndef put(table, key, value):\n    ...\n\n\ndef get(table, key):\n    ...\n\n\ndef remove(table, key):\n    ...\n' + LAB_TABLE_DEMO,
   tests: [{ kind: 'layer:csintro.ds.table', id: 'table', count: 80, remove: true, probes: { n: 10000, max: 3 } } satisfies TableTest, noDict],
   layers: DS,
-  goals: [{ id: 'table', label: bi('Цель 2: хеш-таблица верно кладёт, находит и удаляет, а поиск на 10 000 ключах в среднем сравнивает не больше трёх ключей', 'Goal 2: the hash table puts, finds and removes correctly, and a lookup on 10,000 keys compares at most three keys on average'), check: { when: 'code.tasks[id=csintro-m11-lab-table].tests[id=table].pass == true && code.tasks[id=csintro-m11-lab-table].tests[id=own].pass == true' } }],
+  goals: [{ id: 'table', label: bi('Цель 2: хеш-таблица верно кладёт, находит и удаляет, а поиск на 10 000 ключах в среднем сравнивает не больше трёх ключей', 'Goal 2: the hash table puts, finds and removes correctly, and a lookup on 10,000 keys compares at most three keys on average'), check: { when: 'code.tasks[id=csintro-m11-lab-table].tests[id=table].pass = true && code.tasks[id=csintro-m11-lab-table].tests[id=own].pass = true' } }],
   pass: [LAB_TABLE_PASS + LAB_TABLE_DEMO],
   fail: [
     LAB_TABLE_PASS.replace('    if table[1] > len(table[0]):\n        grow(table)\n', ''),
@@ -221,7 +221,7 @@ export const LAB_TREE: CsTask = {
     'Каталогу нужен список артикулов по возрастанию, который обновляется при каждом новом товаре. Напишите `insert(node, key)` и `inorder(node)` для двоичного дерева поиска, как в уроке 11.4: узел — словарь с ключами `"key"`, `"left"` и `"right"`, повторный ключ не добавляется. Функция `tree_sort` вставляет ключи и обходит дерево; проверка сравнит её ответ с упорядоченным списком различных ключей на случайных наборах.',
     'The catalogue needs the list of article codes in ascending order, updated with every new product. Write `insert(node, key)` and `inorder(node)` for a binary search tree, as in lesson 11.4: a node is a dictionary with the keys `"key"`, `"left"` and `"right"`, and a repeated key is not added. The function `tree_sort` inserts the keys and walks the tree; the check compares its answer with the sorted list of distinct keys on random sets.'),
   starter: 'def insert(node, key):\n    ...\n\n\ndef inorder(node):\n    ...\n' + TREE_SORT,
-  goals: [{ id: 'tree', label: bi('Цель 3: двоичное дерево поиска выдаёт ключи по порядку', 'Goal 3: the binary search tree gives the keys in order'), check: { when: 'code.tasks[id=csintro-m11-lab-tree].tests[id=random].pass == true && code.tasks[id=csintro-m11-lab-tree].tests[id=example].pass == true' } }],
+  goals: [{ id: 'tree', label: bi('Цель 3: двоичное дерево поиска выдаёт ключи по порядку', 'Goal 3: the binary search tree gives the keys in order'), check: { when: 'code.tasks[id=csintro-m11-lab-tree].tests[id=random].pass = true && code.tasks[id=csintro-m11-lab-tree].tests[id=example].pass = true' } }],
 };
 
 // ── exam ──

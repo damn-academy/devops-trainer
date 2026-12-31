@@ -200,7 +200,7 @@ export const LAB_BFS: CsTask = {
     { kind: 'values', id: 'example', fn: 'bfs_path', compare: { checker: PATH_CHECK }, cases: [{ args: [{ A: ['B', 'E'], B: ['A', 'D'], C: ['E', 'D'], D: ['B', 'C'], E: ['A', 'C'] }, 'A', 'D'], expect: ['A', 'B', 'D'] }] },
     { kind: 'property', id: 'graphs', fn: 'bfs_path', ref: BFS_REF, gen: `${GEN_GRAPH}\ndef gen(rng, i):\n    g, names = _graph(rng, 6, 14, 0.3)\n    return [g, names[0], names[-1]]\n`, count: 40, compare: { checker: PATH_CHECK } },
   ],
-  goals: [{ id: 'bfs', label: bi('Цель 1: поиск в ширину находит путь с наименьшим числом перегонов на 40 случайных графах', 'Goal 1: breadth-first search finds the path with the fewest stretches on 40 random graphs'), check: { when: 'code.tasks[id=csintro-m12-lab-bfs].tests[id=graphs].pass == true && code.tasks[id=csintro-m12-lab-bfs].tests[id=example].pass == true' } }],
+  goals: [{ id: 'bfs', label: bi('Цель 1: поиск в ширину находит путь с наименьшим числом перегонов на 40 случайных графах', 'Goal 1: breadth-first search finds the path with the fewest stretches on 40 random graphs'), check: { when: 'code.tasks[id=csintro-m12-lab-bfs].tests[id=graphs].pass = true && code.tasks[id=csintro-m12-lab-bfs].tests[id=example].pass = true' } }],
 };
 
 export const LAB_DIJKSTRA: CsTask = {
@@ -214,7 +214,7 @@ export const LAB_DIJKSTRA: CsTask = {
   tests: [
     { kind: 'property', id: 'graphs', fn: 'dijkstra', ref: DIJKSTRA_REF, gen: `${GEN_WGRAPH}\ndef gen(rng, i):\n    g, names = _wgraph(rng, 5, 14, 0.3)\n    return [g, names[0]]\n`, count: 20 },
   ],
-  goals: [{ id: 'dijkstra', label: bi('Цель 2: алгоритм Дейкстры даёт те же кратчайшие времена, что эталон, на 20 случайных взвешенных графах', 'Goal 2: Dijkstra’s algorithm gives the same shortest times as the reference on 20 random weighted graphs'), check: { when: 'code.tasks[id=csintro-m12-lab-dijkstra].tests[id=graphs].pass == true' } }],
+  goals: [{ id: 'dijkstra', label: bi('Цель 2: алгоритм Дейкстры даёт те же кратчайшие времена, что эталон, на 20 случайных взвешенных графах', 'Goal 2: Dijkstra’s algorithm gives the same shortest times as the reference on 20 random weighted graphs'), check: { when: 'code.tasks[id=csintro-m12-lab-dijkstra].tests[id=graphs].pass = true' } }],
 };
 
 const SPLIT_REF = 'def splits(graph, a, b):\n    seen = {a}\n    stack = [a]\n    while stack:\n        v = stack.pop()\n        for u in graph[v]:\n            if (v == a and u == b) or (v == b and u == a):\n                continue\n            if u not in seen:\n                seen.add(u)\n                stack.append(u)\n    return b not in seen\n';
@@ -230,7 +230,7 @@ export const LAB_SPLIT: CsTask = {
     { kind: 'values', id: 'example', fn: 'splits', cases: [{ args: [{ A: ['B'], B: ['A', 'C'], C: ['B'] }, 'A', 'B'], expect: true }, { args: [{ A: ['B', 'C'], B: ['A', 'C'], C: ['A', 'B'] }, 'A', 'B'], expect: false }] },
     { kind: 'property', id: 'graphs', fn: 'splits', ref: SPLIT_REF, gen: `${GEN_GRAPH}\ndef gen(rng, i):\n    g, names = _graph(rng, 3, 12, 0.25)\n    edges = [(v, u) for v in g for u in g[v] if v < u]\n    if not edges:\n        g["A"].append("B")\n        g["B"].append("A")\n        edges = [("A", "B")]\n    a, b = rng.choice(edges)\n    return [g, a, b]\n`, count: 60 },
   ],
-  goals: [{ id: 'split', label: bi('Цель 3: программа верно отвечает, распадётся ли сеть, если закрыть перегон', 'Goal 3: the program answers correctly whether the network splits if a stretch is closed'), check: { when: 'code.tasks[id=csintro-m12-lab-split].tests[id=graphs].pass == true && code.tasks[id=csintro-m12-lab-split].tests[id=example].pass == true' } }],
+  goals: [{ id: 'split', label: bi('Цель 3: программа верно отвечает, распадётся ли сеть, если закрыть перегон', 'Goal 3: the program answers correctly whether the network splits if a stretch is closed'), check: { when: 'code.tasks[id=csintro-m12-lab-split].tests[id=graphs].pass = true && code.tasks[id=csintro-m12-lab-split].tests[id=example].pass = true' } }],
   pass: [SPLIT_REF + STOPS + '\nprint(splits(tram, "Theatre", "Park"), splits(tram, "Hall", "Museum"))\n'],
   fail: [
     'def splits(graph, a, b):\n    return len(graph[a]) == 1\n',
@@ -248,7 +248,7 @@ export const LAB_PICKER: CsTask = {
   tests: [
     { kind: 'property', id: 'grids', fn: 'grid_steps', ref: GRID_BFS_REF, gen: GRID_GEN, count: 60 },
   ],
-  goals: [{ id: 'picker', label: bi('Цель 4: программа находит кратчайший путь сборщика на случайных планах склада', 'Goal 4: the program finds the picker’s shortest path on random warehouse plans'), check: { when: 'code.tasks[id=csintro-m12-lab-picker].tests[id=grids].pass == true' } }],
+  goals: [{ id: 'picker', label: bi('Цель 4: программа находит кратчайший путь сборщика на случайных планах склада', 'Goal 4: the program finds the picker’s shortest path on random warehouse plans'), check: { when: 'code.tasks[id=csintro-m12-lab-picker].tests[id=grids].pass = true' } }],
   pass: [GRID_BFS_REF + WAREHOUSE + '\nprint(grid_steps(warehouse, [0, 0], [5, 9]))\n', ASTAR_REF.replace('def astar', 'def grid_steps')],
   fail: [
     'def grid_steps(rows, start, goal):\n    return abs(start[0] - goal[0]) + abs(start[1] - goal[1])\n',

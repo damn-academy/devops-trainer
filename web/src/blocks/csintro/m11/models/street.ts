@@ -161,7 +161,7 @@ export const streetScene: Scene<StreetState> = {
     const listG = el('list', streetScene, '');
     listG.append(text(14, v.narrow ? ly - 22 : ly + 26, t(bi('Связный список', 'Linked list')), 'dx-big'));
     const lotX = (lot: number) => lx0 + lot * lw;
-    for (let lot = 0; lot < 12; lot++) listG.append(text(lotX(lot) + lw / 2, ly + 62, String(LIST_BASE + lot), 'dx-mono dx-small dx-muted', 0, 'middle'));
+    for (let lot = 0; lot < 12; lot++) listG.append(text(lotX(lot) + lw / 2, ly + 58, String(LIST_BASE + lot), 'dx-mono dx-small dx-muted', 0, 'middle'));
     for (const nd of s.nodes) {
       const x = lotX(nd.lot);
       const cls = nd.v === 'X' ? 'box-ok' : s.listHi.includes(nd.lot) ? 'box-warn' : 'box';
@@ -171,7 +171,7 @@ export const streetScene: Scene<StreetState> = {
       if (nd.next !== null) {
         const a = x + lw / 2, b = lotX(nd.next) + lw / 2;
         const up = Math.min(60, 14 + Math.abs(b - a) / 6);
-        listG.append(path(`M${a} ${ly + 48} Q${(a + b) / 2} ${ly + 48 + up} ${b} ${ly + 50}`, s.listHi.includes(nd.lot) && s.phase === 'list' ? 'beam' : 'wire-thin'));
+        listG.append(path(`M${a} ${ly + 66} Q${(a + b) / 2} ${ly + 66 + up} ${b} ${ly + 68}`, s.listHi.includes(nd.lot) && s.phase === 'list' ? 'beam' : 'wire-thin'));
       }
     }
     listG.append(line([lotX(s.head) + lw / 2, ly - 6], [lotX(s.head) + lw / 2, ly + 8], 'wire'));

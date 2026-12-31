@@ -9,7 +9,7 @@
 // them (or their buttons): each click gives the next colour; clashes turn
 // red at once. «Пусть ищет программа» runs a search that tries colours
 // district by district and backs up on a clash, and reports how many tries
-// it needed and how many colourings exist in all (3^12 = 531 441).
+// it needed and how many colourings exist in all (3¹² = 531 441).
 //
 // The reduction model turns the colouring of a four-district map into a
 // formula: a variable "A=к" is true when district A is red; for every
@@ -102,8 +102,8 @@ function mountColouring(el: HTMLElement, p: ColouringProps, ctx: WidgetCtx): Mou
     const r = findColouring(g, 3);
     col = r.colours ?? col;
     checked = true;
-    status.textContent = t(fmt(bi('Программа красила районы по порядку и отступала на шаг назад при конфликте. Ей понадобилось попыток: {n}. Всего способов раскрасить {m} районов в три цвета 3^{m} = {all}; проверить любой из них можно за {b} взглядов на границы.', 'The program coloured the districts in order and stepped back on a clash. It needed {n} tries. In all there are 3^{m} = {all} ways to colour {m} districts in three colours; any of them can be checked in {b} looks at the borders.'),
-      { n: r.tried, m: g.regions.length, all: (3 ** g.regions.length).toLocaleString(lang() === 'ru' ? 'ru-RU' : 'en-GB'), b: g.borders.length }));
+    status.textContent = t(fmt(bi('Программа красила районы по порядку и отступала на шаг назад при конфликте. Ей понадобилось попыток: {n}. Всего способов раскрасить {m} районов в три цвета 3{e} = {all}; проверить любой из них можно за {b} взглядов на границы.', 'The program coloured the districts in order and stepped back on a clash. It needed {n} tries. In all there are 3{e} = {all} ways to colour {m} districts in three colours; any of them can be checked in {b} looks at the borders.'),
+      { n: r.tried, m: g.regions.length, e: String(g.regions.length).replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(d)]), all: (3 ** g.regions.length).toLocaleString(lang() === 'ru' ? 'ru-RU' : 'en-GB'), b: g.borders.length }));
     draw();
   }
 

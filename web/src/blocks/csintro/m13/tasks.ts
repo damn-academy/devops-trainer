@@ -183,7 +183,7 @@ export const LAB_BRUTE: CsTask = {
     { kind: 'values', id: 'example', fn: 'best_tour', compare: { checker: TOUR_CHECK }, cases: [{ args: [[[0, 0], [10, 10], [10, 0], [0, 10]]], expect: [0, 2, 1, 3] }] },
     { kind: 'property', id: 'eight', fn: 'best_tour', ref: BEST_REF, gen: POINTS_GEN(8, 8) + '    return [pts]\n', count: 10, compare: { checker: TOUR_CHECK } },
   ],
-  goals: [{ id: 'brute', label: bi('Цель 1: перебор находит кратчайший маршрут на наборах из 8 адресов', 'Goal 1: brute force finds the shortest route on sets of 8 addresses'), check: { when: 'code.tasks[id=csintro-m13-lab-brute].tests[id=eight].pass == true && code.tasks[id=csintro-m13-lab-brute].tests[id=example].pass == true' } }],
+  goals: [{ id: 'brute', label: bi('Цель 1: перебор находит кратчайший маршрут на наборах из 8 адресов', 'Goal 1: brute force finds the shortest route on sets of 8 addresses'), check: { when: 'code.tasks[id=csintro-m13-lab-brute].tests[id=eight].pass = true && code.tasks[id=csintro-m13-lab-brute].tests[id=example].pass = true' } }],
   pass: [BEST_REF + '\n\nprint(best_tour([[0, 0], [5, 9], [9, 1], [4, 4], [1, 8]]))\n'],
   fail: [
     NN_REF.replace('def nearest_neighbour', 'def best_tour'),
@@ -210,7 +210,7 @@ export const LAB_ROUTE: CsTask = {
   starter: 'import math\n\n\ndef route(points):\n    ...\n',
   tests: [{ kind: 'layer:csintro.tour.route', id: 'friday', instances: ROUTE_REFS, n: 200, ratio: 1.25, seconds: 2 } satisfies RouteTest],
   layers: TOUR,
-  goals: [{ id: 'route', label: bi('Цель 2: маршрут на 200 адресов не длиннее 1,25 эталона и строится не дольше 2 секунд', 'Goal 2: the route for 200 addresses is at most 1.25 times the reference and is built in at most 2 seconds'), check: { when: 'code.tasks[id=csintro-m13-lab-route].tests[id=friday].pass == true' } }],
+  goals: [{ id: 'route', label: bi('Цель 2: маршрут на 200 адресов не длиннее 1,25 эталона и строится не дольше 2 секунд', 'Goal 2: the route for 200 addresses is at most 1.25 times the reference and is built in at most 2 seconds'), check: { when: 'code.tasks[id=csintro-m13-lab-route].tests[id=friday].pass = true' } }],
   pass: [ROUTE_PASS],
   fail: [ROUTE_NN_ONLY, 'def route(points):\n    return list(range(len(points)))\n'],
 };
@@ -224,7 +224,7 @@ export const LAB_KNAP: CsTask = {
     'Before leaving, the van is loaded with the most valuable parcels it can carry. Write `knapsack(items, capacity)` as in lesson 13.2: the goods are pairs `[weight, value]`, each is taken at most once, and the function returns the largest total value. The check compares the answers with a reference on 20 random sets.'),
   starter: 'def knapsack(items, capacity):\n    ...\n',
   tests: [{ kind: 'property', id: 'sets', fn: 'knapsack', ref: KNAP_REF, gen: KNAP_GEN, count: 20 }],
-  goals: [{ id: 'knapsack', label: bi('Цель 3: рюкзак динамическим программированием совпадает с эталоном на 20 случайных наборах', 'Goal 3: the knapsack by dynamic programming matches the reference on 20 random sets'), check: { when: 'code.tasks[id=csintro-m13-lab-knapsack].tests[id=sets].pass == true' } }],
+  goals: [{ id: 'knapsack', label: bi('Цель 3: рюкзак динамическим программированием совпадает с эталоном на 20 случайных наборах', 'Goal 3: the knapsack by dynamic programming matches the reference on 20 random sets'), check: { when: 'code.tasks[id=csintro-m13-lab-knapsack].tests[id=sets].pass = true' } }],
   pass: [KNAP_REF],
   fail: KNAP_FAIL,
 };

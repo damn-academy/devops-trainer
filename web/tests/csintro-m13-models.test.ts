@@ -34,6 +34,8 @@ describe('csintro m13 models', () => {
     const b = bruteForce(COURIER_START);
     expect(b.tried).toBe(routeCount(COURIER_START.length));
     const nn = nearestNeighbour(COURIER_START);
+    expect(crossings(COURIER_START, nn).length).toBeGreaterThan(0);
+    expect(tourLength(COURIER_START, nn)).toBeGreaterThan(b.length * 1.1);
     const opt = twoOpt(COURIER_START, nn);
     expect(tourLength(COURIER_START, opt)).toBeLessThanOrEqual(tourLength(COURIER_START, nn) + 1e-9);
     expect(b.length).toBeLessThanOrEqual(tourLength(COURIER_START, opt) + 1e-9);

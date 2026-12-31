@@ -225,7 +225,8 @@ function mountGraph(el: HTMLElement, p: GraphSearchProps, ctx: WidgetCtx | null,
   function step() {
     if (mine) {
       if (mineK < mine.log.length) mineK++;
-      status.textContent = mineK < mine.log.length ? t(fmt(bi('Ваша функция читает соседей вершины {v}.', 'Your function reads the neighbours of vertex {v}.'), { v: nameOf(graph(), mine.log[mineK - 1]) })) : t(fmt(T.mineDone, { n: new Set(mine.log).size, r: JSON.stringify(mine.result) }));
+      status.textContent = mineK < mine.log.length ? t(fmt(bi('Ваша функция читает соседей вершины {v}.', 'Your function reads the neighbours of vertex {v}.'), { v: nameOf(graph(), mine.log[mineK - 1]) })) : t(fmt(T.mineDone, { n: new Set(mine.log).size, r: Array.isArray(mine.result) ? mine.result.map((x) => (typeof x === 'string' ? nameOf(graph(), x) : String(x))).join(' → ') : mine.result && typeof mine.result === 'object' ? Object.entries(mine.result as Record<string, unknown>).map(([k, v]) => `${nameOf(graph(), k)} ${String(v)}`).join(', ') : JSON.stringify(mine.result) }));
+      if (mineK >= mine.log.length) pause();
       draw();
       return;
     }

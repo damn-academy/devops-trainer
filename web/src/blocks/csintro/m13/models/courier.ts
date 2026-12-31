@@ -18,7 +18,7 @@ import type { Mounted, WidgetCtx, WidgetReg } from '../../../../core/types';
 import { applyTwoOpt, bruteForce, crossings, nearestNeighbour, routeCount, tourLength, twoOptMove, type Pt } from './core';
 import './m13.css';
 
-export const COURIER_START: Pt[] = [[50, 34], [14, 12], [30, 52], [72, 10], [88, 40], [64, 56], [22, 30], [44, 8], [80, 22]];
+export const COURIER_START: Pt[] = [[50, 34], [85, 22], [51, 56], [94, 53], [89, 39], [9, 35], [37, 47], [12, 16], [20, 29]];
 const MAX = 13;
 const W = 100, H = 64;
 
