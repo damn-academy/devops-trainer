@@ -7,7 +7,7 @@ import { bestMotion, checkExpect, polySegs, silhouette } from '../src/engine/fol
 import { collisions, convexOverlap, flatPose, reverseSide, rigidPose } from '../src/engine/fold/collide';
 import { area, clipLineToConvex, lineAngle, lineThrough, reflect, side } from '../src/engine/fold/geom';
 import { applyOp } from '../src/engine/fold/ops/apply';
-import { collapse, cut, foldUnfold, insideReverse, mountain, outsideReverse, petal, rabbitEar, rotate, squash, tag, turnOver, unfold, use, valley, weave } from '../src/engine/fold/ops';
+import { collapse, crimp, cut, foldUnfold, insideReverse, mountain, outsideReverse, petal, rabbitEar, rotate, squash, tag, turnOver, unfold, use, valley, weave } from '../src/engine/fold/ops';
 import { statesEqual } from '../src/engine/fold/check/state-equal';
 import { bird } from '../src/blocks/origami/models/bases/bird';
 import { frog } from '../src/blocks/origami/models/bases/frog';
@@ -436,8 +436,12 @@ describe('fold kernel: bird base legs and kite ends', () => {
   it('a valley of the back layers of a leg, under its front layers, cannot turn without passing through them', () => {
     const s0 = birdBase();
     const r = applyOp(s0, narrowRight(false), s0.step);
+    // The moved layers end between other layers, so the engine animates the fold with the solver (R-NYF-5) ...
+    expect(r.plan.anim.kind).toBe('solver');
+    // ... because a rigid turn would pass through the front layers.
+    const rigid = { ...r.plan.anim, kind: 'rigid' as const };
     const free = (hinges: 'common' | 'layers') => {
-      for (let t = 1; t < 16; t++) if (collisions(rigidPose(r.state, r.plan.anim, t / 16, undefined, hinges), undefined, 1).length) return false;
+      for (let t = 1; t < 16; t++) if (collisions(rigidPose(r.state, rigid, t / 16, undefined, hinges), undefined, 1).length) return false;
       return true;
     };
     expect(free('common') || free('layers')).toBe(false);
@@ -1004,5 +1008,59 @@ describe('house roof: one layer swings about a hinge while the corner of both la
     // The left corner reversed inside: front, front corner, back corner, back.
     expect(stackAt(s, [0.1, 0.3])).toEqual(['0.10,0.70', '0.05,0.65', '0.05,0.35', '0.10,0.30']);
     expect(checkExpect(s, house.expect!).failures).toEqual([]);
+  });
+});
+
+describe('fold kernel: two-layer tips (R-NYF-6)', () => {
+  const half = valley({ line: L.diag('a'), moving: P.corner('tl') });
+  const tipLine = O1(P.paper(0.75, 0), P.paper(1, 0.25));
+  const sidesAt = (s: FlatState, p: Vec2) => facesAt(s, paperToFolded(s, p)).map((f) => (s.up[f] ? 'F' : 'B')).join('');
+
+  it('an outside reverse named by a paper point turns both layers of a doubled tip inside out', () => {
+    const byPaper = run([half, outsideReverse({ line: tipLine, moving: P.corner('br') })]);
+    const byPlace = run([half, outsideReverse({ line: tipLine, moving: P.now(0.97, 0.03) })]);
+    // Four layers at the tip: the two turned tip layers wrap the two layers of the flap, so the
+    // inner colour shows on both faces (the berry or the nose).
+    expect(sidesAt(byPaper, [0.97, 0.02])).toBe('FBFB');
+    expect(sidesAt(byPaper, [0.97, 0.02])).toBe(sidesAt(byPlace, [0.97, 0.02]));
+  });
+
+  it('an inside reverse named by a paper point turns both layers in between', () => {
+    const s = run([half, insideReverse({ line: tipLine, moving: P.corner('br') })]);
+    expect(sidesAt(s, [0.97, 0.02])).toBe('BFBF');
+  });
+
+  it('a crimp across a strip folded in half steps both layers symmetrically', () => {
+    const strip = valley({ line: O2(P.corner('bl'), P.corner('tl')), moving: P.corner('tl') });
+    const s = run([strip, crimp({ moving: P.corner('br'), lineA: O1(P.paper(0.6, 0), P.paper(0.65, 0.5)), lineB: O1(P.paper(0.7, 0), P.paper(0.8, 0.5)) })]);
+    const q = paperToFolded(s, [0.65, 0.1]);
+    const st = facesAt(s, q).map((f) => s.up[f]);
+    expect(st).toHaveLength(6);
+    // The lower half is the mirror image of the upper half: same layers in reverse order, sides flipped.
+    expect(st.slice(3)).toEqual(st.slice(0, 3).reverse().map((u) => !u));
+  });
+});
+
+describe('fold kernel: tucks and bevels (R-NYF-5, R-NYF-4)', () => {
+  it('a mountain fold of the top layer behind itself is a tuck and is animated by the solver', () => {
+    const half = run([valley({ line: O2(P.corner('bl'), P.corner('tl')), moving: P.corner('tl') })]);
+    const r = applyOp(half, mountain({ line: O1(P.paper(0.7, 0), P.paper(1, 0.3)), moving: P.corner('br'), layers: { top: 1 } }), half.step);
+    expect(r.plan.anim.kind).toBe('solver');
+    // The tucked corner of the top layer (paper corner tr) lies between the two layers.
+    const q = paperToFolded(r.state, [0.97, 0.97]);
+    const at = facesAt(r.state, q);
+    expect(at).toHaveLength(3);
+    expect(reverseSide(r.state, r.plan.anim.moving!)).toBe('inside');
+  });
+
+  it('two bevels meet at one point of the edge, and the second folds the first one where it crosses it', () => {
+    const b1 = mountain({ line: O1(P.paper(0, 0.4), P.paper(0.3, 0)), moving: P.corner('bl') });
+    const s1 = run([b1]);
+    const r = applyOp(s1, mountain({ line: O1(P.paper(0, 0.4), P.paper(0.5, 0.15)), moving: P.paper(0.02, 0.3) }), s1.step);
+    // Only the sheet below the second line and the part of the first bevel there move.
+    expect(r.plan.anim.moving).toHaveLength(2);
+    const out = silhouette(r.state).loops[0];
+    expect(out.some((p) => Math.hypot(p[0], p[1] - 0.4) < 1e-6)).toBe(true);
+    expect(outlineArea(r.state)).toBeGreaterThan(0.75);
   });
 });
