@@ -15,6 +15,7 @@ import { chosenLevel, conceptLink, emptyState, infoTip, setDescription, setTitle
 import { examsOfBlock } from './exam-page';
 import { lessonComplete, lessonStatus, placementDisposition, remainingShare } from './status';
 import { mountLab } from './terminal-section';
+import { mountPlacementWidget } from './placement-widget';
 import { crumbProfession } from './common';
 import { PRODUCTS, productById } from '../core/products';
 
@@ -210,6 +211,8 @@ export function placementPage(id: string): Page {
             },
           }),
         );
+      } else if (p.kind === 'widget') {
+        mounts.push(mountPlacementWidget(host, p, claimed, () => (results.get(p.id)!.pass = true)));
       } else {
         mounts.push(
           mountLab(host, {
@@ -249,7 +252,7 @@ export function placementPage(id: string): Page {
       h(
         'ul.placement-results',
         {},
-        ...results.map((r) => h('li', { class: r.pass ? 'ok' : 'err' }, h('span.st-icon', { 'aria-hidden': 'true' }, r.pass ? '✓' : '⨯'), r.task.kind === 'quiz' ? t(r.task.item.prompt) : t(r.task.task.prompt))),
+        ...results.map((r) => h('li', { class: r.pass ? 'ok' : 'err' }, h('span.st-icon', { 'aria-hidden': 'true' }, r.pass ? '✓' : '⨯'), r.task.kind === 'quiz' ? t(r.task.item.prompt) : r.task.kind === 'widget' ? t(r.task.prompt) : t(r.task.task.prompt))),
       ),
       passed
         ? h('a.btn.primary', { href: href({ name: 'block', id: b.id }) }, t(UI.continue), icon('next'))

@@ -167,8 +167,8 @@ export const LAB_MERGE: CsTask = {
   tests: [sorts('correct', 'merge_sort', true, 500, 60), compares('compares', 'merge_sort', 4096, 'random', 49152), noBuiltin()],
   layers: COST,
   goals: [
-    { id: 'correct', label: bi('Цель 1: сортировка верна на 500 случайных списках с повторами и пустом списке и устойчива', 'Goal 1: the sort is correct on 500 random lists with repeats and on the empty list, and it is stable'), check: { when: 'code.tasks[id=csintro-m10-lab-merge].tests[id=correct].pass == true' } },
-    { id: 'compares', label: bi('Цель 2: на 4096 заказах не больше n·log₂ n = 49 152 сравнений', 'Goal 2: at most n·log₂ n = 49,152 comparisons on 4096 orders'), check: { when: 'code.tasks[id=csintro-m10-lab-merge].tests[id=compares].pass == true' } },
+    { id: 'correct', label: bi('Цель 1: сортировка верна на 500 случайных списках с повторами и пустом списке и устойчива', 'Goal 1: the sort is correct on 500 random lists with repeats and on the empty list, and it is stable'), check: { when: 'code.tasks[id=csintro-m10-lab-merge].tests[id=correct].pass = true' } },
+    { id: 'compares', label: bi('Цель 2: на 4096 заказах не больше n·log₂ n = 49 152 сравнений', 'Goal 2: at most n·log₂ n = 49,152 comparisons on 4096 orders'), check: { when: 'code.tasks[id=csintro-m10-lab-merge].tests[id=compares].pass = true' } },
   ],
   pass: [`${STABLE_MERGE}\n\nprint(merge_sort([30, 10, 20, 10]))\n`],
   fail: [
@@ -187,7 +187,7 @@ export const LAB_QUICK: CsTask = {
   starter: 'def quick_sort(orders):\n    ...\n\n\nprint(quick_sort([30, 10, 20, 10]))\n',
   tests: [sorts('correct', 'quick_sort'), compares('sorted', 'quick_sort', 2000, 'sorted', 59999), noBuiltin()],
   layers: COST,
-  goals: [{ id: 'sorted', label: bi('Цель 3: на 2000 упорядоченных заказах меньше 60 000 сравнений', 'Goal 3: fewer than 60,000 comparisons on 2000 sorted orders'), check: { when: 'code.tasks[id=csintro-m10-lab-quick].tests[id=sorted].pass == true' } }],
+  goals: [{ id: 'sorted', label: bi('Цель 3: на 2000 упорядоченных заказах меньше 60 000 сравнений', 'Goal 3: fewer than 60,000 comparisons on 2000 sorted orders'), check: { when: 'code.tasks[id=csintro-m10-lab-quick].tests[id=sorted].pass = true' } }],
   pass: [QUICK_REF.replace(/xs/g, 'orders').replace(/quick_sort\(orders\)/g, 'quick_sort(orders)')],
   fail: [QUICK_FIRST.replace(/xs/g, 'orders')],
 };

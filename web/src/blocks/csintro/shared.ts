@@ -12,11 +12,15 @@
 //   item whose reference output comes from running the program), `quiz`.
 // - Exams: `examTask` turns a CsTask into an exam task judged on the facts of
 //   its editor in the exam widget `code.exam`; `examTab` builds that widget.
+// - Placement: `placeCode` turns a CsTask into a practical placement task
+//   solved in its own editor; `placeWidget` does the same for any engine
+//   widget (`tm`, `lambda`) whose props carry a task. Put the CsTask into the
+//   module's _TASKS as well, so the course test runs its solutions.
 // - Living models: `scene` registers a scene of the deep kit as a csintro
 //   explainer.
 
 import { bi, type Bi } from '../../core/i18n';
-import type { ExamTask, Exam, ExplainerReg, Level, QuizItem, QuizOption, Section, TextSection } from '../../core/types';
+import type { ConceptId, ExamTask, Exam, ExplainerReg, Level, PlacementTask, QuizItem, QuizOption, Section, TextSection } from '../../core/types';
 import type { CodeExamProps } from '../../engine/code/exam-widget';
 import type { CodeTask, TestSpec } from '../../engine/code/types';
 import type { CodeGoal, CodeWidgetProps } from '../../engine/code/widget';
@@ -147,6 +151,27 @@ export function examTab(tasks: CsTask[]): NonNullable<Exam['inTab']> {
       bi('Встроенная справка Python открывается прямо в редакторе: `help(abs)` печатает описание функции `abs`.', 'Python’s built-in help opens right in the editor: `help(abs)` prints the description of the function `abs`.'),
     ],
   };
+}
+
+// ── placement ──
+
+export interface PlaceOpts {
+  id?: string;
+  level: Level;
+  key: boolean;
+  concepts: ConceptId[];
+  variant?: number;
+}
+
+/** A practical placement task in any engine widget; it counts when the widget completes (all its goals pass). */
+export function placeWidget(id: string, widget: string, props: unknown, prompt: Bi, o: Omit<PlaceOpts, 'id'>): PlacementTask {
+  return { id, kind: 'widget', widget, props, prompt, level: o.level, key: o.key, concepts: o.concepts, ...(o.variant !== undefined ? { variant: o.variant } : {}) };
+}
+
+/** A code task of the placement check, solved in its own editor without the tracer and judged by its hidden tests. */
+export function placeCode(t: CsTask, o: PlaceOpts): PlacementTask {
+  if (!t.tests) throw new Error(`placement task ${t.id} has no tests`);
+  return placeWidget(o.id ?? t.id, 'code', editorProps(t, false), t.prompt, o);
 }
 
 // ── living models ──

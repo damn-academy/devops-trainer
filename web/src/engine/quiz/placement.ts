@@ -128,7 +128,7 @@ export function lintPlacement(tasks: readonly PlacementTask[], opts: { career?: 
       if (!set.length) continue;
       if (set.length < 5 || set.length > 10) out.push(`${level} v${v}: ${set.length} tasks, expected 5–10`);
       if (opts.career) continue;
-      const practical = set.filter((t) => t.kind === 'task');
+      const practical = set.filter((t) => t.kind === 'task' || t.kind === 'widget');
       if (practical.length * 2 < set.length) out.push(`${level} v${v}: fewer than half of the tasks are practical`);
       if (practical.filter((t) => t.key).length < 2) out.push(`${level} v${v}: fewer than two key practical tasks`);
     }

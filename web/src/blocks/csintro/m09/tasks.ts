@@ -190,8 +190,8 @@ export const LAB_RECONCILE: CsTask = {
   ],
   layers: COST,
   goals: [
-    { id: 'same', label: bi('Цель 1: новая сверка даёт тот же результат, что и эталон, на скрытых тестах', 'Goal 1: the new reconciliation gives the same result as the reference on hidden tests'), check: { when: "code.tasks[id=csintro-m09-lab-reconcile].tests[id=same].pass == true" } },
-    { id: 'linear', label: bi('Цель 2: на 1000, 2000, 4000 и 8000 товарах операции растут при удвоении не больше чем в 2,3 раза', 'Goal 2: on 1000, 2000, 4000 and 8000 items the operations grow at most 2.3 times per doubling'), check: { when: "code.tasks[id=csintro-m09-lab-reconcile].tests[id=linear].pass == true" } },
+    { id: 'same', label: bi('Цель 1: новая сверка даёт тот же результат, что и эталон, на скрытых тестах', 'Goal 1: the new reconciliation gives the same result as the reference on hidden tests'), check: { when: "code.tasks[id=csintro-m09-lab-reconcile].tests[id=same].pass = true" } },
+    { id: 'linear', label: bi('Цель 2: на 1000, 2000, 4000 и 8000 товарах операции растут при удвоении не больше чем в 2,3 раза', 'Goal 2: on 1000, 2000, 4000 and 8000 items the operations grow at most 2.3 times per doubling'), check: { when: "code.tasks[id=csintro-m09-lab-reconcile].tests[id=linear].pass = true" } },
   ],
   pass: [
     `${RECONCILE_REF}\nprint(reconcile([[101, 2], [102, 1], [103, 0]], [101, 102, 102]))\n`,
@@ -217,7 +217,7 @@ export const LAB_GROWTH: CsTask = {
   starter: `${LAB_GROWTH_FNS}\n\nanswer = {"f": "?", "g": "?", "h": "?"}\n`,
   tests: [declared],
   layers: COST,
-  goals: [{ id: 'growth', label: bi('Цель 3: порядок роста трёх функций назван верно и подтверждён замером', 'Goal 3: the growth rate of the three functions is named correctly and confirmed by measurement'), check: { when: "code.tasks[id=csintro-m09-lab-growth].tests[id=growth].pass == true" } }],
+  goals: [{ id: 'growth', label: bi('Цель 3: порядок роста трёх функций назван верно и подтверждён замером', 'Goal 3: the growth rate of the three functions is named correctly and confirmed by measurement'), check: { when: "code.tasks[id=csintro-m09-lab-growth].tests[id=growth].pass = true" } }],
   pass: [`${LAB_GROWTH_FNS}\n\nanswer = {"f": "n^2", "g": "log n", "h": "n"}\n`, `${LAB_GROWTH_FNS}\n\nanswer = {"f": "n²", "g": "log(n)", "h": "O(n)"}\n`],
   fail: [`${LAB_GROWTH_FNS}\n\nanswer = {"f": "n^2", "g": "n", "h": "n"}\n`, `${LAB_GROWTH_FNS}\n\nanswer = {"f": "n", "g": "log n", "h": "n / 3"}\n`],
 };

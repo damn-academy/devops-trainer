@@ -11,4 +11,9 @@ import '../../../blocks/csintro/m07/layer'; // csintro.canvas: turtle graphics (
 import '../../../blocks/csintro/m08/layer'; // csintro.pure: the input stays unchanged (layer:csintro.pure)
 import '../../../blocks/csintro/m09/cost-layer'; // csintro: comparisons, looks and operation counts (layer:csintro.cost.*)
 import '../../../blocks/csintro/m10/race-layer'; // csintro: the learner's sort logged for the sorting races
+import '../../../blocks/csintro/m11/ds-layer'; // csintro: the learner's hash table checked against a dict, with key comparisons counted
+import '../../../blocks/csintro/m12/graph-layer'; // csintro: the graph search panel replays the learner's own search from the neighbour reads it logged
+import '../../../blocks/csintro/m13/tour-layer'; // csintro: the courier lab's 200-address route, its length against a reference and its time
+import '../../../blocks/csintro/m15/layer'; // csintro.halting: the tiny language, halting analysers (layer:csintro.halting.*)
+import '../../../blocks/csintro/m16/layer'; // csintro.noself: a function built without its own name (layer:csintro.noself)
 export {};

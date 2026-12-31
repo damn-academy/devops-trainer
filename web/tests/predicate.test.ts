@@ -59,6 +59,12 @@ describe('predicate language (09 §2.3)', () => {
   it('syntax errors carry a position', () => {
     expect(() => compile('procs[cmd=')).toThrow();
     expect(() => compile('a && ')).toThrow();
+    // `==` once read as `=` with the value "=true" and never matched.
+    expect(() => compile('code.tasks[id=t].tests[id=a].pass == true')).toThrow(/comparison is written '='/);
+    expect(() => compile('code.runs !== 0')).toThrow();
+    expect(() => compile('code.runs <== 3')).toThrow();
+    expect(evaluate('x.pass = true', { x: { pass: true } }).pass).toBe(true);
+    expect(evaluate('x ~ =', { x: 'a=b' }).pass).toBe(true);
   });
   it('detects typed-text predicates', () => {
     expect(readsTypedText("term['main'][last].line~'ls'")).toBe(true);
