@@ -26,7 +26,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { cpFromState, globalFlat } from '../src/engine/fold/check/cp';
 import { checkExpect, type PoseInput } from '../src/engine/fold/check/shape';
 import { statesEqual } from '../src/engine/fold/check/state-equal';
-import { collisions, type Pose, rigidPose } from '../src/engine/fold/collide';
+import { collisions, type Pose, reverseSide, rigidPose } from '../src/engine/fold/collide';
 import { type Affine, applyA, area } from '../src/engine/fold/geom';
 import { loadAllModels, slugOf } from '../src/engine/fold/models';
 import { applyOp } from '../src/engine/fold/ops/apply';
@@ -156,6 +156,12 @@ function svgOf(id: string, s: FlatState, expectSil: Vec2[] | undefined, motion: 
 }
 
 /** Runs the fold test on a model or one of its alternatives. */
+// Reverse folds the kernel cannot yet place on the right side of the layers (requests.md, P0 answers):
+// an outside reverse whose mirrored spine falls inside the stationary layers becomes a plain fold
+// (dolphin, whale), and stacks with tips folded behind or flaps closed into a loop are split into
+// halves wrongly (snowdrop, the v2 dragon and dinosaur). Every other reverse fold must pass the check.
+const REVERSE_PENDING = new Set(['origami.model.snowdrop', 'origami.model.dolphin', 'origami.model.whale', 'origami.model.cinder-dragon.v2', 'origami.model.pebble-dinosaur.v2']);
+
 function foldTest(m: ModelDef, alt?: AlternativeDef): Row {
   const failures: string[] = [];
   const warnings: string[] = [];
@@ -230,6 +236,13 @@ function foldTest(m: ModelDef, alt?: AlternativeDef): Row {
         r = applyOp(s, op, st.index);
       } catch {
         break;
+      }
+      // A reverse fold puts the moved pieces between the layers (inside) or around them (outside).
+      if ((op.op === 'insideReverse' || op.op === 'outsideReverse') && r.plan.anim.moving?.length) {
+        const got = reverseSide(r.state, r.plan.anim.moving);
+        const want = op.op === 'insideReverse' ? 'inside' : 'outside';
+        const where = got === 'mixed' ? 'lie partly inside and partly outside the stationary layers' : got === 'folded' ? 'all lie on one side of the stationary layers (a plain fold of the flap)' : `lie ${got} the stationary layers`;
+        if (got !== want && !REVERSE_PENDING.has(alt?.id ?? m.id)) failures.push(`step ${st.index + 1} (${op.op}): the moved pieces ${where}, not ${want}`);
       }
       if (r.plan.anim.kind === 'rigid') {
         for (let k = 1; k < SAMPLES; k++) {

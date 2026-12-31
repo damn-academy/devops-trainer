@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { axiom1, axiom2, axiom3, axiom5, axiom6, O1, O2, O3 } from '../src/engine/fold/axioms';
 import { silhouette } from '../src/engine/fold/check/shape';
-import { collisions, convexOverlap, flatPose, rigidPose } from '../src/engine/fold/collide';
+import { collisions, convexOverlap, flatPose, reverseSide, rigidPose } from '../src/engine/fold/collide';
 import { area, lineAngle, lineThrough, reflect, side } from '../src/engine/fold/geom';
 import { applyOp } from '../src/engine/fold/ops/apply';
 import { collapse, foldUnfold, insideReverse, mountain, petal, squash, tag, turnOver, valley } from '../src/engine/fold/ops';
@@ -200,6 +200,23 @@ describe('fold kernel: poses', () => {
 });
 
 describe('fold kernel: requests of the model packages', () => {
+  it('an inside reverse puts the moved pieces between the layers, the front piece above the back piece', () => {
+    const s1 = applyOp(initialState(PAPER), valley({ line: L.diag('b'), moving: P.corner('tr') }), 0).state;
+    const r = applyOp(s1, insideReverse({ line: O1(P.paper(0.6, 0), P.paper(0.6, 0.4)), moving: P.corner('br') }), 1);
+    const s = r.state;
+    const at = (x: number, y: number) => s.FV.findIndex((F) => {
+      const poly = F.map((v) => s.V[v]);
+      return area(poly) !== 0 && poly.every((p, i) => side(lineThrough(p, poly[(i + 1) % poly.length]), [x, y]) * Math.sign(area(poly)) >= 0);
+    });
+    const front = at(0.3, 0.9);
+    const back = at(0.3, 0.3);
+    const frontPiece = at(0.95, 0.3);
+    const backPiece = at(0.75, 0.1);
+    expect(s.z[front]).toBeGreaterThan(s.z[frontPiece]);
+    expect(s.z[frontPiece]).toBeGreaterThan(s.z[backPiece]);
+    expect(s.z[backPiece]).toBeGreaterThan(s.z[back]);
+    expect(reverseSide(s, r.plan.anim.moving!)).toBe('inside');
+  });
   it('faces that only touch do not overlap; the hinge ignores stationary faces the moving body never covers', () => {
     const a: Vec2[] = [[0, 0], [1, 0], [1, 1], [0, 1]];
     expect(convexOverlap(a, [[1, 0], [2, 0], [2, 1], [1, 1]])).toBe(false);

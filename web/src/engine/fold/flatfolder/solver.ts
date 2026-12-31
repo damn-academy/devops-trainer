@@ -266,6 +266,12 @@ export const SOLVER = {    // STATE SOLVER
         for (const [i, B] of GB.entries()) {
             if (i == 0) { continue; }
             NOTE.time(`Solving component ${i}/${GB.length - 1} with size ${B.length}`);
+            // port: variables with a preference are guessed first, so that a default guess for an
+            // unpreferred pair cannot force a preferred pair the wrong way through propagation.
+            if (pref) {
+                const has = new Map(B.map(bi => [bi, pref(bi) ? 0 : 1]));
+                B.sort((a, b) => has.get(a) - has.get(b));
+            }
             const A = SOLVER.guess_vars(B, BI, BF, BT, BA, FC, CF, CC, lim, pref);
             NOTE.count(A.length, "assignments");
             if (A.length == 0) { return i; }
