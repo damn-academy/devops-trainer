@@ -1,92 +1,62 @@
-// Generated from the P6 reference description; the 2D diagram and the 3D fold come from these steps.
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { mountain, valley } from '../../../../engine/fold/ops';
-import { O1, O2 } from '../../../../engine/fold/axioms';
+import { insideReverse, mountain, rotate } from '../../../../engine/fold/ops';
 import { P, L } from '../../../../engine/fold/refs';
+import { dragonfly } from './dragonfly';
+
+// The bird base with both lower flaps narrowed, shared with the dragonfly (its first five steps).
+const NARROW_BIRD = dragonfly.steps.slice(0, 5);
 
 export const stagBeetle: ModelDef = {
   id: 'origami.model.stag-beetle',
   title: bi("Жук-олень", "Stag beetle"),
-  blurb: bi("Жук-олень с огромными рогами-челюстями, которые торчат вверх.", "A stag beetle with huge horn-like jaws sticking up."),
+  blurb: bi("Коричневый жук-олень с длинным телом и двумя изогнутыми челюстями, которые сходятся клещами.", "A brown stag beetle with a long body and two curved jaws closing like pincers."),
   origin: { kind: 'course', note: bi("Модель придумана для курса.", "Designed for the course."), sources: [] },
   catalog: {
     category: 'insects', tags: ["insect", "forest"], occasions: [],
-    sheets: 1, bases: [], techniques: ["origami.valley", "origami.mountain"],
+    sheets: 1, bases: ['origami.base.bird'], techniques: ["origami.inside-reverse", "origami.valley", "origami.mountain"],
   },
-  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.brown', back: 'paper.white', kinds: ["kami"] },
-  difficulty: 2,
-  minutes: 9,
-  designNote: bi("Модель придумана для курса и складывается из квадрата, сложенного треугольником и затем маленьким квадратом, как в традиционной цикаде: крылья, голова и тело получаются из тех же клапанов, что у цикады, но при других углах складок. Углы и места складок подбирались на эталонном симуляторе курса, пока силуэт не стал узнаваемым, а все шаги не сложились без разрывов. 31 декабря 2026 года мы сверили модель с базой оригами Гилада Ахарони. В ней 72 модели со словом «stag beetle» в названии, традиционных среди них нет. База хранит названия, авторов и книги, но не схемы, поэтому сверка показывает, сколько моделей на эту тему уже придумано, и не может доказать, что ни одна из них не складывается так же.", "Designed for the course and folded from a square folded into a triangle and then into a small square, as in the traditional cicada: the wings, the head and the body come from the same flaps as in the cicada, but at other fold angles. The angles and positions of the folds were tuned on the course's reference simulator until the silhouette was recognisable and every step folded without tearing. On 31 December 2026 we checked the model against Gilad Aharoni's origami database. It lists 72 models with \"stag beetle\" in the title, none of them traditional. The database lists titles, designers and books but not diagrams, so the check shows how many models on this subject already exist and cannot prove that none of them folds the same way."),
+  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.brown', back: 'paper.black', kinds: ["kami"] },
+  difficulty: 3,
+  minutes: 20,
+  designNote: bi("Модель придумана для курса второго прохода и складывается из базовой формы «птица», как стрекоза курса: нижние клапаны сужаются и становятся длинными узкими лучами. Каждый луч дважды выворачивается обратной складкой внутрь: сначала наружу, потом кончиком внутрь, поэтому два луча расходятся и снова сходятся, как челюсти жука-оленя. Верхний ромб базовой формы становится телом. Каждую складку проверили настоящим движком курса: модель складывается без разрывов и без пересечения слоёв. 31 декабря 2026 года мы сверили модель с базой оригами Гилада Ахарони. В ней 72 модели со словом «stag beetle» в названии, традиционных среди них нет. База хранит названия, авторов и книги, но не схемы, поэтому сверка показывает, сколько моделей на эту тему уже придумано, и не может доказать, что ни одна из них не складывается так же.", "Designed for the course in its second pass and folded from the bird base, like the course's dragonfly: the lower flaps are narrowed into long thin points. Each point is inside-reverse folded twice, first outwards and then with its tip inwards, so the two points spread apart and close again like a stag beetle's jaws. The upper diamond of the base becomes the body. Every fold was checked with the course's real engine: the model folds without tearing and without layers passing through each other. On 31 December 2026 we checked the model against Gilad Aharoni's origami database. It lists 72 models with \\"),
   steps: [
+    ...NARROW_BIRD,
     {
-      do: [
-        valley({ line: O1(P.corner('tl'), P.corner('br')), moving: P.corner('tr'), layers: 'all' }),
-      ],
-      say: bi("Сложите лист пополам по диагонали, совместив правый верхний угол с левым нижним.", "Fold the sheet in half along the diagonal, bringing the top right corner onto the bottom left one."),
-      check: bi("Получился треугольник из двух слоёв, длинная сторона его проходит по сгибу.", "You have a two-layer triangle whose long side is the fold."),
+      do: [insideReverse({ line: L.now([0.25, 0.3], [0.315, 0.0071]), moving: P.corner('tr') })],
+      say: bi("Выверните правый узкий луч обратной складкой внутрь так, чтобы он отошёл от средней линии вправо примерно на четверть прямого угла. Сгиб начинается на средней линии чуть ниже середины фигуры.", "Inside-reverse fold the right thin point so that it moves away from the centre line to the right by about a quarter of a right angle. The fold starts on the centre line a little below the middle of the figure."),
+      check: bi("Правый луч отходит от средней линии вниз и вправо.", "The right point leaves the centre line downwards and to the right."),
     },
     {
-      do: [
-        valley({ line: O2(P.corner('tl'), P.corner('bl')), moving: P.corner('tl'), layers: 'all' }),
-      ],
-      say: bi("Сложите левый угол треугольника вниз к прямому углу.", "Fold the left corner of the triangle down to the right angle."),
-      check: bi("Угол лёг точно на прямой угол, а сгиб прошёл через середину длинной стороны.", "The corner lies exactly on the right angle, and the crease passes through the middle of the long side."),
+      do: [insideReverse({ line: L.now([0.25, 0.3], [0.185, 0.0071]), moving: P.corner('bl') })],
+      say: bi("Так же выверните левый луч влево, симметрично правому.", "Inside-reverse fold the left point to the left in the same way, symmetrically to the right one."),
+      check: bi("Два луча расходятся книзу, как буква «Л».", "The two points spread downwards like an upside-down V."),
     },
     {
-      do: [
-        valley({ line: O2(P.corner('br'), P.corner('bl')), moving: P.corner('br'), layers: 'all' }),
-      ],
-      say: bi("Сложите так же второй острый угол к прямому углу: получился квадрат, поставленный на угол.", "Fold the other sharp corner to the right angle in the same way: you have a square standing on a corner."),
-      check: bi("Все четыре угла листа собрались внизу, а наверху остался закрытый угол.", "All four corners of the sheet are at the bottom, and a closed corner is at the top."),
+      do: [insideReverse({ line: L.now([0.352, 0.081], [0.352, -0.2]), moving: P.corner('tr') })],
+      say: bi("Выверните кончик правого луча обратной складкой внутрь по вертикальной линии примерно на трёх пятых его длины, чтобы кончик повернул к середине. Получилась изогнутая челюсть.", "Inside-reverse fold the tip of the right point along a vertical line about three fifths of the way along it, so that the tip turns towards the middle. This makes a curved jaw."),
+      check: bi("Кончик правого луча смотрит вниз и к средней линии.", "The tip of the right point looks down and towards the centre line."),
     },
     {
-      do: [
-        valley({ line: O1(P.on(L.through(P.mid('left'), P.corner('bl')), 0.1), P.on(L.through(P.center(), P.corner('tl')), 0.25)), moving: P.corner('tl') }),
-      ],
-      say: bi("Сложите левый клапан вверх так, чтобы его кончик поднялся выше верхнего угла: это рог-челюсть.", "Fold the left flap up so its tip rises above the top corner: this is a horn-like jaw."),
-      check: bi("Кончик рога выше верхнего угла и чуть левее его.", "The tip of the horn is above the top corner and slightly to the left of it."),
+      do: [insideReverse({ line: L.now([0.148, 0.081], [0.148, -0.2]), moving: P.corner('bl') })],
+      say: bi("Так же поверните к середине кончик левого луча.", "Turn the tip of the left point towards the middle in the same way."),
+      check: bi("Кончики двух челюстей сходятся друг к другу, как клещи.", "The tips of the two jaws point towards each other like pincers."),
     },
     {
-      do: [
-        valley({ line: O1(P.on(L.through(P.mid('bottom'), P.corner('bl')), 0.1), P.on(L.through(P.center(), P.corner('br')), 0.25)), moving: P.corner('br') }),
-      ],
-      say: bi("Сложите так же правый клапан, симметрично левому.", "Fold the right flap in the same way, symmetrically to the left one."),
-      check: bi("Оба крыла лежат симметрично относительно средней линии.", "Both wings lie symmetrically about the centre line."),
+      do: [mountain({ line: L.now([0, 0.82], [1, 0.82]), moving: P.now(0.25, 0.87), layers: 'all' })],
+      say: bi("Отогните назад горой верхний острый кончик ромба, чтобы конец брюшка стал тупым.", "Mountain-fold the sharp top tip of the diamond behind so that the end of the abdomen becomes blunt."),
+      check: bi("Верх ромба срезан коротким прямым краем.", "The top of the diamond is cut off by a short straight edge."),
     },
     {
-      do: [
-        valley({ line: O1(P.on(L.through(P.corner('tl'), P.corner('tr')), 0.6), P.on(L.through(P.corner('br'), P.corner('tr')), 0.6)), moving: P.corner('tr') }),
-      ],
-      say: bi("Поднимите верхний слой нижнего угла вверх почти до верхнего угла.", "Fold the top layer of the bottom corner up almost to the top corner."),
-      check: bi("Светлый треугольник накрыл основания рогов.", "A light triangle covers the bases of the horns."),
-    },
-    {
-      do: [
-        valley({ line: O1(P.on(L.through(P.corner('bl'), P.corner('tl')), 0.3), P.on(L.through(P.corner('bl'), P.corner('br')), 0.3)), moving: P.corner('bl') }),
-      ],
-      say: bi("Поднимите оставшийся слой нижнего угла вверх на треть.", "Fold the remaining layer of the bottom corner up by a third."),
-      check: bi("Внизу лежит тёмный треугольник, а над ним светлая полоска.", "A dark triangle lies at the bottom with a light stripe above it."),
-    },
-    {
-      do: [
-        mountain({ line: O1(P.on(L.through(P.corner('bl'), P.corner('tl')), 0.3), P.on(L.through(P.mid('left'), P.center()), 0.25)), moving: P.mid('left'), layers: 'all' }),
-      ],
-      say: bi("Отогните левую сторону назад горой, чтобы тело сузилось.", "Mountain-fold the left side behind so the body narrows."),
-      check: bi("Тело слева стало уже, рог остался снаружи.", "The body is narrower on the left, and the horn stays outside."),
-    },
-    {
-      do: [
-        mountain({ line: O1(P.on(L.through(P.corner('bl'), P.corner('br')), 0.3), P.on(L.through(P.mid('bottom'), P.center()), 0.25)), moving: P.mid('bottom'), layers: 'all' }),
-      ],
-      say: bi("Отогните так же назад правую сторону.", "Mountain-fold the right side behind in the same way."),
-      check: bi("Модель симметрична, бока убраны назад одинаково.", "The model is symmetrical, and both sides are tucked behind equally."),
+      do: [rotate({ deg: 180 })],
+      say: bi("Поверните жука челюстями вверх: ромб стал телом, а изогнутые лучи стали большими челюстями. Жук-олень готов.", "Turn the beetle round with its jaws at the top: the diamond has become the body, and the curved points the big jaws. The stag beetle is finished."),
+      check: bi("Наверху две изогнутые челюсти сходятся клещами, под ними длинное тело.", "At the top two curved jaws close like pincers, with the long body below them."),
     },
   ],
   final: {
     view: { yaw: 0, pitch: 0 },
   },
   expect: {
-    flat: { silhouette: [[-0, 0.3], [0.24468, 0.69149], [0.43237, 0.70333], [0.30112, 0.55441], [0.32353, 0.5], [0.5, 0.5], [0.5, 0.32353], [0.55441, 0.30112], [0.70333, 0.43237], [0.69149, 0.24468], [0.3, -0]], tol: 0.01 },
+    flat: { silhouette: [[0.3063, 0.5749], [0.352, 0.6728], [0.352, 0.7264], [0.2833, 0.82], [0.3367, 0.7056], [0.2923, 0.6451], [0.25, 0.4543], [0.2077, 0.6451], [0.1633, 0.7056], [0.2167, 0.82], [0.148, 0.7264], [0.148, 0.6728], [0.1937, 0.5749], [0.1156, 0.1823], [0.2183, -0.0657], [0.2817, -0.0657], [0.3844, 0.1823]], tol: 0.01 },
   },
 };

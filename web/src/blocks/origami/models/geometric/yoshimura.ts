@@ -4,6 +4,7 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
 import { cpModel } from '../tessellations/build';
+import { tagAll } from './curve-pose';
 import { PAPER, type Seg, rectFrame } from '../tessellations/cp-lib';
 import { yoshimuraPrecrease } from './geo-lib';
 
@@ -50,7 +51,7 @@ const SEGS: readonly Seg[] = RAW as readonly Seg[];
 // The folded flat silhouette computed by the same folder.
 const SILHOUETTE: [number, number][] = [[0, 0], [-0.125, 0.2165], [0.125, 0.2165]];
 
-export const yoshimura: ModelDef = cpModel({
+export const yoshimura: ModelDef = tagAll(cpModel({
   slug: 'yoshimura',
   title: bi("Узор Ёсимуры", "Yoshimura pattern"),
   blurb: bi("Лист из равносторонних треугольников, который складывается в плоскую стопку, а приоткрытый выгибается сводом.", "A sheet of equilateral triangles that folds into a flat stack and arches into a vault when half open."),
@@ -66,6 +67,6 @@ export const yoshimura: ModelDef = cpModel({
     say: bi("Сожмите лист сверху вниз, чтобы горизонтальные складки-долины ушли внутрь, а наклонные горы вышли наружу: треугольники лягут друг на друга, и лист сложится в один треугольник.", "Squeeze the sheet from top to bottom so that the horizontal valleys sink in and the slanted mountains stand out: the triangles stack on one another, and the sheet folds into a single triangle."),
     check: bi("Весь лист сложился в стопку размером с один треугольник, и если её приоткрыть, полосы выгибаются сводом.", "The whole sheet has folded into a stack the size of one triangle, and when half opened the strips arch into a vault."),
   },
-  final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.2 }], view: { yaw: 30, pitch: 25 } },
+  final: { shaping: [{ kind: 'open', region: 'all', angle: 140 }], view: { yaw: 30, pitch: 25 } },
   silhouette: SILHOUETTE,
-});
+}));

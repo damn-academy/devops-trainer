@@ -1,92 +1,52 @@
-// Generated from the P6 reference description; the 2D diagram and the 3D fold come from these steps.
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { mountain, valley } from '../../../../engine/fold/ops';
-import { O1, O2 } from '../../../../engine/fold/axioms';
+import { rotate, use, valley } from '../../../../engine/fold/ops';
+import { O2 } from '../../../../engine/fold/axioms';
 import { P, L } from '../../../../engine/fold/refs';
 
 export const swallowtail: ModelDef = {
   id: 'origami.model.swallowtail',
   title: bi("Махаон", "Swallowtail"),
-  blurb: bi("Махаон с длинными крыльями и узким телом, сужающимся книзу.", "A swallowtail with long wings and a narrow body that tapers towards the bottom."),
+  blurb: bi("Жёлтый махаон: широкие передние крылья и длинные задние крылья-хвосты, направленные вниз.", "A yellow swallowtail: wide forewings and long tailed hindwings pointing down."),
   origin: { kind: 'course', note: bi("Модель придумана для курса.", "Designed for the course."), sources: [] },
   catalog: {
     category: 'insects', tags: ["insect", "spring"], occasions: [],
-    sheets: 1, bases: [], techniques: ["origami.valley", "origami.mountain"],
+    sheets: 1, bases: ['origami.base.waterbomb'], techniques: ["origami.valley"],
   },
   paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.yellow', back: 'paper.white', kinds: ["kami"] },
-  difficulty: 2,
+  difficulty: 1,
   minutes: 8,
-  designNote: bi("Модель придумана для курса и складывается из квадрата, сложенного треугольником и затем маленьким квадратом, как в традиционной цикаде: крылья, голова и тело получаются из тех же клапанов, что у цикады, но при других углах складок. Углы и места складок подбирались на эталонном симуляторе курса, пока силуэт не стал узнаваемым, а все шаги не сложились без разрывов. 31 декабря 2026 года мы сверили модель с базой оригами Гилада Ахарони. В ней 45 моделей со словом «swallowtail» в названии, традиционных среди них нет. База хранит названия, авторов и книги, но не схемы, поэтому сверка показывает, сколько моделей на эту тему уже придумано, и не может доказать, что ни одна из них не складывается так же.", "Designed for the course and folded from a square folded into a triangle and then into a small square, as in the traditional cicada: the wings, the head and the body come from the same flaps as in the cicada, but at other fold angles. The angles and positions of the folds were tuned on the course's reference simulator until the silhouette was recognisable and every step folded without tearing. On 31 December 2026 we checked the model against Gilad Aharoni's origami database. It lists 45 models with \"swallowtail\" in the title, none of them traditional. The database lists titles, designers and books but not diagrams, so the check shows how many models on this subject already exist and cannot prove that none of them folds the same way."),
+  designNote: bi("Модель придумана для курса второго прохода и складывается из базовой формы «водяная бомбочка». Передние клапаны поднимаются к вершине и разворачиваются наружу вокруг середины нижнего края, а углы самой базовой формы остаются передними крыльями; перевёрнутая вершина становится брюшком. Угол разворота задних крыльев (30°) подбирали на настоящем движке курса, пока силуэт спереди не стал похож на махаона с длинными хвостами задних крыльев; модель складывается без разрывов. Традиционная бабочка из той же базовой формы складывается иначе: в ней вершину загибают за нижний край и складывают фигуру пополам. 31 декабря 2026 года мы сверили модель с базой оригами Гилада Ахарони. В ней 45 моделей со словом «swallowtail» в названии, традиционных среди них нет. База хранит названия, авторов и книги, но не схемы, поэтому сверка показывает, сколько моделей на эту тему уже придумано, и не может доказать, что ни одна из них не складывается так же.", "Designed for the course in its second pass and folded from the waterbomb base. The front flaps go up to the top point and swing outwards about the middle of the bottom edge, while the corners of the base itself stay as the forewings; the turned-over top point becomes the abdomen. The swing of the hindwings (30°) was tuned on the course's real engine until the front view looked like a swallowtail with long tailed hindwings; the model folds without tearing. The traditional butterfly from the same base folds differently: its top point is folded over the bottom edge and the figure is folded in half. On 31 December 2026 we checked the model against Gilad Aharoni's origami database. It lists 45 models with \\"),
   steps: [
+    use('origami.base.waterbomb'),
     {
       do: [
-        valley({ line: O1(P.corner('tl'), P.corner('br')), moving: P.corner('tr'), layers: 'all' }),
+        valley({ line: O2(P.corner('br'), P.center()), moving: P.corner('br') }),
+        valley({ line: O2(P.corner('bl'), P.center()), moving: P.corner('bl') }),
       ],
-      say: bi("Сложите лист пополам по диагонали, совместив правый верхний угол с левым нижним.", "Fold the sheet in half along the diagonal, bringing the top right corner onto the bottom left one."),
-      check: bi("Получился треугольник из двух слоёв, длинная сторона его проходит по сгибу.", "You have a two-layer triangle whose long side is the fold."),
+      say: bi("Положите базовую форму вершиной вверх. Поднимите нижние углы верхнего слоя, левый и правый, к вершине.", "Lay the base with its point at the top. Fold the bottom corners of the top layer, left and right, up to the point."),
+      check: bi("На треугольнике лежит ромб из двух клапанов, а нижние углы задних слоёв остались на месте.", "A diamond of two flaps lies on the triangle, and the bottom corners of the back layers have stayed where they were."),
     },
     {
-      do: [
-        valley({ line: O2(P.corner('tl'), P.corner('bl')), moving: P.corner('tl'), layers: 'all' }),
-      ],
-      say: bi("Сложите левый угол треугольника вниз к прямому углу.", "Fold the left corner of the triangle down to the right angle."),
-      check: bi("Угол лёг точно на прямой угол, а сгиб прошёл через середину длинной стороны.", "The corner lies exactly on the right angle, and the crease passes through the middle of the long side."),
+      do: [valley({ line: L.now([0.25, 0.25], [0.3794, 0.733]), moving: P.corner('bl') })],
+      say: bi("Разверните правый клапан ромба наружу: сложите его по линии из середины нижнего края вверх и вправо так, чтобы его кончик повернулся на 30 градусов и вышел за правую сторону треугольника. Это заднее крыло.", "Swing the right flap of the diamond outwards: fold it along a line from the middle of the bottom edge up and to the right, so that its tip turns through 30 degrees and comes out past the right side of the triangle. This is a hindwing."),
+      check: bi("Кончик правого клапана выступает за правую сторону треугольника.", "The tip of the right flap sticks out past the right side of the triangle."),
     },
     {
-      do: [
-        valley({ line: O2(P.corner('br'), P.corner('bl')), moving: P.corner('br'), layers: 'all' }),
-      ],
-      say: bi("Сложите так же второй острый угол к прямому углу: получился квадрат, поставленный на угол.", "Fold the other sharp corner to the right angle in the same way: you have a square standing on a corner."),
-      check: bi("Все четыре угла листа собрались внизу, а наверху остался закрытый угол.", "All four corners of the sheet are at the bottom, and a closed corner is at the top."),
+      do: [valley({ line: L.now([0.25, 0.25], [0.1206, 0.733]), moving: P.corner('br') })],
+      say: bi("Так же разверните левый клапан, симметрично правому.", "Swing the left flap out in the same way, symmetrically to the right one."),
+      check: bi("Оба задних крыла выступают по бокам одинаково.", "Both hindwings stick out at the sides by the same amount."),
     },
     {
-      do: [
-        valley({ line: O1(P.on(L.through(P.mid('left'), P.corner('bl')), 0), P.on(L.through(P.center(), P.corner('tl')), 0.1)), moving: P.corner('tl') }),
-      ],
-      say: bi("Сложите левый клапан вверх так, чтобы его кончик вышел далеко влево и немного вверх: это длинное крыло.", "Fold the left flap up so its tip goes far to the left and slightly up: this is a long wing."),
-      check: bi("Крыло торчит влево, его сгиб идёт от левого угла квадрата.", "The wing sticks out to the left, and its crease runs from the left corner of the square."),
-    },
-    {
-      do: [
-        valley({ line: O1(P.on(L.through(P.mid('bottom'), P.corner('bl')), 0), P.on(L.through(P.center(), P.corner('br')), 0.1)), moving: P.corner('br') }),
-      ],
-      say: bi("Сложите так же правый клапан, симметрично левому.", "Fold the right flap in the same way, symmetrically to the left one."),
-      check: bi("Оба крыла лежат симметрично относительно средней линии.", "Both wings lie symmetrically about the centre line."),
-    },
-    {
-      do: [
-        valley({ line: O1(P.on(L.through(P.corner('tl'), P.corner('tr')), 0.5), P.on(L.through(P.corner('br'), P.corner('tr')), 0.5)), moving: P.corner('tr') }),
-      ],
-      say: bi("Поднимите верхний слой нижнего угла вверх до верхнего угла.", "Fold the top layer of the bottom corner up to the top corner."),
-      check: bi("Кончик верхнего слоя лёг на верхний угол.", "The tip of the top layer lies on the top corner."),
-    },
-    {
-      do: [
-        mountain({ line: O1(P.on(L.through(P.center(), P.mid('left')), 0.15), P.on(L.through(P.center(), P.mid('bottom')), 0.15)), moving: P.center(), layers: 'all' }),
-      ],
-      say: bi("Отогните верхний угол назад горой.", "Mountain-fold the top corner behind."),
-      check: bi("Верх модели стал прямым, кончики крыльев торчат выше него.", "The top of the model is straight, and the wing tips stick out above it."),
-    },
-    {
-      do: [
-        mountain({ line: O1(P.on(L.through(P.corner('bl'), P.corner('tl')), 0.15), P.on(L.through(P.mid('left'), P.center()), 0.1)), moving: P.mid('left'), layers: 'all' }),
-      ],
-      say: bi("Отогните левую сторону нижней части назад горой, чтобы тело сузилось книзу.", "Mountain-fold the left side of the lower part behind so the body tapers towards the bottom."),
-      check: bi("Тело слева стало уже, крыло осталось на месте.", "The body is narrower on the left, and the wing stays in place."),
-    },
-    {
-      do: [
-        mountain({ line: O1(P.on(L.through(P.corner('bl'), P.corner('br')), 0.15), P.on(L.through(P.mid('bottom'), P.center()), 0.1)), moving: P.mid('bottom'), layers: 'all' }),
-      ],
-      say: bi("Отогните так же назад правую сторону.", "Mountain-fold the right side behind in the same way."),
-      check: bi("Модель симметрична, бока убраны назад одинаково.", "The model is symmetrical, and both sides are tucked behind equally."),
+      do: [rotate({ deg: 180 })],
+      say: bi("Поверните фигуру вершиной вниз. Углы базовой формы стали широкими передними крыльями, развёрнутые клапаны свисают вниз длинными хвостами задних крыльев, а вершина стала брюшком. Махаон готов.", "Turn the figure point down. The corners of the base have become the wide forewings, the swung flaps hang down as the long tails of the hindwings, and the point has become the abdomen. The swallowtail is finished."),
+      check: bi("Широкие передние крылья наверху, задние крылья расходятся вниз, а между ними посередине острый кончик брюшка.", "The wide forewings are at the top, the hindwings spread downwards, and the sharp tip of the abdomen sits between them in the middle."),
     },
   ],
   final: {
     view: { yaw: 0, pitch: 0 },
   },
   expect: {
-    flat: { silhouette: [[-0, 0.15], [0.09687, 0.82813], [0.1202, 0.84092], [0.24656, 0.77105], [0.17466, 0.75035], [0.38312, 0.5419], [0.40694, 0.51806], [0.41837, 0.5], [0.425, 0.5], [0.5, 0.425], [0.5, 0.41837], [0.51806, 0.40694], [0.75035, 0.17465], [0.77105, 0.24656], [0.84092, 0.1202], [0.82813, 0.09687], [0.15, -0], [-0, -0]], tol: 0.01 },
+    flat: { silhouette: [[0.25, 0.25], [0.3556, 0.3556], [0.5, 0.317], [0.433, 0.433], [0.75, 0.75], [-0.25, 0.75], [0.067, 0.433], [0, 0.317], [0.1444, 0.3556]], tol: 0.01 },
   },
 };

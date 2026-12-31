@@ -86,6 +86,7 @@ export const miuraMap: ModelDef = cpModel({
   frame: rectFrame(Math.SQRT1_2),
   precrease: (book) => squareGridSteps(book, 6, 'vertical'),
   segs: SEGS,
+  final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.4 }], view: { yaw: 30, pitch: 30 } },
   edges: { say: bi("Сложите и разверните пять зигзагов вдоль листа: каждый пересекает пять поперечных складок и поднимается и опускается на половину полосы. Зигзаги через один складывайте горой и долиной.", "Fold and unfold five zigzags along the sheet: each crosses the five cross creases, rising and falling by half a strip. Fold every other zigzag as a mountain and the rest as valleys."), check: bi("Лист покрыт шестью рядами по шесть параллелограммов.", "The sheet is covered with six rows of six parallelograms.") },
   collapse: {
     say: bi("Сожмите лист сразу вдоль и поперёк, пока он не сложится в стопку размером с одну клетку. Чтобы раскрыть карту, потяните за два противоположных угла.", "Squeeze the sheet lengthwise and crosswise at once until it folds into a stack the size of one cell. To open the map, pull two opposite corners."),

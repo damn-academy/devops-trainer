@@ -31,6 +31,7 @@ export const flatVertex: ModelDef = cpModel({
   frame: squareFrame(),
   precrease: (book) => vertexPrecrease(book, [0.5, 0.375], RAW),
   segs: SEGS,
+  final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.6 }], view: { yaw: 30, pitch: 30 } },
   collapse: {
     say: bi("Сложите все четыре складки одновременно: три долины и одну гору, которая лежит между углами 60° и 100°. Лист ляжет плоско, а все складки сойдутся в общей точке.", "Fold all four creases at once: three valleys and one mountain, the one lying between the 60° and 100° angles. The sheet lies flat with all creases meeting at the common point."),
     check: bi("Лист лежит плоско, все четыре складки сходятся в одной точке, и ни один слой не перекручен.", "The sheet lies flat, all four creases meet at one point, and no layer is twisted."),
