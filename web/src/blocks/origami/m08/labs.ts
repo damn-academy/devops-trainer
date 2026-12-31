@@ -59,16 +59,22 @@ export const LAB_SONOBE = lab({
 
 export const LAB_CARDS = lab({
   id: 'origami.m08.lab-cards',
-  title: bi('Практика: куб из визитных карточек', 'Practice: a business-card cube'),
-  summary: bi('Куб из шести визиток, который держится без клея, и раскладка визиток по трём парам.', 'A cube of six cards that holds without glue, and the cards laid out in three pairs.'),
+  title: bi('Практика: куб из визиток и губка Менгера', 'Practice: a business-card cube and the Menger sponge'),
+  summary: bi('Куб из шести визиток, потом двадцать кубов, соединённых планками в губку Менгера первого уровня.', 'A cube of six cards, then twenty cubes joined by strips into a level-1 Menger sponge.'),
   intro: bi(
-    'Сложите куб из шести визиток. Сначала сложите один модуль по схеме и сверьте его с объёмной моделью, потом сложите остальные пять так же. Модули собирают попарно: две визитки кладут крест-накрест, и три такие пары входят друг в друга так, что клапаны каждой визитки ложатся снаружи на соседние грани. На этом кубе вы проверите, что клапаны лежат снаружи и куб держится без клея.',
-    'Fold a cube from six business cards. First fold one unit from the diagram and compare it with the 3D model, then fold the other five in the same way. The units are assembled in pairs: two cards are laid crosswise, and three such pairs fit into one another so that the flaps of each card lie outside on the neighbouring faces. This cube lets you check that the flaps lie outside and the cube holds without glue.',
+    'Сначала сложите один куб из шести визиток: на нём вы проверите, что клапаны лежат снаружи и куб держится без клея. Губка Менгера первого уровня требует двадцати таких кубов, сорока восьми планок и семидесяти двух облицовок; её удобно собирать вдвоём или за несколько вечеров, сначала кубы, потом уголки из четырёх кубов, потом всю губку.',
+    'First fold one cube from six cards: it lets you check that the flaps lie outside and the cube holds without glue. The level-1 Menger sponge takes twenty such cubes, forty-eight strips and seventy-two covers; it is convenient to build with a friend or over several evenings, the cubes first, then corners of four cubes, then the whole sponge.',
   ),
-  minutes: 25,
-  uses: ['origami.business-card-cube'],
-  parts: [player('unit', 'origami.unit.business-card'), assembly('cube', 'origami.model.card-cube-6')],
-  sources: [['wiki-jeannine-mosely'], ['ru-modular']],
+  minutes: 500,
+  uses: ['origami.business-card-cube', 'origami.euler-formula'],
+  parts: [
+    player('unit', 'origami.unit.business-card'),
+    assembly('cube', 'origami.model.card-cube-6'),
+    player('joint', 'origami.unit.card-joint'),
+    text('sponge-intro', 'Губку удобно собирать так. Сначала соберите четыре уголка, в каждом из которых к одному угловому кубу приставлены ещё три куба по трём его граням; угловые кубы уголков берите через один, чтобы никакие два из них не стояли на одном ребре губки. Затем соедините уголки планками и добавьте четыре оставшихся угловых куба. Облицовку надевайте в самом конце, когда все планки на месте.', 'A convenient way to build the sponge: first build four corners, each a corner cube with three more cubes set against three of its faces; take every other corner of the sponge for them, so that no two of them stand on one edge of the sponge. Then join the corners with strips and add the four remaining corner cubes. Put the covers on at the very end, when all the strips are in place.', 'practice'),
+    assembly('sponge', 'origami.model.card-menger-1'),
+  ],
+  sources: [['wiki-jeannine-mosely', 'wiki-menger'], ['ru-menger']],
 });
 
 export const LAB_DODECAHEDRON = lab({
