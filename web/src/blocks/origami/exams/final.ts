@@ -79,7 +79,6 @@ export const FINAL: OrigamiExamDef = {
     predictTask({ id: 'f-a-read-sailfish', weight: 15, critical: true, pool: 'a-read' }, 'sailfish', bi('рыба-парусник', 'sailfish'), READ),
     predictTask({ id: 'f-a-read-heron', weight: 15, critical: true, pool: 'a-read' }, 'heron', bi('цапля', 'heron'), READ),
     foldTask({ id: 'f-a-reverse-heron', weight: 5, pool: 'a-reverse' }, 'heron', technique('heron', 'insideReverse'), bi('Цапля: обратная складка внутрь', 'Heron: the inside reverse fold'), reversePrompt, ['origami.inside-reverse']),
-    foldTask({ id: 'f-a-reverse-tit', weight: 5, pool: 'a-reverse' }, 'crested-tit', technique('crested-tit', 'insideReverse'), bi('Хохлатая синица: обратная складка внутрь', 'Crested tit: the inside reverse fold'), reversePrompt, ['origami.inside-reverse']),
     foldTask({ id: 'f-a-reverse-hare', weight: 5, pool: 'a-reverse' }, 'hare', technique('hare', 'insideReverse'), bi('Заяц: обратная складка внутрь', 'Hare: the inside reverse fold'), reversePrompt, ['origami.inside-reverse']),
     foldTask({ id: 'f-a-petal-tit', weight: 5, pool: 'a-petal' }, 'crested-tit', technique('crested-tit', 'petal'), bi('Хохлатая синица: «лепесток»', 'Crested tit: the petal fold'), petalPrompt, ['origami.petal-fold']),
     foldTask({ id: 'f-a-petal-hare', weight: 5, pool: 'a-petal' }, 'hare', technique('hare', 'petal'), bi('Заяц: «лепесток»', 'Hare: the petal fold'), petalPrompt, ['origami.petal-fold']),
