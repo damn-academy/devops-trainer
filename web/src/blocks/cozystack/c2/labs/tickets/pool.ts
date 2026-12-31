@@ -87,8 +87,8 @@ export function ticketTask(d: TicketDef, weight: number, extra: Partial<ExamTask
       when: (f: Facts) => d.fixed(cozy(f), 0) && d.read(cozy(f), 0),
       fail: [
         { if: (f: Facts) => { const w = d.why?.(cozy(f), 0); if (w) Object.assign(why, w); return !!w; }, say: why },
-        { if: (f: Facts) => d.fixed(cozy(f), 0), say: bi('Платформа пришла в нужное состояние, но набранные команды не показывают, где вы нашли причину или нужное поле: проверка засчитывает обращение, когда в терминале прочитано место, о котором говорит подсказка.', 'The platform reached the right state, but the commands you typed do not show where you found the cause or the field: the check counts the ticket when the terminal shows you read the place the hint points to.') },
-        { if: (f: Facts) => d.read(cozy(f), 0), say: bi('Нужное место вы прочитали, но к концу попытки платформа не пришла в состояние, о котором просил клиент, или приложение не стало готовым.', 'You read the right place, but by the end of the attempt the platform had not reached the state the customer asked for, or the application was not ready.') },
+        { if: (f: Facts) => d.fixed(cozy(f), 0), say: bi('Платформа пришла в нужное состояние, но набранные команды не показывают, где вы нашли причину: обращение засчитывается, когда в терминале видно описание нужного поля или сообщение, которое называет причину.', 'The platform reached the right state, but the commands you typed do not show where you found the cause: the ticket counts when the terminal shows the description of the field it needs or the message that names the cause.') },
+        { if: (f: Facts) => d.read(cozy(f), 0), say: bi('Причину вы нашли, но к концу попытки платформа не пришла в состояние, о котором просил клиент, или приложение не стало готовым.', 'You found the cause, but by the end of the attempt the platform had not reached the state the customer asked for, or the application was not ready.') },
       ],
     },
   };

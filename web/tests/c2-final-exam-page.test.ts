@@ -57,7 +57,7 @@ describe('the C2 exam: the tasks wait with the clock', () => {
     expect(list.hasAttribute('inert')).toBe(true);
     expect(submit.disabled).toBe(true);
     expect(note.hidden).toBe(false);
-    expect(plain(note)).toMatch(/Задания и вопросы откроются, когда она будет готова/);
+    expect(plain(note)).toMatch(/задания и вопросы закрыты: они откроются, когда платформа будет готова/);
     ctx().ready!();
     expect(list.hasAttribute('inert')).toBe(false);
     expect(submit.disabled).toBe(false);

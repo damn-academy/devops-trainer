@@ -60,7 +60,7 @@ describe('exam task e-audit accepts auditing set up by hand', () => {
     const stateOnly = facts({ apps: [app('Postgres', 'journal', ns, { audit: { enabled: true } })] });
     expect(evaluateCheck(goal.check, stateOnly).say?.ru).toMatch(/набранные команды не показывают, где вы нашли/);
     const readOnly = facts({ apps: [app('Postgres', 'journal', ns, {})], typed: [explainAudit] });
-    expect(evaluateCheck(goal.check, readOnly).say?.ru).toMatch(/Нужное место вы прочитали/);
+    expect(evaluateCheck(goal.check, readOnly).say?.ru).toMatch(/Причину вы нашли, но к концу попытки/);
     expect((task as unknown as { real: RealTask }).real.solution?.ru).toMatch(/audit\.enabled: true/);
   });
 });

@@ -67,7 +67,7 @@ const E = {
   softCheck: bi('Таймер мягкий: время записывается в результаты, но проверку не прерывает.', 'Soft timer: your time is recorded with your results, but the check does not stop when it runs out.'),
   hard: bi('Жёсткий таймер: когда время выйдет, работа сдаётся сама.', 'Hard timer: when time is up the work is submitted automatically.'),
   clockWaits: bi('Время пойдёт, когда платформа будет готова', 'The clock starts when the platform is ready'),
-  tasksWait: bi('Платформа готовится. Задания и вопросы откроются, когда она будет готова, и в ту же минуту пойдут часы экзамена.', 'The platform is being prepared. The tasks and questions open when it is ready, and the exam clock starts at the same moment.'),
+  tasksWait: bi('Пока платформа готовится, задания и вопросы закрыты: они откроются, когда платформа будет готова, и в ту же минуту пойдут часы экзамена.', 'While the platform is being prepared, the tasks and questions are closed: they open when the platform is ready, and the exam clock starts at the same moment.'),
   pass: bi('Зачёт: {p}\u00a0% и все критические задачи.', 'Pass mark: {p}% and every critical task.'),
   passOnly: bi('Зачёт: {p}\u00a0%.', 'Pass mark: {p}%.'),
   critical: bi('критическая: без неё экзамен не сдан', 'critical: the exam fails without it'),
