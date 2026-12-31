@@ -5,7 +5,9 @@ import { bpLatticePattern } from '../src/blocks/origami/models/design/patterns';
 import { applyOp } from '../src/engine/fold/ops/apply';
 import { initialState } from '../src/engine/fold/state';
 
-const creases = bpLatticePattern(5).map((c) => ({ ...c, assign: 'U' as const }));
+// The lattice size is the first argument (5 when it is missing).
+const n = Number(process.argv[2] ?? 5);
+const creases = bpLatticePattern(n).map((c) => ({ ...c, assign: 'U' as const }));
 const t0 = performance.now();
 const s = applyOp(initialState({ shape: 'square', sizeCm: [15, 15], front: 'paper.red', back: 'paper.white' }), collapseDesign(creases), 0).state;
 const ms = performance.now() - t0;
