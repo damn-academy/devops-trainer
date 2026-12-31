@@ -101,7 +101,10 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
     const typeCmd = (cmd: string) => stage.type(cmd);
     // Live widgets hear the facts after every check, until the part is drawn again.
     let listeners: ((f: unknown) => void)[] = [];
-    const ctx = { type: typeCmd, typeLabel: t(def.typeLabel), subscribe: (fn: (f: unknown) => void) => { listeners.push(fn); if (last) fn(last); } };
+    // checkNow: a right answer in a field ticked its goal only at the next round of checks, up to several
+    // seconds later, and the learner took the answer for rejected (persona p35 Рафаэль, 31.12.2026).
+    let checkNow = () => {};
+    const ctx = { type: typeCmd, typeLabel: t(def.typeLabel), subscribe: (fn: (f: unknown) => void) => { listeners.push(fn); if (last) fn(last); }, checkNow: () => checkNow() };
     const pop = commandPopover(def, typeCmd);
     const text = (s: string) => prose(s, stage, t(def.typeLabel), def.labCommands, pop);
     const block = (b: Block): HTMLElement => (isWidget(b) ? b.widget(ctx) : text(t(b)));
@@ -303,11 +306,17 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
       }
     };
     let checking = false;
-    const stepsTimer = setInterval(() => {
-      if (checking) return;
+    let again = false;
+    const runCheck = () => {
+      if (checking) { again = true; return; }
       checking = true;
-      void check().finally(() => { checking = false; });
-    }, 2000);
+      void check().finally(() => {
+        checking = false;
+        if (again && !disposed) { again = false; runCheck(); }
+      });
+    };
+    checkNow = runCheck;
+    const stepsTimer = setInterval(() => { if (!checking) runCheck(); }, 2000);
     if (def.debugGlobal) (globalThis as Record<string, unknown>)[def.debugGlobal] = { done, facts: () => last, parts: def.parts, type: (c: string, run = true) => stage.type(c, run) };
 
     stopAll = () => {

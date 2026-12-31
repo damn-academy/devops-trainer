@@ -223,6 +223,8 @@ export interface ProtocolTask {
   critical: boolean;
   beyond: boolean;
   result: number;
+  /** A real task: which of its goals held when the attempt ended. */
+  goals?: { id: string; held: boolean }[];
 }
 
 /** The exam protocol (10 §11): what was checked and how; it is not a certificate. */

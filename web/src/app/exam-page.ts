@@ -17,14 +17,14 @@ import { bi, count, fmt, lang, t, UI, type Bi } from '../core/i18n';
 import { registry } from '../core/registry';
 import { href } from '../core/router';
 import { store } from '../core/store';
-import type { Exam, ExamTask, Facts, Mounted } from '../core/types';
+import type { Exam, ExamTask, Facts, Mounted, RealTask } from '../core/types';
 import { openDoc } from '../engine/docs/viewer';
 import { examGate, newSeed, pickExplain, retakeSeed, pickTasks, protocol, scoreExam, type ExamProtocol } from '../engine/quiz/exam';
 import { mountQuiz } from '../engine/quiz/render';
 import { blockCrumbs, conceptLink, emptyState, levelFor, prose, setTitle, type Page } from './common';
 import { productById } from '../core/products';
 import { isQuizCheck } from './status';
-import { mountRealCard, mountRealLab, realHowTo, type RealCardView } from './real/panel';
+import { mountRealCard, mountRealLab, realHowTo, type RealCardView, type RealGoalNote } from './real/panel';
 import { mountLab } from './terminal-section';
 import './exam.css';
 import { addedLexItems, vocabOfLessons } from '../engine/lang/vocab';
@@ -67,6 +67,7 @@ const E = {
   softCheck: bi('Таймер мягкий: время записывается в результаты, но проверку не прерывает.', 'Soft timer: your time is recorded with your results, but the check does not stop when it runs out.'),
   hard: bi('Жёсткий таймер: когда время выйдет, работа сдаётся сама.', 'Hard timer: when time is up the work is submitted automatically.'),
   clockWaits: bi('Время пойдёт, когда платформа будет готова', 'The clock starts when the platform is ready'),
+  tasksWait: bi('Пока платформа готовится, задания и вопросы закрыты: они откроются, когда платформа будет готова, и в ту же минуту пойдут часы экзамена.', 'While the platform is being prepared, the tasks and questions are closed: they open when the platform is ready, and the exam clock starts at the same moment.'),
   pass: bi('Зачёт: {p}\u00a0% и все критические задачи.', 'Pass mark: {p}% and every critical task.'),
   passOnly: bi('Зачёт: {p}\u00a0%.', 'Pass mark: {p}%.'),
   critical: bi('критическая: без неё экзамен не сдан', 'critical: the exam fails without it'),
@@ -117,11 +118,18 @@ const E = {
   credited: bi('Уроки этого модуля засчитаны: на странице курса у них стоит отметка «засчитан проверкой модуля».', 'The lessons of this module now count as done: the course page marks them as credited by the module check.'),
   requiredOpen: bi('Свободный ответ пока не засчитан, а без него проверку не завершить. Допишите текст, нажмите «Проверить текст», а затем получите оценку по рубрике от своей нейросети или оцените текст сами. После этого снова нажмите «Завершить проверку».', 'The free answer does not count yet, and the check cannot be finished without it. Finish the text, press “Check the text” and get it graded on the rubric, by your AI or by yourself. Then press “Finish the check” again.'),
   again: bi('Пройти проверку ещё раз', 'Take the check again'),
+  toIntro: bi('К описанию экзамена', 'To the exam description'),
+  checked: bi('Что проверялось', 'What was checked'),
+  goalOk: bi('выполнено', 'done'),
+  goalMissed: bi('не выполнено', 'not done'),
+  goalNoFacts: bi('Платформа не прислала фактов для этой проверки до конца попытки.', 'The platform sent no facts for this check before the attempt ended.'),
+  goalNotReached: bi('К моменту сдачи платформа не пришла в это состояние.', 'By the time you submitted, the platform had not reached this state.'),
+  solution: bi('Как решают эту задачу', 'How this task is solved'),
   shownAgain: bi('Это итог вашей последней попытки.', 'This is the result of your last attempt.'),
 };
 
 /** The result of the last finished attempt of a check, kept so that a reload shows it again instead of asking for the mode. */
-interface LastResult { mode: 'exam' | 'training'; seed: string; started: string; finished: string; results: [string, number][]; answers: [string, unknown][]; explain: ExamProtocol['explain']; wordsAdded?: number }
+interface LastResult { mode: 'exam' | 'training'; seed: string; started: string; finished: string; results: [string, number][]; answers: [string, unknown][]; explain: ExamProtocol['explain']; wordsAdded?: number; goals?: [string, RealGoalNote[]][] }
 
 function fmtDate(iso: string): string {
   return new Date(iso).toLocaleString(lang() === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
@@ -147,6 +155,28 @@ function mountTabLab(exam: Exam, onFacts: (m: Record<string, Facts>) => void, ta
   // a lab's own `tasks` prop holds goals with checks, and replacing it with ids broke every in-tab lab (learner reports of 29.12.2026).
   const mounted = w.mount(el, inTab.props ?? {}, { exam: true, examTasks: tasks, level: 'experienced', complete() {}, record: (e) => store.record(e), openDoc: (r) => openDoc(r, { mode: 'exam', allowed: exam.allowedDocs, via: 'exam' }), reportFacts: facts => { feedbackFacts = facts; onFacts(facts); }, ready: () => onReady?.() });
   return { el, mounted: { ...mounted, dispose() { unregisterFeedback(); mounted.dispose(); } }, reportsReady: !!w.reportsReady };
+}
+
+/** What a real task that did not fully count checked: every goal with its state and, for a missed one, why; then the reference solution. */
+function realReview(task: RealTask, notes: RealGoalNote[] | undefined): HTMLElement | null {
+  const goals = task.goals ?? [];
+  if (!goals.length && !task.solution) return null;
+  const byId = new Map((notes ?? []).map((n) => [n.id, n]));
+  return h(
+    'div.assessment-reference.ex2-real-review',
+    {},
+    goals.length ? h('strong', {}, t(E.checked)) : null,
+    goals.length
+      ? h('ul.ex2-goals', {}, ...goals.map((g) => {
+          const n = byId.get(g.id);
+          const held = !!n?.held;
+          const why = held ? null : n?.say ? t(n.say) : t(!n || n.waiting ? E.goalNoFacts : E.goalNotReached);
+          return h('li', { class: held ? 'ok' : 'miss' }, h('span.st-icon', { 'aria-hidden': 'true' }, held ? '✓' : '⨯'), h('span.sr-only', {}, `${t(held ? E.goalOk : E.goalMissed)}: `), ...renderInline(t(g.label)), why ? h('span.why', {}, ' ', ...renderInline(why)) : null);
+        }))
+      : null,
+    task.solution ? h('strong', {}, t(E.solution)) : null,
+    task.solution ? prose(task.solution) : null,
+  );
 }
 
 export function examPage(id: string): Page {
@@ -201,13 +231,14 @@ export function examPage(id: string): Page {
 
   // The answers of the attempt, kept for the result page, which shows the learner's own wrong choices.
   let lastAnswers = new Map<string, unknown>();
+  let lastGoals = new Map<string, RealGoalNote[]>();
   const run = (mode: 'exam' | 'training') => {
     disposeAll();
     clear(root);
     // A new attempt replaces the result kept from the last one.
     clearDraft(`exam/${exam.id}/last`);
     const key = `exam/${exam.id}/${mode}`;
-    const draft = readDraft<{ seed: string; started: string; results: [string, number][]; answers?: [string, unknown][]; elapsedMs?: number; plays?: [string, number][]; waitedMs?: number }>(key);
+    const draft = readDraft<{ seed: string; started: string; results: [string, number][]; answers?: [string, unknown][]; elapsedMs?: number; plays?: [string, number][]; waitedMs?: number; goals?: [string, RealGoalNote[]][] }>(key);
     const seed = draft?.seed ?? (mode === 'exam' ? retakeSeed(exam, store.state.exams[exam.id] ?? []) : newSeed());
     const tasks = pickTasks(exam, seed);
     const started = draft ? new Date(draft.started) : new Date();
@@ -219,13 +250,16 @@ export function examPage(id: string): Page {
     // What the learner answered, by task: a quiz keeps its answer so that a reload shows it again; a free answer is marked once it is graded.
     const answers = new Map<string, unknown>(draft?.answers ?? []);
     lastAnswers = answers;
+    // The state of each goal of the real tasks, kept so that the result says what did not hold (p35 №12).
+    const goals = new Map<string, RealGoalNote[]>(draft?.goals ?? []);
+    lastGoals = goals;
     // An in-tab platform boots and prepares the drawn tasks before the learner can work, which took minutes in
     // the C2 exam (review round 29.12.2026, СЕР-2/4): the clock does not count that time, on the first load and
     // on every reload of a saved attempt, once the widget says it reports readiness (WidgetReg.reportsReady).
     let waitedMs = draft?.waitedMs ?? 0;
     let waitingSince: number | null = exam.inTab ? Date.now() : null;
     const waiting = () => (waitingSince === null ? 0 : Date.now() - waitingSince);
-    const save = () => writeDraft(key, { seed, started: started.toISOString(), results: [...results], answers: [...answers], ...(canPause ? { elapsedMs: activeTimer.elapsed() } : {}), ...(plays.size ? { plays: [...plays] } : {}), ...(waitedMs || waitingSince !== null ? { waitedMs: waitedMs + waiting() } : {}) });
+    const save = () => writeDraft(key, { seed, started: started.toISOString(), results: [...results], answers: [...answers], ...(canPause ? { elapsedMs: activeTimer.elapsed() } : {}), ...(plays.size ? { plays: [...plays] } : {}), ...(goals.size ? { goals: [...goals] } : {}), ...(waitedMs || waitingSince !== null ? { waitedMs: waitedMs + waiting() } : {}) });
     const setResult = (id: string, score: number) => { results.set(id, score); save(); };
     save();
     let submitted = false;
@@ -261,17 +295,29 @@ export function examPage(id: string): Page {
     // With an in-tab lab the machines report their facts themselves: no paste panel.
     const lab = exam.real && !exam.inTab ? mountRealLab({ ...exam, real: exam.real }, seed, (m) => realCards.forEach((c) => c.update(m))) : null;
     if (lab) mounts.push(lab);
+    // While the platform is prepared the clock stands, so the tasks and questions wait as well: answers saved
+    // during the preparation were time the clock did not count (persona round 29.12.2026, p35 №20, p36 №21).
+    const waitNote = h('p.small.ex2-wait', { role: 'status' }, t(E.tasksWait));
+    // The submit button is built after the cards; a widget that reports ready while mounting comes before it.
+    let built = false;
+    const lockTasks = () => {
+      if (!built) return;
+      const w = waitingSince !== null;
+      list.toggleAttribute('inert', w);
+      list.setAttribute('aria-busy', String(w));
+      waitNote.hidden = !w;
+      (submitBtn as HTMLButtonElement).disabled = w;
+    };
     const platformReady = () => {
       if (waitingSince === null) return;
       waitedMs += waiting();
       waitingSince = null;
       save();
       tick();
+      lockTasks();
     };
     const tabLab = mountTabLab(exam, (m) => realCards.forEach((c) => c.update(m)), tasks.map((x) => x.id), platformReady);
     if (tabLab) mounts.push(tabLab.mounted);
-    // A widget that never says it is ready (or no widget) starts the clock at once, as before.
-    if (!tabLab?.reportsReady) platformReady();
     // A listening question: a recording without a transcript above the question, with a limited number of plays.
     const mountListen = (host: HTMLElement, id: string, l: import('../core/types').ExamListen) => {
       const slot = h('div.ex2-listen');
@@ -313,7 +359,7 @@ export function examPage(id: string): Page {
         mounts.push({ dispose: () => { gone = true; mounted?.dispose(); } });
       }
       else if (task.kind === 'real') {
-        const card = mountRealCard(task.real, { feedback: mode === 'training', onScore: (sc) => setResult(task.id, sc), where: exam.inTab ? 'tab' : 'own', machines: () => lab?.el ?? tabLab?.el ?? null, howAbove: true });
+        const card = mountRealCard(task.real, { feedback: mode === 'training', onScore: (sc) => setResult(task.id, sc), onGoals: (notes) => { if (JSON.stringify(goals.get(task.id)) !== JSON.stringify(notes)) { goals.set(task.id, notes); save(); } }, where: exam.inTab ? 'tab' : 'own', machines: () => lab?.el ?? tabLab?.el ?? null, howAbove: true });
         realCards.push(card);
         put(host, prose(task.real.prompt), card.el);
       } else
@@ -333,6 +379,10 @@ export function examPage(id: string): Page {
         );
     });
     const submitBtn = h('button.btn.primary', { type: 'button', onclick: () => submit() }, t(check ? E.submitCheck : E.submit));
+    built = true;
+    lockTasks();
+    // A widget that never says it is ready (or no widget) starts the clock at once, as before.
+    if (!tabLab?.reportsReady) platformReady();
     // The explain questions come only after the practice is submitted: say so where the learner looks for them.
     const explainCount = check ? 0 : pickExplain(exam, seed).length;
     const explainNote = explainCount ? h('p.small.ex2-explain-next', {}, t(fmt(E.explainNext, { n: count(explainCount, ['вопрос', 'вопроса', 'вопросов'], ['question', 'questions']) }))) : null;
@@ -367,7 +417,7 @@ export function examPage(id: string): Page {
       for (const child of [...root.children]) if (!child.classList.contains('exam-head') && !child.classList.contains('exam-pause-note')) (child as HTMLElement).inert = activeTimer.paused;
       pauseBtn!.textContent = t(activeTimer.paused ? bi('Продолжить попытку', 'Resume attempt') : bi('Приостановить попытку', 'Pause attempt'));
     } }, t(bi('Приостановить попытку', 'Pause attempt'))) : null;
-    put(root, h('header.exam-head', {}, h('h1', {}, t(exam.title)), h('span.badge', {}, t(mode === 'exam' ? E.exam : E.training)), timer, docsBtn, pauseBtn), canPause ? h('p.exam-pause-note', {}, t(bi('На выполнение отведено 60 минут активной работы: попытку можно приостановить и продолжить позже, а задания во время паузы недоступны.', 'You have 60 minutes of active work: pause and resume later; tasks are unavailable while paused.'))) : null, draft ? h('p.exam-resumed', { role: 'status' }, t(bi('Вы продолжаете сохранённую попытку: выполненные задания восстановлены.', 'You are continuing a saved attempt: completed tasks have been restored.'))) : null, exam.story ? h('details.ex2-story-mini', {}, h('summary', {}, t(E.story)), prose(exam.story)) : null, lab?.el ?? null, tabLab?.el ?? null, tasks.some((x) => x.kind === 'real') ? realHowTo(exam.inTab ? 'tab' : 'own', exam.inTab?.how) : null, list, explainNote, submitBtn);
+    put(root, h('header.exam-head', {}, h('h1', {}, t(exam.title)), h('span.badge', {}, t(mode === 'exam' ? E.exam : E.training)), timer, docsBtn, pauseBtn), canPause ? h('p.exam-pause-note', {}, t(bi('На выполнение отведено 60 минут активной работы: попытку можно приостановить и продолжить позже, а задания во время паузы недоступны.', 'You have 60 minutes of active work: pause and resume later; tasks are unavailable while paused.'))) : null, draft ? h('p.exam-resumed', { role: 'status' }, t(bi('Вы продолжаете сохранённую попытку: выполненные задания восстановлены.', 'You are continuing a saved attempt: completed tasks have been restored.'))) : null, exam.story ? h('details.ex2-story-mini', {}, h('summary', {}, t(E.story)), prose(exam.story)) : null, lab?.el ?? null, tabLab?.el ?? null, tasks.some((x) => x.kind === 'real') ? realHowTo(exam.inTab ? 'tab' : 'own', exam.inTab?.how) : null, waitNote, list, explainNote, submitBtn);
   };
 
   const explainStep = (mode: 'exam' | 'training', seed: string, tasks: ExamTask[], results: Map<string, number>, started: Date) => {
@@ -418,7 +468,9 @@ export function examPage(id: string): Page {
       for (const items of vocabOfLessons(lessons).values())
         for (const it of items) if (!added.has(it.id)) { store.record({ kind: LEX_ADD, item: it.id, source: exam.id }); wordsAdded++; }
     }
-    if (check && !replay) writeDraft(`exam/${exam.id}/last`, { mode, seed, started: started.toISOString(), finished: finished.toISOString(), results: [...results], answers: [...lastAnswers], explain, ...(wordsAdded ? { wordsAdded } : {}) } satisfies LastResult);
+    // The result is kept for every exam, so a reload or the page in the other language shows the same protocol
+    // (p36 №24: the English page of a passed Russian exam showed only the intro).
+    if (!replay) writeDraft(`exam/${exam.id}/last`, { mode, seed, started: started.toISOString(), finished: finished.toISOString(), results: [...results], answers: [...lastAnswers], explain, ...(wordsAdded ? { wordsAdded } : {}), ...(lastGoals.size ? { goals: [...lastGoals] } : {}) } satisfies LastResult);
     const minutes = Math.max(1, Math.round((finished.getTime() - started.getTime()) / 60000));
     const docOpens = store.state.docTrail.filter((d) => d.at >= started.toISOString() && d.at <= finished.toISOString());
     const proto = protocol({
@@ -432,7 +484,7 @@ export function examPage(id: string): Page {
       overTime: !!exam.minutes && minutes > exam.minutes,
       score: s.score,
       passed: mode === 'exam' && s.passed,
-      checks: tasks.map((x) => ({ id: x.id, title: taskTitle(x), weight: x.weight, critical: !!x.critical, beyond: !!x.beyond, result: results.get(x.id) ?? 0 })),
+      checks: tasks.map((x) => ({ id: x.id, title: taskTitle(x), weight: x.weight, critical: !!x.critical, beyond: !!x.beyond, result: results.get(x.id) ?? 0, ...(x.kind === 'real' && lastGoals.has(x.id) ? { goals: lastGoals.get(x.id)!.map((g) => ({ id: g.id, held: g.held })) } : {}) })),
       docOpens,
       explain,
       env: exam.inTab ? 'tab' : exam.real ? 'vm' : 'sim',
@@ -469,8 +521,10 @@ export function examPage(id: string): Page {
           const worth = t(fmt(E.earned, { n: String(earned).replace('.', lang() === 'ru' ? ',' : '.'), of: count(x.weight, ['балла', 'баллов', 'баллов'], ['point', 'points']) }));
           // A free answer shows its short title and the learner's own text, not the whole brief with its «in the box below».
           const written = x.kind === 'write' ? loadDraft<string>(`exam/${exam.id}/${seed}/${x.id}`, '') : '';
-          const head = x.kind === 'write' ? [h('strong', {}, t(x.write.title)), written.trim() ? h('details.ex2-written', {}, h('summary.small', {}, t(E.yourText)), h('p.small', { lang: 'en' }, written)) : null] : renderInline(taskTitle(x));
-          return h('li', { class: ok ? 'ok' : part ? 'part' : x.critical ? 'err' : 'miss' }, h('span.st-icon', { 'aria-hidden': 'true' }, ok ? '✓' : part ? '◐' : '⨯'), h('div', {}, ...head, x.kind === 'quiz' ? referenceAnswer(x.item, lastAnswers.get(x.id)) : null), h('span.muted.small', {}, ` — ${worth}${x.critical ? ', ' + t(E.critical) : ''}${x.beyond ? ', ' + t(E.beyond) : ''}`));
+          // A title with paragraphs or a code block (the alert table of a question) keeps them; one line stays inline.
+          const title = taskTitle(x);
+          const head = x.kind === 'write' ? [h('strong', {}, t(x.write.title)), written.trim() ? h('details.ex2-written', {}, h('summary.small', {}, t(E.yourText)), h('p.small', { lang: 'en' }, written)) : null] : /\n\s*\n|```/.test(title) ? [prose(title, 'prose ex2-title')] : renderInline(title);
+          return h('li', { class: ok ? 'ok' : part ? 'part' : x.critical ? 'err' : 'miss' }, h('span.st-icon', { 'aria-hidden': 'true' }, ok ? '✓' : part ? '◐' : '⨯'), h('div', {}, ...head, x.kind === 'quiz' ? referenceAnswer(x.item, lastAnswers.get(x.id)) : null, x.kind === 'real' && !ok ? realReview(x.real, lastGoals.get(x.id)) : null), h('span.muted.small', {}, ` — ${worth}${x.critical ? ', ' + t(E.critical) : ''}${x.beyond ? ', ' + t(E.beyond) : ''}`));
         }),
       ),
       explain.length ? h('p', {}, t(proto.readinessMark ? E.ready : E.notReady)) : null,
@@ -490,7 +544,7 @@ export function examPage(id: string): Page {
         {},
         h('button.btn', { type: 'button', onclick: () => downloadFile(`protocol-${exam.id}-${proto.finished.slice(0, 10)}.json`, JSON.stringify(proto, null, 2)) }, icon('download'), t(check ? E.results : E.protocol)),
         h('button.btn.ghost', { type: 'button', onclick: () => window.print() }, t(E.print)),
-        check ? h('button.btn.ghost.ex2-again', { type: 'button', onclick: () => { clearDraft(`exam/${exam.id}/last`); intro(); } }, t(E.again)) : null,
+        h('button.btn.ghost.ex2-again', { type: 'button', onclick: () => { clearDraft(`exam/${exam.id}/last`); intro(); } }, t(check ? E.again : E.toIntro)),
         backHref ? h('a.btn.ghost', { href: backHref }, t(product?.kind === 'course' ? E.backCourse : product?.kind === 'profession' ? E.backProfession : E.back)) : null,
       ),
       check ? null : h('p.small.muted', {}, t(E.notCert)),
@@ -498,11 +552,12 @@ export function examPage(id: string): Page {
   };
 
   // A check finished before a reload shows its result again, not the choice of mode (review rounds of modules 4, 6 and 7).
-  const last = check ? readDraft<LastResult>(`exam/${exam.id}/last`) : null;
+  const last = readDraft<LastResult>(`exam/${exam.id}/last`);
   const inProgress = readDraft(`exam/${exam.id}/exam`) || readDraft(`exam/${exam.id}/training`);
   if (last && !inProgress && Array.isArray(last.results)) {
     const tasks = pickTasks(exam, last.seed);
     lastAnswers = new Map(last.answers ?? []);
+    lastGoals = new Map(last.goals ?? []);
     result(last.mode, last.seed, tasks, new Map(last.results), new Date(last.started), new Date(last.finished), last.explain ?? [], last);
   } else intro();
   return { el: root, dispose: disposeAll };

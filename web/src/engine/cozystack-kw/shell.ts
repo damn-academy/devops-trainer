@@ -28,7 +28,7 @@ import { Contexts, type ClusterEndpoint } from './tenantk8s/contexts';
 import { outputRedirect, base64Filter } from './tenantk8s/pipes';
 import { workspace } from './gitops/repository';
 import { sed, sedArgs, sedFilter } from './sed';
-import { jqFilter } from './jq';
+import { jqRun } from './jq';
 import { parseAllDocuments } from 'yaml';
 
 const DIM = '\x1b[2m';
@@ -178,7 +178,7 @@ export class CozyShell implements Machine {
     const words = line.split(/\s+/);
     const word = words.at(-1) ?? '';
     const pool = words.length <= 1
-      ? ['kubectl', 'psql', 'virtctl', 'node', 'help', 'clear', 'watch', 'sleep', 'ls', 'cat', 'grep', 'nano', 'cp', 'sed', 'export', 'env', 'history', 'echo', ...extensionCommands().flatMap((x) => x.names)]
+      ? ['kubectl', 'psql', 'virtctl', 'node', 'help', 'clear', 'watch', 'sleep', 'ls', 'cat', 'grep', 'nano', 'cp', 'sed', 'jq', 'export', 'env', 'history', 'echo', ...extensionCommands().flatMap((x) => x.names)]
       : ['get', 'describe', 'delete', 'apply', 'create', 'explain', 'api-resources', 'cordon', 'drain', 'uncordon', 'console', 'nodes', 'pods', 'pvc', 'tenants', 'postgreses', 'vmdisks', 'vminstances', 'applicationdefinitions', 'helmreleases', 'hr', 'resourcequota', 'namespaces', 'storageclasses', 'datavolumes', 'virtualmachines', 'virtualmachineinstances', 'vmi', 'tenant-root', 'tenant-academy', '-n', '-o', 'wide', 'yaml', '-A', '-w', '--ignore-daemonsets', '--delete-emptydir-data', 'srv1', 'srv2', 'srv3', 'fail', 'recover', ...Object.keys(this.files())];
     return [...new Set(pool)].filter((w) => w.startsWith(word) && word.length > 0);
   }
@@ -385,8 +385,16 @@ export class CozyShell implements Machine {
           buf = next;
           continue;
         }
+        // jq prints what it produced before an error, then jq's own message, with jq's exit code.
+        if (argv[0] === 'jq') {
+          const r = jqRun(argv, buf, (name) => this.readFile(name), { ...this.o.env?.(), ...this.env });
+          if (r.err) tee.err(r.err);
+          code = r.code;
+          buf = r.out;
+          continue;
+        }
         let r: string | null;
-        try { r = base64Filter(argv, buf) ?? sedFilter(argv, buf) ?? jqFilter(argv, buf) ?? filter(argv, buf); }
+        try { r = base64Filter(argv, buf) ?? sedFilter(argv, buf) ?? filter(argv, buf); }
         catch (e) { tee.err(`${(e as Error).message}\n`); code = 1; buf = ''; break; }
         if (r === null) {
           tee.err(`${argv[0]}: ${t(afterPipe)}\n`);
@@ -468,6 +476,13 @@ export class CozyShell implements Machine {
         return 0;
       }
       case 'sed': return this.sed(args, io);
+      // jq on a saved file (kubectl get … -o json > s.json; jq -r '.data | keys[]' s.json) or on a here-document.
+      case 'jq': {
+        const r = jqRun([cmd, ...args], stdin, (name) => this.readFile(name), { ...this.o.env?.(), ...this.env });
+        io.out(r.out);
+        if (r.err) io.err(r.err);
+        return r.code;
+      }
       case 'sleep': return this.sleepCmd(args, io);
       // head, tail, wc and sort on a home file or on stdin, as after a pipe (personas C1 round 2: tail did not exist).
       case 'head': case 'tail': case 'wc': case 'sort': {
@@ -496,7 +511,25 @@ export class CozyShell implements Machine {
         if (r.err) io.err(r.err);
         return r.code;
       }
-      case 'ls': { workspace.pullFiles(this.files()); const names = workspace.fs.list(workspace.fs.resolve(args[0] ?? '.')); io.out(names.join('  ') + (names.length ? '\n' : '')); return 0; }
+      case 'ls': {
+        // p34 Горан (31.12.2026): `ls -l` took the flag for a folder and printed nothing. Flags are read; -l prints one
+        // line per entry with its size, as GNU ls does.
+        workspace.pullFiles(this.files());
+        const long = args.some((x) => /^-[a-zA-Z]*l/.test(x));
+        const dir = workspace.fs.resolve(args.find((x) => !x.startsWith('-')) ?? '.');
+        const target = args.find((x) => !x.startsWith('-'));
+        if (target && workspace.fs.read(dir) !== undefined) { io.out(`${target}\n`); return 0; }
+        if (!workspace.fs.isDir(dir)) { io.err(`ls: cannot access '${args.find((x) => !x.startsWith('-'))}': No such file or directory\n`); return 2; }
+        const names = workspace.fs.list(dir);
+        if (!long) { io.out(names.join('  ') + (names.length ? '\n' : '')); return 0; }
+        const rows = names.map((n) => {
+          const d = n.endsWith('/');
+          const p = `${dir === '/' ? '' : dir}/${n.replace(/\/$/, '')}`;
+          return `${d ? 'drwxr-xr-x' : '-rw-r--r--'} 1 student student ${String(d ? 4096 : new TextEncoder().encode(workspace.fs.read(p) ?? '').length).padStart(6)} ${n}`;
+        });
+        io.out(`total ${names.length}\n${rows.map((r) => `${r}\n`).join('')}`);
+        return 0;
+      }
       case 'cat': {
         // GNU cat: -n numbers the lines; with no file (or -) it copies stdin (a here-document, a pipe).
         const number = args.includes('-n');

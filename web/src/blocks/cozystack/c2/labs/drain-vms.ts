@@ -4,9 +4,12 @@
 // stand-luks-2026-12-24/05-drain-quota-migration.txt (a drain whose
 // migration the tenant quota holds).
 //
-// Start: the machines web of Nordline (u1.large, 8Gi) and jobs of the Orders
-// team (u1.small) run on srv2; Nordline's quota is back to 6 CPU, 12Gi, so a
-// second virt-launcher pod of web does not fit. The learner, the platform
+// Start: the machines web of Nordline (u1.medium, 4Gi) and jobs of the Orders
+// team (u1.small) run on srv2; Nordline's quota is back to 6 CPU, 12Gi, and
+// with dev holding 4Gi its tenant-quota-allocated has 8Gi: the launcher pod of
+// web (4342Mi) fits it, a second one next to it does not (persona p36 Ханна,
+// 31.12.2026: with web as u1.large, 8438Mi, Nordline ran above its pool from
+// the first minute and again after the quota went back). The learner, the platform
 // administrator, moves jobs by hand with a VirtualMachineInstanceMigration
 // and shows the source and target nodes, drains srv2, finds the migration of
 // web waiting with the condition migrationRejectedByResourceQuota, raises
@@ -66,7 +69,7 @@ const START_MEMORY = '24Gi';
 /** The Orders team's quota in the tree of module 2 (b-common ORDERS_TENANT). */
 const ORDERS_BASE = { cpu: '4', memory: '8Gi', storage: '40Gi' };
 const MACHINES: { ns: string; name: string; type: string }[] = [
-  { ns: NORDLINE, name: 'web', type: 'u1.large' },
+  { ns: NORDLINE, name: 'web', type: 'u1.medium' },
   { ns: ORDERS, name: 'jobs', type: 'u1.small' },
 ];
 
@@ -86,8 +89,8 @@ const node = (c: CozyFacts, name: string) => c.nodes.find((n) => n.name === name
 const nordlineMemory = (c: CozyFacts) => quotaNumber('memory', (c.tenantTree ?? []).find((t) => t.namespace === NORDLINE)?.quota.memory ?? NORDLINE_QUOTA.memory);
 const manualMove = (c: CozyFacts) => (c.migrations ?? []).find((m) => m.origin === 'manual' && m.phase === 'Succeeded' && m.sourceNode && m.targetNode && m.sourceNode !== m.targetNode);
 const restarted = (c: CozyFacts) => MACHINES.filter((m) => vmOf(c, m.ns, m.name)?.interrupted).map((m) => m.name);
-/** The memory of web's virt-launcher pod: the guest's 8Gi and the launcher's overhead (2316Mi for 2Gi in stand-luks/05:109). */
-const WEB_POD = quotaNumber('memory', '8Gi') + quotaNumber('memory', '268Mi');
+/** The memory of web's virt-launcher pod: the guest's 4Gi and the launcher's overhead (2316Mi for 2Gi in stand-luks/05:109; the emulator adds 246Mi, kubevirt.ts). */
+const WEB_POD = quotaNumber('memory', '4Gi') + quotaNumber('memory', '246Mi');
 const nordline = (c: CozyFacts) => c.tenants.find((x) => x.namespace === NORDLINE);
 /**
  * Free memory in Nordline's quota now, or undefined when the facts have no numbers. tenant-quota bounds both
@@ -96,14 +99,20 @@ const nordline = (c: CozyFacts) => c.tenants.find((x) => x.namespace === NORDLIN
  * what it gave the child (dev holds 4Gi of Nordline's), and the pod must fit that one too: at 20Gi the goal was
  * marked while that quota (16Gi) still refused the move, which passed only at 22Gi (review round 30.12.2026, Н-4).
  */
+const room = (hard: Record<string, string> | null | undefined, used: Record<string, string> | undefined) => ['requests.memory', 'limits.memory'].flatMap((k) => {
+  const h = hard?.[k];
+  return h ? [quotaNumber('memory', h) - quotaNumber('memory', used?.[k] ?? '0')] : [];
+});
 const freeMemory = (c: CozyFacts) => {
   const t = nordline(c);
-  const room = (hard: Record<string, string> | null | undefined, used: Record<string, string> | undefined) => ['requests.memory', 'limits.memory'].flatMap((k) => {
-    const h = hard?.[k];
-    return h ? [quotaNumber('memory', h) - quotaNumber('memory', used?.[k] ?? '0')] : [];
-  });
   const free = [...room(t?.quotaObject, t?.quotaUsed), ...room(t?.allocatedQuota, t?.allocatedUsed)];
   return t?.quotaUsed && free.length ? Math.min(...free) : undefined;
+};
+/** Free memory in tenant-quota and in tenant-quota-allocated apart, for the hint that names the one that refuses (p36 Ханна). */
+const freeParts = (c: CozyFacts) => {
+  const t = nordline(c);
+  const min = (xs: number[]) => (xs.length ? Math.min(...xs) : undefined);
+  return { quota: min(room(t?.quotaObject, t?.quotaUsed)), pool: min(room(t?.allocatedQuota, t?.allocatedUsed)) };
 };
 const webMoved = (c: CozyFacts) => (c.migrations ?? []).some((m) => m.vmi === 'vm-instance-web' && m.origin === 'evacuation' && m.phase === 'Succeeded');
 const gib = (n: number) => (n / 2 ** 30).toFixed(1).replace(/\.0$/, '');
@@ -239,8 +248,8 @@ export const drainVmsLab: CozyLab = {
       minutes: '0–8',
       body: [
         bi(
-          'Посмотрите, где работают машины, командой `kubectl get vmi -A -o wide`: `vm-instance-web` Nordline и `vm-instance-jobs` команды «Заказы» на узле `' + NODE + '`. Перенесите машину `jobs` вручную: для этого создайте в `' + ORDERS + '` объект `VirtualMachineInstanceMigration` с `spec.vmiName: vm-instance-jobs`. Клиенты такой объект создать не могут, потому что это действие платформенной команды. Когда миграция дойдёт до Succeeded, покажите, откуда и куда переехала машина, командой `' + WHERE + '`.',
-          'See where the machines run with `kubectl get vmi -A -o wide`: Nordline’s `vm-instance-web` and the Orders team’s `vm-instance-jobs` are on the node `' + NODE + '`. Move the machine `jobs` by hand: create a `VirtualMachineInstanceMigration` object with `spec.vmiName: vm-instance-jobs` in `' + ORDERS + '`. Customers cannot create such an object; it is the platform team’s action. When the migration reaches Succeeded, show where the machine moved from and to with `' + WHERE + '`.',
+          'Посмотрите, где работают машины, командой `kubectl get vmi -A -o wide`: `vm-instance-web` Nordline и `vm-instance-jobs` команды «Заказы» на узле `' + NODE + '`. Перенесите машину `jobs` вручную: для этого создайте в `' + ORDERS + '` объект `VirtualMachineInstanceMigration` с `spec.vmiName: vm-instance-jobs`. Клиенты такой объект создать не могут, потому что это действие платформенной команды. Чтобы убедиться в этом, выберите в списке «Работать как» суперадминистратора Nordline (`ops@nordline.example.net`) и спросите `kubectl auth can-i create virtualmachineinstancemigrations -n ' + NORDLINE + '`: ответ будет `no`. Затем вернитесь к администратору кластера. Когда миграция дойдёт до Succeeded, покажите, откуда и куда переехала машина, командой `' + WHERE + '`.',
+          'See where the machines run with `kubectl get vmi -A -o wide`: Nordline’s `vm-instance-web` and the Orders team’s `vm-instance-jobs` are on the node `' + NODE + '`. Move the machine `jobs` by hand: create a `VirtualMachineInstanceMigration` object with `spec.vmiName: vm-instance-jobs` in `' + ORDERS + '`. Customers cannot create such an object; it is the platform team’s action. To see it, pick Nordline’s super-admin (`ops@nordline.example.net`) in the “Act as” list and ask `kubectl auth can-i create virtualmachineinstancemigrations -n ' + NORDLINE + '`: the answer is `no`. Then switch back to the cluster administrator. When the migration reaches Succeeded, show where the machine moved from and to with `' + WHERE + '`.',
         ),
       ],
       goals: [
@@ -274,8 +283,8 @@ export const drainVmsLab: CozyLab = {
         ),
         UNMOVABLE,
         bi(
-          'Затем освободите узел командой `' + DRAIN + '`. Под virt-launcher машины не вытесняется сразу: проверка вытеснения KubeVirt отказывает drain и вместо этого запускает перенос машины. Если drain завершится по истечении времени ожидания, а машина осталась на узле, найдите её миграцию командой `' + VMIM_ALL + '` и прочитайте её условия. Решите, что нужно изменить, чтобы она прошла, не удаляя поды и не обходя вытеснение. В этой лабораторной договорённость с клиентом означает временное увеличение квоты Nordline в пределах пула `vellum`. Если отказ называет квоту `tenant-quota-allocated` с меньшим лимитом, чем квота Nordline, это не ошибка: у тенанта с дочерним тенантом есть вторая ResourceQuota, из которой вычтено то, что отдано дочернему тенанту `dev`, как объяснял модуль о квотах.',
-          'Then free the node with `' + DRAIN + '`. A machine’s virt-launcher pod is not evicted at once: KubeVirt’s webhook refuses the eviction and starts moving the machine instead. If the drain ends by timeout while a machine is still on the node, find its migration with `' + VMIM_ALL + '` and read its conditions. Decide what has to change for it to go through, without deleting pods and without going around the eviction. In this lab, agreeing with the customer means raising Nordline’s quota for a while within the pool of `vellum`. If the refusal names the quota `tenant-quota-allocated` with a lower limit than Nordline’s quota, this is not an error: a tenant with a child tenant has a second ResourceQuota, which subtracts what was given to the child tenant `dev`, as the module on quotas explained.',
+          'Затем освободите узел командой `' + DRAIN + '`. Под virt-launcher машины не вытесняется сразу: проверка вытеснения KubeVirt отказывает drain и вместо этого запускает перенос машины. Если drain завершится по истечении времени ожидания, а машина осталась на узле, найдите её миграцию командой `' + VMIM_ALL + '` и прочитайте её условия. Решите, что нужно изменить, чтобы она прошла, не удаляя поды и не обходя вытеснение. В этой лабораторной договорённость с клиентом означает временное увеличение квоты Nordline в пределах пула `vellum`. Если отказ называет квоту `tenant-quota-allocated` с меньшим лимитом, чем квота Nordline, это не ошибка: у тенанта с дочерним тенантом есть вторая ResourceQuota, из которой вычтено то, что отдано дочернему тенанту `dev`, как объяснял модуль о квотах. Если drain к тому же печатает «Cannot evict pod as it would violate the pod’s disruption budget» для подов платформенных баз в `cozy-keycloak` или `cozy-seaweedfs`, это не машины клиентов: поды платформы ведёт администратор платформы, а цель этой лабораторной проверяет, что с узла ушли машины.',
+          'Then free the node with `' + DRAIN + '`. A machine’s virt-launcher pod is not evicted at once: KubeVirt’s webhook refuses the eviction and starts moving the machine instead. If the drain ends by timeout while a machine is still on the node, find its migration with `' + VMIM_ALL + '` and read its conditions. Decide what has to change for it to go through, without deleting pods and without going around the eviction. In this lab, agreeing with the customer means raising Nordline’s quota for a while within the pool of `vellum`. If the refusal names the quota `tenant-quota-allocated` with a lower limit than Nordline’s quota, this is not an error: a tenant with a child tenant has a second ResourceQuota, which subtracts what was given to the child tenant `dev`, as the module on quotas explained. If the drain also prints “Cannot evict pod as it would violate the pod’s disruption budget” for pods of the platform’s databases in `cozy-keycloak` or `cozy-seaweedfs`, these are not customers’ machines: the platform administrator looks after the platform’s pods, and the goal of this lab checks that the machines have left the node.',
         ),
       ],
       goals: [
@@ -304,19 +313,22 @@ export const drainVmsLab: CozyLab = {
         {
           id: 'quota',
           text: bi('Квота Nordline временно увеличена в пределах пула vellum', 'Nordline’s quota is raised for a while within vellum’s pool'),
-          hint: bi('Свободной памяти в квоте должно хватить на весь второй под virt-launcher машины web: гостевые 8\u00a0ГиБ и накладные расходы самого virt-launcher. Сколько свободно сейчас, показывают обе ResourceQuota тенанта: `tenant-quota` и `tenant-quota-allocated`, из которой вычтено то, что отдано дочернему тенанту `dev`. Квоту дочернего тенанта меняет суперадминистратор vellum или платформенная команда.', 'The free memory in the quota must hold the whole second virt-launcher pod of web: the guest’s 8\u00a0GiB and the overhead of virt-launcher itself. Both ResourceQuotas of the tenant show how much is free now: `tenant-quota` and `tenant-quota-allocated`, which subtracts what was given to the child tenant `dev`. The child tenant’s quota is changed by vellum’s super-admin or the platform team.'),
+          hint: bi('Свободной памяти в квоте должно хватить на весь второй под virt-launcher машины web: гостевые 4\u00a0ГиБ и накладные расходы самого virt-launcher. Сколько свободно сейчас, показывают обе ResourceQuota тенанта: `tenant-quota` и `tenant-quota-allocated`, из которой вычтено то, что отдано дочернему тенанту `dev`. Квоту дочернего тенанта меняет суперадминистратор vellum или платформенная команда.', 'The free memory in the quota must hold the whole second virt-launcher pod of web: the guest’s 4\u00a0GiB and the overhead of virt-launcher itself. Both ResourceQuotas of the tenant show how much is free now: `tenant-quota` and `tenant-quota-allocated`, which subtracts what was given to the child tenant `dev`. The child tenant’s quota is changed by vellum’s super-admin or the platform team.'),
           answer: bi('Наберите `' + RAISE + '`.', 'Type `' + RAISE + '`.'),
           // Judged by the room the target pod has, not by a fixed number: the migration went through, or the quota has
           // the whole pod free (ФАК m8-10/12).
-          // Either order: web's evacuation went through, which a second launcher pod of about 8.3Gi does only after the
-          // quota grew (tenant-quota alone holds 12Gi with web's 8.3Gi in it), so the goal holds after the quota went back
+          // Either order: web's evacuation went through, which a second launcher pod of 4342Mi does only after the
+          // quota grew (tenant-quota-allocated holds 8Gi with web's 4342Mi in it), so the goal holds after the quota went back
           // to 12Gi too; or the quota is raised now with the whole pod free (persona round p31: the goal waited for
           // «found» and stayed unmarked once the quota was back).
           check: (f) => { const free = freeMemory(f.c); return webMoved(f.c) || (nordlineMemory(f.c) > quotaNumber('memory', NORDLINE_QUOTA.memory) && free !== undefined && free >= WEB_POD); },
           why: (f) => {
             const m = nordlineMemory(f.c), free = freeMemory(f.c);
             if (m <= quotaNumber('memory', NORDLINE_QUOTA.memory) || webMoved(f.c) || free === undefined || free >= WEB_POD) return undefined;
-            return bi(`В квоте Nordline теперь ${gib(m)}\u00a0ГиБ памяти, из них свободно ${gib(free)}\u00a0ГиБ, а поду назначения машины web нужно около ${gib(WEB_POD)}\u00a0ГиБ.`, `Nordline’s quota now has ${gib(m)}\u00a0GiB of memory, ${gib(free)}\u00a0GiB of it free, while the target pod of web needs about ${gib(WEB_POD)}\u00a0GiB.`);
+            // p36 Ханна: «из них свободно» read as free in the quota, while the room that refused was the pool, tenant-quota-allocated.
+            const parts = freeParts(f.c);
+            if (parts.pool !== undefined && parts.pool <= (parts.quota ?? Infinity)) return bi(`В квоте Nordline теперь ${gib(m)}\u00a0ГиБ памяти, но поду назначения отказывает вторая ResourceQuota, \`tenant-quota-allocated\`: из её лимита вычтена память, отданная дочернему тенанту \`dev\`, и в ней свободно только ${gib(parts.pool)}\u00a0ГиБ, а поду назначения машины web нужно около ${gib(WEB_POD)}\u00a0ГиБ.`, `Nordline’s quota now has ${gib(m)}\u00a0GiB of memory, but the target pod is refused by the second ResourceQuota, \`tenant-quota-allocated\`: the memory given to the child tenant \`dev\` is subtracted from its limit, and only ${gib(parts.pool)}\u00a0GiB is free in it, while the target pod of web needs about ${gib(WEB_POD)}\u00a0GiB.`);
+            return bi(`В квоте Nordline теперь ${gib(m)}\u00a0ГиБ памяти, и в \`tenant-quota\` из них свободно ${gib(free)}\u00a0ГиБ, а поду назначения машины web нужно около ${gib(WEB_POD)}\u00a0ГиБ.`, `Nordline’s quota now has ${gib(m)}\u00a0GiB of memory, and ${gib(free)}\u00a0GiB of it is free in \`tenant-quota\`, while the target pod of web needs about ${gib(WEB_POD)}\u00a0GiB.`);
           },
         },
         {
@@ -346,8 +358,8 @@ export const drainVmsLab: CozyLab = {
       minutes: '25–30',
       body: [
         bi(
-          'Администратор платформы закончил работы. Верните узел в работу, чтобы скедулер снова ставил на него поды, и снимите временное увеличение квоты Nordline: клиент согласился на него только на время работ, и прежде в квоте было 12\u00a0ГиБ памяти. После этого `tenant-quota-allocated` может показать занятой больше памяти, чем её лимит: квота проверяет только новые поды, а под машины web, который уже работает, она не выселяет. Новый под в Nordline квота не пропустит, пока место не освободится.',
-          'The platform administrator has finished. Put the node back into service, so that the scheduler places pods on it again, and lift the temporary increase of Nordline’s quota: the customer agreed to it only for the time of the work, and the quota had 12\u00a0GiB of memory before. After that `tenant-quota-allocated` may show more memory used than its limit: a quota checks only new pods and does not evict the pod of web that already runs. The quota will not admit a new pod in Nordline until room is freed.',
+          'Администратор платформы закончил работы. Верните узел в работу, чтобы скедулер снова ставил на него поды, и снимите временное увеличение квоты Nordline: клиент согласился на него только на время работ, и прежде в квоте было 12\u00a0ГиБ памяти. После этого в `tenant-quota-allocated` снова хватит места только на один под машины web, поэтому следующий перенос этой машины потребует такой же договорённости с клиентом.',
+          'The platform administrator has finished. Put the node back into service, so that the scheduler places pods on it again, and lift the temporary increase of Nordline’s quota: the customer agreed to it only for the time of the work, and the quota had 12\u00a0GiB of memory before. After that `tenant-quota-allocated` again has room for only one pod of web, so the next move of this machine needs the same agreement with the customer.',
         ),
       ],
       goals: [

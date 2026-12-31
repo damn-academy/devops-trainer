@@ -5,7 +5,7 @@
 // ticketTask(def, weight) is the ExamTask of kind 'real' (pool 'ticket')
 // judged on the exam platform's facts by `fixed` and `read` since the start.
 
-import { bi } from '../../../../../core/i18n';
+import { bi, type Bi } from '../../../../../core/i18n';
 import type { ExamTask, Facts, RealGoal } from '../../../../../core/types';
 import { cozy } from '../../../c0/m5/shared';
 import { tenantYaml, type TicketDef } from './kit';
@@ -75,14 +75,22 @@ export const LAB_TICKETS: TicketDef[] = [
  * `extra` overrides fields of the task (another pool, `critical`, `apart`), `more` adds goals after that one.
  */
 export function ticketTask(d: TicketDef, weight: number, extra: Partial<ExamTask> = {}, more: RealGoal[] = []): ExamTask {
+  // The goal needs both the platform's state and the cause read in the terminal; the result page of the exam names
+  // which of the two was missing (persona round 29.12.2026, p35 №12: «0 of 8» without the fact that did not match).
+  // A check's `say` is a fixed text, so the ticket's own `why` is copied into it at the moment it holds.
+  const why: Bi = { ru: '', en: '' };
   const goal: RealGoal = {
     id: `${d.id}-closed`,
     label: d.goal,
     on: 'cozystack',
     check: {
       when: (f: Facts) => d.fixed(cozy(f), 0) && d.read(cozy(f), 0),
-      fail: [{ if: (f: Facts) => !!d.why?.(cozy(f), 0), say: bi('Обращение закрыто не тем путём, которого ждал клиент.', 'The ticket was closed in a way the customer did not ask for.') }],
+      fail: [
+        { if: (f: Facts) => { const w = d.why?.(cozy(f), 0); if (w) Object.assign(why, w); return !!w; }, say: why },
+        { if: (f: Facts) => d.fixed(cozy(f), 0), say: bi('Платформа пришла в нужное состояние, но набранные команды не показывают, где вы нашли причину: обращение засчитывается, когда в терминале видно описание нужного поля или сообщение, которое называет причину.', 'The platform reached the right state, but the commands you typed do not show where you found the cause: the ticket counts when the terminal shows the description of the field it needs or the message that names the cause.') },
+        { if: (f: Facts) => d.read(cozy(f), 0), say: bi('Причину вы нашли, но к концу попытки платформа не пришла в состояние, о котором просил клиент, или приложение не стало готовым.', 'You found the cause, but by the end of the attempt the platform had not reached the state the customer asked for, or the application was not ready.') },
+      ],
     },
   };
-  return { id: d.id, weight, pool: 'ticket', kind: 'real', real: { prompt: d.message, concepts: ['cozy.ticket-triage'], goals: [goal, ...more] }, ...extra } as ExamTask;
+  return { id: d.id, weight, pool: 'ticket', kind: 'real', real: { prompt: d.message, concepts: ['cozy.ticket-triage'], goals: [goal, ...more], ...(d.solution ? { solution: d.solution } : {}) }, ...extra } as ExamTask;
 }

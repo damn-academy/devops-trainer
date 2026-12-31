@@ -45,7 +45,9 @@ describe('Marko: jq after a pipe in the lab terminal', () => {
     expect(jqFilter(['jq', '-r', '.items[1] | .metadata.name'], doc)).toBe('b\n');
     expect(jqFilter(['jq', '-r', '.missing'], doc)).toBe('null\n');
     expect(jqFilter(['grep', 'x'], doc)).toBeNull();
-    expect(() => jqFilter(['jq', 'map(.x)'], doc)).toThrow(/only paths|только пути/);
+    // jq now runs whole filters (persona round 29.12.2026, p35 №9); an unknown function is refused as jq refuses it.
+    expect(jqFilter(['jq', '-c', '.items | map(.metadata.name)'], doc)).toBe('["a","b"]\n');
+    expect(() => jqFilter(['jq', 'nosuch'], doc)).toThrow(/nosuch\/0 is not defined/);
   });
   it('runs kubectl … | jq -r, and refuses an unknown command after a pipe before the first one runs', async () => {
     const { CozyShell } = await import('../src/engine/cozystack-kw/shell');

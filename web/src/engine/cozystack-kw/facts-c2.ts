@@ -179,5 +179,11 @@ registerFacts('c2', async (tab, rec) => {
     return { ns: b.metadata.namespace as string, bucket: b.metadata.name as string, user, secret: name, present: !!secret };
   })))).slice(0, 64);
 
-  return { bucketKeys, packages: packageFacts, bundles: { enabled: [...(bundles.enabledPackages ?? [])], disabled: [...(bundles.disabledPackages ?? [])] }, tenantTree, accessChecks, catalog, migrations };
+  // The RoleBindings of the tenants' namespaces: a binding made by hand, or a subject added to the chart's cozy:tenant:*,
+  // gives access past the Keycloak groups (persona p36 Ханна, 31.12.2026: such a binding after the last goal went unnoticed).
+  const roleBindings = (await list('/apis/rbac.authorization.k8s.io/v1/rolebindings'))
+    .filter((b) => String(b.metadata.namespace).startsWith('tenant-'))
+    .map((b) => ({ ns: b.metadata.namespace as string, name: b.metadata.name as string, role: `${b.roleRef?.kind ?? ''}/${b.roleRef?.name ?? ''}`, subjects: ((b.subjects ?? []) as Obj[]).map((x) => ({ kind: String(x.kind), name: String(x.name) })) }));
+
+  return { roleBindings, bucketKeys, packages: packageFacts, bundles: { enabled: [...(bundles.enabledPackages ?? [])], disabled: [...(bundles.disabledPackages ?? [])] }, tenantTree, accessChecks, catalog, migrations };
 });

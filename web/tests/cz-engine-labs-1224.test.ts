@@ -166,8 +166,11 @@ describe('the terminal speaks the language of the page (r05-b ПРА-6/6, r05-c 
     setLang('ru');
     expect((await shell.exec('kubectl get x | cut -d, -f1')).out).toMatch(/^cut: после конвейера здесь работают только kubectl.*ничего не выполнено\n$/);
     expect((await shell.exec('frobnicate')).out).toBe('frobnicate: command not found (список команд — help)\n');
-    expect((await shell.exec('kubectl get x | jq "map(.a)"')).out).toMatch(/^jq: error: jq этого терминала понимает только пути/);
+    // jq runs whole filters now and speaks as jq does (persona round 29.12.2026, p35 №9); its one message of the
+    // terminal's own is the one for jq with nothing to read.
+    expect((await shell.exec('jq .')).out).toBe('jq: нечего читать: передайте jq вывод команды через конвейер или назовите файл\n');
     setLang('en');
+    expect((await shell.exec('jq .')).out).toBe('jq: nothing to read: pipe a command into jq or name a file\n');
     expect((await shell.exec('kubectl get x | cut -d, -f1')).out).toMatch(/^cut: only kubectl, .* work after a pipe here; nothing was run\n$/);
     expect((await shell.exec('frobnicate')).out).toBe('frobnicate: command not found (type help)\n');
     expect((await shell.exec('virtctl migrate x')).out).toMatch(/^virtctl migrate: only virtctl console, start, stop and restart work/);

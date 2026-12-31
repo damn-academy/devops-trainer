@@ -42,7 +42,7 @@ export const OTHER_TENANT_QUIZ: QuizItem[] = [
   ),
 ];
 
-/** stand-c2-2026-12-24/03: the copy for dev, its address and the child's quota; names and hosts replaced with the course's: c2rec → vellum, acme → nordline. */
+/** stand-c2-2026-12-24/03: the copy for dev, its address and the child's quota; cut: the two jsonpath queries of the annotation ovn.kubernetes.io/mac_address printed empty lines, because the VMIs had no such annotation (p36 Ханна: the command printed MAC addresses the output lacked); names and hosts replaced with the course's: c2rec → vellum, acme → nordline. */
 const DEV = `$ cat rv-dev.yaml
 apiVersion: backups.cozystack.io/v1alpha1
 kind: RestoreJob
@@ -59,10 +59,10 @@ $ kubectl get vmi -n tenant-vellum-nordline -o wide
 NAME                 AGE     PHASE     IP             NODENAME   READY   LIVE-MIGRATABLE   PAUSED
 vm-instance-legacy   9m16s   Running   10.244.7.104   ws3        True    True              
                                                                                            
-$ sleep 45; kubectl get vmi -n tenant-vellum-nordline-dev -o wide; kubectl get vmi -n tenant-vellum-nordline-dev vm-instance-legacy -o jsonpath='{.metadata.annotations.ovn\\.kubernetes\\.io/mac_address}{"\\n"}'; kubectl get vmi -n tenant-vellum-nordline vm-instance-legacy -o jsonpath='{.metadata.annotations.ovn\\.kubernetes\\.io/mac_address}{"\\n"}'
+$ sleep 45; kubectl get vmi -n tenant-vellum-nordline-dev -o wide
 NAME                 AGE    PHASE     IP             NODENAME   READY   LIVE-MIGRATABLE   PAUSED
 vm-instance-legacy   115s   Running   10.244.7.125   ws4        True    True              
-                                                                                          
+
 $ kubectl get resourcequota -n tenant-vellum-nordline-dev
 NAME           REQUEST                                                                                                     LIMIT                                       AGE
 tenant-quota   pods: 1/10, requests.cpu: 100m/200m, requests.memory: 780Mi/4294967296, requests.storage: 1073741824/20Gi   limits.cpu: 1/2, limits.memory: 780Mi/4Gi   21m`;

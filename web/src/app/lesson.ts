@@ -203,7 +203,12 @@ export function lessonPage(id: string, focusSection?: string): Page {
   // end which sections are left: a learner who reached the summary saw no
   // sign of what kept the lesson open (learner report, 30.11.2026).
   const leftList = h('span.lesson-left-list');
-  const leftNote = h('p.lesson-left', { role: 'status', hidden: true }, t(bi('Урок засчитывается, когда пройдены все его разделы. Осталось пройти: ', 'A lesson counts once all its sections are done. Still to do: ')), leftList);
+  // A lesson with folds «Подробнее» says that they are not among the sections to do: next to the fold's
+  // «можно пропустить» the bare «все его разделы» read as a contradiction (persona p31 Арвид, 31.12.2026).
+  const hasFolds = shown.some((s) => s.detail);
+  const leftNote = h('p.lesson-left', { role: 'status', hidden: true }, t(hasFolds
+    ? bi('Урок засчитывается, когда пройдены все его разделы, кроме свёрнутых под «Подробнее». Осталось пройти: ', 'A lesson counts once all its sections are done, except those folded under “More detail”. Still to do: ')
+    : bi('Урок засчитывается, когда пройдены все его разделы. Осталось пройти: ', 'A lesson counts once all its sections are done. Still to do: ')), leftList);
   const updateLeft = () => {
     // A lesson credited by a module check but taken again still lists what is left, so the learner can finish it.
     const left = finished() || (lessonComplete(lesson) && !creditedByModuleCheck(lesson.id)) ? [] : sections.filter((s) => !doneSet.has(s.id));
@@ -292,7 +297,7 @@ export function lessonPage(id: string, focusSection?: string): Page {
     i--;
     const inner = h('div.lsec-more-body');
     const fold = h('details.lsec-more', { id: `s-more-${group[0].id}` },
-      h('summary', {}, h('span.lsec-more-title', {}, t(bi('Подробнее', 'More detail'))), h('span.lsec-more-hint.muted', {}, t(bi('можно пропустить, урок засчитывается и без этого', 'optional: the lesson counts without it')))),
+      h('summary', {}, h('span.lsec-more-title', {}, t(bi('Подробнее', 'More detail'))), h('span.lsec-more-hint.muted', {}, t(bi('этот раздел можно пропустить: урок засчитывается и без него', 'optional: the lesson counts without this part')))),
       inner) as HTMLDetailsElement;
     let rendered = false;
     const open = () => { if (!rendered) { rendered = true; group.forEach((g) => renderOne(g, inner)); } };

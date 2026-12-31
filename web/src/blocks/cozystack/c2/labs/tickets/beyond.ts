@@ -39,10 +39,26 @@ spec:
 const logs = (log: string, cls: string) => { const parts = log.split(',').map((x) => x.trim()); return parts.includes(cls) || (parts.includes('all') && !parts.includes(`-${cls}`)); };
 
 export interface AuditNames { id: string; tenant: string; app: string; who: Bi }
+/** A PostgreSQL boolean parameter that is on (on, true, yes, 1, as PostgreSQL reads them). */
+const pgOn = (v: unknown) => /^(?:on|true|yes|1|t|y)$/i.test(String(v ?? '').trim());
+
 export function auditTicket(n: AuditNames): TicketDef {
   const ns = `${VELLUM}-${n.tenant}`;
   const audit = (c: CozyFacts) => (spec(c, 'Postgres', n.app, ns).audit ?? {}) as { enabled?: boolean; log?: string };
-  const classes = (c: CozyFacts) => audit(c).log ?? 'write, ddl, role';
+  const pg = (c: CozyFacts) => (spec(c, 'Postgres', n.app, ns).postgresql ?? {}) as { sharedPreloadLibraries?: string[]; parameters?: Record<string, unknown> };
+  // The server configuration the chart renders (v1.8.0 packages/apps/postgres/templates/db.yaml:396–427): audit.enabled
+  // adds pgaudit to the preload list and seeds pgaudit.log, log_connections and log_disconnections unless
+  // postgresql.parameters sets them (names compared case-insensitively). The same audit can be set by hand: pgaudit in
+  // sharedPreloadLibraries, or any pgaudit.* parameter, which makes CloudNativePG preload it (values.yaml:127), and the
+  // parameters themselves. Both ways give the auditors what they asked for (persona round 29.12.2026, p35 №12).
+  const effective = (c: CozyFacts) => {
+    const on = audit(c).enabled === true;
+    const params = Object.fromEntries(Object.entries(pg(c).parameters ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
+    const loaded = on || (pg(c).sharedPreloadLibraries ?? []).includes('pgaudit') || Object.keys(params).some((k) => k.startsWith('pgaudit.'));
+    const log = 'pgaudit.log' in params ? String(params['pgaudit.log']) : on ? audit(c).log ?? 'write, ddl, role' : 'none';
+    const connections = 'log_connections' in params ? pgOn(params.log_connections) : on;
+    return { loaded, log, connections };
+  };
   return {
     row: 1, id: n.id, goldens: [],
     touches: [ns],
@@ -52,12 +68,20 @@ export function auditTicket(n: AuditNames): TicketDef {
       `${n.who.en} writes: “The auditors who have come to us need to see, for the database \`${n.app}\` in the tenant \`${n.tenant}\`, who connected to it, who changed its tables and who granted permissions. We already read the platform’s logs, but there is nothing like that about the database itself in them. Please turn this on for \`${n.app}\`; the database must not be recreated for it.”`,
     ),
     prepare: { prepare: [tenant(n.tenant), postgres(ns, n.app)] },
-    read: (c, since) => saw(c, since, /Enable PostgreSQL auditing|pgaudit session audit classes/),
-    fixed: (c) => ready(appIn(c, 'Postgres', n.app, ns)) && audit(c).enabled === true && logs(classes(c), 'ddl') && logs(classes(c), 'role'),
+    // The order's description of auditing, or of the preload list that loads pgaudit by hand.
+    read: (c, since) => saw(c, since, /Enable PostgreSQL auditing|pgaudit session audit classes|Libraries loaded at server start/),
+    fixed: (c) => { const e = effective(c); return ready(appIn(c, 'Postgres', n.app, ns)) && e.loaded && e.connections && logs(e.log, 'ddl') && logs(e.log, 'role'); },
     why: (c) => {
-      if (audit(c).enabled === true && !(logs(classes(c), 'ddl') && logs(classes(c), 'role'))) return bi('Аудит включён, но в списке классов нет изменений схемы или раздачи прав, о которых просили аудиторы.', 'Auditing is on, but the list of classes lacks schema changes or permission grants, which the auditors asked about.');
+      const e = effective(c);
+      if (!e.loaded && (audit(c).log !== undefined || Object.keys(pg(c).parameters ?? {}).some((k) => /^log_(dis)?connections$/i.test(k)))) return bi('Классы аудита или журнал подключений заданы, но модуль pgaudit не загружается при старте, поэтому изменения схемы и раздача прав в журнал не попадут.', 'Audit classes or connection logging are set, but the pgaudit module is not loaded at start-up, so schema changes and grants will not reach the log.');
+      if (e.loaded && !(logs(e.log, 'ddl') && logs(e.log, 'role'))) return bi('Аудит включён, но в списке классов нет изменений схемы или раздачи прав, о которых просили аудиторы.', 'Auditing is on, but the list of classes lacks schema changes or permission grants, which the auditors asked about.');
+      if (e.loaded && !e.connections) return bi('Аудит записывает изменения схемы и раздачу прав, но журнал подключений выключен, а аудиторы просили видеть и тех, кто подключался.', 'Auditing records schema changes and grants, but connection logging is off, while the auditors also asked to see who connected.');
       return undefined;
     },
+    solution: bi(
+      `В заказе Postgres \`${n.app}\` включают аудит полем \`audit.enabled: true\`. Классы по умолчанию поля \`audit.log\`, \`write, ddl, role\`, уже записывают изменения схемы и раздачу прав, а вместе с аудитом чарт включает журнал подключений и отключений (\`log_connections\`, \`log_disconnections\`). Поле описывает команда \`kubectl explain postgres.spec.audit\`. Тот же результат даёт и ручная настройка: модуль \`pgaudit\` в \`postgresql.sharedPreloadLibraries\` и параметры \`pgaudit.log\` и \`log_connections\` в \`postgresql.parameters\`. Базу при этом не пересоздают, PostgreSQL только перезапускается.`,
+      `In the Postgres order \`${n.app}\`, auditing is turned on with the field \`audit.enabled: true\`. The default classes of the field \`audit.log\`, \`write, ddl, role\`, already record schema changes and grants, and with auditing the chart turns on logging of connections and disconnections (\`log_connections\`, \`log_disconnections\`). The command \`kubectl explain postgres.spec.audit\` describes the field. Setting it up by hand gives the same result: the module \`pgaudit\` in \`postgresql.sharedPreloadLibraries\` and the parameters \`pgaudit.log\` and \`log_connections\` in \`postgresql.parameters\`. The database is not recreated; PostgreSQL only restarts.`,
+    ),
     goal: bi(`Аудит базы \`${n.app}\` включён, и в журнал попадают подключения, изменения схемы и раздача прав`, `Auditing of the database \`${n.app}\` is on, and connections, schema changes and grants go into the log`),
     hint: bi('В уроках такой настройки не было. Описание каждого поля заказа есть у самого API-сервера, и найти в нём нужное поле можно по словам из просьбы клиента.', 'The lessons did not show this setting. The API server itself describes every field of an order, and you can find the field by searching that description for words from the customer’s request.'),
   };
@@ -83,6 +107,10 @@ export function preloadTicket(n: PreloadNames): TicketDef {
       return undefined;
     },
     goal: bi(`База \`${n.app}\` загружает pg_prewarm при старте`, `The database \`${n.app}\` loads pg_prewarm at start-up`),
+    solution: bi(
+      `Модуль добавляют в список \`postgresql.sharedPreloadLibraries\` заказа Postgres \`${n.app}\`: \`sharedPreloadLibraries: [pg_prewarm]\`. Описание поля, которое печатает \`kubectl explain postgres.spec.postgresql\`, говорит, что pg_prewarm загружается только через этот список, а параметр \`shared_preload_libraries\` в \`postgresql.parameters\` запрещён. После изменения списка PostgreSQL перезапускается на каждом экземпляре.`,
+      `The module goes into the list \`postgresql.sharedPreloadLibraries\` of the Postgres order \`${n.app}\`: \`sharedPreloadLibraries: [pg_prewarm]\`. The description of the field that \`kubectl explain postgres.spec.postgresql\` prints says that pg_prewarm is loaded only through this list, while the parameter \`shared_preload_libraries\` in \`postgresql.parameters\` is blocked. After the list changes, PostgreSQL restarts on every instance.`,
+    ),
     hint: bi('В уроках такой настройки не было. Описание каждого поля заказа есть у самого API-сервера, и в разделе о настройках сервера PostgreSQL сказано, какие модули можно загружать при старте и как.', 'The lessons did not show this setting. The API server itself describes every field of an order, and the part about the PostgreSQL server’s configuration says which modules may be loaded at start-up and how.'),
   };
 }
@@ -122,6 +150,10 @@ spec:
       return undefined;
     },
     goal: bi(`Соединения с Redis \`${n.app}\` зашифрованы`, `Connections to the Redis \`${n.app}\` are encrypted`),
+    solution: bi(
+      `Шифрование включает поле \`tls.enabled: true\` заказа Redis (\`kubectl explain redis.spec.tls\`). У работающего Redis его включить нельзя: релиз сообщает «TLS cannot be enabled or disabled on an existing RedisFailover; create a new one». Клиент разрешил потерять токены, поэтому заказ \`${n.app}\` удаляют и заказывают заново, сразу с \`tls.enabled: true\`.`,
+      `Encryption is turned on by the field \`tls.enabled: true\` of the Redis order (\`kubectl explain redis.spec.tls\`). It cannot be turned on for a running Redis: the release reports “TLS cannot be enabled or disabled on an existing RedisFailover; create a new one”. The customer allowed the tokens to be lost, so the order \`${n.app}\` is deleted and ordered again, with \`tls.enabled: true\` from the start.`,
+    ),
     hint: bi('В уроках такой настройки не было. Описание каждого поля заказа есть у самого API-сервера, и в нём сказано, как включить шифрование. Если после изменения Redis не готов, прочтите сообщение его релиза: оно говорит, как быть дальше.', 'The lessons did not show this setting. The API server itself describes every field of an order, and it says how to turn encryption on. If the Redis is not ready after the change, read the message of its release: it says what to do next.'),
   };
 }

@@ -175,7 +175,7 @@ describe('the tickets on facts after their goldens', () => {
     c.typed.push(typed(`kubectl delete postgres catalog -n ${NORDLINE_DEV}`, 'deleted'));
     expect(d.fixed(c, T0)).toBe(false);
     expect(d.why!(c, T0)?.en).toMatch(/must not|asked not to touch/);
-    expect(d.why!(c, T0)?.en).toMatch(/Start the ticket again/);
+    expect(d.why!(c, T0)?.en).toMatch(/Restart the open ticket/);
     // Shrinking the database frees the quota just as well and is refused too (r05 ПРА-5/1).
     const s2 = base();
     s2.dataVolumes = [{ name: 'vm-disk-legacy', ns: NORDLINE_DEV, phase: 'Succeeded', progress: '100.0%' }];
@@ -223,7 +223,7 @@ describe('the tickets on facts after their goldens', () => {
     // The backup deleted before the restore: the ticket cannot close any more, and the learner is told how to start again.
     const g = base();
     g.typed = [typed(`kubectl delete backup -n ${NORDLINE} shop-1`, 'backup.backups.cozystack.io "shop-1" deleted')];
-    expect(d.why!(g, T0)?.en).toMatch(/could not be brought back[\s\S]*Start the ticket again/);
+    expect(d.why!(g, T0)?.en).toMatch(/could not be brought back[\s\S]*Restart the open ticket/);
   });
 
   it('7 backup: BackupClassNotFound is read; closed by the plan on cozy-default and a fresh backup', () => {

@@ -171,15 +171,19 @@ lab('c2.drain-vms', 'moves a machine by hand, drains srv2 through the quota wait
   expect(await h.holds(lab, 'drained')).toBe(false);
   await h.until('the quota wait', async () => /migrationRejectedByResourceQuota/.test((await h.run('kubectl get vmim -A -o yaml')).out), 300_000);
   await h.reach(lab, 'found');
-  await h.run(`kubectl patch tenants.apps.cozystack.io -n tenant-vellum nordline --type=merge -p '{"spec":{"resourceQuotas":{"memory":"20Gi"}}}'`);
-  // Н-4 (review round 30.12.2026): with dev holding 4Gi of Nordline's, tenant-quota-allocated has 16Gi at 20Gi and still
-  // refuses the second launcher pod of web (8438Mi next to the first one's); the goal must not tick until it fits.
+  // p36 Ханна: web is a u1.medium (a 4342Mi launcher pod), so Nordline starts within its pool: 8Gi less nothing above.
   if ((await h.facts()).tenants.some((x) => x.namespace === 'tenant-vellum-nordline-dev')) {
-    await h.until('the pool at 16Gi', async () => /tenant-quota-allocated[\s\S]*limits\.memory: \S+\/16Gi/.test((await h.run('kubectl get resourcequota -n tenant-vellum-nordline')).out), 120_000);
+    expect((await h.run('kubectl get resourcequota -n tenant-vellum-nordline tenant-quota-allocated -o jsonpath=\'{.status.used.limits\\.memory} {.status.hard.limits\\.memory}\'')).out).toMatch(/^4342Mi 8Gi/);
+  }
+  await h.run(`kubectl patch tenants.apps.cozystack.io -n tenant-vellum nordline --type=merge -p '{"spec":{"resourceQuotas":{"memory":"12500Mi"}}}'`);
+  // Н-4 (review round 30.12.2026): with dev holding 4Gi of Nordline's, tenant-quota-allocated has 8404Mi at 12500Mi and
+  // still refuses the second launcher pod of web (8684Mi with the first one's); the goal must not tick until it fits.
+  if ((await h.facts()).tenants.some((x) => x.namespace === 'tenant-vellum-nordline-dev')) {
+    await h.until('the pool at 8404Mi', async () => /tenant-quota-allocated[\s\S]*limits\.memory: \S+\/8404Mi/.test((await h.run('kubectl get resourcequota -n tenant-vellum-nordline')).out), 120_000);
     await new Promise((r) => setTimeout(r, 20_000));
     expect((await h.run('kubectl get vmim -A -o yaml')).out).toMatch(/migrationRejectedByResourceQuota/);
     expect(await h.holds(lab, 'quota')).toBe(false);
-    expect(await why(h, lab, 'quota')).toMatch(/Nordline/);
+    expect(await why(h, lab, 'quota')).toMatch(/tenant-quota-allocated/);
     await h.run(`kubectl patch tenants.apps.cozystack.io -n tenant-vellum nordline --type=merge -p '{"spec":{"resourceQuotas":{"memory":"24Gi"}}}'`);
   }
   await h.reach(lab, 'quota');

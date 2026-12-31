@@ -162,6 +162,7 @@ export function choice(key: string, question: Bi, options: ChoiceOption[]): Choi
           for (const x of Array.from(list.children)) x.removeAttribute('aria-pressed');
           b.setAttribute('aria-pressed', 'true');
           explain(ok, o);
+          if (ok) ctx.checkNow?.();
         });
         list.append(b);
       });

@@ -112,6 +112,13 @@ export class Pane {
     close?.addEventListener('click', () => o.onClose?.());
     this.leave = h('span.cl-pane-leave', { id: `cl-leave-${Math.random().toString(36).slice(2, 8)}` }, t(LEAVE_TERMINAL));
     this.el = h('section.cl-pane', { 'aria-label': o.title }, h('header.cl-pane-title', {}, h('span', {}, o.title), o.shell ? this.leave : null, this.hint, close), box);
+    // A click anywhere on the pane gives it the keyboard: on its title or on the strip under the last row
+    // the focus stayed in the answer field clicked before, and the command typed «into the terminal»
+    // went into the field (persona p33 Аушра, 31.12.2026).
+    if (o.shell) this.el.addEventListener('click', (e) => {
+      if ((e.target as Element | null)?.closest('button, a, input, select, textarea') || this.term?.hasSelection()) return;
+      this.focus();
+    });
     this.ready = this.open(box);
   }
 

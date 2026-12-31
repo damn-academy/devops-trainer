@@ -28,7 +28,7 @@ export const ESCALATE_EVENT = 'cozystack-escalate';
 export interface EscalateDetail { lab: string; part: string; note: string }
 
 /** What a ticket's preparation that gave up waiting tells the learner (prepare.ts labSetup `advice`). */
-const RETRY_ADVICE = bi('Нажмите «Подготовить обращение заново», и тренажёр подготовит его ещё раз.', 'Press “Prepare the ticket again”, and the trainer prepares it once more.');
+const RETRY_ADVICE = bi('Нажмите «Повторить подготовку следующего обращения», и тренажёр подготовит его ещё раз.', 'Press “Retry preparing the next ticket”, and the trainer prepares it once more.');
 
 /** The saved state of a lab's queue, created on first use. */
 export function ticketState(labId: string): TicketState {
