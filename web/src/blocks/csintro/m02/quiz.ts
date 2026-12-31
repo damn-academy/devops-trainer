@@ -66,7 +66,7 @@ export const Q23: QuizItem[] = [
   {
     id: id('hex-nibble'),
     kind: 'match',
-    prompt: bi('Каждая шестнадцатеричная цифра — это ровно четыре бита. Сопоставьте цифры с их битами.', 'Each hexadecimal digit is exactly four bits. Match the digits with their bits.'),
+    prompt: bi('Каждая шестнадцатеричная цифра — это четыре бита. Сопоставьте цифры с их битами.', 'Each hexadecimal digit is exactly four bits. Match the digits with their bits.'),
     pairs: [
       { id: 'a', left: 'A', right: '1010' },
       { id: 'f', left: 'F', right: '1111' },
@@ -87,7 +87,7 @@ export const Q24: QuizItem[] = [
       ['100 + 100', why('200 спокойно помещается в восемь битов.', '200 fits into eight bits with room to spare.')]),
     { concepts: ['csintro.overflow'] }),
   predict(id('wrap-260'), bi('Восемь ламп хранят остаток от деления суммы на 256. Что напечатает программа?', 'Eight lamps hold the remainder of the sum divided by 256. What will the program print?'), 'print((250 + 10) % 256)\n', {
-    options: options('4', ['260', why('260 не помещается в восемь битов: перенос из старшего разряда пропал, и осталось 260 − 256.', '260 does not fit into eight bits: the carry out of the highest place is lost, and 260 − 256 is left.')], ['255', why('Ряд ламп не останавливается на наибольшем числе: он идёт по кругу и начинает с нуля.', 'The row of lamps does not stop at the largest number: it goes round and starts again from zero.')], ['0', why('Ноль получился бы только для суммы ровно 256.', 'Zero would come only from a sum of exactly 256.')]),
+    options: options('4', ['260', why('260 не помещается в восемь битов: перенос из старшего разряда пропал, и осталось 260 − 256.', '260 does not fit into eight bits: the carry out of the highest place is lost, and 260 − 256 is left.')], ['255', why('Ряд ламп не останавливается на наибольшем числе: он идёт по кругу и начинает с нуля.', 'The row of lamps does not stop at the largest number: it goes round and starts again from zero.')], ['0', why('Ноль получился бы только для суммы, равной 256.', 'Zero would come only from a sum of exactly 256.')]),
     concepts: ['csintro.overflow', 'csintro.binary-addition'],
   }),
   mcq(id('carry-place'), bi('Складываются биты 1 и 1 и перенос 1 из младшего разряда. Что получится в этом разряде?', 'The bits 1 and 1 and a carry of 1 from the lower place are added. What do you get in this place?'),
@@ -209,9 +209,9 @@ export const EXAM_TWOS: QuizItem[] = [twosQ('a', -6), twosQ('b', -20), twosQ('c'
 
 export const EXAM_WHY = mcq(id('e-why-255'), bi('Восьмибитный счётчик посетителей метеостанции после 255 показал 0. Почему?', 'An eight-bit visitor counter at the weather station showed 0 after 255. Why?'),
   options([bi('256 требует девятого бита: перенос прошёл через все восемь разрядов и ушёл за край, а в разрядах остались нули', '256 needs a ninth bit: the carry ran through all eight places and went past the edge, leaving zeros in the places'), why('255 — это восемь единиц, и прибавление единицы обнуляет их все, передавая перенос дальше, пока он не выйдет за край.', '255 is eight ones, and adding one turns them all to zero, passing the carry on until it leaves the row.')],
-    [bi('Счётчик сломался и сбросился', 'The counter broke and reset itself'), why('Счётчик сработал ровно по правилам сложения, просто для результата не хватило битов.', 'The counter worked exactly by the rules of addition; there just were not enough bits for the result.')],
+    [bi('Счётчик сломался и сбросился', 'The counter broke and reset itself'), why('Счётчик сработал по правилам сложения, просто для результата не хватило битов.', 'The counter worked exactly by the rules of addition; there just were not enough bits for the result.')],
     [bi('После 255 начинаются отрицательные числа', 'Negative numbers begin after 255'), why('Так ведёт себя дополнительный код после 127. Счётчик без знака после 255 возвращается к нулю.', 'That is what two’s complement does after 127. A counter without a sign goes back to zero after 255.')],
-    [bi('Байт хранит только числа до 255, и 256 округлилось до 0', 'A byte holds numbers only up to 255, so 256 was rounded to 0'), why('Ничего не округлялось: потерялся перенос, который стоил ровно 256.', 'Nothing was rounded: the carry, worth exactly 256, was lost.')]),
+    [bi('Байт хранит только числа до 255, и 256 округлилось до 0', 'A byte holds numbers only up to 255, so 256 was rounded to 0'), why('Ничего не округлялось: потерялся перенос, который стоил 256.', 'Nothing was rounded: the carry, worth exactly 256, was lost.')]),
   { concepts: ['csintro.overflow', 'csintro.unsigned-range'] });
 
 export const M02_QUIZ_ITEMS: QuizItem[] = [...Q21, ...Q22, ...Q23, ...Q24, ...Q25, ...Q26, ...FINAL];

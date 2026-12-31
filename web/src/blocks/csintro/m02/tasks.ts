@@ -107,8 +107,8 @@ export const TWOS: CsTask = {
   id: 'csintro.m02.twos',
   title: bi('Код отрицательного числа', 'The code of a negative number'),
   prompt: bi(
-    'Восемь битов в дополнительном коде хранят числа от −128 до 127. Допишите строку с `code` так, чтобы она вычисляла код числа `x` как число от 0 до 255: для отрицательного x это 256 + x, а для неотрицательного сам x. Подсказка: остаток от деления на 256, `x % 256`, в Python даёт именно это для любого x. Две последние строки печатают код числом и битами. Проверка подставит в первую строку числа от −128 до 127.',
-    'Eight bits in two’s complement hold the numbers from −128 to 127. Finish the line with `code` so that it computes the code of the number `x` as a number from 0 to 255: for a negative x it is 256 + x, and for a non-negative one x itself. A hint: the remainder of division by 256, `x % 256`, gives exactly this in Python for any x. The last two lines print the code as a number and as bits. The check will put numbers from −128 to 127 into the first line.',
+    'Восемь битов в дополнительном коде хранят числа от −128 до 127. Допишите строку с `code` так, чтобы она вычисляла код числа `x` как число от 0 до 255: для отрицательного x это 256 + x, а для неотрицательного сам x. Подсказка: в Python остаток от деления на 256, `x % 256`, даёт такой код для любого x, и отрицательного, и неотрицательного. Две последние строки печатают код числом и битами. Проверка подставит в первую строку числа от −128 до 127.',
+    'Eight bits in two’s complement hold the numbers from −128 to 127. Finish the line with `code` so that it computes the code of the number `x` as a number from 0 to 255: for a negative x it is 256 + x, and for a non-negative one x itself. A hint: the remainder of division by 256, `x % 256`, gives this code in Python for any x, negative or not. The last two lines print the code as a number and as bits. The check will put numbers from −128 to 127 into the first line.',
   ),
   starter: 'x = -5\ncode = 0\nprint(code)\nprint(bin(code))\n',
   tests: [inputs('twos', ['x'], [[-5], [-128], [0], [127], [-1], [37]], TWOS_REF)],

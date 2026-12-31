@@ -32,7 +32,7 @@ export const EXAM_CODE: CsTask[] = [
     ['print(t % 256)\n', 'print((t + 256) % 256)\n', 'print(t & 0xFF)\n'],
     ['print(256 + t)\n', 'print(244)\n', 'print(abs(t))\n']),
   calc('decode', ['Байт обратно в температуру', 'A byte back into a temperature'],
-    ['Приёмник получил байт `code` от 0 до 255 в дополнительном коде. Допишите программу так, чтобы она печатала температуру, которую он означает. Подсказка: `code // 128` равно 1 ровно для байтов отрицательных чисел и 0 для остальных. Проверка подставит в первую строку другие байты.', 'The receiver has got a byte `code` from 0 to 255 in two’s complement. Finish the program so that it prints the temperature it stands for. A hint: `code // 128` is 1 exactly for the bytes of negative numbers and 0 for the rest. The check will put other bytes into the first line.'],
+    ['Приёмник получил байт `code` от 0 до 255 в дополнительном коде. Допишите программу так, чтобы она печатала температуру, которую он означает. Подсказка: `code // 128` равно 1 только для байтов отрицательных чисел и 0 для остальных. Проверка подставит в первую строку другие байты.', 'The receiver has got a byte `code` from 0 to 255 in two’s complement. Finish the program so that it prints the temperature it stands for. A hint: `code // 128` is 1 exactly for the bytes of negative numbers and 0 for the rest. The check will put other bytes into the first line.'],
     ['code'], [[244], [0], [128], [127], [255], [45]], 'code = 244\n', 'print(code - 256 * (code // 128))\n',
     ['print(code - 256 * (code // 128))\n', 'print((code + 128) % 256 - 128)\n', 'if code >= 128:\n    print(code - 256)\nelse:\n    print(code)\n'],
     ['print(code - 256)\n', 'print(-12)\n', 'print(code - 128)\n']),
