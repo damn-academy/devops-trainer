@@ -93,6 +93,9 @@ export interface PlaneModel<S> {
   /** A 3D model: dragging the drawing turns the camera; these knobs hold the angles (degrees). */
   rotate?: { yaw: string; pitch: string; step?: number };
   delta?: Scene<S>['delta'];
+  /** The guided first touch of the scene kit (Scene.firstTouch): a mark on one control until it is first pressed. */
+  firstTouch?: Scene<S>['firstTouch'];
+  firstTouchLabel?: Bi;
 }
 
 const T = {
@@ -203,6 +206,7 @@ export function planeScene<S>(m: PlaneModel<S>, onState?: (f: Frame<S>, p: Param
     asks: m.asks,
     cards: m.cards,
     done: m.done,
+    ...(m.firstTouch ? { firstTouch: m.firstTouch, firstTouchLabel: m.firstTouchLabel } : {}),
     delta: m.delta,
     cardUnderStage: true,
     size: m.size ?? defaultSize,
