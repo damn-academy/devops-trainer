@@ -3,10 +3,11 @@
 // A composite step is cross-faded by the player until its keyframes are ready:
 // the first call for a step starts the solve in the worker and returns null.
 
-import { restFrame, type Frame, type SolverAnimator } from '../anim';
+import { restFrame, type Frame, type LayerMesh, type SolverAnimator } from '../anim';
 import type { ShapedPose } from '../ops/shape';
 import type { FlatState, OpPlan, Vec2 } from '../types';
-import { foldedToPaper } from '../state';
+import { faceAffines, foldedToPaper } from '../state';
+import { applyA } from '../geom';
 import { animateAsync } from './client';
 import type { SolverAnimation } from './index';
 
@@ -106,11 +107,29 @@ export function shapedFrame(pose: ShapedPose, p = 1, step = -1): Frame {
   const byFace = facesOfMesh(state.FV.length, pose.faceOf);
   const flat = restFrame(state).layers[0];
   const k = p <= 0 ? 0 : p >= 1 ? 1 : p * p * (3 - 2 * p);
+  const A = faceAffines(state);
+  const P = pose.positions;
+  // The pose's own triangles carry its curvature: a swollen face is cut finer than its corners.
+  const mesh: LayerMesh | undefined = pose.curved
+      ? {
+          paper: pose.paper,
+          tris: pose.tris,
+          faceOf: pose.faceOf,
+          edgeSplit: 8,
+          vertex(f, i) {
+            const to: [number, number, number] = [P[3 * i], P[3 * i + 1], P[3 * i + 2]];
+            if (k >= 1) return to;
+            const from = flat.point(f, applyA(A[f], pose.paper[i]));
+            return [from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k, from[2] + (to[2] - from[2]) * k];
+          },
+        }
+      : undefined;
   return {
     layers: [
       {
         state,
         alpha: 1,
+        mesh,
         point(f, q) {
           const to = meshPoint(state, pose, byFace, pose.positions, f, q);
           if (k >= 1) return to;
