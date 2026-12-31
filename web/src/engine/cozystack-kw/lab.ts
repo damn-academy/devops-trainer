@@ -198,6 +198,23 @@ export function explainFailure(message: string) {
   );
 }
 
+/**
+ * The pages of `kubectl explain` a command line opened: `kubectl explain vminstances.spec.resources` gives
+ * «kubectl explain vminstances.spec.resources». A failed explain (an unknown field) opened nothing.
+ */
+export function explainPages(line: string, exit: number): string[] {
+  if (exit !== 0) return [];
+  const out: string[] = [];
+  for (const cmd of line.split(/\|\||&&|[|;]/)) {
+    const words = cmd.trim().split(/\s+/);
+    const at = words.findIndex((w, i) => w === 'explain' && /^(?:kubectl|k)$/.test(words.slice(0, i).find((x) => !x.startsWith('-') && !/=/.test(x)) ?? ''));
+    if (at < 0) continue;
+    const target = words.slice(at + 1).find((w) => !w.startsWith('-'));
+    if (target) out.push(`kubectl explain ${target.replace(/^['"]|['"]$/g, '')}`);
+  }
+  return out;
+}
+
 /** The exam lab with only the files of the tasks this attempt drew (CozyLab.taskFiles). */
 export function drawnFiles(lab: CozyLab, tasks: string[]): CozyLab {
   // An exam lab whose preparation depends on the drawn tasks (C2: the tickets, the stuck package) builds it here.
@@ -217,7 +234,9 @@ function mountExam(el: HTMLElement, lab: CozyLab, ctx: WidgetCtx): Mounted {
   let timer = 0;
   void (async () => {
     const { cozyStage, examFacts } = await import('./stage');
-    stage = cozyStage({ lab, exam: true, onFacts: (f) => ctx.reportFacts?.({ cozystack: examFacts(f) }) });
+    // `kubectl explain` is the documentation the exam allows (Exam.allowedDocs 'kubectl-explain'): each one the
+    // learner runs goes into the trail of the result page as an opened page (persona round 29.12.2026, p35 №22, p36 №24).
+    stage = cozyStage({ lab, exam: true, onFacts: (f) => ctx.reportFacts?.({ cozystack: examFacts(f) }), onCommand: (line, exit) => { for (const page of explainPages(line, exit)) ctx.record({ kind: 'doc.open', page, source: 'kubectl-explain', via: 'terminal' }); } });
     try {
       await stage.boot((s) => { status.textContent = s; });
     } catch (e) {
