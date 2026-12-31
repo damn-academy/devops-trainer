@@ -375,8 +375,12 @@ export const plane: KindDef = {
   draw(o) {
     const p = planeProps(o);
     const out: El[] = [s('rect', { x: 0, y: 0, width: o.w, height: o.h, class: 'pl-bg', rx: 4 })];
-    if (p.d3) out.push(...draw3(o, p));
-    else {
+    if (p.d3) {
+      // A 3D drawing is clipped to its box too: a steep plane3 reaches up to twice the radius.
+      const id = `pl-clip3-${o.key.replace(/[^\w-]/g, '_')}`;
+      out.push(s('clipPath', { id }, s('rect', { x: 0, y: 0, width: o.w, height: o.h })));
+      out.push(s('g', { 'clip-path': `url(#${id})` }, ...draw3(o, p).filter(Boolean) as SVGElement[]));
+    } else {
       const f = planeFrame(o);
       out.push(...drawGrid(f, p));
       const id = `pl-clip-${o.key.replace(/[^\w-]/g, '_')}`;

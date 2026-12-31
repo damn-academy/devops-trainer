@@ -39,7 +39,7 @@ export function ballsRun(p: Record<string, unknown>, broken: Set<string> = new S
   const pt: Vec = [Number(p.px), Number(p.py)];
   const line = !!p.line && !half;
   const t = line ? touch(pv, LINE.a, LINE.b, LINE.c) : null;
-  return [{ id: 'now', caption: bi('Модель в текущем состоянии.', 'The model in its current state.'), state: { p: pv, pt, n1: lp(pt, 1), n2: lp(pt, 2), ninf: lp(pt, Infinity), np: lp(pt, pv), line, touchAt: t?.at ?? null, touchR: t?.r ?? 0, half } }];
+  return [{ id: 'now', caption: bi('Меняйте показатель p ручкой нормы и смотрите, как меняется форма единичного шара; тяните точку P и сравнивайте три её нормы. Переключатель прямой x + 2y = 2 раздувает шар, пока он не коснётся этой прямой.', 'Change the exponent p with the norm knob and watch the shape of the unit ball change; drag the point P and compare its three norms. The switch of the line x + 2y = 2 inflates the ball until it touches that line.'), state: { p: pv, pt, n1: lp(pt, 1), n2: lp(pt, 2), ninf: lp(pt, Infinity), np: lp(pt, pv), line, touchAt: t?.at ?? null, touchR: t?.r ?? 0, half } }];
 }
 
 const pName = (p: number) => (p === Infinity ? '∞' : String(p));
@@ -50,7 +50,7 @@ export const unitBallsModel: PlaneModel<BallsState> = {
   block: 'csmath',
   title: bi('Единичные шары разных норм', 'Unit balls of different norms'),
   summary: bi(
-    'Коричневая кривая — все точки, до которых от начала координат расстояние 1, если мерить расстояние нормой ℓp; внутри неё единичный шар. Ручка p меняет норму: при p = 1 шар — ромб, при p = 2 — обычный круг, при p = ∞ — квадрат. Тёмные точки сетки лежат внутри шара, бледные снаружи. Точку P можно тянуть, рядом с ней три её нормы. Переключатель «Прямая» раздувает шар, пока он не коснётся прямой x + 2y = 2, и отмечает точку касания.',
+    'Коричневая кривая — все точки, до которых от начала координат расстояние 1, если мерить расстояние нормой ℓp; внутри неё единичный шар. Ручка p меняет норму: при p = 1 шар — ромб, при p = 2 — обычный круг, при p = ∞ — квадрат. Тёмные точки сетки лежат внутри шара, бледные снаружи. Точку P можно тянуть, рядом с ней три её нормы. Переключатель прямой x + 2y = 2 раздувает шар, пока он не коснётся прямой x + 2y = 2, и отмечает точку касания.',
     'The brown curve is all points at distance exactly 1 from the origin when distance is measured by the ℓp norm; inside it is the unit ball. The knob p changes the norm: at p = 1 the ball is a diamond, at p = 2 an ordinary disc, at p = ∞ a square. Dark grid dots lie inside the ball, pale ones outside. You can drag the point P; its three norms are written next to it. The toggle Line inflates the ball until it touches the line x + 2y = 2 and marks the point of contact.',
   ),
   concepts: ['csmath.lp-norms'],
