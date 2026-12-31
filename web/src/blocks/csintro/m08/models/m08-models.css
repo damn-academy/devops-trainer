@@ -1,0 +1,19 @@
+/* Living models of csintro module 8: the index ruler and names with boxes. */
+.dx-svg .cs-cell { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.2; }
+.dx-svg .cs-pick { fill: oklch(0.9 0.12 95); stroke: oklch(0.6 0.14 80); stroke-width: 2; }
+.dx-svg .cs-char { font-size: 20px; font-weight: 650; }
+.dx-svg .cs-mark { stroke: var(--ink-2); stroke-width: 1.4; }
+.dx-svg .cs-mark-num { font-size: 13px; }
+.dx-svg .cs-mark-hot { stroke: var(--c-err); fill: var(--c-err); font-weight: 700; stroke-width: 2.4; }
+.dx-svg text.cs-mark-hot { stroke: none; }
+.dx-svg .cs-box { fill: none; stroke: var(--line-2); stroke-width: 1.4; stroke-dasharray: 4 3; }
+.dx-svg .cs-born { stroke: var(--c-ok); stroke-width: 2.4; stroke-dasharray: none; }
+.dx-svg .cs-changed { stroke: oklch(0.65 0.15 80); stroke-width: 2.6; stroke-dasharray: none; }
+.dx-svg .cs-ref { stroke: var(--c-process); stroke-width: 1.8; fill: none; }
+.dx-svg .cs-ref-inner { stroke: oklch(0.55 0.13 305); }
+.dx-svg .cs-head { fill: var(--c-process); stroke-width: 1; }
+.dx-svg .cs-ref-inner.cs-head { fill: oklch(0.55 0.13 305); }
+.dx-svg .cs-dot { fill: oklch(0.55 0.13 305); }
+.dx-sw.cs-pick { background: oklch(0.9 0.12 95); border-color: oklch(0.6 0.14 80); }
+.dx-sw.cs-born { background: var(--surface); border: 2px solid var(--c-ok); }
+.dx-sw.cs-changed { background: var(--surface); border: 2px solid oklch(0.65 0.15 80); }

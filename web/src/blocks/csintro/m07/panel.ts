@@ -72,7 +72,7 @@ registerPanel({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (last) paint(ctx, last, w, hgt);
       else ctx.clearRect(0, 0, w, hgt);
-      note.textContent = !last || !last.segs.length ? t(T.empty) : `${fmt(t(T.count), { n: last.segs.length })}${last.cut ? ` ${t(T.cut)}` : ''}`;
+      note.textContent = !last || !last.segs.length ? t(T.empty) : `${t(fmt(T.count, { n: last.segs.length }))}${last.cut ? ` ${t(T.cut)}` : ''}`;
     };
     const show = (r: RunResult) => {
       last = (r.extra?.['csintro.canvas'] as CanvasDrawing | null | undefined) ?? null;
@@ -84,12 +84,12 @@ registerPanel({
       const pat = new RegExp(`^${name}\\s*=.*$`, 'm');
       const cur = () => Number(pat.exec(api.source())?.[0].split('=')[1]) || 0;
       const out = h('output.cs-canvas-val', {}, String(cur()));
-      const input = h('input', { type: 'range', min: String(props.min ?? 0), max: String(props.max ?? 5), step: '1', value: String(cur()), 'aria-label': fmt(t(T.knob), { name }) }) as HTMLInputElement;
+      const input = h('input', { type: 'range', min: String(props.min ?? 0), max: String(props.max ?? 5), step: '1', value: String(cur()), 'aria-label': t(fmt(T.knob, { name })) }) as HTMLInputElement;
       let busy = false;
       input.addEventListener('change', async () => {
         const src = api.source();
         if (!pat.test(src)) {
-          note.textContent = fmt(t(T.noLine), { name });
+          note.textContent = t(fmt(T.noLine, { name }));
           return;
         }
         out.textContent = input.value;
@@ -103,7 +103,7 @@ registerPanel({
         }
       });
       input.addEventListener('input', () => { out.textContent = input.value; });
-      kids.push(h('label.cs-canvas-knob', {}, h('span', {}, fmt(t(T.knob), { name })), input, out));
+      kids.push(h('label.cs-canvas-knob', {}, h('span', {}, t(fmt(T.knob, { name }))), input, out));
     }
     host.append(...kids, canvas, note);
     draw();

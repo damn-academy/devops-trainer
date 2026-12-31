@@ -151,7 +151,7 @@ export const calltreeScene: Scene<TState> = {
     const computed = shown.filter((x) => !x.memo).length;
     const by = narrow ? 395 : 355;
     g.append(el('counter', calltreeScene, '', rect(20, by - 18, narrow ? 340 : 420, 28, 'box', 5), text(30, by, st.remember
-      ? fmt(t(bi('Вызовов: {k}, из них из памяти: {m}', 'Calls: {k}, of them from memory: {m}')), { k: shown.length, m: shown.length - computed })
-      : fmt(t(bi('Вызовов: {k}', 'Calls: {k}')), { k: shown.length }), 'dx-mono')));
+      ? t(fmt(bi('Вызовов: {k}, из них из памяти: {m}', 'Calls: {k}, of them from memory: {m}'), { k: shown.length, m: shown.length - computed }))
+      : t(fmt(bi('Вызовов: {k}', 'Calls: {k}'), { k: shown.length })), 'dx-mono')));
   },
 };

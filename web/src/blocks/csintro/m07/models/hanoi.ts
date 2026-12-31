@@ -167,7 +167,7 @@ export const hanoiScene: Scene<HState> = {
       if (st.illegal && (st.illegal.from === pg || st.illegal.to === pg)) pegsEl.append(rect(cx - maxW / 2 - 4, baseY - 30 - st.n * 18, maxW + 8, 34 + st.n * 18, 'box-err cs-flash', 6));
     });
     g.append(pegsEl);
-    g.append(el('counter', hanoiScene, '', rect(10, 8, narrow ? 360 : 240, 26, 'box', 5), text(20, 25, fmt(t(bi('Ходов: {m}; наименьшее возможное: {min}', 'Moves: {m}; the fewest possible: {min}')), { m: st.moves, min: 2 ** st.n - 1 }), 'dx-small dx-mono')));
+    g.append(el('counter', hanoiScene, '', rect(10, 8, narrow ? 360 : 240, 26, 'box', 5), text(20, 25, t(fmt(bi('Ходов: {m}; наименьшее возможное: {min}', 'Moves: {m}; the fewest possible: {min}'), { m: st.moves, min: 2 ** st.n - 1 })), 'dx-small dx-mono')));
     if (st.n <= 4) {
       const all = hanoiMoves(st.n);
       const tx0 = narrow ? 10 : 540, tw = narrow ? 360 : 310, ty0 = narrow ? 250 : 40;

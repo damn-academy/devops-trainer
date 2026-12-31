@@ -1,0 +1,90 @@
+// Offline documentation page for the beyond task of the module 8 exam:
+// collections.Counter. The text is quoted from
+// https://docs.python.org/3/library/collections.html (checked on 31.12.2026,
+// the page of Python 3.15.3; Counter behaves the same in Python 3.14 of the
+// code runner), without the hyperlink markup; the entries on fromkeys(),
+// the mathematical operations and the usage patterns are left out.
+
+import type { DocPage } from '../../../core/types';
+
+export const M08_DOCS: DocPage[] = [
+  {
+    id: 'web/docs.python.org/3/library/collections/Counter',
+    source: 'docs.python.org',
+    title: 'collections.Counter — Container datatypes — Python 3 documentation',
+    url: 'https://docs.python.org/3/library/collections.html#collections.Counter',
+    version: '3',
+    license: 'Python Software Foundation License Version 2; © Python Software Foundation',
+    sections: [
+      { id: 'SYNOPSIS', title: 'Signature', body: 'class collections.Counter(**kwargs)\nclass collections.Counter(iterable, /, **kwargs)\nclass collections.Counter(mapping, /, **kwargs)' },
+      {
+        id: 'DESCRIPTION',
+        title: 'Description',
+        body: `A Counter is a dict subclass for counting hashable objects. It is a collection where elements are stored as dictionary keys and their counts are stored as dictionary values. Counts are allowed to be any integer value including zero or negative counts. The Counter class is similar to bags or multisets in other languages.
+
+Elements are counted from an iterable or initialized from another mapping (or counter):
+
+    >>> c = Counter()                           # a new, empty counter
+    >>> c = Counter('gallahad')                 # a new counter from an iterable
+    >>> c = Counter({'red': 4, 'blue': 2})      # a new counter from a mapping
+    >>> c = Counter(cats=4, dogs=8)             # a new counter from keyword args
+
+Counter objects have a dictionary interface except that they return a zero count for missing items instead of raising a KeyError:
+
+    >>> c = Counter(['eggs', 'ham'])
+    >>> c['bacon']                              # count of a missing element is zero
+    0
+
+Setting a count to zero does not remove an element from a counter. Use del to remove it entirely:
+
+    >>> c['sausage'] = 0                        # counter entry with a zero count
+    >>> del c['sausage']                        # del actually removes the entry
+
+Added in version 3.1.
+
+Changed in version 3.7: As a dict subclass, Counter inherited the capability to remember insertion order. Math operations on Counter objects also preserve order. Results are ordered according to when an element is first encountered in the left operand and then by the order encountered in the right operand.`,
+      },
+      {
+        id: 'METHODS',
+        title: 'Methods',
+        body: `Counter objects support additional methods beyond those available for all dictionaries:
+
+elements()
+Return an iterator over elements repeating each as many times as its count. Elements are returned in the order first encountered. If an element's count is less than one, elements() will ignore it.
+
+    >>> c = Counter(a=4, b=2, c=0, d=-2)
+    >>> sorted(c.elements())
+    ['a', 'a', 'a', 'a', 'b', 'b']
+
+most_common(n=None)
+Return a list of the n most common elements and their counts from the most common to the least. If n is omitted or None, most_common() returns all elements in the counter. Elements with equal counts are ordered in the order first encountered:
+
+    >>> Counter('abracadabra').most_common(3)
+    [('a', 5), ('b', 2), ('r', 2)]
+
+subtract(iterable, /, **kwargs)
+Elements are subtracted from an iterable or from another mapping (or counter). Like dict.update() but subtracts counts instead of replacing them. Both inputs and outputs may be zero or negative.
+
+    >>> c = Counter(a=4, b=2, c=0, d=-2)
+    >>> d = Counter(a=1, b=2, c=3, d=4)
+    >>> c.subtract(d)
+    >>> c
+    Counter({'a': 3, 'b': 0, 'c': -3, 'd': -6})
+
+Added in version 3.2.
+
+total()
+Compute the sum of the counts.
+
+    >>> c = Counter(a=10, b=5, c=0)
+    >>> c.total()
+    15
+
+Added in version 3.10.
+
+update(iterable, /, **kwargs)
+Elements are counted from an iterable or added-in from another mapping (or counter). Like dict.update() but adds counts instead of replacing them. Also, the iterable is expected to be a sequence of elements, not a sequence of (key, value) pairs.`,
+      },
+    ],
+  },
+];

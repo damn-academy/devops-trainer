@@ -109,7 +109,7 @@ export const depthScene: Scene<DState> = {
       if (st.depth <= 7) for (let d = 1; d <= st.depth; d++) rows.push({ label: lab(d), cls: d === st.depth ? 'box-warn' : 'box-proc' });
       else {
         for (let d = 1; d <= 2; d++) rows.push({ label: lab(d), cls: 'box-proc' });
-        rows.push({ label: fmt(t(bi('… ещё {k} кадров …', '… {k} more frames …')), { k: st.depth - 5 }), cls: 'box-zombie' });
+        rows.push({ label: t(fmt(bi('… ещё {k} кадров …', '… {k} more frames …'), { k: st.depth - 5 })), cls: 'box-zombie' });
         for (let d = st.depth - 2; d <= st.depth; d++) rows.push({ label: lab(d), cls: d === st.depth ? (st.phase === 'stop' ? 'box-err' : 'box-warn') : 'box-proc' });
       }
     }
@@ -127,7 +127,7 @@ export const depthScene: Scene<DState> = {
       rect(gx + 2, gTop + gH * (1 - fill), 32, Math.max(1, gH * fill - 2), st.phase === 'stop' ? 'box-err' : 'box-ok', 3),
       line([gx - 8, gTop], [gx + 44, gTop], 'wire-err'),
       text(gx + 50, gTop + 4, t(bi('предел 1000', 'limit 1000')), 'dx-small'),
-      text(gx + 50, gTop + gH * (1 - fill) + 4, fmt(t(bi('глубина {d}', 'depth {d}')), { d: st.depth }), 'dx-small dx-mono'),
+      text(gx + 50, Math.max(gTop + 24, gTop + gH * (1 - fill) + 4), t(fmt(bi('глубина {d}', 'depth {d}'), { d: st.depth })), 'dx-small dx-mono'),
     ));
   },
 };

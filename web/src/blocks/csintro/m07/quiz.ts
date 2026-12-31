@@ -58,7 +58,7 @@ export const SKIP_BUG: QuizItem = {
   code: 'def steps(n):\n    if n == 0:\n        return 0\n    return 1 + steps(n - 3)\n\nprint(steps(10))',
   bug: [2],
   why: {
-    2: bi('Из 10 вычитание по 3 даёт 7, 4, 1, −2 и дальше, а ровно ноль никогда не получается. Условие должно ловить все числа меньше 3: `if n < 3:`.', 'Taking 3 at a time from 10 gives 7, 4, 1, −2 and on, and exactly zero never comes. The condition must catch all numbers below 3: `if n < 3:`.'),
+    2: bi('Из 10 вычитание по 3 даёт 7, 4, 1, −2 и дальше, а ноль не получается никогда. Условие должно ловить все числа меньше 3: `if n < 3:`.', 'Taking 3 at a time from 10 gives 7, 4, 1, −2 and on, and exactly zero never comes. The condition must catch all numbers below 3: `if n < 3:`.'),
     4: bi('Ошибку Python сообщает при этом вызове, но сам шаг верен: число уменьшается на 3. Причина в том, что условие базового случая не срабатывает.', 'Python reports the error at this call, but the step itself is correct: the number goes down by 3. The cause is that the condition of the base case never fires.'),
     3: bi('Эта строка верна: для чисел меньше 3 ответ 0.', 'This line is correct: for numbers below 3 the answer is 0.'),
   },
