@@ -7,8 +7,8 @@ import { foldUnfold, mountain, rotate, valley } from '../../../../engine/fold/op
 import { O1, O2 } from '../../../../engine/fold/axioms';
 import { P } from '../../../../engine/fold/refs';
 
-export const deer: ModelDef = {
-  id: 'origami.model.deer',
+export const reindeer: ModelDef = {
+  id: 'origami.model.reindeer',
   title: bi('Голова оленя', 'Deer head'),
   blurb: bi('Голова северного оленя с широкими рогами из одного квадрата.', 'A reindeer head with broad antlers from one square.'),
   origin: { kind: 'course', note: bi('Модель придумана для курса на основе формы «воздушный змей»: рога получаются из клапанов змея, а морда — из его длинного угла.', 'Designed for the course on the kite base: the antlers come from the kite flaps, and the face from its long corner.'), sources: [] },
