@@ -60,9 +60,12 @@ export type LineRef =
  * Layers a fold takes at its moving point: the top one, the top n, the bottom n (back
  * flaps), a tagged flap, the backmost one, or all. 'page' is a book fold: the layer
  * under the moving point and every layer that lies over it on the moving side, so the
- * whole page of a flap stack turns about the spine.
+ * whole page of a flap stack turns about the spine. 'flap' is a single flap of a collapsed
+ * base: the layers that hold the moving paper point (the flap's tip) and everything hinged to
+ * them on the moving side; other flaps stacked between those layers are swung out of the way
+ * first (the layer order changes, the creases stay).
  */
-export type LayerSel = 'all' | 'top' | 'page' | { top: number } | { bottom: number } | { flap: string } | { behind: true };
+export type LayerSel = 'all' | 'top' | 'page' | 'flap' | { top: number } | { bottom: number } | { flap: string } | { behind: true };
 
 /** What a tag names (§4.1). */
 export type TagSelector =

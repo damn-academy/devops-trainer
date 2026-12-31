@@ -35,7 +35,7 @@ import {
 } from '../geom';
 import { reverseSide } from '../collide';
 import { clipToSilhouette, flapFaces, innerPaper, paperPoint, resolveLine, resolvePoint, withLineSnap } from '../resolve';
-import { faceAtPaper, facesAt, faceAffines, foldedPoly, foldedToPaper, interiorPaperOf, isFolded, mapFrame, paperPoly, paperToFolded, pieceAt, rebuild, type RebuildContext } from '../state';
+import { faceAtPaper, facesAt, faceAffines, foldedPoly, foldedToPaper, interiorPaperOf, isFolded, mapFrame, paperPoly, paperToFolded, pieceAt, rebuild, type RebuildContext, type RebuildOptions } from '../state';
 import { type Assign, type CreaseSpec, type Crease, FoldError, type FlatState, type LayerSel, type LineRef, type Mark, type PointRef, type Op, type OpPlan, type Tag, type Vec2 } from '../types';
 
 export interface Applied {
@@ -85,6 +85,7 @@ function seedsFor(s: FlatState, q: Vec2, layers: LayerSel | undefined, l: Line, 
     return all;
   }
   if (layers && typeof layers === 'object' && 'flap' in layers) return flapFaces(s, layers.flap).filter((f) => hasPart(s, f, l, sg));
+  if (layers === 'flap') return flapSeeds(s, q, l, sg, pp);
   let at = facesAt(s, q).filter((f) => hasPart(s, f, l, sg));
   if (!at.length) at = facesAt(s, q, false).filter((f) => hasPart(s, f, l, sg));
   if (!at.length) throw new FoldError(`there is no paper under the moving point (${q[0].toFixed(3)}, ${q[1].toFixed(3)})`);
@@ -110,6 +111,20 @@ function seedsFor(s: FlatState, q: Vec2, layers: LayerSel | undefined, l: Line, 
     // A paper point names its own layer: the topmost face that holds it (a corner lies on its face's boundary).
     const own = facesAt(s, q, false).filter((f) => hasPart(s, f, l, sg) && pointInOrOn(pp, paperPoly(s, f), 1e-7));
     if (own.length) return [own[0]];
+  }
+  return [at[0]];
+}
+
+/**
+ * The seeds of a single flap: every face that holds the moving paper point (a flap tip lies
+ * on all the layers of its flap), or the top layer at the moving point.
+ */
+function flapSeeds(s: FlatState, q: Vec2, l: Line, sg: number, pp?: Vec2): number[] {
+  const at = facesAt(s, q, false).filter((f) => hasPart(s, f, l, sg));
+  if (!at.length) throw new FoldError(`there is no paper under the moving point (${q[0].toFixed(3)}, ${q[1].toFixed(3)})`);
+  if (pp) {
+    const own = at.filter((f) => pointInOrOn(pp, paperPoly(s, f), 1e-7));
+    if (own.length) return own;
   }
   return [at[0]];
 }
@@ -258,7 +273,8 @@ function prepareLineFold(s: FlatState, lineRef: LineRef, movingRef: PointRef, la
   const sg = Math.sign(d);
   const seeds = allAtPoint ? allAt(s, q, line, sg) : seedsFor(s, q, layers, line, sg, paperPoint(s, movingRef));
   if (!seeds.length) throw new FoldError('no layer under the moving point reaches the fold line side that moves');
-  let moving = sandwiched(s, line, sg, closure(s, line, sg, seeds), seeds);
+  // A single flap takes only what is hinged to it; layers of other flaps between its layers move out of its way (simpleFold).
+  let moving = layers === 'flap' ? closure(s, line, sg, seeds) : sandwiched(s, line, sg, closure(s, line, sg, seeds), seeds);
   if (layers === 'page') moving = withCover(s, line, sg, moving);
   const segs = creaseSegments(s, line, moving);
   if (!segs.length) throw new FoldError('the fold line does not cross the layers that move');
@@ -377,7 +393,7 @@ function simpleFold(s: FlatState, op: Extract<Op, { op: 'valley' | 'mountain' | 
   });
   const dir = kind === 'valley' ? 1 : -1;
   let movedIdx: boolean[] = [];
-  const next = rebuild(s, [...s.creases, ...added], {
+  const opts: RebuildOptions = {
     anchor: lf.anchor,
     step: stepIdx,
     prefer: (f, g, ctx) => {
@@ -400,7 +416,10 @@ function simpleFold(s: FlatState, op: Extract<Op, { op: 'valley' | 'mountain' | 
       }
       return oldOrder(ctx, pf, pg);
     },
-  });
+  };
+  // A flap whose layers hold other flaps between them cannot turn rigidly: the other flaps move aside (solver animation).
+  let swung = op.layers === 'flap' && blockedFlap(s, lf.line, lf.sg, lf.moving, dir);
+  const next = op.layers === 'flap' ? flapRebuild(s, added, lf.moving, opts, () => (swung = true)) : rebuild(s, [...s.creases, ...added], opts);
   // A strip threaded through a loop of another sheet closes a ring of layers: split the crossings.
   const seamed = wish.size && s.pieces ? seamCrossings(next, lf.anchor, stepIdx) : next;
   const ext = extent(lf.segs, lf.line);
@@ -416,10 +435,60 @@ function simpleFold(s: FlatState, op: Extract<Op, { op: 'valley' | 'mountain' | 
       marks,
       // A tuck slides the moving part beneath a flap that lies on top of it: a rigid
       // turn would pass through that flap, so the solver animates it (hands lift the flap).
-      anim: { kind: under || wish.size ? 'solver' : 'rigid', axis: ext ?? [lf.line.p, add(lf.line.p, lf.line.d)], moving: moved, dir, angle: pre ? 0 : 180, back: pre },
+      anim: { kind: under || wish.size || swung ? 'solver' : 'rigid', axis: ext ?? [lf.line.p, add(lf.line.p, lf.line.d)], moving: moved, dir, angle: pre ? 0 : 180, back: pre },
       words: pre ? bi('Сложите и разверните', 'Fold and unfold') : kind === 'valley' ? bi('Сложите долиной', 'Valley fold') : bi('Сложите горой', 'Mountain fold'),
     },
   };
+}
+
+/**
+ * Does another layer lie between two layers of the moving part, or over it on the side it
+ * turns to (above for a valley fold, `dir` 1; beneath for a mountain fold), where they overlap
+ * on the moving side? Then the flap cannot turn rigidly: the other layers move aside.
+ */
+function blockedFlap(s: FlatState, line: Line, sg: number, moving: Set<number>, dir: number): boolean {
+  const part = (f: number) => clipConvex(foldedPoly(s, f), line, sg as 1 | -1);
+  const mv = [...moving].map((f) => ({ f, P: part(f) })).filter((x) => x.P.length >= 3);
+  for (let f = 0; f < N(s); f++) {
+    if (moving.has(f)) continue;
+    const P = foldedPoly(s, f);
+    let above = false;
+    let below = false;
+    for (const m of mv) {
+      const I = intersectConvex(P, m.P);
+      if (I.length < 3 || Math.abs(area(I)) < 1e-9) continue;
+      if (s.z[m.f] > s.z[f]) above = true;
+      else below = true;
+    }
+    if ((above && below) || (dir > 0 ? below : above)) return true;
+  }
+  return false;
+}
+
+/**
+ * Folds a single flap of a collapsed base (layers: 'flap'). In a base whose flaps all lie on
+ * one axis, the collapse may stack one flap's layers around the other flaps, so the flap
+ * alone cannot turn while the rest keeps its layers. A folder swings the other flaps out of
+ * the way first: every crease keeps its line and stays folded, but the creases outside the
+ * flap may change direction (the other flaps turn round about their hinges), and the layer
+ * order is solved again, as close to the old one as the fold allows.
+ */
+function flapRebuild(s: FlatState, added: Crease[], moving: Set<number>, opts: RebuildOptions, onSwing: () => void): FlatState {
+  try {
+    return rebuild(s, [...s.creases, ...added], opts);
+  } catch (e) {
+    if (!(e instanceof FoldError)) throw e;
+    onSwing();
+    const free = s.creases.map((c, e2) => {
+      const F = e2 < s.EF.length ? s.EF[e2] : [];
+      return F.length === 2 && isFolded(c.as) && !(moving.has(F[0]) && moving.has(F[1])) ? { ...c, as: 'U' as Assign } : c;
+    });
+    try {
+      return rebuild(s, [...free, ...added], opts);
+    } catch {
+      throw e;
+    }
+  }
 }
 
 /** The point the arrow starts from: the moving point, or the farthest point of the moving part. */

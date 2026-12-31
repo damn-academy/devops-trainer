@@ -1,0 +1,40 @@
+/* The gate editor of csintro module 4 (csintro.gates). */
+.gw { min-width: 0; max-width: 100%; box-sizing: border-box; border: 1px solid var(--line-2); border-radius: 10px; padding: 0.8rem; background: var(--surface); font-family: var(--font-ui, inherit); }
+.gw-title { font-weight: 600; margin: 0 0 0.3rem; }
+.gw-prompt { margin: 0 0 0.6rem; }
+.gw-palette { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.4rem 0; align-items: center; }
+.gw-palette button, .gw-tools button { font: inherit; padding: 0.3rem 0.6rem; border-radius: 6px; border: 1px solid var(--line-2); background: var(--bg-2); color: inherit; cursor: pointer; }
+.gw-palette button:disabled, .gw-tools button:disabled { opacity: 0.45; cursor: default; }
+.gw-tools { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.4rem 0; }
+.gw-status { min-height: 1.4em; margin: 0.3rem 0; font-size: 0.95em; }
+.gw-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.gw-svg { display: block; }
+.gw-svg text { fill: var(--ink); font-size: 13px; }
+.gw-svg .gw-small { font-size: 11px; fill: var(--muted); }
+.gw-svg .gw-gate rect { fill: color-mix(in oklch, var(--c-process) 9%, var(--surface)); stroke: var(--c-process); stroke-width: 1.4; }
+.gw-svg .gw-gate.gw-sel rect { stroke: var(--focus); stroke-width: 3; }
+.gw-svg .gw-gate { cursor: pointer; }
+.gw-svg .gw-switch rect { fill: var(--bg-2); stroke: var(--line-2); stroke-width: 1.2; cursor: pointer; }
+.gw-svg .gw-switch.gw-1 rect { fill: var(--c-ok-bg); stroke: var(--c-ok); }
+.gw-svg .gw-pin { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.6; cursor: pointer; }
+.gw-svg .gw-pin.gw-1 { fill: var(--c-ok); stroke: var(--c-ok); }
+.gw-svg .gw-pin.gw-picked { stroke: var(--focus); stroke-width: 4; }
+.gw-svg [role='button']:focus { outline: none; }
+.gw-svg [role='button']:focus-visible .gw-pin, .gw-svg .gw-pin:focus-visible, .gw-svg [role='button']:focus-visible rect { stroke: var(--focus); stroke-width: 4; }
+.gw-svg .gw-wire { fill: none; stroke-width: 2.4; }
+.gw-svg .gw-wire.gw-1 { stroke: var(--c-ok); stroke-width: 3.2; }
+.gw-svg .gw-wire.gw-0 { stroke: var(--ink-2); }
+.gw-svg .gw-wire.gw-x { stroke: var(--muted); stroke-dasharray: 5 4; }
+.gw-svg .gw-lamp { stroke: var(--ink-2); stroke-width: 1.4; fill: var(--bg-2); }
+.gw-svg .gw-lamp.gw-1 { fill: oklch(0.86 0.16 95); stroke: oklch(0.6 0.14 80); }
+.gw-svg .gw-lamp.gw-bad { stroke: var(--c-err); stroke-width: 3; }
+.gw-table { border-collapse: collapse; margin: 0.6rem 0; font-family: var(--font-mono, monospace); font-size: 0.9em; }
+.gw-table th, .gw-table td { border: 1px solid var(--line); padding: 0.15rem 0.45rem; text-align: center; }
+.gw-table tr.gw-now td { background: var(--highlight); }
+.gw-table td.gw-miss { background: var(--c-err-bg); color: var(--c-err); font-weight: 600; }
+.gw-goals { list-style: none; padding: 0; margin: 0.5rem 0; }
+.gw-goals li::before { content: '○ '; }
+.gw-goals li.gw-done::before { content: '✓ '; color: var(--c-ok); font-weight: 700; }
+.gw-verdict { font-weight: 600; }
+.gw-verdict.gw-ok { color: var(--c-ok); }
+.gw-truth { overflow-x: auto; max-width: 100%; }
