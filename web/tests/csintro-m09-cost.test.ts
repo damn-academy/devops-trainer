@@ -53,8 +53,8 @@ describe('module 9 tasks on real Python', () => {
   it('the six functions of lesson 9.2 grow as the match item says, and f6 stops on the time limit', async () => {
     const gen = SIX_PROPS.cases[0].gen;
     const want: Record<string, GrowthTest['max']> = { f1: '1', f2: 'log n', f3: 'n', f4: 'n log n', f5: 'n^2' };
-    // log n and 1 differ too little on four doublings to tell them apart reliably, so f2 is only checked from above.
-    const lower: Record<string, GrowthTest['max'] | null> = { f1: null, f2: null, f3: 'log n', f4: 'n', f5: 'n log n' };
+    // log n and 1 differ too little on four doublings to tell them apart reliably, and so do n log n and n, so f2 and f4 are only checked from above.
+    const lower: Record<string, GrowthTest['max'] | null> = { f1: null, f2: null, f3: 'log n', f4: null, f5: 'n log n' };
     for (const [fn, max] of Object.entries(want)) {
       expect((await growth(SIX_FUNCTIONS, fn, gen, [256, 512, 1024, 2048], max)).pass, `${fn} within ${max}`).toBe(true);
       const lo = lower[fn];
@@ -65,12 +65,16 @@ describe('module 9 tasks on real Python', () => {
     expect((f6.growth?.ops ?? []).length).toBeLessThan(SIX_PROPS.sizes.length);
   }, 300_000);
 
-  it('each growth-by-code fragment grows at its stated rate and not at the rate below', async () => {
+  it('each growth-by-code fragment grows at its stated rate and not at the rate below (cost layer, with list work counted)', async () => {
     const gen = 'def gen(rng, n):\n    return [rng.sample(range(10 * n), n)]\n';
-    const below: Record<string, GrowthTest['max']> = { '1': '1', 'log n': '1', n: 'log n', 'n log n': 'n', 'n^2': 'n log n' };
+    const ratio: Record<string, number> = { n: 2.3, 'n log n': 2.6, 'n^2': 4.6, 'log n': 1.3 };
+    const below: Record<string, string | undefined> = { n: 'log n', 'n^2': 'n log n' };
+    const doubling = async (src: string, maxRatio: number) =>
+      (await R.check({ id: 'm09-doubling', lang: 'python', layers: ['csintro.cost'], tests: [{ kind: 'layer:csintro.cost.doubling', id: 'd', fn: 'f', gen, sizes: [500, 1000, 2000, 4000], maxRatio }] }, src, 'csintro-seed')).tests[0];
     for (const f of FRAGMENTS) {
-      expect((await growth(f.code, 'f', gen, [250, 500, 1000, 2000], f.right as GrowthTest['max'])).pass, `${f.id} within ${f.right}`).toBe(true);
-      expect((await growth(f.code, 'f', gen, [250, 500, 1000, 2000], below[f.right])).pass, `${f.id} above ${below[f.right]}`).toBe(false);
+      expect((await doubling(f.code, ratio[f.right])).pass, `${f.id} within ${f.right}`).toBe(true);
+      const lo = below[f.right];
+      if (lo) expect((await doubling(f.code, ratio[lo])).pass, `${f.id} above ${lo}`).toBe(false);
     }
   }, 300_000);
 });
