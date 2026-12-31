@@ -42,14 +42,14 @@ export const bee: ModelDef = {
     },
     {
       do: [
-        valley({ line: O1(P.on(L.through(P.mid('left'), P.corner('bl')), 0.25), P.on(L.through(P.center(), P.corner('tl')), 0.3)), moving: P.corner('tl') }),
+        valley({ line: O1(P.on(L.through(P.mid('left'), P.corner('bl')), 0), P.on(L.through(P.center(), P.corner('tl')), 0.3)), moving: P.corner('tl') }),
       ],
       say: bi("Сложите левый клапан вверх и в сторону, чтобы его кончик поднялся выше и левее верхнего угла.", "Fold the left flap up and outwards so its tip rises above and to the left of the top corner."),
       check: bi("Крыло торчит вверх и влево.", "The wing sticks up and to the left."),
     },
     {
       do: [
-        valley({ line: O1(P.on(L.through(P.mid('bottom'), P.corner('bl')), 0.25), P.on(L.through(P.center(), P.corner('br')), 0.3)), moving: P.corner('br') }),
+        valley({ line: O1(P.on(L.through(P.mid('bottom'), P.corner('bl')), 0), P.on(L.through(P.center(), P.corner('br')), 0.3)), moving: P.corner('br') }),
       ],
       say: bi("Сложите так же правый клапан, симметрично левому.", "Fold the right flap in the same way, symmetrically to the left one."),
       check: bi("Оба крыла лежат симметрично относительно средней линии.", "Both wings lie symmetrically about the centre line."),
@@ -63,16 +63,16 @@ export const bee: ModelDef = {
     },
     {
       do: [
-        valley({ line: O1(P.on(L.through(P.corner('bl'), P.corner('tl')), 0.5), P.on(L.through(P.corner('bl'), P.corner('br')), 0.5)), moving: P.corner('bl') }),
+        valley({ line: O1(P.on(L.through(P.corner('bl'), P.corner('tl')), 0.3), P.on(L.through(P.corner('bl'), P.corner('br')), 0.3)), moving: P.corner('bl') }),
       ],
-      say: bi("Поднимите оставшийся слой нижнего угла чуть ниже предыдущего, чтобы получилась жёлтая полоска.", "Fold the remaining layer of the bottom corner up a little lower than the previous one, leaving a yellow stripe."),
-      check: bi("Между чёрными слоями видна жёлтая полоска. Пчела готова.", "A yellow stripe shows between the black layers. The bee is finished."),
+      say: bi("Поднимите оставшийся слой нижнего угла вверх так, чтобы над ним осталась чёрная полоска: это брюшко.", "Fold the remaining layer of the bottom corner up so a black stripe stays above it: this is the abdomen."),
+      check: bi("Над жёлтым брюшком видна чёрная полоска. Пчела готова.", "A black stripe shows above the yellow abdomen. The bee is finished."),
     },
   ],
   final: {
     view: { yaw: 0, pitch: 0 },
   },
   expect: {
-    flat: { silhouette: [[0.5, -0], [0.35, -0], [-0, 0.35], [-0, 0.5], [0.01795, 0.5], [0.0533, 0.74619], [0.23767, 0.5], [0.5, 0.5], [0.5, 0.23767], [0.74619, 0.0533], [0.5, 0.01795]], tol: 0.01 },
+    flat: { silhouette: [[-0, 0.3], [-0, 0.5], [0.36207, 0.84483], [0.35366, 0.5], [0.5, 0.5], [0.5, 0.35366], [0.84483, 0.36207], [0.5, -0], [0.3, -0]], tol: 0.01 },
   },
 };

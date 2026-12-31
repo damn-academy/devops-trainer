@@ -42,14 +42,14 @@ export const ladybug: ModelDef = {
     },
     {
       do: [
-        valley({ line: O1(P.on(L.through(P.mid('left'), P.corner('bl')), 0.5), P.on(L.through(P.center(), P.corner('tl')), 0.5)), moving: P.corner('tl') }),
+        valley({ line: O1(P.on(L.through(P.mid('left'), P.corner('bl')), 0), P.on(L.through(P.center(), P.corner('tl')), 0.5)), moving: P.corner('tl') }),
       ],
-      say: bi("Сложите левый клапан вверх по линии от середины его левой стороны, чтобы его кончик лёг у верхнего угла.", "Fold the left flap up along a line from the middle of its left side so its tip lands near the top corner."),
+      say: bi("Сложите левый клапан вверх по линии от левого угла квадрата, чтобы его кончик лёг у верхнего угла.", "Fold the left flap up along a line from the left corner of the square so its tip lands near the top corner."),
       check: bi("Кончик клапана лёг рядом с верхним углом, не выходя за край.", "The tip of the flap lies near the top corner without going past the edge."),
     },
     {
       do: [
-        valley({ line: O1(P.on(L.through(P.mid('bottom'), P.corner('bl')), 0.5), P.on(L.through(P.center(), P.corner('br')), 0.5)), moving: P.corner('br') }),
+        valley({ line: O1(P.on(L.through(P.mid('bottom'), P.corner('bl')), 0), P.on(L.through(P.center(), P.corner('br')), 0.5)), moving: P.corner('br') }),
       ],
       say: bi("Сложите так же правый клапан, симметрично левому.", "Fold the right flap in the same way, symmetrically to the left one."),
       check: bi("Оба крыла лежат симметрично относительно средней линии.", "Both wings lie symmetrically about the centre line."),

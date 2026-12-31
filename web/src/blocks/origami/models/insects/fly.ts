@@ -42,14 +42,14 @@ export const fly: ModelDef = {
     },
     {
       do: [
-        valley({ line: O1(P.on(L.through(P.mid('left'), P.corner('bl')), 0.3), P.on(L.through(P.center(), P.corner('tl')), 0.4)), moving: P.corner('tl') }),
+        valley({ line: O1(P.on(L.through(P.mid('left'), P.corner('bl')), 0), P.on(L.through(P.center(), P.corner('tl')), 0.4)), moving: P.corner('tl') }),
       ],
-      say: bi("Сложите левый клапан вверх и в сторону по линии от середины левой стороны, чтобы крыло смотрело влево.", "Fold the left flap up and outwards along a line from the middle of the left side, so the wing points to the left."),
-      check: bi("Крыло торчит влево за край квадрата.", "The wing sticks out to the left beyond the edge of the square."),
+      say: bi("Сложите левый клапан вверх и в сторону по линии от левого угла квадрата, чтобы крыло смотрело влево и вверх.", "Fold the left flap up and outwards along a line from the left corner of the square, so the wing points up and to the left."),
+      check: bi("Крыло торчит влево и вверх за край квадрата.", "The wing sticks out up and to the left beyond the edge of the square."),
     },
     {
       do: [
-        valley({ line: O1(P.on(L.through(P.mid('bottom'), P.corner('bl')), 0.3), P.on(L.through(P.center(), P.corner('br')), 0.4)), moving: P.corner('br') }),
+        valley({ line: O1(P.on(L.through(P.mid('bottom'), P.corner('bl')), 0), P.on(L.through(P.center(), P.corner('br')), 0.4)), moving: P.corner('br') }),
       ],
       say: bi("Сложите так же правый клапан, симметрично левому.", "Fold the right flap in the same way, symmetrically to the left one."),
       check: bi("Оба крыла лежат симметрично относительно средней линии.", "Both wings lie symmetrically about the centre line."),
@@ -63,7 +63,7 @@ export const fly: ModelDef = {
     },
     {
       do: [
-        valley({ line: O1(P.on(L.through(P.corner('bl'), P.corner('tl')), 0.45), P.on(L.through(P.corner('bl'), P.corner('br')), 0.45)), moving: P.corner('bl') }),
+        valley({ line: O1(P.on(L.through(P.corner('bl'), P.corner('tl')), 0.35), P.on(L.through(P.corner('bl'), P.corner('br')), 0.35)), moving: P.corner('bl') }),
       ],
       say: bi("Поднимите оставшийся слой нижнего угла чуть ниже предыдущего.", "Fold the remaining layer of the bottom corner up a little lower than the previous one."),
       check: bi("Под головой видна узкая полоска.", "A narrow stripe shows below the head."),
@@ -73,6 +73,6 @@ export const fly: ModelDef = {
     view: { yaw: 0, pitch: 0 },
   },
   expect: {
-    flat: { silhouette: [[0.06, 0.34], [-0, 0.35], [-0, 0.5], [0.05143, 0.5], [0.11351, 0.68108], [0.20213, 0.5], [0.5, 0.5], [0.5, 0.20213], [0.68108, 0.11351], [0.5, 0.05143], [0.5, -0], [0.35, -0], [0.34, 0.06]], tol: 0.01 },
+    flat: { silhouette: [[-0, 0.35], [-0, 0.5], [0.46154, 0.69231], [0.38235, 0.5], [0.5, 0.5], [0.5, 0.38235], [0.69231, 0.46154], [0.5, -0], [0.35, -0]], tol: 0.01 },
   },
 };

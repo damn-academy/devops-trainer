@@ -42,14 +42,14 @@ export const firefly: ModelDef = {
     },
     {
       do: [
-        valley({ line: O1(P.on(L.through(P.mid('left'), P.corner('bl')), 0.2), P.on(L.through(P.center(), P.corner('tl')), 0.45)), moving: P.corner('tl') }),
+        valley({ line: O1(P.on(L.through(P.mid('left'), P.corner('bl')), 0), P.on(L.through(P.center(), P.corner('tl')), 0.45)), moving: P.corner('tl') }),
       ],
       say: bi("Сложите левый клапан вверх так, чтобы его кончик поднялся над левым краем: это крыло.", "Fold the left flap up so its tip rises above the left edge: this is a wing."),
       check: bi("Жёлтое крыло торчит вверх слева.", "A yellow wing sticks up on the left."),
     },
     {
       do: [
-        valley({ line: O1(P.on(L.through(P.mid('bottom'), P.corner('bl')), 0.2), P.on(L.through(P.center(), P.corner('br')), 0.45)), moving: P.corner('br') }),
+        valley({ line: O1(P.on(L.through(P.mid('bottom'), P.corner('bl')), 0), P.on(L.through(P.center(), P.corner('br')), 0.45)), moving: P.corner('br') }),
       ],
       say: bi("Сложите так же правый клапан, симметрично левому.", "Fold the right flap in the same way, symmetrically to the left one."),
       check: bi("Оба крыла лежат симметрично относительно средней линии.", "Both wings lie symmetrically about the centre line."),
@@ -73,6 +73,6 @@ export const firefly: ModelDef = {
     view: { yaw: 0, pitch: 0 },
   },
   expect: {
-    flat: { silhouette: [[-0, 0.15], [-0, 0.5], [0.11458, 0.5], [0.30137, 0.66301], [0.29029, 0.5], [0.5, 0.5], [0.5, 0.29029], [0.66301, 0.30137], [0.5, 0.11458], [0.5, -0], [0.15, -0]], tol: 0.01 },
+    flat: { silhouette: [[-0, 0.5], [0.4901, 0.59901], [0.42437, 0.5], [0.5, 0.5], [0.5, 0.42437], [0.59901, 0.4901], [0.5, -0], [0.15, -0], [-0, 0.15]], tol: 0.01 },
   },
 };
