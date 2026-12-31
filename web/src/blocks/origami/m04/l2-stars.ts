@@ -62,7 +62,7 @@ export const stars: Lesson = {
       'play-four',
       'fold.player',
       model('star-four'),
-      bi('Схема четырёхлучевой звезды показывает все пять шагов на одном листе, а кнопка «Смотреть сборку» открывает трёхмерную сборку с того шага, который вам непонятен.', 'The diagram of the four-point star shows all five steps on one sheet, and the button «Смотреть сборку» opens the 3D fold at the step you do not understand.'),
+      bi('Схема четырёхлучевой звезды показывает все пять шагов на одном листе, а кнопка «Смотреть сборку» открывает трёхмерную сборку с того шага, который вам непонятен.', 'The diagram of the four-point star shows all five steps on one sheet, and the button «Watch it fold» opens the 3D fold at the step you do not understand.'),
       bi('Плеер сразу складывает модель по шагам: «Дальше» делает следующий шаг, «Назад» его отменяет, а рядом со сценой нарисован этот шаг на схеме. «Вернуться к схеме» показывает всю схему целиком, а «Просвет» лежит в меню «Ещё».', 'The player folds the model step by step straight away: “Next” makes the next step, “Back” undoes it, and the step is drawn beside the stage as the diagram shows it. “Back to the diagram” shows the whole diagram, and “X-ray” is in the “More” menu.'),
       bi('Самое трудное место — последний шаг: если поперечная линия не легла точно на наружную складку, луч выходит коротким. Сложите звезду из квадрата со стороной 15 см, и все четыре луча будут хорошо видны.', 'The hardest part is the last step: if the cross line does not lie exactly on the outer crease, the point comes out short. Fold the star from a 15 cm square, and all four points will be clearly visible.'),
     ),

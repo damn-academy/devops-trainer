@@ -28,8 +28,8 @@ export const labNewYear: Lesson = {
   block: 'origami',
   title: bi('Практика: украшаем ёлку', 'Practice: dressing the tree'),
   summary: bi(
-    'Практика модуля украшает одну ёлку и комнату вокруг неё моделями каталога «Новый год»: звезда на макушку, игрушки на ветки, шар из тридцати модулей Сонобе, снежинки на окна, персонажи под ёлкой, подарок и гирлянда. Каждая модель открывается схемой с «Смотреть сборку» и самопроверкой, а в конце готовую звезду можно сверить с образцом через камеру телефона.',
-    'The module practice dresses one tree and the room around it with models of the «New Year» catalogue: a star for the top, decorations for the branches, the ball of thirty Sonobe units, snowflakes for the windows, characters under the tree, a gift and a garland. Each model opens as a diagram with «Смотреть сборку» and the self-check, and at the end you can compare the finished star with the reference through your phone camera.',
+    'Практика модуля украшает одну ёлку и комнату вокруг неё моделями каталога «Новый год»: звезда на макушку, игрушки на ветки, шар из тридцати модулей Сонобе, снежинки на окна, персонажи под ёлкой, подарок и гирлянда. Каждая модель открывается сборкой по шагам с самопроверкой после каждого шага, а в конце готовую звезду можно сверить с образцом через камеру телефона.',
+    'The module practice dresses one tree and the room around it with models of the «New Year» catalogue: a star for the top, decorations for the branches, the ball of thirty Sonobe units, snowflakes for the windows, characters under the tree, a gift and a garland. Each model opens as a step-by-step fold with a self-check after every step, and at the end you can compare the finished star with the reference through your phone camera.',
   ),
   introduces: [],
   uses: ['origami.hexagon-from-square', 'origami.strip-folding', 'origami.lock', 'origami.garland', 'origami.fold-and-cut-practice', 'origami.sonobe-unit', 'origami.colouring-rule'],

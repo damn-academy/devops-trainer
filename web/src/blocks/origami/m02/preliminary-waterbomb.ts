@@ -11,7 +11,7 @@
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
 import { BLOCK, player, predict, task, text } from '../m01/kit';
-import { after, no, pick, yes } from '../pick-kit';
+import { after, dia, no, pick, yes } from '../pick-kit';
 import { S1, src } from '../m01/sources';
 
 export const PRELIM_QUIZ: QuizItem[] = [];
@@ -74,8 +74,8 @@ export const preliminaryWaterbomb: Lesson = {
       'exit',
     ),
     pick('exit-pick-collapse', {
-      prompt: bi('Лист размечен, как на рисунке, и лежит цветной стороной вверх. Какая форма получится, если собрать его по этим складкам?', 'The sheet is creased as in the picture and lies coloured side up. Which base do you get if you collapse it along these creases?'),
-      figure: after('origami.base.waterbomb', 3),
+      prompt: bi('На схеме шаг сборки: лист лежит цветной стороной вверх, долины и горы показаны линиями, а стрелки показывают, куда идут стороны. Какая форма получится после этого шага?', 'The diagram shows a collapse step: the sheet lies coloured side up, the valleys and mountains are drawn as lines, and the arrows show where the sides go. Which base do you get after this step?'),
+      figure: dia('origami.base.waterbomb', 4),
       options: [
         yes({ pic: after('origami.base.waterbomb', 'last') }, bi('Бомбочка: с цветной стороны средние линии прогнуты впадинами, а диагонали гребнями, поэтому середины сторон сходятся внутрь и лист ложится треугольником.', 'The waterbomb base: seen from the coloured side, the middle lines are troughs and the diagonals are ridges, so the middles of the sides meet inside and the sheet lies down as a triangle.')),
         no({ pic: after('origami.base.preliminary', 'last') }, bi('Предварительная форма складывается по тем же линиям, но наоборот: с цветной стороны впадинами должны быть диагонали, а гребнями средние линии.', 'The preliminary base folds along the same lines, but the other way round: seen from the coloured side, the diagonals must be troughs and the middle lines ridges.')),
