@@ -3,7 +3,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { foldUnfold, tag, valley } from '../../../../engine/fold/ops';
+import { foldUnfold, rotate, tag, valley } from '../../../../engine/fold/ops';
 import { O2 } from '../../../../engine/fold/axioms';
 import { P } from '../../../../engine/fold/refs';
 
@@ -45,6 +45,11 @@ export const giftEnvelope: ModelDef = {
       say: bi('Положите внутрь подарок, например открытку. Потом сложите правый верхний угол вниз так, чтобы он прошёл через центр и дошёл до точки на четверти диагонали, и заправьте его под нижний клапан. Это замок: конверт закрыт без клея.', 'Put the gift inside, for example a card. Then fold the upper right corner down so that it passes the centre and reaches the point a quarter of the way along the diagonal, and tuck it under the bottom flap. This is the lock: the envelope is closed without glue.'),
       check: bi('Кончик верхнего клапана спрятан под нижним клапаном, и конверт не раскрывается, если его потрясти.', 'The tip of the top flap is hidden under the bottom flap, and the envelope does not open when you shake it.'),
       mistakes: [{ do: [valley({ line: O2(P.corner('tr'), P.center()), moving: P.corner('tr') })], why: bi('Верхний угол сложен только до центра и лёг поверх остальных клапанов. Замка нет, и конверт раскроется. Сложите угол дальше и заправьте кончик под нижний клапан.', 'The top corner was folded only to the centre and lies on top of the other flaps. There is no lock, and the envelope will open. Fold the corner further and tuck its tip under the bottom flap.') }],
+    },
+    {
+      do: [rotate({ deg: 45 })],
+      say: bi('Поверните конверт на столе так, чтобы его края встали ровно по горизонтали и вертикали.', 'Turn the envelope on the table so that its edges run straight across and straight up.'),
+      check: bi('Конверт лежит прямоугольником, как почтовый, и уголок замка виден на лицевой стороне.', 'The envelope lies as a rectangle, like a letter envelope, and the corner of the lock shows on the front.'),
     },
   ],
   expect: {
