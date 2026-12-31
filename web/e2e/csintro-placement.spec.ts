@@ -67,6 +67,8 @@ test('the placement check credits the practical tasks of modules 11-16', async (
     if (!(await host.isVisible().catch(() => false))) break;
     // Wait for the widget or the question to render before reading the task.
     await expect(host).not.toBeEmpty();
+    // An engine widget loads lazily: read the task only once its editor is there.
+    if (await host.locator('.widget-host').count()) await expect(host.locator('.widget-host').locator('.cm-content, textarea.tm-text, textarea.lm-defs').first()).toBeAttached({ timeout: 60_000 });
     const text = await host.innerText();
     const s = SOLVERS.find((x) => !solved.includes(x.title) && text.includes(x.title));
     const last = await page.getByRole('button', { name: 'Finish the check' }).isVisible();
