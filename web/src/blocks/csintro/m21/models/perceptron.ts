@@ -50,8 +50,9 @@ const SIDE: Record<0 | 1, Bi> = { 1: bi('на прилавок', 'to the stall')
 export function perceptronRun(p: Params, broken: Set<string>): Frame<PcS>[] {
   const xor = broken.has('xor');
   const apples = xor ? XOR_APPLES : APPLES;
-  const rate = Number(p.rate ?? 0.1);
-  const pts = apples.map((a) => a.p), ys = apples.map((a) => a.y);
+  const rate = 1;
+  const order = p.order === 'reverse' ? [...apples].reverse() : apples;
+  const pts = order.map((a) => a.p), ys = order.map((a) => a.y);
   const frames: Frame<PcS>[] = [];
   const base: PcS = { w: [...START], apples, epoch: 0, errors: 0, correct: Math.round(accuracy(START, pts, ys) * apples.length), xor };
   frames.push({ id: 'start', focus: 'plane', state: base, caption: xor
@@ -69,8 +70,8 @@ export function perceptronRun(p: Params, broken: Set<string>): Frame<PcS>[] {
     }
     const moved = s.guess !== s.label;
     if (moved) errs++;
-    const st: PcS = { w: s.after, apples, at: s.i, guess: s.guess, moved, before: s.before, epoch: s.epoch, errors: errs, correct: Math.round(accuracy(s.after, pts, ys) * apples.length), xor };
-    const a = apples[s.i].p;
+    const st: PcS = { w: s.after, apples, at: apples.indexOf(order[s.i]), guess: s.guess, moved, before: s.before, epoch: s.epoch, errors: errs, correct: Math.round(accuracy(s.after, pts, ys) * apples.length), xor };
+    const a = order[s.i].p;
     const cap = moved
       ? bi(`Яблоко размером ${a[0]} и румяностью ${a[1]} перцептрон отправил ${SIDE[s.guess].ru}, а зеленщик — ${SIDE[s.label].ru}. Это ошибка, поэтому каждый вес сдвигается на шаг ${f1(rate, 'ru')}, умноженный на ${s.label - s.guess > 0 ? 'плюс' : 'минус'} вход: веса были (${W(s.before, 'ru')}), стали (${W(s.after, 'ru')}), и граница повернулась к этому яблоку.`, `The perceptron sent the apple of size ${a[0]} and redness ${a[1]} ${SIDE[s.guess].en}, and the greengrocer sent it ${SIDE[s.label].en}. That is a mistake, so every weight moves by the step ${f1(rate, 'en')} times ${s.label - s.guess > 0 ? 'plus' : 'minus'} its input: the weights were (${W(s.before, 'en')}) and are now (${W(s.after, 'en')}), and the boundary has turned towards this apple.`)
       : bi(`Яблоко размером ${a[0]} и румяностью ${a[1]} перцептрон отправил ${SIDE[s.guess].ru}, как и зеленщик. Ответ верный, и веса не меняются.`, `The perceptron sent the apple of size ${a[0]} and redness ${a[1]} ${SIDE[s.guess].en}, as the greengrocer did. The answer is right, and the weights do not change.`);
@@ -109,7 +110,7 @@ export const perceptronScene: Scene<PcS> = {
     { cls: 'sw-ok', text: bi('яблоко для прилавка', 'an apple for the stall') },
     { cls: 'sw-warn', text: bi('яблоко, которое смотрит перцептрон', 'the apple the perceptron is looking at') },
   ],
-  knobs: [{ id: 'rate', label: bi('Насколько сильно перцептрон исправляет веса после ошибки', 'How strongly the perceptron corrects its weights after a mistake'), kind: 'choice', default: '0.1', options: [{ id: '0.1', label: bi('шаг 0,1', 'step 0.1') }, { id: '1', label: bi('шаг 1', 'step 1') }] }],
+  knobs: [{ id: 'order', label: bi('В каком порядке зеленщик показывает яблоки перцептрону', 'In what order the greengrocer shows the apples to the perceptron'), kind: 'choice', default: 'given', options: [{ id: 'given', label: bi('как разложены', 'as laid out') }, { id: 'reverse', label: bi('в обратном порядке', 'in reverse order') }] }],
   breaks: [{ id: 'xor', label: bi('Фабрика соков просит на прилавок маленькие зелёные и большие красные яблоки', 'The juice factory asks for small green and big red apples at the stall') }],
   breaksAfter: 'done',
   breaksLocked: bi('Поломка откроется, когда вы досмотрите обучение до конца.', 'The break opens once you have watched the training to the end.'),
@@ -156,11 +157,11 @@ export const perceptronScene: Scene<PcS> = {
     if (s.moved && s.before && !v.narrow) rows.push(text(L.panelX + 14, L.panelY + 130, t(bi(`было: ${W(s.before, 'ru')}`, `was: ${W(s.before, 'en')}`)), 'dx-small dx-muted'));
     g.append(el('weights', perceptronScene, '', ...rows));
   },
-  delta: (_a, next, c) => {
-    if (c.kind === 'param') return bi(`Шаг исправления теперь ${String(c.value).replace('.', ',')}, и обучение начинается заново с нулевых весов.`, `The correction step is now ${String(c.value)}, and training starts again from zero weights.`);
+  delta: (_a, _next, c) => {
+    if (c.kind === 'param') return bi('Зеленщик показывает яблоки в другом порядке, и обучение начинается заново с нулевых весов.', 'The greengrocer shows the apples in another order, and training starts again from zero weights.');
     if (c.kind === 'break') return c.on ? bi('Заказ сменился: яблоки для прилавка теперь лежат в двух противоположных углах.', 'The order has changed: the apples for the stall now lie in two opposite corners.') : bi('Вернулся прежний заказ, который можно разделить одной прямой.', 'The old order is back, and one line can separate it.');
     return null;
   },
   jump: (c) => (c.kind === 'param' || c.kind === 'break' ? 0 : undefined),
-  done: bi('Сравните шаги 0,1 и 1. При шаге 1 веса выходят в десять раз больше, а граница и число проходов остаются прежними: когда обучение начинается с нулевых весов, шаг меняет только масштаб весов, а знак взвешенной суммы и ответы перцептрона от него не зависят. Потом включите поломку и посмотрите, как перцептрон не может разделить новый заказ.', 'Compare the steps 0.1 and 1. With the step 1 the weights come out ten times larger, while the boundary and the number of passes stay the same: when training starts from zero weights, the step changes only the scale of the weights, and the sign of the weighted sum and the perceptron’s answers do not depend on it. Then turn the break on and watch the perceptron fail to separate the new order.'),
+  done: bi('Покажите яблоки в обратном порядке и сравните: перцептрон снова разделяет все яблоки, но граница проходит иначе, потому что веса сдвигались после других ошибок. Прямых, которые разделяют эти яблоки, много, и обучение находит одну из них. Потом включите поломку и посмотрите, как перцептрон не может разделить новый заказ.', 'Show the apples in reverse order and compare: the perceptron again separates all the apples, but the boundary runs differently, because the weights moved after other mistakes. There are many lines that separate these apples, and training finds one of them. Then turn the break on and watch the perceptron fail to separate the new order.'),
 };

@@ -96,7 +96,7 @@ export const gametreeScene: Scene<GtS> = {
   breaksAfter: 'done',
   breaksLocked: bi('Поломка откроется, когда вы досмотрите поиск до конца.', 'The break opens once you have watched the search to the end.'),
   cards: {
-    position: { title: bi('Позиция', 'The position'), what: bi('Корень дерева: доска, на которой сейчас ходят крестики.', 'The root of the tree: the board on which X now moves.') },
+    position: { title: bi('Позиция', 'The position'), what: bi('Корень дерева: доска, на которой сейчас ходят крестики.', 'The root of the tree: the board on which X now moves.'), who: bi('Поломка «Поиск считает, что нолики подыгрывают крестикам» меняет оценки, но не позицию.', 'The break “The search assumes that O plays along with X” changes the scores but not the position.'), whoLabel: bi('Что меняет', 'What changes it') },
     tree: { title: bi('Дерево игры', 'The game tree'), what: bi('Все продолжения партии. Оценки идут от концов партий вверх: где ходят крестики, берётся наибольшая оценка детей, где нолики — наименьшая.', 'All continuations of the game. Scores go up from the ends of games: where X moves, the largest score of the children is taken, where O moves, the smallest.'), who: bi('Функция `wins` в разделе «Подробнее» этого урока делает то же для игры со спичками.', 'The function `wins` in the “More” section of this lesson does the same for a game with matches.'), whoLabel: bi('Где в коде', 'Where in code') },
   },
   size: (narrow) => { const l = Lay(narrow); return { w: l.W, h: l.H }; },

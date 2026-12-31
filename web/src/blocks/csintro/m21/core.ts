@@ -194,7 +194,7 @@ export function separable(r: Rnd, n: number, margin = 1): { points: Pt[]; labels
       points.push(p);
       labels.push(s > 0 ? 1 : 0);
     }
-    const share = labels.reduce((x, y) => x + y, 0) / Math.max(1, labels.length);
+    const share = labels.filter((v) => v === 1).length / Math.max(1, labels.length);
     if (share >= 0.3 && share <= 0.7) return { points, labels, line: [a, b, c] };
   }
 }

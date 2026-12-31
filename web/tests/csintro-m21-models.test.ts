@@ -21,17 +21,15 @@ describe('csintro m21 models', () => {
     expect(bad[bad.length - 1].stop).toBeTruthy();
   });
 
-  it('the perceptron separates the apples, the step does not change the boundary, and XOR is never solved', () => {
-    for (const rate of ['0.1', '1']) {
-      const f = perceptronRun({ rate }, new Set());
+  it('the perceptron separates the apples, another order gives another boundary, and XOR is never solved', () => {
+    for (const order of ['given', 'reverse']) {
+      const f = perceptronRun({ order }, new Set());
       expect(f[f.length - 1].state.correct).toBe(APPLES.length);
       expect(f[f.length - 1].stop).toBeUndefined();
     }
-    const a = perceptronRun({ rate: '0.1' }, new Set()), b = perceptronRun({ rate: '1' }, new Set());
-    expect(a.length).toBe(b.length);
-    const wa = a[a.length - 1].state.w, wb = b[b.length - 1].state.w;
-    wa.forEach((x, i) => expect(wb[i]).toBeCloseTo(x * 10, 9));
-    const x = perceptronRun({ rate: '0.1' }, new Set(['xor']));
+    const a = perceptronRun({ order: 'given' }, new Set()), b = perceptronRun({ order: 'reverse' }, new Set());
+    expect(a[a.length - 1].state.w).not.toEqual(b[b.length - 1].state.w);
+    const x = perceptronRun({ order: 'given' }, new Set(['xor']));
     expect(x[x.length - 1].state.correct).toBeLessThan(XOR_APPLES.length);
     const long = perceptronSteps(XOR_APPLES.map((p) => p.p), XOR_APPLES.map((p) => p.y), 500, 0.1);
     expect(accuracy(long[long.length - 1].after, XOR_APPLES.map((p) => p.p), XOR_APPLES.map((p) => p.y))).toBeLessThan(1);
