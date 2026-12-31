@@ -486,11 +486,13 @@ function squashFold(s: FlatState, op: Extract<Op, { op: 'squash' }>, stepIdx: nu
   added.push(...insideCreases(s, lf, stepIdx, 'F', (f, g) => upper.has(f) !== upper.has(g)));
   // The hinge: edges that join the flap to the rest of the model; a squash may turn it over.
   const hinge: Crease[] = [];
+  const hingeUpper: boolean[] = [];
   s.EV.forEach(([a, b], e) => {
     const F = s.EF[e];
     if (F.length < 2 || s.EA[e] === 'B') return;
     if (lf.moving.has(F[0]) === lf.moving.has(F[1])) return;
     hinge.push({ a: s.V[a], b: s.V[b], as: 'U', step: stepIdx });
+    hingeUpper.push(upper.has(lf.moving.has(F[0]) ? F[0] : F[1]));
   });
   // Layers that overlapped before keep their order. Where the opened flap now lies on layers it did not
   // cover before, it lands on top of them, as the hand presses it down; the faces that changed place are the flap.
@@ -503,7 +505,11 @@ function squashFold(s: FlatState, op: Extract<Op, { op: 'squash' }>, stepIdx: nu
     return mf ? 1 : -1;
   };
   const flatHinge = hinge.map((c) => ({ ...c, as: 'F' as Assign }));
-  const { next } = firstThatFolds(s, [added, [...added, ...hinge], [...added, ...flatHinge]], lf.anchor, stepIdx, keep, [lf.line]);
+  // A flap whose layers hang on different layers of the model: the lower layers swing over their
+  // hinge, which opens flat, while the upper layers' hinge stays folded (or the other way round).
+  const lowerFlat = hinge.map((c, i) => (hingeUpper[i] ? c : { ...c, as: 'F' as Assign }));
+  const upperFlat = hinge.map((c, i) => (hingeUpper[i] ? { ...c, as: 'F' as Assign } : c));
+  const { next } = firstThatFolds(s, [added, [...added, ...hinge], [...added, ...flatHinge], [...added, ...lowerFlat], [...added, ...upperFlat]], lf.anchor, stepIdx, keep, [lf.line]);
   const ext = extent(lf.segs, lf.line);
   const from = movingFrom(s, lf);
   const marks: Mark[] = [];

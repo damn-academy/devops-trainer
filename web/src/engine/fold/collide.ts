@@ -85,7 +85,7 @@ export function rigidPose(s: FlatState, plan: AnimPlan, t: number, gap = LAYER_G
         wSum += -(q[0] - p0[0]) * d[1] + (q[1] - p0[1]) * d[0];
         wN++;
       }
-    } else if (plan.back || movingPolys.some((M) => convexOverlap(M, polyOf(f)))) {
+    } else if (plan.back || movingPolys.some((M) => convexOverlap(M, polyOf(f)) || edgeContact(M, polyOf(f)))) {
       zMinStay = Math.min(zMinStay, z);
       zMaxStay = Math.max(zMaxStay, z);
     }
@@ -103,6 +103,19 @@ export function rigidPose(s: FlatState, plan: AnimPlan, t: number, gap = LAYER_G
     // The state after the step is folded: the body starts turned back by the full angle.
     amount = Math.PI - target * t;
     hinge = dir > 0 ? ((Number.isFinite(zMaxStay) ? zMaxStay : zMinMove - 1) + zMinMove) / 2 : ((Number.isFinite(zMinStay) ? zMinStay : zMaxMove + 1) + zMaxMove) / 2;
+    // A turn by 180° about height H takes rank z to 2H − z. Where a moving face
+    // lay before the fold it must start beyond every stationary face it covered
+    // there, so each such pair bounds H (ranks of faces that never meet do not).
+    s.z.forEach((zm, m) => {
+      if (!moving.has(m)) return;
+      const before = polyOf(m).map(mirror);
+      s.z.forEach((zs, f) => {
+        if (moving.has(f)) return;
+        const P = polyOf(f);
+        if (!convexOverlap(before, P) && !edgeContact(before, P)) return;
+        hinge = dir > 0 ? Math.max(hinge, (zs + zm) / 2 + 0.5) : Math.min(hinge, (zs + zm) / 2 - 0.5);
+      });
+    });
   }
   const angle = amount * side * dir;
   return buildPose(s, (f) => (moving.has(f) ? { p0, d, hinge, angle } : null), gap);
@@ -124,6 +137,28 @@ export function convexOverlap(A: Vec2[], B: Vec2[], eps = 1e-7): boolean {
     }
   }
   return true;
+}
+
+/** Whether two polygons share a piece of boundary of positive length (a shared point does not count). */
+export function edgeContact(A: Vec2[], B: Vec2[], eps = 1e-7): boolean {
+  for (let i = 0; i < A.length; i++) {
+    const a = A[i];
+    const b = A[(i + 1) % A.length];
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const L = Math.hypot(dx, dy);
+    if (L < 1e-12) continue;
+    for (let j = 0; j < B.length; j++) {
+      const c = B[j];
+      const e = B[(j + 1) % B.length];
+      // Both ends of B's edge on the line of A's edge.
+      if (Math.abs(((c[0] - a[0]) * dy - (c[1] - a[1]) * dx) / L) > eps || Math.abs(((e[0] - a[0]) * dy - (e[1] - a[1]) * dx) / L) > eps) continue;
+      const t1 = ((c[0] - a[0]) * dx + (c[1] - a[1]) * dy) / L;
+      const t2 = ((e[0] - a[0]) * dx + (e[1] - a[1]) * dy) / L;
+      if (Math.min(L, Math.max(t1, t2)) - Math.max(0, Math.min(t1, t2)) > 1e-6) return true;
+    }
+  }
+  return false;
 }
 
 interface Turn {
