@@ -147,7 +147,7 @@ export const dominoesScene: Scene<DominoState> = {
     const perRow = n ? 15 : 30;
     const dx = n ? 22 : 25, w = 8;
     const h = s.step ? 44 : 16;
-    const x0 = n ? 34 : 64;
+    const x0 = n ? 48 : 64;
     const base0 = n ? 120 : 150;
     const pos = (i: number) => {
       const r = Math.floor(i / perRow), c = i % perRow;
