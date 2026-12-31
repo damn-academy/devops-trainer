@@ -6,7 +6,8 @@
 // persona round 24.12.2026). Keyboard focus still scrolls the control out from
 // under the sticky step bar. The browser case is e2e/explainer-predict-click.spec.ts.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mountScene } from '../src/blocks/deep/explainers/kit';
+import { mountScene, type Scene } from '../src/blocks/deep/explainers/kit';
+import { bi } from '../src/core/i18n';
 import { orderScene } from '../src/blocks/cozystack/c0/m4/explainers/order';
 
 const ctx = { level: 'beginner', onComplete: () => {}, record: () => {}, openDoc: () => {} } as never;
@@ -49,5 +50,101 @@ describe('living-model scene focus scrolling', () => {
     expect((host.querySelector('[data-dx-key="play"]') as HTMLButtonElement).disabled).toBe(false);
     // The quota break orders t1.large, and the size switch shows it (persona round 24.12.2026).
     expect((host.querySelector('input[type="radio"][value="t1.large"]') as HTMLInputElement).checked).toBe(true);
+  });
+});
+
+// Opt-in autoplay and first-touch mark (project rule of 31.12.2026: show first, then act).
+const tiny = (extra: Partial<Scene<{ k: number }>> = {}): Scene<{ k: number }> => ({
+  id: 'test.tiny',
+  title: bi('Проба', 'Probe'),
+  summary: bi('Проба.', 'Probe.'),
+  knobs: [{ id: 'n', label: bi('Число', 'Number'), kind: 'range', default: 3, min: 1, max: 5 }],
+  actions: [{ id: 'go', label: bi('Пуск', 'Go'), apply: (p) => ({ ...p, n: 5 }) }],
+  cards: {},
+  size: () => ({ w: 100, h: 50 }),
+  run: (p) => Array.from({ length: Number(p.n) }, (_, k) => ({ id: `f${k}`, caption: bi(`Кадр ${k}.`, `Frame ${k}.`), state: { k } })),
+  draw: () => {},
+  ...extra,
+});
+
+let seen: IntersectionObserverCallback[] = [];
+function mountTiny(sc: Scene<{ k: number }>) {
+  const host = document.createElement('div');
+  document.body.append(host);
+  mountScene(sc, host, ctx);
+  return host;
+}
+const step = (host: HTMLElement) => host.querySelector('.dx-count')!.textContent;
+const inView = () => seen.forEach((cb) => cb([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver));
+
+describe('opt-in autoplay and first-touch mark', () => {
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); document.documentElement.removeAttribute('data-calm'); seen = []; });
+  const stubIO = () => vi.stubGlobal('IntersectionObserver', class { constructor(cb: IntersectionObserverCallback) { seen.push(cb); } observe() {} disconnect() {} });
+
+  it('a scene without the fields renders no mark and does not play', () => {
+    vi.useFakeTimers();
+    stubIO();
+    const host = mountTiny(tiny());
+    inView();
+    vi.advanceTimersByTime(60_000);
+    expect(host.querySelector('.dx-touch, .dx-touch-label')).toBeNull();
+    expect(host.querySelector('[data-dx-key^="knob-"]')).toBeNull();
+    expect(step(host)).toContain('1');
+  });
+  it('autoplay plays once to the last frame when the model comes into view', () => {
+    vi.useFakeTimers();
+    stubIO();
+    const host = mountTiny(tiny({ autoplay: true }));
+    expect(step(host)).toMatch(/1 из 3|1 of 3/);
+    inView();
+    vi.advanceTimersByTime(60_000);
+    expect(step(host)).toMatch(/3 из 3|3 of 3/);
+    expect((host.querySelector('[data-dx-key="play"]') as HTMLButtonElement).textContent).toMatch(/Проиграть|Play/);
+  });
+  it('autoplay does not start in calm mode', () => {
+    vi.useFakeTimers();
+    stubIO();
+    document.documentElement.setAttribute('data-calm', '');
+    const host = mountTiny(tiny({ autoplay: true }));
+    inView();
+    vi.advanceTimersByTime(60_000);
+    expect(step(host)).toMatch(/1 из 3|1 of 3/);
+  });
+  it('autoplay stops when the learner touches a control', () => {
+    vi.useFakeTimers();
+    stubIO();
+    const host = mountTiny(tiny({ autoplay: true, run: (p) => Array.from({ length: 6 + Number(p.n) * 0 }, (_, k) => ({ id: `f${k}`, caption: bi(`Кадр ${k}.`, `Frame ${k}.`), state: { k } })) }));
+    inView();
+    vi.advanceTimersByTime(3_100);
+    const at = step(host);
+    host.querySelector('[data-dx-key="back"]')!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    vi.advanceTimersByTime(60_000);
+    expect(step(host)).toBe(at);
+    expect(at).not.toMatch(/6 из 6|6 of 6/);
+  });
+  it('the first-touch mark sits on its control, is announced, and goes after the first press', () => {
+    const host = mountTiny(tiny({ firstTouch: 'fwd' }));
+    const fwd = host.querySelector('[data-dx-key="fwd"]') as HTMLButtonElement;
+    expect(fwd.classList.contains('dx-touch')).toBe(true);
+    expect(fwd.nextElementSibling?.classList.contains('dx-touch-label')).toBe(true);
+    expect(host.querySelector('.dx-caption .sr-only')?.textContent).toMatch(/Нажмите сюда|Press here/);
+    fwd.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    fwd.click();
+    expect(host.querySelector('.dx-touch, .dx-touch-label')).toBeNull();
+    expect(step(host)).toMatch(/2 из 3|2 of 3/);
+  });
+  it('a first-touch mark on a knob or an action stays until that control is pressed', () => {
+    const host = mountTiny(tiny({ firstTouch: 'act-go', firstTouchLabel: bi('Начните здесь', 'Start here') }));
+    expect(host.querySelector('.dx-touch-label')?.textContent).toMatch(/Начните здесь|Start here/);
+    const fwd = host.querySelector('[data-dx-key="fwd"]') as HTMLButtonElement;
+    fwd.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    fwd.click();
+    expect(host.querySelector('[data-dx-key="act-go"]')!.classList.contains('dx-touch')).toBe(true);
+    const go = host.querySelector('[data-dx-key="act-go"]') as HTMLButtonElement;
+    go.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    go.click();
+    expect(host.querySelector('.dx-touch')).toBeNull();
+    const host2 = mountTiny(tiny({ firstTouch: 'knob-n' }));
+    expect(host2.querySelector('[data-dx-key="knob-n"]')!.classList.contains('dx-touch')).toBe(true);
   });
 });
