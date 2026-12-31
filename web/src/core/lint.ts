@@ -149,7 +149,7 @@ export function lintQuizItem(q: QuizItem, where: string, issues: LintIssue[]): v
       }
       break;
     case 'predict-output':
-      if (!q.command.trim()) issues.push({ level: 'error', where, msg: 'predict-output needs a command' });
+      if (!q.command.trim() && !q.program?.src.trim()) issues.push({ level: 'error', where, msg: 'predict-output needs a command or a program' });
       if (q.options) {
         if (q.options.filter((o) => o.correct).length !== 1) issues.push({ level: 'error', where, msg: 'predict-output with options needs exactly one correct option' });
         for (const o of q.options) if (!o.correct && !o.why) issues.push({ level: 'error', where: `${where}.${o.id}`, msg: 'every distractor needs a "why"' });

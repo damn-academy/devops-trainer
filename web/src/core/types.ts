@@ -486,7 +486,7 @@ export interface Facts {
 
 // ── Machines (09 §1.5, tier A subset) ──────────────────────────────────────
 
-export type MachineKind = 'sim' | 'v86' | 'vm' | 'rv64' | 'code';
+export type MachineKind = 'sim' | 'v86' | 'vm' | 'rv64' | 'code' | 'machine' | 'tm' | 'lambda';
 
 export type TermEffect =
   | { kind: 'clear' }
@@ -820,9 +820,17 @@ export interface FillCommandItem extends QuizBase {
  */
 export interface PredictOutputItem extends QuizBase {
   kind: 'predict-output';
+  /** The shell command whose output is predicted; empty when the item shows a `program`. */
   command: string;
   setup?: TerminalSetup;
   options?: QuizOption[];
+  /**
+   * A program instead of a shell command (the computer science courses):
+   * the reference output is what the shared code runner (engine/code) prints
+   * for it, with the error line `Type: message` added when the program
+   * stops on an error, so the answer never drifts from real Python.
+   */
+  program?: { lang: string; src: string; stdin?: string[] };
 }
 
 /** Click the line with the bug. `why` explains lines that are tempting but fine. */

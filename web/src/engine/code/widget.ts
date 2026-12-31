@@ -24,7 +24,7 @@ import { panelOf, type PanelEvents } from './panels';
 import { L as RL, renderReport, reportSummary } from './report-view';
 import { attemptSeed } from './rng';
 import { loadProject, saveProject } from './store';
-import { renderStep, traceTable } from './tracer-view';
+import { lineRuns, renderStep, runsTable, traceTable, unreachedLines } from './tracer-view';
 import type { CheckReport, CodeTask, ErrInfo, LangId, Limits, RunResult, Trace } from './types';
 import './code.css';
 
@@ -44,7 +44,12 @@ export interface CodeWidgetProps {
   prompt?: Bi;
   /** Languages the learner can switch between; each has its own starter, task and saved text. */
   langs?: LangId[];
-  starter: string | Partial<Record<LangId, string>>;
+  /**
+   * The starting code: one text, a text per page language ({ ru, en }: the
+   * comments and the strings a beginner reads are in the lesson's language),
+   * or either of them per programming language.
+   */
+  starter: Starter | Partial<Record<LangId, Starter>>;
   /** Tests of the task; absent for a playground. */
   task?: CodeTask | Partial<Record<LangId, CodeTask>>;
   /** Goals over the facts; by default one goal: the task's check passes. */
@@ -95,6 +100,9 @@ const T = {
   modeFull: bi('Объекты и ссылки', 'Objects and references'),
   modeSimple: bi('Значения в кадре', 'Values in the frame'),
   table: bi('Шаги таблицей', 'Steps as a table'),
+  counts: bi('Сколько раз выполнилась каждая строка', 'How many times each line ran'),
+  nth: bi('Строка {line} выполняется уже в {n}-й раз.', 'This is run number {n} of line {line}.'),
+  dimmed: bi('Серым отмечены строки, до которых программа в этом запуске не дошла.', 'Lines in grey are the ones this run never reached.'),
   event: {
     line: bi('Сейчас выполнится строка {line}.', 'Line {line} runs next.'),
     call: bi('Вызвана функция {func}: для неё создан новый кадр.', 'The function {func} is called: a new frame is made for it.'),
@@ -142,6 +150,9 @@ const pick = <T>(v: T | Partial<Record<LangId, T>> | undefined, lang: LangId, is
   if (isOwn(v)) return v as T;
   return (v as Partial<Record<LangId, T>>)[lang];
 };
+/** One starting text, or one per page language. */
+export type Starter = string | Bi;
+const isStarter = (x: unknown): x is Starter => typeof x === 'string' || (!!x && typeof x === 'object' && typeof (x as Bi).ru === 'string' && typeof (x as Bi).en === 'string' && Object.keys(x as object).length === 2);
 const isTask = (x: unknown) => !!x && typeof x === 'object' && 'tests' in (x as object);
 
 export function mountCode(el: HTMLElement, props: CodeWidgetProps, ctx: WidgetCtx): Mounted {
@@ -151,7 +162,10 @@ export function mountCode(el: HTMLElement, props: CodeWidgetProps, ctx: WidgetCt
   const key = `${ctx.lessonId ?? 'free'}/${props.id}`;
   const machine = props.machine ?? props.id;
   const exam = !!ctx.exam;
-  const starterOf = (l: LangId) => pick<string>(props.starter, l, (x) => typeof x === 'string') ?? '';
+  const starterOf = (l: LangId): string => {
+    const st = pick<Starter>(props.starter, l, isStarter) ?? '';
+    return typeof st === 'string' ? st : t(st);
+  };
   const taskOf = (l: LangId) => pick<CodeTask>(props.task, l, isTask);
   const files: Record<string, string> = {};
   const fileOf = (l: LangId) => `main.${l === 'python' ? 'py' : l === 'typescript' ? 'ts' : 'js'}`;
@@ -386,6 +400,7 @@ export function mountCode(el: HTMLElement, props: CodeWidgetProps, ctx: WidgetCt
     traceBox.hidden = true;
     traceBox.replaceChildren();
     editor.mark(null);
+    editor.dim([]);
   };
   const stepThrough = async () => {
     if (running) return;
@@ -423,7 +438,10 @@ export function mountCode(el: HTMLElement, props: CodeWidgetProps, ctx: WidgetCt
     slider.oninput = () => go(Number(slider.value));
     const controls = h('div.code-trace-controls', {}, tbtn(T.first, '⏮', () => go(0)), tbtn(T.prev, '◀', () => go(traceAt - 1)), slider, tbtn(T.next, '▶', () => go(traceAt + 1)), tbtn(T.last, '⏭', () => go(trace!.steps.length - 1)), modeBtn);
     const table = h('details.code-trace-table', {}, h('summary', {}, t(T.table)), traceTable(trace.steps, lang));
-    traceBox.replaceChildren(h('h4', {}, t(T.trace)), controls, caption, stage, ...(trace.truncated ? [h('p.muted.small', {}, fmt(t(T.truncated), { n: trace.steps.length }))] : []), table);
+    const counts = h('details.code-trace-counts', trace.truncated ? { open: true } : {}, h('summary', {}, t(T.counts)), runsTable(trace.steps));
+    const unreached = unreachedLines(editor.get(), trace.steps, trace.truncated);
+    editor.dim(unreached);
+    traceBox.replaceChildren(h('h4', {}, t(T.trace)), controls, caption, stage, ...(trace.truncated ? [h('p.muted.small', {}, fmt(t(T.truncated), { n: trace.steps.length }))] : []), ...(unreached.length ? [h('p.muted.small', {}, t(T.dimmed))] : []), counts, table);
     traceBox.hidden = false;
     traceBox.onkeydown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement && e.target !== slider) return;
@@ -440,7 +458,8 @@ export function mountCode(el: HTMLElement, props: CodeWidgetProps, ctx: WidgetCt
     slider.value = String(traceAt);
     editor.mark(st.line, 'step');
     const ev = T.event[st.event];
-    caption.textContent = `${fmt(t(T.stepOf), { i: traceAt + 1, n: trace.steps.length, line: st.line })}. ${fmt(t(ev), { line: st.line, func: st.func, exc: st.exception ?? '' })}`;
+    const nth = st.event === 'line' ? (lineRuns(trace.steps, traceAt).get(st.line) ?? 1) : 0;
+    caption.textContent = `${fmt(t(T.stepOf), { i: traceAt + 1, n: trace.steps.length, line: st.line })}. ${fmt(t(ev), { line: st.line, func: st.func, exc: st.exception ?? '' })}${nth > 1 ? ` ${fmt(t(T.nth), { line: st.line, n: nth })}` : ''}`;
     redraw = renderStep(stage, st, { mode: traceMode, lang });
     out.textContent = st.stdout;
   };

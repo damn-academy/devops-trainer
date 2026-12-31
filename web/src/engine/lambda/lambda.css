@@ -1,0 +1,49 @@
+/* The lambda reducer widget (`lambda`): the term as a line with clickable
+   redexes, the tree, the definitions and the library. Colours from the tokens. */
+
+.lm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; font-family: var(--font-ui); min-width: 0; }
+.lm-title { margin: 0; }
+.lm-inputrow, .lm-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.lm-toolbar .btn, .lm-inputrow .btn { min-height: 44px; touch-action: manipulation; }
+.lm-input { font: 16px/1.3 var(--font-mono); min-height: 40px; min-width: min(28em, 80vw); border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--ink); padding: 0 8px; }
+.lm-err { color: var(--c-err); margin: 0; }
+.lm-err:empty { display: none; }
+.lm-ok { color: var(--c-ok); }
+.lm-order { border: 1px solid var(--line); border-radius: var(--r); display: flex; gap: 14px; flex-wrap: wrap; padding: 4px 10px 8px; margin: 0; }
+.lm-order legend { font-size: 0.85rem; color: var(--ink-2); }
+.lm-radio { display: inline-flex; gap: 4px; align-items: center; min-height: 32px; }
+.lm-caption { margin: 0; min-height: 3em; padding: 8px 12px; border-left: 3px solid var(--c-warn); background: var(--c-warn-bg); border-radius: var(--r); line-height: 1.45; }
+.lm-line { font: 1.15rem/2 var(--font-mono); padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg-2); overflow-x: auto; word-break: break-word; }
+.lm-redex { border-bottom: 2px solid var(--c-warn); cursor: pointer; border-radius: 3px; }
+.lm-redex:hover, .lm-redex:focus-visible { background: var(--c-warn-bg); outline: none; }
+.lm-redex.next { background: color-mix(in oklch, var(--c-warn-bg) 70%, transparent); }
+.lm-binder { color: var(--ink-2); }
+.redex-binder { color: var(--c-warn); font-weight: 700; }
+.lm-var[data-bound] { text-decoration: underline dotted var(--c-warn); }
+[data-arg] { font-weight: 700; }
+.lm-def { font: inherit; color: var(--c-ok); background: transparent; border: 1px dashed var(--c-ok); border-radius: 4px; padding: 0 3px; cursor: pointer; }
+span.lm-def { border-style: solid; border-color: transparent; cursor: default; }
+.changed { animation: lm-changed 0.9s ease-out; border-radius: 3px; }
+@keyframes lm-changed { from { background: var(--highlight); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .changed { animation: none; } }
+.lm-fly { position: absolute; z-index: 50; pointer-events: none; font: 700 1.05rem/1.3 var(--font-mono); padding: 0 4px; border-radius: 4px; background: var(--c-warn-bg); color: var(--ink); box-shadow: 0 3px 10px rgb(0 0 0 / 0.2); }
+.lm-counters { margin: 0; font-size: 0.85rem; }
+.lm-treebox summary, .lm-lib summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+.lm-svg { width: 100%; max-height: 380px; height: auto; }
+.lm-svg line { stroke: var(--line-2); stroke-width: 1.5; }
+.lm-tn circle { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.4; }
+.lm-tn.lam circle { fill: var(--c-warn-bg); }
+.lm-tn.def circle { fill: var(--c-ok-bg); }
+.lm-tn text { font: 600 11px var(--font-mono); fill: var(--ink); }
+.lm-defsbox label { display: grid; gap: 4px; font-size: 0.9rem; }
+.lm-defs { width: 100%; box-sizing: border-box; font: 16px/1.45 var(--font-mono); border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--ink); padding: 8px; }
+.lm-lib dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; font: 0.88rem/1.4 var(--font-mono); margin: 6px 0; }
+.lm-lib dt { font-weight: 700; }
+.lm-lib dd { margin: 0; }
+.lm-verdict { font-weight: 600; padding: 8px 12px; border-radius: var(--r); border: 1px solid var(--line); margin: 0 0 6px; }
+.lm-verdict.ok { background: var(--c-ok-bg); border-color: var(--c-ok); }
+.lm-verdict.fail { background: var(--c-err-bg); border-color: var(--c-err); }
+.lm-case { margin: 4px 0; }
+.lm-goals h4 { margin: 0 0 4px; }
+.lm-goals ul { margin: 0; padding-left: 1.2em; list-style: none; }
+.lm-goals li.done { color: var(--c-ok); }

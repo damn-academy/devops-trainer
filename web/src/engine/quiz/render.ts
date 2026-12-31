@@ -202,7 +202,7 @@ export function mountQuiz(root: HTMLElement, source: QuizItem, ctx: QuizCtx, fre
       break;
     }
     case 'predict-output': {
-      body.append(h('pre.q-term', {}, h('span.prompt', {}, '$ '), item.command));
+      body.append(item.program ? h('pre.q-program', { 'data-lang': item.program.lang }, h('code', {}, item.program.src.replace(/\n$/, ''))) : h('pre.q-term', {}, h('span.prompt', {}, '$ '), item.command));
       if (item.options) {
         const name = `q-${item.id}-${Math.random().toString(36).slice(2, 6)}`;
         let picked = '';
@@ -343,7 +343,7 @@ export function mountQuiz(root: HTMLElement, source: QuizItem, ctx: QuizCtx, fre
       case 'fill-command':
         return gradeFill(item, a as string).then((g) => ({ g, extra: showFeedback ? h('pre.q-term', {}, h('span.prompt', {}, '$ '), fullLine(item, a as string)) : undefined }));
       case 'predict-output':
-        return gradePredict(item, a as string).then((r) => ({ g: r, actual: r.actual, extra: showFeedback ? h('figure.q-actual', {}, h('figcaption', {}, t(Q.output)), h('pre.q-term', {}, h('span.prompt', {}, '$ '), item.command, '\n', r.actual)) : undefined }));
+        return gradePredict(item, a as string).then((r) => ({ g: r, actual: r.actual, extra: showFeedback ? h('figure.q-actual', {}, h('figcaption', {}, t(Q.output)), item.program ? h('pre.q-term', {}, r.actual) : h('pre.q-term', {}, h('span.prompt', {}, '$ '), item.command, '\n', r.actual)) : undefined }));
       case 'bugfind':
         return { g: gradeBugfind(item, a as number) };
       case 'label':
@@ -395,7 +395,9 @@ export function mountQuiz(root: HTMLElement, source: QuizItem, ctx: QuizCtx, fre
     order: bi('Расставьте шаги кнопками «Выше» и «Ниже».', 'Arrange the steps with the Up and Down buttons.'),
     match: bi('Выберите соответствие в каждом списке ниже.', 'Choose a match in every list below.'),
     'fill-command': bi('Впишите команду или пропущенную часть команды в поле ниже.', 'Enter the command or its missing part in the field below.'),
-    'predict-output': item.kind === 'predict-output' && item.options ? bi('Выберите ожидаемый вывод команды из вариантов ниже.', 'Select the expected command output below.') : bi('Впишите ожидаемый вывод команды в поле ниже.', 'Enter the expected command output below.'),
+    'predict-output': item.kind === 'predict-output' && item.program
+      ? item.options ? bi('Выберите из вариантов ниже, что напечатает программа.', 'Select below what the program prints.') : bi('Впишите в поле ниже, что напечатает программа, строка в строку.', 'Enter below what the program prints, line for line.')
+      : item.kind === 'predict-output' && item.options ? bi('Выберите ожидаемый вывод команды из вариантов ниже.', 'Select the expected command output below.') : bi('Впишите ожидаемый вывод команды в поле ниже.', 'Enter the expected command output below.'),
     bugfind: (item.kind === 'bugfind' && item.action) || bi('Нажмите на строку кода, в которой находится ошибка.', 'Click the line of code that contains the error.'),
     label: bi('Выберите подпись для каждого номера на схеме в списках ниже.', 'Choose a label for each diagram number in the lists below.'),
   };
