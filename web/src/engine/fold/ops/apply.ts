@@ -461,6 +461,7 @@ function reverseFold(s: FlatState, op: Extract<Op, { op: 'insideReverse' | 'outs
   const own = !layers && paperPoint(s, op.moving) !== undefined;
   const lf = prepareLineFold(s, op.line, op.moving, layers, !layers && !own);
   if (layers) restrictToFlap(s, lf, flapFaces(s, (op as { flap?: string }).flap!));
+  else if (own && op.op !== 'sink') withFlapPartner(s, lf);
   const inside = op.op === 'insideReverse' || (op.op === 'sink' && op.mode === 'open') || (op.op === 'sink' && op.mode === 'closed');
   const added: Crease[] = lf.segs.map((x) => ({ a: x.a, b: x.b, as: 'U' as Assign, step: stepIdx, tag: 'name' in op ? op.name : undefined }));
   // Existing folded creases inside the moving part turn over with it: their assignment is solved again.
@@ -528,6 +529,31 @@ function reverseFold(s: FlatState, op: Extract<Op, { op: 'insideReverse' | 'outs
     state,
     plan: { marks, anim: { kind: op.op === 'sink' && op.mode === 'closed' ? 'crossfade' : 'solver', axis: ext ?? undefined, moving: moved, dir: 1 }, words },
   };
+}
+
+/**
+ * A reverse fold goes through every layer of the flap. A paper point names its own
+ * layer, and the closure on the moving side finds the layers hinged to it there; the
+ * other half of a flap doubled over (a triangle folded in half, a strip folded
+ * lengthwise) is joined to it only at the far spine, so it is missing. When the
+ * moving set holds a single layer at the point, the layers there that share a folded
+ * edge with it join the fold (R-NYF-6: the colour change at a two-layer tip).
+ */
+function withFlapPartner(s: FlatState, lf: LineFold): void {
+  const at = allAt(s, lf.q, lf.line, lf.sg);
+  const mine = at.filter((f) => lf.moving.has(f));
+  if (mine.length !== 1 || at.length < 2) return;
+  const partners = at.filter(
+    (g) => !lf.moving.has(g) && s.EF.some((F, e) => F.length === 2 && isFolded(s.EA[e]) && ((F[0] === g && lf.moving.has(F[1])) || (F[1] === g && lf.moving.has(F[0])))),
+  );
+  if (!partners.length) return;
+  const seeds = [...lf.moving, ...partners];
+  const moving = sandwiched(s, lf.line, lf.sg, closure(s, lf.line, lf.sg, seeds), seeds);
+  const segs = creaseSegments(s, lf.line, moving);
+  if (!segs.length) return;
+  lf.moving = moving;
+  lf.segs = segs;
+  lf.anchor = anchorFor(s, lf.line, lf.sg, moving);
 }
 
 /**

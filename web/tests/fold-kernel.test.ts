@@ -7,14 +7,14 @@ import { bestMotion, checkExpect, polySegs, silhouette } from '../src/engine/fol
 import { collisions, convexOverlap, flatPose, reverseSide, rigidPose } from '../src/engine/fold/collide';
 import { area, lineAngle, lineThrough, reflect, side } from '../src/engine/fold/geom';
 import { applyOp } from '../src/engine/fold/ops/apply';
-import { collapse, cut, foldUnfold, insideReverse, mountain, outsideReverse, petal, rabbitEar, rotate, squash, tag, turnOver, unfold, valley, weave } from '../src/engine/fold/ops';
+import { collapse, crimp, cut, foldUnfold, insideReverse, mountain, outsideReverse, petal, rabbitEar, rotate, squash, tag, turnOver, unfold, valley, weave } from '../src/engine/fold/ops';
 import { statesEqual } from '../src/engine/fold/check/state-equal';
 import { bird } from '../src/blocks/origami/models/bases/bird';
 import { kite } from '../src/blocks/origami/models/bases/kite';
 import { preliminary } from '../src/blocks/origami/models/bases/preliminary';
 import { expandSteps, registerModels } from '../src/engine/fold/seq';
 import { L, P } from '../src/engine/fold/refs';
-import { convexSeams, facesAt, foldedToPaper, initialState, interiorPaperOf, isSeam, pieceAt } from '../src/engine/fold/state';
+import { convexSeams, facesAt, foldedToPaper, initialState, interiorPaperOf, isSeam, paperToFolded, pieceAt } from '../src/engine/fold/state';
 import { timeline } from '../src/engine/fold/seq';
 import { froebelStar } from '../src/blocks/origami/models/new-year/froebel-star';
 import { wovenHeart } from '../src/blocks/origami/models/new-year/woven-heart';
@@ -898,5 +898,35 @@ describe('house roof: one layer swings about a hinge while the corner of both la
     // The left corner reversed inside: front, front corner, back corner, back.
     expect(stackAt(s, [0.1, 0.3])).toEqual(['0.10,0.70', '0.05,0.65', '0.05,0.35', '0.10,0.30']);
     expect(checkExpect(s, house.expect!).failures).toEqual([]);
+  });
+});
+
+describe('fold kernel: two-layer tips (R-NYF-6)', () => {
+  const half = valley({ line: L.diag('a'), moving: P.corner('tl') });
+  const tipLine = O1(P.paper(0.75, 0), P.paper(1, 0.25));
+  const sidesAt = (s: FlatState, p: Vec2) => facesAt(s, paperToFolded(s, p)).map((f) => (s.up[f] ? 'F' : 'B')).join('');
+
+  it('an outside reverse named by a paper point turns both layers of a doubled tip inside out', () => {
+    const byPaper = run([half, outsideReverse({ line: tipLine, moving: P.corner('br') })]);
+    const byPlace = run([half, outsideReverse({ line: tipLine, moving: P.now(0.97, 0.03) })]);
+    // Four layers at the tip: the two turned tip layers wrap the two layers of the flap, so the
+    // inner colour shows on both faces (the berry or the nose).
+    expect(sidesAt(byPaper, [0.97, 0.02])).toBe('FBFB');
+    expect(sidesAt(byPaper, [0.97, 0.02])).toBe(sidesAt(byPlace, [0.97, 0.02]));
+  });
+
+  it('an inside reverse named by a paper point turns both layers in between', () => {
+    const s = run([half, insideReverse({ line: tipLine, moving: P.corner('br') })]);
+    expect(sidesAt(s, [0.97, 0.02])).toBe('BFBF');
+  });
+
+  it('a crimp across a strip folded in half steps both layers symmetrically', () => {
+    const strip = valley({ line: O2(P.corner('bl'), P.corner('tl')), moving: P.corner('tl') });
+    const s = run([strip, crimp({ moving: P.corner('br'), lineA: O1(P.paper(0.6, 0), P.paper(0.65, 0.5)), lineB: O1(P.paper(0.7, 0), P.paper(0.8, 0.5)) })]);
+    const q = paperToFolded(s, [0.65, 0.1]);
+    const st = facesAt(s, q).map((f) => s.up[f]);
+    expect(st).toHaveLength(6);
+    // The lower half is the mirror image of the upper half: same layers in reverse order, sides flipped.
+    expect(st.slice(3)).toEqual(st.slice(0, 3).reverse().map((u) => !u));
   });
 });
