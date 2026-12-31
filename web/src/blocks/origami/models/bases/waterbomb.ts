@@ -16,7 +16,7 @@ export const waterbomb: ModelDef = {
     'A double triangle: the waterbomb itself is inflated from it, and the tulip, the rabbit and dozens of other models start here.',
   ),
   origin: BASE_ORIGIN('A traditional base, also called the double triangle.', 'Традиционная базовая форма, её ещё называют двойным треугольником.'),
-  catalog: baseCatalog(['triangle', 'waterbomb'], ['origami.valley', 'origami.mountain', 'origami.fold-unfold', 'origami.collapse']),
+  catalog: baseCatalog(['triangle', 'waterbomb'], ['origami.valley', 'origami.mountain', 'origami.precrease', 'origami.collapse']),
   paper: BASE_PAPER,
   difficulty: 1,
   minutes: 4,

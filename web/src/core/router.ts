@@ -30,6 +30,7 @@
 //                          /time-machine/landscape the cloud native landscape (?project=<id>&year=<YYYY>);
 //                          /time-machine/compare any versions side by side (?v=v0.2,v1.36&diff=1&feature=<id>)
 //   /local-lab             how to install the local lab dtlab on your own computer
+//   /origami/models        the origami model catalogue; /origami/model/<slug> one model's page
 //   /about                 the «Справка» page: all the help on one page (optionally /about/<part> and
 //                          /about/<part>/<section>, which scroll to that part; /help is the same route)
 //
@@ -71,6 +72,7 @@ export type Route =
   | { name: 'time-machine'; version?: string; page?: 'map' | 'landscape' | 'compare'; view?: 'task' | 'compare' | 'frame' | 'before'; task?: string; b?: string }
   | { name: 'sandbox'; id?: string }
   | { name: 'about'; page?: string; section?: string }
+  | { name: 'origami'; slug?: string }
   | { name: 'notfound'; path: string };
 
 const TM_VERSION = /^v\d+\.\d+$/;
@@ -133,6 +135,10 @@ export function parseRoute(hash: string): Route {
       if (parts.length === 1) return { name: 'about' };
       if (id && parts.length === 2) return { name: 'about', page: id };
       if (id && extra && parts.length === 3) return { name: 'about', page: id, section: extra };
+      break;
+    case 'origami':
+      if (id === 'models' && parts.length === 2) return { name: 'origami' };
+      if (id === 'model' && extra && parts.length === 3) return { name: 'origami', slug: extra };
       break;
     case 'p':
       if (id && parts.length === 2) return { name: 'transfer', code: id };
@@ -220,6 +226,8 @@ export function routePath(r: Route): string {
       return r.id ? `/sandbox/${e(r.id)}` : '/sandbox';
     case 'about':
       return r.page ? `/about/${e(r.page)}${r.section ? `/${e(r.section)}` : ''}` : '/about';
+    case 'origami':
+      return r.slug ? `/origami/model/${e(r.slug)}` : '/origami/models';
     case 'notfound':
       return `/${r.path}`;
   }

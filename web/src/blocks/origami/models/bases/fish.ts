@@ -24,7 +24,7 @@ export const fish: ModelDef = {
     'Two rabbit ears on a square creased with kite folds give a diamond with two small flaps at its sides.',
   ),
   origin: BASE_ORIGIN('A traditional base named after the fish folded from it.', 'Традиционная базовая форма, названная по рыбке, которую из неё складывают.'),
-  catalog: baseCatalog(['fish', 'rabbit-ear'], ['origami.rabbit-ear', 'origami.fold-unfold', 'origami.edge-to-line'], ['origami.base.kite']),
+  catalog: baseCatalog(['fish', 'rabbit-ear'], ['origami.rabbit-ear', 'origami.precrease'], ['origami.base.kite']),
   paper: BASE_PAPER,
   difficulty: 2,
   minutes: 6,

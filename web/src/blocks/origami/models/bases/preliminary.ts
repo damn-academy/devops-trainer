@@ -16,7 +16,7 @@ export const preliminary: ModelDef = {
     'The square collapses into itself along its creases: the crane, the frog and the lily all start here.',
   ),
   origin: BASE_ORIGIN('A traditional base, also called the square base.', 'Традиционная базовая форма, её ещё называют двойным квадратом.'),
-  catalog: baseCatalog(['square', 'preliminary'], ['origami.valley', 'origami.mountain', 'origami.fold-unfold', 'origami.collapse']),
+  catalog: baseCatalog(['square', 'preliminary'], ['origami.valley', 'origami.mountain', 'origami.precrease', 'origami.collapse']),
   paper: BASE_PAPER,
   difficulty: 1,
   minutes: 4,

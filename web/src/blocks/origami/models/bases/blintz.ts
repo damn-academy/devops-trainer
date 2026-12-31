@@ -15,7 +15,7 @@ export const blintz: ModelDef = {
     'All four corners fold to the centre: the square halves in area and gains four flaps on top.',
   ),
   origin: BASE_ORIGIN('A traditional base named after the folded pancake.', 'Традиционная базовая форма, названная по сложенному блинчику.'),
-  catalog: baseCatalog(['blintz', 'square'], ['origami.valley', 'origami.fold-unfold', 'origami.corner-to-point']),
+  catalog: baseCatalog(['blintz', 'square'], ['origami.valley', 'origami.precrease']),
   paper: BASE_PAPER,
   difficulty: 1,
   minutes: 3,

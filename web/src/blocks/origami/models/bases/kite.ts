@@ -16,7 +16,7 @@ export const kite: ModelDef = {
     'The simplest base: two edges of the square meet on the diagonal, and the sheet turns into a kite.',
   ),
   origin: BASE_ORIGIN('A traditional base, shown in every classic manual.', 'Традиционная базовая форма, её показывает каждое классическое руководство.'),
-  catalog: baseCatalog(['kite'], ['origami.valley', 'origami.fold-unfold', 'origami.edge-to-line']),
+  catalog: baseCatalog(['kite'], ['origami.valley', 'origami.precrease']),
   paper: BASE_PAPER,
   difficulty: 1,
   minutes: 2,

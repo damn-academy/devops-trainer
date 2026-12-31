@@ -13,7 +13,7 @@ export const cupboard: ModelDef = {
   title: bi('Базовая форма «шкаф»', 'Cupboard base'),
   blurb: bi('Два края сходятся на середине, как створки шкафа: с этого начинаются коробки и многие модели из полос.', 'Two edges meet in the middle like cupboard doors: boxes and many strip models start here.'),
   origin: BASE_ORIGIN('A traditional base named after its two doors.', 'Традиционная базовая форма, названная по двум створкам.'),
-  catalog: baseCatalog(['cupboard', 'doors'], ['origami.valley', 'origami.fold-unfold', 'origami.edge-to-line']),
+  catalog: baseCatalog(['cupboard', 'doors'], ['origami.valley', 'origami.precrease']),
   paper: BASE_PAPER,
   difficulty: 1,
   minutes: 2,

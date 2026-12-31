@@ -316,6 +316,8 @@ export interface ModelDef {
   /** Required for origin.kind 'course': how it was designed and that the Gilad database was checked. */
   designNote?: Bi;
   alternatives?: AlternativeDef[];
+  /** When the model joined the catalogue (YYYY-MM-DD), for the «new» sort. */
+  added?: string;
 }
 
 // ── Folded state (§1.7: a FOLD subset) ─────────────────────────────────────

@@ -11,6 +11,7 @@ import { examPage } from './exam-page';
 import { placementPage } from './exam-placement';
 import { labPage } from './lab-page';
 import { localLabPage } from './local-lab';
+import { origamiCatalogPage, origamiModelPage } from './origami-catalog';
 import { lessonPage } from './lesson';
 import { explainerPage } from './pages';
 import { reviewPage } from './review-page';
@@ -81,6 +82,8 @@ export function renderPage(r: Exclude<Route, { name: 'home' }>): Page {
       return r.id ? sandboxEmulatorPage(r.id) : sandboxPage();
     case 'about':
       return aboutPage(r.page, r.section);
+    case 'origami':
+      return r.slug ? origamiModelPage(r.slug) : origamiCatalogPage();
     case 'notfound':
       return { el: emptyState(UI.notFound, undefined, { label: UI.backHome, href: href({ name: 'home' }) }) };
   }

@@ -363,7 +363,7 @@ function reverseFold(s: FlatState, op: Extract<Op, { op: 'insideReverse' | 'outs
   // A paper point names one flap (its own layer and what is hinged to it); a folded-frame point takes every layer there.
   const own = !layers && paperPoint(s, op.moving) !== undefined;
   const lf = prepareLineFold(s, op.line, op.moving, layers, !layers && !own);
-  if (layers) restrictToFlap(s, lf, flapFaces(s, op.flap!));
+  if (layers) restrictToFlap(s, lf, flapFaces(s, (op as { flap?: string }).flap!));
   const inside = op.op === 'insideReverse' || (op.op === 'sink' && op.mode === 'open') || (op.op === 'sink' && op.mode === 'closed');
   const added: Crease[] = lf.segs.map((x) => ({ a: x.a, b: x.b, as: 'U' as Assign, step: stepIdx, tag: 'name' in op ? op.name : undefined }));
   // Existing folded creases inside the moving part turn over with it: their assignment is solved again.

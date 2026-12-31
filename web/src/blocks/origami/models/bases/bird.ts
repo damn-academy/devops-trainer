@@ -70,7 +70,7 @@ export const bird: ModelDef = {
     'Two petal folds turn the preliminary base into a long diamond with four flaps: the crane is folded from it.',
   ),
   origin: BASE_ORIGIN('A traditional base; the crane of 1797 is folded from it.', 'Традиционная базовая форма; из неё складывали журавля ещё в 1797 году.'),
-  catalog: baseCatalog(['bird', 'crane'], ['origami.petal-fold', 'origami.fold-unfold'], ['origami.base.preliminary']),
+  catalog: baseCatalog(['bird', 'crane'], ['origami.petal-fold', 'origami.precrease'], ['origami.base.preliminary']),
   paper: BASE_PAPER,
   difficulty: 2,
   minutes: 8,

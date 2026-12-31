@@ -33,6 +33,7 @@ export const CATEGORIES = [
   { id: 'languages', title: bi('Языки', 'Languages') },
   { id: 'text-media', title: bi('Тексты и медиа', 'Text and media') },
   { id: 'science', title: bi('Наука', 'Science') },
+  { id: 'arts', title: bi('Искусство и ремёсла', 'Arts and crafts') },
 ] as const satisfies readonly { id: string; title: Bi }[];
 
 export type CategoryId = (typeof CATEGORIES)[number]['id'];
@@ -383,6 +384,22 @@ export const PRODUCTS: Product[] = [
       'A course for people who already work in Linux and know Vim at best up to `:wq`. Editing is built as a language of operators, motions and text objects, answers come from the built-in help, and then come search and substitution, macros, working with a project, the editor on someone else’s server, configuration and your own plugin. The common core is the same for Vim and Neovim, then the course branches. Practice runs in real Vim and Neovim right in the browser tab, so the course needs a computer with a keyboard; on a phone only the Vim and Emacs command walkthrough is available, with the special keys as on-screen buttons.',
     ),
     subtitle: bi('Для инженеров, которые правят конфиги на серверах, пользуются Vim годами без системы или переходят на Neovim.', 'For engineers who edit configs on servers, have used Vim for years without a system, or are moving to Neovim.'),
+  },
+  {
+    kind: 'course',
+    id: 'origami',
+    category: 'arts',
+    hidden: true,
+    title: bi('Оригами: от первой складки до собственных моделей', 'Origami: from the first fold to your own models'),
+    card: bi(
+      'Схемы в нотации Ёсидзавы — Рэндлетта, базовые формы, модули, тесселяции, математика складывания и собственные модели; каждую схему можно посмотреть в объёме шаг за шагом.',
+      'Diagrams in Yoshizawa–Randlett notation, bases, modular models, tessellations, the mathematics of folding and your own designs; every diagram can be watched folding in 3D step by step.',
+    ),
+    summary: bi(
+      'Курс ведёт от первой складки долиной до моделей, которые ученик придумывает и чертит сам. Он учит читать схемы в нотации Ёсидзавы — Рэндлетта, складывать девять базовых форм и все стандартные приёмы, собирать модульные многогранники и кусудамы, складывать тесселяции и криволинейные складки, а затем объясняет, почему одни узоры складываются, а другие нет, и как проектируют модели методом кругов и рек. Каждая схема курса проверена движком, который складывает её из плоского листа, а кнопка «Смотреть сборку» показывает каждый шаг на объёмной модели. Каталог из трёхсот с лишним моделей открыт с первого дня: любую можно сложить сразу, а страница модели ведёт на уроки нужных приёмов.',
+      'The course leads from the first valley fold to models the learner designs and draws on their own. It teaches how to read diagrams in Yoshizawa–Randlett notation, fold the nine bases and every standard technique, assemble modular polyhedra and kusudamas, fold tessellations and curved creases, and then explains why some crease patterns fold flat and others do not, and how models are designed with circles and rivers. Every diagram of the course is checked by an engine that folds it from the flat sheet, and the “Watch it fold” button shows each step on a 3D model. A catalogue of more than three hundred models is open from day one: any of them can be folded right away, and a model’s page links to the lessons of the techniques it needs.',
+    ),
+    subtitle: bi('Для взрослых, которые никогда не складывали ничего сложнее самолётика, и для тех, кто складывает по схемам и хочет придумывать свои модели.', 'For adults who have never folded anything harder than a paper plane, and for those who fold from diagrams and want to design their own models.'),
   },
   {
     kind: 'course',
