@@ -209,7 +209,7 @@ function buildLoop(root: HTMLElement, model: ModelDef, tl: Timeline, ctx: Widget
   // Nearly from above, as the learner sees the sheet on the table.
   stage.setView(0, -0.3);
   stage.frameOn([tl.start, ...tl.steps.map((s) => s.after)]);
-  stage.zoomBy(1.2);
+  stage.zoomBy(1.8);
   const caption = h('p', { class: 'fold-loop-caption' });
   root.append(h('figure', { class: 'fold-loop' }, stage.el, h('figcaption', {}, caption)));
   // A picture to look at: the section counts as seen once it is shown.

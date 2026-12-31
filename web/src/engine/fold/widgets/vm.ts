@@ -124,6 +124,8 @@ export function mountVm(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mou
     // Low and a little from the side, so the V and the Λ read in profile.
     stage.setView(0.18, -1.32);
     stage.frameOn([sheet]);
+    // Room for the bent halves, which rise above and below the flat sheet.
+    stage.zoomBy(0.8);
     const icon = h('span', { class: 'fold-vm-icon' });
     const title = h('h4', { class: 'fold-vm-title' });
     const pic = h('div', { class: 'fold-vm-pic' });
