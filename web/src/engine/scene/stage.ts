@@ -508,6 +508,19 @@ export class Stage {
       }
     });
     this.svg.addEventListener('keydown', (e) => {
+      // Arrow keys move a draggable object to the next target in that direction (a point on a grid).
+      const dir = ARROWS[e.key];
+      if (dir && this.o.onDrop) {
+        const g = (e.target as Element).closest?.('[data-drag]');
+        const key = g?.getAttribute('data-key');
+        const next = key ? stepTarget(this.placed.get(key), dir) : null;
+        if (next && key) {
+          e.preventDefault();
+          e.stopPropagation();
+          this.o.onDrop(key, next);
+          return;
+        }
+      }
       if (e.key !== 'Enter' && e.key !== ' ') return;
       const g = (e.target as Element).closest?.('[data-card]');
       if (g) {
@@ -534,7 +547,7 @@ export class Stage {
       if (Math.hypot(d[0], d[1]) > 4) this.drag.moved = true;
       this.drag.d = d;
       const body = this.drag.g.querySelector<SVGGElement>('.sc-body');
-      if (body) body.style.transform = `translate(${d[0]}px, ${d[1]}px)`;
+      if (body && !o?.drag?.still) body.style.transform = `translate(${d[0]}px, ${d[1]}px)`;
       this.drag.g.classList.add('sc-dragging');
     });
     const end = () => {
@@ -564,6 +577,7 @@ export class Stage {
 
   private showTargets(key: string): void {
     const o = this.placed.get(key);
+    if (o?.drag?.quiet) return;
     for (const tg of o?.drag?.targets ?? []) {
       this.over.append(s('g', { class: 'sc-target' },
         s('circle', { cx: tg.x, cy: tg.y, r: tg.r ?? 22, class: 'sc-target-ring' }),
@@ -583,6 +597,32 @@ export class Stage {
     if (typeof cancelAnimationFrame !== 'undefined') cancelAnimationFrame(this.raf);
     this.el.remove();
   }
+}
+
+const ARROWS: Record<string, Pt> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+/**
+ * The nearest target of a draggable object in a direction (screen axes): the
+ * target must lie ahead of the object's centre and closer to the ray than ahead
+ * along it, so an arrow key moves a point on a grid by one node.
+ */
+export function stepTarget(o: Placed | undefined, dir: Pt): string | null {
+  if (!o?.drag) return null;
+  const c: Pt = [o.x + o.w / 2, o.y + o.h / 2];
+  let best: string | null = null;
+  let bestScore = Infinity;
+  for (const tg of o.drag.targets) {
+    const v: Pt = [tg.x - c[0], tg.y - c[1]];
+    const along = v[0] * dir[0] + v[1] * dir[1];
+    const across = Math.abs(v[0] * dir[1] - v[1] * dir[0]);
+    if (along < 1 || across > along) continue;
+    const score = along + across * 4;
+    if (score < bestScore) {
+      bestScore = score;
+      best = tg.id;
+    }
+  }
+  return best;
 }
 
 /** Which target a drag of `o` by `d` lands on: the nearest within its radius from the object's centre. */
