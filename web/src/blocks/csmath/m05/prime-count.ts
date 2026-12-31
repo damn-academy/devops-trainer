@@ -46,7 +46,12 @@ export function countRun(p: Record<string, unknown>, broken: Set<string>): Frame
   }
   const pi = primeCount(X);
   const approx = X / (lg ? Math.log10(X) : Math.log(X));
-  return [{ id: 'now', caption: bi('Модель в текущем состоянии.', 'The model in its current state.'), state: { X, pts, live, pi, approx, ratio: pi / approx, lg } }];
+  const ratio = pi / approx;
+  const fr = (v: number) => String(r3(v)).replace('.', ',');
+  const caption = lg
+    ? bi(`Вместо натурального логарифма взят десятичный: x/lg x до ${fmtRu(X)} равно ${fmtRu(approx)}, а простых ${fmtRu(pi)}. Отношение ${fr(ratio)} далеко от 1, и с ростом x к 1 не идёт.`, `The decimal logarithm is used instead of the natural one: x/lg x up to ${fmtEn(X)} is ${fmtEn(approx)}, while there are ${fmtEn(pi)} primes. The ratio ${r3(ratio)} is far from 1 and does not approach 1 as x grows.`)
+    : bi(`До ${fmtRu(X)} простых ${fmtRu(pi)}, а x/ln x ≈ ${fmtRu(approx)}. Ступенчатая линия π(x) идёт выше гладкой кривой, и их отношение равно ${fr(ratio)}.`, `Up to ${fmtEn(X)} there are ${fmtEn(pi)} primes, while x/ln x ≈ ${fmtEn(approx)}. The stepped line π(x) runs above the smooth curve, and their ratio is ${r3(ratio)}.`);
+  return [{ id: 'now', caption, state: { X, pts, live, pi, approx, ratio, lg } }];
 }
 
 export const primeCountModel: PlaneModel<CountState> = {
@@ -98,7 +103,8 @@ export const primeCountModel: PlaneModel<CountState> = {
     const f2 = (x: number) => (x < 3 ? NaN : x / (s.lg ? Math.log10(x) : Math.log(x)));
     items.push({ t: 'fn', f: f2, a: 3, b: s.X, fam: s.lg ? 'error' : 'model', label: s.lg ? 'x/lg x' : 'x/ln x' });
     items.push({ t: 'label', at: [s.X * 0.62, s.pi * 1.02], text: 'π(x)', fam: 'data' });
-    return { props: { x: [0, s.X * 1.02], y: [0, top], axes: true, numbers: true, items } };
+    // The extra 8 % on the right leaves room for the label of the last tick.
+    return { props: { x: [0, s.X * 1.08], y: [0, top], axes: true, numbers: true, items } };
   },
   values: (f) => ({ x: f.state.X, pi: f.state.pi, approx: Math.round(f.state.approx), ratio: r3(f.state.ratio) }),
   describe: (f): Bi => {

@@ -105,12 +105,12 @@ export const squaresScene: Scene<SquaresState> = {
     last: { title: bi('Последний квадрат', 'The last square'), what: bi('Его сторона делит предыдущую сторону без остатка, а значит, и все стороны выше. Это наибольший общий делитель a и b.', 'Its side divides the previous side with nothing left over, and so all the sides above it. It is the greatest common divisor of a and b.'), who: bi('Последний шаг алгоритма.', 'The last step of the algorithm.'), whoLabel: bi('Откуда', 'Where from') },
     steps: { title: bi('Счётчик шагов', 'The step counter'), what: bi('Число делений с остатком. Оно растёт пропорционально числу цифр меньшей стороны, а хуже всего соседние числа Фибоначчи.', 'The number of divisions with a remainder. It grows in proportion to the number of digits of the smaller side, and neighbouring Fibonacci numbers are the worst case.'), who: bi('Считает модель.', 'The model counts.'), whoLabel: bi('Кто считает', 'Who counts') },
   },
-  size: (n) => (n ? { w: 380, h: 360 } : { w: 760, h: 330 }),
+  size: (n) => (n ? { w: 380, h: 262 } : { w: 760, h: 330 }),
   run: squaresRun,
   draw(g, f, v) {
     const n = v.narrow, s = f.state;
     const W = Math.max(s.a, s.b), H = Math.min(s.a, s.b);
-    const boxW = n ? 340 : 560, boxH = n ? 250 : 290;
+    const boxW = n ? 340 : 560, boxH = n ? 190 : 290;
     const k = Math.min(boxW / W, boxH / H);
     const x0 = 20, y0 = 14;
     const rc = el('rect', squaresScene, f.focus === 'rect' ? 'dx-focus' : '', rect(x0, y0, W * k, H * k, 'cm-sq-b', 0), text(x0, y0 + H * k + 16, `${W} × ${H}`, 'dx-small dx-mono dx-muted'));
@@ -123,9 +123,10 @@ export const squaresScene: Scene<SquaresState> = {
       const q = s.squares[s.squares.length - 1];
       g.append(el('last', squaresScene, f.focus === 'last' ? 'dx-focus' : '', rect(x0 + q.x * k, y0 + q.y * k, Math.max(q.s * k, 3), Math.max(q.s * k, 3), 'box box-err', 0)));
     }
-    const tx = n ? x0 : x0 + boxW + 30, ty = n ? y0 + H * k + 44 : y0 + 30;
+    // Narrow: the counters sit on one line right under the rectangle, so no empty band is left below it.
+    const tx = n ? x0 : x0 + boxW + 30, ty = n ? y0 + H * k + 40 : y0 + 30;
     g.append(el('steps', squaresScene, '', text(tx, ty, t(fmt(bi('шагов: {k}', 'steps: {k}'), { k: String(s.steps) })), 'dx-big')));
-    if (s.done) g.append(text(tx, ty + 26, t(fmt(bi('НОД = {g}', 'gcd = {g}'), { g: String(s.g) })), 'dx-big dx-mono'));
+    if (s.done) g.append(n ? text(tx + 150, ty, t(fmt(bi('НОД = {g}', 'gcd = {g}'), { g: String(s.g) })), 'dx-big dx-mono') : text(tx, ty + 26, t(fmt(bi('НОД = {g}', 'gcd = {g}'), { g: String(s.g) })), 'dx-big dx-mono'));
   },
   delta(_prev, next, c) {
     const b = next[next.length - 1]?.state;

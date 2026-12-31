@@ -87,11 +87,11 @@ export const clockScene: Scene<ClockState> = {
   asks: [
     {
       id: 'mul',
-      prompt: bi('Циферблат на 12 делений. Где остановится стрелка, если пройти 7 раз по 5 делений?', 'A dial of 12 marks. Where will the hand stop after going 5 marks 7 times?'),
-      options: [{ id: '11', text: bi('На 11', 'At 11') }, { id: '35', text: bi('На 35', 'At 35') }, { id: '0', text: bi('На 0', 'At 0') }],
-      trigger: (c, p) => c.kind === 'param' && c.id === 'op' && c.value === 'mul' && Number(p.n) === 12 && Number(p.a) === 5 && Number(p.b) === 7,
-      resolve: (f) => String(f[f.length - 1].state.shown),
-      why: bi('7·5 = 35 = 12·2 + 11: два полных оборота и ещё 11 делений. Делений с номером 35 на циферблате нет, поэтому стрелка показывает остаток.', '7·5 = 35 = 12·2 + 11: two full turns and 11 more marks. The dial has no mark numbered 35, so the hand shows the remainder.'),
+      prompt: bi('Циферблат на 12 делений, умножение, b = 7. При a = 5 стрелка остановилась на 11. Теперь a = 17, то есть к a прибавлен ровно один полный оборот. Где остановится стрелка?', 'A dial of 12 marks, multiplication, b = 7. With a = 5 the hand stopped at 11. Now a = 17, that is, exactly one full turn was added to a. Where will the hand stop?'),
+      options: [{ id: 'same', text: bi('Там же, на 11', 'At the same place, 11') }, { id: 'six', text: bi('На 6: результат сдвинется на b = 7 делений', 'At 6: the result moves by b = 7 marks') }, { id: 'zero', text: bi('На 0: результат сдвинется на одно деление', 'At 0: the result moves by one mark') }],
+      trigger: (c, p) => c.kind === 'param' && c.id === 'a' && Number(c.value) === 17 && String(p.op) === 'mul' && Number(p.n) === 12 && Number(p.b) === 7,
+      resolve: (f) => { const v = Number(f[f.length - 1].state.shown); return v === 11 ? 'same' : v === 6 ? 'six' : 'zero'; },
+      why: bi('17·7 = 119 = 12·9 + 11. Лишний оборот в a превращается в 7 лишних оборотов произведения, а полные обороты стрелке безразличны: 17 ≡ 5 (mod 12), поэтому и 17·7 ≡ 5·7. Счётчик оборотов вырос с 2 до 9, а деление осталось тем же.', '17·7 = 119 = 12·9 + 11. The extra turn in a becomes 7 extra turns of the product, and full turns do not matter to the hand: 17 ≡ 5 (mod 12), so 17·7 ≡ 5·7 as well. The turn counter grew from 2 to 9, while the mark stayed the same.'),
     },
   ],
   cards: {
