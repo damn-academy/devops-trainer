@@ -1,0 +1,153 @@
+// Helpers of the csintro lessons, shared by all module packages.
+//
+// - Text: `text`, `howto`, `history` (a «where it came from» section that the
+//   intermediate and experienced levels see folded), `more` (secondary
+//   material under «Подробнее»).
+// - Code: a CsTask is one editor of the shared runner (engine/code) with its
+//   tests as data and the reference and wrong solutions the course test runs
+//   through the Node twin (tests/csintro-content.test.ts): every `pass`
+//   solution must pass, every `fail` solution and the starter must fail.
+//   `code(sectionId, task)` puts it into a lesson.
+// - Quiz: `mcq`, `options`, `predict` (a "what will this program print?"
+//   item whose reference output comes from running the program), `quiz`.
+// - Exams: `examTask` turns a CsTask into an exam task judged on the facts of
+//   its editor in the exam widget `code.exam`; `examTab` builds that widget.
+// - Living models: `scene` registers a scene of the deep kit as a csintro
+//   explainer.
+
+import { bi, type Bi } from '../../core/i18n';
+import type { ExamTask, Exam, ExplainerReg, Level, QuizItem, QuizOption, Section, TextSection } from '../../core/types';
+import type { CodeExamProps } from '../../engine/code/exam-widget';
+import type { CodeTask, TestSpec } from '../../engine/code/types';
+import type { CodeGoal, CodeWidgetProps } from '../../engine/code/widget';
+import { mountScene, type Scene } from '../deep/explainers/kit';
+
+export const text = (id: string, ru: string, en: string, step: TextSection['step'] = 'explain', title?: Bi): TextSection => ({ id, kind: 'text', step, body: bi(ru, en), ...(title ? { title } : {}) });
+
+/** The «how to use» panel of a model or an editor: the interface's font, not the lesson's (CLAUDE.md, explainers). */
+export const howto = (id: string, ru: string, en: string): TextSection => ({ id, kind: 'text', role: 'howto', title: bi('Как пользоваться', 'How to use it'), body: bi(ru, en) });
+
+/** A «where it came from» section (plan §3.7): open for beginners, a one-line summary plus the full text folded for the other levels. */
+export function history(id: string, title: Bi, summary: Bi, body: Bi): Section[] {
+  return [
+    { id, kind: 'text', step: 'explain', title, body, levels: ['beginner'] },
+    { id: `${id}-short`, kind: 'text', step: 'explain', title, body: summary, levels: ['intermediate', 'experienced'] },
+    { id: `${id}-full`, kind: 'text', step: 'explain', title: bi('Подробнее об этой истории', 'More about this story'), body, levels: ['intermediate', 'experienced'], detail: true },
+  ];
+}
+
+/** Secondary material: rendered folded under «Подробнее», not needed to complete the lesson. */
+export function more(...parts: (Section | Section[])[]): Section[] {
+  return parts.flat().map((s) => ({ ...s, detail: true }));
+}
+
+// ── code ──
+
+export interface CsTask {
+  /** The editor id; unique in the course, because exam editors keep their code under it. */
+  id: string;
+  title: Bi;
+  prompt: Bi;
+  starter: string;
+  /** Absent for a playground: the section counts as done after a run without an error. */
+  tests?: TestSpec[];
+  /** Correct solutions written differently; each must pass. */
+  pass?: string[];
+  /** Typical wrong solutions; each must fail on a test of its own, never on a broken task. */
+  fail?: string[];
+  /** The starter may pass (a "run it" or "predict, then run" editor whose task is already solved). */
+  starterPasses?: boolean;
+  stdin?: string[];
+  trace?: 'simple' | 'full' | false;
+  goals?: CodeGoal[];
+  layers?: string[];
+  readOnly?: boolean;
+}
+
+export const taskOf = (t: CsTask): CodeTask | undefined => (t.tests ? { id: t.id, lang: 'python', tests: t.tests, ...(t.layers ? { layers: t.layers } : {}) } : undefined);
+
+export function editorProps(t: CsTask, trace: CsTask['trace'] = t.trace ?? 'simple'): CodeWidgetProps {
+  const task = taskOf(t);
+  return {
+    id: t.id,
+    lang: 'python',
+    title: t.title,
+    prompt: t.prompt,
+    starter: t.starter,
+    ...(task ? { task } : {}),
+    ...(t.goals ? { goals: t.goals } : {}),
+    ...(t.stdin ? { stdin: t.stdin } : {}),
+    ...(t.layers ? { layers: t.layers } : {}),
+    ...(t.readOnly ? { readOnly: true } : {}),
+    trace,
+  };
+}
+
+/** An editor in a lesson. */
+export function code(id: string, t: CsTask, o: { step?: Section['step']; levels?: Level[] } = {}): Section {
+  return { id, kind: 'widget', step: o.step ?? 'try', widget: 'code', props: editorProps(t), ...(o.levels ? { levels: o.levels } : {}) };
+}
+
+// ── quiz ──
+
+/** Options of a single-answer item: the first is correct, the rest carry why they are wrong. */
+export function options(right: Bi | string | [Bi | string, Bi], ...wrong: [Bi | string, Bi][]): QuizOption[] {
+  const [txt, why] = Array.isArray(right) ? right : [right, undefined];
+  return [{ id: 'a', text: txt, correct: true, ...(why ? { why } : {}) }, ...wrong.map(([w, y], i) => ({ id: String.fromCharCode(98 + i), text: w, why: y }))];
+}
+
+export const mcq = (id: string, prompt: Bi, opts: QuizOption[], extra: { explain?: Bi; concepts?: string[]; key?: boolean } = {}): QuizItem => ({ id, kind: 'mcq', prompt, options: opts, ...extra });
+
+/**
+ * "What will this program print?" The answer is compared with what Python
+ * really prints for `src` (the shared runner); with `opts`, a choice whose
+ * correct option the course test checks against the real output.
+ */
+export const predict = (id: string, prompt: Bi, src: string, extra: { options?: QuizOption[]; explain?: Bi; concepts?: string[]; stdin?: string[]; key?: boolean } = {}): QuizItem => {
+  const { stdin, ...rest } = extra;
+  return { id, kind: 'predict-output', prompt, command: '', program: { lang: 'python', src, ...(stdin ? { stdin } : {}) }, ...rest };
+};
+
+/** A quiz of bank items right after the part they ask about. */
+export const quiz = (id: string, items: string[], title?: Bi): Section => ({ id, kind: 'quiz', step: 'exit', items, ...(title ? { title } : {}) });
+
+// ── exams ──
+
+/** A code task of a module exam: solved in its editor of the exam widget, judged by the editor's facts. */
+export function examTask(t: CsTask, o: { id?: string; weight: number; critical?: boolean; beyond?: boolean; pool?: string; prompt: Bi; concepts?: string[]; solutionTokens?: string[] }): ExamTask {
+  return {
+    id: o.id ?? t.id,
+    weight: o.weight,
+    ...(o.critical ? { critical: true } : {}),
+    ...(o.beyond ? { beyond: true } : {}),
+    ...(o.pool ? { pool: o.pool } : {}),
+    kind: 'real',
+    real: {
+      prompt: o.prompt,
+      ...(o.concepts ? { concepts: o.concepts } : {}),
+      ...(o.solutionTokens ? { solutionTokens: o.solutionTokens } : {}),
+      goals: [{ id: 'pass', on: t.id, label: bi(`Решение в редакторе «${t.title.ru}» проходит проверку`, `The solution in the editor “${t.title.en}” passes the check`), check: { when: `code.passed has '${t.id}'` } }],
+    },
+  };
+}
+
+/** The exam widget with an editor for each code task; exam task ids are the editor ids. */
+export function examTab(tasks: CsTask[]): NonNullable<Exam['inTab']> {
+  const editors: CodeExamProps['editors'] = Object.fromEntries(tasks.map((t) => [t.id, editorProps(t, false)]));
+  return {
+    widget: 'code.exam',
+    props: { editors } satisfies CodeExamProps,
+    how: [
+      bi('Каждое задание с кодом решается в своём редакторе в блоке над списком заданий.', 'Each code task is solved in its own editor in the block above the list of tasks.'),
+      bi('Запускайте программу сколько угодно раз, а когда решение готово, нажмите «Проверить»: результат проверки появится в карточке задания.', 'Run the program as many times as you like, and when the solution is ready, press Check: the result appears in the task’s card.'),
+      bi('Встроенная справка Python открывается прямо в редакторе: `help(abs)` печатает описание функции `abs`.', 'Python’s built-in help opens right in the editor: `help(abs)` prints the description of the function `abs`.'),
+    ],
+  };
+}
+
+// ── living models ──
+
+/** A scene of the deep kit (deep/explainers/kit.ts) as an explainer of this course. */
+export function scene<S>(sc: Scene<S>, concepts?: string[]): ExplainerReg {
+  return { id: sc.id, title: sc.title, block: 'csintro', summary: sc.summary, ...(concepts ? { concepts } : {}), mount: (el, ctx) => mountScene(sc, el, ctx) };
+}
