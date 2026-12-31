@@ -9,18 +9,9 @@ import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
 import { M, src } from './sources';
 import { mcq, options, quiz, summary, text, widget } from './shared';
+import { after, dia, no, pick, yes } from '../pick-kit';
 
 export const KUSUDAMA_QUIZ: QuizItem[] = [
-  mcq(
-    'origami.q.m03-kusudama-name',
-    bi('Для чего служила кусудама в старой Японии?', 'What was a kusudama for in old Japan?'),
-    options(
-      [bi('Её наполняли благовониями и смесью душистых трав, чтобы ароматизировать помещение.', 'It was filled with incense and fragrant herbs to scent a room.'), bi('Слово составлено из «кусури», то есть «лекарство», и «тама», то есть «шар», а сами шары наполняли благовониями и душистыми травами.', 'The word is made of kusuri, “medicine”, and tama, “ball”, and the balls themselves were filled with incense and fragrant herbs.')],
-      [bi('Её дарили на Новый год как ёлочную игрушку.', 'It was given at New Year as a Christmas tree ornament.'), bi('Сегодня кусудаму складывают и как украшение, но в старой Японии её назначение было другим: она хранила благовония.', 'Today a kusudama is also folded as a decoration, but in old Japan it had another purpose: it held incense.')],
-      [bi('Она служила задачей для учеников, по которой проверяли умение складывать модули.', 'It was a task for pupils that tested their skill in folding units.'), bi('Модульные кусудамы из клапанов и карманов появились гораздо позже. Старинная кусудама была шаром для благовоний.', 'Modular kusudamas with tabs and pockets came much later. The old kusudama was a ball for incense.')],
-    ),
-    ['origami.kusudama'],
-  ),
   mcq(
     'origami.q.m03-flower-count',
     bi('Цветочную кусудаму собирают из цветков по пять лепестков, и цветки садятся на грани додекаэдра. У додекаэдра двенадцать граней, двадцать вершин и тридцать рёбер. Сколько лепестков нужно сложить?', 'A flower kusudama is assembled from flowers of five petals, and the flowers sit on the faces of a dodecahedron. A dodecahedron has twelve faces, twenty vertices and thirty edges. How many petals must be folded?'),
@@ -68,7 +59,7 @@ export const kusudama: Lesson = {
       'fold.player',
       { model: 'origami.unit.kusudama-flower-petal', mode: 'learn' },
       bi('Схема лепестка опирается на приёмы второго модуля: складки долиной и горой и расплющивание. В конце лепесток сворачивают конусом и склеивают его края. Возьмите пять квадратов одного цвета со стороной около 7,5 см и клей-карандаш.', 'The petal’s diagram relies on the moves of module 2: valley and mountain folds and the squash fold. At the end the petal is rolled into a cone and its edges are glued. Take five squares of one colour with a side of about 7.5 cm and a glue stick.'),
-      bi('«Смотреть сборку» показывает каждый шаг в 3D, «Дальше» и «Назад» листают шаги. На последнем шаге модель можно повернуть и увидеть, какие две полоски потом склеиваются в конус. После каждого шага сверьтесь с эталоном.', '“Watch the fold” shows every step in 3D, and “Next” and “Back” turn the steps. At the last step you can rotate the model and see which two strips are later glued into the cone. After each step check against the reference.'),
+      bi('«Дальше» складывает шаг, «Назад» его отменяет. После каждого шага ответьте, похожа ли ваша бумага на эталон: ответ «Нет, иначе» покажет частые ошибки этого шага.', '“Next” folds the step and “Back” undoes it. After each step, answer whether your paper looks like the reference: the answer “No, different” shows the common mistakes of that step.'),
       bi('Когда пять лепестков готовы, склейте их боковыми сторонами в цветок, чтобы острые концы конусов сошлись в середине. Цветок готов, и если вам понравилось, в практике модуля вы соберёте из таких цветков целый шар.', 'When the five petals are ready, glue them together side by side into a flower, with the sharp tips of the cones meeting in the middle. The flower is done, and if you liked it, the module’s practice shows how to make a whole ball from such flowers.'),
       { step: 'practice' },
     ),
@@ -77,10 +68,19 @@ export const kusudama: Lesson = {
       'fold.assembly',
       { model: 'origami.model.kusudama-flower-12', mode: 'watch' },
       bi('Живая модель собирает цветочную кусудаму: двенадцать цветков садятся на грани бледного додекаэдра по одному, а в конце сквозь два противоположных цветка проходит нитка с кистью.', 'The living model assembles the flower kusudama: twelve flowers sit on the faces of a pale dodecahedron one at a time, and at the end a thread with a tassel passes through two opposite flowers.'),
-      bi('«Дальше» добавляет следующий цветок, «Назад» убирает его. Модель вращается перетаскиванием, а переключатель «Многогранник» показывает или прячет додекаэдр.', '“Next” adds the next flower, and “Back” takes it away. Drag to rotate the model, and the “Polyhedron” toggle shows or hides the dodecahedron.'),
+      bi('«Дальше» добавляет следующий цветок, «Назад» убирает его. Сборку можно повернуть, если потянуть её мышью или пальцем.', '“Next” adds the next flower and “Back” takes it away. The assembly turns when you drag it with the mouse or a finger.'),
       bi('Настоящий шар удобнее собирать по половинам: сначала склеить шесть цветков в одну половину шара, потом шесть цветков во вторую и только затем соединить половинки. Так клей успевает схватиться, и шар не разваливается в руках.', 'A real ball is easier to assemble in halves: first glue six flowers into one half, then six flowers into the other, and only then join the halves. That way the glue has time to set, and the ball does not fall apart in your hands.'),
     ),
-    quiz('check', 'origami.q.m03-kusudama-name', 'origami.q.m03-flower-count'),
+    pick('check-petal', {
+      prompt: bi('Это шаг лепестка, на котором клапаны раскрывают и расплющивают. Какой станет заготовка после него?', 'This is the petal step where the flaps are opened and squashed. What will the piece look like after it?'),
+      figure: dia('origami.unit.kusudama-flower-petal', 4),
+      options: [
+        yes({ pic: after('origami.unit.kusudama-flower-petal', 4) }, bi('Каждый клапан раскрыт и прижат по намеченной складке, и по бокам квадрата легли два ромба.', 'Each flap is opened and pressed down along its crease, and two diamonds now lie on the sides of the square.')),
+        no({ pic: after('origami.unit.kusudama-flower-petal', 3) }, bi('Это заготовка до шага: складки намечены, но клапаны ещё не раскрыты.', 'This is the piece before the step: the creases are made, but the flaps are not opened yet.')),
+        no({ pic: after('origami.unit.kusudama-flower-petal', 5) }, bi('Здесь уже загнуты кончики ромбов: это следующий шаг.', 'Here the tips of the diamonds are already folded: that is the next step.')),
+      ],
+    }),
+    quiz('check', 'origami.q.m03-flower-count'),
     summary(
       'Кусудама — бумажный шар из одинаковых деталей; её имя значит «лекарственный шар», потому что в старой Японии в ней хранили благовония. Традиционную кусудаму склеивают или сшивают из цветков и вешают на нитке с кистью, а модульные кусудамы держатся на клапанах и карманах. Кусудама курса собрана из двенадцати цветков по пять лепестков на гранях додекаэдра. Дальше идёт практика модуля, где вы соберёте куб, звезду и, по желанию, шар и кусудаму.',
       'A kusudama is a paper ball of identical pieces; its name means “medicine ball”, because in old Japan it held incense. A traditional kusudama is glued or sewn from flowers and hung on a thread with a tassel, while modular kusudamas hold by tabs and pockets. The course’s kusudama is made of twelve flowers of five petals on the faces of a dodecahedron. Next comes the module’s practice, where you assemble a cube, a star and, if you like, the ball and the kusudama.',

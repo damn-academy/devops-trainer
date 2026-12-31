@@ -5,31 +5,11 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { BLOCK, howto, learn, mcq, options, predict, quiz, text } from '../m01/kit';
+import { BLOCK, howto, learn, text } from '../m01/kit';
+import { after, dia, no, pick, yes } from '../pick-kit';
 import { S1, src } from '../m01/sources';
 
-export const SQUASH_PETAL_QUIZ: QuizItem[] = [
-  mcq(
-    'origami.q.squash-what',
-    bi('Клапан из двух слоёв стоит вертикально. Вы раскрываете его слои, вдавливаете корешок вниз и прижимаете клапан к модели симметрично. Как называется этот приём?', 'A flap of two layers stands upright. You open its layers, push its spine down and press the flap flat onto the model symmetrically. What is this move called?'),
-    options(
-      [bi('Расплющивание.', 'A squash fold.'), bi('Клапан раскрывают и сплющивают так, что его корешок ложится посередине, а слои расходятся в обе стороны поровну.', 'The flap is opened and flattened so that its spine lies in the middle and the layers spread equally to both sides.')],
-      [bi('Лепесток.', 'A petal fold.'), bi('Лепесток поднимает один слой вверх и сводит края к середине. Здесь клапан сплющивают сверху вниз, ничего не поднимая.', 'A petal fold lifts one layer up and brings the edges to the middle. Here the flap is flattened from above, lifting nothing.')],
-      [bi('Внутренняя обратная складка.', 'An inside reverse fold.'), bi('Обратная складка меняет направление клапана и прячет кончик между слоями. При расплющивании клапан раскрывается и ложится плоско.', 'A reverse fold changes the direction of a flap and hides the tip between the layers. In a squash fold the flap opens and lies flat.')],
-    ),
-    ['origami.squash'],
-  ),
-  mcq(
-    'origami.q.petal-precreases',
-    bi('Зачем перед лепестком делают три предварительные складки: две стороны к средней линии и одну поперёк сверху?', 'Why are three precreases made before a petal fold: two sides to the middle line and one across the top?'),
-    options(
-      [bi('Они размечают треугольник, по которому слой поднимется и сложится сам, когда его потянут вверх.', 'They mark the triangle along which the layer will rise and fold by itself when it is pulled up.'), bi('Поперечный след становится осью, вокруг которой поднимается слой, а два боковых — линиями, по которым края сойдутся к середине. Без следов лепесток приходится собирать на глаз, и он выходит кривым.', 'The cross crease becomes the axis round which the layer rises, and the two side creases the lines along which the edges meet in the middle. Without them the petal is assembled by eye and comes out crooked.')],
-      [bi('Чтобы бумага стала мягче и не порвалась, когда лепесток будут поднимать и прижимать к модели.', 'To soften the paper so that it does not tear when the petal is lifted and pressed against the model.'), bi('Следы нужны как разметка, а не для мягкости бумаги.', 'The creases serve as marks, not to soften the paper.')],
-      [bi('Эти складки остаются сложенными до конца модели и держат лепесток, чтобы он не раскрывался обратно при сгибании.', 'These folds stay folded until the end of the model and hold the petal so that it does not spring open while you fold.'), bi('Боковые складки разворачивают перед тем, как поднять слой, и лепесток держится на тех же следах, сложенных уже по-другому.', 'The side folds are unfolded before the layer is lifted, and the petal holds on the same creases folded in a new way.')],
-    ),
-    ['origami.petal-fold', 'origami.precrease'],
-  ),
-];
+export const SQUASH_PETAL_QUIZ: QuizItem[] = [];
 
 export const squashPetal: Lesson = {
   id: 'origami.squash-petal',
@@ -69,23 +49,43 @@ export const squashPetal: Lesson = {
     ),
     howto(
       'look-howto',
-      'Кнопка скорости под сценой переключает ×0,5, ×1 и ×2, ползунок останавливает движение в любой точке шага. «Просвет» или клавиша X делает бумагу полупрозрачной. Перетаскивание сцены поворачивает модель, клавиша 0 возвращает исходный вид.',
-      'The speed button under the stage switches between ×0.5, ×1 and ×2, and the slider stops the motion at any point of the step. “X-ray” or the X key makes the paper translucent. Dragging the stage turns the model, and the 0 key resets the view.',
+      '«Дальше» складывает шаг, «Назад» его отменяет. Скорость ×0,5 и «Просвет» лежат в меню «Ещё» под сценой, а модель поворачивается, если потянуть её мышью или пальцем.',
+      '“Next” folds the step and “Back” undoes it. The ×0.5 speed and “X-ray” are in the “More” menu under the stage, and the model turns when you drag it with the mouse or a finger.',
     ),
     learn('look-bird', 'origami.base.bird'),
     text(
       'predict-intro',
-      'Теперь предскажите результат лепестка. Задание показывает предварительную форму с тремя следами на верхнем слое и значок лепестка. Выберите, какой станет модель; неверные варианты показывают ошибки, которые на этом шаге делают чаще всего: подняли сразу все слои, подняли слой не по поперечному следу или забыли боковые складки.',
-      'Now predict the result of a petal fold. The task shows the preliminary base with three creases on the top layer and the petal symbol. Choose what the model will become; the wrong options show the mistakes most often made at this step: lifting all the layers at once, lifting the layer along the wrong crease, or forgetting the side folds.',
+      'Теперь предскажите результат лепестка. Задание показывает предварительную форму с тремя следами на верхнем слое и значок лепестка. Выберите, какой станет модель, а после ответа каждый вариант объяснит, чем он отличается от верного.',
+      'Now predict the result of a petal fold. The task shows the preliminary base with three creases on the top layer and the petal symbol. Choose what the model will become, and after you answer each option explains how it differs from the right one.',
       'try',
     ),
-    predict('predict-petal', 'origami.base.bird', 3, bi('Какой станет модель после лепестка?', 'What will the model look like after the petal fold?')),
+    pick(
+      'predict-petal',
+      {
+        prompt: bi('Какой станет модель после лепестка?', 'What will the model look like after the petal fold?'),
+        figure: dia('origami.base.bird', 9),
+        options: [
+          yes({ pic: after('origami.base.bird', 9) }, bi('Нижний угол верхнего слоя поднялся и стал новой вершиной, бока легли к середине, и квадрат вытянулся в длинный узкий ромб.', 'The bottom corner of the top layer has gone up and become the new top point, the sides have met in the middle, and the square has stretched into a long narrow diamond.')),
+          no({ pic: after('origami.base.bird', 8) }, bi('Это модель до лепестка: три складки намечены, но нижний угол ещё не поднят.', 'This is the model before the petal fold: the three creases are made, but the bottom corner has not been lifted yet.')),
+          no({ pic: after('origami.base.frog', 7) }, bi('Это расплющивание: клапан раскрыт и прижат к модели, но ничего не поднято вверх, поэтому модель не вытянулась.', 'This is a squash fold: the flap is opened and pressed flat, but nothing is lifted, so the model has not stretched.')),
+        ],
+      },
+      'try',
+    ),
     text(
       'exit-intro',
       'С лепестком у вас есть всё для журавля: предварительная форма, лепесток спереди и сзади, а потом сужение нижних клапанов и две обратные складки. Следующий урок собирает эти приёмы в одну модель.',
       'With the petal fold you have everything you need for the crane: the preliminary base, a petal in front and behind, then narrowing the lower flaps and two reverse folds. The next lesson puts these moves together into one model.',
       'exit',
     ),
-    quiz('exit-quiz', 'origami.q.squash-what', 'origami.q.petal-precreases'),
+    pick('exit-pick-petal-next', {
+      prompt: bi('На верхнем слое предварительной формы уже намечены три складки. Какой шаг схемы делают следующим?', 'Three creases are already made on the top layer of the preliminary base. Which diagram step comes next?'),
+      figure: after('origami.base.bird', 8),
+      options: [
+        yes({ pic: dia('origami.base.bird', 9) }, bi('Лепесток: нижний угол верхнего слоя поднимают по поперечной складке, и бока ложатся к середине по двум другим. Ради него и намечали три складки.', 'The petal fold: the bottom corner of the top layer goes up along the cross crease, and the sides lie down to the middle along the other two. The three creases were made for it.')),
+        no({ pic: dia('origami.base.bird', 7) }, bi('Это шаг, который намечает складки «воздушного змея». Он уже сделан: складки видны на слое.', 'This is the step that makes the kite creases. It is already done: the creases show on the layer.')),
+        no({ pic: dia('origami.base.frog', 7) }, bi('Это расплющивание из «лягушки». Для птицы клапаны не расплющивают, а сразу складывают лепестком.', 'This is the squash fold of the frog base. For the bird base the flaps are not squashed but petal-folded at once.')),
+      ],
+    }),
   ],
 };

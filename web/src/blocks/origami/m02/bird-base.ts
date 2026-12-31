@@ -6,31 +6,11 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { BLOCK, mcq, options, photo, player, quiz, text } from '../m01/kit';
+import { BLOCK, photo, player, predict, text } from '../m01/kit';
+import { after, dia, no, pick, yes } from '../pick-kit';
 import { S1, src } from '../m01/sources';
 
-export const BIRD_QUIZ: QuizItem[] = [
-  mcq(
-    'origami.q.crane-neck',
-    bi('Базовая форма «птица» сложена, нижние клапаны сужены. Как поднять шею и хвост журавля так, чтобы они встали между крыльями?', 'The bird base is folded and the lower flaps are narrowed. How do you raise the crane’s neck and tail so that they stand between the wings?'),
-    options(
-      [bi('Внутренними обратными складками: каждый узкий клапан вывернуть вверх между слоями тела.', 'With inside reverse folds: turn each narrow flap up between the layers of the body.'), bi('Шея и хвост должны выйти между крыльями и быть видны с обеих сторон, поэтому их выворачивают внутрь, а не сгибают долиной.', 'The neck and the tail must come out between the wings and show from both sides, so they are turned inside rather than folded as valleys.')],
-      [bi('Складками долиной вверх, по одному клапану, через все слои сразу, чтобы шея и хвост легли поверх крыльев.', 'With valley folds upwards, one flap at a time, through all the layers at once, so that the neck and the tail lie on top of the wings.'), bi('Долина положит шею на одно крыло, и журавль станет несимметричным.', 'A valley lays the neck on one wing, and the crane becomes lopsided.')],
-      [bi('Лепестком.', 'With a petal fold.'), bi('Лепесток уже сделан, он и дал базу «птица». Направление клапана меняет обратная складка.', 'The petal fold has already been made: it gave the bird base. A reverse fold changes the direction of a flap.')],
-    ),
-    ['origami.bird-base', 'origami.inside-reverse'],
-  ),
-  mcq(
-    'origami.q.crane-age',
-    bi('Какое самое раннее известное свидетельство существования бумажного журавля?', 'What is the earliest known evidence that the paper crane existed?'),
-    options(
-      [bi('Изображение конца XVI века, около 1591–1593 годов.', 'A picture from the late sixteenth century, around 1591–1593.'), bi('Исследователи истории складывания датируют самое раннее изображение бумажного журавля 1591–1593 годами, а первая книга со схемами журавлей вышла в 1797 году.', 'Historians of paperfolding date the earliest picture of a paper crane to 1591–1593, and the first book with crane diagrams came out in 1797.')],
-      [bi('Книга «Сэмбадзуру ориката» 1797 года, в которой журавли сложены целыми гирляндами.', 'The book Senbazuru Orikata of 1797, where the cranes are folded in whole chains.'), bi('Это первая книга, где журавлей складывают по схемам, но журавль был известен почти на двести лет раньше.', 'It is the first book where cranes are folded from diagrams, but the crane was known almost two hundred years earlier.')],
-      [bi('Схема Акиры Ёсидзавы 1954 года, нарисованная его собственной системой обозначений.', 'Akira Yoshizawa’s diagram of 1954, drawn in his own system of notation.'), bi('В 1954 году Ёсидзава предложил систему знаков схем. Журавль к тому времени складывали уже несколько веков.', 'In 1954 Yoshizawa proposed the system of diagram symbols. By then the crane had been folded for several centuries.')],
-    ),
-    ['origami.bird-base'],
-  ),
-];
+export const BIRD_QUIZ: QuizItem[] = [];
 
 export const birdBase: Lesson = {
   id: 'origami.bird-base',
@@ -82,6 +62,15 @@ export const birdBase: Lesson = {
       'The preliminary base gives one more base, the frog base: in it each of the four flaps is first squashed and then petal-folded. It gives the frog and the lily, and they are the subject of the last theory lesson of the module.',
       'exit',
     ),
-    quiz('exit-quiz', 'origami.q.crane-neck', 'origami.q.crane-age'),
+    pick('exit-pick-crane-next', {
+      prompt: bi('База «птица» сложена. Какой шаг журавля идёт следующим?', 'The bird base is folded. Which step of the crane comes next?'),
+      figure: after('origami.model.crane', 13),
+      options: [
+        yes({ pic: dia('origami.model.crane', 14) }, bi('Сначала сужают нижние клапаны: край верхнего слоя ложится на среднюю линию. Узкий клапан потом аккуратно выворачивается в шею.', 'First the lower flaps are narrowed: the edge of the top layer is laid on the middle line. A narrow flap then turns neatly into the neck.')),
+        no({ pic: dia('origami.model.crane', 19) }, bi('Шею поднимают обратной складкой позже. Если вывернуть широкий клапан сразу, шея выйдет толстой и не встанет ровно между крыльями.', 'The neck is raised with a reverse fold later. If the wide flap is turned at once, the neck comes out thick and does not stand straight between the wings.')),
+        no({ pic: dia('origami.model.crane', 22) }, bi('Крылья опускают в самом конце, когда шея, хвост и голова уже готовы.', 'The wings are lowered at the very end, when the neck, the tail and the head are done.')),
+      ],
+    }),
+    predict('exit-predict-neck', 'origami.model.crane', 18, bi('Это шаг журавля, где поднимают шею. Какой станет модель после него?', 'This is the crane step that raises the neck. What will the model look like after it?')),
   ],
 };

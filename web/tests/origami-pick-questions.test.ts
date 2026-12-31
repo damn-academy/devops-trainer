@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest';
 import origami from '../src/blocks/origami';
 import type { Lesson, WidgetCtx } from '../src/core/types';
 import { drawPic, widget as pickWidget, type Pic, type PickProps } from '../src/engine/fold/widgets/pick';
+import { predictCandidates } from '../src/engine/fold/widgets/predict';
+import { loadTimeline } from '../src/engine/fold/widgets/selfcheck';
 
 type Found = { where: string; props: PickProps; lesson?: Lesson; index?: number };
 
@@ -19,6 +21,22 @@ for (const l of origami.lessons ?? []) {
 for (const ex of origami.exams ?? []) {
   const items = ((ex.inTab?.props as { items?: { id: string; fold: { widget: string; mount?: string; props?: unknown } }[] } | undefined)?.items ?? []);
   for (const it of items) if (it.fold.widget === 'fold.widget' && it.fold.mount === 'fold.pick') found.push({ where: `${ex.id}.${it.id}`, props: it.fold.props as PickProps });
+}
+
+// The model-step predictions of lessons and exam boards: each must offer the answer and at least two wrong pictures.
+type Prediction = { where: string; model: string; step: number | 'last'; alternative?: string };
+const predictions: Prediction[] = [];
+for (const l of origami.lessons ?? []) {
+  for (const s of l.sections) {
+    const p = s.kind === 'widget' && s.widget === 'fold.predict' ? (s.props as { model?: string; step?: number | 'last'; alternative?: string }) : null;
+    if (p?.model) predictions.push({ where: `${l.id}#${s.id}`, model: p.model, step: p.step ?? 0, alternative: p.alternative });
+  }
+}
+for (const ex of origami.exams ?? []) {
+  const items = ((ex.inTab?.props as { items?: { id: string; fold: { widget: string; model?: string; step?: number; count?: number } }[] } | undefined)?.items ?? []);
+  for (const it of items)
+    if (it.fold.widget === 'fold.predict' && it.fold.model)
+      for (let k = 0; k < (it.fold.count ?? 1); k++) predictions.push({ where: `${ex.id}.${it.id}.${k + 1}`, model: it.fold.model, step: (it.fold.step ?? 0) + k });
 }
 
 const pics = (p: PickProps): Pic[] => [...(p.figure ? [p.figure] : []), ...p.options.flatMap((o) => (o.pic ? [o.pic] : []))];
@@ -62,4 +80,14 @@ describe('origami picture questions (fold.pick)', () => {
     expect(el.querySelector('.err')).toBeNull();
     expect(el.querySelectorAll('.fold-pick-option svg').length + el.querySelectorAll('.fold-pick-figure svg').length).toBeGreaterThan(0);
   });
+
+  it.each(predictions.filter((x) => /origami\.(bases-idea|kite-fish|reverse-folds|preliminary-waterbomb|squash-petal|bird-base|frog-base|exam\.m02)/.test(x.where)).map((x) => [x.where, x] as const))(
+    'prediction %s offers the answer and at least two wrong pictures',
+    async (_w, x) => {
+      const tl = await loadTimeline(x.model, x.alternative);
+      const i = x.step === 'last' ? tl.steps.length - 1 : x.step;
+      expect(i).toBeLessThan(tl.steps.length);
+      expect(predictCandidates(tl, i).length, `${x.model} step ${i + 1}`).toBeGreaterThanOrEqual(3);
+    },
+  );
 });

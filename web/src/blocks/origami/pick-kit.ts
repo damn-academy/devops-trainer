@@ -41,9 +41,9 @@ function balanced(id: string, options: PickOption[]): PickOption[] {
   if (!right) throw new Error(`fold.pick ${id}: no right option`);
   const rest = options.filter((o) => o !== right);
   for (let k = 0; k < options.length; k++) {
-    const list = [...rest.slice(0, k), right, ...rest.slice(k)];
-    const order = shuffle(list.map((_, i) => i), id);
-    if (list[order[target]] === right) return list;
+    const list: PickOption[] = [...rest.slice(0, k), right, ...rest.slice(k)];
+    const slots: number[] = shuffle<number>(list.map((_o: PickOption, i: number) => i), id);
+    if (list[slots[target]!] === right) return list;
   }
   return options;
 }
@@ -72,13 +72,16 @@ export const pick = (id: string, s: PickSpec, step: 'try' | 'exit' = 'exit'): Wi
   props: pickProps(id, s),
 });
 
+const ANSWER_ONCE: Bi = { ru: 'Выберите ответ: засчитывается первый выбранный вариант.', en: 'Choose your answer: the first option you pick counts.' };
+
 /** A picture question as a module exam task (mounted by the exam board, exams/board.ts). */
 export const pickTask = (
   id: string,
   t: { weight: number; pool?: string; critical?: boolean; title: Bi; goal: Bi; concepts: ConceptId[] } & PickSpec,
 ): FoldTask => {
   const { weight, pool, critical, title, goal, concepts, ...spec } = t;
-  const { id: _id, ...props } = pickProps(`${id}.pick`, spec);
+  // The card on the board shows the question; the widget under it only asks for the answer.
+  const { id: _id, ...props } = pickProps(`${id}.pick`, { ...spec, prompt: ANSWER_ONCE });
   return {
     id,
     weight,
@@ -88,6 +91,6 @@ export const pickTask = (
     prompt: spec.prompt,
     goal,
     concepts,
-    fold: { widget: 'fold.widget', mount: 'fold.pick', props: props as unknown as Record<string, unknown> },
+    fold: { widget: 'fold.widget', mount: 'fold.pick', props: { ...props, mode: 'exam' } as unknown as Record<string, unknown> },
   };
 };
