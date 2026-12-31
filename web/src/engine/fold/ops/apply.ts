@@ -727,12 +727,13 @@ function squashFold(s: FlatState, op: Extract<Op, { op: 'squash' }>, stepIdx: nu
     // A flap taken from the back is pressed flat behind the model.
     return mf === !fromBack ? 1 : -1;
   };
+  const byMotion = squashByMotion(s, lf, stepIdx, fromBack, upper, op.name);
   const flatHinge = hinge.map((c) => ({ ...c, as: 'F' as Assign }));
   // A flap whose layers hang on different layers of the model: the lower layers swing over their
   // hinge, which opens flat, while the upper layers' hinge stays folded (or the other way round).
   const lowerFlat = hinge.map((c, i) => (hingeUpper[i] ? c : { ...c, as: 'F' as Assign }));
   const upperFlat = hinge.map((c, i) => (hingeUpper[i] ? { ...c, as: 'F' as Assign } : c));
-  const { next } = firstThatFolds(s, [added, [...added, ...hinge], [...added, ...flatHinge], [...added, ...lowerFlat], [...added, ...upperFlat]], lf.anchor, stepIdx, keep, [lf.line]);
+  const next = byMotion ?? firstThatFolds(s, [added, [...added, ...hinge], [...added, ...flatHinge], [...added, ...lowerFlat], [...added, ...upperFlat]], lf.anchor, stepIdx, keep, [lf.line]).next;
   const ext = extent(lf.segs, lf.line);
   const from = movingFrom(s, lf);
   const marks: Mark[] = [];
@@ -742,6 +743,116 @@ function squashFold(s: FlatState, op: Extract<Op, { op: 'squash' }>, stepIdx: nu
     state: finish(s, next, stepIdx, lf.anchor, tagNewCrease(s, op.name, lf.segs, ext)),
     plan: { marks, anim: { kind: 'solver', moving: movedAfter(s, next, lf), dir: 1 }, words: bi('Расплющите', 'Squash fold') },
   };
+}
+
+/**
+ * The squash as a hand makes it. The flap (its outer layers O, on the side the hand lifts it
+ * from, and its inner layers I under the pocket) is lifted about its hinge line H, the line where
+ * it is joined to the rest of the model, and pressed flat again with the pocket open. The outer
+ * layers are joined round the inner ones (their hinge encloses the inner layers' hinge), so the
+ * outer layers are the ones that go over H:
+ *
+ *   I on the hinge side of the squash line stays where it is;
+ *   I on the spine side turns over the squash line (onto I's hinge side);
+ *   O on the hinge side turns over H, so O's hinge opens (or folds again if it was open);
+ *   O on the spine side turns over the squash line and then over H.
+ *
+ * The spine (the folded edges joining the outer layers to the inner ones) opens flat. The layer
+ * order follows the motion: everything that moves was lifted off the model and lands on top of
+ * what it covers (behind, for a squash from the back), except under a face of the model that lay
+ * over the flap, which the flap opens beneath. A part that turned over once lies in reversed
+ * order, a part that turned twice keeps its order, and on the far side of H the outer layers'
+ * spine part, which ends outside, lies over their hinge part. Returns null when the flap is not
+ * hinged along one line or the solved order cannot keep the order of the motion (another flap
+ * folded over this one is in the way); the squash then falls back to trying crease sets.
+ */
+function squashByMotion(s: FlatState, lf: LineFold, stepIdx: number, fromBack: boolean, upper: Set<number>, name?: string): FlatState | null {
+  // The layers that face the hand swing over the hinge: the upper half of the flap, or its lower half
+  // for a squash from the back. When the paper around the flap does not let them (another flap lies
+  // folded over this one), the other half swings instead.
+  const front = new Set([...lf.moving].filter((f) => upper.has(f) !== fromBack));
+  const back = new Set([...lf.moving].filter((f) => !front.has(f)));
+  return squashAttempt(s, lf, stepIdx, fromBack, upper, front, name) ?? squashAttempt(s, lf, stepIdx, fromBack, upper, back, name);
+}
+
+function squashAttempt(s: FlatState, lf: LineFold, stepIdx: number, fromBack: boolean, upper: Set<number>, outer: Set<number>, name?: string): FlatState | null {
+  const hingeEdges: number[] = [];
+  s.EV.forEach((_, e) => {
+    const F = s.EF[e];
+    if (F.length < 2 || s.EA[e] === 'B') return;
+    if (lf.moving.has(F[0]) !== lf.moving.has(F[1])) hingeEdges.push(e);
+  });
+  if (!hingeEdges.length) return null;
+  const pts = hingeEdges.flatMap((e) => s.EV[e].map((v) => s.Vf[v]));
+  let pa = pts[0];
+  let pb = pts[0];
+  for (const p of pts) for (const q of pts) if (dist(p, q) > dist(pa, pb)) [pa, pb] = [p, q];
+  if (dist(pa, pb) < 1e-6) return null;
+  const H = lineThrough(pa, pb);
+  if (pts.some((p) => Math.abs(side(H, p)) > 1e-7)) return null;
+  const added: Crease[] = lf.segs.map((x) => ({ a: x.a, b: x.b, as: 'U' as Assign, step: stepIdx, tag: name }));
+  added.push(...insideCreases(s, lf, stepIdx, 'F', (f, g) => upper.has(f) !== upper.has(g)));
+  for (const e of hingeEdges) {
+    const F = s.EF[e];
+    const fm = lf.moving.has(F[0]) ? F[0] : F[1];
+    if (!outer.has(fm)) continue;
+    const [a, b] = s.EV[e];
+    added.push({ a: s.V[a], b: s.V[b], as: isFolded(s.EA[e]) ? 'F' : 'U', step: stepIdx });
+  }
+  // The model stays where it is: the anchor lies on a face outside the flap (lf.anchor may lie on
+  // the flap's hinge side, which turns over H).
+  const af = faceAtPaper(s, lf.anchor);
+  let anchor = lf.anchor;
+  if (af < 0 || lf.moving.has(af)) {
+    const still = s.FV.findIndex((_, f) => !lf.moving.has(f));
+    if (still < 0) return null;
+    anchor = interiorPoint(paperPoly(s, still));
+  }
+  const aff = faceAffines(s);
+  type Part = 'still' | 'Ih' | 'Is' | 'Oh' | 'Os';
+  const turns: Record<Part, number> = { still: 0, Ih: 0, Is: 1, Oh: 1, Os: 2 };
+  const partOf = (f: number, ctx: RebuildContext): Part => {
+    const p = ctx.parent[f];
+    if (!lf.moving.has(p)) return 'still';
+    const spine = side(lf.line, applyA(aff[p], ctx.inner[f])) * lf.sg > 0;
+    return outer.has(p) ? (spine ? 'Os' : 'Oh') : spine ? 'Is' : 'Ih';
+  };
+  const over = fromBack ? -1 : 1;
+  // A face outside the flap that lay over it (on the hand's side) stays over every lifted part: the
+  // flap opens beneath it. Every other face outside the flap ends up under the lifted parts.
+  const covers = new Set<number>();
+  for (const [f, g] of s.orders) {
+    const [hi, lo] = over > 0 ? [f, g] : [g, f];
+    if (!lf.moving.has(hi) && lf.moving.has(lo)) covers.add(hi);
+  }
+  const prefer: Pref = (f, g, ctx) => {
+    const pf = partOf(f, ctx);
+    const pg = partOf(g, ctx);
+    const lifted = (x: Part) => x !== 'still' && x !== 'Ih';
+    if (pf === pg) {
+      const o = oldOrder(ctx, ctx.parent[f], ctx.parent[g]);
+      return turns[pf] % 2 ? -o : o;
+    }
+    if (lifted(pf) !== lifted(pg)) {
+      const still = lifted(pf) ? g : f;
+      const up = covers.has(ctx.parent[still]) ? -over : over;
+      return lifted(pf) ? up : -up;
+    }
+    if (!lifted(pf)) return oldOrder(ctx, ctx.parent[f], ctx.parent[g]);
+    if ((pf === 'Os' && pg === 'Oh') || (pf === 'Is' && pg === 'Oh')) return over;
+    if ((pg === 'Os' && pf === 'Oh') || (pg === 'Is' && pf === 'Oh')) return -over;
+    return 0;
+  };
+  try {
+    let seen: RebuildContext | null = null;
+    const r = rebuild(s, [...s.creases, ...added], { anchor, step: stepIdx, prefer: (f, g, ctx) => ((seen = ctx), prefer(f, g, ctx)) });
+    // The motion is real only when the solved order keeps every preference it set.
+    const ctx = seen as RebuildContext | null;
+    if (ctx && r.orders.some(([f, g]) => prefer(f, g, ctx) < 0)) return null;
+    return r;
+  } catch {
+    return null;
+  }
 }
 
 // ── Collapse and its macros ───────────────────────────────────────────────
