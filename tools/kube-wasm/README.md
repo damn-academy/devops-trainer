@@ -1062,6 +1062,7 @@ and writes:
 | `kube-node-<id>/smp.json`, `kube-state.json` | the checkpoint; `<id>` is the start of the SHA-256 of the captured smp.json | immutable |
 | `disk-<version>.json` | the medium's identity, join placeholder and chunk index | immutable |
 | `node.json` | what `node.html?node=<url>` loads: the names above and the core's SHA-256 | revalidated |
+| `NOTICE`, `LICENSES/` | the upstream licences and what the build changed (`tools/licenses/notice.mjs`) | revalidated |
 | `SHA256SUMS` | every file except node.json (`sha256sum -c SHA256SUMS`) | – |
 
 The checkpoint of round 14 (`kube-node-perf`, core f583d5c2…) gives 389 MB:

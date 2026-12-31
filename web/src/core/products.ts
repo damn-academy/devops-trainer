@@ -468,6 +468,25 @@ export const PRODUCTS: Product[] = [
     ),
   },
   {
+    kind: 'course',
+    id: 'cozystack-platform-operator',
+    category: 'infra',
+    hidden: true,
+    title: bi('Оператор платформы Cozystack', 'Cozystack Platform Operator'),
+    card: bi(
+      'Как платформенной команде обслуживать Cozystack для своей компании или внешних клиентов: пакеты платформы, дерево тенантов, подключение и отключение клиентов, квоты, доступ, каталог, резервные копии, здоровье и ёмкость, кластеры и машины клиентов, разбор обращений.',
+      'How a platform team runs Cozystack for its company or for external customers: platform packages, the tenant tree, onboarding and offboarding customers, quotas, access, the catalog, backups, health and capacity, customers’ clusters and machines, working tickets.',
+    ),
+    summary: bi(
+      'Курс для платформенной команды, которая обслуживает Cozystack для своей компании или для внешних клиентов. Он разбирает, как платформа собрана из пакетов, как строить дерево тенантов, подключать и отключать клиентов, раздавать квоты и доступ через Keycloak, вести каталог и резервные копии как услугу, следить за здоровьем и ёмкостью платформы, обслуживать кластеры и машины клиентов и разбирать обращения. Платформа с тремя узлами работает во вкладке браузера.',
+      'A course for a platform team that runs Cozystack for its company or for external customers: how the platform is built from packages, the tenant tree, onboarding and offboarding customers, quotas, access through Keycloak, the catalog, backups as a service, platform health and capacity, customers’ clusters and virtual machines, and working tickets. A platform with three nodes runs in your browser tab.',
+    ),
+    subtitle: bi(
+      'Курс для инженеров платформенных команд и провайдеров, которые обслуживают Cozystack — платформу для построения облаков — для отделов своей компании или для внешних клиентов. Перед ним нужно пройти курс «Cozystack для команд приложений»: этот курс продолжает его с той стороны, где работает платформенная команда. Курс пользуется словами RoleBinding, SubjectAccessReview, CRD и контроллер без объяснения, поэтому нужно знать RBAC, CRD и контроллеры Kubernetes на уровне модулей 7 и 8 курса Kubernetes Deep Dive. После курса вы читаете платформу по её пакетам и HelmRelease, строите дерево тенантов с квотами, подключаете и отключаете клиентов, выдаёте доступ и разбираете обращения клиентов по настоящим сообщениям платформы.',
+      'A course for engineers on platform teams and at providers who run Cozystack, a platform for building clouds, for the departments of their company or for external customers. Take the “Cozystack for Application Teams” course first: this course picks up where it left off, from the platform team’s side. The course uses the words RoleBinding, SubjectAccessReview, CRD and controller without explaining them, so you need to know Kubernetes RBAC, CRDs and controllers at the level of modules 7 and 8 of Kubernetes Deep Dive. After the course you can read the platform’s state from its packages and HelmReleases, build a tenant tree with quotas, onboard and offboard customers, grant access and work customers’ tickets from the platform’s real messages.',
+    ),
+  },
+  {
     kind: 'track',
     id: 'english',
     category: 'languages',

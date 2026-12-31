@@ -4,7 +4,7 @@
 // prop, which a lab reads as goals with checks, and «Start the lab» failed in every such exam with
 // «Cannot read properties of undefined (reading 'when')» (learner reports of 29.12.2026).
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { registry } from '../src/core/registry';
 import type { Mounted, WidgetCtx, WidgetReg } from '../src/core/types';
 import { goalPredicates } from '../src/blocks/linux/reallab/spec';
@@ -56,4 +56,56 @@ describe('in-tab exam labs', () => {
       page.dispose?.();
     });
   }
+
+  // СЕР-2/4 of the C2 review of 29.12.2026: the in-tab Cozystack platform boots and prepares the drawn tasks for
+  // minutes, and the exam clock ran meanwhile. The page is shared, so every Cozystack exam is checked.
+  for (const exam of tabExams().filter((e) => e.inTab!.widget === 'cozystack.lab')) {
+    it(`${exam.id}: starts the clock only when the platform reports ready, also after a reload`, async () => {
+      vi.useFakeTimers({ now: new Date('2026-12-30T10:00:00Z'), toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
+      try {
+        const id = exam.inTab!.widget;
+        const real = registry.widgets.get(id)!;
+        expect(real.reportsReady, id).toBe(true);
+        saved.set(id, real);
+        let ctx: WidgetCtx | undefined;
+        registry.widgets.set(id, { ...real, mount: (_el: HTMLElement, _props: unknown, c: WidgetCtx): Mounted => { ctx = c; return { dispose() {} }; } });
+        const { examPage } = await import('../src/app/exam-page');
+        const open = () => { const page = examPage(exam.id); document.body.append(page.el); page.el.querySelector<HTMLButtonElement>('.row .btn.primary')!.click(); return page; };
+        const timer = () => document.querySelector('.exam-timer')!.textContent ?? '';
+        let page = open();
+        vi.advanceTimersByTime(12 * 60_000);
+        expect(timer()).not.toMatch(/^\d+ \//);
+        ctx!.ready!();
+        expect(timer()).toMatch(/^0 \//);
+        vi.advanceTimersByTime(5 * 60_000);
+        expect(timer()).toMatch(/^5 \//);
+        // A reload boots the platform again: that wait is not counted either.
+        page.dispose?.();
+        document.body.innerHTML = '';
+        page = open();
+        vi.advanceTimersByTime(7 * 60_000);
+        expect(timer()).not.toMatch(/^\d+ \//);
+        ctx!.ready!();
+        expect(timer()).toMatch(/^5 \//);
+        page.dispose?.();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  }
+
+  it('starts the clock at once for a widget that does not report readiness', async () => {
+    const exam = tabExams().find((e) => !registry.widgets.get(e.inTab!.widget)?.reportsReady)!;
+    expect(exam).toBeTruthy();
+    const { examPage } = await import('../src/app/exam-page');
+    const id = exam.inTab!.widget;
+    const real = registry.widgets.get(id)!;
+    saved.set(id, real);
+    registry.widgets.set(id, { ...real, mount: (): Mounted => ({ dispose() {} }) });
+    const page = examPage(exam.id);
+    document.body.append(page.el);
+    page.el.querySelector<HTMLButtonElement>('.row .btn.primary')!.click();
+    expect(document.querySelector('.exam-timer')!.textContent).toMatch(/^\d+/);
+    page.dispose?.();
+  });
 });

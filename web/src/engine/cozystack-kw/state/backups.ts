@@ -18,7 +18,21 @@ const GROUP = 'backups.cozystack.io/v1alpha1';
 const STRATEGY = 'strategy.backups.cozystack.io/v1alpha1';
 const PLUGIN = 'barman-cloud.cloudnative-pg.io';
 // driverMetadata keys of the CNPG strategy (cnpgstrategy_controller.go of v1.8.0).
-const CNPG_MD = { backup: 'cnpg.io/backup-name', server: 'cnpg.io/server-name', destination: 'cnpg.io/destination-path', endpoint: 'cnpg.io/endpoint-url', cluster: 'cnpg.io/cluster-name' } as const;
+const CNPG_MD = { backup: 'cnpg.io/backup-name', server: 'cnpg.io/server-name', destination: 'cnpg.io/destination-path', endpoint: 'cnpg.io/endpoint-url', cluster: 'cnpg.io/cluster-name', major: 'cnpg.io/major-version' } as const;
+/** cnpgImageMajor (cnpgstrategy_controller.go:2645, v1.8.0): the major version in an image tag, `…/postgresql:18.1-standard-trixie` → 18; 0 when there is none. */
+export const imageMajor = (image: string | undefined): number => {
+  const name = String(image ?? '').split('/').pop()!.split('@')[0];
+  const m = /:(\d+)/.exec(name);
+  return m ? Number(m[1]) : 0;
+};
+/**
+ * The major version the strategy records for a backup (cnpgstrategy_controller.go:1808, from the
+ * cnpg.io Backup's status.majorVersion, which CloudNativePG always fills): the cluster's image,
+ * else the application's spec.version, else the operator's default image (postgresql:18, cnpg.ts).
+ */
+const backupMajorOf = (cluster: Obj, app: Obj): number => imageMajor(cluster.spec?.imageName) || appMajor(app.spec?.version) || 18;
+/** postgresAppMajorVersion (cnpgstrategy_controller.go:2919): spec.version `v16` → 16; 0 when empty or not in that form. */
+export const appMajor = (version: unknown): number => { const v = Number(String(version ?? '').replace(/^v/, '')); return Number.isInteger(v) && v > 0 ? v : 0; };
 const BARMAN = 'barmancloud.cnpg.io/v1';
 /**
  * The re-bootstrapped target gets a new owner password: CloudNativePG creates the Secret
@@ -51,9 +65,30 @@ const configured = new Map<string, string>();
  * past the archive left the target in "Setting up primary" with no ready instance).
  */
 const purged = new Set<string>();
+/** The CloudNativePG Cluster phase when its recovery cannot find the base backup (stand-c2-2026-12-30/08). */
+const UNRECOVERABLE = 'Cluster is unrecoverable and needs manual intervention';
 const purgeKey = (o: Obj) => `${o.metadata.namespace}/${o.metadata.name}/${o.metadata.uid}`;
 const keyOf = (o: Obj) => `${o.metadata.namespace}/${o.metadata.name}`;
-const appPlural = (kind: string) => ({ Postgres: 'postgreses', VMInstance: 'vminstances', VMDisk: 'vmdisks' } as Record<string, string>)[kind];
+const appPlural = (kind: string) => ({ Postgres: 'postgreses', VMInstance: 'vminstances', VMDisk: 'vmdisks', Redis: 'redises' } as Record<string, string>)[kind];
+/**
+ * The Redis strategy CRD (packages/system/backupstrategy-controller/definitions/
+ * strategy.backups.cozystack.io_redis.yaml of v1.8.0): cluster-scoped, plural `redis`. Bundles
+ * built before tools/cozy-wasm/bundle.mjs kept it lack it, so the emulator installs it with the
+ * same names when it is missing; its schema keeps spec.template as given.
+ */
+const REDIS_CRD = {
+  apiVersion: 'apiextensions.k8s.io/v1', kind: 'CustomResourceDefinition', metadata: { name: 'redis.strategy.backups.cozystack.io' },
+  spec: { group: 'strategy.backups.cozystack.io', names: { kind: 'Redis', listKind: 'RedisList', plural: 'redis', singular: 'redis' }, scope: 'Cluster',
+    versions: [{ name: 'v1alpha1', served: true, storage: true, subresources: { status: {} }, schema: { openAPIV3Schema: { type: 'object', properties: { spec: { type: 'object', 'x-kubernetes-preserve-unknown-fields': true }, status: { type: 'object', 'x-kubernetes-preserve-unknown-fields': true } } } } }] },
+};
+/** values.yaml of backupstrategy-controller (v1.8.0): the image and the deadline of the Redis strategy's Job. */
+const REDIS_BACKUP_IMAGE = 'ghcr.io/cozystack/cozystack/redis-backup:v1.8.0@sha256:4124b15f9be05a7d8072f8da704ab8c83360195d3b59523a5ab0fd19d3387591';
+/** redisstrategy_controller.go redisObjectKey: one object per BackupJob. */
+export const redisObjectKey = (ns: string, app: string, job: string) => `${ns}/${app}/${job}.rdb`;
+const REDIS_OBJECT_MD = 'redis.strategy.backups.cozystack.io/object';
+// backup_controller.go:27 and :33: the finalizers of a Backup.
+const BACKUP_FINALIZER = 'backups.cozystack.io/cleanup';
+const LEGACY_VELERO_FINALIZER = 'backups.cozystack.io/cleanup-velero';
 // restorejob_controller.go: every RestoreJob carries this finalizer until its cleanup ran.
 const RESTORE_FINALIZER = 'backups.cozystack.io/cleanup';
 const owner = (o: Obj) => [{ apiVersion: o.apiVersion, kind: o.kind, name: o.metadata.name, uid: o.metadata.uid, controller: true, blockOwnerDeletion: true }];
@@ -77,13 +112,40 @@ export function archiveLocation(destination: string, server: string): ArchiveLoc
 // robfig/cron v3.0.1 parser.go (pinned by the backup controller): ranges,
 // steps, lists, month/day names, descriptors and the day OR rule.
 const CRON_ALIASES: Record<string, string> = { '@hourly': '0 0 * * * *', '@daily': '0 0 0 * * *', '@midnight': '0 0 0 * * *', '@weekly': '0 0 0 * * 0', '@monthly': '0 0 0 1 * *', '@yearly': '0 0 0 1 1 *', '@annually': '0 0 0 1 1 *' };
+/**
+ * robfig/cron v3 Parse: a leading `CRON_TZ=<zone>` or `TZ=<zone>` names the
+ * time zone the fields are read in (parser.go, «Extract timezone if present»);
+ * without it they are read in time.Local, which is UTC in the controller's
+ * container. A zone time.LoadLocation does not know is an error, and the
+ * backup-controller image of v1.8.0 has no time zone database, so every zone
+ * but UTC is unknown: «could not parse cron: provided bad location
+ * Etc/GMT-3: unknown time zone Etc/GMT-3», the same for Europe/Moscow, and the
+ * Plan never fires (stand-c2-2026-12-30/09-redis-backup-plan-tls.txt).
+ */
+function cronZone(schedule: string): { spec: string; zone: string } {
+  const s = schedule.trim();
+  if (!/^(CRON_TZ|TZ)=/.test(s)) return { spec: s, zone: 'UTC' };
+  const i = s.indexOf(' '), eq = s.indexOf('=');
+  const zone = i < 0 ? s.slice(eq + 1) : s.slice(eq + 1, i);
+  // time.LoadLocation answers "" and "UTC" without the database.
+  if (zone !== '' && zone !== 'UTC') throw new Error(`provided bad location ${zone}: unknown time zone ${zone}`);
+  return { spec: i < 0 ? '' : s.slice(i).trim(), zone: 'UTC' };
+}
 function cronFields(schedule: string, standard = false): string[] {
-  if (CRON_ALIASES[schedule]) return CRON_ALIASES[schedule].split(' ');
-  let fields = schedule.trim().split(/\s+/);
+  const { spec } = cronZone(schedule);
+  if (CRON_ALIASES[spec]) return CRON_ALIASES[spec].split(' ');
+  let fields = spec.split(/\s+/).filter(Boolean);
   const expected = standard ? 5 : 6;
   if (fields.length === 5 && !standard) fields = ['0', ...fields];
   if (fields.length !== expected) throw new Error(`expected exactly ${expected} fields, found ${fields.length}: [${fields.join(' ')}]`);
   return standard ? ['0', ...fields] : fields;
+}
+/** Seconds, minutes, hours, day of month, month and weekday of a moment in a time zone. */
+function zonedParts(date: Date, zone: string): number[] {
+  if (zone === 'UTC') return [date.getUTCSeconds(), date.getUTCMinutes(), date.getUTCHours(), date.getUTCDate(), date.getUTCMonth() + 1, date.getUTCDay()];
+  const f = new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', weekday: 'short' });
+  const p = Object.fromEntries(f.formatToParts(date).map((x) => [x.type, x.value]));
+  return [Number(p.second), Number(p.minute), Number(p.hour), Number(p.day), Number(p.month), ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday)];
 }
 function cronRange(term: string, field: number): { low: number; high: number; step: number } {
   const min = field === 3 || field === 4 ? 1 : 0;
@@ -117,7 +179,7 @@ export function cronError(schedule: string, standard = false): string | undefine
 export function cronDue(schedule: string, date: Date): boolean {
   if (cronError(schedule)) return false;
   const parts = cronFields(schedule);
-  const values = [date.getUTCSeconds(), date.getUTCMinutes(), date.getUTCHours(), date.getUTCDate(), date.getUTCMonth() + 1, date.getUTCDay()];
+  const values = zonedParts(date, cronZone(schedule).zone);
   const matches = parts.map((p, i) => p.split(',').some((term) => {
     const { low, high, step } = cronRange(term, i);
     return values[i] >= low && values[i] <= high && (values[i] - low) % step === 0;
@@ -125,6 +187,18 @@ export function cronDue(schedule: string, date: Date): boolean {
   const restricted = (p: string) => p !== '*' && p !== '?';
   const day = restricted(parts[3]) && restricted(parts[5]) ? matches[3] || matches[5] : matches[3] && matches[5];
   return matches[0] && matches[1] && matches[2] && matches[4] && day;
+}
+
+/**
+ * The first moment after `from` (whole minutes, within eight days) at which a
+ * plan's standard schedule fires, in UTC: lab checks compare this, so that
+ * `0 23 * * *` and `CRON_TZ=UTC 0 23 * * *` count as the same plan.
+ */
+export function cronNextRun(schedule: string, from: Date): Date | undefined {
+  if (cronError(schedule, true)) return undefined;
+  const start = Math.floor(from.getTime() / 60_000) * 60_000 + 60_000;
+  for (let t = start; t < start + 8 * 86400_000; t += 60_000) if (cronDue(schedule, new Date(t))) return new Date(t);
+  return undefined;
 }
 
 function template(value: string, app: Obj, parameters: Obj): string {
@@ -342,6 +416,7 @@ export function startBackups(env: EmulatorEnv) {
   const defaultClass = async () => {
     // golden 11-backup.txt: the default class exists even without storage.
     const kinds: [string, string, string?][] = [['Postgres', 'CNPG'], ['MariaDB', 'MariaDB'], ['Etcd', 'Etcd'], ['ClickHouse', 'Altinity'], ['MongoDB', 'MongoDB'], ['RabbitMQ', 'Rabbitmq'], ['Redis', 'Redis'], ['Valkey', 'Redis'], ['Kubernetes', 'Kubernetes'], ['Kafka', 'Kafka'], ['VMInstance', 'Velero', 'velero-vminstance'], ['VMDisk', 'Velero', 'velero-vmdisk']];
+    if (!(await kube.getOr(apiPath('apiextensions.k8s.io/v1', 'customresourcedefinitions', undefined, REDIS_CRD.metadata.name)))) await kube.create(apiPath('apiextensions.k8s.io/v1', 'customresourcedefinitions'), REDIS_CRD).catch(() => {});
     await kube.ensure(apiPath(GROUP, 'backupclasses'), { apiVersion: GROUP, kind: 'BackupClass', metadata: { name: 'cozy-default' }, spec: { strategies: kinds.map(([kind, strategy, suffix]) => ({ application: { apiGroup: 'apps.cozystack.io', kind }, strategyRef: { apiGroup: 'strategy.backups.cozystack.io', kind: strategy, name: `cozy-default-${suffix ?? strategy.toLowerCase()}` } })) } });
   };
   // packages/system/backupstrategy-controller (1.8.0): bucket.yaml orders the
@@ -382,6 +457,25 @@ export function startBackups(env: EmulatorEnv) {
         spec: { includedNamespaces: ['{{ .Application.metadata.namespace }}'], orLabelSelectors: selectors('vm-instance'), includedResources: [...vmResources.slice(0, 4), 'datavolumes.cdi.kubevirt.io', ...vmResources.slice(4)], ...common },
       } },
     });
+    // strategy-redis-default.yaml, gated on the CRD being established: a one-shot Job per
+    // BackupJob that dumps the master's RDB snapshot to the platform bucket.
+    if (await kube.getOr(apiPath('apiextensions.k8s.io/v1', 'customresourcedefinitions', undefined, REDIS_CRD.metadata.name))) await put(STRATEGY, 'redis', {
+      apiVersion: STRATEGY, kind: 'Redis', metadata: { name: 'cozy-default-redis', annotations: { 'backups.cozystack.io/endpoint': endpoint } },
+      spec: { template: { spec: {
+        restartPolicy: 'Never', activeDeadlineSeconds: 3600,
+        volumes: [{ name: 'redis-ca', secret: { secretName: '{{ .Release.Prefix | default "redis-" }}{{ .Release.Name }}.ca-cert', optional: true } }],
+        containers: [{
+          name: 'redis-backup', image: REDIS_BACKUP_IMAGE, imagePullPolicy: 'IfNotPresent',
+          volumeMounts: [{ name: 'redis-ca', mountPath: '/etc/redis-ca', readOnly: true }],
+          env: [
+            { name: 'REDIS_PASSWORD', valueFrom: { secretKeyRef: { name: '{{ .Release.Prefix | default "redis-" }}{{ .Release.Name }}-auth', key: 'password', optional: true } } },
+            ...['S3_ENDPOINT', 'S3_BUCKET', 'S3_REGION', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY'].map((name) => ({ name, valueFrom: { secretKeyRef: { name: 'cozy-backups-creds', key: name, optional: true } } })),
+          ],
+          command: ['/bin/sh', '-c'], args: ['redis-cli --rdb /tmp/dump.rdb && curl --upload-file /tmp/dump.rdb "$S3_ENDPOINT/$S3_BUCKET/{{ .Backup.ObjectKey }}"'],
+          resources: { requests: { cpu: '10m', memory: '64Mi', 'ephemeral-storage': '256Mi' }, limits: { cpu: '1', memory: '1Gi', 'ephemeral-storage': '4Gi' } },
+        }],
+      } } },
+    });
     const diskResources = ['helmreleases.helm.toolkit.fluxcd.io', 'persistentvolumeclaims', 'configmaps'];
     await put(STRATEGY, 'veleroes', {
       apiVersion: STRATEGY, kind: 'Velero', metadata: { name: 'cozy-default-velero-vmdisk', annotations: { 'backups.cozystack.io/endpoint': endpoint } },
@@ -421,12 +515,19 @@ export function startBackups(env: EmulatorEnv) {
       if (ready?.reason !== 'BackupClassNotFound' || ready?.message !== message) await status(GROUP, 'backupjobs', j, { conditions: condition(j, false, 'BackupClassNotFound', message) });
       return;
     }
-    const entry = klass?.spec?.strategies?.find((s: Obj) => s.application.kind === application.kind && (!s.application.apiGroup || s.application.apiGroup === (application.apiGroup ?? 'apps.cozystack.io')));
-    if (!entry || !appPlural(application.kind)) return;
+    const entry = klass?.spec?.strategies?.find((s: Obj) => s.application.kind === application.kind && (s.application.apiGroup || 'apps.cozystack.io') === (application.apiGroup || 'apps.cozystack.io'));
+    if (!entry) {
+      // backupclass_resolver.go ErrNoMatchingStrategy → backupjob_controller.go:115–117 markBackupJobFailed (reason BackupFailed).
+      const message = `BackupClass "${j.spec.backupClassName}" does not bind a strategy for Kind "${application.kind}"; see https://cozystack.io/docs/v1/operations/services/backup-classes/`;
+      await status(GROUP, 'backupjobs', j, { phase: 'Failed', completedAt: now(), message, conditions: setCondition(j.status?.conditions, { type: 'Ready', status: 'False', reason: 'BackupFailed', message }) });
+      return;
+    }
+    if (!appPlural(application.kind)) return;
     if (entry.strategyRef.kind === 'Velero') {
       await velero.backupJob(j, entry.strategyRef, entry.parameters ?? {});
       return;
     }
+    if (entry.strategyRef.kind === 'Redis') { await redisJob(j, entry); return; }
     const app = await kube.getOr(apiPath('apps.cozystack.io/v1alpha1', appPlural(application.kind)!, ns, application.name));
     if (!app) return;
     const strategy = await kube.getOr(apiPath(STRATEGY, 'cnpgs', undefined, entry.strategyRef.name));
@@ -489,9 +590,63 @@ export function startBackups(env: EmulatorEnv) {
       }
       const saved = databaseBackups().find((x) => x.cluster === `${ns}/${clusterName}` && x.id === b.status.backupId);
       if (!saved) return;
-      await kube.ensure(apiPath(GROUP, 'backups', ns), { apiVersion: GROUP, kind: 'Backup', metadata: { name: artifactName, namespace: ns }, spec: { applicationRef: application, strategyRef: entry.strategyRef, takenAt: new Date(saved.at).toISOString(), driverMetadata: { [CNPG_MD.backup]: b.metadata.name, [CNPG_MD.server]: serverName, [CNPG_MD.destination]: config.destinationPath, [CNPG_MD.endpoint]: config.endpointURL ?? '', [CNPG_MD.cluster]: clusterName }, ...(j.spec.planRef ? { planRef: j.spec.planRef } : {}) }, status: { phase: 'Ready', artifact: { uri: `cnpg://${serverName}/${b.metadata.name}` }, underlyingResources: { apiVersion: GROUP, kind: 'CNPGBackupSnapshot', databases: app.spec.databases ?? {}, users: app.spec.users ?? {}, flavor: app.spec.flavor ?? 'postgresql', ...(cluster.spec?.imageName ? { imageName: cluster.spec.imageName } : {}) } } });
+      // spec.takenAt is the backup's start rounded down to the second, and status.takenAt stays empty
+      // (stand-c2-2026-12-30/08: spec.takenAt=2026-12-30T08:53:28Z for a backup that began at 08:53:28.139).
+      await kube.ensure(apiPath(GROUP, 'backups', ns), { apiVersion: GROUP, kind: 'Backup', metadata: { name: artifactName, namespace: ns }, spec: { applicationRef: application, strategyRef: entry.strategyRef, takenAt: new Date(Math.floor(saved.at / 1000) * 1000).toISOString().replace(/\.000Z$/, 'Z'), driverMetadata: { [CNPG_MD.backup]: b.metadata.name, [CNPG_MD.server]: serverName, [CNPG_MD.destination]: config.destinationPath, [CNPG_MD.endpoint]: config.endpointURL ?? '', [CNPG_MD.cluster]: clusterName, [CNPG_MD.major]: String(backupMajorOf(cluster, app)) }, ...(j.spec.planRef ? { planRef: j.spec.planRef } : {}) }, status: { phase: 'Ready', artifact: { uri: `cnpg://${serverName}/${b.metadata.name}` }, underlyingResources: { apiVersion: GROUP, kind: 'CNPGBackupSnapshot', databases: app.spec.databases ?? {}, users: app.spec.users ?? {}, flavor: app.spec.flavor ?? 'postgresql', ...(cluster.spec?.imageName ? { imageName: cluster.spec.imageName } : {}) } } });
       await status(GROUP, 'backupjobs', j, { phase: 'Succeeded', completedAt: now(), backupRef: { name: artifactName }, conditions: condition(j, true, 'BackupCompleted', 'cnpg.io Backup completed') });
     }
+  };
+  /**
+   * redisstrategy_controller.go reconcileRedis (v1.8.0): phase Running with startedAt on the first
+   * pass; StrategyNotReady while the strategy object is missing; Failed when the application is gone;
+   * Ready=False ApplicationNotReady while the app reports Ready=False and no Job exists yet; then the
+   * batch/v1 Job `<job>-backup` (owned by the BackupJob, labelled with it), and once it completes the
+   * Backup named after the job with the object key in its driver metadata, phase Ready and the artifact
+   * s3://<bucket>/<ns>/<app>/<job>.rdb (redis_artifact_size.go), and the BackupJob Succeeded with
+   * Ready=True BackupCompleted "redis backup Job completed". A failed Job fails the BackupJob.
+   */
+  const redisJob = async (j: Obj, entry: Obj) => {
+    const ns = j.metadata.namespace, application = j.spec.applicationRef;
+    const fail = (message: string) => status(GROUP, 'backupjobs', j, { phase: 'Failed', completedAt: now(), message, conditions: setCondition(j.status?.conditions, { type: 'Ready', status: 'False', reason: 'BackupFailed', message }) });
+    if (!j.status?.startedAt) { await status(GROUP, 'backupjobs', j, { phase: 'Running', startedAt: now() }); return; }
+    const strategy = await kube.getOr(apiPath(STRATEGY, 'redis', undefined, entry.strategyRef.name));
+    if (!strategy) {
+      const message = `Strategy "${entry.strategyRef.name}" referenced by BackupClass "${j.spec.backupClassName}" is not yet provisioned; the platform may still be initialising backup storage`;
+      const ready = (j.status?.conditions ?? []).find((x: Obj) => x.type === 'Ready');
+      if (ready?.message !== message) await status(GROUP, 'backupjobs', j, { conditions: setCondition(j.status?.conditions, { type: 'Ready', status: 'False', reason: 'StrategyNotReady', message }) });
+      return;
+    }
+    const app = await kube.getOr(apiPath('apps.cozystack.io/v1alpha1', 'redises', ns, application.name));
+    if (!app) { await fail(`${application.kind} application not found or kind not registered: ${ns}/${application.name}`); return; }
+    const jobName = `${j.metadata.name}-backup`;
+    const jobPath = apiPath('batch/v1', 'jobs', ns, jobName);
+    let batch = await kube.getOr(jobPath);
+    if (!batch) {
+      const ready = (app.status?.conditions ?? []).find((x: Obj) => x.type === 'Ready');
+      if (ready?.status === 'False') {
+        const message = `${application.kind} application ${ns}/${application.name} is not ready (${ready.reason ?? ''}: ${ready.message ?? ''})`;
+        const cur = (j.status?.conditions ?? []).find((x: Obj) => x.type === 'Ready');
+        if (cur?.message !== message) await status(GROUP, 'backupjobs', j, { conditions: setCondition(j.status?.conditions, { type: 'Ready', status: 'False', reason: 'ApplicationNotReady', message }) });
+        return;
+      }
+      const objectKey = redisObjectKey(ns, application.name, j.metadata.name);
+      // The template's own fields (.Release.Prefix, .Release.Name, .Backup.ObjectKey; renderRedisTemplate).
+      const render = (v: unknown): unknown => (typeof v === 'string' ? v.replace(/\{\{ \.Release\.Prefix \| default "redis-" \}\}/g, 'redis-').replace(/\{\{ \.Release\.Name \}\}/g, application.name).replace(/\{\{ \.Backup\.ObjectKey \}\}/g, objectKey) : Array.isArray(v) ? v.map(render) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, render(x)])) : v);
+      const pod = render(strategy.spec.template) as Obj;
+      const labels = { 'backups.cozystack.io/owned-by.BackupJobName': j.metadata.name, 'backups.cozystack.io/owned-by.BackupJobNamespace': ns, 'redis.strategy.backups.cozystack.io/mode': 'backup' };
+      batch = await kube.create(apiPath('batch/v1', 'jobs', ns), { apiVersion: 'batch/v1', kind: 'Job', metadata: { name: jobName, namespace: ns, labels, ownerReferences: owner(j) }, spec: { backoffLimit: 0, template: { metadata: { labels }, spec: pod.spec } } });
+      return;
+    }
+    const done = (batch.status?.conditions ?? []).find((x: Obj) => (x.type === 'Complete' || x.type === 'Failed') && x.status === 'True');
+    if (!done) return;
+    if (done.type === 'Failed') { await fail(done.message || 'redis backup Job reported Failed'); return; }
+    const objectKey = redisObjectKey(ns, application.name, j.metadata.name);
+    const claim = await kube.getOr(apiPath('objectstorage.k8s.io/v1alpha1', 'bucketclaims', 'tenant-root', 'bucket-cozy-backups'));
+    const bucket: string = claim?.status?.bucketName ?? 'cozy-backups';
+    // The dump the Job uploaded: an RDB file starts with the magic REDIS and the format version (11 for Redis 7.2+).
+    const saved = s3store.put(bucket, objectKey, `REDIS0011\u00fa\tredis-ver\u00057.2.4\u00ff`, 'application/octet-stream');
+    await kube.ensure(apiPath(GROUP, 'backups', ns), { apiVersion: GROUP, kind: 'Backup', metadata: { name: j.metadata.name, namespace: ns }, spec: { applicationRef: application, strategyRef: entry.strategyRef, takenAt: now(), driverMetadata: { [REDIS_OBJECT_MD]: objectKey }, ...(j.spec.planRef ? { planRef: j.spec.planRef } : {}) }, status: { phase: 'Ready', artifact: { uri: `s3://${bucket}/${objectKey}`, sizeBytes: saved.size } } });
+    await status(GROUP, 'backupjobs', j, { phase: 'Succeeded', completedAt: now(), backupRef: { name: j.metadata.name }, conditions: condition(j, true, 'BackupCompleted', 'redis backup Job completed') });
   };
   /** Deletes the target's instances and keeps CloudNativePG from provisioning it (see `purged`). */
   const purgeTarget = async (cluster: Obj) => {
@@ -500,6 +655,10 @@ export function startBackups(env: EmulatorEnv) {
     await kube.merge(apiPath(CNPG, 'clusters', ns, name, 'status'), { status: { phase: 'Setting up primary', phaseReason: `Creating primary instance ${name}-1`, readyInstances: 0, instancesStatus: {}, conditions: setCondition(cluster.status?.conditions, { type: 'Ready', status: 'False', reason: 'ClusterIsNotReady', message: 'Cluster Is Not Ready' }) } });
     const pods: Obj[] = (await kube.get(`/api/v1/namespaces/${ns}/pods?labelSelector=${encodeURIComponent(`cnpg.io/cluster=${name},cnpg.io/podRole=instance`)}`)).items ?? [];
     for (const pod of pods) await kube.del(`/api/v1/namespaces/${ns}/pods/${pod.metadata.name}`).catch(() => {});
+  };
+  /** restorejob_controller.go markRestoreJobFailed: phase Failed, the message, and Ready=False with reason RestoreFailed. */
+  const failRestore = async (j: Obj, message: string, reason = 'RestoreFailed') => {
+    await status(GROUP, 'restorejobs', j, { phase: 'Failed', completedAt: now(), message, conditions: setCondition(j.status?.conditions, { type: 'Ready', status: 'False', reason, message }) });
   };
   const restore = async (j: Obj) => {
     const path = apiPath(GROUP, 'restorejobs', j.metadata.namespace, j.metadata.name);
@@ -518,10 +677,29 @@ export function startBackups(env: EmulatorEnv) {
     const target = j.spec.targetApplicationRef ?? b.spec.applicationRef;
     const plural = appPlural(target.kind);
     if (!plural) return;
-    if (j.status?.phase !== 'Running') await status(GROUP, 'restorejobs', j, { phase: 'Running', startedAt: now() });
+    if (j.status?.phase !== 'Running') j = await status(GROUP, 'restorejobs', j, { phase: 'Running', startedAt: now() }) ?? j;
     try {
+      // cnpgstrategy_controller.go:1913–1920 (v1.8.0): the target application must exist; a deleted
+      // app is not ordered anew (golden 03, 18:36:52: Failed at once, Ready=False/RestoreFailed).
+      if (target.kind === 'Postgres' && !(await kube.getOr(apiPath('apps.cozystack.io/v1alpha1', plural, ns, target.name)))) {
+        await failRestore(j, `target Postgres application not found: ${ns}/${target.name} (deploy it before requesting a copy restore)`);
+        return;
+      }
       if (target.kind === 'Postgres') {
         const md = b.spec.driverMetadata ?? {};
+        // cnpgstrategy_controller.go:2021–2047 (v1.8.0): a physical restore opens only on the major
+        // version that wrote the data files, so before the purge the strategy compares the backup's
+        // major version (driver metadata, else the snapshot's image) with the target's spec.version
+        // and fails with MajorVersionMismatch, leaving the target untouched; an unknown side skips the check.
+        if (!(j.status?.conditions ?? []).some((x: Obj) => x.type === 'TargetPurged')) {
+          const app = await kube.getOr(apiPath('apps.cozystack.io/v1alpha1', plural, ns, target.name));
+          const backupMajor = Number(md[CNPG_MD.major]) > 0 ? Number(md[CNPG_MD.major]) : imageMajor(b.status?.underlyingResources?.imageName);
+          const targetMajor = appMajor(app?.spec?.version);
+          if (backupMajor && targetMajor && backupMajor !== targetMajor) {
+            await failRestore(j, `Backup ${b.metadata.namespace}/${b.metadata.name} was taken on PostgreSQL ${backupMajor} and cannot be restored into ${ns}/${target.name}, which runs PostgreSQL ${targetMajor} (spec.version="${app?.spec?.version}"): a physical restore needs the same major version; the target was left untouched`, 'MajorVersionMismatch');
+            return;
+          }
+        }
         const source = `${ns}/${md[CNPG_MD.cluster] ?? md.clusterName}`;
         // The CNPG strategy finds the base backup through the cnpg.io Backup named in
         // the driver metadata (cnpgstrategy_controller.go); Backups saved by an older
@@ -565,6 +743,17 @@ export function startBackups(env: EmulatorEnv) {
           await status(GROUP, 'restorejobs', j, { phase: 'Failed', completedAt: now(), message: msg, conditions });
           return;
         }
+        // A recoveryTime before the base backup's real start, such as spec.takenAt, which is rounded down to the
+        // second: barman answers «no target backup found», the full-recovery pod fails again and again, the
+        // CloudNativePG Cluster reports «Cluster is unrecoverable and needs manual intervention», and the
+        // RestoreJob stays Running with no error (stand-c2-2026-12-30/08, restore job at2, watched for 20 minutes).
+        const base = databaseBackups().find((x) => x.cluster === source && x.id === backupID);
+        if (!restored.has(restoreKey) && wanted && base && Date.parse(wanted) < base.at) {
+          if (targetCluster && !purged.has(purgeKey(targetCluster))) await purgeTarget(targetCluster);
+          const now2 = targetCluster ? await kube.getOr(apiPath(CNPG, 'clusters', ns, targetCluster.metadata.name)) : undefined;
+          if (now2 && now2.status?.phase !== UNRECOVERABLE) await kube.merge(apiPath(CNPG, 'clusters', ns, now2.metadata.name, 'status'), { status: { phase: UNRECOVERABLE, phaseReason: 'no target backup found' } }).catch(() => {});
+          return;
+        }
         if (targetCluster && purged.delete(purgeKey(targetCluster))) {
           // A later restore into a purged target lets CloudNativePG provision it again.
           await kube.merge(apiPath(CNPG, 'clusters', ns, targetCluster.metadata.name, 'status'), { status: { phase: 'Setting up primary' } });
@@ -577,8 +766,7 @@ export function startBackups(env: EmulatorEnv) {
           const spec = ur.spec ?? { databases: ur.databases ?? {}, users: ur.users ?? {} };
           const plain = (m: Obj | undefined) => m ?? {};
           const current = await kube.getOr(apiPath('apps.cozystack.io/v1alpha1', plural, ns, target.name));
-          if (!current) await kube.ensure(apiPath('apps.cozystack.io/v1alpha1', plural, ns), { apiVersion: 'apps.cozystack.io/v1alpha1', kind: target.kind, metadata: { name: target.name, namespace: ns }, spec: { ...spec, bootstrap: { enabled: false } } });
-          else {
+          if (current) {
             const replace = (have: Obj | undefined, want: Obj) => ({ ...Object.fromEntries(Object.keys(plain(have)).map((k) => [k, null])), ...want });
             if (JSON.stringify(plain(current.spec?.users)) !== JSON.stringify(plain(spec.users)) || JSON.stringify(plain(current.spec?.databases)) !== JSON.stringify(plain(spec.databases)))
               await kube.merge(apiPath('apps.cozystack.io/v1alpha1', plural, ns, target.name), { spec: { users: replace(current.spec?.users, plain(spec.users)), databases: replace(current.spec?.databases, plain(spec.databases)) } });
@@ -598,7 +786,27 @@ export function startBackups(env: EmulatorEnv) {
         conditions = setCondition(conditions, { type: 'Ready', status: 'True', reason: 'RestoreCompletedCredentialsPending', message: "target cnpg.io Cluster reached a healthy state and spec.bootstrap.enabled was cleared; the app's post-upgrade init-job reconciles the generated passwords onto the recovered roles on the next HelmRelease reconcile (this RestoreJob does not wait for it - confirm by logging in as an application user)" });
         await status(GROUP, 'restorejobs', j, { phase: 'Succeeded', completedAt: now(), conditions });
       }
-    } catch (e) { await status(GROUP, 'restorejobs', j, { phase: 'Failed', completedAt: now(), message: (e as Error).message }); }
+    } catch (e) { await failRestore(j, (e as Error).message); }
+  };
+  /**
+   * backup_controller.go (v1.8.0): every Backup carries the finalizer backups.cozystack.io/cleanup,
+   * and deleting it cleans up what its driver made: the cnpg.io Backup named in the driver metadata,
+   * or the Velero backup and its archive. A tenant's namespace going away deletes its Backups, so
+   * offboarding a customer leaves no VM backup of it (golden 12).
+   */
+  const backupObject = async (b: Obj) => {
+    const path = apiPath(GROUP, 'backups', b.metadata.namespace, b.metadata.name);
+    const finalizers: string[] = b.metadata.finalizers ?? [];
+    if (!b.metadata.deletionTimestamp) {
+      if (!finalizers.includes(BACKUP_FINALIZER)) await kube.merge(path, { metadata: { finalizers: [...finalizers, BACKUP_FINALIZER] } }).catch(() => {});
+      return;
+    }
+    if (!finalizers.includes(BACKUP_FINALIZER) && !finalizers.includes(LEGACY_VELERO_FINALIZER)) return;
+    const md = b.spec?.driverMetadata ?? {};
+    if (b.spec?.strategyRef?.kind === 'CNPG') {
+      if (md[CNPG_MD.backup]) await kube.del(apiPath(CNPG, 'backups', b.metadata.namespace, md[CNPG_MD.backup])).catch(() => {});
+    } else if (md['velero.io/backup-name']) await velero.deleteBackup(md['velero.io/backup-namespace'] || VELERO_NS, md['velero.io/backup-name']);
+    await kube.merge(path, { metadata: { finalizers: finalizers.filter((f) => f !== BACKUP_FINALIZER && f !== LEGACY_VELERO_FINALIZER), resourceVersion: b.metadata.resourceVersion } }).catch(() => {});
   };
   const reconcile = async () => {
     if (stopped || active) return;
@@ -643,6 +851,7 @@ export function startBackups(env: EmulatorEnv) {
       for (const b of await list(CNPG, 'backups')) await cnpgBackup(b);
       for (const j of await list(GROUP, 'backupjobs')) await job(j);
       for (const j of await list(GROUP, 'restorejobs')) await restore(j);
+      for (const b of await list(GROUP, 'backups')) await backupObject(b);
       await velero.server();
     } catch (e) { env.log(`backups: ${(e as Error).message}`); }
     finally { active = false; }
@@ -665,9 +874,14 @@ registerFacts('backups', async (tab) => {
   const cozy = await collect(GROUP, 'backups');
   const ref = (o: Obj) => ({ namespace: o.metadata.namespace, name: o.metadata.name, kind: o.spec?.applicationRef?.kind ?? '', app: o.spec?.applicationRef?.name ?? '', backupClassName: o.spec?.backupClassName ?? '' });
   return {
-    backupJobs: (await collect(GROUP, 'backupjobs')).map((j: Obj) => ({ ...ref(j), phase: j.status?.phase ?? '', plan: j.spec?.planRef?.name ?? '' })),
+    backupJobs: (await collect(GROUP, 'backupjobs')).map((j: Obj) => ({ ...ref(j), phase: j.status?.phase ?? '', plan: j.spec?.planRef?.name ?? '', reason: (j.status?.conditions ?? []).find((x: Obj) => x.type === 'Ready')?.reason ?? '' })),
     plans: (await collect(GROUP, 'plans')).map((p: Obj) => ({ ...ref(p), scheduleType: p.spec?.schedule?.type ?? '', cron: p.spec?.schedule?.cron ?? '' })),
-    restoreJobs: (await collect(GROUP, 'restorejobs')).map((j: Obj) => ({ namespace: j.metadata.namespace, name: j.metadata.name, backup: j.spec?.backupRef?.name ?? '', target: j.spec?.targetApplicationRef?.name ?? '', recoveryTime: j.spec?.options?.recoveryTime ?? '', phase: j.status?.phase ?? '' })),
+    // C2: where a restore goes (Velero's options.targetNamespace) and why it failed (restorejob_controller.go markRestoreJobFailed).
+    restoreJobs: (await collect(GROUP, 'restorejobs')).map((j: Obj) => {
+      const ready = (j.status?.conditions ?? []).find((c: Obj) => c.type === 'Ready');
+      return { namespace: j.metadata.namespace, name: j.metadata.name, backup: j.spec?.backupRef?.name ?? '', target: j.spec?.targetApplicationRef?.name ?? '', recoveryTime: j.spec?.options?.recoveryTime ?? '', phase: j.status?.phase ?? '', targetNamespace: j.spec?.options?.targetNamespace ?? j.metadata.namespace, reason: ready?.reason ?? '', message: j.status?.message ?? ready?.message ?? '' };
+    }),
+    backupClasses: (await collect(GROUP, 'backupclasses')).map((c: Obj) => ({ name: c.metadata.name, kinds: (c.spec?.strategies ?? []).map((x: Obj) => String(x.application?.kind ?? '')) })),
     backups: [...cnpg.map((b: Obj) => {
       const record = databaseBackups().find((x) => x.cluster === `${b.metadata.namespace}/${b.spec.cluster.name}` && x.id === b.status?.backupId);
       return { kind: 'Backup.postgresql.cnpg.io', namespace: b.metadata.namespace, name: b.metadata.name, app: b.spec.cluster.name.replace(/^postgres-/, ''), phase: b.status?.phase ?? '', bucket: record?.bucket ?? '', prefix: record?.prefix ?? '' };
@@ -675,7 +889,7 @@ registerFacts('backups', async (tab) => {
       const md = b.spec?.driverMetadata ?? {};
       const dest = /^s3:\/\/([^/]+)\/(.*?)\/?$/.exec(md[CNPG_MD.destination] ?? '');
       const legacy = /^s3:\/\/([^/]+)\/(.*)$/.exec(b.status?.artifact?.uri ?? '');
-      return { kind: 'Backup.backups.cozystack.io', namespace: b.metadata.namespace, name: b.metadata.name, app: b.spec.applicationRef.name, phase: b.status?.phase ?? '', bucket: dest?.[1] ?? legacy?.[1] ?? '', prefix: dest?.[2] ?? legacy?.[2]?.replace(/\/[^/]+$/, '') ?? '' };
+      return { kind: 'Backup.backups.cozystack.io', namespace: b.metadata.namespace, name: b.metadata.name, app: b.spec.applicationRef.name, phase: b.status?.phase ?? '', bucket: dest?.[1] ?? legacy?.[1] ?? '', prefix: dest?.[2] ?? legacy?.[2]?.replace(/\/[^/]+$/, '') ?? '', takenAt: b.spec?.takenAt ?? '' };
     })],
     restores: [...databaseRestores(), ...veleroState.restores.values()],
   };

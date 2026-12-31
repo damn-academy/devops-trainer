@@ -1,8 +1,7 @@
 // E5: names and capacity from Cozystack v1.8.0
 // packages/system/vm-default-images/values.yaml. These are already imported
 // platform images; the tab stores their Kubernetes metadata, not image bytes.
-import { registerEmulator } from '../ext';
-import { apiPath, ApiError } from '../client';
+import { apiPath, ApiError, type Kube, type Obj } from '../client';
 export const DEFAULT_VM_IMAGE_COLLECTION = [
   {
     "name": "ubuntu-22.04",
@@ -198,21 +197,62 @@ export const DEFAULT_VM_IMAGE_COLLECTION = [
   }
 ] as const;
 export const DEFAULT_VM_IMAGES = DEFAULT_VM_IMAGE_COLLECTION.map(image => image.name);
-registerEmulator('vm-images', ({ client, log }) => {
-  let stopped = false;
-  void (async () => {
-    const create = async (path: string, body: object) => {
-      try { await client.create(path, body); } catch (e) { if (!(e instanceof ApiError && e.status === 409)) throw e; }
+
+interface ImageEntry { name: string; url: string; storage?: string; storageClass?: string; os?: { family?: string; name?: string; version?: string }; architecture?: string; description?: string }
+
+/**
+ * What the chart vm-default-images renders for its values
+ * (packages/system/vm-default-images/templates/dv.yaml at v1.8.0): a
+ * DataVolume vm-default-images-<name> in cozy-public for every image, with the
+ * image's metadata as annotations, an HTTP source, its size (5Gi when unset)
+ * and its class (the image's, else the values' storageClass, `replicated` by
+ * default). Without values of its own the release takes the chart's sixteen
+ * images, 20Gi each (values.yaml:13: about 320Gi).
+ */
+export function defaultImageDataVolumes(values: { images?: ImageEntry[]; storageClass?: string }): Obj[] {
+  const images: ImageEntry[] = values.images ?? DEFAULT_VM_IMAGE_COLLECTION.map((i) => structuredClone(i) as unknown as ImageEntry);
+  const sc = values.storageClass ?? 'replicated';
+  return images.map((image) => {
+    if (!image.name) throw new Error('A valid .name entry required for each image!');
+    if (!image.url) throw new Error(`A valid .url entry required for image '${image.name}'!`);
+    const os = image.os ?? {};
+    const annotations: Record<string, string> = { 'vm-default-images.cozystack.io/name': image.name };
+    if (os.family) annotations['vm-default-images.cozystack.io/os-family'] = os.family;
+    if (os.name) annotations['vm-default-images.cozystack.io/os-name'] = os.name;
+    if (os.version) annotations['vm-default-images.cozystack.io/os-version'] = String(os.version);
+    if (image.architecture) annotations['vm-default-images.cozystack.io/architecture'] = image.architecture;
+    if (image.description) annotations['vm-default-images.cozystack.io/description'] = image.description;
+    annotations['cdi.kubevirt.io/storage.bind.immediate.requested'] = 'true';
+    annotations['cdi.kubevirt.io/storage.usePopulator'] = 'true';
+    const storageClassName = image.storageClass || sc;
+    return {
+      apiVersion: 'cdi.kubevirt.io/v1beta1', kind: 'DataVolume',
+      metadata: { name: `vm-default-images-${image.name}`, namespace: 'cozy-public', annotations, labels: { 'app.kubernetes.io/managed-by': 'cozystack' } },
+      spec: { contentType: 'kubevirt', source: { http: { url: image.url } }, storage: { resources: { requests: { storage: image.storage || '5Gi' } }, ...(storageClassName ? { storageClassName } : {}) } },
     };
-    await create('/api/v1/namespaces', { apiVersion: 'v1', kind: 'Namespace', metadata: { name: 'cozy-public' } });
-    for (const image of DEFAULT_VM_IMAGE_COLLECTION) {
-      if (stopped) break;
-      const name = `vm-default-images-${image.name}`;
-      await create(apiPath('v1', 'persistentvolumeclaims', 'cozy-public'), { apiVersion: 'v1', kind: 'PersistentVolumeClaim', metadata: { name, namespace: 'cozy-public', labels: { 'app.kubernetes.io/instance': 'vm-default-images' }, annotations: { 'cdi.kubevirt.io/storage.populatedFor': name } }, spec: { accessModes: ['ReadWriteMany'], volumeMode: 'Block', storageClassName: 'replicated', resources: { requests: { storage: '20Gi' } } } });
-      // vm-default-images/templates/dv.yaml; import bytes are outside this
-      // platform model, so these platform-owned volumes start prepopulated.
-      await create(apiPath('cdi.kubevirt.io/v1beta1', 'datavolumes', 'cozy-public'), { apiVersion: 'cdi.kubevirt.io/v1beta1', kind: 'DataVolume', metadata: { name, namespace: 'cozy-public', labels: { 'app.kubernetes.io/managed-by': 'cozystack' }, annotations: { 'vm-default-images.cozystack.io/name': image.name, 'vm-default-images.cozystack.io/os-family': image.os.family, 'vm-default-images.cozystack.io/os-name': image.os.name, 'vm-default-images.cozystack.io/os-version': image.os.version, 'vm-default-images.cozystack.io/architecture': image.architecture, 'vm-default-images.cozystack.io/description': image.description, 'cdi.kubevirt.io/storage.bind.immediate.requested': 'true', 'cdi.kubevirt.io/storage.usePopulator': 'true' } }, spec: { contentType: 'kubevirt', source: { http: { url: image.url } }, storage: { resources: { requests: { storage: image.storage } }, storageClassName: 'replicated' } } });
-    }
-  })().catch(e => log(`vm-images: ${String(e)}`));
-  return { name: 'vm-images', stop() { stopped = true; } };
-});
+  });
+}
+
+/**
+ * The C0 and C1 platform has the image collection in place from the start
+ * (the workshop cluster those courses were recorded on): a fresh platform
+ * gets the sixteen images already imported. The boot calls this on a fresh
+ * platform only and waits for it, so a lab's prepare that starts without the
+ * collection (c2.catalog, c2.capstone) finds every image there to delete. A
+ * platform restored from its saved state keeps whatever collection the labs
+ * left. The namespace cannot tell the two apart: cozystack-basics creates
+ * cozy-public among the platform objects (templates/cozy-public.yaml).
+ */
+export async function seedDefaultImages(client: Kube): Promise<void> {
+  const create = async (path: string, body: object) => {
+    try { await client.create(path, body); } catch (e) { if (!(e instanceof ApiError && e.status === 409)) throw e; }
+  };
+  await create('/api/v1/namespaces', { apiVersion: 'v1', kind: 'Namespace', metadata: { name: 'cozy-public' } });
+  for (const image of DEFAULT_VM_IMAGE_COLLECTION) {
+    const name = `vm-default-images-${image.name}`;
+    await create(apiPath('v1', 'persistentvolumeclaims', 'cozy-public'), { apiVersion: 'v1', kind: 'PersistentVolumeClaim', metadata: { name, namespace: 'cozy-public', labels: { 'app.kubernetes.io/instance': 'vm-default-images' }, annotations: { 'cdi.kubevirt.io/storage.populatedFor': name } }, spec: { accessModes: ['ReadWriteMany'], volumeMode: 'Block', storageClassName: 'replicated', resources: { requests: { storage: '20Gi' } } } });
+    // vm-default-images/templates/dv.yaml; import bytes are outside this
+    // platform model, so these platform-owned volumes start prepopulated.
+    await create(apiPath('cdi.kubevirt.io/v1beta1', 'datavolumes', 'cozy-public'), { apiVersion: 'cdi.kubevirt.io/v1beta1', kind: 'DataVolume', metadata: { name, namespace: 'cozy-public', labels: { 'app.kubernetes.io/managed-by': 'cozystack' }, annotations: { 'vm-default-images.cozystack.io/name': image.name, 'vm-default-images.cozystack.io/os-family': image.os.family, 'vm-default-images.cozystack.io/os-name': image.os.name, 'vm-default-images.cozystack.io/os-version': image.os.version, 'vm-default-images.cozystack.io/architecture': image.architecture, 'vm-default-images.cozystack.io/description': image.description, 'cdi.kubevirt.io/storage.bind.immediate.requested': 'true', 'cdi.kubevirt.io/storage.usePopulator': 'true' } }, spec: { contentType: 'kubevirt', source: { http: { url: image.url } }, storage: { resources: { requests: { storage: image.storage } }, storageClassName: 'replicated' } } });
+  }
+}

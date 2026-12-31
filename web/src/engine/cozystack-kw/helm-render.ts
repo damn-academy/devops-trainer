@@ -96,6 +96,35 @@ export async function renderChart(kube: Kube, hr: Obj, chart: BundleChart, bundl
   }));
 }
 
+/** What the tab applies of the platform chart: the platform's Packages and PackageSources. */
+export const PLATFORM_KINDS = new Set(['Package', 'PackageSource']);
+
+/**
+ * The platform chart rendered for the HelmRelease cozy-system/cozystack-platform:
+ * the chart's values.yaml, the variant's values files named by the operator's
+ * annotation (values-isp-full.yaml) and the Package's values, in that order.
+ * Of what the chart renders the tab applies the Packages and PackageSources
+ * (templates/bundles, templates/sources.yaml); the migration hook, the
+ * deletion protection policy and the version ConfigMap belong to other parts
+ * of the emulation.
+ */
+export async function renderPlatform(hr: Obj, chart: BundleChart): Promise<string[]> {
+  const api = (globalThis as typeof globalThis & { cozyWasm?: CozyWasm }).cozyWasm;
+  if (!api?.renderChart) throw new Error('cozy.wasm does not provide the Helm renderer; rebuild the platform assets');
+  const files = chart.files ?? {};
+  let values: Obj = {};
+  for (const f of String(hr.metadata.annotations?.['cozyhr.cozystack.io/values-files'] ?? '').split(',').map((x) => x.trim()).filter((x) => x && x !== 'values.yaml')) {
+    if (files[f]) values = mergeValues(values, parse(new TextDecoder().decode(Uint8Array.from(atob(files[f]), (ch) => ch.charCodeAt(0)))) ?? {});
+  }
+  values = mergeValues(values, hr.spec?.values ?? {});
+  const yaml = await api.renderChart(JSON.stringify({
+    files: { ...files, 'Chart.yaml': btoa(atob(files['Chart.yaml']).replace(/^version:.*$/m, `version: ${chart.version ?? '0.0.0'}`)) },
+    values, name: 'cozystack-platform', namespace: 'cozy-system',
+    revision: (hr.status?.history?.[0]?.version ?? 0) + 1, upgrade: !!hr.status?.history?.length,
+  }));
+  return yaml.split(/^---\s*$/m).map((d) => d.trim()).filter((d) => PLATFORM_KINDS.has(/^kind:\s*(\S+)/m.exec(d)?.[1] ?? '') && !/^\s+helm\.sh\/hook:/m.test(d));
+}
+
 // Helm release annotations are used by cozystack-api to find credentials.
 export function releaseAnnotations(doc: string, hr: Obj): string {
   const obj = parse(doc);

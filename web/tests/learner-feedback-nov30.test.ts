@@ -119,7 +119,13 @@ describe('lessons: counting sections', () => {
     const table = '<!-- table: cards -->\n| Request | view | use |\n|---|---|---|\n| `get postgreses` in `tenant-academy` | yes | no |';
     expect(sectionName({ id: 't', kind: 'text', body: { ru: table, en: table } } as never, 1)).toBe('the table “get postgreses in tenant-academy…”');
     expect(sectionName({ id: 't', kind: 'text', body: { ru: 'x', en: 'resource "kubernetes_manifest" "orders" _note_' } } as never, 1)).toBe('“resource "kubernetes_manifest" "orders" note…”');
+    // A section that is only a code block is named by what it shows (proofreading C2, 30.12.2026, КОР-4/5).
+    const out = '```\n$ kubectl get ns -o wide\nNAME STATUS\n```';
+    expect(sectionName({ id: 't', kind: 'text', body: { ru: out, en: out } } as never, 1)).toBe('the output of “kubectl get ns”');
+    const yaml = '```yaml\nhost: ""\netcd: false\n```';
+    expect(sectionName({ id: 't', kind: 'text', body: { ru: yaml, en: yaml } } as never, 1)).toBe('the code sample');
     setLang('ru');
+    expect(sectionName({ id: 't', kind: 'text', body: { ru: out, en: out } } as never, 1)).toBe('вывод команды «kubectl get ns»');
     expect(leftItems(['текст урока', 'текст урока']).map((x) => x.name)).toEqual(['текст урока (2\u00a0раздела)']);
     expect(leftItems(Array(5).fill('текст урока'))[0].name).toBe('текст урока (5\u00a0разделов)');
     expect(leftItems(Array(21).fill('текст урока'))[0].name).toBe('текст урока (21\u00a0раздел)');

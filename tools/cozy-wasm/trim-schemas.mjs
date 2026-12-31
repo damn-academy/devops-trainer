@@ -60,5 +60,9 @@ export function trimEmbeddedSchemas(doc) {
   const crd = YAML.parse(doc);
   if (!crd || crd.kind !== 'CustomResourceDefinition' || KEEP_CRDS.has(crd.metadata?.name)) return doc;
   for (const v of crd.spec?.versions ?? []) if (v.schema?.openAPIV3Schema) trim(v.schema.openAPIV3Schema, 0, '');
-  return YAML.stringify(crd, { lineWidth: 0 }).trimEnd();
+  // YAML 1.1 quoting: kube-apiserver reads the bundle with a YAML 1.1 parser, where a bare
+  // `no` or `yes` is a boolean, so the enum `["no", "optional", "yes"]` of the RedisFailover
+  // field tls.authClients (v1.8.0 redis-operator CRD) came back as false and true, and every
+  // Redis with tls.enabled was refused (exam e2e 30.12.2026).
+  return YAML.stringify(crd, { lineWidth: 0, version: '1.1' }).trimEnd();
 }

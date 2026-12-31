@@ -332,6 +332,7 @@ export const isFolded = (a: Assign): boolean => a === 'M' || a === 'V' || a === 
 
 export function rebuild(prev: FlatState, creases: Crease[], opt: RebuildOptions): FlatState {
   const removed = [...(prev.removed ?? []), ...(opt.removed ?? [])];
+  creases = snapEnds(creases);
   // Precreases that end inside a face only mark the paper: they do not split faces (a face with a slit is not a polygon).
   const loose: Crease[] = [];
   let G = linesToCP(creases.map((c) => [c.a, c.b]));
@@ -574,11 +575,38 @@ function prune(G: CPGraph, removed: Vec2[][], anchor: Vec2, pieces?: Piece[]): C
   return { V, EV, EL, FV: FV.map((F) => F.map(useV)), EF };
 }
 
+/** Crease ends closer than this to an earlier end are moved onto it: a fold line computed a hair off a vertex would leave a sliver edge. */
+const SNAP = 1e-7;
+
+function snapEnds(creases: Crease[]): Crease[] {
+  const seen: Vec2[] = [];
+  const snap = (p: Vec2): Vec2 => {
+    for (const q of seen) if (Math.abs(q[0] - p[0]) < SNAP && Math.abs(q[1] - p[1]) < SNAP) return q;
+    seen.push(p);
+    return p;
+  };
+  let changed = false;
+  const out = creases.map((c) => {
+    const a = snap(c.a);
+    const b = snap(c.b);
+    if (a === c.a && b === c.b) return c;
+    changed = true;
+    return { ...c, a, b };
+  });
+  return changed ? out.filter((c) => c.a !== c.b) : creases;
+}
+
 /** Folds every separate piece of the crease pattern on its own (Flat-Folder folds the piece of face 0 only). */
 function foldComponents(G: CPGraph, EA: Assign[]): { Vf: Vec2[]; Ff: boolean[]; comp: number[] } {
   const comp = new Array<number>(G.FV.length).fill(-1);
   const faceEdges: number[][] = G.FV.map(() => []);
-  G.EF.forEach((F, e) => F.forEach((f) => faceEdges[f].push(e)));
+  G.EF.forEach((F, e) =>
+    F.forEach((f) => {
+      // An edge without a face is a sliver the planar graph could not close (two vertices a hair apart).
+      if (!faceEdges[f]) throw new FoldError(`the crease pattern has a sliver at the paper point (${fmtP(G.V[G.EV[e][0]])}) that no face closes`);
+      faceEdges[f].push(e);
+    }),
+  );
   let nc = 0;
   for (let f0 = 0; f0 < G.FV.length; f0++) {
     if (comp[f0] >= 0) continue;

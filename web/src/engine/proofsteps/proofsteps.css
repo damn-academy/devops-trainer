@@ -1,0 +1,37 @@
+/* The proofsteps widget: proofs from blocks, numbered steps, the induction template,
+   Fitch-style natural deduction and finding the error. Colours from the tokens. */
+.ps { display: grid; gap: 10px; font-family: var(--font-ui); min-width: 0; }
+.ps-title { margin: 0; }
+.ps-theorem { margin: 0; padding: 8px 12px; border-left: 3px solid var(--c-cp); background: var(--bg-2); border-radius: var(--r); }
+.ps-help { margin: 0.25rem 0; color: var(--ink-2); font-size: 0.9rem; }
+.ps-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ps .btn { min-height: 44px; touch-action: manipulation; }
+.ps .btn.small { min-height: 36px; }
+.ps-input, .ps-cites, .ps select { font: 15px/1.3 var(--font-mono); min-height: 40px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--ink); padding: 0 8px; max-width: 100%; }
+.ps-input { min-width: min(22em, 70vw); }
+.ps-cites { width: 9em; }
+.ps-pool, .ps-proof, .ps-steps, .ps-fitch, .ps-chain, .ps-fe { margin: 0; padding-left: 1.6em; display: grid; gap: 6px; }
+.ps-pool { list-style: none; padding: 0; }
+.ps-block { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 6px 10px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); margin-left: calc(var(--indent, 0) * 1.5em); }
+.ps-block:focus-visible { outline: 3px solid var(--focus); }
+.ps-block-btns { display: flex; gap: 4px; }
+.ps-block.bad, .ps-step.bad, .ps-fline.bad, .ps-chain li.bad { border-color: var(--c-err); background: var(--c-err-bg); }
+.ps-step.ok, .ps-fline.ok, .ps-chain li.ok { border-color: var(--c-ok); }
+.ps-empty { color: var(--muted); margin: 0; }
+.ps-step, .ps-fline, .ps-chain li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px; border: 1px solid var(--line); border-radius: var(--r); }
+.ps-step-main, .ps-step-just { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ps-num { font: 600 0.95rem var(--font-mono); min-width: 2.5em; color: var(--ink-2); }
+.ps-fitch { list-style: none; padding: 0; }
+.ps-bars { font-family: var(--font-mono); color: var(--c-cp); letter-spacing: 0.4em; }
+.ps-formula.ps-as { border-bottom: 2px solid var(--c-cp); }
+.ps-part { border: 1px solid var(--line); border-radius: var(--r); padding: 6px 12px 10px; margin: 0; display: grid; gap: 6px; }
+.ps-part legend { font-weight: 650; }
+.ps-block-label { display: grid; gap: 4px; }
+.ps-radio { display: flex; gap: 6px; align-items: baseline; min-height: 32px; }
+.ps-why { color: var(--c-err); margin: 0; flex-basis: 100%; }
+.ps-ok { color: var(--c-ok); font-weight: 650; margin: 0; }
+.ps-fail { color: var(--c-err); font-weight: 650; margin: 0; }
+.ps-explain, .ps-score { margin: 0; }
+.ps-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.ps-goals ul { list-style: none; padding: 0; margin: 0; }
+.ps-goals li.done { color: var(--c-ok); }

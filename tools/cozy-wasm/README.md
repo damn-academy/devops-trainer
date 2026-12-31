@@ -174,6 +174,11 @@ renderer's memory.
 
 Apache 2.0, like cozystack and Kubernetes.
 
+Every published directory carries `NOTICE` (what each file is built from and
+what the build changed) and `LICENSES/` (the upstream licence texts), written
+by `tools/licenses/notice.mjs`; the register of the courses' third-party
+material is `web/src/blocks/cozystack/THIRD-PARTY.md`.
+
 
 ## E1 isolated rebuild and verification
 

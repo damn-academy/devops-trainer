@@ -12,7 +12,7 @@ const seed = (version: string, plural: string, kind: string, name: string, spec:
   for (const watch of watchers.get(apiPath(version, plural)) ?? []) watch('ADDED', object);
   return object;
 };
-// cozy-public holds the golden VM images the vm-images emulator (E5) creates at start.
+// cozy-public holds the golden VM images a fresh platform gets at boot (vm/images.ts seedDefaultImages).
 const all = (kind: string) => [...objects.values()].filter((o) => o.kind === kind && o.metadata?.namespace !== 'cozy-public');
 const wait = (fn: () => boolean) => vi.waitFor(() => expect(fn()).toBe(true), { interval: 10, timeout: 1500 });
 beforeEach(() => {

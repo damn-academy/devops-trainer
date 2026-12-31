@@ -148,7 +148,10 @@ describe('the match question of the lesson on team rights', () => {
     const pairs = (item as { pairs: { id: string }[] }).pairs;
     // The first pair wrong, the rest right.
     selects.forEach((sel, i) => { sel.value = i === 0 ? pairs[1].id : pairs[i].id; sel.dispatchEvent(new Event('change')); });
-    expect([...root.querySelectorAll('.q-selected')].every((p) => p.textContent === '')).toBe(true);
+    // «Once»: the chosen level is in the face of its list, with no second line under it.
+    const rows = [...root.querySelectorAll('.q-match-row')];
+    expect(rows.every((r) => r.querySelectorAll('.q-pick-face').length === 1 && !r.querySelector('.q-selected'))).toBe(true);
+    selects.forEach((sel) => expect(sel.closest('.q-pick')!.querySelector('.q-pick-face')!.textContent).toBe(sel.selectedOptions[0]!.textContent));
     [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Проверить'))!.click();
     await new Promise((r) => setTimeout(r, 0));
     expect(root.querySelectorAll('.q-correction')).toHaveLength(1);

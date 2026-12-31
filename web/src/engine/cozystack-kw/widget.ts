@@ -25,14 +25,28 @@ const L = {
 };
 
 export const IDENTITY_LABELS: Record<string, ReturnType<typeof bi>> = {
-  'platform-admin': bi('администратор платформы', 'platform administrator'),
+  'platform-admin': bi('администратор кластера', 'cluster administrator'),
   'root-super-admin': bi('суперадминистратор тенанта root', 'super-administrator of tenant root'),
   'root-admin': bi('администратор тенанта root', 'administrator of tenant root'),
   'root-view': bi('наблюдатель тенанта root', 'viewer of tenant root'),
   'academy-super-admin': bi('суперадминистратор тенанта academy', 'super-administrator of tenant academy'),
   'academy-admin': bi('администратор тенанта academy', 'administrator of tenant academy'),
   'academy-view': bi('наблюдатель тенанта academy', 'viewer of tenant academy'),
+  'vellum-super-admin': bi('суперадминистратор тенанта vellum', 'super-administrator of tenant vellum'),
+  'nordline-super-admin': bi('суперадминистратор клиента Nordline', 'super-administrator of the customer Nordline'),
+  'nordline-admin': bi('администратор клиента Nordline', 'administrator of the customer Nordline'),
+  'orders-view': bi('наблюдатель команды «Заказы»', 'viewer of the team Orders'),
 };
+
+/** The option text of an identity in the stage's list; a Keycloak user is named with its groups. */
+export function identityLabel(i: { id: string; user: string; groups: string[]; name?: string; disabled?: boolean }): string {
+  if (i.id.startsWith('kc:')) {
+    const groups = i.groups.filter((g) => g !== 'system:authenticated');
+    if (i.disabled) return `${i.name ?? i.user} — ${t(bi('пользователь Keycloak, выключен (enabled: false)', 'Keycloak user, disabled (enabled: false)'))}`;
+    return `${i.name ?? i.user} — ${t(bi('пользователь Keycloak', 'Keycloak user'))}${groups.length ? ` (${groups.join(', ')})` : ''}`;
+  }
+  return `${i.user} — ${t(IDENTITY_LABELS[i.id] ?? bi(i.id, i.id))}`;
+}
 
 export async function kubeSource(): Promise<{ wasmUrl: string; wasmExecUrl: string; wasmObject?: { base: string; sha256: string; bytes: number; encoding?: 'gzip' | 'zstd' } }> {
   // The platform's own kube.wasm (tools/cozy-wasm/publish.mjs) is the one

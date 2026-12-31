@@ -94,6 +94,9 @@ describe.skipIf(!enabled)('E3: backup and restore against real API schemas', () 
     await tab.client.create(apiPath(GROUP, 'backupjobs', ns), { apiVersion: GROUP, kind: 'BackupJob', metadata: { name: 'class-copy', namespace: ns }, spec: { applicationRef: { kind: 'Postgres', name: 'orders' }, backupClassName: 'tenant-backups' } });
     await until('BackupJob Succeeded', async () => (await tab.client.get(apiPath(GROUP, 'backupjobs', ns, 'class-copy'))).status?.phase === 'Succeeded');
     expect((await tab.client.get(apiPath(GROUP, 'backups', ns, 'class-copy'))).status.phase).toBe('Ready');
+    // golden 03: the copy-restore target is ordered first, an empty app with the source's values.
+    const source = await tab.client.get(apiPath(APPS, 'postgreses', ns, 'orders'));
+    await tab.client.create(apiPath(APPS, 'postgreses', ns), { apiVersion: APPS, kind: 'Postgres', metadata: { name: 'class-restored', namespace: ns }, spec: { ...source.spec, bootstrap: { enabled: false } } });
     await tab.client.create(apiPath(GROUP, 'restorejobs', ns), { apiVersion: GROUP, kind: 'RestoreJob', metadata: { name: 'class-restore', namespace: ns }, spec: { backupRef: { name: 'class-copy' }, targetApplicationRef: { kind: 'Postgres', name: 'class-restored' } } });
     await until('RestoreJob Succeeded', async () => (await tab.client.get(apiPath(GROUP, 'restorejobs', ns, 'class-restore'))).status?.phase === 'Succeeded');
     expect((await (await databaseFor(`${ns}/postgres-class-restored`)).query('SELECT * FROM orders')).rows).toEqual([{ id: 2 }]);
@@ -242,6 +245,89 @@ describe.skipIf(!enabled)('E3: backup and restore against real API schemas', () 
     await tab.client.create(apiPath(GROUP, 'restorejobs', ns), { apiVersion: GROUP, kind: 'RestoreJob', metadata: { name: 'corrupt-restore', namespace: ns }, spec: { backupRef: { name: 'billing-backup' } } });
     const failed = await until('corrupt archive rejected', async () => { const j = await tab.client.get(apiPath(GROUP, 'restorejobs', ns, 'corrupt-restore')); return j.status?.phase === 'Failed' && j; }, 240_000);
     expect(failed.status.message).toMatch(/^Velero Restore failed with phase: PartiallyFailed; preparation suspended HelmRelease vm-instance-billing, vm-disk-cirros and kept the original data in PVC vm-disk-cirros-orig-[0-9a-f]{4}; /);
+  }, 600_000);
+
+  // Course C2, work item 4: goldens/1.8.0/stand-c2-2026-12-24/03-backups-offboarding.txt and 12-offboard-customer.txt.
+  it('C2: refuses a restore into a missing app and a class without a strategy, keeps restores in the tenant, and drops backups with it', async () => {
+    const VELERO = 'velero.io/v1';
+    // golden 03: «Ticket: "we deleted the shop database by mistake"» — the app is gone, its Backup stays.
+    await tab.client.del(apiPath(APPS, 'postgreses', ns, 'class-restored'));
+    await until('class-restored gone', async () => !(await tab.client.getOr(apiPath(APPS, 'postgreses', ns, 'class-restored'))));
+    expect((await tab.client.get(apiPath(GROUP, 'backups', ns, 'class-copy'))).status.phase).toBe('Ready');
+    await tab.client.create(apiPath(GROUP, 'restorejobs', ns), { apiVersion: GROUP, kind: 'RestoreJob', metadata: { name: 'class-back', namespace: ns }, spec: { backupRef: { name: 'class-copy' }, targetApplicationRef: { apiGroup: 'apps.cozystack.io', kind: 'Postgres', name: 'class-restored' } } });
+    const refused = await until('restore refused', async () => { const j = await tab.client.get(apiPath(GROUP, 'restorejobs', ns, 'class-back')); return j.status?.phase === 'Failed' && j; });
+    // golden 03: «message: 'target Postgres application not found: tenant-c2rec-acme/shop (deploy it before requesting a copy restore)'», «reason: RestoreFailed», «status: "False"», «type: Ready», startedAt and completedAt set
+    expect(refused.status.message).toBe(`target Postgres application not found: ${ns}/class-restored (deploy it before requesting a copy restore)`);
+    expect(refused.status.conditions).toEqual([expect.objectContaining({ type: 'Ready', status: 'False', reason: 'RestoreFailed', message: refused.status.message })]);
+    expect(refused.status.startedAt).toBeTruthy();
+    expect(refused.status.completedAt).toBeTruthy();
+    // golden 03: «kubectl get postgres -n tenant-c2rec-acme» → «No resources found» — the job did not order the app.
+    expect(await tab.client.getOr(apiPath(APPS, 'postgreses', ns, 'class-restored'))).toBeUndefined();
+    // golden 03: «Order an empty shop with the same values, wait for Ready, then restore into it» → the rows are back.
+    const source = await tab.client.get(apiPath(APPS, 'postgreses', ns, 'orders'));
+    await tab.client.create(apiPath(APPS, 'postgreses', ns), { apiVersion: APPS, kind: 'Postgres', metadata: { name: 'class-restored', namespace: ns }, spec: { ...source.spec, backup: { enabled: false }, bootstrap: { enabled: false } } });
+    await until('empty target healthy', async () => (await tab.client.getOr(apiPath(CNPG, 'clusters', ns, 'postgres-class-restored')))?.status?.phase === 'Cluster in healthy state');
+    await tab.client.create(apiPath(GROUP, 'restorejobs', ns), { apiVersion: GROUP, kind: 'RestoreJob', metadata: { name: 'class-back-2', namespace: ns }, spec: { backupRef: { name: 'class-copy' }, targetApplicationRef: { apiGroup: 'apps.cozystack.io', kind: 'Postgres', name: 'class-restored' } } });
+    await until('restore into the empty app Succeeded', async () => (await tab.client.get(apiPath(GROUP, 'restorejobs', ns, 'class-back-2'))).status?.phase === 'Succeeded', 240_000);
+    expect((await (await databaseFor(`${ns}/postgres-class-restored`)).query('SELECT * FROM orders')).rows).toEqual([{ id: 2 }]);
+
+    // backupclass_resolver.go ErrNoMatchingStrategy: tenant-backups binds Postgres only.
+    await tab.client.create(apiPath(GROUP, 'backupjobs', ns), { apiVersion: GROUP, kind: 'BackupJob', metadata: { name: 'cirros-wrong-class', namespace: ns }, spec: { applicationRef: { apiGroup: 'apps.cozystack.io', kind: 'VMDisk', name: 'cirros' }, backupClassName: 'tenant-backups' } });
+    const noStrategy = await until('no strategy', async () => { const j = await tab.client.get(apiPath(GROUP, 'backupjobs', ns, 'cirros-wrong-class')); return j.status?.phase === 'Failed' && j; });
+    expect(noStrategy.status.message).toBe('BackupClass "tenant-backups" does not bind a strategy for Kind "VMDisk"; see https://cozystack.io/docs/v1/operations/services/backup-classes/');
+    expect(noStrategy.status.conditions).toEqual([expect.objectContaining({ type: 'Ready', status: 'False', reason: 'BackupFailed' })]);
+
+    // golden 03: a VM backup of a customer restores into its child, not into a sibling.
+    const child = 'tenant-check';
+    await tab.client.create(apiPath(GROUP, 'backupjobs', child), { apiVersion: GROUP, kind: 'BackupJob', metadata: { name: 'legacy-1', namespace: child }, spec: { applicationRef: { apiGroup: 'apps.cozystack.io', kind: 'VMInstance', name: 'billing' }, backupClassName: 'tenant-vms' } });
+    await until('child VM backup Succeeded', async () => (await tab.client.get(apiPath(GROUP, 'backupjobs', child, 'legacy-1'))).status?.phase === 'Succeeded', 240_000);
+    // backup_controller.go adds the finalizer on its own reconcile, after the BackupJob controller made the Backup.
+    const backup = await until('child VM backup has its cleanup finalizer', async () => { const b = await tab.client.get(apiPath(GROUP, 'backups', child, 'legacy-1')); return (b.metadata.finalizers ?? []).includes('backups.cozystack.io/cleanup') && b; });
+    const veleroName = backup.spec.driverMetadata['velero.io/backup-name'];
+    expect(veleroName).toMatch(/^tenant-check\.legacy-1-[a-z0-9]{5}$/);
+    await tab.client.create(apiPath(APPS, 'tenants', ns), { apiVersion: APPS, kind: 'Tenant', metadata: { name: 'side', namespace: ns }, spec: {} });
+    await until('sibling namespace', async () => !!(await tab.client.getOr(apiPath('v1', 'namespaces', undefined, 'tenant-side'))), 180_000);
+    await tab.client.create(apiPath(GROUP, 'restorejobs', child), { apiVersion: GROUP, kind: 'RestoreJob', metadata: { name: 'legacy-to-sib', namespace: child }, spec: { backupRef: { name: 'legacy-1' }, options: { targetNamespace: 'tenant-side' } } });
+    const sib = await until('sibling refused', async () => { const j = await tab.client.get(apiPath(GROUP, 'restorejobs', child, 'legacy-to-sib')); return j.status?.phase === 'Failed' && j; });
+    // golden 03: «Failed  target namespace "tenant-c2rec-orders" is not within tenant "tenant-c2rec-acme"; a cross-tenant restore is not allowed»
+    expect(sib.status.message).toBe('target namespace "tenant-side" is not within tenant "tenant-check"; a cross-tenant restore is not allowed');
+
+    // golden 12: «kubectl delete tenant -n tenant-c2rec acme» … «no velero backups of acme left»
+    expect((await tab.client.get(apiPath(VELERO, 'backups', 'cozy-velero', veleroName))).status.phase).toBe('Completed');
+    expect(s3store.list('tenant-backups').some((o) => o.key === `velero/backups/${veleroName}/${veleroName}.tar.gz`)).toBe(true);
+    await tab.client.del(apiPath(APPS, 'tenants', ns, 'check'));
+    await until('child namespace gone', async () => !(await tab.client.getOr(apiPath('v1', 'namespaces', undefined, child))), 300_000);
+    expect(await tab.client.getOr(apiPath(VELERO, 'backups', 'cozy-velero', veleroName))).toBeUndefined();
+    expect(s3store.list('tenant-backups').some((o) => o.key.includes(`/backups/${veleroName}/`))).toBe(false);
+    // The tenant-root VM backup is not touched.
+    expect((await tab.client.get(apiPath(GROUP, 'backups', ns, 'billing-backup'))).status.phase).toBe('Ready');
+  }, 900_000);
+
+  // internal/backupcontroller/redisstrategy_controller.go of v1.8.0 (reconcileRedis, createRedisBackupArtifact):
+  // the job runs as batch/v1 Job <job>-backup, the Backup carries the object key <ns>/<app>/<job>.rdb
+  // under redis.strategy.backups.cozystack.io/object, and the BackupJob ends Succeeded with
+  // Ready=True BackupCompleted "redis backup Job completed". No golden: C2-DESIGN lists the live
+  // run of a Redis backup as a missing recording.
+  it('C2: backs up a Redis with a Redis strategy through a one-shot Job', async () => {
+    const STRATEGY = 'strategy.backups.cozystack.io/v1alpha1';
+    await until('Redis strategy CRD', async () => !!(await tab.client.getOr(apiPath('apiextensions.k8s.io/v1', 'customresourcedefinitions', undefined, 'redis.strategy.backups.cozystack.io'))));
+    await until('Redis strategies served', async () => !!(await tab.client.getOr(apiPath(STRATEGY, 'redis'))));
+    expect((await tab.client.get(apiPath(GROUP, 'backupclasses', undefined, 'cozy-default'))).spec.strategies).toContainEqual({ application: { apiGroup: 'apps.cozystack.io', kind: 'Redis' }, strategyRef: { apiGroup: 'strategy.backups.cozystack.io', kind: 'Redis', name: 'cozy-default-redis' } });
+    await tab.client.create(apiPath(STRATEGY, 'redis'), { apiVersion: STRATEGY, kind: 'Redis', metadata: { name: 'tenant-redis' }, spec: { template: { spec: { restartPolicy: 'Never', containers: [{ name: 'redis-backup', image: 'ghcr.io/cozystack/cozystack/redis-backup:v1.8.0', command: ['/bin/sh', '-c'], args: ['redis-cli -h rfrm-{{ .Release.Name }} --rdb /tmp/dump.rdb # {{ .Backup.ObjectKey }}'] }] } } } });
+    await tab.client.create(apiPath(GROUP, 'backupclasses'), { apiVersion: GROUP, kind: 'BackupClass', metadata: { name: 'tenant-redis' }, spec: { strategies: [{ application: { apiGroup: 'apps.cozystack.io', kind: 'Redis' }, strategyRef: { apiGroup: 'strategy.backups.cozystack.io', kind: 'Redis', name: 'tenant-redis' } }] } });
+    await tab.client.create(apiPath(APPS, 'redises', ns), { apiVersion: APPS, kind: 'Redis', metadata: { name: 'cache', namespace: ns }, spec: { replicas: 2, size: '1Gi' } });
+    await until('Redis cache ready', async () => (await tab.client.getOr(apiPath(APPS, 'redises', ns, 'cache')))?.status?.conditions?.some((c: { type: string; status: string }) => c.type === 'Ready' && c.status === 'True'), 300_000);
+    await tab.client.create(apiPath(GROUP, 'backupjobs', ns), { apiVersion: GROUP, kind: 'BackupJob', metadata: { name: 'cache-1', namespace: ns }, spec: { applicationRef: { apiGroup: 'apps.cozystack.io', kind: 'Redis', name: 'cache' }, backupClassName: 'tenant-redis' } });
+    const batch = await until('the backup Job', async () => tab.client.getOr(apiPath('batch/v1', 'jobs', ns, 'cache-1-backup')));
+    expect(batch.metadata.labels).toMatchObject({ 'backups.cozystack.io/owned-by.BackupJobName': 'cache-1', 'redis.strategy.backups.cozystack.io/mode': 'backup' });
+    expect(batch.spec.template.spec.containers[0].args[0]).toBe(`redis-cli -h rfrm-cache --rdb /tmp/dump.rdb # ${ns}/cache/cache-1.rdb`);
+    const job = await until('Redis BackupJob Succeeded', async () => { const j = await tab.client.get(apiPath(GROUP, 'backupjobs', ns, 'cache-1')); return j.status?.phase === 'Succeeded' && j; }, 120_000);
+    expect(job.status.conditions).toContainEqual(expect.objectContaining({ type: 'Ready', status: 'True', reason: 'BackupCompleted', message: 'redis backup Job completed' }));
+    expect(job.status.backupRef).toEqual({ name: 'cache-1' });
+    const backup = await tab.client.get(apiPath(GROUP, 'backups', ns, 'cache-1'));
+    expect(backup.spec.driverMetadata).toEqual({ 'redis.strategy.backups.cozystack.io/object': `${ns}/cache/cache-1.rdb` });
+    expect(backup.status.phase).toBe('Ready');
+    expect(backup.status.artifact.uri).toMatch(new RegExp(`^s3://[^/]+/${ns}/cache/cache-1\\.rdb$`));
   }, 600_000);
 
   it('disabling backup removes chart archive configuration and stops new WAL objects', async () => {

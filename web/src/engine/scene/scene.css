@@ -174,3 +174,33 @@
 }
 /* An imagined world: the dashed border of en-b1.x.worlds. */
 .sc-svg .sc-dream rect { stroke-dasharray: 8 5; }
+
+/* The coordinate scene `plane` (plane.ts): the drafting hand of design/08 §6, line 1.5 px;
+   colour codes the family of a mathematical object (data, model, error). */
+.sc-svg .pl-bg { fill: var(--surface); stroke: var(--line-2); stroke-width: 1; }
+.sc-svg .pl-grid { fill: none; stroke: var(--line); stroke-width: 0.75; }
+.sc-svg .pl-grid-m { fill: none; stroke: var(--c-cp); stroke-width: 1; opacity: 0.6; }
+.sc-svg .pl-axis.pl-stroke { stroke: var(--muted); stroke-width: 1.25; fill: none; }
+.sc-svg .pl-axis.pl-head { fill: var(--muted); stroke: none; }
+.sc-svg .pl-num { fill: var(--muted); }
+.sc-svg .pl-stroke { fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.sc-svg .pl-curve { stroke-width: 2; }
+.sc-svg .pl-dash { stroke-dasharray: 6 4; }
+.sc-svg .pl-level { stroke-width: 1.25; }
+.sc-svg .pl-field.pl-stroke { stroke-width: 1.1; }
+.sc-svg .pl-label { font-weight: 650; }
+.sc-svg .pl-fam-model { stroke: var(--c-cp); fill: var(--c-cp); }
+.sc-svg .pl-fam-data { stroke: var(--c-node); fill: var(--c-node); }
+.sc-svg .pl-fam-error { stroke: var(--c-err); fill: var(--c-err); }
+.sc-svg .pl-fam-accent { stroke: var(--c-obj); fill: var(--c-obj); }
+.sc-svg .pl-fam-muted { stroke: var(--muted); fill: var(--muted); }
+.sc-svg .pl-stroke:is(.pl-fam-model, .pl-fam-data, .pl-fam-error, .pl-fam-accent, .pl-fam-muted) { fill: none; }
+.sc-svg text.pl-label { stroke: none; paint-order: stroke; }
+.sc-svg .pl-area { fill-opacity: 0.14; stroke-width: 1.25; }
+.sc-svg .pl-bar { fill-opacity: 0.22; stroke-width: 1.25; }
+.sc-svg .pl-cloud { stroke: none; fill-opacity: 0.7; }
+.sc-svg .pl-dot { stroke: none; }
+.sc-svg .pl-face { fill: color-mix(in oklch, var(--c-cp) var(--lv, 50%), var(--surface)); stroke: var(--line-2); stroke-width: 0.4; }
+.sc-svg .pl-hit { fill: transparent; stroke: none; }
+.sc-svg .pl-handle { fill: var(--surface); stroke-width: 3; }
+.sc-svg .sc-obj[data-card]:focus-visible .pl-hit { stroke: var(--focus); stroke-width: 3; }

@@ -14,7 +14,7 @@
 import { bi, t } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, CozyStepFacts, LabSetup } from '../../../../engine/cozystack-kw/lab-types';
 import { NS, POSTGRES_ORDERS, TENANT_ACADEMY, TENANT_TEAMA, answered, app, choice, ensureAbsent, ensureOrders, ensureSpec, getJson, isTrue, release, untilReady, type ChoiceOption } from './common';
-import { kubectlCalls, readsEvents, readsQuota } from './cmd';
+import { kubectlCalls, readsEvents, readsQuota } from '../../labs/cmd';
 import { VM_INSTANCE_DEMO } from '../../c0/labs/common';
 import { academyQuota, milli } from './own-tenant';
 
@@ -251,7 +251,7 @@ export const upgradeQuota: CozyLab = {
           id: 'upgraded',
           text: bi('База orders обновлена до t1.small и снова в состоянии Ready', 'The `orders` database is upgraded to t1.small and Ready'),
           hint: bi('Посчитайте: выросшие экземпляры займут ещё один процессор, и заданию после обновления нужен ещё один. Повторять обновление руками не нужно, потому что контроллер сам пробует снова.', 'Count: the grown instances take one more CPU, and the job after the upgrade needs one more. There is no need to retry the upgrade by hand: the controller tries again on its own.'),
-          answer: bi('Выберите в списке «Работать как» администратора платформы и наберите `kubectl patch tenants.apps.cozystack.io -n tenant-root academy --type=merge -p \'{"spec":{"resourceQuotas":{"cpu":"10","memory":"16Gi","storage":"60Gi"}}}\'`.', 'Pick the platform administrator in the “Act as” list and type `kubectl patch tenants.apps.cozystack.io -n tenant-root academy --type=merge -p \'{"spec":{"resourceQuotas":{"cpu":"10","memory":"16Gi","storage":"60Gi"}}}\'`.'),
+          answer: bi('Выберите в списке «Работать как» администратора кластера и наберите `kubectl patch tenants.apps.cozystack.io -n tenant-root academy --type=merge -p \'{"spec":{"resourceQuotas":{"cpu":"10","memory":"16Gi","storage":"60Gi"}}}\'`.', 'Pick the cluster administrator in the “Act as” list and type `kubectl patch tenants.apps.cozystack.io -n tenant-root academy --type=merge -p \'{"spec":{"resourceQuotas":{"cpu":"10","memory":"16Gi","storage":"60Gi"}}}\'`.'),
           check: (f) => {
             const a = orders(f.c);
             const hr = release(f.c, 'postgres-orders');
