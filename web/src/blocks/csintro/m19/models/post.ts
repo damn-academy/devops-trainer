@@ -100,7 +100,7 @@ export const postScene: Scene<PostState> = {
   title: bi('Почта пакетов', 'The packet post'),
   summary: bi('Метеостанция отправляет сводку погоды серверу. Сводка идёт не целиком, а пакетами с адресами и номерами, и каждый пакет добирается сам. Посмотрите, в каком порядке пакеты приходят и как сервер собирает из них сводку.', 'A weather station sends a weather report to a server. The report does not go whole but in packets with addresses and numbers, and each packet makes its own way. See in which order the packets arrive and how the server puts the report together from them.'),
   legend: [
-    { cls: 'sw-env', text: bi('пакет: на конверте адреса и номер', 'a packet: addresses and a number on the envelope') },
+    { cls: 'sw-ok', text: bi('пакет с номером или кусок сводки, который дошёл до сервера', 'a numbered packet or a piece of the report that reached the server') },
     { cls: 'sw-err', text: bi('потерянный пакет', 'a lost packet') },
   ],
   knobs: [
@@ -127,7 +127,7 @@ export const postScene: Scene<PostState> = {
     net: { title: bi('Узлы сети', 'The network nodes'), what: bi('Промежуточные компьютеры. Каждый смотрит на адрес получателя и передаёт пакет туда, откуда до этого адреса ближе. Содержимое пакета узлу не нужно.', 'Intermediate computers. Each looks at the receiver’s address and passes the packet on towards it. The node does not need the packet’s contents.'), who: bi('Как узел выбирает, куда передать пакет, объясняет следующий урок.', 'How a node chooses where to pass a packet is explained in the next lesson.'), whoLabel: bi('Что дальше', 'What next') },
     server: { title: bi('Сервер', 'The server'), what: bi('Получатель с адресом 203.0.113.10. Он раскладывает пакеты по номерам и собирает из них сводку.', 'The receiver with the address 203.0.113.10. It lays the packets out by number and puts the report together.'), who: bi('Сервер погоды из терминала урока.', 'The weather server of the lesson’s terminal.'), whoLabel: bi('Где встретится', 'Where you meet it') },
   },
-  size: (narrow) => (narrow ? { w: 380, h: 420 } : { w: 860, h: 330 }),
+  size: (narrow) => (narrow ? { w: 380, h: 400 } : { w: 860, h: 380 }),
   run: (p, broken) => postFrames(p, broken),
   draw(g, f, v) {
     const s = f.state;
@@ -157,7 +157,7 @@ export const postScene: Scene<PostState> = {
       g.append(rect(x, y, pw, ph, pk.at === 'lost' ? 'box-err' : 'box-ok', 3), text(x + pw / 2, y + 15, `#${pk.n}`, 'dx-small dx-mono', 0, 'middle'));
     }
     // what the server has, laid out by number
-    const by = 262;
+    const by = 300;
     g.append(text(14, by - 10, t(bi('У сервера, по номерам:', 'At the server, by number:')), 'dx-small dx-muted'));
     const cw = (W - 28) / s.pkts.length;
     s.pkts.forEach((pk, i) => {

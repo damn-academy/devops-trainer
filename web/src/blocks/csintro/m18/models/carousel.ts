@@ -113,8 +113,8 @@ export const carouselScene: Scene<CarouselState> = {
   title: bi('Карусель процессора', 'The processor carousel'),
   summary: bi('Один процессор и несколько программ: музыка, загрузка, фоновые задачи и редактор, в котором вы печатаете. Планировщик даёт процессор по кругу, каждой программе на квант времени. Посмотрите, сколько редактор ждёт после нажатия клавиши и как это зависит от длины кванта и числа программ.', 'One processor and several programs: music, a download, background jobs and the editor you type in. The scheduler gives the processor round in turn, to each program for a quantum of time. See how long the editor waits after a key press and how this depends on the length of the quantum and the number of programs.'),
   legend: [
-    { cls: 'sw-run', text: bi('у программы сейчас процессор', 'the program has the processor now') },
-    { cls: 'sw-idle', text: bi('программа ждёт диск и в очереди не стоит', 'the program waits for the disk and is not in the queue') },
+    { cls: 'sw-warn', text: bi('отрезок времени, который идёт сейчас', 'the stretch of time going on now') },
+    { cls: 'sw-ok', text: bi('редактор: в очереди или получил процессор', 'the editor: in the queue or with the processor') },
   ],
   knobs: [
     { id: 'quantum', label: bi('Длина кванта', 'Length of the quantum'), kind: 'choice', default: '50', options: ['10', '50', '200'].map((x) => ({ id: x, label: bi(`${x} мс`, `${x} ms`) })) },

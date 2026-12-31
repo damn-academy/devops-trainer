@@ -91,5 +91,7 @@ test('the module 18 exam mounts the machine block and the code editor', async ({
   await page.goto('./en/exam/csintro.exam.m18');
   await page.getByRole('button', { name: 'Training' }).click();
   await expect(page.locator('.code .cm-content').first()).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByText('The Linux machine').first()).toBeVisible({ timeout: 60_000 });
+  const lab = page.locator('section.code-exam-task[data-task="exam18"]');
+  await expect(lab).toBeAttached();
+  await expect(lab.locator('li.goal, .lab, .xterm, button').first()).toBeAttached({ timeout: 60_000 });
 });

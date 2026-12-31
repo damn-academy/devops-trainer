@@ -124,9 +124,10 @@ export const routesScene: Scene<RoutesState> = {
       const cls = here ? (s.result === 'unreachable' || s.result === 'lost' ? 'box-err' : s.result === 'ok' ? 'box-ok' : 'box-warn') : 'box';
       const grp = el(n, routesScene, '', rect(x, y, bw, bh, cls, 6), text(x + 10, y + 22, n, 'dx-big'), text(x + 10, y + 42, ADDR[n], 'dx-small dx-mono', 40));
       s.rows[n].forEach((r, j) => {
-        const ry = y + 58 + j * 24;
+        const ry = y + 56 + j * (v.narrow ? 24 : 38);
         const lit = here && j === s.row;
-        grp.append(rect(x + 6, ry, bw - 12, 22, lit ? 'box-warn' : 'box', 3), text(x + 12, ry + 15, `${r.dst} → ${r.via}`, 'dx-small dx-mono', 40));
+        if (v.narrow) grp.append(rect(x + 6, ry, bw - 12, 22, lit ? 'box-warn' : 'box', 3), text(x + 12, ry + 15, `${r.dst} → ${r.via}`, 'dx-small dx-mono', 46));
+        else grp.append(rect(x + 6, ry, bw - 12, 34, lit ? 'box-warn' : 'box', 3), text(x + 12, ry + 14, r.dst, 'dx-small dx-mono', 30), text(x + 12, ry + 28, `→ ${r.via}`, 'dx-small dx-mono', 30));
       });
       if (here && s.row < 0 && s.result !== 'ok') grp.append(text(x + 10, y + bh - 12, t(bi('подходящей строки нет', 'no row fits')), 'dx-small'));
       g.append(grp);

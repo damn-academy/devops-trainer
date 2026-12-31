@@ -131,12 +131,12 @@ export const layersScene: Scene<LayersState> = {
     kernel: { title: BAND_TITLE.kernel, what: bi('Главная часть операционной системы. Ядро одно управляет устройствами, памятью и тем, какая программа сейчас работает, и проверяет, что каждой программе можно.', 'The main part of the operating system. The kernel alone manages devices, memory and which program runs now, and checks what each program may do.'), who: bi('Ядро Linux в лаборатории урока.', 'The Linux kernel in the lab of the lesson.'), whoLabel: bi('Кто здесь', 'Who is here') },
     device: { title: BAND_TITLE.device, what: bi('Железо: диск, экран, сетевая карта. Каждое устройство понимает свои команды, и знает их драйвер внутри ядра.', 'Hardware: a disk, a screen, a network card. Each device understands its own commands, and the driver inside the kernel knows them.'), who: bi('Диск или терминал, в зависимости от просьбы.', 'A disk or a terminal, depending on the request.'), whoLabel: bi('Кто здесь', 'Who is here') },
   },
-  size: (narrow) => (narrow ? { w: 380, h: 470 } : { w: 860, h: 380 }),
+  size: (narrow) => (narrow ? { w: 380, h: 540 } : { w: 860, h: 380 }),
   run: (p, broken) => layersFrames(p, broken),
   draw(g, f, v) {
     const s = f.state;
     const bw = v.narrow ? 352 : 560;
-    const bh = v.narrow ? 92 : 76;
+    const bh = v.narrow ? 110 : 76;
     const gap = v.narrow ? 18 : 16;
     const x0 = 14, y0 = 14;
     const what = String(v.p.what ?? 'read');
@@ -148,8 +148,8 @@ export const layersScene: Scene<LayersState> = {
       g.append(el(b, layersScene, '', rect(x0, y, bw, bh, cls, 6), text(x0 + 12, y + 22, title, 'dx-big'), say ? text(x0 + 12, y + 46, t(say), 'dx-small', v.narrow ? 46 : 70) : null));
     });
     const i = BANDS.indexOf(s.at);
-    const ex = v.narrow ? x0 + bw - 150 : x0 + bw + 24;
-    const ey = y0 + i * (bh + gap) + (v.narrow ? 30 : 8);
+    const ex = v.narrow ? x0 + bw - 80 : x0 + bw + 24 + 68;
+    const ey = y0 + i * (bh + gap) + (v.narrow ? 84 : 8);
     g.append(mover(undefined, [ex, ey], v, envelope(s.note, s.error ? 'sw-err' : '', 136)));
     if (!v.narrow) g.append(text(x0 + bw + 24, y0 + 4 * (bh + gap) - 4, t(fmt(s.dir === 'down' ? bi('запрос идёт вниз, пройдено слоёв: {n}', 'the request goes down, layers passed: {n}') : bi('ответ поднимается, пройдено слоёв: {n}', 'the answer rises, layers passed: {n}'), { n: s.passed })), 'dx-small dx-muted'));
   },
