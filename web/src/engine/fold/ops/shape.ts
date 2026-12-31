@@ -23,8 +23,9 @@
 //   stand(on: [p, q, r])  ... so the three paper points end on the ground (edges, fins);
 //   stand(up: {from, to}) ... so the paper segment ends vertical, the lowest point on the ground
 //   stand(..., sheet)     ... only that sheet of a multi-sheet model turns and stands
-//   place(sheet, move)    the sheet moves without turning so its paper point `from` lands on another
-//                         sheet's paper point `to` (plus `offset`): a drawer in its sleeve
+//   place(sheet, move)    the sheet turns about the vertical (`turn`) and moves so its paper point
+//                         `from` lands on another sheet's paper point `to` (plus `offset`): a drawer
+//                         in its sleeve, a divider in its box
 //   cone(region, turns, height)  a strip end lying flat is wound into a cone that stands on the
 //                         sheet where the strip leaves the rest of the model (the tips of the
 //                         Fröbel star); the strip winds `turns` times and rises by `height`
@@ -695,13 +696,20 @@ function poseAt(s: FlatState, paper: Vec2[], tris: Uint32Array, faceOf: Uint32Ar
   throw new Error(`shaping place: ${what} is not on the paper`);
 }
 
-/** Moves one sheet of the pose without turning it, so its paper point `from` lands on `to` plus `offset`. */
+/** Turns one sheet of the pose about the vertical through its paper point `from` and moves it so `from` lands on `to` plus `offset`. */
 function placeSheet(s: FlatState, paper: Vec2[], tris: Uint32Array, faceOf: Uint32Array, pos: Float32Array, sh: Shaping): void {
   if (sh.sheet === undefined || !sh.move) throw new Error('shaping place needs a `sheet` and a `move` from one paper point to another');
   const mine = sheetMask(s, paper, sh.sheet);
   const from = poseAt(s, paper, tris, faceOf, pos, sh.move.from, '`move.from`');
   const to = poseAt(s, paper, tris, faceOf, pos, sh.move.to, '`move.to`');
   const off = sh.move.offset ?? [0, 0, 0];
-  const d = [0, 1, 2].map((k) => to[k] + off[k] - from[k]);
-  for (let i = 0; i < pos.length / 3; i++) if (mine(i)) for (let k = 0; k < 3; k++) pos[3 * i + k] += d[k];
+  const t = ((sh.move.turn ?? 0) * Math.PI) / 180;
+  const [co, sn] = [Math.cos(t), Math.sin(t)];
+  for (let i = 0; i < pos.length / 3; i++) {
+    if (!mine(i)) continue;
+    const x = pos[3 * i] - from[0], y = pos[3 * i + 1] - from[1];
+    pos[3 * i] = to[0] + off[0] + x * co - y * sn;
+    pos[3 * i + 1] = to[1] + off[1] + x * sn + y * co;
+    pos[3 * i + 2] += to[2] + off[2] - from[2];
+  }
 }

@@ -238,11 +238,12 @@ export interface Shaping {
    */
   sheet?: number;
   /**
-   * kind 'place': after the solve and every `stand`, the sheet moves without turning so that its
-   * paper point `from` lands on `to`, a paper point of another sheet, shifted by `offset`
+   * kind 'place': after the solve and every `stand`, the sheet turns by `turn` degrees about the
+   * vertical line through its paper point `from` (counter-clockwise seen from above, default 0)
+   * and moves so that `from` lands on `to`, a paper point of another sheet, shifted by `offset`
    * (x, y, z in sheet units, z up). A drawer goes into its sleeve, a divider into its box.
    */
-  move?: { from: PointRef; to: PointRef; offset?: [number, number, number] };
+  move?: { from: PointRef; to: PointRef; offset?: [number, number, number]; turn?: number };
   /** cone: how many times the strip winds round the cone, and the cone's height (sheet units). */
   turns?: number;
   height?: number;
