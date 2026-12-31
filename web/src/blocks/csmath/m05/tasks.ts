@@ -14,7 +14,7 @@ const EGCD_REF = 'def egcd(a, b):\n    r0, x0, y0 = a, 1, 0\n    r1, x1, y1 = b,
 const PAIR_GEN = 'def gen(rng, i):\n    if i % 5 == 0:\n        g = rng.randint(1, 50)\n        return [g * rng.randint(1, 2000), g * rng.randint(1, 2000)]\n    return [rng.randint(1, 10 ** 6), rng.randint(1, 10 ** 6)]\n';
 
 /** (g, x, y) is right when g is the gcd and a·x + b·y = g. */
-const EGCD_CHECK = "def check(args, got, expect):\n    a, b = args\n    if not isinstance(got, (tuple, list)) or len(got) != 3:\n        return 'egcd must return three numbers (g, x, y), got ' + repr(got)\n    g, x, y = got\n    if g != expect[0]:\n        return 'g should be gcd(' + str(a) + ', ' + str(b) + ') = ' + str(expect[0]) + ', got ' + repr(g)\n    return a * x + b * y == g or str(a) + '*' + str(x) + ' + ' + str(b) + '*' + str(y) + ' = ' + str(a * x + b * y) + ', not ' + str(g)\n";
+const EGCD_CHECK = "def check(args, got, expect):\n    a, b = args\n    if not isinstance(got, (tuple, list)) or len(got) != 3:\n        return 'egcd должна вернуть три числа (g, x, y), а вернула ' + repr(got) + ' / egcd must return three numbers (g, x, y), got ' + repr(got)\n    g, x, y = got\n    if g != expect[0]:\n        return 'g должно быть равно НОД(' + str(a) + ', ' + str(b) + ') = ' + str(expect[0]) + ', а получилось ' + repr(g) + ' / g should be gcd(' + str(a) + ', ' + str(b) + ') = ' + str(expect[0]) + ', got ' + repr(g)\n    s = str(a) + '*' + str(x) + ' + ' + str(b) + '*' + str(y) + ' = ' + str(a * x + b * y)\n    return a * x + b * y == g or s + ', а не ' + str(g) + ' / ' + s + ', not ' + str(g)\n";
 
 const LAB_TESTS: TestSpec[] = [
   {

@@ -131,7 +131,7 @@ export const FIND_EVE: FindErrorProblem = {
   reasons: [
     { id: 'sum', correct: true, text: bi('gᵃ·gᵇ = gᵃ⁺ᵇ, а не gᵃᵇ: при умножении степеней показатели складываются.', 'gᵃ·gᵇ = gᵃ⁺ᵇ, not gᵃᵇ: multiplying powers adds the exponents.') },
     { id: 'see', text: bi('Ева не видит A и B.', 'Eve does not see A and B.'), why: bi('видит: их передают по открытому каналу.', 'she does: they travel over an open channel.') },
-    { id: 'mul', text: bi('Сравнения нельзя перемножать.', 'Congruences cannot be multiplied.'), why: bi('можно: это свойство доказано в уроке 6.1.', 'they can: this property was proved in lesson 6.1.') },
+    { id: 'mul', text: bi('Сравнения нельзя перемножать.', 'Congruences cannot be multiplied.'), why: bi('можно: это свойство доказано в уроке «Сравнения и арифметика остатков».', 'they can: this property was proved in the lesson “Congruences and the arithmetic of remainders”.') },
   ],
   keys: { ru: [['показател', 'склад'], ['сумм', 'показател'], ['a', 'b', 'сумм']], en: [['exponent', 'add'], ['sum', 'exponent']] },
   explain: bi('Шаг 3 путает gᵃ·gᵇ = gᵃ⁺ᵇ с gᵃᵇ. Чтобы получить gᵃᵇ, Еве нужно знать a или b, то есть решить задачу дискретного логарифма. На модели красок то же видно цветом: в смеси двух смесей лишняя жёлтая краска.', 'Step 3 confuses gᵃ·gᵇ = gᵃ⁺ᵇ with gᵃᵇ. To get gᵃᵇ, Eve has to know a or b, that is, solve the discrete logarithm problem. On the paint model the same shows as colour: a mixture of the two mixtures has extra yellow.'),

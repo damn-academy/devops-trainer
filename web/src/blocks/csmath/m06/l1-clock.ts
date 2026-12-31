@@ -30,8 +30,8 @@ export const CLOCK: Lesson = {
   sections: [
     text(
       'hook',
-      'Рабочая задача модуля пришла из эксплуатации. Сервис раскладывает записи по таблице из 1000 корзин: номер корзины — остаток от деления ключа записи на 1000. Ключи выдаёт другой сервис, и все они оказались кратны 8. Через неделю выяснилось, что поиск работает медленно: записи скопились лишь в части корзин. В части, которую часто называют хеш-таблицей, такое скопление и есть главная беда. Сколько корзин на самом деле занято, почему так вышло и какой размер таблицы спасёт положение? Ответ даст арифметика остатков, которой посвящён этот модуль, а сама задача вернётся в уроке 6.6.\n\nНачнём с часов. Если сейчас 9 часов, то через 5 часов будет 2 часа, а не 14: на циферблате 12 делений, и после 11 снова идёт 0. Модель ниже — такой циферблат с любым числом делений.',
-      'The working problem of the module comes from operations. A service sorts records into a table of 1000 buckets: the bucket number is the remainder of the record’s key divided by 1000. Another service issues the keys, and all of them turned out to be multiples of 8. A week later it became clear that lookups were slow: the records had piled up in only some of the buckets. In the kind of table often called a hash table, such piling up is the main trouble. How many buckets are really taken, why did this happen and what table size will fix it? The arithmetic of remainders, which this module is about, gives the answer, and the problem itself returns in lesson 6.6.\n\nLet us start with clocks. If it is 9 o’clock now, then in 5 hours it will be 2 o’clock, not 14: the dial has 12 marks, and after 11 comes 0 again. The model below is such a dial with any number of marks.',
+      'Начнём с часов. Если сейчас 9 часов, то через 5 часов будет 2 часа, а не 14: на циферблате 12 делений, и после 11 снова идёт 0. Модель ниже — такой циферблат с любым числом делений.',
+      'Let us start with clocks. If it is 9 o’clock now, then in 5 hours it will be 2 o’clock, not 14: the dial has 12 marks, and after 11 comes 0 again. The model below is such a dial with any number of marks.',
       'hook',
     ),
     model(
@@ -41,6 +41,11 @@ export const CLOCK: Lesson = {
         'Модель сама прибавляет к 9 пять делений на циферблате из 12 делений: стрелка проходит полный оборот и останавливается на 2. Потом нажмите отмеченную кнопку «Умножить 5 на 7 на циферблате из 12 делений» и посмотрите, где остановится стрелка. Вторая кнопка, «Прибавить к a полный оборот», превратит 5 в 17, и модель спросит, где стрелка остановится теперь.',
         'The model adds five marks to 9 on a dial of 12 marks: the hand makes a full turn and stops at 2. Then press the marked Multiply 5 by 7 on a dial of 12 marks button and see where the hand stops. The second button, Add one full turn to a, turns 5 into 17, and the model asks where the hand will stop now.',
       ),
+    ),
+    text(
+      'problem',
+      'Рабочая задача модуля пришла из эксплуатации. Сервис раскладывает записи по таблице из 1000 корзин: номер корзины — остаток от деления ключа записи на 1000. Ключи выдаёт другой сервис, и все они оказались кратны 8. Через неделю выяснилось, что поиск работает медленно: записи скопились лишь в части корзин. В части, которую часто называют хеш-таблицей, такое скопление и есть главная беда. Сколько корзин на самом деле занято, почему так вышло и какой размер таблицы спасёт положение? Ответ даст арифметика остатков, которой посвящён этот модуль, а сама задача вернётся в уроке «Хеширование по модулю».',
+      'The working problem of the module comes from operations. A service sorts records into a table of 1000 buckets: the bucket number is the remainder of the record’s key divided by 1000. Another service issues the keys, and all of them turned out to be multiples of 8. A week later it became clear that lookups were slow: the records had piled up in only some of the buckets. In the kind of table often called a hash table, such piling up is the main trouble. How many buckets are really taken, why did this happen and what table size will fix it? The arithmetic of remainders, which this module is about, gives the answer, and the problem itself returns in the lesson “Modular hashing”.',
     ),
     text(
       'what',
@@ -96,10 +101,10 @@ export const CLOCK: Lesson = {
         bi('Почему 3¹⁰⁰⁰ mod 7 можно считать, не вычисляя число 3¹⁰⁰⁰ целиком?', 'Why can 3¹⁰⁰⁰ mod 7 be computed without computing the whole number 3¹⁰⁰⁰?'),
         options(
           [bi('Остаток можно брать после каждого умножения', 'The remainder can be taken after every multiplication'), bi('Сравнения можно перемножать, поэтому после каждого умножения число заменяют его остатком, и оно не превышает 6.', 'Congruences can be multiplied, so after every multiplication the number is replaced by its remainder and never exceeds 6.')],
-          [bi('Показатель можно заменить его остатком при делении на 7', 'The exponent can be replaced by its remainder on division by 7'), bi('Нет: 3¹ ≡ 3, а 3⁸ ≡ 2 (mod 7). Какой остаток можно брать у показателя, покажет урок 6.3.', 'No: 3¹ ≡ 3, while 3⁸ ≡ 2 (mod 7). Lesson 6.3 shows what remainder of the exponent may be taken.')],
+          [bi('Показатель можно заменить его остатком при делении на 7', 'The exponent can be replaced by its remainder on division by 7'), bi('Нет: 3¹ ≡ 3, а 3⁸ ≡ 2 (mod 7). Какой остаток можно брать у показателя, покажет один из следующих уроков.', 'No: 3¹ ≡ 3, while 3⁸ ≡ 2 (mod 7). One of the next lessons shows what remainder of the exponent may be taken.')],
           [bi('Python хранит только последние цифры', 'Python keeps only the last digits'), bi('Python хранит целые числа полностью; экономия даёт математика, а не язык.', 'Python keeps integers in full; the saving comes from mathematics, not the language.')],
         ),
-        { concepts: ['csmath.modular-arithmetic'], explain: bi('Даже так нужна тысяча умножений. В уроке 6.4 вы сократите их до полутора десятков.', 'Even this takes a thousand multiplications. In lesson 6.4 you will cut them down to about fifteen.') },
+        { concepts: ['csmath.modular-arithmetic'], explain: bi('Даже так нужна тысяча умножений. В одном из следующих уроков вы сократите их до полутора десятков.', 'Even this takes a thousand multiplications. In one of the next lessons you will cut them down to about fifteen.') },
       ),
     ]),
   ],
