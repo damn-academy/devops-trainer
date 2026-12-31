@@ -45,6 +45,7 @@ export class Stage {
   private opts: StageOptions;
   xray = false;
   private noOrbit = false;
+  private noZoom = false;
   private framed = false;
   private off: (() => void)[] = [];
   /** The last view-projection matrix and canvas size in CSS pixels, for project(). */
@@ -160,6 +161,13 @@ export class Stage {
   /** Turn orbiting by drag on or off (the guided task keeps the camera still while the learner taps). */
   set orbitEnabled(on: boolean) {
     this.noOrbit = !on;
+    // A stage that does not orbit lets a finger scroll the page across it.
+    this.el.classList.toggle('fold-stage-still', !on);
+  }
+
+  /** Turn zoom by the mouse wheel and pinch on or off (off on stages inside the reading flow, so the wheel scrolls the page). */
+  set zoomEnabled(on: boolean) {
+    this.noZoom = !on;
   }
 
   /** Set the camera at once, without easing (yaw and pitch in radians). */
@@ -260,6 +268,7 @@ export class Stage {
       if (!prev) return;
       const cur = { x: e.clientX, y: e.clientY };
       pointers.set(e.pointerId, cur);
+      if (this.noOrbit && this.noZoom) return;
       if (pointers.size === 1) {
         if (this.noOrbit) return;
         const k = 4 / Math.max(200, el.clientWidth);
@@ -267,7 +276,7 @@ export class Stage {
       } else if (pointers.size === 2) {
         const [a, b] = [...pointers.values()];
         const d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (pinch > 0) this.zoomBy(d / pinch);
+        if (pinch > 0 && !this.noZoom) this.zoomBy(d / pinch);
         pinch = d;
       }
       e.preventDefault();
@@ -277,6 +286,7 @@ export class Stage {
       pinch = 0;
     };
     const wheel = (e: WheelEvent) => {
+      if (this.noZoom) return;
       e.preventDefault();
       this.zoomBy(Math.exp(-e.deltaY * 0.0015));
     };

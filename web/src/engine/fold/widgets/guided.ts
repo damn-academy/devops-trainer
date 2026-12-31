@@ -44,13 +44,15 @@ const T = {
   tapFrom: (name: Bi): Bi => bi(`Нажмите на ${name.ru}: эту часть листа вы сейчас согнёте.`, `Tap ${name.en}: this is the part of the sheet you are about to fold.`),
   tapTo: (name: Bi): Bi =>
     bi(`Теперь нажмите на ${name.ru}: сюда ляжет первая точка. Можно и перетащить первую точку сюда пальцем или мышью.`, `Now tap ${name.en}: the first point lands here. You can also drag the first point here with a finger or the mouse.`),
-  choose: bi('Линия сгиба показана пунктиром. Куда сгибать бумагу: к себе или от себя?', 'The fold line is shown dashed. Which way does the paper bend: towards you or away from you?'),
-  chooseOne: bi('Линия сгиба показана пунктиром. Сложите по ней и сразу разверните.', 'The fold line is shown dashed. Fold along it and unfold at once.'),
-  valleyBtn: bi('К себе — долина', 'Towards you — valley'),
-  mountainBtn: bi('От себя — гора', 'Away from you — mountain'),
+  choose: bi('Синяя линия показывает, где пройдёт сгиб. Куда положить эту часть листа: поверх листа или назад, под лист?', 'The blue line shows where the fold goes. Where does this part of the sheet go: over the sheet, or back under it?'),
+  chooseOne: bi('Синяя линия показывает, где пройдёт сгиб. Сложите по ней и сразу разверните.', 'The blue line shows where the fold goes. Fold along it and unfold at once.'),
+  valleyBtn: bi('Поверх листа — долина', 'Over the sheet — valley'),
+  mountainBtn: bi('Под лист — гора', 'Under the sheet — mountain'),
   precreaseBtn: bi('Сложить и развернуть', 'Fold and unfold'),
   turnBtn: bi('Перевернуть лист', 'Turn the sheet over'),
   rotateBtn: bi('Повернуть лист', 'Rotate the sheet'),
+  turnSay: bi('Переверните лист слева направо, как страницу книги: то, что лежало сверху, окажется снизу. Нажмите кнопку, и лист на экране перевернётся так же.', 'Turn the sheet over from left to right, like the page of a book: what lay on top ends up underneath. Press the button, and the sheet on the screen turns over the same way.'),
+  rotateSay: bi('Поверните лист на столе, не переворачивая его. Нажмите кнопку, и лист на экране повернётся так же.', 'Rotate the sheet on the table without turning it over. Press the button, and the sheet on the screen rotates the same way.'),
   showBtn: bi('Показать этот шаг', 'Show this step'),
   turnSay: bi('Переверните лист на другую сторону, как страницу книги.', 'Turn the sheet over to the other side, like a page of a book.'),
   rotateSay: bi('Поверните лист на столе, как показано.', 'Rotate the sheet on the table as shown.'),
@@ -75,12 +77,15 @@ const T = {
   ),
   donePre: bi('Получилось: на листе осталась линия сгиба. На схеме такой шаг рисуют стрелкой с двумя наконечниками.', 'Done: the sheet keeps a crease. A diagram draws such a step as an arrow with two heads.'),
   doneOther: bi('Шаг сделан. Так он выглядит на схеме.', 'Step done. This is how a diagram draws it.'),
+  repeatMove: bi('Сделайте то же со своим листом.', 'Do the same with your own sheet.'),
+  finishedModel: (name: Bi): Bi => bi(`Готово: модель «${name.ru}» сложена. Сравните её со своей.`, `Done: the ${name.en.toLowerCase()} is folded. Compare it with yours.`),
   repeatPaper: bi('Повторите то же на своём листе и проглаживайте сгиб ногтем.', 'Do the same on your own sheet and crease the fold with a fingernail.'),
   next: bi('Следующий шаг ›', 'Next step ›'),
   again: bi('Начать сначала', 'Start again'),
   finished: bi('Готово: вы сложили всё, что требовало задание.', 'Finished: you have folded everything the task asked for.'),
   free: bi('Сложить самостоятельно, без подсказок', 'Fold on my own, without guidance'),
-  diagram: bi('Этот шаг на схеме', 'This step on the diagram'),
+  diagram: bi('Так этот шаг рисуют на схеме: лист перед движением и стрелка, которая показывает движение.', 'This is how a diagram draws the step: the sheet before the movement and an arrow that shows the movement.'),
+  diagramLater: bi('Когда вы сложите этот шаг, здесь появится его рисунок на схеме.', 'Once you fold this step, its drawing in the diagram appears here.'),
   stage: bi('Объёмный лист бумаги на столе. Мигающие точки можно нажимать.', 'A 3D sheet of paper on the table. The blinking points can be tapped.'),
 };
 
@@ -126,15 +131,21 @@ export function pointName(s: TimelineStep['before'], q: Vec2): Bi {
     };
     return bi(RU[hx + vy], EN[hx + vy]);
   }
-  const RU: Record<string, string> = {
-    lb: 'мигающую точку слева внизу', rb: 'мигающую точку справа внизу', lt: 'мигающую точку слева вверху', rt: 'мигающую точку справа вверху',
-    cb: 'мигающую точку внизу', ct: 'мигающую точку вверху', lm: 'мигающую точку слева', rm: 'мигающую точку справа', cm: 'мигающую точку в середине',
-  };
-  const EN: Record<string, string> = {
-    lb: 'the blinking point at the bottom left', rb: 'the blinking point at the bottom right', lt: 'the blinking point at the top left', rt: 'the blinking point at the top right',
-    cb: 'the blinking point at the bottom', ct: 'the blinking point at the top', lm: 'the blinking point on the left', rm: 'the blinking point on the right', cm: 'the blinking point in the middle',
-  };
-  return bi(RU[hx + vy], EN[hx + vy]);
+  return onOutline(s, q) ? bi('мигающую точку на краю листа', 'the blinking point on the edge of the paper') : bi('мигающую точку', 'the blinking point');
+}
+
+/** Whether q lies on the folded outline (an edge of the convex hull). */
+function onOutline(s: TimelineStep['before'], q: Vec2): boolean {
+  const pts = s.Vf.filter((p, i, a) => a.findIndex((r) => Math.hypot(r[0] - p[0], r[1] - p[1]) < 1e-7) === i);
+  const hull = convexHull(pts);
+  return hull.some((a, i) => {
+    const b = hull[(i + 1) % hull.length];
+    const ab: Vec2 = [b[0] - a[0], b[1] - a[1]];
+    const l = Math.hypot(ab[0], ab[1]) || 1;
+    const cross = Math.abs(ab[0] * (q[1] - a[1]) - ab[1] * (q[0] - a[0])) / l;
+    const t = (ab[0] * (q[0] - a[0]) + ab[1] * (q[1] - a[1])) / (l * l);
+    return cross < 1e-4 && t > -1e-4 && t < 1 + 1e-4;
+  });
 }
 
 /** Whether q is a corner of the folded outline: a vertex of its convex hull with an angle well under 180°. */
@@ -215,6 +226,7 @@ export function buildGuided(root: HTMLElement, g: GuideSpec, ctx: WidgetCtx, o: 
 
   const stage = new Stage({ paint, label: t(T.stage) });
   stage.orbitEnabled = false;
+  stage.zoomEnabled = false;
   const overlay = document.createElementNS(SVGNS, 'svg');
   overlay.setAttribute('class', 'fold-guide-overlay');
   const marks = h('div', { class: 'fold-guide-marks' });
@@ -224,10 +236,12 @@ export function buildGuided(root: HTMLElement, g: GuideSpec, ctx: WidgetCtx, o: 
   const counter = h('span', { class: 'fold-counter' });
   const say = h('p', { class: 'fold-say fold-say-big' });
   const instr = h('p', { class: 'fold-guide-instr', 'aria-live': 'polite' });
+  const bar = h('div', { class: 'fold-guide-bar' }, h('div', { class: 'fold-bar-row' }, counter), say, instr);
   const choices = h('div', { class: 'fold-guide-choices' });
   const nextBtn = h('button', { type: 'button', class: 'btn primary fold-guide-next', hidden: true, onclick: () => advance() }, t(T.next)) as HTMLButtonElement;
   const pic = h('div', { class: 'fold-step-pic fold-step-pic-watch' });
-  const picBox = h('div', { class: 'fold-watch-side', hidden: true }, h('p', { class: 'small muted fold-watch-label' }, t(T.diagram)), pic);
+  const picLabel = h('p', { class: 'small muted fold-watch-label' });
+  const picBox = h('div', { class: 'fold-watch-side' }, picLabel, pic);
   const tools = h(
     'div',
     { class: 'fold-tools' },
@@ -237,7 +251,7 @@ export function buildGuided(root: HTMLElement, g: GuideSpec, ctx: WidgetCtx, o: 
   root.append(
     ...([
       o.prompt ? h('p', { class: 'fold-task-prompt' }, t(o.prompt)) : null,
-      h('div', { class: 'fold-bar fold-guide-bar' }, h('div', { class: 'fold-bar-row' }, counter), say, instr),
+      bar,
       h('div', { class: 'fold-watch' }, stage.el, picBox),
       choices,
       nextBtn,
@@ -369,14 +383,16 @@ export function buildGuided(root: HTMLElement, g: GuideSpec, ctx: WidgetCtx, o: 
     bubble.hidden = true;
     choices.replaceChildren();
     nextBtn.hidden = true;
-    picBox.hidden = true;
+    picLabel.textContent = t(T.diagramLater);
+    pic.replaceChildren();
     const s = state();
     stage.show(restFrame(s));
     stage.frameOn(i < tl.steps.length ? [tl.steps[i].before, tl.steps[i].after] : [s]);
     if (i >= g.to) {
       phase = 'done';
       counter.textContent = t(T.stepOf(total, total));
-      say.textContent = t(T.finished);
+      say.textContent = t(g.to >= tl.steps.length && !tl.model.id.startsWith('origami.inline.') ? T.finishedModel(tl.model.title) : T.finished);
+      stage.orbitEnabled = true;
       instr.textContent = '';
       instr.className = 'fold-guide-instr ok';
       o.onSolved?.();
@@ -396,7 +412,7 @@ export function buildGuided(root: HTMLElement, g: GuideSpec, ctx: WidgetCtx, o: 
     }
     phase = 'single';
     const label = p.do === 'turn' ? T.turnBtn : p.do === 'rotate' ? T.rotateBtn : T.showBtn;
-    instr.textContent = p.do === 'show' ? t(T.showSay) : '';
+    instr.textContent = p.do === 'show' ? t(T.showSay) : p.do === 'turn' ? t(T.turnSay) : p.do === 'rotate' ? t(T.rotateSay) : '';
     choices.append(h('button', { type: 'button', class: 'btn primary fold-guide-choice', onclick: () => play(false) }, t(label)));
   }
 
@@ -480,13 +496,13 @@ export function buildGuided(root: HTMLElement, g: GuideSpec, ctx: WidgetCtx, o: 
       phase = 'done';
       instr.className = 'fold-guide-instr ok';
       const done = p.do === 'fold' ? (p.kind === 'valley' ? T.doneValley : p.kind === 'mountain' ? T.doneMountain : T.donePre) : T.doneOther;
-      instr.textContent = `${t(done)} ${t(T.repeatPaper)}`;
+      instr.textContent = `${t(done)} ${t(p.do === 'fold' ? T.repeatPaper : T.repeatMove)}`;
       void fold;
       try {
         pic.innerHTML = renderStep(tl, i, { lang: lang(), hideResult: true });
-        picBox.hidden = false;
+        picLabel.textContent = t(T.diagram);
       } catch {
-        picBox.hidden = true;
+        pic.replaceChildren();
       }
       nextBtn.hidden = false;
       nextBtn.textContent = t(i + 1 >= g.to ? bi('Готово ›', 'Finish ›') : T.next);
@@ -508,6 +524,8 @@ export function buildGuided(root: HTMLElement, g: GuideSpec, ctx: WidgetCtx, o: 
     if (i >= g.to && g.to - g.from > 0) ctx.complete();
     showStep();
     nextBtn.blur();
+    // Bring the instruction and the sheet back into view: on a phone «Дальше» sits below the stage.
+    bar.scrollIntoView?.({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
     if (i < g.to) (markers[0]?.el ?? choices.querySelector('button'))?.focus?.({ preventScroll: true });
   }
 

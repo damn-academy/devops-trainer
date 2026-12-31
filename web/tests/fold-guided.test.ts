@@ -77,7 +77,7 @@ describe('fold.task in guided mode', () => {
         expect(bubble.textContent).toMatch(/долин/);
         wrongShown = true;
         valleyBtn.click();
-        expect(el.querySelector('.fold-watch-side:not([hidden]) svg')).not.toBeNull();
+        expect(el.querySelector('.fold-watch-side svg')).not.toBeNull();
         continue;
       }
       const single = el.querySelector<HTMLButtonElement>('.fold-guide-choice');

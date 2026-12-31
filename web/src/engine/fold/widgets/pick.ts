@@ -72,7 +72,8 @@ export async function drawPic(p: Pic): Promise<string> {
     const s = k === 0 ? tl.start : tl.steps[k - 1].after;
     return renderState(s, { front: model.paper.front, back: model.paper.back, lang: L });
   }
-  const model = opsModel({ ops: p.ops, paper: p.paper });
+  // The same blue as the cup the learner has just folded, unless a question asks for another paper.
+  const model = opsModel({ ops: p.ops, paper: { front: 'paper.blue', ...p.paper } });
   const tl: Timeline = timeline(model);
   if (p.as === 'diagram') return renderStep(tl, tl.steps.length - 1, { lang: L, hideResult: true, number: undefined });
   let s = tl.final;

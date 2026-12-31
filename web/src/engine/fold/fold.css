@@ -109,7 +109,7 @@
 
 /* Guided mode: markers on the paper, the fold line, a bubble, two big choices. */
 .fold-guide-bar .fold-say { font-weight: 600; }
-.fold-guide-instr { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--bg-2); border-left: 4px solid oklch(0.72 0.17 60); }
+.fold-guide-instr { margin: 0; min-height: 4.4em; padding: 8px 12px; border-radius: 8px; background: var(--bg-2); border-left: 4px solid oklch(0.72 0.17 60); }
 .fold-guide-instr.ok { border-left-color: var(--c-ok, green); }
 .fold-guide-overlay { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
 .fold-guide-line { stroke: rgb(41, 107, 217); stroke-width: 3; stroke-dasharray: 10 6; }
@@ -169,3 +169,12 @@
 
 /* The hidden attribute must win over the display of buttons and panels. */
 .fold-task [hidden], .fold-pick [hidden], .fold-vm-wrap [hidden], .fold-player [hidden] { display: none !important; }
+
+/* A stage that does not orbit lets a finger scroll the page across it. */
+.fold-stage-still canvas { touch-action: pan-y; }
+.fold-guide-bar { display: grid; gap: 6px; scroll-margin-top: calc(var(--top-h, 54px) + 8px); }
+.fold-loop { margin: 0; }
+.fold-loop-caption { margin: 6px 0 0; min-height: 3em; font-size: 0.95rem; color: var(--muted, #555); }
+.fold-vm-stagebox { position: relative; }
+.fold-vm-badge { position: absolute; left: 8px; right: 8px; bottom: 8px; margin: 0; padding: 4px 8px; border-radius: 6px; background: color-mix(in oklch, var(--bg, #fff) 88%, transparent); font-size: 0.9rem; text-align: center; }
+@media (max-width: 600px) { .fold-bar { position: static; } }
