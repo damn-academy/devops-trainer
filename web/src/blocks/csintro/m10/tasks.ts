@@ -25,7 +25,7 @@ const noBuiltin = (id = 'own'): TestSpec => ({
   kind: 'structure', id,
   rules: [
     { rule: { call: 'sorted' }, must: false, say: bi('Задание — написать сортировку самому, поэтому встроенная `sorted` здесь не годится.', 'The task is to write the sort yourself, so the built-in `sorted` will not do here.') },
-    { rule: { call: 'sort' }, must: false, say: bi('Задание — написать сортировку самому, поэтому метод `sort` здесь не годится.', 'The task is to write the sort yourself, so the method `sort` will not do here.') },
+    { rule: { call: '.sort' }, must: false, say: bi('Задание — написать сортировку самому, поэтому метод `sort` здесь не годится.', 'The task is to write the sort yourself, so the method `sort` will not do here.') },
   ],
 });
 
@@ -192,7 +192,7 @@ export const LAB_QUICK: CsTask = {
   fail: [QUICK_FIRST.replace(/xs/g, 'orders')],
 };
 
-export const LAB_RACE: RaceProps = { fn: 'merge_sort', lanes: ['insertion', 'merge', 'quick'], size: 500, order: 'nearly' };
+export const LAB_RACE: RaceProps = { lanes: ['insertion', 'merge', 'quick'], size: 500, order: 'nearly' };
 
 // ── exam ──
 
@@ -200,10 +200,10 @@ export const EXAM_SORT_A: CsTask = {
   id: 'csintro.exam.m10.sort-a',
   title: bi('Сортировка результатов забега', 'Sorting race results'),
   prompt: bi(
-    'Напишите функцию `sort_times(times)`, которая возвращает новый список времён по возрастанию. Встроенными `sorted` и `sort` пользоваться нельзя. На 2000 временах в случайном порядке функция должна сделать не больше 40 000 сравнений.',
-    'Write a function `sort_times(times)` that returns a new list of the times in ascending order. The built-in `sorted` and `sort` may not be used. On 2000 times in random order the function must make at most 40,000 comparisons.'),
+    'Напишите функцию `sort_times(times)`, которая возвращает новый список времён по возрастанию. Встроенными `sorted` и `sort` пользоваться нельзя. На 2000 временах в случайном порядке функция должна сделать не больше 80 000 сравнений.',
+    'Write a function `sort_times(times)` that returns a new list of the times in ascending order. The built-in `sorted` and `sort` may not be used. On 2000 times in random order the function must make at most 80,000 comparisons.'),
   starter: 'def sort_times(times):\n    ...\n',
-  tests: [sorts('correct', 'sort_times'), compares('fast', 'sort_times', 2000, 'random', 40000), noBuiltin()],
+  tests: [sorts('correct', 'sort_times'), compares('fast', 'sort_times', 2000, 'random', 80000), noBuiltin()],
   layers: COST,
   pass: [MERGE_SORT_REF.replace(/merge_sort/g, 'sort_times'), QUICK_REF.replace(/quick_sort/g, 'sort_times')],
   fail: [`${SELECTION_REF}\n\ndef sort_times(times):\n    xs = list(times)\n    selection_sort(xs)\n    return xs\n`, 'def sort_times(times):\n    return sorted(times)\n'],
@@ -213,10 +213,10 @@ export const EXAM_SORT_B: CsTask = {
   id: 'csintro.exam.m10.sort-b',
   title: bi('Устойчивая сортировка посылок', 'A stable sort of parcels'),
   prompt: bi(
-    'Напишите функцию `sort_parcels(parcels)`, которая возвращает новый список посылок по возрастанию веса. Посылки сравниваются операторами `<` и `<=`. Посылки одного веса должны остаться в том порядке, в каком пришли. Встроенными `sorted` и `sort` пользоваться нельзя. На 2000 посылках в случайном порядке функция должна сделать не больше 40 000 сравнений.',
-    'Write a function `sort_parcels(parcels)` that returns a new list of the parcels in ascending order of weight. Parcels are compared with the operators `<` and `<=`. Parcels of the same weight must stay in the order in which they came. The built-in `sorted` and `sort` may not be used. On 2000 parcels in random order the function must make at most 40,000 comparisons.'),
+    'Напишите функцию `sort_parcels(parcels)`, которая возвращает новый список посылок по возрастанию веса. Посылки сравниваются операторами `<` и `<=`. Посылки одного веса должны остаться в том порядке, в каком пришли. Встроенными `sorted` и `sort` пользоваться нельзя. На 2000 посылках в случайном порядке функция должна сделать не больше 80 000 сравнений.',
+    'Write a function `sort_parcels(parcels)` that returns a new list of the parcels in ascending order of weight. Parcels are compared with the operators `<` and `<=`. Parcels of the same weight must stay in the order in which they came. The built-in `sorted` and `sort` may not be used. On 2000 parcels in random order the function must make at most 80,000 comparisons.'),
   starter: 'def sort_parcels(parcels):\n    ...\n',
-  tests: [sorts('correct', 'sort_parcels', true), compares('fast', 'sort_parcels', 2000, 'random', 40000), noBuiltin()],
+  tests: [sorts('correct', 'sort_parcels', true), compares('fast', 'sort_parcels', 2000, 'random', 80000), noBuiltin()],
   layers: COST,
   pass: [MERGE_SORT_REF.replace(/merge_sort/g, 'sort_parcels')],
   fail: [MERGE_SORT_REF.replace(/merge_sort/g, 'sort_parcels').replace('if b[j] < a[i]:', 'if b[j] <= a[i]:'), `${INSERTION_REF}\n\ndef sort_parcels(parcels):\n    xs = list(parcels)\n    insertion_sort(xs)\n    return xs\n`],

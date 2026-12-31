@@ -37,6 +37,26 @@ describe('the race model', () => {
     expect(quickCount(Array.from({ length: 2000 }, (_, i) => i), 'middle')).toBeLessThan(60000);
     expect(quickCount(Array.from({ length: 2000 }, (_, i) => i), 'first')).toBe(1999000);
     expect(mergeCount([38, 27, 43, 3, 9, 82, 10, 15])).toBeLessThanOrEqual(24);
+    // lesson 10.1: nearly sorted 100 — insertion a little over a hundred, selection 4950; reversed — equal comparisons, more moves
+    const n100 = startValues(100, 'nearly');
+    const ins100 = totals('insertion', n100).cmp;
+    expect(ins100).toBeGreaterThan(99);
+    expect(ins100).toBeLessThan(200);
+    expect(totals('selection', n100).cmp).toBe(4950);
+    const r100 = startValues(100, 'reversed');
+    expect(totals('insertion', r100).cmp).toBe(totals('selection', r100).cmp);
+    expect(totals('insertion', r100).mov).toBeGreaterThan(totals('selection', r100).mov);
+    // lesson 10.2: random 2000 — merge about 20 000, insertion about a million; nearly 2000 — insertion about 2000
+    const r2000 = startValues(2000, 'random');
+    expect(Math.abs(totals('merge', r2000).cmp - 20000)).toBeLessThan(2500);
+    expect(Math.abs(totals('insertion', r2000).cmp - 1_000_000)).toBeLessThan(100_000);
+    expect(Math.abs(totals('insertion', startValues(2000, 'nearly')).cmp - 2000)).toBeLessThan(400);
+    // lesson 10.3: random 500 — the three lanes close; nearly — the first pivot falls behind
+    const r500 = startValues(500, 'random');
+    const ticks = (['quick', 'quick-first', 'merge'] as const).map((a) => totals(a, r500)).map((x) => x.cmp + x.mov);
+    expect(Math.max(...ticks) / Math.min(...ticks)).toBeLessThan(2);
+    const nearly500 = startValues(500, 'nearly');
+    expect(totals('quick-first', nearly500).cmp).toBeGreaterThan(10 * totals('quick', nearly500).cmp);
   });
 
   it('the decision tree has six leaves and depth 3, the cut one four leaves and a wrong answer', () => {
