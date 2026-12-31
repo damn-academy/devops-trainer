@@ -100,7 +100,7 @@ export const lampsScene: Scene<LS> = {
     counter: { title: bi('Счётчик комбинаций', 'The combination counter'), what: bi('Счётчик показывает, сколько разных комбинаций вы уже видели при текущем числе ламп. Если изменить число ламп, счёт начинается заново.', 'The counter shows how many different combinations you have already seen with the current number of lamps. If you change the number of lamps, the count starts again.'), who: bi('Счётчик растёт, когда вы включаете комбинацию, которой ещё не было.', 'The counter grows when you switch on a combination that has not been there before.'), whoLabel: bi('Когда меняется', 'When it changes') },
     table: { title: bi('Таблица удвоения', 'The doubling table'), what: bi('Таблица показывает, сколько комбинаций у ряда из 1, 2, 3 и больше ламп. Строка заполняется, когда вы нашли все комбинации для этого числа ламп, а до тех пор в ней стоит знак «?». Число в каждой строке вдвое больше, чем в предыдущей, потому что новая лампа может гореть или не гореть при любой прежней комбинации.', 'The table shows how many combinations a row of 1, 2, 3 or more lamps has. A row is filled in once you have found all the combinations for that number of lamps; until then it shows “?”. The number in each row is twice the one before, because the new lamp can be lit or dark with any earlier combination.'), who: bi('Строка с текущим числом ламп подсвечена.', 'The row with the current number of lamps is highlighted.'), whoLabel: bi('Как читать', 'How to read it') },
   },
-  size: (narrow) => (narrow ? { w: 380, h: 560 } : { w: 860, h: 330 }),
+  size: (narrow) => (narrow ? { w: 380, h: 580 } : { w: 860, h: 330 }),
   run: (p) => lampsRun(p),
   draw(g, f, v) {
     const st = f.state;
@@ -124,7 +124,7 @@ export const lampsScene: Scene<LS> = {
     g.append(...lamp(R.x0, ly, true, 9), text(R.x0 + 18, ly + 5, t(bi('горит: цифра 1', 'lit: the digit 1')), 'dx-small'),
       ...lamp(R.x0 + 150, ly, false, 9), text(R.x0 + 168, ly + 5, t(bi('погашена: цифра 0', 'dark: the digit 0')), 'dx-small'));
     const tx = v.narrow ? 30 : 640;
-    const ty = v.narrow ? cy + 110 : 40;
+    const ty = v.narrow ? cy + 125 : 40;
     const rows = Array.from({ length: Math.min(16, Math.max(st.n + 1, 4)) }, (_, k) => k + 1).slice(0, v.narrow ? 8 : 12);
     const table = el('table', lampsScene, '', text(tx, ty, t(bi('ламп → комбинаций', 'lamps → combinations')), 'dx-small dx-muted'));
     rows.forEach((k, i) => {
