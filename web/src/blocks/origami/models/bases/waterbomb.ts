@@ -1,6 +1,6 @@
 import { bi } from '../../../../core/i18n';
 import { O2 } from '../../../../engine/fold/axioms';
-import { collapse, foldUnfold, rotate, turnOver } from '../../../../engine/fold/ops';
+import { collapse, foldUnfold, rotate, squash, turnOver, valley } from '../../../../engine/fold/ops';
 import { L, P } from '../../../../engine/fold/refs';
 import type { ModelDef } from '../../../../engine/fold/types';
 import { BASE_ORIGIN, BASE_PAPER, baseCatalog } from './_common';
@@ -46,4 +46,57 @@ export const waterbomb: ModelDef = {
     { do: [rotate({ deg: 90 })], say: bi('Поверните треугольник вершиной вверх.', 'Rotate the triangle so that its point is at the top.') },
   ],
   expect: { flat: { silhouette: [[-0.25, 0.25], [0.75, 0.25], [0.25, 0.75]], tol: 0.01 } },
+  alternatives: [
+    {
+      id: 'origami.base.waterbomb.by-hand',
+      title: bi('Базовая форма «водяная бомба» без коллапса', 'Waterbomb base without the collapse'),
+      blurb: bi(
+        'Та же базовая форма, сложенная по шагам: лист дважды складывают пополам в квадрат, а потом расплющивают оба клапана в треугольники.',
+        'The same base folded step by step: the sheet is folded in half twice into a square, and then both of its flaps are squashed into triangles.',
+      ),
+      note: bi(
+        'Предварительных складок здесь нет, зато дважды нужно расплющить клапан: этот приём понадобится в лягушке и лилии.',
+        'There are no precreases here, but a flap has to be squashed twice: the frog and the lily need this move.',
+      ),
+      difficulty: 2,
+      minutes: 4,
+      steps: [
+        {
+          do: [valley({ line: L.now([0, 0.5], [1, 0.5]), moving: P.now(0.5, 0.1) })],
+          say: bi('Положите квадрат белой стороной вверх и сложите его пополам снизу вверх.', 'Lay the square white side up and fold it in half from bottom to top.'),
+          check: bi('Получился прямоугольник в два слоя, и цветная сторона оказалась снаружи.', 'The result is a rectangle of two layers, with the coloured side outside.'),
+        },
+        {
+          do: [valley({ line: L.now([0.5, 0.5], [0.5, 1]), moving: P.now(0.1, 0.75) })],
+          say: bi('Сложите прямоугольник ещё раз пополам, слева направо.', 'Fold the rectangle in half again, from left to right.'),
+          check: bi(
+            'Получился квадрат в четверть листа и в четыре слоя, а в его нижнем левом углу находится центр листа.',
+            'The result is a square a quarter of the sheet, four layers thick, and the centre of the sheet lies at its bottom left corner.',
+          ),
+        },
+        {
+          do: [squash({ moving: P.now(0.9, 0.6), line: L.now([0.5, 0.5], [1, 1]) })],
+          say: bi(
+            'Поднимите верхний клапан вертикально, раскройте его кармашек и прижмите клапан к столу, сгибая его слои по диагонали квадрата, которая идёт от центра листа, так, чтобы клапан лёг треугольником.',
+            'Lift the top flap upright, open its pocket and press the flap down, creasing its layers along the diagonal of the square that starts at the centre of the sheet, so that the flap lies flat as a triangle.',
+          ),
+          check: bi('Верхний клапан лёг треугольником, и одна из его вершин находится в центре листа.', 'The top flap lies flat as a triangle, and one of its points is at the centre of the sheet.'),
+        },
+        {
+          do: [turnOver()],
+          say: bi('Переверните модель.', 'Turn the model over.'),
+        },
+        {
+          do: [squash({ moving: P.now(0.1, 0.6), line: L.now([0.5, 0.5], [0, 1]) })],
+          say: bi(
+            'Так же поднимите, раскройте и расплющите в треугольник второй клапан, который теперь лежит сверху.',
+            'In the same way, lift, open and squash into a triangle the second flap, which now lies on top.',
+          ),
+          check: bi('Получился треугольник шириной в лист, по два клапана с каждой стороны.', 'The result is a triangle as wide as the sheet, with two flaps on each side.'),
+        },
+        { do: [rotate({ deg: 180 })], say: bi('Поверните треугольник вершиной вверх.', 'Rotate the triangle so that its point is at the top.') },
+      ],
+      expect: { flat: { silhouette: [[-0.25, 0.25], [0.75, 0.25], [0.25, 0.75]], tol: 0.01 } },
+    },
+  ],
 };

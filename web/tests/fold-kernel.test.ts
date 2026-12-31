@@ -1046,10 +1046,15 @@ describe('squash by hand: the layers move as the hand moves them', () => {
     expect(statesEqual(s, finalOf(waterbomb), { mirror: true }).equal).toBe(true);
   });
 
-  it("the preliminary base's hand version in the catalogue ends in the base", () => {
-    registerModels([preliminary]);
-    const alt = timeline(preliminary, 'origami.base.preliminary.by-hand').steps.at(-1)!.after;
-    expect(statesEqual(alt, finalOf(preliminary), { mirror: true }).equal).toBe(true);
+  it('the hand versions in the catalogue end in their bases, turned the same way', () => {
+    for (const [m, id] of [[preliminary, 'origami.base.preliminary.by-hand'], [waterbomb, 'origami.base.waterbomb.by-hand']] as const) {
+      registerModels([m]);
+      const alt = timeline(m, id).steps.at(-1)!.after;
+      expect(statesEqual(alt, finalOf(m), { mirror: true }).equal, id).toBe(true);
+      // The closed point (the centre of the sheet) is at the top, as in the collapsed base.
+      const top = Math.max(...alt.Vf.map((p) => p[1]));
+      expect(paperToFolded(alt, [0.5, 0.5])[1], id).toBeCloseTo(top, 6);
+    }
   });
 
   // Each squash moves through space: the solver drives every fold angle from its value before the

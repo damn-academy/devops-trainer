@@ -99,12 +99,12 @@ export const preliminary: ModelDef = {
         {
           do: [squash({ moving: P.now(0.7, 0.9), line: L.now([0.5, 0.5], [0.5, 1]) })],
           say: bi(
-            'Поднимите верхний клапан вертикально, раскройте его кармашек и прижмите клапан к столу так, чтобы он лёг ровно по обе стороны вертикальной линии, проходящей через прямой угол.',
-            'Lift the top flap upright, open its pocket and press the flap down so that it lies evenly on both sides of the vertical line through the right angle.',
+            'Поднимите верхний клапан вертикально, раскройте его кармашек и прижмите клапан к столу, сгибая его слои по вертикальной линии через прямой угол, так, чтобы клапан лёг квадратом.',
+            'Lift the top flap upright, open its pocket and press the flap down, creasing its layers along the vertical line through the right angle, so that the flap lies flat as a square.',
           ),
           check: bi(
-            'Верхний клапан стал квадратом, который стоит на углу, а его нижний угол совпал с прямым углом треугольника.',
-            'The top flap has become a square standing on its corner, and its bottom corner meets the right angle of the triangle.',
+            'Верхний клапан стал квадратом, и один из его углов совпадает с прямым углом треугольника.',
+            'The top flap has become a square, and one of its corners meets the right angle of the triangle.',
           ),
         },
         {
@@ -123,11 +123,11 @@ export const preliminary: ModelDef = {
           ),
         },
         {
-          do: [rotate({ deg: 180 })],
-          say: bi('Поверните квадрат так, чтобы открытый конец смотрел вниз, как у базовой формы, сложенной коллапсом.', 'Rotate the square so that the open end points down, as in the base made by the collapse.'),
+          do: [rotate({ deg: -135 })],
+          say: bi('Поставьте квадрат на угол так, чтобы открытый конец смотрел вниз, как у базовой формы, сложенной коллапсом.', 'Stand the square on its corner so that the open end points down, as in the base made by the collapse.'),
         },
       ],
-      expect: { flat: { silhouette: [[0.5, 0.5], [0.85355, 0.85355], [0.5, 1.20711], [0.14645, 0.85355]], tol: 0.01 } },
+      expect: { flat: { silhouette: [[0.25, -0.10355], [0.60355, 0.25], [0.25, 0.60355], [-0.10355, 0.25]], tol: 0.01 } },
     },
   ],
 };
