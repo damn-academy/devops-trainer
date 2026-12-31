@@ -32,8 +32,8 @@ export const CATEGORIES = [
   { id: 'business', title: bi('Бизнес', 'Business') },
   { id: 'languages', title: bi('Языки', 'Languages') },
   { id: 'text-media', title: bi('Тексты и медиа', 'Text and media') },
-  { id: 'science', title: bi('Наука', 'Science') },
   { id: 'arts', title: bi('Искусство и ремёсла', 'Arts and crafts') },
+  { id: 'science', title: bi('Наука', 'Science') },
 ] as const satisfies readonly { id: string; title: Bi }[];
 
 export type CategoryId = (typeof CATEGORIES)[number]['id'];
