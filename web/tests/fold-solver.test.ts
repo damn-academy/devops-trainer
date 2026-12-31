@@ -218,6 +218,23 @@ describe('shaping', () => {
     expect(() => shapePose(flat, [{ kind: 'fold', crease: { from: P.paper(0, 0.3), to: P.paper(1, 0.3) }, angle: 90 }])).toThrow();
   });
 
+  it('keeps the tag of a crease that a later fold creases again (R-P3C-3)', () => {
+    // A precrease named 'pre', then a valley fold named 'wing' along the same line: the edge
+    // carries both names, and a shaping by the older name still finds the crease.
+    const { states: f } = fold([
+      foldUnfold({ line: L.diag('a'), moving: P.corner('br'), name: 'pre' }),
+      valley({ line: L.diag('a'), moving: P.corner('br'), name: 'wing' }),
+    ]);
+    const s = f[f.length - 1];
+    const both = s.creases.filter((c) => c.tag === 'wing');
+    expect(both.length).toBeGreaterThan(0);
+    for (const c of both) expect(c.tags).toEqual(['pre']);
+    const byOld = shapePose(s, [{ kind: 'fold', crease: 'pre', angle: 90 }]);
+    const byNew = shapePose(s, [{ kind: 'fold', crease: 'wing', angle: 90 }]);
+    expect(byOld.angleError).toBeLessThan(0.05);
+    expect(Array.from(byOld.positions)).toEqual(Array.from(byNew.positions));
+  });
+
   it('folds a precrease through a two-layer stack together with sense viewer', () => {
     // A book fold, then a precrease through both layers: the layers face opposite ways,
     // so the crease-pattern sense would fold them apart, and the viewer's sense folds them together.

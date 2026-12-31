@@ -39,7 +39,7 @@
 // The solver runs only when shaping is asked for: import this module lazily.
 
 import type { FlatState, LineRef, PointRef, Shaping, ShapingSim, Vec2 } from '../types';
-import { faceAffines, rebuild } from '../state';
+import { creaseHas, faceAffines, rebuild } from '../state';
 import { paperPoint, resolveLine } from '../resolve';
 import { applyA, area, clipLineToConvex, interiorPoint, invertA, pointInPolygon, segDistance, side, type Line } from '../geom';
 import { Sim } from '../solver/core';
@@ -881,7 +881,7 @@ function creaseSegments(s: FlatState, sh: Shaping): [Vec2, Vec2][] {
   const c = sh.crease;
   if (!c) throw new Error('shaping fold needs a crease (a tag or { from, to })');
   if (typeof c === 'string') {
-    const segs = s.creases.filter((x) => x.tag === c).map((x): [Vec2, Vec2] => [x.a, x.b]);
+    const segs = s.creases.filter((x) => creaseHas(x, c)).map((x): [Vec2, Vec2] => [x.a, x.b]);
     if (!segs.length) throw new Error(`shaping fold: no crease tagged "${c}"`);
     return segs;
   }
