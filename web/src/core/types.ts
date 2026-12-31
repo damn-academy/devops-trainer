@@ -20,6 +20,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import type { Bi, En, Lang } from './i18n';
+import type { MathGenerator } from '../engine/mathcheck/gen';
+import type { KeyboardLayout, MathSpec } from '../engine/mathcheck/spec';
 export type { Bi, En, Lang };
 
 export type Level = 'beginner' | 'intermediate' | 'experienced';
@@ -160,6 +162,11 @@ export interface Lesson {
   verifiedVersion?: string;
   /** Override of the documentation ladder step for this lesson (08 §4.3). */
   docStep?: DocStep;
+  /**
+   * Text and callout sections hold $…$ and $$…$$ formulas, typeset with
+   * KaTeX (engine/mathcheck/tex.ts), which loads only on such lessons.
+   */
+  math?: boolean;
 }
 
 interface SectionBase {
@@ -486,7 +493,7 @@ export interface Facts {
 
 // ── Machines (09 §1.5, tier A subset) ──────────────────────────────────────
 
-export type MachineKind = 'sim' | 'v86' | 'vm' | 'rv64' | 'code' | 'machine' | 'tm' | 'lambda';
+export type MachineKind = 'sim' | 'v86' | 'vm' | 'rv64' | 'code' | 'machine' | 'tm' | 'lambda' | 'mathcheck';
 
 export type TermEffect =
   | { kind: 'clear' }
@@ -859,7 +866,23 @@ export interface LabelItem extends QuizBase {
   labels: { id: string; text: QText; why?: Bi }[];
 }
 
-export type QuizItem = McqItem | MultiItem | OrderItem | MatchItem | FillCommandItem | PredictOutputItem | BugfindItem | LabelItem;
+/**
+ * A mathematical answer typed into a formula field and checked by the
+ * mathcheck engine: a number, an expression compared by value on its
+ * domain, a set, a matrix, an interval, an antiderivative… (engine/mathcheck).
+ * The prompt may hold $LaTeX$ formulas and, with `gen`, {placeholders} filled
+ * from the generated variant. In an exam it is an ExamTask of kind 'quiz'.
+ */
+export interface MathItem extends QuizBase {
+  kind: 'math';
+  spec?: MathSpec;
+  /** A generator: each showing draws a variant from a seed. */
+  gen?: MathGenerator;
+  /** Layouts of the phone keyboard (default by the answer type). */
+  keyboard?: KeyboardLayout[];
+}
+
+export type QuizItem = McqItem | MultiItem | OrderItem | MatchItem | FillCommandItem | PredictOutputItem | BugfindItem | LabelItem | MathItem;
 
 export interface QuizGrade {
   correct: boolean;
