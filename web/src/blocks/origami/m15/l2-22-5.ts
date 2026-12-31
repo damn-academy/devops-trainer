@@ -1,0 +1,91 @@
+// Module 15, lesson 2 «22,5° и смешанные сетки». The crane's crease pattern
+// has angles that are multiples of 22.5°, not 45°: the second regular design
+// system. Reference points by bisectors, economy, and mixed designs where a
+// 22.5° molecule sits inside a grid. Living model: fold.design mode grid with
+// the 22.5° overlay on the bird tree.
+
+import type { Lesson, QuizItem } from '../../../core/types';
+import { bi, design, mcq, multi, note, options, quiz, src, text } from '../m14/kit';
+import { M15_SOURCES as S } from './sources';
+
+export const T225_QUIZ: QuizItem[] = [
+  multi(
+    'origami.q.m15-225-angles',
+    bi(
+      'Какие из этих углов между складками могут встретиться в проекте системы 22,5°?',
+      'Which of these angles between creases can occur in a design of the 22.5° system?',
+    ),
+    [
+      { id: 'a', text: '67,5° / 67.5°', correct: true, why: bi('Три раза по 22,5°.', 'Three times 22.5°.') },
+      { id: 'b', text: '45°', correct: true, why: bi('Два раза по 22,5°: сетка 45° — частный случай этой системы.', 'Twice 22.5°: the 45° grid is a special case of this system.') },
+      { id: 'c', text: '30°', why: bi('30° не делится на 22,5°; такие углы дают шестиугольные сетки.', '30° is not a multiple of 22.5°; such angles come from hexagonal grids.') },
+      { id: 'd', text: '112,5° / 112.5°', correct: true, why: bi('Пять раз по 22,5°.', 'Five times 22.5°.') },
+      { id: 'e', text: '60°', why: bi('60° тоже угол шестиугольной сетки, а не системы 22,5°.', '60° is also an angle of a hexagonal grid, not of the 22.5° system.') },
+    ],
+    ['origami.22-5-grid'],
+  ),
+  mcq(
+    'origami.q.m15-225-ref',
+    bi(
+      'Чем опорные точки проекта 22,5° отличаются от опорных точек сеточного проекта 45°?',
+      'How do the reference points of a 22.5° design differ from those of a 45° grid design?',
+    ),
+    options(
+      [bi('Их находят складыванием биссектрис углов, а не делением стороны на равные части.', 'They are found by folding angle bisectors rather than by dividing the edge into equal parts.'), bi('Биссектриса прямого угла даёт 45°, биссектриса угла 45° — 22,5°, и пересечения таких линий с краями листа задают точки проекта.', 'The bisector of a right angle gives 45°, the bisector of a 45° angle gives 22.5°, and where such lines cross the edges of the sheet lie the points of the design.')],
+      [bi('Их находят теми же делениями на 16 частей, только сетка мельче.', 'They are found by the same divisions into 16 parts, only the grid is finer.'), bi('Точки 22,5° в общем случае иррациональны в долях стороны, например 0,4142, и ни одним делением на равные части не получаются.', 'The 22.5° points are generally irrational fractions of the side, 0.4142 for example, and no division into equal parts gives them.')],
+      [bi('Опорных точек в системе 22,5° нет: всё складывают на глаз.', 'The 22.5° system has no reference points: everything is folded by eye.'), bi('Все точки проекта строятся точно, складыванием биссектрис.', 'Every point of the design is built exactly, by folding bisectors.')],
+    ),
+    ['origami.22-5-grid'],
+  ),
+];
+
+export const t225Lesson: Lesson = {
+  id: 'origami.22-5',
+  block: 'origami',
+  title: bi('22,5° и смешанные сетки', '22.5° and mixed grids'),
+  summary: bi(
+    'Вторая регулярная система проектирования разрешает складкам углы, кратные 22,5°. К ней принадлежат птичья база и журавль. Опорные точки в ней строятся биссектрисами, проекты получаются экономными, а сетку 45° и молекулы 22,5° можно сочетать в одном узоре.',
+    'The second regular design system allows crease angles that are multiples of 22.5°. The bird base and the crane belong to it. Its reference points are built with bisectors, its designs are economical, and the 45° grid and 22.5° molecules can be combined in one pattern.',
+  ),
+  introduces: ['origami.22-5-grid'],
+  uses: ['origami.box-pleating', 'origami.bird-base', 'origami.crease-pattern', 'origami.molecule', 'origami.circle-packing'],
+  tier: 'core',
+  minutes: 30,
+  sources: src([S.ods2, S.bpStudioApp, S.mathFolding]),
+  sections: [
+    text(
+      'hook',
+      'Разверните журавля, которого вы сложили во втором модуле, и посмотрите на узор складок. Линии в нём идут не только под 45° и 90°: многие из них наклонены на 22,5° и 67,5°. Журавль не помещается на квадратную сетку, и всё же его узор регулярен, а все точки строятся одним приёмом. Это вторая большая система проектирования, и полезно знать, когда она выгоднее сетки.',
+      'Unfold the crane you folded in module 2 and look at its crease pattern. Its lines run not only at 45° and 90°: many of them lean at 22.5° and 67.5°. The crane does not fit a square grid, and yet its pattern is regular and all its points are built by one technique. This is the second large design system, and it pays to know when it beats the grid.',
+      'hook',
+    ),
+    text(
+      'idea',
+      'В [[origami.22-5-grid|системе 22,5°]] складки могут идти под любыми углами, кратными 22,5°, то есть шестнадцатой части полного оборота. Сетка 45° — частный случай этой системы, поэтому всё, что можно сложить на сетке, можно записать и здесь, но не наоборот. Опорные точки находятся не делением стороны, а складыванием биссектрис: биссектриса прямого угла даёт линию под 45°, биссектриса угла 45° — линию под 22,5°, и там, где такие линии пересекают края листа и друг друга, лежат точки проекта. Многие из этих точек в долях стороны иррациональны, например 0,4142, то есть √2 − 1, поэтому их не найти делением на равные части, зато они строятся точно.\n\nПроекты 22,5° часто экономнее сеточных. Молекула из прошлого модуля, у которой стороны многоугольника встречаются под такими углами, укладывает клапаны плотнее квадратов, и база выходит крупнее. Цена в том, что узор не повторяется: каждая молекула складывается немного по-своему, и такой проект труднее придумать и сложить без схемы.',
+      'In [[origami.22-5-grid|the 22.5° system]] creases may run at any multiple of 22.5°, a sixteenth of a full turn. The 45° grid is a special case of this system, so everything that folds on the grid can be written here too, but not the other way round. Reference points are found not by dividing the edge but by folding bisectors: the bisector of a right angle gives a line at 45°, the bisector of a 45° angle a line at 22.5°, and where such lines cross the edges of the sheet and each other lie the points of the design. Many of those points are irrational fractions of the side, 0.4142 for example, which is √2 − 1, so no division into equal parts finds them, but they can be built exactly.\n\n22.5° designs are often more economical than grid designs. A molecule of the previous module whose polygon sides meet at such angles packs flaps more tightly than squares do, and the base comes out larger. The price is that the pattern does not repeat: each molecule folds slightly differently, and such a design is harder to invent and to fold without a diagram.',
+    ),
+    text(
+      'mixed',
+      'На практике проектировщики часто смешивают обе системы. Основу кладут на сетку 45°, потому что её легко разметить, а в тех местах, где сетка тратит слишком много бумаги, например у основания длинного клапана в середине листа, вставляют молекулу 22,5°. Такой узор складывается в два приёма: сначала сетка и её ступеньки, затем отдельные молекулы. Документация Box Pleating Studio, программы, о которой пойдёт речь в конце модуля, прямо сравнивает эти подходы и называет сеточный более предсказуемым, чем систему 22,5° и упаковку кругов.',
+      'In practice designers often mix both systems. They lay the main structure on the 45° grid, because it is easy to mark out, and where the grid wastes too much paper, for example at the base of a long flap in the middle of the sheet, they insert a 22.5° molecule. Such a pattern folds in two stages: first the grid and its pleats, then the individual molecules. The documentation of Box Pleating Studio, the program discussed at the end of the module, compares these approaches directly and calls the grid approach more predictable than the 22.5° system and circle packing.',
+    ),
+    ...design(
+      'look-225',
+      { mode: 'grid', preset: 'bird', grid: 8, grid225: true },
+      bi(
+        'На листе ниже поверх сетки 8 × 8 нарисованы линии под 22,5° и 67,5°, выходящие из углов и середин сторон. Дерево — птица с головой, хвостом, двумя крыльями и двумя лапами. Сначала выключите наклонные линии, расставьте узлы только по сетке и запишите масштаб. Затем включите линии 22,5°, переставьте узлы на их пересечения и посмотрите, на сколько вырастет база.',
+        'On the sheet below, lines at 22.5° and 67.5° from the corners and the edge midpoints are drawn over an 8 × 8 grid. The tree is a bird with a head, a tail, two wings and two legs. First switch the slanted lines off, place the nodes on the grid only and note the scale. Then switch the 22.5° lines on, move the nodes to their intersections and see how much the base grows.',
+      ),
+      bi(
+        'Переключатель «Сетка 22,5°» показывает и скрывает наклонные линии. Узлы прилипают к пересечениям обеих систем линий. Масштаб базы и длины клапанов выводятся справа; щелчок по линии открывает карточку с её углом и способом построения.',
+        'The “22.5° grid” switch shows and hides the slanted lines. Nodes snap to the intersections of both systems of lines. The scale of the base and the flap lengths are shown on the right; clicking a line opens a card with its angle and how to construct it.',
+      ),
+    ),
+    quiz('quiz', 'origami.q.m15-225-angles', 'origami.q.m15-225-ref'),
+    note(
+      'summary',
+      'В системе 22,5° складки идут под углами, кратными шестнадцатой части оборота, и к ней принадлежат птичья база и журавль. Опорные точки строятся биссектрисами и бывают иррациональными в долях стороны. Такие проекты экономнее сеточных, но труднее, поэтому на практике сетку 45° и молекулы 22,5° часто сочетают в одном узоре.',
+      'In the 22.5° system creases run at multiples of a sixteenth of a turn, and the bird base and the crane belong to it. Reference points are built with bisectors and can be irrational fractions of the side. Such designs are more economical than grid designs but harder, so in practice the 45° grid and 22.5° molecules are often combined in one pattern.',
+    ),
+  ],
+};
