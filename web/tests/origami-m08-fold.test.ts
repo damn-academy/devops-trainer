@@ -63,7 +63,7 @@ describe('origami m08: every modular model folds its unit through use()', async 
       // the module of its owner for the Sonobe unit).
       const unit = getModel(m.units!.unit)!;
       expect(area(shapeOf(m))).toBeCloseTo(area(shapeOf(unit)), 6);
-      expect(m.expect!.flat).toEqual(unit.expect!.flat);
+      expect(m.expect).toEqual(unit.expect);
     });
 });
 
