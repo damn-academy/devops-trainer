@@ -62,6 +62,20 @@ export function rigidPose(s: FlatState, plan: AnimPlan, t: number, gap = LAYER_G
   let zMaxStay = -Infinity;
   let wSum = 0;
   let wN = 0;
+  // The hinge sits between the moving body and the stationary layers it covers
+  // before or after the fold. Stationary faces that it never overlaps have an
+  // arbitrary rank and must not lift the hinge (a narrowing to a shared tip).
+  const polyOf = (f: number): Vec2[] => s.FV[f].map((v) => s.Vf[v]);
+  const mirror = (q: Vec2): Vec2 => {
+    const t = (q[0] - p0[0]) * d[0] + (q[1] - p0[1]) * d[1];
+    const f: Vec2 = [p0[0] + t * d[0], p0[1] + t * d[1]];
+    return [2 * f[0] - q[0], 2 * f[1] - q[1]];
+  };
+  const movingPolys: Vec2[][] = [];
+  for (const f of moving) {
+    const P = polyOf(f);
+    movingPolys.push(P, P.map(mirror));
+  }
   s.z.forEach((z, f) => {
     if (moving.has(f)) {
       zMinMove = Math.min(zMinMove, z);
@@ -71,7 +85,7 @@ export function rigidPose(s: FlatState, plan: AnimPlan, t: number, gap = LAYER_G
         wSum += -(q[0] - p0[0]) * d[1] + (q[1] - p0[1]) * d[0];
         wN++;
       }
-    } else {
+    } else if (plan.back || movingPolys.some((M) => convexOverlap(M, polyOf(f)))) {
       zMinStay = Math.min(zMinStay, z);
       zMaxStay = Math.max(zMaxStay, z);
     }
@@ -92,6 +106,24 @@ export function rigidPose(s: FlatState, plan: AnimPlan, t: number, gap = LAYER_G
   }
   const angle = amount * side * dir;
   return buildPose(s, (f) => (moving.has(f) ? { p0, d, hinge, angle } : null), gap);
+}
+
+/** Whether two convex polygons share interior area (touching edges or corners do not count). */
+export function convexOverlap(A: Vec2[], B: Vec2[], eps = 1e-7): boolean {
+  for (const P of [A, B]) {
+    for (let i = 0; i < P.length; i++) {
+      const a = P[i];
+      const b = P[(i + 1) % P.length];
+      const n: Vec2 = [a[1] - b[1], b[0] - a[0]];
+      const len = Math.hypot(n[0], n[1]);
+      if (len < 1e-12) continue;
+      let minA = Infinity, maxA = -Infinity, minB = Infinity, maxB = -Infinity;
+      for (const q of A) { const t = (q[0] * n[0] + q[1] * n[1]) / len; minA = Math.min(minA, t); maxA = Math.max(maxA, t); }
+      for (const q of B) { const t = (q[0] * n[0] + q[1] * n[1]) / len; minB = Math.min(minB, t); maxB = Math.max(maxB, t); }
+      if (maxA <= minB + eps || maxB <= minA + eps) return false;
+    }
+  }
+  return true;
 }
 
 interface Turn {

@@ -157,6 +157,8 @@ export interface RebuildContext {
   prevAbove: Map<number, boolean>;
   /** For each new face: does it show the sheet's starting side to the viewer? */
   up: boolean[];
+  /** For each new face: does it lie somewhere else in the folded frame than its part of the parent face did? */
+  moved: boolean[];
   /** The new crease pattern's edge between two faces, or -1. */
   edgeBetween(f: number, g: number): number;
   /** The new crease pattern's edges and the source crease (newest) of each. */
@@ -247,12 +249,17 @@ export function rebuild(prev: FlatState, creases: Crease[], opt: RebuildOptions)
       between.set(F[1] * NF + F[0], e);
     }
   });
+  const prevAff = faceAffines(prev);
   const ctx: RebuildContext = {
     prev,
     parent,
     inner,
     prevAbove,
     up,
+    moved: G.FV.map((F, f) => {
+      const A = prevAff[parent[f]];
+      return F.some((v) => dist(Vf[v], applyA(A, G.V[v])) > 1e-6);
+    }),
     edgeBetween: (f, g) => between.get(f * NF + g) ?? -1,
     EF: G.EF,
     source: newest.map((i) => creases[i]),

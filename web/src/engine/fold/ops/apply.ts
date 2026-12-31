@@ -289,6 +289,9 @@ function simpleFold(s: FlatState, op: Extract<Op, { op: 'valley' | 'mountain' | 
   if (under && !under.size) throw new FoldError(`under: no flap is tagged '${op.under}'`);
   const underTop = under ? Math.max(...[...under].map((f) => s.z[f])) : 0;
   const added: Crease[] = lf.segs.map((x) => {
+    // Turning a flap over a crease that is already folded (a page turned like a book) opens that crease.
+    const along = pre ? -1 : edgeAlong(s, x.f, [x.fa, x.fb]);
+    if (along >= 0 && isFolded(s.EA[along])) return { a: x.a, b: x.b, as: 'F' as Assign, step: stepIdx, tag: op.name };
     const as = assignFor(s, x.f, kind);
     return pre ? { a: x.a, b: x.b, as: 'F' as Assign, pre: as, step: stepIdx, tag: op.name } : { a: x.a, b: x.b, as, step: stepIdx, tag: op.name };
   });
@@ -327,7 +330,9 @@ function simpleFold(s: FlatState, op: Extract<Op, { op: 'valley' | 'mountain' | 
     state: finish(s, next, stepIdx, lf.anchor, tags),
     plan: {
       marks,
-      anim: { kind: 'rigid', axis: ext ?? [lf.line.p, add(lf.line.p, lf.line.d)], moving: moved, dir, angle: pre ? 0 : 180, back: pre },
+      // A tuck slides the moving part beneath a flap that lies on top of it: a rigid
+      // turn would pass through that flap, so the solver animates it (hands lift the flap).
+      anim: { kind: under ? 'solver' : 'rigid', axis: ext ?? [lf.line.p, add(lf.line.p, lf.line.d)], moving: moved, dir, angle: pre ? 0 : 180, back: pre },
       words: pre ? bi('Сложите и разверните', 'Fold and unfold') : kind === 'valley' ? bi('Сложите долиной', 'Valley fold') : bi('Сложите горой', 'Mountain fold'),
     },
   };
@@ -487,7 +492,16 @@ function squashFold(s: FlatState, op: Extract<Op, { op: 'squash' }>, stepIdx: nu
     if (lf.moving.has(F[0]) === lf.moving.has(F[1])) return;
     hinge.push({ a: s.V[a], b: s.V[b], as: 'U', step: stepIdx });
   });
-  const keep: Pref = (f, g, ctx) => oldOrder(ctx, ctx.parent[f], ctx.parent[g]);
+  // Layers that overlapped before keep their order. Where the opened flap now lies on layers it did not
+  // cover before, it lands on top of them, as the hand presses it down; the faces that changed place are the flap.
+  const keep: Pref = (f, g, ctx) => {
+    const o = oldOrder(ctx, ctx.parent[f], ctx.parent[g]);
+    if (o) return o;
+    const mf = ctx.moved[f];
+    const mg = ctx.moved[g];
+    if (mf === mg) return 0;
+    return mf ? 1 : -1;
+  };
   const flatHinge = hinge.map((c) => ({ ...c, as: 'F' as Assign }));
   const { next } = firstThatFolds(s, [added, [...added, ...hinge], [...added, ...flatHinge]], lf.anchor, stepIdx, keep, [lf.line]);
   const ext = extent(lf.segs, lf.line);

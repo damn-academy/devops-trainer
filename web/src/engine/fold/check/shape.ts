@@ -81,7 +81,10 @@ export function silhouette(s: FlatState): { segs: Seg[]; loops: Vec2[][] } {
     if (left && !right) segs.push([a, b]);
     else if (right && !left) segs.push([b, a]);
   }
-  const out = { segs, loops: chain(segs) };
+  // A crack between two faces that meet along a crease can leave a loop of no
+  // area inside the outline (the probe beside the edge found no paper); drop it.
+  const loops = chain(segs).filter((l) => Math.abs(area(l)) > 1e-7);
+  const out = { segs: loops.flatMap(polySegs), loops };
   silCache.set(s, out);
   return out;
 }
