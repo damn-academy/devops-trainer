@@ -203,8 +203,9 @@ lab('c2.onboard-team', async (h) => {
     // golden 02:68–79: can-i with --subresource=console answered no on every level, while the SubjectAccessReview below says true from use.
     expect((await h.run('kubectl auth can-i get virtualmachineinstances.subresources.kubevirt.io --subresource=console -n tenant-vellum-analytics')).out.trim().split('\n')[0], user).toBe('no');
     h.as('platform-admin');
-    h.home.files['sar.yaml'] = h.home.files['sar.yaml'].replace(/user: \S+/, `user: ${user}`).replace(/tenant-vellum-analytics-\w+(?=,)/, `tenant-vellum-analytics-${level}`);
-    expect((await h.run('kubectl create -f sar.yaml -o yaml')).out).toMatch(new RegExp(`allowed: ${console}\\b`));
+    // p32 Нино: mira's review from the file, tomas's and kai's through a pipe that prints only the answer line.
+    if (user === 'mira') expect((await h.run('kubectl create -f sar.yaml -o yaml')).out).toMatch(new RegExp(`allowed: ${console}\\b`));
+    else expect((await h.run(`sed 's/mira/${user}/; s/-view/-${level}/' sar.yaml | kubectl create -f - -o yaml | grep allowed`)).out.trim()).toBe(`allowed: ${console}`);
   }
   await h.reach(l, 'checked');
   // Wrong path: the contractor in Nordline's own admin group sees the whole customer.
@@ -221,10 +222,13 @@ lab('c2.onboard-team', async (h) => {
   // On the course platform the database reports of module 3 is listed; what matters is that tomas may list (C2 walk).
   expect((await h.run('kubectl get postgreses -n tenant-vellum-analytics')).out).toMatch(/No resources found|^NAME\s+READY/m);
   h.as('platform-admin');
-  await groups('tomas', []);
-  await h.until('tomas without groups', async () => (await h.facts()).identities?.find((i) => i.username === 'tomas')?.groups.length === 0, 60_000);
+  // p32 Нино: both steps of the leaver in one patch, as the step advises; tomas stays chosen and is refused at the login.
+  expect((await h.run(`kubectl patch keycloakrealmuser -n cozy-keycloak tomas --type merge -p '{"spec":{"groups":[],"enabled":false}}'`)).out).toContain('keycloakrealmuser.v1.edp.epam.com/tomas patched');
+  await h.until('tomas disabled without groups', async () => { const me = (await h.facts()).identities?.find((i) => i.username === 'tomas'); return !!me && !me.enabled && me.groups.length === 0; }, 60_000);
   h.as('kc:tomas');
-  expect((await h.run('kubectl get postgreses -n tenant-vellum-analytics')).out).toContain('cannot list resource "postgreses"');
+  const refused = await h.run('kubectl get postgreses -n tenant-vellum-analytics');
+  expect(refused.out).toContain('Account is disabled, contact your administrator.');
+  expect(refused.out).not.toMatch(/^NAME\s+READY/m);
   await h.reach(l);
 }, 2_400_000);
 
