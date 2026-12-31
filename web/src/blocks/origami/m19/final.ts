@@ -1,5 +1,5 @@
 // The last lesson of module 19: the module quiz (4–6 items, at least two
-// types, an application item) and the way to the final exam of the course.
+// types, an application item) and the close of the course.
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, OrderItem, QuizItem } from '../../../core/types';
@@ -61,8 +61,8 @@ export const M19_QUIZ: QuizItem[] = [
 export const m19Final: Lesson = {
   id: 'origami.m19.final',
   block: 'origami',
-  title: bi('Итог проекта и итоговый экзамен', 'Wrapping up the project and the final exam'),
-  summary: bi('Короткий тест по проекту и переход к итоговому экзамену курса.', 'A short quiz on the project and the way to the final exam of the course.'),
+  title: bi('Итог проекта и курса', 'Wrapping up the project and the course'),
+  summary: bi('Четыре вопроса о том, как связаны этапы проекта, и несколько слов о том, куда двигаться после курса.', 'Four questions on how the stages of the project fit together, and a few words on where to go after the course.'),
   introduces: [],
   uses: ['origami.tree', 'origami.circle-packing', 'origami.crease-pattern', 'origami.diagram-step', 'origami.landmark'],
   tier: 'core',
@@ -73,21 +73,21 @@ export const m19Final: Lesson = {
       kind: 'text',
       step: 'exit',
       body: bi(
-        'Проект прошёл весь путь, которому учит курс: от замысла через дерево, упаковку и узор складок к шагам, схеме и модели из бумаги. Четыре вопроса ниже проверяют, как этапы связаны между собой: что делать, когда упаковка не сходится, какая подпись к шагу понятна читателю и как поступить, если похожая модель уже есть у другого автора.',
-        'The project has gone the whole way the course teaches: from the idea through the tree, the packing and the crease pattern to the steps, the diagram and the paper model. The four questions below check how the stages fit together: what to do when the packing does not work out, which step caption a reader understands and what to do if another designer already has a similar model.',
+        'Проект прошёл весь путь, которому учит курс: от замысла через дерево, упаковку и узор складок к шагам, схеме и модели из бумаги. Четыре вопроса ниже помогают вспомнить, как этапы связаны между собой: что делать, когда упаковка не сходится, какая подпись к шагу понятна читателю и как поступить, если похожая модель уже есть у другого автора.',
+        'The project has gone the whole way the course teaches: from the idea through the tree, the packing and the crease pattern to the steps, the diagram and the paper model. The four questions below help you recall how the stages fit together: what to do when the packing does not work out, which step caption a reader understands and what to do if another designer already has a similar model.',
       ),
     },
     { id: 'quiz', kind: 'quiz', step: 'review', items: M19_QUIZ.map((q) => q.id) },
     {
-      id: 'exam',
+      id: 'next',
       kind: 'callout',
       tone: 'note',
       step: 'exit',
+      title: bi('Что дальше', 'What comes next'),
       body: bi(
-        'Итоговый экзамен проверяет весь курс на моделях, узорах и деревьях, которых в уроках не было. Он занимает около двух часов, и все его задания выполняются в браузере.',
-        'The final exam checks the whole course on models, patterns and trees the lessons have not shown. It takes about two hours, and every task is done in the browser.',
+        'Курс на этом закончен, а складывание на этом не заканчивается. Сложите свою модель ещё раз из бумаги побольше или потоньше, покажите схему другу и посмотрите, на каком шаге он остановится, а потом придумайте следующую модель. В каталоге больше трёхсот моделей, и любую из них можно открыть и сложить, когда захочется.',
+        'The course ends here, but folding does not. Fold your model again from a larger or thinner sheet, show the diagram to a friend and see at which step they stop, and then design the next model. The catalogue holds over three hundred models, and you can open and fold any of them whenever you like.',
       ),
-      action: { label: bi('Перейти к итоговому экзамену', 'Go to the final exam'), href: '#/exam/origami.exam.final' },
     },
   ],
   sources: src(S.ods, S.gilad, S.langCopyright),

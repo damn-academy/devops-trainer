@@ -1,10 +1,10 @@
 // The last lesson of module 18: the module quiz (4–6 items, at least two
-// types, an application item), the full influence map, and the way to the
-// module exam origami.exam.m18.
+// types, an application item), the full influence map, and what comes next
+// in the course.
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { LessonText, examLink, mcq } from './shared';
+import { LessonText, mcq } from './shared';
 
 const T = new LessonText();
 
@@ -67,9 +67,9 @@ const sections = [
     params: { era: 13, trace: 'math' },
     howto: bi('Двигайте ползунок «Эпоха, до которой показать карту» или перетаскивайте вертикальную линию «сейчас». В списке «Подсветить цепочку влияний события» выберите событие, и карта выделит всё, на что оно опиралось и к чему привело. Щелчок по событию или по линии открывает карточку с объяснением и ссылками.', 'Move the “The epoch the map shows up to” slider or drag the vertical “now” line. In the “Highlight the chain of influence of an event” list pick an event, and the map marks everything it rested on and led to. A click on an event or on a line opens a card with an explanation and links.'),
   },
-  { kind: 'quiz' as const, id: 'quiz', step: 'exit' as const, title: bi('Проверка по модулю', 'Module quiz'), items: FINAL_QUIZ.map((q) => q.id) },
-  T.text('exam', bi('Экзамен модуля', 'The module exam'), 'review',
-    T.p(`На [экзамене модуля](${examLink('origami.exam.m18')}) шесть заданий. В них нужно объяснить причину события, расставить события по порядку, сказать, что изменила система значков, сопоставить модели с записями о них, решить вопрос о правах на схему и найти одну деталь на странице музея, о которой в уроках не говорилось. Экзамен засчитан, если набрано 70 баллов из 100 и выполнено обязательное задание о причине и следствии. Если экзамен не сдан, через сутки откроется пересдача с другим вариантом заданий.`, `[The module exam](${examLink('origami.exam.m18')}) has six tasks. You explain the cause of an event, put events in order, say what the system of symbols changed, match models with their records, settle a question about the rights to a diagram and find one detail on a museum page that the lessons did not mention. It passes with 70 points of 100 and the required cause-and-effect task done. If you do not pass, a retake with another variant opens after a day.`),
+  { kind: 'quiz' as const, id: 'quiz', step: 'exit' as const, title: bi('Вопросы по модулю', 'Questions on the module'), items: FINAL_QUIZ.map((q) => q.id) },
+  T.text('next', bi('Что дальше', 'What comes next'), 'review',
+    T.p('Если какое-то событие на карте осталось непонятным, щёлкните по нему и прочитайте карточку с объяснением и ссылками. Последний модуль курса посвящён собственной модели: вы придумаете её, нарисуете дерево, упакуете круги, построите узор складок, нарисуете схему и сложите модель из бумаги.', 'If an event on the map is still unclear, click it and read the card with the explanation and links. The last module of the course is about a model of your own: you will think it up, draw the tree, pack the circles, build the crease pattern, draw the diagram and fold the model from paper.'),
   ),
 ];
 
@@ -78,8 +78,8 @@ T.use('bos-word', 'en-history', 'lang-copyright', 'en-yr', 'en-lang', 'oh-waterb
 export const final: Lesson = {
   id: 'origami.m18.final',
   block: 'origami',
-  title: bi('Итоги модуля 18: проверка и экзамен', 'Module 18 wrap-up: quiz and exam'),
-  summary: bi('Проверка по истории складывания, вся карта влияний и путь к экзамену модуля.', 'The quiz on the history of folding, the whole map of influence and the way to the module exam.'),
+  title: bi('Итоги модуля 18: повторение и что дальше', 'Module 18 wrap-up: review and what comes next'),
+  summary: bi('Вопросы по истории складывания, вся карта влияний и рассказ о том, чем займётся последний модуль курса.', 'Questions on the history of folding, the whole map of influence and what the last module of the course is about.'),
   introduces: [],
   uses: ['origami.orikata', 'origami.senbazuru', 'origami.froebel-gifts', 'origami.creative-origami', 'origami.yoshizawa-randlett', 'origami.design-revolution'],
   tier: 'core',

@@ -94,7 +94,7 @@ export const axioms: Lesson = {
     ),
     howto(
       'howto-tasks',
-      'Дальше семь задач, по одной на каждую операцию. Цель задачи показана на листе бледным контуром: линия или точка, которую нужно получить. Задача засчитывается, как только цель появилась на листе, каким бы путём вы к ней ни пришли; число складок сравнивается с эталонным решением. В некоторых задачах доступны не все операции, и панель показывает только разрешённые.',
+      'Дальше семь задач, по одной на каждую операцию. Цель задачи показана на листе бледным контуром: линия или точка, которую нужно получить. Задача решена, как только цель появилась на листе, каким бы путём вы к ней ни пришли; число складок сравнивается с эталонным решением. В некоторых задачах доступны не все операции, и панель показывает только разрешённые.',
       'Next come seven tasks, one per operation. The goal of each task is shown on the sheet as a pale outline: the line or point to obtain. The task counts as soon as the goal appears on the sheet, whichever way you get there; the number of folds is compared with the reference solution. In some tasks not every operation is available, and the bar shows only the allowed ones.',
     ),
     construct('tasks', AXIOM_TASKS),

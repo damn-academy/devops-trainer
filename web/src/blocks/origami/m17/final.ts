@@ -1,5 +1,5 @@
 // Module 17, the final lesson: the module quiz (mixing the eight lessons,
-// with application items) and the way to the module exam.
+// with application items) and what comes next in the course.
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
@@ -63,8 +63,8 @@ export const finalLesson: Lesson = {
   block: 'origami',
   title: bi('Итоги модуля 17', 'Module 17 wrap-up'),
   summary: bi(
-    'Короткая проверка по восьми урокам модуля об оригами в инженерии и переход к экзамену, где нужно выбрать узор для инженерной задачи.',
-    'A short check across the eight lessons of the module on origami in engineering and the way to the exam, where you choose a pattern for an engineering problem.',
+    'Короткое повторение восьми уроков модуля об оригами в инженерии: какой узор и какой механизм раскрытия подходят для задачи. В конце урока рассказано, чем займётся следующий модуль.',
+    'A short review of the eight lessons of the module on origami in engineering: which pattern and which opening mechanism suit a problem. The end of the lesson tells you what the next module is about.',
   ),
   introduces: [],
   uses: ['origami.deployable-structure', 'origami.stent', 'origami.dna-origami', 'origami.self-folding', 'origami.kresling', 'origami.metamaterial', 'origami.miura-ori'],
@@ -80,15 +80,15 @@ export const finalLesson: Lesson = {
     ),
     { id: 'quiz', kind: 'quiz', step: 'exit', items: FINAL_QUIZ.map((q) => q.id) },
     {
-      id: 'exam',
+      id: 'next',
       kind: 'callout',
       tone: 'note',
       step: 'review',
+      title: bi('Что дальше', 'What comes next'),
       body: bi(
-        'Экзамен модуля проверяет то же на новых задачах: нужно выбрать узор для инженерной задачи, подобрать сплав для стента, ширину зазора для самоскладывающегося шарнира и объяснить, как устроены ДНК-оригами и расчёт подушки безопасности. Проходной балл 70\u00a0%, а задание с выбором узора обязательно.',
-        'The module exam checks the same on new problems: you choose a pattern for an engineering problem, an alloy for a stent and a gap width for a self-folding hinge, and explain how DNA origami and airbag simulation work. The pass mark is 70\u00a0%, and the pattern-choice task is required.',
+        'Выберите задачу из жизни, например складной зонт, палатку или упаковку, и прикиньте, какой узор из модуля подошёл бы для неё и как конструкция будет раскрываться. Восемнадцатый модуль возвращается от инженерии к людям и рассказывает историю складывания: от японских обёрток и тысячи журавликов до Ёсидзавы, системы значков и революции в проектировании моделей.',
+        'Pick a problem from everyday life, for instance a folding umbrella, a tent or a package, and work out which pattern of the module would suit it and how the structure would open. Module 18 turns from engineering back to people and tells the history of folding: from Japanese wrappings and a thousand cranes to Yoshizawa, the system of symbols and the revolution in model design.',
       ),
-      action: { label: bi('Перейти к экзамену модуля', 'Go to the module exam'), href: '#/exam/origami.exam.m17' },
     },
   ],
 };

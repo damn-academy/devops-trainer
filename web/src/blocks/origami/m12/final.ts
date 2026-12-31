@@ -1,6 +1,7 @@
 // The last lesson of module 12: the module quiz (4–6 items, at least two
-// kinds, an application item) and the way to the exam origami.exam.m12.
-// The exam runs the crease-pattern tasks in the tab (Exam.inTab with the
+// kinds, an application item) and what comes next in the course. The file
+// also defines the exam origami.exam.m12, which the casual course keeps off
+// the learner's route. The exam runs the crease-pattern tasks in the tab (Exam.inTab with the
 // widget origami.fold-exam, request R-P9-4), which reports facts.fold[<task id>].
 
 import { bi, type Bi } from '../../../core/i18n';
@@ -76,10 +77,10 @@ export const M12_FINAL_QUIZ: QuizItem[] = [
 export const m12Final: Lesson = {
   id: 'origami.m12.final',
   block: 'origami',
-  title: bi('Итоги модуля: плоская складываемость', 'Module summary: flat foldability'),
+  title: bi('Итоги модуля: плоская складываемость и что дальше', 'Module summary: flat foldability and what comes next'),
   summary: bi(
-    'Квиз по всему модулю и путь к экзамену: назначить горы и долины, найти плохую вершину, достроить вершину и прочитать узор.',
-    'A quiz on the whole module and the way to the exam: assign mountains and valleys, find a bad vertex, complete a vertex and read a pattern.',
+    'Урок повторяет весь модуль: что вы теперь умеете делать с узором складок, квиз по правилам Маэкавы и Кавасаки, правилу «большой — маленький — большой» и порядку слоёв, а в конце рассказ о том, чем займётся следующий модуль.',
+    'The lesson goes over the whole module: what you can now do with a crease pattern, a quiz on the Maekawa and Kawasaki rules, the big–little–big rule and the layer order, and at the end a word on what the next module is about.',
   ),
   introduces: [],
   uses: ['origami.crease-pattern', 'origami.maekawa', 'origami.kawasaki', 'origami.big-little-big', 'origami.two-colourability', 'origami.layer-order', 'origami.local-vs-global'],
@@ -96,16 +97,15 @@ export const m12Final: Lesson = {
     ),
     quiz('quiz', M12_FINAL_QUIZ, ['Квиз модуля', 'Module quiz']),
     {
-      id: 'to-exam',
+      id: 'next',
       kind: 'callout',
       tone: 'note',
       step: 'exit',
-      title: bi('Экзамен модуля', 'The module exam'),
+      title: bi('Что дальше', 'What comes next'),
       body: bi(
-        'На экзамене четыре задачи: назначить горы и долины так, чтобы вершина сложилась, найти вершину, которая не сложится, достроить вершину недостающей складкой и прочитать узор. Первая задача обязательная. Подсказок нет, засчитывается любое верное решение.',
-        'The exam has four tasks: assign mountains and valleys so that a vertex folds, find the vertex that will not fold, complete a vertex with a missing crease and read a pattern. The first task is required. There are no hints, and any correct solution counts.',
+        'Если какой-то вопрос поставил вас в тупик, вернитесь к уроку о теореме Кавасаки и проверьте вершину сами: сложите противолежащие углы и посмотрите, дают ли они 180°. В тринадцатом модуле складки перестают быть предметом проверки и становятся инструментом: вы будете строить складыванием точки и углы, делить отрезок на любое число частей и делить угол на три равные части.',
+        'If a question left you stuck, go back to the lesson on Kawasaki’s theorem and check a vertex yourself: add the alternate angles and see whether they give 180°. In the thirteenth module creases stop being something to check and become a tool: you will construct points and angles by folding, divide a segment into any number of parts and trisect an angle.',
       ),
-      action: { label: bi('Открыть экзамен', 'Open the exam'), href: '#/exam/origami.exam.m12' },
     },
   ],
 };

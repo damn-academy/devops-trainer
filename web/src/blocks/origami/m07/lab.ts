@@ -45,8 +45,8 @@ export const labToys: Lesson = {
     callout(
       'done',
       'note',
-      'Урок засчитывается, когда вы прошли шаги хотя бы трёх моделей с самопроверкой и подтвердили последний шаг каждой. Фотографию можно сравнить с контуром эталона, но на прогресс она не влияет.',
-      'The lesson counts as done when you have gone through the steps of at least three models with self-checks and confirmed the last step of each. You can compare a photo with the outline of the reference, but it does not affect your progress.',
+      'Чтобы почувствовать, как бумага работает шарниром и пружиной, сложите хотя бы три модели и после каждого шага сверяйтесь с эталоном. Готовую модель можно сфотографировать и сравнить с контуром эталона.',
+      'To get a feel for how paper works as a hinge and a spring, fold at least three models and check each step against the reference. You can photograph a finished model and compare it with the outline of the reference.',
       undefined,
       'review',
     ),
@@ -80,8 +80,8 @@ export const labFlight: Lesson = {
     callout(
       'done',
       'note',
-      'Урок засчитывается, когда вы прошли шаги хотя бы одного самолёта и флексагона с самопроверкой и подтвердили последний шаг каждого.',
-      'The lesson counts as done when you have gone through the steps of at least one plane and the flexagon with self-checks and confirmed the last step of each.',
+      'Из этого урока стоит сложить хотя бы один самолёт и флексагон, сверяясь с эталоном после каждого шага: самолёт покажет, как центр тяжести меняет полёт, а флексагон покажет, как бумага выворачивается новой гранью.',
+      'From this lesson, fold at least one plane and the flexagon, checking each step against the reference: the plane shows how the centre of gravity changes the flight, and the flexagon shows how paper turns inside out to show a new face.',
       undefined,
       'review',
     ),

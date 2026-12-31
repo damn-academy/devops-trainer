@@ -53,12 +53,15 @@ const byId = <T extends { id: string }>(xs: T[]): T[] => [...new Map(xs.map((x) 
 
 const modules: CourseModule[] = files.flatMap((f) =>
   Object.entries(parts[f]).flatMap(([name, value]) => (/^M\d\d_MODULE$/.test(name) && value && typeof value === 'object' ? [value as CourseModule] : [])),
-);
+).map(({ exam: _exam, ...m }) => m);
 
 const pageText = Object.values(parts['./exams/course-page.ts'] ?? {}).find(
   (v): v is { summary?: Bi; levels?: Record<Level, Bi>; hours?: Record<Level, number> } => !!v && typeof v === 'object' && ('levels' in v || 'summary' in v),
 );
-const placement = (parts['./exams/index.ts']?.ORIGAMI_PLACEMENT as PlacementTask[] | undefined) ?? [];
+// The course is taken for fun (owner's decision 31.12.2026): no level check, no exams, no progress.
+// The exam and placement files stay, with their tests, but nothing on the learner's route leads to them.
+void (parts['./exams/index.ts']?.ORIGAMI_PLACEMENT as PlacementTask[] | undefined);
+const placement: PlacementTask[] = [];
 
 const LESSONS = byId(exportsEnding<Lesson>('_LESSONS'));
 const EXAMS = byId(exportsEnding<Exam>('_EXAMS'));
@@ -67,6 +70,7 @@ const block: Block = {
   id: 'origami',
   order: 1100,
   hidden: true,
+  casual: true,
   title: bi('Оригами: от первой складки до собственных моделей', 'Origami: from the first fold to your own models'),
   summary:
     pageText?.summary ??

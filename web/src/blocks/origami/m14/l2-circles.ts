@@ -109,8 +109,8 @@ export const circlesLesson: Lesson = {
         'Now five equal flaps from one point, a starfish for example. The fifth circle will not fit in a corner, and you will have to find another place for it. Try to find an arrangement yourself before pressing “Fit”.',
       ),
       bi(
-        'Те же действия: перетаскивайте центры, следите за числом «Масштаб» и красными парами. Задание засчитывается, как только масштаб достигнет 0,35 и ни одна пара не перекрывается.',
-        'The same actions: drag the centres and watch the “Scale” number and the red pairs. The task counts as soon as the scale reaches 0.35 and no pair overlaps.',
+        'Те же действия: перетаскивайте центры, следите за числом «Масштаб» и красными парами. Задача решена, как только масштаб достигнет 0,35 и ни одна пара кругов не перекрывается.',
+        'The same actions: drag the centres and watch the “Scale” number and the red pairs. The task is solved as soon as the scale reaches 0.35 and no pair of circles overlaps.',
       ),
       'try',
     ),

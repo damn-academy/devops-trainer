@@ -27,8 +27,8 @@ export const lab: Lesson = {
   sections: [
     text(
       'intro',
-      'В этом уроке всё складывается руками. Приготовьте три квадрата: два для масу и крышки, третий для тато, и лист A4 для подставки. Лист для крышки рассчитайте сами, как в уроке о масу: возьмите толщину своей бумаги, поставьте её в модель крышки и прибавьте к стороне квадрата столько, сколько модель покажет для плотной посадки.\n\nПосле каждого шага сверяйтесь с эталоном. Если ваша модель выглядит иначе, нажмите «Нет, иначе»: откроются частые ошибки этого шага и способ их исправить. Урок засчитан, когда вы прошли все шаги трёх моделей и подтвердили, что последний совпал.',
-      'Everything in this lesson is folded by hand. Prepare three squares, two for the masu and its lid and a third for the tato, and an A4 sheet for the stand. Work out the sheet for the lid yourself, as in the masu lesson: take the thickness of your paper, set it in the lid model and add to the side of the square as much as the model shows for a snug fit.\n\nAfter each step, compare with the reference. If your model looks different, press “No, different”: the common mistakes of that step open with a way to fix them. The lesson counts as done when you have gone through all the steps of the three models and confirmed that the last one matches.',
+      'В этом уроке всё складывается руками. Приготовьте три квадрата: два для масу и крышки, третий для тато, и лист A4 для подставки. Лист для крышки рассчитайте сами, как в уроке о масу: возьмите толщину своей бумаги, поставьте её в модель крышки и прибавьте к стороне квадрата столько, сколько модель покажет для плотной посадки.\n\nПосле каждого шага сверяйтесь с эталоном. Если ваша модель выглядит иначе, нажмите «Нет, иначе»: откроются частые ошибки этого шага и способ их исправить. Три модели готовы, когда последний шаг каждой из них совпал с эталоном.',
+      'Everything in this lesson is folded by hand. Prepare three squares, two for the masu and its lid and a third for the tato, and an A4 sheet for the stand. Work out the sheet for the lid yourself, as in the masu lesson: take the thickness of your paper, set it in the lid model and add to the side of the square as much as the model shows for a snug fit.\n\nAfter each step, compare with the reference. If your model looks different, press “No, different”: the common mistakes of that step open with a way to fix them. The three models are done when the last step of each matches the reference.',
       'hook',
     ),
     text('masu-t', 'Первой сложите масу с крышкой. Коробку складывают первой, крышку второй, и, прежде чем запирать крышку, примерьте её к коробке: если она туго идёт уже на этапе стенок, лист был мал.', 'Fold the masu with its lid first. The box comes first and the lid second, and before you lock the lid, try it on the box: if it is tight already at the stage of the walls, the sheet was too small.', 'practice'),
@@ -48,8 +48,8 @@ export const lab: Lesson = {
     callout(
       'done',
       'note',
-      'Когда три модели готовы, переходите к итогам модуля: там короткая проверка и экзамен.',
-      'When the three models are ready, go on to the module wrap-up: a short quiz and the exam.',
+      'Когда три модели готовы, переходите к итогам модуля: там вопросы по всему модулю помогут вспомнить, на чём держатся коробки и как рассчитать для них лист.',
+      'When the three models are ready, go on to the module wrap-up: its questions on the whole module help you recall what holds a box together and how to work out its sheet.',
       undefined,
       'review',
     ),

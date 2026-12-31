@@ -1,6 +1,6 @@
 // The last lesson of module 11: the module quiz (4–6 items, at least two
-// kinds, at least one application item) and the way to the module exam
-// origami.exam.m11 (./exam.ts). The items mix the lessons: the hypar and its
+// kinds, at least one application item) and what comes next in the course.
+// The items mix the lessons: the hypar and its
 // extra creases, why a curved crease bends the paper, rulings, the circles.
 
 import type { Lesson, QuizItem } from '../../../core/types';
@@ -104,10 +104,10 @@ export const FINAL_QUIZ: QuizItem[] = [
 export const final: Lesson = {
   id: 'origami.m11.final',
   block: 'origami',
-  title: bi('Итоги модуля 11: проверка и экзамен', 'Module 11 wrap-up: quiz and exam'),
+  title: bi('Итоги модуля 11: повторение и что дальше', 'Module 11 wrap-up: review and what comes next'),
   summary: bi(
-    'Проверка по модулю повторяет, как кривая складка изгибает бумагу, где лист остаётся прямым и почему гипару нужны лишние складки, а экзамен проверяет, умеете ли вы предсказывать форму листа по его узору.',
-    'The module quiz goes over how a curved crease bends paper, where the sheet stays straight and why the hypar needs extra creases, and the exam checks that you can predict the shape of a sheet from its pattern.',
+    'Вопросы по модулю повторяют, как кривая складка изгибает бумагу, где лист остаётся прямым и почему гипару нужны лишние складки, а в конце урока рассказано, чем займётся следующий модуль.',
+    'The module quiz goes over how a curved crease bends paper, where the sheet stays straight and why the hypar needs extra creases, and the end of the lesson tells you what the next module is about.',
   ),
   introduces: [],
   uses: ['origami.hypar', 'origami.curved-crease', 'origami.ruling', 'origami.developable-surface'],
@@ -118,21 +118,20 @@ export const final: Lesson = {
     text(
       'intro',
       'hook',
-      'Проверка ниже состоит из пяти заданий и занимает около десяти минут. Она охватывает весь модуль сразу: что происходит с бумагой у прямой и у кривой складки, где изогнутый лист остаётся прямым, в каком порядке складывают кольцевую волну и откуда у гипара берутся изломы, которых нет на схеме. После проверки идёт [экзамен модуля](#/exam/origami.exam.m11): он засчитан при 70 баллах из 100, а пересдать его с другим вариантом можно через сутки.',
-      'The quiz below has five items and takes about ten minutes. It covers the whole module at once: what happens to paper at a straight and at a curved crease, where a bent sheet stays straight, in what order the ring wave is folded and where the hypar’s kinks that are not in the diagram come from. After the quiz comes [the module exam](#/exam/origami.exam.m11): it passes with 70 points of 100, and a retake with another variant opens after a day.',
+      'Проверка ниже состоит из пяти заданий и занимает около десяти минут. Она охватывает весь модуль сразу: что происходит с бумагой у прямой и у кривой складки, где изогнутый лист остаётся прямым, в каком порядке складывают кольцевую волну и откуда у гипара берутся изломы, которых нет на схеме.',
+      'The quiz below has five items and takes about ten minutes. It covers the whole module at once: what happens to paper at a straight and at a curved crease, where a bent sheet stays straight, in what order the ring wave is folded and where the hypar’s kinks that are not in the diagram come from.',
     ),
-    { id: 'quiz', kind: 'quiz', step: 'exit', title: bi('Проверка по модулю', 'Module quiz'), items: FINAL_QUIZ.map((q) => q.id) },
+    { id: 'quiz', kind: 'quiz', step: 'exit', title: bi('Вопросы по модулю', 'Questions on the module'), items: FINAL_QUIZ.map((q) => q.id) },
     {
-      id: 'exam',
+      id: 'next',
       kind: 'callout',
       step: 'review',
       tone: 'note',
-      title: bi('Экзамен модуля', 'The module exam'),
+      title: bi('Что дальше', 'What comes next'),
       body: bi(
-        'На [экзамене модуля](#/exam/origami.exam.m11) вы решаете пять задач: отбираете поверхности, которые можно согнуть из листа, объясняете, что происходит с бумагой у кривой складки, читаете узор гипара и предсказываете форму, в которую сложится узор из концентрических кругов. Задача о кривой складке обязательная: без неё экзамен не засчитан. Одна задача выходит за рамки уроков модуля и проверяет, умеете ли вы рассуждать дальше пройденного. На экзамен отведено 30 минут, время только записывается в протокол. Экзамен засчитан при 70 баллах из 100 и решённой обязательной задаче, подсказок нет, а пересдача с другим вариантом открывается через сутки.',
-        'In [the module exam](#/exam/origami.exam.m11) you solve five tasks: pick the surfaces that can be bent from a sheet, explain what happens to paper at a curved crease, read a hypar pattern and predict the shape a pattern of concentric circles folds into. The curved-crease task is required: without it the exam does not pass. One task goes beyond the module’s lessons and checks whether you can reason past what was taught. The exam takes 30 minutes, and the time only goes into the record. It passes with 70 points of 100 and the required task solved; there are no hints, and a retake with another variant opens after a day.',
+        'Если какой-то вопрос поставил вас в тупик, сложите кольцевую волну из концентрических кругов ещё раз и посмотрите, где лист между складками остаётся прямым: эти прямые и есть образующие, о которых шла речь в модуле. В двенадцатом модуле вы узнаете, почему одни узоры складываются в плоскую фигуру, а другие нет, и научитесь проверять это по правилам Маэкавы и Кавасаки.',
+        'If a question left you stuck, fold the ring wave of concentric circles once more and see where the sheet between the creases stays straight: those straight lines are the rulings the module talked about. In the twelfth module you will learn why some patterns fold flat and others do not, and how to check it by the Maekawa and Kawasaki rules.',
       ),
-      action: { label: bi('Перейти к экзамену', 'Go to the exam'), href: '#/exam/origami.exam.m11' },
     },
   ],
 };

@@ -86,7 +86,7 @@ export const AXIOM_TASKS: ConstructTaskDef[] = [
     ),
     hints: [bi('Складка О2 — это серединный перпендикуляр к отрезку между двумя точками.', 'An O2 fold is the perpendicular bisector of the segment between the two points.')],
     explain: bi(
-      'Складка, которая кладёт одну точку на другую, состоит из точек, одинаково удалённых от обеих. Это серединный перпендикуляр к отрезку между углами, то есть вторая диагональ квадрата. Ту же складку дала бы операция О1 через левый верхний и правый нижний углы, и эта задача засчитывается при любом из двух способов.',
+      'Складка, которая кладёт одну точку на другую, состоит из точек, одинаково удалённых от обеих. Это серединный перпендикуляр к отрезку между углами, то есть вторая диагональ квадрата. Ту же складку дала бы операция О1 через левый верхний и правый нижний углы, и эта задача решается любым из двух способов.',
       'A fold that lays one point on another consists of the points equally far from both. It is the perpendicular bisector of the segment between the corners, that is, the other diagonal of the square. Operation O1 through the top left and bottom right corners gives the same fold, and the task counts either way.',
     ),
     concepts: ['origami.o2'],
@@ -195,7 +195,7 @@ export const HAGA_TASKS: ConstructTaskDef[] = [
     title: bi('Середина нижнего края', 'The middle of the bottom edge'),
     prompt: bi('Отметьте середину нижнего края одной складкой.', 'Mark the middle of the bottom edge with one fold.'),
     explain: bi(
-      'Складка, которая кладёт левый нижний угол на правый, вертикальна и проходит посередине. Её пересечение с нижним краем и есть середина. Тот же результат дают О3, положив левый край на правый, и любой из двух способов засчитывается.',
+      'Складка, которая кладёт левый нижний угол на правый, вертикальна и проходит посередине. Её пересечение с нижним краем и есть середина. Тот же результат дают О3, положив левый край на правый, и подходит любой из двух способов.',
       'The fold that lays the bottom left corner on the bottom right one is vertical and runs through the middle. Where it meets the bottom edge is the midpoint. O3, laying the left edge on the right one, gives the same, and either way counts.',
     ),
     concepts: ['origami.o2', 'origami.o3'],
@@ -222,7 +222,7 @@ export const HAGA_TASKS: ConstructTaskDef[] = [
     title: bi('Одна восьмая высоты', 'One eighth of the height'),
     prompt: bi('Отметьте на левом крае точку на высоте 1/8 от нижнего края за три складки.', 'Mark the point at height 1/8 above the bottom edge on the left edge in three folds.'),
     explain: bi(
-      'Три деления пополам дают 1/2, 1/4 и 1/8. Можно начать с горизонтальной средней линии, положив нижний край на верхний, а можно совместить левый нижний угол с левым верхним: обе складки одинаковы, и обе последовательности засчитываются.',
+      'Три деления пополам дают 1/2, 1/4 и 1/8. Можно начать с горизонтальной средней линии, положив нижний край на верхний, а можно совместить левый нижний угол с левым верхним: обе складки одинаковы, и подходит любая из двух последовательностей.',
       'Three halvings give 1/2, 1/4 and 1/8. You can start with the horizontal middle line by laying the bottom edge on the top one, or bring the bottom left corner onto the top left one: both folds are the same, and both sequences count.',
     ),
     concepts: ['origami.o2', 'origami.o3'],
@@ -689,7 +689,7 @@ export const PRACTICE_TASKS: ConstructTaskDef[] = [
     prompt: bi('Постройте складку через левый нижний угол под углом 15° к нижнему краю.', 'Build a fold through the bottom left corner at 15° to the bottom edge.'),
     hints: [bi('15° — половина от 30°.', '15° is half of 30°.')],
     explain: bi(
-      'Сначала складка под 30° операцией О5, затем биссектриса угла между ней и нижним краем операцией О3. Другие пути к той же складке тоже засчитываются.',
+      'Сначала складка под 30° операцией О5, затем биссектриса угла между ней и нижним краем операцией О3. Другие пути к той же складке тоже подходят.',
       'First the 30° fold with operation O5, then the bisector of the angle between it and the bottom edge with operation O3. Other routes to the same fold count as well.',
     ),
     concepts: ['origami.o5', 'origami.o3'],

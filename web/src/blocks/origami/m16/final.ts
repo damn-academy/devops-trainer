@@ -1,5 +1,5 @@
 // Module 16, the final lesson: the module quiz (mixing the four lessons, with
-// application items) and the way to the module exam.
+// application items) and what comes next in the course.
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
@@ -62,8 +62,8 @@ export const finalLesson: Lesson = {
   block: 'origami',
   title: bi('Итоги модуля 16', 'Module 16 wrap-up'),
   summary: bi(
-    'Короткая проверка по четырём урокам модуля и переход к экзамену, где вы строите складки для одного разреза и складываете жёсткий лист на модели.',
-    'A short check across the four lessons of the module and the way to the exam, where you build the creases for one cut and fold a rigid sheet on the model.',
+    'Короткое повторение четырёх уроков модуля о разрезе одним движением, жёстком оригами и киригами. В конце урока рассказано, чем займётся следующий модуль.',
+    'A short review of the four lessons of the module on one cut, rigid origami and kirigami. The end of the lesson tells you what the next module is about.',
   ),
   introduces: [],
   uses: ['origami.fold-and-cut-theorem', 'origami.straight-skeleton', 'origami.rigid-origami', 'origami.yoshimura-pattern', 'origami.kirigami'],
@@ -79,15 +79,15 @@ export const finalLesson: Lesson = {
     ),
     { id: 'quiz', kind: 'quiz', step: 'exit', items: [...FINAL_QUIZ.map((q) => q.id), 'origami.q.m16-skeleton-triangle'] },
     {
-      id: 'exam',
+      id: 'next',
       kind: 'callout',
       tone: 'note',
       step: 'review',
+      title: bi('Что дальше', 'What comes next'),
       body: bi(
-        'Экзамен модуля проверяет то же на новых задачах: вы строите на модели складки для невыпуклой фигуры, складываете жёсткий лист до заданной площади и отвечаете на вопросы о жёсткости, паттерне Ёсимуры и киригами. Проходной балл 70\u00a0%, а задание с разрезом обязательно.',
-        'The module exam checks the same on new tasks: you build the creases for a nonconvex shape on the model, fold a rigid sheet down to a given area and answer questions about rigidity, the Yoshimura pattern and kirigami. The pass mark is 70\u00a0%, and the cut task is required.',
+        'Попробуйте сами построить складки для одного разреза на невыпуклой фигуре, например на букве или звезде, и сложите жёсткий лист Миуры из открытки: на бумаге хорошо видно, где грани держат форму, а где им приходится гнуться. Семнадцатый модуль показывает, как те же узоры работают в инженерии: в солнечных панелях спутников, в стентах, в подушках безопасности, в ДНК-оригами и в роботах.',
+        'Try to build the creases for one cut on a nonconvex shape yourself, for instance a letter or a star, and fold a rigid Miura sheet from a postcard: on paper you see clearly where the faces keep their shape and where they have to bend. Module 17 shows how the same patterns work in engineering: in the solar panels of satellites, in stents, in airbags, in DNA origami and in robots.',
       ),
-      action: { label: bi('Перейти к экзамену модуля', 'Go to the module exam'), href: '#/exam/origami.exam.m16' },
     },
   ],
 };

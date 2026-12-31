@@ -45,8 +45,8 @@ export const labLizard: Lesson = {
         'The lizard has six flaps of equal length: the head and front legs grow from the shoulders, the hind legs and the tail from the hips, and between shoulders and hips lies a body of the same length. Think which flaps go into corners and which onto edges before you move the circles: the thin tail wants a corner.',
       ),
       bi(
-        'Перетаскивайте центры кругов; река туловища рисуется сама. Задание засчитывается при масштабе не меньше 0,25. «Подобрать» можно нажать после того, как попробуете сами, и сравнить результат со своим.',
-        'Drag the circle centres; the river of the body draws itself. The task counts at a scale of at least 0.25. Press “Fit” after you have tried yourself and compare its result with yours.',
+        'Перетаскивайте центры кругов; река туловища рисуется сама. Задача решена, когда масштаб достигает 0,25. «Подобрать» можно нажать после того, как попробуете сами, и сравнить результат со своим.',
+        'Drag the circle centres; the river of the body draws itself. The task is solved when the scale reaches 0.25. Press “Fit” after you have tried yourself and compare its result with yours.',
       ),
       'practice',
     ),

@@ -31,14 +31,14 @@ export const m13Practice: Lesson = {
     ),
     howto(
       'howto',
-      'Задачи идут по одной, и следующая открывается, когда решена предыдущая. Цель показана бледным контуром, засчитывается любой путь к ней. После решения движок показывает, сколько складок потратили вы и сколько нужно эталонному решению: если у вас вышло больше, попробуйте найти короче, это хорошая тренировка перед экзаменом. Подсказки открываются по одной.',
-      'The tasks come one at a time, and the next opens when the previous one is solved. The goal is shown as a pale outline, and any route to it counts. After solving, the engine shows how many folds you used and how many the reference solution needs: if you used more, try to find a shorter route, which is good training for the exam. Hints open one at a time.',
+      'Задачи идут по одной, и следующая открывается, когда решена предыдущая. Цель показана бледным контуром, и к ней подходит любой путь. После решения движок показывает, сколько складок потратили вы и сколько нужно эталонному решению: если у вас вышло больше, попробуйте найти путь короче: так вы научитесь видеть, какая операция даёт сразу две нужные линии. Подсказки открываются по одной.',
+      'The tasks come one at a time, and the next opens when the previous one is solved. The goal is shown as a pale outline, and any route to it counts. After solving, the engine shows how many folds you used and how many the reference solution needs: if you used more, try to find a shorter route: this teaches you to see which operation gives two of the lines you need at once. Hints open one at a time.',
     ),
     construct('series', PRACTICE_TASKS),
     txt(
       'next',
-      'Если все шесть задач решены, переходите к итоговому уроку модуля: в нём короткая проверка по всем семи урокам и экзамен, где задачи нужно решить без подсказок и не длиннее эталона.',
-      'If all six tasks are solved, go on to the final lesson of the module: it has a short check on all seven lessons and an exam where the tasks have to be solved without hints and no longer than the reference.',
+      'Если все шесть задач решены, переходите к итоговому уроку модуля: в нём короткое повторение по всем семи урокам и рассказ о том, чем займётся следующий модуль.',
+      'If all six tasks are solved, go on to the final lesson of the module: it has a short review of all seven lessons and tells you what the next module is about.',
       'exit',
     ),
   ],

@@ -1,7 +1,7 @@
 // Module 15, the final lesson: the module quiz (five items, four kinds, two
-// application items) and the way to the module exam.
+// application items) and what comes next in the course.
 
-import type { CalloutSection, Lesson, QuizItem } from '../../../core/types';
+import type { Lesson, QuizItem } from '../../../core/types';
 import { bi, mcq, note, options, order, quiz, src, text } from '../m14/kit';
 import { M15_SOURCES as S } from './sources';
 
@@ -47,26 +47,13 @@ export const FINAL_QUIZ: QuizItem[] = [
   ),
 ];
 
-const examLink: CalloutSection = {
-  id: 'exam',
-  kind: 'callout',
-  tone: 'why',
-  step: 'review',
-  title: bi('Экзамен модуля', 'The module exam'),
-  body: bi(
-    'На экзамене вы разложите на сетке незнакомое дерево, вставите полосы прививки, посчитаете масштаб и ответите на вопросы о системе 22,5°. Одно задание потребует найти ответ в документации Box Pleating Studio. Проходной балл — 70 %, и раскладка на сетке должна быть решена обязательно.',
-    'In the exam you lay out an unfamiliar tree on the grid, insert grafted strips, compute a scale and answer questions about the 22.5° system. One task asks you to find the answer in the documentation of Box Pleating Studio. The pass mark is 70%, and the grid layout must be solved.',
-  ),
-  action: { label: bi('Открыть экзамен', 'Open the exam'), href: '#/exam/origami.exam.m15' },
-};
-
 export const final: Lesson = {
   id: 'origami.m15.final',
   block: 'origami',
   title: bi('Итоги модуля: box pleating', 'Module summary: box pleating'),
   summary: bi(
-    'Повторение модуля в пяти вопросах: масштаб на сетке, порядок сеточного проекта, место клапанов, прививка и смена цвета, а затем экзамен модуля.',
-    'A review of the module in five questions: the scale on the grid, the order of a grid design, where flaps go, grafting and colour change, then the module exam.',
+    'Повторение модуля в пяти вопросах: масштаб на сетке, порядок сеточного проекта, место клапанов, прививка и смена цвета. В конце урока рассказано, чем займётся следующий модуль.',
+    'A review of the module in five questions: the scale on the grid, the order of a grid design, where flaps go, grafting and colour change. The end of the lesson tells you what the next module is about.',
   ),
   introduces: [],
   uses: ['origami.box-pleating', 'origami.22-5-grid', 'origami.pleat-flap', 'origami.grafting', 'origami.colour-change', 'origami.flap'],
@@ -81,11 +68,10 @@ export const final: Lesson = {
       'review',
     ),
     quiz('quiz', 'origami.q.m15-final-scale', 'origami.q.m15-final-order', 'origami.q.m15-final-corner', 'origami.q.m15-graft', 'origami.q.m15-colour'),
-    examLink,
     note(
       'next',
-      'Следующий модуль уходит от баз к другим задачам складывания: разрез одним движением ножниц, жёсткие узоры, в которых грани не гнутся, и киригами, где к складкам добавляются разрезы.',
-      'The next module moves from bases to other folding problems: a cut with one stroke of the scissors, rigid patterns whose faces do not bend, and kirigami, which adds cuts to folds.',
+      'Если раскладка на сетке пока не даётся, разложите птицу из третьего урока ещё раз и начните с длинных клапанов в углах. Следующий модуль уходит от баз к другим задачам складывания: разрез одним движением ножниц, жёсткие узоры, в которых грани не гнутся, и киригами, где к складкам добавляются разрезы.',
+      'If the grid layout does not come easily yet, lay out the bird of the third lesson again and start with the long flaps in the corners. The next module moves from bases to other folding problems: a cut with one stroke of the scissors, rigid patterns whose faces do not bend, and kirigami, which adds cuts to folds.',
     ),
   ],
 };

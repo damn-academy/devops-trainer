@@ -1,5 +1,5 @@
 // Final lesson of module 13 (origami.m13.final): the module quiz across the
-// seven lessons and the way to the module exam origami.exam.m13.
+// seven lessons and what comes next in the course.
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
@@ -58,10 +58,10 @@ export const FINAL_QUIZ: QuizItem[] = [
 export const m13Final: Lesson = {
   id: 'origami.m13.final',
   block: 'origami',
-  title: bi('Итоги модуля 13: проверка и экзамен', 'Module 13 wrap-up: quiz and exam'),
+  title: bi('Итоги модуля 13: повторение и что дальше', 'Module 13 wrap-up: review and what comes next'),
   summary: bi(
-    'Проверка по модулю показывает, понимаете ли вы, где проходит граница между операциями складывания и что лежит за ней, а экзамен — умеете ли вы строить складками точки, доли и углы без подсказок.',
-    'The module quiz checks whether you understand where the border between the folding operations runs and what lies beyond it, and the exam checks that you can construct points, fractions and angles by folding without hints.',
+    'Повторение по модулю показывает, понимаете ли вы, где проходит граница между операциями складывания и что лежит за ней, а в конце урока рассказано, чем займётся следующий модуль.',
+    'The module review shows whether you understand where the border between the folding operations runs and what lies beyond it, and the end of the lesson tells you what the next module is about.',
   ),
   introduces: [],
   uses: ['origami.huzita-justin', 'origami.o5', 'origami.o6', 'origami.haga-theorems', 'origami.ruler-compass-limits', 'origami.angle-trisection', 'origami.doubling-cube', 'origami.beloch-fold', 'origami.lill-method', 'origami.cubic-equation', 'origami.heptagon'],
@@ -75,18 +75,17 @@ export const m13Final: Lesson = {
       'The module on constructions by folding is done. The quiz below has four items. It checks not a single lesson but how the lessons connect: which operation each task needs, why the compass is not enough for a 40° angle and what choosing between the solutions of an O6 fold means.',
       'hook',
     ),
-    { id: 'quiz', kind: 'quiz', step: 'exit', title: bi('Проверка по модулю', 'Module quiz'), items: FINAL_QUIZ.map((q) => q.id) },
+    { id: 'quiz', kind: 'quiz', step: 'exit', title: bi('Вопросы по модулю', 'Questions on the module'), items: FINAL_QUIZ.map((q) => q.id) },
     {
-      id: 'exam',
+      id: 'next',
       kind: 'callout',
       step: 'review',
       tone: 'note',
-      title: bi('Экзамен модуля', 'The module exam'),
+      title: bi('Что дальше', 'What comes next'),
       body: bi(
-        'На [экзамене модуля](#/exam/origami.exam.m13) четыре задачи на виртуальном листе в этой вкладке: отметить точку не длиннее эталонного решения, разделить угол на три, отложить пятую часть стороны и построить отрезок для удвоения куба. Подсказок нет, а число складок записывается в протокол. На экзамен отведено 30 минут; если вы не уложитесь, экзамен не прервётся, а время только запишется в протокол. Экзамен засчитан, если набрано 70 баллов из 100 и решена обязательная задача на точку за минимальное число складок. Если экзамен не сдан, через сутки откроется пересдача с другим вариантом задач.',
-        'The [module exam](#/exam/origami.exam.m13) has four tasks on a virtual sheet in this tab: mark a point in no more folds than the reference solution, trisect an angle, lay off a fifth of a side and construct the length for doubling the cube. There are no hints, and the fold count goes into the record. The exam takes 30 minutes; if you run over, it is not cut off, and the time only goes into the record. It passes with 70 points of 100 and the required task of marking a point in the minimal number of folds solved. A retake with another variant opens after a day.',
+        'Если какой-то вопрос поставил вас в тупик, вернитесь к уроку об операциях складывания и сложите на листе бумаги одно построение, например деление угла на три способом Абэ: на бумаге легче увидеть, какая операция совмещает какие точки и прямые. В четырнадцатом модуле геометрия складок служит проектированию: вы научитесь размещать на листе круги и реки по дереву будущей модели и получать из них узор её базовой формы.',
+        'If a question left you stuck, go back to the lesson on the folding operations and fold one construction on a sheet of paper, for example Abe’s trisection of an angle: on paper it is easier to see which operation brings which points and lines together. In the fourteenth module the geometry of creases serves design: you will learn to place circles and rivers on the sheet from the tree of a future model and get the pattern of its base from them.',
       ),
-      action: { label: bi('Перейти к экзамену', 'Go to the exam'), href: '#/exam/origami.exam.m13' },
     },
   ],
 };

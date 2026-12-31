@@ -1,5 +1,5 @@
 // Lesson origami.m09.final «Итоги модуля 9» (module 9, lesson 7): what the
-// module covered, the module quiz and the way to the exam.
+// module covered, the module quiz and what comes next in the course.
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem, Section } from '../../../core/types';
@@ -37,18 +37,22 @@ export const M09_FINAL_SECTIONS: Section[] = [
     `The module started from paper being a mat of cellulose fibres, with most fibres of machine-made paper lying one way. A fold along the grain crosses few of them and comes out clean, while across the grain thick paper cracks. The weight in grams per square metre tells how thick the sheet is, and sizing makes it stiff and less absorbent.
 
 The choice of paper grew out of this: 60${NB}gsm kami for first models, tissue foil for complex ones, elephant hide for wet folding. Wet folding, Akira Yoshizawa’s technique, rests on damp sized paper bending without creases and keeping its shape once dry. Shaping takes a flat model to volume, and the right light and background show that volume on a photo.`),
-  text('exam-intro',
-    `Экзамен модуля проверяет три вещи: выбор бумаги для модели, разбор того, что пошло не так, по описанию, и чтение схемы лепки. Выбор бумаги — обязательное задание: без него экзамен не засчитывается.`,
-    `The module exam checks three things: choosing the paper for a model, working out what went wrong from a description, and reading a shaping diagram. Choosing the paper is the critical task: without it the exam does not count.`,
+  text('quiz-intro',
+    `Вопросы ниже помогают вспомнить три вещи: как выбрать бумагу для модели, как по описанию понять, что пошло не так, и как читать схему лепки.`,
+    `The questions below help you recall three things: how to choose the paper for a model, how to tell from a description what went wrong, and how to read a shaping diagram.`,
     'exit'),
   quiz('quiz', 'origami.q.m09-choose', 'origami.q.m09-crack', 'origami.q.wet-spring', 'origami.q.shaping-crease', 'origami.q.paper-match'),
+  text('next',
+    `Модуль лучше всего закрепить, если сложить одну и ту же модель из двух разных бумаг, например из ками и из фольги с тишью, и сравнить, где складки получились чище и какая модель лучше держит форму. В десятом модуле вы научитесь размечать на листе сетку, складывать на ней повороты и собирать из них мозаику, а затем сложите узоры из повторяющихся складок, которые покрывают весь лист.`,
+    `The best way to settle the module is to fold one model from two different papers, for example from kami and from tissue foil, and compare where the creases came out cleaner and which model holds its shape better. In the tenth module you will learn to lay out a grid on the sheet, fold twists on it and join them into a mosaic, and then fold patterns of repeating creases that cover the whole sheet.`,
+    'exit'),
 ];
 
 export const m09Final: Lesson = {
   id: 'origami.m09.final',
   block: BLOCK,
   title: bi('Итоги модуля 9', 'Module 9 summary'),
-  summary: bi('Что дал модуль о бумаге, воде и форме, итоговые вопросы и переход к экзамену.', 'What the module on paper, water and form covered, the closing questions and the way to the exam.'),
+  summary: bi('Что дал модуль о бумаге, воде и форме, итоговые вопросы и рассказ о том, чем займётся следующий модуль.', 'What the module on paper, water and form covered, the closing questions and what the next module is about.'),
   introduces: [],
   uses: ['origami.paper-grain', 'origami.paper-weight-gsm', 'origami.sizing', 'origami.tissue-foil', 'origami.wet-folding', 'origami.shaping'],
   tier: 'core',

@@ -126,6 +126,12 @@ export interface Block {
   /** Id of the block exam (see Exam). */
   exam?: string;
   /**
+   * A course taken for fun: no progress is shown or counted (no «Раздел пройден», no «Осталось пройти»,
+   * no done marks or certificate on the course page) and the course has no exams or level check.
+   * Every lesson and model is open, and its questions never hold anything back.
+   */
+  casual?: boolean;
+  /**
    * The CEFR level of a language course. It sets the instruction policy
    * (core/instruction.ts): how much of the explanation layer is shown in the
    * learner's interface language and how much in the language being learnt.

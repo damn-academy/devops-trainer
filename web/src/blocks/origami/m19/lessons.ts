@@ -351,8 +351,8 @@ export const projectReview: Lesson = {
       kind: 'text',
       role: 'howto',
       body: bi(
-        'Ниже рубрика проекта. Складываемость виджет берёт из проверок проекта сам. Для читаемости нажмите «Скопировать просьбу о разборе»: в буфер обмена попадёт текст с рубрикой, который можно отправить другу вместе со схемой или вставить в чат своей нейросети вместе с картинкой схемы. По остальным признакам выберите ступень сами и коротко напишите, на чём основана оценка. Оценки сохраняются в проекте и не влияют на прохождение курса: это зеркало, а не экзамен.',
-        'Below is the project rubric. The widget takes foldability from the project’s checks itself. For readability press «Copy the review request»: the clipboard receives a text with the rubric that you can send to a friend with the diagram or paste into your AI’s chat with a picture of the diagram. For the other criteria choose a step yourself and write briefly what the score rests on. The scores are kept in the project and do not affect your progress in the course: this is a mirror, not an exam.',
+        'Ниже рубрика проекта. Складываемость виджет берёт из проверок проекта сам. Для читаемости нажмите «Скопировать просьбу о разборе»: в буфер обмена попадёт текст с рубрикой, который можно отправить другу вместе со схемой или вставить в чат своей нейросети вместе с картинкой схемы. По остальным признакам выберите ступень сами и коротко напишите, на чём основана оценка. Оценки сохраняются в проекте и нужны только вам: рубрика служит зеркалом, в котором видно, что в модели получилось и что стоит доработать.',
+        'Below is the project rubric. The widget takes foldability from the project’s checks itself. For readability press «Copy the review request»: the clipboard receives a text with the rubric that you can send to a friend with the diagram or paste into your AI’s chat with a picture of the diagram. For the other criteria choose a step yourself and write briefly what the score rests on. The scores are kept in the project and are for you alone: the rubric is a mirror that shows what worked in the model and what is worth improving.',
       ),
     },
     { id: 'rubric', kind: 'widget', step: 'practice', widget: PROJECT_WIDGET, props: { ...PROJECT, view: 'rubric' } },
@@ -375,8 +375,8 @@ export const projectPublish: Lesson = {
       kind: 'text',
       step: 'hook',
       body: bi(
-        'Модель, которая прошла проверки и сложилась из бумаги, может пригодиться другим ученикам: каталог курса открыт для моделей учеников. Публиковать её не обязательно, и проект засчитан и без публикации. Если вы решили поделиться, этот урок показывает, как отправить модель и что с ней будет дальше.',
-        'A model that has passed the checks and folded from paper may be useful to other learners: the course catalogue is open to learners’ models. Publishing is not required, and the project counts without it. If you decide to share, this lesson shows how to send the model and what happens to it next.',
+        'Модель, которая прошла проверки и сложилась из бумаги, может пригодиться другим ученикам: каталог курса открыт для моделей учеников. Публиковать её не обязательно: проект завершён и без публикации. Если вы решили поделиться, этот урок показывает, как отправить модель и что с ней будет дальше.',
+        'A model that has passed the checks and folded from paper may be useful to other learners: the course catalogue is open to learners’ models. Publishing is not required: the project is complete without it. If you decide to share, this lesson shows how to send the model and what happens to it next.',
       ),
     },
     {

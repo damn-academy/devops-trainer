@@ -50,7 +50,7 @@ function rubricView(root: HTMLElement, ctx: WidgetCtx): void {
     const done = RUBRIC.every((c) => scores[c.id] !== undefined);
     if (done) {
       const sum = RUBRIC.reduce((s, c) => s + (scores[c.id]?.score ?? 0), 0);
-      state.textContent = t(bi(`Сумма оценок: ${sum} из 12. Оценки сохранены в проекте и на прохождение курса не влияют.`, `Total: ${sum} of 12. The scores are kept in the project and do not affect your progress in the course.`));
+      state.textContent = t(bi(`Сумма оценок: ${sum} из 12. Оценки сохранены в проекте и нужны только вам.`, `Total: ${sum} of 12. The scores are kept in the project and are for you alone.`));
       ctx.record({ kind: 'x.origami.project', step: 'rubric', sum });
       ctx.complete();
     }

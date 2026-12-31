@@ -1,5 +1,5 @@
 // The last lesson of module 6: the module quiz (4–6 items, at least two kinds,
-// one application item) and the way to the exam origami.exam.m06.
+// one application item) and what comes next in the course.
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
@@ -72,10 +72,10 @@ export const FINAL_QUIZ: QuizItem[] = [
 export const final: Lesson = {
   id: 'origami.m06.final',
   block: 'origami',
-  title: bi('Итоги модуля 6: проверка и экзамен', 'Module 6 wrap-up: quiz and exam'),
+  title: bi('Итоги модуля 6: повторение и что дальше', 'Module 6 wrap-up: review and what comes next'),
   summary: bi(
-    'Проверка по модулю спрашивает, на чём держатся коробки и конверты и как рассчитать лист для коробки, а экзамен проверяет расчёт размеров и чтение замков без подсказок.',
-    'The module quiz asks what boxes and envelopes hold on and how to work out the sheet for a box, and the exam checks the size calculation and reading the locks without hints.',
+    'Вопросы по всему модулю помогают вспомнить, на чём держатся коробки и конверты и как рассчитать лист для коробки. В конце урока рассказано, чем займётся следующий модуль.',
+    'Questions on the whole module help you recall what holds boxes and envelopes together and how to work out the sheet for a box. The end of the lesson tells you what the next module is about.',
   ),
   introduces: [],
   uses: ['origami.masu', 'origami.box-lid-scaling', 'origami.box-size-formula', 'origami.tato', 'origami.divider', 'origami.lock'],
@@ -88,20 +88,20 @@ export const final: Lesson = {
       kind: 'text',
       step: 'hook',
       body: bi(
-        'Модуль о коробках пройден. Проверка ниже состоит из пяти заданий и занимает около десяти минут. Она спрашивает, в каком порядке складывают масу, что держит форму масу, тато и перегородки, как рассчитать лист для коробки и как изменить крышку при другой бумаге.',
-        'The module on boxes is done. The quiz below has five items and takes about ten minutes. It asks in what order a masu is folded, what keeps the shape of a masu, a tato and a divider, how to work out the sheet for a box, and how to change the lid for other paper.',
+        'Модуль о коробках пройден. Вопросы ниже состоят из пяти заданий и занимают около десяти минут. Они спрашивают, в каком порядке складывают масу, что держит форму масу, тато и перегородки, как рассчитать лист для коробки и как изменить крышку при другой бумаге.',
+        'The module on boxes is done. The questions below have five items and take about ten minutes. They ask in what order a masu is folded, what keeps the shape of a masu, a tato and a divider, how to work out the sheet for a box, and how to change the lid for other paper.',
       ),
     },
-    { id: 'quiz', kind: 'quiz', step: 'exit', title: bi('Проверка по модулю', 'Module quiz'), items: FINAL_QUIZ.map((q) => q.id) },
+    { id: 'quiz', kind: 'quiz', step: 'exit', title: bi('Вопросы по модулю', 'Module questions'), items: FINAL_QUIZ.map((q) => q.id) },
     {
-      id: 'exam',
+      id: 'next',
       kind: 'callout',
       step: 'review',
       tone: 'note',
-      title: bi('Экзамен модуля', 'The module exam'),
+      title: bi('Что дальше', 'What comes next'),
       body: bi(
-        'На [экзамене модуля](#/exam/origami.exam.m06) шесть заданий. Самое важное из них — расчёт листа для коробки заданного размера: без него экзамен не засчитывается. Остальные задания спрашивают размер коробки из данного листа, лист для высокой масу, крышку при другой бумаге, замок конверта и посадку перегородки. На экзамен отведено 20 минут; если вы не уложитесь, экзамен не прервётся, а время только запишется в протокол. Экзамен засчитан, если набрано 70 баллов из 100 и решено задание на расчёт листа. Если экзамен не сдан, через сутки откроется пересдача с другими числами.',
-        '[The module exam](#/exam/origami.exam.m06) has six tasks. The most important is working out the sheet for a box of a given size: the exam does not pass without it. The other tasks ask the size of a box from a given sheet, the sheet for a tall masu, the lid for other paper, the lock of an envelope and the fit of a divider. The exam takes 20 minutes; if you run over, it is not cut off, and the time only goes into the record. It passes with 70 points of 100 and the sheet calculation solved. If it does not pass, a retake with other numbers opens after a day.',
+        'Если расчёт листа для коробки не сошёлся, вернитесь к уроку о масу и ещё раз пройдите вывод формулы: для коробки с дном шириной b и стенками высотой h нужен квадрат со стороной √2\u00a0·\u00a0(b\u00a0+\u00a02h). Эта формула понадобится каждый раз, когда коробка должна получиться заданного размера. В седьмом модуле модели начинают двигаться: вы сложите прыгающую лягушку, говорящие модели, самолёты, которые летают, и бумажные кольца, которые выворачиваются и показывают новую грань.',
+        'If the sheet for a box did not come out right, go back to the masu lesson and work through the formula once more: a box with a floor of width b and walls of height h needs a square of side √2 · (b + 2h). You will need this formula every time a box has to come out at a given size. In the seventh module models start to move: you will fold a jumping frog, talking models, planes that fly and paper rings that turn inside out to show a new face.',
       ),
     },
   ],

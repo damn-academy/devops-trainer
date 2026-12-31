@@ -56,8 +56,8 @@ export const frogBase: Lesson = {
     ),
     text(
       'exit-intro',
-      'Теорию модуля вы прошли и теперь знаете шесть базовых форм, обратные складки, расплющивание и лепесток. Дальше идут практические уроки, где вы сложите пять моделей модуля на настоящей бумаге, а после них итоговый квиз и экзамен.',
-      'You have covered the theory of the module: you know six bases, the reverse folds, the squash fold and the petal fold. The practice lessons come next, where you will fold the five models of the module on real paper, followed by the final quiz and the exam.',
+      'Теорию модуля вы прошли и теперь знаете шесть базовых форм, обратные складки, расплющивание и лепесток. Дальше идут практические уроки, где вы сложите пять моделей модуля на настоящей бумаге, а после них итоговый урок с квизом по всему модулю.',
+      'You have covered the theory of the module: you know six bases, the reverse folds, the squash fold and the petal fold. The practice lessons come next, where you will fold the five models of the module on real paper, followed by the final lesson with a quiz on the whole module.',
       'exit',
     ),
     pick('exit-pick-squash', {

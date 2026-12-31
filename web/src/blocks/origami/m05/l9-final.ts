@@ -1,5 +1,5 @@
 // The last lesson of module 5: the module quiz (4–6 items, two kinds or more,
-// an application item) and the way to the module exam origami.exam.m05.
+// an application item) and what comes next in the course.
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
@@ -61,10 +61,10 @@ export const FINAL_QUIZ: QuizItem[] = [
 export const final: Lesson = {
   id: 'origami.m05.final',
   block: 'origami',
-  title: bi('Итоги модуля 5: проверка и экзамен', 'Module 5 wrap-up: quiz and exam'),
+  title: bi('Итоги модуля 5: повторение и что дальше', 'Module 5 wrap-up: review and what comes next'),
   summary: bi(
-    'Проверка по модулю показывает, понимаете ли вы, какой приём решает какую задачу в модели, а экзамен — умеете ли вы применить приёмы и рассчитать ошибку.',
-    'The module quiz checks whether you know which move solves which problem in a model, and the exam whether you can apply the moves and reason about error.',
+    'Вопросы по всему модулю помогают вспомнить, какой приём решает какую задачу в модели и откуда в модели берётся ошибка. В конце урока рассказано, чем займётся следующий модуль.',
+    'Questions on the whole module help you recall which move solves which problem in a model and where the error in a model comes from. The end of the lesson tells you what the next module is about.',
   ),
   introduces: [],
   uses: ['origami.accuracy', 'origami.rabbit-ear', 'origami.open-sink', 'origami.closed-sink', 'origami.crimp', 'origami.haga-thirds', 'origami.windmill-base'],
@@ -74,8 +74,8 @@ export const final: Lesson = {
   sections: [
     text(
       'intro',
-      'Вопросы ниже перемешивают уроки модуля: важно не помнить определения, а узнавать, какой приём нужен в каждой модели и откуда в ней берётся ошибка. После проверки откройте экзамен модуля.',
-      'The questions below mix the module’s lessons: what matters is not remembering definitions but recognising which move a given model needs and where its error comes from. After the quiz, open the module exam.',
+      'Вопросы ниже перемешивают уроки модуля: важно не помнить определения, а узнавать, какой приём нужен в каждой модели и откуда в ней берётся ошибка.',
+      'The questions below mix the module’s lessons: what matters is not remembering definitions but recognising which move a given model needs and where its error comes from.',
       'hook',
     ),
     pick('module-pick-pinwheel', {
@@ -89,11 +89,11 @@ export const final: Lesson = {
     }),
     quiz('module-quiz', ...FINAL_QUIZ.map((q) => q.id)),
     callout(
-      'to-exam',
+      'next',
       'note',
-      'Экзамен модуля состоит из шести вопросов, варианты меняются при пересдаче через 24 часа. Он засчитан при 70\u00a0% баллов, если решён обязательный вопрос об открытом утапливании.',
-      'The module exam has six questions, and the variants change on a retake after 24 hours. It passes at 70\u00a0% of the points if the required question on the open sink is answered.',
-      undefined,
+      'Если вопрос об утапливании поставил вас в тупик, сложите открытое и закрытое утапливание ещё раз на большом листе: на нём хорошо видно, как вершина уходит внутрь модели. В шестом модуле те же приёмы работают на вещи, которыми пользуются: вы сложите коробки масу с крышкой, конверты и перегородки и научитесь рассчитывать лист для коробки нужного размера.',
+      'If the question on sinks left you stuck, fold the open and closed sinks once more on a large sheet: it shows clearly how the point goes inside the model. In the sixth module the same moves serve things you use: you will fold masu boxes with lids, envelopes and dividers and learn to work out the sheet for a box of the size you need.',
+      bi('Что дальше', 'What comes next'),
       'exit',
     ),
   ],

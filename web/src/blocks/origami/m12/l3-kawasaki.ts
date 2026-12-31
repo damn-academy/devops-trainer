@@ -85,7 +85,7 @@ export const kawasaki: Lesson = {
     text(
       'try-intro',
       'try',
-      'В заданиях ниже вы достраиваете вершины недостающей складкой, ищете вершину, у которой не сходятся углы, и лишнюю складку. Направление новой складки привязано к шагу 5°, а засчитывается любое направление, при котором вершина складывается. В одном задании таких направлений три.',
+      'В заданиях ниже вы достраиваете вершины недостающей складкой, ищете вершину, у которой не сходятся углы, и лишнюю складку. Направление новой складки привязано к шагу 5°, а верным считается любое направление, при котором вершина складывается. В одном задании таких направлений три.',
       'In the tasks below you complete vertices with a missing crease, look for a vertex whose angles do not fit and for an extra crease. The direction of a new crease snaps every 5°, and any direction under which the vertex folds counts. In one task there are three such directions.',
     ),
     howto(

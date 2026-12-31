@@ -89,7 +89,7 @@ export const maekawa: Lesson = {
     text(
       'try-intro',
       'try',
-      'В заданиях ниже вы назначаете горы и долины сами, ищете вершину, которая не сложится, и складку, которую достаточно перевернуть. Проверка засчитывает любое назначение, при котором вершина складывается, а не одно заранее заданное.',
+      'В заданиях ниже вы назначаете горы и долины сами, ищете вершину, которая не сложится, и складку, которую достаточно перевернуть. Проверка принимает любое назначение, при котором вершина складывается, а не одно заранее заданное.',
       'In the tasks below you assign mountains and valleys yourself, look for the vertex that will not fold and for the crease that is enough to flip. The check accepts any assignment under which the vertex folds, not one fixed in advance.',
     ),
     howto(

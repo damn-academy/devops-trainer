@@ -51,8 +51,8 @@ export const m12Practice: Lesson = {
     text(
       'after',
       'practice',
-      'Если все три модели сложились, вы прочитали узор так, как его читают авторы моделей: увидели в линиях вершины, у каждой вершины горы и долины, а в целом листе — форму. Следующий урок завершает модуль квизом, а за ним идёт экзамен.',
-      'If all three models folded, you read a pattern the way designers read it: you saw vertices in the lines, mountains and valleys at each vertex, and a shape in the whole sheet. The next lesson closes the module with a quiz, followed by the exam.',
+      'Если все три модели сложились, вы прочитали узор так, как его читают авторы моделей: увидели в линиях вершины, у каждой вершины горы и долины, а в целом листе — форму. Следующий урок завершает модуль квизом по всем его правилам и рассказывает, чем займётся следующий модуль.',
+      'If all three models folded, you read a pattern the way designers read it: you saw vertices in the lines, mountains and valleys at each vertex, and a shape in the whole sheet. The next lesson closes the module with a quiz on all its rules and tells you what the next module is about.',
     ),
   ],
 };

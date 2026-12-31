@@ -46,8 +46,8 @@ export const labBpBase: Lesson = {
         'Start with the design. The beetle’s tree is already drawn: a body with three pairs of legs, a head with two antennae and an abdomen. Decide which flaps go into the corners and which onto the edges, and lay out all nine so that no red overlap is left. Note the scale you get.',
       ),
       bi(
-        'Узлы перетаскиваются и прилипают к пересечениям сетки. Красным выделены наложения; масштаб базы выводится справа. Задание засчитывается, когда наложений нет.',
-        'Nodes are dragged and snap to grid intersections. Overlaps are red; the scale of the base is shown on the right. The goal counts when there are no overlaps.',
+        'Узлы перетаскиваются и прилипают к пересечениям сетки. Красным выделены наложения; масштаб базы выводится справа. Задача решена, когда наложений не осталось.',
+        'Nodes are dragged and snap to grid intersections. Overlaps are red; the scale of the base is shown on the right. The goal is reached when no overlaps are left.',
       ),
       'try',
     ),

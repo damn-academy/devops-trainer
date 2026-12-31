@@ -44,8 +44,8 @@ export const lab: Lesson = {
     callout(
       'done',
       'note',
-      'Урок засчитывается, когда вы прошли все шаги хотя бы одной модели с самопроверкой и подтвердили последний шаг. Остальные модели остаются в каталоге, и к ним можно вернуться в любой момент.',
-      'The lesson counts as done when you have gone through all the steps of at least one model with self-checks and confirmed the last step. The other models stay in the catalogue, and you can come back to them at any time.',
+      'Чтобы освоить приёмы модуля, достаточно сложить до конца одну модель и после каждого шага сверяться с эталоном. Остальные модели остаются в каталоге, и к ним можно вернуться в любой момент.',
+      'To get the moves of the module into your hands, it is enough to fold one model to the end and check it against the reference after every step. The other models stay in the catalogue, and you can come back to them at any time.',
       undefined,
       'review',
     ),

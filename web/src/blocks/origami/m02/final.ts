@@ -1,5 +1,5 @@
 // The final lesson of module 2 (plan §7, module 2, lesson 9): the module
-// quiz and the way to the exam.
+// quiz and what comes next in the course.
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
@@ -48,8 +48,8 @@ export const m02Final: Lesson = {
   block: BLOCK,
   title: bi('Итог модуля: базы и приёмы', 'Module review: bases and moves'),
   summary: bi(
-    'Квиз по модулю: какая модель из какой базы, этапы журавля по порядку, линия просвета и знак «надуть». После него — экзамен модуля.',
-    'A quiz on the module: which model comes from which base, the stages of the crane in order, the x-ray line and the inflate symbol. The module exam follows it.',
+    'Квиз по модулю повторяет, какая модель складывается из какой базовой формы, в каком порядке идут этапы журавля, что значат линия просвета и знак «надуть». В конце урока рассказано, чем займётся следующий модуль.',
+    'A quiz on the module goes over which model comes from which base, the order of the crane’s stages, and what the x-ray line and the inflate symbol mean. The end of the lesson tells you what the next module is about.',
   ),
   introduces: [],
   uses: ['origami.kite-base', 'origami.fish-base', 'origami.waterbomb-base', 'origami.bird-base', 'origami.frog-base', 'origami.xray', 'origami.inflate', 'origami.petal-fold'],
@@ -83,16 +83,15 @@ export const m02Final: Lesson = {
     }),
     quiz('final-quiz', 'origami.q.m02-crane-order', 'origami.q.m02-xray', 'origami.q.m02-inflate'),
     {
-      id: 'to-exam',
+      id: 'next',
       kind: 'callout',
       tone: 'note',
       step: 'exit',
-      title: bi('Экзамен модуля', 'The module exam'),
+      title: bi('Что дальше', 'What comes next'),
       body: bi(
-        'Экзамен состоит из шести заданий: узнать базу по разметке листа, собрать предварительную форму, выбрать обратную складку для заданного клапана, предсказать результат лепестка, расставить шаги журавля и найти шаг, на котором схема и модель расходятся. Чтобы сдать его, нужно набрать 70\u00a0% и решить задание о лепестке. Пересдать с другими вариантами можно через сутки.',
-        'The exam has six tasks: recognise a base from the creases on the sheet, collapse the preliminary base, choose the reverse fold for a given flap, predict the result of a petal fold, put the crane’s steps in order and find the step where diagram and model part ways. To pass you need 70\u00a0% and the petal fold task solved. You can retake it with other variants a day later.',
+        'Если вы ошиблись в вопросе о базовых формах, сложите обе формы из вариантов ответа и положите их рядом: разница в числе и длине клапанов сразу бросается в глаза. В третьем модуле вы сложите модуль Сонобе и соберёте из таких модулей кубы, звёзды и кусудаму, шар из многих одинаковых деталей.',
+        'If you got a question about bases wrong, fold both bases from the answer options and put them side by side: the difference in the number and length of the flaps is plain to see. In the third module you will fold the Sonobe unit and assemble cubes, stars and a kusudama, a ball of many identical pieces, from such units.',
       ),
-      action: { label: bi('Перейти к экзамену', 'Go to the exam'), href: '#/exam/origami.exam.m02' },
     },
   ],
 };
