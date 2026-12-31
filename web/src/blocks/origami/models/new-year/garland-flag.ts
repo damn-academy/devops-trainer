@@ -2,7 +2,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { foldUnfold, mountain, rotate, valley } from '../../../../engine/fold/ops';
+import { foldUnfold, rotate, valley } from '../../../../engine/fold/ops';
 import { O2 } from '../../../../engine/fold/axioms';
 import { P } from '../../../../engine/fold/refs';
 
@@ -22,7 +22,7 @@ export const garlandFlag: ModelDef = {
   paper: { shape: 'square', sizeCm: [10, 15], front: 'paper.green', back: 'paper.white', kinds: ['kami'] },
   difficulty: 1,
   minutes: 2,
-  designNote: bi('Флажок — квадрат, сложенный пополам по диагонали; полоска вдоль длинной стороны загибается вокруг нитки и держит флажок без клея, а опорной точкой для неё служит складка первого шага. Перед выпуском база моделей Гилада Аарони (giladorigami.com) проверена на совпадение: флажки и вымпелы там есть, но сложенные иначе, такой последовательности не найдено.', 'The flag is a square folded in half along the diagonal; a strip along the long side wraps around the thread and holds the flag without glue, with the crease from step 1 as its landmark. Before release the Gilad Aharoni database (giladorigami.com) was checked for an identical design: it lists flags and pennants folded differently, and this sequence was not found.'),
+  designNote: bi('Флажок — квадрат, сложенный пополам по диагонали; полоска вдоль длинной стороны загибается вокруг нитки и держит флажок без клея, а опорной точкой для неё служит складка первого шага. Перед выпуском проверена база моделей Гилада Аарони (giladorigami.com): флажков и вымпелов в ней не нашлось. База даёт названия и источники, а не схемы, поэтому совпадение сверялось по названиям, авторам и материалу.', 'The flag is a square folded in half along the diagonal; a strip along the long side wraps around the thread and holds the flag without glue, with the crease from step 1 as its landmark. Before release the Gilad Aharoni database (giladorigami.com) was checked: it lists no flags or pennants. The database gives titles and sources rather than diagrams, so the comparison was made by title, designer and paper.'),
   steps: [
     {
       do: [foldUnfold({ line: O2(P.corner('bl'), P.corner('tr')), moving: P.corner('bl'), as: 'valley' })],
@@ -42,8 +42,8 @@ export const garlandFlag: ModelDef = {
     {
       do: [valley({ line: O2(P.center(), P.paper(0.625, 0.375)), moving: P.center() })],
       say: bi('Положите нитку вдоль верхнего края и загните на неё полоску: сложите верхний край вниз так, чтобы его середина легла на складку первого шага, на четверть пути к нижнему углу. Нитка окажется внутри сгиба.', 'Lay a thread along the top edge and fold a strip over it: fold the top edge down so that its middle lands on the crease from step 1, a quarter of the way to the bottom corner. The thread ends up inside the fold.'),
-      check: bi('Вдоль верха флажка идёт белая полоса, а под ней лежит нитка. Следующий флажок нанизывается на ту же нитку рядом.', 'A white band runs along the top of the flag with the thread under it. The next flag goes onto the same thread next to it.'),
-      mistakes: [{ do: [mountain({ line: O2(P.center(), P.paper(0.625, 0.375)), moving: P.center() })], why: bi('Полоса загнута назад, и спереди не видно белой каймы. Флажок всё равно будет держаться на нитке, но в гирлянде флажки выйдут разными. Разверните полосу и загните её вперёд.', 'The strip was folded behind, so no white border shows on the front. The flag will still hang on the thread, but the flags in the garland will not match. Unfold the strip and fold it to the front.') }],
+      check: bi('Вдоль верха флажка идёт загнутая кромка, чуть шире самого флажка, а внутри неё лежит нитка. Следующий флажок нанизывается на ту же нитку рядом.', 'A folded hem runs along the top of the flag, slightly wider than the flag itself, with the thread inside it. The next flag goes onto the same thread next to it.'),
+      mistakes: [{ do: [valley({ line: O2(P.center(), P.paper(0.75, 0.25)), moving: P.center() })], why: bi('Полоса загнута до середины складки, а не до четверти, и вышла вдвое шире, чем нужно: флажок стал коротким, а нитка болтается в широком канале. Разверните полосу и загните её только до четверти пути к нижнему углу.', 'The strip was folded to the middle of the crease instead of a quarter of the way, so it is twice as wide as it should be: the flag is short, and the thread rattles in a wide channel. Unfold the strip and fold it only a quarter of the way to the bottom corner.') }],
     },
   ],
   expect: {

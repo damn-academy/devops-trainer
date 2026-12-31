@@ -1,11 +1,11 @@
 // Fold-and-cut snowflake from a hexagon, a course model of package P2 (module 4, lesson origami.snowflakes).
-// Uses the straight cut op (requests.md item 7). Checked by the P2 reference simulator; the fold test of the engine is the gate.
+// Checked by the P2 reference simulator and the P0 kernel.
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
 import { cut, mountain, unfold, valley } from '../../../../engine/fold/ops';
 import { O1, O2 } from '../../../../engine/fold/axioms';
-import { L, P } from '../../../../engine/fold/refs';
+import { P } from '../../../../engine/fold/refs';
 
 export const snowflakeCutHexagon: ModelDef = {
   id: 'origami.model.snowflake-cut-hexagon',
@@ -20,10 +20,10 @@ export const snowflakeCutHexagon: ModelDef = {
     bases: [],
     techniques: ['origami.hexagon-from-square', 'origami.fold-and-cut-practice', 'origami.mountain'],
   },
-  paper: { shape: 'hexagon', sizeCm: [15, 30], front: 'paper.white', back: 'paper.white', kinds: ['copy', 'kami'] },
+  paper: { shape: 'hexagon', sizeCm: [15, 30], front: 'paper.white', back: 'paper.white', kinds: ['printer', 'kami'], cuts: true },
   difficulty: 1,
   minutes: 8,
-  designNote: bi('Шестиугольник складывается в клин двенадцатой части: пополам, на трети и ещё раз пополам, так что каждый рез повторяется двенадцать раз с отражением. Первый рез идёт от угла шестиугольника к точке на двух третях пути от центра к середине стороны, и при развёртке получается правильная шестиконечная звезда; второй делает вырез на конце каждого луча, третий вырезает отверстие в середине. Бумажные снежинки из сложенного листа — общее народное ремесло, а эта последовательность резов составлена для курса; в базе Гилада Аарони (giladorigami.com) модели с разрезами не учитываются как оригами, совпадений по запросу «snowflake» с такой последовательностью не найдено; поиск 31.12.2026.', 'The hexagon is folded into a twelfth-part wedge: in half, into thirds and in half again, so every cut is repeated twelve times with reflection. The first cut runs from a corner of the hexagon to the point two thirds of the way from the centre to the middle of an edge, and the unfolded result is a regular six-pointed star; the second notches the end of every point and the third cuts a hole in the middle. Paper snowflakes from a folded sheet are a common folk craft, and this sequence of cuts was composed for the course; a search of Gilad Aharoni’s database (giladorigami.com) for “snowflake” found no model with this sequence; searched 31.12.2026.'),
+  designNote: bi('Шестиугольник складывается в клин двенадцатой части: пополам, на трети и ещё раз пополам, так что каждый рез повторяется двенадцать раз с отражением. Первый рез идёт от угла шестиугольника к точке на двух третях пути от центра к середине стороны, и при развёртке получается правильная шестиконечная звезда; второй делает вырез на конце каждого луча, третий вырезает отверстие в середине. Бумажные снежинки из сложенного листа — общее народное ремесло, а эта последовательность резов составлена для курса. В базе Гилада Аарони (giladorigami.com) по запросу «snowflake» нашлись 74 записи, и ни одна из них не отмечена как модель с резами (проверка 31.12.2026).', 'The hexagon is folded into a twelfth-part wedge: in half, into thirds and in half again, so every cut is repeated twelve times with reflection. The first cut runs from a corner of the hexagon to the point two thirds of the way from the centre to the middle of an edge, and the unfolded result is a regular six-pointed star; the second notches the end of every point and the third cuts a hole in the middle. Paper snowflakes from a folded sheet are a common folk craft, and this sequence of cuts was composed for the course. Gilad Aharoni’s database (giladorigami.com) returns 74 entries for “snowflake”, and none of them is marked as using cuts (checked 31.12.2026).'),
   steps: [
     {
       do: [valley({ line: O2(P.corner('v1'), P.corner('v5')), moving: P.corner('v1') })],
@@ -39,33 +39,33 @@ export const snowflakeCutHexagon: ModelDef = {
       do: [mountain({ line: O2(P.corner('v3'), P.corner('v5')), moving: P.corner('v3') })],
       say: bi('Левую треть сложите назад, за модель, так, чтобы её угол лёг на нижний правый угол. Получился равносторонний треугольник в шесть слоёв.', 'Fold the left third back, behind the model, so that its corner lies on the lower right corner. The result is an equilateral triangle six layers thick.'),
       check: bi('Треугольник ровный, все три стороны равны, и ни один слой не выступает за его края.', 'The triangle is even, its three sides are equal, and no layer sticks out past its edges.'),
-      mistakes: [{ do: [valley({ line: O2(P.corner('v3'), P.corner('v5')), moving: P.corner('v3') })], why: bi('Левая треть сложена вперёд, а не назад. Треугольник получится тот же, но слои лягут в другом порядке, и при резке верхний клапан будет сползать; сложите эту треть назад.', 'The left third was folded forward instead of back. The triangle looks the same, but the layers lie in a different order, and the top flap slides when you cut; fold this third back.') }],
+      mistakes: [{ do: [mountain({ line: O2(P.corner('v3'), P.center()), moving: P.corner('v3') })], why: bi('Левый угол сложен назад только до центра, и вместо треугольника получилась трапеция с прямым левым краем. Угол нужно вести дальше, до нижнего правого угла, тогда все стороны треугольника выровняются.', 'The left corner was folded back only as far as the centre, so the shape is a trapezoid with a straight left edge instead of a triangle. Take the corner further, to the lower right corner, so that all sides of the triangle line up.') }],
     },
     {
       do: [valley({ line: O2(P.corner('v5'), P.corner('v4')), moving: P.corner('v5'), layers: 'all' })],
-      say: bi('Сложите треугольник пополам, совместив два нижних угла. Получился узкий клин в двенадцать слоёв: его острый угол — центр будущей снежинки.', 'Fold the triangle in half, bringing the two lower corners together. The result is a narrow wedge twelve layers thick: its sharp corner is the centre of the snowflake.'),
-      check: bi('Клин прямоугольный, прямой угол лежит внизу у середины прежней стороны, а острый угол сверху приходится на центр шестиугольника.', 'The wedge has a right angle at the bottom, at the middle of the former side, and its sharp corner at the top is the centre of the hexagon.'),
+      say: bi('Сложите треугольник пополам, совместив два нижних угла. Получился узкий клин в двенадцать слоёв, и его острый угол приходится на центр будущей снежинки.', 'Fold the triangle in half, bringing the two lower corners together. The result is a narrow wedge twelve layers thick, and its sharp corner falls at the centre of the snowflake.'),
+      check: bi('Клин прямоугольный: прямой угол лежит у середины прежней стороны, а острый угол приходится на центр шестиугольника.', 'The wedge has a right angle at the middle of the former side and its sharp corner at the centre of the hexagon.'),
     },
     {
-      do: [cut({ line: O1(P.corner('v4'), P.on(L.through(P.center(), P.mid('e4')), 0.6667)), keep: P.center() })],
-      say: bi('Разрежьте все слои одним прямым резом от нижнего угла клина, который был углом шестиугольника, до точки на две трети пути от центра к середине стороны. Отрезанный кусок отложите.', 'Cut through all the layers in one straight cut from the lower corner of the wedge, which was a corner of the hexagon, to the point two thirds of the way from the centre to the middle of the edge. Set the cut piece aside.'),
-      check: bi('Клин стал узким треугольником, и угол, который был углом шестиугольника, остался целым.', 'The wedge has become a narrow triangle, and the corner that was a corner of the hexagon is still whole.'),
-      mistakes: [{ do: [cut({ line: O1(P.corner('v4'), P.mid('e4')), keep: P.center() })], why: bi('Рез сделан от угла до середины стороны, то есть по краю клина, и ничего не отрезал. Конец реза должен лежать внутри, на двух третях пути от центра, тогда между лучами появятся впадины.', 'The cut ran from the corner to the middle of the edge, that is, along the edge of the wedge, and removed nothing. Its end must lie inside, two thirds of the way from the centre, so that hollows appear between the points.') }],
+      do: [cut({ line: O1(P.corner('v4'), P.paper(0.5, 0.2113)), keep: P.center() })],
+      say: bi('Отметьте на сгибе, который идёт от центра к середине стороны, точку на двух третях его длины, считая от центра. Разрежьте все слои по прямой от угла клина, который был углом шестиугольника, до этой точки и отложите отрезанный треугольник.', 'On the fold that runs from the centre to the middle of an edge, mark the point two thirds of the way from the centre. Cut through all the layers in a straight line from the corner of the wedge that was a corner of the hexagon to this point, and set the cut-off triangle aside.'),
+      check: bi('Клин стал острее, а его наружный край идёт косо от угла к сгибу.', 'The wedge is now sharper, and its outer edge runs at a slant from the corner to the fold.'),
+      mistakes: [{ do: [cut({ line: O1(P.corner('v4'), P.paper(0.5, 0.0886)), keep: P.center() })], why: bi('Рез доведён почти до края, и от сгиба почти ничего не отрезано. Лучи снежинки выйдут широкими и короткими; рез должен заканчиваться на двух третях пути от центра.', 'The cut runs almost to the edge, so very little is cut away from the fold. The snowflake’s points will be short and wide; the cut must end two thirds of the way from the centre.') }],
     },
     {
-      do: [cut({ line: O1(P.on(L.through(P.center(), P.corner('v4')), 0.88), P.on(L.through(P.corner('v4'), P.on(L.through(P.center(), P.mid('e4')), 0.6667)), 0.15)), keep: P.center() })],
-      say: bi('Срежьте кончик клина коротким косым резом: начните на сгибе чуть ниже угла и выведите рез на край, к первому резу. Когда снежинку развернут, на конце каждого луча окажется вырез, похожий на ласточкин хвост.', 'Cut off the tip of the wedge with a short slanting cut: start on the fold just below the corner and run the cut out to the edge, towards the first cut. When the snowflake is unfolded, every point ends in a notch like a swallow’s tail.'),
-      check: bi('Угол у края клина срезан наискось, и на сгибе срез ближе к центру, чем на краю.', 'The corner at the edge of the wedge is cut off at a slant, and on the fold the cut is closer to the centre than on the edge.'),
+      do: [cut({ line: O1(P.paper(0.28, 0.1189), P.paper(0.283750000000, 0.103793377769)), keep: P.center() })],
+      say: bi('Вторым резом срежьте кончик у угла клина: начните на сгибе чуть ниже угла и ведите ножницы косо к только что сделанному краю.', 'With the second cut, trim the tip at the corner of the wedge: start on the fold just below the corner and cut at a slant to the edge you have just made.'),
+      check: bi('У угла клина появилась маленькая косая грань, из которой после развёртки получится вырез в форме ласточкина хвоста на конце каждого луча.', 'A small slanted edge now sits at the corner of the wedge, and once unfolded it becomes a swallow-tail notch at the end of every point.'),
     },
     {
-      do: [cut({ line: O1(P.on(L.through(P.center(), P.corner('v4')), 0.2), P.on(L.through(P.center(), P.mid('e4')), 0.2)), keep: P.on(L.through(P.center(), P.mid('e4')), 0.5) })],
-      say: bi('Срежьте острый угол клина, который приходится на центр: так в середине снежинки появится отверстие.', 'Cut off the sharp corner of the wedge that falls at the centre: this makes a hole in the middle of the snowflake.'),
-      check: bi('Угол в центре срезан, а края клина от этого среза до лучей остались целыми.', 'The corner at the centre is cut off, and the wedge’s edges from this cut to the points are whole.'),
+      do: [cut({ line: O1(P.paper(0.450000000000, 0.413397459622), P.paper(0.500000000000, 0.413397459622)), keep: P.paper(0.500000000000, 0.283493649054) })],
+      say: bi('Третьим резом срежьте острый угол клина у центра, по прямой поперёк клина на пятой части его длины.', 'With the third cut, trim the sharp corner of the wedge at the centre, straight across the wedge a fifth of the way along.'),
+      check: bi('Острого угла у центра больше нет, и клин заканчивается коротким прямым краем.', 'The sharp corner at the centre is gone, and the wedge ends in a short straight edge.'),
     },
     {
-      do: [unfold({})],
-      say: bi('Осторожно разверните все слои. Получилась шестилучевая снежинка с отверстием в середине.', 'Carefully unfold all the layers. The result is a six-point snowflake with a hole in the middle.'),
-      check: bi('У снежинки шесть одинаковых лучей с вырезами на концах, между лучами впадины, а в середине шестиугольное отверстие.', 'The snowflake has six equal points with notched ends, hollows between the points and a hexagonal hole in the middle.'),
+      do: [unfold({ all: true })],
+      say: bi('Осторожно разверните все слои.', 'Carefully unfold all the layers.'),
+      check: bi('Получилась шестилучевая снежинка с вырезами на концах лучей и шестиугольным отверстием в середине. Все шесть лучей одинаковы.', 'You have a six-point snowflake with notched points and a hexagonal hole in the middle. All six points are the same.'),
     },
   ],
   expect: {

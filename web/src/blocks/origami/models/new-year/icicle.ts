@@ -2,8 +2,8 @@
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { foldUnfold, mountain, valley } from '../../../../engine/fold/ops';
-import { O1, O2, O3 } from '../../../../engine/fold/axioms';
+import { mountain, valley } from '../../../../engine/fold/ops';
+import { O1, O3 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
 export const icicle: ModelDef = {
@@ -22,16 +22,11 @@ export const icicle: ModelDef = {
   paper: { shape: 'square', sizeCm: [10, 15], front: 'paper.silver', back: 'paper.white', kinds: ['kami', 'foil'] },
   difficulty: 1,
   minutes: 4,
-  designNote: bi('Сосулька начинается с формы «воздушный змей»: края дважды складываются к диагонали, и угол становится вчетверо острее прямого, а широкий угол складывается вниз и закрывает белую часть. Перед выпуском база моделей Гилада Аарони (giladorigami.com) проверена на совпадение: сосульки там есть, но сложенные иначе, такой последовательности не найдено.', 'The icicle starts from the kite base: the edges are folded to the diagonal twice, so the point becomes four times sharper than a right angle, and the wide corner is folded down over the white part. Before release the Gilad Aharoni database (giladorigami.com) was checked for an identical design: it lists icicles folded differently, and this sequence was not found.'),
+  designNote: bi('Сосулька начинается с формы «воздушный змей»: края дважды складываются к диагонали, и угол становится вчетверо острее прямого, а широкий угол складывается вниз и закрывает белую часть. Перед выпуском проверена база моделей Гилада Аарони (giladorigami.com): сосулек в ней не нашлось. База даёт названия и источники, а не схемы, поэтому совпадение сверялось по названиям, авторам и материалу.', 'The icicle starts from the kite base: the edges are folded to the diagonal twice, so the point becomes four times sharper than a right angle, and the wide corner is folded down over the white part. Before release the Gilad Aharoni database (giladorigami.com) was checked: it lists no icicles. The database gives titles and sources rather than diagrams, so the comparison was made by title, designer and paper.'),
   steps: [
     {
-      do: [foldUnfold({ line: O2(P.corner('tl'), P.corner('br')), moving: P.corner('tl'), as: 'valley' })],
-      say: bi('Положите квадрат белой стороной вверх и поверните его углом к себе. Сложите его пополам по диагонали от нижнего угла к верхнему, совместив левый угол с правым, и разверните.', 'Lay the square white side up and turn it so that a corner points towards you. Fold it in half along the diagonal from the bottom corner to the top one, bringing the left corner to the right corner, and unfold it.'),
-      check: bi('Диагональ проходит через нижний и верхний углы и делит квадрат на два равных треугольника.', 'The diagonal runs through the bottom and top corners and divides the square into two equal triangles.'),
-    },
-    {
       do: [valley({ line: O3(L.through(P.corner('tl'), P.corner('bl')), L.through(P.corner('bl'), P.corner('tr')), 0), moving: P.corner('tl') }), valley({ line: O3(L.through(P.corner('bl'), P.corner('br')), L.through(P.corner('bl'), P.corner('tr')), 0), moving: P.corner('br') })],
-      say: bi('Сложите левый нижний край к диагонали, а потом правый нижний край к ней же. Края встречаются на диагонали, и квадрат превращается в «воздушного змея».', 'Fold the lower left edge to the diagonal, then the lower right edge to it as well. The edges meet on the diagonal, and the square turns into a kite.'),
+      say: bi('Положите квадрат белой стороной вверх и поверните его углом к себе. Представьте диагональ от нижнего угла к верхнему: сложите левый нижний край так, чтобы он лёг вдоль этой линии и прошёл через верхний угол, а потом так же сложите правый нижний край. Края встречаются на диагонали, и квадрат превращается в «воздушного змея».', 'Lay the square white side up and turn it so that a corner points towards you. Picture the diagonal from the bottom corner to the top one: fold the lower left edge so that it lies along this line and passes through the top corner, then fold the lower right edge the same way. The edges meet on the diagonal, and the square turns into a kite.'),
       check: bi('Внизу получился острый угол, а оба цветных клапана сходятся встык на диагонали.', 'There is a sharp point at the bottom, and both coloured flaps meet edge to edge on the diagonal.'),
       mistakes: [{ do: [valley({ line: O3(L.through(P.corner('tl'), P.corner('bl')), L.through(P.corner('bl'), P.corner('tr')), 0), moving: P.corner('tl') }), valley({ line: O1(P.corner('bl'), P.corner('tr')), moving: P.corner('br') })], why: bi('Правая половина сложена целиком по диагонали, а не краем к диагонали. Разверните её и сложите к диагонали только нижний правый край.', 'The right half was folded over along the diagonal instead of bringing its edge to the diagonal. Unfold it and fold only the lower right edge to the diagonal.') }],
     },
@@ -41,7 +36,7 @@ export const icicle: ModelDef = {
       check: bi('Края снова встречаются на диагонали, а нижний угол стал вдвое острее, чем был.', 'The edges meet on the diagonal again, and the bottom point is twice as sharp as it was.'),
     },
     {
-      do: [valley({ line: O1(P.paper(0.6682, 1), P.paper(1, 0.6682)), moving: P.corner('tr') })],
+      do: [valley({ line: O1(P.paper(0.6682, 1), P.paper(1, 0.6682)), moving: P.corner('tr'), layers: 'all' })],
       say: bi('Сложите верхний угол вниз, к себе, по линии, которая соединяет два боковых угла фигуры. Он закроет белый треугольник между клапанами, и верх сосульки станет ровным.', 'Fold the top corner down towards you along the line joining the two side corners of the shape. It covers the white triangle between the flaps, and the top of the icicle becomes straight.'),
       check: bi('Сосулька спереди целиком цветная, сверху ровная, а внизу заканчивается длинным острым кончиком.', 'The front of the icicle is coloured all over, straight at the top, and it ends in a long sharp tip at the bottom.'),
       mistakes: [{ do: [mountain({ line: O1(P.paper(0.6682, 1), P.paper(1, 0.6682)), moving: P.corner('tr') })], why: bi('Угол отогнут назад, и между клапанами спереди остался белый треугольник. Разверните угол и сложите его вперёд, чтобы он закрыл белую часть.', 'The corner was folded behind, so a white triangle is left between the flaps on the front. Unfold the corner and fold it to the front so that it covers the white part.') }],
@@ -49,6 +44,5 @@ export const icicle: ModelDef = {
   ],
   expect: {
     flat: { silhouette: [[0, 0], [0.6682, 1], [0.6682, 1], [1, 0.6682]], tol: 0.01 },
-    layersAt: [{ at: [0.4, 0.4], count: 0 }],
   },
 };

@@ -1,9 +1,9 @@
-// Triakis tetrahedron from six Sonobe units: 6 Sonobe units assembled into sonobe-6t. Package P2.
+// Triakis tetrahedron from six Sonobe units: 6 Sonobe units assembled into tetrahedron. Package P2.
 // The steps fold one unit; fold.assembly places all 6 by the assembly map.
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { foldUnfold, use } from '../../../../engine/fold/ops';
+import { foldUnfold, use, valley } from '../../../../engine/fold/ops';
 import { O1 } from '../../../../engine/fold/axioms';
 import { P } from '../../../../engine/fold/refs';
 
@@ -23,14 +23,14 @@ export const kusudamaSonobe6t: ModelDef = {
   paper: { shape: 'square', sizeCm: [7.5, 15], front: 'paper.green', back: 'paper.white', kinds: ['kami'] },
   difficulty: 2,
   minutes: 25,
-  units: { unit: 'origami.unit.sonobe', count: 6, colours: ['paper.green', 'paper.gold', 'paper.red'], assembly: { polyhedron: 'sonobe-6t' } },
+  units: { unit: 'origami.unit.sonobe', count: 6, colours: ['paper.green', 'paper.gold', 'paper.red'], assembly: { polyhedron: 'tetrahedron' } },
   steps: [
     use('origami.unit.sonobe'),
     {
       do: [foldUnfold({ line: O1(P.paper(0.75, 0.5), P.paper(0.25, 0.5)), moving: P.frac('bottom', 1, 4), layers: 'all', as: 'valley' })],
       say: bi('Согните модуль гладкой стороной вверх по диагонали среднего квадрата, от одного тупого угла к другому, и разверните. По этой линии модуль потом согнётся в ребро пирамиды.', 'With the smooth side up, crease the unit along the diagonal of its middle square, from one blunt corner to the other, and unfold it. Later the unit bends along this line into the edge of a pyramid.'),
       check: bi('Средний квадрат разделён линией сгиба на два треугольника, а клапаны остались согнутыми, как были.', 'A crease divides the middle square into two triangles, and the tabs remain creased as before.'),
-      mistakes: [{ do: [foldUnfold({ line: O1(P.frac('bottom', 1, 4), P.frac('top', 3, 4)), moving: P.paper(0.75, 0.5), layers: 'all', as: 'valley' })], why: bi('Сгиб прошёл по длинной диагонали, от острого угла к острому, и разрезал клапаны пополам. Модуль с такой складкой не встанет ребром пирамиды; разгладьте его и согните между тупыми углами.', 'The crease runs along the long diagonal, from sharp corner to sharp corner, and cuts the tabs in half. A unit creased like this will not stand as the edge of a pyramid; flatten it and crease between the blunt corners.') }],
+      mistakes: [{ do: [valley({ line: O1(P.paper(0.75, 0.5), P.paper(0.25, 0.5)), moving: P.frac('bottom', 1, 4), layers: 'all' })], why: bi('Модуль согнули по диагонали квадрата, но не развернули. Сложенный пополам модуль не войдёт клапанами в карманы соседей; разверните его, чтобы на квадрате осталась только линия сгиба.', 'The unit was folded along the diagonal of its square but not unfolded. A unit folded in half will not fit its tabs into the neighbours’ pockets; unfold it so that only the crease remains on the square.') }],
     },
   ],
   final: { view: { yaw: 25, pitch: 20 } },

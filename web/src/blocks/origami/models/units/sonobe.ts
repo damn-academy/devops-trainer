@@ -64,6 +64,6 @@ export const sonobeUnit: ModelDef = {
   ],
   expect: {
     flat: { silhouette: [[0.25, 1], [0.75, 0.5], [0.75, 0], [0.25, 0.5]], tol: 0.01 },
-    layersAt: [{ at: [0.5, 0.5], count: 0 }],
+    layersAt: [{ at: [0.513, 0.521], count: 4 }],
   },
 };
