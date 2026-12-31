@@ -55,7 +55,7 @@ const L11: Lesson = {
     quiz('q-prop', [
       mcq(id('q-is-prop'), bi('Какое из этих предложений является высказыванием?', 'Which of these sentences is a proposition?'), options(
         [bi('«Сервер отвечает дольше двух секунд»', '“The server takes longer than two seconds to respond”'), bi('Да: в каждый момент это либо так, либо нет.', 'Yes: at any moment this is either so or not.')],
-        [bi('«Перезапустите сервер»', '“Restart the server”'), bi('Это просьба, а просьба не бывает истинной или ложной.', 'This is a request, and a request is neither true nor false.')],
+        [bi('«Перезапустите сервер, если он отвечает дольше двух секунд»', '“Restart the server if it takes longer than two seconds to respond”'), bi('Это просьба, а просьба не бывает истинной или ложной.', 'This is a request, and a request is neither true nor false.')],
         [bi('«Почему сервер не отвечает?»', '“Why does the server not respond?”'), bi('Вопрос тоже не истинен и не ложен.', 'A question is not true or false either.')],
       ), { concepts: ['csmath.proposition'] }),
     ], bi('Проверьте себя', 'Check yourself')),
@@ -77,7 +77,7 @@ const L11: Lesson = {
     ),
     quiz('q-why', [
       mcq(id('q-why-third'), bi('В разобранном примере (A ∨ B) ∧ ¬A почему во второй строке (A = 1, B = 0) формула ложна?', 'In the worked example (A ∨ B) ∧ ¬A, why is the formula false in the second row (A = 1, B = 0)?'), options(
-        [bi('Потому что ¬A там ложно, а конъюнкция требует, чтобы были истинны обе части', 'Because ¬A is false there, and a conjunction needs both parts to be true'), bi('Верно: A ∨ B во второй строке истинно, но одной истинной части конъюнкции мало.', 'Right: A ∨ B is true in the second row, but one true part is not enough for a conjunction.')],
+        [bi('Потому что ¬A там ложно', 'Because ¬A is false there'), bi('Верно: A ∨ B во второй строке истинно, но одной истинной части конъюнкции мало.', 'Right: A ∨ B is true in the second row, but one true part is not enough for a conjunction.')],
         [bi('Потому что A ∨ B там ложно', 'Because A ∨ B is false there'), bi('A ∨ B во второй строке истинно: A равно 1, а дизъюнкции хватает одной истинной части.', 'A ∨ B is true in the second row: A is 1, and one true part is enough for a disjunction.')],
         [bi('Потому что B равно 0', 'Because B is 0'), bi('B входит в формулу только через A ∨ B, а там его ложность ничего не решает, раз A истинно.', 'B enters the formula only through A ∨ B, and there its falsity decides nothing, since A is true.')],
       ), { concepts: ['csmath.truth-table'] }),
@@ -89,9 +89,10 @@ const L11: Lesson = {
     task({ id: id('t-col3'), title: bi('Столбец формулы с тремя переменными', 'The column of a three-variable formula'), prompt: bi('Выпишите последний столбец таблицы истинности формулы {f}: в ней {n} строк, от 111 до 000.', 'Write the last column of the truth table of {f}: it has {n} rows, from 111 to 000.'), gen: ttColumn3 }, { levels: ['intermediate', 'experienced'] }),
     quiz('exit', [
       mcq(id('q-rows'), bi('Сколько строк в таблице истинности формулы с четырьмя переменными?', 'How many rows does the truth table of a formula with four variables have?'), options(
-        [bi('16', '16'), bi('Да: каждая переменная удваивает число строк, 2 · 2 · 2 · 2 = 16.', 'Yes: each variable doubles the number of rows, 2 · 2 · 2 · 2 = 16.')],
-        [bi('8', '8'), bi('Восемь строк у формулы с тремя переменными; четвёртая удваивает их число.', 'Eight rows belong to a formula with three variables; the fourth doubles their number.')],
-        [bi('4', '4'), bi('Четыре строки у формулы с двумя переменными.', 'Four rows belong to a formula with two variables.')],
+        [bi('16 строк', '16 rows'), bi('Да: каждая переменная удваивает число строк, 2 · 2 · 2 · 2 = 16.', 'Yes: each variable doubles the number of rows, 2 · 2 · 2 · 2 = 16.')],
+        [bi('8 строк', '8 rows'), bi('Восемь строк у формулы с тремя переменными; четвёртая удваивает их число.', 'Eight rows belong to a formula with three variables; the fourth doubles their number.')],
+        [bi('4 строки', '4 rows'), bi('Четыре строки у формулы с двумя переменными.', 'Four rows belong to a formula with two variables.')],
+        [bi('32 строки', '32 rows'), bi('32 строки у формулы с пятью переменными.', '32 rows belong to a formula with five variables.')],
       ), { concepts: ['csmath.truth-table'], key: true }),
     ]),
     text('next', 'Связки «не», «и», «или» описывают правило доступа лишь наполовину: в нём есть ещё «если…, то». Следующий урок разбирает эту связку, и начнётся он с задачи, на которой ошибается большинство людей.', 'The connectives “not”, “and” and “or” describe only half of the access rule: it also has “if … then”. The next lesson takes this connective apart, and it starts with a puzzle on which most people go wrong.', 'exit'),
@@ -204,7 +205,7 @@ const L13: Lesson = {
     quiz('q-neg', [
       mcq(id('q-neg-all'), bi('Как отрицать «каждый запрос обработан меньше чем за секунду»?', 'How do you negate “every request was handled in under a second”?'), options(
         [bi('Есть запрос, обработанный за секунду или дольше', 'There is a request that took a second or longer'), bi('Да: ¬∀ превращается в ∃¬, и хватает одного медленного запроса.', 'Yes: ¬∀ turns into ∃¬, and one slow request is enough.')],
-        [bi('Каждый запрос обработан за секунду или дольше', 'Every request took a second or longer'), bi('Это гораздо более сильное утверждение: отрицание квантора меняет ∀ на ∃.', 'This is a much stronger statement: negating the quantifier turns ∀ into ∃.')],
+        [bi('Каждый запрос обработан за секунду или дольше', 'Every request took a second or longer to be handled'), bi('Это гораздо более сильное утверждение: отрицание квантора меняет ∀ на ∃.', 'This is a much stronger statement: negating the quantifier turns ∀ into ∃.')],
         [bi('Ни один запрос не обработан меньше чем за секунду', 'No request was handled in under a second'), bi('Это то же самое, что «каждый запрос обработан за секунду или дольше», и оно сильнее отрицания.', 'This is the same as “every request took a second or longer”, and it is stronger than the negation.')],
       ), { concepts: ['csmath.negation-rules'] }),
     ]),
@@ -286,8 +287,8 @@ const L14: Lesson = {
     quiz('exit', [
       mcq(id('q-cnf'), bi('Какая из формул записана в конъюнктивной нормальной форме?', 'Which formula is written in conjunctive normal form?'), options(
         ['(A ∨ ¬B) ∧ (B ∨ C) ∧ ¬C', bi('Да: это конъюнкция скобок, внутри каждой только дизъюнкция переменных и их отрицаний.', 'Yes: a conjunction of brackets, each holding only a disjunction of variables and their negations.')],
-        ['(A ∧ B) ∨ C', bi('Здесь главная связка — дизъюнкция, а внутри скобки конъюнкция; в КНФ всё наоборот.', 'Here the main connective is a disjunction with a conjunction inside the bracket; CNF is the other way round.')],
-        ['¬(A ∨ B) ∧ C', bi('Отрицание стоит перед скобкой, а в КНФ оно может стоять только перед переменной.', 'The negation stands before a bracket, while in CNF it may stand only before a variable.')],
+        ['(A ∧ B) ∨ (C ∧ ¬A) ∨ ¬B', bi('Здесь главная связка — дизъюнкция, а внутри скобок конъюнкции; в КНФ всё наоборот.', 'Here the main connective is a disjunction with a conjunction inside the bracket; CNF is the other way round.')],
+        ['¬(A ∨ B) ∧ (C ∨ ¬A) ∧ B', bi('Отрицание стоит перед скобкой, а в КНФ оно может стоять только перед переменной.', 'The negation stands before a bracket, while in CNF it may stand only before a variable.')],
       ), { concepts: ['csmath.cnf'], key: true }),
     ]),
     text('next', 'Таблицы и перебор проверяют формулу механически, но они растут вдвое с каждой переменной. Следующий урок даёт другой способ убедиться, что из одних формул следует другая: вывод по правилам, шаг за шагом.', 'Tables and brute force check a formula mechanically, but they double with every variable. The next lesson gives another way to be sure that one formula follows from others: deduction by rules, step by step.', 'exit'),
@@ -336,7 +337,7 @@ const L15: Lesson = {
     proof('p-hypo', HYPO, bi('Импликация через подвывод', 'An implication through a subproof'), bi('Выведите A → C из посылок A → B и B → C.', 'Derive A → C from the premises A → B and B → C.')),
     quiz('exit', [
       mcq(id('q-closed'), bi('Подвывод с допущением A закрыт на строке 5. Можно ли в строке 7 сослаться на строку 4 этого подвывода?', 'A subproof with the assumption A was closed at line 5. May line 7 cite line 4 of that subproof?'), options(
-        [bi('Нет: строка 4 опиралась на допущение A, которое больше не действует', 'No: line 4 rested on the assumption A, which no longer holds'), bi('Да, именно поэтому закрытый подвывод цитируют только целиком.', 'Yes, this is why a closed subproof is cited only as a whole.')],
+        [bi('Нет, допущение A снято', 'No, the assumption A is withdrawn'), bi('Да, именно поэтому закрытый подвывод цитируют только целиком.', 'Yes, this is why a closed subproof is cited only as a whole.')],
         [bi('Да, если строка 4 верна', 'Yes, if line 4 is correct'), bi('Строка 4 верна лишь при допущении A; вне подвывода это допущение снято.', 'Line 4 is correct only under the assumption A; outside the subproof the assumption is withdrawn.')],
       ), { concepts: ['csmath.natural-deduction'], key: true }),
     ]),
@@ -391,12 +392,12 @@ const PROBLEMS: Lesson = {
     text('errors', 'Две последние задачи — чужие решения с ошибкой. Найдите, где именно рассуждение сломалось.', 'The last two problems are someone else’s solutions with a mistake. Find exactly where the reasoning broke.', 'explain', bi('Найдите ошибку', 'Find the mistake')),
     quiz('pb-errors', [
       mcq(id('pb-17'), bi('Стажёр отрицает «каждый сервис отвечает быстро», ∀x (Sx → Fx), и пишет ∀x (Sx → ¬Fx). Где ошибка?', 'An intern negates “every service responds quickly”, ∀x (Sx → Fx), and writes ∀x (Sx → ¬Fx). Where is the mistake?'), options(
-        [bi('Квантор ∀ должен был смениться на ∃, а импликация — на конъюнкцию: ∃x (Sx ∧ ¬Fx)', 'The quantifier ∀ should have become ∃, and the implication a conjunction: ∃x (Sx ∧ ¬Fx)'), bi('Да: для отрицания достаточно одного медленного сервиса, а стажёр утверждает, что медленные все.', 'Yes: one slow service is enough for the negation, while the intern claims all of them are slow.')],
+        [bi('Нужно было ∃x (Sx ∧ ¬Fx)', 'It should be ∃x (Sx ∧ ¬Fx)'), bi('Да: для отрицания достаточно одного медленного сервиса, а стажёр утверждает, что медленные все.', 'Yes: one slow service is enough for the negation, while the intern claims all of them are slow.')],
         [bi('Ошибки нет', 'There is no mistake'), bi('Мир, где один сервис быстрый, а другой медленный, делает ложными и исходную формулу, и формулу стажёра, а отрицание исходной в нём должно быть истинным.', 'In a world where one service is fast and another slow, both the original formula and the intern’s are false, while the negation of the original must be true there.')],
         [bi('Нужно было поставить ¬ перед Sx', 'The ¬ should have gone before Sx'), bi('Тогда формула говорила бы о том, что не является сервисом, а отрицание говорит о медленном сервисе.', 'Then the formula would speak about what is not a service, while the negation speaks about a slow service.')],
       ), { concepts: ['csmath.negation-rules'] }),
       mcq(id('pb-18'), bi('Студент проверяет, тавтология ли (A → B) → (B → A), и рассуждает: «в строке 11 обе импликации истинны, в строке 00 тоже, значит, это тавтология». Где ошибка?', 'A student checks whether (A → B) → (B → A) is a tautology and argues: “in the row 11 both implications are true, in the row 00 too, so it is a tautology”. Where is the mistake?'), options(
-        [bi('Проверены не все строки: в строке 01 посылка A → B истинна, а заключение B → A ложно', 'Not every row was checked: in the row 01 the premise A → B is true and the conclusion B → A is false'), bi('Да: тавтология должна быть истинна в каждой строке, и одна ложная строка её опровергает.', 'Yes: a tautology must be true in every row, and one false row refutes it.')],
+        [bi('Строка 01 не проверена', 'Row 01 was not checked'), bi('Да: тавтология должна быть истинна в каждой строке, и одна ложная строка её опровергает.', 'Yes: a tautology must be true in every row, and one false row refutes it.')],
         [bi('В строке 00 импликации ложны', 'In the row 00 the implications are false'), bi('При ложной посылке импликация истинна, так что в строке 00 обе импликации истинны.', 'With a false premise an implication is true, so in the row 00 both implications are true.')],
         [bi('Ошибки нет', 'There is no mistake'), bi('Строка 01 даёт значение 0, поэтому формула не тавтология.', 'The row 01 gives the value 0, so the formula is not a tautology.')],
       ), { concepts: ['csmath.tautology'] }),
@@ -474,13 +475,13 @@ const FINAL: Lesson = {
     quiz('final-quiz', [
       math(id('fq-rule'), bi('Новое правило: «запрос отклоняется, если у пользователя нет токена и запрос не из внутренней сети». Запишите его формулой с буквами T, N и D.', 'A new rule: “a request is rejected if the user has no token and the request is not from the internal network”. Write it as a formula with the letters T, N and D.'), propSpec('(¬T ∧ ¬N) → D', ['T', 'N', 'D']), { concepts: ['csmath.implication'] }),
       mcq(id('fq-rule-q'), bi('По правилу (¬T ∧ ¬N) → D: что оно говорит о запросе изнутри сети от пользователя без токена?', 'By the rule (¬T ∧ ¬N) → D: what does it say about a request from inside the network by a user without a token?'), options(
-        [bi('Ничего: посылка ложна, и правило не требует ни отклонить, ни пропустить запрос', 'Nothing: the premise is false, and the rule requires neither rejecting nor allowing the request'), bi('Да: ¬N ложно, значит ложна вся посылка.', 'Yes: ¬N is false, so the whole premise is false.')],
+        [bi('Ничего не говорит', 'Nothing'), bi('Да: ¬N ложно, значит ложна вся посылка.', 'Yes: ¬N is false, so the whole premise is false.')],
         [bi('Что запрос отклоняется', 'That the request is rejected'), bi('Отклонение следует только из истинной посылки, а здесь ¬N ложно.', 'Rejection follows only from a true premise, and here ¬N is false.')],
         [bi('Что запрос пропускается', 'That the request is allowed'), bi('Правило вообще не говорит о пропуске: из ложной посылки не следует ни D, ни ¬D.', 'The rule does not speak about allowing at all: neither D nor ¬D follows from a false premise.')],
       ), { concepts: ['csmath.implication'] }),
       math(id('fq-neg'), bi('Запишите отрицание формулы ∀x ∃y Rxy так, чтобы ¬ стоял только перед предикатом.', 'Write the negation of ∀x ∃y Rxy so that ¬ stands only before the predicate.'), foSpec('∃x ∀y ¬Rxy', { inside: true }), { concepts: ['csmath.negation-rules'] }),
       mcq(id('fq-sat'), bi('Решатель SAT сообщил, что формула невыполнима. Что это значит?', 'A SAT solver reported that a formula is unsatisfiable. What does that mean?'), options(
-        [bi('Ни при каких значениях переменных формула не истинна', 'The formula is true on no assignment of its variables'), bi('Да: в каждой строке её таблицы стоит 0.', 'Yes: every row of its table has 0.')],
+        [bi('Она ложна при всех значениях', 'It is false on every assignment'), bi('Да: в каждой строке её таблицы стоит 0.', 'Yes: every row of its table has 0.')],
         [bi('Формула истинна при всех значениях', 'The formula is true on every assignment'), bi('Это тавтология; невыполнимая формула — её противоположность.', 'That is a tautology; an unsatisfiable formula is its opposite.')],
         [bi('Решатель не успел досчитать', 'The solver did not finish counting'), bi('Ответ «невыполнима» решатель даёт, только доказав, что подходящих значений нет.', 'A solver answers “unsatisfiable” only after proving that no values fit.')],
       ), { concepts: ['csmath.sat'] }),

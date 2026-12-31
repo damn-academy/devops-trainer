@@ -35,6 +35,7 @@ import type { InductionAnswer, InductionProblem } from '../../engine/proofsteps/
 import type { StepAnswer, StepsProblem } from '../../engine/proofsteps/steps';
 import type { ProofstepsProps } from '../../engine/proofsteps/widget';
 import { planeExplainer, type PlaneModel } from '../../engine/plane/model';
+import { shuffle } from '../../engine/quiz/shuffle';
 import { editorProps, type CsTask } from '../csintro/shared';
 import { mountScene, type Scene } from '../deep/explainers/kit';
 import type { CsmathExamProps, ExamEditor } from './exam-widget';
@@ -117,7 +118,28 @@ export function options(right: Bi | string | [Bi | string, Bi], ...wrong: [Bi | 
   return [{ id: 'a', text: txt, correct: true, ...(why ? { why } : {}) }, ...wrong.map(([w, y], i) => ({ id: String.fromCharCode(98 + i), text: w, why: y }))];
 }
 
-export const mcq = (id: string, prompt: Bi, opts: QuizOption[], extra: { explain?: Bi; concepts?: string[]; key?: boolean } = {}): QuizItem => ({ id, kind: 'mcq', prompt, options: opts, ...extra });
+/**
+ * The quiz shows options in a deterministic shuffle keyed by the item id
+ * (engine/quiz/shuffle.ts), which depends only on the id and the number of
+ * options. The source order is arranged so that the correct option lands on
+ * the screen in a slot chosen from the id, which spreads the right answers
+ * over all slots across the course (tests/quiz-position-balance.test.ts).
+ */
+function spread(id: string, opts: QuizOption[]): QuizOption[] {
+  const n = opts.length;
+  if (n < 2) return opts;
+  let h = 0;
+  for (const c of id) h = (h * 33 + c.charCodeAt(0)) >>> 0;
+  const slot = h % n;
+  const perm = shuffle([...Array(n).keys()], id);
+  const right = opts.find((o) => o.correct)!;
+  const rest = opts.filter((o) => o !== right);
+  const out: QuizOption[] = [];
+  for (let i = 0; i < n; i++) out.push(i === perm[slot] ? right : rest.shift()!);
+  return out;
+}
+
+export const mcq = (id: string, prompt: Bi, opts: QuizOption[], extra: { explain?: Bi; concepts?: string[]; key?: boolean } = {}): QuizItem => ({ id, kind: 'mcq', prompt, options: spread(id, opts), ...extra });
 
 /** A quiz of bank items or inline items after the part they ask about. */
 export const quiz = (id: string, items: (string | QuizItem)[], title?: Bi): Section => ({ id, kind: 'quiz', step: 'exit', items, ...(title ? { title } : {}) });

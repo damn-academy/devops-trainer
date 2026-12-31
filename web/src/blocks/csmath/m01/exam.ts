@@ -34,7 +34,7 @@ const TRANSLATE: ExamTask[] = [
 
 const RULE_Q: ExamTask[] = [
   { id: E('ask-a'), weight: 10, pool: 'ask', kind: 'quiz', item: mcq(E('ask-a-q'), bi('Правило: ((H ∨ O) ∧ ¬W) → K. Посылка лёгкая, адрес в городе, день будний. Что правило говорит о курьере?', 'The rule: ((H ∨ O) ∧ ¬W) → K. The parcel is light, the address is in town, the day is a weekday. What does the rule say about the courier?'), options(
-    [bi('Ничего: посылка правила ложна, и правило не требует ни курьера, ни его отсутствия', 'Nothing: the premise of the rule is false, and the rule requires neither a courier nor its absence'), bi('Да: H и O ложны, поэтому ложно H ∨ O и вся посылка.', 'Yes: H and O are false, so H ∨ O and the whole premise are false.')],
+    [bi('Ничего', 'Nothing'), bi('Да: H и O ложны, поэтому ложно H ∨ O и вся посылка.', 'Yes: H and O are false, so H ∨ O and the whole premise are false.')],
     [bi('Что курьером её не отправляют', 'That it does not go by courier'), bi('Правило не говорит, когда курьера нет: из ложной посылки не следует ¬K.', 'The rule does not say when there is no courier: ¬K does not follow from a false premise.')],
     [bi('Что её отправляют курьером', 'That it goes by courier'), bi('K следует только из истинной посылки, а здесь посылка ложна.', 'K follows only from a true premise, and here the premise is false.')],
   ), { concepts: ['csmath.implication'] }) },

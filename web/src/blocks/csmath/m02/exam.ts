@@ -33,7 +33,7 @@ const COUNTER: ExamTask[] = ['a', 'b'].map((k) => mathTask(E(`counter-${k}`), ma
 
 const METHOD: ExamTask[] = [
   { id: E('method-a'), weight: 15, pool: 'method', kind: 'quiz', item: mcq(E('method-a-q'), bi('Утверждение: «если n² делится на 3, то n делится на 3». Какой способ доказательства подходит лучше всего?', 'Claim: “if n² is divisible by 3, then n is divisible by 3”. Which method of proof fits best?'), options(
-    [bi('Контрапозиция с разбором случаев: если n даёт остаток 1 или 2, то и n² не делится на 3', 'The contrapositive with cases: if n leaves remainder 1 or 2, then n² is not divisible by 3 either'), bi('Да: (3k + 1)² и (3k + 2)² дают остаток 1.', 'Yes: (3k + 1)² and (3k + 2)² leave remainder 1.')],
+    [bi('Контрапозиция и разбор остатков', 'The contrapositive with remainders'), bi('Да: (3k + 1)² и (3k + 2)² дают остаток 1.', 'Yes: (3k + 1)² and (3k + 2)² leave remainder 1.')],
     [bi('Контрпример', 'A counterexample'), bi('Утверждение верно, контрпримера нет.', 'The claim is true; there is no counterexample.')],
     [bi('Проверка для n от 1 до 100', 'Checking n from 1 to 100'), bi('Проверка конечного числа случаев не доказывает утверждение о всех n.', 'Checking finitely many cases does not prove a claim about all n.')],
   ), { concepts: ['csmath.contrapositive'] }) },

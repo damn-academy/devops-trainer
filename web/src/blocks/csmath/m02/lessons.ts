@@ -75,8 +75,8 @@ const L21: Lesson = {
     ),
     quiz('q-letters', [
       mcq(id('q-letters'), bi('Почему в доказательстве нечётные числа записаны как 2a + 1 и 2b + 1, а не оба как 2a + 1?', 'Why does the proof write the odd numbers as 2a + 1 and 2b + 1 rather than both as 2a + 1?'), options(
-        [bi('Одна буква означала бы, что m и n равны, и доказательство охватило бы только этот случай', 'One letter would mean that m and n are equal, and the proof would cover only that case'), bi('Да: разные буквы оставляют числа независимыми.', 'Yes: different letters keep the numbers independent.')],
-        [bi('Так короче записывать', 'It is shorter to write'), bi('Дело не в краткости: с одной буквой доказательство говорило бы о сумме m + m.', 'It is not about brevity: with one letter the proof would speak about the sum m + m.')],
+        [bi('Одна буква значила бы m = n', 'One letter would mean m = n'), bi('Да: разные буквы оставляют числа независимыми.', 'Yes: different letters keep the numbers independent.')],
+        [bi('Так короче, а результат от выбора букв не зависит', 'It is shorter, and the result does not depend on the letters'), bi('Дело не в краткости: с одной буквой доказательство говорило бы о сумме m + m.', 'It is not about brevity: with one letter the proof would speak about the sum m + m.')],
       ), { concepts: ['csmath.direct-proof'] }),
     ]),
     BLOCKS_HOWTO,
@@ -84,7 +84,7 @@ const L21: Lesson = {
     quiz('exit', [
       mcq(id('q-conj'), bi('Программа проверила утверждение «для каждого n…» на первом миллиарде n и не нашла исключений. Как называть это утверждение?', 'A program checked a claim “for every n…” on the first billion values of n and found no exceptions. What should the claim be called?'), options(
         [bi('Гипотезой: доказательства всё ещё нет', 'A conjecture: there is still no proof'), bi('Да: миллиард проверок оставляет непроверенными бесконечно много случаев.', 'Yes: a billion checks leave infinitely many cases unchecked.')],
-        [bi('Теоремой', 'A theorem'), bi('Теоремой утверждение становится только после доказательства.', 'A claim becomes a theorem only after a proof.')],
+        [bi('Теоремой, раз исключений не нашлось на миллиарде проверок', 'A theorem, since a billion checks found no exception'), bi('Теоремой утверждение становится только после доказательства.', 'A claim becomes a theorem only after a proof.')],
       ), { concepts: ['csmath.theorem'], key: true }),
     ]),
     text('next', 'Прямой путь от P к Q находится не всегда. Следующий урок даёт два обходных: доказать утверждение, перевёрнутое в зеркале, или допустить, что оно ложно, и прийти к нелепости.', 'A direct route from P to Q cannot always be found. The next lesson gives two detours: prove the statement turned in a mirror, or suppose it false and arrive at an absurdity.', 'exit'),
@@ -238,14 +238,14 @@ const L24: Lesson = {
     proof('p-factor', FACTOR.blocks, bi('Разложение на простые', 'Factoring into primes'), bi('Соберите доказательство через наименьший контрпример. Одна строка опирается на принцип, которого нет.', 'Assemble the proof through the least counterexample. One line relies on a principle that does not exist.')),
     quiz('q-where', [
       mcq(id('q-rational'), bi('Почему такое доказательство не сработало бы для положительных дробей?', 'Why would such a proof not work for positive fractions?'), options(
-        [bi('У множества положительных дробей может не быть наименьшего элемента', 'A set of positive fractions may have no least element'), bi('Да: принцип верен для натуральных чисел, а для дробей нет.', 'Yes: the principle holds for natural numbers but not for fractions.')],
+        [bi('У дробей нет наименьшей', 'Fractions may lack a least one'), bi('Да: принцип верен для натуральных чисел, а для дробей нет.', 'Yes: the principle holds for natural numbers but not for fractions.')],
         [bi('Дроби нельзя перемножать', 'Fractions cannot be multiplied'), bi('Перемножать дроби можно; не хватает наименьшего элемента.', 'Fractions can be multiplied; what is missing is a least element.')],
       ), { concepts: ['csmath.well-ordering'] }),
     ]),
     task({ id: id('t-least'), title: bi('Наименьший элемент', 'The least element'), prompt: bi('Множество C состоит из натуральных n ≥ 1, для которых n² + n + 41 составное. Чему равен наименьший элемент C?', 'The set C consists of the natural numbers n ≥ 1 for which n² + n + 41 is composite. What is the least element of C?'), spec: { type: 'number', value: '40', hints: [bi('Вспомните модель «Охотник за контрпримерами».', 'Recall the Counterexample hunter model.')] } }),
     quiz('exit', [
       mcq(id('q-least-step'), bi('В доказательстве через наименьший контрпример m получено число k < m, для которого утверждение тоже ложно. Что из этого следует?', 'In a proof through the least counterexample m, a number k < m was found for which the claim also fails. What follows?'), options(
-        [bi('Противоречие: m не был наименьшим контрпримером', 'A contradiction: m was not the least counterexample'), bi('Да, и значит, контрпримеров нет вовсе.', 'Yes, and so there are no counterexamples at all.')],
+        [bi('Противоречие с выбором m', 'A contradiction with the choice of m'), bi('Да, и значит, контрпримеров нет вовсе.', 'Yes, and so there are no counterexamples at all.')],
         [bi('Нужно перейти к k и повторить', 'One should move to k and repeat'), bi('Повторять не нужно: противоречие уже получено.', 'No need to repeat: the contradiction is already there.')],
       ), { concepts: ['csmath.well-ordering'], key: true }),
     ]),
@@ -290,7 +290,7 @@ const L25: Lesson = {
     proof('fe-cases', FE_CASES, bi('Ошибка 3. Делимость на 6', 'Mistake 3. Divisibility by 6'), bi('Найдите шаг, где доказательство ломается, и назовите причину.', 'Find the step where the proof breaks and name the reason.')),
     quiz('exit', [
       mcq(id('q-check'), bi('Шаг доказательства звучит так: «очевидно, что n(n − 1) делится на 3». Какой вопрос из списка проверки здесь нужен?', 'A step of a proof reads: “obviously n(n − 1) is divisible by 3”. Which question of the checklist is needed here?'), options(
-        [bi('На что опирается этот шаг', 'What this step rests on'), bi('Да: «очевидно» не называет обоснования, а здесь оно и не существует.', 'Yes: “obviously” names no justification, and here none exists.')],
+        [bi('Обоснование шага', 'Its justification'), bi('Да: «очевидно» не называет обоснования, а здесь оно и не существует.', 'Yes: “obviously” names no justification, and here none exists.')],
         [bi('Сняты ли допущения', 'Whether the assumptions are discharged'), bi('Допущений этот шаг не вводит; вопрос в его обосновании.', 'This step introduces no assumptions; the question is its justification.')],
       ), { concepts: ['csmath.proof-writing'], key: true }),
     ]),
@@ -342,6 +342,7 @@ const M_CONTRA = bi('доказательство от противного', 'p
 const M_CASES = bi('разбор случаев', 'proof by cases');
 const M_COUNTER = bi('контрпример', 'a counterexample');
 const M_CONTRAPOS = bi('контрапозиция', 'the contrapositive');
+const M_CHECK = bi('проверка всех чисел до миллиона', 'checking every number up to a million');
 
 const PROBLEMS: Lesson = {
   id: L('m02.problems'),
@@ -358,12 +359,12 @@ const PROBLEMS: Lesson = {
     MATH_HOWTO,
     ...[1, 2, 3, 4].map((k) => task({ id: id(`pb-counter-${k}`), title: bi(`Контрпример ${k}`, `Counterexample ${k}`), prompt: bi('Утверждение: «для каждого натурального n число {f} простое». Найдите n ≥ 1, при котором оно ложно.', 'Claim: “for every natural n the number {f} is prime”. Find an n ≥ 1 for which it fails.'), gen: primeCounter })),
     quiz('pb-methods', [
-      method(1, bi('√7 иррационально', '√7 is irrational'), [M_CONTRA, bi('Да: допускают √7 = p/q и приходят к противоречию с несократимостью.', 'Yes: assume √7 = p/q and reach a contradiction with lowest terms.')], [M_COUNTER, bi('Утверждение верно, контрпримера у него нет.', 'The claim is true; it has no counterexample.')], [M_CASES, bi('Здесь не на что делить возможности.', 'There is nothing to split into cases here.')]),
-      method(2, bi('n³ − n делится на 2 для каждого целого n', 'n³ − n is divisible by 2 for every integer n'), [M_CASES, bi('Да: случаи «n чётно» и «n нечётно».', 'Yes: the cases “n even” and “n odd”.')], [M_COUNTER, bi('Утверждение верно.', 'The claim is true.')]),
+      method(1, bi('√7 иррационально', '√7 is irrational'), [M_CONTRA, bi('Да: допускают √7 = p/q и приходят к противоречию с несократимостью.', 'Yes: assume √7 = p/q and reach a contradiction with lowest terms.')], [M_COUNTER, bi('Утверждение верно, контрпримера у него нет.', 'The claim is true; it has no counterexample.')], [M_CHECK, bi('Проверка конечного числа знаков ничего не доказывает.', 'Checking finitely many digits proves nothing.')]),
+      method(2, bi('n³ − n делится на 2 для каждого целого n', 'n³ − n is divisible by 2 for every integer n'), [M_CASES, bi('Да: случаи «n чётно» и «n нечётно».', 'Yes: the cases “n even” and “n odd”.')], [M_COUNTER, bi('Утверждение верно.', 'The claim is true.')], [M_CONTRA, bi('Можно, но разбор двух случаев короче и прямее.', 'One could, but two cases are shorter and more direct.')]),
       method(3, bi('каждое нечётное число больше 1 простое', 'every odd number greater than 1 is prime'), [M_COUNTER, bi('Да: 9 = 3·3.', 'Yes: 9 = 3·3.')], [M_DIRECT, bi('Утверждение ложно, доказать его нельзя.', 'The claim is false, it cannot be proved.')]),
-      method(4, bi('если n² нечётно, то n нечётно', 'if n² is odd, then n is odd'), [M_CONTRAPOS, bi('Да: «если n чётно, то n² чётно» доказывается прямо.', 'Yes: “if n is even, then n² is even” is proved directly.')], [M_COUNTER, bi('Утверждение верно.', 'The claim is true.')]),
+      method(4, bi('если n² нечётно, то n нечётно', 'if n² is odd, then n is odd'), [M_CONTRAPOS, bi('Да: «если n чётно, то n² чётно» доказывается прямо.', 'Yes: “if n is even, then n² is even” is proved directly.')], [M_COUNTER, bi('Утверждение верно.', 'The claim is true.')], [M_CHECK, bi('Проверка конечного числа случаев не доказывает утверждение о всех n.', 'Checking finitely many cases does not prove a claim about all n.')]),
       method(5, bi('произведение двух чётных чисел чётно', 'the product of two even numbers is even'), [M_DIRECT, bi('Да: 2a·2b = 2(2ab).', 'Yes: 2a·2b = 2(2ab).')], [M_CONTRA, bi('Можно, но прямой путь короче.', 'One could, but the direct route is shorter.')]),
-      method(6, bi('a² + b² ≥ 2ab для любых вещественных a и b', 'a² + b² ≥ 2ab for all real a and b'), [M_DIRECT, bi('Да: a² + b² − 2ab = (a − b)² ≥ 0.', 'Yes: a² + b² − 2ab = (a − b)² ≥ 0.')], [M_COUNTER, bi('Утверждение верно.', 'The claim is true.')]),
+      method(6, bi('a² + b² ≥ 2ab для любых вещественных a и b', 'a² + b² ≥ 2ab for all real a and b'), [M_DIRECT, bi('Да: a² + b² − 2ab = (a − b)² ≥ 0.', 'Yes: a² + b² − 2ab = (a − b)² ≥ 0.')], [M_COUNTER, bi('Утверждение верно.', 'The claim is true.')], [M_CONTRA, bi('Можно, но прямая выкладка в одну строку проще.', 'One could, but a one-line direct computation is simpler.')]),
     ]),
   ],
 };
@@ -391,7 +392,7 @@ const FINAL: Lesson = {
     quiz('final-quiz', [
       math(id('fq-counter'), bi('Утверждение: «для каждого натурального n число n² − n + 41 простое». Найдите n ≥ 1, при котором оно ложно.', 'Claim: “for every natural n the number n² − n + 41 is prime”. Find an n ≥ 1 for which it fails.'), { type: 'counterexample', claim: 'isprime(n^2 - n + 41)', vars: ['n'], where: ['n >= 1'], int: true }, { concepts: ['csmath.counterexample'] }),
       mcq(id('fq-vera'), bi('Почему проверка до n = 39 не доказывала утверждение Веры?', 'Why did checking up to n = 39 not prove Vera’s claim?'), options(
-        [bi('Утверждение говорит о каждом n, а проверено конечное число случаев', 'The claim speaks about every n, and only finitely many cases were checked'), bi('Да.', 'Yes.')],
+        [bi('Проверено конечное число случаев', 'Only finitely many cases were checked'), bi('Да.', 'Yes.')],
         [bi('Нужно было проверить до n = 100', 'One should have checked up to n = 100'), bi('Любой конечный предел оставляет бесконечно много случаев непроверенными.', 'Any finite limit leaves infinitely many cases unchecked.')],
       ), { concepts: ['csmath.theorem'] }),
       mcq(id('fq-equiv'), bi('Какое утверждение равносильно «если тесты зелёные, то сборка прошла»?', 'Which statement is equivalent to “if the tests are green, the build passed”?'), options(
@@ -399,11 +400,11 @@ const FINAL: Lesson = {
         [bi('Если сборка прошла, то тесты зелёные', 'If the build passed, the tests are green'), bi('Это обратное утверждение.', 'This is the converse.')],
       ), { concepts: ['csmath.contrapositive'] }),
       mcq(id('fq-contra'), bi('С чего начинается доказательство от противного утверждения «√11 иррационально»?', 'How does a proof by contradiction of “√11 is irrational” begin?'), options(
-        [bi('Допустим, что √11 = p/q с целыми p, q и несократимой дробью', 'Suppose √11 = p/q with integers p, q and the fraction in lowest terms'), bi('Да: допускается отрицание доказываемого.', 'Yes: the negation of the claim is assumed.')],
+        [bi('Допустим, √11 = p/q, дробь несократима', 'Suppose √11 = p/q in lowest terms'), bi('Да: допускается отрицание доказываемого.', 'Yes: the negation of the claim is assumed.')],
         [bi('Допустим, что √11 иррационально', 'Suppose √11 is irrational'), bi('Это допущение того, что нужно доказать, а не его отрицания.', 'This assumes what must be proved rather than its negation.')],
       ), { concepts: ['csmath.contradiction-proof'] }),
       mcq(id('fq-cases'), bi('Доказательство разбирает случаи «n делится на 3» и «n даёт остаток 1 при делении на 3». Чего не хватает?', 'A proof considers the cases “n is divisible by 3” and “n leaves remainder 1 when divided by 3”. What is missing?'), options(
-        [bi('Случая «остаток 2»: без него случаи не покрывают всех n', 'The case “remainder 2”: without it the cases do not cover all n'), bi('Да.', 'Yes.')],
+        [bi('Случая «остаток 2»', 'The case “remainder 2”'), bi('Да.', 'Yes.')],
         [bi('Ничего', 'Nothing'), bi('Число 5 не попадает ни в один из двух случаев.', 'The number 5 falls into neither of the two cases.')],
       ), { concepts: ['csmath.cases-proof'] }),
     ]),
