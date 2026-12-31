@@ -908,6 +908,29 @@ describe('fold kernel: frog base petals (R-NYF-1)', () => {
     expect(collisions({ pos, paper, tris, face: Array.from(p.faceOf) }, undefined, 1, 3 * GAP)).toEqual([]);
   }, 60000);
 
+  it('solves the deep stack of the narrowed lily incrementally to the same layer order as the full solve', async () => {
+    const { lily, SP, H } = await import('../src/blocks/origami/models/traditional/lily');
+    const { INCREMENTAL } = await import('../src/engine/fold/state');
+    registerModels([lily]);
+    const tl = timeline(lily);
+    const before = tl.steps[tl.steps.length - 2].after;
+    // A further narrowing of every layer: the moved half of the 144-face stack turns over, the rest stays.
+    const tip = H - ((Math.SQRT2 + 1) / 4 - H);
+    const tn = Math.tan(Math.PI / 32);
+    const op = valley({ line: L.now([SP, tip], [SP - tn * (H - tip), H]), moving: P.now(SP - 0.05, H - 0.02), layers: 'all' });
+    const inc = applyOp(before, op, 90).state;
+    INCREMENTAL.on = false;
+    let full: FlatState;
+    try {
+      full = applyOp(before, op, 90).state;
+    } finally {
+      INCREMENTAL.on = true;
+    }
+    expect(inc.FV.length).toBe(full.FV.length);
+    expect(inc.orders).toEqual(full.orders);
+    expect(inc.EA).toEqual(full.EA);
+  }, 60000);
+
   it('keeps an edge that runs along the line from cutting the segment', () => {
     // A face edge on the line, a hair off parallel after rounding, bounds nothing.
     const poly: Vec2[] = [[0.1, 0], [0.3, 0], [0.3, 1], [0.1 + 1e-12, 1]];

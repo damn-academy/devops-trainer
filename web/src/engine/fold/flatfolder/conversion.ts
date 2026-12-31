@@ -10,6 +10,11 @@ import { CON } from "./constraints";
 import { NOTE } from "./note";
 import { AVL } from "./avl";
 
+// port: scratch arrays of FC_CF_CC_Bf_2_Bt3.
+let BT3_CELL = new Int32Array(0);
+let BT3_FACE = new Int32Array(0);
+let BT3_GEN = 0;
+
 export const X = {     // CONVERSION
     L_2_V_EV_EL: (L, max_eps = Infinity) => {
         const d = M.min_line_length(L);
@@ -780,21 +785,27 @@ export const X = {     // CONVERSION
         return CC;
     },
     FC_CF_CC_Bf_2_Bt3: (FC, CF, CC, [f1, f2], trans_count) => {
-        const C = new Set(FC[f1]);
-        const T = new Set();
+        // port: generation stamps in reused typed arrays replace the two Sets built per pair
+        // (same faces in the same order), which dominated the incremental solve.
+        if (BT3_CELL.length < CF.length) { BT3_CELL = new Int32Array(CF.length * 2); }
+        if (BT3_FACE.length < FC.length) { BT3_FACE = new Int32Array(FC.length * 2); }
+        if (++BT3_GEN > 2e9) { BT3_CELL.fill(0); BT3_FACE.fill(0); BT3_GEN = 1; }
+        const gen = BT3_GEN;
+        for (const c of FC[f1]) { BT3_CELL[c] = gen; }
+        BT3_FACE[f1] = gen;
+        BT3_FACE[f2] = gen;
+        const T = [];
         for (const c of FC[f2]) {
-            if (!C.has(c)) { continue; }
+            if (BT3_CELL[c] !== gen) { continue; }
             for (const f3 of CF[c]) {
-                T.add(f3);
+                if (BT3_FACE[f3] !== gen) { BT3_FACE[f3] = gen; T.push(f3); }
             }
-            T.delete(f1);
-            T.delete(f2);
         }
-        if (trans_count != undefined) { trans_count.all += T.size; }
+        if (trans_count != undefined) { trans_count.all += T.length; }
         const CC1 = CC[f1], CC2 = CC[f2];
         const c12 = CC1.get(f2);
         const c21 = CC2.get(f1);
-        const out = Array.from(T).filter(f3 => {
+        const out = T.filter(f3 => {
             const CC3 = CC[f3];
             const c31 = CC3.get(f1);
             return !(
