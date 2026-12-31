@@ -97,7 +97,7 @@ export const treeLesson: Lesson = {
       'Таблица путей рядом с деревом понадобится в следующем уроке, поэтому присмотритесь к ней уже сейчас. Путь между двумя листьями — это сумма длин всех палочек, по которым нужно пройти по дереву от одного кончика до другого. Путь от передней ноги жука до задней проходит через ногу, кусок туловища и вторую ногу, и он длиннее пути между двумя передними ногами, которые растут из одной точки. Эти числа и решат, как далеко друг от друга должны лежать на квадрате точки, из которых вырастут клапаны.',
       'The table of paths next to the tree is needed in the next lesson, so look at it closely now. The path between two leaves is the sum of the lengths of all sticks you walk along the tree from one tip to the other. The path from a front leg of the beetle to a hind leg runs through a leg, a stretch of body and the second leg, and it is longer than the path between the two front legs, which grow from one point. These very numbers will decide how far apart on the square the points must lie from which the flaps grow.',
     ),
-    quiz('quiz', 'origami.q.m14-tree-leaves', 'origami.q.m14-uniaxial'),
+    quiz('quiz', 'origami.q.m14-tree-leaves', 'origami.q.m14-shadow'),
     note(
       'summary',
       'Проектирование начинается с дерева модели: палочной фигуры, где каждая палочка имеет длину, листья становятся клапанами, а внутренние палочки описывают тело. Одноосная база складывает все клапаны вдоль одной оси, и её тень совпадает с деревом. Ланг доказал, что для любого дерева есть узор складок, который даёт такую базу, а длины путей между листьями скажут, где на квадрате будут кончики клапанов.',

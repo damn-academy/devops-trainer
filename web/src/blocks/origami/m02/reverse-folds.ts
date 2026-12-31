@@ -5,8 +5,8 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { BLOCK, howto, learn, predict, task, text } from '../m01/kit';
-import { dia, no, pick, yes } from '../pick-kit';
+import { BLOCK, howto, learn, task, text } from '../m01/kit';
+import { after, dia, no, pick, yes } from '../pick-kit';
 import { S1, src } from '../m01/sources';
 
 export const REVERSE_QUIZ: QuizItem[] = [];
@@ -82,6 +82,14 @@ export const reverseFolds: Lesson = {
         no({ pic: dia('origami.model.swan', 4) }, bi('Здесь длинные края кладут на среднюю линию простыми складками долиной, по одному слою.', 'Here the long edges are laid on the middle line with plain valley folds, one layer each.')),
       ],
     }),
-    predict('exit-predict-head', 'origami.model.swan', 6, bi('Это шаг с головой лебедя, который вы только что сложили. Какой станет модель после него?', 'This is the swan’s head step, which you have just folded. What will the model look like after it?')),
+    pick('exit-pick-head', {
+      prompt: bi('Это шаг с головой лебедя, который вы только что сложили. Какой станет модель после него?', 'This is the swan’s head step, which you have just folded. What will the model look like after it?'),
+      figure: dia('origami.model.swan', 7),
+      options: [
+        yes({ pic: after('origami.model.swan', 7) }, bi('Кончик шеи вывернут вниз между её половинами, и голова смотрит вперёд и вниз.', 'The tip of the neck is turned down between its halves, and the head points forward and down.')),
+        no({ pic: after('origami.model.swan', 6) }, bi('Это лебедь до шага: шея поднята, но её кончик ещё прямой.', 'This is the swan before the step: the neck is raised, but its tip is still straight.')),
+        no({ pic: after('origami.model.swan', 5) }, bi('Здесь не поднята даже шея: модель только сложена пополам, это два шага назад.', 'Here even the neck is not raised: the model is only folded in half, two steps back.')),
+      ],
+    }),
   ],
 };

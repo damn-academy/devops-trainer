@@ -41,7 +41,8 @@ for (const ex of origami.exams ?? []) {
 
 const pics = (p: PickProps): Pic[] => [...(p.figure ? [p.figure] : []), ...p.options.flatMap((o) => (o.pic ? [o.pic] : []))];
 const full = (b: { ru: string; en: string } | undefined) => !!b && b.ru.trim().length > 0 && b.en.trim().length > 0;
-const FOLDING = new Set(['fold.task', 'fold.player', 'fold.predict', 'fold.selfcheck', 'fold.assembly', 'fold.photo']);
+// fold.predict is itself a question, so it does not count as the folding a question must follow.
+const FOLDING = new Set(['fold.task', 'fold.player', 'fold.selfcheck', 'fold.assembly', 'fold.photo']);
 const ctx: WidgetCtx = { level: 'beginner', complete: () => undefined, record: () => undefined, openDoc: () => undefined };
 
 describe('origami picture questions (fold.pick)', () => {

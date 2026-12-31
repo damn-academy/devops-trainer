@@ -10,7 +10,7 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { BLOCK, player, predict, task, text } from '../m01/kit';
+import { BLOCK, player, task, text } from '../m01/kit';
 import { after, dia, no, pick, yes } from '../pick-kit';
 import { S1, src } from '../m01/sources';
 
@@ -82,6 +82,14 @@ export const preliminaryWaterbomb: Lesson = {
         no({ pic: after('origami.base.fish', 'last') }, bi('Для «рыбы» нужны складки «воздушного змея» у диагонали, а на этом листе их нет.', 'The fish base needs the kite creases along a diagonal, and this sheet has none.')),
       ],
     }),
-    predict('exit-predict-waterbomb', 'origami.model.waterbomb', 5, bi('Это первый шаг надувной бомбочки после базы: нижние углы переднего слоя поднимают к вершине. Какой станет модель после него?', 'This is the first step of the inflatable waterbomb after the base: the bottom corners of the front layer go up to the top point. What will the model look like after it?')),
+    pick('exit-pick-waterbomb', {
+      prompt: bi('Это первый шаг надувной бомбочки после базы: нижние углы переднего слоя поднимают к вершине. Какой станет модель после него?', 'This is the first step of the inflatable waterbomb after the base: the bottom corners of the front layer go up to the top point. What will the model look like after it?'),
+      figure: dia('origami.model.waterbomb', 6),
+      options: [
+        yes({ pic: after('origami.model.waterbomb', 6) }, bi('Оба нижних угла переднего слоя легли на вершину, и спереди получился ромб.', 'Both bottom corners of the front layer lie on the top point, and a diamond shows in front.')),
+        no({ pic: after('origami.model.waterbomb', 5) }, bi('Это бомбочка до шага: углы ещё внизу, и модель остаётся треугольником.', 'This is the base before the step: the corners are still at the bottom, and the model is still a triangle.')),
+        no({ pic: after('origami.model.waterbomb', 7) }, bi('Здесь сделан и следующий шаг: боковые углы ромба уже сложены к середине.', 'Here the next step is done too: the side corners of the diamond are already folded to the middle.')),
+      ],
+    }),
   ],
 };
