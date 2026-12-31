@@ -512,6 +512,30 @@ describe('shaping puff', () => {
     }
     expect(Math.abs(farNow - far)).toBeLessThan(0.01 * far + 1e-9);
   });
+
+  it('reaches the screen: the player frame draws the swollen mesh, not the flat face corners (R-P3C-1)', async () => {
+    const { starLucky } = await import('../src/blocks/origami/models/new-year/star-lucky');
+    const { timeline } = await import('../src/engine/fold/seq');
+    const { shapedFrame } = await import('../src/engine/fold/solver/player');
+    const { buildScene, triangleCount } = await import('../src/engine/fold/view3d/scene');
+    const s = timeline(starLucky).final;
+    const pose = shapePose(s, starLucky.final!.shaping!);
+    const paint = { front: [1, 0.8, 0.2] as [number, number, number], back: [1, 1, 1] as [number, number, number] };
+    const b = buildScene(shapedFrame(pose), { paint });
+    // Every triangle of the pose is drawn, within the player's budget of 4000.
+    expect(triangleCount(b)).toBe(pose.tris.length / 3);
+    expect(triangleCount(b)).toBeLessThanOrEqual(4000);
+    // The drawn star is as thick as the pose, not a flat stack of faces.
+    let zlo = Infinity, zhi = -Infinity;
+    for (let i = 0; i < pose.positions.length; i += 3) { zlo = Math.min(zlo, pose.positions[i + 2]); zhi = Math.max(zhi, pose.positions[i + 2]); }
+    expect(b.max[2] - b.min[2]).toBeCloseTo(zhi - zlo, 5);
+    // Halfway through the shaping the star is thinner than at the end and thicker than flat.
+    const half = buildScene(shapedFrame(pose, 0.5), { paint });
+    expect(half.max[2] - half.min[2]).toBeLessThan(b.max[2] - b.min[2]);
+    expect(half.max[2] - half.min[2]).toBeGreaterThan(0.2 * (zhi - zlo));
+    // Edge lines follow the surface: each face edge is cut into pieces.
+    expect(b.lines.pos.length / 6).toBeGreaterThan(4 * s.EV.length);
+  });
 });
 
 describe('shaping the whole model (R-NYF-2)', () => {

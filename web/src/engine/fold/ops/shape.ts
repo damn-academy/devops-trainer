@@ -56,6 +56,8 @@ export interface ShapedPose extends Pose {
   state: FlatState;
   /** Faces known not to collide (they keep one flat stack): the collision test skips the pair. */
   apart?: (f: number, g: number) => boolean;
+  /** The pose curves its faces (a `puff`): the renderer draws the pose's own triangles, not the face corners. */
+  curved?: boolean;
 }
 
 const DEG = Math.PI / 180;
@@ -530,7 +532,7 @@ function puffPose(s: FlatState, puffs: Shaping[]): ShapedPose {
       positions[3 * v + 2] = zmid + u * (squash + H * Math.sqrt(Math.max(0, 1 - t * t)));
     }
   }
-  return { positions, tris: Uint32Array.from(mesh.tris), faceOf: Uint32Array.from(mesh.faceOf), vertexCount: s.V.length, paper: mesh.paper, strain: 0, angleError: 0, steps: 0, state: s };
+  return { positions, tris: Uint32Array.from(mesh.tris), faceOf: Uint32Array.from(mesh.faceOf), vertexCount: s.V.length, paper: mesh.paper, strain: 0, angleError: 0, steps: 0, state: s, curved: true };
 }
 
 /** How many pieces each edge of a swelling triangle is cut into. */

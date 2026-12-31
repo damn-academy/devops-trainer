@@ -2,7 +2,8 @@
 // paper side, edge lines, and ribbons along the creases of the current step.
 // Pure functions: the WebGL and Canvas2D renderers draw the same buffers.
 
-import { faceMesh, interiorPaperOf, isSeam, pieceAt } from '../state';
+import { faceAffines, faceMesh, interiorPaperOf, isSeam, pieceAt } from '../state';
+import { applyA } from '../geom';
 import type { Frame } from '../anim';
 import type { FlatState, Vec2 } from '../types';
 import { CREASE, HIGHLIGHT, INK, MOUNTAIN, UNASSIGNED, VALLEY, type RGB } from './colors';
@@ -174,7 +175,27 @@ export function buildScene(frame: Frame, opt: BuildOptions): SceneBuffers {
       return p;
     };
     const ccw = s.FV.map((F) => signedArea(F.map((v) => s.Vf[v])) > 0);
-    for (let t = 0; t < mesh.faceOf.length; t++) {
+    const fine = layer.mesh;
+    if (fine) {
+      // A curved pose: its own small triangles, wound counter-clockwise in the folded frame so
+      // that the front colour is the one that faced the viewer at rest.
+      const A = faceAffines(s);
+      for (let t = 0; t < fine.faceOf.length; t++) {
+        const f = fine.faceOf[t];
+        const [up, down] = faceColours(s, f, opt.paint);
+        const tri = [fine.tris[t * 3], fine.tris[t * 3 + 1], fine.tris[t * 3 + 2]];
+        const [Q0, Q1, Q2] = tri.map((v) => applyA(A[f], fine.paper[v]));
+        const triCcw = (Q1[0] - Q0[0]) * (Q2[1] - Q0[1]) - (Q1[1] - Q0[1]) * (Q2[0] - Q0[0]) > 0;
+        for (const v of triCcw ? tri : [tri[0], tri[2], tri[1]]) {
+          const p = fine.vertex(f, v);
+          grow(p);
+          pos.push3(p);
+          fr.push3(up);
+          bk.push3(down);
+        }
+      }
+    }
+    for (let t = 0; !fine && t < mesh.faceOf.length; t++) {
       const f = mesh.faceOf[t];
       const [up, down] = faceColours(s, f, opt.paint);
       // Triangle winding follows the face's folded winding; the front colour is the one seen where it winds counter-clockwise.
@@ -194,6 +215,18 @@ export function buildScene(frame: Frame, opt: BuildOptions): SceneBuffers {
     }
     meshes.push({ pos: pos.out(), front: fr.out(), back: bk.out(), alpha: layer.alpha });
     if (layer.alpha < 0.5 && frame.layers.length > 1) return;
+    // The points of an edge of face f: its two corners, or on a curved pose the edge cut into
+    // pieces placed on the surface, so the line does not cut through a swelling.
+    const along = (f: number, a: number, b: number): Vec3[] => {
+      const n = fine?.edgeSplit ?? 1;
+      if (n <= 1) return [at(f, a), at(f, b)];
+      const A = s.Vf[a];
+      const B = s.Vf[b];
+      const out: Vec3[] = [at(f, a)];
+      for (let k = 1; k < n; k++) out.push(layer.point(f, [A[0] + ((B[0] - A[0]) * k) / n, A[1] + ((B[1] - A[1]) * k) / n]));
+      out.push(at(f, b));
+      return out;
+    };
     // Edge lines: outline and folded edges in ink, flat creases light.
     const idx = edgeIndex(s);
     s.FV.forEach((F, f) => {
@@ -204,10 +237,13 @@ export function buildScene(frame: Frame, opt: BuildOptions): SceneBuffers {
         if (e === undefined || isSeam(s, e)) continue;
         const as = s.EA[e];
         const c = as === 'F' ? CREASE : INK;
-        lp.push3(at(f, a));
-        lp.push3(at(f, b));
-        lc.push3(c);
-        lc.push3(c);
+        const pts = along(f, a, b);
+        for (let k = 0; k + 1 < pts.length; k++) {
+          lp.push3(pts[k]);
+          lp.push3(pts[k + 1]);
+          lc.push3(c);
+          lc.push3(c);
+        }
       }
     });
     if (li === frame.highlightLayer && frame.step >= 0) {
@@ -219,7 +255,8 @@ export function buildScene(frame: Frame, opt: BuildOptions): SceneBuffers {
         const p1 = at(f, F[1]);
         const p2 = at(f, F[2]);
         const nrm = normalize3(cross3(sub3(p1, p0), sub3(p2, p0)));
-        ribbon(gp, gc, at(f, a), at(f, b), nrm, opt.glow ?? 0.006, HIGHLIGHT);
+        const pts = along(f, a, b);
+        for (let k = 0; k + 1 < pts.length; k++) ribbon(gp, gc, pts[k], pts[k + 1], nrm, opt.glow ?? 0.006, HIGHLIGHT);
       }
     }
   });
