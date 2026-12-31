@@ -21,6 +21,11 @@ import { archimedeanTruncatedIcosahedron } from '../models/modular/archimedean-t
 import { archimedeanTruncatedOctahedron } from '../models/modular/archimedean-truncated-octahedron';
 import { archimedeanTruncatedTetrahedron } from '../models/modular/archimedean-truncated-tetrahedron';
 import { cardCube6 } from '../models/modular/card-cube-6';
+import { cardCorner4 } from '../models/modular/card-corner-4';
+import { cardCubeCovered12 } from '../models/modular/card-cube-covered-12';
+import { cardDomino2 } from '../models/modular/card-domino-2';
+import { cardMenger1 } from '../models/modular/card-menger-1';
+import { cardTower3 } from '../models/modular/card-tower-3';
 import { platonicCube } from '../models/modular/platonic-cube';
 import { platonicDodecahedron } from '../models/modular/platonic-dodecahedron';
 import { platonicIcosahedron } from '../models/modular/platonic-icosahedron';
@@ -66,4 +71,4 @@ export const M08_WIDGETS: WidgetReg[] = [lazyWidget('origami.m08.solids', async 
 export const M08_UNITS: ModelDef[] = [businessCard, cardJoint, face3, face4, face5, face6, clip];
 
 /** The models of the `modular` category built by package P4. */
-export const M08_MODELS: ModelDef[] = [archimedeanCuboctahedron, archimedeanIcosidodecahedron, archimedeanRhombicuboctahedron, archimedeanTruncatedIcosahedron, archimedeanTruncatedOctahedron, archimedeanTruncatedTetrahedron, cardCube6, platonicCube, platonicDodecahedron, platonicIcosahedron, platonicOctahedron, platonicTetrahedron, prismHexagonal, sonobeBall90, sonobeBipyramid9, sonobeCube6, sonobeGyroelongatedBipyramid24, sonobeIcosahedron30, sonobeJewel3, sonobeOctahedron12, sonobePentagonalBipyramid15, sonobeSnubDisphenoid18, sonobeTriaugmentedPrism21, stellaOctangula];
+export const M08_MODELS: ModelDef[] = [archimedeanCuboctahedron, archimedeanIcosidodecahedron, archimedeanRhombicuboctahedron, archimedeanTruncatedIcosahedron, archimedeanTruncatedOctahedron, archimedeanTruncatedTetrahedron, cardCube6, cardCorner4, cardCubeCovered12, cardDomino2, cardMenger1, cardTower3, platonicCube, platonicDodecahedron, platonicIcosahedron, platonicOctahedron, platonicTetrahedron, prismHexagonal, sonobeBall90, sonobeBipyramid9, sonobeCube6, sonobeGyroelongatedBipyramid24, sonobeIcosahedron30, sonobeJewel3, sonobeOctahedron12, sonobePentagonalBipyramid15, sonobeSnubDisphenoid18, sonobeTriaugmentedPrism21, stellaOctangula];
