@@ -1,0 +1,65 @@
+// @vitest-environment jsdom
+// Picture questions of the origami course (fold.pick): every question in a
+// lesson or a module exam board draws each of its pictures with the fold
+// engine, has exactly one right option, a reason on every option and both
+// languages; the questions of a lesson stand after the folding they ask about.
+import { describe, expect, it } from 'vitest';
+import origami from '../src/blocks/origami';
+import type { Lesson, WidgetCtx } from '../src/core/types';
+import { drawPic, widget as pickWidget, type Pic, type PickProps } from '../src/engine/fold/widgets/pick';
+
+type Found = { where: string; props: PickProps; lesson?: Lesson; index?: number };
+
+const found: Found[] = [];
+for (const l of origami.lessons ?? []) {
+  l.sections.forEach((s, i) => {
+    if (s.kind === 'widget' && s.widget === 'fold.pick') found.push({ where: `${l.id}#${s.id}`, props: s.props as PickProps, lesson: l, index: i });
+  });
+}
+for (const ex of origami.exams ?? []) {
+  const items = ((ex.inTab?.props as { items?: { id: string; fold: { widget: string; mount?: string; props?: unknown } }[] } | undefined)?.items ?? []);
+  for (const it of items) if (it.fold.widget === 'fold.widget' && it.fold.mount === 'fold.pick') found.push({ where: `${ex.id}.${it.id}`, props: it.fold.props as PickProps });
+}
+
+const pics = (p: PickProps): Pic[] => [...(p.figure ? [p.figure] : []), ...p.options.flatMap((o) => (o.pic ? [o.pic] : []))];
+const full = (b: { ru: string; en: string } | undefined) => !!b && b.ru.trim().length > 0 && b.en.trim().length > 0;
+const FOLDING = new Set(['fold.task', 'fold.player', 'fold.predict', 'fold.selfcheck', 'fold.assembly', 'fold.photo']);
+const ctx: WidgetCtx = { level: 'beginner', complete: () => undefined, record: () => undefined, openDoc: () => undefined };
+
+describe('origami picture questions (fold.pick)', () => {
+  it('exist in the course', () => {
+    expect(found.length).toBeGreaterThan(20);
+  });
+
+  it.each(found.map((f) => [f.where, f] as const))('%s is well formed', (_w, f) => {
+    const p = f.props;
+    expect(full(p.prompt)).toBe(true);
+    expect(p.options.length).toBeGreaterThanOrEqual(2);
+    expect(p.options.filter((o) => o.correct).length).toBe(1);
+    for (const o of p.options) {
+      expect(full(o.why)).toBe(true);
+      expect(!!o.pic || full(o.text)).toBe(true);
+    }
+    if (f.lesson && f.index !== undefined) {
+      // A question follows the folding in its lesson, when the lesson has any.
+      const firstFold = f.lesson.sections.findIndex((s) => s.kind === 'widget' && FOLDING.has(s.widget));
+      if (firstFold >= 0) expect(f.index, `${f.where} stands before the lesson's first folding`).toBeGreaterThan(firstFold);
+    }
+  });
+
+  it.each(found.map((f) => [f.where, f] as const))('%s draws every picture', async (_w, f) => {
+    for (const pic of pics(f.props)) {
+      const svg = await drawPic(pic);
+      expect(svg, JSON.stringify(pic).slice(0, 120)).toContain('<svg');
+    }
+  });
+
+  it('mounts a question with pictures without an error', async () => {
+    const f = found.find((x) => pics(x.props).length > 0)!;
+    const el = document.createElement('div');
+    pickWidget.mount(el, f.props, ctx);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(el.querySelector('.err')).toBeNull();
+    expect(el.querySelectorAll('.fold-pick-option svg').length + el.querySelectorAll('.fold-pick-figure svg').length).toBeGreaterThan(0);
+  });
+});
