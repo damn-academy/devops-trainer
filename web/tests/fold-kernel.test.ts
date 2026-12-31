@@ -5,11 +5,12 @@ import { describe, expect, it } from 'vitest';
 import { axiom1, axiom2, axiom3, axiom5, axiom6, O1, O2, O3 } from '../src/engine/fold/axioms';
 import { bestMotion, checkExpect, polySegs, silhouette } from '../src/engine/fold/check/shape';
 import { collisions, convexOverlap, flatPose, reverseSide, rigidPose } from '../src/engine/fold/collide';
-import { area, lineAngle, lineThrough, reflect, side } from '../src/engine/fold/geom';
+import { area, clipLineToConvex, lineAngle, lineThrough, reflect, side } from '../src/engine/fold/geom';
 import { applyOp } from '../src/engine/fold/ops/apply';
-import { collapse, cut, foldUnfold, insideReverse, mountain, outsideReverse, petal, rabbitEar, rotate, squash, tag, turnOver, unfold, valley, weave } from '../src/engine/fold/ops';
+import { collapse, cut, foldUnfold, insideReverse, mountain, outsideReverse, petal, rabbitEar, rotate, squash, tag, turnOver, unfold, use, valley, weave } from '../src/engine/fold/ops';
 import { statesEqual } from '../src/engine/fold/check/state-equal';
 import { bird } from '../src/blocks/origami/models/bases/bird';
+import { frog } from '../src/blocks/origami/models/bases/frog';
 import { kite } from '../src/blocks/origami/models/bases/kite';
 import { preliminary } from '../src/blocks/origami/models/bases/preliminary';
 import { expandSteps, registerModels } from '../src/engine/fold/seq';
@@ -684,5 +685,32 @@ describe('several sheets and weaving', () => {
     expect(s.pieces?.length).toBe(2);
     const loops = silhouette(s).loops;
     expect(loops.length).toBe(1);
+  });
+});
+
+describe('fold kernel: frog base petals (R-NYF-1)', () => {
+  registerModels([preliminary, frog]);
+  const AX = (Math.SQRT2 - 1) / 4;
+  const TOP = (Math.SQRT2 + 1) / 4;
+  const BOTTOM = -(Math.SQRT2 - 1) / 4;
+  const frogState = () => run(expandSteps([use('origami.base.frog')]).flatMap((x) => x.def.do));
+  // The line through the side corners of the frog base: the hinge of the petal flaps.
+  const down = (c: 'tl' | 'tr' | 'bl' | 'br') => valley({ line: L.now([-0.5, 0.25], [0.7, 0.25]), moving: P.corner(c) });
+
+  it('keeps an edge that runs along the line from cutting the segment', () => {
+    // A face edge on the line, a hair off parallel after rounding, bounds nothing.
+    const poly: Vec2[] = [[0.1, 0], [0.3, 0], [0.3, 1], [0.1 + 1e-12, 1]];
+    const seg = clipLineToConvex(lineThrough([0.1, -1], [0.1, 2]), poly);
+    expect(seg).not.toBeNull();
+    expect(Math.abs(seg![0][1] - seg![1][1])).toBeCloseTo(1, 9);
+  });
+
+  it('turns a page like a book after the front petal flap is folded down', () => {
+    const s = run([down('br')], frogState());
+    const book = valley({ line: O1(P.now(AX, TOP), P.now(AX, BOTTOM)), moving: P.now(AX + 0.08, 0.2), layers: 'page' });
+    const next = applyOp(s, book, 99).state;
+    // The page took the right half of the folded-down petal unit to the left of the spine.
+    const xs = next.Vf.map((v) => v[0]);
+    expect(Math.max(...xs)).toBeLessThan(AX + 1e-6);
   });
 });

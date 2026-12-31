@@ -180,7 +180,10 @@ export function clipLineToConvex(l: Line, poly: Vec2[]): [Vec2, Vec2] | null {
     // inside: side(e, x) >= 0; x = l.p + t l.d
     const s0 = side(e, l.p);
     const ds = cross(e.d, l.d);
-    if (Math.abs(ds) < 1e-15) {
+    // An edge that runs along the line (both directions are unit vectors, so ds is the sine of
+    // the angle between them) bounds nothing: after several folds a collinear edge carries
+    // rounding of about 1e-16, and dividing by it would cut the segment at an arbitrary place.
+    if (Math.abs(ds) < EPS) {
       if (s0 < -EPS) return null;
       continue;
     }
