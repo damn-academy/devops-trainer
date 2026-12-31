@@ -228,7 +228,25 @@ describe('polyhedra and assemblies', () => {
     expect(two.faces.length).toBe(10);
     const cards = assemblyMap({ polyhedron: 'cube', scheme: 'card-cube', cells: [[0, 0, 0], [1, 0, 0]] });
     expect(cards.slots.filter((s) => s.role === 'cube').length).toBe(12);
-    expect(cards.slots.filter((s) => s.role === 'joint').length).toBe(1);
+    // One joint strip per plane where both cubes of a seam have outer faces: 4 on a pair.
+    expect(cards.slots.filter((s) => s.role === 'joint').length).toBe(4);
+    expect(cards.slots.filter((s) => s.role === 'cover').length).toBe(0);
+  });
+
+  it('places card-compound joints per coplanar pair of outer faces and covers on outer faces (R-P4-8)', () => {
+    const count = (cells: [number, number, number][], covered = false) => {
+      const m = assemblyMap({ polyhedron: 'cube', scheme: 'card-cube', cells, covered });
+      const by = (r: string) => m.slots.filter((s) => s.role === r).length;
+      return { cube: by('cube'), joint: by('joint'), cover: by('cover') };
+    };
+    expect(count([[0, 0, 0]], true)).toEqual({ cube: 6, joint: 0, cover: 6 });
+    expect(count([[0, 0, 0], [1, 0, 0]], true)).toEqual({ cube: 12, joint: 4, cover: 10 });
+    // A corner of three cubes: the seams' strips stop where the third cube covers a plane.
+    expect(count([[0, 0, 0], [1, 0, 0], [0, 1, 0]])).toEqual({ cube: 18, joint: 6, cover: 0 });
+    // Level-1 Menger sponge: 20 cubes, 24 seams, 48 strips, 72 outer faces.
+    const menger: [number, number, number][] = [];
+    for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) for (let z = 0; z < 3; z++) if ([x, y, z].filter((v) => v === 1).length < 2) menger.push([x, y, z]);
+    expect(count(menger, true)).toEqual({ cube: 120, joint: 48, cover: 72 });
   });
 });
 
