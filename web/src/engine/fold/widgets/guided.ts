@@ -54,8 +54,6 @@ const T = {
   turnSay: bi('Переверните лист слева направо, как страницу книги: то, что лежало сверху, окажется снизу. Нажмите кнопку, и лист на экране перевернётся так же.', 'Turn the sheet over from left to right, like the page of a book: what lay on top ends up underneath. Press the button, and the sheet on the screen turns over the same way.'),
   rotateSay: bi('Поверните лист на столе, не переворачивая его. Нажмите кнопку, и лист на экране повернётся так же.', 'Rotate the sheet on the table without turning it over. Press the button, and the sheet on the screen rotates the same way.'),
   showBtn: bi('Показать этот шаг', 'Show this step'),
-  turnSay: bi('Переверните лист на другую сторону, как страницу книги.', 'Turn the sheet over to the other side, like a page of a book.'),
-  rotateSay: bi('Поверните лист на столе, как показано.', 'Rotate the sheet on the table as shown.'),
   showSay: bi('Этот шаг сложнее одной складки. Нажмите «Показать этот шаг» и повторите движение на своём листе.', 'This step is more than one fold. Press “Show this step” and repeat the movement on your sheet.'),
   wrongPoint: bi('Это другая точка. Нужна та, что мигает оранжевым.', 'That is another point. You need the one blinking orange.'),
   dropMiss: bi('Угол нужно отпустить на мигающей точке. Попробуйте ещё раз.', 'Let go of the corner on the blinking point. Try again.'),

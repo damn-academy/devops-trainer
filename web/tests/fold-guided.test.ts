@@ -115,14 +115,19 @@ describe('fold.task in guided mode', () => {
 });
 
 describe('the explainer, the picture question and the player modes', () => {
-  it('fold.vm draws both folds with their diagrams and swaps the names when the sheets are turned over', () => {
+  it('fold.vm draws both folds with their diagrams and says what each sheet shows after turning over', () => {
     const el = document.createElement('div');
-    const m = vmWidget.mount(el, {}, ctxOf([], { n: 0 }));
+    const done = { n: 0 };
+    const m = vmWidget.mount(el, {}, ctxOf([], done));
     const titles = () => [...el.querySelectorAll('.fold-vm-title')].map((x) => x.textContent);
     expect(titles()).toEqual(['Долина', 'Гора']);
     expect(el.querySelectorAll('.fold-vm-pic svg').length).toBe(2);
     el.querySelector<HTMLButtonElement>('.fold-vm-flip')!.click();
-    expect(titles()).toEqual(['Гора', 'Долина']);
+    expect(titles()).toEqual(['Долина', 'Гора']);
+    const badges = [...el.querySelectorAll('.fold-vm-badge')].map((x) => x.textContent);
+    expect(badges[0]).toMatch(/гора/);
+    expect(badges[1]).toMatch(/долина/);
+    expect(done.n).toBe(1);
     expect(el.querySelector('.fold-vm-note')!.textContent).toMatch(/с обратной стороны/);
     m.dispose();
   });
@@ -170,7 +175,10 @@ describe('the explainer, the picture question and the player modes', () => {
     expect(el.querySelector('.fold-more .fold-scrub')).not.toBeNull();
     m.dispose();
     const lp = document.createElement('div');
-    const m2 = playerWidget.mount(lp, { model: 'origami.model.cup', mode: 'loop' }, ctxOf([], { n: 0 }));
+    const loopDone = { n: 0 };
+    const m2 = playerWidget.mount(lp, { model: 'origami.model.cup', mode: 'loop' }, ctxOf([], loopDone));
+    expect(loopDone.n).toBe(1);
+    expect(lp.querySelector('.fold-loop-caption')!.textContent).not.toBe('');
     for (let k = 0; k < 40 && !lp.querySelector('.fold-loop'); k++) await settle();
     expect(lp.querySelector('.fold-loop .fold-stage')).not.toBeNull();
     expect(lp.querySelector('.fold-bar')).toBeNull();
