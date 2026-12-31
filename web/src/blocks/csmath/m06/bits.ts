@@ -92,6 +92,8 @@ export const bitsScene: Scene<BitsState> = {
     tape: { title: bi('Лента битов', 'The tape of bits'), what: bi('Показатель в двоичной записи. Прочитать ещё один бит — значит удвоить прочитанную часть показателя и, если бит равен 1, прибавить единицу.', 'The exponent in binary. Reading one more bit means doubling the part of the exponent read so far and, if the bit is 1, adding one.'), who: bi('Ручка «Показатель e».', 'The knob Exponent e.'), whoLabel: bi('Что управляет', 'What controls it') },
     count: { title: bi('Счётчики умножений', 'The multiplication counters'), what: bi('Быстрый способ делает не больше двух умножений на бит, то есть растёт как число битов. Умножение подряд делает e − 1 умножений.', 'The fast way makes at most two multiplications per bit, so it grows like the number of bits. Multiplying in a row makes e − 1 multiplications.'), who: bi('Считает модель.', 'The model counts.'), whoLabel: bi('Кто считает', 'Who counts') },
   },
+  firstTouch: 'knob-e',
+  autoplay: true,
   size: (nw) => (nw ? { w: 380, h: 300 } : { w: 760, h: 240 }),
   run: bitsRun,
   draw(g, f, v) {

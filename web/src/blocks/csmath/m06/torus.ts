@@ -101,6 +101,8 @@ export const torusScene: Scene<TorusState> = {
     token: { title: bi('Фишка', 'The token'), what: bi('Число k. Шаг вперёд прибавляет 1 к обоим остаткам, а край таблицы — это переход через m или n.', 'The number k. A step forward adds 1 to both remainders, and an edge of the table is passing m or n.'), who: bi('Кнопки шагов.', 'The step buttons.'), whoLabel: bi('Что управляет', 'What controls it') },
     count: { title: bi('Посещённые клетки', 'Visited cells'), what: bi('Фишка возвращается в начало через НОК(m, n) шагов. Все m·n клеток она обходит, только когда НОК = m·n, то есть НОД(m, n) = 1.', 'The token returns to the start after lcm(m, n) steps. It visits all m·n cells only when lcm = m·n, that is, gcd(m, n) = 1.'), who: bi('Считает модель.', 'The model counts.'), whoLabel: bi('Кто считает', 'Who counts') },
   },
+  firstTouch: 'act-shared',
+  autoplay: true,
   size: (nw) => (nw ? { w: 380, h: 350 } : { w: 760, h: 380 }),
   run: torusRun,
   draw(g, f, v) {

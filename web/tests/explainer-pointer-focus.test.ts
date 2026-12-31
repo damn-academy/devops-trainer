@@ -122,6 +122,20 @@ describe('opt-in autoplay and first-touch mark', () => {
     expect(step(host)).toBe(at);
     expect(at).not.toMatch(/6 из 6|6 of 6/);
   });
+  it('autoplay stops before a step with a prediction, and the learner\'s own step asks it', () => {
+    vi.useFakeTimers();
+    stubIO();
+    const host = mountTiny(tiny({
+      autoplay: true,
+      asks: [{ id: 'q', prompt: bi('Что дальше?', 'What next?'), options: [{ id: 'a', text: bi('А', 'A') }], trigger: (c) => c.kind === 'frame' && c.id === 'f2', resolve: () => 'a', why: bi('Так.', 'So.') }],
+    }));
+    inView();
+    vi.advanceTimersByTime(60_000);
+    expect(step(host)).toMatch(/2 из 3|2 of 3/);
+    expect(host.querySelector('.dx-ask')).toBeNull();
+    (host.querySelector('[data-dx-key="fwd"]') as HTMLButtonElement).click();
+    expect(host.querySelector('.dx-ask')).not.toBeNull();
+  });
   it('the first-touch mark sits on its control, is announced, and goes after the first press', () => {
     const host = mountTiny(tiny({ firstTouch: 'fwd' }));
     const fwd = host.querySelector('[data-dx-key="fwd"]') as HTMLButtonElement;

@@ -82,6 +82,8 @@ export const bucketScene: Scene<BucketState> = {
     buckets: { title: bi('Корзины', 'The buckets'), what: bi('Корзина номер r получает ключи, которые дают остаток r при делении на m.', 'Bucket number r receives the keys that leave the remainder r on division by m.'), who: bi('Ручки «Корзин m» и «Шаг ключей s».', 'The knobs Buckets m and Step of the keys s.'), whoLabel: bi('Что управляет', 'What controls it') },
     count: { title: bi('Занятые корзины', 'Taken buckets'), what: bi('Ключи с шагом s занимают m / НОД(s, m) корзин. Если НОД равен 1, заняты все.', 'Keys with step s take m / gcd(s, m) buckets. If the gcd is 1, all are taken.'), who: bi('Считает модель.', 'The model counts.'), whoLabel: bi('Кто считает', 'Who counts') },
   },
+  firstTouch: 'knob-m',
+  autoplay: true,
   size: (nw) => (nw ? { w: 380, h: 300 } : { w: 760, h: 260 }),
   run: bucketRun,
   draw(g, f, v) {

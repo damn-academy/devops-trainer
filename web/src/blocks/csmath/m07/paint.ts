@@ -169,6 +169,8 @@ export const paintScene: Scene<PaintState> = {
     eve: { title: bi('Ева', 'Eve'), what: bi('Подслушивает провод: видит общую краску и обе смеси, но не тайны.', 'She listens to the wire: she sees the public paint and both mixtures, but not the secrets.'), who: bi('Только смотрит; в поломке её место занимает Мэллори, которая подменяет смеси.', 'She only watches; in the break Mallory takes her place and swaps the mixtures.'), whoLabel: bi('Что может', 'What she can do') },
     wire: { title: bi('Провод', 'The wire'), what: bi('Открытый канал: всё, что по нему идёт, видят посторонние.', 'An open channel: outsiders see everything that travels along it.'), who: bi('Модель на шаге обмена.', 'The model at the swap step.'), whoLabel: bi('Когда работает', 'When it works') },
   },
+  firstTouch: 'fwd',
+  autoplay: true,
   size: (nw) => (nw ? { w: 380, h: 392 } : { w: 760, h: 330 }),
   run: paintRun,
   draw(g, f, v) {

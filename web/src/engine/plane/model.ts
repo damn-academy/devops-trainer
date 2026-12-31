@@ -95,8 +95,8 @@ export interface PlaneModel<S> {
   delta?: Scene<S>['delta'];
   /** Play the run once when the model comes into view (see Scene.autoplay). */
   autoplay?: boolean;
-  /** The control that carries the «press here» mark until its first press (see Scene.firstTouch). */
-  firstTouch?: string;
+  /** The guided first touch of the scene kit (Scene.firstTouch): a mark on one control until it is first pressed. */
+  firstTouch?: Scene<S>['firstTouch'];
   firstTouchLabel?: Bi;
 }
 
@@ -208,10 +208,9 @@ export function planeScene<S>(m: PlaneModel<S>, onState?: (f: Frame<S>, p: Param
     asks: m.asks,
     cards: m.cards,
     done: m.done,
+    ...(m.firstTouch ? { firstTouch: m.firstTouch, firstTouchLabel: m.firstTouchLabel } : {}),
     delta: m.delta,
     autoplay: m.autoplay,
-    firstTouch: m.firstTouch,
-    firstTouchLabel: m.firstTouchLabel,
     cardUnderStage: true,
     size: m.size ?? defaultSize,
     run: (p, broken) => m.run(p, broken),

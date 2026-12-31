@@ -55,7 +55,7 @@ export const tableScene: Scene<TableState> = {
     { cls: 'sw-idle', text: bi('выбранная строка обведена тёмной рамкой', 'the chosen row is outlined in a dark frame') },
   ],
   knobs: [
-    { id: 'n', label: bi('Модуль n', 'Modulus n'), kind: 'range', default: 12, min: 2, max: 17, step: 1 },
+    { id: 'n', label: bi('Модуль n', 'Modulus n'), kind: 'range', default: 13, min: 2, max: 17, step: 1 },
     { id: 'row', label: bi('Строка a', 'Row a'), kind: 'range', default: 5, min: 0, max: 16, step: 1 },
   ],
   actions: [
@@ -78,6 +78,8 @@ export const tableScene: Scene<TableState> = {
     cells: { title: bi('Клетки таблицы', 'The cells'), what: bi('Остаток a·b при делении на n. Таблица симметрична: a·b = b·a.', 'The remainder of a·b divided by n. The table is symmetric: a·b = b·a.'), who: bi('Ручка «Модуль n».', 'The knob Modulus n.'), whoLabel: bi('Что управляет', 'What controls it') },
     row: { title: bi('Строка a', 'Row a'), what: bi('Все кратные a по модулю n. Если НОД(a, n) = 1, в строке есть каждый остаток и единица в том числе; иначе все числа строки кратны НОД.', 'All multiples of a modulo n. If gcd(a, n) = 1, the row holds every remainder, a one included; otherwise all its numbers are multiples of the gcd.'), who: bi('Ручка «Строка a».', 'The knob Row a.'), whoLabel: bi('Что управляет', 'What controls it') },
   },
+  firstTouch: 'act-composite',
+  autoplay: true,
   size: (nw) => (nw ? { w: 380, h: 420 } : { w: 760, h: 430 }),
   run: tableRun,
   draw(g, f, v) {

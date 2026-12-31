@@ -36,8 +36,8 @@ export const CRT: Lesson = {
       'torus',
       'csmath.m06.torus',
       bi(
-        'Ручки «Строк m» и «Столбцов n» задают размер таблицы. Кнопки шагов ведут фишку: число k стоит в клетке (k mod m, k mod n). Кнопки действий ставят таблицы 3 × 5 и 4 × 6. Режим поломки двигает фишку на два столбца за шаг. Когда вы выберете 4 × 6, модель спросит, сколько клеток обойдёт фишка.',
-        'The Rows m and Columns n knobs set the size of the table. The step buttons move the token: the number k stands in the cell (k mod m, k mod n). The action buttons set the 3 × 5 and 4 × 6 tables. The break mode moves the token two columns per step. When you choose 4 × 6, the model asks how many cells the token will visit.',
+        'Модель сама ведёт фишку по таблице 3 × 5: число k встаёт в клетку (k mod 3, k mod 5), фишка идёт по диагонали, выходит с другой стороны и обходит все 15 клеток. Потом нажмите отмеченную кнопку «4 × 6: общий делитель 2»: модель спросит, сколько клеток обойдёт фишка в этой таблице.',
+        'The model moves a token over a 3 × 5 table: the number k goes to the cell (k mod 3, k mod 5), the token moves diagonally, comes out on the other side and visits all 15 cells. Then press the marked 4 × 6: common divisor 2 button: the model asks how many cells the token will visit in that table.',
       ),
     ),
     text(
@@ -136,8 +136,8 @@ export const HASHING: Lesson = {
       'buckets',
       'csmath.m06.buckets',
       bi(
-        'Ручка «Корзин m» выбирает размер таблицы, ручка «Шаг ключей s» — шаг, с которым идут ключи. Кнопки шагов бросают ключи порциями. Справа счётчик занятых корзин и НОД шага и размера. Режим поломки увеличивает таблицу до ближайшей степени двойки. Когда вы переключите m на 1009, модель спросит, сколько корзин займут ключи.',
-        'The Buckets m knob chooses the size of the table, and the Step of the keys s knob chooses the step of the keys. The step buttons drop the keys in portions. On the right are the count of taken buckets and the gcd of the step and the size. The break mode grows the table to the nearest power of two. When you switch m to 1009, the model asks how many buckets the keys will take.',
+        'Модель сама бросает ключи 0, 8, 16, … в таблицу из 1000 корзин и считает занятые корзины: ключи ложатся только в каждую восьмую. Потом выберите в отмеченной ручке «Корзин m» размер 1009: модель спросит, сколько корзин займут те же ключи.',
+        'The model drops the keys 0, 8, 16, … into a table of 1000 buckets and counts the taken buckets: the keys land only in every eighth one. Then choose the size 1009 in the marked Buckets m knob: the model asks how many buckets the same keys will take.',
       ),
     ),
     text(

@@ -84,12 +84,16 @@ export const clockScene: Scene<ClockState> = {
   ],
   breaks: [{ id: 'cstyle', label: bi('Остаток как в C: знак остатка равен знаку делимого', 'The remainder as in C: the remainder takes the sign of the dividend') }],
   breakTitle: bi('Сломайте остаток', 'Break the remainder'),
+  actions: [
+    { id: 'five', label: bi('Умножить 5 на 7 на циферблате из 12 делений', 'Multiply 5 by 7 on a dial of 12 marks'), apply: (p) => ({ ...p, n: 12, op: 'mul', a: 5, b: 7 }) },
+    { id: 'turn', label: bi('Прибавить к a полный оборот', 'Add one full turn to a'), apply: (p) => ({ ...p, a: Number(p.a) + Number(p.n) }), when: (p) => String(p.op) === 'mul' && Number(p.a) + Number(p.n) <= 30 },
+  ],
   asks: [
     {
       id: 'mul',
       prompt: bi('Циферблат на 12 делений, умножение, b = 7. При a = 5 стрелка остановилась на 11. Теперь a = 17, то есть к a прибавлен ровно один полный оборот. Где остановится стрелка?', 'A dial of 12 marks, multiplication, b = 7. With a = 5 the hand stopped at 11. Now a = 17, that is, exactly one full turn was added to a. Where will the hand stop?'),
       options: [{ id: 'same', text: bi('Там же, на 11', 'At the same place, 11') }, { id: 'six', text: bi('На 6: результат сдвинется на b = 7 делений', 'At 6: the result moves by b = 7 marks') }, { id: 'zero', text: bi('На 0: результат сдвинется на одно деление', 'At 0: the result moves by one mark') }],
-      trigger: (c, p) => c.kind === 'param' && c.id === 'a' && Number(c.value) === 17 && String(p.op) === 'mul' && Number(p.n) === 12 && Number(p.b) === 7,
+      trigger: (c, p) => ((c.kind === 'action' && c.id === 'turn') || (c.kind === 'param' && c.id === 'a')) && Number(p.a) === 17 && String(p.op) === 'mul' && Number(p.n) === 12 && Number(p.b) === 7,
       resolve: (f) => { const v = Number(f[f.length - 1].state.shown); return v === 11 ? 'same' : v === 6 ? 'six' : 'zero'; },
       why: bi('17·7 = 119 = 12·9 + 11. Лишний оборот в a превращается в 7 лишних оборотов произведения, а полные обороты стрелке безразличны: 17 ≡ 5 (mod 12), поэтому и 17·7 ≡ 5·7. Счётчик оборотов вырос с 2 до 9, а деление осталось тем же.', '17·7 = 119 = 12·9 + 11. The extra turn in a becomes 7 extra turns of the product, and full turns do not matter to the hand: 17 ≡ 5 (mod 12), so 17·7 ≡ 5·7 as well. The turn counter grew from 2 to 9, while the mark stayed the same.'),
     },
@@ -99,6 +103,8 @@ export const clockScene: Scene<ClockState> = {
     hand: { title: bi('Стрелка', 'The hand'), what: bi('Проходит делений столько, сколько даёт выражение; где она стоит — остаток.', 'It walks as many marks as the expression gives; where it stands is the remainder.'), who: bi('Ручки «Действие», a и b.', 'The knobs Operation, a and b.'), whoLabel: bi('Что управляет', 'What controls it') },
     turns: { title: bi('Счётчик оборотов', 'The turn counter'), what: bi('Полные обороты — это частное. Остатку они безразличны: прибавить к числу n — значит сделать лишний оборот.', 'Full turns are the quotient. The remainder does not care about them: adding n to a number means one more turn.'), who: bi('Считает модель.', 'The model counts.'), whoLabel: bi('Кто считает', 'Who counts') },
   },
+  firstTouch: 'act-five',
+  autoplay: true,
   size: (nw) => (nw ? { w: 380, h: 380 } : { w: 760, h: 330 }),
   run: clockRun,
   draw(g, f, v) {
@@ -129,5 +135,5 @@ export const clockScene: Scene<ClockState> = {
     if (!s || c.kind !== 'param') return null;
     return fmt(bi('Теперь {e} ≡ {r} (mod {n}).', 'Now {e} ≡ {r} (mod {n}).'), { e: s.expr, r: String(s.shown), n: String(s.n) });
   },
-  done: bi('Поставьте n = 12, a = 5, b = 7 и выберите умножение. Потом попробуйте a = 17 вместо 5 и убедитесь, что стрелка остановится там же: 17 и 5 дают одинаковый остаток при делении на 12.', 'Set n = 12, a = 5, b = 7 and choose multiplication. Then try a = 17 instead of 5 and see that the hand stops at the same place: 17 and 5 leave the same remainder when divided by 12.'),
+  done: bi('Попробуйте вычитание с поломкой «Остаток как в C»: при a меньше b стрелке будет некуда указать. Затем умножьте другие числа и прибавьте к a полный оборот ещё раз: стрелка снова не сдвинется.', 'Try subtraction with the break “The remainder as in C”: with a less than b the hand has nowhere to point. Then multiply other numbers and add a full turn to a again: the hand does not move this time either.'),
 };

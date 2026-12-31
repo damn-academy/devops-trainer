@@ -176,6 +176,8 @@ export const benchScene: Scene<BenchState> = {
     d: { title: bi('Закрытый показатель d', 'The private exponent d'), what: bi('Обратный к e по модулю φ(n): e·d = 1 + k·φ(n). Находится расширенным алгоритмом Евклида.', 'The inverse of e modulo φ(n): e·d = 1 + k·φ(n). The extended Euclidean algorithm finds it.'), who: bi('Считает модель.', 'The model computes it.'), whoLabel: bi('Кто считает', 'Who computes it') },
     dial: { title: bi('Циферблат из n делений', 'The dial of n marks'), what: bi('Каждый прыжок стрелки — умножение на одно и то же число по модулю n. После e прыжков из m стрелка стоит на шифротексте, после d прыжков из него — снова на m.', 'Every jump of the hand is a multiplication by one and the same number modulo n. After e jumps from m the hand is at the ciphertext, and after d jumps from there it is at m again.'), who: bi('Ручка «Сообщение m».', 'The knob Message m.'), whoLabel: bi('Что меняет', 'What changes it') },
   },
+  firstTouch: (p) => (String(p.scenario ?? 'build') === 'build' ? 'knob-e' : 'knob-scenario'),
+  autoplay: true,
   size: (nw) => (nw ? { w: 380, h: 600 } : { w: 760, h: 380 }),
   run: benchRun,
   draw(g, f, v) {

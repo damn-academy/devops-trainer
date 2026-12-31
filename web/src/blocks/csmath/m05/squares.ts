@@ -105,6 +105,8 @@ export const squaresScene: Scene<SquaresState> = {
     last: { title: bi('Последний квадрат', 'The last square'), what: bi('Его сторона делит предыдущую сторону без остатка, а значит, и все стороны выше. Это наибольший общий делитель a и b.', 'Its side divides the previous side with nothing left over, and so all the sides above it. It is the greatest common divisor of a and b.'), who: bi('Последний шаг алгоритма.', 'The last step of the algorithm.'), whoLabel: bi('Откуда', 'Where from') },
     steps: { title: bi('Счётчик шагов', 'The step counter'), what: bi('Число делений с остатком. Оно растёт пропорционально числу цифр меньшей стороны, а хуже всего соседние числа Фибоначчи.', 'The number of divisions with a remainder. It grows in proportion to the number of digits of the smaller side, and neighbouring Fibonacci numbers are the worst case.'), who: bi('Считает модель.', 'The model counts.'), whoLabel: bi('Кто считает', 'Who counts') },
   },
+  firstTouch: 'act-fib',
+  autoplay: true,
   size: (n) => (n ? { w: 380, h: 262 } : { w: 760, h: 330 }),
   run: squaresRun,
   draw(g, f, v) {

@@ -183,8 +183,9 @@ export interface Scene<S> {
   /**
    * The first touch is guided: the control with this `data-dx-key` (`fwd`, `play`, `act-<id>`,
    * `brk-<id>`, `knob-<id>`) gets a pulsing outline and a short label until it is first pressed.
+   * A function picks the control from the parameters a lesson mounts the scene with.
    */
-  firstTouch?: string;
+  firstTouch?: string | ((p: Params) => string | undefined);
   /** The label of the first-touch mark; «Нажмите сюда» by default. */
   firstTouchLabel?: Bi;
 }
@@ -387,7 +388,8 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
   let capOpen = false;
   let capStep = -1;
   /** The first-touch mark waits until its control is pressed once. */
-  let touchDone = !scene.firstTouch;
+  const touchKey = typeof scene.firstTouch === 'function' ? scene.firstTouch({ ...p }) : scene.firstTouch;
+  let touchDone = !touchKey;
   /** Autoplay runs at most once and gives way to any touch of the learner. */
   let autoplayed = !scene.autoplay;
   let autoplaying = false;
@@ -488,6 +490,13 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     const f = frames[next];
     if (next === index + 1) {
       const ask = scene.asks?.find((a) => !asked.has(a.id) && a.trigger({ kind: 'frame', id: f.id }, p, broken));
+      // Autoplay only shows: it stops before a step with a prediction, and the learner's own step asks it.
+      if (ask && autoplaying) {
+        autoplaying = false;
+        stopPlay();
+        render();
+        return;
+      }
       if (ask) {
         resume = playing !== null;
         stopPlay();
@@ -512,9 +521,10 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     if (index >= frames.length - 1) return render();
     playing = setTimeout(() => {
       go(index + 1, true);
-      if (index < frames.length - 1 && !pending) schedule();
+      if (index < frames.length - 1 && !pending && playing) schedule();
       else {
         playing = null;
+        autoplaying = false;
         render();
       }
     }, readMs(t(frames[index].caption)) + extra);
@@ -657,7 +667,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
   const knobEl = (k: Knob): HTMLElement => {
     const el = knobBody(k);
     // Only the knob a first-touch mark points at gets a key: other scenes render as before.
-    if (scene.firstTouch === `knob-${k.id}`) el.setAttribute('data-dx-key', `knob-${k.id}`);
+    if (touchKey === `knob-${k.id}`) el.setAttribute('data-dx-key', `knob-${k.id}`);
     return el;
   };
   const knobBody = (k: Knob): HTMLElement => {
@@ -897,11 +907,11 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
    * so it never covers another control; the caption's live region announces it.
    */
   const markTouch = () => {
-    const el = wrapEl.querySelector<HTMLElement>(`[data-dx-key="${scene.firstTouch!.replace(/"/g, '')}"]`);
+    const el = wrapEl.querySelector<HTMLElement>(`[data-dx-key="${touchKey!.replace(/"/g, '')}"]`);
     if (!el || pending) return;
     el.classList.add('dx-touch');
     const label = t(scene.firstTouchLabel ?? L.touch);
-    el.insertAdjacentElement('afterend', h('span.dx-touch-label', { 'aria-hidden': 'true' }, `← ${label}`));
+    el.insertAdjacentElement('afterend', h('span.dx-touch-label', { 'aria-hidden': 'true' }, label));
     wrapEl.querySelector('.dx-caption')?.append(h('span.sr-only', {}, ` ${label}: ${el.getAttribute('aria-label') || el.textContent?.trim() || ''}`));
   };
   const touched = (e: Event) => {
@@ -911,9 +921,9 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     if (autoplaying && !target.closest('[data-dx-key="play"]')) { autoplaying = false; stopPlay(); }
     if (target.closest('[data-dx-key="play"]')) autoplaying = false;
     autoplayed = true;
-    if (!touchDone && target.closest(`[data-dx-key="${scene.firstTouch!.replace(/"/g, '')}"]`)) touchDone = true;
+    if (!touchDone && target.closest(`[data-dx-key="${touchKey!.replace(/"/g, '')}"]`)) touchDone = true;
   };
-  if (scene.firstTouch || scene.autoplay) {
+  if (touchKey || scene.autoplay) {
     wrapEl.addEventListener('pointerdown', touched, true);
     wrapEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') touched(e); }, true);
     // A range or a radio may change without a pointer (arrow keys).

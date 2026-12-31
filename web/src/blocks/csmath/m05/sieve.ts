@@ -61,7 +61,7 @@ export const sieveScene: Scene<SieveState> = {
     { cls: 'sw-pale', text: bi('вычеркнуто раньше', 'crossed out earlier') },
     { cls: 'sw-err', text: bi('ложное простое: составное, но не вычеркнуто', 'a false prime: composite but not crossed out') },
   ],
-  knobs: [{ id: 'upto', label: bi('Обработано простых', 'Primes processed'), kind: 'range', default: 0, min: 0, max: 200, step: 1, hidden: true }],
+  knobs: [{ id: 'upto', label: bi('Обработано простых', 'Primes processed'), kind: 'range', default: 2, min: 0, max: 200, step: 1, hidden: true }],
   actions: [
     { id: 'next', label: bi('Вычеркнуть кратные следующего простого', 'Cross out the multiples of the next prime'), apply: (p) => ({ ...p, upto: Math.min(200, (Number(p.upto) || 0) + 1) }) },
     { id: 'to20', label: bi('Дойти до 20', 'Go up to 20'), apply: (p) => ({ ...p, upto: 8 }) },
@@ -88,6 +88,8 @@ export const sieveScene: Scene<SieveState> = {
     table: { title: bi('Таблица чисел', 'The table of numbers'), what: bi('Числа от 1 до 400. Единица не простое и не составное число, поэтому она бледная с самого начала.', 'The numbers from 1 to 400. One is neither prime nor composite, so it is pale from the start.'), who: bi('Задаёт модель.', 'The model sets it.'), whoLabel: bi('Кто задаёт', 'Who sets it') },
     wave: { title: bi('Волна вычеркиваний', 'The wave of crossings'), what: bi('Кратные очередного простого p. Новые вычеркивания начинаются с p², а когда p² больше 400, новых вычеркиваний нет.', 'The multiples of the current prime p. New crossings start at p², and once p² is greater than 400 there are no new crossings.'), who: bi('Кнопка «Вычеркнуть кратные следующего простого».', 'The button Cross out the multiples of the next prime.'), whoLabel: bi('Что запускает', 'What starts it') },
   },
+  firstTouch: 'act-next',
+  autoplay: true,
   size: (n) => (n ? { w: 380, h: 680 } : { w: 760, h: 430 }),
   run: sieveRun,
   draw(g, f, v) {

@@ -49,8 +49,8 @@ for (const width of [1280, 390])
       await host.scrollIntoViewIfNeeded();
       const svg = host.locator('svg').first();
       await expect(svg).toBeVisible();
-      const box = await svg.boundingBox();
-      expect(box!.width, `${name} fits ${width}`).toBeLessThanOrEqual(width);
+      // The model may be playing by itself and redrawing: the width is read again until a drawing is there.
+      await expect.poll(async () => (await svg.boundingBox())?.width ?? Infinity, { message: `${name} fits ${width}` }).toBeLessThanOrEqual(width);
       await expect(page.locator('main#main')).not.toContainText('NaN');
       await shot(page, `${name}-${width}`, index);
     }
@@ -60,11 +60,12 @@ for (const width of [1280, 390])
 test('the jugs pour and the sieve crosses out', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('./en/lesson/csmath.bezout-extended');
-  await page.getByRole('button', { name: 'Fill B' }).first().click();
-  await skip(page);
-  await page.getByRole('button', { name: 'Pour B into A' }).first().click();
-  await skip(page);
-  await expect(page.locator('main#main')).toContainText('the jugs hold 3 and 2 l');
+  // The model opens with B filled and poured into A (3 and 2 l); the guided moves leave 4 l in B.
+  for (const move of ['Empty A', 'Pour B into A', 'Fill B', 'Pour B into A']) {
+    await page.getByRole('button', { name: move, exact: true }).first().click();
+    await skip(page);
+  }
+  await expect(page.locator('main#main')).toContainText('the jugs hold 3 and 4 l');
   await page.goto('./en/lesson/csmath.unique-factorization');
   await page.getByRole('button', { name: 'Go up to 20' }).first().click();
   await skip(page);
