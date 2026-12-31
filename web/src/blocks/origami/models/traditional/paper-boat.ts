@@ -6,26 +6,105 @@
 // into a square: its two bottom corners meet, the back corner lines stay
 // flat, and the middle line y = W/2 folds as a valley between the brims and
 // as a mountain across them. The front and back corners of the square go up
-// to the top, which gives a triangle with the hat apex at its right angle
-// A = (S, W/2) and the open edge opposite it. By hand the triangle is opened
-// into a square once more and its two top points are pulled apart; the
-// engine reaches the same flat boat by pushing corner A up between the layers
-// with an inside reverse fold, parallel to the open edge at 2/3 of the
-// altitude, so the apex comes out over the open edge as the sail. The
-// diagram shows that end state, turned so that the hull lies along x.
+// to the top, which gives a triangle. Its right angle holds the centre of the
+// sheet and the brim corners; its acute corners are A = (S, W/2) and
+// A' = (1 − S, W/2), and the open edge runs between them. The triangle opens
+// into a smaller square with A and A' together (SQUARE_AGAIN), and pulling A
+// and A' apart (PULL_APART) brings them back to the ends of the open edge
+// while the right-angle corner turns up between the layers as the sail.
 
 import { bi } from '../../../../core/i18n';
-import type { ModelDef } from '../../../../engine/fold/types';
-import { collapse, insideReverse, rotate, turnOver, use, valley } from '../../../../engine/fold/ops';
+import type { CollapseCP, ModelDef, PointRef } from '../../../../engine/fold/types';
+import { collapse, rotate, turnOver, use, valley } from '../../../../engine/fold/ops';
 import { L, P } from '../../../../engine/fold/refs';
 import { st, traditional } from './_kit';
 
 const W = Math.SQRT1_2;
 const S = 0.5 - W / 2;
-// The reverse fold line: parallel to the open edge, 2/3 of the way from A to it.
-const RX = S + (2 / 3) * (W / 4);
-const RY = W / 2 - (2 / 3) * (W / 4);
+// The triangle opens into a smaller square: its altitude from the right angle to the
+// middle of the open edge folds through every layer, and four pieces of its legs
+// open flat, so the two acute corners meet. Found by trying every set of leg pieces
+// with the solver and keeping the one from which the pull below gives the boat.
+const SQUARE_AGAIN: CollapseCP['creases'] = [
+  { a: [S, 0], b: [0, S], assign: 'M' },
+  { a: [1 - S, 0], b: [1, S], assign: 'V' },
+  { a: [S, W], b: [0, W - S], assign: 'V' },
+  { a: [1, W - S], b: [1 - S, W], assign: 'V' },
+  { a: [S, 0], b: [0.5 - W / 4, W / 4], assign: 'V' },
+  { a: [0.5 - W / 4, W / 4], b: [0.5, W / 2], assign: 'M' },
+  { a: [1 - S, 0], b: [0.5 + W / 4, W / 4], assign: 'M' },
+  { a: [0.5 + W / 4, W / 4], b: [0.5, W / 2], assign: 'M' },
+  { a: [S, W], b: [0.5 - W / 4, 3 * W / 4], assign: 'V' },
+  { a: [0.5 - W / 4, 3 * W / 4], b: [0.5, W / 2], assign: 'M' },
+  { a: [1 - S, W], b: [0.5 + W / 4, 3 * W / 4], assign: 'M' },
+  { a: [0.5 + W / 4, 3 * W / 4], b: [0.5, W / 2], assign: 'M' },
+  { a: [S, W / 2], b: [0.5, W / 2], assign: 'F' },
+  { a: [0.5, W / 2], b: [1 - S, W / 2], assign: 'F' },
+  { a: [S, W / 2], b: [S, W], assign: 'F' },
+  { a: [1 - S, W / 2], b: [1, W / 2], assign: 'F' },
+];
 
+// After the quarter turn the loose points meet at the top corner (S + W/4, 3W/4) of the
+// square; the hands pull them apart sideways, one to the left and one to the right.
+const TOP: [number, number] = [S + W / 4, (3 * W) / 4];
+const PULL_ARROWS: { from: PointRef; to: PointRef }[] = [
+  { from: P.now(TOP[0] - 0.015, TOP[1] - 0.04), to: P.now(TOP[0] - 0.16, TOP[1] - 0.04) },
+  { from: P.now(TOP[0] + 0.015, TOP[1] - 0.04), to: P.now(TOP[0] + 0.16, TOP[1] - 0.04) },
+];
+// The boat comes out tilted by 45°; this turn lays the hull along x with the sail up.
+const FINAL_TURN = 45;
+
+// Pulling the two loose points apart: they go back to the ends of the open edge as
+// the bow and the stern, the altitude of the square opens flat again, and the closed
+// corner turns up between the layers. The sail creases sit 2/3 of the way from that
+// corner to the open edge, the proportion of the traditional flat boat.
+const PULL_APART: CollapseCP['creases'] = [
+  { a: [0.5 - W / 2, 0], b: [0.5 - W / 3, W / 6], assign: 'F' },
+  { a: [0.5 - W / 6, 0], b: [0.5 - W / 3, W / 6], assign: 'M' },
+  { a: [0.5 + W / 6, 0], b: [0.5 + W / 3, W / 6], assign: 'V' },
+  { a: [0, -0.5 + 5 * W / 6], b: [0.5 - W / 2, W / 3], assign: 'V' },
+  { a: [1, -0.5 + 5 * W / 6], b: [0.5 + W / 2, W / 3], assign: 'V' },
+  { a: [0.5 - W / 3, W / 6], b: [0.5 - W / 4, W / 4], assign: 'F' },
+  { a: [0.5 - W / 3, W / 6], b: [0.5 - W / 2, W / 3], assign: 'M' },
+  { a: [0.5, W / 6], b: [0.5 - W / 6, W / 3], assign: 'V' },
+  { a: [0.5, W / 6], b: [0.5 + W / 6, W / 3], assign: 'M' },
+  { a: [0.5 + W / 3, W / 6], b: [0.5 + W / 2, W / 3], assign: 'M' },
+  { a: [0.5 - W / 4, W / 4], b: [0.5 - W / 6, W / 3], assign: 'F' },
+  { a: [0.5 - W / 6, W / 3], b: [0.5 - W / 3, W / 2], assign: 'V' },
+  { a: [0.5 - W / 6, W / 3], b: [0.5, W / 2], assign: 'F' },
+  { a: [0.5 + W / 6, W / 3], b: [0.5 + W / 3, W / 2], assign: 'V' },
+  { a: [0, -0.5 + 7 * W / 6], b: [0.5 - 2 * W / 3, W / 2], assign: 'M' },
+  { a: [1, -0.5 + 7 * W / 6], b: [0.5 + 2 * W / 3, W / 2], assign: 'M' },
+  { a: [0, W / 2], b: [0.5 - 2 * W / 3, W / 2], assign: 'V' },
+  { a: [0.5 - 2 * W / 3, W / 2], b: [0, 0.5 - W / 6], assign: 'M' },
+  { a: [0.5 - W / 2, W / 2], b: [0.5 - W / 3, W / 2], assign: 'V' },
+  { a: [0.5 - W / 2, W / 2], b: [0.5 - W / 2, 2 * W / 3], assign: 'M' },
+  { a: [0.5 - W / 3, W / 2], b: [0.5, W / 2], assign: 'M' },
+  { a: [0.5 - W / 3, W / 2], b: [0.5 - W / 6, 2 * W / 3], assign: 'V' },
+  { a: [0.5, W / 2], b: [0.5 + W / 3, W / 2], assign: 'M' },
+  { a: [0.5, W / 2], b: [0.5 - W / 6, 2 * W / 3], assign: 'F' },
+  { a: [0.5 + W / 3, W / 2], b: [0.5 + W / 2, W / 2], assign: 'V' },
+  { a: [0.5 + W / 3, W / 2], b: [0.5 + W / 6, 2 * W / 3], assign: 'V' },
+  { a: [0.5 + W / 2, W / 2], b: [0.5 + 2 * W / 3, W / 2], assign: 'M' },
+  { a: [0.5 + 2 * W / 3, W / 2], b: [1, W / 2], assign: 'V' },
+  { a: [0.5 + 2 * W / 3, W / 2], b: [1, 0.5 - W / 6], assign: 'M' },
+  { a: [0.5 - W / 2, 2 * W / 3], b: [0.5 - W / 3, 5 * W / 6], assign: 'M' },
+  { a: [0.5 - W / 2, 2 * W / 3], b: [0, 0.5 + W / 6], assign: 'V' },
+  { a: [0.5 - W / 2, 2 * W / 3], b: [0.5 - W / 2, W], assign: 'M' },
+  { a: [0.5 - W / 6, 2 * W / 3], b: [0.5 - W / 4, 3 * W / 4], assign: 'F' },
+  { a: [0.5 - W / 6, 2 * W / 3], b: [0.5, 5 * W / 6], assign: 'V' },
+  { a: [0.5 + W / 6, 2 * W / 3], b: [0.5, 5 * W / 6], assign: 'M' },
+  { a: [0.5 + W / 2, 2 * W / 3], b: [0.5 + W / 3, 5 * W / 6], assign: 'M' },
+  { a: [0.5 + W / 2, 2 * W / 3], b: [1, 0.5 + W / 6], assign: 'V' },
+  { a: [0.5 - W / 4, 3 * W / 4], b: [0.5 - W / 3, 5 * W / 6], assign: 'F' },
+  { a: [0.5 - W / 3, 5 * W / 6], b: [0.5 - W / 2, W], assign: 'F' },
+  { a: [0.5 - W / 3, 5 * W / 6], b: [0.5 - W / 6, W], assign: 'M' },
+  { a: [0.5 + W / 3, 5 * W / 6], b: [0.5 + W / 6, W], assign: 'V' },
+  { a: [0.5 - W / 2, 0], b: [0, 0.5 - W / 2], assign: 'F' },
+  { a: [0.5 + W / 2, 0], b: [1, 0.5 - W / 2], assign: 'F' },
+  { a: [0, -0.5 + 3 * W / 2], b: [0.5 - W / 2, W], assign: 'F' },
+  { a: [1, -0.5 + 3 * W / 2], b: [0.5 + W / 2, W], assign: 'F' },
+];
 export const paperBoat: ModelDef = {
   id: 'origami.model.paper-boat',
   title: bi('Кораблик из шапки', 'Paper boat'),
@@ -95,13 +174,24 @@ export const paperBoat: ModelDef = {
       ],
     ),
     st(
+      [collapse({ cp: { creases: SQUARE_AGAIN }, fixed: P.paper(0.4, 0.05) }), rotate({ deg: 90 })],
       [
-        insideReverse({ line: L.now([RX, RY], [RX + 0.1, RY + 0.1]), moving: P.now(S + 0.015, W / 2 - 0.015) }),
-        rotate({ deg: 135 }),
+        'Раскройте треугольник снизу и сведите его боковые углы, как в первом шаге, чтобы он снова сложился в квадрат. Поверните квадрат так, чтобы сведённые углы смотрели вверх.',
+        'Open the triangle from below and bring its side corners together, as in the first step, so that it folds into a square again. Turn the square so that the corners you brought together point up.',
       ],
       [
-        'Раскройте треугольник снизу и сведите его боковые углы, как в первом шаге, чтобы он снова сложился в квадрат. Теперь возьмитесь за два свободных уголка наверху и потяните их в разные стороны: кораблик раскроется, середина поднимется парусом, и тогда прижмите его.',
-        'Open the triangle from below and bring its side corners together, as in the first step, so that it folds into a square again. Now take the two loose points at the top and pull them apart: the boat opens out, the middle rises as a sail, and then you press it flat.',
+        'Получился квадрат поменьше. Наверху у него два свободных уголка, передний и задний, а внизу закрытый угол.',
+        'The result is a smaller square. At its top there are two loose points, one in front and one behind, and at the bottom there is a closed corner.',
+      ],
+    ),
+    st(
+      [
+        collapse({ cp: { creases: PULL_APART }, fixed: P.paper(0.5, 0.05), pull: PULL_ARROWS }),
+        rotate({ deg: FINAL_TURN }),
+      ],
+      [
+        'Возьмитесь за два свободных уголка наверху и потяните их в разные стороны. Квадрат раскроется, его нижний угол поднимется посередине парусом, а уголки станут носом и кормой. Прижмите кораблик.',
+        'Take the two loose points at the top and pull them apart. The square opens out, its bottom corner rises in the middle as the sail, and the points become the bow and the stern. Press the boat flat.',
       ],
       [
         'У кораблика длинный корпус с острыми носом и кормой, а посередине над корпусом стоит треугольный парус.',

@@ -12,6 +12,25 @@ import { X } from "./conversion";
 
 const flip = [[0, 1, 2], [0, 2, 1]];
 
+// port: decoded constraint lists by the variable's constraint object (see unpack_cons).
+const DECODED = new WeakMap();
+// port: CON.implied as arrays indexed by the configuration read as a base-3 number
+// (digit i is the assignment of pair i), built once per type.
+const IMPLIED = [];
+const impliedTable = (type) => {
+    let T = IMPLIED[type];
+    if (T === undefined) {
+        T = new Array(3 ** CON.valid[type][0].length).fill(undefined);
+        for (const [k, v] of CON.implied[type]) {
+            let code = 0;
+            for (let i = k.length - 1; i >= 0; i--) { code = code * 3 + (k.charCodeAt(i) - 48); }
+            T[code] = v;
+        }
+        IMPLIED[type] = T;
+    }
+    return T;
+};
+
 // port: transitivity triples by face pair, per overlay (keyed by its faces-to-cells array).
 const TRANS = new WeakMap();
 
@@ -51,15 +70,17 @@ export const SOLVER = {    // STATE SOLVER
         //       BA | array of variable assignments
         // Out:   I | false if BA conflicts with T, else array of pairs [i, a]
         //          | where a is assignment inferred for variable at index i
+        // port: the configuration is read as a base-3 number into a dense table
+        // instead of a string key, and the numeric pair index is fetched once.
         const pairs = CON.type_F_2_pairs(type, F);
-        // port: build the tuple key without intermediate arrays.
-        let key = "";
-        for (let i = 0; i < pairs.length; i++) {
+        const N = numIndex(BI);
+        let code = 0;
+        for (let i = pairs.length - 1; i >= 0; i--) {
             const x = pairs[i][0], y = pairs[i][1];
-            const a = BA[pairIndex(BI, x, y)];
-            key += flip[+(y < x)][a];
+            const bi = (N === null) ? BI.get(M.encode_order_pair([x, y])) : (x < y ? N.get(x * 0x10000 + y) : N.get(y * 0x10000 + x));
+            code = code * 3 + flip[+(y < x)][BA[bi]];
         }
-        const I = CON.implied[type].get(key);
+        const I = impliedTable(type)[code];
         if (!Array.isArray(I)) { return I; } // I in [0, 1, 2]
         return I.map(([i, a]) => {      // flip infered orders as necessary
             const [x, y] = pairs[i];
@@ -154,7 +175,15 @@ export const SOLVER = {    // STATE SOLVER
         return GB;
     },
     unpack_cons: (C, type, f1, f2, FC, CF, CC, trans_count) => {
-        if (type != CON.T.transitivity) { return C[type].map(k => M.decode(k)); }
+        if (type != CON.T.transitivity) {
+            // port: decoded once per constraint list, so the face arrays keep their identity
+            // are not rebuilt on every visit.
+            let D = DECODED.get(C);
+            if (D === undefined) { D = []; DECODED.set(C, D); }
+            let out = D[type];
+            if (out === undefined) { out = C[type].map(k => M.decode(k)); D[type] = out; }
+            return out;
+        }
         // port: the transitivity triples of a face pair are computed once per solve and
         // copied on every use (callers clear the returned array after reading it).
         let T = TRANS.get(FC);

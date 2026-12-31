@@ -14,10 +14,13 @@ import { kite } from '../src/blocks/origami/models/bases/kite';
 import { preliminary } from '../src/blocks/origami/models/bases/preliminary';
 import { expandSteps, registerModels } from '../src/engine/fold/seq';
 import { L, P } from '../src/engine/fold/refs';
-import { convexSeams, facesAt, initialState, interiorPaperOf, isSeam, pieceAt } from '../src/engine/fold/state';
+import { convexSeams, facesAt, foldedToPaper, initialState, interiorPaperOf, isSeam, pieceAt } from '../src/engine/fold/state';
 import { timeline } from '../src/engine/fold/seq';
 import { froebelStar } from '../src/blocks/origami/models/new-year/froebel-star';
 import { wovenHeart } from '../src/blocks/origami/models/new-year/woven-heart';
+import { paperHat } from '../src/blocks/origami/models/traditional/paper-hat';
+import { paperBoat } from '../src/blocks/origami/models/traditional/paper-boat';
+import { house } from '../src/blocks/origami/models/traditional/house';
 import type { FlatState, Op, PaperDef, Vec2 } from '../src/engine/fold/types';
 
 const PAPER: PaperDef = { shape: 'square', sizeCm: [15, 15], front: 'paper.red', back: 'paper.white' };
@@ -839,5 +842,61 @@ describe('non-convex sheets', () => {
     );
     const rep = checkExpect(s, { flat: { silhouette: [[0.4, 0], [0.8, 0], [0.8, 0.4], [0.4, 0.4]], tol: 0.01 } });
     expect(rep.failures).toEqual([]);
+  });
+});
+
+describe('collapse that the hands make by pulling (paper boat)', () => {
+  it('opens the second square into the same flat boat as a reverse fold of the right-angle corner, with two open arrows', () => {
+    registerModels([paperHat, paperBoat]);
+    const steps = expandSteps(paperBoat.steps);
+    const ops = steps.flatMap((x) => x.def.do);
+    const pullAt = ops.findIndex((o) => o.op === 'collapse' && !!o.pull);
+    expect(pullAt).toBeGreaterThan(0);
+    let s = initialState(paperBoat.paper);
+    let tri = s;
+    let plan: ReturnType<typeof applyOp>['plan'] | undefined;
+    ops.slice(0, pullAt + 1).forEach((op, i) => {
+      if (i === pullAt - 2) tri = s;
+      const r = applyOp(s, op, i);
+      if (i === pullAt) plan = r.plan;
+      s = r.state;
+    });
+    expect(plan!.marks.filter((m) => m.symbol === 'arrow-open')).toHaveLength(2);
+    // The triangle before the second square, with its right-angle corner pushed in at 2/3 of the altitude.
+    const W = Math.SQRT1_2;
+    const S = 0.5 - W / 2;
+    const k = 2 / 3;
+    const RX = S + k * (W / 4);
+    const RY = W / 2 - k * (W / 4);
+    const reversed = applyOp(tri, insideReverse({ line: L.now([RX, RY], [RX + 0.1, RY + 0.1]), moving: P.now(S + 0.015, W / 2 - 0.015) }), pullAt - 2).state;
+    expect(statesEqual(s, reversed).equal).toBe(true);
+  });
+});
+
+describe('house roof: one layer swings about a hinge while the corner of both layers turns inside (P1 item 14)', () => {
+  // Weaver 1893, p. 8: the stacks after the barn collapse, top first, as paper points of each layer.
+  const stackAt = (s: FlatState, q: Vec2): string[] =>
+    facesAt(s, q).map((f) => foldedToPaper(s, f, q)).map((p) => `${p[0].toFixed(2)},${p[1].toFixed(2)}`);
+  it('folds the barn and then the house with the layer order of the 1893 diagram', () => {
+    const steps = expandSteps(house.steps);
+    const ops = steps.flatMap((x) => x.def.do);
+    const barnAt = ops.findIndex((o) => o.op === 'collapse');
+    let s = initialState(house.paper);
+    ops.slice(0, barnAt + 1).forEach((op, i) => {
+      s = applyOp(s, op, i).state;
+    });
+    // Left half of the roof: front corner, front lower-left triangle, front column 3, back column 3.
+    expect(stackAt(s, [0.7, 0.3])).toEqual(['0.95,0.55', '0.80,0.70', '0.70,0.70', '0.70,0.30']);
+    // Right half of the roof: back corner over the back lower-left triangle.
+    expect(stackAt(s, [0.8, 0.3])).toEqual(['0.95,0.45', '0.80,0.30']);
+    // The walls: the front lower-right square turned over onto column 3; the back alone on the right.
+    expect(stackAt(s, [0.6, 0.1])).toEqual(['0.90,0.90', '0.60,0.90', '0.60,0.10']);
+    expect(stackAt(s, [0.9, 0.1])).toEqual(['0.90,0.10']);
+    ops.slice(barnAt + 1).forEach((op, i) => {
+      s = applyOp(s, op, barnAt + 1 + i).state;
+    });
+    // The left corner reversed inside: front, front corner, back corner, back.
+    expect(stackAt(s, [0.1, 0.3])).toEqual(['0.10,0.70', '0.05,0.65', '0.05,0.35', '0.10,0.30']);
+    expect(checkExpect(s, house.expect!).failures).toEqual([]);
   });
 });
