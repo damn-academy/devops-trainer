@@ -9,11 +9,11 @@ import { use } from '../../../../engine/fold/ops';
 export const kusudamaFlower12: ModelDef = {
   id: 'origami.model.kusudama-flower-12',
   title: bi('Цветочная кусудама из двенадцати цветков', 'Flower kusudama of twelve flowers'),
-  blurb: bi('Шестьдесят лепестков склеены в двенадцать цветков по пять, и цветки садятся на грани додекаэдра; снизу шара обычно висит кисть.', 'Sixty petals are glued into twelve flowers of five, and the flowers sit on the faces of a dodecahedron; a tassel usually hangs below the ball.'),
+  blurb: bi('Шестьдесят лепестков склеивают в двенадцать цветков по пять, цветки располагаются на гранях додекаэдра, а снизу к шару обычно подвешивают кисть.', 'Sixty petals are glued into twelve flowers of five, and the flowers sit on the faces of a dodecahedron; a tassel usually hangs below the ball.'),
   origin: {
     kind: 'traditional',
     note: bi(
-      'Кусудаму из бумажных цветков склеивают или сшивают в шар и вешают на нитке, а лепесток этой кусудамы распространяется в сообществе оригами без имени автора. По двенадцать цветков из пяти лепестков её собирают в самых распространённых руководствах.',
+      'Кусудаму из бумажных цветков склеивают или сшивают в шар и вешают на нитке, а лепесток этой кусудамы распространяется в сообществе оригами без имени автора. В самых распространённых руководствах её собирают из двенадцати цветков по пять лепестков.',
       'A kusudama of paper flowers is glued or sewn into a ball and hung on a thread, and the petal of this kusudama circulates in the origami community without an author’s name. The most common tutorials assemble it from twelve flowers of five petals.',
     ),
     sources: ['wiki-kusudama', 'planetjune-kusudama'],

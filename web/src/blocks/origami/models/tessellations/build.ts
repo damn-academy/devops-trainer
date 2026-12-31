@@ -85,11 +85,11 @@ export function plainPleat(book: RefBook, a: Seg, b: Seg, why: Bi): Mistake {
 export const twistWords = {
   collapseSay: (what: Bi): Bi =>
     bi(
-      `Переложите складки по схеме: короткие складки вокруг центра — долины, а на каждой складке-ступеньке, выходящей из угла центральной фигуры, одна линия — гора, соседняя — долина. Затем прижмите ступеньки к листу все одновременно и поверните ${what.ru} в ту сторону, куда показывают стрелки: ступеньки лягут веером вокруг центра.`,
-      `Reassign the creases as the diagram shows: the short creases round the centre are valleys, and every pleat leaving a corner of the centre shape has one mountain line and one valley line. Then press all the pleats flat at once and turn ${what.en} the way the arrows point: the pleats fan out round the centre.`,
+      `Сложите лист по намеченным сгибам так, как показывает схема: короткие сгибы вокруг центра сложите долиной, а у каждой ступеньки, которая выходит из угла центральной фигуры, одну линию сложите горой, а соседнюю долиной. Затем прижмите к листу все ступеньки одновременно и поверните ${what.ru} в ту сторону, куда показывают стрелки, и ступеньки лягут веером вокруг центра.`,
+      `Fold along the precreases as the diagram shows: the short creases round the centre are valleys, and every pleat leaving a corner of the centre shape has one mountain line and one valley line. Then press all the pleats flat at once and turn ${what.en} the way the arrows point: the pleats fan out round the centre.`,
     ),
   plainWhy: bi(
-    'Здесь одна ступенька сложена насквозь через весь лист. Так получается обычная складка-ступенька, а центр не поворачивается: в повороте каждая ступенька кончается у угла центральной фигуры, а дальше её продолжает соседняя, повёрнутая.',
+    'Здесь одна ступенька сложена насквозь через весь лист. Так получается обычная ступенька, и центр не поворачивается, потому что в повороте каждая ступенька кончается у угла центральной фигуры, а дальше её продолжает соседняя ступенька, повёрнутая под углом.',
     'Here one pleat runs straight across the whole sheet. That makes an ordinary pleat, and the centre does not turn: in a twist every pleat ends at a corner of the centre shape and the next pleat, turned, carries on from there.',
   ),
 };

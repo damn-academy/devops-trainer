@@ -29,22 +29,22 @@ const turn = {
 const faceFlap = (t: number, ru: string, en: string) => ({
   do: [valley({ line: O2(c('bl'), a(t)), moving: c('bl') })],
   say: bi(
-    `Поднимите нижний угол вверх по вертикальной диагонали и положите его ${ru}. Белый треугольник станет лицом эльфа.`,
+    `Согните нижний угол вверх вдоль вертикальной диагонали и положите его ${ru}. Белый треугольник станет лицом эльфа.`,
     `Fold the bottom corner up along the vertical diagonal and lay it ${en}. The white triangle becomes the elf’s face.`,
   ),
   check: bi(
-    'Белый треугольник остриём вверх лежит на зелёном, его острие выше середины ромба.',
+    'Белый треугольник остриём вверх лежит на зелёной бумаге, и его острие находится выше середины ромба.',
     'A white triangle lies on the green paper with its point up, and the point is above the middle of the diamond.',
   ),
 });
 const roll = {
   do: [valley({ line: B, moving: a(0.4), layers: 'all' })],
   say: bi(
-    'Сложите всю нижнюю часть вверх по горизонтальной диагонали, между левым и правым углами. Зелёным останется только колпак, всё под ним станет белым лицом.',
+    'Сложите всю нижнюю часть вверх по горизонтальной диагонали, между левым и правым углами. Зелёным останется только колпак, а всё, что под ним, станет белым лицом.',
     'Fold the whole lower part up along the horizontal diagonal, between the left and right corners. Only the hat stays green, and everything below it becomes the white face.',
   ),
   check: bi(
-    'Сверху зелёный треугольник колпака, под ним широкая белая часть с ровной границей.',
+    'Сверху лежит зелёный треугольник колпака, под ним широкая белая часть, и граница между ними ровная.',
     'The green triangle of the hat is on top, with a wide white part below it and a straight boundary between them.',
   ),
 };
@@ -54,11 +54,11 @@ const ears = [
   {
     do: [valley({ line: L.now([0.3, 0.5], [0, 0.72]), moving: P.now(-0.15, 0.51), layers: 'all' })],
     say: bi(
-      'Сложите левый угол вверх и наружу по косой линии: от точки на нижнем крае, отступив от середины примерно на пятую часть его длины, к левому верхнему краю чуть выше белой полосы. Угол встанет торчком в сторону и станет большим острым ухом.',
-      'Fold the left corner up and outwards along a slanted line: from a point on the bottom edge about a fifth of its length from the middle to the upper left edge just above the white band. The corner sticks out to the side and becomes a large pointed ear.',
+      'Сложите левый угол вверх и наружу по косой линии, которая идёт от точки на нижнем крае, отстоящей от середины примерно на пятую часть его длины, к левому верхнему краю чуть выше белой полосы. Угол встанет торчком в сторону и станет большим острым ухом.',
+      'Fold the left corner up and outwards along a slanting line that runs from a point on the bottom edge about a fifth of its length from the middle to the upper left edge just above the white band. The corner sticks out to the side and becomes a large pointed ear.',
     ),
     check: bi(
-      'Слева торчит вверх и в сторону длинный белый треугольник, его кончик выше полосы и дальше края колпака.',
+      'Слева торчит вверх и в сторону длинный белый треугольник, и его кончик поднимается выше полосы и выходит за край колпака.',
       'A long white triangle sticks up and out on the left, and its tip is above the band and beyond the side of the hat.',
     ),
   },
@@ -76,8 +76,8 @@ export const christmasElf: ModelDef = {
   id: 'origami.model.christmas-elf',
   title: bi('Эльф-помощник: голова', 'Workshop elf: head'),
   blurb: bi(
-    'Эльф из мастерской подарков: длинный зелёный колпак, кончик которого свешивается набок, и маленькое белое лицо с узким подбородком.',
-    'An elf from the gift workshop: a long green hat whose tip droops to one side, and a small white face with a narrow chin.',
+    'Эльф из мастерской подарков в длинном зелёном колпаке, кончик которого свешивается набок, с маленьким белым лицом и узким подбородком.',
+    'An elf from the gift workshop in a long green hat whose tip droops to one side, with a small white face and a narrow chin.',
   ),
   origin: {
     kind: 'course',
@@ -85,8 +85,8 @@ export const christmasElf: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Схему придумали для курса и проверили складыванием на движке: каждый шаг ложится плоско, а итоговый вид сверен с отрисовкой настоящего движка без подписи. Лист складывается воздушным змеем с углами, отогнутыми назад, поэтому колпак зелёный с обеих сторон, а нижний угол поднимается белым лицом. Главная примета — кончик колпака, согнутый набок и свисающий за край: такой колпак не похож ни на шапку Деда Мороза, ни на треугольный кулёк. Во втором проходе у эльфа был прямой колпак и белые уши по бокам, и слепой зритель увидел в нём футболку с воротником; острые уши в этой схеме выходят зелёными, потому что каждый клапан, который можно отогнуть наружу, с изнанки зелёный, поэтому от них отказались в пользу колпака. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
-    'The diagram was designed for the course and checked by folding it on the engine: every step lies flat, and the result was compared with an unlabelled render of the real engine. The sheet is folded as a kite with its corners behind, so the hat is green on both sides, and the bottom corner comes up as the white face. The main feature is the tip of the hat, bent to one side so that it hangs over the edge: such a hat resembles neither Father Frost’s cap nor a paper cone. In the second pass the elf had an upright hat and white ears at the sides, and a blind viewer saw a T-shirt with a collar in it; pointed ears come out green in this diagram, because every flap that can be folded outwards is green on the reverse, so they were given up in favour of the hat. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
+    'Лист складывается в базовую форму «воздушный змей» с углами, отогнутыми назад, поэтому колпак зелёный с обеих сторон, а нижний угол поднимается и становится белым лицом. Главной приметой эльфа служит кончик колпака, согнутый набок и свисающий за край: такой колпак не похож ни на шапку Деда Мороза, ни на треугольный кулёк. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'The sheet is folded into a kite base with its corners behind, so the hat is green on both sides, and the bottom corner comes up as the white face. The elf’s main feature is the tip of the hat, bent to one side so that it hangs over the edge: such a hat resembles neither Father Frost’s cap nor a paper cone. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   catalog: {
     hidden: true,
@@ -108,18 +108,18 @@ export const christmasElf: ModelDef = {
         mountain({ line: O1(c('tr'), P.paper(KITE, 0)), moving: c('br') }),
       ],
       say: bi(
-        'Отогните назад левый и правый углы так, чтобы верхние края ромба легли на вертикальную диагональ, как у воздушного змея. Сгибы идут от верхнего угла.',
-        'Fold the left and right corners behind so that the upper edges of the diamond lie on the vertical diagonal, as for a kite. The folds start at the top corner.',
+        'Отогните назад левый и правый углы так, чтобы верхние края ромба легли на вертикальную диагональ. Оба сгиба начинаются от верхнего угла, и лист принимает базовую форму «воздушный змей».',
+        'Fold the left and right corners behind so that the upper edges of the diamond lie on the vertical diagonal. Both folds start at the top corner, and the sheet takes the shape of a kite base.',
       ),
       check: bi(
-        'Получился зелёный воздушный змей: длинный острый верх и короткий низ, а сзади он тоже зелёный.',
+        'Получился зелёный воздушный змей с длинным острым верхом и коротким низом, и сзади он тоже зелёный.',
         'The result is a green kite with a long sharp top and a short bottom, and it is green at the back too.',
       ),
     },
     {
       do: [valley({ line: O1(P.paper(0, KITE), P.paper(KITE, 0)), moving: c('bl'), layers: 'all' })],
       say: bi(
-        'Поднимите нижний угол вверх по линии между боковыми углами змея. Белый треугольник станет лицом эльфа.',
+        'Согните нижний угол вверх по линии между боковыми углами змея. Белый треугольник станет лицом эльфа.',
         'Fold the bottom corner up along the line between the side corners of the kite. The white triangle becomes the elf’s face.',
       ),
       check: bi('Внизу лежит белый треугольник остриём вверх, а низ фигуры стал прямым.', 'A white triangle lies at the bottom with its point up, and the bottom of the model is straight.'),
@@ -130,7 +130,7 @@ export const christmasElf: ModelDef = {
         'Подверните острие белого треугольника назад, под него самого, по горизонтальной линии примерно на трети высоты фигуры. Ровный верхний край лица станет краем колпака.',
         'Tuck the point of the white triangle behind, under itself, along a horizontal line about a third of the way up the model. The straight top edge of the face becomes the edge of the hat.',
       ),
-      check: bi('Под зелёным колпаком белое лицо с ровным верхним краем.', 'A white face with a straight top edge lies below the green hat.'),
+      check: bi('Под зелёным колпаком видно белое лицо с ровным верхним краем.', 'A white face with a straight top edge lies below the green hat.'),
     },
     {
       do: [
@@ -141,7 +141,7 @@ export const christmasElf: ModelDef = {
         'Отогните назад оба нижних угла косыми сгибами от нижнего края к бокам у края колпака. Лицо сузится книзу, к подбородку.',
         'Fold both bottom corners behind with slanting folds from the bottom edge to the sides at the edge of the hat. The face narrows towards the chin.',
       ),
-      check: bi('Лицо стало уже внизу, а колпак над ним широкий и высокий.', 'The face is narrower at the bottom, and the hat above it is wide and tall.'),
+      check: bi('Лицо сузилось книзу, а колпак над ним остался широким и высоким.', 'The face is narrower at the bottom, and the hat above it is wide and tall.'),
     },
     {
       do: [valley({ line: L.now([0.42, 0.85], [0.62, 1.0]), moving: P.now(0.5, 1.15), layers: 'all' })],
@@ -150,7 +150,7 @@ export const christmasElf: ModelDef = {
         'Fold the top of the hat down and to the right along a slanting line, so that the tip hangs over past the right edge. The elf in a hat with a drooping tip is finished.',
       ),
       check: bi(
-        'Длинный зелёный колпак свешивается кончиком набок, а под ним белое лицо.',
+        'Длинный зелёный колпак свешивается кончиком набок, а под ним видно белое лицо.',
         'The long green hat droops to one side at the tip, with the white face below it.',
       ),
     },
@@ -166,7 +166,7 @@ export const christmasElf: ModelDef = {
       difficulty: 2,
       minutes: 7,
       note: bi(
-        'Колпак стоит прямо и заканчивается белым помпоном, а разметка начинается с вертикальной складки, по которой уши выходят одинаковыми.',
+        'Колпак стоит прямо и заканчивается белым помпоном, а складывание начинается с вертикального сгиба, благодаря которому уши выходят одинаковыми.',
         'The hat stands upright and ends in a white pompom, and the layout starts with a vertical crease that keeps the ears even.',
       ),
       steps: [
@@ -174,10 +174,10 @@ export const christmasElf: ModelDef = {
         {
           do: [foldUnfold({ line: A, moving: c('tl'), layers: 'all', as: 'valley' })],
           say: bi(
-            'Сложите ромб пополам, совместив левый и правый углы, и разверните. Вертикальная складка поможет сложить уши одинаково.',
+            'Сложите ромб пополам, совместив левый и правый углы, и разверните. Вертикальный сгиб поможет сложить уши одинаково.',
             'Fold the diamond in half, left corner onto right corner, and unfold. The vertical crease helps fold the ears evenly.',
           ),
-          check: bi('По вертикальной диагонали идёт одна ровная складка.', 'One straight crease runs along the vertical diagonal.'),
+          check: bi('По вертикальной диагонали идёт ровная линия сгиба.', 'One straight crease runs along the vertical diagonal.'),
         },
         {
           do: [valley({ line: O2(c('tr'), a(0.92)), moving: c('tr') })],
@@ -209,7 +209,7 @@ export const christmasElfGallery = {
     'The elf is recognised by the long green hat whose tip droops to one side above the white face.',
   ),
   rightsCheck: bi(
-    'Новогодний эльф — общий фольклорный образ; силуэт не повторяет ни одного персонажа из фильмов, мультфильмов или рекламы.',
+    'Новогодний эльф относится к общим фольклорным образам; силуэт не повторяет ни одного персонажа из фильмов, мультфильмов или рекламы.',
     'The Christmas elf is a shared folklore figure; the silhouette copies no character from films, cartoons or advertising.',
   ),
   models: ['origami.model.christmas-elf', 'origami.model.christmas-elf.v2'],

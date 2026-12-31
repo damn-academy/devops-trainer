@@ -6,12 +6,12 @@ export const sonobeIcosahedron30 = modularModel({
   slug: 'sonobe-icosahedron-30',
   title: bi('Шар из тридцати модулей', 'Thirty-unit ball'),
   blurb: bi(
-    'Икосаэдр с двадцатью пирамидками: самый известный шар из модулей Сонобе и украшение на ёлку.',
-    'An icosahedron with twenty pyramids: the best-known Sonobe ball, and a tree decoration.',
+    'Икосаэдр с двадцатью пирамидками — самый известный шар из модулей Сонобе, и его часто вешают на ёлку.',
+    'An icosahedron with twenty pyramids is the best-known Sonobe ball and a common tree decoration.',
   ),
   note: bi(
-    'Последний и самый большой выпуклый дельтаэдр. Тридцать рёбер — тридцать модулей, и в трёх цветах каждая пирамидка получается трёхцветной.',
-    'The last and largest convex deltahedron. Thirty edges make thirty units, and in three colours every pyramid comes out in three colours.',
+    'Это последний и самый большой выпуклый дельтаэдр. На его тридцать рёбер уходит тридцать модулей, и если взять модули трёх цветов, каждая пирамидка получается трёхцветной.',
+    'This is the last and largest convex deltahedron. Its thirty edges take thirty units, and with units in three colours every pyramid comes out in three colours.',
   ),
   polyhedron: POLY.icosahedron(),
   scheme: 'edge',

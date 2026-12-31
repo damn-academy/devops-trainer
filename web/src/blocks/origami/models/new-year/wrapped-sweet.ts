@@ -14,7 +14,7 @@ export const wrappedSweet: ModelDef = {
   id: 'origami.model.wrapped-sweet',
   title: bi('Конфета в фантике', 'Wrapped sweet'),
   blurb: bi(
-    'Красная конфета с перетянутым фантиком: посередине сама конфета, по бокам расходятся концы обёртки. Прямоугольник складывают в стопку, и один прямой рез даёт весь силуэт.',
+    'Красная конфета в перетянутом фантике: посередине лежит сама конфета, а по бокам расходятся концы обёртки. Прямоугольник складывают в стопку, и один прямой рез даёт весь силуэт.',
     'A red sweet in a twisted wrapper: the sweet in the middle and the ends of the wrapper flaring out on both sides. The rectangle is folded into a stack, and one straight cut gives the whole outline.',
   ),
   origin: {
@@ -34,24 +34,24 @@ export const wrappedSweet: ModelDef = {
   difficulty: 1,
   minutes: 8,
   designNote: bi(
-    'Первый проход каталога давал на этом месте плоского снеговика, который повторял снеговика галереи и без подписи читался как бутылка или банка. Конфета взята вместо него, потому что её узнают по силуэту: выпуклая середина и два расходящихся конца с узкими перетяжками. Такой силуэт вогнутый, и одним резом по четверти листа его не получить. Поэтому четверть складывают ещё раз по линии перетяжки: конец обёртки ложится на половину конфеты, и один прямой рез срезает угол и конфеты, и обёртки. После развёртки срезанный угол конфеты закругляет её бок, а срезанный угол обёртки делает её конец расходящимся. Приём реза по сложенному листу тот же, что у снежинок урока о снежинках. Конфеты в базе моделей Гилада Аарони (giladorigami.com) нужно сверить вручную, потому что сайт закрыт для автоматических запросов; автоматически сверка не проводилась.',
-    'In the first pass of the catalogue this slot held a flat snowman, which repeated the snowman of the gallery and read without its caption as a bottle or a jar. The sweet replaces it because it is recognised by its outline: a rounded middle and two flaring ends with narrow twists. That outline is concave, and one cut through a quarter of the sheet cannot give it. So the quarter is folded once more along the line of the twist: the end of the wrapper lies on half of the sweet, and one straight cut takes off a corner of both the sweet and the wrapper. Once the sheet is opened, the cut corner of the sweet rounds its side, and the cut corner of the wrapper makes its end flare. Cutting through a folded sheet is the same technique as for the snowflakes of the snowflake lesson. Sweets in the Gilad Aharoni database (giladorigami.com) need to be compared by hand, because the site refuses automated requests; no automated comparison was made.',
+    'Конфету узнают по силуэту: выпуклая середина и два расходящихся конца с узкими перетяжками. Такой силуэт вогнутый, и одним резом по четверти листа его не получить. Поэтому четверть складывают ещё раз по линии перетяжки: конец обёртки ложится на половину конфеты, и один прямой рез срезает угол и конфеты, и обёртки. После развёртки срезанный угол конфеты закругляет её бок, а срезанный угол обёртки делает её конец расходящимся. Приём с резом по сложенному листу тот же, что у снежинок из урока о снежинках. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'The sweet is recognised by its outline: a rounded middle and two flaring ends with narrow twists. That outline is concave, and one cut through a quarter of the sheet cannot give it. So the quarter is folded once more along the line of the twist: the end of the wrapper lies on half of the sweet, and one straight cut takes off a corner of both the sweet and the wrapper. Once the sheet is opened, the cut corner of the sweet rounds its side, and the cut corner of the wrapper makes its end flare. Cutting through a folded sheet is the same technique as for the snowflakes of the snowflake lesson. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   steps: [
     {
       do: [valley({ line: O2(P.corner('br'), P.corner('bl')), moving: P.corner('br') })],
       say: bi('Положите прямоугольник красной стороной вверх, длинной стороной вдоль стола. Сложите его пополам, совместив правый край с левым.', 'Lay the rectangle red side up with its long side along the table. Fold it in half, bringing the right edge to the left edge.'),
-      check: bi('Получился квадрат в два слоя, сгиб справа.', 'You have a square in two layers, with the fold on the right.'),
+      check: bi('Получился квадрат в два слоя со сгибом справа.', 'You have a square in two layers, with the fold on the right.'),
     },
     {
       do: [valley({ line: O2(P.corner('bl'), P.corner('tl')), moving: P.corner('bl'), layers: 'all' })],
-      say: bi('Сложите квадрат пополам снизу вверх через оба слоя. Правый нижний угол стопки, где сходятся оба сгиба, — середина будущей конфеты.', 'Fold the square in half from bottom to top through both layers. The lower right corner of the stack, where both folds meet, is the middle of the future sweet.'),
-      check: bi('Прямоугольник в четыре слоя, вдвое шире своей высоты, со сгибами снизу и справа.', 'A rectangle in four layers, twice as wide as it is tall, with folds at the bottom and on the right.'),
+      say: bi('Сложите квадрат пополам снизу вверх через оба слоя. Правый нижний угол стопки, где сходятся оба сгиба, станет серединой будущей конфеты.', 'Fold the square in half from bottom to top through both layers. The lower right corner of the stack, where both folds meet, is the middle of the future sweet.'),
+      check: bi('Получился прямоугольник в четыре слоя, вдвое шире своей высоты, со сгибами снизу и справа.', 'A rectangle in four layers, twice as wide as it is tall, with folds at the bottom and on the right.'),
     },
     {
       do: [valley({ line: L.now([0.25, 0], [0.25, 1]), moving: P.now(0.1, 0.4), layers: 'all' })],
-      say: bi('Сложите левую половину стопки направо, на правую, через все слои. Новый сгиб станет перетяжкой фантика: левее него лежал конец обёртки, правее — сама конфета.', 'Fold the left half of the stack over to the right through all the layers. The new fold will become the twist of the wrapper: left of it lay the end of the wrapper, right of it the sweet itself.'),
-      check: bi('Квадратная стопка в восемь слоёв, сгибы слева, справа и снизу.', 'A square stack in eight layers, with folds on the left, on the right and at the bottom.'),
+      say: bi('Сложите левую половину стопки направо, на правую, через все слои. Новый сгиб станет перетяжкой фантика: левее него лежал конец обёртки, а правее лежала сама конфета.', 'Fold the left half of the stack over to the right through all the layers. The new fold will become the twist of the wrapper: left of it lay the end of the wrapper, right of it the sweet itself.'),
+      check: bi('Получилась квадратная стопка в восемь слоёв со сгибами слева, справа и снизу.', 'A square stack in eight layers, with folds on the left, on the right and at the bottom.'),
     },
     {
       do: [cut({ line: O1(P.now(0.25, 0.31), P.now(0.42, 0.5)), keep: P.now(0.45, 0.27) })],
@@ -60,7 +60,7 @@ export const wrappedSweet: ModelDef = {
       mistakes: [
         {
           do: [cut({ line: O1(P.now(0.25, 0.27), P.now(0.42, 0.5)), keep: P.now(0.45, 0.26) })],
-          why: bi('Рез начат у самого нижнего края, и от перетяжки почти ничего не осталось: после развёртки концы обёртки едва держатся на конфете. Начинайте рез на четверти высоты левого сгиба.', 'The cut starts right at the bottom edge, and almost nothing is left of the twist: once opened, the ends of the wrapper hardly hold on to the sweet. Start the cut a quarter of the way up the left fold.'),
+          why: bi('Рез начали у самого нижнего края, и от перетяжки почти ничего не осталось: после развёртки концы обёртки едва держатся на конфете. Начинайте рез на четверти высоты левого сгиба.', 'The cut starts right at the bottom edge, and almost nothing is left of the twist: once opened, the ends of the wrapper hardly hold on to the sweet. Start the cut a quarter of the way up the left fold.'),
         },
       ],
     },

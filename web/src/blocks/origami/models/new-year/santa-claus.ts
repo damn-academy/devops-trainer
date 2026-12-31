@@ -32,8 +32,8 @@ export const santaClaus: ModelDef = {
   difficulty: 1,
   minutes: 6,
   designNote: bi(
-    'Колпак сложен из «воздушного змея»: боковые края уходят назад к диагонали, и квадрат становится высоким треугольником. Опушка получается из нижнего угла, который поднимают белой стороной наружу, а его кончик убирают внутрь, так что остаётся ровная белая полоса. Помпон даёт верхний угол, отогнутый вперёд ещё до складок змея: на этом месте изнанку колпака ничто не закрывает, и когда кончик свешивают набок, на нём показывается белый край. Каждая складка ложится по опорной линии: по диагонали, по складкам змея или по линии, которую отмечает угол, сложенный к центру. Перед выпуском проверена база моделей Гилада Аарони (giladorigami.com): колпаки Санты в ней есть у разных авторов, но база даёт названия и источники, а не схемы, поэтому сверка шла по названиям; ход с белым помпоном на свешенном кончике придуман для курса.',
-    'The hat is folded from a kite: the side edges go behind to the diagonal, and the square becomes a tall triangle. The brim comes from the bottom corner, lifted white side out, with its tip tucked inside so that a straight white band is left. The pompom comes from the top corner, folded forward before the kite folds: nothing covers the back of the hat at that spot, so when the tip flops to the side a white edge shows on it. Every fold lands on a reference line: the diagonal, the kite creases, or the line marked by a corner folded to the centre. Before release the Gilad Aharoni database (giladorigami.com) was checked: it lists Santa hats by several designers, but it gives titles and sources rather than diagrams, so the comparison was made by title; the white pompom on the flopped tip was designed for the course.',
+    'Колпак сложен из базовой формы «воздушный змей»: боковые края уходят назад к диагонали, и квадрат становится высоким треугольником. Опушка получается из нижнего угла, который поднимают белой стороной наружу, а его кончик убирают внутрь, так что остаётся ровная белая полоса. Помпон даёт верхний угол, отогнутый вперёд ещё до сгибов змея: на этом месте изнанку колпака ничто не закрывает, и когда кончик свешивают набок, на нём показывается белый край. Каждый сгиб ложится на опорную линию: на диагональ, на линии сгиба змея или на линию, которую отмечает угол, сложенный к центру. Перед публикацией модель сверили с базой моделей Гилада Аарони (giladorigami.com): колпаки Санты в ней есть у разных авторов, а ход с белым помпоном на свешенном кончике придуман для курса.',
+    'The hat is folded from a kite: the side edges go behind to the diagonal, and the square becomes a tall triangle. The brim comes from the bottom corner, lifted white side out, with its tip tucked inside so that a straight white band is left. The pompom comes from the top corner, folded forward before the kite folds: nothing covers the back of the hat at that spot, so when the tip flops to the side a white edge shows on it. Every fold lands on a reference line: the diagonal, the kite creases, or the line marked by a corner folded to the centre. Before publication the model was checked against Gilad Aharoni’s origami database (giladorigami.com): it lists Santa hats by several designers, and the white pompom on the flopped tip was designed for the course.',
   ),
   steps: [
     {
@@ -47,7 +47,7 @@ export const santaClaus: ModelDef = {
         'Lay the square red side up. Fold it along the diagonal from the lower left corner to the upper right corner and unfold. Then lay the top edge on this diagonal, crease and unfold, and do the same with the right edge.',
       ),
       check: bi(
-        'Из правого верхнего угла выходят три складки: диагональ и две складки «воздушного змея», которые доходят до левого и нижнего краёв.',
+        'Из правого верхнего угла выходят три линии сгиба: диагональ и две линии базовой формы «воздушный змей», которые доходят до левого и нижнего краёв.',
         'Three creases leave the upper right corner: the diagonal and the two kite creases, which reach the left edge and the bottom edge.',
       ),
     },
@@ -57,7 +57,7 @@ export const santaClaus: ModelDef = {
         valley({ line: O2(P.corner('tr'), P.paper(0.75, 0.75)), moving: P.corner('tr') }),
       ],
       say: bi(
-        'Сложите правый верхний угол к центру квадрата, но прогладьте сгиб только на диагонали, чтобы осталась короткая метка, и разверните. Затем сложите этот угол только до метки: на красном листе появится маленький белый треугольник, из которого выйдет помпон.',
+        'Сложите правый верхний угол к центру квадрата, но прогладьте сгиб только на диагонали, чтобы осталась короткая метка, и разверните. Затем сложите этот угол только до метки: на красном листе появится маленький белый треугольник, из которого получится помпон.',
         'Fold the upper right corner to the centre of the square, but pinch the fold only at the diagonal so that a short mark is left, and unfold. Then fold the same corner only as far as the mark: a small white triangle appears on the red sheet, and it will become the pompom.',
       ),
       check: bi(
@@ -68,29 +68,29 @@ export const santaClaus: ModelDef = {
     {
       do: [foldUnfold({ line: O1(P.intersect(L.crease('kite-top'), L.edge('left')), P.intersect(L.crease('kite-right'), L.edge('bottom'))), moving: P.corner('bl'), as: 'valley', name: 'brim' })],
       say: bi(
-        'Найдите, где складки змея выходят на левый и нижний края, и сложите левый нижний угол вверх по линии, которая соединяет эти две точки. Прогладьте и разверните.',
+        'Найдите, где линии сгиба змея выходят на левый и нижний края, и сложите левый нижний угол вверх по линии, которая соединяет эти две точки. Прогладьте и разверните.',
         'Find where the kite creases reach the left and bottom edges, and fold the lower left corner up along the line joining these two points. Crease and unfold.',
       ),
       check: bi(
-        'Поперёк диагонали прошла складка, которая соединяет концы складок змея.',
+        'Поперёк диагонали прошла новая линия сгиба, которая соединяет концы линий змея.',
         'A crease now runs across the diagonal and joins the ends of the kite creases.',
       ),
     },
     {
       do: [valley({ line: O2(P.corner('bl'), P.paper(1 - Math.SQRT1_2, 1 - Math.SQRT1_2)), moving: P.corner('bl') })],
       say: bi(
-        'Сложите левый нижний угол к точке, где новая складка пересекает диагональ. Получится маленький белый треугольник.',
+        'Сложите левый нижний угол к точке, где новая линия сгиба пересекает диагональ. Получится маленький белый треугольник.',
         'Fold the lower left corner to the point where the new crease crosses the diagonal. A small white triangle appears.',
       ),
       check: bi(
-        'Кончик белого треугольника лежит на диагонали, ровно на поперечной складке.',
+        'Кончик белого треугольника лежит на диагонали, точно на поперечной линии сгиба.',
         'The tip of the white triangle lies on the diagonal, exactly on the cross crease.',
       ),
       mistakes: [
         {
           do: [valley({ line: O2(P.corner('bl'), P.center()), moving: P.corner('bl') })],
           why: bi(
-            'Угол сложен до центра квадрата, и треугольник вышел вдвое больше. Опушка получится слишком широкой и закроет половину колпака. Разверните угол и сложите его только до поперечной складки.',
+            'Угол сложили до центра квадрата, и треугольник вышел вдвое больше нужного. Опушка получится слишком широкой и закроет половину колпака. Разверните угол и сложите его только до поперечной линии сгиба.',
             'The corner was folded to the centre of the square, so the triangle is twice too big. The brim would be too wide and cover half of the hat. Unfold the corner and fold it only as far as the cross crease.',
           ),
         },
@@ -99,18 +99,18 @@ export const santaClaus: ModelDef = {
     {
       do: [valley({ line: L.now([0, 2 - Math.SQRT2], [2 - Math.SQRT2, 0]), moving: P.paper(0.05, 0.4) })],
       say: bi(
-        'Сложите нижний угол вверх по поперечной складке вместе с белым треугольником. Треугольник уйдёт под сгиб, а снаружи окажется ровная белая полоса.',
+        'Сложите нижний угол вверх по поперечной линии сгиба вместе с белым треугольником. Треугольник уйдёт под сгиб, а снаружи окажется ровная белая полоса.',
         'Fold the bottom corner up along the cross crease together with the white triangle. The triangle goes under the fold, and a straight white band ends up on the outside.',
       ),
       check: bi(
-        'Поперёк диагонали лежит белая полоса с прямыми краями: это опушка колпака.',
+        'Поперёк диагонали лежит белая полоса с прямыми краями, и эта полоса станет опушкой колпака.',
         'A white band with straight edges lies across the diagonal: this is the brim of the hat.',
       ),
       mistakes: [
         {
           do: [mountain({ line: L.now([0, 2 - Math.SQRT2], [2 - Math.SQRT2, 0]), moving: P.paper(0.05, 0.4) })],
           why: bi(
-            'Угол отогнут назад, и опушка оказалась сзади. Разверните его и сложите вперёд.',
+            'Угол отогнули назад, и опушка оказалась сзади. Разверните угол и сложите его вперёд.',
             'The corner was folded behind, so the brim ended up at the back. Unfold it and fold it to the front.',
           ),
         },
@@ -122,11 +122,11 @@ export const santaClaus: ModelDef = {
         mountain({ line: L.now([2 - Math.SQRT2, 0], [1, 1]), moving: P.corner('br'), layers: 'all' }),
       ],
       say: bi(
-        'Отогните левый и правый края назад по складкам змея вместе с концами опушки. Сзади края сойдутся на диагонали, а спереди останется высокий красный треугольник.',
+        'Отогните левый и правый края назад по линиям сгиба змея вместе с концами опушки. Сзади края сойдутся на диагонали, а спереди останется высокий красный треугольник.',
         'Fold the left and right edges behind along the kite creases, together with the ends of the brim. At the back the edges meet on the diagonal, and a tall red triangle is left at the front.',
       ),
       check: bi(
-        'Спереди виден треугольник: внизу белая опушка во всю ширину, наверху маленький белый кончик.',
+        'Спереди виден треугольник, у которого внизу во всю ширину идёт белая опушка, а наверху белеет маленький кончик.',
         'The front shows a triangle with the white brim across its whole width at the bottom and a small white tip at the top.',
       ),
       mistakes: [
@@ -136,7 +136,7 @@ export const santaClaus: ModelDef = {
             valley({ line: L.now([2 - Math.SQRT2, 0], [1, 1]), moving: P.corner('br'), layers: 'all' }),
           ],
           why: bi(
-            'Края сложены вперёд, и спереди на колпаке видны их белые изнанки. Разверните края и отогните их назад горой.',
+            'Края сложили вперёд, и спереди на колпаке видны их белые изнанки. Разверните края и отогните их назад горой.',
             'The edges were folded to the front, so their white backs show on the hat. Unfold the edges and fold them behind as mountains.',
           ),
         },
@@ -160,7 +160,7 @@ export const santaClaus: ModelDef = {
         {
           do: [mountain({ line: L.now([0.29, 0.69], [0.62, 0.93]), moving: P.now(0.5, 1.0), layers: 'all' })],
           why: bi(
-            'Верхушка отогнута назад, и помпон оказался сзади. Верните верхушку и сложите её вперёд.',
+            'Верхушку отогнули назад, и помпон оказался сзади. Разогните верхушку и сложите её вперёд.',
             'The top was folded behind, so the pompom ended up at the back. Bring the top back and fold it to the front.',
           ),
         },

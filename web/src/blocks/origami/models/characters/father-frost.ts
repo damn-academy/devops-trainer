@@ -23,16 +23,16 @@ const figure = [
   {
     do: [valley({ line: L.now([0.76, 0], [1, 1]), moving: pt(1, 0.5), layers: 'all' })],
     say: bi(
-      'Так же сложите правый край. Между двумя синими полами осталась белая полоса, широкая вверху и узкая внизу: это длинная борода.',
-      'Fold the right edge in the same way. A white band remains between the two blue sides of the coat, wide at the top and narrow at the bottom: this is the long beard.',
+      'Так же сложите правый край. Между двумя синими полами осталась белая полоса, широкая вверху и узкая внизу, и она станет длинной бородой.',
+      'Fold the right edge in the same way. A white band remains between the two blue sides of the coat, wide at the top and narrow at the bottom, and it becomes the long beard.',
     ),
     check: bi('Белый клин бороды сужается книзу почти в точку.', 'The white wedge of the beard narrows almost to a point at the bottom.'),
   },
   {
     do: [valley({ line: L.now([0, 0.8], [1, 0.8]), moving: P.now(0.5, 0.97), layers: 'all' })],
     say: bi(
-      'Сложите верхний край вниз всеми слоями так, чтобы опустилась примерно пятая часть фигуры. Наверху появилась синяя шапка.',
-      'Fold the top edge down through all the layers so that about a fifth of the figure comes down. A blue hat appears at the top.',
+      'Сложите верхний край вниз всеми слоями примерно на пятую часть высоты фигуры. Синяя полоса наверху станет шапкой.',
+      'Fold the top edge down through all the layers by about a fifth of the height of the figure. The blue band at the top becomes the hat.',
     ),
     check: bi('Наверху поперёк фигуры лежит широкая синяя полоса шапки.', 'A wide blue band of hat lies across the top of the figure.'),
   },
@@ -62,8 +62,8 @@ const hatCorners = (k: number, ru: string, en: string) => ({
   ],
   say: bi(ru, en),
   check: bi(
-    'Шапка скруглилась сверху, под ней белая опушка, ниже длинная белая борода между синими полами шубы. Дед Мороз готов.',
-    'The hat is rounded on top with the white trim below it, and below that the long white beard between the blue sides of the coat. Father Frost is finished.',
+    'Шапка скруглилась сверху, под ней идёт белая опушка, а ниже спускается длинная белая борода между синими полами шубы, и Дед Мороз готов.',
+    'The hat is rounded on top, the white trim runs below it, and below that the long white beard hangs between the blue sides of the coat. Father Frost is finished.',
   ),
 });
 
@@ -75,8 +75,8 @@ const hatCorners = (k: number, ru: string, en: string) => ({
 const portrait = [
   triangleInside('белой', 'white'),
   chinToTop(
-    'Поднимите подбородок только переднего слоя к середине верхнего края и прогладьте складку поперёк головы. Нижняя половина станет белой: это лицо и большая борода.',
-    'Lift the chin of the front layer only to the middle of the top edge and crease across the head. The lower half turns white: this is the face and the big beard.',
+    'Поднимите подбородок только переднего слоя к середине верхнего края и прогладьте сгиб поперёк головы. Нижняя половина станет белой, и из неё получатся лицо и большая борода.',
+    'Lift the chin of the front layer only to the middle of the top edge and crease across the head. The lower half turns white, and it becomes the face and the big beard.',
     'Вершина белого треугольника лежит точно в середине верхнего края, а белая борода внизу осталась на месте.',
     'The point of the white triangle lies exactly at the middle of the top edge, and the white beard below has stayed where it was.',
   ),
@@ -109,8 +109,8 @@ const portrait = [
       'Fold the tip of the beard behind along a horizontal line, so that the beard becomes broad and full. Father Frost is finished.',
     ),
     check: bi(
-      'Белое лицо с широкой бородой в синей шапке, которая уголком спускается на лоб.',
-      'A white face with a broad beard in a blue hat that comes down over the forehead in a point.',
+      'Получилось белое лицо с широкой бородой, а синяя шапка уголком спускается на лоб.',
+      'You have a white face with a broad beard, and the blue hat comes down over the forehead in a point.',
     ),
   },
 ];
@@ -128,8 +128,8 @@ export const fatherFrost: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'В третьем проходе основной стала голова, потому что слепой зритель принял фигуру в шубе за чашку или стол: у неё не было лица. Голова складывается из треугольника синей стороной наружу, как головы зверей этого курса. Подбородок переднего слоя поднимается и открывает белую изнанку, а белый задний подбородок внизу становится большой бородой. Вершина белого треугольника отгибается обратно синим уголком шапки на лбу. Боковые углы отгибаются назад, и синие края задних слоёв обрамляют белое лицо, как шапка и воротник шубы. Узнаваемость проверена рендером настоящего движка в том виде, в каком его показывает каталог. Фигура в шубе осталась версией. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
-    'In the third pass the head became the main version, because a blind viewer took the figure in the coat for a cup or a table: it had no face. The head is folded from a triangle with the blue side outside, like the animal heads of this course. The chin of the front layer is lifted to show the white reverse side, and the white back chin below becomes the big beard. The point of the white triangle is folded back as a blue corner of the hat on the forehead. The side corners are folded behind, and the blue edges of the back layers frame the white face like a hat and a coat collar. Recognisability was checked on a render of the real engine as the catalogue shows it. The figure in the coat remains as a version. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
+    'Голова складывается из треугольника синей стороной наружу, как головы зверей этого курса. Подбородок переднего слоя поднимается и открывает белую изнанку, а белый задний подбородок внизу становится большой бородой. Вершина белого треугольника отгибается обратно и становится синим уголком шапки на лбу. Боковые углы отгибаются назад, и синие края задних слоёв обрамляют белое лицо, как шапка и воротник шубы. Деда Мороза в шубе во весь рост можно сложить по отдельной версии этой модели. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'The head is folded from a triangle with the blue side outside, like the animal heads of this course. The chin of the front layer is lifted to show the white reverse side, and the white back chin below becomes the big beard. The point of the white triangle is folded back and becomes a blue corner of the hat on the forehead. The side corners are folded behind, and the blue edges of the back layers frame the white face like a hat and a coat collar. A full figure of Father Frost in his coat is folded in a separate version of this model. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   catalog: {
     hidden: true,
@@ -153,8 +153,8 @@ export const fatherFrost: ModelDef = {
       difficulty: 1,
       minutes: 5,
       note: bi(
-        'Дед Мороз в полный рост: синяя шуба, длинная белая борода клином и круглая шапка с белой опушкой. Эта последовательность была основной до третьего прохода.',
-        'Father Frost at full length: a blue coat, a long white wedge of beard and a round hat with white fur trim. This sequence was the main one before the third pass.',
+        'Дед Мороз в полный рост, в синей шубе, с длинной белой бородой клином и в круглой шапке с белой опушкой. Эта последовательность была основной до третьей редакции.',
+        'Father Frost at full length, in a blue coat, with a long white wedge of beard and a round hat with white fur trim. This sequence was the main one before the third revision.',
       ),
       steps: [
         ...figure,
@@ -190,12 +190,12 @@ export const fatherFrostGallery = {
   name: bi('Дед Мороз', 'Father Frost'),
   archetype: bi('новогодний зимний дед', 'the New Year winter grandfather'),
   recognisedBy: bi(
-    'Деда Мороза узнают по большой белой бороде и синей шапке: в портрете шапка спускается уголком на лоб и обрамляет лицо, в фигуре в шубе она круглая, с белой опушкой; от Санты его отличают цвет и форма шапки.',
-    'Father Frost is recognised by the big white beard and the blue hat: in the portrait the hat comes down over the forehead in a point and frames the face, in the figure in the coat it is round, with white fur trim; the colour and shape of the hat set him apart from Santa.',
+    'Деда Мороза узнают по большой белой бороде и синей шапке. В портрете шапка спускается уголком на лоб и обрамляет лицо, а в фигуре в шубе она круглая, с белой опушкой. От Санты его отличают цвет и форма шапки.',
+    'Father Frost is recognised by the big white beard and the blue hat. In the portrait the hat comes down over the forehead in a point and frames the face, and in the figure in the coat it is round, with white fur trim. The colour and shape of the hat set him apart from Santa.',
   ),
   rightsCheck: bi(
-    'Дед Мороз — фольклорный персонаж; силуэт собран из общих примет образа и не повторяет ни одного мультипликационного или рекламного варианта.',
-    'Father Frost is a folklore figure; the silhouette is built from the shared traits of the figure and copies no cartoon or advertising version.',
+    'Дед Мороз пришёл из фольклора, а силуэт модели собран из общих примет образа и не повторяет ни одного мультипликационного или рекламного варианта.',
+    'Father Frost comes from folklore, and the silhouette of the model is built from the shared traits of the figure and copies no cartoon or advertising version.',
   ),
   models: ['origami.model.father-frost', 'origami.model.father-frost.v2', 'origami.model.father-frost.v3'],
 };

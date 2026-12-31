@@ -8,7 +8,7 @@ import { P, L } from '../../../../engine/fold/refs';
 export const foxMask: ModelDef = {
   id: 'origami.model.fox-mask',
   title: bi('Маска лисы', 'Fox mask'),
-  blurb: bi('Мордочка лисы из треугольника: два угла, поднятые вверх, становятся ушами.', 'A fox face from a triangle: two corners raised upwards become the ears.'),
+  blurb: bi('Мордочку лисы складывают из треугольника, и два его угла, поднятые вверх, становятся ушами.', 'A fox face from a triangle: two corners raised upwards become the ears.'),
   origin: { kind: 'course', note: bi('Модель придумана для курса damn.academy.', 'Designed for the damn.academy course.'), sources: [] },
   catalog: {
     category: 'masks', tags: ['animal', 'fox', 'face'], occasions: ['party', 'children'],
@@ -17,22 +17,22 @@ export const foxMask: ModelDef = {
   paper: { shape: 'square', sizeCm: [15, 25], front: 'paper.orange', back: 'paper.white', kinds: ['kami'] },
   difficulty: 1,
   minutes: 5,
-  designNote: bi('Мордочка — треугольник, сложенный по диагонали; уши дают его острые углы, поднятые по наклонным линиям.', 'The face is a triangle folded along the diagonal; its sharp corners, raised along slanted lines, give the ears.'),
+  designNote: bi('Мордочку складывают из квадрата, согнутого по диагонали в треугольник, а уши получаются из острых углов треугольника, поднятых по наклонным линиям.', 'The face is folded from a square creased along the diagonal into a triangle, and the ears come from the sharp corners of the triangle, raised along slanted lines.'),
   steps: [
     {
       do: [valley({ line: O2(P.corner('tr'), P.corner('bl')), moving: P.corner('tr') })],
       say: bi('Сложите квадрат по диагонали, опустив правый верхний угол на левый нижний.', 'Fold the square along the diagonal, bringing the top right corner down onto the bottom left one.'),
-      check: bi('Получился треугольник, его длинная сторона проходит от левого верхнего угла к правому нижнему.', 'You have a triangle whose long side runs from the top left corner to the bottom right one.'),
+      check: bi('Получился треугольник, длинная сторона которого проходит от левого верхнего угла к правому нижнему.', 'You have a triangle whose long side runs from the top left corner to the bottom right one.'),
     },
     {
       do: [valley({ line: O1(P.on(L.through(P.corner('tl'), P.corner('br')), 0.25), P.on(L.through(P.corner('tl'), P.corner('bl')), 0.15)), moving: P.corner('tl') }), valley({ line: O1(P.on(L.through(P.corner('br'), P.corner('tl')), 0.25), P.on(L.through(P.corner('br'), P.corner('bl')), 0.15)), moving: P.corner('br') })],
-      say: bi('Поднимите оба острых угла треугольника вверх по наклонным линиям: получатся уши.', 'Fold both sharp corners of the triangle up along slanted lines: these are the ears.'),
-      check: bi('Уши одинаковые и выступают над длинной стороной.', 'The ears are the same and stick out over the long side.'),
+      say: bi('Согните оба острых угла треугольника вверх по наклонным линиям, и из них получатся уши.', 'Fold both sharp corners of the triangle up along slanted lines: these are the ears.'),
+      check: bi('Оба уха одинаковые и выступают над длинной стороной треугольника.', 'The ears are the same and stick out over the long side.'),
     },
     {
       do: [rotate({ deg: 45 })],
       say: bi('Поверните модель так, чтобы острый угол мордочки смотрел вниз.', 'Rotate the model so that the point of the snout faces down.'),
-      check: bi('Модель стоит так, как на картинке результата.', 'The model stands as in the result picture.'),
+      check: bi('Модель повёрнута так же, как на картинке с готовой маской.', 'The model is turned as in the picture of the finished mask.'),
     },
   ],
   final: { view: { yaw: 0, pitch: 15 } },

@@ -6,8 +6,8 @@ export const cardDomino2 = modularModel({
   slug: 'card-domino-2',
   title: bi('Два куба из визиток на планках', 'Two business-card cubes on joint strips'),
   blurb: bi(
-    'Два куба, соединённые четырьмя планками и закрытые облицовкой: первая составная модель из визиток.',
-    'Two cubes joined by four strips and covered: the first compound model of business cards.',
+    'Два куба соединяют четырьмя планками и закрывают облицовкой. Это первая составная модель из визиток в курсе.',
+    'Two cubes are joined by four strips and covered. This is the first compound business-card model in the course.',
   ),
   note: bi(
     'Кубы ставят вплотную, и на каждой из четырёх плоскостей, общих для обоих кубов, под их клапаны заводят планку. Потом наружные грани закрывают облицовкой, и шов исчезает.',

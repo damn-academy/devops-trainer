@@ -63,11 +63,11 @@ function princessSteps(s: Shape, tall: boolean): StepDef[] {
     {
       do: [collapse({ cp: { creases: neckCP() }, fixed: P.paper(0.5, 0.05) })],
       say: bi(
-        'Положите квадрат светлой стороной вверх. Немного ниже середины сложите поперёк листа гармошку: согните верхнюю часть вниз и снова вверх, чтобы ступенька между сгибами была шириной в восьмую часть стороны. Не прижимая гармошку, сузьте её с обоих краёв: на каждом краю загните уголки гармошки под углом 45 градусов так, чтобы сгибы начинались почти от её внутреннего края. Передние уголки ложатся на лицевую сторону и открывают золото, задние уходят назад, а средний слой гармошки поворачивается между ними. Прижмите всё: контур сузился, получилась шея, ниже неё платье, а выше голова.',
+        'Положите квадрат светлой стороной вверх. Немного ниже середины сложите поперёк листа складку-молнию: согните верхнюю часть вниз и снова вверх так, чтобы ступенька между двумя сгибами была шириной в восьмую часть стороны листа. Не прижимая складку, сузьте её с обоих краёв. Для этого на каждом краю загните уголки складки под углом 45 градусов так, чтобы сгибы начинались почти от её внутреннего края. Передние уголки лягут на лицевую сторону и откроют золото, задние уйдут назад, а средний слой складки повернётся между ними. Прижмите все слои: контур в этом месте сузится и образует шею, ниже которой будет платье, а выше голова.',
         'Lay the square pale side up. A little below the middle fold a pleat across the sheet: bend the upper part down and up again, so that the step between the folds is an eighth of a side wide. Without pressing the pleat flat, narrow it at both edges: at each edge fold the corners of the pleat in at 45 degrees, with the folds starting almost at its inner edge. The front corners lie on the front and show the gold, the back corners go behind, and the middle layer of the pleat swivels between them. Press everything flat: the outline has pinched in, which is the neck, with the gown below it and the head above.',
       ),
       check: bi(
-        'У шеи контур сужается с обеих сторон, и у краёв видны золотые треугольники: нижние станут воротником, верхние концами прядей.',
+        'У шеи контур сужается с обеих сторон, и у краёв видны золотые треугольники. Нижние треугольники станут воротником, а верхние станут концами прядей.',
         'The outline pinches in on both sides at the neck, and golden triangles show at the edges: the lower ones become the collar and the upper ones the ends of the hair.',
       ),
     },
@@ -82,16 +82,16 @@ function princessSteps(s: Shape, tall: boolean): StepDef[] {
             'Сложите верхний край вниз полосой примерно в седьмую часть высоты фигуры. Золотая полоса станет короной.',
             'Fold the top edge down as a band about a seventh of the height of the figure. The golden band becomes the crown.',
           ),
-      check: bi('Наверху лежит золотая полоса во всю ширину.', 'A golden band the full width of the figure lies at the top.'),
+      check: bi('Наверху лежит золотая полоса во всю ширину фигуры.', 'A golden band the full width of the figure lies at the top.'),
     },
     {
       do: [collapse({ creases: crownCreases(top), fixed: P.now(0.05, 0.1) })],
       say: bi(
-        'Сложите сверху вниз через всю фигуру две узкие гармошки, по одной слева и справа от середины, и так же, как у шеи, сузьте каждую у верхнего края уголками под 45 градусов. Между гармошками и по краям корона поднимается тремя зубцами, а гармошки внизу ложатся складками платья.',
+        'Сложите сверху вниз через всю фигуру две узкие складки-молнии, по одной слева и справа от середины, и так же, как у шеи, сузьте каждую складку у верхнего края уголками под 45 градусов. Между складками и по краям корона поднимется тремя зубцами, а ниже, на платье, эти складки-молнии будут выглядеть как складки ткани.',
         'Fold two narrow pleats from top to bottom through the whole figure, one to the left and one to the right of the middle, and narrow each at the top edge with corners at 45 degrees, as at the neck. The crown rises in three points between and beside the pleats, and the pleats lie as folds of the gown at the bottom.',
       ),
       check: bi(
-        'Верх короны зубчатый: три острия разделены двумя вырезами, а по платью сверху вниз идут две складки.',
+        'Верх короны стал зубчатым, и три его острия разделены двумя вырезами, а по платью сверху вниз идут две складки.',
         'The top of the crown is jagged: three points are separated by two notches, and two folds run down the gown.',
       ),
     },
@@ -110,7 +110,7 @@ function princessSteps(s: Shape, tall: boolean): StepDef[] {
         'Fold the right side of the head in the same way. The princess in a pointed crown, with a pale face framed by golden hair and a long gown, is finished.',
       ),
       check: bi(
-        'Сверху корона с тремя зубцами, под ней светлое лицо между золотыми прядями, ниже шеи широкое светлое платье с золотым воротником.',
+        'Сверху стоит корона с тремя зубцами, под ней видно светлое лицо между золотыми прядями, а ниже шеи лежит широкое светлое платье с золотым воротником.',
         'The three-pointed crown is on top, the pale face between golden locks is below it, and under the neck is the wide pale gown with a golden collar.',
       ),
     },
@@ -121,7 +121,7 @@ export const princessIrlana: ModelDef = {
   id: 'origami.model.princess-irlana',
   title: bi('Принцесса Ирлана', 'Princess Irlana'),
   blurb: bi(
-    'Принцесса во весь рост: золотая корона с тремя зубцами, светлое лицо в рамке золотых волос и длинное платье с золотым воротником.',
+    'Принцесса во весь рост, у которой золотая корона с тремя зубцами, светлое лицо в рамке золотых волос и длинное платье с золотым воротником.',
     'A full-length princess: a golden crown with three points, a pale face framed by golden hair and a long gown with a golden collar.',
   ),
   origin: {
@@ -130,8 +130,8 @@ export const princessIrlana: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Схему придумали для курса и проверили складыванием на движке: каждый шаг ложится плоско, а итоговый силуэт сверен с картинкой. Принцессу узнают по короне с отдельными зубцами, поэтому зубцы здесь вырезаны в самом контуре. Шея и вырезы короны устроены одинаково: гармошку сужают по краю уголками под 45 градусов, и контур в этом месте уходит внутрь. Передние уголки у шеи открывают золото и становятся воротником и концами прядей, верхний край, сложенный вниз, даёт золотую корону, а боковые края головы, сложенные вперёд, ложатся вдоль лица золотыми волосами. Гармошки короны проходят через всю фигуру и на платье выглядят складками. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
-    'The diagram was designed for the course and checked by folding it on the engine: every step lies flat, and the final silhouette was compared with the picture. A princess is recognised by a crown with separate points, so the points are cut into the outline itself. The neck and the notches of the crown work the same way: a pleat is narrowed at its edge with corners at 45 degrees, and the outline goes inwards there. The front corners at the neck show the gold and become the collar and the ends of the hair, the top edge folded down gives the golden crown, and the sides of the head folded forwards lie along the face as golden hair. The crown pleats run through the whole figure and look like folds of the gown. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
+    'Принцессу узнают по короне с отдельными зубцами, поэтому зубцы здесь вырезаны в самом контуре. Шея и вырезы короны устроены одинаково: складку-молнию сужают по краю уголками под углом 45 градусов, и контур в этом месте уходит внутрь. Передние уголки у шеи открывают золото и становятся воротником и концами прядей, верхний край, сложенный вниз, даёт золотую корону, а боковые края головы, сложенные вперёд, ложатся вдоль лица золотыми волосами. Складки-молнии короны проходят через всю фигуру и на платье выглядят как складки ткани. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'A princess is recognised by a crown with separate points, so the points are cut into the outline itself. The neck and the notches of the crown work the same way: a pleat is narrowed at its edge with corners at 45 degrees, and the outline goes inwards there. The front corners at the neck show the gold and become the collar and the ends of the hair, the top edge folded down gives the golden crown, and the sides of the head folded forwards lie along the face as golden hair. The crown pleats run through the whole figure and look like folds of the gown. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   catalog: {
     hidden: true,

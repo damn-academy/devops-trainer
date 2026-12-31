@@ -6,11 +6,11 @@ export const cardCubeCovered12 = modularModel({
   slug: 'card-cube-covered-12',
   title: bi('Куб из визиток с облицовкой', 'Covered business-card cube'),
   blurb: bi(
-    'Куб из шести визиток, на каждую грань которого надета ещё одна визитка: клапаны спрятаны, грани гладкие.',
-    'A six-card cube with one more card slipped over each face: the flaps are hidden and the faces are smooth.',
+    'На каждую грань куба из шести визиток надевают ещё одну визитку, поэтому клапаны оказываются спрятаны, а грани становятся гладкими.',
+    'One more card is slipped over each face of a six-card cube, so the flaps are hidden and the faces are smooth.',
   ),
   note: bi(
-    'Облицовочная карточка складывается так же, как модуль, и её клапаны заходят под клапаны соседних граней. Шесть граней — шесть облицовок, всего двенадцать визиток.',
+    'Облицовочная карточка складывается так же, как модуль, и её клапаны заходят под клапаны соседних граней. На шесть граней нужно шесть облицовок, так что всего уходит двенадцать визиток.',
     'A cover card is folded like a unit, and its flaps go under the flaps of the neighbouring faces. Six faces take six covers, twelve cards in all.',
   ),
   polyhedron: cubeCompound('card-cube-covered-12', [[0, 0, 0]]),

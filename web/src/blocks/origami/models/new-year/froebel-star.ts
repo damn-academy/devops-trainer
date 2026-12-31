@@ -105,11 +105,11 @@ const pointStep = (k: number, stacks: PointRef[], back: boolean): StepDef => ({
   say:
     k === 0 && !back
       ? bi(
-          'Сложите первый зубец из полоски, которая выходит из узла вниз слева. Перегните её назад складкой «гора» под углом 45°, чтобы она ушла влево, затем согните её ещё раз под углом 45° вверх: внизу получится острый уголок. Положите полоску вдоль левого столбца узла и просуньте её конец под маленький квадрат внизу слева, а потом вытяните его вверх.',
+          'Сложите первый зубец из полоски, которая выходит из узла вниз слева. Согните её назад горой под углом 45°, чтобы она ушла влево, затем согните её ещё раз под углом 45° вверх: внизу получится острый уголок. Положите полоску вдоль левого столбца узла и просуньте её конец под маленький квадрат внизу слева, а потом вытяните его вверх.',
           'Fold the first point from the strip that leaves the knot downwards on the left. Fold it back with a mountain fold at 45° so that it points to the left, then fold it again at 45° upwards, so that a sharp corner forms at the bottom. Lay the strip along the left column of the knot, slide its end under the small square at the bottom left, and pull it out upwards.',
         )
       : back && k === 0
-        ? bi('Сложите зубец на нижней стороне узла. На этой стороне первая складка под углом 45° — «долина», вторая тоже «долина», а затем полоска ложится вдоль столбца узла и уходит под маленький квадрат.', 'Fold a point on the bottom side of the knot. On this face the first 45° fold is a valley fold, the second one is a valley fold too, and then the strip is laid along the column of the knot and goes under the small square.')
+        ? bi('Сложите зубец на нижней стороне узла. На этой стороне оба сгиба под углом 45° делаются долиной, а затем полоска ложится вдоль столбца узла и уходит под маленький квадрат.', 'Fold a point on the bottom side of the knot. On this face both 45° folds are valley folds, and then the strip is laid along the column of the knot and goes under the small square.')
         : bi(`Сложите так же зубец на ${SIDES[k].ru} стороне узла.`, `Fold a point on the ${SIDES[k].en} side of the knot in the same way.`),
   check: bi(`На ${SIDES[k].ru} стороне узла торчит острый треугольный зубец, а конец полоски выходит из-под квадрата.`, `A sharp triangular point sticks out on the ${SIDES[k].en} side of the knot, and the end of the strip comes out from under the square.`),
 });
@@ -120,7 +120,7 @@ export const froebelStar: ModelDef = {
   blurb: bi('Четыре полоски, сложенные пополам, сплетаются в квадратный узел, а из их концов складываются восемь плоских зубцов и восемь объёмных кульков рождественской звезды Фрёбеля.', 'Four strips folded in half are woven into a square knot, and their ends are folded into the eight flat points and the eight cone-shaped tips of the Christmas star named after Fröbel.'),
   origin: {
     kind: 'traditional',
-    note: bi('Звезда носит имя Фридриха Фрёбеля (1782–1852), основателя детского сада, который учил детей складывать бумагу. Сам Фрёбель звезду, скорее всего, не придумывал: Дэвид Листер считает её гораздо более старой, а описания её сборки известны по меньшей мере с XIX века, например в немецкой книге для детей 1891 года. Схема нарисована движком курса.', 'The star is named after Friedrich Fröbel (1782–1852), the founder of the kindergarten, who taught children to fold paper. Fröbel most likely did not invent it: David Lister considers it much older, and instructions for it are known at least from the nineteenth century, for example in a German children’s book of 1891. The diagram is drawn by the course engine.'),
+    note: bi('Звезда носит имя Фридриха Фрёбеля (1782–1852), основателя детского сада, который учил детей складывать бумагу. Сам Фрёбель звезду, скорее всего, не придумывал: Дэвид Листер считает её гораздо более старой, а описания её сборки известны по меньшей мере с XIX века, например в немецкой книге для детей 1891 года.', 'The star is named after Friedrich Fröbel (1782–1852), the founder of the kindergarten, who taught children to fold paper. Fröbel most likely did not invent it: David Lister considers it much older, and instructions for it are known at least from the nineteenth century, for example in a German children’s book of 1891.'),
     sources: ['wiki-froebel-star'],
   },
   catalog: {
@@ -177,12 +177,12 @@ export const froebelStar: ModelDef = {
     {
       do: square2[1],
       say: bi('Верхний слой полоски, которая выходит из узла влево снизу, перегните вправо по левому краю узла, поверх только что сложенной полоски.', 'Fold the top layer of the strip that leaves the knot to the left at the bottom over to the right along the left edge of the knot, on top of the strip you have just folded.'),
-      check: bi('Эта полоска лежит поверх нижнего ряда узла и уходит вправо.', 'This strip lies over the bottom row of the knot and runs to the right.'),
+      check: bi('Перегнутая полоска лежит поверх нижнего ряда узла и уходит вправо.', 'This strip lies over the bottom row of the knot and runs to the right.'),
     },
     {
       do: square2[2],
       say: bi('Верхний слой полоски, которая выходит из узла вниз справа, перегните вверх по нижнему краю узла.', 'Fold the top layer of the strip that leaves the knot downwards on the right up along the bottom edge of the knot.'),
-      check: bi('Полоска лежит поверх правого столбца узла и уходит вверх.', 'The strip lies over the right column of the knot and runs upwards.'),
+      check: bi('Перегнутая полоска лежит поверх правого столбца узла и уходит вверх.', 'The strip lies over the right column of the knot and runs upwards.'),
     },
     {
       do: square2[3],

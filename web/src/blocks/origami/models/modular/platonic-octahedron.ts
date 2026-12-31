@@ -6,8 +6,8 @@ export const platonicOctahedron = modularModel({
   slug: 'platonic-octahedron',
   title: bi('Октаэдр из граней', 'Octahedron of faces'),
   blurb: bi(
-    'Восемь треугольников и двенадцать скрепок: двойник куба, у которого вершин столько, сколько у куба граней.',
-    'Eight triangles and twelve clips: the cube\'s dual, with as many vertices as the cube has faces.',
+    'Восемь треугольников собирают на двенадцати скрепках в октаэдр, двойственный кубу: вершин у него столько же, сколько у куба граней.',
+    'Eight triangles are joined with twelve clips into the octahedron, the dual of the cube, with as many vertices as the cube has faces.',
   ),
   note: bi(
     'В каждой вершине октаэдра сходятся четыре грани, чётное число, поэтому его грани можно раскрасить в два цвета, как шахматную доску.',

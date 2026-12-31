@@ -6,8 +6,8 @@ export const archimedeanTruncatedIcosahedron = modularModel({
   slug: 'archimedean-truncated-icosahedron',
   title: bi('Усечённый икосаэдр, «мяч»', 'Truncated icosahedron, the "football"'),
   blurb: bi(
-    'Двенадцать пятиугольников и двадцать шестиугольников на девяноста скрепках: рисунок футбольного мяча.',
-    'Twelve pentagons and twenty hexagons on ninety clips: the pattern of a football.',
+    'Двенадцать пятиугольников и двадцать шестиугольников собирают на девяноста скрепках, и они складываются в рисунок футбольного мяча.',
+    'Twelve pentagons and twenty hexagons are joined with ninety clips into the pattern of a football.',
   ),
   note: bi(
     'Каждый пятиугольник окружён шестиугольниками. Из формулы Эйлера следует, что в таком мяче пятиугольников всегда ровно двенадцать, сколько бы ни было шестиугольников.',

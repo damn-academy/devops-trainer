@@ -27,18 +27,18 @@ const body = [
   {
     do: [foldUnfold({ line: diag, moving: c('br'), layers: 'all', as: 'valley' as const })],
     say: bi(
-      'Положите квадрат золотистой стороной вверх. Сложите его пополам по диагонали от левого нижнего угла к правому верхнему и разверните: эта складка станет спиной дракона.',
-      'Lay the square gold side up. Fold it in half along the diagonal from the bottom left corner to the top right corner and unfold: this crease becomes the dragon\'s back.',
+      'Положите квадрат золотистой стороной вверх. Сложите его пополам по диагонали от левого нижнего угла к правому верхнему и разверните. Диагональный сгиб потом станет спиной дракона.',
+      'Lay the square gold side up. Fold it in half along the diagonal from the bottom left corner to the top right corner and unfold. This crease will become the dragon\'s back.',
     ),
     check: bi(
-      'Через весь лист наискосок идёт одна складка, лист снова лежит плоско.',
+      'Через весь лист наискосок идёт линия сгиба, и лист снова лежит плоско.',
       'One crease runs across the sheet from corner to corner, and the sheet lies flat again.',
     ),
   },
   {
     do: [valley({ line: O3(L.edge('bottom'), diag), moving: c('br') })],
     say: bi(
-      'Сложите нижний край к диагонали так, чтобы он лёг на складку по всей длине. Правый нижний угол уйдёт наверх.',
+      'Сложите нижний край к диагонали так, чтобы он лёг на линию сгиба по всей длине. Правый нижний угол уйдёт наверх.',
       'Fold the bottom edge up to the diagonal so that it lies along the crease for its whole length. The bottom right corner moves up.',
     ),
     check: bi(
@@ -49,8 +49,8 @@ const body = [
   {
     do: [valley({ line: O3(L.edge('left'), diag), moving: c('tl') })],
     say: bi(
-      'Так же сложите левый край к диагонали. Получился воздушный змей, острый конец которого смотрит в левый нижний угол.',
-      'Fold the left edge to the diagonal in the same way. You now have a kite whose sharp end points to the bottom left corner.',
+      'Так же сложите левый край к диагонали. Получилась базовая форма «воздушный змей», острый конец которой смотрит в левый нижний угол.',
+      'Fold the left edge to the diagonal in the same way. You now have a kite base whose sharp end points to the bottom left corner.',
     ),
     check: bi(
       'Оба края встретились на диагонали без зазора и без нахлёста.',
@@ -93,7 +93,7 @@ const body = [
   {
     do: [mountain({ line: diag, moving: G(0.6, 0.5), layers: 'all' as const })],
     say: bi(
-      'Сложите ромб пополам вдоль диагонали складкой горой, то есть отогните одну половину назад под другую. Клапаны окажутся внутри.',
+      'Сложите ромб пополам вдоль диагонали сгибом горой, то есть от себя: отогните одну половину назад, за другую. Клапаны окажутся внутри.',
       'Fold the diamond in half along the diagonal with a mountain fold, that is, fold one half back behind the other. The flaps end up inside.',
     ),
     check: bi(
@@ -104,11 +104,11 @@ const body = [
   {
     do: [rotate({ deg: -135 })],
     say: bi(
-      'Поверните фигуру так, чтобы прямой сгиб лёг сверху горизонтально, а острый конец, который был в левом нижнем углу листа, смотрел влево. Сгиб станет спиной, тупой угол внизу — ногами, правый конец — хвостом.',
+      'Поверните фигуру так, чтобы прямой сгиб лёг сверху горизонтально, а острый конец, который был в левом нижнем углу листа, смотрел влево. Сгиб станет спиной, тупой угол внизу станет ногами, а правый конец превратится в хвост.',
       'Turn the shape so that the straight fold lies horizontally at the top and the sharp end that was in the bottom left corner of the sheet points left. The fold becomes the back, the blunt corner underneath becomes the legs, and the right end becomes the tail.',
     ),
     check: bi(
-      'Сгиб лежит сверху, оба острых конца смотрят в стороны, а тупой угол — вниз.',
+      'Сгиб лежит сверху, оба острых конца смотрят в стороны, а тупой угол смотрит вниз.',
       'The fold lies at the top, both sharp ends point sideways, and the blunt corner points down.',
     ),
   },
@@ -117,8 +117,8 @@ const body = [
 const neckStep = {
   do: [outsideReverse({ line: neckLine, moving: c('bl') })],
   say: bi(
-    'Поднимите шею наружным обратным сгибом. Наметьте линию от точки на спине чуть левее середины наискосок вниз и вправо, раскройте левый конец и выверните его наверх так, чтобы слои обхватили туловище снаружи.',
-    'Raise the neck with an outside reverse fold. Mark a line from a point on the back just left of the middle running down and to the right, open the left end and turn it up so that its layers wrap around the outside of the body.',
+    'Поднимите шею наружной обратной складкой. Линия складки идёт от точки на спине чуть левее середины наискосок вниз и вправо. Раскройте левый конец и выверните его наверх по этой линии так, чтобы его слои обхватили туловище снаружи.',
+    'Raise the neck with an outside reverse fold. The fold line runs from a point on the back just left of the middle down and to the right. Open the left end and turn it up along this line so that its layers wrap around the outside of the body.',
   ),
   check: bi(
     'Шея поднимается почти вертикально над передним краем туловища.',
@@ -129,7 +129,7 @@ const neckStep = {
 const headStep = {
   do: [insideReverse({ line: headLine, moving: c('bl') })],
   say: bi(
-    'Сделайте голову внутренним обратным сгибом. На десятой части длины шеи от кончика вдавите кончик внутрь между слоями так, чтобы он вышел вперёд и смотрел влево.',
+    'Сделайте голову внутренней обратной складкой. На десятой части длины шеи от кончика вдавите кончик внутрь между слоями так, чтобы он вышел вперёд и смотрел влево.',
     'Make the head with an inside reverse fold. A tenth of the neck\'s length from the tip, push the tip in between the layers so that it comes out forwards and points left.',
   ),
   check: bi(
@@ -141,7 +141,7 @@ const headStep = {
 const jawStep = {
   do: [outsideReverse({ line: jawLine, moving: c('bl') })],
   say: bi(
-    'Сделайте пасть маленьким наружным обратным сгибом. На самом кончике морды раскройте слои и выверните острый кончик вниз так, чтобы он обхватил морду снаружи и стал крючком нижней челюсти.',
+    'Сделайте пасть маленькой наружной обратной складкой. На самом кончике морды раскройте слои и выверните острый кончик вниз так, чтобы он обхватил морду снаружи и стал крючком нижней челюсти.',
     'Make the mouth with a small outside reverse fold. At the very tip of the snout, open the layers and turn the sharp tip down so that it wraps around the outside of the snout and becomes the hooked lower jaw.',
   ),
   check: bi(
@@ -153,7 +153,7 @@ const jawStep = {
 const tailStep = {
   do: [outsideReverse({ line: tailLine, moving: c('tr') })],
   say: bi(
-    'Поднимите хвост наружным обратным сгибом. На пятой части длины фигуры от правого кончика раскройте слои и выверните хвост вверх и немного назад.',
+    'Поднимите хвост наружной обратной складкой. На пятой части длины фигуры от правого кончика раскройте слои и выверните хвост вверх и немного назад.',
     'Raise the tail with an outside reverse fold. A fifth of the figure\'s length from the right tip, open the layers and turn the tail up and slightly back.',
   ),
   check: bi(
@@ -165,8 +165,8 @@ const tailStep = {
 const wingStep = {
   do: [valley({ line: L.now([0.42, 0.475], [0.86, 0.43]), moving: P.now(0.62, 0.29), layers: { top: 1 } })],
   say: bi(
-    'Поднимите крыло. Сложите только верхний слой туловища вверх по линии, которая идёт чуть ниже спины от основания шеи к основанию хвоста и немного расходится со спиной к хвосту. Нижний угол этого слоя выйдет над спиной.',
-    'Raise the wing. Fold only the top layer of the body upwards along a line that runs just below the back from the base of the neck to the base of the tail and moves slightly away from the back towards the tail. The bottom corner of this layer comes up above the back.',
+    'Чтобы сделать крыло, согните вверх только верхний слой туловища по линии, которая идёт чуть ниже спины от основания шеи к основанию хвоста и немного расходится со спиной к хвосту. Нижний угол этого слоя выйдет над спиной.',
+    'To make the wing, fold only the top layer of the body upwards along a line that runs just below the back from the base of the neck to the base of the tail and moves slightly away from the back towards the tail. The bottom corner of this layer comes up above the back.',
   ),
   check: bi(
     'Над спиной между шеей и хвостом поднимается треугольное сложенное крыло, а нижний край туловища на этой стороне стал прямым.',
@@ -196,8 +196,8 @@ export const cinderDragon: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Туловище — узкий ромб, сложенный пополам вдоль диагонали. Шею поднимает наружный обратный сгиб, голову поворачивает вперёд внутренний, а третий, совсем маленький наружный сгиб на кончике морды загибает нижнюю челюсть крючком. Хвост поднят наружным обратным сгибом, поэтому силуэт выходит хищным, а не птичьим. Последним сгибом верхний слой туловища поднимается над спиной и становится сложенным крылом; в первой сборке на движке этот шаг пришлось убрать из-за столкновения слоёв, а после исправлений движка он складывается без ошибок. Во второй версии шея и голова сначала размечаются складками через все слои. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
-    'The body is a narrow diamond folded in half along the diagonal. An outside reverse fold raises the neck, an inside one turns the head forwards, and a third, very small outside fold at the tip of the snout hooks the lower jaw down. An outside reverse fold raises the tail, so the silhouette looks fierce rather than bird-like. The last fold raises the top layer of the body above the back as a folded wing; the first build on the engine had to drop this step because of a layer collision, and after the engine fixes it folds without errors. In the second version the neck and head are first marked with creases through all the layers. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
+    'Туловище дракона складывается из узкого ромба, согнутого пополам вдоль диагонали. Шею поднимает наружная обратная складка, голову поворачивает вперёд внутренняя обратная складка, а третья, совсем маленькая наружная складка на кончике морды загибает нижнюю челюсть крючком. Хвост тоже поднят наружной обратной складкой, поэтому силуэт выходит хищным, а не птичьим. Последним сгибом верхний слой туловища поднимается над спиной и становится сложенным крылом. Во второй версии для шеи и головы сначала намечают сгибы через все слои. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'The body is a narrow diamond folded in half along the diagonal. An outside reverse fold raises the neck, an inside reverse fold turns the head forwards, and a third, very small outside reverse fold at the tip of the snout hooks the lower jaw down. An outside reverse fold also raises the tail, so the silhouette looks fierce rather than bird-like. The last fold raises the top layer of the body above the back as a folded wing. In the second version the neck and head are first precreased through all the layers. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   catalog: {
     hidden: true,
@@ -215,13 +215,13 @@ export const cinderDragon: ModelDef = {
   alternatives: [
     {
       id: 'origami.model.cinder-dragon.v2',
-      title: bi('Уголёк: дракон по намеченным складкам', 'Cinder: dragon from marked creases'),
+      title: bi('Уголёк: дракон по намеченным сгибам', 'Cinder: dragon from marked creases'),
       blurb: bi(
-        'Тот же дракончик с крылом, но шея и голова сначала размечаются складками через все слои, поэтому обратные сгибы ложатся точнее.',
+        'Тот же дракончик с крылом, но для шеи и головы сначала намечают сгибы через все слои, поэтому обратные складки ложатся точнее.',
         'The same little dragon with a wing, but the neck and head are first marked with creases through all the layers, so the reverse folds land more precisely.',
       ),
       note: bi(
-        'Версия посложнее: обратные сгибы шеи и головы сначала намечаются складками через все слои и только потом складываются.',
+        'Это версия посложнее: обратные складки шеи и головы сначала намечают сгибами через все слои и только потом складывают.',
         'A harder version: the reverse folds of the neck and head are first marked with creases through all the layers and only then folded.',
       ),
       difficulty: 2,
@@ -230,15 +230,15 @@ export const cinderDragon: ModelDef = {
         ...body,
         tailStep,
         crease(neckLine, c('bl'),
-          'Наметьте шею. Сложите левый конец вверх по линии от точки на спине чуть левее середины наискосок вниз и вправо, продавите сгиб через все слои и разверните.',
+          'Наметьте сгиб для шеи. Согните левый конец вверх по линии, которая идёт от точки на спине чуть левее середины наискосок вниз и вправо, прогладьте сгиб через все слои и разверните.',
           'Mark the neck. Fold the left end up along a line from a point on the back just left of the middle running down and to the right, crease through all the layers and unfold.',
-          'На туловище видна косая складка, и фигура снова лежит, как до этого шага.',
+          'На туловище видна косая линия сгиба, а фигура снова лежит так же, как до этого шага.',
           'A slanted crease shows on the body, and the shape lies as it did before this step.'),
         neckStep,
         crease(headLine, c('bl'),
-          'Наметьте голову. На десятой части длины шеи от кончика сложите кончик вперёд через все слои, продавите и разверните.',
+          'Наметьте сгиб для головы. На десятой части длины шеи от кончика согните кончик вперёд через все слои, прогладьте сгиб и разверните.',
           'Mark the head. A tenth of the neck\'s length from the tip, fold the tip forwards through all the layers, crease and unfold.',
-          'Возле кончика шеи появилась короткая складка поперёк.',
+          'Возле кончика шеи появилась короткая поперечная линия сгиба.',
           'A short crease runs across the neck near its tip.'),
         headStep,
         jawStep,

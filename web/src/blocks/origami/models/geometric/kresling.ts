@@ -59,8 +59,8 @@ const SILHOUETTE: [number, number][] = [[0.647527, 0.346084], [0.660242, 0.34433
 export const kresling: ModelDef = cpModel({
   slug: 'kresling',
   title: bi("Башня Креслинг", "Kresling tower"),
-  blurb: bi("Полоса из косых треугольников, которая складывается плоско и раскрывается в башню, поворачиваясь вокруг оси.", "A strip of slanted triangles that folds flat and opens into a tower, turning about its axis as it rises."),
-  origin: { kind: 'mathematical', note: bi("Узор описала Бирута Креслинг: если закрутить тонкий бумажный цилиндр, он сминается по косым треугольникам, и эти складки можно заранее нанести на плоский лист.", "Biruta Kresling described the pattern: a thin paper cylinder that is twisted buckles into slanted triangles, and these creases can be laid out on a flat sheet beforehand."), sources: ["kresling-2020"] },
+  blurb: bi("Полосу, размеченную косыми треугольниками, складывают плоско, а потом она раскрывается в башню, поворачиваясь вокруг оси.", "A strip of slanted triangles that folds flat and opens into a tower, turning about its axis as it rises."),
+  origin: { kind: 'mathematical', note: bi("Узор описала Бирута Креслинг: если закрутить тонкий бумажный цилиндр, он сминается по косым треугольникам, и эти линии сгиба можно заранее наметить на плоском листе.", "Biruta Kresling described the pattern: a thin paper cylinder that is twisted buckles into slanted triangles, and these creases can be laid out on a flat sheet beforehand."), sources: ["kresling-2020"] },
   catalog: { category: 'geometric', tags: ["kresling", "engineering", "tower"], occasions: ["table"], sheets: 1, bases: [], techniques: ["origami.pleat", "origami.collapse"] },
   paper: { shape: 'rect', ratio: 0.5, sizeCm: [20, 30], front: PAPER.crimson, back: PAPER.white, kinds: ['kami'] } as ModelDef['paper'],
   difficulty: 4,
@@ -69,7 +69,7 @@ export const kresling: ModelDef = cpModel({
   precrease: kreslingPrecrease,
   segs: SEGS,
   collapse: {
-    say: bi("Сожмите полосу ярус за ярусом, поворачивая верхнюю часть относительно нижней: горизонтальные горы и короткие косые горы выйдут наружу, длинные долины уйдут внутрь, и каждый ярус ляжет плоско.", "Squeeze the strip storey by storey, turning the upper part against the lower: the horizontal and short slanted mountains stand out, the long valleys sink in, and each storey lies flat."),
+    say: bi("Сожмите полосу ярус за ярусом, поворачивая верхнюю часть относительно нижней: горизонтальные сгибы и короткие косые сгибы горой выйдут наружу, длинные сгибы долиной уйдут внутрь, и каждый ярус ляжет плоско.", "Squeeze the strip storey by storey, turning the upper part against the lower: the horizontal and short slanted mountains stand out, the long valleys sink in, and each storey lies flat."),
     check: bi("Полоса сложилась в плоскую стопку косых треугольников. Если свести её короткие края в кольцо и потянуть вверх, она раскроется башней, поворачиваясь вокруг оси.", "The strip has folded into a flat stack of slanted triangles. Bring its short edges together into a ring and pull up, and it opens into a tower, turning about its axis."),
   },
   final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.4 }], view: { yaw: 20, pitch: 30 } },

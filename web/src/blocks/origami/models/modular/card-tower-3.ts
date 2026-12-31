@@ -6,8 +6,8 @@ export const cardTower3 = modularModel({
   slug: 'card-tower-3',
   title: bi('Башня из трёх кубов', 'Tower of three cubes'),
   blurb: bi(
-    'Три куба из визиток друг на друге, восемь планок и четырнадцать облицовок.',
-    'Three business-card cubes stacked, eight strips and fourteen covers.',
+    'Три куба из визиток ставят друг на друга, скрепляют восемью планками и снаружи закрывают четырнадцатью облицовками.',
+    'Three business-card cubes are stacked, joined by eight strips and covered with fourteen cover cards.',
   ),
   note: bi(
     'Каждый шов между кубами держат четыре планки на четырёх боковых плоскостях. Башня показывает, как растёт число деталей: кубов три, а визиток уже сорок.',

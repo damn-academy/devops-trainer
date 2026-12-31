@@ -18,29 +18,29 @@ const b = (t: number) => P.on(B, t);
 const turn = {
   do: [rotate({ deg: 45 })],
   say: bi(
-    'Положите квадрат красной стороной вверх и поверните его углом к себе, чтобы получился ромб: один угол смотрит вверх, другой вниз.',
-    'Lay the square red side up and turn it so that a corner points towards you: the sheet becomes a diamond with one corner up and one down.',
+    'Положите квадрат красной стороной вверх и поверните его углом к себе, чтобы получился ромб, у которого один угол смотрит вверх, а другой вниз.',
+    'Lay the square red side up and turn it so that a corner points towards you, making a diamond with one corner up and one down.',
   ),
 };
 const pompom = {
   do: [valley({ line: O2(c('tr'), a(7 / 8)), moving: c('tr') })],
   say: bi(
-    'Отогните верхний угол вниз совсем немного, на восьмую часть вертикальной диагонали. Маленький белый треугольник станет помпоном колпака.',
+    'Отогните верхний угол вниз ненамного, на восьмую часть вертикальной диагонали. Маленький белый треугольник, который при этом получится, станет помпоном колпака.',
     'Fold the top corner down only a little, by one eighth of the vertical diagonal. The small white triangle becomes the pompom of the hat.',
   ),
   check: bi(
-    'Наверху ромба лежит маленький белый треугольник остриём вниз, остальной ромб красный.',
+    'Наверху ромба лежит маленький белый треугольник остриём вниз, а весь остальной ромб остаётся красным.',
     'A small white triangle lies at the top of the diamond, point down, and the rest of the diamond is red.',
   ),
 };
 const beardFlap = {
   do: [valley({ line: O2(c('bl'), a(2 / 3)), moving: c('bl') })],
   say: bi(
-    'Поднимите нижний угол вверх по вертикальной диагонали и положите его на две трети её длины, считая снизу. Белый треугольник станет лицом и бородой.',
+    'Согните нижний угол вверх вдоль вертикальной диагонали так, чтобы он лёг на две трети её длины, считая снизу. Белый треугольник, который при этом получится, станет лицом и бородой.',
     'Fold the bottom corner up along the vertical diagonal and lay it two thirds of the way up, counting from the bottom. The white triangle becomes the face and the beard.',
   ),
   check: bi(
-    'Белый треугольник остриём вверх лежит на красном, его острие выше середины ромба.',
+    'Белый треугольник лежит на красной бумаге остриём вверх, и его острие находится выше середины ромба.',
     'A white triangle lies on the red paper with its point up, and the point is above the middle of the diamond.',
   ),
 };
@@ -62,18 +62,18 @@ const beardLeft = {
     'Fold the left corner down and to the right along a line from a point on the horizontal diagonal just left of the middle to a point on the upper left edge a little short of its middle. The corner lies slanting across the lower part and becomes the left half of the beard.',
   ),
   check: bi(
-    'Под опушкой лежит широкий белый клин, его кончик заходит за середину вправо.',
+    'Под опушкой лежит широкий белый клин, а его кончик заходит вправо за середину ромба.',
     'A wide white wedge lies below the trim, and its tip reaches past the middle to the right.',
   ),
 };
 const beardRight = {
   do: [valley({ line: O1(b(0.32), on(c('br'), c('tr'), 0.45)), moving: c('br'), layers: 'all' })],
   say: bi(
-    'Так же сложите правый угол вниз и влево. Он ляжет поверх левого, и две половины бороды закроют весь низ без просвета.',
+    'Так же сложите правый угол вниз и влево. Правый угол ляжет поверх левого, и две половины бороды закроют весь низ без просвета.',
     'Fold the right corner down and to the left in the same way. It lies over the left one, and the two halves of the beard cover the whole lower part with no gap.',
   ),
   check: bi(
-    'Под красным колпаком теперь одна сплошная белая борода, её края скошены к низу.',
+    'Под красным колпаком теперь лежит сплошная белая борода, края которой сходятся книзу.',
     'Below the red hat there is now one solid white beard, and its sides slope inwards towards the bottom.',
   ),
 };
@@ -83,12 +83,12 @@ const chinLeft = {
     'Отогните назад левый нижний угол бороды по линии от её левого края к середине нижнего края.',
     'Fold the lower left corner of the beard behind along a line from its left side to the middle of the bottom edge.',
   ),
-  check: bi('Борода слева скошена к середине низа.', 'The beard slopes on the left towards the middle of the bottom.'),
+  check: bi('Левый край бороды теперь скошен к середине нижнего края.', 'The left side of the beard now slopes towards the middle of the bottom edge.'),
 };
 const chinRight = {
   do: [mountain({ line: L.now([0.84, 0.7], [0.5, 0.44]), moving: P.now(0.74, 0.52), layers: 'all' })],
   say: bi(
-    'Так же отогните назад правый нижний угол. Борода сужается книзу клином, как у Санты.',
+    'Так же отогните назад правый нижний угол. Теперь борода сужается книзу клином, как у Санты.',
     'Fold the lower right corner behind in the same way. The beard narrows to a point at the bottom, like Santa\'s.',
   ),
   check: bi(
@@ -104,27 +104,27 @@ const v2Steps = [
   {
     do: [foldUnfold({ line: A, moving: c('tl'), layers: 'all', as: 'valley' })],
     say: bi(
-      'Сложите ромб пополам, совместив левый и правый углы, и разверните. Вертикальная складка поможет держать бороду симметричной.',
-      'Fold the diamond in half, left corner onto right corner, and unfold. The vertical crease keeps the beard symmetrical.',
+      'Сложите ромб пополам, совместив левый и правый углы, и разверните. Вертикальный сгиб поможет потом сложить бороду симметрично.',
+      'Fold the diamond in half, left corner onto right corner, and unfold. The vertical crease will help you fold the beard symmetrically.',
     ),
-    check: bi('По вертикальной диагонали идёт одна ровная складка.', 'One straight crease runs along the vertical diagonal.'),
+    check: bi('По вертикальной диагонали идёт ровная линия сгиба.', 'One straight crease runs along the vertical diagonal.'),
   },
   {
     do: [foldUnfold({ line: B, moving: c('bl'), layers: 'all', as: 'valley' })],
     say: bi(
-      'Сложите ромб пополам, совместив нижний и верхний углы, и разверните. По горизонтальной складке потом пройдёт нижний край опушки.',
+      'Сложите ромб пополам, совместив нижний и верхний углы, и разверните. По горизонтальному сгибу потом пройдёт нижний край опушки.',
       'Fold the diamond in half, bottom corner onto top corner, and unfold. The lower edge of the fur trim will later lie on this horizontal crease.',
     ),
-    check: bi('Две складки пересекаются в центре ромба под прямым углом.', 'Two creases cross at right angles in the centre of the diamond.'),
+    check: bi('Две линии сгиба пересекаются в центре ромба под прямым углом.', 'Two creases cross at right angles in the centre of the diamond.'),
   },
   {
     do: [valley({ line: O1(on(c('tr'), c('tl'), 0.3), on(c('tr'), c('br'), 0.15)), moving: c('tr') })],
     say: bi(
-      'Отогните верхний угол влево и немного вниз по косой линии: от точки на левом верхнем крае, отстоящей от угла на треть стороны, к точке на правом верхнем крае, отстоящей от угла на седьмую часть стороны. Кончик колпака свесится набок, а белый треугольник станет помпоном.',
-      'Fold the top corner to the left and slightly down along a slanted line: from a point on the upper left edge a third of a side from the corner to a point on the upper right edge a seventh of a side from the corner. The tip of the hat flops to one side, and the white triangle becomes the pompom.',
+      'Отогните верхний угол влево и немного вниз по косой линии, которая идёт от точки на левом верхнем крае, отстоящей от угла на треть стороны, к точке на правом верхнем крае, отстоящей от угла на седьмую часть стороны. Кончик колпака свесится набок, а белый треугольник станет помпоном.',
+      'Fold the top corner to the left and slightly down along a slanted line that runs from a point on the upper left edge a third of a side from the corner to a point on the upper right edge a seventh of a side from the corner. The tip of the hat flops to one side, and the white triangle becomes the pompom.',
     ),
     check: bi(
-      'Наверху лежит белый треугольник, вытянутый влево, его кончик смотрит вниз и вправо.',
+      'Наверху лежит белый треугольник, вытянутый влево, и его кончик смотрит вниз и вправо.',
       'A white triangle stretched to the left lies at the top, and its tip points down and to the right.',
     ),
   },
@@ -140,8 +140,8 @@ export const santa: ModelDef = {
   id: 'origami.model.santa',
   title: bi('Санта: голова', 'Santa: head'),
   blurb: bi(
-    'Голова Санты в красном колпаке с белым помпоном и с белой бородой клином: восемь сгибов, и подарок к ёлке готов.',
-    'Santa’s head in a red hat with a white pompom and a pointed white beard: eight folds, and a gift for the tree is ready.',
+    'За восемь шагов из квадрата получается голова Санты в красном колпаке с белым помпоном и с белой бородой клином, которую можно подарить или повесить на ёлку.',
+    'In eight steps, a square becomes Santa’s head in a red hat with a white pompom and a pointed white beard, ready to give as a gift or hang on the tree.',
   ),
   origin: {
     kind: 'course',
@@ -149,8 +149,8 @@ export const santa: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Схему придумали для курса и проверили складыванием на движке: каждый шаг ложится плоско, а итоговый силуэт сверен с картинкой. Схема держится на смене цвета: красная сторона лежит сверху, а белая появляется там, где углы отогнуты. Нижний угол поднимается и вместе со сгибом по диагонали даёт белую полосу с ровным краем, верхний угол даёт помпон, боковые углы ложатся наискосок друг на друга и закрывают низ белой бородой, а два скоса сзади сужают бороду клином. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
-    'The diagram was designed for the course and checked by folding it on the engine: every step lies flat, and the final silhouette was compared with the picture. It relies on colour change: the red side faces up, and the white side shows wherever a corner is folded over. The bottom corner, folded up and then rolled along the diagonal, gives a white band with a straight edge; the top corner gives the pompom; the side corners cross over each other and cover the lower part with a white beard, and two bevels behind narrow the beard to a point. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
+    'Схема построена на смене цвета: красная сторона лежит сверху, а белая появляется там, где углы отогнуты. Нижний угол поднимается и вместе со сгибом по диагонали даёт белую полосу с ровным краем, верхний угол даёт помпон, боковые углы ложатся наискосок друг на друга и закрывают низ белой бородой, а два скоса сзади сужают бороду клином. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'The design relies on colour change: the red side faces up, and the white side shows wherever a corner is folded over. The bottom corner, folded up and then rolled along the diagonal, gives a white band with a straight edge; the top corner gives the pompom; the side corners cross over each other and cover the lower part with a white beard, and two bevels behind narrow the beard to a point. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   catalog: {
     hidden: true,
@@ -176,8 +176,8 @@ export const santa: ModelDef = {
       difficulty: 2,
       minutes: 7,
       note: bi(
-        'Та же голова, но колпак с кончиком, свесившимся набок, а разметка начинается с двух опорных складок по диагоналям.',
-        'The same head, but the tip of the hat droops to one side, and the layout starts with two reference creases along the diagonals.',
+        'Та же голова, но кончик колпака свешивается набок, а складывание начинается с того, что по обеим диагоналям намечают два сгиба.',
+        'The same head, but the tip of the hat droops to one side, and you start by precreasing both diagonals.',
       ),
       steps: v2Steps,
       final: { view: { yaw: 0, pitch: 15 } },
@@ -198,8 +198,8 @@ export const santaGallery = {
     'Santa is recognised by the pointed red hat with a white pompom and the white beard narrowing to a point.',
   ),
   rightsCheck: bi(
-    'Санта — фольклорный персонаж; силуэт собран из общих примет образа и не повторяет ни одного рекламного или мультипликационного варианта.',
-    'Santa is a folklore figure; the silhouette is built from the shared traits of the figure and copies no advertising or cartoon version.',
+    'Санта принадлежит фольклору, поэтому силуэт собран из общих примет этого образа и не повторяет ни одного рекламного или мультипликационного варианта.',
+    'Santa is a folklore figure, so the silhouette is built from the shared traits of the figure and copies no advertising or cartoon version.',
   ),
   models: ['origami.model.santa', 'origami.model.santa.v2'],
 };
