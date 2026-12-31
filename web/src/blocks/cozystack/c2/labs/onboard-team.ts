@@ -112,7 +112,7 @@ const tomasRefused = (c: CozyFacts) => {
   if (at < 0) return false;
   return c.typed.some((x) => x.at > at && x.line.includes(ANALYTICS_NS) && (
     (x.who === 'kc:tomas' && /forbidden|cannot|Account is disabled|Unauthorized/i.test(x.out))
-    || (kubectlCalls(x.line).some((k) => k.args.some((a) => /^--as=(\S*#)?tomas$/.test(a)) || k.args.some((a, i) => a === '--as' && /^(\S*#)?tomas$/.test(k.args[i + 1] ?? ''))) && !x.line.includes(`--as-group=${ANALYTICS_NS}`) && !x.line.includes(`--as-group ${ANALYTICS_NS}`) && /forbidden|cannot/i.test(x.out))));
+    || (kubectlCalls(x.line).some((k) => (k.flags.get('as') ?? []).some((v) => /^(\S*#)?tomas$/.test(v)) && !(k.flags.get('as-group') ?? []).some((g) => g.startsWith(ANALYTICS_NS))) && /forbidden|cannot/i.test(x.out))));
 };
 
 /** When the learner last changed tomas's groups (the stage clock of that command), or -1. */
