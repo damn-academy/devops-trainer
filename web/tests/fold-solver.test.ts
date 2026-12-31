@@ -269,6 +269,27 @@ describe('shaping', () => {
     expect(zmax).toBeGreaterThan(0.2);
   });
 
+  it('stands a shaped model on three paper points or with a segment upright (stand on, stand up; R-B3D-1)', () => {
+    const { states } = fold([foldUnfold({ line: L.diag('a'), moving: P.corner('br'), layers: 'all', name: 'd' })]);
+    const corner = (pose: ReturnType<typeof shapePose>, x: number, y: number) => {
+      const i = pose.paper.findIndex((p) => Math.abs(p[0] - x) < 1e-9 && Math.abs(p[1] - y) < 1e-9);
+      return [pose.positions[3 * i], pose.positions[3 * i + 1], pose.positions[3 * i + 2]];
+    };
+    const zs = (pose: ReturnType<typeof shapePose>) => Array.from({ length: pose.paper.length }, (_, i) => pose.positions[3 * i + 2]);
+    // A tent: the two halves stand at 90° on their tips tl and br and on the hinge end bl.
+    const tent = shapePose(states[1], [{ kind: 'fold', crease: 'd', angle: 90 }, { kind: 'stand', on: [P.corner('tl'), P.corner('br'), P.corner('bl')] }]);
+    for (const [x, y] of [[0, 1], [1, 0], [0, 0]]) expect(Math.abs(corner(tent, x, y)[2])).toBeLessThan(1e-6);
+    expect(Math.min(...zs(tent))).toBeGreaterThan(-1e-6);
+    expect(corner(tent, 1, 1)[2]).toBeGreaterThan(0.3);
+    // The hinge upright: bl at the bottom on the ground, tr straight above it.
+    const up = shapePose(states[1], [{ kind: 'fold', crease: 'd', angle: 90 }, { kind: 'stand', up: { from: P.corner('bl'), to: P.corner('tr') } }]);
+    const [b, t] = [corner(up, 0, 0), corner(up, 1, 1)];
+    expect(Math.hypot(t[0] - b[0], t[1] - b[1])).toBeLessThan(1e-6);
+    expect(t[2] - b[2]).toBeCloseTo(Math.SQRT2, 3);
+    expect(Math.min(...zs(up))).toBeCloseTo(0, 9);
+    expect(() => shapePose(states[1], [{ kind: 'stand', on: [P.corner('tl'), P.corner('tl'), P.corner('bl')] }])).toThrow(/do not fix a direction/);
+  });
+
   it('opens a flat fold with inflate', () => {
     const { states } = fold([valley({ line: L.diag('a'), moving: P.corner('br') })]);
     const pose = shapePose(states[1], [{ kind: 'inflate' }]);

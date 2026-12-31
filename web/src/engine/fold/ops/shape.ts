@@ -19,7 +19,9 @@
 //                         the solver finds the rest (rigid-origami style)
 //   bend(line, angle, region|flap)  as above, but the line creases only the region's faces
 //   stand(at)             the finished pose turns so the face at paper point `at` lies on
-//                         the ground and the rest of the model stands above it
+//                         the ground and the rest of the model stands above it;
+//   stand(on: [p, q, r])  ... so the three paper points end on the ground (edges, fins);
+//   stand(up: {from, to}) ... so the paper segment ends vertical, the lowest point on the ground
 //   cone(region, turns, height)  a strip end lying flat is wound into a cone that stands on the
 //                         sheet where the strip leaves the rest of the model (the tips of the
 //                         Fröbel star); the strip winds `turns` times and rises by `height`
@@ -296,7 +298,7 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
   if (rigid) for (let k = 0; k < 20 && sim2.angleError() > 0.03; k++) sim2.run(1000, 0, 1000);
   const positions = Float32Array.from(sim2.pos);
   for (const sh of shaping as Shaping[]) if (sh.kind === 'twist') twistRegion(s, mesh.paper, positions, sh);
-  for (const sh of shaping as Shaping[]) if (sh.kind === 'stand') standOn(s, mesh.paper, mesh.tris, mesh.faceOf, positions, sh.at);
+  for (const sh of shaping as Shaping[]) if (sh.kind === 'stand') standOn(s, mesh.paper, mesh.tris, mesh.faceOf, positions, sh);
   return {
     positions,
     tris: mesh.tris,
@@ -747,31 +749,69 @@ function creaseSegments(s: FlatState, sh: Shaping): [Vec2, Vec2][] {
 }
 
 /**
- * Turns the pose so that the face holding paper point `at` lies in the plane z = 0 and the
- * rest of the model is above it (the model stands on that face), over the spot where it lay.
+ * Turns the pose so that the model stands: by default on the face holding paper point `at`
+ * (that face lies in the plane z = 0 and the rest of the model is above it); with `on`, on
+ * three paper points that end on the ground (a tube or fins resting on their bottom edges);
+ * with `up`, so that the paper segment from → to ends vertical, pointing up, and the lowest
+ * point of the model touches the ground. The model stays over the spot where it lay.
  */
-function standOn(s: FlatState, paper: Vec2[], tris: Uint32Array, faceOf: Uint32Array, pos: Float32Array, at: PointRef | undefined): void {
-  if (!at) throw new Error('shaping stand needs a paper point `at`');
-  const q = paperPoint(s, at);
-  if (!q) throw new Error('shaping stand: `at` must be a paper point');
-  let tri = -1;
-  for (let t = 0; t < faceOf.length && tri < 0; t++) {
-    const poly = [0, 1, 2].map((k) => paper[tris[3 * t + k]]);
-    if (pointInPolygon(q, poly) || pointInPolygon(q, poly.slice().reverse())) tri = t;
-  }
-  if (tri < 0) throw new Error('shaping stand: `at` is not on the paper');
+function standOn(s: FlatState, paper: Vec2[], tris: Uint32Array, faceOf: Uint32Array, pos: Float32Array, sh: Shaping): void {
   const P3 = (i: number): [number, number, number] => [pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]];
-  const [A, B, C] = [0, 1, 2].map((k) => P3(tris[3 * tri + k]));
-  const u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]];
-  const v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
-  let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-  const nl = Math.hypot(n[0], n[1], n[2]) || 1;
-  n = n.map((x) => x / nl);
-  // The model must end above the face: its centroid lies on the side the new +z points to.
+  // Where a paper point is in the pose: inside the triangle that holds it, by its barycentric weights.
+  const at3 = (ref: PointRef, what: string): [number, number, number] => {
+    const q = paperPoint(s, ref);
+    if (!q) throw new Error(`shaping stand: ${what} must be a paper point`);
+    for (let t = 0; t < faceOf.length; t++) {
+      const [ia, ib, ic] = [0, 1, 2].map((k) => tris[3 * t + k]);
+      const [a, b, c] = [paper[ia], paper[ib], paper[ic]];
+      const d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+      if (Math.abs(d) < 1e-14) continue;
+      const wa = ((b[1] - c[1]) * (q[0] - c[0]) + (c[0] - b[0]) * (q[1] - c[1])) / d;
+      const wb = ((c[1] - a[1]) * (q[0] - c[0]) + (a[0] - c[0]) * (q[1] - c[1])) / d;
+      const wc = 1 - wa - wb;
+      if (wa < -1e-9 || wb < -1e-9 || wc < -1e-9) continue;
+      const [A, B, C] = [P3(ia), P3(ib), P3(ic)];
+      return [0, 1, 2].map((k) => wa * A[k] + wb * B[k] + wc * C[k]) as [number, number, number];
+    }
+    throw new Error(`shaping stand: ${what} is not on the paper`);
+  };
+  const sub3 = (p: number[], q: number[]) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+  const cross = (u: number[], v: number[]) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const unit = (v: number[]) => {
+    const l = Math.hypot(v[0], v[1], v[2]);
+    if (l < 1e-12) throw new Error('shaping stand: the given points do not fix a direction (they coincide or lie on one line)');
+    return v.map((x) => x / l);
+  };
   const N = pos.length / 3;
   const c = [0, 0, 0];
   for (let i = 0; i < N; i++) for (let k = 0; k < 3; k++) c[k] += pos[3 * i + k] / N;
-  if ((c[0] - A[0]) * n[0] + (c[1] - A[1]) * n[1] + (c[2] - A[2]) * n[2] < 0) n = n.map((x) => -x);
+  // n: the direction that ends as +z; ground: a point that ends at z = 0 (undefined: the lowest point).
+  let n: number[];
+  let ground: number[] | undefined;
+  if (sh.up) {
+    n = unit(sub3(at3(sh.up.to, '`up.to`'), at3(sh.up.from, '`up.from`')));
+  } else {
+    let A: number[], B: number[], C: number[];
+    if (sh.on) {
+      if (sh.on.length !== 3) throw new Error('shaping stand: `on` takes three paper points');
+      [A, B, C] = sh.on.map((r, i) => at3(r, `on[${i}]`));
+    } else {
+      if (!sh.at) throw new Error('shaping stand needs a paper point `at`, three points `on` or a segment `up`');
+      const q = paperPoint(s, sh.at);
+      if (!q) throw new Error('shaping stand: `at` must be a paper point');
+      let tri = -1;
+      for (let t = 0; t < faceOf.length && tri < 0; t++) {
+        const poly = [0, 1, 2].map((k) => paper[tris[3 * t + k]]);
+        if (pointInPolygon(q, poly) || pointInPolygon(q, poly.slice().reverse())) tri = t;
+      }
+      if (tri < 0) throw new Error('shaping stand: `at` is not on the paper');
+      [A, B, C] = [0, 1, 2].map((k) => P3(tris[3 * tri + k]));
+    }
+    n = unit(cross(sub3(B, A), sub3(C, A)));
+    // The model must end above the ground plane: its centroid lies on the side the new +z points to.
+    if ((c[0] - A[0]) * n[0] + (c[1] - A[1]) * n[1] + (c[2] - A[2]) * n[2] < 0) n = n.map((x) => -x);
+    ground = A;
+  }
   // Rotation taking n to +z (Rodrigues about n × z).
   const ax = [n[1], -n[0], 0];
   const sn = Math.hypot(ax[0], ax[1]);
@@ -785,10 +825,10 @@ function standOn(s: FlatState, paper: Vec2[], tris: Uint32Array, faceOf: Uint32A
   };
   const out: number[][] = [];
   for (let i = 0; i < N; i++) out.push(rot([pos[3 * i] - c[0], pos[3 * i + 1] - c[1], pos[3 * i + 2] - c[2]]));
-  const ground = rot([A[0] - c[0], A[1] - c[1], A[2] - c[2]])[2];
+  const z0 = ground ? rot(sub3(ground, c))[2] : Math.min(...out.map((p) => p[2]));
   for (let i = 0; i < N; i++) {
     pos[3 * i] = out[i][0] + c[0];
     pos[3 * i + 1] = out[i][1] + c[1];
-    pos[3 * i + 2] = out[i][2] - ground;
+    pos[3 * i + 2] = out[i][2] - z0;
   }
 }

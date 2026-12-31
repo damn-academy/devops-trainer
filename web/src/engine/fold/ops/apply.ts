@@ -729,9 +729,11 @@ function collapseOp(s: FlatState, op: Extract<Op, { op: 'collapse' }>, stepIdx: 
   const marks: Mark[] = added
     .filter((c) => c.as !== 'F')
     .map((c) => ({ symbol: c.as === 'M' ? 'mountain-line' : 'valley-line', a: paperToFolded(s, c.a), b: paperToFolded(s, c.b) }) as Mark);
+  for (const p of op.pull ?? []) marks.push({ symbol: 'arrow-open', a: resolvePoint(s, p.from), b: resolvePoint(s, p.to), label: LABELS.open });
+  const words = op.pull?.length ? bi('Потяните слои в стороны по стрелкам и прижмите', 'Pull the layers apart along the arrows and press flat') : bi('Сложите по намеченным линиям', 'Collapse along the creases');
   return {
     state: finish(s, next, stepIdx, anchor, s.tags),
-    plan: { marks, anim: { kind: 'solver' }, words: bi('Сложите по намеченным линиям', 'Collapse along the creases') },
+    plan: { marks, anim: { kind: 'solver' }, words },
   };
 }
 
