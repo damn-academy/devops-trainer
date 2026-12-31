@@ -38,7 +38,12 @@ import { faceAffines, faceMesh, foldedPoly, paperPoly } from '../src/engine/fold
 import type { AlternativeDef, ExpectDef, FlatState, ModelDef, Op, StepDef, Timeline, Vec2 } from '../src/engine/fold/types';
 
 const OUT = join(process.cwd(), 'test-results', 'origami');
-const TIME_LIMIT_MS = 1500;
+/** The timeline limit on the pod `work`; a slower machine gets it scaled by SPEED (see below). */
+const BASE_LIMIT_MS = 1500;
+/** Five timelines of the bird base take this long on the pod `work` (best of six runs after a warm-up). */
+const CALIB_REF_MS = 100;
+let SPEED = 1;
+let TIME_LIMIT_MS = BASE_LIMIT_MS;
 const TRI_LIMIT = 4000;
 const SAMPLES = 16;
 /** Ops that only change the view: a step made only of these needs no `check`. */
@@ -376,6 +381,26 @@ function foldTest(m: ModelDef, alt?: AlternativeDef): Row {
 
 const models = await loadAllModels();
 
+// The limit is measured on the pod; a shared CI runner can be twice as slow and fail a model
+// that is fast enough. The same fixed workload timed on this machine scales the limit, never
+// below the pod's value.
+{
+  const bird = getModel('origami.base.bird');
+  if (bird) {
+    let best = Infinity;
+    for (let k = 0; k < 7; k++) {
+      const t0 = performance.now();
+      for (let r = 0; r < 5; r++) {
+        clearTimelineCache();
+        timeline(bird);
+      }
+      if (k > 0) best = Math.min(best, performance.now() - t0);
+    }
+    SPEED = Math.max(1, best / CALIB_REF_MS);
+    TIME_LIMIT_MS = Math.round(BASE_LIMIT_MS * SPEED);
+  }
+}
+
 describe('origami models: every diagram folds (§9)', () => {
   it('loads the model files with unique ids', () => {
     // Packages add models in parallel, in different categories: name the clash, not just the count.
@@ -407,7 +432,7 @@ afterAll(() => {
       const dir = r.file.split('/').slice(0, -1).join('/') || '(unknown)';
       byDir.set(dir, [...(byDir.get(dir) ?? []), r]);
     }
-    const lines = ['# Fold test report', '', `${rows.filter((r) => r.ok).length} of ${rows.length} models and alternatives pass.`, ''];
+    const lines = ['# Fold test report', '', `${rows.filter((r) => r.ok).length} of ${rows.length} models and alternatives pass.`, '', `Timeline limit ${TIME_LIMIT_MS} ms: ${BASE_LIMIT_MS} ms on the pod, scaled by ${SPEED.toFixed(2)} for this machine.`, ''];
     for (const [dir, rs] of [...byDir].sort()) {
       lines.push(`## ${dir}`, '', '| Model | Result | ms | Triangles | Notes |', '|---|---|---|---|---|');
       for (const r of rs) {
