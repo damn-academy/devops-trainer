@@ -309,7 +309,7 @@ export const FE_CASES: typeof FE_DIVIDE = {
     reasons: [
       { id: 'three', text: bi('Среди двух соседних чисел может не быть числа, кратного 3: например, 4 и 5.', 'Two neighbouring numbers may contain no multiple of 3: for example, 4 and 5.'), correct: true },
       { id: 'two', text: bi('Из двух соседних чисел не всегда одно чётно.', 'Of two neighbouring numbers, one is not always even.'), why: bi('чётные и нечётные числа чередуются, так что одно из двух соседних всегда чётно.', 'even and odd numbers alternate, so one of two neighbours is always even.') },
-      { id: 'six', text: bi('Из делимости на 2 и на 3 не следует делимость на 6.', 'Divisibility by 2 and by 3 does not imply divisibility by 6.'), why: bi('делимость на 6 следует, потому что 2 и 3 взаимно просты; ошибка в доказательстве стоит раньше.', 'it does, because 2 and 3 are coprime; the error in the proof comes earlier.') },
+      { id: 'six', text: bi('Из делимости на 2 и на 3 не следует делимость на 6.', 'Divisibility by 2 and by 3 does not imply divisibility by 6.'), why: bi('делимость на 6 следует, потому что 2 и 3 взаимно просты; ошибка в доказательстве стоит раньше.', 'it does, because 2 and 3 share no common divisor; the error in the proof comes earlier.') },
     ],
     keys: { ru: [['трёх'], ['4', '5'], ['трех']], en: [['three'], ['4', '5']] },
     explain: bi('Кратное 3 встречается среди любых трёх соседних чисел, а среди двух его может не быть: при n = 5 получается 5·4 = 20, и 20 на 6 не делится. Утверждение ложно, и n = 5 — контрпример к нему.', 'A multiple of 3 occurs among any three neighbouring numbers, but two may contain none: at n = 5 we get 5·4 = 20, and 20 is not divisible by 6. The claim is false, and n = 5 is a counterexample to it.'),
