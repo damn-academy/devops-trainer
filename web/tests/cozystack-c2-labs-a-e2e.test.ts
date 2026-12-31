@@ -133,11 +133,6 @@ lab('c2.offboard', async (h) => {
   await h.reach(l, 'stopped');
   expect((await h.run('kubectl apply -f db-last.yaml')).out).toContain('backupjob.backups.cozystack.io/db-last created');
   await h.reach(l, 'last-backup', 900_000);
-  // golden 10: «ValidatingAdmissionPolicy 'cozystack-no-delete-guardrail' with binding 'cozystack-no-delete-guardrail' denied request: Deletion blocked: …»
-  expect((await h.run('kubectl delete postgres -n tenant-vellum-pilot db')).out).toContain("ValidatingAdmissionPolicy 'cozystack-no-delete-guardrail' with binding 'cozystack-no-delete-guardrail' denied request: Deletion blocked: object carries platform.cozystack.io/no-delete=true");
-  expect(await h.holds(l, 'unlabelled')).toBe(false);
-  expect((await h.run('kubectl label postgres -n tenant-vellum-pilot db platform.cozystack.io/no-delete-')).code).toBe(0);
-  await h.reach(l, 'unlabelled');
   // golden 03: «legacy-1  VMInstance  velero://cozy-velero/tenant-c2rec-acme.legacy-1-kszv6»;
   // strategy-cnpg-default.yaml: destinationPath s3://<bucket>/<namespace>/<app>/.
   const backupsYaml = (await h.run('kubectl get backups.backups.cozystack.io -n tenant-vellum-pilot -o yaml')).out;
@@ -148,6 +143,12 @@ lab('c2.offboard', async (h) => {
   expect(await h.answer(l, 'c2-offboard-why', 'потому что тенант удалят')).toBe(false);
   expect(await h.answer(l, 'c2-offboard-why', 'объекты Backup лежат в пространстве имён тенанта и удаляются вместе с ним')).toBe(true);
   await h.reach(l, 'saved');
+  // p34 Горан: the label comes off last, as lesson 12 teaches, just before the deletion.
+  // golden 10: «ValidatingAdmissionPolicy 'cozystack-no-delete-guardrail' with binding 'cozystack-no-delete-guardrail' denied request: Deletion blocked: …»
+  expect((await h.run('kubectl delete postgres -n tenant-vellum-pilot db')).out).toContain("ValidatingAdmissionPolicy 'cozystack-no-delete-guardrail' with binding 'cozystack-no-delete-guardrail' denied request: Deletion blocked: object carries platform.cozystack.io/no-delete=true");
+  expect(await h.holds(l, 'unlabelled')).toBe(false);
+  expect((await h.run('kubectl label postgres -n tenant-vellum-pilot db platform.cozystack.io/no-delete-')).code).toBe(0);
+  await h.reach(l, 'unlabelled');
   expect((await h.run('kubectl delete tenants -n tenant-vellum pilot')).out).toContain('tenant.apps.cozystack.io "pilot" deleted');
   await h.reach(l, undefined, 900_000);
   // golden 12: «no tenant-c2rec-acme* namespaces» (the facts read the namespaces as the platform)
@@ -204,7 +205,8 @@ lab('c2.onboard-team', async (h) => {
     expect((await h.run('kubectl auth can-i get virtualmachineinstances.subresources.kubevirt.io --subresource=console -n tenant-vellum-analytics')).out.trim().split('\n')[0], user).toBe('no');
     h.as('platform-admin');
     // p32 Нино: mira's review from the file, tomas's and kai's through a pipe that prints only the answer line.
-    if (user === 'mira') expect((await h.run('kubectl create -f sar.yaml -o yaml')).out).toMatch(new RegExp(`allowed: ${console}\\b`));
+    // p36 Ханна: the review with -o jsonpath, as the lesson before shows it, counts too.
+    if (user === 'mira') expect((await h.run("kubectl create -f sar.yaml -o jsonpath='{.status.allowed}'")).out.trim()).toBe(console);
     else expect((await h.run(`sed 's/mira/${user}/; s/-view/-${level}/' sar.yaml | kubectl create -f - -o yaml | grep allowed`)).out).toMatch(new RegExp(`^\\s*allowed: ${console}$`, 'm'));
   }
   await h.reach(l, 'checked');
@@ -230,6 +232,13 @@ lab('c2.onboard-team', async (h) => {
   expect(refused.out).toContain('Account is disabled, contact your administrator.');
   expect(refused.out).not.toMatch(/^NAME\s+READY/m);
   await h.reach(l);
+  // p36 Ханна: a RoleBinding that gives tomas access back after the goal ticked is reported next to the step.
+  h.as('platform-admin');
+  const watchOf = (l.parts.flatMap((p) => p.body) as unknown as { watch?: { test: (f: unknown) => { ru: string } | undefined } }[]).find((b) => b && typeof b === 'object' && 'watch' in b)!.watch!;
+  const seen = async () => watchOf.test({ c: await h.facts(), done: new Map([['leaver', 1]]), now: h.record.clock() })?.ru ?? '';
+  expect(await seen()).toBe('');
+  expect((await h.run('kubectl create rolebinding tomas-view -n tenant-vellum-analytics --clusterrole=view --user=https://keycloak.example.org/realms/cozy#tomas')).out).toContain('rolebinding.rbac.authorization.k8s.io/tomas-view created');
+  await h.until('the watch sees tomas-view', async () => /RoleBinding `tomas-view`/.test(await seen()), 60_000);
 }, 2_400_000);
 
 lab('c2.backup-policy', async (h) => {
