@@ -38,8 +38,8 @@ export function rigidMode(c: ModeCtx): ModeApi {
     if (stage.pick(e.clientX, e.clientY)) cd.show(bi('Грань', 'Face'), [bi('Эта грань — жёсткий параллелограмм: при складывании он только поворачивается вокруг своих складок и не гнётся. Поэтому складку Миуры можно сделать из жести или солнечных панелей.', 'This face is a rigid parallelogram: while folding it only turns about its creases and does not bend. That is why Miura-ori can be made of sheet metal or solar panels.')]);
   });
   const controls = h('div.fd-controls', {},
-    slider(bi('Угол складывания', 'Fold angle'), 0, 89, 1, Math.round((theta * 180) / Math.PI), (v) => { theta = (v * Math.PI) / 180; update(); }, (v) => `${v}°`).el,
-    slider(bi('Наклон параллелограмма', 'Slant of the parallelogram'), 45, 85, 1, gamma, (v) => { gamma = v; update(); }, (v) => `${v}°`).el,
+    slider(bi('Угол складки', 'Fold angle'), 0, 89, 1, Math.round((theta * 180) / Math.PI), (v) => { theta = (v * Math.PI) / 180; update(); }, (v) => `${v}°`).el,
+    slider(bi('Наклон параллелограмма', 'Parallelogram slant'), 45, 85, 1, gamma, (v) => { gamma = v; update(); }, (v) => `${v}°`).el,
     slider(bi('Столбцы', 'Columns'), 2, 12, 2, cols, (v) => { cols = v; update(); }, (v) => String(v)).el,
     slider(bi('Ряды', 'Rows'), 2, 10, 1, rows, (v) => { rows = v; update(); }, (v) => String(v)).el,
   );

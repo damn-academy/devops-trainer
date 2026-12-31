@@ -328,13 +328,22 @@ export function packingMode(c: ModeCtx, kind: 'circles' | 'rivers' | 'molecule')
 
   // controls
   const controls = h('div.fd-controls');
+  const tries: number[] = [];
+  const log = h('p.fd-hint');
   if (!locked) {
     controls.append(
-      button(bi('Подобрать', 'Optimise'), () => { const o = optimise(tree, place); place = o.placement; if (task?.kind !== 'pack') target = o.scale; update(); }),
+      button(bi('Подобрать', 'Fit'), () => {
+        const o = optimise(tree, place, { seed: 7 + tries.length });
+        place = o.placement;
+        if (task?.kind !== 'pack') target = o.scale;
+        tries.push(o.scale);
+        log.textContent = t(bi(`Попытки: ${tries.map((x, i) => `${i + 1}) ${fmtNum(x, 3)}`).join(', ')}.`, `Tries: ${tries.map((x, i) => `${i + 1}) ${fmtNum(x, 3)}`).join(', ')}.`));
+        update();
+      }),
       button(bi('Сбросить', 'Reset'), () => { place = { ...initial }; if (task?.kind !== 'pack') target = packingReport(tree, place).scale; update(); }),
       button(bi('Перемешать', 'Shuffle'), () => { place = Object.fromEntries(ids.map((id) => [id, [Math.random(), Math.random()] as Vec])); if (task?.kind !== 'pack') target = Math.max(0.05, packingReport(tree, place).scale); update(); }),
     );
-    if (task?.kind !== 'pack') controls.append(slider(bi('Масштаб, по которому нарисованы круги', 'Scale the circles are drawn at'), 0.05, 0.8, 0.005, target, (v) => { target = v; update(); }).el);
+    if (task?.kind !== 'pack') controls.append(slider(bi('Масштаб', 'Scale'), 0.05, 0.8, 0.005, target, (v) => { target = v; update(); }).el);
   }
   if (task?.kind === 'scale') {
     const inp = h('input.fd-answer', { type: 'text', inputmode: 'decimal', 'aria-label': t(bi('Масштаб базы', 'Scale of the base')), placeholder: '0,00' }) as HTMLInputElement;
@@ -356,17 +365,19 @@ export function packingMode(c: ModeCtx, kind: 'circles' | 'rivers' | 'molecule')
       button(bi('▶ Следующий шаг', '▶ Next step'), () => { stepNo = Math.min(5, stepNo + 1); stepLab.textContent = t(names[stepNo]); update(); }),
       stepLab,
       slider(bi('Сдвиг сторон', 'Move the sides'), 0, 1, 0.01, 0, (v) => { inset = v; if (stepNo < 2) stepNo = 2; update(); }).el,
-      toggle(bi('Сложить: показать тень базы', 'Fold: show the shadow of the base'), false, (v) => { showFold = v; stepNo = 5; update(); }),
+      toggle(bi('Сложить', 'Fold'), false, (v) => { showFold = v; stepNo = 5; update(); }),
+
+    );
+  }
+  if (!locked) controls.append(
       button(bi('Скачать FOLD', 'Download FOLD'), () => {
         const fold = toFold({ boundary: [[0, 0], [1, 0], [1, 1], [0, 1]], creases: lastCp.length ? lastCp : creasesFromPacking(tree, place, target).cp.creases });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([JSON.stringify(fold, null, 1)], { type: 'application/json' }));
         a.download = 'design.fold';
         a.click();
-      }),
-    );
-  }
-  c.host.append(st.el, h('div.fd-row', {}, svg, h('div.fd-side', {}, mini, h('p.fd-legend', {}, t(legend(kind))))), controls, cd.el);
+      }));
+  c.host.append(st.el, h('div.fd-row', {}, svg, h('div.fd-side', {}, mini, h('p.fd-legend', {}, t(legend(kind))))), controls, log, cd.el);
   cd.clear();
   update();
   return { dispose() { cancelAnimationFrame(rafRiver); }, describe: () => `${kind}: scale ${packingReport(tree, place).scale.toFixed(3)}` };

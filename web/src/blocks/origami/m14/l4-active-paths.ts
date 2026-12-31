@@ -78,7 +78,7 @@ export const activePathsLesson: Lesson = {
       ),
       bi(
         'Кнопка ▶ делает следующий шаг построения: активные пути, многоугольники, сжатие, складки. Ползунок «Сдвиг сторон» показывает сжатие многоугольника непрерывно. Цвета складок: ось — чёрная, хребты — красные, шарниры — синие, расщепления — зелёные. Переключатель «Сложить» показывает тень сложенной базы рядом с деревом. Щелчок по складке открывает карточку с её ролью.',
-        'The ▶ button takes the next step of the construction: active paths, polygons, shrinking, creases. The “Inset” slider shows the shrinking of a polygon continuously. Crease colours: axial black, ridges red, hinges blue, splits green. The “Fold” switch shows the shadow of the folded base next to the tree. A click on a crease opens a card with its role.',
+        'The ▶ button takes the next step of the construction: active paths, polygons, shrinking, creases. The “Move the sides” slider shows the shrinking of a polygon continuously. Crease colours: axial black, ridges red, hinges blue, splits green. The “Fold” switch shows the shadow of the folded base next to the tree. A click on a crease opens a card with its role.',
       ),
     ),
     ...design(

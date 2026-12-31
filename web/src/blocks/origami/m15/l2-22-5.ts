@@ -73,12 +73,12 @@ export const t225Lesson: Lesson = {
       'look-225',
       { mode: 'grid', preset: 'bird', grid: 8, grid225: true },
       bi(
-        'На листе ниже поверх сетки 8 × 8 нарисованы линии под 22,5° и 67,5°, выходящие из углов и середин сторон. Дерево — птица с головой, хвостом, двумя крыльями и двумя лапами. Сначала выключите наклонные линии, расставьте узлы только по сетке и запишите масштаб. Затем включите линии 22,5°, переставьте узлы на их пересечения и посмотрите, на сколько вырастет база.',
-        'On the sheet below, lines at 22.5° and 67.5° from the corners and the edge midpoints are drawn over an 8 × 8 grid. The tree is a bird with a head, a tail, two wings and two legs. First switch the slanted lines off, place the nodes on the grid only and note the scale. Then switch the 22.5° lines on, move the nodes to their intersections and see how much the base grows.',
+        'На листе ниже поверх сетки 8 × 8 нарисованы линии под 22,5° и 67,5°, выходящие из углов листа. Дерево — птица с головой, хвостом, двумя крыльями и двумя лапами. Сначала расставьте узлы по сетке так, чтобы квадраты не перекрывались, и запишите масштаб. Затем посмотрите, где наклонные линии пересекают края листа и друг друга: почти ни одна из этих точек не совпадает с узлом сетки. Именно в таких точках лежат кончики клапанов в проектах 22,5°, и поэтому их строят складыванием биссектрис, а не делением стороны.',
+        'On the sheet below, lines at 22.5° and 67.5° from the corners of the sheet are drawn over an 8 × 8 grid. The tree is a bird with a head, a tail, two wings and two legs. First place the nodes on the grid so that no squares overlap, and note the scale. Then look at where the slanted lines cross the edges of the sheet and each other: almost none of these points falls on a grid point. Such points are where the flap tips of 22.5° designs lie, and that is why they are built by folding bisectors rather than by dividing the edge.',
       ),
       bi(
-        'Переключатель «Сетка 22,5°» показывает и скрывает наклонные линии. Узлы прилипают к пересечениям обеих систем линий. Масштаб базы и длины клапанов выводятся справа; щелчок по линии открывает карточку с её углом и способом построения.',
-        'The “22.5° grid” switch shows and hides the slanted lines. Nodes snap to the intersections of both systems of lines. The scale of the base and the flap lengths are shown on the right; clicking a line opens a card with its angle and how to construct it.',
+        'Переключатель «Сетка 22,5°» показывает и скрывает наклонные линии. Узлы перетаскиваются мышью или пальцем и прилипают к узлам квадратной сетки, а квадраты клапанов модель считает так же, как в сеточном проекте, поэтому выигрыш системы 22,5° она не вычисляет: это делает Box Pleating Studio. Масштаб базы и длины клапанов выводятся справа, щелчок по квадрату объясняет его размер.',
+        'The “22.5° grid” switch shows and hides the slanted lines. Nodes are dragged with the mouse or a finger and snap to the points of the square grid, and the model counts the flap squares as in a grid design, so it does not compute the gain of the 22.5° system: Box Pleating Studio does that. The scale of the base and the flap lengths are shown on the right; clicking a square explains its size.',
       ),
     ),
     quiz('quiz', 'origami.q.m15-225-angles', 'origami.q.m15-225-ref'),

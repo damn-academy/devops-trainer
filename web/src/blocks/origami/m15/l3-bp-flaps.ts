@@ -77,7 +77,7 @@ export const bpFlapsLesson: Lesson = {
       ),
       bi(
         'Перетаскивайте листовые узлы; квадраты клапанов и реки перерисовываются сразу. Красным выделены наложения, а строка под листом называет пару клапанов, которые мешают друг другу. «Подобрать» показывает одно из решений, но задание засчитывается только за вашу раскладку.',
-        'Drag the leaf nodes; the flap squares and the rivers are redrawn at once. Overlaps are red, and the line below the sheet names the pair of flaps that get in each other’s way. “Optimise” shows one solution, but the goal counts only for your own layout.',
+        'Drag the leaf nodes; the flap squares and the rivers are redrawn at once. Overlaps are red, and the line below the sheet names the pair of flaps that get in each other’s way. “Fit” shows one solution, but the goal counts only for your own layout.',
       ),
       'try',
     ),

@@ -108,7 +108,7 @@ export function gridMode(c: ModeCtx): ModeApi {
     svg.addEventListener('pointerup', up);
   }
   const controls = h('div.fd-controls', {},
-    button(bi('Подобрать', 'Optimise'), () => {
+    button(bi('Подобрать', 'Fit'), () => {
       const b = task ? { unit, placement: gridPlace(tree, n, unit, 200000) } : maxGridUnit(tree, n, 30000);
       if (b.placement) { place = b.placement; unit = b.unit; }
       update();

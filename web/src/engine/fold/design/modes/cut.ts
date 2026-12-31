@@ -89,11 +89,11 @@ export function cutMode(c: ModeCtx): ModeApi {
   const controls = h('div.fd-controls', {},
     select(bi('Фигура', 'Shape'), SHAPES, shape, (v) => { shape = v; pts = v === 'free' ? [] : cutShape(v); closed = v !== 'free'; update(); }),
     button(bi('Начать заново', 'Start over'), () => { pts = []; closed = false; shape = 'free'; update(); }),
-    slider(bi('Сдвинуть стороны внутрь', 'Move the sides inwards'), 0, 1, 0.01, 0, (v) => { front = v; update(); }).el,
+    slider(bi('Сдвиг сторон', 'Move the sides'), 0, 1, 0.01, 0, (v) => { front = v; update(); }).el,
     toggle(bi('Скелет', 'Skeleton'), true, (v) => { showSk = v; update(); }),
     toggle(bi('Перпендикуляры', 'Perpendiculars'), true, (v) => { showPerp = v; update(); }),
     toggle(bi('Горы и долины', 'Mountains and valleys'), false, (v) => { showMV = v; update(); }),
-    toggle(bi('Сетка для перерисовки на бумагу', 'Grid for copying onto paper'), false, (v) => { showGrid = v; update(); }),
+    toggle(bi('Сетка', 'Grid'), false, (v) => { showGrid = v; update(); }),
   );
   c.host.append(st.el, svg, controls, h('p.fd-legend', {}, t(bi('Толстая линия — разрез, красные — прямой скелет, синие — перпендикуляры. С включёнными горами и долинами скелет показан горами, а перпендикуляры долинами: это одна из допустимых раскладок, на настоящей бумаге часть перпендикуляров меняет направление.', 'The thick line is the cut, red lines the straight skeleton, blue ones the perpendiculars. With mountains and valleys on, the skeleton shows as mountains and the perpendiculars as valleys: one possible assignment; on real paper some perpendiculars change direction.'))), cd.el);
   cd.clear();
