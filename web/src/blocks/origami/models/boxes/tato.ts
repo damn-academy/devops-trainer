@@ -1,6 +1,6 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { collapse, foldUnfold, valley } from '../../../../engine/fold/ops';
+import { foldUnfold, tag, valley } from '../../../../engine/fold/ops';
 import { O1 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
@@ -105,7 +105,7 @@ export const tato: ModelDef = {
       check: bi('Открытой осталась только одна сторона, верхняя.', 'Only one side, the top one, is still open.'),
     },
     {
-      do: [collapse({ creases: [{ line: g1(), layers: 'all' }, { line: g2(), layers: 'all' }, { line: g3(), layers: 'all' }, { line: g4(), layers: 'all' }], fixed: P.center() })],
+      do: [tag('first-flap', { flapAt: P.paper(0.05, 0.7) }), valley({ line: g4(), moving: P.now(0.9, 0.97), layers: 'all', under: 'first-flap' })],
       say: bi(
         'Вложите в середину то, что хотите хранить. Сложите последнюю часть по складке от левого верхнего угла, но перед тем как прогладить, приподнимите край первого клапана и заведите под него конец последнего. Так все четыре клапана сцепятся по кругу.',
         'Put whatever you want to keep in the middle. Fold the last part along the crease from the top left corner, but before you crease it, lift the edge of the first flap and slide the end of the last one under it. Now all four flaps lock in a ring.',

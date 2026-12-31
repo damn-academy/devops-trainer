@@ -11,7 +11,7 @@ import { NOTE } from "./note";
 import { AVL } from "./avl";
 
 export const X = {     // CONVERSION
-    L_2_V_EV_EL: (L) => {
+    L_2_V_EV_EL: (L, max_eps = Infinity) => {
         const d = M.min_line_length(L);
         const k = 3;    // decrease eps until feature #s repeat sufficiently
         const N = 25;
@@ -29,7 +29,9 @@ export const X = {     // CONVERSION
             if (k_ == k) { break; }
         }
         const eps_i = i_ - k_ + 1;
-        const eps = d/(2**eps_i);
+        // Fold engine: the adaptive tolerance starts at an eighth of the shortest line and can
+        // merge distinct vertices about 0.01 apart, so the caller may cap it.
+        const eps = Math.min(d/(2**eps_i), max_eps);
         const [V, EV, EL] = X.L_eps_2_V_EV_EL(L, eps);
         return [V, EV, EL, eps_i];
     },
@@ -130,7 +132,10 @@ export const X = {     // CONVERSION
                     continue;
                 }
             }
-            if (S1.length == 1) {
+            // (Upstream also takes the branch below when no line starts here and every line
+            // of the segment ends here; the segment then ran on past its end. The vertex is kept.)
+            if ((S1.length == 1) && ((VL[vi].length > 0) ||
+                SL[S1[0]].some((li) => point_comp(V[LV[li][1]], V[vi]) > 0))) {
                 const s0 = S1[0];
                 let all_parallel = true;
                 for (const ll of VL[vi]) {
