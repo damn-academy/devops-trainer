@@ -13,6 +13,20 @@ import type { Vec3 } from './view3d/math';
 
 /** Height of one layer above the one below it, in sheet units. */
 export const LAYER = 0.002;
+/**
+ * The tallest a flat stack is drawn, in sheet units: a model of hundreds of layers at the full
+ * step would stand half a sheet tall, its top flaps floating above the rest, so a deeper stack
+ * is drawn with a smaller step. The step stays far above the depth buffer's resolution, and the
+ * renderer's polygon offset keeps neighbouring layers apart.
+ */
+export const MAX_STACK = 0.03;
+
+/** The layer step for frames that show these states: LAYER, or less so the deepest stack stays MAX_STACK tall. */
+export function layerStep(...states: FlatState[]): number {
+  let top = 0;
+  for (const s of states) for (const z of s.z) if (z > top) top = z;
+  return top * LAYER > MAX_STACK ? MAX_STACK / top : LAYER;
+}
 
 export interface FrameLayer {
   state: FlatState;
@@ -39,9 +53,10 @@ export function setSolverAnimator(fn: SolverAnimator | null): void {
   solverAnimator = fn;
 }
 
-const flat =
-  (s: FlatState): FrameLayer['point'] =>
-  (f, q) => [q[0], q[1], s.z[f] * LAYER];
+const flat = (s: FlatState): FrameLayer['point'] => {
+  const k = layerStep(s);
+  return (f, q) => [q[0], q[1], s.z[f] * k];
+};
 
 /** The paper at rest in state s. */
 export function restFrame(s: FlatState, step = -1): Frame {
@@ -164,15 +179,16 @@ function slideFrame(after: FlatState, a: AnimPlan, p: number, step: number): Fra
   const ce = Math.cos(r * e);
   const se = Math.sin(r * e);
   const lift = 0.12 * Math.sin(Math.PI * p);
+  const k = layerStep(after);
   const point: FrameLayer['point'] = (f, q) => {
-    if (!mv.has(f)) return [q[0], q[1], after.z[f] * LAYER];
+    if (!mv.has(f)) return [q[0], q[1], after.z[f] * k];
     const dx = q[0] - to[0];
     const dy = q[1] - to[1];
     const lx = c0 * dx - s0 * dy;
     const ly = s0 * dx + c0 * dy;
     const cx = from[0] + (to[0] - from[0]) * e;
     const cy = from[1] + (to[1] - from[1]) * e;
-    return [cx + ce * lx - se * ly, cy + se * lx + ce * ly, after.z[f] * LAYER + lift];
+    return [cx + ce * lx - se * ly, cy + se * lx + ce * ly, after.z[f] * k + lift];
   };
   return { layers: [{ state: after, point, alpha: 1 }], highlightLayer: 0, step };
 }
@@ -214,9 +230,10 @@ function rigidFrame(before: FlatState, after: FlatState, a: AnimPlan, plan: OpPl
   const cos = Math.cos(theta);
   const sin = Math.sin(theta);
   const s = dir * sigma;
+  const k = layerStep(before, after);
   const point: FrameLayer['point'] = (f, q) => {
-    const zr = (zb[f] + (after.z[f] - zb[f]) * e) * LAYER;
-    if (!mv.has(f)) return [q[0], q[1], after.z[f] * LAYER];
+    const zr = (zb[f] + (after.z[f] - zb[f]) * e) * k;
+    if (!mv.has(f)) return [q[0], q[1], after.z[f] * k];
     const dist = n[0] * (q[0] - o[0]) + n[1] * (q[1] - o[1]);
     const fx = q[0] - n[0] * dist;
     const fy = q[1] - n[1] * dist;
@@ -232,8 +249,9 @@ function turnFrame(s: FlatState, a: AnimPlan, e: number, step: number): Frame {
   const t = Math.PI * e;
   const cos = Math.cos(t);
   const sin = Math.sin(t);
+  const k = layerStep(s);
   const point: FrameLayer['point'] = (f, q) => {
-    const z = s.z[f] * LAYER;
+    const z = s.z[f] * k;
     if (vertical) {
       const x = q[0] - c;
       return [c + x * cos - z * sin, q[1], x * sin + z * cos];
@@ -251,10 +269,11 @@ function rotateFrame(s: FlatState, a: AnimPlan, e: number, step: number): Frame 
   const t = (((a.deg ?? 0) * Math.PI) / 180) * e;
   const cos = Math.cos(t);
   const sin = Math.sin(t);
+  const k = layerStep(s);
   const point: FrameLayer['point'] = (f, q) => {
     const x = q[0] - cx;
     const y = q[1] - cy;
-    return [cx + x * cos - y * sin, cy + x * sin + y * cos, s.z[f] * LAYER];
+    return [cx + x * cos - y * sin, cy + x * sin + y * cos, s.z[f] * k];
   };
   return { layers: [{ state: s, point, alpha: 1 }], highlightLayer: 0, step };
 }
