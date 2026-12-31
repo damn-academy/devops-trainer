@@ -887,6 +887,27 @@ describe('fold kernel: frog base petals (R-NYF-1)', () => {
     expect(Math.abs(tipZ([0, 1]) - tipZ([1, 0]))).toBeGreaterThan(0.1);
   }, 60000);
 
+  it('starts the shaped pose of the 70-layer lily without faces passing through each other', async () => {
+    const { lily } = await import('../src/blocks/origami/models/traditional/lily');
+    const { shapePose } = await import('../src/engine/fold/ops/shape');
+    const { collisions } = await import('../src/engine/fold/collide');
+    const { GAP } = await import('../src/engine/fold/solver/mesh');
+    registerModels([lily]);
+    const s = timeline(lily).final;
+    const p = shapePose(s, [{ kind: 'bend', flap: 'petal.tl', line: L.now([-1, 0], [2, 0]), angle: 1 }]);
+    const pos: [number, number, number][] = [];
+    for (let i = 0; i < p.positions.length / 3; i++) pos.push([p.positions[3 * i], p.positions[3 * i + 1], p.positions[3 * i + 2]]);
+    const tris: [number, number, number][] = [];
+    for (let t = 0; t < p.tris.length / 3; t++) tris.push([p.tris[3 * t], p.tris[3 * t + 1], p.tris[3 * t + 2]]);
+    const ids = new Map<string, number>();
+    const paper = p.paper.map((q) => {
+      const k = `${Math.round(q[0] * 1e7)},${Math.round(q[1] * 1e7)}`;
+      if (!ids.has(k)) ids.set(k, ids.size);
+      return ids.get(k)!;
+    });
+    expect(collisions({ pos, paper, tris, face: Array.from(p.faceOf) }, undefined, 1, 3 * GAP)).toEqual([]);
+  }, 60000);
+
   it('keeps an edge that runs along the line from cutting the segment', () => {
     // A face edge on the line, a hair off parallel after rounding, bounds nothing.
     const poly: Vec2[] = [[0.1, 0], [0.3, 0], [0.3, 1], [0.1 + 1e-12, 1]];
