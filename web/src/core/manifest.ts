@@ -12,8 +12,8 @@ import type { Block, Lesson } from './types';
 
 export const MANIFEST_VERSION = 2;
 
-/** Identity/order for all lessons; progress and duration only for visible route blocks. */
-export type LessonStub = Pick<Lesson, 'id' | 'block' | 'title' | 'tier' | 'minutes'> & Partial<Pick<Lesson, 'introduces'>>;
+/** Identity/order for all lessons; titles, progress and duration only for visible route blocks. */
+export type LessonStub = Pick<Lesson, 'id' | 'block' | 'tier' | 'minutes'> & Partial<Pick<Lesson, 'title' | 'introduces'>>;
 
 /** Explicit allowlist: new course detail fields must not grow the first download. */
 export type BlockStub = Pick<Block, 'id' | 'order' | 'title' | 'lessons' | 'hidden' | 'beginnerOnly' | 'hours'>
@@ -44,8 +44,9 @@ export function toManifest(r: Source): Manifest {
       ...(hours ? { hours } : {}),
     })),
     lessons: r.orderedLessons().map(({ id, block, title, tier, minutes, introduces }) => ({
-      id, block, title, tier,
-      ...(visible.has(block) ? { ...(minutes === undefined ? {} : { minutes }), introduces } : {}),
+      id, block, tier,
+      // A hidden course has no home-page card, and its pages load the full registry anyway.
+      ...(visible.has(block) ? { title, ...(minutes === undefined ? {} : { minutes }), introduces } : {}),
     })),
   };
 }
@@ -61,7 +62,7 @@ export function fromManifest(m: Manifest): { blocks: Block[]; lessons: Lesson[];
       placement: [],
       sources: { en: [], ru: [] },
     })),
-    lessons: m.lessons.map((l) => ({ ...l, introduces: l.introduces ?? [], uses: [], sections: [], sources: { en: [], ru: [] } })),
+    lessons: m.lessons.map((l) => ({ ...l, title: l.title ?? { en: '', ru: '' }, introduces: l.introduces ?? [], uses: [], sections: [], sources: { en: [], ru: [] } })),
     placements: new Map(m.blocks.map((b) => [b.id, b.placementCount])),
   };
 }
