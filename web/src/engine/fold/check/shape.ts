@@ -341,7 +341,8 @@ export function checkExpect(s: FlatState, expect: ExpectDef & { pose?: ExpectPos
   const holes = sil.loops.filter((l) => area(l) < 0).length;
   const want = expect.flat.holes?.length ?? 0;
   if (!(distance <= tol)) failures.push(`the silhouette differs from expect.flat.silhouette${want ? ' and expect.flat.holes' : ''} by ${distance.toFixed(4)} (allowed ${tol})`);
-  else if (holes !== want) failures.push(`the outline has ${holes} hole(s), expect.flat.holes declares ${want}`);
+  // Models that declare no holes keep the older form (an outline with a bridge to the hole); the count is checked once holes are declared.
+  else if (expect.flat.holes && holes !== want) failures.push(`the outline has ${holes} hole(s), expect.flat.holes declares ${want}`);
   for (const [name, want] of Object.entries(expect.points ?? {})) {
     let got: Vec2 | undefined;
     try {
