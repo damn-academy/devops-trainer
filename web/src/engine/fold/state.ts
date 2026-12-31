@@ -169,7 +169,28 @@ export const isFolded = (a: Assign): boolean => a === 'M' || a === 'V' || a === 
 
 export function rebuild(prev: FlatState, creases: Crease[], opt: RebuildOptions): FlatState {
   const removed = [...(prev.removed ?? []), ...(opt.removed ?? [])];
-  const G = removed.length ? prune(linesToCP(creases.map((c) => [c.a, c.b])), removed, opt.anchor) : linesToCP(creases.map((c) => [c.a, c.b]));
+  // Precreases that end inside a face only mark the paper: they do not split faces (a face with a slit is not a polygon).
+  const loose: Crease[] = [];
+  let G = linesToCP(creases.map((c) => [c.a, c.b]));
+  for (let round = 0; round < 8; round++) {
+    const deg = new Array<number>(G.V.length).fill(0);
+    for (const [a, b] of G.EV) {
+      deg[a]++;
+      deg[b]++;
+    }
+    const drop = new Set<number>();
+    G.EV.forEach(([a, b], e) => {
+      if (deg[a] > 1 && deg[b] > 1) return;
+      if (G.EL[e].every((i) => creases[i].as === 'F')) G.EL[e].forEach((i) => drop.add(i));
+    });
+    if (!drop.size) break;
+    creases.forEach((c, i) => {
+      if (drop.has(i)) loose.push(c);
+    });
+    creases = creases.filter((_, i) => !drop.has(i));
+    G = linesToCP(creases.map((c) => [c.a, c.b]));
+  }
+  if (removed.length) G = prune(G, removed, opt.anchor);
   const newest = G.EL.map((ls) => ls.reduce((m, i) => (i > m ? i : m), -1));
   // The newest source line on an edge wins, except that the sheet's boundary always stays a boundary.
   const EA: Assign[] = G.EL.map((ls, e) => (ls.some((i) => creases[i].as === 'B') ? 'B' : creases[newest[e]].as));
@@ -228,7 +249,8 @@ export function rebuild(prev: FlatState, creases: Crease[], opt: RebuildOptions)
     source: newest.map((i) => creases[i]),
   };
   const pref = opt.prefer;
-  const res = solveLayers(G.EV, EA, G.EF, G.FV, Vf, Ff, pref ? (f, g) => pref(f, g, ctx) * sign : undefined);
+  // Nothing folded: no two faces overlap, so there is no layer order to solve.
+  const res = EA.every((a) => a === 'B' || a === 'F') ? { ok: true as const, pairs: [] as [number, number][], fAbove: [] as boolean[] } : solveLayers(G.EV, EA, G.EF, G.FV, Vf, Ff, pref ? (f, g) => pref(f, g, ctx) * sign : undefined);
   if (!res.ok) {
     const where = res.faces.length ? ` near (${fmtP(applyA(T, VfFF[G.FV[res.faces[0]][0]]))})` : '';
     throw new FoldError(`${res.reason}${where}: the paper would have to pass through itself`, opt.step);
@@ -268,7 +290,7 @@ export function rebuild(prev: FlatState, creases: Crease[], opt: RebuildOptions)
 
   return {
     sheet: prev.sheet,
-    creases: out,
+    creases: loose.length ? [...out, ...loose] : out,
     V: G.V,
     EV: G.EV,
     EA: EAout,

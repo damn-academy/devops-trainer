@@ -117,10 +117,15 @@ export type Op =
   | { op: 'swivel'; moving: PointRef; pivot: PointRef; lineFrom: LineRef; lineTo: LineRef }
   | { op: 'openOut'; region: string }
   | { op: 'spreadSquash'; region: string }
-  | { op: 'collapse'; creases: CreaseSpec[] | 'all-existing'; fixed?: PointRef; order?: number; flatten?: CreaseSpec[] }
+  | { op: 'collapse'; creases?: CreaseSpec[] | 'all-existing'; cp?: CollapseCP; fixed?: PointRef; order?: number; flatten?: CreaseSpec[] }
   | { op: 'cut'; line: LineRef; keep: PointRef; from?: PointRef; to?: PointRef }
   | { op: 'score'; curve: CurveDef; as: 'valley' | 'mountain'; name?: string }
   | { op: 'repeat'; times?: number; behind?: boolean; note?: Bi };
+
+/** A crease pattern given directly in paper coordinates; assignments as seen from the side that faced up at step 0. */
+export interface CollapseCP {
+  creases: { a: Vec2; b: Vec2; assign: 'M' | 'V' | 'U' }[];
+}
 
 /** A curve scored on the flat sheet (curved-crease lessons); angles in degrees, counter-clockwise from +x. */
 export type CurveDef =
@@ -363,6 +368,8 @@ export interface FlatState {
   sheet: Vec2[];
   /** Paper regions cut away (convex polygons in paper coordinates); absent when nothing is cut. */
   removed?: Vec2[][];
+  /** Scored curves (score op): straight pieces in paper coordinates with as 'F' and `pre`; they mark the paper but do not split faces. */
+  scored?: Crease[];
   creases: Crease[];
   V: Vec2[];
   EV: [number, number][];

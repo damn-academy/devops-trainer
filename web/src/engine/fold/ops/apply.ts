@@ -88,8 +88,8 @@ function seedsFor(s: FlatState, q: Vec2, layers: LayerSel | undefined, l: Line, 
   if (layers && typeof layers === 'object' && 'behind' in layers) return [at[at.length - 1]];
   if (layers && typeof layers === 'object' && 'top' in layers) return at.slice(0, layers.top);
   if (pp) {
-    // A paper point names its own layer: the topmost face that holds it.
-    const own = at.filter((f) => pointInOrOn(pp, paperPoly(s, f), 1e-7));
+    // A paper point names its own layer: the topmost face that holds it (a corner lies on its face's boundary).
+    const own = facesAt(s, q, false).filter((f) => hasPart(s, f, l, sg) && pointInOrOn(pp, paperPoly(s, f), 1e-7));
     if (own.length) return [own[0]];
   }
   return [at[0]];
@@ -360,7 +360,10 @@ type Pref = (f: number, g: number, ctx: RebuildContext) => number;
 /** Fold with unassigned creases along a line through every layer of the flap at the moving point. */
 function reverseFold(s: FlatState, op: Extract<Op, { op: 'insideReverse' | 'outsideReverse' | 'sink' }>, stepIdx: number): Applied {
   const layers: LayerSel | undefined = 'flap' in op && op.flap ? { flap: op.flap } : undefined;
-  const lf = prepareLineFold(s, op.line, op.moving, layers, !layers);
+  // A paper point names one flap (its own layer and what is hinged to it); a folded-frame point takes every layer there.
+  const own = !layers && paperPoint(s, op.moving) !== undefined;
+  const lf = prepareLineFold(s, op.line, op.moving, layers, !layers && !own);
+  if (layers) restrictToFlap(s, lf, flapFaces(s, op.flap!));
   const inside = op.op === 'insideReverse' || (op.op === 'sink' && op.mode === 'open') || (op.op === 'sink' && op.mode === 'closed');
   const added: Crease[] = lf.segs.map((x) => ({ a: x.a, b: x.b, as: 'U' as Assign, step: stepIdx, tag: 'name' in op ? op.name : undefined }));
   // Existing folded creases inside the moving part turn over with it: their assignment is solved again.
@@ -405,6 +408,37 @@ function reverseFold(s: FlatState, op: Extract<Op, { op: 'insideReverse' | 'outs
   };
 }
 
+/**
+ * A fold of one tagged flap: the crease crosses only that flap. The moving set
+ * keeps the flap's faces and the faces joined to them without passing through
+ * a face outside the flap's outline (the body that joins two legs).
+ */
+function restrictToFlap(s: FlatState, lf: LineFold, flap: number[]): void {
+  const inFlap = new Set(flap);
+  const outline = flap.map((f) => foldedPoly(s, f));
+  const within = (f: number) => {
+    const c = interiorPoint(foldedPoly(s, f));
+    return outline.some((poly) => pointInOrOn(c, poly, 1e-7));
+  };
+  const keep = new Set<number>();
+  const stack = [...lf.moving].filter((f) => inFlap.has(f));
+  for (const f of stack) keep.add(f);
+  while (stack.length) {
+    const f = stack.pop()!;
+    s.EF.forEach((F) => {
+      if (F.length < 2 || !F.includes(f)) return;
+      const g = F[0] === f ? F[1] : F[0];
+      if (keep.has(g) || !lf.moving.has(g) || !within(g)) return;
+      keep.add(g);
+      stack.push(g);
+    });
+  }
+  if (!keep.size) throw new FoldError('the fold line does not cross the tagged flap');
+  lf.moving = keep;
+  lf.segs = creaseSegments(s, lf.line, keep);
+  if (!lf.segs.length) throw new FoldError('the fold line does not cross the tagged flap');
+}
+
 /** Folded creases between two moving faces that lie on the moving side: they are solved again. */
 function insideCreases(s: FlatState, lf: LineFold, stepIdx: number, as: Assign = 'U', filter?: (f: number, g: number) => boolean): Crease[] {
   const out: Crease[] = [];
@@ -446,7 +480,8 @@ function squashFold(s: FlatState, op: Extract<Op, { op: 'squash' }>, stepIdx: nu
     hinge.push({ a: s.V[a], b: s.V[b], as: 'U', step: stepIdx });
   });
   const keep: Pref = (f, g, ctx) => oldOrder(ctx, ctx.parent[f], ctx.parent[g]);
-  const { next } = firstThatFolds(s, [added, [...added, ...hinge]], lf.anchor, stepIdx, keep, [lf.line]);
+  const flatHinge = hinge.map((c) => ({ ...c, as: 'F' as Assign }));
+  const { next } = firstThatFolds(s, [added, [...added, ...hinge], [...added, ...flatHinge]], lf.anchor, stepIdx, keep, [lf.line]);
   const ext = extent(lf.segs, lf.line);
   const from = movingFrom(s, lf);
   const marks: Mark[] = [];
@@ -521,12 +556,15 @@ function largestFacePoint(s: FlatState): Vec2 {
 
 function collapseOp(s: FlatState, op: Extract<Op, { op: 'collapse' }>, stepIdx: number): Applied {
   let added: Crease[] = [];
+  if (!op.creases && !op.cp) throw new FoldError('collapse needs creases or a crease pattern (cp)');
   if (op.creases === 'all-existing') {
     // Every precrease folds; the assignment it was made with is a preference, because a collapse may turn some over.
     added = s.creases.filter((c) => c.as === 'F').map((c) => ({ ...c, as: 'U' as Assign, step: stepIdx }));
-  } else {
+  } else if (op.creases) {
     for (const spec of op.creases) added.push(...specSegments(s, spec, stepIdx, 'U').map((c) => inheritPre(s, c)));
   }
+  // A designed crease pattern: paper segments with their assignment relative to the starting side.
+  for (const c of op.cp?.creases ?? []) added.push({ a: c.a, b: c.b, as: c.assign, step: stepIdx });
   for (const spec of op.flatten ?? []) added.push(...specSegments(s, spec, stepIdx, 'F'));
   const anchor = op.fixed ? (paperPoint(s, op.fixed) ?? anchorAt(s, resolvePoint(s, op.fixed))) : largestFacePoint(s);
   const next = rebuild(s, [...s.creases, ...added], { anchor, step: stepIdx, prefer: (f, g, ctx) => preByCrease(ctx, f, g) || oldOrder(ctx, ctx.parent[f], ctx.parent[g]) });
@@ -1084,7 +1122,8 @@ function scoreOp(s: FlatState, op: Extract<Op, { op: 'score' }>, stepIdx: number
   }
   if (!added.length) throw new FoldError('score: the curve does not cross the sheet');
   const anchor = largestFacePoint(s);
-  const next = rebuild(s, [...s.creases, ...added], { anchor, step: stepIdx, prefer: () => 0 });
+  // Scored curves only mark the paper: the state keeps its faces (a closed ring would make a face with a hole).
+  const next: FlatState = { ...s, scored: [...(s.scored ?? []), ...added] };
   const tags = op.name ? { ...s.tags, [op.name]: { kind: 'crease' as const, segs: added.map((x) => [x.a, x.b] as [Vec2, Vec2]), line: [added[0].a, added[added.length - 1].b] as [Vec2, Vec2] } } : s.tags;
   const marks: Mark[] = added.map((x) => ({ symbol: op.as === 'valley' ? 'valley-line' : 'mountain-line', a: paperToFolded(s, x.a), b: paperToFolded(s, x.b) }));
   return { state: finish(s, next, stepIdx, anchor, tags), plan: { marks, anim: { kind: 'none' }, words: bi('Продавите кривую линию', 'Score the curve') } };

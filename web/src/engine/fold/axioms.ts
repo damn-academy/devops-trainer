@@ -31,7 +31,8 @@ export function axiom2(p: Vec2, q: Vec2): Line[] {
 }
 
 export function axiom3(a: Line, b: Line): Line[] {
-  const x = intersectLines(a, b);
+  // Lines within 1e-6 rad of parallel (folded edges carry rounding) are treated as parallel.
+  const x = Math.abs(a.d[0] * b.d[1] - a.d[1] * b.d[0]) < 1e-6 ? null : intersectLines(a, b);
   if (!x) {
     // Parallel lines: the midline.
     const m: Vec2 = mul(add(a.p, add(b.p, mul(a.d, dot(sub(a.p, b.p), a.d)))), 0.5);
