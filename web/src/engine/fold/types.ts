@@ -208,7 +208,7 @@ export interface UseStep {
 
 export type Step = StepDef | UseStep;
 
-export type ShapingKind = 'spread' | 'curl' | 'inflate' | 'open' | 'twist' | 'bend' | 'fold' | 'stand' | 'cone';
+export type ShapingKind = 'spread' | 'curl' | 'inflate' | 'open' | 'twist' | 'bend' | 'fold' | 'stand' | 'cone' | 'puff';
 
 export interface Shaping {
   kind: ShapingKind;
@@ -238,6 +238,15 @@ export interface Shaping {
   /** cone: how many times the strip winds round the cone, and the cone's height (sheet units). */
   turns?: number;
   height?: number;
+  /**
+   * kind 'puff': a flat stack (the whole model, or `region`/`flap`) swells in place, as a wrapped
+   * star or a waterbomb does when its sides are pressed: the layers above the middle of the
+   * stack rise and those below sink, most at the centre of its outline and not at all at the
+   * edge (`height` times the outline's mean radius, default 0.35), and the middle of each side of
+   * a polygonal outline dents towards the centre (`dent` of the way, default 0.25) while the
+   * corners stay, so a pentagon becomes a puffy five-pointed star.
+   */
+  dent?: number;
 }
 
 /** How the picture of a model's 3D ending is taken (catalogue and model page). */
