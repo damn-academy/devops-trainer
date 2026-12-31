@@ -12,6 +12,7 @@ import { add, area, ccw, dist, dot, foot, mul, norm, perp, segX, sub, SQUARE } f
 import type { Crease, CreasePattern, CutShape, Vec } from './types';
 
 interface Line { a: Vec; d: Vec; n: Vec }
+type Ev = { t: number; kind: 'edge'; li: number; i: number } | { t: number; kind: 'split'; li: number; i: number; lj: number; j: number };
 interface Vx { p: Vec; ein: number; eout: number; v: Vec; origin: Vec }
 
 const velocity = (lines: Line[], ein: number, eout: number): Vec | null => {
@@ -26,7 +27,7 @@ const velocity = (lines: Line[], ein: number, eout: number): Vec | null => {
  * loops, clockwise holes): arcs traced by the wavefront's vertices. Simple
  * recompute-all event loop, O(n³) per event, fine for n ≤ 60.
  */
-export function straightSkeleton(loops: Vec[][]): { arcs: [Vec, Vec][]; nodes: Vec[] } {
+export function straightSkeleton(loops: Vec[][], until = Infinity): { arcs: [Vec, Vec][]; nodes: Vec[]; front: Vec[][] } {
   const lines: Line[] = [];
   let lavs: Vx[][] = loops.map((loop) => {
     const base = lines.length;
@@ -53,8 +54,7 @@ export function straightSkeleton(loops: Vec[][]): { arcs: [Vec, Vec][]; nodes: V
       return true;
     });
     if (!lavs.length) break;
-    type Ev = { t: number; kind: 'edge'; li: number; i: number } | { t: number; kind: 'split'; li: number; i: number; lj: number; j: number };
-    let best: Ev | null = null;
+    let best = null as Ev | null;
     lavs.forEach((L, li) => {
       const n = L.length;
       for (let i = 0; i < n; i++) {
@@ -68,7 +68,7 @@ export function straightSkeleton(loops: Vec[][]): { arcs: [Vec, Vec][]; nodes: V
       }
       for (let i = 0; i < n; i++) {
         const V = L[i];
-        const reflex = dot(lines[V.ein].d, lines[V.eout].n) < -1e-12; // turning right on a ccw loop
+        const reflex = dot(lines[V.ein].d, lines[V.eout].n) > 1e-12; // turning right on a ccw loop
         if (!reflex) continue;
         lavs.forEach((M, lj) => {
           const m = M.length;
@@ -89,24 +89,15 @@ export function straightSkeleton(loops: Vec[][]): { arcs: [Vec, Vec][]; nodes: V
         });
       }
     });
-    if (!best) break;
-    const ev: Ev = best;
+    const ev = best as Ev | null;
+    if (!ev) break;
+    if (now + ev.t > until) {
+      const dt = until - now;
+      return { arcs, nodes, front: lavs.map((L) => L.map((x) => add(x.p, mul(x.v, dt)))) };
+    }
     now += ev.t;
     lavs = lavs.map((L) => L.map((x) => ({ ...x, p: add(x.p, mul(x.v, ev.t)) })));
-    if (ev.kind === 'edge') {
-      const L = lavs[ev.li];
-      const n = L.length;
-      const A = L[ev.i], B = L[(ev.i + 1) % n];
-      arc(A.origin, A.p); arc(B.origin, B.p); nodes.push(A.p);
-      const v = velocity(lines, A.ein, B.eout);
-      const nv: Vx = { p: A.p, ein: A.ein, eout: B.eout, v: v ?? [0, 0], origin: A.p };
-      const rest = L.filter((x) => x !== A && x !== B);
-      const at = ev.i + 1 < n ? ev.i : 0;
-      rest.splice(Math.min(at, rest.length), 0, nv);
-      if (n === 3) { arc(rest.find((x) => x !== nv)!.origin, A.p); lavs.splice(ev.li, 1); }
-      else if (!v) { lavs.splice(ev.li, 1); }
-      else lavs[ev.li] = rest;
-    } else {
+    if (ev.kind === 'split') {
       const L = lavs[ev.li];
       const V = L[ev.i];
       const M = lavs[ev.lj];
@@ -117,11 +108,10 @@ export function straightSkeleton(loops: Vec[][]): { arcs: [Vec, Vec][]; nodes: V
       const V2: Vx = { p: V.p, ein: X.eout, eout: V.eout, v: v2 ?? [0, 0], origin: V.p };
       if (ev.li === ev.lj) {
         const n = L.length;
-        const idx = (x: Vx) => L.indexOf(x);
         const a: Vx[] = [V1];
-        for (let k = idx(Y); k !== ev.i; k = (k + 1) % n) a.push(L[k]);
+        for (let k = L.indexOf(Y); k !== ev.i; k = (k + 1) % n) a.push(L[k]);
         const b: Vx[] = [V2];
-        for (let k = (ev.i + 1) % n; k !== (idx(X) + 1) % n; k = (k + 1) % n) b.push(L[k]);
+        for (let k = (ev.i + 1) % n; k !== (L.indexOf(X) + 1) % n; k = (k + 1) % n) b.push(L[k]);
         lavs.splice(ev.li, 1, a, b);
       } else {
         const m = M.length;
@@ -136,8 +126,70 @@ export function straightSkeleton(loops: Vec[][]): { arcs: [Vec, Vec][]; nodes: V
         lavs.push(merged);
       }
     }
+    // edge events: consecutive vertices that met merge into one (several at once when edges vanish together)
+    const next: Vx[][] = [];
+    for (const L of lavs) {
+      const n = L.length;
+      const same = (a: Vx, b: Vx) => dist(a.p, b.p) < 1e-7;
+      if (L.every((x) => same(x, L[0]))) {
+        for (const x of L) arc(x.origin, x.p);
+        nodes.push(L[0].p);
+        continue;
+      }
+      // start at a vertex that differs from its predecessor
+      let s0 = 0;
+      while (same(L[s0], L[(s0 - 1 + n) % n])) s0++;
+      const out: Vx[] = [];
+      for (let k = 0; k < n; ) {
+        const first = L[(s0 + k) % n];
+        let last = first, j = k + 1;
+        while (j < n && same(L[(s0 + j) % n], first)) { last = L[(s0 + j) % n]; j++; }
+        if (last === first) out.push(first);
+        else {
+          for (let q = k; q < j; q++) arc(L[(s0 + q) % n].origin, first.p);
+          nodes.push(first.p);
+          const v = velocity(lines, first.ein, last.eout);
+          out.push({ p: first.p, ein: first.ein, eout: last.eout, v: v ?? [0, 0], origin: first.p });
+        }
+        k = j;
+      }
+      next.push(...pinch(out));
+    }
+    lavs = next;
   }
-  return { arcs, nodes };
+  // whatever is left when no event remains: degenerate loops of zero width
+  for (const L of lavs) {
+    for (const x of L) arc(x.origin, x.p);
+    for (let i = 0; i < L.length; i++) arc(L[i].p, L[(i + 1) % L.length].p);
+  }
+  // the same arc may be traced from both sides of a degenerate loop
+  const uniq: [Vec, Vec][] = [];
+  for (const [a, b] of arcs) if (!uniq.some(([c, d]) => (dist(a, c) < 1e-9 && dist(b, d) < 1e-9) || (dist(a, d) < 1e-9 && dist(b, c) < 1e-9))) uniq.push([a, b]);
+  arcs.length = 0;
+  arcs.push(...uniq);
+  const front: Vec[][] = [];
+
+  /**
+   * A loop that touches itself (two non-consecutive vertices at one point,
+   * as when two parallel edges of an arm meet) splits there into two loops.
+   */
+  function pinch(L: Vx[]): Vx[][] {
+    const n = L.length;
+    for (let i = 0; i < n; i++)
+      for (let j = i + 2; j < n; j++) {
+        if (i === 0 && j === n - 1) continue;
+        if (dist(L[i].p, L[j].p) >= 1e-7) continue;
+        arc(L[i].origin, L[i].p); arc(L[j].origin, L[j].p); nodes.push(L[i].p);
+        const p = L[i].p;
+        const a: Vx = { p, ein: L[j].ein, eout: L[i].eout, v: velocity(lines, L[j].ein, L[i].eout) ?? [0, 0], origin: p };
+        const b: Vx = { p, ein: L[i].ein, eout: L[j].eout, v: velocity(lines, L[i].ein, L[j].eout) ?? [0, 0], origin: p };
+        const A = [a, ...L.slice(i + 1, j)];
+        const B = [b, ...L.slice(j + 1), ...L.slice(0, i)];
+        return [...pinch(A), ...pinch(B)];
+      }
+    return [L];
+  }
+  return { arcs, nodes, front };
 }
 
 /** Polygons the cut mode starts from, on the unit sheet, counter-clockwise. */

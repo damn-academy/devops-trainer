@@ -200,12 +200,20 @@ export function silhouette(fd: Folded): Vec[] {
   const segs: [Vec, Vec][] = [];
   for (const p of polys) for (let i = 0; i < p.length; i++) segs.push([p[i], p[(i + 1) % p.length]]);
   const pieces: [Vec, Vec][] = [];
+  const seenPiece = new Set<string>();
   segs.forEach((s, i) => {
     const ts = [0, 1];
+    const ab = sub(s[1], s[0]);
+    const l2 = ab[0] * ab[0] + ab[1] * ab[1];
     segs.forEach((o, j) => {
       if (i === j) return;
       const x = segX(s[0], s[1], o[0], o[1]);
       if (x) ts.push(x.t);
+      else
+        for (const q of o) {
+          const t = ((q[0] - s[0][0]) * ab[0] + (q[1] - s[0][1]) * ab[1]) / l2;
+          if (t > 1e-9 && t < 1 - 1e-9 && dist(add(s[0], mul(ab, t)), q) < 1e-7) ts.push(t);
+        }
     });
     ts.sort((a, b) => a - b);
     for (let k = 0; k + 1 < ts.length; k++) {
@@ -216,7 +224,10 @@ export function silhouette(fd: Folded): Vec[] {
       const nrm: Vec = [(-d[1] / l) * 1e-6, (d[0] / l) * 1e-6];
       const inL = polys.some((p) => inside(add(mid, nrm), p));
       const inR = polys.some((p) => inside(sub(mid, nrm), p));
-      if (inL !== inR) pieces.push(inL ? [a, b] : [b, a]); // keep the inside on the left: ccw outline
+      if (inL === inR) continue;
+      const piece: [Vec, Vec] = inL ? [a, b] : [b, a]; // keep the inside on the left: ccw outline
+      const pk = `${KEY(piece[0])}>${KEY(piece[1])}`;
+      if (!seenPiece.has(pk)) { seenPiece.add(pk); pieces.push(piece); }
     }
   });
   // chain pieces into loops

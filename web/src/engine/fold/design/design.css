@@ -1,0 +1,80 @@
+/* fold.design — the design tools of the origami course. */
+.fd { display: grid; gap: 0.6rem; font-family: var(--font-ui, inherit); }
+.fd-row { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
+.fd-sheet, .fd-tree { width: min(100%, 460px); height: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; touch-action: none; }
+.fd-tree { aspect-ratio: 1; }
+.fd-side { flex: 1 1 200px; min-width: 180px; display: grid; gap: 0.5rem; align-content: start; }
+.fd-mini { width: 200px; height: 200px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.fd-controls { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; }
+.fd-slider, .fd-select { display: inline-flex; gap: 0.4rem; align-items: center; min-height: 32px; }
+.fd-toggle { display: inline-flex; gap: 0.35rem; align-items: center; min-height: 32px; cursor: pointer; }
+.fd-lab { color: var(--ink-2); }
+.fd-val { font-variant-numeric: tabular-nums; min-width: 3.5em; }
+.fd-status { margin: 0; padding: 0.45rem 0.7rem; border-radius: 6px; background: var(--bg-2); }
+.fd-status.fd-ok { background: var(--c-ok-bg); }
+.fd-status.fd-warn { background: var(--c-warn-bg); }
+.fd-status.fd-err { background: var(--c-err-bg); }
+.fd-card { padding: 0.6rem 0.8rem; border: 1px solid var(--line-2); border-radius: 6px; background: var(--surface); }
+.fd-card p { margin: 0.3rem 0 0; }
+.fd-goal { padding: 0.5rem 0.8rem; border-left: 4px solid var(--c-warn); background: var(--c-warn-bg); border-radius: 4px; }
+.fd-goal.fd-goal-ok { border-color: var(--c-ok); background: var(--c-ok-bg); }
+.fd-legend, .fd-hint, .fd-metric { margin: 0; color: var(--ink-2); font-size: 0.92em; }
+.fd-table table, .fd-side table { border-collapse: collapse; }
+.fd-table td, .fd-side td { padding: 0.1rem 0.6rem 0.1rem 0; font-variant-numeric: tabular-nums; }
+.fd-tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.fd-tabs [aria-selected='true'] { outline: 2px solid var(--focus); }
+.fd-answer { width: 6em; }
+
+/* sheet */
+.fd-paper { fill: oklch(0.985 0.01 85); stroke: var(--ink-2); stroke-width: 1.5; }
+.fd-flap { fill: oklch(0.8 0.08 250 / 0.25); stroke: oklch(0.45 0.1 250); stroke-width: 1.5; cursor: pointer; }
+.fd-flap.fd-bad, .fd-flapsq.fd-bad { fill: oklch(0.7 0.16 25 / 0.3); stroke: var(--c-err); }
+.fd-flap.fd-sel, .fd-flapsq.fd-sel { stroke-width: 3; stroke: var(--focus); }
+.fd-dot { fill: var(--ink); cursor: grab; }
+.fd-active { stroke: var(--ink); stroke-width: 1.5; }
+.fd-overlap { stroke: var(--c-err); stroke-width: 2.5; stroke-dasharray: 4 3; }
+.fd-label { font-size: 11px; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; pointer-events: none; }
+.fd-len { font-size: 11px; fill: var(--ink-2); }
+.fd-stick { stroke: var(--ink-2); stroke-width: 3; stroke-linecap: round; }
+.fd-stick.fd-hi { stroke: oklch(0.65 0.17 55); stroke-width: 5; }
+.fd-node circle { fill: var(--surface); stroke: var(--ink); stroke-width: 2; cursor: grab; }
+.fd-node.fd-leaf circle { fill: oklch(0.8 0.08 250); }
+.fd-node.fd-sel circle { stroke: var(--focus); stroke-width: 3.5; }
+.fd-mini-node { fill: var(--ink); }
+.fd-poly { fill: oklch(0.9 0.04 140 / 0.35); stroke: none; }
+.fd-poly.fd-unsupported { fill: oklch(0.85 0.06 25 / 0.35); }
+.fd-inset { fill: none; stroke: oklch(0.55 0.12 140); stroke-dasharray: 3 3; }
+.fd-shadow { fill: oklch(0.3 0.02 260 / 0.25); stroke: var(--ink); stroke-width: 1.5; }
+.fd-crease { stroke-width: 1.8; fill: none; cursor: pointer; }
+.fd-crease.fd-v { stroke-dasharray: 7 4; }
+.fd-crease.fd-m { stroke-dasharray: 9 3 2 3 2 3; }
+.fd-crease.fd-u, .fd-crease.fd-f { stroke-dasharray: none; stroke-width: 1; }
+.fd-role-axial { stroke: var(--ink); }
+.fd-role-ridge { stroke: oklch(0.55 0.17 25); }
+.fd-role-hinge { stroke: oklch(0.5 0.13 255); }
+.fd-role-gusset { stroke: oklch(0.55 0.14 145); }
+.fd-crease.fd-hi { stroke: var(--focus); stroke-width: 3; }
+.fd-gridline { stroke: oklch(0.82 0.01 85); stroke-width: 0.8; }
+.fd-gridline.fd-diag { stroke: oklch(0.75 0.03 250); }
+.fd-gridline.fd-d225 { stroke: oklch(0.7 0.08 300); stroke-dasharray: 3 3; }
+.fd-gridline.fd-pick { stroke-width: 6; stroke: transparent; cursor: copy; }
+.fd-gridline.fd-pick:hover { stroke: oklch(0.7 0.1 250 / 0.4); }
+.fd-flapsq { fill: oklch(0.8 0.08 250 / 0.25); stroke: oklch(0.45 0.1 250); stroke-width: 1.5; cursor: pointer; }
+.fd-flapsq.fd-back { fill: oklch(0.45 0.12 30 / 0.75); }
+.fd-hem { fill: oklch(0.3 0.08 30 / 0.6); }
+.fd-river { fill: oklch(0.75 0.06 200 / 0.35); }
+.fd-strip { fill: oklch(0.88 0.05 95 / 0.8); cursor: pointer; }
+.fd-cut { fill: none; stroke: var(--ink); stroke-width: 3; }
+.fd-cut.fd-bad { stroke: var(--c-err); }
+.fd-skel { stroke: oklch(0.55 0.17 25); stroke-width: 1.8; cursor: pointer; }
+.fd-perp { stroke: oklch(0.5 0.13 255); stroke-width: 1.2; cursor: pointer; }
+.fd-front { fill: oklch(0.85 0.06 140 / 0.35); stroke: oklch(0.5 0.12 140); stroke-dasharray: 3 2; }
+.fd-pt { font-size: 9px; fill: var(--ink-2); }
+.fd-3d { width: min(100%, 640px); height: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; touch-action: none; cursor: grab; }
+.fd-rsq { fill: oklch(0.8 0.08 250 / 0.6); stroke: var(--ink); stroke-width: 0.03; cursor: pointer; }
+.fd-rsq.fd-cw { fill: oklch(0.85 0.08 60 / 0.6); }
+.fd-steps li { cursor: pointer; padding: 0.15rem 0; }
+.fd-steps li.fd-sel { font-weight: 600; }
+.fd-form { display: grid; gap: 0.35rem; }
+.fd-code { max-height: 18rem; overflow: auto; font-size: 0.8em; }
+@media (prefers-reduced-motion: reduce) { .fd * { transition: none !important; } }

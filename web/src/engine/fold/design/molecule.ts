@@ -116,10 +116,10 @@ export function universalMolecule(P: Vec[], D: number[][], depth = 0): MolResult
   const h = Math.min(hEdge, hDiag);
   const Q = P.map((_, i) => at(i, h));
   for (let i = 0; i < n; i++) if (dist(P[i], Q[i]) > 1e-9) creases.push({ a: P[i], b: Q[i], assign: 'M', role: 'ridge' });
-  const Dh = D.map((row, i) => row.map((d, j) => (i === j ? 0 : red(i, j, h))));
+  const Dh = D.map((row, i) => row.map((_, j) => (i === j ? 0 : red(i, j, h))));
   if (hDiag < hEdge - 1e-12 && di >= 0) {
     creases.push({ a: Q[di], b: Q[dk], assign: 'V', role: 'gusset' });
-    const A = [], B = [];
+    const A: number[] = [], B: number[] = [];
     for (let i = di; i <= dk; i++) A.push(i);
     for (let i = dk; i !== di; i = (i + 1) % n) B.push(i);
     B.push(di);
@@ -135,6 +135,30 @@ export function universalMolecule(P: Vec[], D: number[][], depth = 0): MolResult
     const sub3 = universalMolecule(keep.map((i) => Q[i]), keep.map((i) => keep.map((j) => Dh[i][j])), depth + 1);
     return { creases: [...creases, ...sub3.creases], apexes: sub3.apexes };
   })();
+}
+
+/** The polygon after its sides moved inwards by h, up to the molecule's first event (for the «Сдвиг сторон» slider). */
+export function insetPolygon(P: Vec[], D: number[][], h: number): { pts: Vec[]; hMax: number } {
+  const n = P.length;
+  const bis: Vec[] = [], cot: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const p = P[i], a = norm(sub(P[(i - 1 + n) % n], p)), b = norm(sub(P[(i + 1) % n], p));
+    const half = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1]))) / 2;
+    bis.push(mul(norm(add(a, b)), 1 / Math.sin(half)));
+    cot.push(1 / Math.tan(half));
+  }
+  let hMax = Infinity;
+  for (let i = 0; i < n; i++) hMax = Math.min(hMax, dist(P[i], P[(i + 1) % n]) / (cot[i] + cot[(i + 1) % n]));
+  for (let i = 0; i < n; i++)
+    for (let k = i + 2; k < n; k++) {
+      if (i === 0 && k === n - 1) continue;
+      for (let s2 = 1; s2 <= 64; s2++) {
+        const hh = (hMax * s2) / 64;
+        if (dist(add(P[i], mul(bis[i], hh)), add(P[k], mul(bis[k], hh))) <= D[i][k] - hh * (cot[i] + cot[k])) { hMax = hh; break; }
+      }
+    }
+  const hh = Math.min(h, hMax);
+  return { pts: P.map((p, i) => add(p, mul(bis[i], hh))), hMax };
 }
 
 /** Crease pattern of a packing: axial creases along active paths, molecules inside supported polygons, hinges from the apexes. */
