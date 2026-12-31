@@ -920,7 +920,17 @@ export type PlacementTask = {
    * variant; tasks without a variant are part of every variant (01 §4.1).
    */
   variant?: number;
-} & ({ kind: 'quiz'; item: QuizItem } | { kind: 'task'; setup: TerminalSetup; task: Task });
+} & (
+  | { kind: 'quiz'; item: QuizItem }
+  | { kind: 'task'; setup: TerminalSetup; task: Task }
+  /**
+   * A practical task solved in an engine widget (a code editor, a Turing
+   * machine, a lambda reducer). The widget runs in exam mode and judges its
+   * own goals on its facts; the task counts once the widget calls
+   * `complete()`, which every engine widget does only when all its goals pass.
+   */
+  | { kind: 'widget'; prompt: Bi; widget: string; props: unknown }
+);
 
 // ── Exams (10 §6) ──────────────────────────────────────────────────────────
 

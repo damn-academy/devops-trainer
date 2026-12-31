@@ -20,6 +20,7 @@ import { nextVariant, retakeState, scorePlacement, tasksOf, type PlacementAnswer
 import { mountQuiz } from '../engine/quiz/render';
 import { conceptLink, emptyState, prose, setTitle, type Page } from './common';
 import { mountLab } from './terminal-section';
+import { mountPlacementWidget } from './placement-widget';
 import './exam.css';
 import { crumbProfession } from './common';
 
@@ -64,7 +65,7 @@ function fmtDate(iso: string): string {
 }
 
 function taskPrompt(p: PlacementTask): string {
-  return p.kind === 'quiz' ? t(instantiate(p.item).prompt) : t(p.task.prompt);
+  return p.kind === 'quiz' ? t(instantiate(p.item).prompt) : p.kind === 'widget' ? t(p.prompt) : t(p.task.prompt);
 }
 
 export function placementPage(id: string): Page {
@@ -127,7 +128,7 @@ export function placementPage(id: string): Page {
       const host = h('div.pl-host');
       // The reason the sandbox check names for the machine's latest state; kept for the results page only.
       let say: Bi | undefined;
-      const nextBtn = h('button.btn.primary', { type: 'button', onclick: () => { if (p.kind === 'task' && !answers.has(p.id)) answers.set(p.id, { id: p.id, right: false, guessed: false, say }); i++; step(); } }, i === tasks.length - 1 ? t(P.finish) : t(P.next), icon('next')) as HTMLButtonElement;
+      const nextBtn = h('button.btn.primary', { type: 'button', onclick: () => { if (p.kind !== 'quiz' && !answers.has(p.id)) answers.set(p.id, { id: p.id, right: false, guessed: false, say }); i++; step(); } }, i === tasks.length - 1 ? t(P.finish) : t(P.next), icon('next')) as HTMLButtonElement;
       const skipBtn = h('button.btn.ghost', { type: 'button', onclick: () => (answers.set(p.id, { id: p.id, right: false, say }), i++, step()) }, t(P.skip));
       if (p.kind === 'quiz') {
         nextBtn.disabled = true;
@@ -144,6 +145,14 @@ export function placementPage(id: string): Page {
               save();
               skipBtn.remove();
             },
+          }),
+        );
+      } else if (p.kind === 'widget') {
+        mounts.push(
+          mountPlacementWidget(host, p, claimed, () => {
+            answers.set(p.id, { id: p.id, right: true });
+            save();
+            skipBtn.remove();
           }),
         );
       } else if (p.realEvidence) {
@@ -191,7 +200,7 @@ export function placementPage(id: string): Page {
           h('div.rv-progress', {}, h('span', { style: `width:${(i / tasks.length) * 100}%` })),
           h('span.small.muted', {}, `${t(UI.levels[claimed])} · ${t(P.variant)} ${variant}`),
         ),
-        h('div.pl-tags', {}, p.key ? h('span.badge.key', {}, t(P.key)) : null, p.kind === 'task' && !p.realEvidence ? h('span.badge', {}, icon('term'), ' ', t(P.practice)) : null),
+        h('div.pl-tags', {}, p.key ? h('span.badge.key', {}, t(P.key)) : null, p.kind === 'widget' ? h('span.badge', {}, icon('term'), ' ', t(P.practice)) : p.kind === 'task' && !p.realEvidence ? h('span.badge', {}, icon('term'), ' ', t(P.practice)) : null),
         host,
         h('p.task-guide', {}, t(bi('После ответа или выполнения цели нажмите «Дальше», а на последнем задании — «Завершить проверку». Кнопка «Не знаю, пропустить» оставляет задание без зачёта. Итоги появятся после последнего задания.', 'After answering or completing the goal, press “Next”; on the last task, press “Finish the check”. “I don\'t know, skip” leaves a task uncredited. Results appear after the final task.'))),
         h('div.pl-actions', {}, skipBtn, nextBtn),

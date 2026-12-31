@@ -254,7 +254,8 @@ export function lintRegistry(reg: Registry): LintIssue[] {
     if (!b.placement.length && !b.hidden) issues.push({ level: 'warn', where: `block ${b.id}`, msg: 'no placement tasks yet ("show what you know")' });
     for (const p of b.placement) {
       if (p.kind === 'quiz') lintQuizItem(p.item, `block ${b.id}.placement.${p.id}`, issues);
-      else lintTask(p.task, `block ${b.id}.placement.${p.id}`, issues);
+      else if (p.kind === 'task') lintTask(p.task, `block ${b.id}.placement.${p.id}`, issues);
+      else if (!reg.widgets.has(p.widget)) issues.push({ level: 'error', where: `block ${b.id}.placement.${p.id}`, msg: `unknown widget ${p.widget}` });
     }
     if (b.exam && !reg.exams.has(b.exam)) issues.push({ level: 'error', where: `block ${b.id}`, msg: `unknown exam "${b.exam}"` });
   }
