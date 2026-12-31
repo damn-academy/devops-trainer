@@ -83,7 +83,7 @@ export const notation: Lesson = {
         options: [
           { pic: { ops: [valley({ line: DIAG, moving: P.corner('bl') }), turnOver()], as: 'diagram' }, correct: true, why: bi('Петля со стрелкой означает переворот: модель кладут другой стороной вверх.', 'A looped arrow means turning over: the model is laid the other side up.') },
           { pic: { ops: [valley({ line: DIAG, moving: P.corner('bl') }), rotate({ deg: 90 })], as: 'diagram' }, why: bi('Круговая стрелка с градусами просит повернуть модель на столе, той же стороной вверх.', 'A circular arrow with degrees asks you to rotate the model on the table, the same side up.') },
-          { pic: { ops: [valley({ line: DIAG, moving: P.corner('bl') }), mountain({ line: L.through(P.paper(0, 0.5), P.paper(0.5, 1)), moving: P.corner('tl') })], as: 'diagram' }, why: bi('Здесь линия горы и стрелка с полым наконечником: угол уходит назад, но модель не переворачивают.', 'Here is a mountain line and an arrow with a hollow head: the corner goes behind, but the model is not turned over.') },
+          { pic: { ops: [valley({ line: DIAG, moving: P.corner('bl') }), mountain({ line: L.through(P.paper(0.5, 1), P.paper(1, 0.5)), moving: P.paper(0.95, 0.95) })], as: 'diagram' }, why: bi('Здесь линия горы и стрелка с полым наконечником: угол уходит назад, но модель не переворачивают.', 'Here is a mountain line and an arrow with a hollow head: the corner goes behind, but the model is not turned over.') },
         ],
       },
       'exit',
@@ -96,7 +96,7 @@ export const notation: Lesson = {
         prompt: bi('На каком рисунке угол нужно увести назад, за лист?', 'In which drawing must the corner go back, behind the sheet?'),
         options: [
           { pic: { ops: [mountain({ line: CORNER, moving: P.corner('tr') })], as: 'diagram' }, correct: true, why: bi('Штрих с двумя точками и полый наконечник стрелки: угол уходит за лист, это гора.', 'A dash and two dots and a hollow arrowhead: the corner goes behind the sheet, a mountain.') },
-          { pic: { ops: [valley({ line: CORNER, moving: P.corner('tr') })], as: 'diagram' }, why: bi('Пунктир и залитый наконечник: угол ложится сверху, к вам, это долина.', 'Dashes and a filled head: the corner comes over the top, towards you, a valley.') },
+          { pic: { ops: [valley({ line: CORNER, moving: P.corner('tr') })], as: 'diagram' }, why: bi('Пунктир и залитый наконечник: угол ложится поверх листа, это долина.', 'Dashes and a filled head: the corner is laid over the sheet, a valley.') },
           { pic: { ops: [foldUnfold({ line: CORNER, moving: P.corner('tr') })], as: 'diagram' }, why: bi('Стрелка с двумя наконечниками: угол сгибают и сразу возвращают, остаётся только линия сгиба.', 'An arrow with two heads: the corner is folded and brought straight back, leaving only a crease.') },
         ],
       },
