@@ -38,8 +38,8 @@ export const CLOCK: Lesson = {
       'clock',
       'csmath.m06.clock',
       bi(
-        'Ручка «Делений на циферблате» задаёт n. Ручки a и b задают числа, а «Действие» — сложить, вычесть или умножить. Кнопки шагов ведут стрелку: сначала на a делений, потом на результат действия. Справа счётчик полных оборотов. Режим поломки берёт остаток так, как это делают C и Java. Когда вы поставите n = 12, a = 5, b = 7 и выберете умножение, модель спросит, где остановится стрелка.',
-        'The Marks on the dial knob sets n. The a and b knobs set the numbers, and Operation chooses add, subtract or multiply. The step buttons move the hand: first by a marks, then to the result of the operation. On the right is the counter of full turns. The break mode takes the remainder the way C and Java do. When you set n = 12, a = 5, b = 7 and choose multiplication, the model asks where the hand will stop.',
+        'Ручка «Делений на циферблате» задаёт n. Ручки a и b задают числа, а «Действие» — сложить, вычесть или умножить. Кнопки шагов ведут стрелку: сначала на a делений, потом на результат действия. Справа счётчик полных оборотов. Режим поломки берёт остаток так, как это делают C и Java. Поставьте n = 12, a = 5, b = 7, выберите умножение и посмотрите, где остановилась стрелка. Затем передвиньте a на 17, и модель спросит, где стрелка остановится теперь.',
+        'The Marks on the dial knob sets n. The a and b knobs set the numbers, and Operation chooses add, subtract or multiply. The step buttons move the hand: first by a marks, then to the result of the operation. On the right is the counter of full turns. The break mode takes the remainder the way C and Java do. Set n = 12, a = 5, b = 7, choose multiplication and see where the hand stopped. Then move a to 17, and the model asks where the hand will stop now.',
       ),
     ),
     text(

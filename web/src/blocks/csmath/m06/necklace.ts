@@ -84,15 +84,15 @@ export const necklaceScene: Scene<NecklaceState> = {
     mono: { title: bi('Одноцветные кольца', 'One-colour rings'), what: bi('Их ровно a, и поворот их не меняет. Именно их вычитают в aᵖ − a.', 'There are exactly a of them, and rotation does not change them. These are what a is subtracted for in aᵖ − a.'), who: bi('Ручка «Цветов a».', 'The knob Colours a.'), whoLabel: bi('Что управляет', 'What controls it') },
     groups: { title: bi('Кучки поворотов', 'Heaps of rotations'), what: bi('Строки одного кольца. Если p простое и кольцо не одноцветное, все p поворотов дают разные строки, и кучка состоит из p строк.', 'The strings of one ring. If p is prime and the ring has more than one colour, all p rotations give different strings, and the heap has p strings.'), who: bi('Ручка «Бусин в ожерелье p».', 'The knob Beads in a necklace p.'), whoLabel: bi('Что управляет', 'What controls it') },
   },
-  size: (nw) => (nw ? { w: 380, h: 470 } : { w: 760, h: 420 }),
+  size: (nw) => (nw ? { w: 380, h: 350 } : { w: 760, h: 420 }),
   run: necklaceRun,
   draw(g, f, v) {
     const s = f.state, nw = v.narrow;
     const total = s.a ** s.p;
-    const bead = total > 64 ? (nw ? 5 : 7) : nw ? 9 : 12;
+    const bead = total > 64 ? (nw ? 6 : 7) : nw ? 11 : 12;
     const gw = s.p * bead + 10, x0 = 14, y0 = 14;
     const W = nw ? 360 : 520;
-    let x = x0, y = y0, rowH = 0;
+    let x = x0, y = y0, rowH = 0, bottom = y0;
     const monoG = el('mono', necklaceScene, f.focus === 'mono' ? 'dx-focus' : '');
     const restG = el('groups', necklaceScene, f.focus === 'groups' ? 'dx-focus' : '');
     const limit = nw ? 24 : 44;
@@ -105,7 +105,11 @@ export const necklaceScene: Scene<NecklaceState> = {
         w.split('').forEach((ch, j) => allG.append(rect(cx + j * bead, cy, bead - 1, bead, COLORS[Number(ch)], 1)));
       });
       g.append(allG);
-      if (words.length > cap) g.append(text(x0, y0 + Math.ceil(cap / cols) * (bead + 3) + 16, t(fmt(bi('и ещё строк: {k}', 'and {k} more strings'), { k: String(words.length - cap) })), 'dx-small dx-muted'));
+      bottom = y0 + Math.ceil(Math.min(cap, words.length) / cols) * (bead + 3);
+      if (words.length > cap) {
+        g.append(text(x0, bottom + 16, t(fmt(bi('и ещё строк: {k}', 'and {k} more strings'), { k: String(words.length - cap) })), 'dx-small dx-muted'));
+        bottom += 16;
+      }
     }
     s.groups.slice(0, Math.min(Math.max(s.shown, 0), limit)).forEach((gr) => {
       const h = gr.length * (bead + 1) + 8;
@@ -115,12 +119,17 @@ export const necklaceScene: Scene<NecklaceState> = {
       gr.forEach((w, i) => w.split('').forEach((ch, j) => target.append(rect(x + j * bead, y + i * (bead + 1), bead - 1, bead, COLORS[Number(ch)], 1))));
       x += gw;
       rowH = Math.max(rowH, h);
+      bottom = Math.max(bottom, y + rowH);
     });
     g.append(monoG, restG);
-    if (s.shown > limit) g.append(text(x0, y + rowH + 18, t(fmt(bi('и ещё кучек: {k}', 'and {k} more heaps'), { k: String(s.shown - limit) })), 'dx-small dx-muted'));
+    if (s.shown > limit) {
+      g.append(text(x0, y + rowH + 18, t(fmt(bi('и ещё кучек: {k}', 'and {k} more heaps'), { k: String(s.shown - limit) })), 'dx-small dx-muted'));
+      bottom = y + rowH + 18;
+    }
     const sizes = new Map<number, number>();
     for (const gr of s.groups.slice(0, Math.max(s.shown, 0))) sizes.set(gr.length, (sizes.get(gr.length) ?? 0) + 1);
-    const tx = nw ? 20 : 560, ty = nw ? 430 : 40;
+    // Narrow: the count goes right under the strings instead of the bottom edge, so no empty band opens between them.
+    const tx = nw ? 20 : 560, ty = nw ? Math.min(Math.max(bottom + 32, 60), 335) : 40;
     g.append(text(tx, ty, `${s.a}${sup(s.p)} = ${total}`, 'dx-big dx-mono'));
     if (!nw) [...sizes.entries()].sort((a, b) => a[0] - b[0]).forEach(([len, cnt], i) => g.append(text(tx, ty + 30 + i * 24, t(fmt(bi('кучек по {l}: {c}', 'heaps of {l}: {c}'), { l: String(len), c: String(cnt) })), 'dx-small')));
     else g.append(text(tx + 150, ty, [...sizes.entries()].map(([l, c]) => `${c}×${l}`).join(' + '), 'dx-small dx-mono'));

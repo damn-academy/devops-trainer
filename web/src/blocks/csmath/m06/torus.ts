@@ -101,11 +101,12 @@ export const torusScene: Scene<TorusState> = {
     token: { title: bi('Фишка', 'The token'), what: bi('Число k. Шаг вперёд прибавляет 1 к обоим остаткам, а край таблицы — это переход через m или n.', 'The number k. A step forward adds 1 to both remainders, and an edge of the table is passing m or n.'), who: bi('Кнопки шагов.', 'The step buttons.'), whoLabel: bi('Что управляет', 'What controls it') },
     count: { title: bi('Посещённые клетки', 'Visited cells'), what: bi('Фишка возвращается в начало через НОК(m, n) шагов. Все m·n клеток она обходит, только когда НОК = m·n, то есть НОД(m, n) = 1.', 'The token returns to the start after lcm(m, n) steps. It visits all m·n cells only when lcm = m·n, that is, gcd(m, n) = 1.'), who: bi('Считает модель.', 'The model counts.'), whoLabel: bi('Кто считает', 'Who counts') },
   },
-  size: (nw) => (nw ? { w: 380, h: 400 } : { w: 760, h: 380 }),
+  size: (nw) => (nw ? { w: 380, h: 350 } : { w: 760, h: 380 }),
   run: torusRun,
   draw(g, f, v) {
     const s = f.state, nw = v.narrow;
-    const c = Math.min(nw ? 34 : 40, Math.floor((nw ? 330 : 420) / s.n), Math.floor(300 / s.m));
+    // Narrow: cells grow to fill the width, so a small table is not lost in an empty canvas.
+    const c = Math.min(nw ? 62 : 40, Math.floor((nw ? 330 : 420) / s.n), Math.floor((nw ? 260 : 300) / s.m));
     const x0 = 34, y0 = 26;
     const grid = el('grid', torusScene, f.focus === 'grid' ? 'dx-focus' : '');
     for (let j = 0; j < s.n; j++) grid.append(text(x0 + j * c + c / 2, y0 - 8, String(j), 'dx-small dx-mono dx-muted', 0, 'middle'));

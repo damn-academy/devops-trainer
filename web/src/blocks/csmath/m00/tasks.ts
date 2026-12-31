@@ -116,7 +116,7 @@ const fixed = (fn: string) => ({
   ],
 });
 
-const property = (fn: string) => ({ kind: 'property' as const, id: 'random', fn, ref: MONTHS_REF.replace('months_to_fill', fn), gen: GEN, count: 50, compare: { checker: CHECKER } });
+const property = (fn: string) => ({ kind: 'property' as const, id: 'random', fn, ref: MONTHS_REF.replace('months_to_fill', fn), gen: GEN, count: 50, shrink: false, compare: { checker: CHECKER } });
 
 const LOOP_TESTS: TestSpec[] = [fixed('months_to_fill'), property('months_to_fill')];
 const FORMULA_TESTS: TestSpec[] = [
