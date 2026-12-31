@@ -8,10 +8,10 @@
 import { describe, expect, it } from 'vitest';
 import { lintExam, pickTasks } from '../src/engine/quiz/exam';
 import type { Exam, Facts } from '../src/core/types';
-import { ORIGAMI_EXAM_DEFS, ORIGAMI_P14_EXAMS, ORIGAMI_PART_EXAMS } from '../src/blocks/origami/exams';
+import { ORIGAMI_EXAM_DEFS, ORIGAMI_P14_EXAMS, ORIGAMI_PART_LIST } from '../src/blocks/origami/exams';
 import { solvedIn, toExam } from '../src/blocks/origami/exams/adapter';
 import { factResult, joinResults, widgetProps } from '../src/blocks/origami/exams/board';
-import { ORIGAMI_PLACEMENT } from '../src/blocks/origami/exams/placement';
+import { ORIGAMI_PLACEMENT_DATA as ORIGAMI_PLACEMENT } from '../src/blocks/origami/exams/placement';
 import { isFoldTask, type FoldTask } from '../src/blocks/origami/exams/types';
 import { letters } from '../src/blocks/origami/exams/patterns';
 import { goalReached, leaves, locallyFlat, packingValid, repairingFlips, runConstruction } from '../src/blocks/origami/exams/verify';
@@ -25,7 +25,7 @@ const SEEDS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 describe('origami exams', () => {
   it('seven exams: six part exams and the final', () => {
     expect(ORIGAMI_P14_EXAMS.map((e) => e.id)).toEqual(['origami.exam.part1', 'origami.exam.part2', 'origami.exam.part3', 'origami.exam.part4', 'origami.exam.part5', 'origami.exam.part6', 'origami.exam.final']);
-    expect(ORIGAMI_PART_EXAMS.map((p) => p.after)).toEqual([4, 9, 11, 13, 16, 18]);
+    expect(ORIGAMI_PART_LIST.map((p) => p.after)).toEqual([4, 9, 11, 13, 16, 18]);
   });
 
   it.each(ORIGAMI_P14_EXAMS.map((e) => [e.id, e] as const))('%s passes lintExam', (_, exam) => {

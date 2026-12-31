@@ -35,7 +35,7 @@ const quiz = (exam: OrigamiExamDef, id: string, level: 'intermediate' | 'experie
   return { id: as, level, variant, key: false, concepts: item.concepts ?? [], kind: 'quiz', item };
 };
 
-export const ORIGAMI_PLACEMENT: OrigamiPlacementTask[] = [
+export const ORIGAMI_PLACEMENT_DATA: OrigamiPlacementTask[] = [
   // «Средний»: part 1, variant 1.
   fold(PART1, 'p1-read-penguin', 'intermediate', 1, true, 'pl-i1-read'),
   fold(PART1, 'p1-fold-tree', 'intermediate', 1, true, 'pl-i1-fold'),

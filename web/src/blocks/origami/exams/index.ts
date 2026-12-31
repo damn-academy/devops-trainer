@@ -14,11 +14,11 @@ import { PART3 } from './part3';
 import { PART4 } from './part4';
 import { PART5 } from './part5';
 import { PART6 } from './part6';
-import { ORIGAMI_PLACEMENT, toPlacement } from './placement';
+import { ORIGAMI_PLACEMENT_DATA, toPlacement } from './placement';
 import type { OrigamiExamDef } from './types';
 
 /** The part exams in course order, with the module each one follows. */
-export const ORIGAMI_PART_EXAMS: { after: number; exam: OrigamiExamDef }[] = [
+export const ORIGAMI_PART_LIST: { after: number; exam: OrigamiExamDef }[] = [
   { after: 4, exam: PART1 },
   { after: 9, exam: PART2 },
   { after: 11, exam: PART3 },
@@ -27,13 +27,16 @@ export const ORIGAMI_PART_EXAMS: { after: number; exam: OrigamiExamDef }[] = [
   { after: 18, exam: PART6 },
 ];
 
-export const ORIGAMI_EXAM_DEFS: OrigamiExamDef[] = [...ORIGAMI_PART_EXAMS.map((p) => p.exam), FINAL];
+export const ORIGAMI_EXAM_DEFS: OrigamiExamDef[] = [...ORIGAMI_PART_LIST.map((p) => p.exam), FINAL];
 export const ORIGAMI_P14_EXAMS: Exam[] = ORIGAMI_EXAM_DEFS.map(toExam);
 export const ORIGAMI_FINAL_EXAM_ID = FINAL.id;
 
-/** Placement tasks for `Block.placement`; empty until the platform has a widget kind of placement task (R-P14-3). */
-export const ORIGAMI_PLACEMENT_TASKS = toPlacement(ORIGAMI_PLACEMENT);
-export { ORIGAMI_PLACEMENT };
+/**
+ * Placement tasks for `Block.placement` (blocks/origami/index.ts reads this name). Empty until the
+ * platform has a widget kind of placement task (R-P14-3); the tasks themselves are in placement.ts.
+ */
+export const ORIGAMI_PLACEMENT = toPlacement(ORIGAMI_PLACEMENT_DATA);
+export { ORIGAMI_PLACEMENT_DATA };
 
 export const ORIGAMI_P14_WIDGETS: WidgetReg[] = [lazyWidget(BOARD_WIDGET, async () => (await import('./board')).mountBoard)];
 export { ORIGAMI_BLOCK_TEXT } from './course-page';
