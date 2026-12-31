@@ -70,6 +70,8 @@ export const ORIGAMI_SOURCES: Record<string, SourceLink> = {
   'pphp-windmill': { title: 'David Mitchell, Public Paperfolding History Project: The Windmill', url: 'https://www.origamiheaven.com/historyofthewindmill.htm' },
   'ru-flexagon-wiki': { title: 'Флексагон — Википедия', url: 'https://ru.wikipedia.org/wiki/%D0%A4%D0%BB%D0%B5%D0%BA%D1%81%D0%B0%D0%B3%D0%BE%D0%BD' },
   'tato-wiki': { title: '畳紙 — Wikipedia', url: 'https://ja.wikipedia.org/wiki/%E7%95%B3%E7%B4%99' },
+  'pphp-whale': { title: 'The History of the Simple Whale — Public Paperfolding History Project', url: 'https://www.origamiheaven.com/historyofthesimplewhale.htm' },
+  'gilad-animal-faces': { title: 'Animal faces, traditional — Gilad’s Origami Page', url: 'https://giladorigami.com/origami-database/Animal+faces+Traditional' },
 };
 
 /** Other names packages use for the same sources. */
