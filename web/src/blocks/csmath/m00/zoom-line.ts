@@ -44,7 +44,12 @@ export function zoomRun(p: Record<string, unknown>): Frame<ZoomState>[] {
   const hi = tg.v + half;
   const marks = fractionsIn(lo, hi, maxQ, 240);
   const best = bestFraction(tg.v, maxQ);
-  return [{ id: 'now', caption: bi('Модель в текущем состоянии.', 'The model in its current state.'), state: { target: tg.v, name: tg.name, zoom, maxQ, lo, hi, marks, best } }];
+  // The caption says what the drawing shows now: the closest fraction and its miss (not «the model in its current state»).
+  const e = errText(best.err);
+  const caption = best.err < 1e-12
+    ? bi(`Знаменатель не больше ${maxQ}: дробь ${best.p}/${best.q} попадает в ${tg.name} точно.`, `Denominator at most ${maxQ}: the fraction ${best.p}/${best.q} hits ${tg.name} exactly.`)
+    : bi(`Знаменатель не больше ${maxQ}: ближе всего к ${tg.name} дробь ${best.p}/${best.q}, и она промахивается на ${e.ru}.`, `Denominator at most ${maxQ}: the closest fraction to ${tg.name} is ${best.p}/${best.q}, and it misses by ${e.en}.`);
+  return [{ id: 'now', caption, state: { target: tg.v, name: tg.name, zoom, maxQ, lo, hi, marks, best } }];
 }
 
 export const zoomLineModel: PlaneModel<ZoomState> = {

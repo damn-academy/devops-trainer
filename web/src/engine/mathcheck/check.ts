@@ -301,7 +301,7 @@ function checkSet(spec: SetSpec, text: string, seed: string): MathResult {
 /**
  * The elements of a list answer. Besides commas and semicolons, numbers may be
  * separated by spaces (0 1 0 0), and a column of single digits may be typed as
- * one string (0100) when the reference is that many single digits.
+ * one string (0100) when the reference is a list of single digits.
  */
 export function answerElements(text: string, ref?: string[]): string[] {
   const xs = listElements(text);
@@ -309,7 +309,7 @@ export function answerElements(text: string, ref?: string[]): string[] {
   const num = String.raw`[-−]?\d+(?:[.,/]\d+)?`;
   const one = xs[0].trim();
   if (new RegExp(`^${num}(?:\\s+${num})+$`).test(one)) return one.split(/\s+/);
-  if (ref && ref.length > 1 && one.length === ref.length && /^\d+$/.test(one) && ref.every((r) => /^\d$/.test(r.trim()))) return [...one];
+  if (ref && ref.length > 1 && one.length > 1 && /^\d+$/.test(one) && ref.every((r) => /^\d$/.test(r.trim()))) return [...one];
   return xs;
 }
 

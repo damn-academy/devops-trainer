@@ -200,7 +200,7 @@ export function mountMathcheck(el: HTMLElement, props: MathcheckProps, ctx: Widg
   if (typeof saved.answer === 'string' && saved.answer.trim()) {
     const answer = saved.answer;
     input.set(answer);
-    void checkAnswer(spec, answer, { seed: `${props.id}:${seed}` }).then((r) => {
+    void checkAnswer(spec!, answer, { seed: `${props.id}:${seed}` }).then((r) => {
       if (input.value() !== answer) return;
       state.pass = r.pass;
       state.answer = answer;

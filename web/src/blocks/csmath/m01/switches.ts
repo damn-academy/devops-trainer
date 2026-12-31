@@ -237,7 +237,7 @@ export const switchesScene: Scene<SwState> = {
     if (c.kind === 'param') {
       const st = next[0].state;
       const what = fmt(c.value ? bi('Вы включили выключатель {s}', 'You turned switch {s} on') : bi('Вы выключили выключатель {s}', 'You turned switch {s} off'), { s: c.id.toUpperCase() });
-      return fmt(st.lit ? bi('{what}. Теперь {pos}, ток нашёл замкнутый путь, и лампа горит.', '{what}. Now {pos}, the current found a closed path, and the lamp burns.') : bi('{what}. Теперь {pos}, замкнутого пути нет, и лампа не горит.', '{what}. Now {pos}, there is no closed path, and the lamp stays dark.'), { what, pos: posText(CIRCUITS[st.circuit].vars, st.pos) });
+      return fmt(st.lit ? bi('{what}. Теперь {pos}, ток нашёл замкнутый путь, и лампа горит.', '{what}. Now {pos}, the current found a closed path, and the lamp burns.') : bi('{what}. Теперь {pos}, замкнутого пути нет, и лампа не горит.', '{what}. Now {pos}, there is no closed path, and the lamp stays dark.'), { what: t(what), pos: posText(CIRCUITS[st.circuit].vars, st.pos) });
     }
     return null;
   },

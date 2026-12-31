@@ -54,8 +54,8 @@ const L21: Lesson = {
       'hook',
     ),
     model('vera', 'csmath.m02.hunter', bi(
-      'Каждая точка на доске означает одно проверенное значение n: тёмная точка говорит, что число n² + n + 41 при этом n простое, а красная говорит, что составное. Ручка «Проверить до N» задаёт, до какого n идёт проверка. Сейчас она стоит на 39, как у Веры. Сдвиньте её на одно деление вправо и посмотрите на сороковую точку. Список «Утверждение» выбирает другие утверждения, к ним курс вернётся в уроке «Разбор случаев, существование и контрпример».',
-      'Each dot on the board is one checked value of n: a dark dot says that n² + n + 41 is prime for this n, and a red dot says it is composite. The Check up to N knob sets how far the check goes. It now stands at 39, as Vera’s did. Move it one step to the right and look at the fortieth dot. The Claim list chooses other claims; the course returns to them in the lesson “Cases, existence and counterexamples”.',
+      'Каждая точка на доске означает одно проверенное значение n: тёмная точка говорит, что число n² + n + 41 при этом n простое, а красная говорит, что составное. Ручка «Проверить до N» задаёт, до какого n идёт проверка. Сейчас она стоит на 39, как у Веры. Сдвиньте её на одно деление вправо и посмотрите на сороковую точку. Список «Утверждение» выбирает другие утверждения, к ним курс вернётся через два урока.',
+      'Each dot on the board is one checked value of n: a dark dot says that n² + n + 41 is prime for this n, and a red dot says it is composite. The Check up to N knob sets how far the check goes. It now stands at 39, as Vera’s did. Move it one step to the right and look at the fortieth dot. The Claim list chooses other claims; the course returns to them two lessons later.',
     ), undefined, { params: { claim: 'euler', N: 39 } }),
     text(
       'theorem',
