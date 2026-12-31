@@ -62,7 +62,10 @@ export const ADJACENCY: CsTask = {
   prompt: bi(
     'Трамвайная служба хранит сеть как список перегонов: каждый перегон задан парой названий остановок, и по нему можно ехать в обе стороны. Напишите функцию `adjacency(edges)`, которая строит список смежности: словарь, где каждой остановке соответствует список её соседей в том порядке, в каком перегоны встречаются в `edges`. Остановка, у которой нет перегонов, в словарь не попадает.',
     'The tram service keeps the network as a list of stretches: each stretch is a pair of stop names, and it can be travelled both ways. Write a function `adjacency(edges)` that builds an adjacency list: a dictionary in which every stop maps to the list of its neighbours, in the order the stretches occur in `edges`. A stop with no stretches does not get into the dictionary.'),
-  starter: 'def adjacency(edges):\n    graph = {}\n    for a, b in edges:\n        ...\n    return graph\n\n\nprint(adjacency([["Station", "Market"], ["Market", "Park"], ["Station", "Post"]]))\n',
+  starter: {
+    ru: 'def adjacency(edges):\n    graph = {}\n    for a, b in edges:\n        # запишите b в соседи a; setdefault заводит пустой список, если a встретилась впервые\n        graph.setdefault(a, []).append(b)\n        # перегон ведёт в обе стороны: запишите и a в соседи b\n        ...\n    return graph\n\n\nprint(adjacency([["Station", "Market"], ["Market", "Park"], ["Station", "Post"]]))\n',
+    en: 'def adjacency(edges):\n    graph = {}\n    for a, b in edges:\n        # record b among the neighbours of a; setdefault makes an empty list if a is met for the first time\n        graph.setdefault(a, []).append(b)\n        # a stretch goes both ways: record a among the neighbours of b too\n        ...\n    return graph\n\n\nprint(adjacency([["Station", "Market"], ["Market", "Park"], ["Station", "Post"]]))\n',
+  },
   tests: [
     { kind: 'values', id: 'example', fn: 'adjacency', cases: [{ args: [[['Station', 'Market'], ['Market', 'Park'], ['Station', 'Post']]], expect: { Station: ['Market', 'Post'], Market: ['Station', 'Park'], Park: ['Market'], Post: ['Station'] } }, { args: [[]], expect: {} }] },
     { kind: 'property', id: 'random', fn: 'adjacency', ref: ADJ_REF, gen: 'def gen(rng, i):\n    names = "ABCDEFG"\n    out = []\n    for _ in range(rng.randint(0, 10)):\n        a, b = rng.sample(names, 2)\n        out.append([a, b])\n    return [out]\n', count: 80 },
@@ -76,13 +79,41 @@ export const ADJACENCY: CsTask = {
 
 const EULER_REF = 'def euler_walk_possible(edges):\n    degree = {}\n    for a, b in edges:\n        degree[a] = degree.get(a, 0) + 1\n        degree[b] = degree.get(b, 0) + 1\n    odd = 0\n    for v in degree:\n        if degree[v] % 2 == 1:\n            odd += 1\n    return odd == 0 or odd == 2\n';
 
+const DEGREES_REF = 'def degrees(edges):\n    degree = {}\n    for a, b in edges:\n        degree[a] = degree.get(a, 0) + 1\n        degree[b] = degree.get(b, 0) + 1\n    return degree\n';
+const KOENIGSBERG = '\n\nkoenigsberg = [["A", "B"], ["A", "B"], ["A", "C"], ["A", "C"], ["A", "D"], ["B", "D"], ["C", "D"]]\n';
+
+/** The step before Euler's rule: counting degrees, one line to add. */
+export const DEGREES: CsTask = {
+  id: 'csintro-m12-degrees',
+  title: bi('Сколько мостов у каждой части', 'How many bridges each part has'),
+  prompt: bi(
+    'Функция `degrees(edges)` получает список мостов, где каждый мост задан парой частей города, и возвращает словарь: сколько мостов касается каждой части. Мост касается обеих частей своей пары. Строка для первой части `a` уже написана: `degree.get(a, 0)` берёт уже насчитанное число или 0, если часть встретилась впервые. Допишите такую же строку для второй части `b`.',
+    'The function `degrees(edges)` gets a list of bridges, each given as a pair of parts of the city, and returns a dictionary: how many bridges touch each part. A bridge touches both parts of its pair. The line for the first part `a` is already written: `degree.get(a, 0)` takes the number counted so far, or 0 if the part is met for the first time. Add the same line for the second part `b`.'),
+  starter: {
+    ru: `def degrees(edges):\n    degree = {}\n    for a, b in edges:\n        degree[a] = degree.get(a, 0) + 1\n        # прибавьте этот мост и ко второй части пары, b\n        ...\n    return degree\n${KOENIGSBERG}print(degrees(koenigsberg))\n`,
+    en: `def degrees(edges):\n    degree = {}\n    for a, b in edges:\n        degree[a] = degree.get(a, 0) + 1\n        # add this bridge to the second part of the pair, b, as well\n        ...\n    return degree\n${KOENIGSBERG}print(degrees(koenigsberg))\n`,
+  },
+  tests: [
+    { kind: 'values', id: 'example', fn: 'degrees', cases: [{ args: [[['A', 'B'], ['A', 'B'], ['A', 'C'], ['A', 'C'], ['A', 'D'], ['B', 'D'], ['C', 'D']]], expect: { A: 5, B: 3, C: 3, D: 3 } }, { args: [[]], expect: {} }] },
+    { kind: 'property', id: 'random', fn: 'degrees', ref: DEGREES_REF, gen: 'def gen(rng, i):\n    out = []\n    for _ in range(rng.randint(0, 9)):\n        a, b = rng.sample("ABCDE", 2)\n        out.append([a, b])\n    return [out]\n', count: 40 },
+  ],
+  pass: [`${DEGREES_REF}${KOENIGSBERG}print(degrees(koenigsberg))\n`],
+  fail: [
+    'def degrees(edges):\n    degree = {}\n    for a, b in edges:\n        degree[a] = degree.get(a, 0) + 1\n    return degree\n',
+    'def degrees(edges):\n    degree = {}\n    for a, b in edges:\n        degree[a] = 1\n        degree[b] = 1\n    return degree\n',
+  ],
+};
+
 export const EULER: CsTask = {
   id: 'csintro-m12-euler',
   title: bi('Можно ли обойти все мосты', 'Can every bridge be crossed'),
   prompt: bi(
     'Функция `euler_walk_possible(edges)` получает список мостов связного города: каждый мост задан парой названий частей города, а между двумя частями может быть несколько мостов. Верните `True`, если можно пройти по всем мостам, побывав на каждом ровно один раз, и `False` в остальных случаях. Воспользуйтесь правилом Эйлера: посчитайте, сколько мостов касается каждой части города, и проверьте, у скольких частей это число нечётное.',
     'The function `euler_walk_possible(edges)` gets the list of bridges of a connected city: each bridge is a pair of names of parts of the city, and there may be several bridges between two parts. Return `True` if one can walk over all the bridges, crossing each exactly once, and `False` otherwise. Use Euler’s rule: count how many bridges touch each part of the city and check how many parts have an odd number.'),
-  starter: 'def euler_walk_possible(edges):\n    degree = {}\n    ...\n\n\nkoenigsberg = [["A", "B"], ["A", "B"], ["A", "C"], ["A", "C"], ["A", "D"], ["B", "D"], ["C", "D"]]\nprint(euler_walk_possible(koenigsberg))\n',
+  starter: {
+    ru: 'def euler_walk_possible(edges):\n    # 1. степени частей города, как в функции degrees\n    degree = {}\n    for a, b in edges:\n        degree[a] = degree.get(a, 0) + 1\n        degree[b] = degree.get(b, 0) + 1\n    # 2. посчитайте, у скольких частей степень нечётная\n    odd = 0\n    ...\n    # 3. верните True, если таких частей нет или их ровно две\n    return ...\n\n\nkoenigsberg = [["A", "B"], ["A", "B"], ["A", "C"], ["A", "C"], ["A", "D"], ["B", "D"], ["C", "D"]]\nprint(euler_walk_possible(koenigsberg))\n',
+    en: 'def euler_walk_possible(edges):\n    # 1. the degrees of the parts of the city, as in the function degrees\n    degree = {}\n    for a, b in edges:\n        degree[a] = degree.get(a, 0) + 1\n        degree[b] = degree.get(b, 0) + 1\n    # 2. count how many parts have an odd degree\n    odd = 0\n    ...\n    # 3. return True if there are no such parts or exactly two\n    return ...\n\n\nkoenigsberg = [["A", "B"], ["A", "B"], ["A", "C"], ["A", "C"], ["A", "D"], ["B", "D"], ["C", "D"]]\nprint(euler_walk_possible(koenigsberg))\n',
+  },
   tests: [
     { kind: 'values', id: 'example', fn: 'euler_walk_possible', cases: [{ args: [[['A', 'B'], ['A', 'B'], ['A', 'C'], ['A', 'C'], ['A', 'D'], ['B', 'D'], ['C', 'D']]], expect: false }, { args: [[['A', 'B'], ['B', 'C']]], expect: true }, { args: [[['A', 'B'], ['B', 'C'], ['C', 'A']]], expect: true }] },
     { kind: 'property', id: 'random', fn: 'euler_walk_possible', ref: EULER_REF, gen: 'def gen(rng, i):\n    names = "ABCDE"\n    out = []\n    path = [rng.choice(names)]\n    for _ in range(rng.randint(1, 9)):\n        nxt = rng.choice([x for x in names if x != path[-1]])\n        out.append([path[-1], nxt])\n        path.append(nxt)\n    for _ in range(rng.randint(0, 3)):\n        a, b = rng.sample(path, 2) if len(set(path)) > 1 else (path[0], path[0])\n        if a != b:\n            out.append([a, b])\n    return [out]\n', count: 100 },
@@ -339,4 +370,4 @@ export const PLACE_BFS: CsTask = {
 
 export const EXAM_TASKS: CsTask[] = [EXAM_SP_A, EXAM_SP_B, EXAM_HEAP_A, EXAM_HEAP_B];
 
-export const M12_TASK_LIST: CsTask[] = [ADJACENCY, EULER, BFS, REACH, DIJKSTRA, ASTAR, LAB_BFS, LAB_DIJKSTRA, LAB_SPLIT, LAB_PICKER, ...EXAM_TASKS, PLACE_BFS];
+export const M12_TASK_LIST: CsTask[] = [ADJACENCY, DEGREES, EULER, BFS, REACH, DIJKSTRA, ASTAR, LAB_BFS, LAB_DIJKSTRA, LAB_SPLIT, LAB_PICKER, ...EXAM_TASKS, PLACE_BFS];

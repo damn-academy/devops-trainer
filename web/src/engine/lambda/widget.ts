@@ -42,6 +42,8 @@ export interface LambdaWidgetProps {
   task?: LambdaTask;
   goals?: LambdaGoal[];
   machine?: string;
+  /** `tree`: only the term and its tree, for a lesson that has not taught reduction yet (no redexes, no evaluation buttons). */
+  view?: 'tree';
 }
 
 const T = {
@@ -77,6 +79,14 @@ const T = {
   goals: bi('Цели', 'Goals'),
   allDone: bi('Все цели выполнены.', 'All goals are done.'),
   redexBtn: bi('сократить редекс', 'contract the redex'),
+  noRedex: bi('В этом терме нет ни одного применения λ-функции к аргументу, поэтому вычислять в нём нечего.', 'This term has no application of a λ-function to an argument, so there is nothing to evaluate in it.'),
+  lamBtn: bi('Вставить букву λ', 'Insert the letter λ'),
+  lamHint: bi('Букву λ вставляет кнопка «λ», а ещё её можно набрать обратной косой чертой `\\`.', 'The button “λ” inserts the letter λ, and you can also type it as a backslash `\\`.'),
+  treeCap: bi('Дерево показывает, как читается терм {t}: корень сверху, и каждая ветка — это часть терма.', 'The tree shows how the term {t} is read: the root is at the top, and every branch is a part of the term.'),
+  treeNodes: bi('Узлов в терме: {n}', 'Nodes in the term: {n}'),
+  legLam: bi('λx — функция с параметром x; её единственная ветка — тело функции', 'λx — a function with the parameter x; its only branch is the body of the function'),
+  legApp: bi('@ — применение: левая ветка — функция, правая — аргумент', '@ — an application: the left branch is the function, the right one the argument'),
+  legVar: bi('кружок без веток — переменная', 'a circle without branches — a variable'),
   defBtn: bi('развернуть определение', 'unfold the definition'),
 };
 
@@ -96,7 +106,12 @@ export function mountLambda(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx):
   let history: { term: Term; steps: number; unfoldings: number }[] = [];
   let steps = 0;
   let unfoldings = 0;
-  let caption = t(T.ready);
+  /** The caption before any step: it speaks of a highlighted redex only when there is one to highlight. */
+  const readyCaption = (): string => {
+    if (props.view === 'tree') return fmt(T.treeCap, { t: clip(show(term), 40) });
+    return findRedex(term, strategy, env) ? t(T.ready) : t(T.noRedex);
+  };
+  let caption = readyCaption();
   let stopped: 'loop' | 'limit' | 'size' | null = null;
   let report: LambdaReport | null = null;
   let busy = false;
@@ -108,6 +123,21 @@ export function mountLambda(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx):
   termIn.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') enter();
   });
+  // The backslash is the usual way to type λ on a keyboard: it turns into λ as it is typed.
+  termIn.addEventListener('input', () => {
+    if (!termIn.value.includes('\\')) return;
+    const at = termIn.selectionStart ?? termIn.value.length;
+    termIn.value = termIn.value.replace(/\\/g, 'λ');
+    termIn.setSelectionRange(at, at);
+  });
+  const lamBtn = h('button.btn.lm-lambtn', { type: 'button', 'aria-label': t(T.lamBtn), title: t(T.lamBtn), onclick: () => {
+    const a = termIn.selectionStart ?? termIn.value.length;
+    const b = termIn.selectionEnd ?? a;
+    termIn.value = `${termIn.value.slice(0, a)}λ${termIn.value.slice(b)}`;
+    termIn.focus();
+    termIn.setSelectionRange(a + 1, a + 1);
+  } }, 'λ');
+  const treeOnly = props.view === 'tree';
   const termErr = h('p.lm-err', { 'aria-live': 'polite' });
   const radios = (['normal', 'applicative'] as Strategy[]).map((s) => {
     const r = h('input', { type: 'radio', name: `lm-order-${props.id}`, value: s, ...(s === strategy ? { checked: true } : {}) }) as HTMLInputElement;
@@ -137,20 +167,22 @@ export function mountLambda(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx):
     h('div.lm', {},
       props.title ? h('h3.lm-title', {}, t(props.title)) : null,
       props.prompt ? h('div.lm-prompt') : null,
-      h('div.lm-inputrow', {}, h('label', {}, t(T.term), ' ', termIn), btn(T.enter, () => enter())), termErr,
+      h('div.lm-inputrow', {}, h('label', {}, t(T.term), ' ', termIn), lamBtn, btn(T.enter, () => enter())),
+      h('p.lm-hint.muted', {}, renderMd(t(T.lamHint))), termErr,
       showDefs ? h('div.lm-defsbox', {}, h('label', {}, t(T.defs), defsArea), defsMsg) : null,
-      h('fieldset.lm-order', {}, h('legend', {}, t(T.order)), ...radios),
-      h('div.lm-toolbar', {}, bStep, bNf, bBack, bReset, bCheck),
+      treeOnly ? null : h('fieldset.lm-order', {}, h('legend', {}, t(T.order)), ...radios),
+      treeOnly ? null : h('div.lm-toolbar', {}, bStep, bNf, bBack, bReset, bCheck),
       live, line, counters,
-      h('details.lm-treebox', { open: true }, h('summary', {}, t(T.tree)), treeBox),
-      libBox, reportBox, goalsBox),
+      h('details.lm-treebox', { open: true }, h('summary', {}, t(T.tree)), treeBox,
+        h('ul.lm-legend', {}, h('li', {}, t(T.legLam)), h('li', {}, t(T.legApp)), h('li', {}, t(T.legVar)))),
+      treeOnly ? null : libBox, reportBox, goalsBox),
   );
   if (props.prompt) (el.querySelector('.lm-prompt') as HTMLElement).replaceChildren(renderMd(t(props.prompt)));
 
   // ── line view with clickable redexes ──
   function renderTerm(tm: Term, highlight: Path | null): HTMLElement {
-    const redexes = new Map(allRedexes(tm, env).map((r) => [key(r.path), r]));
-    const next = stopped ? null : findRedex(tm, strategy, env);
+    const redexes = new Map(treeOnly ? [] : allRedexes(tm, env).map((r) => [key(r.path), r]));
+    const next = stopped || treeOnly ? null : findRedex(tm, strategy, env);
     // scope: variable name → key of the redex whose λ binds it (null for any other λ), so copies can fly to the right places.
     const go = (x: Term, path: Path, scope: Map<string, string | null>): HTMLElement => {
       const k = key(path);
@@ -251,7 +283,9 @@ export function mountLambda(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx):
       tx.setAttribute('y', String(p.y + 4));
       tx.setAttribute('text-anchor', 'middle');
       tx.textContent = p.label.length > 5 ? p.label.slice(0, 4) + '…' : p.label;
-      g.append(c, tx);
+      const tip = document.createElementNS(NS, 'title');
+      tip.textContent = p.kind === 'app' ? t(bi('применение: слева функция, справа аргумент', 'application: the function on the left, the argument on the right')) : p.kind === 'lam' ? t(bi(`функция с параметром ${p.label.slice(1)}`, `a function with the parameter ${p.label.slice(1)}`)) : p.label;
+      g.append(tip, c, tx);
       svg.append(g);
     };
     draw(root);
@@ -260,7 +294,7 @@ export function mountLambda(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx):
 
   function renderAll(changed: Path | null = null): void {
     line.replaceChildren(renderTerm(term, changed));
-    counters.textContent = fmt(T.counters, { s: steps, u: unfoldings, n: size(term) });
+    counters.textContent = treeOnly ? fmt(T.treeNodes, { n: size(term) }) : fmt(T.counters, { s: steps, u: unfoldings, n: size(term) });
     renderTree(term);
     live.textContent = caption;
     const nf = !findRedex(term, strategy, env);
@@ -402,7 +436,7 @@ export function mountLambda(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx):
     steps = h0.steps;
     unfoldings = h0.unfoldings;
     stopped = null;
-    caption = t(T.ready);
+    caption = readyCaption();
     renderAll();
   }
 
@@ -412,7 +446,7 @@ export function mountLambda(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx):
     steps = 0;
     unfoldings = 0;
     stopped = null;
-    caption = t(T.ready);
+    caption = readyCaption();
     renderAll();
     afterChange();
   }
@@ -422,6 +456,8 @@ export function mountLambda(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx):
     try {
       start = parse(termIn.value);
       resetTo(start);
+      // The tree view has nothing to evaluate: a term the learner typed and read as a tree is the whole exercise.
+      if (props.view === 'tree') ctx.complete();
     } catch (e) {
       termErr.textContent = e instanceof LambdaSyntaxError ? t(e.msg) : String(e);
     }

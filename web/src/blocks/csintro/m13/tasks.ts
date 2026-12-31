@@ -16,6 +16,30 @@ const COINS_GEN = 'def gen(rng, i):\n    coins = sorted(set([1] + [rng.randint(2
 
 // ── 13.1 ──
 
+const LARGEST_REF = 'def largest_fit(coins, rest):\n    best = 0\n    for c in coins:\n        if c <= rest and c > best:\n            best = c\n    return best\n';
+
+/** The step before greedy change: the largest coin that fits, one condition to add. */
+export const LARGEST_FIT: CsTask = {
+  id: 'csintro-m13-largest-fit',
+  title: bi('Самая крупная монета, которая помещается', 'The largest coin that fits'),
+  prompt: bi(
+    'Функция `largest_fit(coins, rest)` возвращает самую крупную монету из `coins`, которая не больше остатка `rest`, или 0, если ни одна не помещается. Цикл уже перебирает монеты и запоминает лучшую в `best`, но условие в строке с `if` не дописано. Монета подходит, если она помещается в остаток и крупнее той, что запомнена сейчас. Замените `...` этим условием.',
+    'The function `largest_fit(coins, rest)` returns the largest coin of `coins` that is not greater than the remainder `rest`, or 0 if none fits. The loop already goes through the coins and remembers the best one in `best`, but the condition in the line with `if` is not finished. A coin suits if it fits into the remainder and is larger than the one remembered now. Replace `...` with this condition.'),
+  starter: {
+    ru: 'def largest_fit(coins, rest):\n    best = 0\n    for c in coins:\n        # монета подходит, если c не больше rest и больше best\n        if ...:\n            best = c\n    return best\n\n\nprint(largest_fit([1, 2, 5, 10], 8))\nprint(largest_fit([4, 1, 3], 6))\n',
+    en: 'def largest_fit(coins, rest):\n    best = 0\n    for c in coins:\n        # a coin suits if c is not greater than rest and greater than best\n        if ...:\n            best = c\n    return best\n\n\nprint(largest_fit([1, 2, 5, 10], 8))\nprint(largest_fit([4, 1, 3], 6))\n',
+  },
+  tests: [
+    { kind: 'values', id: 'example', fn: 'largest_fit', cases: [{ args: [[1, 2, 5, 10], 8], expect: 5 }, { args: [[4, 1, 3], 6], expect: 4 }, { args: [[4, 1, 3], 2], expect: 1 }, { args: [[2, 5], 1], expect: 0 }] },
+    { kind: 'property', id: 'random', fn: 'largest_fit', ref: LARGEST_REF, gen: 'def gen(rng, i):\n    coins = [rng.randint(1, 25) for _ in range(rng.randint(1, 5))]\n    rng.shuffle(coins)\n    return [coins, rng.randint(0, 30)]\n', count: 40 },
+  ],
+  pass: [LARGEST_REF + '\n\nprint(largest_fit([1, 2, 5, 10], 8))\n', 'def largest_fit(coins, rest):\n    best = 0\n    for c in coins:\n        if c <= rest and c > best:\n            best = c\n    return best\n'],
+  fail: [
+    'def largest_fit(coins, rest):\n    best = 0\n    for c in coins:\n        if c > best:\n            best = c\n    return best\n',
+    'def largest_fit(coins, rest):\n    best = 0\n    for c in coins:\n        if c <= rest:\n            best = c\n    return best\n',
+  ],
+};
+
 const GREEDY_REF = 'def greedy_change(coins, amount):\n    taken = []\n    for c in sorted(coins, reverse=True):\n        while amount >= c:\n            taken.append(c)\n            amount -= c\n    return taken\n';
 
 export const GREEDY: CsTask = {
@@ -24,7 +48,10 @@ export const GREEDY: CsTask = {
   prompt: bi(
     'Напишите функцию `greedy_change(coins, amount)`, которая набирает сумму `amount` жадно: каждый раз берёт самую крупную монету из `coins`, которая ещё помещается в остаток. Верните список взятых монет в том порядке, в каком их брали. Монеты в `coins` могут идти в любом порядке, и среди них всегда есть 1.',
     'Write a function `greedy_change(coins, amount)` that makes up the amount `amount` greedily: each time it takes the largest coin of `coins` that still fits into the remainder. Return the list of coins taken in the order they were taken. The coins in `coins` may come in any order, and there is always a 1 among them.'),
-  starter: 'def greedy_change(coins, amount):\n    taken = []\n    ...\n    return taken\n\n\nprint(greedy_change([1, 2, 5, 10], 18))\nprint(greedy_change([1, 3, 4], 6))\n',
+  starter: {
+    ru: 'def greedy_change(coins, amount):\n    taken = []\n    # 1. монеты перебираются от самой крупной к самой мелкой\n    for c in sorted(coins, reverse=True):\n        # 2. пока монета c помещается в остаток amount, берите её: добавьте в taken и уменьшите amount\n        ...\n    return taken\n\n\nprint(greedy_change([1, 2, 5, 10], 18))\nprint(greedy_change([1, 3, 4], 6))\n',
+    en: 'def greedy_change(coins, amount):\n    taken = []\n    # 1. the coins are gone through from the largest to the smallest\n    for c in sorted(coins, reverse=True):\n        # 2. while the coin c fits into the remainder amount, take it: append it to taken and decrease amount\n        ...\n    return taken\n\n\nprint(greedy_change([1, 2, 5, 10], 18))\nprint(greedy_change([1, 3, 4], 6))\n',
+  },
   tests: [
     { kind: 'values', id: 'example', fn: 'greedy_change', cases: [{ args: [[1, 2, 5, 10], 18], expect: [10, 5, 2, 1] }, { args: [[4, 1, 3], 6], expect: [4, 1, 1] }, { args: [[1, 2], 0], expect: [] }] },
     { kind: 'property', id: 'random', fn: 'greedy_change', ref: GREEDY_REF, gen: COINS_GEN, count: 80 },
@@ -44,7 +71,10 @@ export const BRUTE_COINS: CsTask = {
   prompt: bi(
     'Жадный размен не всегда даёт наименьшее число монет. Напишите рекурсивную функцию `fewest_coins(coins, amount)`, которая возвращает наименьшее число монет для суммы `amount`, перебирая все варианты: для каждой монеты, которая помещается, она пробует взять её первой и набрать остаток наилучшим образом, а из всех попыток выбирает лучшую. Для суммы 0 ответ 0. Суммы в проверке небольшие, до 15, потому что время перебора растёт стремительно.',
     'Greedy change does not always give the fewest coins. Write a recursive function `fewest_coins(coins, amount)` that returns the fewest coins for the amount `amount` by trying every option: for each coin that fits, it tries taking that coin first and making up the remainder in the best way, and of all the attempts it picks the best. For the amount 0 the answer is 0. The amounts in the check are small, up to 15, because the time of brute force grows rapidly.'),
-  starter: 'def fewest_coins(coins, amount):\n    if amount == 0:\n        return 0\n    best = None\n    for c in coins:\n        ...\n    return best\n\n\nprint(fewest_coins([1, 3, 4], 6))\n',
+  starter: {
+    ru: 'def fewest_coins(coins, amount):\n    # сумму 0 набирают без монет\n    if amount == 0:\n        return 0\n    best = None\n    for c in coins:\n        # 1. пропустите монету, которая не помещается в amount\n        # 2. возьмите её первой: n = 1 + fewest_coins(coins, amount - c)\n        # 3. если best ещё None или n меньше best, запомните n в best\n        ...\n    return best\n\n\nprint(fewest_coins([1, 3, 4], 6))\n',
+    en: 'def fewest_coins(coins, amount):\n    # the amount 0 is made up with no coins\n    if amount == 0:\n        return 0\n    best = None\n    for c in coins:\n        # 1. skip a coin that does not fit into amount\n        # 2. take it first: n = 1 + fewest_coins(coins, amount - c)\n        # 3. if best is still None or n is smaller than best, remember n in best\n        ...\n    return best\n\n\nprint(fewest_coins([1, 3, 4], 6))\n',
+  },
   tests: [
     { kind: 'values', id: 'example', fn: 'fewest_coins', cases: [{ args: [[1, 3, 4], 6], expect: 2 }, { args: [[1, 2, 5, 10], 18], expect: 4 }, { args: [[1, 5], 0], expect: 0 }] },
     { kind: 'property', id: 'random', fn: 'fewest_coins', ref: BRUTE_REF, gen: 'def gen(rng, i):\n    coins = sorted(set([1] + [rng.randint(2, 9) for _ in range(rng.randint(1, 3))]))\n    return [coins, rng.randint(0, 15)]\n', count: 60 },
@@ -318,4 +348,4 @@ export const PLACE_MIN_COINS: CsTask = {
 
 export const EXAM_TASKS: CsTask[] = [EXAM_DP_A, EXAM_DP_B, EXAM_PERM_A, EXAM_PERM_B];
 
-export const M13_TASK_LIST: CsTask[] = [GREEDY, BRUTE_COINS, MIN_COINS, KNAPSACK, TOUR_LEN, NN, PROPER, LAB_BRUTE, LAB_ROUTE, LAB_KNAP, ...EXAM_TASKS, PLACE_MIN_COINS];
+export const M13_TASK_LIST: CsTask[] = [LARGEST_FIT, GREEDY, BRUTE_COINS, MIN_COINS, KNAPSACK, TOUR_LEN, NN, PROPER, LAB_BRUTE, LAB_ROUTE, LAB_KNAP, ...EXAM_TASKS, PLACE_MIN_COINS];

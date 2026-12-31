@@ -57,3 +57,8 @@
 .m12-bridge.is-used { stroke: var(--c-warn); }
 .m12-bridge-btns { display: flex; flex-wrap: wrap; gap: 6px; }
 .m12-bridge-btns button[aria-pressed="true"] { border-color: var(--c-warn); background: var(--c-warn-bg); }
+
+/* The bridges: labels readable on a phone, a wide invisible band to tap a bridge, odd parts marked once revealed. */
+.m12-lab { font-size: 14px; }
+.m12-odd { fill: var(--c-err); font-weight: 700; }
+.m12-bridge-hit { stroke: transparent; stroke-width: 26; stroke-linecap: round; cursor: pointer; }

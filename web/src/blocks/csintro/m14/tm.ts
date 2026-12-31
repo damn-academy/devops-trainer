@@ -18,7 +18,7 @@ export function tm(id: string, props: Omit<TmWidgetProps, 'id'> & { id?: string 
 }
 
 /** A machine the learner writes, checked by the task of the set; `goal` makes it a numbered goal of a lab. */
-export function tmTask(id: string, set: TmTaskSet, o: { title: Bi; prompt: Bi; inputs: string[]; goal?: Bi; step?: Step }): Section {
+export function tmTask(id: string, set: TmTaskSet, o: { title: Bi; prompt: Bi; inputs: string[]; goal?: Bi; step?: Step; labels?: Record<string, Bi> }): Section {
   const props: TmWidgetProps = {
     id,
     mode: set.task.mode,
@@ -28,6 +28,7 @@ export function tmTask(id: string, set: TmTaskSet, o: { title: Bi; prompt: Bi; i
     inputs: o.inputs,
     task: set.task,
     machineId: set.task.id,
+    ...(o.labels ? { labels: o.labels } : {}),
     ...(o.goal ? { goals: [{ id: set.task.id, label: o.goal, check: { when: `tm.passed has '${set.task.id}'` } }] } : {}),
   };
   return { id, kind: 'widget', step: o.step ?? 'practice', widget: 'tm', props };

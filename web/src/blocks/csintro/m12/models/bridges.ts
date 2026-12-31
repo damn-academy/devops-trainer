@@ -10,7 +10,7 @@
 // have an odd number of bridges, and a walk from one of them succeeds.
 
 import { h, s } from '../../../../core/dom';
-import { bi, fmt, t } from '../../../../core/i18n';
+import { bi, fmt, pluralRu, t } from '../../../../core/i18n';
 import type { Mounted, WidgetCtx, WidgetReg } from '../../../../core/types';
 import './m12.css';
 
@@ -47,6 +47,8 @@ function mountBridges(el: HTMLElement, ctx: WidgetCtx): Mounted {
   let at: Land | null = null;
   let used: string[] = [];
   let tries = 0;
+  // Whether a part's number of bridges is even or odd is Euler's whole secret: it is shown only after the first walk ends.
+  let revealed = false;
 
   const svg = s('svg', { class: 'm12-svg', viewBox: '0 0 420 240', role: 'img', 'aria-label': t(bi('Схема четырёх частей города и мостов между ними', 'A scheme of the four parts of the city and the bridges between them')) }) as SVGSVGElement;
   const status = h('p.m12-status', { role: 'status', 'aria-live': 'polite' });
@@ -85,10 +87,12 @@ function mountBridges(el: HTMLElement, ctx: WidgetCtx): Mounted {
     at = b.a === at ? b.b : b.a;
     const left = all().filter((x) => !used.includes(x.id) && (x.a === at || x.b === at));
     if (used.length === all().length) {
-      status.textContent = t(fmt(bi('Все {n} мостов пройдены ровно по одному разу. Так получается, потому что нечётное число мостов только у двух частей города, и прогулка началась в одной из них.', 'All {n} bridges are crossed exactly once. This works because only two parts of the city have an odd number of bridges, and the walk began in one of them.'), { n: all().length }));
+      status.textContent = t(fmt(bi('Все {n} {w} пройдены ровно по одному разу. Так получается, потому что нечётное число мостов только у двух частей города, и прогулка началась в одной из них.', 'All {n} bridges are crossed exactly once. This works because only two parts of the city have an odd number of bridges, and the walk began in one of them.'), { n: all().length, w: pluralRu(all().length, ['мост', 'моста', 'мостов']) }));
+      revealed = true;
       ctx.record({ kind: 'x.csintro.bridges.walked', extra } as never);
       ctx.complete();
     } else if (!left.length) {
+      revealed = true;
       status.textContent = t(fmt(bi('Прогулка зашла в тупик. Вы стоите здесь: {l}, все мосты отсюда уже пройдены, а число непройденных мостов равно {r}. Каждый раз, проходя через часть города, вы тратите два её моста, на вход и на выход, поэтому у части с нечётным числом мостов прогулка может только начаться или закончиться.', 'The walk has reached a dead end. You stand at {l}, all bridges from here are already crossed, and the number of bridges left uncrossed is {r}. Each time you pass through a part of the city you use two of its bridges, one in and one out, so a part with an odd number of bridges can only be where the walk starts or ends.'), { l: t(NAME[at]), r: all().length - used.length }));
       if (tries >= 2) { ctx.record({ kind: 'x.csintro.bridges.stuck', extra } as never); ctx.complete(); }
     } else {
@@ -108,13 +112,20 @@ function mountBridges(el: HTMLElement, ctx: WidgetCtx): Mounted {
     for (const [l, d, x, y] of lands) {
       kids.push(s('path', { d, class: 'm12-bridges-land' }));
       const deg = degree(l);
-      kids.push(s('text', { x: String(x), y: String(y - 3), class: 'm12-t m12-bold', 'text-anchor': 'middle' }, `${l}${at === l ? ' ★' : ''}`));
-      kids.push(s('text', { x: String(x), y: String(y + 11), class: 'm12-t m12-small', 'text-anchor': 'middle' }, t(fmt(deg % 2 ? bi('мостов: {n}, нечётно', 'bridges: {n}, odd') : bi('мостов: {n}, чётно', 'bridges: {n}, even'), { n: deg }))));
+      const onIsland = l === 'A' || l === 'D';
+      kids.push(s('text', { x: String(x), y: String(onIsland ? y - 8 : y - 3), class: 'm12-t m12-bold', 'text-anchor': 'middle' }, `${l}${at === l ? ' ★' : ''}`));
+      const count = t(fmt(bi('{n} {w}', '{n} {w}'), { n: deg, w: t(bi(pluralRu(deg, ['мост', 'моста', 'мостов']), deg === 1 ? 'bridge' : 'bridges')) }));
+      const parity = t(deg % 2 ? bi('нечётно', 'odd') : bi('чётно', 'even'));
+      if (onIsland) {
+        kids.push(s('text', { x: String(x), y: String(y + 9), class: 'm12-t m12-lab', 'text-anchor': 'middle' }, count));
+        if (revealed) kids.push(s('text', { x: String(x), y: String(y + 25), class: `m12-t m12-lab${deg % 2 ? ' m12-odd' : ''}`, 'text-anchor': 'middle' }, parity));
+      } else kids.push(s('text', { x: String(x), y: String(y + 12), class: `m12-t m12-lab${revealed && deg % 2 ? ' m12-odd' : ''}`, 'text-anchor': 'middle' }, revealed ? `${count}, ${parity}` : count));
     }
     for (const b of all()) {
       const p = s('path', { d: b.path, class: `m12-bridge${used.includes(b.id) ? ' is-used' : ''}` });
-      p.addEventListener('click', () => cross(b.id));
-      kids.push(p, s('text', { x: String(b.lx), y: String(b.ly), class: 'm12-t m12-bold', 'text-anchor': 'middle' }, b.id));
+      const hit = s('path', { d: b.path, class: 'm12-bridge-hit' });
+      for (const x of [p, hit]) x.addEventListener('click', () => cross(b.id));
+      kids.push(p, hit, s('text', { x: String(b.lx), y: String(b.ly), class: 'm12-t m12-bold', 'text-anchor': 'middle' }, b.id));
     }
     svg.replaceChildren(...kids);
     startBtns.replaceChildren(...(['A', 'B', 'C', 'D'] as Land[]).map((l) => h('button.btn.btn-ghost', { type: 'button', 'aria-pressed': at === l && !used.length ? 'true' : 'false', onclick: () => begin(l) }, t(fmt(bi('Начать: {l}', 'Start: {l}'), { l: t(NAME[l]) })))));

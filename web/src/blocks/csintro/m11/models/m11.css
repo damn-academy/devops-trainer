@@ -34,3 +34,7 @@
 .m11-meter { height: 8px; border-radius: 4px; background: var(--bg-2); border: 1px solid var(--line-2); overflow: hidden; }
 .m11-meter > span { display: block; height: 100%; background: var(--c-ok); }
 .m11-meter.is-over > span { background: var(--c-warn); }
+
+/* The memory street: addresses stay readable on a phone, and every note arrow has a head. */
+.dx-svg .m11-addr { font-size: 13px; }
+.dx-svg .m11-head { fill: var(--ink-2); stroke: none; }
