@@ -101,10 +101,10 @@ export const BFS: CsTask = {
   title: bi('Маршрут с наименьшим числом перегонов', 'The route with the fewest stretches'),
   prompt: bi(
     'Напишите функцию `bfs_path(graph, start, goal)`: она возвращает список остановок от `start` до `goal` с наименьшим числом перегонов или `None`, если до цели не доехать. Граф — список смежности. Идите волной из стартовой вершины с очередью `deque`, а для каждой новой вершины запоминайте, откуда в неё пришли: по этим записям путь восстанавливается от цели к старту. Если таких путей несколько, годится любой.',
-    'Write a function `bfs_path(graph, start, goal)`: it returns the list of stops from `start` to `goal` with the fewest stretches, or `None` if the goal cannot be reached. The graph is an adjacency list. Go in a wave from the start vertex with a `deque` queue, and for every new vertex remember where you came to it from: these records give the path back from the goal to the start. If there are several shortest paths, any of them will do.'),
+    'Write a function `bfs_path(graph, start, goal)`: it returns the list of stops from `start` to `goal` with the fewest stretches, or `None` if the goal cannot be reached. The graph is an adjacency list. Go in a wave from the start vertex with a `deque` queue, and for every new vertex remember where you came to it from: these records give the path back from the goal to the start. If there are several such paths, any of them will do.'),
   starter: 'from collections import deque\n\n\ndef bfs_path(graph, start, goal):\n    prev = {start: None}\n    q = deque([start])\n    while q:\n        v = q.popleft()\n        ...\n    return None\n' + STOPS + '\nprint(bfs_path(tram, "Station", "Museum"))\n',
   tests: [
-    { kind: 'values', id: 'example', fn: 'bfs_path', compare: { checker: PATH_CHECK }, cases: [{ args: [{ A: ['B', 'C'], B: ['A', 'D'], C: ['A', 'D'], D: ['B', 'C', 'E'], E: ['D'] }, 'A', 'E'], expect: ['A', 'B', 'D', 'E'] }, { args: [{ A: ['B'], B: ['A'], C: [] }, 'A', 'C'], expect: null }, { args: [{ A: [] }, 'A', 'A'], expect: ['A'] }] },
+    { kind: 'values', id: 'example', fn: 'bfs_path', compare: { checker: PATH_CHECK }, cases: [{ args: [{ A: ['B', 'C'], B: ['A', 'D'], C: ['A', 'D'], D: ['B', 'C', 'E'], E: ['D'] }, 'A', 'E'], expect: ['A', 'B', 'D', 'E'] }, { args: [{ A: ['B', 'E'], B: ['A', 'D'], C: ['E', 'D'], D: ['B', 'C'], E: ['A', 'C'] }, 'A', 'D'], expect: ['A', 'B', 'D'] }, { args: [{ A: ['B'], B: ['A'], C: [] }, 'A', 'C'], expect: null }, { args: [{ A: [] }, 'A', 'A'], expect: ['A'] }] },
     { kind: 'property', id: 'random', fn: 'bfs_path', ref: BFS_REF, gen: `${GEN_GRAPH}\ndef gen(rng, i):\n    g, names = _graph(rng)\n    return [g, names[0], rng.choice(names)]\n`, count: 80, compare: { checker: PATH_CHECK } },
   ],
   pass: [BFS_REF + STOPS + '\nprint(bfs_path(tram, "Station", "Museum"))\n'],
@@ -193,13 +193,14 @@ export const LAB_BFS: CsTask = {
   id: 'csintro-m12-lab-bfs',
   title: bi('Меньше всего пересадок', 'The fewest transfers'),
   prompt: bi(
-    'Пассажиру нужен маршрут с наименьшим числом перегонов. Напишите `bfs_path(graph, start, goal)`, как в уроке 12.2: функция возвращает список остановок от `start` до `goal` с наименьшим числом перегонов или `None`, если пути нет. Проверка запустит её на 20 случайных графах и примет любой кратчайший путь.',
-    'A passenger needs the route with the fewest stretches. Write `bfs_path(graph, start, goal)` as in lesson 12.2: the function returns the list of stops from `start` to `goal` with the fewest stretches, or `None` if there is no path. The check runs it on 20 random graphs and accepts any shortest path.'),
+    'Пассажиру нужен маршрут с наименьшим числом перегонов. Напишите `bfs_path(graph, start, goal)`, как в уроке 12.2: функция возвращает список остановок от `start` до `goal` с наименьшим числом перегонов или `None`, если пути нет. Проверка запустит её на примере и на 40 случайных графах и засчитает любой путь с наименьшим числом перегонов.',
+    'A passenger needs the route with the fewest stretches. Write `bfs_path(graph, start, goal)` as in lesson 12.2: the function returns the list of stops from `start` to `goal` with the fewest stretches, or `None` if there is no path. The check runs it on an example and on 40 random graphs and counts any path with the fewest stretches.'),
   starter: 'from collections import deque\n\n\ndef bfs_path(graph, start, goal):\n    ...\n' + STOPS + '\nprint(bfs_path(tram, "Station", "Museum"))\n',
   tests: [
-    { kind: 'property', id: 'graphs', fn: 'bfs_path', ref: BFS_REF, gen: `${GEN_GRAPH}\ndef gen(rng, i):\n    g, names = _graph(rng, 4, 14, 0.22)\n    return [g, names[0], names[-1]]\n`, count: 20, compare: { checker: PATH_CHECK } },
+    { kind: 'values', id: 'example', fn: 'bfs_path', compare: { checker: PATH_CHECK }, cases: [{ args: [{ A: ['B', 'E'], B: ['A', 'D'], C: ['E', 'D'], D: ['B', 'C'], E: ['A', 'C'] }, 'A', 'D'], expect: ['A', 'B', 'D'] }] },
+    { kind: 'property', id: 'graphs', fn: 'bfs_path', ref: BFS_REF, gen: `${GEN_GRAPH}\ndef gen(rng, i):\n    g, names = _graph(rng, 6, 14, 0.3)\n    return [g, names[0], names[-1]]\n`, count: 40, compare: { checker: PATH_CHECK } },
   ],
-  goals: [{ id: 'bfs', label: bi('Цель 1: поиск в ширину находит путь с наименьшим числом перегонов на 20 случайных графах', 'Goal 1: breadth-first search finds the path with the fewest stretches on 20 random graphs'), check: { when: 'code.tasks[id=csintro-m12-lab-bfs].tests[id=graphs].pass == true' } }],
+  goals: [{ id: 'bfs', label: bi('Цель 1: поиск в ширину находит путь с наименьшим числом перегонов на 40 случайных графах', 'Goal 1: breadth-first search finds the path with the fewest stretches on 40 random graphs'), check: { when: 'code.tasks[id=csintro-m12-lab-bfs].tests[id=graphs].pass == true && code.tasks[id=csintro-m12-lab-bfs].tests[id=example].pass == true' } }],
 };
 
 export const LAB_DIJKSTRA: CsTask = {
@@ -223,7 +224,7 @@ export const LAB_SPLIT: CsTask = {
   title: bi('Распадётся ли сеть', 'Will the network split'),
   prompt: bi(
     'На ремонт закрывают перегон между остановками `a` и `b`. Напишите функцию `splits(graph, a, b)`: она возвращает `True`, если после закрытия из `a` уже нельзя доехать до `b`, то есть сеть распалась на части, и `False`, если объезд есть. Граф не меняйте: просто не ходите по закрытому перегону во время обхода.',
-    'The stretch between stops `a` and `b` is closed for repairs. Write a function `splits(graph, a, b)`: it returns `True` if after the closure `b` can no longer be reached from `a`, that is, the network has split into parts, and `False` if there is a detour. Do not change the graph: simply do not travel along the closed stretch during the walk.'),
+    'The stretch between stops `a` and `b` is closed for repairs. Write a function `splits(graph, a, b)`: it returns `True` if once the stretch is closed `b` can no longer be reached from `a`, that is, the network has split into parts, and `False` if there is a detour. Do not change the graph: simply do not travel along the closed stretch during the walk.'),
   starter: 'def splits(graph, a, b):\n    ...\n' + STOPS + '\nprint(splits(tram, "Theatre", "Park"), splits(tram, "Hall", "Museum"))\n',
   tests: [
     { kind: 'values', id: 'example', fn: 'splits', cases: [{ args: [{ A: ['B'], B: ['A', 'C'], C: ['B'] }, 'A', 'B'], expect: true }, { args: [{ A: ['B', 'C'], B: ['A', 'C'], C: ['A', 'B'] }, 'A', 'B'], expect: false }] },

@@ -72,7 +72,7 @@ export const L2: Lesson = {
       'explain'),
     text('task-intro',
       'Напишите поиск в ширину. Проверка запустит функцию на 80 случайных графах и примет любой путь, который действительно существует, ведёт от старта к цели и содержит наименьшее число рёбер. Под редактором есть та же модель: когда функция будет готова, нажмите «Мой алгоритм», и модель покажет, в каком порядке ваша функция читала соседей остановок.',
-      'Write breadth-first search. The check runs the function on 80 random graphs and accepts any path that really exists, leads from the start to the goal and has the fewest edges. Under the editor there is the same model: when the function is ready, press My algorithm, and the model shows in which order your function read the neighbours of the stops.',
+      'Write breadth-first search. The check runs the function on 80 random graphs and counts as correct any path that really exists, leads from the start to the goal and has the fewest edges. Under the editor there is the same model: when the function is ready, press My algorithm, and the model shows in which order your function read the neighbours of the stops.',
       'practice'),
     searched('bfs-task', BFS, { algo: 'bfs', offer: ['bfs'], weighted: false, fn: 'bfs_path' }),
     howto('bfs-task-howto',
