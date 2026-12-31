@@ -86,6 +86,11 @@ function seedsFor(s: FlatState, q: Vec2, layers: LayerSel | undefined, l: Line, 
   }
   if (layers && typeof layers === 'object' && 'flap' in layers) return flapFaces(s, layers.flap).filter((f) => hasPart(s, f, l, sg));
   if (layers === 'flap') return flapSeeds(s, q, l, sg, pp);
+  if (layers === 'stack') {
+    const stack = facesAt(s, q, false).filter((f) => hasPart(s, f, l, sg));
+    if (!stack.length) throw new FoldError(`there is no paper under the moving point (${q[0].toFixed(3)}, ${q[1].toFixed(3)})`);
+    return stack;
+  }
   let at = facesAt(s, q).filter((f) => hasPart(s, f, l, sg));
   if (!at.length) at = facesAt(s, q, false).filter((f) => hasPart(s, f, l, sg));
   if (!at.length) throw new FoldError(`there is no paper under the moving point (${q[0].toFixed(3)}, ${q[1].toFixed(3)})`);
