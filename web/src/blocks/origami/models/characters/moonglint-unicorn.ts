@@ -123,15 +123,6 @@ const neckStep = {
     'Шея поднимается над передним краем туловища и немного наклонена вперёд.',
     'The neck rises above the front of the body and leans slightly forwards.',
   ),
-  mistakes: [
-    {
-      do: [insideReverse({ line: neckLine, moving: c('bl') })],
-      why: bi(
-        'Сделан внутренний обратный сгиб, поэтому шея ушла вниз между слоями туловища. Разверните сгиб и выверните кончик наружу и вверх.',
-        'An inside reverse fold was made, so the neck went down between the body layers. Undo the fold and turn the tip outwards and up.',
-      ),
-    },
-  ],
 };
 
 const headStep = {

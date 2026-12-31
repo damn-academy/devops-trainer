@@ -33,6 +33,7 @@ import {
   sub,
   unit,
 } from '../geom';
+import { reverseSide } from '../collide';
 import { clipToSilhouette, flapFaces, innerPaper, paperPoint, resolveLine, resolvePoint, withLineSnap } from '../resolve';
 import { facesAt, faceAffines, foldedPoly, foldedToPaper, isFolded, mapFrame, paperPoly, paperToFolded, rebuild, type RebuildContext } from '../state';
 import { type Assign, type CreaseSpec, type Crease, FoldError, type FlatState, type LayerSel, type LineRef, type Mark, type PointRef, type Op, type OpPlan, type Tag, type Vec2 } from '../types';
@@ -478,9 +479,22 @@ function reverseFold(s: FlatState, op: Extract<Op, { op: 'insideReverse' | 'outs
         : op.mode === 'open'
           ? bi('Утопите (открытое утапливание)', 'Open sink')
           : bi('Утопите (закрытое утапливание)', 'Closed sink');
+  const state = finish(s, next, stepIdx, lf.anchor, tags);
+  const moved = movedAfter(s, next, lf);
+  if (op.op !== 'sink' && moved.length) {
+    // An inside reverse puts the moved pieces between the layers of the flap, an outside reverse
+    // wraps them around it. A line that allows neither gives a plain fold of the flap, which the
+    // diagram must not call a reverse fold.
+    const want = op.op === 'insideReverse' ? 'inside' : 'outside';
+    const got = reverseSide(state, moved);
+    if (got !== want) {
+      const where = got === 'mixed' ? 'lie partly inside and partly outside the other layers' : got === 'folded' ? 'all lie on one side of the other layers, as in a plain fold of the flap' : `lie ${got} the other layers`;
+      throw new FoldError(`this is not an ${want === 'inside' ? 'inside' : 'outside'} reverse fold: with this line the moved pieces ${where}`, stepIdx);
+    }
+  }
   return {
-    state: finish(s, next, stepIdx, lf.anchor, tags),
-    plan: { marks, anim: { kind: op.op === 'sink' && op.mode === 'closed' ? 'crossfade' : 'solver', axis: ext ?? undefined, moving: movedAfter(s, next, lf), dir: 1 }, words },
+    state,
+    plan: { marks, anim: { kind: op.op === 'sink' && op.mode === 'closed' ? 'crossfade' : 'solver', axis: ext ?? undefined, moving: moved, dir: 1 }, words },
   };
 }
 

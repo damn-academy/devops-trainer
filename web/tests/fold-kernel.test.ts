@@ -7,7 +7,7 @@ import { bestMotion, checkExpect, polySegs, silhouette } from '../src/engine/fol
 import { collisions, convexOverlap, flatPose, reverseSide, rigidPose } from '../src/engine/fold/collide';
 import { area, lineAngle, lineThrough, reflect, side } from '../src/engine/fold/geom';
 import { applyOp } from '../src/engine/fold/ops/apply';
-import { collapse, cut, foldUnfold, insideReverse, mountain, petal, rabbitEar, rotate, squash, tag, turnOver, unfold, valley } from '../src/engine/fold/ops';
+import { collapse, cut, foldUnfold, insideReverse, mountain, outsideReverse, petal, rabbitEar, rotate, squash, tag, turnOver, unfold, valley } from '../src/engine/fold/ops';
 import { bird } from '../src/blocks/origami/models/bases/bird';
 import { kite } from '../src/blocks/origami/models/bases/kite';
 import { preliminary } from '../src/blocks/origami/models/bases/preliminary';
@@ -407,7 +407,10 @@ describe('fold kernel: bird base legs and kite ends', () => {
       return out;
     };
     const before = where(s1);
-    const r = applyOp(s1, insideReverse({ line: O1(P.on(L.through(P.corner('tr'), P.corner('bl')), 0.15), P.on(L.through(P.corner('tr'), P.corner('br')), 0.4)), moving: P.corner('tr') }), s1.step);
+    // The line at the far end is steep enough that only an outside reverse fits there (an inside reverse is refused).
+    const farLine = O1(P.on(L.through(P.corner('tr'), P.corner('bl')), 0.15), P.on(L.through(P.corner('tr'), P.corner('br')), 0.4));
+    expect(() => applyOp(s1, insideReverse({ line: farLine, moving: P.corner('tr') }), s1.step)).toThrow(/not an inside reverse fold/);
+    const r = applyOp(s1, outsideReverse({ line: farLine, moving: P.corner('tr') }), s1.step);
     expect(before.size).toBeGreaterThan(0);
     expect(where(r.state)).toEqual(before);
     expect(r.plan.anim.moving!.every((f) => !hasPaperVertex(r.state, f, [0, 0]))).toBe(true);
