@@ -16,7 +16,17 @@ export interface NodeRunner extends Runtime {
   close(): Promise<void>;
 }
 
-export function createNodeRunner(): NodeRunner {
+export interface NodeRunnerOptions {
+  /**
+   * Pyodide packages to load with the interpreter (sympy, numpy). Pyodide
+   * fetches them from its CDN on first use; `packageCacheDir` keeps the
+   * wheels outside node_modules.
+   */
+  packages?: string[];
+  packageCacheDir?: string;
+}
+
+export function createNodeRunner(opts: NodeRunnerOptions = {}): NodeRunner {
   const sab = new SharedArrayBuffer(4);
   const interrupt = new Uint8Array(sab);
   let deadline: number | null = null;
@@ -44,7 +54,8 @@ export function createNodeRunner(): NodeRunner {
     },
     async loadPyodide() {
       const { loadPyodide } = await import('pyodide');
-      const py = await loadPyodide();
+      const py = await loadPyodide(opts.packageCacheDir ? { packageCacheDir: opts.packageCacheDir } : {});
+      if (opts.packages?.length) await py.loadPackage(opts.packages, { messageCallback: () => {} });
       startPoker();
       return py;
     },
