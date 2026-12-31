@@ -10,6 +10,7 @@ test.setTimeout(300_000);
 
 const LESSONS = [
   'first-program', 'first-error', 'what-is-computation', 'course-map', 'm01.lab-warehouse', 'm01.final',
+  'bit', 'binary', 'hex', 'binary-addition', 'twos-complement', 'bitwise', 'm02.lab-weather', 'm02.final',
   'values-types', 'variables', 'branching', 'loops', 'debugging', 'm05.lab-depot', 'm05.lab-guess', 'm05.final',
   'functions', 'call-stack', 'decomposition', 'testing', 'babbage-lovelace', 'm06.lab-timetable', 'm06.final',
 ].map((s) => `csintro.${s}`);
@@ -65,7 +66,7 @@ test('the warehouse lab passes both goals with a program that computes', async (
   await expect(w.locator('.code-goal-list li.done')).toHaveCount(2);
 });
 
-for (const m of ['m01', 'm05', 'm06'])
+for (const m of ['m01', 'm02', 'm05', 'm06'])
   test(`the ${m} exam mounts an editor for each drawn code task`, async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto(`./en/exam/csintro.exam.${m}`);
@@ -74,3 +75,26 @@ for (const m of ['m01', 'm05', 'm06'])
     expect(await page.locator('.code').count()).toBeGreaterThanOrEqual(2);
     expect(errors.filter((e) => !ignorable(e))).toEqual([]);
   });
+
+test('module 2: the lamps count combinations and the odometer carries', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('./en/lesson/csintro.bit');
+  await expect(page.locator('svg.dx-svg').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Lamp 1' }).first().click();
+  await expect(page.locator('main#main')).toContainText('You have found all 2 combinations');
+  await page.goto('./en/lesson/csintro.binary');
+  await expect(page.locator('svg.dx-svg').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Add 1' }).first().click();
+  await expect(page.locator('main#main')).toContainText('The lowest wheel, of weight 1, turns by one digit');
+  expect(errors.filter((e) => !ignorable(e))).toEqual([]);
+});
+
+test('the weather station lab passes all goals', async ({ page }) => {
+  await page.goto('./en/lesson/csintro.m02.lab-weather');
+  const w = page.locator('.code').filter({ has: page.locator('.code-title', { hasText: 'The weather station transmitter' }) });
+  await expect(w.locator('.cm-content')).toBeVisible();
+  await setCode(page, w, 'def to_bits(t, n):\n    return t % 2 ** n\n\n\ndef from_bits(code, n):\n    if code < 2 ** (n - 1):\n        return code\n    else:\n        return code - 2 ** n\n\n\ndef fits(t, n):\n    return -2 ** (n - 1) <= t <= 2 ** (n - 1) - 1\n\n\ndef smallest_n():\n    return 7\n\n\nprint(to_bits(-40, 7))\n');
+  await w.getByRole('button', { name: 'Check' }).click();
+  await expect(w.locator('.code-verdict')).toHaveText('The solution passed the check.', { timeout: 180_000 });
+  await expect(w.locator('.code-goal-list li.done')).toHaveCount(3);
+});
