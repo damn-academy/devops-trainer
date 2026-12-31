@@ -19,27 +19,27 @@ export const crossCut: ModelDef = {
     sources: ['foldcut'],
   },
   catalog: { category: 'geometric', tags: ["fold-and-cut", "cross"], occasions: ["children", "party"], sheets: 1, bases: [], techniques: ['origami.fold-and-cut'] },
-  paper: { shape: 'square', sizeCm: [15, 20], front: PAPER.crimson, back: PAPER.white, kinds: ['kami', 'copy'] } as ModelDef['paper'],
+  paper: { shape: 'square', sizeCm: [15, 20], front: PAPER.crimson, back: PAPER.white, kinds: ['kami', 'printer'], cuts: true } as ModelDef['paper'],
   difficulty: 2,
   minutes: 10,
   steps: [
     {
-      do: [valley({ line: L.through(P.mid('left' as never), P.mid('right' as never)), moving: P.corner('bl' as never), tag: 'half' } as never)],
+      do: [valley({ line: L.through(P.mid('left' as never), P.mid('right' as never)), moving: P.corner('bl' as never), name: 'half' } as never)],
       say: bi("Сложите лист пополам долиной, подняв нижний край к верхнему.", "Fold the sheet in half with a valley fold, bringing the bottom edge up to the top edge."),
       check: bi("Перед вами прямоугольник вдвое ниже листа, сгиб внизу.", "You have a rectangle half the height of the sheet with the fold at the bottom."),
     },
     {
-      do: [valley({ line: L.through(P.center(), P.mid('top' as never)), moving: P.now(0.25, 0.75), tag: 'quarter' } as never)],
+      do: [valley({ line: L.through(P.center(), P.mid('top' as never)), moving: P.now(0.25, 0.75), name: 'quarter' } as never)],
       say: bi("Сложите прямоугольник пополам, переложив левую половину на правую.", "Fold the rectangle in half, laying the left half onto the right."),
       check: bi("Получился квадрат в четверть листа; центр листа — в его левом нижнем углу.", "You have a square a quarter of the sheet; the centre of the sheet is at its bottom-left corner."),
     },
     {
-      do: [valley({ line: L.through(P.center(), P.corner('tr' as never)), moving: P.now(0.9, 0.6), tag: 'diag' } as never)],
+      do: [valley({ line: L.through(P.center(), P.corner('tr' as never)), moving: P.now(0.9, 0.6), name: 'diag' } as never)],
       say: bi("Сложите квадрат по диагонали, которая выходит из центра листа, переложив нижний правый треугольник на верхний левый.", "Fold the square along the diagonal leaving the centre of the sheet, laying the lower-right triangle onto the upper-left one."),
       check: bi("Получился треугольник в восемь слоёв; его острый угол в 45° — центр листа.", "You have a triangle of eight layers; its sharp 45° corner is the centre of the sheet."),
     },
     {
-      do: [valley({ line: L.through(P.now(0.5, 0.75), P.now(0.75, 1)), moving: P.now(0.55, 0.95), tag: 'tip' } as never)],
+      do: [valley({ line: L.through(P.now(0.5, 0.75), P.now(0.75, 1)), moving: P.now(0.55, 0.95), name: 'tip' } as never)],
       say: bi("Отогните острый конец треугольника долиной по линии, параллельной длинной стороне: линия начинается на сгибе в четверти стороны листа от центра и идёт к верхнему краю.", "Fold the sharp tip of the triangle back with a valley fold along a line parallel to the long edge: it starts on the folded edge a quarter of the sheet side from the centre and runs to the top edge."),
       check: bi("Угол треугольника у верхнего края теперь загнут, и внешний край пачки стал ступенчатым.", "The corner of the triangle at the top edge is now folded over, and the outer edge of the stack is stepped."),
     },
@@ -49,7 +49,7 @@ export const crossCut: ModelDef = {
       check: bi("Осталась узкая полоска с центром листа; обрезки отложите.", "A narrow strip with the centre of the sheet is left; put the scraps aside."),
     },
     {
-      do: [unfold({} as never)],
+      do: [unfold({ all: true } as never)],
       say: bi("Разверните пачку до плоского листа.", "Unfold the stack back to a flat sheet."),
       check: bi("Перед вами ровный крест с четырьмя одинаковыми плечами шириной в четверть стороны листа.", "You have an even cross with four equal arms a quarter of the sheet side wide."),
     },

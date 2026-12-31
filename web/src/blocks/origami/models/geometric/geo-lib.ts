@@ -91,11 +91,11 @@ export function fanPrecrease(book: RefBook): Step[] {
   const tagOf = (k: number) => (k === 0 ? null : k === 8 ? null : `r${k}`);
   const lineOf = (k: number) => (k === 0 ? L.edge('bottom' as never) : k === 8 ? L.edge('left' as never) : L.crease(tagOf(k) as string));
   const op = (k: number, a: number, b: number) => {
-    const o = foldUnfold({ line: O3(lineOf(a), lineOf(b), 0), moving: P.now(0.9 * ray(k + 1)[0], 0.9 * ray(k + 1)[1]), as: k % 2 ? 'valley' : 'mountain', tag: `r${k}` } as never);
+    const o = foldUnfold({ line: O3(lineOf(a), lineOf(b), 0), moving: P.now(0.9 * ray(k + 1)[0], 0.9 * ray(k + 1)[1]), as: k % 2 ? 'valley' : 'mountain', name: `r${k}` } as never);
     book.note(`r${k}`, [0, 0], ray(k));
     return o;
   };
-  const diag = foldUnfold({ line: L.through(P.corner('bl' as never), P.corner('tr' as never)), moving: P.corner('br' as never), as: 'mountain', tag: 'r4' } as never);
+  const diag = foldUnfold({ line: L.through(P.corner('bl' as never), P.corner('tr' as never)), moving: P.corner('br' as never), as: 'mountain', name: 'r4' } as never);
   book.note('r4', [0, 0], [1, 1]);
   return [
     {
@@ -122,10 +122,13 @@ export function fanPrecrease(book: RefBook): Step[] {
   ];
 }
 
-/** Four diameters of a 32-gon circle sheet through vertices v0, v4, v8, v12. */
+/** Four diameters of the 32-gon circle sheet (v0 at −95.625°) through vertices v8, v12, v16, v20 and their opposites. */
 export function umbrellaPrecrease(book: RefBook): Step[] {
-  const at = (k: number): Xy => [0.5 + 0.5 * Math.cos((k * Math.PI) / 16), 0.5 + 0.5 * Math.sin((k * Math.PI) / 16)];
-  const ops = [0, 4, 8, 12].map((k) => precreaseLine(book, `d${k}`, at(k), at(k + 16)));
+  const at = (k: number): Xy => {
+    const a = ((-90 - 180 / 32 + (360 * k) / 32) * Math.PI) / 180;
+    return [0.5 + 0.5 * Math.cos(a), 0.5 + 0.5 * Math.sin(a)];
+  };
+  const ops = [8, 12, 16, 20].map((k) => precreaseLine(book, `d${k}`, at(k), at(k + 16)));
   return [
     {
       do: ops.slice(0, 1).concat(ops.slice(2, 3)),

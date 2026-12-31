@@ -10,18 +10,18 @@ import { umbrellaPrecrease } from './geo-lib';
 // The collapse pattern in paper coordinates: [x1, y1, x2, y2, mountain or valley].
 // Checked by P8's reference folder (Maekawa, Kawasaki, big-little-big, layer order).
 const RAW = [
-  [0.5, 0.5, 1, 0.5, 'V'],
-  [0.5, 0.5, 0.853553, 0.853553, 'V'],
-  [0.5, 0.5, 0.5, 1, 'M'],
-  [0.5, 0.5, 0.146447, 0.853553, 'V'],
-  [0.5, 0.5, 0, 0.5, 'V'],
-  [0.5, 0.5, 0.146447, 0.146447, 'M'],
-  [0.5, 0.5, 0.5, 0, 'V'],
-  [0.5, 0.5, 0.853553, 0.146447, 'M'],
+  [0.5, 0.5, 0.997592, 0.450991, 'V'],
+  [0.5, 0.5, 0.886505, 0.817196, 'V'],
+  [0.5, 0.5, 0.549009, 0.997592, 'M'],
+  [0.5, 0.5, 0.182804, 0.886505, 'V'],
+  [0.5, 0.5, 0.002408, 0.549009, 'V'],
+  [0.5, 0.5, 0.113495, 0.182804, 'M'],
+  [0.5, 0.5, 0.450991, 0.002408, 'V'],
+  [0.5, 0.5, 0.817196, 0.113495, 'M'],
 ] as const;
 const SEGS: readonly Seg[] = RAW as readonly Seg[];
 // The folded flat silhouette computed by the same folder.
-const SILHOUETTE: [number, number][] = [[0.5, 0.5], [1, 0.5], [1, 0.5], [0.9904, 0.4025], [0.9619, 0.3087], [0.9157, 0.2222], [0.8536, 0.1464]];
+const SILHOUETTE: [number, number][] = [[0.5, 0.5], [0.9976, 0.451], [0.9976, 0.451], [0.9785, 0.3549], [0.9409, 0.2643], [0.8865, 0.1828], [0.8172, 0.1134]];
 
 export const umbrella: ModelDef = cpModel({
   slug: 'umbrella',
@@ -32,7 +32,7 @@ export const umbrella: ModelDef = cpModel({
   paper: { shape: 'circle', sizeCm: [15, 25], front: PAPER.crimson, back: PAPER.white, kinds: ['kami'] } as ModelDef['paper'],
   difficulty: 2,
   minutes: 15,
-  frame: polygonFrame(32, 0, 'circle'),
+  frame: polygonFrame(32, -90 - 180 / 32, 'circle'),
   precrease: umbrellaPrecrease,
   segs: SEGS,
   collapse: {

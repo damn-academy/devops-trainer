@@ -226,7 +226,7 @@ function sideOf(book: RefBook, p: Xy, q: Xy): PointRef {
 /** A full precrease from border to border through p and q, recorded under tag. */
 export function precreaseLine(book: RefBook, tag: string, p: Xy, q: Xy, as: 'valley' | 'mountain' = 'valley') {
   const [a, b] = book.clip(p, q);
-  const op = foldUnfold({ line: book.line(a, b), moving: sideOf(book, a, b), as, tag } as never);
+  const op = foldUnfold({ line: book.line(a, b), moving: sideOf(book, a, b), as, name: tag } as never);
   book.add(tag, a, b);
   return op;
 }
@@ -235,7 +235,7 @@ export function precreaseLine(book: RefBook, tag: string, p: Xy, q: Xy, as: 'val
 export function precreaseSegment(book: RefBook, tag: string, s: Seg) {
   const p: Xy = [s[0], s[1]];
   const q: Xy = [s[2], s[3]];
-  const op = foldUnfold({ line: book.line(p, q), moving: sideOf(book, p, q), as: s[4] === 'M' ? 'mountain' : 'valley', from: book.ref(p[0], p[1]), to: book.ref(q[0], q[1]), tag } as never);
+  const op = foldUnfold({ line: book.line(p, q), moving: sideOf(book, p, q), as: s[4] === 'M' ? 'mountain' : 'valley', from: book.ref(p[0], p[1]), to: book.ref(q[0], q[1]), name: tag } as never);
   book.add(tag, p, q);
   return op;
 }
@@ -247,12 +247,12 @@ export function collapseSegs(book: RefBook, segs: readonly Seg[], order?: number
 
 /** A scored curve (R-P8-3): a polyline in paper coordinates. */
 export function scoreCurve(book: RefBook, tag: string, pts: readonly Xy[], mv: Mv) {
-  return score({ curve: { kind: 'polyline', points: pts.map((p) => book.ref(p[0], p[1])) }, as: mv === 'M' ? 'mountain' : 'valley', tag } as never);
+  return score({ curve: { kind: 'polyline', points: pts.map((p) => book.ref(p[0], p[1])) }, as: mv === 'M' ? 'mountain' : 'valley', name: tag } as never);
 }
 
 /** A scored circle or arc (R-P8-3). Angles in degrees. */
 export function scoreArc(book: RefBook, tag: string, center: Xy, radius: number, from: number, to: number, mv: Mv) {
-  return score({ curve: { kind: 'arc', center: book.ref(center[0], center[1]), radius, from, to }, as: mv === 'M' ? 'mountain' : 'valley', tag } as never);
+  return score({ curve: { kind: 'arc', center: book.ref(center[0], center[1]), radius, from, to }, as: mv === 'M' ? 'mountain' : 'valley', name: tag } as never);
 }
 
 // ── Grids ───────────────────────────────────────────────────────────────
