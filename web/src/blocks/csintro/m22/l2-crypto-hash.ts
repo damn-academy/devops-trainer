@@ -15,7 +15,7 @@ export const L2_QUIZ: QuizItem[] = [
     "import hashlib\n\nshort = hashlib.sha256('a'.encode()).hexdigest()\nlong = hashlib.sha256(('a' * 1000).encode()).hexdigest()\nprint(len(short), len(long), short == long)\n",
     {
       options: options(
-        ['64 64 False', bi('Хеш SHA-256 всегда занимает 256 битов, то есть 64 шестнадцатеричные цифры, какой бы длины ни был вход; входы разные, и хеши разные.', 'A SHA-256 hash always takes 256 bits, that is, 64 hexadecimal digits, whatever the length of the input; the inputs differ, and so do the hashes.')],
+        ['64 64 False', bi('Хеш SHA-256 всегда занимает 256 битов, то есть 64 шестнадцатеричные цифры, какой бы длины ни был вход; входы разные, и хеши разные.', 'A SHA-256 hash always takes 256 bits, that is, 64 hexadecimal digits, whatever the length of the input; the inputs differ, and so do the hashes.')],
         ['64 64000 False', bi('Длина хеша не зависит от длины входа: в этом и смысл хеша как короткого отпечатка.', 'The length of the hash does not depend on the length of the input: that is the point of a hash as a short fingerprint.')],
         ['1 1000 False', bi('`hexdigest()` возвращает хеш, а не сам текст.', '`hexdigest()` returns the hash, not the text itself.')],
       ),
@@ -47,7 +47,7 @@ export const L2: Lesson = {
       'The website of the Bregenz-on-Lethe library checks the readers’ passwords. If the passwords themselves are stored, anyone who gets a copy of the database can log in as any reader and also learns the passwords people reuse on other sites.',
       'hook'),
     text('hash',
-      'Поэтому хранят хеш пароля. Хеш-функции из модуля 11 для этого не годятся: по ним легко подобрать вход с нужным результатом. **Криптографическая хеш-функция** устроена так, что по результату практически невозможно подобрать вход или найти два входа с одинаковым результатом. Самая распространённая из них, SHA-256, превращает любой текст в 256 битов. Модель ниже показывает биты хеша пароля и то, что с ними происходит, когда пароль немного меняется.',
+      'Поэтому хранят хеш пароля. Хеш-функции из модуля 11 для этого не годятся: по ним легко подобрать вход с нужным результатом. **Криптографическая хеш-функция** устроена так, что по результату практически невозможно подобрать вход или найти два входа с одинаковым результатом. Самая распространённая из них, SHA-256, превращает любой текст в 256 битов. Модель ниже показывает биты хеша пароля и то, что с ними происходит, когда пароль немного меняется.',
       'That is why a hash of the password is stored. The hash functions of module 11 do not suit this: with them it is easy to find an input with a given result. A **cryptographic hash function** is built so that it is practically impossible to find an input from the result or to find two inputs with the same result. The most widespread of them, SHA-256, turns any text into 256 bits. The model below shows the bits of a password’s hash and what happens to them when the password changes slightly.',
       'look'),
     { id: 'avalanche', kind: 'explainer', step: 'look', explainer: 'csintro.avalanche' },

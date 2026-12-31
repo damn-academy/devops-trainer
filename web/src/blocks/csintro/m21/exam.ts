@@ -22,13 +22,13 @@ export const EXAM_QUIZ: QuizItem[] = [
       ),
       concepts: ['csintro.search-as-ai', 'csintro.game-tree'],
     }),
-  mcq('csintro.exam.m21.e-search-b', bi('Поиск в ширину для кувшинов на 3 и 5 литров вернул 6 для цели 4. Сколько вернёт тот же поиск для цели 3?', 'Breadth-first search for jugs of 3 and 5 litres returned 6 for the target 4. What will the same search return for the target 3?'),
+  mcq('csintro.exam.m21.e-search-b', bi('Поиск в ширину для кувшинов на 3 и 5 литров вернул 6 для цели 4. Сколько вернёт тот же поиск для цели 3?', 'Breadth-first search for jugs of 3 and 5 litres returned 6 for the target 4. What will the same search return for the target 3?'),
     options(
       [bi('1', '1'), bi('Достаточно одного действия: наполнить трёхлитровый кувшин.', 'One action is enough: fill the three-litre jug.')],
       [bi('6', '6'), bi('Цель другая, и состояние (3, 0) лежит в одном шаге от начала.', 'The target is different, and the state (3, 0) lies one step from the start.')],
       [bi('None', 'None'), bi('Три литра отмерить можно: это объём одного из кувшинов.', 'Three litres can be measured: it is the volume of one of the jugs.')],
     ), { concepts: ['csintro.search-as-ai'] }),
-  mcq('csintro.exam.m21.e-overfit-a', bi('Сеть, которая распознаёт рукописные цифры почтовых индексов, на обучающих картинках ошибается в 0,5 % случаев, а на отложенных — в 12 %. Что верно?', 'A network that recognises handwritten digits of postcodes errs on 0.5% of the training pictures and on 12% of those held back. What is true?'),
+  mcq('csintro.exam.m21.e-overfit-a', bi('Сеть, которая распознаёт рукописные цифры почтовых индексов, на обучающих картинках ошибается в 0,5 % случаев, а на отложенных — в 12 %. Что верно?', 'A network that recognises handwritten digits of postcodes errs on 0.5% of the training pictures and on 12% of those held back. What is true?'),
     options(
       [bi('Сеть переобучилась: помогут больше примеров, сеть поменьше или выбор по ошибке на отложенных картинках', 'The network has overfitted: more examples, a smaller network or choosing by the error on held-back pictures will help'), bi('Большой разрыв между двумя ошибками — признак переобучения.', 'A big gap between the two errors is a sign of overfitting.')],
       [bi('Сеть слишком проста', 'The network is too simple'), bi('Слишком простая сеть ошибалась бы и на обучающих картинках.', 'A network that is too simple would err on the training pictures too.')],

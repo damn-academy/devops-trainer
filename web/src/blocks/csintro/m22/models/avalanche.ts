@@ -49,7 +49,7 @@ export function avalancheRun(p: Params, broken: Set<string>): Frame<AvS>[] {
     id: 'start', focus: 'grid', state: { base, weak, flips: { ru: [], en: [] } },
     caption: weak
       ? bi(`Вместо SHA-256 библиотека складывает коды букв пароля «${base.ru.word}» и хранит сумму. Сумма маленькая, поэтому почти все 256 клеток пусты, а заполнены только последние.`, `Instead of SHA-256 the library adds up the codes of the letters of the password “${base.en.word}” and stores the sum. The sum is small, so almost all 256 cells are empty and only the last ones are filled.`)
-      : bi(`Библиотека хранит не пароль «${base.ru.word}», а его хеш SHA-256: 256 битов, по клетке на бит, заполненная клетка — единица. Под сеткой те же биты записаны 64 шестнадцатеричными цифрами.`, `The library stores not the password “${base.en.word}” but its SHA-256 hash: 256 bits, a cell per bit, and a filled cell is a 1. Under the grid the same bits are written as 64 hexadecimal digits.`),
+      : bi(`Библиотека хранит не пароль «${base.ru.word}», а его хеш SHA-256: 256 битов, по клетке на бит, заполненная клетка — единица. Под сеткой те же биты записаны 64 шестнадцатеричными цифрами.`, `The library stores not the password “${base.en.word}” but its SHA-256 hash: 256 bits, a cell per bit, and a filled cell is a 1. Under the grid the same bits are written as 64 hexadecimal digits.`),
   }];
   let collided = false;
   for (const ch of CHANGES) {

@@ -229,7 +229,7 @@ export function compileCases(t: Pick<CompileTest, 'count' | 'terms' | 'lo' | 'hi
 
 const T = {
   title: bi('Программа для игрушечного компьютера считает то же, что выражение', 'The program for the toy computer computes the same as the expression'),
-  nofn: bi('В программе нет функции `compile_expr`: проверка вызывает именно её.', 'The program has no function `compile_expr`: the check calls exactly that one.'),
+  nofn: bi('В программе нет функции `compile_expr`: проверка вызывает эту функцию.', 'The program has no function `compile_expr`: the check calls exactly that one.'),
 };
 
 const fmt = (b: Bi, v: Record<string, string | number>): Bi => ({ ru: b.ru.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k])), en: b.en.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k])) });
@@ -267,7 +267,7 @@ async function compileCheck(test: LayerTest, api: LayerApi): Promise<TestReport>
       break;
     }
     if (!('result' in asm.labels)) {
-      cases.push({ pass: false, args: JSON.stringify(src), got: prog, say: bi('В программе нет ячейки с меткой `result`, а проверка читает ответ именно из неё.', 'The program has no cell labelled `result`, and the check reads the answer from exactly that cell.') });
+      cases.push({ pass: false, args: JSON.stringify(src), got: prog, say: bi('В программе нет ячейки с меткой `result`, а проверка читает ответ из этой ячейки.', 'The program has no cell labelled `result`, and the check reads the answer from exactly that cell.') });
       break;
     }
     const s = createState(toycpu, asm.cells);

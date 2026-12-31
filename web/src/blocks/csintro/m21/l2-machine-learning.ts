@@ -68,7 +68,7 @@ export const L2: Lesson = {
       'practice'),
     code('step', TRAIN_STEP, { step: 'practice' }),
     text('train-intro',
-      'Осталось само обучение. Обратите внимание, как его проверяют: не на тех точках, на которых перцептрон учился, а на других, которых ваша функция не увидит. Только так можно узнать, научилась ли модель правилу или просто подогнала прямую под знакомые примеры.',
+      'Осталось само обучение. Обратите внимание, как его проверяют: не на тех точках, на которых перцептрон учился, а на других, которых ваша функция не увидит. Только так можно узнать, научилась ли модель правилу или только подогнала прямую под знакомые примеры.',
       'What remains is the training itself. Note how it is checked: not on the points the perceptron learned from but on others that your function will not see. Only this way can one find out whether the model has learned the rule or merely fitted a line to familiar examples.',
       'practice'),
     code('train', TRAIN, { step: 'practice' }),

@@ -13,11 +13,11 @@ import { XOR_NET } from './tasks';
 import { uses } from './uses';
 
 export const L3_QUIZ: QuizItem[] = [
-  mcq('csintro.m21.q3-diagnose', bi('Сеть для оценки цены домов ошибается на обучающих домах в среднем на 1 %, а на новых домах — на 30 %. Что с ней и что делать?', 'A network for valuing houses errs on the training houses by 1% on average and on new houses by 30%. What is wrong with it and what should be done?'),
+  mcq('csintro.m21.q3-diagnose', bi('Сеть для оценки цены домов ошибается на обучающих домах в среднем на 1 %, а на новых домах — на 30 %. Что с ней и что делать?', 'A network for valuing houses errs on the training houses by 1% on average and on new houses by 30%. What is wrong with it and what should be done?'),
     options(
       [bi('Сеть переобучилась: нужно больше примеров или сеть поменьше, а выбирать её по ошибке на отложенных домах', 'The network has overfitted: it needs more examples or a smaller size, and it should be chosen by its error on houses held back'), bi('Огромный разрыв между двумя ошибками и есть признак переобучения: сеть запомнила обучающие дома.', 'A huge gap between the two errors is the very sign of overfitting: the network has memorised the training houses.')],
       [bi('Сеть слишком мала, нужно больше нейронов', 'The network is too small, it needs more neurons'), bi('Маленькая сеть ошибалась бы и на обучающих домах; здесь же она почти их запомнила.', 'A small network would err on the training houses too; here it has almost memorised them.')],
-      [bi('Сеть в порядке: важна ошибка на обучающих домах', 'The network is fine: the error on the training houses is what matters'), bi('Сеть нужна для новых домов, и именно на них она ошибается на 30 %.', 'The network is needed for new houses, and it is on them that it errs by 30%.')],
+      [bi('Сеть в порядке: важна ошибка на обучающих домах', 'The network is fine: the error on the training houses is what matters'), bi('Сеть нужна для новых домов, а на них она ошибается на 30 %.', 'The network is needed for new houses, and it is on them that it errs by 30%.')],
     ), { concepts: ['csintro.overfitting', 'csintro.generalization'] }),
   mcq('csintro.m21.q3-layers', bi('Почему сеть из двух слоёв решает «исключающее ИЛИ», а один перцептрон нет?', 'Why does a network of two layers solve “exclusive OR”, while one perceptron does not?'),
     options(

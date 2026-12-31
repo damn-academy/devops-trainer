@@ -59,7 +59,7 @@ async function accuracyCheck(test: LayerTest, api: LayerApi): Promise<TestReport
     const r = await api.call(h, 'train', [fromPlain(set.train.points), fromPlain(set.train.labels)]);
     const args = `set ${k + 1}: ${t.train} points`;
     if (!r.ok) {
-      if (r.error?.type === 'NameError' && /train/.test(r.error.message ?? '')) return report([{ pass: false, say: bi('В программе нет функции `train`: проверка вызывает именно её.', 'The program has no function `train`: the check calls exactly that one.') }]);
+      if (r.error?.type === 'NameError' && /train/.test(r.error.message ?? '')) return report([{ pass: false, say: bi('В программе нет функции `train`: проверка вызывает эту функцию.', 'The program has no function `train`: the check calls exactly that one.') }]);
       cases.push({ pass: false, args, ...(r.error ? { error: r.error } : {}) });
       break;
     }

@@ -179,7 +179,7 @@ export interface Rnd { random(): number }
 /**
  * Points in [−10, 10]² labelled by a random line through the middle of the
  * square, with no point closer than `margin` to it; the line is drawn again
- * until each side holds 30–70 % of the points.
+ * until each side holds 30–70 % of the points.
  */
 export function separable(r: Rnd, n: number, margin = 1): { points: Pt[]; labels: (0 | 1)[]; line: [number, number, number] } {
   for (;;) {

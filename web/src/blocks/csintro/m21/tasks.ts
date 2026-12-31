@@ -151,7 +151,7 @@ export const TRAIN: CsTask = {
   id: 'csintro-m21-train',
   title: bi('Обучение перцептрона', 'Training the perceptron'),
   prompt: bi(
-    'Напишите `train(points, labels)`: начните с нулевых весов, несколько раз пройдите по всем обучающим точкам и после каждой вызовите `train_step` с шагом 0,1. Проверка возьмёт три случайные прямые, по 300 точек с ответами для обучения и по 300 других точек, которых ваша функция не увидит. Перцептрон должен верно разложить не меньше 95 % этих новых точек.',
+    'Напишите `train(points, labels)`: начните с нулевых весов, несколько раз пройдите по всем обучающим точкам и после каждой вызовите `train_step` с шагом 0,1. Проверка возьмёт три случайные прямые, по 300 точек с ответами для обучения и по 300 других точек, которых ваша функция не увидит. Перцептрон должен верно разложить не меньше 95 % этих новых точек.',
     'Write `train(points, labels)`: start with zero weights, go over all the training points several times and call `train_step` with the step 0.1 after each one. The check takes three random lines, 300 points with answers for training and 300 other points that your function will not see. The perceptron has to classify at least 95% of these new points correctly.'),
   starter: TRAIN_STARTER,
   tests: [learnTest('hidden', 300, 300)],
@@ -270,7 +270,7 @@ export const EXAM_TRAIN_A: CsTask = {
   ...TRAIN,
   id: 'csintro-m21-exam-train-a',
   prompt: bi(
-    'Датчик на мельнице Брегенца-на-Лете отправляет мешки по двум показаниям: на склад или на повторный помол. Напишите `train(points, labels)`, которая обучает перцептрон по точкам `[x, y]` с ответами 0 и 1 и возвращает веса `[w1, w2, b]`. Проверка возьмёт три случайные прямые, обучит вашу функцию на 300 точках и проверит её на 300 скрытых точках: верно нужно разложить не меньше 95 %.',
+    'Датчик на мельнице Брегенца-на-Лете отправляет мешки по двум показаниям: на склад или на повторный помол. Напишите `train(points, labels)`, которая обучает перцептрон по точкам `[x, y]` с ответами 0 и 1 и возвращает веса `[w1, w2, b]`. Проверка возьмёт три случайные прямые, обучит вашу функцию на 300 точках и проверит её на 300 скрытых точках: верно нужно разложить не меньше 95 %.',
     'A sensor at the Bregenz-on-Lethe mill sends sacks by two readings either to the store or to be ground again. Write `train(points, labels)`, which trains a perceptron on the points `[x, y]` with the answers 0 and 1 and returns the weights `[w1, w2, b]`. The check takes three random lines, trains your function on 300 points and checks it on 300 hidden points: at least 95% have to be right.'),
   starter: 'def train(points, labels):\n    w = [0, 0, 0]\n    ...\n    return w\n',
   tests: [learnTest('hidden', 300, 300)],
@@ -280,7 +280,7 @@ export const EXAM_TRAIN_B: CsTask = {
   ...TRAIN,
   id: 'csintro-m21-exam-train-b',
   prompt: bi(
-    'Почта Брегенца-на-Лете сортирует письма по весу и размеру конверта на две корзины. Напишите `train(points, labels)`, которая обучает перцептрон по точкам `[x, y]` с ответами 0 и 1 и возвращает веса `[w1, w2, b]`. Проверка возьмёт три случайные прямые, обучит вашу функцию на 300 точках и проверит её на 300 других скрытых точках: верно нужно разложить не меньше 95 %.',
+    'Почта Брегенца-на-Лете сортирует письма по весу и размеру конверта на две корзины. Напишите `train(points, labels)`, которая обучает перцептрон по точкам `[x, y]` с ответами 0 и 1 и возвращает веса `[w1, w2, b]`. Проверка возьмёт три случайные прямые, обучит вашу функцию на 300 точках и проверит её на 300 других скрытых точках: верно нужно разложить не меньше 95 %.',
     'The Bregenz-on-Lethe post office sorts letters by the weight and size of the envelope into two baskets. Write `train(points, labels)`, which trains a perceptron on the points `[x, y]` with the answers 0 and 1 and returns the weights `[w1, w2, b]`. The check takes three random lines, trains your function on 300 points and checks it on 300 other hidden points: at least 95% have to be right.'),
   starter: 'def train(points, labels):\n    w = [0, 0, 0]\n    ...\n    return w\n',
   tests: [learnTest('hidden', 300, 300)],

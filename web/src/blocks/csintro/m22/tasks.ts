@@ -91,7 +91,7 @@ export const BIT_DIFF: CsTask = {
   id: 'csintro-m22-bit-diff',
   title: bi('Сколько битов изменилось', 'How many bits changed'),
   prompt: bi(
-    'Хеш SHA-256 записывают 64 шестнадцатеричными цифрами. Напишите `bit_diff(a, b)`: сколько битов отличается у двух таких записей. `int(a, 16)` превращает запись в число, операция `^` из модуля 2 оставляет единицы там, где биты различаются, а `bin(n).count(\'1\')` считает единицы. Потом запустите программу и проверьте, что у хешей двух почти одинаковых паролей отличается около половины из 256 битов.',
+    'Хеш SHA-256 записывают 64 шестнадцатеричными цифрами. Напишите `bit_diff(a, b)`: сколько битов отличается у двух таких записей. `int(a, 16)` превращает запись в число, операция `^` из модуля 2 оставляет единицы там, где биты различаются, а `bin(n).count(\'1\')` считает единицы. Потом запустите программу и проверьте, что у хешей двух почти одинаковых паролей отличается около половины из 256 битов.',
     'A SHA-256 hash is written as 64 hexadecimal digits. Write `bit_diff(a, b)`: how many bits differ between two such strings. `int(a, 16)` turns a string into a number, the operation `^` of module 2 leaves ones where the bits differ, and `bin(n).count(\'1\')` counts the ones. Then run the program and check that the hashes of two nearly identical passwords differ in about half of the 256 bits.'),
   starter: {
     ru: "import hashlib\n\n\ndef bit_diff(a, b):\n    ...\n\n\nh1 = hashlib.sha256('мельник1'.encode()).hexdigest()\nh2 = hashlib.sha256('мельник2'.encode()).hexdigest()\nprint(h1)\nprint(h2)\nprint(bit_diff(h1, h2), 'битов из 256')\n",
