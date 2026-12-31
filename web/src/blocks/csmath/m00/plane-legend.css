@@ -1,0 +1,9 @@
+/* Legend swatches of the plane models of module 0. The plane engine styles
+   its colour families (pl-fam-*) only inside the drawing, so the legend
+   under it would show empty boxes; these rules give the swatches the same
+   colours as the drawing. */
+.dx-sw.pl-fam-model { background: var(--c-cp); border-color: var(--c-cp); }
+.dx-sw.pl-fam-data { background: var(--c-node); border-color: var(--c-node); }
+.dx-sw.pl-fam-error { background: var(--c-err); border-color: var(--c-err); }
+.dx-sw.pl-fam-accent { background: var(--c-obj); border-color: var(--c-obj); }
+.dx-sw.pl-fam-muted { background: var(--muted); border-color: var(--muted); }

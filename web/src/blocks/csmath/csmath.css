@@ -1,0 +1,6 @@
+/* Shared drawing classes of the csmath living models. */
+.dx-svg .cm-sq-a { fill: var(--surface); stroke: var(--line); stroke-width: 0.6; }
+.dx-svg .cm-sq-b { fill: color-mix(in oklch, var(--ink) 6%, var(--surface)); stroke: var(--line); stroke-width: 0.6; }
+.dx-svg .cm-lamp-on { fill: color-mix(in oklch, var(--c-warn) 70%, var(--surface)); stroke: var(--c-warn); stroke-width: 2.5; }
+.dx-svg .cm-lamp-off { fill: var(--surface); stroke: var(--muted); stroke-width: 1.4; }
+.dx-svg .cm-contact { fill: var(--ink); }
