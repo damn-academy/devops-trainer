@@ -221,6 +221,10 @@ export interface Shaping {
   sense?: 'pattern' | 'viewer';
   /** kind 'stand': a paper point of the face the shaped model rests on; the pose turns so that face lies on the ground with the rest above it. */
   at?: PointRef;
+  /** kind 'stand' on edges: three paper points that end on the ground, with the rest of the model above them (a tube or fins resting on their bottom edges). */
+  on?: [PointRef, PointRef, PointRef];
+  /** kind 'stand' upright: a paper segment that ends vertical, `to` above `from`; the lowest point of the model touches the ground. */
+  up?: { from: PointRef; to: PointRef };
 }
 
 /** How the picture of a model's 3D ending is taken (catalogue and model page). */
