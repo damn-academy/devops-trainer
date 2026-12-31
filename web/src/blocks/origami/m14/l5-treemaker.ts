@@ -9,15 +9,15 @@ import { M14_SOURCES as S } from './sources';
 
 export const TREEMAKER_QUIZ: QuizItem[] = [
   mcq(
-    'origami.q.m14-optimise',
+    'origami.q.m14-longer-tail',
     bi(
-      'Что ищет программа вроде TreeMaker, когда «подбирает» упаковку для дерева?',
-      'What exactly does a program like TreeMaker look for when it “fits” a packing to a tree?',
+      'Программа подобрала упаковку для ящерицы с масштабом 0,2. Вы удлинили хвост в дереве вдвое и снова нажали «Подобрать». Каким станет масштаб?',
+      'The program fitted a packing for a lizard at a scale of 0.2. You doubled the tail in the tree and pressed “Fit” again. What will the scale become?',
     ),
     options(
-      [bi('Положения кончиков клапанов на квадрате, при которых масштаб базы наибольший, а условие по путям выполнено для каждой пары листьев.', 'Positions of the flap tips on the square at which the scale of the base is largest and the path condition holds for every pair of leaves.'), bi('Это задача оптимизации: одна величина растёт, а ограничений по одному на каждую пару листьев.', 'This is an optimisation problem: one quantity grows, with one constraint for every pair of leaves.')],
-      [bi('Самую короткую последовательность шагов складывания.', 'The shortest sequence of folding steps.'), bi('Программа строит узор складок базы, а порядок шагов складывания остаётся складывателю.', 'The program builds the crease pattern of the base; the order of folding steps is left to the folder.')],
-      [bi('Расстановку, при которой круги не выходят за край листа.', 'An arrangement in which no circle overhangs the sheet.'), bi('Круги могут выходить за край; на листе обязаны лежать только центры.', 'Circles may overhang the edge; only the centres must lie on the sheet.')],
+      [bi('Не больше 0,2: пути от хвоста до других листьев стали длиннее, поэтому условие по путям для этих пар стало строже.', 'No more than 0.2: the paths from the tail to the other leaves have grown longer, so the path condition for those pairs has become stricter.'), bi('Масштаб упадёт, если путь к хвосту был среди самых тесных, а если не был, может остаться прежним. Вырасти он не может.', 'The scale drops if a path to the tail was among the tightest; if not, it may stay the same. It cannot grow.')],
+      [bi('Вдвое больше: хвост длиннее, значит, и вся база крупнее.', 'Twice as large: the tail is longer, so the whole base is larger.'), bi('Масштаб — доля стороны листа на единицу длины дерева. Длинный хвост забирает больше бумаги, и на единицу длины её остаётся не больше, чем было.', 'The scale is the share of the sheet’s side per unit of tree length. A long tail takes more paper, and no more is left per unit of length than before.')],
+      [bi('Ровно 0,2: масштаб зависит только от размера листа.', 'Exactly 0.2: the scale depends only on the size of the sheet.'), bi('От размера листа масштаб не зависит вовсе, это доля стороны. Он зависит от дерева и от расстановки кончиков.', 'The scale does not depend on the size of the sheet at all; it is a share of the side. It depends on the tree and on where the tips stand.')],
     ),
     ['origami.scale-of-base'],
   ),

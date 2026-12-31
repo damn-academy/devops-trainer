@@ -23,17 +23,17 @@ export const TREE_QUIZ: QuizItem[] = [
     ['origami.tree'],
   ),
   mcq(
-    'origami.q.m14-uniaxial',
+    'origami.q.m14-shadow',
     bi(
-      'Сложенную одноосную базу положили на стол осью вдоль края стола и подняли все клапаны вертикально, как веер. Что вы увидите, если посмотреть на неё сверху?',
-      'A folded uniaxial base lies on the table with its axis along the table edge, and all flaps are raised upright like a fan. What do you see when you look at it from above?',
+      'Вы сложили незнакомую одноосную базу, положили её на стол и подняли все клапаны вертикально, как веер. Сверху видна звезда из пяти палочек одной длины, которые расходятся из одной точки. Для какой модели эта база подойдёт без лишних и недостающих клапанов?',
+      'You folded an unfamiliar uniaxial base, laid it on the table and raised all its flaps upright like a fan. From above you see a star of five sticks of equal length spreading from one point. Which model will this base suit with no flaps missing and none to spare?',
     ),
     options(
-      [bi('Палочную фигуру, совпадающую с деревом модели: каждый клапан даёт палочку своей длины.', 'A stick figure that matches the tree of the model: every flap gives a stick of its own length.'), bi('В этом и состоит определение одноосной базы: её проекция и есть дерево.', 'That is the definition of a uniaxial base: its projection is the tree.')],
-      [bi('Квадрат, из которого сложена база.', 'The square the base was folded from.'), bi('Квадрат виден только на развёрнутом листе. Сложенная база занимает гораздо меньше места, и её тень повторяет дерево.', 'The square is visible only on the unfolded sheet. The folded base takes far less room, and its shadow follows the tree.')],
-      [bi('Узор складок с горами и долинами.', 'The crease pattern with its mountains and valleys.'), bi('Узор складок виден на развёрнутом листе; сверху на сложенной базе видна только её проекция.', 'The crease pattern shows on the unfolded sheet; from above, the folded base shows only its projection.')],
+      [bi('Морская звезда с пятью одинаковыми лучами.', 'A starfish with five equal arms.'), bi('Тень одноосной базы совпадает с деревом модели, а дерево морской звезды — пять палочек одной длины из одной развилки.', 'The shadow of a uniaxial base is the tree of the model, and the starfish’s tree is five sticks of equal length from one branching.')],
+      [bi('Журавль.', 'The crane.'), bi('У дерева журавля четыре листа: голова, хвост и два крыла. Пятый клапан остался бы лишним.', 'The crane’s tree has four leaves: the head, the tail and two wings. The fifth flap would be left over.')],
+      [bi('Олень с рогами, четырьмя ногами и хвостом.', 'A deer with antlers, four legs and a tail.'), bi('У оленя семь листьев, и они растут из разных развилок, соединённых туловищем, а в этой тени одна развилка и пять листьев.', 'The deer has seven leaves, and they grow from different branchings joined by a body, while this shadow has one branching and five leaves.')],
     ),
-    ['origami.uniaxial-base'],
+    ['origami.uniaxial-base', 'origami.tree'],
   ),
 ];
 

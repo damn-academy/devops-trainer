@@ -71,8 +71,8 @@ export const trisection: Lesson = {
     ),
     howto(
       'howto-tasks',
-      'В первой задаче складки l1 и l2 уже сделаны, и остаются складка Абэ и перпендикуляр. Во второй и третьей вы складываете всё сами. Когда вы выбираете операцию О6, движок рисует все решения, а их бывает до трёх; наведите указатель на каждое и посмотрите, куда попадает точка P, прежде чем выбрать.',
-      'In the first task the folds l1 and l2 are already made, and Abe’s fold and the perpendicular remain. In the second and third you fold everything yourself. When you choose operation O6, the engine draws all the solutions, of which there can be up to three; hover over each and see where the point P lands before you choose.',
+      'В первой задаче складки l1 и l2 уже сделаны, и остаются складка Абэ и перпендикуляр. Во второй и третьей вы складываете всё сами. Когда вы выбираете операцию О6, движок рисует все решения, а их бывает до трёх, и подписывает их номерами; прежде чем выбрать, сравните, где проходит каждая линия.',
+      'In the first task the folds l1 and l2 are already made, and Abe’s fold and the perpendicular remain. In the second and third you fold everything yourself. When you choose operation O6, the engine draws all the solutions, of which there can be up to three, and numbers them; before you choose, compare where each line runs.',
     ),
     construct('tasks', TRISECTION_TASKS),
     quiz('quiz', TRISECTION_QUIZ.map((q) => q.id)),

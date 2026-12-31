@@ -25,16 +25,19 @@ export const AXIOMS_QUIZ: QuizItem[] = [
     concepts: ['origami.o1', 'origami.o2', 'origami.o3', 'origami.o4', 'origami.o6'],
   },
   mcq(
-    'origami.q.axioms-solutions',
-    bi('У какой операции бывает до трёх разных решений для одних и тех же точек и линий?', 'Which operation can have up to three different solutions for the same points and lines?'),
-    opts(
-      bi('О6: две точки на две линии', 'O6: two points onto two lines'),
-      [bi('О5: точку на линию через другую точку', 'O5: a point onto a line through another point'), bi('У О5 не больше двух решений: образ точки лежит на окружности, а окружность пересекает прямую не больше чем в двух точках.', 'O5 has at most two solutions: the image of the point lies on a circle, and a circle meets a line in at most two points.')],
-      [bi('О3: линию на линию', 'O3: a line onto a line'), bi('У О3 не больше двух решений, по одной на каждую биссектрису угла между линиями.', 'O3 has at most two solutions, one for each bisector of the angle between the lines.')],
-      [bi('О7: точку на линию поперёк другой', 'O7: a point onto a line across another'), bi('У О7 не больше одного решения: направление складки задано, и точка движется по одной прямой.', 'O7 has at most one solution: the direction of the fold is fixed, and the point moves along one straight line.')],
+    'origami.q.axioms-o5-none',
+    bi(
+      'На чистом листе вы выбрали операцию О5: складка должна пройти через левый нижний угол и положить точку левого края на высоте 1/4 стороны на правый край. Сколько складок предложит движок?',
+      'On a blank sheet you chose operation O5: the fold must pass through the bottom left corner and lay the point of the left edge at a height of 1/4 of the side onto the right edge. How many folds will the engine offer?',
     ),
-    ['origami.o6'],
-    bi('Условие операции О6 сводится к уравнению третьей степени, а у него бывает до трёх вещественных корней. Поэтому движок показывает до трёх складок на выбор.', 'The condition of O6 comes down to an equation of the third degree, which can have up to three real roots. That is why the engine shows up to three folds to choose from.'),
+    opts(
+      bi('Ни одной: точка может лечь только на окружность радиусом 1/4 с центром в углу, а эта окружность до правого края не достаёт', 'None: the point can only land on the circle of radius 1/4 centred at the corner, and that circle does not reach the right edge'),
+      [bi('Одну: складка через угол всегда единственна', 'One: a fold through a corner is always unique'), bi('Через угол проходит сколько угодно складок. Условие «положить точку на край» оставляет из них только те, при которых образ точки лежит и на окружности, и на крае, а здесь таких точек нет.', 'Any number of folds pass through a corner. The condition «lay the point on the edge» keeps only those for which the image of the point lies both on the circle and on the edge, and here there are no such points.')],
+      [bi('Две, по одной на каждую точку пересечения окружности с краем', 'Two, one for each point where the circle meets the edge'), bi('Две точки пересечения бывают, когда радиус больше расстояния от центра до прямой. Здесь радиус равен 1/4 стороны, а до правого края целая сторона.', 'There are two crossing points when the radius is larger than the distance from the centre to the line. Here the radius is 1/4 of the side, while the right edge is a whole side away.')],
+      [bi('До трёх, как у О6', 'Up to three, as with O6'), bi('Три решения бывают только у О6, где точек и линий по две. У О5 решений не больше двух, потому что окружность пересекает прямую не больше чем в двух точках.', 'Three solutions occur only with O6, which has two points and two lines. O5 has at most two solutions, because a circle meets a line in at most two points.')],
+    ),
+    ['origami.o5'],
+    bi('Складка через угол не меняет расстояний до него, поэтому точка, которая была в 1/4 стороны от угла, после складки окажется на том же расстоянии. Правый край отстоит от угла на целую сторону, и движок сообщит, что решения внутри листа нет.', 'A fold through the corner keeps distances to it, so the point that was 1/4 of the side away from the corner stays that far after the fold. The right edge is a whole side away from the corner, and the engine reports that there is no solution inside the sheet.'),
   ),
 ];
 
@@ -72,8 +75,8 @@ export const axioms: Lesson = {
     ),
     howto(
       'howto-free',
-      'Ниже чистый виртуальный лист. Выберите операцию на панели над листом, затем щёлкните точки и линии, которые она совмещает: углы, края, прежние складки и точки их пересечения подсвечиваются, когда вы наводите на них указатель. Если решений несколько, движок покажет их все, и вы выберете нужное. Каждая сделанная складка подписана операцией, которой она построена. Кнопка «Отменить» убирает последнюю складку, «Сбросить» возвращает чистый лист. Попробуйте по очереди все семь операций, особенно О5 и О6, и посмотрите, сколько решений даёт каждая.',
-      'Below is a blank virtual sheet. Choose an operation on the bar above the sheet, then click the points and lines it aligns: corners, edges, earlier folds and their crossings light up when the pointer is over them. If there are several solutions, the engine shows them all, and you pick the one you need. Each fold made is labelled with the operation that built it. «Undo» removes the last fold, and «Reset» brings back a blank sheet. Try all seven operations in turn, especially O5 and O6, and see how many solutions each gives.',
+      'Выберите операцию на панели над листом и щёлкайте по очереди точки и линии, которые она совмещает; если решений несколько, движок покажет их все, и вы выберете нужное. Кнопка «Отменить» убирает последнюю складку, а «Начать заново» возвращает чистый лист. Попробуйте все семь операций и посмотрите, сколько решений даёт каждая, особенно О5 и О6.',
+      'Choose an operation on the bar above the sheet and click, one after another, the points and lines it aligns; if there are several solutions, the engine shows them all and you pick the one you need. «Undo» removes the last fold, and «Start over» brings back a blank sheet. Try all seven operations and see how many solutions each gives, especially O5 and O6.',
     ),
     playground('free'),
     txt(

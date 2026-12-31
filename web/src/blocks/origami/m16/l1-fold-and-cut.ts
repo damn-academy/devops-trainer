@@ -88,7 +88,7 @@ export const foldAndCutLesson: Lesson = {
         'The model shows a square sheet with the shape to cut out on it. Start with the triangle and watch its sides move inwards and leave a skeleton of three bisectors. Then pick the star and compare its pattern with what you folded in the New Year workshop, and after that draw a nonconvex shape of your own. Watch for the moment the shape splits into parts: at that moment the skeleton gets a new branch.',
       ),
       bi(
-        'Список «Фигура» выбирает готовую фигуру, вариант «Свою» позволяет ставить вершины щелчками по листу, а щелчок по первой вершине замыкает фигуру. Ползунок «Сдвиг сторон» показывает, как стороны движутся внутрь и где встречаются вершины. Переключатели показывают скелет, перпендикуляры и горы с долинами; щелчок по любой линии открывает карточку о том, откуда она взялась.',
+        'Список «Фигура» выбирает готовую фигуру, вариант «Своя» позволяет ставить вершины щелчками по листу, а щелчок по первой вершине замыкает фигуру. Ползунок «Сдвиг сторон» показывает, как стороны движутся внутрь и где встречаются вершины. Переключатели показывают скелет, перпендикуляры и горы с долинами; щелчок по любой линии открывает карточку о том, откуда она взялась.',
         'The “Shape” list picks a ready shape; the option “My own” lets you place vertices by clicking on the sheet, and a click on the first vertex closes the shape. The “Move the sides” slider shows the sides moving inwards and where the vertices meet. The switches show the skeleton, the perpendiculars and the mountains and valleys; a click on any line opens a card about where it came from.',
       ),
     ),
