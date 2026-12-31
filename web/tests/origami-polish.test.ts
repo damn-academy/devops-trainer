@@ -81,7 +81,7 @@ describe('lessons name the models main gained', () => {
 const CHANGED: Record<string, string[]> = {
   'origami.preliminary-waterbomb': ['by-hand'],
   'origami.frog-base': ['frog', 'lily', 'exit-intro'],
-  'origami.lab-kite-animals': ['seal'],
+  'origami.lab-kite-animals': ['hook', 'seal'],
   'origami.lab-frog-lily': ['hook', 'lily-intro', 'iris-intro'],
   'origami.polygons': ['look-error-intro', 'look-error-how', 'look-error-after'],
   'origami.stars': ['strip', 'play-lucky-intro', 'play-lucky-how', 'play-lucky-after'],
