@@ -6,6 +6,7 @@
 
 import { s } from '../../core/dom';
 import type { Box, KindDef, Placed, Pt, World } from './types';
+import { plane, planePt } from './plane';
 
 type El = SVGElement | null | false;
 
@@ -549,6 +550,8 @@ const line: KindDef = {
 
 export const KINDS: Record<string, KindDef> = {
   chip, line, box, text, envelope, card, vessel, tape, lamp, hourglass, gear, rack, pod, plug, rope, camera, photo, key, lock, seal, stamp, buffer, cursor, wrench, marker, counter,
+  // The coordinate scene of the mathematics courses (plane.ts).
+  plane, 'plane-pt': planePt,
 };
 
 /** Add or replace a kind (a scene may need a thing of its own). */

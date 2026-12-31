@@ -1,7 +1,8 @@
 import { registerFacts } from '../ext';
 import { tenantClusters } from './controller';
+import { machineHistory } from './history';
 import type { Obj } from '../client';
-registerFacts('e4-clusters', async (tab) => {
+registerFacts('e4-clusters', async (tab, rec) => {
   const active = await Promise.all([...tenantClusters.values()].map(async (c) => {
   const list = async (p: string): Promise<Obj[]> => (await c.runtime.client.getOr(p))?.items ?? [];
   const [nodes, namespaces, deployments, pods, services, ingresses, sources, kustomizations, certificates, clusterIssuers, secrets] = await Promise.all([
@@ -25,6 +26,31 @@ registerFacts('e4-clusters', async (tab) => {
     const name = cp.metadata.name.replace(/^kubernetes-/, '');
     if (active.some((c) => c.ns === cp.metadata.namespace && c.name === name)) continue;
     active.push({ name, ns: cp.metadata.namespace, controlPlane: 'Pending', nodes: [], inside: { namespaces: [], deployments: [], pods: [], services: [], ingresses: [], flux: [], certificates: [], clusterIssuers: [], secrets: [], ingressRules: [] } });
+  }
+  // C2: versions of the application, the control plane and each pool, and the machine history (history.ts).
+  // The plurals cozystack-api serves (facts.ts APP_PLURALS).
+  const [apps, pools, mds] = await Promise.all([
+    tab.client.getOr('/apis/apps.cozystack.io/v1alpha1/kuberneteses'), tab.client.getOr('/apis/apps.cozystack.io/v1alpha1/kubernetesnodeses'), tab.client.getOr('/apis/cluster.x-k8s.io/v1beta1/machinedeployments'),
+  ]);
+  const history = machineHistory();
+  for (const c of active as Obj[]) {
+    const cp = (planes?.items ?? []).find((p: Obj) => p.metadata.namespace === c.ns && p.metadata.name === `kubernetes-${c.name}`);
+    const app = (apps?.items ?? []).find((a: Obj) => a.metadata.namespace === c.ns && a.metadata.name === c.name);
+    c.versions = {
+      app: app?.spec?.version ?? '', controlPlane: cp?.spec?.version ?? '', controlPlaneReady: !!cp?.status?.ready,
+      pools: (pools?.items ?? []).filter((p: Obj) => p.metadata.namespace === c.ns && p.spec?.cluster === c.name).map((p: Obj) => {
+        const md = (mds?.items ?? []).find((m: Obj) => m.metadata.namespace === c.ns && m.metadata.name === `kubernetes-${c.name}-${String(p.metadata.name).replace(new RegExp(`^${c.name}-`), '')}`);
+        return { name: p.metadata.name, version: p.spec?.version ?? '', machineDeployment: md?.spec?.template?.spec?.version ?? '', ready: md?.status?.readyReplicas ?? 0, replicas: md?.status?.replicas ?? 0 };
+      }),
+    };
+    // Epoch ms of the record → the stage clock of the facts (typed[].at, done).
+    const wall = Date.now();
+    const clock = (t: number | undefined) => (t === undefined ? undefined : rec.clock() - (wall - t));
+    c.machines = history.filter((m) => m.ns === c.ns && m.cluster === `kubernetes-${c.name}`).map((m) => ({ name: m.name, pool: m.pool, version: m.version, created: clock(m.created)!, running: clock(m.running), deleted: clock(m.deleted) }));
+    for (const n of c.nodes) {
+      const node = await (tenantClusters.get(`${c.ns}/kubernetes-${c.name}`)?.runtime.client.getOr(`/api/v1/nodes/${n.name}`) ?? Promise.resolve(undefined));
+      if (node) { n.version = node.status?.nodeInfo?.kubeletVersion ?? ''; n.unschedulable = !!node.spec?.unschedulable; }
+    }
   }
   return { clusters: active };
 });

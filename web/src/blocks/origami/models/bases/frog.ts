@@ -25,8 +25,10 @@ function squashFlap(m: PointRef, edgePoint: PointRef, again: boolean): Step {
 }
 
 /**
- * The kite precreases and the petal fold of the face around paper corner `c`, whose
+ * The kite precreases and the petal fold of the smooth face around paper corner `c`, whose
  * side corners are the paper points `a1` and `a2` (where the squash creases meet the edges).
+ * A smooth face is the spread between two squashed flaps: the whole corner lies flat in it,
+ * its diagonal on the middle line, so the petal fold lifts one corner and nothing else.
  */
 function petalCorner(c: Corner, a1: PointRef, a2: PointRef, again: boolean): Step[] {
   const B = P.corner(c);
@@ -43,17 +45,17 @@ function petalCorner(c: Corner, a1: PointRef, a2: PointRef, again: boolean): Ste
               foldUnfold({ line: O1(B, X2), moving: P.on(L.through(B, a2), 0.6), name: `${c}-kite-2` }),
             ],
             say: bi(
-              'Положите нижние края верхнего ромба на среднюю линию, прогладьте и разверните.',
-              'Lay the lower edges of the top diamond on the middle line, crease and unfold.',
+              'Положите нижние края гладкой грани на среднюю линию, прогладьте и разверните.',
+              'Lay the lower edges of the smooth face on the middle line, crease and unfold.',
             ),
-            check: bi('Две складки сходятся в нижнем углу ромба.', 'Two creases meet at the bottom corner of the diamond.'),
+            check: bi('Две складки сходятся в нижнем углу грани.', 'Two creases meet at the bottom corner of the face.'),
           },
         ]
       : []),
     {
       do: [petal({ moving: P.on(L.through(B, T), 0.05), line: O1(X1, X2), sides: pre ? [L.crease(`${c}-kite-1`), L.crease(`${c}-kite-2`)] : [O1(B, X1), O1(B, X2)] })],
       say: again
-        ? bi('Так же сложите «лепестком» этот ромб.', 'Petal-fold this diamond in the same way.')
+        ? bi('Так же сложите эту гладкую грань «лепестком».', 'Petal-fold this smooth face in the same way.')
         : bi(
             'Поднимите нижний угол верхнего слоя вверх по линии, соединяющей концы складок, и бока лягут к середине.',
             'Lift the bottom corner of the top layer up along the line joining the ends of the creases, and the sides fold in to the middle.',
@@ -65,35 +67,36 @@ function petalCorner(c: Corner, a1: PointRef, a2: PointRef, again: boolean): Ste
 
 // The model's outline is a kite whose top point (the sheet's centre) lies at height
 // TOP and whose bottom point lies at height BOTTOM. Its spine, the vertical through
-// both points, lies at x = 1/4 at first and at x = (√2 − 1)/4 once the outline has
-// been turned over with three squashed flaps (turning over mirrors it about its middle).
+// both points, lies at x = 1/4 at first and at x = 1/4 + K/2 once the outline has been
+// turned over with all four flaps squashed (turning over mirrors it about its middle).
 const TOP = (Math.SQRT2 + 1) / 4;
 const BOTTOM = -(Math.SQRT2 - 1) / 4;
-const LOW = (Math.SQRT2 - 1) / 4; // the height of the side corners of the squashed flaps
 const AX1 = 0.25;
-const AX2 = (Math.SQRT2 - 1) / 4;
+const AX2 = 0.25 + K / 2;
 
 /**
- * A book fold: the whole top page on one side of the spine at x = `ax` turns over to the
- * other side, every layer of the flap stack that lies over it included.
+ * A book fold: the top page on one side of the spine at x = `ax` turns over to the other
+ * side, every layer of the flap stack that lies over it included. The page is picked at
+ * the folded point (`ax` + `dx`, `y`).
  */
-function book(ax: number, to: 'left' | 'right'): Step {
-  const from = to === 'right' ? -0.08 : 0.08;
+function book(ax: number, dx: number, y: number): Step {
+  const to = dx < 0 ? 'right' : 'left';
   return {
-    do: [valley({ line: O1(P.now(ax, TOP), P.now(ax, BOTTOM)), moving: P.now(ax + from, LOW), layers: 'page' })],
+    do: [valley({ line: O1(P.now(ax, TOP), P.now(ax, BOTTOM)), moving: P.now(ax + dx, y), layers: 'page' })],
     say:
       to === 'right'
         ? bi('Переложите верхний слой слева направо, как страницу книги.', 'Turn the top layer from left to right, like a page of a book.')
         : bi('Переложите верхний слой справа налево, как страницу книги.', 'Turn the top layer from right to left, like a page of a book.'),
-    check: bi('Сверху лежит клапан, который ещё не сложен.', 'A flap that has not been folded yet now lies on top.'),
+    check: bi('Сверху лежит грань, которая ещё не сложена.', 'A face that has not been folded yet now lies on top.'),
   };
 }
 
 const turn: Step = { do: [turnOver()], say: bi('Переверните модель.', 'Turn the model over.') };
 
-// Result: a narrow diamond, the sheet's centre and all four corners at the top
-// point, the midpoints of the edges at the bottom point. Four petal flaps (one per
-// corner, two in front and two behind) and four narrow flaps below them.
+// Result: a narrow diamond, the sheet's centre and all four corners at the top point.
+// The four squashed flaps alternate with four smooth faces around the spine, and each
+// smooth face carries one petal flap (one corner): turn two pages to go from one petal
+// to the next.
 // Tags: 'flap.tr', 'flap.bl', 'flap.br', 'flap.tl' (the petal flaps, by corner).
 export const frog: ModelDef = {
   id: 'origami.base.frog',
@@ -111,19 +114,25 @@ export const frog: ModelDef = {
     use('origami.base.preliminary'),
     squashFlap(P.mid('right'), P.paper(1, K), false),
     turn,
-    squashFlap(P.mid('top'), P.paper(K, 1), true),
-    book(AX1, 'left'),
     squashFlap(P.mid('left'), P.paper(0, K), true),
-    turn,
-    book(AX2, 'left'),
+    book(AX1, -0.03, 0.1),
     squashFlap(P.mid('bottom'), P.paper(K, 0), true),
+    turn,
+    book(AX2, -0.15, 0.32),
+    squashFlap(P.mid('top'), P.paper(K, 1), true),
+    // A squashed flap lies on top; one page further lies a smooth face with a whole corner.
+    turn,
+    book(AX2, 0.05, 0.2),
     ...petalCorner('bl', P.paper(K, 0), P.paper(0, K), false),
     turn,
+    book(AX2, -0.05, 0.2),
+    ...petalCorner('tl', P.paper(K, 1), P.paper(0, 1 - K), true),
+    book(AX2, 0.05, 0.2),
+    book(AX2, 0.05, 0.2),
     ...petalCorner('tr', P.paper(1 - K, 1), P.paper(1, 1 - K), true),
-    book(AX2, 'right'),
-    ...petalCorner('tl', P.paper(0, 1 - K), P.paper(K, 1), true),
-    book(AX2, 'left'),
-    ...petalCorner('br', P.paper(1, K), P.paper(1 - K, 0), true),
+    book(AX2, 0.05, 0.2),
+    book(AX2, 0.05, 0.2),
+    ...petalCorner('br', P.paper(1 - K, 0), P.paper(1, K), true),
     {
       do: [
         { op: 'tag', name: 'flap.tr', sel: { flapAt: P.corner('tr') } },
@@ -134,5 +143,5 @@ export const frog: ModelDef = {
       say: bi('Базовая форма «лягушка» готова.', 'The frog base is done.'),
     },
   ],
-  expect: { flat: { silhouette: [[0.25, 0.10355], [0.39645, 0.25], [0.25, 0.60355], [0.10355, 0.25]], tol: 0.01 } },
+  expect: { flat: { silhouette: [[0.39645, 0.10355], [0.54289, 0.25], [0.39645, 0.60355], [0.25, 0.25]], tol: 0.01 } },
 };

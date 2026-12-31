@@ -135,6 +135,13 @@ export interface VeleroDriver {
   server(): Promise<void>;
   /** The RestoreJob finalizer's cleanup: resource modifier ConfigMaps owned by the job. */
   cleanup(j: Obj): Promise<void>;
+  /**
+   * backup_controller.go cleanupVeleroBackup: a Backup going away takes its Velero
+   * backup with it. The controller files a DeleteBackupRequest, and Velero deletes
+   * the archive in the bucket and the velero.io Backup (golden 12: after the tenant
+   * acme was deleted, «no velero backups of acme left»).
+   */
+  deleteBackup(ns: string, name: string): Promise<void>;
 }
 
 export function veleroDriver(kube: Kube, log: (s: string) => void, guest: () => VMGuestData | undefined): VeleroDriver {
@@ -755,5 +762,13 @@ export function veleroDriver(kube: Kube, log: (s: string) => void, guest: () => 
     }
   };
 
-  return { backupJob, restoreJob, server, cleanup };
+  const deleteBackup = async (ns: string, name: string) => {
+    const vb = await kube.getOr(apiPath(VELERO, 'backups', ns, name));
+    if (!vb) return;
+    const bsl = await kube.getOr(apiPath(VELERO, 'backupstoragelocations', ns, vb.spec?.storageLocation || 'default'));
+    if (bsl) s3store.delete(bsl.spec.objectStorage.bucket, archivePath(bsl, name));
+    await kube.del(apiPath(VELERO, 'backups', ns, name)).catch(() => {});
+    log(`velero: backup ${ns}/${name} deleted with its archive`);
+  };
+  return { backupJob, restoreJob, server, cleanup, deleteBackup };
 }

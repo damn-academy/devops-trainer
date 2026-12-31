@@ -78,7 +78,7 @@ describe('code in a match question', () => {
     const sel = root.querySelector('select')!;
     sel.value = [...sel.options].find((o) => o.textContent?.includes('tenantsecrets'))!.value;
     sel.dispatchEvent(new Event('change'));
-    expect(root.querySelector('.q-selected code')?.textContent).toBe('tenantsecrets');
+    expect(root.querySelector('.q-pick-face code')?.textContent).toBe('tenantsecrets');
   });
 });
 

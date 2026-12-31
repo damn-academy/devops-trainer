@@ -45,7 +45,7 @@ describe('real-machine exam page', () => {
     const firstCard = root.querySelector('.ex2-card .rl-goals')!;
     expect(firstCard.querySelectorAll('li.ok').length).toBe(3);
 
-    [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => /Submit the practice|Сдать практику/.test(b.textContent ?? ''))!.click();
+    [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => /Submit the practical part|Сдать практику/.test(b.textContent ?? ''))!.click();
     [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => /Finish|Завершить/.test(b.textContent ?? ''))!.click();
     // Card 1 holds (35) and card 2 too: the cron file is absent in this block (15).
     expect(root.textContent).toMatch(/50\u00a0?%/);

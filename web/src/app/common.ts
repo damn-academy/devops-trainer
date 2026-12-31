@@ -110,7 +110,8 @@ export function prose(b: Bi | string, cls = 'prose'): HTMLElement {
 
 export function codeBlock(code: string, lang = ''): HTMLElement {
   const pre = h('pre', { class: `code lang-${lang || 'text'}` }, h('code', {}, code));
-  return h('div.codeblock', {}, lang ? h('span.code-lang', {}, lang) : null, pre);
+  // ```wrap is not a language: it asks for long lines (a refusal of one line) to wrap rather than scroll.
+  return h('div.codeblock', {}, lang && lang !== 'wrap' ? h('span.code-lang', {}, lang) : null, pre);
 }
 
 export function sourcesBlock(s: Sources): HTMLElement {

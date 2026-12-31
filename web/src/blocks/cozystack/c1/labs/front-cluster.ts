@@ -10,7 +10,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, TypedFact } from '../../../../engine/cozystack-kw/lab-types';
-import { kubectlCalls, readsQuota } from './cmd';
+import { kubectlCalls, readsQuota } from '../../labs/cmd';
 import { deployment, ensureFront, front, frontUp, typedIn } from './clusters';
 
 const WEB_BLANK = bi(`apiVersion: apps/v1
