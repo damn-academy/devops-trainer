@@ -1,5 +1,5 @@
 import { bi } from '../../../../core/i18n';
-import type { Corner, ModelDef, PointRef, Step } from '../../../../engine/fold/types';
+import type { Corner, ModelDef, PointRef, Shaping, Step, Vec2 } from '../../../../engine/fold/types';
 import { foldUnfold, petal, squash, turnOver, use, valley } from '../../../../engine/fold/ops';
 import { O1 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
@@ -90,6 +90,68 @@ function point(c: Corner, a1: PointRef, a2: PointRef, again: boolean): Step[] {
   ];
 }
 
+// The opened box (final pose), derived on the crease pattern. Paper coordinates centred on the
+// sheet's centre; the floor is the octagon with apothem R = √2/4 whose corners X are where the
+// edge creases meet the squash creases. Around the corner X1 = (−R·tan 22.5°, −R) of the bottom
+// side the creases run to the floor (the side and the squash crease, both flat), the petal line
+// X1–X2 (the octagon side across the diagonal), the edge crease to the corner C, the flat squash
+// crease to the edge point A = (1 − √½ − ½, −½), and the crease to the middle of the bottom edge
+// Mb = (0, −½). Between them lie the petal (C, X1, X2), the narrowing flap (C, A, X1), the gusset
+// (A, Mb, X1, 67.5° at X1) and the wall (X1, Mb, X1'). The floor lies flat, the walls stand at 90°
+// and the petals open 60° from the floor, so each point leans out by 30°. The narrowing flap and
+// the gusset then close the gap between petal and wall: with the gusset flat, the flap must turn
+// so that the directions X1→A (on the flap) and X1→Mb (on the wall) are 67.5° apart. A bisection
+// on the flap's angle (scratch solve of the spherical linkage at X1) gives 118.94°; the gusset then
+// meets the flap at −78.78° (a mountain) and the wall at 41.25°. Every crease of the pattern takes
+// these angles by the square's symmetry; the creases inside the floor open flat.
+const WALL = 90;
+const PETAL = 60;
+const NARROW = 118.94;
+const GUSSET_WALL = 41.25;
+const GUSSET_FLAP = -78.78;
+const Rf = Math.SQRT2 / 4;
+const Xa: Vec2 = [0.5 - Rf * Math.tan(Math.PI / 8), 0.5 - Rf];
+/** The eight symmetries of the square, as maps of paper points. */
+const SYM: ((p: Vec2) => Vec2)[] = [0, 1, 2, 3].flatMap((k) => {
+  const r = (p: Vec2): Vec2 => {
+    let [x, y] = [p[0] - 0.5, p[1] - 0.5];
+    for (let i = 0; i < k; i++) [x, y] = [-y, x];
+    return [x + 0.5, y + 0.5];
+  };
+  return [r, (p: Vec2) => r([p[1], p[0]])];
+});
+/** A fold of every image of the paper segment a–b under the square's symmetry (each image once). */
+function everywhere(a: Vec2, b: Vec2, angle: number): Shaping[] {
+  const seen = new Set<string>();
+  const out: Shaping[] = [];
+  for (const g of SYM) {
+    const [p, q] = [g(a), g(b)];
+    const key = [p, q].map((v) => v.map((x) => x.toFixed(5)).join(',')).sort().join('|');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ kind: 'fold', crease: { from: P.paper(...p), to: P.paper(...q) }, angle });
+  }
+  return out;
+}
+const Ce: Vec2 = [0.5, 0.5];
+const STAR_OPEN: Shaping[] = [
+  // The floor: every crease inside the octagon opens flat.
+  ...everywhere(Ce, Xa, 0),
+  ...everywhere(Ce, [0.5, 0.5 - Rf], 0),
+  ...everywhere(Ce, [0.25, 0.25], 0),
+  // The walls stand up along the octagon's sides across the middle lines, and each stays flat.
+  ...everywhere(Xa, [1 - Xa[0], Xa[1]], WALL),
+  ...everywhere([0.5, 0], [0.5, 0.5 - Rf], 0),
+  // The petals open along the sides across the diagonals (a mountain swung over to a valley) and lie flat.
+  ...everywhere(Xa, [Xa[1], Xa[0]], -PETAL),
+  ...everywhere([0, 0], [0.25, 0.25], 0),
+  // The narrowing flaps fold in behind the petals, and the gussets join them to the walls.
+  ...everywhere([0, 0], Xa, NARROW),
+  ...everywhere(Xa, [1 - Math.SQRT1_2, 0], GUSSET_FLAP),
+  ...everywhere(Xa, [0.5, 0], GUSSET_WALL),
+  { kind: 'stand', at: P.paper(0.5, 0.5) },
+];
+
 const turn: Step = { do: [turnOver()], say: bi('Переверните модель.', 'Turn the model over.') };
 
 export const starBox: ModelDef = {
@@ -147,9 +209,14 @@ export const starBox: ModelDef = {
     ...point('br', P.paper(1 - K, 0), P.paper(1, K), true),
   ],
   final: {
+    shaping: STAR_OPEN,
     view: { yaw: 45, pitch: 40 },
   },
   expect: {
+    // The opened box: each point is √2/4 long from the floor's side to its tip, so a tip stands
+    // √2/4 + √2/4·cos 60° = 0.530 from the centre (1.06 from tip to tip across the box) and
+    // √2/4·sin 60° = 0.306 above the floor.
+    pose: { bbox: [1.06, 1.06, 0.31], tol: 0.03 },
     // Hand check: the outline of the frog base (frog.ts): the crease of the floor and the four
     // petal folds leave a narrow kite with the centre and the corners at the top point.
     flat: { silhouette: [[0.39645, 0.10355], [0.54289, 0.25], [0.39645, 0.60355], [0.25, 0.25]], tol: 0.01 },
