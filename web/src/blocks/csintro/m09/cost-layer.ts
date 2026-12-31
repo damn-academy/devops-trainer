@@ -341,6 +341,11 @@ def __cost_compares(src, fn, seed, n, order, cap):
         _random.Random(seed).shuffle(vals)
     elif order == 'reversed':
         vals.reverse()
+    elif order == 'nearly':
+        r = _random.Random(seed)
+        for _ in range(max(1, n // 50)):
+            i = r.randrange(n - 1)
+            vals[i], vals[i + 1] = vals[i + 1], vals[i]
     items = [Item(v, k) for k, v in enumerate(vals)]
     _reset(cap)
     try:
@@ -426,7 +431,7 @@ export interface ComparesTest extends LayerTest {
   kind: 'layer:csintro.cost.compares';
   fn: string;
   n: number;
-  order: 'random' | 'sorted' | 'reversed';
+  order: 'random' | 'sorted' | 'reversed' | 'nearly';
   /** The most comparisons that still pass. */
   max: number;
 }
@@ -532,6 +537,7 @@ const ORDER: Record<ComparesTest['order'], Bi> = {
   random: bi('в случайном порядке', 'in random order'),
   sorted: bi('уже упорядоченных', 'already sorted'),
   reversed: bi('в обратном порядке', 'in reverse order'),
+  nearly: bi('почти по порядку (переставлено лишь несколько соседних пар)', 'in nearly sorted order (only a few neighbouring pairs swapped)'),
 };
 
 async function compares(test: LayerTest, api: LayerApi): Promise<TestReport> {
