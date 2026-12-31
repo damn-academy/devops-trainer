@@ -68,7 +68,7 @@ A frame may cover model time. The clock (`clock.ts`) plays the span from the pre
 
 ## Direct manipulation
 
-A scene can let the learner drag a thing: pull the kubelet's plug out of a node, move the "today" line along a calendar, pull a component up the version ladder. The scene answers a drop with `drop(key, target, params)`, which returns the control the drag stands for: `act:<action id>` or `knob:<knob id>=<value>`. The kit runs exactly that control, so a drag and a button always do the same thing. Every draggable object must name such a control; the object's accessible name says which one, and `dragWithoutControl` in the kit lets tests check every frame.
+A scene can let the learner drag a thing: pull the kubelet's plug out of a node, move the "today" line along a calendar, pull a component up the version ladder. The scene answers a drop with `drop(key, target, params)`, which returns the control the drag stands for: `act:<action id>` or `knob:<knob id>=<value>`. The kit runs exactly that control, so a drag and a button always do the same thing. Every draggable object must name such a control; the object's accessible name says which one, and `dragWithoutControl` in the kit lets tests check every frame. One drop may set several knobs at once (`knob:ax=2;ay=1`), and a focused draggable object steps to the nearest drop target in the direction of an arrow key. A drag may be `quiet` (no target rings) or `still` (the object stays in place while dragged, as when a surface is turned).
 
 ## Accessibility and reduced motion
 
@@ -80,6 +80,7 @@ Every object with a card is a focusable button with an accessible name and opens
 - `motion.ts`: placing objects and anchors, the motion table, frame diff, flight and detach paths, the layout check `outside`.
 - `clock.ts`: the model clock and the mapping from model time to screen time.
 - `library.ts`: the kinds of objects.
+- `plane.ts`, `plane-math.ts`: the coordinate plane `plane` and its draggable point `plane-pt`; see `engine/plane/README.md`.
 - `stage.ts`: the SVG that lives across frames, motions with the Web Animations API, background processes, the clock readout, time buttons, cards, keyboard and dragging.
 - `scene.css`: the look of the objects, in the design tokens of both themes.
 - `scene.test.ts`: the motion table, the clock, reduced motion, keyboard access, dragging and the narrow layout.

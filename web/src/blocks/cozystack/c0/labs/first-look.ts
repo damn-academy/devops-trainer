@@ -25,8 +25,8 @@ export const firstLook: CozyLab = {
       minutes: '0–10',
       body: [
         bi(
-          'Платформа работает на трёх серверах, `srv1`, `srv2` и `srv3`, и каждый из них — узел Kubernetes. Начните с того, с чего начинает любой администратор кластера: выведите список узлов командой `kubectl get nodes -o wide` и убедитесь, что все три в состоянии Ready. Вы работаете от имени администратора платформы, поэтому видите весь кластер.',
-          'The platform runs on three servers, `srv1`, `srv2` and `srv3`, and each of them is a Kubernetes node. Start where any cluster administrator starts: list the nodes with `kubectl get nodes -o wide` and make sure all three are Ready. You act as the platform administrator, so you see the whole cluster.',
+          'Платформа работает на трёх серверах, `srv1`, `srv2` и `srv3`, и каждый из них — узел Kubernetes. Начните с того, с чего начинает любой администратор кластера: выведите список узлов командой `kubectl get nodes -o wide` и убедитесь, что все три в состоянии Ready. Вы работаете от имени администратора кластера, поэтому видите весь кластер.',
+          'The platform runs on three servers, `srv1`, `srv2` and `srv3`, and each of them is a Kubernetes node. Start where any cluster administrator starts: list the nodes with `kubectl get nodes -o wide` and make sure all three are Ready. You act as the cluster administrator, so you see the whole cluster.',
         ),
         bi(
           'Ёмкость узла показывает команда `kubectl describe node srv1`. В разделе `Allocatable` записано, сколько процессоров и памяти скедулер может раздать подам, а в разделе `Allocated resources` — сколько уже запрошено. Те же числа показывает панель серверов над консолью.',

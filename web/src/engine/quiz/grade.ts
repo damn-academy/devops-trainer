@@ -134,6 +134,27 @@ export function cleanCommandLine(s: string): string {
   return s.replace(/\u00a0|\u202f/g, ' ').replace(/^\s*[$#]\s+/, '');
 }
 
+/**
+ * The lines a learner's answer to a template can mean: the template with the answer in the gap, and, when the
+ * answer repeats the template's word next to the gap (`log_source:kube_events` typed into `log_source:___`) or
+ * is the whole line, that line too. The answer is checked by its meaning, not by how much of the template it
+ * repeats (p35 Рафаэль: `log_source:events` became `log_source:log_source:events`).
+ */
+export function answerLines(item: FillCommandItem, answer: string): string[] {
+  const lines = [cleanCommandLine(fullLine(item, answer))];
+  if (!item.template) return lines;
+  const own = cleanCommandLine(answer).trim();
+  const [a, b = ''] = item.template.split(/_{3,}/);
+  const head = a.split(/\s/).pop() ?? '';
+  const tail = b.split(/\s/)[0] ?? '';
+  let x = own;
+  if (head && x.startsWith(head)) x = x.slice(head.length);
+  if (tail && x.endsWith(tail)) x = x.slice(0, -tail.length);
+  if (x && x !== own) lines.push(cleanCommandLine(fullLine(item, x)));
+  if (/\s/.test(own)) lines.push(own);
+  return lines;
+}
+
 export async function gradeFill(item: FillCommandItem, answer: string): Promise<QuizGrade> {
   const line = cleanCommandLine(fullLine(item, answer));
   // A pattern may describe the whole line or only the learner's part of it: `^maxReplicas$`
@@ -150,7 +171,7 @@ export async function gradeFill(item: FillCommandItem, answer: string): Promise<
     return { correct: false, score: 0, feedback: withExplain(item, misconception ? [misconception.why] : []), ...(r.say ? { reason: r.say } : {}) };
   }
   const expected = (item.answers ?? []).flatMap((a) => [fullLine(item, a), a]);
-  const correct = expected.some((a) => sameCommand(a, line));
+  const correct = answerLines(item, answer).some((l) => expected.some((a) => sameCommand(a, l)));
   // A JSON argument (a patch, a request body) that the shell hands over as something other
   // than JSON is refused by kubectl, so it is named as the reason (review round 24.12.2026, ЗАД-11/2).
   const reason = !correct && expected.some((a) => (shellWords(a) ?? []).some(isJsonWord)) && (shellWords(line) ?? []).some((w) => /^[[{]/.test(w) && !isJsonWord(w))
@@ -210,10 +231,28 @@ const canonicalJson = (v: unknown): string => Array.isArray(v)
  * are case-sensitive, so the type before the first dot of an explain argument is folded
  * and the rest is not (review rounds 23.12.2026 and 24.12.2026, ЗАД-11/1).
  */
+/**
+ * kubectl reads its output flag in every form pflag accepts: `-o yaml`, `-oyaml`, `-o=yaml`,
+ * `--output yaml` and `--output=yaml` are one flag (review round 29.12.2026, ЗАД-11/2).
+ * The words are brought to `-o <format>`.
+ */
+export function kubectlOutputWords(words: string[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    if ((w === '-o' || w === '--output') && i + 1 < words.length) { out.push('-o', words[++i]); continue; }
+    const m = /^(?:--output=|-o=?)(.+)$/.exec(w);
+    if (m) { out.push('-o', m[1]); continue; }
+    out.push(w);
+  }
+  return out;
+}
+
 export function sameCommand(expected: string, given: string): boolean {
-  const a = shellWords(expected), b = shellWords(given);
+  let a = shellWords(expected), b = shellWords(given);
   // A line that is not shell (a quote left open, as in a Vim register `"a`) is compared as text.
   if (!a || !b) return normalizeCommand(expected) === normalizeCommand(given);
+  if (a[0] === 'kubectl' && b[0] === 'kubectl') { a = kubectlOutputWords(a); b = kubectlOutputWords(b); }
   if (a.length !== b.length) return false;
   const explain = a[0] === 'kubectl' && a[1] === 'explain';
   return a.every((w, i) => {

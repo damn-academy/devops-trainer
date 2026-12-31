@@ -389,12 +389,17 @@ spec:
       await new Promise((r) => setTimeout(r, 15_000));
       await sql('psql -h postgres-orders-rw.tenant-academy -U web orders', pw, ['DELETE FROM orders;']);
       // Wrong path: without a recovery time CloudNativePG replays the archive to its end, the deletion included.
+      // golden 03: a copy restore needs its target ordered first, an empty database of the source's size.
+      const size = (await run("kubectl get postgreses.apps.cozystack.io -n tenant-academy orders -o jsonpath={.spec.size}")).out.trim();
+      const target = (name: string) => `apiVersion: apps.cozystack.io/v1alpha1\nkind: Postgres\nmetadata:\n  name: ${name}\n  namespace: tenant-academy\nspec:\n  size: ${size}\n`;
+      await apply('orders-latest.yaml', target('orders-latest'));
       await apply('latest.yaml', restoreJob('orders-latest', 'orders-adhoc', 'orders-latest'));
       await until('restore to the end', async () => /Succeeded/.test((await run('kubectl get restorejobs.backups.cozystack.io -n tenant-academy orders-latest -o jsonpath={.status.phase}')).out), 900_000);
       const pwLatest = await mint('orders-latest', 'web');
       const [none] = await sql('psql -h postgres-orders-latest-rw.tenant-academy -U web orders', pwLatest, ['SELECT * FROM orders;']);
       expect(none).toMatch(/\(0 rows\)/);
       await notYet(lab, 'restored');
+      await apply('orders-back.yaml', target('orders-back'));
       await apply('restore.yaml', restoreJob('orders-back', 'orders-adhoc', 'orders-back') + `  options:\n    recoveryTime: "${at}"\n`);
       await until('restore to the moment', async () => /Succeeded/.test((await run('kubectl get restorejobs.backups.cozystack.io -n tenant-academy orders-back -o jsonpath={.status.phase}')).out), 900_000);
       const pwBack = await mint('orders-back', 'web');

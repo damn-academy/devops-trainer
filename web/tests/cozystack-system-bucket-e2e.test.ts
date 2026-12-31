@@ -79,6 +79,9 @@ describe.skipIf(!enabled)('the platform backup bucket cozy-backups', () => {
     await new Promise((r) => setTimeout(r, 1500));
     await pg.exec('DELETE FROM orders;');
     const restore = async (name: string, target: string, options?: { recoveryTime: string }) => {
+      // golden 03: the copy-restore target is ordered first, an empty app with the source's values.
+      const source = await tab.client.get(apiPath(APPS, 'postgreses', ns, 'orders'));
+      await tab.client.create(apiPath(APPS, 'postgreses', ns), { apiVersion: APPS, kind: 'Postgres', metadata: { name: target, namespace: ns }, spec: { ...source.spec, bootstrap: { enabled: false } } });
       await tab.client.create(apiPath(GROUP, 'restorejobs', ns), { apiVersion: GROUP, kind: 'RestoreJob', metadata: { name, namespace: ns }, spec: { backupRef: { name: 'orders-adhoc' }, targetApplicationRef: { apiGroup: 'apps.cozystack.io', kind: 'Postgres', name: target }, ...(options ? { options } : {}) } });
       await until(`RestoreJob ${name} Succeeded`, async () => (await tab.client.get(apiPath(GROUP, 'restorejobs', ns, name))).status?.phase === 'Succeeded');
       return (await (await databaseFor(`${ns}/postgres-${target}`)).query('SELECT count(*)::int AS n FROM orders')).rows;

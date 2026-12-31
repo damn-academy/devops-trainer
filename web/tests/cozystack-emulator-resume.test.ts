@@ -86,7 +86,9 @@ describe('E3 resumes saved operations', () => {
     const emulator = startKubevirt(f.kube, undefined, 0); stops.push(() => emulator.stop());
     await expect.poll(() => f.store.get(path)?.status.migrationState.completed, { timeout: 5000 }).toBe(true);
     expect(f.store.get(path)?.status.nodeName).toBe('srv2');
-    expect(f.created).toHaveLength(0);
+    // The emulator records the Events virt-handler writes during a migration (kubevirt.ts recordEvent);
+    // what must not be created again is the target pod or the migration object.
+    expect(f.created.filter((obj) => obj.kind !== 'Event')).toHaveLength(0);
     expect(emulator.history('migrating-vm')?.migrations).toBe(1);
   });
 

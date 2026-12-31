@@ -43,3 +43,24 @@ it('keeps the correct option within 1.5 times the longest wrong one', () => {
   }
   expect(failures, failures.join('\n')).toEqual([]);
 });
+
+// Per exam (review round 30.12.2026, v02-06 Н-3): over the whole cozy family the share of questions whose
+// correct option is the longest stayed low, while 14 of the 24 questions of the C2 exam gave the answer away
+// to a learner who always takes the longest option. Each exam is checked on its own, in each language.
+const MAX_LONGEST_SHARE = 0.4;
+it('keeps the correct option the longest in at most 40 % of the questions of each exam', () => {
+  const failures: string[] = [];
+  for (const exam of registry.exams.values()) {
+    const items = exam.tasks.flatMap((t) => (t.kind === 'quiz' && t.item.id.startsWith('cozy.') && 'options' in t.item && t.item.options && t.item.options.filter((o) => o.correct).length === 1 ? [t.item] : []));
+    if (!items.length) continue;
+    for (const lang of ['ru', 'en'] as const) {
+      const longest = items.filter((item) => {
+        const opts = (item as QuizItem & { options: { text: QText; correct?: boolean }[] }).options;
+        const right = visible(text(opts.find((o) => o.correct)!.text, lang));
+        return right > Math.max(...opts.filter((o) => !o.correct).map((o) => visible(text(o.text, lang))));
+      });
+      if (longest.length > MAX_LONGEST_SHARE * items.length) failures.push(`${exam.id} ${lang}: ${longest.length}/${items.length} (${longest.map((x) => x.id).join(', ')})`);
+    }
+  }
+  expect(failures, failures.join('\n')).toEqual([]);
+});

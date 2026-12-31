@@ -51,11 +51,11 @@ const L = {
   howOwn: [
     bi('Выполняйте задания в терминале своей машины: в лаборатории dtlab или заказанной в облаке. Адреса и команды — в разделе «Ваши машины».', 'Do the tasks in the terminal of your own machine, in the dtlab lab or ordered in a cloud. Addresses and commands are in “Your machines”.'),
     bi('После каждого шага снимайте факты: кнопкой «Забрать из dtlab» или запустив проверочный скрипт и вставив его блок в поле машины.', 'After each step take the facts: with “Take from dtlab”, or run the check script and paste its block into the machine’s box.'),
-    bi('Пункты в карточках отмечаются сами. Точка у пункта означает, что данные с машины ещё не пришли. Когда закончите, нажмите «Сдать практику» внизу страницы.', 'The items on the cards tick themselves. A dot next to an item means the machine’s data has not arrived yet. When you are done, press “Submit the practice” at the bottom of the page.'),
+    bi('Пункты в карточках отмечаются сами. Точка у пункта означает, что данные с машины ещё не пришли. Когда закончите, нажмите «Сдать практику» внизу страницы.', 'The items on the cards tick themselves. A dot next to an item means the machine’s data has not arrived yet. When you are done, press “Submit the practical part” at the bottom of the page.'),
   ],
   howTab: [
     bi('Запустите машины выше и выполняйте задания в их терминалах на этой странице.', 'Start the machines above and do the tasks in their terminals on this page.'),
-    bi('Пункты в карточках отмечаются сами, как только машина придёт в нужное состояние. Когда закончите, нажмите «Сдать практику» внизу страницы.', 'The items on the cards tick themselves as soon as a machine reaches the required state. When you are done, press “Submit the practice” at the bottom of the page.'),
+    bi('Пункты в карточках отмечаются сами, как только машина придёт в нужное состояние. Когда закончите, нажмите «Сдать практику» внизу страницы.', 'The items on the cards tick themselves as soon as a machine reaches the required state. When you are done, press “Submit the practical part” at the bottom of the page.'),
   ],
   privacy: bi('Блок разбирается здесь, в браузере, и никуда не уходит.', 'The block is decoded here, in the browser, and goes nowhere.'),
   code: bi('Одноразовый код этой попытки', 'The one-time code of this attempt'),
@@ -281,13 +281,16 @@ export function realHowTo(where: 'own' | 'tab', steps?: Bi[]): HTMLElement {
   return h('section.rl-how', {}, h('h3', {}, t(L.howTitle)), h('ol', {}, ...(steps ?? (where === 'tab' ? L.howTab : L.howOwn)).map((b) => h('li', {}, ...renderInline(t(b))))));
 }
 
+/** The state of one goal of a real task when the attempt ended: the result page names what did not hold and why. */
+export interface RealGoalNote { id: string; held: boolean; waiting?: boolean; say?: Bi }
+
 export interface RealCardView {
   el: HTMLElement;
   update(m: MachinesFacts): void;
 }
 
 /** One real task: its goals with their state; `onScore` gets the best share of goals held so far. */
-export function mountRealCard(task: RealTask, opts: { feedback: boolean; onScore: (s: number) => void; where?: 'own' | 'tab'; machines?: () => HTMLElement | null; howAbove?: boolean }): RealCardView {
+export function mountRealCard(task: RealTask, opts: { feedback: boolean; onScore: (s: number) => void; onGoals?: (notes: RealGoalNote[]) => void; where?: 'own' | 'tab'; machines?: () => HTMLElement | null; howAbove?: boolean }): RealCardView {
   const list = h('ul.rl-goals');
   // The state of each goal is said in words, not only by the colour of its dot, and a change of
   // the count is announced (review round 23.12.2026, ДОС-2/1).
@@ -325,6 +328,11 @@ export function mountRealCard(task: RealTask, opts: { feedback: boolean; onScore
     const line = t(L.heldOf).replace('{n}', String(held.size)).replace('{m}', String(r.goals.length));
     if (tally.textContent !== line) tally.textContent = line;
     report(r.goals.length ? held.size / r.goals.length : 0);
+    // The say is copied: a check may build it for the facts it has just seen.
+    opts.onGoals?.(r.goals.map((g) => {
+      const say = !held.has(g.goal.id) && g.result?.say ? { ru: g.result.say.ru, en: g.result.say.en } : undefined;
+      return { id: g.goal.id, held: held.has(g.goal.id), ...(g.waiting ? { waiting: true } : {}), ...(say ? { say } : {}) };
+    }));
   };
   let pasteEl: HTMLElement | null = null;
   if (task.paste) {

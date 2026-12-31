@@ -1,11 +1,11 @@
-// The shared command reader of the C1 labs (c1/labs/cmd.ts) and the goals
+// The shared command reader of the lab goals (blocks/cozystack/labs/cmd.ts, used by C1 and C2) and the goals
 // the practice reviewers of 24.12.2026 (round r05) found refusing the right
 // solution, counting the wrong evidence or becoming unreachable, checked on
 // hand-made facts. The labs' runs on the platform are the *-e2e tests.
 
 import { describe, expect, it } from 'vitest';
 import { C1_LABS } from '../src/blocks/cozystack/c1/labs';
-import { commandsOf, kubectlCalls, parsePsql, psqlQueries, readsEvents, readsQuota, readsResource } from '../src/blocks/cozystack/c1/labs/cmd';
+import { commandsOf, kubectlCalls, parsePsql, psqlQueries, readsEvents, readsQuota, readsResource } from '../src/blocks/cozystack/labs/cmd';
 import { cpuUsed } from '../src/blocks/cozystack/c1/labs/front-cluster';
 import type { CozyFacts, CozyStepFacts } from '../src/engine/cozystack-kw/lab-types';
 

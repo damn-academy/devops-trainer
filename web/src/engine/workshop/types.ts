@@ -29,6 +29,8 @@ export interface WorkshopGoal<F extends GoalFacts> {
    * The hint then names the parts of the command without giving it away.
    */
   answer?: Text;
+  /** The label of the button that shows `answer`, when the answer is not a command («Show the whole command» otherwise). */
+  answerLabel?: Text;
   /** True once the goal is reached; a reached goal stays reached. */
   check(f: F): boolean;
   /**
@@ -46,6 +48,8 @@ export interface WidgetContext {
   typeLabel: string;
   /** Calls back with the stage's facts after every round of goal checks, until the part is drawn again. */
   subscribe(fn: (facts: unknown) => void): void;
+  /** Runs the goal checks now instead of at the next round: an answer field's goal ticks at once. */
+  checkNow?(): void;
 }
 
 /** An interactive element inside a part's text, e.g. a command anatomy or an annotated file. */
@@ -87,6 +91,11 @@ export interface Stage<F extends GoalFacts> {
   type(command: string, run?: boolean): void;
   /** Puts the keyboard focus back where the learner works (e.g. after closing a panel). */
   focus?(): void;
+  /**
+   * A queue of parts (WorkshopDef.queue): whether part `index` has arrived.
+   * The shell shows the parts that arrived and checks only their goals.
+   */
+  arrived?(index: number): boolean;
   /** Tells the learner a goal was reached (e.g. a line in the stage's log). */
   announce(goal: string): void;
   /** Calls back with the name of a file the learner printed (e.g. with cat), so the shell can explain it. */
@@ -106,6 +115,8 @@ export interface Recap {
 export interface WorkshopDef<F extends GoalFacts> {
   /** The landing before Start; `learn` lists what the session teaches, and the plan is drawn from the parts. */
   landing: { title: Text; intro: Text; note: Text; start: Text; learn?: Text[]; learnTitle?: Text; planTitle?: Text };
+  /** What the landing shows under the error when the start failed: an explanation and a way out (the lab's reset). */
+  failed?: (error: unknown) => (Node | null)[];
   /** A short section before the first part (tab 0): what the session teaches and how it goes. */
   intro?: { title: Text; body: Block[] };
   parts: WorkshopPart<F>[];
@@ -126,6 +137,12 @@ export interface WorkshopDef<F extends GoalFacts> {
   partKey: string;
   /** A global name for tests and the presenter's console: { done, facts, parts, type }. */
   debugGlobal?: string;
+  /**
+   * The parts are a queue that arrives one part at a time (tickets of a duty shift): the
+   * steps panel lists the parts that have arrived instead of the part numbers, and the
+   * stage's `arrived` says which have. The texts name the list and its states.
+   */
+  queue?: { title: Text; open: Text; closed: Text; waiting: Text; left: Text };
   /** Start at once, without waiting for a click on the landing (the lab widget has its own Start). */
   autostart?: boolean;
   describe: string;

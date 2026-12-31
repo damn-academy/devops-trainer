@@ -3,7 +3,7 @@
 // identity. No DOM here, so the test runs it under Node.
 
 import type { CozyLab, IdentityId, LabSetup, PrepareStep } from './lab-types';
-import { bi, t } from '../../core/i18n';
+import { bi, t, type Bi } from '../../core/i18n';
 import type { CozystackTab } from './platform';
 
 export interface LabHome {
@@ -86,20 +86,7 @@ export async function prepareLab(p: LabHome, lab: CozyLab, say: (s: string) => v
       await new Promise((res) => setTimeout(res, 1000));
     }
   }
-  for (const m of lab.prepare ?? []) {
-    if (typeof m !== 'string') { await step(p, lab, m, say); continue; }
-    const ns = namespaceOf(m);
-    if (ns) await namespace(p, ns, say);
-    // A manifest of an operator's API registers that operator's CRDs first (crd-families.ts).
-    await p.tab.crds?.ensureFor(m.split(/^---\s*$/m));
-    for (let attempt = 0; ; attempt++) {
-      const r = await p.tab.kubectl(['create', '--save-config', '-f', '-'], m);
-      if (r.code === 0 || /AlreadyExists|already exists/.test(r.stderr)) break;
-      // An application whose namespace was just created may meet a cache that does not know it yet.
-      if (attempt > 20) throw new Error(`prepare ${lab.id}: ${r.stderr || r.stdout}`);
-      await new Promise((res) => setTimeout(res, 1000));
-    }
-  }
+  await runPrepare(p, lab, lab.prepare ?? [], say);
   // Every lab starts in the home folder, not where `cd` left the previous one (personas C1, 17.12.2026).
   const { workspace } = await import('./gitops/repository');
   const { HOME } = await import('../cloudlab/gitops/fs');
@@ -113,8 +100,43 @@ export async function prepareLab(p: LabHome, lab: CozyLab, say: (s: string) => v
   p.identity = lab.identity;
 }
 
-async function namespace(p: LabHome, ns: string, say: (s: string) => void): Promise<void> {
-  for (let i = 0; i < 240; i++) {
+/**
+ * Runs a list of manifests and steps (CozyLab.prepare, or a ticket's
+ * preparation, CozyTicket.prepare): each manifest is created as the platform
+ * administrator unless its object exists, after the namespace it names exists.
+ */
+export async function runPrepare(p: LabHome, lab: CozyLab, items: (string | PrepareStep)[], say: (s: string) => void = () => {}): Promise<void> {
+  for (const m of items) {
+    if (typeof m !== 'string') { await step(p, lab, m, say); continue; }
+    const ns = namespaceOf(m);
+    if (ns) await namespace(p, ns, say);
+    // A manifest of an operator's API registers that operator's CRDs first (crd-families.ts).
+    await p.tab.crds?.ensureFor(m.split(/^---\s*$/m));
+    for (let attempt = 0; ; attempt++) {
+      const r = await p.tab.kubectl(['create', '--save-config', '-f', '-'], m);
+      if (r.code === 0 || /AlreadyExists|already exists/.test(r.stderr)) break;
+      // An API server validates a create before it looks for the object: cozystack-api refused to create the
+      // existing Tenant dev with «exceeds the remaining "memory" quota» when a later lab's machine filled
+      // Nordline (review round 30.12.2026, Н-3). The object is there, so there is nothing to create.
+      if (await exists(p, m)) break;
+      // After «Start from a clean platform» the tenant controller creates the
+      // namespaces of the tree a while after the Tenant objects (ПРА-8/1): wait for it.
+      if (ns && /namespaces? "[^"]+" not found/.test(r.stderr) && attempt < 600) { await namespace(p, ns, say); await new Promise((res) => setTimeout(res, 1000)); continue; }
+      // An application whose namespace was just created may meet a cache that does not know it yet.
+      if (attempt > 20) throw new Error(`prepare ${lab.id}: ${r.stderr || r.stdout}`);
+      await new Promise((res) => setTimeout(res, 1000));
+    }
+  }
+}
+
+/** Whether every object of a manifest exists (`kubectl get -f -` as the platform administrator). */
+export async function exists(p: Pick<LabHome, 'tab'>, manifest: string): Promise<boolean> {
+  return (await p.tab.kubectl(['get', '-f', '-', '-o', 'name'], manifest)).code === 0;
+}
+
+/** Waits up to ten minutes for a namespace: a tenant's appears when its chart is installed. */
+export async function namespace(p: Pick<LabHome, 'tab'>, ns: string, say: (s: string) => void): Promise<void> {
+  for (let i = 0; i < 1200; i++) {
     if (await p.tab.client.getOr(`/api/v1/namespaces/${ns}`)) return;
     if (i % 10 === 0) say(ns);
     await new Promise((r) => setTimeout(r, 500));
@@ -162,7 +184,15 @@ async function step(p: LabHome, lab: CozyLab, s: PrepareStep, say: (s: string) =
 }
 
 /** The steps of a lab's setup, as the platform administrator and the tenant clusters' administrator. */
-export function labSetup(p: LabHome, lab: CozyLab, say: (s: string) => void): LabSetup {
+export interface SetupOptions {
+  /** LabSetup.again: the ticket is prepared again. */
+  again?: boolean;
+  /** What a preparation that gave up waiting tells the learner to do (default: start from a clean platform). */
+  advice?: Bi;
+}
+
+export function labSetup(p: LabHome, lab: CozyLab, say: (s: string) => void, o: SetupOptions = {}): LabSetup {
+  const advice = o.advice ?? bi('Нажмите «Начать с чистой платформы», и лабораторная подготовит всё заново.', 'Press “Start from a clean platform”, and the lab prepares everything again.');
   return {
     kubectl: (args, stdin) => p.tab.kubectl(args, stdin),
     async clusterKubectl(cluster, args, stdin, ns = 'tenant-academy') {
@@ -177,13 +207,14 @@ export function labSetup(p: LabHome, lab: CozyLab, say: (s: string) => void): La
       let n = 0;
       for (;;) {
         if (await fn().catch(() => false)) return;
-        if (Date.now() > end) throw new Error(t(bi(`подготовка не дождалась: ${what}. Нажмите «Начать с чистой платформы», и лабораторная подготовит всё заново.`, `the preparation gave up waiting: ${what}. Press “Start from a clean platform”, and the lab prepares everything again.`)));
+        if (Date.now() > end) throw new Error(`${t(bi(`подготовка не дождалась: ${what}.`, `the preparation gave up waiting: ${what}.`))} ${t(advice)}`);
         if (n++ % 10 === 0) say(what);
         await new Promise((r) => setTimeout(r, 1000));
       }
     },
     get files() { return p.files; },
     reached: (p.goals?.[lab.id] ?? []).map(([id]) => id),
+    again: !!o.again,
     managementKubeconfig: () => p.tab.managementKubeconfig ?? '',
     serviceAccountKubeconfig: (ns, name) => {
       if (!p.tab.serviceAccountKubeconfig) throw new Error('the platform cannot issue service account kubeconfigs');

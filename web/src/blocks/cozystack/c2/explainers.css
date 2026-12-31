@@ -1,0 +1,36 @@
+/* The living models of course C2 (the package chain, the quota on three levels,
+   the rights down the tree). The frame around them comes from
+   ../../deep/explainers/explainers.css; these are the colours of the things
+   inside, each with the legend swatch of the same colour (review round
+   29.12.2026, СХЕ-2/1, СХЕ-4/2, СХЕ-4/3). */
+
+/* The colour of a Keycloak group: a tenant where the group holds. */
+/* Blue, as the legends and the lead-in call it: --focus is the theme's blue (hue 255), mixed with the
+   surface in oklab. Mixed in oklch, the hue ran the short way to the surface's hue 85 and came out
+   green (hue 128–143), which is why the parts read grey-green (v07 Н-5). */
+.dx-svg .x2-run { fill: color-mix(in oklab, var(--focus) 30%, var(--surface)); stroke: var(--focus); stroke-width: 1.8; }
+.dx-sw.sw-x2-run { background: color-mix(in oklab, var(--focus) 30%, var(--surface)); border-color: var(--focus); }
+/* A tenant where the group does not hold, and the root of the tree. */
+.dx-sw.sw-x2-plain { background: var(--surface); border-color: var(--line-2); }
+
+/* Quota bars: a child's share, the part not given out, an order laid on the bar. */
+.dx-svg .x2-kid { fill: color-mix(in oklab, var(--focus) 34%, var(--surface)); stroke: var(--focus); stroke-width: 1.2; }
+.dx-sw.sw-x2-kid { background: color-mix(in oklab, var(--focus) 34%, var(--surface)); border-color: var(--focus); }
+.dx-svg .x2-free { fill: var(--surface); stroke: var(--line-2); stroke-width: 1.2; }
+.dx-svg .x2-want { fill: color-mix(in oklch, var(--c-warn) 22%, var(--surface)); stroke: oklch(0.55 0.1 80); stroke-width: 1.6; stroke-dasharray: 5 3; }
+.dx-sw.sw-x2-want { background: color-mix(in oklch, var(--c-warn) 22%, var(--surface)); border: 1px dashed oklch(0.55 0.1 80); }
+.dx-svg .x2-over { fill: color-mix(in oklch, var(--c-err) 30%, var(--surface)); stroke: var(--c-err); stroke-width: 1.8; stroke-dasharray: 5 3; }
+.dx-sw.sw-x2-over { background: color-mix(in oklch, var(--c-err) 30%, var(--surface)); border: 1px dashed var(--c-err); }
+.dx-svg .x2-edge { stroke: var(--ink-2); stroke-width: 1.6; stroke-dasharray: 3 2; fill: none; }
+
+/* The threads of the package chain: four states, each with its swatch drawn like the thread itself:
+   the same width and, for the dashed ones, the same dashes (a 2px dashed border with rounded corners
+   was drawn solid, v07 Н-4). */
+.dx-sw.sw-x2-wire, .dx-sw.sw-x2-wire-dash, .dx-sw.sw-x2-wire-thin, .dx-sw.sw-x2-wire-err { border: 0; border-radius: 0; width: 24px; background-repeat: repeat-x; }
+.dx-sw.sw-x2-wire { height: 2px; background: var(--ink-2); }
+.dx-sw.sw-x2-wire-dash { height: 2px; background: repeating-linear-gradient(90deg, var(--muted) 0 4px, transparent 4px 7px); }
+.dx-sw.sw-x2-wire-thin { height: 1.5px; background: color-mix(in oklch, var(--muted) 75%, var(--surface)); }
+.dx-sw.sw-x2-wire-err { height: 2px; background: repeating-linear-gradient(90deg, var(--c-err) 0 6px, transparent 6px 10px); }
+
+/* On a phone the kubectl output under a model keeps its columns and scrolls by itself (ДОС-5/1). */
+.dx-narrow .dx-term.x2-cols { white-space: pre; overflow-wrap: normal; overflow-x: auto; }

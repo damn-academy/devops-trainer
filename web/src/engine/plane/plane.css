@@ -1,0 +1,10 @@
+/* Under the drawing of a plane model: the state in words and the tasks of the model. */
+.pl-below { margin-top: 0.5rem; font-family: var(--font-ui); }
+.pl-summary { margin: 0 0 0.5rem; }
+.pl-summary-k { color: var(--muted); }
+.pl-tasks h4 { margin: 0.5rem 0 0.25rem; font-size: 0.95rem; }
+.pl-tasks ul { list-style: none; padding: 0; margin: 0; }
+.pl-tasks li { margin: 0.2rem 0; }
+.pl-tasks li.done { color: var(--c-ok); }
+.pl-tasks .pl-hint { color: var(--muted); }
+.pl-ok { color: var(--c-ok); font-weight: 650; }

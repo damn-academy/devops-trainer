@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { registry } from '../src/core/registry';
+import { t } from '../src/core/i18n';
 import { evaluateCheck } from '../src/core/check';
 import type { BugfindItem, Lesson, TerminalSection } from '../src/core/types';
 import { createSimMachine } from '../src/engine/terminal/shell';
@@ -25,7 +26,7 @@ describe('iac explanations', () => {
 
   it('the self-reference bugfind points at the labels line', () => {
     const q = registry.quiz.get('iac.q.self-ref') as BugfindItem;
-    const lines = q.code.split('\n');
+    const lines = t(q.code).split('\n');
     expect(lines[q.bug[0] - 1]).toContain('edu_vm.web.name');
     for (const n of Object.keys(q.why)) expect(lines[Number(n) - 1]).toBeDefined();
   });
