@@ -1,6 +1,6 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { mountain, use, valley } from '../../../../engine/fold/ops';
+import { mountain, tag, use, valley } from '../../../../engine/fold/ops';
 import { O2 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
@@ -66,6 +66,8 @@ export const craneGlider: ModelDef = {
       do: [
         valley({ line: wingRoot, moving: P.now(0.4, 0.8), layers: { top: 2 }, name: 'wing-front' }),
         mountain({ line: wingRoot, moving: P.now(0.4, 0.8), layers: 'all', name: 'wing-back' }),
+        // The wing layers (the outer wing and the folded-in edge inside it) by the centres of their faces, for the 3D pose.
+        tag('wings', { region: [[0.5, 0.569], [0.59, 0.659], [0.59, 0.681], [0.5, 0.591]] }),
       ],
       say: bi(
         'Отогните переднее крыло по линии, которая начинается в углу тупого носа и идёт параллельно килю до заднего края. Затем так же отогните назад второе крыло, выровняв его по первому.',
@@ -84,8 +86,9 @@ export const craneGlider: ModelDef = {
     },
   ],
   final: {
+    shaping: [{ kind: 'spread', region: 'wings', angle: 80 }],
     view: { yaw: -35, pitch: 20 },
-    action: { kind: 'fly', frames: [] },
+    action: { kind: 'fly', frames: [[{ kind: 'spread', region: 'wings', angle: 80 }]] },
   },
   expect: {
     // Hand check: the tip of the kite lands on the centre, so the blunt nose

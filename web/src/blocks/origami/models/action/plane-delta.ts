@@ -1,6 +1,6 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { foldUnfold, insideReverse, mountain, valley } from '../../../../engine/fold/ops';
+import { foldUnfold, insideReverse, mountain, tag, valley } from '../../../../engine/fold/ops';
 import { O1, O2, O3, O4, O5 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
@@ -93,6 +93,8 @@ export const planeDelta: ModelDef = {
       do: [
         valley({ line: O3(axis, quarterFront), moving: P.now(0.1, 0.05), layers: { top: 1 } }),
         mountain({ line: O3(axis, quarterBack), moving: P.now(0.1, 0.05), layers: 'all' }),
+        // The two wing panels: the centres of their faces lie above the keel line y = 0.3536, those of the body below it.
+        tag('wings', { region: [[-0.01, 0.36], [1.01, 0.36], [1.01, 0.6], [-0.01, 0.6]] }),
       ],
       say: bi(
         'Отогните переднее крыло вверх по линии, параллельной сгибу киля, на четверти расстояния от сгиба до нижнего края. Второе крыло отогните так же назад.',
@@ -102,8 +104,9 @@ export const planeDelta: ModelDef = {
     },
   ],
   final: {
+    shaping: [{ kind: 'spread', region: 'wings', angle: 80 }],
     view: { yaw: -30, pitch: 20 },
-    action: { kind: 'fly', frames: [] },
+    action: { kind: 'fly', frames: [[{ kind: 'spread', region: 'wings', angle: 80 }]] },
   },
   expect: {
     // Hand check (sheet [0, 1] × [0, 0.7071], keel on y = 0.3536 after the half

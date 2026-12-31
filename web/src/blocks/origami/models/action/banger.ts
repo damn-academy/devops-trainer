@@ -1,6 +1,6 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { foldUnfold, mountain, valley } from '../../../../engine/fold/ops';
+import { foldUnfold, mountain, tag, valley } from '../../../../engine/fold/ops';
 import { O1, O5 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
@@ -28,7 +28,7 @@ export const banger: ModelDef = {
     sources: ['pphp-banger', 'harbin-1956', 'action-origami-wiki'],
   },
   catalog: { category: 'action', tags: ['noise', 'classic', 'toy'], occasions: ['children', 'party', 'new-year'], sheets: 1, bases: [], techniques: ['origami.valley', 'origami.mountain', 'origami.precrease', 'origami.action-model'] },
-  paper: { shape: 'rect', ratio: Math.SQRT2, sizeCm: [21, 30], front: 'paper.white', back: 'paper.white', kinds: ['printer'] },
+  paper: { shape: 'rect', ratio: Math.SQRT2, sizeCm: [21, 30], front: 'paper.red', back: 'paper.white', kinds: ['printer'] },
   difficulty: 1,
   minutes: 5,
   steps: [
@@ -82,12 +82,17 @@ export const banger: ModelDef = {
       check: bi('Модель стала похожа на квадрат, стоящий на углу, и обе половины сходятся на поперечной складке.', 'The model looks like a square standing on a corner, and both halves meet on the crosswise crease.'),
     },
     {
-      do: [mountain({ line: cross, moving: P.now(0.4243, 0.0707), layers: 'all' })],
-      say: bi('Сложите модель пополам горой по поперечной складке, назад, чтобы получился треугольник.', 'Mountain-fold the model in half backwards along the crosswise crease to make a triangle.'),
+      do: [mountain({ line: cross, moving: P.now(0.4243, 0.0707), layers: 'all' }), tag('pocket-l', { flapAt: P.mid('left') })],
+      say: bi(
+        'Сложите модель пополам горой по поперечной складке, назад, чтобы получился треугольник. Возьмите его за два острых угла, поднимите над головой и резко взмахните вниз: внутренний карман вылетит из длинной стороны и громко хлопнет.',
+        'Mountain-fold the model in half backwards along the crosswise crease to make a triangle. Hold it by the two sharp corners, raise it above your head and swing it down sharply: the inner pocket shoots out of the long side with a loud bang.',
+      ),
       check: bi('Хлопушка готова: это треугольник с двумя острыми углами, за которые её держат.', 'The banger is ready: a triangle with two sharp corners to hold it by.'),
     },
   ],
   final: {
+    // The moment after the bang: the inner pocket has swung out of the long side.
+    shaping: [{ kind: 'spread', flap: 'pocket-l', angle: 140 }],
     view: { yaw: 0, pitch: 10 },
     action: { kind: 'flap', frames: [] },
   },
