@@ -466,3 +466,16 @@ describe('fold kernel: tolerances (P1 items 17 and 18, P11 R-P11-3)', () => {
     }
   });
 });
+
+describe('fold kernel: a corner as the moving point with { top: n } (P11, R-P11-1)', () => {
+  it('folds the same layers as an interior point of that flap (the cat ninja ear)', async () => {
+    const { duskCatNinja: m } = await import('../src/blocks/origami/models/characters/dusk-cat-ninja');
+    const { statesEqual } = await import('../src/engine/fold/check/state-equal');
+    const ops = expandSteps(m.steps).flatMap((x) => x.def.do);
+    const ear = ops[4] as Extract<Op, { op: 'valley' }>;
+    expect(ear.layers).toEqual({ top: 2 });
+    const viaInterior = run(ops.slice(0, 5), initialState(m.paper));
+    const viaCorner = run([...ops.slice(0, 4), { ...ear, moving: P.corner('br') }], initialState(m.paper));
+    expect(statesEqual(viaCorner, viaInterior).equal).toBe(true);
+  });
+});

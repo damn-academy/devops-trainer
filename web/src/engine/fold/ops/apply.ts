@@ -88,7 +88,22 @@ function seedsFor(s: FlatState, q: Vec2, layers: LayerSel | undefined, l: Line, 
   if (!at.length) at = facesAt(s, q, false).filter((f) => hasPart(s, f, l, sg));
   if (!at.length) throw new FoldError(`there is no paper under the moving point (${q[0].toFixed(3)}, ${q[1].toFixed(3)})`);
   if (layers && typeof layers === 'object' && 'behind' in layers) return [at[at.length - 1]];
-  if (layers && typeof layers === 'object' && 'top' in layers) return at.slice(0, layers.top);
+  if (layers && typeof layers === 'object' && 'top' in layers) {
+    // A corner or a point on a crease lies on its own face's boundary, where the topmost face at
+    // the folded point may be another layer that only touches it there. When that face is not the
+    // point's own face, the stack is read just inside the own face (P11, R-P11-1). A point inside
+    // its face keeps the top n layers at that place.
+    const own = pp ? facesAt(s, q, false).find((f) => hasPart(s, f, l, sg) && pointInOrOn(pp, paperPoly(s, f), 1e-7)) : undefined;
+    if (own === undefined || own === at[0] || distToPoly(pp!, paperPoly(s, own)) > 1e-7) return at.slice(0, layers.top);
+    // The stack is read just inside the own face, next to the point.
+    const poly = paperPoly(s, own);
+    const c = poly.reduce((m, p) => [m[0] + p[0] / poly.length, m[1] + p[1] / poly.length] as Vec2, [0, 0] as Vec2);
+    const inner: Vec2 = [pp![0] + (c[0] - pp![0]) * 1e-3, pp![1] + (c[1] - pp![1]) * 1e-3];
+    const qi = applyA(faceAffines(s)[own], inner);
+    const near = facesAt(s, qi).filter((f) => hasPart(s, f, l, sg));
+    const list = near.includes(own) ? near : [...near, own].sort((a, b) => s.z[b] - s.z[a]);
+    return list.slice(0, layers.top);
+  }
   if (layers && typeof layers === 'object' && 'bottom' in layers) return at.slice(-layers.bottom);
   if (pp) {
     // A paper point names its own layer: the topmost face that holds it (a corner lies on its face's boundary).
