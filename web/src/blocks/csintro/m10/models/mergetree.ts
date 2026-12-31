@@ -122,7 +122,7 @@ export const mergeScene: Scene<MS> = {
     why: bi('16 делится пополам четыре раза: 8, 4, 2, 1. Это log₂ 16 = 4.', '16 halves four times: 8, 4, 2, 1. That is log₂ 16 = 4.'),
   }],
   cards: {
-    tree: { title: bi('Уровни дерева', 'The levels of the tree'), what: bi('Верхняя строка — исходный ряд, каждая следующая — куски вдвое короче. Уровней столько, сколько раз n можно разделить пополам.', 'The top line is the starting row, and each next one holds pieces half as long. There are as many levels as times n can be halved.'), who: bi('Ручка «Сколько чисел в ряду».', 'The knob “How many numbers in the row”.'), whoLabel: bi('Что меняет', 'What changes it') },
+    tree: { title: bi('Уровни дерева', 'The levels of the tree'), what: bi('Верхняя строка — исходный ряд, каждая следующая — куски вдвое короче. Уровней столько, сколько раз n можно разделить пополам. Бледные куски уже слиты в кусок уровнем выше.', 'The top line is the starting row, and each next one holds pieces half as long. There are as many levels as times n can be halved. Faded pieces have already been merged into a piece one level up.'), who: bi('Ручка «Сколько чисел в ряду».', 'The knob “How many numbers in the row”.'), whoLabel: bi('Что меняет', 'What changes it') },
     merge: { title: bi('Слияние', 'The merge'), what: bi('Под деревом показаны две сливаемые половины с указателями ▲ и результат. Меньшее из двух чисел под указателями уходит в результат.', 'Under the tree are the two halves being merged with the pointers ▲ and the result. The smaller of the two numbers under the pointers goes into the result.'), who: bi('Кнопки шагов.', 'The step buttons.'), whoLabel: bi('Что меняет', 'What changes it') },
     count: { title: bi('Счётчик сравнений', 'The comparison counter'), what: bi('Сколько сравнений сделано и сколько их может быть самое большее: n·log₂ n.', 'How many comparisons have been made and the most there can be: n·log₂ n.'), who: bi('Растёт с каждым сравнением.', 'It grows with each comparison.'), whoLabel: bi('Как меняется', 'How it changes') },
   },
@@ -140,11 +140,12 @@ export const mergeScene: Scene<MS> = {
       const total = st.n * cell + (row.length - 1) * gap * (row.length > 1 ? 1 : 0);
       const x0 = (W - total) / 2;
       row.forEach((b, bi_) => {
-        if (b.st === 'off' && k > 0) return;
         const x = x0 + b.lo * cell + bi_ * gap;
         const cls = b.st === 'active' ? 'box-warn' : b.st === 'merged' ? 'box-ok' : 'box';
-        tree.append(rect(x, y, b.items.length * cell - 2, 34, cls, 5));
-        b.items.forEach((val, i) => tree.append(text(x + i * cell + cell / 2 - 1, y + 22, String(val), 'dx-mono dx-small', 0, 'middle')));
+        // A piece already merged into its parent stays in place, faded: its numbers have moved one level up.
+        const parts = [rect(x, y, b.items.length * cell - 2, 34, cls, 5), ...b.items.map((val, i) => text(x + i * cell + cell / 2 - 1, y + 22, String(val), 'dx-mono dx-small', 0, 'middle'))];
+        if (b.st === 'off') for (const node of parts) node.setAttribute('style', 'opacity:0.3');
+        tree.append(...parts);
       });
     });
     g.append(tree);
