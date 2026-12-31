@@ -29,8 +29,8 @@ export const ALGO_NAME: Record<AlgoId | 'mine', Bi> = {
   selection: bi('выбором', 'selection'),
   insertion: bi('вставками', 'insertion'),
   merge: bi('слиянием', 'merge'),
-  quick: bi('быстрая, опорный в середине', 'quick, middle pivot'),
-  'quick-first': bi('быстрая, опорный первый', 'quick, first pivot'),
+  quick: bi('быстрая, опорный из середины', 'quick, middle pivot'),
+  'quick-first': bi('быстрая, опорный — первый элемент', 'quick, first pivot'),
   counting: bi('подсчётом', 'counting'),
   mine: bi('моя сортировка', 'my sort'),
 };
@@ -377,18 +377,18 @@ const WHY: Record<AlgoId | 'mine', (o: OrderId) => Bi> = {
   selection: () => bi('Сортировка выбором на любом входе делает n(n − 1)/2 сравнений: чтобы найти наименьший из оставшихся, она всякий раз просматривает их все.', 'Selection sort makes n(n − 1)/2 comparisons on any input: to find the smallest of the rest, it looks at all of them every time.'),
   insertion: (o) =>
     o === 'nearly'
-      ? bi('Сортировке вставками почти нечего сдвигать: каждый элемент уже стоит рядом со своим местом, поэтому на него уходит одно-два сравнения, а на весь ряд — около n.', 'Insertion sort has almost nothing to shift: each element already stands near its place, so it costs one or two comparisons, and the whole row about n.')
+      ? bi('Сортировке вставками почти нечего сдвигать: каждый элемент уже стоит рядом со своим местом, поэтому на каждый элемент уходит одно-два сравнения, а на весь ряд около n сравнений.', 'Insertion sort has almost nothing to shift: each element already stands near its place, so it costs one or two comparisons, and the whole row about n.')
       : o === 'reversed'
-        ? bi('На обратном порядке сортировке вставками приходится сдвигать каждый элемент через всю упорядоченную часть: это n(n − 1)/2 сравнений, её худший случай.', 'On reversed order insertion sort has to shift each element through the whole sorted part: that is n(n − 1)/2 comparisons, its worst case.')
+        ? bi('На обратном порядке сортировке вставками приходится сдвигать каждый элемент через всю упорядоченную часть: получается n(n − 1)/2 сравнений, и это её худший случай.', 'On reversed order insertion sort has to shift each element through the whole sorted part: that is n(n − 1)/2 comparisons, its worst case.')
         : bi('Сортировка вставками сдвигает каждый элемент влево, пока он не встанет на место; на случайном порядке это в среднем около n²/4 сравнений.', 'Insertion sort shifts each element left until it is in place; on random order that is on average about n²/4 comparisons.'),
-  merge: () => bi('Сортировка слиянием делит ряд пополам до одиночных элементов и сливает половины; уровней деления около log₂ n, и на каждом не больше n сравнений, поэтому на любом входе выходит не больше n·log₂ n.', 'Merge sort splits the row in half down to single elements and merges the halves; there are about log₂ n levels of splitting, with at most n comparisons on each, so on any input it takes at most n·log₂ n.'),
-  quick: () => bi('Быстрая сортировка с опорным в середине делит ряд на части примерно поровну, поэтому ей хватает порядка n·log₂ n сравнений, а переставляет она меньше, чем слияние.', 'Quicksort with the middle pivot splits the row into roughly equal parts, so on the order of n·log₂ n comparisons are enough, and it moves fewer elements than merge sort.'),
+  merge: () => bi('Сортировка слиянием делит ряд пополам до одиночных элементов и сливает половины; уровней деления около log₂ n, и на каждом не больше n сравнений, поэтому на любом входе сравнений не больше n·log₂ n.', 'Merge sort splits the row in half down to single elements and merges the halves; there are about log₂ n levels of splitting, with at most n comparisons on each, so on any input it takes at most n·log₂ n.'),
+  quick: () => bi('Быстрая сортировка с опорным элементом из середины делит ряд на части примерно поровну, поэтому ей хватает порядка n·log₂ n сравнений, а переставляет элементы она реже, чем сортировка слиянием.', 'Quicksort with the middle pivot splits the row into roughly equal parts, so on the order of n·log₂ n comparisons are enough, and it moves fewer elements than merge sort.'),
   'quick-first': (o) =>
     o === 'nearly' || o === 'reversed'
-      ? bi('Быстрая сортировка с первым опорным на упорядоченном или обратном ряду всякий раз берёт крайний элемент, и одна из частей оказывается пустой: около n²/2 сравнений.', 'Quicksort with the first pivot on a sorted or reversed row takes an end element every time, and one of the parts is empty: about n²/2 comparisons.')
-      : bi('Быстрая сортировка с первым опорным на случайном ряду делит его примерно поровну и работает за порядок n·log₂ n.', 'Quicksort with the first pivot on a random row splits it roughly evenly and runs in the order of n·log₂ n.'),
-  counting: () => bi('Сортировка подсчётом вообще не сравнивает элементы: она считает, сколько раз встречается каждое значение, и сразу ставит элементы на места. На небольших целых ключах это около 3n операций.', 'Counting sort does not compare elements at all: it counts how often each value occurs and puts the elements straight into place. On small integer keys that is about 3n operations.'),
-  mine: () => bi('Ваша сортировка прошла на той же дорожке, что и встроенные: модель проиграла журнал её сравнений и записей.', 'Your sort ran on the same track as the built-in ones: the model replayed the log of its comparisons and writes.'),
+      ? bi('Быстрая сортировка с первым элементом в качестве опорного на упорядоченном или обратном ряду всякий раз берёт крайний элемент, поэтому одна из частей оказывается пустой, и сравнений набирается около n²/2.', 'Quicksort with the first pivot on a sorted or reversed row takes an end element every time, and one of the parts is empty: about n²/2 comparisons.')
+      : bi('Быстрая сортировка с первым элементом в качестве опорного на случайном ряду делит его примерно поровну и делает порядка n·log₂ n сравнений.', 'Quicksort with the first pivot on a random row splits it roughly evenly and makes on the order of n·log₂ n comparisons.'),
+  counting: () => bi('Сортировка подсчётом ни разу не сравнивает элементы: она считает, сколько раз встречается каждое значение, и сразу ставит элементы на места. На небольших целых ключах это около 3n операций.', 'Counting sort does not compare elements at all: it counts how often each value occurs and puts the elements straight into place. On small integer keys that is about 3n operations.'),
+  mine: () => bi('Ваша сортировка прошла по такой же дорожке, что и сортировки, встроенные в модель: модель воспроизвела журнал её сравнений и записей.', 'Your sort ran on the same kind of lane as the sorts built into the model: the model replayed the log of its comparisons and writes.'),
 };
 
 export function explain(winner: AlgoId | 'mine', loser: AlgoId | 'mine' | null, order: OrderId): Bi {

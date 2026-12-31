@@ -78,14 +78,14 @@ export function guessRun(p: Params): Frame<GS>[] {
   if (mode === 'number') {
     const secret = Number(p.secret ?? 37);
     const qs = numberGame(secret, parseAsked(p.asked));
-    const frames: Frame<GS>[] = [{ id: 'start', focus: 'strip', caption: bi('Модель загадала целое число от 1 до 64. Выберите ручкой число X и нажмите «Спросить»: модель честно ответит, больше ли загаданное число, чем X.', 'The model has thought of a whole number from 1 to 64. Choose a number X with the knob and press “Ask”: the model will answer honestly whether its number is greater than X.'), state: { mode, secret, asked: [], solved: false } }];
+    const frames: Frame<GS>[] = [{ id: 'start', focus: 'strip', caption: bi('Модель загадала целое число от 1 до 64. Выберите ручкой число X и нажмите «Спросить»: модель ответит «да» или «нет» на вопрос, больше ли загаданное число, чем X.', 'The model has thought of a whole number from 1 to 64. Choose a number X with the knob and press “Ask”: the model will answer yes or no to the question whether its number is greater than X.'), state: { mode, secret, asked: [], solved: false } }];
     qs.forEach((q, k) => {
       const solved = q.lo === q.hi;
       const left = q.hi - q.lo + 1;
       frames.push({
         id: `q${k}`, focus: solved ? 'count' : 'strip', state: { mode, secret, asked: qs.slice(0, k + 1), solved },
         caption: solved
-          ? fmt(bi('{q} — {a}. Осталось одно число, {s}: оно найдено за {k} {qw}. Шести вопросов хватает всегда, если каждый делит оставшиеся числа пополам: 64 → 32 → 16 → 8 → 4 → 2 → 1. Значит, выбор одного из 64 стоит 6 бит.', '{qe} {ae}. One number is left, {s}: found in {k} questions. Six questions are always enough if each halves the remaining numbers: 64 → 32 → 16 → 8 → 4 → 2 → 1. So a choice of one of 64 is worth 6 bits.'), { q: q.q.ru, qe: q.q.en, a: q.yes ? 'да' : 'нет', ae: q.yes ? 'Yes' : 'No', s: q.lo, k: k + 1, qw: pluralRu(k + 1, ['вопрос', 'вопроса', 'вопросов']) })
+          ? fmt(bi('{q} — {a}. Осталось одно число, {s}: оно найдено за {k} {qw}. Шести вопросов хватает всегда, если каждый делит оставшиеся числа пополам: 64 → 32 → 16 → 8 → 4 → 2 → 1. Значит, выбор одного числа из 64 стоит 6 бит.', '{qe} {ae}. One number is left, {s}: found in {k} questions. Six questions are always enough if each halves the remaining numbers: 64 → 32 → 16 → 8 → 4 → 2 → 1. So a choice of one number out of 64 is worth 6 bits.'), { q: q.q.ru, qe: q.q.en, a: q.yes ? 'да' : 'нет', ae: q.yes ? 'Yes' : 'No', s: q.lo, k: k + 1, qw: pluralRu(k + 1, ['вопрос', 'вопроса', 'вопросов']) })
           : fmt(bi('{q} — {a}. Осталось {n} {w}, от {lo} до {hi}.', '{qe} {ae}. {n} {we} left, from {lo} to {hi}.'), { q: q.q.ru, qe: q.q.en, a: q.yes ? 'да' : 'нет', ae: q.yes ? 'Yes' : 'No', n: left, w: left % 10 === 1 && left % 100 !== 11 ? 'число' : [2, 3, 4].includes(left % 10) && ![12, 13, 14].includes(left % 100) ? 'числа' : 'чисел', we: left === 1 ? 'number' : 'numbers', lo: q.lo, hi: q.hi }),
       });
     });
@@ -95,11 +95,11 @@ export function guessRun(p: Params): Frame<GS>[] {
   const smart = p.strategy !== 'equal';
   const qs = letterGame(secret, smart);
   const avg = averages();
-  const frames: Frame<GS>[] = [{ id: 'start', focus: 'letters', caption: bi('Теперь модель загадывает букву, и буквы встречаются неодинаково часто: A — в половине случаев, B — в четверти, и так далее до G и H, у каждой по 1/128. Вопросы можно задавать о любых наборах букв.', 'Now the model picks a letter, and the letters are not equally frequent: A half the time, B a quarter, and so on down to G and H, 1/128 each. Questions may be asked about any set of letters.'), state: { mode, secret, asked: [], solved: false } }];
+  const frames: Frame<GS>[] = [{ id: 'start', focus: 'letters', caption: bi('Теперь модель загадывает букву, и буквы встречаются неодинаково часто: буква A выпадает в половине случаев, буква B выпадает в четверти случаев, и так далее до букв G и H, каждая из которых выпадает с вероятностью 1/128. Вопросы можно задавать о любых наборах букв.', 'Now the model picks a letter, and the letters are not equally frequent: A comes up half the time, B a quarter of the time, and so on down to G and H, which come up with a probability of 1/128 each. Questions may be asked about any set of letters.'), state: { mode, secret, asked: [], solved: false } }];
   qs.forEach((q, k) => frames.push({ id: `q${k}`, focus: 'letters', state: { mode, secret, asked: qs.slice(0, k + 1), solved: k === qs.length - 1 }, caption: fmt(bi('{q} — {a}.', '{qe} {ae}.'), { q: q.q.ru, qe: q.q.en, a: q.yes ? 'да' : 'нет', ae: q.yes ? 'Yes' : 'No' }) }));
   frames.push({
     id: 'avg', focus: 'count', state: { mode, secret, asked: qs, solved: true, avg },
-    caption: fmt(bi('Буква {l} найдена за {k} {qw}. В среднем по многим играм деление букв поровну требует {e} вопроса, а деление вероятности поровну — {s}. Меньше в среднем не выйдет ни при какой стратегии: это число и есть энтропия источника, {h} бита на букву.', 'The letter {l} was found in {k} {qe2}. On average over many games, splitting the letters evenly takes {ee} questions, and splitting the probability evenly takes {se}. No strategy can do better on average: this number is the entropy of the source, {he} bits per letter.'), { l: LETTERS[secret], k: qs.length, qw: pluralRu(qs.length, ['вопрос', 'вопроса', 'вопросов']), qe2: qs.length === 1 ? 'question' : 'questions', e: ru2(avg.equal), s: ru2(avg.smart), h: ru2(avg.entropy), ee: avg.equal.toFixed(2), se: avg.smart.toFixed(2), he: avg.entropy.toFixed(2) }),
+    caption: fmt(bi('Буква {l} найдена за {k} {qw}. В среднем по многим играм деление букв поровну требует {e} вопроса, а деление вероятности поровну требует {s}. Меньше в среднем не выйдет ни при какой стратегии: это число и есть энтропия источника, {h} бита на букву.', 'The letter {l} was found in {k} {qe2}. On average over many games, splitting the letters evenly takes {ee} questions, and splitting the probability evenly takes {se}. No strategy can do better on average: this number is the entropy of the source, {he} bits per letter.'), { l: LETTERS[secret], k: qs.length, qw: pluralRu(qs.length, ['вопрос', 'вопроса', 'вопросов']), qe2: qs.length === 1 ? 'question' : 'questions', e: ru2(avg.equal), s: ru2(avg.smart), h: ru2(avg.entropy), ee: avg.equal.toFixed(2), se: avg.smart.toFixed(2), he: avg.entropy.toFixed(2) }),
   });
   return frames;
 }
@@ -122,7 +122,7 @@ export const guessScene: Scene<GS> = {
     'The model has thought of a number from 1 to 64, and you ask “is it greater than X?”. The strip of 64 cells goes dark as answers come in. In the second mode the model picks a letter with unequal frequencies, and it pays to halve not the letters but their probability.'),
   legend: [
     { cls: 'sw-ok', text: bi('ещё возможные числа или буквы', 'numbers or letters still possible') },
-    { cls: 'sw-pale', text: bi('исключённые ответами', 'ruled out by the answers') },
+    { cls: 'sw-pale', text: bi('числа или буквы, исключённые ответами', 'numbers or letters ruled out by the answers') },
   ],
   knobs: [
     { id: 'mode', label: bi('Что загадано', 'What is picked'), kind: 'choice', default: 'number', options: [{ id: 'number', label: bi('число от 1 до 64', 'a number from 1 to 64') }, { id: 'letter', label: bi('буква с неравными частотами', 'a letter with unequal frequencies') }] },
@@ -144,12 +144,12 @@ export const guessScene: Scene<GS> = {
     options: [{ id: '6', text: bi('6', '6') }, { id: '32', text: bi('32', '32') }, { id: '8', text: bi('8', '8') }],
     trigger: (c) => c.kind === 'action' && c.id === 'half',
     resolve: () => '6',
-    why: bi('Каждый ответ оставляет половину: 64, 32, 16, 8, 4, 2, 1 — шесть делений.', 'Each answer leaves half: 64, 32, 16, 8, 4, 2, 1, six halvings.'),
+    why: bi('Каждый ответ оставляет половину оставшихся чисел: 64, 32, 16, 8, 4, 2, 1, то есть шесть делений пополам.', 'Each answer leaves half of the remaining numbers: 64, 32, 16, 8, 4, 2, 1, that is, six halvings.'),
   }],
   cards: {
-    strip: { title: bi('Полоса чисел', 'The strip of numbers'), what: bi('64 клетки, по одной на каждое возможное число. После каждого ответа гаснут клетки, которые ответ исключил.', '64 cells, one for each possible number. After each answer the cells the answer rules out go dark.'), who: bi('Ответы модели.', 'The model’s answers.'), whoLabel: bi('Что меняет', 'What changes it') },
-    letters: { title: bi('Буквы и их частоты', 'The letters and their frequencies'), what: bi('Ширина полосы буквы равна её вероятности. Вопрос делит буквы на две группы; умный вопрос делает группы равными по вероятности, а не по числу букв.', 'The width of a letter’s strip equals its probability. A question splits the letters into two groups; a good question makes the groups equal in probability, not in the number of letters.'), who: bi('Ручка «Как делить буквы».', 'The knob “How to split the letters”.'), whoLabel: bi('Что меняет', 'What changes it') },
-    count: { title: bi('Счётчик вопросов', 'The question counter'), what: bi('Сколько вопросов уже задано. Каждый ответ «да» или «нет» несёт не больше одного бита, поэтому вопросов нужно не меньше, чем бит информации в загаданном.', 'How many questions have been asked. Each yes-or-no answer carries at most one bit, so you need at least as many questions as there are bits of information in what was picked.'), who: bi('Растёт с каждым вопросом.', 'It grows with each question.'), whoLabel: bi('Как меняется', 'How it changes') },
+    strip: { title: bi('Полоса чисел', 'The strip of numbers'), what: bi('Полоса состоит из 64 клеток, по одной на каждое возможное число. После каждого ответа гаснут клетки, которые ответ исключил.', 'The strip has 64 cells, one for each possible number. After each answer the cells the answer rules out go dark.'), who: bi('Клетки гасят ответы модели.', 'The model’s answers turn the cells dark.'), whoLabel: bi('Что меняет', 'What changes it') },
+    letters: { title: bi('Буквы и их частоты', 'The letters and their frequencies'), what: bi('Ширина полосы буквы равна её вероятности. Вопрос делит буквы на две группы; умный вопрос делает группы равными по вероятности, а не по числу букв.', 'The width of a letter’s strip equals its probability. A question splits the letters into two groups; a good question makes the groups equal in probability, not in the number of letters.'), who: bi('Способ деления выбирают ручкой «Как делить буквы».', 'The way of splitting is chosen with the knob “How to split the letters”.'), whoLabel: bi('Что меняет', 'What changes it') },
+    count: { title: bi('Счётчик вопросов', 'The question counter'), what: bi('Счётчик показывает, сколько вопросов уже задано. Каждый ответ «да» или «нет» несёт не больше одного бита, поэтому вопросов нужно не меньше, чем битов информации в загаданном числе или букве.', 'The counter shows how many questions have been asked. Each yes-or-no answer carries at most one bit, so you need at least as many questions as there are bits of information in what was picked.'), who: bi('Счётчик растёт с каждым заданным вопросом.', 'The counter grows with each question asked.'), whoLabel: bi('Как меняется', 'How it changes') },
   },
   size: (n) => (n ? { w: 380, h: 330 } : { w: 860, h: 260 }),
   run: (p) => guessRun(p),
@@ -194,10 +194,10 @@ export const guessScene: Scene<GS> = {
     if (c.kind === 'action' && (c.id === 'ask' || c.id === 'half')) {
       const st = next[next.length - 1].state;
       const q = st.asked[st.asked.length - 1];
-      return q ? (st.solved ? bi('Число найдено.', 'The number is found.') : fmt(bi('Осталось {n} возможных чисел.', '{n} possible numbers are left.'), { n: q.hi - q.lo + 1 })) : null;
+      return q ? (st.solved ? bi('Число найдено.', 'The number is found.') : fmt(bi('Осталось {n} {w}.', '{n} possible numbers are left.'), { n: q.hi - q.lo + 1, w: pluralRu(q.hi - q.lo + 1, ['возможное число', 'возможных числа', 'возможных чисел']) })) : null;
     }
     if (c.kind === 'param' && c.id === 'strategy') return c.value === 'smart' ? bi('Теперь каждый вопрос делит пополам вероятность: частая буква A отделяется первым же вопросом.', 'Now each question halves the probability: the frequent letter A is split off by the very first question.') : bi('Теперь каждый вопрос делит пополам число букв, не глядя на частоты.', 'Now each question halves the number of letters, ignoring the frequencies.');
-    if (c.kind === 'action' && c.id === 'new') return bi('Загадано новое.', 'Something new is picked.');
+    if (c.kind === 'action' && c.id === 'new') return bi('Модель загадала новое число или новую букву.', 'The model has picked a new number or a new letter.');
     return null;
   },
   jump: (_c, frames) => frames.length - 1,

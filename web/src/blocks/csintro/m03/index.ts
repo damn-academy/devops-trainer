@@ -57,7 +57,7 @@ export const M03_PLACEMENT: PlacementTask[] = [
     id: 'csintro.m03.pl-utf8', kind: 'quiz', level: 'intermediate', key: true, concepts: ['csintro.utf8'],
     item: mcq('csintro.m03.pl-utf8-q', bi('Какими байтами записывается в UTF-8 буква «Ж» с кодовой точкой U+0416? Посчитайте вручную.', 'Which bytes write the letter «Ж» with the code point U+0416 in UTF-8? Work it out by hand.'),
       options('D0 96',
-        ['04 16', bi('Это кодовая точка, разрезанная на два байта. UTF-8 добавляет маркеры 110 и 10.', 'This is the code point cut into two bytes. UTF-8 adds the markers 110 and 10.')],
+        ['04 16', bi('Байты 04 16 — это сама кодовая точка, разрезанная на два байта, а UTF-8 ещё добавляет к битам номера маркеры 110 и 10.', 'The bytes 04 16 are the code point itself cut into two bytes, while UTF-8 also adds the markers 110 and 10 to the bits of the number.')],
         ['C6 96', bi('В первый байт после маркера 110 попадают пять старших битов номера, 10000, и получается D0.', 'The five high bits of the number, 10000, go into the first byte after the marker 110, which gives D0.')]),
       { concepts: ['csintro.utf8'], key: true }),
   },
@@ -75,7 +75,7 @@ export const M03_PLACEMENT: PlacementTask[] = [
     item: mcq('csintro.m03.pl-hamming-q', bi('Сколько ошибок в слове из семи битов исправляет код Хэмминга (7,4)?', 'How many errors in a seven-bit word does the Hamming (7,4) code fix?'),
       options(bi('Одну', 'One'),
         [bi('Две', 'Two'), bi('Две ошибки дают такой же рисунок проверок, как одна ошибка в третьем месте, и код исправит не тот бит.', 'Two errors give the same pattern of checks as one error in a third place, and the code fixes the wrong bit.')],
-        [bi('Ни одной: он только замечает ошибку', 'None: it only notices an error'), bi('Только замечает ошибку бит чётности. Код Хэмминга по нарушенным проверкам находит испорченный бит и переворачивает его.', 'Only a parity bit merely notices an error. The Hamming code finds the damaged bit from the failed checks and flips it.')]),
+        [bi('Ни одной: он только замечает ошибку', 'None: it only notices an error'), bi('Только замечает ошибку бит чётности, а код Хэмминга по нарушенным проверкам находит испорченный бит и переворачивает его.', 'A parity bit only notices an error, while the Hamming code finds the damaged bit from the failed checks and flips it.')]),
       { concepts: ['csintro.hamming-code'] }),
   },
 ];

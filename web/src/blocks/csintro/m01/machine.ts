@@ -7,7 +7,7 @@
 // rule-follower does when no rule fits: it stops where it stands. The term
 // «машина Тьюринга» is not named here; module 14 returns to this machine.
 
-import { bi, fmt, t, type Bi } from '../../../core/i18n';
+import { bi, count, fmt, t, type Bi } from '../../../core/i18n';
 import '../../deep/explainers/explainers.css';
 import { el, line, path, rect, text, type Frame, type Params, type Scene } from '../../deep/explainers/kit';
 
@@ -88,8 +88,8 @@ export function machineRun(p: Params, broken: Set<string>): Frame<MS>[] {
       ...frames[0],
       caption: fmt(
         bi(
-          'На ленте записано число {n}, указатель стоит над последней цифрой, режим «А». Теперь машину исполняете вы: найдите в таблице строку, где совпадают режим и символ под указателем, и нажмите кнопку с номером этой строки.',
-          'The tape holds the number {n}, the pointer is over the last digit, the mode is A. Now you are the machine: find the row of the table where the mode and the symbol under the pointer match, and press the button with that row’s number.',
+          'На ленте записано число {n}, указатель стоит над последней цифрой, а на карточке режима написано «А». Теперь машину исполняете вы: найдите в таблице строку, где совпадают режим и символ под указателем, и нажмите кнопку с номером этой строки.',
+          'The tape holds the number {n}, the pointer is over the last digit, and the mode card says “A”. Now you are the machine: find the row of the table where the mode and the symbol under the pointer match, and press the button with that row’s number.',
         ),
         { n: num },
       ),
@@ -102,7 +102,7 @@ export function machineRun(p: Params, broken: Set<string>): Frame<MS>[] {
       frames.push({
         id: `miss-${frames.length}`,
         caption: fmt(
-          bi('Строка «{rule}» не подходит: под указателем {s}. Машина выполняет только ту строку, где совпадают и режим, и символ, поэтому лента не изменилась.', 'The row “{rule}” does not fit: under the pointer is {s}. The machine carries out only the row where both the mode and the symbol match, so the tape has not changed.'),
+          bi('Строка «{rule}» не подходит, потому что под указателем находится {s}. Машина выполняет только ту строку, где совпадают и режим, и символ, поэтому лента не изменилась.', 'The row “{rule}” does not fit, because under the pointer is {s}. The machine carries out only the row where both the mode and the symbol match, so the tape has not changed.'),
           { rule: t(ruleText(picked)), s: t(symName(see)) },
         ),
         focus: 'rules',
@@ -119,8 +119,8 @@ export function machineRun(p: Params, broken: Set<string>): Frame<MS>[] {
         id: `stuck-${frames.length}`,
         caption: fmt(
           bi(
-            'Режим А, под указателем {s}. В таблице нет строки для режима А и такой клетки, поэтому машина не знает, что делать дальше, и останавливается там, где стоит. Число на ленте осталось недописанным: {w}.',
-            'Mode A, under the pointer {s}. The table has no row for mode A and such a cell, so the machine does not know what to do next and stops where it stands. The number on the tape is left unfinished: {w}.',
+            'Машина находится в режиме А, а под указателем находится {s}. В таблице нет строки для режима А и такой клетки, поэтому машина не знает, что делать дальше, и останавливается там, где стоит. Число на ленте осталось недописанным: {w}.',
+            'The machine is in mode A, and under the pointer is {s}. The table has no row for mode A and such a cell, so the machine does not know what to do next and stops where it stands. The number on the tape is left unfinished: {w}.',
           ),
           { s: t(symName(see)), w: tapeWord(st.tape) },
         ),
@@ -139,7 +139,7 @@ export function machineRun(p: Params, broken: Set<string>): Frame<MS>[] {
     frames.push({
       id: `step-${frames.length}`,
       caption: fmt(
-        bi('Режим А, под указателем {s}. Подходит строка «{rule}». Машина выполняет её, не задумываясь, что это значит для числа.', 'Mode A, under the pointer {s}. The row “{rule}” fits. The machine carries it out without wondering what it means for the number.'),
+        bi('Машина находится в режиме А, а под указателем находится {s}, поэтому подходит строка «{rule}». Машина выполняет эту строку, не задумываясь о том, что она значит для числа.', 'The machine is in mode A, and under the pointer is {s}, so the row “{rule}” fits. The machine carries out that row without wondering what it means for the number.'),
         { s: t(symName(see)), rule: t(ruleText(r)) },
       ),
       focus: r.id,
@@ -151,10 +151,10 @@ export function machineRun(p: Params, broken: Set<string>): Frame<MS>[] {
       id: 'done',
       caption: fmt(
         bi(
-          'Режим «Стоп»: для него в таблице строк нет, и машина закончила работу за {k} шагов. На ленте теперь {w}, то есть число на единицу больше прежнего, хотя машина ничего не знает о числах и только сверяла символы с таблицей.',
-          'Mode Stop: the table has no rows for it, and the machine finished in {k} steps. The tape now reads {w}, the number one greater than before, although the machine knows nothing about numbers and only matched symbols against the table.',
+          'Машина перешла в режим «Стоп», для которого в таблице строк нет, и закончила работу за {k}. На ленте теперь {w}, то есть число на единицу больше прежнего, хотя машина ничего не знает о числах и только сверяла символы с таблицей.',
+          'The machine has entered mode Stop, for which the table has no rows, and finished in {k}. The tape now reads {w}, the number one greater than before, although the machine knows nothing about numbers and only matched symbols against the table.',
         ),
-        { k: st.steps, w: tapeWord(st.tape) },
+        { k: count(st.steps, ['шаг', 'шага', 'шагов'], ['step', 'steps']), w: tapeWord(st.tape) },
       ),
       focus: 'tape',
       state: st,
@@ -166,8 +166,8 @@ export const machineScene: Scene<MS> = {
   id: 'csintro.rule-machine',
   title: bi('Машина из правил', 'A machine made of rules'),
   summary: bi(
-    'Лента из клеток, указатель над одной из них, карточка с режимом и таблица из трёх правил. На каждом шаге машина находит в таблице строку, где совпадают режим и символ под указателем, и делает то, что в строке написано. Сами правила прибавляют к числу на ленте единицу, хотя слова «число» в них нет.',
-    'A tape of cells, a pointer over one of them, a mode card and a table of three rules. At each step the machine finds the row of the table where the mode and the symbol under the pointer match, and does what the row says. Together the rules add one to the number on the tape, although the word “number” appears nowhere in them.',
+    'Схема показывает ленту из клеток, указатель над одной из них, карточку с режимом и таблицу из трёх правил. На каждом шаге машина находит в таблице строку, где совпадают режим и символ под указателем, и делает то, что в строке написано. Вместе эти правила прибавляют к числу на ленте единицу, хотя слова «число» в них нет.',
+    'The diagram shows a tape of cells, a pointer over one of them, a mode card and a table of three rules. At each step the machine finds the row of the table where the mode and the symbol under the pointer match, and does what the row says. Together the rules add one to the number on the tape, although the word “number” appears nowhere in them.',
   ),
   legend: [
     { cls: 'sw-env', text: bi('правило, которое машина выполнила на этом шаге', 'the rule the machine carried out at this step') },
@@ -228,8 +228,8 @@ export const machineScene: Scene<MS> = {
     tape: {
       whoLabel: bi('Кто меняет', 'Who changes it'),
       title: bi('Лента', 'The tape'),
-      what: bi('Ряд клеток, в каждой из которых записан символ 0, символ 1 или ничего. Это вся память машины: кроме ленты и режима, машина ничего не помнит.', 'A row of cells, each holding the symbol 0, the symbol 1 or nothing. This is the whole memory of the machine: apart from the tape and the mode, it remembers nothing.'),
-      who: bi('Число на ленту записываете вы ручкой «Число на ленте», а дальше её меняют только правила.', 'You write the number on the tape with the Number on the tape knob, and after that only the rules change it.'),
+      what: bi('Лента состоит из клеток, и в каждой клетке записан символ 0, символ 1 или ничего. Лента служит всей памятью машины: кроме ленты и режима, машина ничего не помнит.', 'The tape is a row of cells, each holding the symbol 0, the symbol 1 or nothing. The tape is the whole memory of the machine: apart from the tape and the mode, it remembers nothing.'),
+      who: bi('Число на ленту записываете вы ручкой «Число на ленте», а дальше ленту меняют только правила.', 'You write the number on the tape with the Number on the tape knob, and after that only the rules change it.'),
     },
     head: {
       whoLabel: bi('Кто меняет', 'Who changes it'),
@@ -240,12 +240,12 @@ export const machineScene: Scene<MS> = {
     rules: {
       whoLabel: bi('Кто составил', 'Who made it'),
       title: bi('Таблица правил', 'The table of rules'),
-      what: bi('Каждая строка говорит: если режим такой-то и под указателем такой-то символ, то напиши символ, сдвинься или останься на месте и перейди в такой-то режим. Строк для одной пары никогда не бывает две, поэтому машине никогда не приходится выбирать.', 'Each row says: if the mode is such and the symbol under the pointer is such, write a symbol, move or stay put, and go to such a mode. There are never two rows for one pair, so the machine never has to choose.'),
+      what: bi('Каждая строка говорит: если режим такой-то и под указателем такой-то символ, то напиши символ, сдвинься или останься на месте и перейди в такой-то режим. Для одной пары режима и символа в таблице никогда нет двух строк, поэтому машине никогда не приходится выбирать.', 'Each row says: if the mode is such and the symbol under the pointer is such, write a symbol, move or stay put, and go to such a mode. There are never two rows for one pair, so the machine never has to choose.'),
       who: bi('Таблицу составил автор машины, и машина её не меняет.', 'The author of the machine made the table, and the machine never changes it.'),
     },
-    r1: { whoLabel: bi('Когда срабатывает', 'When it fires'), title: bi('Строка 1', 'Row 1'), what: ruleText(RULES[0]), who: bi('Срабатывает на каждой единице, пока машина идёт влево: единица превращается в ноль, а единица переносится дальше, как при сложении столбиком.', 'It fires on every one while the machine walks left: the one becomes a zero, and the one is carried further, as in column addition.') },
-    r0: { whoLabel: bi('Когда срабатывает', 'When it fires'), title: bi('Строка 2', 'Row 2'), what: ruleText(RULES[1]), who: bi('Срабатывает на первом нуле: перенос закончился, и машине больше нечего делать.', 'It fires on the first zero: the carry is over, and the machine has nothing more to do.') },
-    rE: { whoLabel: bi('Когда срабатывает', 'When it fires'), title: bi('Строка 3', 'Row 3'), what: ruleText(RULES[2]), who: bi('Срабатывает, если машина прошла все единицы и дошла до пустой клетки, как у числа 111: тогда число становится на одну цифру длиннее.', 'It fires if the machine has walked over all the ones and reached an empty cell, as with the number 111: then the number grows one digit longer.') },
+    r1: { whoLabel: bi('Когда срабатывает', 'When it fires'), title: bi('Строка 1', 'Row 1'), what: ruleText(RULES[0]), who: bi('Строка 1 срабатывает на каждой единице, пока машина идёт влево: машина пишет вместо единицы ноль и переносит единицу в следующую цифру слева, как при сложении столбиком.', 'Row 1 fires on every one while the machine walks left: the machine writes a zero in place of the one and carries the one to the next digit on the left, as in column addition.') },
+    r0: { whoLabel: bi('Когда срабатывает', 'When it fires'), title: bi('Строка 2', 'Row 2'), what: ruleText(RULES[1]), who: bi('Строка 2 срабатывает на первом нуле: машина пишет вместо него единицу, перенос на этом заканчивается, и машине больше нечего делать.', 'Row 2 fires on the first zero: the machine writes a one in its place, the carry ends there, and the machine has nothing more to do.') },
+    rE: { whoLabel: bi('Когда срабатывает', 'When it fires'), title: bi('Строка 3', 'Row 3'), what: ruleText(RULES[2]), who: bi('Строка 3 срабатывает, если машина прошла все единицы и дошла до пустой клетки, как у числа 111: машина пишет в эту клетку единицу, и число становится на одну цифру длиннее.', 'Row 3 fires if the machine has walked over all the ones and reached an empty cell, as with the number 111: the machine writes a one into that cell, and the number grows one digit longer.') },
   },
   size: (n) => (n ? { w: 380, h: 470 } : { w: 860, h: 330 }),
   run: (p, broken) => machineRun(p, broken),
@@ -298,8 +298,8 @@ export const machineScene: Scene<MS> = {
     g.append(text(n ? 190 : 30, n ? 220 : 300, t(fmt(bi('шагов сделано: {k}', 'steps taken: {k}'), { k: st.steps })), 'dx-small dx-muted', 0, n ? 'middle' : 'start'));
   },
   delta(_prev, next, c) {
-    if (c.kind === 'break') return c.on ? bi('Из таблицы пропала одна строка. Машина дойдёт до неё и остановится, если ей понадобится именно эта строка.', 'One row has gone from the table. The machine will stop when it needs exactly that row.') : bi('Строка вернулась в таблицу.', 'The row is back in the table.');
-    if (c.kind === 'param') return fmt(bi('На ленте новое число, и машина начинает заново с режима А. Шагов теперь {k}.', 'The tape holds a new number, and the machine starts again in mode A. There are now {k} steps.'), { k: next.length - 1 });
+    if (c.kind === 'break') return c.on ? bi('Из таблицы пропала одна строка. Если по ходу работы машине понадобится эта строка, машина остановится на том месте, где это случится.', 'One row has gone from the table. If the machine needs that row during its run, it stops at the point where that happens.') : bi('Строка вернулась в таблицу.', 'The row is back in the table.');
+    if (c.kind === 'param') return fmt(bi('На ленте записано новое число, и машина начинает заново с режима А. Теперь на схеме {k}.', 'The tape holds a new number, and the machine starts again in mode A. The diagram now has {k}.'), { k: count(next.length - 1, ['шаг', 'шага', 'шагов'], ['step', 'steps']) });
     return null;
   },
   done: bi('Попробуйте число 111, у которого все цифры единицы, а затем уберите правило про пустую клетку и посмотрите, где машина остановится.', 'Try the number 111, whose digits are all ones, then remove the rule about the empty cell and see where the machine stops.'),

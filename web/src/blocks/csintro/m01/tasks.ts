@@ -50,7 +50,7 @@ export const LEAP: CsTask = {
 export const OWN: CsTask = {
   id: 'csintro.m01.own',
   title: bi('Своя строка', 'A line of your own'),
-  prompt: bi('Допишите третью строку: пусть программа напечатает любой текст, какой вы захотите. Текст ставится в кавычки внутри скобок, как в первых двух строках.', 'Add a third line: let the program print any text you like. The text goes in quotation marks inside the brackets, as in the first two lines.'),
+  prompt: bi('Допишите третью строку, которая напечатает любой текст на ваш выбор. Текст ставится в кавычки внутри скобок, как в первых двух строках.', 'Add a third line that prints any text you like. The text goes in quotation marks inside the brackets, as in the first two lines.'),
   starter: bi('print("Склад открыт")\nprint("Смена начинается в 22:00")\n', 'print("The warehouse is open")\nprint("The shift starts at 22:00")\n'),
   tests: [out('own', { lines: 3 })],
   layers: L,
@@ -101,8 +101,8 @@ export const LAB: CsTask = {
   id: 'csintro.m01.lab',
   title: bi('Калькулятор склада', 'The warehouse calculator'),
   prompt: bi(
-    'Первые две строки уже готовы: за ночь пришло 1200 заказов, а один сборщик собирает 50 заказов в час. Допишите программу так, чтобы она печатала две строки: сколько часов займёт вся работа у одного сборщика и сколько сборщиков нужно, чтобы уложиться в смену из шести часов. Числа должна считать программа из первых двух строк: проверка подставит в них другие числа.',
-    'The first two lines are ready: 1200 orders came in overnight, and one picker picks 50 orders an hour. Finish the program so that it prints two lines: how many hours the whole job takes one picker, and how many pickers are needed to finish within a six-hour shift. The program must compute the numbers from the first two lines: the check will put other numbers into them.',
+    'Первые две строки уже готовы: за ночь пришло 1200 заказов, а один сборщик собирает 50 заказов в час. Допишите программу так, чтобы она печатала две строки: сколько часов займёт вся работа у одного сборщика и сколько сборщиков нужно, чтобы уложиться в смену из шести часов. Программа должна вычислять эти числа из значений в первых двух строках, потому что проверка подставит в эти строки другие числа.',
+    'The first two lines are ready: 1200 orders came in overnight, and one picker picks 50 orders an hour. Finish the program so that it prints two lines: how many hours the whole job takes one picker, and how many pickers are needed to finish within a six-hour shift. The program must compute these numbers from the values in the first two lines, because the check will put other numbers into those lines.',
   ),
   starter: bi('orders = 1200\nspeed = 50\n# часов у одного сборщика:\n\n# сборщиков на смену в 6 часов:\n\n', 'orders = 1200\nspeed = 50\n# hours for one picker:\n\n# pickers for a 6-hour shift:\n\n'),
   goals: [
@@ -135,7 +135,7 @@ export const FIX: CsTask[] = [
   fixTask(
     'fix-a',
     ['Смена Милы', 'Mila’s shift'],
-    ['Программа должна напечатать две строки: `Смена: 6` и число `360`, но не запускается. Исправьте её.', 'The program should print two lines, `Shift: 6` and the number `360`, but it does not run. Fix it.'],
+    ['Программа должна напечатать две строки: `Смена: 6` и число `360`, но не запускается. Найдите ошибки и исправьте их.', 'The program should print two lines, `Shift: 6` and the number `360`, but it does not run. Find the errors and fix them.'],
     ['hours = 6\nprint("Смена: " + hours)\nprint(hours * 60\n', 'hours = 6\nprint("Shift: " + hours)\nprint(hours * 60\n'],
     ['Смена: 6\n360', 'Shift: 6\n360'],
     ['hours = 6\nprint("Смена:", hours)\nprint(hours * 60)\n', 'hours = 6\nprint("Shift: " + str(hours))\nprint(hours * 60)\n'],
@@ -144,7 +144,7 @@ export const FIX: CsTask[] = [
   fixTask(
     'fix-b',
     ['Палеты', 'Pallets'],
-    ['Программа должна напечатать `Палет: 12`, а затем число коробок на них, `480`. Исправьте её.', 'The program should print `Pallets: 12` and then the number of boxes on them, `480`. Fix it.'],
+    ['Программа должна напечатать `Палет: 12`, а в следующей строке число `480`, то есть сколько коробок лежит на этих палетах. Найдите ошибку и исправьте её.', 'The program should print `Pallets: 12` and then, on the next line, `480`, the number of boxes on those pallets. Find the error and fix it.'],
     ['pallets = 12\nprint("Палет:", palets)\nprint(pallets * 40)\n', 'pallets = 12\nprint("Pallets:", palets)\nprint(pallets * 40)\n'],
     ['Палет: 12\n480', 'Pallets: 12\n480'],
     ['pallets = 12\nprint("Палет:", pallets)\nprint(pallets * 40)\n', 'palets = 12\nprint("Pallets:", palets)\nprint(palets * 40)\n'],
@@ -153,7 +153,7 @@ export const FIX: CsTask[] = [
   fixTask(
     'fix-c',
     ['Ворота склада', 'The loading dock'],
-    ['Программа должна напечатать `Ворота открыты` и в следующей строке `с 22:00`. Исправьте её.', 'The program should print `The dock is open` and on the next line `from 22:00`. Fix it.'],
+    ['Программа должна напечатать `Ворота открыты` и в следующей строке `с 22:00`. Найдите ошибку и исправьте её.', 'The program should print `The dock is open` and on the next line `from 22:00`. Find the error and fix it.'],
     ['print("Ворота открыты)\nprint("с 22:00")\n', 'print("The dock is open)\nprint("from 22:00")\n'],
     ['Ворота открыты\nс 22:00', 'The dock is open\nfrom 22:00'],
     ['print("Ворота открыты")\nprint("с 22:00")\n', "print('The dock is open')\nprint('from 22:00')\n"],
@@ -162,7 +162,7 @@ export const FIX: CsTask[] = [
   fixTask(
     'fix-d',
     ['Ночные заказы', 'Night orders'],
-    ['Программа должна напечатать `Заказов: 1200`, а затем, сколько заказов приходится на каждый из восьми часов ночи, `150.0`. Исправьте её.', 'The program should print `Orders: 1200` and then how many orders fall on each of the eight night hours, `150.0`. Fix it.'],
+    ['Программа должна напечатать `Заказов: 1200`, а в следующей строке число `150.0`: столько заказов в среднем приходится на каждый из восьми ночных часов. Найдите ошибки и исправьте их.', 'The program should print `Orders: 1200` and then, on the next line, `150.0`, the average number of orders for each of the eight night hours. Find the errors and fix them.'],
     ['orders = 1200\nprint("Заказов: " + orders)\nprint(Orders / 8)\n', 'orders = 1200\nprint("Orders: " + orders)\nprint(Orders / 8)\n'],
     ['Заказов: 1200\n150.0', 'Orders: 1200\n150.0'],
     ['orders = 1200\nprint("Заказов:", orders)\nprint(orders / 8)\n', 'orders = 1200\nprint("Orders: " + str(orders))\nprint(orders / 8)\n'],
@@ -187,7 +187,7 @@ const calcTask = (id: string, title: [string, string], prompt: [string, string],
 };
 
 export const CALC: CsTask[] = [
-  calcTask('calc-a', ['Заказы в час', 'Orders per hour'], ['За смену в `hours` часов склад отправил `orders` заказов. Допишите программу так, чтобы она печатала, сколько заказов склад отправлял в среднем за час. Число должно вычисляться из первых строк.', 'During a shift of `hours` hours the warehouse sent out `orders` orders. Finish the program so that it prints how many orders the warehouse sent out per hour on average. The number must be computed from the first lines.'], ['orders', 'hours'], [960, 8], [[700, 7], [1000, 8], [360, 6]], 'print(orders / hours)\n', ['print(orders / hours)\n', 'avg = orders / hours\nprint(avg)\n'], ['print(120.0)\n', 'print(hours / orders)\n']),
+  calcTask('calc-a', ['Заказы в час', 'Orders per hour'], ['За смену в `hours` часов склад отправил `orders` заказов. Допишите программу так, чтобы она печатала, сколько заказов склад отправлял в среднем за час. Программа должна вычислять это число из значений в первых строках.', 'During a shift of `hours` hours the warehouse sent out `orders` orders. Finish the program so that it prints how many orders the warehouse sent out per hour on average. The program must compute the number from the values in the first lines.'], ['orders', 'hours'], [960, 8], [[700, 7], [1000, 8], [360, 6]], 'print(orders / hours)\n', ['print(orders / hours)\n', 'avg = orders / hours\nprint(avg)\n'], ['print(120.0)\n', 'print(hours / orders)\n']),
   calcTask('calc-b', ['Вес груза', 'The weight of a load'], ['На палете `boxes` коробок, каждая весит `weight` килограммов. Допишите программу так, чтобы она печатала вес всех коробок на палете.', 'A pallet holds `boxes` boxes, each weighing `weight` kilograms. Finish the program so that it prints the weight of all the boxes on the pallet.'], ['boxes', 'weight'], [48, 12.5], [[10, 3], [36, 20.5], [7, 1.25]], 'print(boxes * weight)\n', ['print(boxes * weight)\n', 'print(weight * boxes)\n'], ['print(600.0)\n', 'print(boxes + weight)\n']),
   calcTask('calc-c', ['Минуты смены', 'Minutes of a shift'], ['Смена длится `hours` часов, а перерывы занимают `rest` минут. Допишите программу так, чтобы она печатала, сколько минут смены остаётся на работу.', 'A shift lasts `hours` hours, and breaks take `rest` minutes. Finish the program so that it prints how many minutes of the shift are left for work.'], ['hours', 'rest'], [8, 45], [[6, 30], [10, 60], [7, 0]], 'print(hours * 60 - rest)\n', ['print(hours * 60 - rest)\n', 'print(60 * hours - rest)\n'], ['print(435)\n', 'print((hours - rest) * 60)\n']),
   calcTask('calc-d', ['Место на полках', 'Room on the shelves'], ['В секции `shelves` полок, на каждую помещается `per_shelf` коробок, а `taken` мест уже занято. Допишите программу так, чтобы она печатала, сколько коробок ещё поместится.', 'A section has `shelves` shelves, each holds `per_shelf` boxes, and `taken` places are already filled. Finish the program so that it prints how many more boxes will fit.'], ['shelves', 'per_shelf', 'taken'], [12, 20, 130], [[5, 10, 0], [8, 15, 100], [20, 30, 599]], 'print(shelves * per_shelf - taken)\n', ['print(shelves * per_shelf - taken)\n', 'free = shelves * per_shelf - taken\nprint(free)\n'], ['print(110)\n', 'print(shelves * per_shelf)\n']),
@@ -196,7 +196,7 @@ export const CALC: CsTask[] = [
 // ── Exam beyond: abs() and max() from the built-in help ──
 
 export const BEYOND: CsTask[] = [
-  { ...calcTask('abs-a', ['Расстояние между стеллажами', 'The distance between racks'], ['Стеллажи пронумерованы вдоль прохода. Сборщик стоит у стеллажа `a`, а следующий заказ лежит у стеллажа `b`. Напечатайте, сколько стеллажей ему нужно пройти, неважно, вперёд или назад. Функцию, которая отбрасывает знак числа, найдите во встроенной справке: `help(abs)`.', 'The racks are numbered along the aisle. A picker stands at rack `a`, and the next order is at rack `b`. Print how many racks he has to walk past, no matter whether forward or back. Find the function that drops the sign of a number in the built-in help: `help(abs)`.'], ['a', 'b'], [17, 9], [[3, 40], [25, 25], [0, 12]], 'print(abs(a - b))\n', ['print(abs(a - b))\n', 'print(abs(b - a))\n'], ['print(a - b)\n', 'print(8)\n']) },
+  { ...calcTask('abs-a', ['Расстояние между стеллажами', 'The distance between racks'], ['Стеллажи пронумерованы вдоль прохода. Сборщик стоит у стеллажа `a`, а следующий заказ лежит у стеллажа `b`. Напечатайте, сколько стеллажей ему нужно пройти, в какую бы сторону он ни шёл. Функцию, которая отбрасывает знак числа, найдите во встроенной справке: `help(abs)`.', 'The racks are numbered along the aisle. A picker stands at rack `a`, and the next order is at rack `b`. Print how many racks he has to walk past, whichever way he goes. Find the function that drops the sign of a number in the built-in help: `help(abs)`.'], ['a', 'b'], [17, 9], [[3, 40], [25, 25], [0, 12]], 'print(abs(a - b))\n', ['print(abs(a - b))\n', 'print(abs(b - a))\n'], ['print(a - b)\n', 'print(8)\n']) },
   { ...calcTask('abs-b', ['Ошибка весов', 'The scale’s error'], ['Коробка должна весить `expected` килограммов, а весы показали `shown`. Напечатайте, на сколько килограммов весы ошиблись, без знака. Функцию, которая отбрасывает знак, найдите во встроенной справке: `help(abs)`.', 'A box should weigh `expected` kilograms, and the scale showed `shown`. Print by how many kilograms the scale was off, without a sign. Find the function that drops the sign in the built-in help: `help(abs)`.'], ['expected', 'shown'], [20, 18.5], [[12, 13.25], [5, 5], [40, 37]], 'print(abs(shown - expected))\n', ['print(abs(shown - expected))\n', 'print(abs(expected - shown))\n'], ['print(expected - shown)\n', 'print(1.5)\n']) },
   { ...calcTask('max-a', ['Самая длинная очередь', 'The longest queue'], ['У трёх ворот склада стоят очереди из `a`, `b` и `c` машин. Напечатайте длину самой длинной очереди. Функцию, которая выбирает наибольшее из чисел, найдите во встроенной справке: `help(max)`.', 'Three gates of the warehouse have queues of `a`, `b` and `c` trucks. Print the length of the longest queue. Find the function that picks the largest of the numbers in the built-in help: `help(max)`.'], ['a', 'b', 'c'], [4, 9, 6], [[1, 1, 1], [12, 3, 5], [0, 2, 7]], 'print(max(a, b, c))\n', ['print(max(a, b, c))\n', 'print(max(c, max(a, b)))\n'], ['print(9)\n', 'print(max(a, b))\n']) },
   { ...calcTask('max-b', ['Самый загруженный час', 'The busiest hour'], ['За первые три часа ночи пришло `h1`, `h2` и `h3` заказов. Напечатайте, сколько заказов пришло в самый загруженный из этих часов. Функцию, которая выбирает наибольшее из чисел, найдите во встроенной справке: `help(max)`.', 'In the first three hours of the night `h1`, `h2` and `h3` orders came in. Print how many orders came in during the busiest of these hours. Find the function that picks the largest of the numbers in the built-in help: `help(max)`.'], ['h1', 'h2', 'h3'], [130, 210, 175], [[300, 20, 10], [5, 5, 6], [0, 0, 0]], 'print(max(h1, h2, h3))\n', ['print(max(h1, h2, h3))\n', 'print(max(h3, h2, h1))\n'], ['print(210)\n', 'print(h1 + h2 + h3)\n']) },

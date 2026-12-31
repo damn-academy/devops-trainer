@@ -44,10 +44,10 @@ export function relayRun(p: Params): Frame<RL>[] {
   const on = (v: number) => (v ? bi('идёт', 'flows') : bi('не идёт', 'does not flow'));
   const coilCap = arr === 'one'
     ? fmt(bi('Ток в катушку {v}. Катушка — это провод, намотанный на железный сердечник: пока по ней идёт ток, она становится магнитом.', 'Current into the coil {v}. The coil is wire wound round an iron core: while current flows through it, it becomes a magnet.'), { v: t(on(a)) })
-    : fmt(bi('Ток в катушку A {a}, в катушку B {b}. У каждого реле своя управляющая цепь со своей кнопкой.', 'Current into coil A {a}, into coil B {b}. Each relay has its own control circuit with its own button.'), { a: t(on(a)), b: t(on(b)) });
+    : fmt(bi('Ток в катушку A {a}, а ток в катушку B {b}. У каждого реле своя управляющая цепь со своей кнопкой.', 'Current into coil A {a}, into coil B {b}. Each relay has its own control circuit with its own button.'), { a: t(on(a)), b: t(on(b)) });
   const armCap = arr === 'one'
     ? (a ? bi('Намагниченная катушка притянула железный якорь, и его конец прижался к контакту: цепь лампы замкнулась в этом месте.', 'The magnetised coil has pulled the iron armature, and its end is pressed against the contact: the lamp circuit is closed at this point.') : bi('Тока в катушке нет, пружина держит якорь поднятым, и контакт в цепи лампы разомкнут.', 'There is no current in the coil, the spring holds the armature up, and the contact in the lamp circuit is open.'))
-    : fmt(bi('Якорь реле A {a}, якорь реле B {b}. Каждый якорь работает как выключатель в цепи лампы, только щёлкает его не рука, а ток.', 'The armature of relay A is {a}, of relay B {b}. Each armature acts as a switch in the lamp circuit, only it is flipped by current, not by a hand.'), { a: t(a ? bi('притянут, контакт замкнут', 'pulled in, its contact closed') : bi('отпущен, контакт разомкнут', 'released, its contact open')), b: t(b ? bi('притянут, контакт замкнут', 'pulled in, its contact closed') : bi('отпущен, контакт разомкнут', 'released, its contact open')) });
+    : fmt(bi('Якорь реле A {a}, а якорь реле B {b}. Каждый якорь работает как выключатель в цепи лампы, только щёлкает его не рука, а ток.', 'The armature of relay A is {a}, and that of relay B is {b}. Each armature acts as a switch in the lamp circuit, only it is flipped by current, not by a hand.'), { a: t(a ? bi('притянут, и его контакт замкнут', 'pulled in, its contact closed') : bi('отпущен, и его контакт разомкнут', 'released, its contact open')), b: t(b ? bi('притянут, и его контакт замкнут', 'pulled in, its contact closed') : bi('отпущен, и его контакт разомкнут', 'released, its contact open')) });
   const lampCap: Record<Arr, Bi> = {
     one: lit ? bi('Цепь лампы замкнута, и лампа горит. Слабый ток в катушке включил другую цепь: реле передаёт сигнал из одной цепи в другую.', 'The lamp circuit is closed, and the lamp is lit. A weak current in the coil has switched on another circuit: the relay passes a signal from one circuit to another.') : bi('Цепь лампы разомкнута, и лампа не горит.', 'The lamp circuit is open, and the lamp is dark.'),
     series: lit ? bi('Оба контакта замкнуты, ток проходит через них по очереди, и лампа горит: лампа = A И B.', 'Both contacts are closed, current passes through them in turn, and the lamp is lit: lamp = A AND B.') : bi('Хотя бы один из двух контактов на пути разомкнут, и лампа не горит: лампа = A И B.', 'At least one of the two contacts on the path is open, and the lamp is dark: lamp = A AND B.'),
@@ -69,7 +69,7 @@ export const relayScene: Scene<RL> = {
   id: 'csintro.relay',
   title: bi('Реле', 'The relay'),
   summary: bi(
-    'Реле — выключатель, которым щёлкает ток. Ток в катушке делает её магнитом, магнит притягивает железный якорь, а якорь замыкает контакт в другой цепи, где горит лампа. Из двух реле собираются И и ИЛИ.',
+    'Реле — это выключатель, которым щёлкает ток. Ток в катушке делает её магнитом, магнит притягивает железный якорь, а якорь замыкает контакт в другой цепи, где горит лампа. Из двух реле собираются операции И и ИЛИ.',
     'A relay is a switch flipped by current. Current in the coil makes it a magnet, the magnet pulls an iron armature, and the armature closes a contact in another circuit, where it lights a lamp. Two relays make AND and OR.',
   ),
   legend: [
@@ -78,8 +78,8 @@ export const relayScene: Scene<RL> = {
   knobs: [
     { id: 'arr', label: bi('Сколько реле и как стоят их контакты', 'How many relays and how their contacts stand'), kind: 'choice', default: 'one', options: [
       { id: 'one', label: bi('одно реле', 'one relay') },
-      { id: 'series', label: bi('два, один за другим', 'two, one after the other') },
-      { id: 'parallel', label: bi('два, на параллельных путях', 'two, on parallel paths') },
+      { id: 'series', label: bi('два реле один за другим', 'two relays one after the other') },
+      { id: 'parallel', label: bi('два реле на параллельных путях', 'two relays on parallel paths') },
     ] },
     { id: 'a', label: bi('A', 'A'), kind: 'range', default: 0, hidden: true },
     { id: 'b', label: bi('B', 'B'), kind: 'range', default: 0, hidden: true },
@@ -95,14 +95,14 @@ export const relayScene: Scene<RL> = {
       options: LIT_OPTS,
       trigger: (c, p) => c.kind === 'action' && c.id === 'a' && p.arr === 'series' && Number(p.a) === 1 && Number(p.b ?? 0) === 0,
       resolve: (f) => (f[f.length - 1].state.lit ? 'on' : 'off'),
-      why: bi('Якорь A замкнул свой контакт, но контакт B на том же пути остался разомкнутым. Это И, собранное из реле.', 'Armature A has closed its contact, but contact B on the same path is still open. This is AND built from relays.'),
+      why: bi('Якорь A замкнул свой контакт, но контакт B на том же пути остался разомкнутым. Так из реле собирается операция И: лампа горит, только когда замкнуты оба контакта.', 'Armature A has closed its contact, but contact B on the same path is still open. This is how AND is built from relays: the lamp is lit only when both contacts are closed.'),
     },
   ],
   cards: {
-    coilA: { title: bi('Катушка', 'The coil'), what: bi('Провод, намотанный на железный сердечник. Ток в нём делает сердечник магнитом, без тока магнитом он не остаётся.', 'Wire wound round an iron core. Current in it makes the core a magnet; without current it stops being one.'), who: bi('Управляющая цепь с кнопкой внизу схемы.', 'The control circuit with the button at the bottom of the diagram.'), whoLabel: bi('Откуда ток', 'Where the current comes from') },
-    armA: { title: bi('Якорь и контакт', 'The armature and the contact'), what: bi('Железная пластина на шарнире. Магнит катушки притягивает её, и её конец касается контакта, замыкая цепь лампы; пружина возвращает её, когда ток пропадает.', 'An iron plate on a hinge. The coil’s magnet pulls it, and its end touches the contact, closing the lamp circuit; a spring brings it back when the current stops.'), who: bi('Двигается от катушки своего реле.', 'It is moved by the coil of its own relay.'), whoLabel: bi('Что её двигает', 'What moves it') },
-    lamp: { title: bi('Лампа и её цепь', 'The lamp and its circuit'), what: bi('Отдельная цепь со своей батареей. Её замыкают и размыкают только контакты реле, человек к ней не прикасается.', 'A separate circuit with its own battery. Only the relay contacts close and open it; no hand touches it.'), who: bi('Горит, когда путь через контакты замкнут.', 'It is lit when the path through the contacts is closed.'), whoLabel: bi('Когда горит', 'When it is lit') },
-    control: { title: bi('Кнопки управления', 'The control buttons'), what: bi('Каждая подаёт ток в катушку своего реле. В настоящих машинах вместо кнопки здесь стоит контакт другого реле, и сигнал бежит от реле к реле.', 'Each sends current into the coil of its relay. In real machines a contact of another relay stands here instead of a button, and the signal runs from relay to relay.'), who: bi('Кнопки «A» и «B» над схемой.', 'The buttons “A” and “B” above the diagram.'), whoLabel: bi('Чем нажать', 'How to press') },
+    coilA: { title: bi('Катушка', 'The coil'), what: bi('Катушка — это провод, намотанный на железный сердечник. Ток в проводе делает сердечник магнитом, а без тока сердечник перестаёт быть магнитом.', 'The coil is wire wound round an iron core. Current in the wire makes the core a magnet; without current the core stops being one.'), who: bi('Ток в катушку подаёт управляющая цепь с кнопкой внизу схемы.', 'The control circuit with the button at the bottom of the diagram.'), whoLabel: bi('Откуда ток', 'Where the current comes from') },
+    armA: { title: bi('Якорь и контакт', 'The armature and the contact'), what: bi('Якорь — это железная пластина на шарнире. Магнит катушки притягивает якорь, его конец касается контакта и замыкает цепь лампы, а когда ток пропадает, пружина возвращает якорь назад.', 'The armature is an iron plate on a hinge. The coil’s magnet pulls it, and its end touches the contact, closing the lamp circuit; a spring brings it back when the current stops.'), who: bi('Якорь двигает катушка того же реле.', 'It is moved by the coil of its own relay.'), whoLabel: bi('Что её двигает', 'What moves it') },
+    lamp: { title: bi('Лампа и её цепь', 'The lamp and its circuit'), what: bi('Цепь лампы отдельная, и у неё своя батарея. Эту цепь замыкают и размыкают только контакты реле, человек к ней не прикасается.', 'The lamp circuit is separate and has its own battery. Only the relay contacts close and open it; no hand touches it.'), who: bi('Лампа горит, когда путь через контакты замкнут.', 'The lamp is lit when the path through the contacts is closed.'), whoLabel: bi('Когда горит', 'When it is lit') },
+    control: { title: bi('Кнопки управления', 'The control buttons'), what: bi('Каждая кнопка подаёт ток в катушку своего реле. В настоящих машинах вместо кнопки здесь стоит контакт другого реле, и сигнал бежит от реле к реле.', 'Each sends current into the coil of its relay. In real machines a contact of another relay stands here instead of a button, and the signal runs from relay to relay.'), who: bi('Ток в катушки подают кнопки над схемой, подписанные «Кнопка A» и «Кнопка B».', 'Current goes into the coils from the buttons above the diagram labelled “Button A” and “Button B”.'), whoLabel: bi('Чем нажать', 'How to press') },
   },
   size: (n) => (n ? { w: 380, h: 600 } : { w: 860, h: 380 }),
   run: (p) => relayRun(p),
@@ -153,11 +153,11 @@ export const relayScene: Scene<RL> = {
   },
   delta(_prev, next, c) {
     const st = next[next.length - 1].state;
-    if (c.kind === 'param') return fmt(bi('Собрано: {name}. Пройдите шаги от катушки до лампы.', 'Built: {name}. Step from the coil to the lamp.'), { name: t(ARR_NAME[st.arr]) });
-    if (c.kind === 'action') return bi('Ток в катушке изменился. Шаги показывают, как это дойдёт до лампы.', 'The current in a coil has changed. The steps show how this reaches the lamp.');
+    if (c.kind === 'param') return fmt(bi('Собрана новая цепь: {name}. Пройдите её по шагам от катушки до лампы.', 'A new circuit is built: {name}. Step through it from the coil to the lamp.'), { name: t(ARR_NAME[st.arr]) });
+    if (c.kind === 'action') return bi('Ток в катушке изменился. Шаги показывают, как это изменение дойдёт до лампы.', 'The current in a coil has changed. The steps show how the change reaches the lamp.');
     return null;
   },
-  done: bi('Соберите два реле на параллельных путях и подайте ток в одну катушку. Сравните с тем, что было, когда контакты стояли один за другим.', 'Put two relays on parallel paths and send current into one coil. Compare with what happened when the contacts stood one after the other.'),
+  done: bi('Соберите два реле на параллельных путях и подайте ток в одну катушку. Сравните результат с тем, что было, когда контакты стояли один за другим.', 'Put two relays on parallel paths and send current into one coil. Compare the result with what happened when the contacts stood one after the other.'),
 };
 
 relayScene.cards.coilB = { ...relayScene.cards.coilA, title: bi('Катушка B', 'Coil B') };

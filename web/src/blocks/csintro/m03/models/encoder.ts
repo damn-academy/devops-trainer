@@ -9,7 +9,7 @@
 // the text back by choosing the reading that matches the writing.
 
 import { h } from '../../../../core/dom';
-import { bi, fmt, t, type Bi } from '../../../../core/i18n';
+import { bi, fmt, pluralRu, t, type Bi } from '../../../../core/i18n';
 import '../../../deep/explainers/explainers.css';
 import { el, line, rect, text, type Frame, type Params, type Scene } from '../../../deep/explainers/kit';
 import { decodeBytes, encodeCp, hex2, uplus, utf8Marker, type EncId } from './codec';
@@ -58,7 +58,7 @@ export function encoderRun(p: Params): Frame<ES>[] {
   frames.push({
     id: 'start',
     focus: 'text',
-    caption: fmt(bi('Текст «{t}» лежит на столе машины: {n} знаков. Машина будет записывать их по одному в кодировке {e}.', 'The text “{t}” lies on the machine’s table: {n} characters. The machine will write them one by one in the {e} encoding.'), { t: rows.map((r) => r.ch).join(''), n: rows.length, e: ENC_SHORT[enc] }),
+    caption: fmt(bi('Текст «{t}» лежит на столе машины, и в нём {n} {w}. Машина будет записывать знаки по одному в кодировке {e}.', 'The text “{t}” lies on the machine’s table and has {n} {we}. The machine will write the characters one by one in the {e} encoding.'), { t: rows.map((r) => r.ch).join(''), n: rows.length, w: pluralRu(rows.length, ['знак', 'знака', 'знаков']), we: rows.length === 1 ? 'character' : 'characters', e: ENC_SHORT[enc] }),
     state: { rows, done: 0, read: null },
   });
   rows.forEach((r, k) => {
@@ -73,9 +73,10 @@ export function encoderRun(p: Params): Frame<ES>[] {
   const lost = rows.some((r) => !r.bytes);
   const same = read === rows.map((r) => r.ch).join('');
   let caption: Bi;
-  if (lost) caption = fmt(bi('Машина отдала читателю {n} байтов, но знаки, которых нет в {e}, записать не удалось, поэтому текст дошёл неполным: «{r}».', 'The machine handed the reader {n} bytes, but the characters that {e} lacks could not be written, so the text arrived incomplete: “{r}”.'), { n: bytes.length, e: ENC_SHORT[enc], r: read });
-  else if (same) caption = fmt(bi('Читатель получил {n} байтов и читает их в той же кодировке {e}: каждый байт он понимает так же, как его записали, и текст «{r}» вернулся без потерь.', 'The reader got {n} bytes and reads them in the same {e} encoding: he understands each byte the way it was written, and the text “{r}” came back without loss.'), { n: bytes.length, e: ENC_SHORT[reader], r: read });
-  else caption = fmt(bi('Читатель получил те же {n} байтов, но читает их как {e2}, хотя записаны они в {e}. Каждый байт он сверяет со своей таблицей, и вместо исходного текста выходит «{r}». Байты не испортились: испортилась договорённость о том, что они значат.', 'The reader got the same {n} bytes but reads them as {e2}, although they were written in {e}. He looks each byte up in his own table, and instead of the original text he gets “{r}”. The bytes are not damaged: what broke is the agreement on what they mean.'), { n: bytes.length, e: ENC_SHORT[enc], e2: ENC_SHORT[reader], r: read });
+  const bw = pluralRu(bytes.length, ['байт', 'байта', 'байтов']), bwe = bytes.length === 1 ? 'byte' : 'bytes';
+  if (lost) caption = fmt(bi('Машина передала получателю {n} {bw}, но знаки, которых нет в {e}, записать не удалось, поэтому текст дошёл неполным: «{r}».', 'The machine handed the reader {n} {bwe}, but the characters that {e} lacks could not be written, so the text arrived incomplete: “{r}”.'), { n: bytes.length, bw, bwe, e: ENC_SHORT[enc], r: read });
+  else if (same) caption = fmt(bi('Получатель принял {n} {bw} и читает их в той же кодировке {e}: каждый байт он понимает так же, как его записали, и текст «{r}» вернулся без потерь.', 'The reader got {n} {bwe} and reads them in the same {e} encoding: it understands each byte the way it was written, and the text “{r}” came back without loss.'), { n: bytes.length, bw, bwe, e: ENC_SHORT[reader], r: read });
+  else caption = fmt(bi('Получатель принял те же {n} {bw}, но читает их как {e2}, хотя записаны они в {e}. Каждый байт он сверяет со своей таблицей, и вместо исходного текста получается «{r}». Байты не испортились: испортилась договорённость о том, что они значат.', 'The reader got the same {n} {bwe} but reads them as {e2}, although they were written in {e}. It looks each byte up in its own table, and instead of the original text it gets “{r}”. The bytes are not damaged: what broke is the agreement on what they mean.'), { n: bytes.length, bw, bwe, e: ENC_SHORT[enc], e2: ENC_SHORT[reader], r: read });
   frames.push({ id: 'read', focus: 'reader', caption, state: { rows, done: rows.length, read } });
   return frames;
 }
@@ -90,10 +91,10 @@ export const encoderScene: Scene<ES> = {
   id: 'csintro.encoder',
   title: bi('Кодирующая машина', 'The encoding machine'),
   summary: bi(
-    'Машина берёт текст по одному знаку, находит номер знака в общей таблице и записывает его байтами выбранной кодировки. В конце байты получает читатель, и если он читает их в другой кодировке, текст превращается в «кракозябры».',
-    'The machine takes a text one character at a time, finds the character’s number in the common table and writes it as bytes of the chosen encoding. At the end a reader gets the bytes, and if he reads them in another encoding, the text turns into mojibake.'),
+    'Машина берёт текст по одному знаку, находит номер знака в общей таблице и записывает его байтами выбранной кодировки. В конце байты принимает получатель, и если он читает их в другой кодировке, текст превращается в «кракозябры».',
+    'The machine takes a text one character at a time, finds the character’s number in the common table and writes it as bytes of the chosen encoding. At the end a reader gets the bytes, and if it reads them in another encoding, the text turns into mojibake.'),
   legend: [
-    { cls: 'sw-warn', text: bi('горящая лампа — бит 1, тёмная — бит 0', 'a lit lamp is the bit 1, a dark one the bit 0') },
+    { cls: 'sw-warn', text: bi('горящая лампа означает бит 1, тёмная лампа означает бит 0', 'a lit lamp is the bit 1, a dark lamp is the bit 0') },
     { cls: 'sw-ok', text: bi('служебные биты UTF-8: метка начала знака и его длины', 'UTF-8 marker bits: the start of a character and its length') },
     { cls: 'sw-run', text: bi('метка байта-продолжения 10', 'the marker 10 of a continuation byte') },
     { cls: 'sw-err', text: bi('знак, для которого в кодировке нет места', 'a character the encoding has no place for') },
@@ -107,7 +108,7 @@ export const encoderScene: Scene<ES> = {
   asks: [
     {
       id: 'misread',
-      prompt: bi('Байты остаются прежними, но получатель теперь читает их в другой кодировке. Что он увидит?', 'The bytes stay the same, but the reader now reads them in another encoding. What will he see?'),
+      prompt: bi('Байты остаются прежними, но получатель теперь читает их в другой кодировке. Что он увидит?', 'The bytes stay the same, but the reader now reads them in another encoding. What will it see?'),
       options: [
         { id: 'same', text: bi('Тот же текст: байты ведь не изменились', 'The same text: the bytes have not changed') },
         { id: 'garbled', text: bi('Другие знаки вместо исходного текста', 'Other characters instead of the original text') },
@@ -115,7 +116,7 @@ export const encoderScene: Scene<ES> = {
       ],
       trigger: (c, p) => c.kind === 'param' && c.id === 'readAs' && c.value !== 'same' && c.value !== p.enc,
       resolve: (f) => mojibake(f),
-      why: bi('Байт сам по себе — просто число. Какой знак за ним стоит, решает таблица читателя, и у разных кодировок таблицы разные.', 'A byte on its own is just a number. Which character it stands for is decided by the reader’s table, and different encodings have different tables.'),
+      why: bi('Сам по себе байт означает только число. Какой знак за ним стоит, решает таблица получателя, и у разных кодировок таблицы разные.', 'A byte on its own is only a number. Which character it stands for is decided by the reader’s table, and different encodings have different tables.'),
     },
     {
       id: 'ascii',
@@ -131,11 +132,11 @@ export const encoderScene: Scene<ES> = {
     },
   ],
   cards: {
-    text: { title: bi('Текст', 'The text'), what: bi('Знаки, которые нужно записать. Машина берёт их по одному слева направо.', 'The characters to be written. The machine takes them one by one from left to right.'), who: bi('Его вписывают в поле под схемой или выбирают из готовых.', 'It is typed into the field under the diagram or picked from the ready ones.'), whoLabel: bi('Откуда берётся', 'Where it comes from') },
-    cp: { title: bi('Номер знака', 'The character’s number'), what: bi('Номер знака в общей таблице всех письменностей. Его пишут как U+ и четыре или больше шестнадцатеричных цифр, а рядом стоит то же число в десятичной записи. Номер не зависит от кодировки: кодировка решает только, какими байтами его записать.', 'The character’s number in the common table of all scripts. It is written as U+ and four or more hexadecimal digits, with the same number in decimal next to it. The number does not depend on the encoding: the encoding only decides which bytes write it down.'), who: bi('Его находит машина в общей таблице.', 'The machine finds it in the common table.'), whoLabel: bi('Кто находит', 'Who finds it') },
-    bytes: { title: bi('Байты', 'The bytes'), what: bi('То, что на самом деле попадает в файл или в провод: числа от 0 до 255, записанные двумя шестнадцатеричными цифрами. Одной кодировке на знак хватает одного байта, другой нужно до четырёх.', 'What really goes into a file or down a wire: numbers from 0 to 255 written as two hexadecimal digits. One encoding needs one byte per character, another needs up to four.'), who: bi('Их записывает машина по правилам выбранной кодировки.', 'The machine writes them by the rules of the chosen encoding.'), whoLabel: bi('Кто записывает', 'Who writes them') },
-    lamps: { title: bi('Биты байта', 'The bits of a byte'), what: bi('Восемь ламп одного байта, старший бит слева. В UTF-8 верхние биты служебные: 0 в начале значит «знак из одного байта», 110, 1110 и 11110 — «начало знака из двух, трёх или четырёх байтов», а 10 — «продолжение предыдущего знака». Остальные биты — это биты номера знака.', 'The eight lamps of one byte, the highest bit on the left. In UTF-8 the top bits are markers: 0 at the start means “a one-byte character”, 110, 1110 and 11110 mean “the start of a character of two, three or four bytes”, and 10 means “a continuation of the previous character”. The other bits are the bits of the character’s number.'), who: bi('Включаются переключателем «Показать биты каждого байта».', 'They are turned on with the switch “Show the bits of each byte”.'), whoLabel: bi('Как увидеть', 'How to see them') },
-    reader: { title: bi('Получатель', 'The reader'), what: bi('Тот, кто получил байты: другая программа, браузер, почтовый клиент. Он видит только байты и превращает их в знаки по таблице своей кодировки. Если его кодировка не та, которой писали, он видит другие знаки.', 'Whoever got the bytes: another program, a browser, a mail client. He sees only the bytes and turns them into characters by the table of his own encoding. If his encoding is not the one used for writing, he sees other characters.'), who: bi('Его кодировку меняет ручка «Как читает получатель».', 'His encoding is changed with the knob “How the reader reads”.'), whoLabel: bi('Как управлять', 'How to control it') },
+    text: { title: bi('Текст', 'The text'), what: bi('Знаки, которые нужно записать. Машина берёт их по одному слева направо.', 'The characters to be written. The machine takes them one by one from left to right.'), who: bi('Текст вписывают в поле под схемой или выбирают одно из готовых слов.', 'The text is typed into the field under the diagram or picked from the ready words.'), whoLabel: bi('Откуда берётся', 'Where it comes from') },
+    cp: { title: bi('Номер знака', 'The character’s number'), what: bi('Номер знака в общей таблице всех письменностей. Его пишут как U+ и четыре или больше шестнадцатеричных цифр, а рядом стоит то же число в десятичной записи. Номер не зависит от кодировки: кодировка решает только, какими байтами его записать.', 'The character’s number in the common table of all scripts. It is written as U+ and four or more hexadecimal digits, with the same number in decimal next to it. The number does not depend on the encoding: the encoding only decides which bytes write it down.'), who: bi('Номер находит машина в общей таблице.', 'The machine finds it in the common table.'), whoLabel: bi('Кто находит', 'Who finds it') },
+    bytes: { title: bi('Байты', 'The bytes'), what: bi('То, что на самом деле попадает в файл или в провод: числа от 0 до 255, записанные двумя шестнадцатеричными цифрами. Одной кодировке на знак хватает одного байта, другой нужно до четырёх.', 'What really goes into a file or down a wire: numbers from 0 to 255 written as two hexadecimal digits. One encoding needs one byte per character, another needs up to four.'), who: bi('Байты записывает машина по правилам выбранной кодировки.', 'The machine writes them by the rules of the chosen encoding.'), whoLabel: bi('Кто записывает', 'Who writes them') },
+    lamps: { title: bi('Биты байта', 'The bits of a byte'), what: bi('Восемь ламп одного байта, старший бит слева. В UTF-8 верхние биты служебные: 0 в начале значит «знак из одного байта», 110, 1110 и 11110 означают «начало знака из двух, трёх или четырёх байтов», а 10 означает «продолжение предыдущего знака». Остальные биты хранят номер знака.', 'The eight lamps of one byte, the highest bit on the left. In UTF-8 the top bits are markers: 0 at the start means “a one-byte character”, 110, 1110 and 11110 mean “the start of a character of two, three or four bytes”, and 10 means “a continuation of the previous character”. The other bits are the bits of the character’s number.'), who: bi('Лампы включаются переключателем «Показать биты каждого байта».', 'They are turned on with the switch “Show the bits of each byte”.'), whoLabel: bi('Как увидеть', 'How to see them') },
+    reader: { title: bi('Получатель', 'The reader'), what: bi('Тот, кто получил байты: другая программа, браузер, почтовый клиент. Он видит только байты и превращает их в знаки по таблице своей кодировки. Если его кодировка не та, которой писали, он видит другие знаки.', 'Whoever got the bytes: another program, a browser, a mail client. It sees only the bytes and turns them into characters by the table of its own encoding. If its encoding is not the one used for writing, it sees other characters.'), who: bi('Кодировку получателя меняет ручка «Как читает получатель».', 'Its encoding is changed with the knob “How the reader reads”.'), whoLabel: bi('Как управлять', 'How to control it') },
   },
   size: (n) => (n ? { w: 380, h: 120 + MAX_CHARS * 58 } : { w: 860, h: 110 + MAX_CHARS * 40 }),
   run: (p) => encoderRun(p),
@@ -194,7 +195,7 @@ export const encoderScene: Scene<ES> = {
     const set = (v: string) => api.change({ kind: 'param', id: 'text', value: [...v].slice(0, MAX_CHARS).join('') || ' ' });
     const input = h('input.dx-text', { type: 'text', value: String(p.text ?? ''), maxlength: 16, 'aria-label': t(bi('Текст для машины', 'Text for the machine')), 'data-dx-key': 'enc-text', onchange: (e: Event) => set((e.target as HTMLInputElement).value) }) as HTMLInputElement;
     return h('div.dx-below', {},
-      h('h5', {}, t(bi('Текст для записи (до 8 знаков, Enter — записать)', 'Text to write (up to 8 characters, Enter writes it)'))),
+      h('h5', {}, t(bi('Текст для записи (до 8 знаков; чтобы записать его, нажмите Enter)', 'Text to write (up to 8 characters; press Enter to write it)'))),
       h('div.dx-cmds', {}, input,
         ...PRESETS.map((w) => h('button.btn.small', { type: 'button', 'data-dx-key': `preset-${w}`, 'aria-pressed': String(p.text === w), onclick: () => set(w) }, w))));
   },
@@ -204,8 +205,8 @@ export const encoderScene: Scene<ES> = {
       const a = next[next.length - 1].state.rows.reduce((s, r) => s + (r.bytes?.length ?? 0), 0);
       const lost = next[next.length - 1].state.rows.filter((r) => !r.bytes).length;
       return lost
-        ? fmt(bi('В новой кодировке нет места для {l} из знаков текста, и они покраснели.', 'The new encoding has no place for {l} of the characters, and they turned red.'), { l: lost })
-        : fmt(bi('Те же знаки с теми же номерами теперь записаны другими байтами: всего {a}.', 'The same characters with the same numbers are now written with other bytes: {a} in all.'), { a });
+        ? fmt(bi('В новой кодировке не нашлось места для части знаков текста ({l}), и эти знаки покраснели.', 'The new encoding has no place for some of the characters ({l}), and they turned red.'), { l: lost })
+        : fmt(bi('Те же знаки с теми же номерами теперь записаны другими байтами, и всего их {a} {w}.', 'The same characters with the same numbers are now written with other bytes, {a} {we} in all.'), { a, w: pluralRu(a, ['байт', 'байта', 'байтов']), we: a === 1 ? 'byte' : 'bytes' });
     }
     if (c.kind === 'param' && c.id === 'readAs') {
       const m = mojibake(next);

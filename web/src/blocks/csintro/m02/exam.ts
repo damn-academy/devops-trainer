@@ -32,13 +32,13 @@ export const EXAM_CODE: CsTask[] = [
     ['print(t % 256)\n', 'print((t + 256) % 256)\n', 'print(t & 0xFF)\n'],
     ['print(256 + t)\n', 'print(244)\n', 'print(abs(t))\n']),
   calc('decode', ['Байт обратно в температуру', 'A byte back into a temperature'],
-    ['Приёмник получил байт `code` от 0 до 255 в дополнительном коде. Допишите программу так, чтобы она печатала температуру, которую он означает. Подсказка: `code // 128` равно 1 только для байтов отрицательных чисел и 0 для остальных. Проверка подставит в первую строку другие байты.', 'The receiver has got a byte `code` from 0 to 255 in two’s complement. Finish the program so that it prints the temperature it stands for. A hint: `code // 128` is 1 exactly for the bytes of negative numbers and 0 for the rest. The check will put other bytes into the first line.'],
+    ['Приёмник получил байт `code` от 0 до 255 в дополнительном коде. Допишите программу так, чтобы она печатала температуру, которую он означает. Подсказка: `code // 128` равно 1 только для байтов отрицательных чисел и 0 для остальных. Проверка подставит в первую строку другие байты.', 'The receiver has got a byte `code` from 0 to 255 in two’s complement. Finish the program so that it prints the temperature it stands for. A hint: `code // 128` is 1 only for the bytes of negative numbers and 0 for the rest. The check will put other bytes into the first line.'],
     ['code'], [[244], [0], [128], [127], [255], [45]], 'code = 244\n', 'print(code - 256 * (code // 128))\n',
     ['print(code - 256 * (code // 128))\n', 'print((code + 128) % 256 - 128)\n', 'if code >= 128:\n    print(code - 256)\nelse:\n    print(code)\n'],
     ['print(code - 256)\n', 'print(-12)\n', 'print(code - 128)\n']),
 ];
 
-const bitLenRule: CsTask['tests'] = [{ kind: 'structure', id: 'bit-length', rules: [{ rule: { call: '.bit_length' }, say: bi('Задача — разобраться с методом `int.bit_length()` по документации, поэтому решение должно его вызывать.', 'The task is to learn the method `int.bit_length()` from the documentation, so the solution has to call it.') }] }];
+const bitLenRule: CsTask['tests'] = [{ kind: 'structure', id: 'bit-length', rules: [{ rule: { call: '.bit_length' }, say: bi('Задача требует разобраться с методом `int.bit_length()` по документации, поэтому решение должно его вызывать.', 'The task is to learn the method `int.bit_length()` from the documentation, so the solution has to call it.') }] }];
 
 export const EXAM_BEYOND: CsTask[] = [
   calc('bitlen-a', ['Длина двоичной записи', 'The length of a binary notation'],
@@ -63,8 +63,8 @@ export const EXAM_M02: Exam = {
   block: 'csintro',
   title: bi('Экзамен модуля 2: биты и числа', 'Module 2 exam: bits and numbers'),
   intro: bi(
-    'Экзамен проверяет, умеете ли вы переводить числа между двоичной, десятичной и шестнадцатеричной записью, видеть переполнение при сложении, записывать отрицательные числа в дополнительном коде и считать это программой. Задание о переполнении обязательное: без него экзамен не засчитывается, даже если остальные решены. Одно задание требует найти в документации Python то, чего в курсе не было; встроенная справка `help()` и документация открыты.',
-    'The exam checks whether you can convert numbers between binary, decimal and hexadecimal, spot an overflow in an addition, write negative numbers in two’s complement and compute all this with a program. The overflow task is required: without it the exam does not count, even if the others are solved. One task asks you to find in the Python documentation something the course has not covered; the built-in `help()` and the documentation are open.',
+    'Экзамен проверяет, умеете ли вы переводить числа между двоичной, десятичной и шестнадцатеричной записью, видеть переполнение при сложении, записывать отрицательные числа в дополнительном коде и считать это программой. Задание о переполнении обязательное: без него экзамен не засчитывается, даже если остальные задания решены. Одно задание требует найти в документации Python то, чего в курсе не было; встроенная справка `help()` и документация открыты.',
+    'The exam checks whether you can convert numbers between binary, decimal and hexadecimal, spot an overflow in an addition, write negative numbers in two’s complement and compute all this with a program. The overflow task is required: without it the exam does not count, even if the other tasks are solved. One task asks you to find in the Python documentation something the course has not covered; the built-in `help()` and the documentation are open.',
   ),
   minutes: 45,
   pass: 0.7,
@@ -83,10 +83,10 @@ export const EXAM_M02: Exam = {
       id: 'counter',
       prompt: bi('Объясните, почему восьмибитный счётчик после 255 показывает 0 и как это связано с переносом.', 'Explain why an eight-bit counter shows 0 after 255 and how this is connected with the carry.'),
       keyPoints: [
-        bi('255 — наибольшее число из восьми битов, все восемь разрядов равны 1.', '255 is the largest number of eight bits: all eight places are 1.'),
+        bi('255 — наибольшее число из восьми битов: все восемь разрядов в нём равны 1.', '255 is the largest number of eight bits: all eight places are 1.'),
         bi('Прибавление единицы обнуляет каждый разряд и передаёт перенос в следующий.', 'Adding one turns each place to zero and passes a carry into the next.'),
-        bi('Перенос из восьмого разряда некуда записать, он теряется, и в разрядах остаются нули.', 'The carry out of the eighth place has nowhere to go, it is lost, and the places are left with zeros.'),
-        bi('Это переполнение: результат на 256 меньше настоящей суммы.', 'This is an overflow: the result is 256 less than the real sum.'),
+        bi('Перенос из восьмого разряда некуда записать, поэтому он пропадает, и в разрядах остаются нули.', 'The carry out of the eighth place has nowhere to go, so it is lost, and the places are left with zeros.'),
+        bi('Такой результат называют переполнением: он на 256 меньше настоящей суммы.', 'Such a result is called an overflow: it is 256 less than the real sum.'),
       ],
     },
   ],

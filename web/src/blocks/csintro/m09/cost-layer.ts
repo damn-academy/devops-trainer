@@ -501,7 +501,7 @@ async function probes(test: LayerTest, api: LayerApi): Promise<TestReport> {
   const r = await callJs<[string, number, ...unknown[]]>(api, '__cost_probes', [api.src, t.fn, testSeed(api.seed, t.id), t.count, t.maxn, t.mode ?? 'find']);
   if (!r.ok) return out(t, title, [{ pass: false, ...(r.error ? { error: r.error } : {}) }], 1);
   const [status, done, ...rest] = r.v;
-  if (status === 'ok') return out(t, title, [{ pass: true, say: bi(`Все ${done} случайных списков пройдены; больше всего элементов за один поиск: ${rest[0]}.`, `All ${done} random lists passed; the most elements looked at in one search: ${rest[0]}.`) }], 1);
+  if (status === 'ok') return out(t, title, [{ pass: true, say: bi(`Функция дала верный ответ на всех ${done} случайных списках, а наибольшее число элементов, просмотренных за один поиск, равно ${rest[0]}.`, `The function gave the right answer on all ${done} random lists, and the most elements it looked at in one search was ${rest[0]}.`) }], 1);
   if (status === 'nofn') return out(t, title, [{ pass: false, say: noFn(t.fn) }], 1);
   if (status === 'error') return out(t, title, [{ pass: false, say: crashed(rest[0]) }], 1);
   const [args, why, got, want, looks, limit] = rest as [string, string, string, number, number, number];
@@ -509,7 +509,7 @@ async function probes(test: LayerTest, api: LayerApi): Promise<TestReport> {
     why === 'error'
       ? bi(`Вызов ${args} завершился ошибкой: ${got}.`, `The call ${args} ended with an error: ${got}.`)
       : why === 'wrong'
-        ? bi(`Вызов ${args} вернул ${got}, а нужно ${want}. Проверьте границы lo и hi и случай, когда искомого значения в списке нет.`, `The call ${args} returned ${got}, but ${want} is needed. Check the bounds lo and hi and the case when the value is not in the list.`)
+        ? bi(`Вызов ${args} вернул ${got}, а нужно было вернуть ${want}. Проверьте границы lo и hi и случай, когда искомого значения в списке нет.`, `The call ${args} returned ${got}, but ${want} is needed. Check the bounds lo and hi and the case when the value is not in the list.`)
         : bi(`Вызов ${args} вернул верный ответ, но заглянул в ${looks} ${plural(looks, 'элемент', 'элемента', 'элементов')} списка, а двоичному поиску хватает ${limit}: в списке из n элементов это ⌈log₂(n + 1)⌉. Похоже, функция просматривает элементы по очереди или не отбрасывает половину.`, `The call ${args} returned the right answer but looked at ${looks} elements of the list, while binary search needs at most ${limit}: in a list of n elements that is ⌈log₂(n + 1)⌉. It seems the function looks at the elements one by one or does not throw away half.`);
   return out(t, title, [{ pass: false, ...(api.exam ? {} : { args }), say }], 1);
 }
@@ -529,7 +529,7 @@ async function sorts(test: LayerTest, api: LayerApi): Promise<TestReport> {
       ? bi(`На списке ${args} функция завершилась ошибкой: ${got}.`, `On the list ${args} the function ended with an error: ${got}.`)
       : why === 'wrong'
         ? bi(`На списке ${args} получилось ${got}, а это не тот же список в порядке возрастания.`, `On the list ${args} the result was ${got}, which is not the same list in ascending order.`)
-        : bi(`На списке ${args} равные значения поменялись местами: в парах «значение, исходное место» после сортировки вышло ${got}. Устойчивая сортировка при равенстве берёт сначала элемент, который стоял левее.`, `On the list ${args} equal values swapped places: as pairs “value, original place” the result was ${got}. A stable sort takes the element that stood further left first when two are equal.`);
+        : bi(`На списке ${args} равные значения поменялись местами: если записать результат парами «значение, исходное место», получится ${got}. Устойчивая сортировка при равенстве берёт сначала элемент, который стоял левее.`, `On the list ${args} equal values swapped places: as pairs “value, original place” the result was ${got}. A stable sort takes the element that stood further left first when two are equal.`);
   return out(t, title, [{ pass: false, ...(api.exam ? {} : { args }), say }], 1);
 }
 
@@ -550,9 +550,9 @@ async function compares(test: LayerTest, api: LayerApi): Promise<TestReport> {
   const enWhere = `${t.n} elements ${ORDER[t.order].en}`;
   const say: Bi =
     status === 'ok'
-      ? bi(`На ${ruWhere} сортировка сделала ${cmp} сравнений при пределе ${t.max}.`, `On ${enWhere} the sort made ${cmp} comparisons with a limit of ${t.max}.`)
+      ? bi(`На ${ruWhere} сортировка уложилась в предел: число сравнений равно ${cmp}, а допустимо не больше ${t.max}.`, `On ${enWhere} the sort made ${cmp} comparisons with a limit of ${t.max}.`)
       : status === 'over'
-        ? bi(`На ${ruWhere} сортировка сделала больше ${t.max} сравнений, и проверка остановила её.`, `On ${enWhere} the sort made more than ${t.max} comparisons, and the check stopped it.`)
+        ? bi(`На ${ruWhere} число сравнений превысило предел ${t.max}, и проверка остановила сортировку.`, `On ${enWhere} the sort made more than ${t.max} comparisons, and the check stopped it.`)
         : status === 'nofn'
           ? noFn(t.fn)
           : status === 'wrong'
@@ -604,12 +604,12 @@ async function declared(test: LayerTest, api: LayerApi): Promise<TestReport> {
     const pass = got === t.key[name];
     const say =
       said === undefined
-        ? bi(`Для \`${name}\` в словаре нет ответа. Замер, «n → шаги»: ${ms}.`, `The dictionary has no answer for \`${name}\`. Measurement, “n → steps”: ${ms}.`)
+        ? bi(`Для \`${name}\` в словаре нет ответа. Замер в виде «n → шаги» показывает: ${ms}.`, `The dictionary has no answer for \`${name}\`. Measurement, “n → steps”: ${ms}.`)
         : got === null
-          ? bi(`Для \`${name}\` записано «${said}», а проверка понимает 1, log n, n, n log n, n^2 и 2^n. Замер: ${ms}.`, `For \`${name}\` you wrote “${said}”, but the check understands 1, log n, n, n log n, n^2 and 2^n. Measurement: ${ms}.`)
+          ? bi(`Для \`${name}\` записано «${said}», а проверка понимает 1, log n, n, n log n, n^2 и 2^n. Замер показывает: ${ms}.`, `For \`${name}\` you wrote “${said}”, but the check understands 1, log n, n, n log n, n^2 and 2^n. Measurement: ${ms}.`)
           : pass
-            ? bi(`\`${name}\`: ${GROWTH_BI[got].ru}, и замер это подтверждает: ${ms}.`, `\`${name}\`: ${GROWTH_BI[got].en}, and the measurement confirms it: ${ms}.`)
-            : bi(`\`${name}\`: вы указали ${GROWTH_BI[got].ru}, но замер этого не подтверждает: ${ms}. Посмотрите, во сколько раз растёт число шагов, когда n удваивается.`, `\`${name}\`: you named ${GROWTH_BI[got].en}, but the measurement does not confirm it: ${ms}. See how many times the step count grows when n doubles.`);
+            ? bi(`Для \`${name}\` вы указали порядок роста «${GROWTH_BI[got].ru}», и замер это подтверждает: ${ms}.`, `For \`${name}\` you named the growth rate “${GROWTH_BI[got].en}”, and the measurement confirms it: ${ms}.`)
+            : bi(`Для \`${name}\` вы указали порядок роста «${GROWTH_BI[got].ru}», но замер этого не подтверждает: ${ms}. Посмотрите, во сколько раз растёт число шагов, когда n удваивается.`, `For \`${name}\` you named the growth rate “${GROWTH_BI[got].en}”, but the measurement does not confirm it: ${ms}. See how many times the step count grows when n doubles.`);
     return { pass, args: name, say };
   });
   return out(t, title, cases, names.length);

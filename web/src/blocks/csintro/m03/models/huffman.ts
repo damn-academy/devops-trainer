@@ -8,7 +8,7 @@
 // the coded phrase gets longer.
 
 import { h } from '../../../../core/dom';
-import { bi, fmt, t } from '../../../../core/i18n';
+import { bi, fmt, pluralRu, t } from '../../../../core/i18n';
 import '../../../deep/explainers/explainers.css';
 import { el, line, rect, text, type Frame, type Params, type Scene } from '../../../deep/explainers/kit';
 
@@ -88,7 +88,7 @@ export function huffmanRun(p: Params, broken: Set<string>): Frame<HS>[] {
   const total = [...txt].length;
   const frames: Frame<HS>[] = [{
     id: 'table', focus: 'cards',
-    caption: fmt(bi('На столе {n} карточек, по одной на каждую разную букву фразы «{t}». Число на карточке — сколько раз буква встречается. Нажмите «Соединить две самые лёгкие».', 'There are {n} cards on the table, one for each different letter of the phrase “{t}”. The number on a card is how many times the letter occurs. Press “Join the two lightest”.'), { n: pools[0].length, t: txt }),
+    caption: fmt(bi('На столе {n} {w}, по одной на каждую разную букву фразы «{t}». Число на карточке показывает, сколько раз буква встречается во фразе. Нажмите «Соединить две самые лёгкие».', 'There are {n} {we} on the table, one for each different letter of the phrase “{t}”. The number on a card is how many times the letter occurs. Press “Join the two lightest”.'), { n: pools[0].length, w: pluralRu(pools[0].length, ['карточка', 'карточки', 'карточек']), we: pools[0].length === 1 ? 'card' : 'cards', t: txt }),
     state: { pool: pools[0], codes: null, bits: null, merged: null, total, leaves },
   }];
   for (let k = 0; k < steps; k++) {
@@ -107,7 +107,7 @@ export function huffmanRun(p: Params, broken: Set<string>): Frame<HS>[] {
     const bits = codedBits(txt, codes);
     frames.push({
       id: 'codes', focus: 'codes',
-      caption: fmt(bi('Осталась одна карточка — корень. Путь от корня к букве даёт её код: шаг влево — 0, шаг вправо — 1. Фраза из {n} букв занимает {b} бит вместо {a} бит по восемь на букву. Ни один код не служит началом другого, поэтому биты читаются без разделителей.', 'One card is left, the root. The path from the root to a letter gives its code: a step left is 0, a step right is 1. The phrase of {n} letters takes {b} bits instead of {a} at eight per letter. No code is the beginning of another, so the bits are read without separators.'), { n: total, b: bits, a: total * 8 }),
+      caption: fmt(bi('На столе осталась одна карточка, и она стала корнем дерева. Путь от корня к букве даёт код этой буквы: шаг влево означает 0, а шаг вправо означает 1. Фраза из {n} {w} занимает {b} бит, а при восьми битах на букву заняла бы {a} бит. Ни один код не служит началом другого, поэтому биты читаются без разделителей.', 'One card is left on the table, and it has become the root of the tree. The path from the root to a letter gives that letter’s code: a step left means 0, and a step right means 1. The phrase of {n} letters takes {b} bits, while at eight bits per letter it would take {a}. No code is the beginning of another, so the bits are read without separators.'), { n: total, w: pluralRu(total, ['буквы', 'букв', 'букв']), b: bits, a: total * 8 }),
       state: { pool: pools[pools.length - 1], codes, bits, merged: null, total, leaves },
     });
   }
@@ -147,12 +147,12 @@ export const huffmanScene: Scene<HS> = {
     options: [{ id: 'longer', text: bi('Длиннее, чем у дерева из лёгких пар', 'Longer than with the tree of light pairs') }, { id: 'same', text: bi('Такой же: дерево всё равно содержит все буквы', 'The same: the tree still holds all the letters') }, { id: 'shorter', text: bi('Короче', 'Shorter') }],
     trigger: (c) => c.kind === 'break' && c.id === 'heavy' && c.on,
     resolve: (_f, p) => { const l = lengths(String(p.text ?? 'abracadabra')); return l.heavy > l.right ? 'longer' : l.heavy === l.right ? 'same' : 'shorter'; },
-    why: bi('Карточка, соединённая раньше, оказывается глубже. Если первыми соединять частые буквы, именно они получат длинные коды, а повторяются они чаще всего.', 'A card joined earlier ends up deeper. If the frequent letters are joined first, they get the long codes, and they are the ones that repeat most.'),
+    why: bi('Карточка, соединённая раньше, оказывается глубже. Если первыми соединять частые буквы, то длинные коды достанутся им, а повторяются эти буквы чаще всего.', 'A card joined earlier ends up deeper. If the frequent letters are joined first, the long codes go to them, and those letters repeat most often.'),
   }],
   cards: {
-    cards: { title: bi('Карточки на столе', 'The cards on the table'), what: bi('Каждая карточка — буква с числом её повторов или уже собранное поддерево с суммой весов. Самые лёгкие соединяются первыми.', 'Each card is a letter with its count, or a subtree already built, with the sum of the weights. The lightest are joined first.'), who: bi('Кнопка «Соединить две самые лёгкие».', 'The button “Join the two lightest”.'), whoLabel: bi('Как соединить', 'How to join them') },
-    tree: { title: bi('Дерево', 'The tree'), what: bi('Растёт снизу вверх: буквы — внизу, корень — сверху. Глубина буквы равна длине её кода.', 'It grows from the bottom up: the letters at the bottom, the root at the top. A letter’s depth equals the length of its code.'), who: bi('Каждый шаг добавляет одну карточку над двумя.', 'Each step adds one card over two.'), whoLabel: bi('Как растёт', 'How it grows') },
-    codes: { title: bi('Коды и длина', 'The codes and the length'), what: bi('Код буквы — путь от корня: влево 0, вправо 1. Длина фразы в битах — сумма длин кодов всех её букв; рядом — восемь бит на букву, как в ASCII.', 'A letter’s code is the path from the root: left 0, right 1. The length of the phrase in bits is the sum of the code lengths of all its letters; beside it, eight bits per letter, as in ASCII.'), who: bi('Появляются, когда на столе остаётся одна карточка.', 'They appear when one card is left on the table.'), whoLabel: bi('Когда появляются', 'When they appear') },
+    cards: { title: bi('Карточки на столе', 'The cards on the table'), what: bi('Каждая карточка обозначает букву с числом её повторов или уже собранное поддерево с суммой весов. Самые лёгкие карточки соединяются первыми.', 'Each card stands for a letter with its count, or for a subtree already built, with the sum of the weights. The lightest cards are joined first.'), who: bi('Карточки соединяет кнопка «Соединить две самые лёгкие».', 'The button “Join the two lightest” joins the cards.'), whoLabel: bi('Как соединить', 'How to join them') },
+    tree: { title: bi('Дерево', 'The tree'), what: bi('Дерево растёт снизу вверх: буквы стоят внизу, а корень наверху. Глубина буквы равна длине её кода.', 'The tree grows from the bottom up: the letters are at the bottom, and the root is at the top. A letter’s depth equals the length of its code.'), who: bi('Каждый шаг кладёт одну новую карточку над двумя прежними.', 'Each step puts one new card over two earlier ones.'), whoLabel: bi('Как растёт', 'How it grows') },
+    codes: { title: bi('Коды и длина', 'The codes and the length'), what: bi('Код буквы записывает путь к ней от корня: шаг влево даёт 0, а шаг вправо даёт 1. Длина фразы в битах равна сумме длин кодов всех её букв, а рядом для сравнения показана длина при восьми битах на букву, как в ASCII.', 'A letter’s code records the path to it from the root: a step left gives 0, and a step right gives 1. The length of the phrase in bits is the sum of the code lengths of all its letters, and next to it, for comparison, is the length at eight bits per letter, as in ASCII.'), who: bi('Коды появляются, когда на столе остаётся одна карточка.', 'The codes appear when one card is left on the table.'), whoLabel: bi('Когда появляются', 'When they appear') },
   },
   size: (n) => (n ? { w: 380, h: 480 } : { w: 860, h: 400 }),
   run: (p, broken) => huffmanRun(p, broken),
@@ -201,7 +201,7 @@ export const huffmanScene: Scene<HS> = {
   below(_f, p, api) {
     const set = (val: string) => api.change({ kind: 'param', id: 'text', value: [...val].slice(0, MAX_LEN).join('') || 'a' }, { steps: 0 });
     return h('div.dx-below', {},
-      h('h5', {}, t(bi('Фраза (до 24 знаков, Enter — разложить карточки)', 'Phrase (up to 24 characters, Enter lays out the cards)'))),
+      h('h5', {}, t(bi('Фраза (до 24 знаков; чтобы разложить карточки, нажмите Enter)', 'Phrase (up to 24 characters; press Enter to lay out the cards)'))),
       h('div.dx-cmds', {},
         h('input.dx-text', { type: 'text', value: String(p.text ?? ''), maxlength: MAX_LEN, 'aria-label': t(bi('Фраза для дерева', 'Phrase for the tree')), 'data-dx-key': 'h-text', onchange: (e: Event) => set((e.target as HTMLInputElement).value) }),
         ...PHRASES.map((w) => h('button.btn.small', { type: 'button', 'data-dx-key': `h-${w}`, 'aria-pressed': String(p.text === w), onclick: () => set(w) }, w))));
@@ -211,10 +211,10 @@ export const huffmanScene: Scene<HS> = {
       const l = lengths(String(p1.text ?? 'abracadabra'));
       return c.on ? fmt(bi('Теперь первыми соединяются тяжёлые карточки: готовая фраза займёт {h} бит вместо {r}.', 'Now the heavy cards are joined first: the finished phrase will take {h} bits instead of {r}.'), { h: l.heavy, r: l.right }) : bi('Снова соединяются самые лёгкие карточки.', 'The lightest cards are joined again.');
     }
-    if (c.kind === 'param' && c.id === 'text') return bi('Новая фраза: карточки разложены заново.', 'A new phrase: the cards are laid out again.');
+    if (c.kind === 'param' && c.id === 'text') return bi('Для новой фразы карточки разложены заново.', 'The cards are laid out again for the new phrase.');
     void next;
     return null;
   },
   jump: (_c, frames) => frames.length - 1,
-  done: bi('Включите поломку и сравните длину фразы с деревом из лёгких пар, а потом впишите свою фразу, где одна буква повторяется очень часто.', 'Turn on the break and compare the phrase’s length with the tree of light pairs, then type a phrase of your own where one letter repeats very often.'),
+  done: bi('Включите поломку и сравните длину фразы с деревом из лёгких пар, а потом впишите свою фразу, где одна буква повторяется гораздо чаще остальных.', 'Turn on the break and compare the phrase’s length with the tree of light pairs, then type a phrase of your own where one letter repeats far more often than the others.'),
 };

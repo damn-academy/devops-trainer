@@ -14,7 +14,7 @@ export const COUNTDOWN_LINES = ['n = int(input())', 'while n > 0:', '    print(n
 
 export const FINAL_QUIZ: QuizItem[] = [
   predict('csintro.m05.f-range-sum', ask, 'total = 0\nfor i in range(3):\n    total = total + i\nprint(total)\n', {
-    options: options('3', ['6', bi('6 получилось бы для чисел 1, 2 и 3, а `range(3)` даёт 0, 1 и 2.', '6 would come from the numbers 1, 2 and 3, but `range(3)` gives 0, 1 and 2.')], ['0', bi('Тело цикла выполняется три раза и каждый раз прибавляет новое `i`, поэтому сумма не остаётся нулём.', 'The loop body runs three times and adds a new `i` each time, so the sum does not stay zero.')]),
+    options: options('3', ['6', bi('Сумма 6 получилась бы для чисел 1, 2 и 3, а `range(3)` даёт 0, 1 и 2.', '6 would come from the numbers 1, 2 and 3, but `range(3)` gives 0, 1 and 2.')], ['0', bi('Тело цикла выполняется три раза и каждый раз прибавляет новое `i`, поэтому сумма не остаётся нулём.', 'The loop body runs three times and adds a new `i` each time, so the sum does not stay zero.')]),
     concepts: ['csintro.range', 'csintro.for-loop'],
     key: true,
   }),
@@ -23,7 +23,7 @@ export const FINAL_QUIZ: QuizItem[] = [
     concepts: ['csintro.if-else', 'csintro.program-state'],
   }),
   predict('csintro.m05.f-countdown2', ask, 'n = 5\nwhile n > 0:\n    n = n - 2\nprint(n)\n', {
-    options: options('-1', ['0', bi('n принимает значения 5, 3, 1 и −1: до нуля оно не доходит, а перескакивает через него.', 'n takes the values 5, 3, 1 and −1: it never lands on zero but jumps over it.')], ['1', bi('При n, равном 1, условие `n > 0` ещё истинно, поэтому цикл выполняется ещё раз.', 'When n is 1, the condition `n > 0` is still true, so the loop runs once more.')]),
+    options: options('-1', ['0', bi('Значение n меняется так: 5, 3, 1 и −1. Нуля оно не достигает, а перескакивает через него.', 'n takes the values 5, 3, 1 and −1: it never lands on zero but jumps over it.')], ['1', bi('При n, равном 1, условие `n > 0` ещё истинно, поэтому цикл выполняется ещё раз.', 'When n is 1, the condition `n > 0` is still true, so the loop runs once more.')]),
     concepts: ['csintro.while-loop'],
   }),
   {
@@ -37,8 +37,8 @@ export const FINAL_QUIZ: QuizItem[] = [
     bug: [3],
     why: {
       1: bi('Строка читает число вагонов и превращает его в число, это верно.', 'The line reads the number of cars and turns it into a number; this is correct.'),
-      2: bi('Счёт мест начинается с нуля, как и нужно.', 'The seat count starts at zero, as it should.'),
-      3: bi('`range(1, cars)` даёт числа от 1 до cars − 1, то есть на один вагон меньше. Нужно `range(1, cars + 1)` или `range(cars)`.', '`range(1, cars)` gives the numbers from 1 to cars − 1, one car fewer. It should be `range(1, cars + 1)` or `range(cars)`.'),
+      2: bi('Счёт мест начинается с нуля, как и должно быть перед сложением.', 'The seat count starts at zero, as it should.'),
+      3: bi('`range(1, cars)` даёт числа от 1 до cars − 1, то есть вагонов в цикле получается на один меньше. Нужно `range(1, cars + 1)` или `range(cars)`.', '`range(1, cars)` gives the numbers from 1 to cars − 1, one car fewer. It should be `range(1, cars + 1)` or `range(cars)`.'),
       4: bi('Строка прибавляет места одного вагона, это верно.', 'The line adds the seats of one car; this is correct.'),
       5: bi('Печать стоит после цикла и выполняется один раз, как и нужно.', 'The print comes after the loop and runs once, as it should.'),
     },
@@ -48,7 +48,7 @@ export const FINAL_QUIZ: QuizItem[] = [
     kind: 'label',
     concepts: ['csintro.program-state', 'csintro.for-loop'],
     prompt: bi(
-      'Программа выполнилась до конца:\n\n```python\n' + FRAME_LOOP_CODE + '```\n\nВпишите в поля кадра значения имён после цикла: поле 1 — значение `count`, поле 2 — значение `total`, поле 3 — значение `x`.',
+      'Программа выполнилась до конца:\n\n```python\n' + FRAME_LOOP_CODE + '```\n\nВпишите в поля кадра значения имён после цикла: в поле 1 значение `count`, в поле 2 значение `total`, а в поле 3 значение `x`.',
       'The program has run to the end:\n\n```python\n' + FRAME_LOOP_CODE + '```\n\nFill in the fields of the frame with the values of the names after the loop: field 1 is the value of `count`, field 2 the value of `total`, field 3 the value of `x`.'),
     diagram: {
       width: 480,
@@ -63,8 +63,8 @@ export const FINAL_QUIZ: QuizItem[] = [
       { id: 'v2', text: '2' },
       { id: 'v6', text: '6' },
       { id: 'v4', text: '4' },
-      { id: 'v5', text: '5', why: bi('`range(1, 5)` останавливается перед 5, поэтому последнее значение `x` — 4, и оно остаётся связанным с `x` после цикла.', '`range(1, 5)` stops before 5, so the last value of `x` is 4, and it stays bound to `x` after the loop.') },
-      { id: 'v10', text: '10', why: bi('10 — сумма всех чисел от 1 до 4, а к `total` прибавляются только чётные: 2 и 4.', '10 is the sum of all the numbers from 1 to 4, but only the even ones, 2 and 4, are added to `total`.') },
+      { id: 'v5', text: '5', why: bi('`range(1, 5)` останавливается перед 5, поэтому последнее значение `x` равно 4, и оно остаётся связанным с `x` после цикла.', '`range(1, 5)` stops before 5, so the last value of `x` is 4, and it stays bound to `x` after the loop.') },
+      { id: 'v10', text: '10', why: bi('Число 10 равно сумме всех чисел от 1 до 4, а к `total` прибавляются только чётные числа 2 и 4.', '10 is the sum of all the numbers from 1 to 4, but only the even ones, 2 and 4, are added to `total`.') },
     ],
   },
   {
@@ -81,7 +81,7 @@ export const FINAL: Lesson = {
   id: 'csintro.m05.final',
   block: 'csintro',
   title: bi('Итог модуля 5', 'Module 5 summary'),
-  summary: bi('Квиз по всему модулю: предсказать вывод, найти ошибку на единицу, заполнить кадр и собрать программу.', 'A quiz on the whole module: predict output, find an off-by-one error, fill in a frame and put a program together.'),
+  summary: bi('Квиз по всему модулю, в котором нужно предсказать вывод программы, найти ошибку на единицу, заполнить кадр и собрать программу из строк.', 'A quiz on the whole module: predict output, find an off-by-one error, fill in a frame and put a program together.'),
   introduces: [],
   uses: ['csintro.value', 'csintro.type', 'csintro.variable', 'csintro.program-state', 'csintro.if-else', 'csintro.while-loop', 'csintro.for-loop', 'csintro.range', 'csintro.off-by-one'],
   tier: 'core',
@@ -89,8 +89,8 @@ export const FINAL: Lesson = {
   sources: both(S.pythonControl, S.pythonIntro),
   sections: [
     text('recap',
-      'В этом модуле программа перестала быть текстом, который выполняется сверху вниз один раз. Вы увидели, что у неё есть состояние — имена и их значения в каждый момент, — что ветвление выбирает, какие строки выполнить, а цикл повторяет строки, пока условие истинно. Главный инструмент модуля — условная машина: если пройти программу по шагам и следить за кадром, можно предсказать её поведение и найти ошибку, которую не видно по тексту. Шесть вопросов ниже проверяют именно это.',
-      'In this module a program stopped being a text that runs from top to bottom once. You saw that it has a state, the names and their values at every moment, that branching chooses which lines to run, and that a loop repeats lines while a condition is true. The main tool of the module is the notional machine: if you walk through a program step by step and watch the frame, you can predict what it does and find a mistake that cannot be seen in the text. The six questions below check exactly this.',
+      'В этом модуле программа перестала быть текстом, который выполняется сверху вниз один раз. Вы увидели, что у неё есть состояние — имена и их значения в каждый момент, — что ветвление выбирает, какие строки выполнить, а цикл повторяет строки, пока условие истинно. Главный инструмент модуля — условная машина: если пройти программу по шагам и следить за кадром, можно предсказать её поведение и найти ошибку, которую не видно по тексту. Шесть вопросов ниже проверяют эти умения.',
+      'In this module a program stopped being a text that runs from top to bottom once. You saw that it has a state, the names and their values at every moment, that branching chooses which lines to run, and that a loop repeats lines while a condition is true. The main tool of the module is the notional machine: if you walk through a program step by step and watch the frame, you can predict what it does and find a mistake that cannot be seen in the text. The six questions below check these skills.',
       'look'),
     quiz('quiz', FINAL_QUIZ.map((q) => q.id), bi('Квиз модуля', 'Module quiz')),
   ],

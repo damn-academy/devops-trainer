@@ -36,7 +36,7 @@ export function ringRun(p: Params): Frame<RS>[] {
   const atCap = fb(bi('Стрелка стоит на коде {c}. {how}', 'The pointer stands on the code {c}. {how}'), {
     c: code4(pos),
     how: signed
-      ? fb(bi('В дополнительном коде он означает {v}: коды со старшим битом 1 — отрицательные числа.', 'In two’s complement it means {v}: codes with the highest bit 1 are negative numbers.'), { v: show(signed4(pos)) })
+      ? fb(bi('В дополнительном коде он означает {v}: коды со старшим битом 1 означают отрицательные числа.', 'In two’s complement it means {v}: codes with the highest bit 1 are negative numbers.'), { v: show(signed4(pos)) })
       : fb(bi('Без знака он означает {v}.', 'Without a sign it means {v}.'), { v: pos }),
   });
   const frames: Frame<RS>[] = [];
@@ -53,10 +53,10 @@ export function ringRun(p: Params): Frame<RS>[] {
     caption: op === 'inc'
       ? wrapped
         ? signed
-          ? fb(bi('Прибавили единицу, и стрелка перешла с {a} на {b}. Коды идут по кругу: после 0111 идёт 1000, а в дополнительном коде это −8. Число 8 в четыре бита со знаком не помещается.', 'Adding one moved the pointer from {a} to {b}. The codes go round in a circle: after 0111 comes 1000, and in two’s complement that is −8. The number 8 does not fit into four bits with a sign.'), { a: show(a), b: show(b) })
+          ? fb(bi('Прибавили единицу, и стрелка перешла с {a} на {b}. Коды идут по кругу: после 0111 идёт 1000, а в дополнительном коде код 1000 означает −8. Число 8 в четыре бита со знаком не помещается.', 'Adding one moved the pointer from {a} to {b}. The codes go round in a circle: after 0111 comes 1000, and in two’s complement that is −8. The number 8 does not fit into four bits with a sign.'), { a: show(a), b: show(b) })
           : fb(bi('Прибавили единицу, и стрелка перешла с {a} на {b}: после 1111 идёт 0000, потому что пятого бита для 16 нет.', 'Adding one moved the pointer from {a} to {b}: after 1111 comes 0000, because there is no fifth bit for 16.'), { a: show(a), b: show(b) })
         : fb(bi('Прибавили единицу: стрелка сделала один шаг по часовой стрелке, с {a} на {b}.', 'Adding one moved the pointer one step clockwise, from {a} to {b}.'), { a: show(a), b: show(b) })
-      : fb(bi('Чтобы вычесть {k}, машина прибавляет {m} = 16 − {k}: стрелка идёт по часовой стрелке на {m} шагов, почти полный круг, и останавливается на {b}. Это то самое место, куда привело бы вычитание: {a} − {k} = {r} в четырёх битах.', 'To subtract {k}, the machine adds {m} = 16 − {k}: the pointer goes clockwise {m} steps, almost a full circle, and stops at {b}. This is exactly where subtraction would have brought it: {a} − {k} = {r} in four bits.'), { k, m: steps, b: show(b), a: show(a), r: show(b) }),
+      : fb(bi('Чтобы вычесть {k}, машина прибавляет {m} = 16 − {k}: стрелка идёт по часовой стрелке на {m} шагов, почти полный круг, и останавливается на {b}. Стрелка оказалась там же, куда привело бы вычитание: {a} − {k} = {r} в четырёх битах.', 'To subtract {k}, the machine adds {m} = 16 − {k}: the pointer goes clockwise {m} steps, almost a full circle, and stops at {b}. This is where subtraction would have brought it: {a} − {k} = {r} in four bits.'), { k, m: steps, b: show(b), a: show(a), r: show(b) }),
     focus: 'arc',
     state: { signed, pos, move: { from, steps, op, k } },
   });
@@ -104,10 +104,10 @@ export const ringScene: Scene<RS> = {
     },
   ],
   cards: {
-    dial: { title: bi('Кольцо кодов', 'The ring of codes'), what: bi('Все шестнадцать комбинаций четырёх битов по порядку. Снаружи написан сам код, внутри — какое число он означает при выбранном способе чтения. Сами коды от способа чтения не меняются, меняются только подписи.', 'All sixteen combinations of four bits in order. The code itself is written outside, and inside is the number it means in the chosen way of reading. The codes do not change with the way of reading; only the labels do.'), who: bi('Переключатель «Как читать коды».', 'The How to read the codes switch.'), whoLabel: bi('Что меняет подписи', 'What changes the labels') },
-    pointer: { title: bi('Стрелка', 'The pointer'), what: bi('Код, который сейчас хранят четыре бита.', 'The code the four bits hold now.'), who: bi('Кнопки «Прибавить 1» и «Вычесть выбранное число».', 'The Add 1 and Subtract the chosen number buttons.'), whoLabel: bi('Что её двигает', 'What moves it') },
-    arc: { title: bi('Путь стрелки', 'The path of the pointer'), what: bi('Сколько шагов по часовой стрелке сделала стрелка. Прибавление всегда идёт в эту сторону, и вычитание тоже: вычесть k — значит прибавить 16 − k и пройти почти полный круг.', 'How many steps clockwise the pointer took. Addition always goes this way, and so does subtraction: to subtract k is to add 16 − k and go almost a full circle.'), who: bi('Последнее действие.', 'The last action.'), whoLabel: bi('Что его рисует', 'What draws it') },
-    seam: { title: bi('Шов', 'The seam'), what: bi('Место, где соседние коды означают числа с разных концов диапазона: 7 и −8 в дополнительном коде, 15 и 0 без знака. Шаг через шов — это переполнение.', 'The place where neighbouring codes mean numbers from opposite ends of the range: 7 and −8 in two’s complement, 15 and 0 without a sign. A step across the seam is an overflow.'), who: bi('Зависит от способа чтения.', 'It depends on the way of reading.'), whoLabel: bi('Где он', 'Where it is') },
+    dial: { title: bi('Кольцо кодов', 'The ring of codes'), what: bi('На кольце по порядку стоят все шестнадцать комбинаций четырёх битов. Снаружи написан сам код, а внутри написано, какое число он означает при выбранном способе чтения. Сами коды от способа чтения не меняются, меняются только подписи.', 'The ring holds all sixteen combinations of four bits in order. The code itself is written outside, and inside is the number it means in the chosen way of reading. The codes do not change with the way of reading; only the labels do.'), who: bi('Подписи меняет переключатель «Как читать коды».', 'The labels are changed by the How to read the codes switch.'), whoLabel: bi('Что меняет подписи', 'What changes the labels') },
+    pointer: { title: bi('Стрелка', 'The pointer'), what: bi('Стрелка показывает код, который сейчас хранят четыре бита.', 'The pointer shows the code the four bits hold now.'), who: bi('Стрелку двигают кнопки «Прибавить 1» и «Вычесть выбранное число».', 'The pointer is moved by the Add 1 and Subtract the chosen number buttons.'), whoLabel: bi('Что её двигает', 'What moves it') },
+    arc: { title: bi('Путь стрелки', 'The path of the pointer'), what: bi('Дуга показывает, сколько шагов по часовой стрелке сделала стрелка. Прибавление всегда идёт в эту сторону, и вычитание тоже: вычесть k — значит прибавить 16 − k и пройти почти полный круг.', 'The arc shows how many steps clockwise the pointer took. Addition always goes this way, and so does subtraction: to subtract k is to add 16 − k and go almost a full circle.'), who: bi('Дугу рисует последнее действие: прибавление или вычитание.', 'The arc is drawn by the last action, an addition or a subtraction.'), whoLabel: bi('Что его рисует', 'What draws it') },
+    seam: { title: bi('Шов', 'The seam'), what: bi('Шов отмечает место, где соседние коды означают числа с разных концов диапазона: 7 и −8 в дополнительном коде, 15 и 0 без знака. Шаг через шов — это переполнение.', 'The seam marks the place where neighbouring codes mean numbers from opposite ends of the range: 7 and −8 in two’s complement, 15 and 0 without a sign. A step across the seam is an overflow.'), who: bi('Положение шва зависит от способа чтения кодов.', 'Its position depends on the way the codes are read.'), whoLabel: bi('Где он', 'Where it is') },
   },
   size: (narrow) => (narrow ? { w: 380, h: 420 } : { w: 860, h: 390 }),
   run: (p) => ringRun(p),
@@ -149,10 +149,10 @@ export const ringScene: Scene<RS> = {
     if (c.kind === 'param' && c.id === 'mode') {
       const st = next[next.length - 1].state;
       return st.signed
-        ? bi('Коды остались теми же, но теперь коды со старшим битом 1 читаются как отрицательные числа от −8 до −1, и шов переехал между 7 и −8.', 'The codes are the same, but now the codes with the highest bit 1 read as negative numbers from −8 to −1, and the seam has moved between 7 and −8.')
+        ? bi('Коды остались теми же, но теперь коды со старшим битом 1 читаются как отрицательные числа от −8 до −1, и шов теперь стоит между 7 и −8.', 'The codes are the same, but now the codes with the highest bit 1 read as negative numbers from −8 to −1, and the seam now stands between 7 and −8.')
         : bi('Коды остались теми же, но теперь все они читаются как числа от 0 до 15, и шов стоит между 15 и 0.', 'The codes are the same, but now they all read as numbers from 0 to 15, and the seam stands between 15 and 0.');
     }
     return null;
   },
-  done: bi('Поставьте стрелку на 0000 и вычтите 1: стрелка пройдёт пятнадцать шагов и встанет на 1111. В дополнительном коде это −1, а без знака 15: одни и те же биты, два способа их читать.', 'Put the pointer on 0000 and subtract 1: the pointer will take fifteen steps and stop at 1111. In two’s complement that is −1, and without a sign 15: the same bits, two ways of reading them.'),
+  done: bi('Поставьте стрелку на 0000 и вычтите 1: стрелка пройдёт пятнадцать шагов и встанет на 1111. В дополнительном коде код 1111 означает −1, а без знака он означает 15: биты одни и те же, а прочитать их можно двумя способами.', 'Put the pointer on 0000 and subtract 1: the pointer will take fifteen steps and stop at 1111. In two’s complement that code means −1, and without a sign it means 15: the bits are the same, but there are two ways of reading them.'),
 };
