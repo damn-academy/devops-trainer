@@ -48,4 +48,5 @@ export const P1_MODEL_SOURCES: Record<string, ModelSource> = {
   'wiki-noshi': { title: 'Noshi — Wikipedia', url: 'https://en.wikipedia.org/wiki/Noshi' },
   'wiki-orizuru': { title: 'Orizuru — Wikipedia', url: 'https://en.wikipedia.org/wiki/Orizuru' },
   'pphp-paper-boats': pphp('historyofpaperboats', 'The History of Paper Boats'),
+  'weaver-1893': { title: 'Emily A. Weaver, Paper and Scissors in the Schoolroom, Milton Bradley, 1893, ch. I, p. 8 — Internet Archive', url: 'https://archive.org/details/paperscissorsins00weav/page/8/' },
 };

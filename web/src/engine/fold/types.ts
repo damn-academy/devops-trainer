@@ -134,7 +134,7 @@ export type Op =
   | { op: 'swivel'; moving: PointRef; pivot: PointRef; lineFrom: LineRef; lineTo: LineRef }
   | { op: 'openOut'; region: string }
   | { op: 'spreadSquash'; region: string }
-  | { op: 'collapse'; creases?: CreaseSpec[] | 'all-existing'; cp?: CollapseCP; fixed?: PointRef; order?: number; flatten?: CreaseSpec[] }
+  | { op: 'collapse'; creases?: CreaseSpec[] | 'all-existing'; cp?: CollapseCP; fixed?: PointRef; order?: number; flatten?: CreaseSpec[]; pull?: CollapsePull[] }
   | { op: 'cut'; line: LineRef; keep?: PointRef; from?: PointRef; to?: PointRef }
   | { op: 'score'; curve: CurveDef; as: 'valley' | 'mountain'; name?: string }
   | { op: 'repeat'; times?: number; behind?: boolean; note?: Bi }
@@ -160,6 +160,16 @@ export interface WeaveArgs {
  * A crease pattern given directly in paper coordinates; assignments as seen from the side that faced up at step 0.
  * 'F' flattens that paper segment (a pocket opened one layer at a time); the other creases on the same line stay.
  */
+/**
+ * A collapse that the hands make by pulling: each entry draws an open arrow (pull the
+ * layers apart) from `from` toward `to`, both points of the state before the step.
+ * The arrows only explain the move; the crease pattern decides the result.
+ */
+export interface CollapsePull {
+  from: PointRef;
+  to: PointRef;
+}
+
 export interface CollapseCP {
   creases: { a: Vec2; b: Vec2; assign: 'M' | 'V' | 'U' | 'F' }[];
 }
@@ -221,6 +231,10 @@ export interface Shaping {
   sense?: 'pattern' | 'viewer';
   /** kind 'stand': a paper point of the face the shaped model rests on; the pose turns so that face lies on the ground with the rest above it. */
   at?: PointRef;
+  /** kind 'stand' on edges: three paper points that end on the ground, with the rest of the model above them (a tube or fins resting on their bottom edges). */
+  on?: [PointRef, PointRef, PointRef];
+  /** kind 'stand' upright: a paper segment that ends vertical, `to` above `from`; the lowest point of the model touches the ground. */
+  up?: { from: PointRef; to: PointRef };
   /** cone: how many times the strip winds round the cone, and the cone's height (sheet units). */
   turns?: number;
   height?: number;
