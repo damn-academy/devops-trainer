@@ -56,8 +56,8 @@ export const baseToModelLesson: Lesson = {
     text('look-lizard-intro', 'Посмотрите, как это выглядит на ящерице курса. Её шесть частей разложены по клапанам базовой формы «лягушка», а шаги после базы — истончение клапанов, обратные складки передних лап, сужение хвоста и отведённые в стороны задние лапы — вы увидите в объёме, шаг за шагом.', 'See how this looks on the course’s lizard. Its six parts are laid out on the flaps of the frog base, and the steps after the base — thinning the flaps, reverse folds for the front legs, narrowing the tail and swinging the hind legs out — you will see in 3D, step by step.', 'look'),
     howto(
       'look-lizard-how',
-      'Кнопка «Дальше» показывает следующий шаг складывания в объёме, «Назад» возвращает предыдущий. Модель вращается перетаскиванием и приближается колёсиком или двумя пальцами. Под сценой — текст шага и его схема в нотации.',
-      'The “Next” button shows the next folding step in 3D, “Back” returns to the previous one. Drag to rotate the model, use the wheel or two fingers to zoom. Under the stage are the step’s text and its diagram in notation.',
+      'Кнопка «Дальше ›» складывает модель на один шаг, а «‹ Назад» возвращает предыдущий; схема текущего шага стоит рядом с объёмной бумагой, а модель поворачивается перетаскиванием.',
+      '“Next ›” folds the model one step and “‹ Back” undoes it; the diagram of the current step stands beside the 3D paper, and you turn the model by dragging it.',
     ),
     player('look-lizard', 'origami.model.design-lizard', 'build'),
     quiz('quiz', 'origami.q.m14-flap-kind'),

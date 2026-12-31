@@ -63,8 +63,8 @@ export const rigidLesson: Lesson = {
         'The model shows a sheet with the Miura pattern, made of rigid plates. Start with an almost flat sheet and move the fold-angle slider slowly: watch all the vertices fold at once, although you control a single number. Then look at the footprint-area counter and at the face shading: faces do not change colour, because none of them stretches or bends.',
       ),
       bi(
-        'Ползунок «Угол складки» сгибает лист от плоского до полностью сложенного. Перетаскивание модели вращает её, колесо мыши или щипок приближают. Ползунки «Наклон параллелограмма» и «Ряды и столбцы» меняют узор, а счётчик под моделью показывает, какую долю исходной площади занимает след листа на столе.',
-        'The “Fold angle” slider bends the sheet from flat to fully folded. Dragging the model rotates it; the mouse wheel or a pinch zooms. The “Parallelogram slant” and “Rows and columns” sliders change the pattern, and the counter under the model shows what share of the original area the sheet’s footprint on the table takes.',
+        'Ползунок «Угол складки» сгибает лист от плоского до полностью сложенного. Перетаскивание модели вращает её, колесо мыши или щипок приближают. Ползунки «Наклон параллелограмма», «Ряды» и «Столбцы» меняют узор, а счётчик под моделью показывает, какую долю исходной площади занимает след листа на столе.',
+        'The “Fold angle” slider bends the sheet from flat to fully folded. Dragging the model rotates it; the mouse wheel or a pinch zooms. The “Parallelogram slant”, “Rows” and “Columns” sliders change the pattern, and the counter under the model shows what share of the original area the sheet’s footprint on the table takes.',
       ),
     ),
     text(

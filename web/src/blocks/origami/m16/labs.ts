@@ -51,8 +51,8 @@ export const labOneCut: Lesson = {
         'The digits of the year are not symmetric, and their creases are easiest to build on the model. Draw the digit 2 angular, from straight segments, as on the display of a digital clock, and build its skeleton and perpendiculars. Then copy the pattern with a pencil onto a sheet of the same proportions, fold along it and cut along one line. Do the same for the digit 7.',
       ),
       bi(
-        'Выберите «Свою» в списке «Фигура» и ставьте вершины цифры щелчками по листу; щелчок по первой вершине замыкает фигуру. Переключатель «Горы и долины» раскрашивает складки так, как их нужно складывать, а кнопка «Сетка» накладывает клетки, по которым удобно переносить узор на бумагу.',
-        'Pick “My own” in the “Shape” list and place the digit’s vertices by clicking on the sheet; a click on the first vertex closes the shape. The “Mountains and valleys” switch colours the creases the way they have to be folded, and the “Grid” button lays squares over the sheet that make it easy to copy the pattern onto paper.',
+        'Выберите в списке «Фигура» вариант «Своя» и ставьте вершины цифры щелчками по листу; щелчок по первой вершине замыкает фигуру. Переключатель «Горы и долины» раскрашивает складки так, как их нужно складывать, а переключатель «Сетка» накладывает клетки, по которым удобно переносить узор на бумагу.',
+        'Pick “My own” in the “Shape” list and place the digit’s vertices by clicking on the sheet; a click on the first vertex closes the shape. The “Mountains and valleys” switch colours the creases the way they have to be folded, and the “Grid” switch lays squares over the sheet that make it easy to copy the pattern onto paper.',
       ),
       'practice',
     ),

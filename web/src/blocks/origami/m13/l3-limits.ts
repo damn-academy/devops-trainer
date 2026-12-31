@@ -29,15 +29,19 @@ export const LIMITS_QUIZ: QuizItem[] = [
     explain: bi('Первые три числа записываются через квадратные корни, последние два требуют кубического уравнения.', 'The first three numbers are written with square roots; the last two need a cubic equation.'),
   },
   mcq(
-    'origami.q.limits-o5',
-    bi('Какая операция складывания делает ту же работу, что циркуль?', 'Which folding operation does the same job as the compass?'),
+    'origami.q.limits-apex',
+    bi(
+      'Нужна вершина равностороннего треугольника, построенного на нижнем крае квадрата: точка на вертикальной средней линии, которая отстоит от обоих нижних углов на длину стороны. Средняя линия уже сложена. Какая складка положит правый нижний угол точно в эту вершину?',
+      'You need the apex of the equilateral triangle built on the bottom edge of the square: the point on the vertical middle line that lies a side’s length from both bottom corners. The middle line is already folded. Which fold lays the bottom right corner exactly on that apex?',
+    ),
     opts(
-      bi('О5: складка через точку, которая кладёт другую точку на линию', 'O5: the fold through a point that lays another point on a line'),
-      [bi('О2: точку на точку', 'O2: a point onto a point'), bi('О2 строит серединный перпендикуляр, то есть прямую, и пересечения окружности с прямой не ищет.', 'O2 constructs a perpendicular bisector, that is, a straight line, and does not look for where a circle meets a line.')],
-      [bi('О6: две точки на две линии одновременно, как в складке Белох для кубических уравнений', 'O6: two points onto two lines at once, as in Beloch’s fold for cubic equations'), bi('О6 сильнее циркуля: она решает кубические уравнения, а циркуль с линейкой только квадратные.', 'O6 is stronger than the compass: it solves cubic equations, while compass and straightedge solve only quadratics.')],
+      bi('О5: складка через левый нижний угол, которая кладёт правый нижний угол на среднюю линию', 'O5: the fold through the bottom left corner that lays the bottom right corner on the middle line'),
+      [bi('О2: складка, которая кладёт правый нижний угол на левый', 'O2: the fold that lays the bottom right corner on the left one'), bi('Эта складка и есть средняя линия: правый угол ложится на левый угол, а не на вершину треугольника.', 'That fold is the middle line itself: the right corner lands on the left corner, not on the apex of the triangle.')],
+      [bi('О4: складка через середину нижнего края перпендикулярно ему', 'O4: the fold through the middle of the bottom edge perpendicular to it'), bi('Так снова получается средняя линия. Вершина на ней лежит, но высоту вершины эта складка не задаёт.', 'That gives the middle line again. The apex lies on it, but this fold does not fix the apex’s height.')],
+      [bi('О6: складка, которая кладёт оба нижних угла на среднюю линию', 'O6: the fold that lays both bottom corners on the middle line'), bi('Здесь одна точка ложится на одну линию, а складка проходит через известный угол, то есть работает как циркуль. Это условие О5, и кубическое уравнение для него не нужно.', 'Here one point is laid on one line while the fold passes through a known corner, so it works like a compass. That is the condition of O5, and it needs no cubic equation.')],
     ),
     ['origami.o5', 'origami.ruler-compass-limits'],
-    bi('Складка через точку q сохраняет расстояние до q, поэтому образ точки p лежит на окружности с центром q. Операция О5 находит пересечение этой окружности с линией.', 'A fold through q keeps the distance to q, so the image of p lies on the circle centred at q. Operation O5 finds where that circle meets the line.'),
+    bi('Складка через левый нижний угол не меняет расстояний до него, поэтому правый угол может лечь только на окружность радиусом в сторону квадрата с центром в левом угле. Средняя линия пересекает эту окружность в вершине треугольника, и О5 находит это пересечение так же, как циркуль.', 'A fold through the bottom left corner keeps distances to it, so the right corner can only land on the circle with a radius of one side centred at the left corner. The middle line meets that circle at the apex of the triangle, and O5 finds that crossing just as a compass would.'),
   ),
 ];
 

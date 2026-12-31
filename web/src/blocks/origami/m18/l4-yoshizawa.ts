@@ -9,23 +9,24 @@ import { LessonText, mcq, lessonLink } from './shared';
 const T = new LessonText();
 
 export const YOSHIZAWA_QUIZ: QuizItem[] = [
-  mcq('origami.q.m18-creative',
-    bi('Чем творческое оригами, сосаку, отличается от складывания традиционных моделей?', 'How does creative origami, sōsaku, differ from folding traditional models?'),
-    bi('Автор придумывает новую модель, а не повторяет известную', 'The author invents a new model instead of repeating a known one'),
+  mcq('origami.q.m18-sosaku-which',
+    bi('Какая из этих работ — творческое оригами, сосаку, в том смысле, который вкладывал в это слово Ёсидзава?', 'Which of these works is creative origami, sōsaku, in the sense Yoshizawa gave the word?'),
+    bi('Вы придумали и сложили собственную модель лисы, которой нет ни в одной книге', 'You designed and folded your own fox that is in no book'),
     [
-      [bi('Его складывают только из мокрой бумаги', 'It is folded only from wet paper'), bi('Мокрое складывание — один из приёмов Ёсидзавы, но творческая модель может быть сложена и из сухого листа.', 'Wet-folding is one of Yoshizawa’s techniques, but a creative model can be folded from a dry sheet too.')],
-      [bi('Его модели всегда продают в галереях как произведения искусства', 'Its models are always sold in galleries and shops as works of art'), bi('Сам Ёсидзава, напротив, никогда не продавал своих фигур.', 'Yoshizawa himself, on the contrary, never sold his figures.')],
+      [bi('Вы сложили журавля по схеме 1797 года', 'You folded a crane from the 1797 diagram'), bi('Это повторение традиционной модели, а творческое оригами начинается с того, что автор придумывает новую.', 'That repeats a traditional model, while creative origami starts with the author inventing a new one.')],
+      [bi('Вы точно повторили дракона Камии по его книге', 'You repeated Kamiya’s dragon exactly from his book'), bi('Дракон — творческая модель Камии, а вы её повторили, но не придумали.', 'The dragon is Kamiya’s creative model; you repeated it but did not invent it.')],
     ],
-    bi('Ёсидзава назвал одну из своих книг «Сосаку оригами», то есть «Творческое оригами», и ему приписывают превращение оригами из ремесла в живое искусство.', 'Yoshizawa called one of his books “Sōsaku Origami”, “Creative Origami”, and he is credited with raising origami from a craft to a living art.'),
+    bi('Творческое оригами отличается от складывания по схеме тем, что автор придумывает свою модель, а не повторяет известную.', 'Creative origami differs from folding from a diagram in that the author invents a model instead of repeating a known one.'),
     ['origami.creative-origami']),
-  mcq('origami.q.m18-wet',
-    bi('Зачем Ёсидзава слегка смачивал бумагу перед складыванием?', 'Why did Yoshizawa slightly dampen the paper before folding?'),
-    bi('Влажную толстую бумагу легче лепить, и после высыхания она держит округлую форму', 'Damp thick paper is easier to shape, and after drying it holds a rounded form'),
+  mcq('origami.q.m18-wet-when',
+    bi('Вы складываете медведя из плотной акварельной бумаги и хотите, чтобы морда и спина вышли округлыми и держали форму. Что сделать?', 'You are folding a bear from thick watercolour paper and want its muzzle and back to come out rounded and keep their shape. What should you do?'),
+    bi('Слегка смочить бумагу, вылепить округлости и дать модели высохнуть в нужной форме', 'Dampen the paper slightly, shape the curves and let the model dry in that shape'),
     [
-      [bi('Чтобы бумага не рвалась на острых углах', 'So that the paper would not tear at sharp corners'), bi('Мокрая бумага, наоборот, рвётся легче сухой, поэтому её смачивают слегка и берут для этого толстую.', 'Wet paper, on the contrary, tears more easily than dry, so it is dampened only slightly and thick paper is used.')],
-      [bi('Чтобы склеить слои водой без клея', 'To glue the layers with water instead of glue'), bi('Мокрое складывание не склеивает слои, а делает бумагу податливой для лепки.', 'Wet-folding does not glue the layers; it makes the paper pliable for shaping.')],
+      [bi('Сильно намочить лист, чтобы он стал совсем мягким', 'Soak the sheet so that it becomes completely soft'), bi('Мокрая бумага рвётся легче сухой, поэтому её смачивают слегка.', 'Wet paper tears more easily than dry, so it is only dampened.')],
+      [bi('Склеить слои водой вместо клея', 'Glue the layers with water instead of glue'), bi('Вода не склеивает слои, а делает бумагу податливой для лепки.', 'Water does not glue the layers; it makes the paper pliable for shaping.')],
+      [bi('Взять вместо неё тонкую бумагу для журавлей', 'Use thin crane paper instead'), bi('Тонкая бумага от влаги раскисает, а сухая не держит округлую форму. Поэтому мокрое складывание чаще всего применяют к толстой бумаге.', 'Thin paper goes limp when damp, and dry it does not hold a rounded shape. That is why wet-folding is most often used with thick paper.')],
     ],
-    bi('Мокрое складывание позволяет мять и лепить бумагу легче, поэтому чаще всего его применяют к толстой бумаге.', 'Wet-folding lets the paper be manipulated more easily, so it is most often used with thicker paper.'),
+    bi('Влажную толстую бумагу легче лепить, а после высыхания она держит форму, которую ей придали.', 'Damp thick paper is easier to shape, and once dry it holds the form it was given.'),
     ['origami.creative-origami', 'origami.wet-folding']),
 ];
 

@@ -12,7 +12,10 @@
 
 import { bi, type Bi } from '../../../core/i18n';
 import { animalPacking, animalTree, birdPacking, birdTree } from './patterns';
-import { mcq, predictTask } from './shared';
+import { foldUnfold } from '../../../engine/fold/ops';
+import { L, P } from '../../../engine/fold/refs';
+import { after, dia, no, ops, pickTask, yes } from '../pick-kit';
+import { M, mcq } from './shared';
 import type { FoldTask, OrigamiExamDef, TreeDef } from './types';
 
 export function packTask(base: Pick<FoldTask, 'id' | 'weight' | 'critical' | 'pool'>, tree: TreeDef, ref: { scale: number; at: Record<string, [number, number]> }, minScale: number, name: Bi, shape: Bi): FoldTask {
@@ -49,7 +52,22 @@ export const PART5: OrigamiExamDef = {
   tasks: [
     animalPack({ id: 'p5-pack-animal', weight: 30, critical: true, pool: 'pack' }),
     birdPack({ id: 'p5-pack-bird', weight: 30, critical: true, pool: 'pack' }),
-    predictTask({ id: 'p5-read-frame', weight: 15 }, 'frame-tile', bi('рамка со сменой цвета', 'colour-change frame'), ['origami.diagram-step', 'origami.colour-change']),
+    pickTask('p5-read-frame', {
+      weight: 15,
+      title: bi('Шаг схемы: рамка со сменой цвета', 'A diagram step: the colour-change frame'),
+      goal: bi('Выбрана бумага после показанного шага', 'The paper after the shown step is chosen'),
+      concepts: ['origami.diagram-step', 'origami.colour-change'],
+      prompt: bi(
+        'Перед вами последний шаг схемы рамки, которой нет в курсе: лист лежит цветной стороной вверх, верхняя и нижняя белые полосы уже загнуты. Какой станет бумага после этого шага?',
+        'This is the last step of the diagram of a frame the course does not teach: the sheet lies colour side up, and the top and bottom white strips are already folded. What will the paper look like after this step?',
+      ),
+      figure: dia(M('frame-tile'), 5),
+      options: [
+        yes({ pic: after(M('frame-tile'), 5) }, bi('Левый и правый края сложены долиной к линиям четвертей вместе с уже загнутыми полосами, и белая рамка замкнулась со всех четырёх сторон.', 'The left and right edges are valley-folded to the quarter lines together with the strips already folded, and the white frame is closed on all four sides.')),
+        no({ pic: after(M('frame-tile'), 4) }, bi('Это бумага до шага: белые полосы есть только сверху и снизу, а боковые края ещё не загнуты.', 'This is the paper before the step: there are white strips only at the top and bottom, and the side edges are not folded yet.')),
+        no({ pic: after(M('frame-tile'), 3) }, bi('Здесь намечены только линии четвертей, и ни одна полоса не загнута, а шаг складывает боковые края поверх уже загнутых полос.', 'Here only the quarter lines are creased and no strip is folded, while the step folds the side edges over the strips already folded.')),
+      ],
+    }),
     {
       id: 'p5-scale',
       weight: 10,
@@ -71,47 +89,56 @@ export const PART5: OrigamiExamDef = {
       weight: 10,
       kind: 'quiz',
       item: mcq(
-        'origami.exam.part5.river',
-        bi('В упаковке для модели с туловищем между кругами передних и задних лап лежит полоса постоянной ширины, которая огибает круги, как река. Чему в дереве модели соответствует эта река?', 'In the packing of a model with a body, a band of constant width lies between the circles of the front and the hind legs and winds round them like a river. What does the river stand for in the model’s tree?'),
-        [bi('Внутренней ветке дерева, туловищу между плечами и бёдрами: ширина реки равна длине этой ветки в масштабе.', 'An inner branch of the tree, the body between the shoulders and the hips: the river’s width is that branch’s length at the scale.'), bi('Круги отвечают концевым веткам, а реки внутренним, которые разделяют группы клапанов.', 'Circles stand for the end branches and rivers for the inner ones that separate groups of flaps.')],
+        'origami.exam.part5.river-gap',
+        bi('У зверя ноги длиной 1 и туловище длиной 2, а масштаб упаковки 0,2. Передняя и задняя лапа одной стороны растут из разных концов туловища. На каком наименьшем расстоянии друг от друга можно поставить кончики этих лап на листе?', 'An animal has legs of length 1 and a body of length 2, and the scale of the packing is 0.2. The front and hind legs of one side grow from different ends of the body. What is the smallest distance at which the tips of these legs can stand on the sheet?'),
+        [bi('0,8 стороны листа', '0.8 of the side of the sheet'), bi('Путь по дереву идёт по ноге, по туловищу и по второй ноге: 1 + 2 + 1 = 4, а в масштабе 0,2 это 0,8 стороны. Между кругами лап лежит река туловища шириной 0,4.', 'The path in the tree runs along a leg, the body and the other leg: 1 + 2 + 1 = 4, and at a scale of 0.2 that is 0.8 of the side. The river of the body, 0.4 wide, lies between the circles of the legs.')],
         [
-          [bi('Хвосту, потому что он длиннее лап.', 'The tail, because it is longer than the legs.'), bi('Хвост — концевая ветка, и ему соответствует круг, а не река.', 'The tail is an end branch, and it gets a circle, not a river.')],
-          [bi('Пустому месту листа, которое уйдёт в отходы.', 'Empty paper that will be wasted.'), bi('Река — не отходы: эта часть бумаги станет туловищем модели.', 'A river is not waste: this part of the paper becomes the body of the model.')],
-          [bi('Складке, по которой модель сгибают пополам.', 'The crease that folds the model in half.'), bi('Река — полоса бумаги, а не одна складка; её ширина задаёт длину туловища.', 'A river is a band of paper, not a single crease; its width sets the length of the body.')],
+          [bi('0,4 стороны листа', '0.4 of the side of the sheet'), bi('0,4 — сумма радиусов двух кругов. Так стоят лапы, растущие из одной развилки, а здесь между ними ещё река туловища.', '0.4 is the sum of the radii of the two circles. That is how legs from one branching stand, while here the river of the body lies between them too.')],
+          [bi('0,6 стороны листа', '0.6 of the side of the sheet'), bi('Так выйдет, если положить туловищу ширину одной ноги. Река шириной равна длине туловища в масштабе, то есть 2 × 0,2 = 0,4.', 'That comes from giving the body the width of one leg. The river is as wide as the body is long at the scale, that is 2 × 0.2 = 0.4.')],
+          [bi('4 стороны листа', '4 sides of the sheet'), bi('Длину пути забыли умножить на масштаб, и кончики не поместились бы на листе.', 'The path length was not multiplied by the scale, and the tips would not fit on the sheet.')],
         ],
-        ['origami.river', 'origami.tree', 'origami.circle-packing'],
+        ['origami.river', 'origami.tree', 'origami.circle-packing', 'origami.scale-of-base'],
       ),
     },
-    {
-      id: 'p5-bp',
+    pickTask('p5-bp', {
       weight: 10,
-      kind: 'quiz',
-      item: mcq(
-        'origami.exam.part5.bp',
-        bi('В классическом box pleating узор строится на квадратной сетке. Под какими углами к сторонам листа идут все складки такого узора?', 'In classic box pleating the pattern is built on a square grid. At which angles to the sides of the sheet do all its creases run?'),
-        [bi('под углами, кратными 45°: вдоль сетки и по диагоналям её клеток', 'at multiples of 45°: along the grid and along the diagonals of its cells'), bi('Классический box pleating обходится горизонтальными, вертикальными и диагональными складками; сетку 22,5° добавляют, когда нужны другие углы.', 'Classic box pleating uses horizontal, vertical and diagonal creases only; the 22.5° grid is added when other angles are needed.')],
-        [
-          [bi('под любыми углами, которые получились при упаковке', 'at whatever angles the packing produced'), bi('Произвольные углы дают узоры по методу кругов, а box pleating как раз сводит все складки к сетке.', 'Arbitrary angles come from the circle method; box pleating is exactly what reduces every crease to the grid.')],
-          [bi('только вдоль сетки, без диагоналей', 'along the grid only, without diagonals'), bi('Без диагоналей бумага сложится только в гармошки; клапаны в box pleating держатся на диагональных складках.', 'Without diagonals the paper only pleats; flaps in box pleating rest on diagonal creases.')],
-          [bi('под углами, кратными 30°', 'at multiples of 30°'), bi('Углы 30° и 60° дают треугольную сетку, а box pleating строится на квадратной.', '30° and 60° belong to a triangular grid; box pleating is built on a square one.')],
-        ],
-        ['origami.box-pleating', 'origami.grid'],
-      ),
-    },
+      title: bi('Узор на сетке box pleating', 'A pattern on a box-pleating grid'),
+      goal: bi('Выбран узор, который ложится на квадратную сетку', 'The pattern that fits the square grid is chosen'),
+      concepts: ['origami.box-pleating', 'origami.grid'],
+      prompt: bi('Какой из этих узоров складок можно целиком разметить на квадратной сетке классического box pleating?', 'Which of these crease patterns can be laid out entirely on the square grid of classic box pleating?'),
+      options: [
+        yes({ pic: ops([
+          foldUnfold({ line: L.through(P.mid('bottom'), P.mid('top')), moving: P.corner('br') }),
+          foldUnfold({ line: L.through(P.mid('left'), P.mid('right')), moving: P.corner('tl') }),
+          foldUnfold({ line: L.diag('a'), moving: P.corner('br') }),
+          foldUnfold({ line: L.diag('b'), moving: P.corner('tr') }),
+        ], 'state') }, bi('Средние линии идут вдоль сетки, а диагонали под 45°, по диагоналям её клеток. Других направлений классический box pleating и не допускает.', 'The midlines run along the grid and the diagonals at 45°, along the diagonals of its cells. Classic box pleating allows no other directions.')),
+        no({ pic: ops([
+          foldUnfold({ line: L.through(P.mid('bottom'), P.mid('top')), moving: P.corner('br') }),
+          foldUnfold({ line: L.diag('a'), moving: P.corner('br') }),
+          foldUnfold({ line: L.through(P.corner('bl'), P.mid('top')), moving: P.corner('br') }),
+        ], 'state') }, bi('Складка из левого нижнего угла в середину верхнего края идёт под углом около 63° к нижнему краю. Угол не кратен 45°, и на квадратной сетке такой линии нет.', 'The crease from the bottom left corner to the middle of the top edge runs at about 63° to the bottom edge. That angle is not a multiple of 45°, and the square grid has no such line.')),
+        no({ pic: ops([
+          foldUnfold({ line: L.diag('a'), moving: P.corner('br') }),
+          foldUnfold({ line: L.diag('b'), moving: P.corner('tr') }),
+          foldUnfold({ line: L.foldEdgeTo(L.edge('bottom'), L.diag('a')), moving: P.corner('br') }),
+        ], 'state') }, bi('Складка, которая кладёт нижний край на диагональ, идёт под 22,5°. Такие линии дают сетку 22,5°, а не классический box pleating.', 'The crease that lays the bottom edge on the diagonal runs at 22.5°. Such lines belong to the 22.5° grid, not to classic box pleating.')),
+      ],
+    }),
     {
       id: 'p5-foldcut',
       weight: 10,
       kind: 'quiz',
       item: mcq(
-        'origami.exam.part5.foldcut',
-        bi('Вам нужно вырезать из листа силуэт ёлки из прямых отрезков, сделав всего один прямой разрез ножницами. Что говорит теорема об одном разрезе?', 'You need to cut a fir tree silhouette made of straight segments out of a sheet with a single straight cut of the scissors. What does the fold-and-cut theorem say?'),
-        [bi('Лист всегда можно сложить так, что все стороны силуэта лягут на одну прямую, и тогда одного разреза хватит.', 'The sheet can always be folded so that every side of the silhouette lies on one line, and then one cut is enough.'), bi('Демейн, Демейн и Любив доказали в 1998 году, что так можно вырезать любой набор многоугольников из прямых отрезков.', 'Demaine, Demaine and Lubiw proved in 1998 that any set of polygons with straight sides can be cut out this way.')],
+        'origami.exam.part5.foldcut-frame',
+        bi('Для открытки нужна рамка: квадрат со стороной 8\u00a0см, из середины которого вырезан квадрат со стороной 4\u00a0см. Можно ли вырезать всю рамку, внешний и внутренний контур, одним прямым разрезом?', 'A card needs a frame: an 8\u00a0cm square with a 4\u00a0cm square cut out of its middle. Can the whole frame, the outer and the inner outline, be cut out with one straight cut?'),
+        [bi('Можно: лист складывают так, что все восемь сторон обоих квадратов ложатся на одну прямую, и один разрез отделяет рамку.', 'Yes: the sheet is folded so that all eight sides of both squares lie on one line, and one cut separates the frame.'), bi('Теорема об одном разрезе верна для любого набора отрезков, в том числе для фигуры с дырой: складки прямого скелета и перпендикуляров укладывают на линию разреза оба контура сразу.', 'The fold-and-cut theorem holds for any set of segments, a shape with a hole included: the creases of the straight skeleton and the perpendiculars lay both outlines on the cut line at once.')],
         [
-          [bi('Одним разрезом можно вырезать только выпуклые фигуры.', 'Only convex shapes can be cut out with one cut.'), bi('Теорема не требует выпуклости: звёзды и ёлки тоже вырезаются одним разрезом.', 'The theorem does not need convexity: stars and fir trees are cut with one cut too.')],
-          [bi('Одним разрезом можно вырезать только симметричные фигуры.', 'Only symmetric shapes can be cut out with one cut.'), bi('Симметрия упрощает складывание, но теорема верна для любых многоугольников.', 'Symmetry makes folding easier, but the theorem holds for any polygons.')],
-          [bi('Для ёлки нужно столько разрезов, сколько у неё сторон.', 'A fir tree needs as many cuts as it has sides.'), bi('Теорема опровергает это утверждение, потому что складывание сводит все стороны к одной прямой.', 'That is exactly what the theorem refutes: folding brings all the sides onto one line.')],
+          [bi('Нельзя: одним разрезом вырезают только одну фигуру без дыр.', 'No: one cut gives only a single shape without holes.'), bi('Теорема не ограничивает число контуров: Демейны и Любив доказали её для любого рисунка из прямых отрезков.', 'The theorem does not limit the number of outlines: the Demaines and Lubiw proved it for any drawing of straight segments.')],
+          [bi('Нужно два разреза, по одному на каждый квадрат.', 'Two cuts are needed, one for each square.'), bi('Два разреза понадобились бы без складывания. Складки кладут оба контура на одну прямую, и хватает одного разреза.', 'Two cuts would be needed without folding. The creases lay both outlines on one line, and one cut is enough.')],
+          [bi('Можно, только если внутренний квадрат повернуть на 45°.', 'Only if the inner square is turned by 45°.'), bi('Поворот меняет узор складок, но не возможность разреза: рамка вырезается одним разрезом при любом положении внутреннего квадрата.', 'Turning changes the crease pattern but not whether the cut is possible: the frame is cut out with one cut whatever the position of the inner square.')],
         ],
-        ['origami.fold-and-cut-theorem'],
+        ['origami.fold-and-cut-theorem', 'origami.straight-skeleton'],
       ),
     },
     {
