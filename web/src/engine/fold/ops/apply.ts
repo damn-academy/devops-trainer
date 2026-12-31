@@ -33,7 +33,7 @@ import {
   sub,
   unit,
 } from '../geom';
-import { clipToSilhouette, flapFaces, innerPaper, paperPoint, resolveLine, resolvePoint } from '../resolve';
+import { clipToSilhouette, flapFaces, innerPaper, paperPoint, resolveLine, resolvePoint, withLineSnap } from '../resolve';
 import { facesAt, faceAffines, foldedPoly, foldedToPaper, isFolded, mapFrame, paperPoly, paperToFolded, rebuild, type RebuildContext } from '../state';
 import { type Assign, type CreaseSpec, type Crease, FoldError, type FlatState, type LayerSel, type LineRef, type Mark, type PointRef, type Op, type OpPlan, type Tag, type Vec2 } from '../types';
 
@@ -1256,6 +1256,22 @@ function scoreOp(s: FlatState, op: Extract<Op, { op: 'score' }>, stepIdx: number
 
 /** Applies one operation. */
 export function applyOp(s: FlatState, op: Op, stepIdx: number): Applied {
+  try {
+    return applyOpExact(s, op, stepIdx);
+  } catch (e) {
+    // A line given by rounded coordinates can miss a flap tip by a few millionths and leave a
+    // crease that cannot fold flat; the operation is tried once more with its lines snapped
+    // onto the vertices they nearly pass through (P1, item 18).
+    if (!(e instanceof FoldError)) throw e;
+    try {
+      return withLineSnap(() => applyOpExact(s, op, stepIdx));
+    } catch {
+      throw e;
+    }
+  }
+}
+
+function applyOpExact(s: FlatState, op: Op, stepIdx: number): Applied {
   switch (op.op) {
     case 'valley':
     case 'mountain':
