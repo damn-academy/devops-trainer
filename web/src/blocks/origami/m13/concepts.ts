@@ -17,7 +17,7 @@ const c = (id: string, introducedIn: string, term: [string, string], short: [str
 });
 
 export const M13_CONCEPTS: Concept[] = [
-  c('origami.huzita-justin', 'origami.axioms', ['операции Хузиты — Жюстена', 'Huzita–Justin operations'], [
+  c('origami.huzita-justin', 'origami.axioms', ['операции Худзиты — Жюстена', 'Huzita–Justin operations'], [
     'Семь способов провести одну складку, совмещая уже существующие точки и линии листа: через две точки, точку на точку, линию на линию, перпендикуляр через точку, точку на линию через другую точку, две точки на две линии сразу и точку на линию поперёк другой линии. Роберт Ланг доказал, что других способов определить одну складку такими совмещениями нет.',
     'The seven ways to make one fold by aligning points and lines already on the sheet: through two points, a point onto a point, a line onto a line, a perpendicular through a point, a point onto a line through another point, two points onto two lines at once, and a point onto a line across another line. Robert Lang proved that no other alignments define a single fold.',
   ]),
@@ -46,8 +46,8 @@ export const M13_CONCEPTS: Concept[] = [
     'A fold that lays a point p1 on a line l1 and a point p2 on a line l2 at the same time. The condition comes down to an equation of the third degree, so there can be up to three solutions, and this operation is what makes paper stronger than compass and straightedge.',
   ]),
   c('origami.o7', 'origami.axioms', ['операция О7', 'operation O7'], [
-    'Складка, перпендикулярная линии l2, которая кладёт точку p на линию l1. Решение не больше одного.',
-    'A fold perpendicular to a line l2 that lays a point p on a line l1. There is at most one solution.',
+    'Складка, перпендикулярная линии l2, которая кладёт точку p на линию l1. Такая складка существует не всегда, а если существует, то одна.',
+    'A fold perpendicular to a line l2 that lays a point p on a line l1. Such a fold does not always exist, and when it does, it is unique.',
   ]),
   c('origami.haga-theorems', 'origami.haga', ['теоремы Хаги', 'Haga’s theorems'], [
     'Кадзуо Хага описал складки, которые делят сторону квадрата на рациональные доли без измерений. В первой теореме правый нижний угол кладут на точку верхней стороны, которая отстоит на x от правого верхнего угла, и сложенный нижний край отмечает на левой стороне точку на расстоянии 2x/(1 + x) от левого верхнего угла; при x = 1/2 это 2/3.',
@@ -71,7 +71,7 @@ export const M13_CONCEPTS: Concept[] = [
   ]),
   c('origami.cubic-equation', 'origami.beloch', ['кубическое уравнение', 'cubic equation'], [
     'Уравнение вида a3·x³ + a2·x² + a1·x + a0 = 0. У него один или три вещественных корня, и в общем случае они не выражаются одними квадратными корнями, поэтому циркулю и линейке недоступны.',
-    'An equation of the form a3·x³ + a2·x² + a1·x + a0 = 0. It has one or three real roots, and in general they are not expressed by square roots alone, which puts them beyond compass and straightedge.',
+    'An equation of the form a3·x³ + a2·x² + a1·x + a0 = 0. It has one, two (if a root is repeated) or three real roots, and in general they are not expressed by square roots alone, which puts them beyond compass and straightedge.',
   ], { ru: ['кубического уравнения', 'кубическому уравнению', 'кубические уравнения', 'кубических уравнений', 'кубическим уравнением'], en: ['cubic equations', 'cubic'] }),
   c('origami.lill-method', 'origami.beloch', ['метод Лилля', 'Lill’s method'], [
     'Способ, который в 1867 году придумал австрийский инженер Эдуард Лилль: коэффициенты уравнения откладывают ломаной с поворотами налево на 90°, а корень находят как ломаную с прямыми углами, которая отражается от её звеньев и приходит в конец; корень равен −tg начального угла.',

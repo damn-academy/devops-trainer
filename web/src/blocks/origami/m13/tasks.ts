@@ -260,12 +260,12 @@ export const HAGA_TASKS: ConstructTaskDef[] = [
     title: bi('Трети нижнего края', 'Thirds of the bottom edge'),
     prompt: bi('Разделите нижний край на три равные части: нужны обе точки деления.', 'Divide the bottom edge into three equal parts: both division points are needed.'),
     hints: [
-      bi('Пересечение диагонали с линией из правого нижнего угла к середине верхнего края лежит над точкой 2/3.', 'The crossing of the diagonal with the line from the bottom right corner to the middle of the top edge lies above the point 2/3.'),
+      bi('Пересечение диагонали из левого нижнего угла в правый верхний с линией из правого нижнего угла к середине верхнего края лежит над точкой 2/3.', 'The crossing of the diagonal from the bottom left corner to the top right one with the line from the bottom right corner to the middle of the top edge lies above the point 2/3.'),
       bi('Когда есть 2/3, точку 1/3 даёт половина отрезка от левого края до неё.', 'Once you have 2/3, the point 1/3 is half of the stretch from the left edge to it.'),
     ],
     explain: bi(
-      'Точка (2/3; 2/3) из прошлой задачи даёт вертикаль x = 2/3, а складка, которая кладёт левый нижний угол на её основание, или складка «левый край к этой вертикали» даёт x = 1/3. Засчитывается любая из них.',
-      'The point (2/3, 2/3) from the previous task gives the vertical x = 2/3, and the fold that lays the bottom left corner on its foot, or the fold «left edge onto that vertical», gives x = 1/3. Either counts.',
+      'Точка (2/3; 2/3), где пересекаются эти две линии, даёт вертикаль x = 2/3, а складка, которая кладёт левый нижний угол на её основание, или складка «левый край к этой вертикали» даёт x = 1/3. Засчитывается любая из них.',
+      'The point (2/3, 2/3) where the two lines cross gives the vertical x = 2/3, and the fold that lays the bottom left corner on its foot, or the fold «left edge onto that vertical», gives x = 1/3. Either counts.',
     ),
     concepts: ['origami.haga-theorems'],
     goal: { kind: 'points', at: [[1 / 3, 0], [2 / 3, 0]], label: bi('две точки деления нижнего края на трети', 'the two points dividing the bottom edge into thirds') },
@@ -336,8 +336,8 @@ export const HAGA_TASKS: ConstructTaskDef[] = [
     ),
     hints: [bi('Нужна точка на правом крае на высоте 3/4: это половина пути от середины до верхнего края.', 'You need the point on the right edge at height 3/4: it is halfway from the middle to the top edge.')],
     explain: bi(
-      'Линия y = 3x/4 встречает диагональ y = 1 − x при x = 4/7, на высоте 3/7. Горизонталь через эту точку отмечает 3/7, и седьмые доли становятся доступны: от 3/7 до остальных седьмых ведут деления пополам и то же правило.',
-      'The line y = 3x/4 meets the diagonal y = 1 − x at x = 4/7, at height 3/7. A horizontal through that point marks 3/7, and sevenths are within reach: halvings and the same rule lead from 3/7 to the other sevenths.',
+      'Линия y = 3x/4 встречает диагональ y = 1 − x при x = 4/7, на высоте 3/7. Горизонталь через эту точку отмечает 3/7, и седьмые доли становятся доступны: к остальным седьмым ведут дополнение 4/7 и деления пополам, которые дают 2/7 и 1/7.',
+      'The line y = 3x/4 meets the diagonal y = 1 − x at x = 4/7, at height 3/7. A horizontal through that point marks 3/7, and sevenths are within reach: the complement 4/7 and halvings, which give 2/7 and 1/7, lead to the other sevenths.',
     ),
     concepts: ['origami.haga-theorems'],
     goal: { kind: 'point', at: [0, 3 / 7], label: bi('точка на левом крае на высоте 3/7', 'the point on the left edge at height 3/7') },
@@ -376,8 +376,8 @@ export const LIMITS_TASKS: ConstructTaskDef[] = [
     prompt: bi('Отметьте на правом крае точку на высоте 1/√3 = √3/3.', 'Mark the point at height 1/√3 = √3/3 on the right edge.'),
     hints: [bi('Это тангенс угла 30°, а складку под 30° вы уже строили операцией О5.', 'It is the tangent of 30°, and you have already built a 30° fold with operation O5.')],
     explain: bi(
-      'Складка под углом 30° через левый нижний угол поднимается на правом крае на tg 30° = 1/√3. Чтобы её построить, понадобилась операция О5, которая ищет пересечение окружности с прямой, то есть делает работу циркуля.',
-      'A 30° fold through the bottom left corner rises to tan 30° = 1/√3 at the right edge. Building it took operation O5, which finds where a circle meets a line, that is, does the compass’s job.',
+      'Складка под углом 30° через левый нижний угол поднимается на правом крае на tg 30° = 1/√3. В этом построении работает операция О5, которая ищет пересечение окружности с прямой, то есть делает работу циркуля.',
+      'A 30° fold through the bottom left corner rises to tan 30° = 1/√3 at the right edge. This construction uses operation O5, which finds where a circle meets a line, that is, does the compass’s job.',
     ),
     concepts: ['origami.ruler-compass-limits'],
     ops: ['O1', 'O2', 'O3', 'O4', 'O5'],
@@ -549,8 +549,8 @@ const lillTask = (
   level,
   title: bi(`Корень уравнения ${eq}`, `A root of ${eq}`),
   prompt: bi(
-    `На листе начерчен путь Лилля для уравнения ${eq}: он начинается в точке O и кончается в точке T, линия a продолжает его второй отрезок, линия b третий. Линии L1 и L2 проведены так, как требует складка Белох. Сложите лист так, чтобы O лёг на L1, а T на L2, и отметьте точку, где складка пересекает линию a: по её высоте читается ${rootName.ru}.`,
-    `Lill’s path for ${eq} is drawn on the sheet: it starts at point O and ends at point T, line a extends its second segment and line b its third. Lines L1 and L2 are drawn as Beloch’s fold requires. Fold the sheet so that O lands on L1 and T on L2, and mark the point where the fold crosses line a: its height gives ${rootName.en}.`,
+    `На листе начерчен путь Лилля для уравнения ${eq}: он начинается в точке O и кончается в точке T, линия a продолжает его второй отрезок, линия b третий. Линии L1 и L2 проведены так, как требует складка Белох. Сложите лист так, чтобы O лёг на L1, а T на L2, и отметьте точку, где складка пересекает линию a: расстояние от неё до уровня начала пути O, делённое на длину первого отрезка пути, даёт ${rootName.ru}.`,
+    `Lill’s path for ${eq} is drawn on the sheet: it starts at point O and ends at point T, line a extends its second segment and line b its third. Lines L1 and L2 are drawn as Beloch’s fold requires. Fold the sheet so that O lands on L1 and T on L2, and mark the point where the fold crosses line a: how far it lies below the start O, measured in lengths of the path’s first segment, gives ${rootName.en}.`,
   ),
   hints: [
     bi('Это одна складка операции О6; её пересечение с линией a движок отмечает сам.', 'This is one O6 fold; the engine marks its crossing with line a by itself.'),
@@ -569,8 +569,8 @@ export const BELOCH_TASKS: ConstructTaskDef[] = [
     en: 'The equation x³ − 2 = 0 has one real root, ∛2, and Beloch’s fold is the only one here. This is a second solution of doubling the cube, independent of Messer’s method: both rest on operation O6.',
   }),
   lillTask('origami.c.lill-trisect-big', 3, LILL_TRI, 2 * Math.cos(40 * D), 0, 'x³ − 3x + 1 = 0', { ru: 'наибольший корень', en: 'the largest root' }, {
-    ru: 'Корни уравнения x³ − 3x + 1 = 0 — числа 2cos 40°, 2cos 80° и 2cos 160°, поэтому оно и есть задача трисекции угла в 120°. Складка Белох с самой пологой линией даёт наибольший корень, 2cos 40° ≈ 1,532.',
-    en: 'The roots of x³ − 3x + 1 = 0 are 2cos 40°, 2cos 80° and 2cos 160°, so the equation is the trisection of a 120° angle. The Beloch fold with the flattest line gives the largest root, 2cos 40° ≈ 1.532.',
+    ru: 'Корни уравнения x³ − 3x + 1 = 0 — числа 2cos 40°, 2cos 80° и 2cos 160°, поэтому оно и есть задача трисекции угла в 120°. Наибольший корень, 2cos 40° ≈ 1,532, даёт одна из трёх складок Белох, и узнать её можно по точке на линии a.',
+    en: 'The roots of x³ − 3x + 1 = 0 are 2cos 40°, 2cos 80° and 2cos 160°, so the equation is the trisection of a 120° angle. The largest root, 2cos 40° ≈ 1.532, comes from one of the three Beloch folds; which one shows in the point on line a.',
   }),
   lillTask('origami.c.lill-trisect-mid', 4, LILL_TRI, 2 * Math.cos(80 * D), 1, 'x³ − 3x + 1 = 0', { ru: 'средний корень', en: 'the middle root' }, {
     ru: 'Та же пара точек и линий допускает три складки, по одной на каждый корень. Средний корень равен 2cos 80° ≈ 0,347; выбирая другую складку, вы выбираете другой корень того же уравнения.',
@@ -586,8 +586,8 @@ export const BELOCH_TASKS: ConstructTaskDef[] = [
 
 export const HEPTAGON_TASKS: ConstructTaskDef[] = [
   lillTask('origami.c.hept-root', 4, LILL_HEPT, HEPT, 0, 'x³ + x² − 2x − 1 = 0', { ru: 'число 2cos(2π/7)', en: 'the number 2cos(2π/7)' }, {
-    ru: 'Корни уравнения x³ + x² − 2x − 1 = 0 — числа 2cos(2π/7), 2cos(4π/7) и 2cos(6π/7). Наибольший из них, примерно 1,247, задаёт первую вершину правильного семиугольника.',
-    en: 'The roots of x³ + x² − 2x − 1 = 0 are 2cos(2π/7), 2cos(4π/7) and 2cos(6π/7). The largest, about 1.247, sets the first vertex of the regular heptagon.',
+    ru: 'Корни уравнения x³ + x² − 2x − 1 = 0 — числа 2cos(2π/7), 2cos(4π/7) и 2cos(6π/7). Наибольший из них, примерно 1,247, задаёт вершину правильного семиугольника, соседнюю с A.',
+    en: 'The roots of x³ + x² − 2x − 1 = 0 are 2cos(2π/7), 2cos(4π/7) and 2cos(6π/7). The largest, about 1.247, sets the vertex of the regular heptagon next to A.',
   }),
   {
     id: 'origami.c.hept-vertex',

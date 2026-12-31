@@ -29,12 +29,12 @@ export const M12_CONCEPTS: Concept[] = [
     'A point inside the sheet where several creases meet. Vertices are checked one by one: if even one does not fold, the whole sheet does not.',
   ]),
   c('origami.maekawa', 'origami.maekawa', ['теорема Маэкавы', 'Maekawa’s theorem'], [
-    'В плоско сложенной вершине число гор и число долин отличаются на два. Отсюда следует, что складок в такой вершине чётное число.',
+    'В плоско сложенной вершине число гор и число долин отличаются на две складки. Отсюда следует, что складок в такой вершине чётное число.',
     'At a flat-folded vertex the numbers of mountains and valleys differ by two. It follows that such a vertex has an even number of creases.',
   ]),
   c('origami.kawasaki', 'origami.kawasaki', ['теорема Кавасаки', 'Kawasaki’s theorem'], [
-    'Вершина складывается плоско, только если углы между складками, взятые через один, в сумме дают 180°. Для вершины без назначения гор и долин это условие и необходимое, и достаточное.',
-    'A vertex folds flat only if the angles between its creases, taken alternately, add up to 180°. For a vertex without an assignment this condition is both necessary and sufficient.',
+    'Вершина с чётным числом складок складывается плоско, только если углы между складками, взятые через один, в сумме дают 180°. Для вершины без назначения гор и долин это условие и необходимое, и достаточное.',
+    'A vertex with an even number of creases folds flat only if the angles between its creases, taken alternately, add up to 180°. For a vertex without an assignment this condition is both necessary and sufficient.',
   ]),
   c('origami.big-little-big', 'origami.big-little-big', ['правило «большой — маленький — большой»', 'big–little–big rule'], [
     'Если угол вершины строго меньше обоих соседних, складки по его краям должны быть разного вида: одна гора и одна долина. Такой угол можно сжать вместе с его складками и проверять меньшую вершину.',

@@ -51,7 +51,7 @@ export const cubeRoot: Lesson = {
   sections: [
     txt(
       'hook',
-      'По преданию, жители острова Делос спросили оракула, как избавиться от напасти, и получили ответ: удвоить кубический алтарь Аполлона. Удвоить ребро мало, ведь объём вырастет в восемь раз. Нужно ребро, которое длиннее прежнего в ∛2 раз, а такой отрезок, как доказал Ванцель, циркулем и линейкой не построить. Эту задачу называют делийской, или [[origami.doubling-cube|удвоением куба]]. На бумаге её решает одна складка.',
+      'По преданию, жители острова Делос спросили оракула, как избавиться от напасти, и получили ответ: удвоить кубический алтарь Аполлона. Удвоить ребро мало, ведь объём вырастет в восемь раз. Нужно ребро, которое длиннее прежнего в ∛2 раз, а такой отрезок, как доказал Ванцель, циркулем и линейкой не построить. Эту задачу называют делосской, или [[origami.doubling-cube|удвоением куба]]. На бумаге её решает одна складка.',
       'Legend has it that the people of the island of Delos asked an oracle how to get rid of a calamity and were told to double the cube-shaped altar of Apollo. Doubling the edge is not enough, since the volume would grow eightfold. You need an edge ∛2 times as long as the old one, and such a segment, as Wantzel proved, cannot be constructed with compass and straightedge. This is called the Delian problem, or [[origami.doubling-cube|doubling the cube]]. On paper one fold solves it.',
       'hook',
     ),

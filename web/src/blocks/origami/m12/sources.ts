@@ -9,7 +9,7 @@ export const S12 = {
   kawasaki: { title: 'Kawasaki’s theorem — Wikipedia', url: 'https://en.wikipedia.org/wiki/Kawasaki%27s_theorem' },
   mathFolding: { title: 'Mathematics of paper folding — Wikipedia', url: 'https://en.wikipedia.org/wiki/Mathematics_of_paper_folding' },
   ruMathFolding: { title: 'Математика оригами — Википедия', url: 'https://ru.wikipedia.org/wiki/%D0%9C%D0%B0%D1%82%D0%B5%D0%BC%D0%B0%D1%82%D0%B8%D0%BA%D0%B0_%D0%BE%D1%80%D0%B8%D0%B3%D0%B0%D0%BC%D0%B8' },
-  gfa: { title: 'E. D. Demaine, J. O’Rourke. Geometric Folding Algorithms: Linkages, Origami, Polyhedra. Cambridge University Press, 2007 (chapter 12)', url: 'https://erikdemaine.org/papers/GFALOP/' },
+  gfa: { title: 'E. D. Demaine, J. O’Rourke. Geometric Folding Algorithms: Linkages, Origami, Polyhedra. Cambridge University Press, 2007', url: 'https://erikdemaine.org/papers/GFALOP/' },
   ods: { title: 'R. J. Lang. Origami Design Secrets: Mathematical Methods for an Ancient Art, 2nd ed. CRC Press, 2011', url: 'https://langorigami.com/publication/origami-design-secrets/' },
   hull: { title: 'T. C. Hull. Origametry: Mathematical Methods in Paper Folding. Cambridge University Press, 2020', url: 'https://doi.org/10.1017/9781108778633' },
   mit6849: { title: 'MIT 6.849 Geometric Folding Algorithms (E. Demaine), lectures on flat foldability', url: 'https://courses.csail.mit.edu/6.849/' },

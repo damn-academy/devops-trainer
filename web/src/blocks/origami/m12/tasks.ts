@@ -14,7 +14,7 @@ const SQRT2_1 = Math.SQRT2 - 1; // tan 22.5°
 
 /** The waterbomb base: both diagonals valley, the horizontal midline mountain (seen from the white side). */
 export const WATERBOMB: CpDef = radial([0, 45, 135, 180, 225, 315], 'MVVMVV');
-/** The preliminary base: the same six creases turned by 45°, mountains and valleys swapped. */
+/** The preliminary base: the waterbomb vertex turned by 45° with the same assignment; the edge of the sheet makes it a square. */
 export const PRELIMINARY: CpDef = radial([0, 45, 90, 180, 225, 270], 'VMVVMV');
 /** The kite base: two creases from a corner that lay the two edges onto the diagonal. */
 export const KITE: CpDef = { vertices: [[0, 0], [1, SQRT2_1], [SQRT2_1, 1]], creases: [[0, 1, 'V'], [0, 2, 'V']] };
@@ -92,14 +92,14 @@ const readOptions = (correct: 'waterbomb' | 'preliminary' | 'kite' | 'blintz' | 
   const all = {
     waterbomb: { label: bi('Треугольник с четырьмя клапанами: базовая форма «водяная бомбочка»', 'A triangle with four flaps: the waterbomb base'), model: 'origami.base.waterbomb', cp: WATERBOMB },
     preliminary: { label: bi('Квадрат вчетверо меньше листа: «предварительная» базовая форма', 'A square a quarter of the sheet: the preliminary base'), model: 'origami.base.preliminary', cp: PRELIMINARY },
-    kite: { label: bi('Вытянутый ромб: базовая форма «воздушный змей»', 'A long rhombus: the kite base'), model: 'origami.base.kite', cp: KITE },
+    kite: { label: bi('Дельтоид, похожий на воздушного змея: базовая форма «воздушный змей»', 'A kite-shaped quadrilateral: the kite base'), model: 'origami.base.kite', cp: KITE },
     blintz: { label: bi('Квадрат вдвое меньше листа, все углы в центре: «блинчик»', 'A square half the sheet with every corner at the centre: the blintz'), cp: BLINTZ },
     cupboard: { label: bi('Прямоугольник с двумя створками: складка «шкаф»', 'A rectangle with two doors: the cupboard fold'), cp: CUPBOARD },
     book: { label: bi('Прямоугольник из листа, сложенного пополам', 'A rectangle from the sheet folded in half'), cp: BOOK },
   } as const;
   const why = {
-    waterbomb: bi('Треугольник получается, когда сложены обе диагонали и одна средняя линия, причём диагонали — долины, а средняя линия — гора.', 'A triangle comes out when both diagonals and one midline are folded, the diagonals as valleys and the midline as a mountain.'),
-    preliminary: bi('Квадрат получается из тех же шести складок, повёрнутых на 45°: обе средние линии и одна диагональ, и горы с долинами поменяны местами.', 'A square comes from the same six creases turned by 45°: both midlines and one diagonal, with mountains and valleys swapped.'),
+    waterbomb: bi('Треугольник получается, когда сложены обе диагонали и одна средняя линия, причём диагонали сложены долинами, а средняя линия горой.', 'A triangle comes out when both diagonals and one midline are folded, the diagonals as valleys and the midline as a mountain.'),
+    preliminary: bi('Квадрат получается, когда в центре сходятся обе средние линии и одна диагональ: это та же вершина, повёрнутая на 45°, но на квадратном листе она даёт другую форму.', 'A square comes out when both midlines and one diagonal meet at the centre: the same vertex turned by 45°, which gives another shape on a square sheet.'),
     kite: bi('У змея нет ни одной вершины внутри листа: обе складки выходят из угла.', 'The kite has no vertex inside the sheet: both creases start at a corner.'),
     blintz: bi('У «блинчика» четыре складки соединяют середины сторон, и ни одна не проходит через центр.', 'In the blintz, four creases join the midpoints of the edges, and none passes through the centre.'),
     cupboard: bi('У «шкафа» две параллельные складки на четвертях листа и больше ничего.', 'The cupboard has two parallel creases at the quarters of the sheet and nothing else.'),
@@ -141,13 +141,13 @@ export const READ_TASKS: CpTaskDef[] = [
     level: 1,
     title: bi('Те же шесть линий, повёрнутые', 'The same six lines, turned'),
     prompt: bi(
-      'Теперь в центре сходятся обе средние линии и одна диагональ. Средние линии нарисованы долинами, диагональ — горой. Во что сложится лист?',
+      'Теперь в центре сходятся обе средние линии и одна диагональ. Средние линии нарисованы долинами, а диагональ нарисована горой. Во что сложится лист?',
       'Now both midlines and one diagonal meet at the centre. The midlines are valleys and the diagonal is a mountain. What does the sheet fold into?',
     ),
-    hints: [bi('Поверните узор на 45° и сравните его с узором «водяной бомбочки» из прошлого задания: линии те же, а горы и долины поменялись.', 'Turn the pattern by 45° and compare it with the waterbomb pattern of the previous task: the lines are the same, while mountains and valleys are swapped.')],
+    hints: [bi('Поверните узор на 45° и сравните его с узором «водяной бомбочки» из прошлого задания: вокруг центра линии и их назначение совпадут. Подумайте, чем тогда различаются эти два узора на квадратном листе.', 'Turn the pattern by 45° and compare it with the waterbomb pattern of the previous task: round the centre the lines and their assignment coincide. Think what then makes the two patterns differ on a square sheet.')],
     explain: bi(
-      'Узор предварительной базовой формы совпадает с узором «водяной бомбочки», если повернуть его на 45° и поменять горы на долины. Поэтому две формы — это одна и та же складка, вывернутая наизнанку: вместо треугольника выходит квадрат с закрытым углом в центре листа.',
-      'The preliminary base pattern matches the waterbomb pattern turned by 45° with mountains and valleys swapped. So the two bases are one collapse turned inside out: instead of a triangle you get a square whose closed corner is the centre of the sheet.',
+      'Вокруг центра узор предварительной формы совпадает с узором «водяной бомбочки», повёрнутым на 45°. Различает их край листа: здесь долинами сложены короткие средние линии, а горой длинная диагональ, поэтому лист сходится в квадрат, у которого закрытый угол лежит в центре листа.',
+      'Round the centre the preliminary pattern matches the waterbomb pattern turned by 45°. The edge of the sheet tells them apart: here the short midlines are the valleys and the long diagonal is the mountain, so the sheet closes into a square whose closed corner is the centre of the sheet.',
     ),
     concepts: ['origami.crease-pattern', 'origami.mv-assignment'],
     cp: PRELIMINARY,
@@ -290,8 +290,8 @@ export const MAEKAWA_TASKS: CpTaskDef[] = [
     ),
     hints: [bi('Если гор на две больше, чем долин, сколько всего складок может сходиться в вершине: чётное число или нечётное?', 'If there are two more mountains than valleys, how many creases can meet at the vertex in total: an even or an odd number?')],
     explain: bi(
-      'Из теоремы Маэкавы следует, что число складок в плоско сложенной вершине чётное: M + V = 2V + 2. У правой вершины пять складок, поэтому никакое назначение её не спасёт.',
-      'Maekawa’s theorem implies that a flat-folded vertex has an even number of creases: M + V = 2V + 2. The right vertex has five, so no assignment can save it.',
+      'Из теоремы Маэкавы следует, что число складок в плоско сложенной вершине чётное: M + V = 2V ± 2. У правой вершины пять складок, поэтому никакое назначение её не спасёт.',
+      'Maekawa’s theorem implies that a flat-folded vertex has an even number of creases: M + V = 2V ± 2. The right vertex has five, so no assignment can save it.',
     ),
     concepts: ['origami.maekawa'],
     cp: net(
@@ -315,13 +315,13 @@ export const MAEKAWA_TASKS: CpTaskDef[] = [
       'The vertex has two mountains and two valleys, so it does not fold. Click a crease that is enough to flip (mountain to valley or back) to make the vertex fold.',
     ),
     hints: [
-      bi('После переворота любой одной складки получится три к одной, но этого мало: посмотрите на самый узкий угол.', 'Flipping any one crease gives three to one, but that is not enough: look at the narrowest angle.'),
+      bi('После переворота любой одной складки получится три к одной, но этого мало: переверните по очереди каждую складку и посмотрите, при какой вершина складывается.', 'Flipping any one crease gives three to one, but that is not enough: flip each crease in turn and see which one makes the vertex fold.'),
     ],
     explain: bi(
-      'Самый узкий угол, 50°, лежит между правой складкой и складкой над ней. Если обе складки одного вида, узкий клапан между ними некуда спрятать, поэтому переворачивать нужно одну из этих двух складок. Подходят обе: в каждом случае единственная складка другого вида оказывается рядом с узким углом.',
-      'The narrowest angle, 50°, lies between the right crease and the one above it. If both are of one kind, the narrow flap between them has nowhere to go, so one of these two creases must flip. Both work: either way, the single odd crease ends up next to the narrow angle.',
+      'Самый узкий угол, 50°, лежит между правой складкой и складкой над ней. Если обе складки одного вида, узкий клапан между ними некуда спрятать, поэтому переворачивать нужно одну из этих двух складок. Подходят обе: в каждом случае единственная складка другого вида оказывается рядом с узким углом. Правило, которое за этим стоит, разбирает урок «Большой — маленький — большой».',
+      'The narrowest angle, 50°, lies between the right crease and the one above it. If both are of one kind, the narrow flap between them has nowhere to go, so one of these two creases must flip. Both work: either way, the single odd crease ends up next to the narrow angle. The lesson “Big–little–big” explains the rule behind it.',
     ),
-    concepts: ['origami.maekawa', 'origami.big-little-big'],
+    concepts: ['origami.maekawa'],
     cp: radial([0, 50, 150, 280], 'MMVV'),
     answer: [0, 1],
   },
@@ -387,7 +387,7 @@ export const KAWASAKI_TASKS: CpTaskDef[] = [
       'Пять складок выходят под 0°, 30°, 100°, 160° и 230°. Добавьте шестую и назначьте горы и долины.',
       'Five creases leave at 0°, 30°, 100°, 160° and 230°. Add the sixth and assign mountains and valleys.',
     ),
-    hints: [bi('Нечётных углов теперь три, и их сумма должна быть 180°.', 'There are three alternate angles now, and their sum must be 180°.')],
+    hints: [bi('Углов с нечётными номерами теперь три, и их сумма должна быть 180°.', 'There are three odd-numbered angles now, and their sum must be 180°.')],
     explain: bi(
       'При шестой складке под 320° углы равны 30°, 70°, 60°, 70°, 90° и 40°. Суммы через один дают 30 + 60 + 90 = 180 и 70 + 70 + 40 = 180, как требует теорема Кавасаки.',
       'With the sixth crease at 320° the angles are 30°, 70°, 60°, 70°, 90° and 40°. Alternate sums give 30 + 60 + 90 = 180 and 70 + 70 + 40 = 180, as Kawasaki’s theorem requires.',
@@ -404,7 +404,7 @@ export const KAWASAKI_TASKS: CpTaskDef[] = [
     level: 2,
     title: bi('Где не сходятся углы', 'Where the angles do not add up'),
     prompt: bi(
-      'У обеих вершин по три горы и одной долине, так что теорема Маэкавы выполнена. Щёлкните вершину, которая всё равно не сложится.',
+      'У обеих вершин по три горы и по одной долине, так что теорема Маэкавы выполнена. Щёлкните вершину, которая всё равно не сложится.',
       'Both vertices have three mountains and one valley, so Maekawa’s theorem holds. Click the vertex that still will not fold.',
     ),
     hints: [bi('Сложите углы через один у каждой вершины.', 'Add the alternate angles at each vertex.')],
@@ -432,10 +432,10 @@ export const KAWASAKI_TASKS: CpTaskDef[] = [
       'Складки выходят под 0°, 50°, 150° и 280°, углы между ними 50°, 100°, 130° и 80°. Назначьте горы и долины.',
       'Creases leave at 0°, 50°, 150° and 280°; the angles between them are 50°, 100°, 130° and 80°. Assign mountains and valleys.',
     ),
-    hints: [bi('Единственная складка другого вида должна стоять рядом с самым узким углом.', 'The single odd crease must stand next to the narrowest angle.')],
+    hints: [bi('Переберите четыре положения единственной складки другого вида и посмотрите, при каких вершина складывается.', 'Try the four positions of the single odd crease and see at which the vertex folds.')],
     explain: bi(
-      'Теорема Кавасаки здесь выполнена: 50 + 130 = 180. Складка другого вида должна граничить с узким углом в 50°, поэтому годятся четыре назначения: единственной горой или единственной долиной становится складка под 0° или под 50°.',
-      'Kawasaki’s theorem holds here: 50 + 130 = 180. The odd crease must border the narrow 50° angle, so four assignments work: the single mountain or the single valley is the crease at 0° or the one at 50°.',
+      'Теорема Кавасаки здесь выполнена: 50 + 130 = 180. Вершина складывается, только когда складка другого вида граничит с узким углом в 50° (почему так, объясняет следующий урок), поэтому годятся четыре назначения: единственной горой или единственной долиной становится складка под 0° или под 50°.',
+      'Kawasaki’s theorem holds here: 50 + 130 = 180. The vertex folds only when the odd crease borders the narrow 50° angle (the next lesson explains why), so four assignments work: the single mountain or the single valley is the crease at 0° or the one at 50°.',
     ),
     concepts: ['origami.kawasaki', 'origami.maekawa'],
     cp: radial([0, 50, 150, 280], 'UUUU'),
@@ -509,7 +509,7 @@ export const BLB_TASKS: CpTaskDef[] = [
       bi('Мысленно сожмите узкий угол вместе с его складками: соседние углы сольются в один, и останется вершина из четырёх складок.', 'Crimp the narrow angle with its two creases in your head: the neighbouring angles merge, and a vertex of four creases remains.'),
     ],
     explain: bi(
-      'Складки у угла в 20° разного вида, и после того как этот угол сжат, соседние углы 60° и 40° сливаются в угол 60 − 20 + 40 = 80°. Остаётся вершина с углами 80°, 60°, 80° и 100°, в которой снова ищется самый узкий угол, и так до двух складок одного вида. Каждый шаг убирает одну гору и одну долину, поэтому в конце теорема Маэкавы выполнена сама.',
+      'Складки у угла в 20° разного вида, и после того как этот угол сжат, соседние углы 60° и 40° сливаются в угол 60 − 20 + 40 = 80°. Остаётся вершина с углами 80°, 60°, 80° и 100°, в которой снова ищется самый узкий угол, и так до двух складок одного вида. Каждый шаг убирает одну гору и одну долину, поэтому назначение, полученное таким способом, само удовлетворяет теореме Маэкавы.',
       'The creases at the 20° angle differ, and once that angle is crimped, the neighbouring 60° and 40° angles merge into 60 − 20 + 40 = 80°. A vertex with angles of 80°, 60°, 80° and 100° remains, where the narrowest angle is found again, and so on down to two creases of one kind. Each step removes one mountain and one valley, so Maekawa’s theorem holds by itself at the end.',
     ),
     concepts: ['origami.big-little-big', 'origami.kawasaki', 'origami.maekawa'],
@@ -636,7 +636,7 @@ export const TWO_COLOUR_TASKS: CpTaskDef[] = [
       'A fragment of the Miura fold of module 10: the zigzags are assigned, the top and bottom ones as mountains and the middle one as a valley. Assign the twelve segments of the three straight lines.',
     ),
     hints: [
-      bi('В каждой вершине два узких угла стоят рядом, между ними верхний отрезок прямой линии.', 'At each vertex two narrow angles stand side by side, with the upper segment of the straight line between them.'),
+      bi('В каждой вершине два узких угла стоят рядом, а между ними проходит тот отрезок прямой линии, который смотрит в сторону узких углов: вверх или вниз.', 'At each vertex two narrow angles stand side by side, with the segment of the straight line that points towards them, up or down, between them.'),
       bi('Отрезки прямой линии чередуются: гора, долина, гора, долина.', 'The segments of a straight line alternate: mountain, valley, mountain, valley.'),
     ],
     explain: bi(
@@ -682,7 +682,7 @@ export const GLOBAL_TASKS: CpTaskDef[] = [
     kind: 'assign',
     scope: 'global',
     level: 3,
-    title: bi('Выбор слева решает справа', 'The left choice decides the right'),
+    title: bi('Выбор справа решает слева', 'The right choice decides the left'),
     prompt: bi(
       'Тот же узор, но у правой вершины уже назначены две складки. Назначьте остальные.',
       'The same pattern, but two creases of the right vertex are given. Assign the rest.',
@@ -708,7 +708,7 @@ export const GLOBAL_TASKS: CpTaskDef[] = [
     level: 4,
     title: bi('Квадратный поворот без подсказок', 'The square twist without hints'),
     prompt: bi(
-      'Узор квадратного поворота, ни одна складка не назначена. Назначьте все двенадцать.',
+      'Перед вами узор квадратного поворота, в котором не назначена ни одна складка. Назначьте все двенадцать.',
       'The square twist pattern with no crease assigned. Assign all twelve.',
     ),
     explain: bi(
@@ -766,7 +766,7 @@ export const PRACTICE_TASKS: CpTaskDef[] = [
     scope: 'vertex',
     level: 2,
     title: t('Узор «водяной бомбочки»', 'The waterbomb pattern'),
-    prompt: t('Обе диагонали и горизонтальная средняя линия, ничего не назначено. Назначьте шесть складок.', 'Both diagonals and the horizontal midline, nothing assigned. Assign the six creases.'),
+    prompt: t('В центре сходятся обе диагонали и горизонтальная средняя линия, и ни одна складка не назначена. Назначьте шесть складок.', 'Both diagonals and the horizontal midline, nothing assigned. Assign the six creases.'),
     hints: [t('Узкие углы по 45° лежат по обе стороны средней линии.', 'The narrow 45° angles lie on both sides of the midline.')],
     explain: t('По обе стороны средней линии лежат узкие углы в 45°, и хотя бы у одного из них складки по краям должны быть разного вида. Привычное назначение, диагонали долинами и средняя линия горой, даёт «водяную бомбочку», но проверка засчитывает любое назначение, при котором вершина складывается плоско.', 'Narrow 45° angles lie on both sides of the midline, and at least one of them must have creases of different kinds at its sides. The usual assignment, diagonals as valleys and the midline as a mountain, gives the waterbomb, but the check accepts any assignment under which the vertex folds flat.'),
     concepts: ['origami.maekawa', 'origami.big-little-big'],
@@ -827,7 +827,7 @@ export const PRACTICE_TASKS: CpTaskDef[] = [
     level: 2,
     title: t('Сумма углов', 'The angle sum'),
     prompt: t('Щёлкните вершину, у которой нарушена теорема Кавасаки.', 'Click the vertex that breaks Kawasaki’s theorem.'),
-    explain: t('У правой вершины складки под 0°, 100°, 180° и 270°: суммы через один 100 + 90 = 190°, а не 180°.', 'The right vertex has creases at 0°, 100°, 180° and 270°: alternate sums are 100 + 90 = 190°, not 180°.'),
+    explain: t('У правой вершины складки под 0°, 100°, 180° и 270°: одна сумма через один равна 100 + 90 = 190°, а другая 170°, а не по 180°.', 'The right vertex has creases at 0°, 100°, 180° and 270°: one alternate sum is 100 + 90 = 190° and the other 170°, not 180° each.'),
     concepts: ['origami.kawasaki'],
     cp: net(
       [
@@ -847,7 +847,7 @@ export const PRACTICE_TASKS: CpTaskDef[] = [
     level: 3,
     title: t('Достроить вершину со складками под 30°, 100° и 250°', 'Complete a vertex with creases at 30°, 100° and 250°'),
     prompt: t('Складки выходят под 30°, 100° и 250°. Добавьте четвёртую и назначьте все.', 'Creases leave at 30°, 100° and 250°. Add the fourth and assign them all.'),
-    explain: t('Подходят три направления. При 0° углы равны 30°, 70°, 150° и 110°, при 60° — 30°, 40°, 150° и 140°, при 140° — 70°, 40°, 110° и 140°, и в каждом случае суммы углов через один равны 180°. Засчитывается любое из них.', 'Three directions work. At 0° the angles are 30°, 70°, 150° and 110°, at 60° they are 30°, 40°, 150° and 140°, and at 140° they are 70°, 40°, 110° and 140°; each time the alternate sums are 180°. Any of them counts.'),
+    explain: t('Подходят три направления. При 0° углы равны 30°, 70°, 150° и 110°, при 60° углы равны 30°, 40°, 150° и 140°, а при 140° они равны 70°, 40°, 110° и 140°, и в каждом случае суммы углов через один равны 180°. Засчитывается любое из них.', 'Three directions work. At 0° the angles are 30°, 70°, 150° and 110°, at 60° they are 30°, 40°, 150° and 140°, and at 140° they are 70°, 40°, 110° and 140°; each time the alternate sums are 180°. Any of them counts.'),
     concepts: ['origami.kawasaki'],
     cp: radial([30, 100, 250], 'UUU'),
     reference: { addDeg: [0], assign: assigns('MVVV') },
@@ -941,10 +941,10 @@ export const PRACTICE_TASKS: CpTaskDef[] = [
     kind: 'assign',
     scope: 'vertex',
     level: 4,
-    title: t('Шесть углов, узкий посередине', 'Six angles, narrow in the middle'),
+    title: t('Шесть углов, узкий второй', 'Six angles, the narrow one second'),
     prompt: t('Углы равны 70°, 30°, 50°, 70°, 60° и 80°. Назначьте складки.', 'The angles are 70°, 30°, 50°, 70°, 60° and 80°. Assign the creases.'),
     hints: [t('Начните с угла в 30° и сожмите его.', 'Start from the 30° angle and crimp it.')],
-    explain: t('Угол в 30° требует разных складок по краям; после его сжатия соседние 70° и 50° сливаются в 90°, и остаётся вершина с углами 90°, 70°, 60° и 80°, где снова ищется самый узкий.', 'The 30° angle needs different creases at its sides; after crimping it, the neighbouring 70° and 50° merge into 90°, leaving angles of 90°, 70°, 60° and 80°, where the narrowest is found again.'),
+    explain: t('Угол в 30° требует разных складок по краям; после его сжатия соседние 70° и 50° сливаются в 90°, и остаётся вершина с углами 90°, 70°, 60° и 80°. Теперь самый узкий угол, 60°, лежит между складками разного вида; после его сжатия остаются два угла по 90° и две горы.', 'The 30° angle needs different creases at its sides; after crimping it, the neighbouring 70° and 50° merge into 90°, leaving angles of 90°, 70°, 60° and 80°. Now the narrowest angle, 60°, lies between creases of different kinds; crimping it leaves two angles of 90° and two mountains.'),
     concepts: ['origami.big-little-big'],
     cp: radial(fromSectors([70, 30, 50, 70, 60, 80]), 'UUUUUU'),
     reference: assigns('MVMMMV'),
@@ -999,8 +999,8 @@ export const PRACTICE_TASKS: CpTaskDef[] = [
     level: 5,
     title: t('Цепочка из трёх вершин', 'A chain of three vertices'),
     prompt: t('Три вершины на одной горизонтали связаны двумя складками. Назначьте все складки.', 'Three vertices on one horizontal line are linked by two creases. Assign every crease.'),
-    hints: [t('Начните с вершины, у которой самый узкий угол, и передавайте решение по общим складкам.', 'Start from the vertex with the narrowest angle and pass the decision along the shared creases.')],
-    explain: t('Узкие углы вершин заставляют общие складки принять определённый вид, и решение проходит по цепочке от одной вершины к другой. Так растёт сложность больших узоров: каждая вершина проста, а цепочки связей длинные.', 'The narrow angles force the shared creases, and the decision travels along the chain. That is how large patterns get hard: each vertex is simple, while the chains of ties are long.'),
+    hints: [t('Назначьте сначала две общие складки, а затем проверьте, какие назначения остаются у каждой вершины.', 'Assign the two shared creases first, then check which assignments remain at each vertex.')],
+    explain: t('Каждая вершина допускает несколько назначений, но общая складка должна подойти обеим своим вершинам сразу, поэтому выбор у одной вершины ограничивает соседнюю. Так растёт сложность больших узоров: каждая вершина проста, а цепочки связей длинные.', 'Each vertex admits several assignments, but a shared crease must suit both its vertices at once, so a choice at one vertex limits its neighbour. That is how large patterns get hard: each vertex is simple, while the chains of ties are long.'),
     concepts: ['origami.local-vs-global'],
     cp: net(
       [
@@ -1014,7 +1014,7 @@ export const PRACTICE_TASKS: CpTaskDef[] = [
   },
 ];
 
-/** The tasks of the module exam (critical first): new patterns, none shown in the lessons. */
+/** The tasks of the module exam (critical first). */
 export const EXAM_TASKS: CpTaskDef[] = [
   {
     id: 'origami.cp.exam-assign',
@@ -1056,7 +1056,7 @@ export const EXAM_TASKS: CpTaskDef[] = [
     level: 3,
     title: t('Достроить вершину', 'Complete the vertex'),
     prompt: t('Складки выходят под 20°, 80° и 200°. Добавьте четвёртую и назначьте все.', 'Creases leave at 20°, 80° and 200°. Add the fourth and assign them all.'),
-    explain: t('Подходит, например, 320°: углы 60°, 120°, 120° и 60°, и 60 + 120 = 180.', 'For example 320° works: angles of 60°, 120°, 120° and 60°, and 60 + 120 = 180.'),
+    explain: t('Подходит направление 320°: углы равны 60°, 120°, 120° и 60°, и 60 + 120 = 180.', 'The direction 320° works: the angles are 60°, 120°, 120° and 60°, and 60 + 120 = 180.'),
     concepts: ['origami.kawasaki'],
     cp: radial([20, 80, 200], 'UUU'),
     reference: { addDeg: [320], assign: assigns('VMMM') },

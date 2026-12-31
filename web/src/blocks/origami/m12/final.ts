@@ -17,7 +17,7 @@ export const M12_FINAL_QUIZ: QuizItem[] = [
     pairs: [
       { id: 'mae', left: bi('теорема Маэкавы', 'Maekawa’s theorem'), right: bi('число гор и долин в вершине', 'the numbers of mountains and valleys at a vertex') },
       { id: 'kaw', left: bi('теорема Кавасаки', 'Kawasaki’s theorem'), right: bi('углы между складками вершины', 'the angles between the creases of a vertex') },
-      { id: 'blb', left: bi('«большой — маленький — большой»', 'big–little–big'), right: bi('какие складки стоят у самого узкого угла', 'which creases stand at the narrowest angle') },
+      { id: 'blb', left: bi('«большой — маленький — большой»', 'big–little–big'), right: bi('какие складки стоят у угла, который уже обоих соседних', 'which creases stand at an angle narrower than both neighbours') },
       { id: 'lay', left: bi('порядок слоёв', 'the layer order'), right: bi('как уложить слои всего листа', 'how the layers of the whole sheet stack') },
     ],
     concepts: ['origami.maekawa', 'origami.kawasaki', 'origami.big-little-big', 'origami.layer-order'],
@@ -65,8 +65,8 @@ export const M12_FINAL_QUIZ: QuizItem[] = [
     steps: [
       { id: 's1', text: bi('Посчитать складки: их число должно быть чётным.', 'Count the creases: their number must be even.') },
       { id: 's2', text: bi('Сложить углы через один: каждая сумма должна быть 180°.', 'Add alternate angles: each sum must be 180°.') },
-      { id: 's3', text: bi('Проверить, что гор и долин на две больше одних, чем других.', 'Check that one kind outnumbers the other by two.') },
-      { id: 's4', text: bi('Сжимать самый узкий угол между складками разного вида, пока не останутся две складки.', 'Crimp the narrowest angle between creases of different kinds until two creases remain.') },
+      { id: 's3', text: bi('Проверить, что складок одного вида на две больше, чем другого.', 'Check that one kind outnumbers the other by two.') },
+      { id: 's4', text: bi('Сжимать самый узкий угол, проверяя, что складки по его краям разного вида, пока не останутся две складки.', 'Crimp the narrowest angle, checking that the creases at its sides differ, until two creases remain.') },
     ],
     concepts: ['origami.maekawa', 'origami.kawasaki', 'origami.big-little-big'],
   },
@@ -89,8 +89,8 @@ export const m12Final: Lesson = {
     text(
       'recap',
       'review',
-      'В этом модуле вы научились смотреть на развёрнутую модель как на чертёж. Узор складок показывает, какие линии сложены, а назначение гор и долин — в какую сторону. Каждую вершину проверяют три правила: теорема Маэкавы считает горы и долины, теорема Кавасаки складывает углы, а правило «большой — маленький — большой» ищет, какая складка стоит у самого узкого угла, и позволяет сжимать вершину до двух складок. Раскраска граней в два цвета даёт ещё одну быструю проверку, а порядок слоёв связывает вершины в целый лист. Наконец, вы узнали, что узор может сложиться в каждой вершине и не сложиться целиком и что в общем случае проверить это быстро нельзя.',
-      'In this module you learnt to see an unfolded model as a drawing. The crease pattern shows which lines are folded, and the assignment shows which way. Three rules check each vertex: Maekawa’s theorem counts mountains and valleys, Kawasaki’s theorem adds angles, and the big–little–big rule finds which crease stands at the narrowest angle and lets you crimp a vertex down to two creases. The two-colouring of faces gives one more quick test, and the layer order ties vertices into a whole sheet. Finally you learnt that a pattern may fold at every vertex yet not as a whole, and that in general this cannot be checked quickly.',
+      'В этом модуле вы научились смотреть на развёрнутую модель как на чертёж. Узор складок показывает, какие линии сложены, а назначение гор и долин — в какую сторону. Каждую вершину проверяют три правила: теорема Маэкавы считает горы и долины, теорема Кавасаки складывает углы, а правило «большой — маленький — большой» ищет, какая складка стоит у самого узкого угла, и позволяет сжимать вершину до двух складок. Раскраска граней в два цвета даёт ещё одну быструю проверку, а порядок слоёв связывает вершины в целый лист. Вы узнали и то, что узор может сложиться в каждой вершине и не сложиться целиком и что быстрого способа проверить это для любого узора, по-видимому, нет.',
+      'In this module you learnt to see an unfolded model as a drawing. The crease pattern shows which lines are folded, and the assignment shows which way. Three rules check each vertex: Maekawa’s theorem counts mountains and valleys, Kawasaki’s theorem adds angles, and the big–little–big rule finds which crease stands at the narrowest angle and lets you crimp a vertex down to two creases. The two-colouring of faces gives one more quick test, and the layer order ties vertices into a whole sheet. You also learnt that a pattern may fold at every vertex yet not as a whole, and that there seems to be no fast way to check this for every pattern.',
       ['Что вы теперь умеете', 'What you can do now'],
     ),
     quiz('quiz', M12_FINAL_QUIZ, ['Квиз модуля', 'Module quiz']),
@@ -101,8 +101,8 @@ export const m12Final: Lesson = {
       step: 'exit',
       title: bi('Экзамен модуля', 'The module exam'),
       body: bi(
-        'На экзамене четыре задачи на новых узорах, которых не было в уроках: назначить горы и долины так, чтобы вершина сложилась, найти вершину, которая не сложится, достроить вершину недостающей складкой и прочитать узор. Первая задача обязательная. Подсказок нет, засчитывается любое верное решение.',
-        'The exam has four tasks on new patterns that the lessons did not show: assign mountains and valleys so that a vertex folds, find the vertex that will not fold, complete a vertex with a missing crease and read a pattern. The first task is required. There are no hints, and any correct solution counts.',
+        'На экзамене четыре задачи: назначить горы и долины так, чтобы вершина сложилась, найти вершину, которая не сложится, достроить вершину недостающей складкой и прочитать узор. Первая задача обязательная. Подсказок нет, засчитывается любое верное решение.',
+        'The exam has four tasks: assign mountains and valleys so that a vertex folds, find the vertex that will not fold, complete a vertex with a missing crease and read a pattern. The first task is required. There are no hints, and any correct solution counts.',
       ),
       action: { label: bi('Открыть экзамен', 'Open the exam'), href: '#/exam/origami.exam.m12' },
     },

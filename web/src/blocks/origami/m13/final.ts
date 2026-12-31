@@ -13,7 +13,7 @@ export const FINAL_QUIZ: QuizItem[] = [
     prompt: bi('Сопоставьте задачу с самой сильной операцией, без которой её не решить', 'Match each task with the strongest operation it cannot be solved without'),
     pairs: [
       { id: 'thirds', left: bi('разделить сторону на три равные части', 'divide a side into three equal parts'), right: bi('О1–О4 хватает', 'O1–O4 are enough') },
-      { id: 'sqrt', left: bi('построить отрезок длины √2 − 1', 'construct a segment of length √2 − 1'), right: bi('нужна О5, как циркуль', 'O5 is needed, like the compass') },
+      { id: 'sqrt', left: bi('найти, где окружность пересекает прямую', 'find where a circle meets a line'), right: bi('нужна О5, как циркуль', 'O5 is needed, like the compass') },
       { id: 'cube', left: bi('построить ∛2', 'construct ∛2'), right: bi('нужна О6', 'O6 is needed') },
     ],
     concepts: ['origami.ruler-compass-limits', 'origami.o5', 'origami.o6', 'origami.haga-theorems'],
@@ -23,12 +23,12 @@ export const FINAL_QUIZ: QuizItem[] = [
     'origami.q.m13-star',
     bi('Для звезды с девятью концами нужно разметить угол в 40° от нижнего края квадрата. Угол в 120° вы уже умеете получать складками. Какой путь короче всего ведёт к цели?', 'A nine-pointed star needs a 40° angle marked from the bottom edge of a square. You can already get 120° by folding. Which route leads to the goal most directly?'),
     opts(
-      bi('Разделить угол в 120° на три способом Абэ, взяв для этого смежный острый угол в 60° и затем удвоив его треть', 'Trisect 120° with Abe’s method by taking the adjacent acute 60° angle and then doubling its third'),
+      bi('Разделить на три способом Абэ угол в 60°, смежный с углом в 120°, и взять линию, которая отсекает от нижнего края две трети этого угла, то есть 40°', 'Trisect with Abe’s method the 60° angle adjacent to 120°, and take the line that cuts off two thirds of that angle from the bottom edge, that is, 40°'),
       [bi('Разделить сторону на девять частей правилом 1/n → 1/(n + 1) и провести складку в девятую отметку', 'Divide a side into nine parts with the 1/n → 1/(n + 1) rule and fold to the ninth mark'), bi('Отметки на стороне дают углы с рациональным тангенсом, а tg 40° не рационален. Такая складка даст угол около 6°, а не 40°.', 'Marks on a side give angles with rational tangents, and tan 40° is not rational. Such a fold gives about 6°, not 40°.')],
       [bi('Построить 40° операциями О1–О5, как циркулем', 'Construct 40° with O1–O5, as with a compass'), bi('40° — треть от 120°, и циркуль с линейкой его не строят: cos 40° — корень неприводимого кубического уравнения. Значит, О1–О5 тоже не построят.', '40° is a third of 120°, and compass and straightedge cannot construct it: cos 40° is a root of an irreducible cubic. So O1–O5 cannot either.')],
     ),
     ['origami.angle-trisection', 'origami.ruler-compass-limits'],
-    bi('Способ Абэ работает для острых углов. Треть от 60° равна 20°, две трети — 40°, и вторая складка Абэ, которую вы строили в задаче об угле в 54°, даёт её сразу.', 'Abe’s method works for acute angles. A third of 60° is 20°, two thirds are 40°, and the second Abe fold, which you built in the task with the 54° angle, gives it at once.'),
+    bi('Способ Абэ работает для острых углов. Треть от 60° равна 20°, а две трети равны 40°, и вторую линию трисекции даёт биссектриса, как в задаче об угле в 54°.', 'Abe’s method works for acute angles. A third of 60° is 20° and two thirds are 40°, and the second trisecting line comes from a bisector, as in the task with the 54° angle.'),
   ),
   {
     id: 'origami.q.m13-cubic',
@@ -71,8 +71,8 @@ export const m13Final: Lesson = {
   sections: [
     txt(
       'intro',
-      'Модуль о построениях складыванием пройден. Проверка ниже состоит из четырёх заданий и занимает около десяти минут. Она спрашивает не о каком-то одном уроке, а о том, как уроки связаны: какая операция нужна для какой задачи, почему циркуля не хватает для угла в 40° и что значит выбор между решениями складки О6.',
-      'The module on constructions by folding is done. The quiz below has four items and takes about ten minutes. It checks not a single lesson but how the lessons connect: which operation each task needs, why the compass is not enough for a 40° angle and what choosing between the solutions of an O6 fold means.',
+      'Модуль о построениях складыванием пройден. Проверка ниже состоит из четырёх заданий. Она спрашивает не о каком-то одном уроке, а о том, как уроки связаны: какая операция нужна для какой задачи, почему циркуля не хватает для угла в 40° и что значит выбор между решениями складки О6.',
+      'The module on constructions by folding is done. The quiz below has four items. It checks not a single lesson but how the lessons connect: which operation each task needs, why the compass is not enough for a 40° angle and what choosing between the solutions of an O6 fold means.',
       'hook',
     ),
     { id: 'quiz', kind: 'quiz', step: 'exit', title: bi('Проверка по модулю', 'Module quiz'), items: FINAL_QUIZ.map((q) => q.id) },
