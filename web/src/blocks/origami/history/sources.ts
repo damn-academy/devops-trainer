@@ -126,4 +126,6 @@ export const HISTORY_SOURCES: Record<string, HistorySource> = {
   'en-dna-origami': W('en', 'DNA origami', 'DNA_origami'),
   'doi-robot': { title: 'Felton S., Tolley M., Demaine E., Rus D., Wood R. A method for building self-folding machines. Science 345 (2014) 644–646', url: 'https://doi.org/10.1126/science.1252610', lang: 'en', short: { ru: 'Фелтон и соавторы, Science, 2014', en: 'Felton et al., Science, 2014' } },
   'en-fold-cut': W('en', 'Fold-and-cut theorem', 'Fold-and-cut_theorem'),
+  'oh-house': OH('The History of the House', 'historyofthehouse.htm'),
+  'weaver-1893': { title: 'Emily A. Weaver, Paper and Scissors in the Schoolroom, Milton Bradley, 1893 — Internet Archive', url: 'https://archive.org/details/paperscissorsins00weav/page/8/', lang: 'en', short: { ru: 'Уивер, 1893', en: 'Weaver, 1893' } },
 };

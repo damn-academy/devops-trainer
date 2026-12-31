@@ -76,13 +76,13 @@ export const labPopup: Lesson = {
   block: 'origami',
   title: bi('Практика: открытка-раскладушка', 'Practice: a pop-up card'),
   summary: bi(
-    'Вы делаете открытку-раскладушку с одной ступенькой, а затем проектируете на модели свою лестницу из ступенек и делаете её из бумаги.',
-    'You make a pop-up card with one step, then design a staircase of steps of your own on the model and make it from paper.',
+    'Вы складываете осьминога из надрезов и складок, делаете открытку-раскладушку с одной ступенькой, а затем проектируете на модели свою лестницу из ступенек и делаете её из бумаги.',
+    'You fold a paper octopus from slits and folds, make a pop-up card with one step, then design a staircase of steps of your own on the model and make it from paper.',
   ),
   introduces: [],
   uses: ['origami.kirigami'],
   tier: 'core',
-  minutes: 25,
+  minutes: 35,
   sources: src([S.kirigamiWiki, S.origamicArch], [S.kirigamiRuWiki, S.origamicArch]),
   sections: [
     text(
@@ -91,6 +91,13 @@ export const labPopup: Lesson = {
       'For the card take a sheet of thick paper of size A5 or half a sheet of A4: thin paper will not hold the steps, and they will sag. You will need scissors or a craft knife, a ruler and a pencil. First make a card with one step so that your hands learn how a step is pushed out, then design your own.',
       'practice',
     ),
+    text(
+      'octopus',
+      'Разминка перед открыткой — осьминог из каталога, в котором разрезы и складки работают вместе, как в любом киригами. Квадрат складывают пополам, у сгиба скругляют голову, отогнув углы назад, а нижнюю половину надрезают через оба слоя семью разрезами до середины высоты. Получаются восемь полосок, и каждую отгибают в свою сторону ногой. Ножницы здесь не вырезают фигуру, а делят лист на части, которые потом складываются по отдельности.',
+      'A warm-up before the card is the octopus from the catalogue, in which cuts and folds work together, as in any kirigami. The square is folded in half, the head is rounded at the fold by folding the corners behind, and the lower half is slit through both layers with seven cuts up to half its height. That gives eight strips, and each is folded out to its own side as a leg. The scissors here do not cut out a shape: they divide the sheet into parts that are then folded one by one.',
+      'practice',
+    ),
+    player('octopus-player', 'origami.model.octopus', 'build'),
     text(
       'one-step',
       'Начните с одной ступеньки. Сложите лист пополам поперёк и, не разворачивая, сделайте от сгиба два параллельных надреза длиной 3\u00a0см на расстоянии 4\u00a0см друг от друга. Отогните полоску между надрезами вперёд и назад по линии, соединяющей концы надрезов, чтобы наметить складку, и разверните открытку до прямого угла. Продавите полоску внутрь: её середина уйдёт от сгиба, и полоска встанет ступенькой из двух граней, вертикальной и горизонтальной. Закройте открытку и прогладьте: ступенька должна сложиться внутрь без заломов. Глубина ступеньки равна месту второго сгиба, а высота — длине надреза минус эта глубина, и в живой модели ниже это видно на ползунках.',

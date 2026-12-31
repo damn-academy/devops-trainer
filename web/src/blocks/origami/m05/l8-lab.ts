@@ -1,7 +1,7 @@
 // Practice lesson of module 5 (plan §7, М5 п. 8): models on real paper that
 // use the module's moves, each with «Смотреть сборку», self-checks and the
-// photo check. Iris and lily are P1's, crab and penguin are P5's, pinwheel and
-// pyramid box are P3's (requests.md, P3 item 7).
+// photo check. Iris and lily are P1's, crab and penguin are P5's, pinwheel,
+// pyramid box and star box are P3's (requests.md, P3 item 7).
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, Section } from '../../../core/types';
@@ -13,6 +13,7 @@ const LAB: { id: string; model: string; ru: string; en: string }[] = [
   { id: 'crab', model: 'origami.model.crab', ru: 'Рак проверяет приёмы модуля на модели с множеством клапанов: из одного листа выходят клешни, лапы и хвост.', en: 'The crab tests the module’s moves on a model with many flaps: claws, legs and a tail come out of one sheet.' },
   { id: 'pinwheel', model: 'origami.model.pinwheel', ru: 'Вертушка складывается из мельницы, и её можно сразу проверить на ветру.', en: 'The pinwheel is folded from the windmill base, and you can test it in the wind right away.' },
   { id: 'pyramid-box', model: 'origami.model.pyramid-box', ru: 'Коробка-пирамида складывается из квадрата с шестнадцатью предварительными складками и открывает следующий модуль о коробках: квадрат с готовыми складками становится пирамидкой, которой накрывают маленький подарок.', en: 'The pyramid box is folded from a square with sixteen precreases and opens the next module about boxes: a precreased square becomes a small pyramid that covers a little gift.' },
+  { id: 'star-box', model: 'origami.model.star-box', ru: 'Звёздная коробочка начинается с предварительной формы, четырёх расплющиваний и четырёх лепестков, а в конце раскрывается в коробку с четырьмя острыми лучами над краями: здесь сходятся приёмы второго модуля и этого.', en: 'The star box starts from the preliminary base, four squash folds and four petal folds, and at the end opens into a box with four sharp points above its rim: the moves of module 2 and of this module meet here.' },
   { id: 'penguin', model: 'origami.model.penguin', ru: 'Пингвин придуман для курса и складывается простыми складками: после трудных моделей модуля он проверяет, насколько точно вы попадаете углами в центр листа.', en: 'The penguin was designed for the course and is folded with simple folds: after the module’s hard models it tests how exactly you bring corners to the centre of the sheet.' },
 ];
 
@@ -21,8 +22,8 @@ export const lab: Lesson = {
   block: 'origami',
   title: bi('Практика модуля 5: модели на настоящей бумаге', 'Module 5 practice: models on real paper'),
   summary: bi(
-    'Шесть моделей на приёмы модуля: ирис, лилия, рак, вертушка, коробка-пирамида и пингвин, каждая со сборкой по шагам, самопроверкой и проверкой по фотографии.',
-    'Six models for the module’s moves: an iris, a lily, a crab, a pinwheel, a pyramid box and a penguin, each with a step-by-step fold, self-checks and a photo check.',
+    'Семь моделей на приёмы модуля: ирис, лилия, рак, вертушка, коробка-пирамида, звёздная коробочка и пингвин, каждая со сборкой по шагам, самопроверкой и проверкой по фотографии.',
+    'Seven models for the module’s moves: an iris, a lily, a crab, a pinwheel, a pyramid box, a star box and a penguin, each with a step-by-step fold, self-checks and a photo check.',
   ),
   introduces: [],
   uses: ['origami.accuracy', 'origami.reference-point', 'origami.windmill-base', 'origami.rabbit-ear', 'origami.crimp', 'origami.open-sink', 'origami.collapse'],
