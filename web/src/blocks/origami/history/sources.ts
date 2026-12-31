@@ -7,7 +7,7 @@
 import type { HistorySource } from './types';
 
 const wiki = (lang: HistorySource['lang']) => ({ ru: lang === 'ru' ? 'Википедия' : lang === 'en' ? 'Wikipedia' : `Wikipedia (${lang})`, en: lang === 'en' ? 'Wikipedia' : `Wikipedia (${lang})` });
-const W = (lang: HistorySource['lang'], title: string, path: string): HistorySource => ({ title, url: `https://${lang}.wikipedia.org/wiki/${path}`, lang, short: wiki(lang) });
+const W = (lang: HistorySource['lang'], title: string, path: string): HistorySource => ({ title, url: `https://${lang}.wikipedia.org/wiki/${path.replace(/\(/g, '%28').replace(/\)/g, '%29')}`, lang, short: wiki(lang) });
 const PPHP = { ru: 'Public Paperfolding History Project', en: 'Public Paperfolding History Project' };
 const OH = (title: string, page: string): HistorySource => ({ title, url: `https://www.origamiheaven.com/${page}`, lang: 'en', short: PPHP });
 
@@ -119,7 +119,7 @@ export const HISTORY_SOURCES: Record<string, HistorySource> = {
   'en-sfu': W('en', 'Space Flyer Unit', 'Space_Flyer_Unit'),
   'nasa-yoshimura': { title: 'Yoshimura, Y. On the mechanism of buckling of a circular cylindrical shell under axial compression. NACA TM 1390, 1955', url: 'https://ntrs.nasa.gov/citations/19930093840', lang: 'en', short: { ru: 'NASA NTRS', en: 'NASA NTRS' } },
   'en-yoshimura': W('en', 'Yoshimura buckling', 'Yoshimura_buckling'),
-  'kresling-2020': { title: 'B. Kresling, The Fifth Fold: Complex Symmetries in Kresling-Origami Patterns. Symmetry: Culture and Science 31 (4), 2020', url: 'http://journal-scs.symmetry.hu/abstract/?pid=814', lang: 'en', short: { ru: 'Кресслинг, 2020', en: 'Kresling, 2020' } },
+  'kresling-2020': { title: 'B. Kresling, The Fifth Fold: Complex Symmetries in Kresling-Origami Patterns. Symmetry: Culture and Science 31 (4), 2020', url: 'https://journal-scs.symmetry.hu/abstract/?pid=814', lang: 'en', short: { ru: 'Кресслинг, 2020', en: 'Kresling, 2020' } },
   'demaine-hypar': { title: 'Demaine, Demaine, Hart, Price, Tachi: (Non)existence of Pleated Folds (Graphs and Combinatorics, 2011)', url: 'https://erikdemaine.org/papers/Hypar_GC/', lang: 'en', short: { ru: 'Демейн и соавторы, 2011', en: 'Demaine et al., 2011' } },
   'doi-stent': { title: 'Kuribayashi K. et al. Self-deployable origami stent grafts as a biomedical application of Ni-rich TiNi shape memory alloy foil. Materials Science and Engineering A 419 (2006) 131–137', url: 'https://doi.org/10.1016/j.msea.2005.12.016', lang: 'en', short: { ru: 'Курибаяси и соавторы, 2006', en: 'Kuribayashi et al., 2006' } },
   'doi-dna': { title: 'Rothemund P. W. K. Folding DNA to create nanoscale shapes and patterns. Nature 440 (2006) 297–302', url: 'https://doi.org/10.1038/nature04586', lang: 'en', short: { ru: 'Ротмунд, Nature, 2006', en: 'Rothemund, Nature, 2006' } },

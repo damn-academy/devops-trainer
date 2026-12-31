@@ -43,7 +43,7 @@ export function historyBodyIn(card: HistoryCard, l: L): string {
     if (!src) throw new Error(`history: unknown image source ${img.src}`);
     // The caption is plain text; the link to the collection goes in the paragraph under it.
     out.push(`![${img.alt[l].replace(/[\]\n]/g, ' ')}](${img.file} "${img.caption[l].replace(/"/g, '«').replace(/\n/g, ' ')}")`);
-    out.push(l === 'ru' ? `Изображение в общественном достоянии: [${src.short.ru}](${src.url}).` : `Public-domain image: [${src.short.en}](${src.url}).`);
+    out.push(l === 'ru' ? `Это изображение находится в общественном достоянии, а его источник указан в скобках ([${src.short.ru}](${src.url})).` : `This image is in the public domain, and its source is given in brackets ([${src.short.en}](${src.url})).`);
   }
   out.push(`**${RESULT[l]}.** ${factText(card.result, l)}`);
   return out.join('\n\n');

@@ -35,7 +35,7 @@ export const CRANE: HistoryCard = {
     ), src: ['en-paper-crane'] },
   ],
   result: { text: bi(
-    'После войны журавль стал знаком мира. Садако Сасаки, девочка из Хиросимы, заболевшая лейкемией, складывала журавлей до своей смерти в 1955 году, а в 1958 году в Хиросиме открыли Детский памятник мира, где её фигура держит над головой журавля.',
+    'После Второй мировой войны журавль стал знаком мира. Садако Сасаки, девочка из Хиросимы, заболевшая лейкемией, складывала журавлей до своей смерти в 1955 году, а в 1958 году в Хиросиме открыли Детский памятник мира, где её фигура держит над головой журавля.',
     'After the war the crane became a sign of peace. Sadako Sasaki, a girl from Hiroshima who fell ill with leukaemia, folded cranes until her death in 1955, and in 1958 Hiroshima unveiled the Children’s Peace Monument, whose figure holds a crane above her head.',
   ), src: ['en-sadako', 'en-peace-monument', 'en-paper-crane'] },
   image: {
@@ -94,7 +94,7 @@ export const NOSHI: HistoryCard = {
   lesson: 'origami.ritual-paper',
   facts: [
     { text: bi(
-      'Носи — сложенный знак, который прикрепляют к подарку. Первоначально это было вытянутое и высушенное мясо морского ушка, моллюска абалона, завёрнутое в бумагу.',
+      'Носи называют сложенный знак, который прикрепляют к подарку. Первоначально это было вытянутое и высушенное мясо морского ушка, моллюска абалона, завёрнутое в бумагу.',
       'Noshi is a folded token attached to a gift. Originally it was stretched and dried abalone, wrapped in paper.',
     ), src: ['ja-noshi'] },
     { text: bi(
@@ -245,7 +245,7 @@ export const PAJARITA: HistoryCard = {
   lesson: 'origami.europe-froebel',
   facts: [
     { text: bi(
-      'Пахарита, то есть «птичка», — испанская бумажная птица. Достоверно она известна во Франции с 1801 года, а в Испании с 1847 года.',
+      'Пахаритой, то есть «птичкой», называют испанскую бумажную птицу. Достоверно она известна во Франции с 1801 года, а в Испании с 1847 года.',
       'The pajarita, “little bird”, is the Spanish paper bird. It is definitely recorded in France from 1801 and in Spain from 1847.',
     ), src: ['oh-birds'] },
     { text: bi(
@@ -263,7 +263,7 @@ export const BOAT: HistoryCard = {
   id: 'origami.history.boat',
   title: bi('Бумажный кораблик', 'Paper boat'),
   kind: 'traditional',
-  models: ['boat', 'paper-boat', 'sampan'],
+  models: ['boat', 'paper-boat'],
   year: 1498,
   when: bi('возможно, 1498 год', 'possibly 1498'),
   mapNode: 'europe',
@@ -295,7 +295,7 @@ export const HAT: HistoryCard = {
   lesson: 'origami.europe-froebel',
   facts: [
     { text: bi(
-      'В 1630 году французский художник Пьер Бребьет нарисовал торговца с подписью «Тонкие бумажные шляпы на продажу». Рисунок хранится в музеях Парижа.',
+      'В 1630 году французский художник Пьер Бребьет нарисовал торговца с подписью «Тонкие бумажные шляпы на продажу». Этот рисунок хранится в собраниях музеев Парижа.',
       'In 1630 the French artist Pierre Brebiette drew a vendor with the caption “Fine paper hats for sale”. The drawing is in the collection of the Paris museums.',
     ), src: ['oh-hats'] },
     { text: bi(
@@ -425,7 +425,7 @@ export const FROEBEL_STAR: HistoryCard = {
       'The star is woven from four identical paper strips, and descriptions of how to fold it date back at least to the 19th century.',
     ), src: ['en-froebel-star'] },
     { text: bi(
-      'Звезда названа в честь Фридриха Фрёбеля, но он, скорее всего, её не придумывал. Немецкая Википедия считает, что звезду складывали в Скандинавии ещё до 1800 года, а имя Фрёбеля она получила позже: в 1966 году её ещё называли просто плетёной звездой.',
+      'Звезда названа в честь Фридриха Фрёбеля, но он, скорее всего, её не придумывал. Немецкая Википедия считает, что звезду складывали в Скандинавии ещё до 1800 года, а имя Фрёбеля она получила позже: в 1966 году её ещё называли плетёной звездой, без имени Фрёбеля.',
       'The star is named after Friedrich Fröbel, but he most likely did not invent it. The German Wikipedia thinks it was folded in Scandinavia before 1800 and got Fröbel’s name later: in 1966 it was still called simply a woven star.',
     ), src: ['en-froebel-star', 'de-froebelstern'] },
   ],
@@ -472,7 +472,7 @@ export const SONOBE: HistoryCard = {
   lesson: 'origami.masters',
   facts: [
     { text: bi(
-      'Кто придумал модуль Сонобе, неизвестно. Впервые он появился в 1968 году во втором номере журнала группы «Сосаку оригами 67»: куб из таких модулей приписан Мицунобу Сонобе, но журнал не говорит, сам ли он придумал модуль.',
+      'Кто первым придумал модуль Сонобе, историки не знают. Впервые он появился в 1968 году во втором номере журнала группы «Сосаку оригами 67»: куб из таких модулей приписан Мицунобу Сонобе, но журнал не говорит, сам ли он придумал модуль.',
       'Who invented the Sonobe unit is unknown. It first appeared in 1968, in the second issue of the magazine of the Sōsaku Origami Group ’67: a cube made of such units is credited to Mitsunobu Sonobe, but the magazine does not say whether he invented the unit.',
     ), src: ['en-sonobe'] },
   ],

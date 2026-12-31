@@ -59,7 +59,7 @@ export class LessonText {
   image(id: string, file: string, alt: Bi, caption: Bi, src: string, title?: Bi): Section {
     this.keys.push(src);
     const s = HISTORY_SOURCES[src];
-    const line = (l: 'ru' | 'en') => `![${alt[l]}](${file} "${caption[l].replace(/"/g, '«')}")\n\n${l === 'ru' ? 'Изображение в общественном достоянии' : 'Public-domain image'}: [${s.short[l]}](${s.url}).`;
+    const line = (l: 'ru' | 'en') => `![${alt[l]}](${file} "${caption[l].replace(/"/g, '«')}")\n\n${l === 'ru' ? 'Это изображение находится в общественном достоянии, а его источник указан в скобках' : 'This image is in the public domain, and its source is given in brackets'} ([${s.short[l]}](${s.url})).`;
     return { kind: 'text', id, ...(title ? { title } : {}), step: 'look', body: { ru: line('ru'), en: line('en') } };
   }
 
@@ -80,7 +80,7 @@ export class LessonText {
 export const model = (slug: string) => `@@origami/model/${slug}@@`;
 export const lessonLink = (id: string) => `@@lesson/${id}@@`;
 export const examLink = (id: string) => `@@exam/${id}@@`;
-export const siteLinks = (text: string, l: 'ru' | 'en') => text.replace(/@@([a-z/._-]+)@@/g, (_, path: string) => `/${l}/${path}`);
+export const siteLinks = (text: string, l: 'ru' | 'en') => text.replace(/@@([a-z0-9/._-]+)@@/g, (_, path: string) => `/${l}/${path}`);
 
 /** A multiple-choice item: the first option is right; every wrong one says why. */
 export function mcq(id: string, prompt: Bi, right: Bi, wrong: [Bi, Bi][], explain: Bi, concepts: string[] = []): QuizItem {

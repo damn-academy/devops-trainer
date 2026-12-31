@@ -68,7 +68,7 @@ export const YOSHIMURA: HistoryCard = {
   lesson: 'origami.math-revolution',
   facts: [
     { text: bi(
-      'Ёсимару Ёсимура из Токийского университета изучал, почему тонкостенный цилиндр теряет устойчивость, когда его сжимают вдоль оси. Его работа вышла по-английски в 1955 году в серии технических переводов NACA, предшественницы NASA.',
+      'Ёсимару Ёсимура из Токийского университета изучал, почему тонкостенный цилиндр, сжатый вдоль оси, перестаёт держать форму. Его работа вышла по-английски в 1955 году в серии технических переводов NACA, предшественницы NASA.',
       'Yoshimaru Yoshimura of the University of Tokyo studied why a thin-walled cylinder buckles when it is compressed along its axis. His work came out in English in 1955 in the technical memoranda of NACA, the predecessor of NASA.',
     ), src: ['nasa-yoshimura'] },
     { text: bi(

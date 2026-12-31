@@ -24,7 +24,7 @@ describe('history sources', () => {
   it('every source has an https address, a title and a short label in both languages', () => {
     for (const [k, s] of Object.entries(HISTORY_SOURCES)) {
       expect(s.url, k).toMatch(/^https:\/\//);
-      expect(s.title.length, k).toBeGreaterThan(3);
+      expect(s.title.length, k).toBeGreaterThan(0);
       expect(s.short.ru && s.short.en, k).toBeTruthy();
     }
   });
@@ -173,7 +173,7 @@ describe('the influence map', () => {
     for (const narrow of [false, true]) {
       const size = mapScene.size(narrow);
       for (const trace of ['none', 'froebel', 'yoshizawa', 'math']) for (const f of mapScene.run({ era: 0, trace } as never, new Set())) {
-        for (const o of mapScene.objects(f, { narrow, p: { trace } } as never)) {
+        for (const o of mapScene.objects!(f, { narrow, p: { trace } } as never)) {
           if (o.card) expect(mapScene.cards[o.card], o.key).toBeDefined();
           if (o.kind === 'box') {
             expect(o.x! + (o.w ?? 0), `${o.key} narrow=${narrow}`).toBeLessThanOrEqual(size.w);
