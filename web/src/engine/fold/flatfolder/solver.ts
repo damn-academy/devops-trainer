@@ -313,11 +313,12 @@ export const SOLVER = {    // STATE SOLVER
         const seen = new Set();
         while (vars.length > 0) {
             const i = vars.pop();
+            if (i == undefined) { continue; } // a pair that only touches has no variable
             seen.add(i);
             const a = BA[i];
             if (a != 0) {
                 const par = BP[i];
-                if (par.length > 0) {
+                if (par != undefined && par.length > 0) {
                     const [type, bi, ci] = par;
                     const [f1, f2] = M.decode(BF[bi]);
                     const F = SOLVER.unpack_cons(BT[bi], type, f1, f2, FC, CF, CC)[ci];

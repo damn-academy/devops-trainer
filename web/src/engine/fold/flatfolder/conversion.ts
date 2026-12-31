@@ -601,10 +601,12 @@ export const X = {     // CONVERSION
         if (T == undefined) { return; }
         const [type, F] = T;
         const pairs = CON.type_F_2_pairs(type, F);
+        // A pair the overlap pass did not find only touches (a near-degenerate overlap):
+        // those faces need no order, so the constraint is dropped as a whole.
+        // (Upstream stops here with `debugger`.)
+        if (pairs.some((p) => BI.get(M.encode_order_pair(p)) == undefined)) { return; }
         for (const p of pairs) {
-            const i = BI.get(M.encode_order_pair(p));
-            if (i == undefined) { debugger; }
-            BT[i][type].push(M.encode(F));
+            BT[BI.get(M.encode_order_pair(p))][type].push(M.encode(F));
         }
     },
     ExE_fill_BT: (BT, BI, EF, SE) => {
