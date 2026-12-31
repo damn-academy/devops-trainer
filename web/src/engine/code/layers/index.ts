@@ -16,4 +16,5 @@ import '../../../blocks/csintro/m12/graph-layer'; // csintro: the graph search p
 import '../../../blocks/csintro/m13/tour-layer'; // csintro: the courier lab's 200-address route, its length against a reference and its time
 import '../../../blocks/csintro/m15/layer'; // csintro.halting: the tiny language, halting analysers (layer:csintro.halting.*)
 import '../../../blocks/csintro/m16/layer'; // csintro.noself: a function built without its own name (layer:csintro.noself)
+import '../../../blocks/csintro/m20/toycpu-layer'; // csintro.toycpu: compiled programs run on the toy computer of module 17 (layer:csintro.toycpu.compile)
 export {};
