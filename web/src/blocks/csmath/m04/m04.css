@@ -1,0 +1,4 @@
+/* Legend swatches for the board squares of the robot model: the same fills
+   as the csmath board classes cm-sq-a and cm-sq-b. */
+.dx-sw.cm-sq-a { background: var(--surface); border-color: var(--line); }
+.dx-sw.cm-sq-b { background: color-mix(in oklch, var(--ink) 14%, var(--surface)); border-color: var(--line); }
