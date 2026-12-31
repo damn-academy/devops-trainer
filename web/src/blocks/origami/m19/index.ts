@@ -4,7 +4,7 @@
 // (request R-P14-5).
 
 import { bi } from '../../../core/i18n';
-import type { CourseModule, Lesson, QuizItem, WidgetReg } from '../../../core/types';
+import type { CourseModule, Lesson, WidgetReg } from '../../../core/types';
 import { FINAL_EXAM_ID } from '../exams/ids';
 import { m19Final, M19_QUIZ } from './final';
 import { projectPaper, projectPattern, projectPublish, projectReview, projectStart, projectSteps, projectTree } from './lessons';

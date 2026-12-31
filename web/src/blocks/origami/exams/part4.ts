@@ -14,8 +14,8 @@
 // stroke red, blue, gray read as M, V, F).
 
 import { bi, type Bi } from '../../../core/i18n';
-import type { CpAssignTask, CpDef, CpFindTask } from '../m12/cp-types';
-import type { ConstructTaskDef } from '../m13/construct-types';
+import type { CpAssignTask, CpDef, CpFindTask } from '../../../engine/fold/check/types';
+import type { ConstructTaskDef } from '../../../engine/fold/check/types';
 import { letters, ray, sixFold, trisector, twinVertices, unassigned } from './patterns';
 import { mcq } from './shared';
 import type { FoldTask, OrigamiExamDef } from './types';

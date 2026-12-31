@@ -13,7 +13,7 @@
 // creasePattern, foldedForm, graph, linkage).
 
 import { bi } from '../../../core/i18n';
-import type { CpAssignTask } from '../m12/cp-types';
+import type { CpAssignTask } from '../../../engine/fold/check/types';
 import { letters, miuraBlock, squareTwist, unassigned } from './patterns';
 import { foldTask, mcq, technique } from './shared';
 import type { FoldTask, OrigamiExamDef } from './types';

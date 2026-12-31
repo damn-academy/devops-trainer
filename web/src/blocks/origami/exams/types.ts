@@ -13,8 +13,8 @@
 
 import type { Bi } from '../../../core/i18n';
 import type { ConceptId, Exam, ExamTask, Level, QuizItem } from '../../../core/types';
-import type { CpTaskDef } from '../m12/cp-types';
-import type { ConstructTaskDef } from '../m13/construct-types';
+import type { CpTaskDef } from '../../../engine/fold/check/types';
+import type { ConstructTaskDef } from '../../../engine/fold/check/types';
 
 export type Pt = [number, number];
 

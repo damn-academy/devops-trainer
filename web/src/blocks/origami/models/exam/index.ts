@@ -1,6 +1,8 @@
 // The fifteen exam models of package P14. They are hidden from the catalogue
 // (catalog.hidden) and reached only through the exams; roles.ts says which states
-// of each model the exam tasks use.
+// of each model the exam tasks use. The models are not re-exported by name: the
+// engine's loader collects every ModelDef from every file, and a second export
+// would load each model twice.
 
 import type { ModelDef } from '../../../../engine/fold/types';
 import { examPenguin } from './exam-penguin';
@@ -25,8 +27,3 @@ export const EXAM_MODELS: ModelDef[] = [
   examDiamondSink, examCardTray, examSnapper, examTwistTile, examFrameTile,
 ];
 
-export {
-  examPenguin, examSailfish, examHeron, examCrestedTit, examHare,
-  examHouseCard, examSailboat, examFirTree, examArrowhead, examLantern,
-  examDiamondSink, examCardTray, examSnapper, examTwistTile, examFrameTile,
-};

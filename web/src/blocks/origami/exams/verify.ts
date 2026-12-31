@@ -12,8 +12,8 @@
 // size a(i−1) − a(i) + a(i+1)), until two creases remain, which must be equal
 // sectors with equal assignments. Maekawa and Kawasaki follow from it.
 
-import type { CpDef } from '../m12/cp-types';
-import type { ConstructStep, ConstructTaskDef, Pt } from '../m13/construct-types';
+import type { CpDef } from '../../../engine/fold/check/types';
+import type { ConstructStep, ConstructTaskDef, Pt } from '../../../engine/fold/check/types';
 import type { TreeDef } from './types';
 
 const EPS = 1e-9;

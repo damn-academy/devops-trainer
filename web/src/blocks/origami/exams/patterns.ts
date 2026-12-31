@@ -4,8 +4,8 @@
 // from the sheet, and every reference is checked by tests/origami-exams.test.ts
 // with the independent checks of exams/verify.ts.
 
-import type { CpDef } from '../m12/cp-types';
-import type { Pt } from '../m13/construct-types';
+import type { CpDef } from '../../../engine/fold/check/types';
+import type { Pt } from '../../../engine/fold/check/types';
 import type { TreeDef } from './types';
 
 const rad = (d: number) => (d * Math.PI) / 180;

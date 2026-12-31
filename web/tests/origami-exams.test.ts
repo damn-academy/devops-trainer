@@ -10,7 +10,7 @@ import { lintExam, pickTasks } from '../src/engine/quiz/exam';
 import type { Exam, Facts } from '../src/core/types';
 import { ORIGAMI_EXAM_DEFS, ORIGAMI_P14_EXAMS, ORIGAMI_PART_LIST } from '../src/blocks/origami/exams';
 import { solvedIn, toExam } from '../src/blocks/origami/exams/adapter';
-import { factResult, joinResults, widgetProps } from '../src/blocks/origami/exams/board';
+import { factResult, joinResults, widgetProps } from '../src/blocks/origami/exams/board-logic';
 import { ORIGAMI_PLACEMENT_DATA as ORIGAMI_PLACEMENT } from '../src/blocks/origami/exams/placement';
 import { isFoldTask, type FoldTask } from '../src/blocks/origami/exams/types';
 import { letters } from '../src/blocks/origami/exams/patterns';
@@ -69,8 +69,10 @@ describe('origami exams', () => {
 });
 
 describe('the exam board', () => {
-  it('passes no reference solution to the engine widgets', () => {
+  it('passes no reference solution to the engine widgets that do not need one', () => {
     for (const t of foldTasks()) {
+      // fold.construct counts the learner's folds against the reference's length, so only it keeps the reference.
+      if (t.fold.widget === 'fold.construct') continue;
       for (const w of widgetProps(t.id, t.fold, t.prompt)) expect(JSON.stringify(w.props)).not.toContain('reference');
     }
   });
