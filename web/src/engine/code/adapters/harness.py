@@ -247,6 +247,14 @@ def _enter():
 def _leave():
     global _active
     _active -= 1
+    # A run stopped by a limit inside print() can leave text in the stream's
+    # buffer (print writes the value and the line end separately); flush it
+    # into this run's output, or it would open the next run's output.
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.flush()
+        except BaseException:
+            pass
 
 
 def run(src, count):
