@@ -39,12 +39,30 @@ const markField = StateField.define<DecorationSet>({
   provide: (f) => EditorView.decorations.from(f),
 });
 
+/** Lines a recorded run never reached (the tracer greys them, csintro 5.3). */
+const setDim = StateEffect.define<number[]>();
+const dimField = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(deco, tr) {
+    deco = deco.map(tr.changes);
+    for (const e of tr.effects) {
+      if (!e.is(setDim)) continue;
+      const lines = [...new Set(e.value)].filter((n) => n >= 1 && n <= tr.state.doc.lines).sort((a, b) => a - b);
+      deco = Decoration.set(lines.map((n) => Decoration.line({ class: 'code-dim-line' }).range(tr.state.doc.line(n).from)));
+    }
+    return deco;
+  },
+  provide: (f) => EditorView.decorations.from(f),
+});
+
 export interface CodeEditor {
   view: EditorView;
   get(): string;
   set(text: string): void;
   setLang(lang: LangId): void;
   mark(line: number | null, kind?: 'step' | 'error'): void;
+  /** Grey these lines (an empty list clears). */
+  dim(lines: number[]): void;
   insert(text: string): void;
   focus(): void;
   destroy(): void;
@@ -77,6 +95,7 @@ export function createEditor(host: HTMLElement, opts: { doc: string; lang: LangI
         keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
         language.of(langExt(opts.lang)),
         markField,
+        dimField,
         EditorState.readOnly.of(!!opts.readOnly),
         EditorView.contentAttributes.of({ 'aria-label': opts.label, spellcheck: 'false', autocapitalize: 'off', autocorrect: 'off' }),
         EditorView.updateListener.of((u) => {
@@ -97,6 +116,7 @@ export function createEditor(host: HTMLElement, opts: { doc: string; lang: LangI
         view.dispatch({ effects: EditorView.scrollIntoView(view.state.doc.line(n).from, { y: 'nearest' }) });
       }
     },
+    dim: (lines) => view.dispatch({ effects: setDim.of(lines) }),
     insert(text) {
       if (text === '\t') {
         indentWithTab.run?.(view);

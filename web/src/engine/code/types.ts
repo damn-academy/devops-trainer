@@ -309,6 +309,8 @@ export interface CaseReport {
   error?: ErrInfo;
   /** A message of an author's checker. */
   note?: string;
+  /** A message in both page languages, from a course layer's check (it runs in the worker, which does not know the page language). */
+  say?: Bi;
 }
 
 export interface TestReport {
@@ -333,6 +335,8 @@ export interface TestReport {
   ms: number;
   /** Whatever a layer adds. */
   extra?: Record<string, unknown>;
+  /** A layer's name for its test kind in both languages, shown instead of the bare kind. */
+  title?: Bi;
 }
 
 export interface CheckReport {

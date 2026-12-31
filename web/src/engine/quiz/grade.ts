@@ -239,6 +239,7 @@ export function normalizeOutput(s: string): string {
 
 /** Run the command of a predict-output item and return what it prints. */
 export async function runPredict(item: PredictOutputItem): Promise<string> {
+  if (item.program) return (await import('../code/predict')).runForPredict(item.program);
   const m = await createSimMachine(item.setup);
   const r = await m.exec(item.command);
   m.dispose();
