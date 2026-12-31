@@ -1,0 +1,16 @@
+/* The living models of module 9 (package P5): fibres of a sheet under the microscope. */
+.dx-svg .om-sheet { fill: color-mix(in oklch, var(--surface) 88%, #e8dcc0); stroke: var(--line); }
+.dx-svg .om-fibre { stroke: color-mix(in oklch, var(--ink-2) 55%, transparent); stroke-width: 1.4; stroke-linecap: round; }
+.dx-svg .om-cross { stroke: var(--focus); stroke-width: 2; stroke-linecap: round; }
+.dx-svg .om-bent { stroke: color-mix(in oklch, var(--focus) 80%, var(--ink)); stroke-width: 2; stroke-linecap: round; }
+.dx-svg .om-set { stroke: var(--c-ok); stroke-width: 2.2; stroke-linecap: round; }
+.dx-svg .om-broken { stroke: var(--c-err); stroke-width: 2.2; stroke-linecap: round; }
+.dx-svg .om-loose { stroke: color-mix(in oklch, var(--c-err) 60%, transparent); stroke-width: 1.6; stroke-dasharray: 3 3; }
+.dx-svg .om-fold { stroke: var(--ink); stroke-width: 1.6; stroke-dasharray: 8 5; fill: none; }
+.dx-svg .om-tear { stroke: var(--c-err); stroke-width: 3; fill: none; stroke-dasharray: 2 4; }
+.dx-svg .om-crack { stroke: #fff; stroke-width: 4; fill: none; opacity: 0.85; }
+.dx-svg .om-track { fill: var(--bg-2); }
+.dx-svg .om-bar-cross { fill: var(--focus); }
+.dx-svg .om-bar-broken { fill: var(--c-err); }
+.om-sw-cross { background: var(--focus); }
+.om-sw-broken { background: var(--c-err); }
