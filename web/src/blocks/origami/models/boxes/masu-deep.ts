@@ -1,23 +1,74 @@
 import { bi } from '../../../../core/i18n';
-import type { ModelDef } from '../../../../engine/fold/types';
-import { foldUnfold, unfold, valley } from '../../../../engine/fold/ops';
-import { O3 } from '../../../../engine/fold/axioms';
+import type { ModelDef, Shaping, Vec2 } from '../../../../engine/fold/types';
+import { collapse, foldUnfold, unfold, valley } from '../../../../engine/fold/ops';
 import { L, P } from '../../../../engine/fold/refs';
-import { MASU_STEPS } from './masu';
+import { aroundBox, MASU_STEPS } from './masu';
 
-// A deep masu: the same blintz, but each side is folded to the quarter crease
-// on the far side of the middle line instead of to the middle line. With the
-// blintz side s = 1/√2 the walls are 3s/8 high and the bottom is s/4 wide, so
-// the box is one and a half times as high as it is wide. The blintz flaps
-// still reach the centre of the bottom: s/2 = 3s/8 (the wall) + s/8 (half the
-// bottom).
+// A deep masu, as tall as it is wide: the same blintz, but the walls are a
+// third of the blintz side high instead of a quarter. With the blintz side
+// s = 1/√2 the walls are s/3 high and the bottom is s/3 wide, so the box is a
+// cube without a lid. The blintz flaps still reach the centre of the bottom:
+// s/2 = s/3 (the wall) + s/6 (half the bottom), which is the formula
+// a = b + 2h of the lesson on box sizes.
+//
+// A masu lock cannot be taller than half its width with all four corner
+// gussets on the end walls: each gusset, folded in half, is a triangle as wide
+// as the wall is high, and two of them on one end wall would cross. Here two
+// opposite corners put their gussets on the end walls and the other two on
+// the long walls, so every wall carries one gusset, as wide as the wall.
+
+/** The line through two paper points of the sheet. */
+const through = (a: Vec2, b: Vec2) => L.through(P.paper(...a), P.paper(...b));
+
+/**
+ * `fold` shapings for a crease piece of the bottom-left quarter and its copies: `which`
+ * picks the symmetries of masu.ts (aroundBox: 0 itself, 1 the main diagonal, 2 the half
+ * turn, 3 the other diagonal).
+ */
+function foldsAt(a: Vec2, b: Vec2, angle: number, which = [0, 1, 2, 3]): Shaping[] {
+  const all = aroundBox(a, b);
+  return which.map((k) => ({ kind: 'fold', crease: { from: P.paper(...all[k][0]), to: P.paper(...all[k][1]) }, angle }));
+}
+
+const T = 1 / 3;
+const H = 1 / 6;
+
+/**
+ * The deep masu raised from its last flat state, in the pattern of the masu's ending
+ * (masu.ts, MASU_RAISED): the floor corner of the bottom-left quarter is at (1/3, 1/2),
+ * the long walls rise on x + y = 5/6, the end walls on y − x = 1/6, and the tip of each
+ * opened corner bends onto the floor on y − x = 5/6.
+ */
+const MASU_DEEP_RAISED: Shaping[] = [
+  // The long walls rise off the floor; the tip of the corner folded inside them follows.
+  ...foldsAt([T, 0.5], [0.5, T], 90),
+  ...foldsAt([0, H], [H, 0], 90),
+  // The end walls rise, the opened corner wraps over their top edge and down inside, and its tip lies on the floor.
+  ...foldsAt([T, 0.5], [0.5, 2 * T], 90),
+  ...foldsAt([0, 0.5], [0.5, 1], 178),
+  ...foldsAt([0, 5 / 6], [H, 1], -90),
+  // Every corner gusset folds in half along the middle line of the sheet.
+  ...foldsAt([0, 0.5], [T, 0.5], -178),
+  // Two opposite gussets lie flat against the end walls, under the wrapped corners.
+  ...foldsAt([T, 0.5], [H, 2 * T], 178, [0, 2]),
+  ...foldsAt([H, 2 * T], [0, 5 / 6], -178, [0, 2]),
+  ...foldsAt([H, T], [T, 0.5], 90, [0, 2]),
+  ...foldsAt([0, H], [H, T], -90, [0, 2]),
+  // The other two lie flat against the long walls.
+  ...foldsAt([T, 0.5], [H, 2 * T], 90, [1, 3]),
+  ...foldsAt([H, 2 * T], [0, 5 / 6], -90, [1, 3]),
+  ...foldsAt([H, T], [T, 0.5], 178, [1, 3]),
+  ...foldsAt([0, H], [H, T], -178, [1, 3]),
+  // The box stands on its floor.
+  { kind: 'stand', at: P.center() },
+];
 
 export const masuDeep: ModelDef = {
   id: 'origami.model.masu-deep',
   title: bi('Высокая масу', 'Deep masu box'),
   blurb: bi(
-    'Масу, которая в полтора раза выше своей ширины: в неё удобно ставить карандаши, кисти или свёрнутые записки.',
-    'A masu one and a half times as tall as it is wide: it holds pencils, brushes or rolled-up notes.',
+    'Масу, которая высотой равна ширине, словно кубик без крышки: в неё удобно ставить карандаши, кисти, чайные пакетики или свёрнутые записки.',
+    'A masu as tall as it is wide, like a cube without a lid: it holds pencils, brushes, tea bags or rolled-up notes.',
   ),
   origin: {
     kind: 'course',
@@ -28,8 +79,8 @@ export const masuDeep: ModelDef = {
     sources: ['gilad-db'],
   },
   designNote: bi(
-    'Модель курса, вариант традиционной масу. Последовательность масу не менялась до последних складок: стороны блинчика складываются не к средней линии, а к четвертной складке за ней, поэтому стенка растёт с четверти до трёх восьмых стороны блинчика, а дно сужается до четверти. Расчёт проверен тем, что клапаны блинчика по-прежнему доходят до центра дна. В базе Гилада Аарони есть десятки вариаций масу, и высокие среди них встречаются как общий приём; отдельной авторской модели с такой разметкой мы не нашли.',
-    'A course model, a variation of the traditional masu. The masu sequence is unchanged until the last folds: the sides of the blintz are folded not to the middle line but to the quarter crease beyond it, so the wall grows from a quarter to three eighths of the blintz side and the bottom narrows to a quarter. The proportions check out because the blintz flaps still reach the centre of the bottom. Gilad Aharoni’s database lists dozens of masu variations, tall ones among them as a common technique; we found no authored model with this layout.',
+    'Модель курса, вариант традиционной масу. Последовательность масу не меняется до разметки стенок: сторону блинчика делят не на четыре полосы, а на три, поэтому стенка поднимается на треть стороны блинчика, а дно занимает среднюю треть, и коробка выходит такой же высоты, как ширины. Расчёт проверен тем, что клапаны блинчика по-прежнему доходят до центра дна. У обычного замка масу все четыре уголка ложатся на торцы, но в коробке выше половины своей ширины два уголка на одном торце перекрещиваются, поэтому здесь два противоположных уголка ложатся на торцы, а два других на длинные стенки. В базе Гилада Аарони есть десятки вариаций масу, высокие среди них встречаются как общий приём, и отдельной авторской модели с такой разметкой мы не нашли.',
+    'A course model, a variation of the traditional masu. The masu sequence is unchanged until the walls are marked: the blintz side is divided into three strips instead of four, so the wall rises a third of the blintz side and the bottom takes the middle third, which makes the box as tall as it is wide. The proportions check out because the blintz flaps still reach the centre of the bottom. In the ordinary masu lock all four corner flaps lie on the end walls, but in a box taller than half its width two corner flaps on one end wall would cross, so here two opposite corner flaps lie on the end walls and the other two on the long walls. Gilad Aharoni’s database lists dozens of masu variations, tall ones among them as a common technique, and we found no authored model with this layout.',
   ),
   catalog: { category: 'boxes', tags: ['box', 'masu', 'tall', 'desk'], occasions: ['table', 'gift-wrap'], sheets: 1, bases: ['origami.base.blintz'], techniques: ['origami.precrease', 'origami.blintz-base', 'origami.masu', 'origami.box-size-formula'] },
   paper: { shape: 'square', sizeCm: [20, 35], front: 'paper.navy', back: 'paper.white', kinds: ['kami', 'tant', 'kraft'] },
@@ -39,67 +90,73 @@ export const masuDeep: ModelDef = {
     ...MASU_STEPS.slice(0, 3),
     {
       do: [
-        foldUnfold({ line: O3(L.crease('e-tl'), O3(L.crease('e-tl'), L.crease('e-br'))), moving: P.mid('top'), layers: 'all', name: 'q-tl' }),
-        foldUnfold({ line: O3(L.crease('e-br'), O3(L.crease('e-tl'), L.crease('e-br'))), moving: P.mid('bottom'), layers: 'all', name: 'q-br' }),
-        foldUnfold({ line: O3(L.crease('e-bl'), O3(L.crease('e-bl'), L.crease('e-tr'))), moving: P.mid('left'), layers: 'all', name: 'q-bl' }),
-        foldUnfold({ line: O3(L.crease('e-tr'), O3(L.crease('e-bl'), L.crease('e-tr'))), moving: P.mid('right'), layers: 'all', name: 'q-tr' }),
+        foldUnfold({ line: through([0, 5 / 6], [5 / 6, 0]), moving: P.paper(0.2, 0.2), layers: 'all', name: 'w-bl' }),
+        foldUnfold({ line: through([1, H], [H, 1]), moving: P.paper(0.8, 0.8), layers: 'all', name: 'w-tr' }),
       ],
       say: bi(
-        'Сложите каждую сторону блинчика к его средней линии, прогладьте и разверните. Это вспомогательные четвертные складки: по ним вы сейчас найдёте высоту стенок.',
-        'Fold each side of the blintz to its middle line, crease and unfold. These are helper quarter creases: you will use them to find the height of the walls.',
+        'Поверните квадрат так, чтобы одна из его сторон была вверху. Разделите его на три равные полосы, как письмо в конверт: загните верхнюю сторону вниз, а нижнюю поверх неё, и подвигайте слои, пока сгибы не лягут точно на края. Прогладьте обе складки и разверните.',
+        'Turn the square so that one of its sides is at the top. Divide it into three equal strips the way you fold a letter: fold the top side down and the bottom side up over it, and shift the layers until each fold lies exactly on an edge. Crease both folds and unfold.',
       ),
-      check: bi('Квадрат расчерчен складками на сетку четыре на четыре полосы.', 'Creases divide the square into four strips each way.'),
-    },
-    {
-      do: [
-        foldUnfold({ line: O3(L.crease('e-tl'), L.crease('q-br')), moving: P.mid('top'), layers: 'all', name: 'w-tl' }),
-        foldUnfold({ line: O3(L.crease('e-br'), L.crease('q-tl')), moving: P.mid('bottom'), layers: 'all', name: 'w-br' }),
-      ],
-      say: bi(
-        'Поверните квадрат так, чтобы одна из его сторон была вверху. Сложите верхнюю сторону не к средней линии, а дальше, к четвертной складке по ту сторону от неё, прогладьте и разверните. Повторите с нижней стороной.',
-        'Turn the square so that one of its sides is at the top. Fold the top side not to the middle line but further, to the quarter crease beyond it, crease and unfold. Repeat with the bottom side.',
-      ),
-      check: bi('Две новые складки лежат на одной восьмой стороны квадрата по обе стороны от средней линии.', 'The two new creases lie one eighth of the square’s side on either side of the middle line.'),
+      check: bi('Две складки делят квадрат на три полосы одинаковой ширины.', 'Two creases divide the square into three strips of the same width.'),
       mistakes: [
         {
-          do: [valley({ line: O3(L.crease('e-tl'), L.crease('q-tl')), moving: P.mid('top'), layers: 'all' })],
+          do: [valley({ line: through([0, 0.75], [0.75, 0]), moving: P.paper(0.2, 0.2), layers: 'all' })],
           why: bi(
-            'Сторону сложили к ближней четвертной складке. Так получится низкая коробка с узкой стенкой: найдите складку по другую сторону средней линии.',
-            'The side was folded to the nearer quarter crease. That gives a low box with a narrow wall: find the crease on the other side of the middle line.',
+            'Сторону сложили к средней линии, как в обычной масу. Так получится низкая коробка: разделите квадрат на три полосы, а не на четыре.',
+            'The side was folded to the middle line, as in the ordinary masu. That gives a low box: divide the square into three strips, not four.',
           ),
         },
       ],
     },
     {
       do: [
-        foldUnfold({ line: O3(L.crease('e-bl'), L.crease('q-tr')), moving: P.mid('left'), layers: 'all', name: 'w-bl' }),
-        foldUnfold({ line: O3(L.crease('e-tr'), L.crease('q-bl')), moving: P.mid('right'), layers: 'all', name: 'w-tr' }),
+        foldUnfold({ line: through([0, H], [5 / 6, 1]), moving: P.paper(0.2, 0.8), layers: 'all', name: 'w-tl' }),
+        foldUnfold({ line: through([H, 0], [1, 5 / 6]), moving: P.paper(0.8, 0.2), layers: 'all', name: 'w-br' }),
       ],
       say: bi(
-        'Сделайте такие же складки на двух других сторонах: каждую сторону сложите к дальней четвертной складке, прогладьте и разверните.',
-        'Make the same creases on the two other sides: fold each side to the far quarter crease, crease and unfold.',
+        'Поверните квадрат на четверть оборота и так же разделите его на три полосы в другую сторону. Прогладьте и разверните.',
+        'Turn the square a quarter turn and divide it into three strips the other way in the same manner. Crease and unfold.',
       ),
-      check: bi('В середине квадрата складки очерчивают маленький квадрат со стороной в четверть блинчика.', 'In the middle of the square the creases outline a small square a quarter of the blintz side.'),
+      check: bi('Складки расчертили квадрат на девять равных клеток, и средняя клетка станет дном коробки.', 'The creases divide the square into nine equal cells, and the middle cell will become the bottom of the box.'),
     },
     {
       // Undo the corner folds of the third step (tl and br).
       do: [unfold({ step: 2 })],
       say: bi(
-        'Отогните обратно два противоположных угла, загнутых последними, чтобы они снова торчали наружу. Дальше коробка собирается в объёме: поднимите две длинные стенки по складкам предыдущего шага, затем поднимите торцы и заведите острые концы через край внутрь, на дно.',
-        'Unfold the two opposite corners you folded last, so that they stick out again. From here the box is assembled in 3D: raise the two long walls along the creases of the step before, then raise the ends and bring the pointed ends over the rim and down onto the bottom.',
+        'Отогните обратно два противоположных угла, загнутых последними, чтобы они снова торчали наружу.',
+        'Unfold the two opposite corners you folded last, so that they stick out again.',
       ),
       check: bi('Лист снова похож на квадрат с двумя острыми концами.', 'The sheet looks like a square with two pointed ends again.'),
     },
+    {
+      do: [collapse({ creases: [{ line: L.crease('w-bl'), assign: 'V' }], fixed: P.center() })],
+      say: bi(
+        'Сложите одну из сторон с загнутым уголком по ближней складке, к середине.',
+        'Fold one of the sides with a folded corner to the middle along the nearer crease.',
+      ),
+      check: bi('Сложенная сторона легла на среднюю полосу и закрыла её целиком.', 'The folded side lies on the middle strip and covers it completely.'),
+    },
+    {
+      do: [collapse({ creases: [{ line: L.crease('w-tr'), assign: 'V' }], fixed: P.center() })],
+      say: bi(
+        'Сложите вторую сторону так же, поверх первой. Теперь поднимите две длинные стенки и разведите торцы: острый конец каждого торца заведите через край внутрь и прижмите ко дну. В двух противоположных углах уголок ложится на торец, а в двух других на длинную стенку, иначе в высокой коробке уголки упрутся друг в друга.',
+        'Fold the second side the same way, on top of the first. Now raise the two long walls and open out the ends: bring the pointed end of each over the rim into the box and press it onto the bottom. In two opposite corners the corner flap lies against the end wall, and in the other two against the long wall; otherwise the corner flaps of a tall box would run into each other.',
+      ),
+      check: bi('Коробка стоит ровно, её высота равна ширине, а острые концы лежат на дне и сходятся в центре.', 'The box stands level, its height equals its width, and the pointed ends lie on the bottom and meet at the centre.'),
+    },
   ],
   final: {
-    shaping: [{ kind: 'inflate' }],
+    shaping: MASU_DEEP_RAISED,
     view: { yaw: 35, pitch: 30 },
   },
   expect: {
-    // Hand check: the last flat state is the sheet with two opposite corners
-    // (bl, tr) at the centre: a hexagon cut by x + y = 1/2 and x + y = 3/2.
-    // Folded flat, the two side strips (3s/8 each, wider than half the s/4
-    // bottom) would have to pass through each other, so they rise in 3D only.
-    flat: { silhouette: [[0, 0.5], [0, 1], [0.5, 1], [1, 0.5], [1, 0], [0.5, 0]], tol: 0.01 },
+    // Hand check: the opened corners tl and br stay at (0, 1) and (1, 0); the
+    // two folded sides end on the lines x + y = 5/6 and x + y = 7/6, a third of
+    // the blintz side apart, and each covers the middle strip exactly.
+    flat: { silhouette: [[0, 5 / 6], [0, 1], [1 / 6, 1], [1, 1 / 6], [1, 0], [5 / 6, 0]], tol: 0.01 },
+    // The raised box: a floor s/3 = 0.236 square and walls s/3 = 0.236 high. A square
+    // floor has no preferred axis, so the principal extents run along its diagonals
+    // (0.236 · √2 = 0.333).
+    pose: { bbox: [0.333, 0.333, 0.236], tol: 0.02 },
   },
 };
