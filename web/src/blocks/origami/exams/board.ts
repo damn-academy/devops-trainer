@@ -40,7 +40,7 @@ export function mountBoard(el: HTMLElement, raw: unknown, ctx: WidgetCtx): Mount
   const drawn = ctx.examTasks?.length ? new Set(ctx.examTasks) : null;
   const items = props.items.filter((i) => !drawn || drawn.has(i.id));
   const parts = new Map<string, FoldResult>();
-  // A prediction counts with its first answer: later answers to the same step are ignored.
+  // A prediction or a picture question counts with its first answer: later answers to the same part are ignored.
   const firstOnly = new Set<string>();
   const results: Record<string, FoldResult> = {};
   const mounts: Mounted[] = [];
@@ -61,7 +61,7 @@ export function mountBoard(el: HTMLElement, raw: unknown, ctx: WidgetCtx): Mount
       }
       const partId = String(w.props.id);
       const take = (r: FoldResult) => {
-        if (w.widget === 'fold.predict') {
+        if (w.widget === 'fold.predict' || w.widget === 'fold.pick') {
           if (firstOnly.has(partId)) return;
           firstOnly.add(partId);
         }
