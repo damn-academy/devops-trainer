@@ -1,0 +1,92 @@
+// origami.senbazuru-1797 — «Тысяча журавлей: книга 1797 года» (module 18,
+// lesson 2). Facsimiles from the Metropolitan Museum's open-access copy
+// (object 78714, public domain).
+
+import { bi } from '../../../core/i18n';
+import type { Lesson, QuizItem } from '../../../core/types';
+import { LessonText, lessonLink, mcq, model } from './shared';
+
+const T = new LessonText();
+const M = 'media/origami/history/';
+
+export const SENBAZURU_QUIZ: QuizItem[] = [
+  mcq('origami.q.m18-senbazuru-what',
+    bi('Чем книга «Хидэн сэмбадзуру ориката» 1797 года отличается от правил ориката, о которых шла речь в прошлом уроке?', 'How does the 1797 book “Hiden Senbazuru Orikata” differ from the orikata rules of the previous lesson?'),
+    bi('Она учит складывать для удовольствия, а не для обряда', 'It teaches folding for pleasure, not for ceremony'),
+    [
+      [bi('В ней впервые появились значки долины и горы', 'It introduced the valley and mountain symbols'), bi('Систему значков ввёл Акира Ёсидзава в 1954 году, больше чем через полтора века.', 'The system of symbols was introduced by Akira Yoshizawa in 1954, more than a century and a half later.')],
+      [bi('Её модели складывают без надрезов', 'Its models are folded without cuts'), bi('Наоборот, связанные журавли складывают из листа с надрезами: так несколько журавлей остаются соединены.', 'On the contrary, the linked cranes are folded from a sheet with cuts, which keeps several cranes joined.')],
+    ],
+    bi('Книгу считают одной из самых старых известных книг о складывании для удовольствия: её 49 моделей — игра, а не обряд.', 'The book is thought to be one of the oldest known books about folding for pleasure: its 49 models are play, not ceremony.'),
+    ['origami.senbazuru']),
+  mcq('origami.q.m18-imoseyama',
+    bi('Из какого листа складывают «Имосеяму», два журавля с общим крылом?', 'From what sheet is Imoseyama, two cranes sharing a wing, folded?'),
+    bi('Из прямоугольника вдвое длиннее ширины, надрезанного до середины', 'From a rectangle twice as long as it is wide, cut halfway'),
+    [
+      [bi('Из двух квадратов, склеенных краями', 'From two squares glued at the edges'), bi('Модели книги складывают из одного листа, клей им не нужен.', 'The models of the book are folded from one sheet; they need no glue.')],
+      [bi('Из квадрата без надрезов', 'From a square without cuts'), bi('Без надреза два журавля из одного листа не получатся: надрез разделяет лист на две части, которые остаются связаны общим крылом.', 'Without a cut one sheet does not give two cranes: the cut divides the sheet into two parts that stay joined by a shared wing.')],
+    ],
+    bi('Лист вдвое длиннее ширины надрезают до середины с длинной стороны, и каждая половина становится журавлём.', 'A sheet twice as long as it is wide is cut halfway in from a long side, and each half becomes a crane.'),
+    ['origami.senbazuru']),
+];
+
+const sections = [
+  T.text('hook', null, 'hook',
+    T.p('Перед вами книга, которой больше двухсот лет. Её можно пролистать целиком прямо сейчас, потому что музей, где она хранится, открыл все её страницы для свободного использования.', 'Here is a book more than two hundred years old. You can leaf through all of it right now, because the museum that keeps it has opened every page for free use.'),
+    T.f('В этой книге 49 способов сложить из одного листа с надрезами несколько журавлей, которые остаются соединены друг с другом.', 'The book gives 49 ways to fold, from one sheet with cuts, several cranes that stay joined to each other.', 'ja-senbazuru'),
+    T.p('В конце урока вы сложите самую простую из этих моделей, двух журавлей с общим крылом, по нашей схеме.', 'At the end of the lesson you will fold the simplest of these models, two cranes sharing a wing, from our diagram.'),
+  ),
+  T.image('cover', `${M}senbazuru-1797-cover.jpg`,
+    bi('Обложка книги «Хидэн сэмбадзуру ориката» с наклейкой-заголовком', 'The cover of “Hiden Senbazuru Orikata” with its title label'),
+    bi('Обложка «Хидэн сэмбадзуру ориката», 1797. Экземпляр Метрополитен-музея', 'The cover of “Hiden Senbazuru Orikata”, 1797. The Metropolitan Museum of Art copy'),
+    'met-senbazuru'),
+  T.text('book', bi('Что это за книга', 'What the book is'), 'explain',
+    T.f('Книга «Хидэн сэмбадзуру ориката» вышла в Киото в 1797 году у издателя Ёсинои Тамэхати.', '“Hiden Senbazuru Orikata” came out in Kyoto in 1797 from the publisher Yoshinoya Tamehachi.', 'ja-senbazuru'),
+    T.f('Текст составил Акисато Рито, известный путеводителями по знаменитым местам, а модели придумал Гидо Итиэн (1762–1834), одиннадцатый настоятель храма Тёэн-дзи в городе Кувана, подписывавший свои стихи именем Рокоан.', 'The text was compiled by Akisato Ritō, known for his guides to famous places, and the models were designed by Gidō Ichien (1762–1834), the eleventh abbot of the Chōen-ji temple in Kuwana, who signed his poems Rokōan.', 'ja-senbazuru', 'ja-kuwana', 'oh-senbazuru'),
+    null,
+    T.f('Японская Википедия называет её самой старой из сохранившихся в мире книг о складывании для развлечения.', 'The Japanese Wikipedia calls it the oldest surviving book in the world about folding for fun.', 'ja-senbazuru'),
+    T.f('Бумажные журавли при этом нарисованы уже в японской книге «Ранма дзусики» 1747 года, так что сам журавль старше книги 1797 года.', 'Paper cranes, however, already appear in the Japanese book “Ranma zushiki” of 1747, so the crane itself is older than the 1797 book.', 'en-history'),
+    T.p('Разница между двумя книгами в назначении: «Ранма дзусики» показывает журавля среди других рисунков, а книга 1797 года целиком посвящена тому, как складывать.', 'The difference between the two books is their purpose: “Ranma zushiki” shows the crane among other designs, while the 1797 book is entirely about how to fold.'),
+  ),
+  T.image('folding', `${M}senbazuru-1797-folding.jpg`,
+    bi('Гравюра из книги: женщины и ребёнок в комнате складывают бумагу', 'A print from the book: women and a child in a room folding paper'),
+    bi('Разворот книги 1797 года: женщины и ребёнок складывают бумагу у себя дома', 'A spread of the 1797 book: women and a child folding paper at home'),
+    'met-senbazuru'),
+  T.text('senbazuru', bi('Сэмбадзуру: тысяча журавлей', 'Senbazuru: a thousand cranes'), 'explain',
+    T.p('Название книги начинается со слова [[origami.senbazuru|сэмбадзуру]], то есть «тысяча журавлей».', 'The title of the book begins with the word [[origami.senbazuru|senbazuru]], “a thousand cranes”.'),
+    T.f('Сегодня этим словом называют связку из тысячи сложенных журавлей. В Японии говорят, что тот, кто сложит тысячу журавлей, получит исполнение одного желания, и такую связку стали понимать как пожелание выздоровления или мира.', 'Today the word names a string of a thousand folded cranes. In Japan it is said that whoever folds a thousand cranes is granted one wish, and such a string came to mean a wish for recovery or for peace.', 'en-paper-crane'),
+    T.f('В книге 1797 года слово значит другое: это журавли, которые остаются связаны друг с другом, потому что сложены из одного листа.', 'In the 1797 book the word means something else: cranes that stay joined to each other because they are folded from one sheet.', 'ja-senbazuru'),
+  ),
+  T.card('origami.history.crane'),
+  T.card('origami.history.imoseyama'),
+  T.image('hyakkaku', `${M}senbazuru-1797-hyakkaku.jpg`,
+    bi('Разворот книги: слева текст и квадрат, разделённый сеткой надрезов, справа множество сцепленных журавлей', 'A spread of the book: text and a square divided by a grid of cuts on the left, a crowd of joined cranes on the right'),
+    bi('Одна из самых сложных моделей книги: слева лист, расчерченный сеткой надрезов, справа то, что из него получается, — множество сцепленных журавлей', 'One of the most complex models of the book: on the left the sheet ruled with a grid of cuts, on the right what it becomes, a crowd of joined cranes'),
+    'met-senbazuru'),
+  T.text('kan-no-mado', bi('Полвека спустя: рукопись «Кан-но мадо»', 'Half a century later: the Kan no mado manuscript'), 'explain',
+    T.f('В том же 1797 году появилась и другая рукопись, «Ориката тэхон Тюсингура»: на двух страницах она показывает, как сложить и расставить героев знаменитой японской истории «Тюсингура».', 'In the same year, 1797, another manuscript appeared, “Orikata Tehon Chūshingura”: on two pages it shows how to fold and display the characters of the famous Japanese story called the Chūshingura.', 'oh-chushingura'),
+    T.f('К 1845 году Адати Кацуюки собрал схемы 48 разных моделей в рукописи «Кан-но мадо», части большой энциклопедии «Каярагуса», а опубликовали эту рукопись только в 1961 году.', 'By 1845 Adachi Katsuyuki had collected the diagrams of 48 different models in the manuscript “Kan no mado”, part of the much larger encyclopaedia “Kayaragusa”. It was not published until 1961.', 'oh-japan'),
+    T.p('Две рукописи показывают, что к середине XIX века в Японии складывали уже не одних журавлей, а десятки разных фигур.', 'The two manuscripts show that by the middle of the 19th century Japan was folding not only cranes but dozens of different figures.'),
+  ),
+  T.card('origami.history.blowup-frog'),
+  T.card('origami.history.lily'),
+  T.text('practice', bi('Сложите «Имосеяму»', 'Fold Imoseyama'), 'practice',
+    T.p(`Возьмите лист вдвое длиннее своей ширины, например половину квадрата со стороной 15 см, и откройте [модель «Имосеяма»](${model('imoseyama')}) в каталоге. Сначала надрежьте лист до середины, как показывает первый шаг, а потом сложите из каждой половины журавля, не отрывая их друг от друга. Труднее всего сохранить общее крыло, потому что журавли разойдутся, если надрез окажется длиннее середины. Если вы ещё не складывали журавля, сначала пройдите [урок о базовой форме «птица»](${lessonLink('origami.bird-base')}).`, `Take a sheet twice as long as it is wide, for example half of a 15 cm square, and open [the Imoseyama model](${model('imoseyama')}) in the catalogue. First cut the sheet halfway, as the first step shows, then fold a crane from each half without separating them. The hardest part is keeping the shared wing, because the cranes come apart if the cut goes past the middle. If you have not folded a crane yet, first take [the lesson on the bird base](${lessonLink('origami.bird-base')}).`),
+  ),
+  { kind: 'quiz' as const, id: 'quiz', step: 'exit' as const, items: SENBAZURU_QUIZ.map((q) => q.id) },
+];
+
+T.use('met-open-access', 'commons-senbazuru');
+
+export const senbazuru1797: Lesson = {
+  id: 'origami.senbazuru-1797',
+  block: 'origami',
+  title: bi('Тысяча журавлей: книга 1797 года', 'A thousand cranes: the book of 1797'),
+  summary: bi('Самая старая известная книга о складывании для удовольствия, её связанные журавли и рукописи, которые появились после неё.', 'The oldest known book about folding for pleasure, its linked cranes and the manuscripts that came after it.'),
+  introduces: ['origami.senbazuru'],
+  uses: ['origami.orikata', 'origami.bird-base'],
+  tier: 'core',
+  minutes: 30,
+  sections,
+  sources: T.sources(),
+};
