@@ -105,7 +105,7 @@ export function parse(tokens: Tok[], flat = false): ParseRun {
   let nextId = 0;
   const built: Built[] = [];
   const peek = () => tokens[i];
-  const make = (n: Omit<Node, 'id'>, rule: Built['rule']): Node => {
+  const make = (n: { kind: 'num'; value: number } | { kind: 'op'; op: string; left: Node; right: Node }, rule: Built['rule']): Node => {
     const node = { ...n, id: nextId++ } as Node;
     built.push({ node, rule });
     return node;
