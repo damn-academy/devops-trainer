@@ -11,7 +11,7 @@
 import { bi, fmt, t } from '../../../../core/i18n';
 import '../../../deep/explainers/explainers.css';
 import '../../m14/models/m14.css';
-import { el, rect, text, type Frame, type Params, type Scene } from '../../../deep/explainers/kit';
+import { el, mover, rect, text, type Frame, type Params, type Scene } from '../../../deep/explainers/kit';
 
 export interface DS {
   table: boolean[][];
@@ -85,7 +85,7 @@ export const diagonalScene: Scene<DS> = {
     diag: { title: bi('Диагональ', 'The diagonal'), what: bi('Клетки, где номер строки равен номеру столбца: программа Pi на входе i.', 'The cells where the row number equals the column number: program Pi on input i.'), who: bi('Загорается по клетке за шаг.', 'It lights up one cell per step.'), whoLabel: bi('Как меняется', 'How it changes') },
     'row-d': { title: bi('Строка D', 'Row D'), what: bi('Диагональ, у которой каждая клетка заменена на обратную. Поэтому D расходится со строкой i в столбце i.', 'The diagonal with each cell replaced by the opposite. So D differs from row i in column i.'), who: bi('Строится шаг за шагом.', 'It is built step by step.'), whoLabel: bi('Как меняется', 'How it changes') },
   },
-  size: (narrow) => (narrow ? { w: 380, h: 340 } : { w: 860, h: 330 }),
+  size: (narrow) => (narrow ? { w: 380, h: 340 } : { w: 860, h: 390 }),
   run: (p) => diagonalRun(p),
   draw(g, f, v) {
     const s = f.state;
@@ -106,13 +106,31 @@ export const diagonalScene: Scene<DS> = {
     g.append(head);
     const yd = y0 + n * c + 14;
     const d = el('row-d', diagonalScene, '', text(x0 - 10, yd + c / 2 + 3, 'D', 'dx-mono dx-small', 0, 'end'));
+    const fresh = s.cmp < 0 && !s.done ? s.lit - 1 : -1;
     for (let j = 0; j < n; j++) {
       const shown = j < s.lit;
-      d.append(rect(x0 + j * c, yd, c - 4, c - 4, shown ? (s.cmp === j ? 'box-err' : 'box-ok') : 'box-zombie', 3));
-      if (shown) d.append(text(x0 + j * c + (c - 4) / 2, yd + c / 2 + 3, mark(!s.table[j][j]), 'dx-mono', 0, 'middle'));
+      if (!shown || j !== fresh) d.append(rect(x0 + j * c, yd, c - 4, c - 4, shown ? (s.cmp === j ? 'box-err' : 'box-ok') : 'box-zombie', 3));
+      if (shown && j !== fresh) d.append(text(x0 + j * c + (c - 4) / 2, yd + c / 2 + 3, mark(!s.table[j][j]), 'dx-mono', 0, 'middle'));
     }
+    // The newly flipped cell flies down from the diagonal into its place in D.
+    if (fresh >= 0)
+      d.append(mover([x0 + fresh * c, y0 + fresh * c], [x0 + fresh * c, yd], v, rect(0, 0, c - 4, c - 4, 'box-ok', 3), text((c - 4) / 2, c / 2 + 3, mark(!s.table[fresh][fresh]), 'dx-mono', 0, 'middle')));
     g.append(d);
-    if (s.done && !v.narrow) g.append(text(x0 + n * c + 20, yd + c / 2 + 3, t(bi('D нет ни в одной строке', 'D is in no row')), 'dx-big'));
+    // On a wide screen, D is laid against the row being compared, cell by cell.
+    if (!v.narrow && s.cmp >= 0) {
+      const px = x0 + n * c + 40, py = y0 + 40, i = s.cmp;
+      const cmp = el('row-d', diagonalScene, '', text(px, py - 14, t(bi(`D рядом со строкой P${i}`, `D next to row P${i}`)), 'dx-small dx-muted'));
+      for (const [k, row, name] of [[0, s.table[i], `P${i}`], [1, s.table.map((r, j) => !r[j]), 'D']] as const) {
+        cmp.append(text(px + 20, py + k * c + c / 2 + 3, name, 'dx-mono dx-small', 0, 'end'));
+        row.forEach((b, j) => {
+          cmp.append(rect(px + 28 + j * c, py + k * c, c - 4, c - 4, j === i ? 'box-err' : k ? 'box-ok' : 'box', 3));
+          cmp.append(text(px + 28 + j * c + (c - 4) / 2, py + k * c + c / 2 + 3, mark(b), 'dx-mono', 0, 'middle'));
+        });
+      }
+      cmp.append(text(px, py + 2 * c + 20, t(bi(`Расходятся в столбце ${i}.`, `They differ in column ${i}.`)), 'dx-small'));
+      g.append(cmp);
+    }
+    if (s.done && !v.narrow) g.append(text(x0 + n * c + 40, y0 + 60, t(bi('D нет ни в одной строке', 'D is in no row')), 'dx-big'));
   },
   delta: (_a, _n, c) => (c.kind === 'param' ? bi('Таблица заменена другой; диагональ строится заново, и приём работает так же.', 'The table is replaced by another; the diagonal is built anew, and the trick works the same way.') : null),
   done: bi('Переключите таблицу и пройдите построение ещё раз: какой бы ни была таблица, строка D в неё не попадает. Этот приём Кантор применил к бесконечным последовательностям, а Тьюринг — к программам.', 'Switch the table and go through the construction again: whatever the table, row D does not get into it. Cantor applied this trick to infinite sequences, and Turing to programs.'),

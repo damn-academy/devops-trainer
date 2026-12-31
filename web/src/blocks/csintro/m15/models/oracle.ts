@@ -12,7 +12,7 @@
 import { bi, t, type Bi } from '../../../../core/i18n';
 import '../../../deep/explainers/explainers.css';
 import '../../m14/models/m14.css';
-import { el, line, rect, text, type Frame, type Params, type Scene } from '../../../deep/explainers/kit';
+import { el, line, mover, rect, text, type Frame, type Params, type Pt, type Scene } from '../../../deep/explainers/kit';
 
 export interface OS {
   /** 0 start, 1 scroll to trouble, 2 question, 3 verdict, 4 action, 5 clash. */
@@ -21,6 +21,30 @@ export interface OS {
 }
 
 const VERDICT: Record<OS['verdict'], Bi> = { halts: bi('«остановится»', '“halts”'), loops: bi('«зависнет»', '“runs forever”') };
+
+const CODE = ['answer = halts(p, p)', 'if answer:', '    while True: pass', 'return "stopped"'];
+
+/** Where everything stands: the predictor and the program side by side on a wide screen, one above the other on a phone. */
+function layout(narrow: boolean) {
+  if (narrow) {
+    const W = 380;
+    return {
+      W, ox: 20, oy: 16, ow: 340, oh: 70, tx: 20, ty: 220, tw: 340, th: 128, sw: 150,
+      scroll: [[200, 360], [200, 180], [110, 130], [200, 94]] as Pt[],
+      askFrom: [190, 220] as Pt, askTo: [190, 90] as Pt,
+      vw: 200, verdict: [[20, 130], [160, 180]] as Pt[],
+      outY: 400, clashY: 448,
+    };
+  }
+  const W = 860;
+  return {
+    W, ox: 20, oy: 20, ow: 260, oh: 110, tx: 560, ty: 20, tw: 280, th: 128, sw: 170,
+    scroll: [[640, 160], [370, 30], [320, 80], [100, 92]] as Pt[],
+    askFrom: [560, 60] as Pt, askTo: [282, 60] as Pt,
+    vw: 220, verdict: [[40, 150], [320, 110]] as Pt[],
+    outY: 162, clashY: 250,
+  };
+}
 
 export function oracleRun(p: Params): Frame<OS>[] {
   const verdict = p.verdict === 'loops' ? 'loops' : 'halts';
@@ -65,26 +89,42 @@ export const oracleScene: Scene<OS> = {
     scroll: { title: bi('Свиток', 'The scroll'), what: bi('Текст программы `trouble`. Программу можно передать как данные, как универсальной машине в модуле 14, и здесь её передают ей самой.', 'The text of the program `trouble`. A program can be passed as data, as to the universal machine in module 14, and here it is passed to itself.'), who: bi('Передаётся от `trouble` к предсказателю.', 'It passes from `trouble` to the predictor.'), whoLabel: bi('Как движется', 'How it moves') },
     verdict: { title: bi('Вердикт и исход', 'The verdict and the outcome'), what: bi('Что сказал предсказатель и что случилось на самом деле. Они всегда расходятся.', 'What the predictor said and what really happened. They always differ.'), who: bi('Ручка «Что скажет предсказатель».', 'The knob “What the predictor will say”.'), whoLabel: bi('Что меняет', 'What changes it') },
   },
-  size: (narrow) => (narrow ? { w: 380, h: 330 } : { w: 860, h: 250 }),
+  size: (narrow) => (narrow ? { w: 380, h: 500 } : { w: 860, h: 330 }),
   run: (p) => oracleRun(p),
   draw(g, f, v) {
     const s = f.state;
-    const W = v.narrow ? 380 : 860;
-    const ox = 20, tx = W - (v.narrow ? 150 : 220), bw = v.narrow ? 130 : 200, top = 30;
+    const L = layout(v.narrow);
     const verdictText = t(VERDICT[s.verdict]);
-    g.append(el('oracle', oracleScene, '', rect(ox, top, bw, 70, 'box-proc', 8), text(ox + bw / 2, top + 28, 'halts(p, d)', 'dx-mono', 0, 'middle'), text(ox + bw / 2, top + 50, t(bi('предсказатель', 'the predictor')), 'dx-small dx-muted', 0, 'middle')));
-    g.append(el('trouble', oracleScene, '', rect(tx, top, bw, 70, s.stage === 4 && s.verdict === 'halts' ? 'box-err' : 'box-ok', 8), text(tx + bw / 2, top + 28, 'trouble(p)', 'dx-mono', 0, 'middle'), text(tx + bw / 2, top + 50, t(bi('программа', 'the program')), 'dx-small dx-muted', 0, 'middle')));
-    const sw = bw;
-    const sx = s.stage >= 2 ? ox : tx;
-    const scrollText = s.stage >= 2 ? 'trouble, trouble' : 'trouble';
-    g.append(el('scroll', oracleScene, '', rect(sx, top + 90, sw, 30, 'box', 12), text(sx + sw / 2, top + 110, scrollText, 'dx-mono dx-small', 0, 'middle')));
-    if (s.stage === 2) g.append(line([tx, top + 35], [ox + bw, top + 35], 'dx-mv'));
-    if (s.stage >= 3) g.append(el('verdict', oracleScene, '', rect(ox, top + 140, bw, 34, 'box-warn', 6), text(ox + bw / 2, top + 162, verdictText, 'dx-small', 0, 'middle')));
-    if (s.stage >= 4) {
-      const outcome = s.verdict === 'halts' ? t(bi('бесконечный цикл ⟳', 'endless loop ⟳')) : t(bi('return "stopped"', 'return "stopped"'));
-      g.append(el('trouble', oracleScene, '', rect(tx, top + 140, bw, 34, s.verdict === 'halts' ? 'box-err' : 'box-ok', 6), text(tx + bw / 2, top + 162, outcome, 'dx-small dx-mono', 0, 'middle')));
+    // The predictor, with what it is reading once the scroll has reached it.
+    g.append(el('oracle', oracleScene, '', rect(L.ox, L.oy, L.ow, L.oh, 'box-proc', 8),
+      text(L.ox + 14, L.oy + 26, 'halts(p, d)', 'dx-mono'),
+      text(L.ox + 14, L.oy + 46, t(bi('предсказатель: остановится ли p на входе d?', 'the predictor: will p halt on input d?')), 'dx-small dx-muted', v.narrow ? 46 : 34)));
+    // The program with its own code; the line it is executing is highlighted.
+    const live = s.stage === 0 ? -1 : s.stage <= 3 ? 0 : s.verdict === 'halts' ? 2 : 3;
+    g.append(el('trouble', oracleScene, '', rect(L.tx, L.ty, L.tw, L.th, s.stage >= 4 && s.verdict === 'halts' ? 'box-err' : 'box-ok', 8),
+      text(L.tx + 14, L.ty + 24, 'trouble(p)', 'dx-mono'),
+      text(L.tx + L.tw - 14, L.ty + 24, t(bi('программа', 'the program')), 'dx-small dx-muted', 0, 'end'),
+      ...CODE.flatMap((c, i) => [
+        live === i ? rect(L.tx + 8, L.ty + 34 + i * 22, L.tw - 16, 20, 'box-warn', 3) : null,
+        text(L.tx + 16, L.ty + 48 + i * 22, c, 'dx-mono dx-small'),
+      ]).filter((x): x is SVGElement => !!x)));
+    // The scroll with the text of trouble travels: beside the program, as its input, on the way to the predictor, in the predictor.
+    const label = s.stage === 0 ? 'trouble' : s.stage === 1 ? 'p = trouble' : 'trouble, trouble';
+    const at = L.scroll[Math.min(s.stage, 3)];
+    const was = s.stage > 0 ? L.scroll[Math.min(s.stage - 1, 3)] : undefined;
+    g.append(el('scroll', oracleScene, '', mover(was, at, v, rect(0, 0, L.sw, 30, 'box', 14), text(L.sw / 2, 20, label, 'dx-mono dx-small', 0, 'middle'))));
+    if (s.stage === 2) g.append(line(L.askFrom, L.askTo, 'beam'));
+    // The verdict card: born at the predictor, then carried to the program's `if`.
+    if (s.stage >= 3) {
+      const vAt = s.stage === 3 ? L.verdict[0] : L.verdict[1];
+      const vWas = s.stage === 4 ? L.verdict[0] : undefined;
+      g.append(el('verdict', oracleScene, s.stage === 3 ? 'dx-pop' : '', mover(vWas, vAt, v, rect(0, 0, L.vw, 32, 'box-warn', 6), text(L.vw / 2, 21, `${t(bi('вердикт', 'verdict'))}: ${verdictText}`, 'dx-small', 0, 'middle'))));
     }
-    if (s.stage === 5) g.append(el('verdict', oracleScene, '', rect(ox, top + 190, W - 40, 30, 'box-err', 6), text(W / 2, top + 210, t(bi('вердикт ≠ исход: предсказатель ошибся', 'verdict ≠ outcome: the predictor is wrong')), 'dx-small', 0, 'middle')));
+    if (s.stage >= 4) {
+      const outcome = s.verdict === 'halts' ? t(bi('исход: бесконечный цикл ⟳', 'outcome: endless loop ⟳')) : t(bi('исход: return "stopped", остановилась', 'outcome: return "stopped", halted'));
+      g.append(el('trouble', oracleScene, 'dx-pop', rect(L.tx, L.outY, L.tw, 32, s.verdict === 'halts' ? 'box-err' : 'box-ok', 6), text(L.tx + L.tw / 2, L.outY + 21, outcome, 'dx-small', 0, 'middle')));
+    }
+    if (s.stage === 5) g.append(el('verdict', oracleScene, 'dx-pop', rect(20, L.clashY, L.W - 40, v.narrow ? 44 : 34, 'box-err', 6), text(L.W / 2, L.clashY + (v.narrow ? 18 : 22), t(bi(`обещано ${VERDICT[s.verdict].ru}, а вышло наоборот: предсказатель ошибся`, `promised ${VERDICT[s.verdict].en}, and the opposite happened: the predictor is wrong`)), 'dx-small', v.narrow ? 50 : 0, 'middle')));
   },
   delta: (_a, next, c) => (c.kind === 'param' ? (next[0].state.verdict === 'halts' ? bi('Теперь предсказатель скажет «остановится».', 'Now the predictor will say “halts”.') : bi('Теперь предсказатель скажет «зависнет».', 'Now the predictor will say “runs forever”.')) : null),
   done: bi('Переключите вердикт и пройдите спор ещё раз: предсказатель ошибётся и во втором случае. Третьего ответа у него нет, значит, предсказателя, который прав на любой программе, не бывает.', 'Switch the verdict and go through the argument again: the predictor is wrong in the second case too. It has no third answer, so a predictor that is right on every program does not exist.'),

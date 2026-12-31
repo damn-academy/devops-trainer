@@ -55,7 +55,7 @@ for (const size of SIZES)
   test(`the scenes step and the beavers run (${size.name})`, async ({ page }) => {
     await page.setViewportSize({ width: size.width, height: size.height });
     const errors = watchErrors(page);
-    for (const [lesson, sec, steps] of [['halting-problem', 'oracle', 6], ['diagonal', 'diagonal', 8]] as const) {
+    for (const [lesson, sec, steps] of [['halting-problem', 'oracle', 4], ['diagonal', 'diagonal', 5]] as const) {
       await page.goto(`./en/lesson/csintro.${lesson}`);
       const w = page.locator(`#s-${sec}`);
       await w.scrollIntoViewIfNeeded();
@@ -63,8 +63,8 @@ for (const size of SIZES)
       await expect(svg).toBeVisible();
       const before = await svg.innerHTML();
       for (let i = 0; i < steps; i++) {
-        await w.getByRole('button', { name: 'Step forward' }).click();
         await skipAsk(page);
+        await w.getByRole('button', { name: 'Step forward' }).click({ timeout: 10_000 });
       }
       await expect.poll(async () => (await svg.innerHTML()) !== before).toBe(true);
       await shot(svg, `m15-${sec}-${size.name}`);
@@ -85,7 +85,7 @@ test('the arguing program passes its check', async ({ page }) => {
   await page.goto('./en/lesson/csintro.halting-problem');
   const w = page.locator('#s-trouble');
   await setCode(page, w, TROUBLE.pass![0]);
-  await w.getByRole('button', { name: 'Check' }).click();
+  await w.getByRole('button', { name: 'Check', exact: true }).click();
   await expect(w.locator('.code-verdict')).toHaveText('The solution passed the check.', { timeout: 180_000 });
   expect(errors.filter((e) => !ignorable(e))).toEqual([]);
 });
@@ -96,7 +96,7 @@ test('the lab passes both goals', async ({ page }) => {
   for (const [sec, t] of [['analyse', LAB_ANALYSE], ['fool', LAB_FOOL]] as const) {
     const w = page.locator(`#s-${sec}`);
     await setCode(page, w, t.pass![0]);
-    await w.getByRole('button', { name: 'Check' }).click();
+    await w.getByRole('button', { name: 'Check', exact: true }).click();
     await expect(w.locator('.code-verdict')).toHaveText('The solution passed the check.', { timeout: 180_000 });
     await expect(w.locator('.code-goal-list li.done')).toHaveCount(1);
   }

@@ -89,13 +89,13 @@ test('the lab passes all three goals', async ({ page }) => {
   for (const [sec, set] of [['mult', LAB_MULT], ['pred', LAB_PRED]] as const) {
     const w = page.locator(`#s-${sec}`);
     await w.locator('textarea.lm-defs').fill(set.pass[0]);
-    await w.getByRole('button', { name: 'Check' }).click();
+    await w.getByRole('button', { name: 'Check', exact: true }).click();
     await expect(w.locator('.lm-verdict')).toHaveClass(/ok/, { timeout: 60_000 });
     await expect(w.locator('.lm-goals li.done')).toHaveCount(1);
   }
   const z = page.locator('#s-zfact');
   await setCode(page, z, LAB_ZFACT.pass![0]);
-  await z.getByRole('button', { name: 'Check' }).click();
+  await z.getByRole('button', { name: 'Check', exact: true }).click();
   await expect(z.locator('.code-verdict')).toHaveText('The solution passed the check.', { timeout: 180_000 });
   await expect(z.locator('.code-goal-list li.done')).toHaveCount(1);
   expect(errors.filter((e) => !ignorable(e))).toEqual([]);

@@ -65,13 +65,13 @@ for (const size of SIZES)
     await page.setViewportSize({ width: size.width, height: size.height });
     const errors = watchErrors(page);
     await page.goto('./en/lesson/csintro.universal-machine');
-    if (await page.locator('details:has(#s-ca-model)').count()) await page.locator('details:has(#s-ca-model) > summary').first().click();
+    await page.locator('#s-more-ca > summary').click();
     const w = page.locator('#s-ca-model');
     await w.scrollIntoViewIfNeeded();
     const svg = w.locator('svg.dx-svg');
     await expect(svg).toBeVisible();
     const before = await svg.innerHTML();
-    for (let i = 0; i < 4; i++) await w.getByRole('button', { name: 'Step forward' }).click();
+    for (let i = 0; i < 4; i++) await w.getByRole('button', { name: 'Step forward' }).click({ timeout: 10_000 });
     await expect.poll(async () => (await svg.innerHTML()) !== before).toBe(true);
     await shot(svg, `m14-cellular-${size.name}`);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -86,7 +86,7 @@ test('the lab passes all three goals with the reference machines', async ({ page
     const w = page.locator(`#s-${sec}`);
     await w.locator('textarea.tm-text').fill(set.pass[0]);
     await w.getByRole('button', { name: 'Apply the text' }).click();
-    await w.getByRole('button', { name: 'Check' }).click();
+    await w.getByRole('button', { name: 'Check', exact: true }).click();
     await expect(w.locator('.tm-verdict')).toHaveClass(/ok/, { timeout: 60_000 });
     await expect(w.locator('.tm-goals li.done')).toHaveCount(1);
   }

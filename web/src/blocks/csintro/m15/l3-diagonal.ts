@@ -41,7 +41,7 @@ export const L3: Lesson = {
   sources: { ru: [R.cantor1891, R.turing1936, R.church1936b, R.turingScrapbook, R.godel1931, R.sepDecision], en: [R.cantor1891, R.turing1936, R.church1936b, R.turingScrapbook, R.godel1931, R.sepDecision] },
   sections: [
     text('hook',
-      'Программа `trouble` из прошлого урока поступала наперекор предсказателю именно на себе самой. Если выписать поведение всех программ на всех входах в огромную таблицу, этот ход выглядит как прогулка по диагонали таблицы. Посмотрим на него с этой стороны, потому что так его придумали задолго до компьютеров.',
+      'Программа `trouble` из прошлого урока поступала наперекор предсказателю, когда получала на вход саму себя. Если выписать поведение всех программ на всех входах в огромную таблицу, этот ход выглядит как прогулка по диагонали таблицы. Посмотрим на него с этой стороны, потому что так его придумали задолго до компьютеров.',
       'The program `trouble` of the previous lesson went against the predictor precisely on itself. If we write out the behaviour of all programs on all inputs in a huge table, this move looks like a walk along the diagonal of the table. Let us look at it from this side, because this is how it was invented, long before computers.',
       'hook'),
     text('model-intro',
