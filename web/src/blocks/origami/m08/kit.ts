@@ -16,6 +16,7 @@ import { foldUnfold, use, valley } from '../../../engine/fold/ops';
 import { O2, O3 } from '../../../engine/fold/axioms';
 import { L, P } from '../../../engine/fold/refs';
 import { businessCard } from '../models/units/business-card';
+import { sonobeUnit } from '../models/units/sonobe';
 import { colourGroups, faceEdgeGroups, faceNeighbourGroups } from './colouring';
 import { counts, dihedrals, edges, type Polyhedron, type Vec3 } from './geometry';
 
@@ -261,9 +262,7 @@ function unitExpect(id: string): ModelDef['expect'] {
   if (id === businessCard.id) return businessCard.expect;
   const face = /^origami\.unit\.face-(\d)$/.exec(id);
   if (face) return faceUnit(Number(face[1]) as 3 | 4 | 5 | 6).expect;
-  // The final shape of P2's Sonobe unit (models/units/sonobe.ts); kept here so
-  // module 8 builds without that file, the fold test compares both.
-  if (id === 'origami.unit.sonobe') return { flat: { silhouette: [[0.25, 1], [0.75, 0.5], [0.75, 0], [0.25, 0.5]], tol: 0.01 } };
+  if (id === 'origami.unit.sonobe') return sonobeUnit.expect;
   throw new Error(`no unit ${id}`);
 }
 

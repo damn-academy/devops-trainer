@@ -108,6 +108,4 @@ export const LAB_STARS = lab({
   sources: [['wiki-archimedean', 'wiki-stellation'], ['ru-stellation']],
 });
 
-// The Sonobe practice joins the module together with the Sonobe models, once
-// the Sonobe unit of module 3 is in the course.
-export const M08_LABS: Lesson[] = [LAB_CARDS, LAB_DODECAHEDRON, LAB_STARS];
+export const M08_LABS: Lesson[] = [LAB_SONOBE, LAB_CARDS, LAB_DODECAHEDRON, LAB_STARS];
