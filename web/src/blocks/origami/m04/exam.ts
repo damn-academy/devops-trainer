@@ -61,7 +61,7 @@ export const M04_EXAM: Exam = toExam({
       widget: 'fold.task',
       props: {
         start: { sheet: 'square', ops: PENTAGON_START },
-        goal: PENTAGON_WEDGE,
+        goal: { ops: PENTAGON_WEDGE },
         prompt: bi('Квадрат сложен пополам, и у середины сгиба уже намечены четыре луча под 36°. Сверните лист по лучам в один клин, чтобы все слои легли друг на друга.', 'The square is folded in half, and four rays at 36° are already creased at the middle of the fold. Roll the sheet along the rays into one wedge so that all the layers lie on top of one another.'),
         hints: [bi('Каждая складка идёт по одному из намеченных лучей и захватывает все слои сразу.', 'Each fold runs along one of the creased rays and takes all the layers at once.')],
       },
