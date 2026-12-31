@@ -7,8 +7,8 @@ import { foldUnfold, mountain, rotate, valley } from '../../../../engine/fold/op
 import { O1, O2, O3 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
-export const santa: ModelDef = {
-  id: 'origami.model.santa',
+export const santaClaus: ModelDef = {
+  id: 'origami.model.santa-claus',
   title: bi('Санта', 'Santa'),
   blurb: bi('Коренастый Санта в остроконечном колпаке с белой опушкой: колпак и опушка получаются из одного угла квадрата.', 'A stocky Santa in a pointed cap with white trim: the cap and the trim both come from one corner of the square.'),
   origin: { kind: 'course', note: bi('Модель придумана для курса: верхний угол дважды перегибается, и на цветной стороне появляется колпак с белой опушкой.', 'Designed for the course: the top corner is folded twice, and a cap with white trim appears on the coloured side.'), sources: [] },

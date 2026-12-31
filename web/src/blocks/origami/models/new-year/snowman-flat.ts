@@ -7,8 +7,8 @@ import { foldUnfold, mountain, valley } from '../../../../engine/fold/ops';
 import { O1, O2 } from '../../../../engine/fold/axioms';
 import { P } from '../../../../engine/fold/refs';
 
-export const snowman: ModelDef = {
-  id: 'origami.model.snowman',
+export const snowmanFlat: ModelDef = {
+  id: 'origami.model.snowman-flat',
   title: bi('Снеговик', 'Snowman'),
   blurb: bi('Белый снеговик из одного квадрата: голова вырастает над туловищем благодаря ступеньке-складке.', 'A white snowman from one square: the head rises above the body thanks to a stepped pleat.'),
   origin: { kind: 'course', note: bi('Модель придумана для курса: одна ступенька-складка отделяет голову снеговика от туловища.', 'Designed for the course: one stepped pleat separates the snowman’s head from the body.'), sources: [] },

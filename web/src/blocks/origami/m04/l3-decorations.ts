@@ -83,15 +83,15 @@ export const decorations: Lesson = {
     ...widget(
       'play-snowman',
       'fold.player',
-      model('snowman', { mode: 'build' }),
+      model('snowman-flat', { mode: 'build' }),
       bi('Снеговик открывается в режиме сборки, потому что ступеньку между головой и туловищем лучше видно в трёхмерной модели.', 'The snowman opens in build mode, because the step between the head and the body shows better in the 3D model.'),
       bi('«Дальше» показывает следующий шаг. На шестом шаге поверните модель боком, и вы увидите ступеньку: два слоя бумаги, сложенные зигзагом. «Схема» возвращает к плоской схеме.', '«Next» shows the next step. At the sixth step turn the model sideways, and you will see the step: two layers of paper folded in a zigzag. «Схема» returns to the flat diagram.'),
-      bi('Если голова почти целиком спряталась, крышу подняли по самой линии на четверти, а не по линии между ней и средней. Эта ошибка тоже есть в самопроверке шага.', 'If the head has almost disappeared, the roof was lifted along the quarter line itself rather than along the line between it and the middle. This mistake is in the step’s self-check too.'),
+      bi('Если вместе с крышей назад загнулся и низ туловища, на шестом шаге сложили все слои сразу, а отгибать нужно только крышу, которая лежит сзади. Эта ошибка тоже есть в самопроверке шага.', 'If the bottom of the body folded back together with the roof, all layers were folded at once at step 6, while only the roof lying behind should be folded. This mistake is in the step’s self-check too.'),
     ),
     ...widget(
       'play-santa',
       'fold.player',
-      model('santa'),
+      model('santa-claus'),
       bi('Санта складывается за шесть шагов, и колпак с опушкой получается из одного угла квадрата.', 'Santa takes six steps, and the cap with its trim comes from one corner of the square.'),
       bi('Прокрутите схему до третьего и четвёртого шагов: там вершину колпака сначала отмечают поперечной линией, а потом поднимают по ней. Нажмите «Смотреть сборку», чтобы увидеть это в трёхмерной модели.', 'Scroll the diagram to the third and fourth steps: there the tip of the cap is first marked with a cross line and then lifted along it. Press «Смотреть сборку» to see this in the 3D model.'),
       bi('Это тот же приём, что у лучей звезды: отметить линию на треугольнике и отогнуть вершину так, чтобы линия легла на край. Ангел и олень в практике модуля начинаются со складок воздушного змея из второго модуля.', 'This is the same technique as for the points of a star: mark a line on the triangle and turn the tip so that the line lies on the edge. The angel and the deer in the module practice start with the kite folds of module 2.'),
