@@ -88,7 +88,7 @@ export const paintModel: PlaneModel<PaintState> = {
       ],
       trigger: (c, p) => c.kind === 'action' && c.id === 'spray' && Number(p.spray) === 0,
       resolve: (f) => (f[f.length - 1].state.rank === 2 ? 'plane' : f[f.length - 1].state.rank === 1 ? 'line' : 'point'),
-      why: bi('Если u и v смотрят в разные стороны, любую точку плоскости можно собрать: часть пути по u, часть по v. Если они лежат на одной прямой, каждая смесь — это просто растянутый u, и точки не сходят с прямой. А нулевые векторы дают только начало координат.', 'If u and v point in different directions, any point of the plane can be assembled: part of the way along u, part along v. If they lie on one line, every mix is just a stretched u, and the dots never leave the line. Zero vectors give only the origin.'),
+      why: bi('Если u и v смотрят в разные стороны, любую точку плоскости можно собрать: часть пути по u, часть по v. Если они лежат на одной прямой, каждая смесь — растянутый u, и точки не сходят с прямой. А нулевые векторы дают только начало координат.', 'If u and v point in different directions, any point of the plane can be assembled: part of the way along u, part along v. If they lie on one line, every mix is a stretched u, and the dots never leave the line. Zero vectors give only the origin.'),
     },
   ],
   tasks: [
@@ -107,7 +107,7 @@ export const paintModel: PlaneModel<PaintState> = {
       { t: 'segment', a: [0, 0], b: au, fam: 'data', dash: true },
       { t: 'segment', a: au, b: s.w as [number, number], fam: 'data', dash: true },
       { t: 'point', at: s.w as [number, number], fam: 'data', label: `a·u + b·v ${vec(s.w, 'en')}` },
-      { t: 'label', at: [-7.6, 7], text: s.rank === 2 ? 'u, v: independent ✓' : 'u, v: dependent ✗', fam: s.rank === 2 ? 'model' : 'error' },
+      { t: 'label', at: [-7.6, -7.3], text: s.rank === 2 ? 'u, v: independent ✓' : 'u, v: dependent ✗', fam: s.rank === 2 ? 'model' : 'error' },
     ];
     return { props: { x: [-8, 8], y: [-8, 8], grid: 1, numbers: false, items } };
   },

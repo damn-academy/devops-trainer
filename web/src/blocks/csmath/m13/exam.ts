@@ -48,7 +48,7 @@ export const M13_EXAM: Exam = {
       keyPoints: [
         bi('Подробное описание удлиняет вектор товара, не меняя его направления.', 'A detailed description lengthens a product vector without changing its direction.'),
         bi('Расстояние меняется при удлинении вектора, а косинус угла нет, потому что длины сокращаются.', 'The distance changes when a vector is lengthened, and the cosine of the angle does not, because the lengths cancel.'),
-        bi('Сходство товаров — это сходство направлений, а косинус сравнивает именно направления.', 'Similarity of products is similarity of directions, and the cosine compares exactly the directions.'),
+        bi('Сходство товаров — это сходство направлений, а косинус сравнивает направления.', 'Similarity of products is similarity of directions, and the cosine compares the directions.'),
       ],
     },
   ],

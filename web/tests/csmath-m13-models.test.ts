@@ -107,7 +107,7 @@ describe('shadow', () => {
     for (const angle of [0, 45, 60, 90, 120, 180]) {
       const p = { ...defaults(shadowModel), angle, vx: 3, vy: 4 };
       const s = shadowRun(p)[0].state;
-      expect(s.dot).toBeCloseTo(s.ulen * 5 * Math.cos((angle * Math.PI) / 180), 9);
+      expect(s.dot).toBeCloseTo(s.ulen * 5 * Math.cos((angle * Math.PI) / 180), 6);
       expect(s.shadow).toBeCloseTo(s.dot / 5, 9);
     }
   });

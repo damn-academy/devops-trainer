@@ -43,7 +43,7 @@ export const SPAN_REDUNDANT: ProofCase = {
       { id: 'c', text: bi('Подставим w: x = au + bv + c(su + tv).', 'Substitute w: x = au + bv + c(su + tv).'), need: 'b' },
       { id: 'd', text: bi('Раскроем скобки и соберём слагаемые: x = (a + cs)u + (b + ct)v.', 'Expand and collect the terms: x = (a + cs)u + (b + ct)v.'), need: 'c' },
       { id: 'g', text: bi('Числа a + cs и b + ct — коэффициенты, значит, x — комбинация u и v.', 'The numbers a + cs and b + ct are coefficients, so x is a combination of u and v.'), need: 'd' },
-      { id: 'x1', text: bi('Значит, x = au + bv: слагаемое cw можно просто отбросить.', 'So x = au + bv: the term cw can simply be dropped.'), distractor: bi('отбросить cw нельзя, если c ≠ 0: оно сдвигает точку. Его нужно выразить через u и v.', 'cw cannot be dropped when c ≠ 0: it moves the point. It has to be expressed through u and v.') },
+      { id: 'x1', text: bi('Значит, x = au + bv: слагаемое cw можно отбросить.', 'So x = au + bv: the term cw can be dropped.'), distractor: bi('отбросить cw нельзя, если c ≠ 0: оно сдвигает точку. Его нужно выразить через u и v.', 'cw cannot be dropped when c ≠ 0: it moves the point. It has to be expressed through u and v.') },
       { id: 'x2', text: bi('Раскроем скобки: x = (a + s)u + (b + t)v.', 'Expand: x = (a + s)u + (b + t)v.'), distractor: bi('множитель c потерян: c(su + tv) = (cs)u + (ct)v.', 'the factor c was lost: c(su + tv) = (cs)u + (ct)v.') },
     ],
   },
@@ -134,7 +134,7 @@ export const FIND_PAIRWISE: ProofCase = {
     reasons: [
       { id: 'pair', text: bi('Попарная непараллельность не исключает, что третий вектор — комбинация двух других', 'Being pairwise non-parallel does not rule out that the third vector is a combination of the other two'), correct: true },
       { id: 'zero', text: bi('Нулевой вектор здесь всё-таки есть', 'There is a zero vector here after all'), why: bi('Все три вектора ненулевые, первый шаг верен.', 'All three vectors are nonzero; the first step is right.') },
-      { id: 'ratio', text: bi('Отношения координат посчитаны неверно', 'The ratios of coordinates were computed wrongly'), why: bi('1 : 4, 2 : 5 и 3 : 6 действительно разные, второй шаг верен.', '1 : 4, 2 : 5 and 3 : 6 really differ; the second step is right.') },
+      { id: 'ratio', text: bi('Отношения координат посчитаны неверно', 'The ratios of coordinates were computed wrongly'), why: bi('1 : 4, 2 : 5 и 3 : 6 действительно разные, второй шаг верен.', '1 : 4, 2 : 5 and 3 : 6 differ; the second step is right.') },
     ],
     keys: { ru: [['комбинац'], ['выража'], ['2', 'минус']], en: [['combination'], ['express'], ['2', 'minus']] },
     explain: bi('(7; 8; 9) = 2·(4; 5; 6) − (1; 2; 3): третий вектор — комбинация первых двух, и все три лежат в одной плоскости. Для независимости нужно, чтобы ни один вектор не выражался через остальные, а не только через какой-то один.', '(7; 8; 9) = 2·(4; 5; 6) − (1; 2; 3): the third vector is a combination of the first two, and all three lie in one plane. Independence needs that no vector is a combination of the others, not just of one other.'),

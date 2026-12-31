@@ -17,13 +17,6 @@ export function frac(p: number, q: number): string {
   const a = p / g, b = q / g;
   return b === 1 ? String(a) : `${a}/${b}`;
 }
-/** A fraction in LaTeX. */
-const tfrac = (p: number, q: number) => {
-  const f = frac(p, q);
-  if (!f.includes('/')) return f;
-  const [a, b] = f.split('/');
-  return a.startsWith('-') ? `-\\frac{${a.slice(1)}}{${b}}` : `\\frac{${a}}{${b}}`;
-};
 const dot = (u: number[], v: number[]) => u.reduce((s, x, i) => s + x * v[i], 0);
 /** A vector in LaTeX: (2,\ -1,\ 3). */
 const tv = (v: number[]) => `(${v.join(',\\ ')})`;
@@ -398,7 +391,7 @@ export const lpNorms: MathGenerator = {
     const li = Math.max(...v.map(Math.abs));
     return {
       vars: { v: `$v = ${tv(v)}$` },
-      spec: { type: 'tuple', value: [String(l1), String(l2), String(li)], mistakes: [{ id: 'order', answer: av([l2, l1, li]), why: bi('Порядок другой: первой идёт ℓ₁ — сумма модулей, затем ℓ₂ — корень из суммы квадратов, затем ℓ∞ — наибольший модуль.', 'The order is different: first ℓ₁, the sum of absolute values, then ℓ₂, the root of the sum of squares, then ℓ∞, the largest absolute value.') }].filter((m) => l1 !== l2) },
+      spec: { type: 'tuple', value: [String(l1), String(l2), String(li)], mistakes: [{ id: 'order', answer: av([l2, l1, li]), why: bi('Порядок другой: первой идёт ℓ₁ — сумма модулей, затем ℓ₂ — корень из суммы квадратов, затем ℓ∞ — наибольший модуль.', 'The order is different: first ℓ₁, the sum of absolute values, then ℓ₂, the root of the sum of squares, then ℓ∞, the largest absolute value.') }].filter(() => l1 !== l2) },
       sympy: { params: { v }, ref: [String(l1), String(l2), String(li)] },
       difficulty: { steps: 3, magnitude: l1 },
     };

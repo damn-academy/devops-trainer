@@ -48,8 +48,8 @@ export const shadowModel: PlaneModel<ShadowState> = {
   block: 'csmath',
   title: bi('Тень вектора', 'The shadow of a vector'),
   summary: bi(
-    'Вектор v задаёт направление, его конец можно тянуть. Вектор u задан длиной и углом θ, который он образует с v. Лампа светит перпендикулярно прямой v, и u отбрасывает на эту прямую тень: коричневый отрезок, пока угол острый, и красный, когда он тупой. Пунктир — луч света от конца u. Внизу скалярное произведение посчитано двумя способами: по координатам и через длины и косинус угла.',
-    'The vector v sets a direction; you can drag its tip. The vector u is given by its length and by the angle θ it makes with v. A lamp shines perpendicular to the line of v, and u casts a shadow on that line: a brown segment while the angle is acute and a red one when it is obtuse. The dashed line is the ray of light from the tip of u. Below, the dot product is computed two ways: by coordinates and through the lengths and the cosine of the angle.',
+    'Вектор v задаёт направление, его конец можно тянуть. Вектор u задан длиной и углом θ, который он образует с v. Лампа светит перпендикулярно прямой v, и u отбрасывает на эту прямую тень: бирюзовый отрезок, пока угол острый, и красный, когда он тупой. Пунктир — луч света от конца u. Внизу скалярное произведение посчитано двумя способами: по координатам и через длины и косинус угла.',
+    'The vector v sets a direction; you can drag its tip. The vector u is given by its length and by the angle θ it makes with v. A lamp shines perpendicular to the line of v, and u casts a shadow on that line: a teal segment while the angle is acute and a red one when it is obtuse. The dashed line is the ray of light from the tip of u. Below, the dot product is computed two ways: by coordinates and through the lengths and the cosine of the angle.',
   ),
   concepts: ['csmath.dot-product', 'csmath.norm', 'csmath.angle-cosine'],
   knobs: [
@@ -65,8 +65,8 @@ export const shadowModel: PlaneModel<ShadowState> = {
   },
   legend: [
     { cls: 'pl-fam-accent', text: bi('вектор v, задающий направление', 'the vector v that sets the direction') },
-    { cls: 'pl-fam-model', text: bi('вектор u и луч света от его конца', 'the vector u and the ray of light from its tip') },
-    { cls: 'pl-fam-data', text: bi('тень при остром угле: скалярное произведение положительно', 'the shadow at an acute angle: the dot product is positive') },
+    { cls: 'pl-fam-data', text: bi('вектор u и луч света от его конца', 'the vector u and the ray of light from its tip') },
+    { cls: 'pl-fam-model', text: bi('тень при остром угле: скалярное произведение положительно', 'the shadow at an acute angle: the dot product is positive') },
     { cls: 'pl-fam-error', text: bi('тень при тупом угле: скалярное произведение отрицательно', 'the shadow at an obtuse angle: the dot product is negative') },
   ],
   asks: [
@@ -98,10 +98,10 @@ export const shadowModel: PlaneModel<ShadowState> = {
     const P = (x: Vec) => x as [number, number];
     const items: PlaneItem[] = [];
     if (len(s.v)) items.push({ t: 'line', a: [0, 0], b: P(s.v), fam: 'muted', dash: true });
-    items.push({ t: 'segment', a: P(s.u), b: P(s.foot), fam: 'model', dash: true });
-    if (Math.hypot(s.drawn[0], s.drawn[1]) > 1e-9) items.push({ t: 'segment', a: [0, 0], b: P(s.drawn), fam: s.dot < 0 ? 'error' : 'data', label: s.broken ? `u·v = ${num(s.dot, 'en')}` : num(s.shadow, 'en') });
-    items.push({ t: 'vector', to: P(s.v), fam: 'accent', label: 'v' });
-    items.push({ t: 'vector', to: P(s.u), fam: 'model', label: 'u' });
+    items.push({ t: 'segment', a: P(s.u), b: P(s.foot), fam: 'data', dash: true });
+    if (Math.hypot(s.drawn[0], s.drawn[1]) > 1e-9) items.push({ t: 'segment', a: [0, 0], b: P(s.drawn), fam: s.dot < 0 ? 'error' : 'model', label: s.broken ? `u·v = ${num(s.dot, 'en')}` : num(s.shadow, 'en') });
+    items.push({ t: 'vector', to: P(s.v), fam: 'accent' });
+    items.push({ t: 'vector', to: P(s.u), fam: 'data', label: 'u' });
     items.push({ t: 'label', at: [-4.8, -3.9], text: `u·v = ${num(s.u[0], 'en')}·${num(s.v[0], 'en')} + ${num(s.u[1], 'en')}·${num(s.v[1], 'en')} = ${num(s.dot, 'en')}`, fam: 'muted' });
     items.push({ t: 'label', at: [-4.8, -4.6], text: `|u||v|cos θ = ${num(s.ulen, 'en')}·${num(len(s.v), 'en')}·cos ${s.theta}° = ${num(s.ulen * len(s.v) * Math.cos((s.theta * Math.PI) / 180), 'en')}`, fam: 'muted' });
     return { props: { x: [-5, 5], y: [-5, 5], grid: 1, items } };

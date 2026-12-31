@@ -15,9 +15,9 @@ import type { CsTask } from '../shared';
 const NO_LIBS: StructCheck[] = [
   { rule: { import: 'numpy' }, must: false, say: bi('В этой лабораторной всё считается на обычных списках: numpy не нужен.', 'In this lab everything is computed on plain lists: numpy is not needed.') },
   { rule: { import: 'scipy' }, must: false, say: bi('Готовые функции scipy делают за вас то, что здесь нужно написать самому.', 'Ready-made scipy functions do for you what you need to write yourself here.') },
-  { rule: { call: 'hypot' }, must: false, say: bi('`math.hypot` считает длину за вас; посчитайте её из суммы квадратов.', '`math.hypot` computes the length for you; compute it from the sum of squares.') },
-  { rule: { call: 'dist' }, must: false, say: bi('`math.dist` считает расстояние за вас; здесь его нужно написать самому.', '`math.dist` computes the distance for you; here you write it yourself.') },
-  { rule: { call: 'sumprod' }, must: false, say: bi('`math.sumprod` и есть скалярное произведение; напишите его сами.', '`math.sumprod` is the dot product itself; write it yourself.') },
+  { rule: { call: 'math.hypot' }, must: false, say: bi('`math.hypot` считает длину за вас; посчитайте её из суммы квадратов.', '`math.hypot` computes the length for you; compute it from the sum of squares.') },
+  { rule: { call: 'math.dist' }, must: false, say: bi('`math.dist` считает расстояние за вас; здесь его нужно написать самому.', '`math.dist` computes the distance for you; here you write it yourself.') },
+  { rule: { call: 'math.sumprod' }, must: false, say: bi('`math.sumprod` и есть скалярное произведение; напишите его сами.', '`math.sumprod` is the dot product itself; write it yourself.') },
 ];
 
 const CLOSE = { close: { rel: 1e-9, abs: 1e-12 } } as const;

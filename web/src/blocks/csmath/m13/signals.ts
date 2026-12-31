@@ -68,8 +68,8 @@ export const signalsModel: PlaneModel<SignalsState> = {
   block: 'csmath',
   title: bi('Функции как векторы', 'Functions as vectors'),
   summary: bi(
-    'Две функции f и g на отрезке от −2 до 2 нарисованы оранжевым, их комбинация a·f + b·g — бирюзовым. Функции складывают и умножают на число в каждой точке отдельно, как координаты списка, поэтому комбинация — снова функция. Переключатель «Показать отсчёты» берёт значения в девяти точках, и функция становится списком из девяти чисел. Красная точка на вертикальной оси — значение комбинации при x = 0: по ней видно, остаётся ли комбинация в выбранном наборе функций.',
-    'Two functions f and g on the interval from −2 to 2 are drawn in orange, their combination a·f + b·g in teal. Functions are added and multiplied by a number at each point separately, like the coordinates of a list, so the combination is a function again. The toggle Show samples takes the values at nine points, and the function becomes a list of nine numbers. The red point on the vertical axis is the value of the combination at x = 0: it shows whether the combination stays in the chosen set of functions.',
+    'Две функции f и g на отрезке от −2 до 2 нарисованы коричневым, их комбинация a·f + b·g — бирюзовым. Функции складывают и умножают на число в каждой точке отдельно, как координаты списка, поэтому комбинация — снова функция. Переключатель «Показать отсчёты» берёт значения в девяти точках, и функция становится списком из девяти чисел. Красная точка на вертикальной оси — значение комбинации при x = 0: по ней видно, остаётся ли комбинация в выбранном наборе функций.',
+    'Two functions f and g on the interval from −2 to 2 are drawn in brown, their combination a·f + b·g in teal. Functions are added and multiplied by a number at each point separately, like the coordinates of a list, so the combination is a function again. The toggle Show samples takes the values at nine points, and the function becomes a list of nine numbers. The red point on the vertical axis is the value of the combination at x = 0: it shows whether the combination stays in the chosen set of functions.',
   ),
   concepts: ['csmath.vector-space', 'csmath.subspace'],
   knobs: [
@@ -114,8 +114,10 @@ export const signalsModel: PlaneModel<SignalsState> = {
     const F = FAMILIES[s.family];
     const h = combine(s.family, s.a, s.b, s.plusOne);
     const items: PlaneItem[] = [
-      { t: 'fn', f: F.f, a: -2, b: 2, fam: 'accent', label: `f = ${F.fTex}`, sig: `f${s.family}` },
-      { t: 'fn', f: F.g, a: -2, b: 2, fam: 'accent', dash: true, label: `g = ${F.gTex}`, sig: `g${s.family}` },
+      { t: 'fn', f: F.f, a: -2, b: 2, fam: 'accent', sig: `f${s.family}` },
+      { t: 'fn', f: F.g, a: -2, b: 2, fam: 'accent', dash: true, sig: `g${s.family}` },
+      { t: 'label', at: [-2.3, 3.6], text: `f = ${F.fTex}`, fam: 'accent' },
+      { t: 'label', at: [-2.3, 3.1], text: `g = ${F.gTex} (- - -)`, fam: 'accent' },
       { t: 'fn', f: h, a: -2, b: 2, fam: 'model', sig: `h${s.family}${s.a}${s.b}${s.plusOne}` },
       { t: 'point', at: [0, s.h0], fam: 'error', label: `${num(s.h0, 'en')}` },
     ];
@@ -143,7 +145,7 @@ export const signalsModel: PlaneModel<SignalsState> = {
   delta: (prev, next, c) => {
     const a = prev[0]?.state, b = next[0]?.state;
     if (!a || !b) return null;
-    if (c.kind === 'break') return b.plusOne ? bi('Теперь «сложение» прибавляет к сумме единицу. Нулевая функция перестала работать нулём: 0 ⊕ f = f + 1, а не f. С такой операцией функции уже не векторное пространство.', 'Now the «addition» adds one to the sum. The zero function no longer acts as zero: 0 ⊕ f = f + 1, not f. With this operation the functions are no longer a vector space.') : bi('Сложение снова обычное.', 'The addition is ordinary again.');
+    if (c.kind === 'break') return b.plusOne ? bi('Теперь «сложение» прибавляет к сумме единицу. Нулевая функция перестала работать нулём: 0 ⊕ f = f + 1, а не f. С такой операцией функции уже не векторное пространство.', 'Now the “addition” adds one to the sum. The zero function no longer acts as zero: 0 ⊕ f = f + 1, not f. With this operation the functions are no longer a vector space.') : bi('Сложение снова обычное.', 'The addition is ordinary again.');
     if (c.kind !== 'param') return null;
     if (c.id === 'samples') return b.show ? bi('Модель взяла значения комбинации в девяти точках. Это список из девяти чисел, и складывать такие списки можно покоординатно, как векторы.', 'The model took the values of the combination at nine points. This is a list of nine numbers, and such lists add coordinate by coordinate, like vectors.') : bi('Отсчёты убраны.', 'The samples are hidden.');
     return bi(`Комбинация теперь равна ${num(b.h0, 'ru')} при x = 0.`, `The combination is now ${num(b.h0, 'en')} at x = 0.`);

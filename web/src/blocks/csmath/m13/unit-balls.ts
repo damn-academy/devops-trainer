@@ -50,7 +50,7 @@ export const unitBallsModel: PlaneModel<BallsState> = {
   block: 'csmath',
   title: bi('Единичные шары разных норм', 'Unit balls of different norms'),
   summary: bi(
-    'Коричневая кривая — все точки, до которых от начала координат ровно 1, если мерить расстояние нормой ℓp; внутри неё единичный шар. Ручка p меняет норму: при p = 1 шар — ромб, при p = 2 — обычный круг, при p = ∞ — квадрат. Тёмные точки сетки лежат внутри шара, бледные снаружи. Точку P можно тянуть, рядом с ней три её нормы. Переключатель «Прямая» раздувает шар, пока он не коснётся прямой x + 2y = 2, и отмечает точку касания.',
+    'Коричневая кривая — все точки, до которых от начала координат расстояние 1, если мерить расстояние нормой ℓp; внутри неё единичный шар. Ручка p меняет норму: при p = 1 шар — ромб, при p = 2 — обычный круг, при p = ∞ — квадрат. Тёмные точки сетки лежат внутри шара, бледные снаружи. Точку P можно тянуть, рядом с ней три её нормы. Переключатель «Прямая» раздувает шар, пока он не коснётся прямой x + 2y = 2, и отмечает точку касания.',
     'The brown curve is all points at distance exactly 1 from the origin when distance is measured by the ℓp norm; inside it is the unit ball. The knob p changes the norm: at p = 1 the ball is a diamond, at p = 2 an ordinary disc, at p = ∞ a square. Dark grid dots lie inside the ball, pale ones outside. You can drag the point P; its three norms are written next to it. The toggle Line inflates the ball until it touches the line x + 2y = 2 and marks the point of contact.',
   ),
   concepts: ['csmath.lp-norms'],
@@ -60,7 +60,7 @@ export const unitBallsModel: PlaneModel<BallsState> = {
     { id: 'py', label: bi('Точка P: y', 'Point P: y'), kind: 'range', default: 0.5, min: -2, max: 2, step: 0.25, group: bi('Точка P', 'Point P') },
     { id: 'line', label: bi('Прямая x + 2y = 2: где её касается раздутый шар', 'The line x + 2y = 2: where the inflated ball touches it'), kind: 'toggle', default: false },
   ],
-  breaks: [{ id: 'p-half', label: bi('Взять p = 1/2: «шар», который уже не норма', 'Take p = 1/2: a «ball» that is no longer a norm') }],
+  breaks: [{ id: 'p-half', label: bi('Взять p = 1/2: «шар», который уже не норма', 'Take p = 1/2: a “ball” that is no longer a norm') }],
   breakTitle: bi('Сломать норму', 'Break the norm'),
   cards: {
     P: { title: bi('Точка P', 'Point P'), what: bi('Вектор, длину которого модель мерит тремя нормами: ℓ₁ — сумма модулей координат, ℓ₂ — корень из суммы квадратов, ℓ∞ — наибольший модуль. Точка внутри шара, если её норма ℓp меньше 1.', 'A vector whose length the model measures with three norms: ℓ₁ is the sum of the absolute values of the coordinates, ℓ₂ the root of the sum of squares, ℓ∞ the largest absolute value. The point is inside the ball if its ℓp norm is below 1.'), who: bi('Тяните точку или меняйте ручки «Точка P».', 'Drag the point or change the knobs Point P.'), whoLabel: bi('Как изменить', 'How to change it') },
@@ -88,7 +88,7 @@ export const unitBallsModel: PlaneModel<BallsState> = {
     },
   ],
   tasks: [
-    { id: 'between', label: bi('Поставьте P внутрь квадрата ℓ∞, но снаружи ромба ℓ₁.', 'Put P inside the ℓ∞ square but outside the ℓ₁ diamond.'), check: { when: 'plane.values.ninf < 1 && plane.values.n1 > 1' }, hint: bi('Ищите у угла квадрата: в точке (0,5; 0,5) норма ℓ₁ ровно 1, поэтому отойдите чуть дальше от осей, оставаясь внутри квадрата.', 'Look near a corner of the square: at (0.5; 0.5) the ℓ₁ norm is exactly 1, so move a little further from the axes while staying inside the square.') },
+    { id: 'between', label: bi('Поставьте P внутрь квадрата ℓ∞, но снаружи ромба ℓ₁.', 'Put P inside the ℓ∞ square but outside the ℓ₁ diamond.'), check: { when: 'plane.values.ninf < 1 && plane.values.n1 > 1' }, hint: bi('Ищите у угла квадрата: в точке (0,5; 0,5) норма ℓ₁ равна 1, поэтому отойдите чуть дальше от осей, оставаясь внутри квадрата.', 'Look near a corner of the square: at (0.5; 0.5) the ℓ₁ norm is exactly 1, so move a little further from the axes while staying inside the square.') },
     { id: 'inf', label: bi('Переключите норму на ℓ∞ и найдите точку на границе квадрата, у которой обе координаты ненулевые.', 'Switch to the ℓ∞ norm and find a point on the boundary of the square with both coordinates nonzero.'), check: { when: 'plane.values.pinf = true && plane.values.np = 1 && plane.values.nz = true' } },
   ],
   run: (p, broken) => ballsRun(p, broken),
@@ -113,7 +113,7 @@ export const unitBallsModel: PlaneModel<BallsState> = {
       items.push({ t: 'point', at: [0, 1], fam: 'error', label: 'b' });
       items.push({ t: 'point', at: [1, 1], fam: 'error', label: 'a + b' });
     }
-    items.push({ t: 'label', at: [-2.4, -2.05], text: `ℓ₁ = ${num(s.n1, 'en')}   ℓ₂ = ${num(s.n2, 'en')}   ℓ∞ = ${num(s.ninf, 'en')}`, fam: 'muted' });
+    items.push({ t: 'label', at: [-2.4, -2.4], text: `ℓ₁ = ${num(s.n1, 'en')}   ℓ₂ = ${num(s.n2, 'en')}   ℓ∞ = ${num(s.ninf, 'en')}`, fam: 'muted' });
     return { props: { x: [-2.5, 2.5], y: [-2.5, 2.5], grid: 0.5, items } };
   },
   points: (f) => [{ key: 'P', label: 'P', at: f.state.pt as [number, number], kx: 'px', ky: 'py', card: 'P', coords: true, step: 0.25, within: { x: [-2, 2], y: [-2, 2] } }],
@@ -129,7 +129,7 @@ export const unitBallsModel: PlaneModel<BallsState> = {
     const tRu = s.touchAt ? ` Раздутый шар касается прямой x + 2y = 2 в точке (${num(s.touchAt[0], 'ru')}; ${num(s.touchAt[1], 'ru')}).` : '';
     const tEn = s.touchAt ? ` The inflated ball touches the line x + 2y = 2 at (${num(s.touchAt[0], 'en')}; ${num(s.touchAt[1], 'en')}).` : '';
     const hRu = s.half ? ' При p = 1/2 «шар» вогнут, и неравенство треугольника нарушено: у векторов a = (1; 0) и b = (0; 1) «длины» равны 1, а у их суммы — 4.' : '';
-    const hEn = s.half ? ' At p = 1/2 the «ball» is caved in, and the triangle inequality fails: the vectors a = (1; 0) and b = (0; 1) have «length» 1 each, and their sum has 4.' : '';
+    const hEn = s.half ? ' At p = 1/2 the “ball” is caved in, and the triangle inequality fails: the vectors a = (1; 0) and b = (0; 1) have “length” 1 each, and their sum has 4.' : '';
     return bi(
       `Норма ℓ${pRu(s.p)}. Точка P = (${num(s.pt[0], 'ru')}; ${num(s.pt[1], 'ru')}): ℓ₁ = ${num(s.n1, 'ru')}, ℓ₂ = ${num(s.n2, 'ru')}, ℓ∞ = ${num(s.ninf, 'ru')}; она ${inRu}.${tRu}${hRu}`,
       `The ℓ${pName(s.p)} norm. The point P = (${num(s.pt[0], 'en')}; ${num(s.pt[1], 'en')}): ℓ₁ = ${num(s.n1, 'en')}, ℓ₂ = ${num(s.n2, 'en')}, ℓ∞ = ${num(s.ninf, 'en')}; it is ${inEn}.${tEn}${hEn}`,
