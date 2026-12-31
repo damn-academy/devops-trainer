@@ -1,60 +1,147 @@
-// Bell, a course design. Package P2. Checked by the P2 reference simulator.
+// Bell, a course design. Pass 2 redesign: the flat trapezoid read as a hat, so the bell
+// now has a hanging loop on top, rounded shoulders, a white rim and a clapper below it.
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { foldUnfold, mountain, turnOver, valley } from '../../../../engine/fold/ops';
+import { foldUnfold, mountain, rotate, valley } from '../../../../engine/fold/ops';
 import { O1, O2 } from '../../../../engine/fold/axioms';
-import { P } from '../../../../engine/fold/refs';
+import { L, P } from '../../../../engine/fold/refs';
 
 export const bell: ModelDef = {
   id: 'origami.model.bell',
   title: bi('Колокольчик', 'Bell'),
-  blurb: bi('Плоский колокольчик с куполом и белым ободком, который складывают за пять шагов.', 'A flat bell with a dome and a white rim, folded in five steps.'),
-  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.'), sources: [] },
+  blurb: bi(
+    'Золотой колокольчик с петлёй для ёлки, белым ободком и язычком, который выглядывает из-под ободка. Всё складывается из одного квадрата, поставленного на угол.',
+    'A gold bell with a loop for the tree, a white rim and a clapper peeping out below the rim. Everything is folded from one square standing on a corner.',
+  ),
+  origin: {
+    kind: 'course',
+    note: bi('Модель придумана для курса: ободок и язычок получаются из одного нижнего угла, а петля из верхнего.', 'Designed for the course: the rim and the clapper come from the bottom corner, and the loop from the top corner.'),
+    sources: [],
+  },
   catalog: {
     category: 'new-year',
-    tags: ['bell', 'ornament'],
+    tags: ['bell', 'ornament', 'colour-change'],
     occasions: ['new-year', 'children', 'gift-wrap'],
     sheets: 1,
     bases: [],
-    techniques: ['origami.valley', 'origami.mountain', 'origami.precrease', 'origami.turn-over'],
+    techniques: ['origami.valley', 'origami.mountain', 'origami.precrease', 'origami.rotate'],
   },
-  paper: { shape: 'square', sizeCm: [10, 15], front: 'paper.gold', back: 'paper.white', kinds: ['kami', 'foil'] },
-  difficulty: 1,
-  minutes: 5,
-  designNote: bi('Колокольчик сложен из квадрата простыми складками: стороны заводятся внутрь по наклонным линиям к отметкам четвертей, верхние углы отгибаются назад, а нижний край образует ободок цветом изнанки. Перед выпуском проверена база моделей Гилада Аарони (giladorigami.com): в ней есть колокольчики Таико Нивы, Норико Нагаты и Янни ван Схёйленбург. База даёт названия и источники, а не схемы, поэтому совпадение сверялось по названиям, авторам и материалу.', 'The bell is folded from a square with simple folds: the sides go in along slanted lines to the quarter marks, the top corners are folded behind, and the bottom edge makes a rim in the colour of the reverse side. Before release the Gilad Aharoni database (giladorigami.com) was checked: it lists bells by Niwa Taiko, Nagata Noriko and Jannie van Schuylenburg. The database gives titles and sources rather than diagrams, so the comparison was made by title, designer and paper.'),
+  paper: { shape: 'square', sizeCm: [10, 15], front: 'paper.gold', back: 'paper.white', kinds: ['kami', 'foil'], start: 'colour-up' },
+  difficulty: 2,
+  minutes: 8,
+  designNote: bi(
+    'Колокольчик сложен из квадрата, поставленного на угол. Нижний угол поднимают по линии через середины двух сторон, и белая изнанка даёт ободок; кончик этого угла отгибают обратно вниз так, чтобы он вышел из-под ободка: это язычок. Бока уходят назад по линиям от середин сторон к отметкам четвертей, поэтому колокольчик вверху вдвое уже, чем внизу. Верхний угол отгибают назад к центру листа, а кончик его снова выводят над верхом, и получается петля. Опорные точки — середины и четверти сторон и центр; на глаз делаются только язычок и петля. Перед выпуском проверена база моделей Гилада Аарони (giladorigami.com): в ней есть колокольчики Таико Нивы, Норико Нагаты и Янни ван Схёйленбург. База даёт названия и источники, а не схемы, поэтому совпадение сверялось по названиям и описаниям; язычок из угла ободка и петля из верхнего угла придуманы для курса.',
+    'The bell is folded from a square standing on a corner. The bottom corner is lifted along the line through the midpoints of two sides, and the white back gives the rim; the tip of this corner is turned back down so that it comes out below the rim, and this is the clapper. The sides go behind along lines from the midpoints of the sides to the quarter marks, so the bell is half as wide at the top as at the bottom. The top corner is folded behind to the centre of the sheet, and its tip is brought out above the top again, which makes the loop. The landmarks are the midpoints and quarter points of the sides and the centre; only the clapper and the loop are judged by eye. Before release the Gilad Aharoni database (giladorigami.com) was checked: it lists bells by Niwa Taiko, Nagata Noriko and Jannie van Schuylenburg. The database gives titles and sources rather than diagrams, so the comparison was made by title and description; the clapper from the corner of the rim and the loop from the top corner were designed for the course.',
+  ),
   steps: [
     {
-      do: [foldUnfold({ line: O2(P.corner('bl'), P.corner('br')), moving: P.corner('bl'), as: 'valley' }), foldUnfold({ line: O2(P.mid('left'), P.center()), moving: P.mid('left'), as: 'valley' }), foldUnfold({ line: O2(P.mid('right'), P.center()), moving: P.mid('right'), as: 'valley' })],
-      say: bi('Положите квадрат белой стороной вверх. Сложите его пополам, совместив левый край с правым, и разверните, а потом сложите к средней линии сначала левый край, затем правый и тоже разверните. На верхнем крае появятся отметки четвертей.', 'Lay the square white side up. Fold it in half, bringing the left edge to the right edge, and unfold it; then fold the left edge and then the right edge to the centre crease and unfold them as well. The top edge now carries quarter marks.'),
-      check: bi('Три вертикальные линии делят квадрат на четыре равные полосы.', 'Three vertical creases divide the square into four equal strips.'),
+      do: [foldUnfold({ line: L.diag('a'), moving: P.corner('br'), as: 'valley' })],
+      say: bi(
+        'Положите квадрат золотой стороной вверх. Сложите его по диагонали от левого нижнего угла к правому верхнему и разверните: диагональ станет средней линией колокольчика.',
+        'Lay the square gold side up. Fold it along the diagonal from the lower left corner to the upper right corner and unfold: the diagonal becomes the centre line of the bell.',
+      ),
+      check: bi('Через квадрат от угла к углу проходит одна складка.', 'One crease runs across the square from corner to corner.'),
     },
     {
-      do: [valley({ line: O1(P.frac('top', 1, 4), P.corner('bl')), moving: P.corner('tl') }), valley({ line: O1(P.frac('top', 3, 4), P.corner('br')), moving: P.corner('tr') })],
-      say: bi('Сложите левый край по наклонной линии от левого нижнего угла к первой отметке четверти на верхнем крае, а правый край так же, к правой отметке. Квадрат становится трапецией, широкой внизу.', 'Fold the left edge along the slanted line from the lower left corner to the first quarter mark on the top edge, and the right edge the same way to the right mark. The square becomes a trapezoid, wide at the bottom.'),
-      check: bi('Верх трапеции вдвое уже низа, а цветные клапаны лежат вдоль боковых сторон.', 'The top of the trapezoid is half as wide as the bottom, and the coloured flaps lie along the slanted sides.'),
-      mistakes: [{ do: [valley({ line: O2(P.mid('left'), P.center()), moving: P.mid('left') }), valley({ line: O1(P.frac('top', 3, 4), P.corner('br')), moving: P.corner('tr') })], why: bi('Левый край сложен по вертикальной линии четверти, а не по наклонной. Колокольчик выйдет прямым, как стакан. Разверните и сложите край от нижнего угла к отметке на верхнем крае.', 'The left edge was folded along the vertical quarter crease instead of the slanted line, so the bell will come out straight like a glass. Unfold it and fold the edge from the bottom corner to the mark on the top edge.') }],
+      do: [valley({ line: O1(P.mid('left'), P.mid('bottom')), moving: P.corner('bl') })],
+      say: bi(
+        'Сложите левый нижний угол вверх по линии, которая соединяет середину левой стороны с серединой нижней. Угол ляжет в центр квадрата белой стороной вверх.',
+        'Fold the lower left corner up along the line joining the middle of the left side with the middle of the bottom side. The corner lands on the centre of the square white side up.',
+      ),
+      check: bi('Внизу лежит белый треугольник, и его вершина касается центра квадрата.', 'A white triangle lies at the bottom, and its tip touches the centre of the square.'),
+      mistakes: [
+        {
+          do: [mountain({ line: O1(P.mid('left'), P.mid('bottom')), moving: P.corner('bl') })],
+          why: bi('Угол отогнут назад, и белого ободка спереди не будет. Разверните угол и сложите его вперёд.', 'The corner was folded behind, so there will be no white rim at the front. Unfold the corner and fold it to the front.'),
+        },
+      ],
     },
     {
-      do: [turnOver({ axis: 'vertical' })],
-      say: bi('Переверните заготовку.', 'Turn the piece over.'),
-      check: bi('С этой стороны трапеция гладкая и одного цвета.', 'On this side the trapezoid is smooth and one colour.'),
+      do: [valley({ line: L.now([0, 0.7], [0.7, 0]), moving: P.corner('bl'), layers: 'top' })],
+      say: bi(
+        'Отогните вершину белого треугольника обратно вниз, так чтобы она вышла из-под нижнего сгиба примерно на сантиметр. Золотой кончик внизу станет язычком колокольчика, а по бокам от него останется белая полоса.',
+        'Fold the tip of the white triangle back down so that it comes out below the lower fold by about a centimetre. The gold tip at the bottom becomes the clapper of the bell, and a white band is left on either side of it.',
+      ),
+      check: bi(
+        'Из-под нижнего края выглядывает золотой треугольник, а слева и справа от него видны белые треугольники ободка.',
+        'A gold triangle peeps out below the lower edge, and the white triangles of the rim show to its left and right.',
+      ),
+      mistakes: [
+        {
+          do: [valley({ line: L.now([0, 0.85], [0.85, 0]), moving: P.corner('bl'), layers: 'top' })],
+          why: bi(
+            'Вершина отогнута слишком низко, и язычок вышел длинным, как хвост. Он закроет весь ободок. Поднимите вершину и выпустите из-под сгиба только маленький кончик.',
+            'The tip was folded too far down, so the clapper came out long like a tail and will cover the whole rim. Lift the tip and let only a small point come out below the fold.',
+          ),
+        },
+      ],
     },
     {
-      do: [mountain({ line: O1(P.frac('top', 3, 8), P.paper(0.1875, 0.75)), moving: P.frac('top', 1, 4) }), mountain({ line: O1(P.frac('top', 5, 8), P.paper(0.8125, 0.75)), moving: P.frac('top', 3, 4) })],
-      say: bi('Отогните назад оба верхних угла. Каждая линия сгиба идёт от точки на верхнем крае, отстоящей от угла на четверть его длины, к точке на боковой стороне, тоже отстоящей от угла на четверть её длины. Верх колокольчика становится покатым, как купол.', 'Fold both top corners behind. Each fold line runs from a point on the top edge a quarter of its length from the corner to a point on the slanted side also a quarter of its length from the corner. The top of the bell becomes rounded like a dome.'),
-      check: bi('Верхние углы срезаны, и спереди их не видно, потому что они ушли назад.', 'The top corners are cut off and cannot be seen from the front, because they have gone behind.'),
-      mistakes: [{ do: [valley({ line: O1(P.frac('top', 3, 8), P.paper(0.1875, 0.75)), moving: P.frac('top', 1, 4) }), valley({ line: O1(P.frac('top', 5, 8), P.paper(0.8125, 0.75)), moving: P.frac('top', 3, 4) })], why: bi('Углы сложены вперёд, и на куполе видны два белых треугольника. Разверните их и отогните назад.', 'The corners were folded to the front, so two white triangles show on the dome. Unfold them and fold them behind.') }],
+      do: [
+        mountain({ line: O1(P.mid('left'), P.frac('top', 3, 4)), moving: P.corner('tl'), layers: 'all' }),
+        mountain({ line: O1(P.mid('bottom'), P.frac('right', 3, 4)), moving: P.corner('br'), layers: 'all' }),
+      ],
+      say: bi(
+        'Отогните бока назад. Левая линия сгиба идёт от середины левой стороны к точке на верхней стороне, отстоящей от левого верхнего угла на три четверти её длины; правая линия идёт от середины нижней стороны к такой же точке на правой стороне.',
+        'Fold the sides behind. The left fold line runs from the middle of the left side to a point on the top side three quarters of the way from the upper left corner; the right fold line runs from the middle of the bottom side to the same point on the right side.',
+      ),
+      check: bi(
+        'Колокольчик сужается кверху вдвое, а его нижний край остался прежней ширины.',
+        'The bell narrows to half its width towards the top, and its bottom edge keeps its width.',
+      ),
+      mistakes: [
+        {
+          do: [
+            mountain({ line: O1(P.mid('left'), P.corner('tr')), moving: P.corner('tl'), layers: 'all' }),
+            mountain({ line: O1(P.mid('bottom'), P.corner('tr')), moving: P.corner('br'), layers: 'all' }),
+          ],
+          why: bi(
+            'Обе линии доведены до верхнего угла, и колокольчик стал острым треугольником, похожим на ёлку. Разверните бока и доведите линии только до отметок трёх четвертей.',
+            'Both lines were taken to the top corner, so the bell became a sharp triangle like a fir tree. Unfold the sides and take the lines only to the three-quarter marks.',
+          ),
+        },
+      ],
     },
     {
-      do: [valley({ line: O2(P.mid('bottom'), P.paper(0.5, 0.25)), moving: P.mid('bottom') })],
-      say: bi('Сложите нижний край вверх так, чтобы середина нижнего края легла на нижнюю четверть средней линии. Внизу колокольчика появится белый ободок.', 'Fold the bottom edge up so that the middle of the bottom edge lands on the lower quarter of the centre crease. A white rim appears at the bottom of the bell.'),
-      check: bi('Внизу колокольчика лежит ровная белая полоса во всю ширину.', 'A straight white band runs across the whole width of the bottom of the bell.'),
-      mistakes: [{ do: [mountain({ line: O2(P.mid('bottom'), P.paper(0.5, 0.25)), moving: P.mid('bottom') })], why: bi('Полоса отогнута назад, и ободка спереди не видно. Разверните её и сложите вперёд.', 'The band was folded behind, so no rim shows on the front. Unfold it and fold it to the front.') }],
+      do: [rotate({ deg: 45 })],
+      say: bi('Поверните заготовку так, чтобы язычок оказался внизу, а верхний угол смотрел вверх.', 'Turn the piece so that the clapper is at the bottom and the top corner points up.'),
+    },
+    {
+      do: [mountain({ line: O2(P.corner('tr'), P.center()), moving: P.corner('tr'), layers: 'all' })],
+      say: bi(
+        'Отогните верхний угол назад так, чтобы он лёг сзади на центр квадрата. У колокольчика появится прямой верх.',
+        'Fold the top corner behind so that it lies at the back on the centre of the square. The bell gets a straight top.',
+      ),
+      check: bi('Верх колокольчика прямой, а верхнего угла спереди не видно.', 'The top of the bell is straight, and the top corner cannot be seen from the front.'),
+    },
+    {
+      do: [
+        mountain({ line: L.now([0.2, 0.7], [0.4, 0.86]), moving: P.now(0.29, 0.85), layers: 'all' }),
+        mountain({ line: L.now([0.8, 0.7], [0.6, 0.86]), moving: P.now(0.71, 0.85), layers: 'all' }),
+      ],
+      say: bi(
+        'Отогните назад маленькие уголки по краям верха, чтобы плечи колокольчика стали покатыми, как купол.',
+        'Fold the small corners at the ends of the top behind, so that the shoulders of the bell slope like a dome.',
+      ),
+      check: bi('Плечи колокольчика срезаны наискось, и верх выглядит округлым.', 'The shoulders of the bell are cut at a slant, and the top looks rounded.'),
+    },
+    {
+      do: [mountain({ line: L.now([0, 0.73], [1, 0.73]), moving: P.now(0.5, 0.55), layers: { bottom: 1 } })],
+      say: bi(
+        'Сзади найдите угол, отогнутый к центру, и поднимите его кончик обратно вверх, чтобы он выглянул над верхом колокольчика. Этот треугольник — петля, за которую колокольчик вешают на ёлку.',
+        'At the back find the corner folded to the centre and bring its tip back up so that it shows above the top of the bell. This triangle is the loop by which the bell hangs on the tree.',
+      ),
+      check: bi('Над серединой верха торчит небольшой золотой треугольник.', 'A small gold triangle sticks up above the middle of the top.'),
+    },
+    {
+      do: [mountain({ line: L.now([0.4, 0.11], [0.6, 0.11]), moving: P.now(0.5, 0.09), layers: 'all' })],
+      say: bi('Отогните назад самый кончик язычка, чтобы он стал тупым и округлым.', 'Fold the very tip of the clapper behind, so that it becomes blunt and rounded.'),
+      check: bi(
+        'Колокольчик готов: петля наверху, покатые плечи, белый ободок внизу и тупой золотой язычок под ним.',
+        'The bell is finished: a loop on top, sloping shoulders, a white rim at the bottom and a blunt gold clapper below it.',
+      ),
     },
   ],
-  expect: {
-    flat: { silhouette: [[0, 0.25], [0.0625, 0.25], [0.1875, 0.75], [0.375, 1], [0.625, 1], [0.8125, 0.75], [0.9375, 0.25], [1, 0.25], [0.9687, 0.125], [0.0313, 0.125]], tol: 0.01 },
-    layersAt: [{ at: [0.5, 0.06], count: 0 }],
-  },
+  expect: { flat: { silhouette: [[0.1464, 0.1464], [0.268, 0.7544], [0.3919, 0.8536], [0.5, 0.96], [0.6081, 0.8536], [0.732, 0.7544], [0.8536, 0.1464], [0.5707, 0.1464], [0.5343, 0.11], [0.4657, 0.11], [0.4293, 0.1464]], tol: 0.01 } },
 };

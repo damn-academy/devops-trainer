@@ -163,7 +163,7 @@ function svgOf(id: string, s: FlatState, expectSil: Vec2[] | undefined, motion: 
 // wrongly (snowdrop). The kernel now refuses such a reverse fold, so
 // these models are expected to fail until their owners redesign the step; a pending model that
 // starts to pass fails the run, so the list stays current.
-const REVERSE_PENDING = new Set(['origami.model.snowdrop', 'origami.model.dolphin', 'origami.model.whale']);
+const REVERSE_PENDING = new Set(['origami.model.dolphin', 'origami.model.whale']);
 
 function foldTest(m: ModelDef, alt?: AlternativeDef): Row {
   const failures: string[] = [];
