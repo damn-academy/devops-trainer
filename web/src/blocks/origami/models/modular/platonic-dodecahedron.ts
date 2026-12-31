@@ -10,8 +10,8 @@ export const platonicDodecahedron = modularModel({
     'Twelve pentagons and thirty clips: the solid Plato associated with the heavens.',
   ),
   note: bi(
-    'Пятиугольные грани складываются из пятиугольного листа, который модуль 4 учит получать из квадрата. Чтобы соседние грани различались, нужно четыре цвета.',
-    'The pentagonal faces are folded from a pentagonal sheet, which module 4 teaches you to cut from a square. Four colours are needed for neighbouring faces to differ.',
+    'Пятиугольные грани складываются из пятиугольного листа, который четвёртая часть курса учит получать из квадрата. Чтобы соседние грани различались, нужно четыре цвета.',
+    'The pentagonal faces are folded from a pentagonal sheet, which the fourth part of the course teaches you to make from a square. Four colours are needed for neighbouring faces to differ.',
   ),
   polyhedron: POLY.dodecahedron(),
   scheme: 'face-clip',

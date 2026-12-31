@@ -6,7 +6,7 @@ export const sonobeCube6 = modularModel({
   slug: 'sonobe-cube-6',
   title: bi('Куб Сонобе из шести модулей', 'Sonobe cube of six units'),
   blurb: bi(
-    'Шесть модулей Сонобе, по два каждого из трёх цветов, держат куб без клея: с этого куба, «цветной шкатулки» Мицунобу Сонобэ, модуль и начался в 1968 году.',
+    'Шесть модулей Сонобе, по два каждого из трёх цветов, держат куб без клея: с этого куба, «цветной шкатулки» Мицунобу Сонобе, модуль и начался в 1968 году.',
     'Six Sonobe units, two of each of three colours, hold a cube together without glue: the unit began with this cube, Mitsunobu Sonobe\'s "Color Box", in 1968.',
   ),
   note: bi(

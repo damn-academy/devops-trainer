@@ -42,7 +42,7 @@ export const EXAM_M08: Exam = {
     q('colour-bipyramid', 20, mcq(
       'origami.x.m08-colour-bipyramid',
       bi('Треугольную бипирамиду из девяти модулей Сонобе раскрасили в три цвета по правилу пирамидок. Сколько модулей каждого цвета?', 'A nine-unit Sonobe triangular bipyramid is coloured in three colours by the pyramid rule. How many units of each colour are there?'),
-      options(bi('По три', 'Three each'), [bi('По два, и три модуля любого цвета', 'Two each, plus three units of any colour'), bi('Шесть пирамидок, в каждой по модулю каждого цвета, модуль входит в две: 6 / 2 = 3 модуля каждого цвета, свободных не остаётся.', 'Six pyramids, each with one unit of every colour, a unit in two of them: 6 / 2 = 3 units of each colour, none left free.')], [bi('По шесть', 'Six each'), bi('Шесть — число пирамидок, а не модулей одного цвета.', 'Six is the number of pyramids, not of units of one colour.')]),
+      options(bi('По три', 'Three each'), [bi('По два, и три модуля любого цвета', 'Two each, plus three units of any colour'), bi('Пирамидок шесть, в каждой по одному модулю каждого цвета, а каждый модуль входит в две пирамидки, поэтому модулей каждого цвета 6 / 2 = 3 и свободных не остаётся.', 'Six pyramids, each with one unit of every colour, a unit in two of them: 6 / 2 = 3 units of each colour, none left free.')], [bi('По шесть', 'Six each'), bi('Шесть — число пирамидок, а не модулей одного цвета.', 'Six is the number of pyramids, not of units of one colour.')]),
       ['origami.three-colouring'],
     ), { pool: 'colour' }),
     q('map-pbp', 25, mcq(
@@ -79,8 +79,8 @@ export const EXAM_M08: Exam = {
     ), { pool: 'dual' }),
     q('beyond-kepler-poinsot', 10, mcq(
       'origami.x.m08-kepler-poinsot',
-      bi('В курсе был малый звёздчатый додекаэдр Кеплера. Найдите в документации, сколько всего существует правильных звёздчатых многогранников, тел Кеплера — Пуансо.', 'The course showed Kepler\'s small stellated dodecahedron. Find in the documentation how many regular star polyhedra, the Kepler–Poinsot solids, exist in all.'),
-      options(bi('Четыре', 'Four'), [bi('Пять, как правильных выпуклых', 'Five, as many as the convex regular ones'), bi('Правильных звёздчатых тел четыре: два нашёл Кеплер, два Пуансо, а Коши доказал, что других нет.', 'There are four regular star polyhedra: Kepler found two, Poinsot two, and Cauchy proved there are no others.')], [bi('58', '58'), bi('58 — число звёздчатых форм икосаэдра по правилам Миллера; правильных среди них мало.', '58 is the number of stellations of the icosahedron by Miller\'s rules; few of them are regular.')]),
+      bi('В курсе был малый звёздчатый додекаэдр Кеплера. Найдите в источниках урока, сколько всего существует правильных звёздчатых многогранников, тел Кеплера — Пуансо.', 'The course showed Kepler\'s small stellated dodecahedron. Find in the lesson sources how many regular star polyhedra, the Kepler–Poinsot solids, exist in all.'),
+      options(bi('Четыре', 'Four'), [bi('Пять, как правильных выпуклых', 'Five, as many as the convex regular ones'), bi('Правильных звёздчатых тел четыре: два нашёл Кеплер, два Пуансо, а Коши доказал, что других нет.', 'There are four regular star polyhedra: Kepler found two, Poinsot two, and Cauchy proved there are no others.')], [bi('58', '58'), bi('58 — число звёздчатых форм икосаэдра по правилам Миллера; правильная среди них одна, большой икосаэдр.', '58 is the number of stellations of the icosahedron by Miller\'s rules; only one of them, the great icosahedron, is regular.')]),
       ['origami.stellation'],
     ), { beyond: true }),
   ],

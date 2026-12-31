@@ -17,8 +17,8 @@ export const cardJoint: ModelDef = {
   ),
   origin: { kind: 'course', note: bi('Соединение придумано для курса.', 'The joint was designed for the course.'), sources: ['wiki-jeannine-mosely'] },
   designNote: bi(
-    'Планка придумана для курса как соединение кубов из визиток. Джинин Мозли соединяет кубы по-другому, заводя клапан одного куба под клапаны соседнего; наша планка — отдельная деталь, которая лежит под клапанами обоих кубов. Сайт базы Гилада Аарони отказал автоматическому доступу (HTTP 403), поиск по открытым источникам такой детали не нашёл.',
-    'The strip was designed for the course to join business-card cubes. Jeannine Mosely joins cubes differently, sliding a flap of one cube under the flaps of its neighbour; our strip is a separate part that lies under the flaps of both cubes. Gilad Aharoni\'s database refused automated access (HTTP 403), and a search of open sources found no such part.',
+    'Планка придумана для курса как соединение кубов из визиток. Джинин Мозли соединяет кубы по-другому, заводя клапан одного куба под клапаны соседнего; наша планка — отдельная деталь, которая лежит под клапанами обоих кубов.',
+    'The strip was designed for the course to join business-card cubes. Jeannine Mosely joins cubes differently, sliding a flap of one cube under the flaps of its neighbour; our strip is a separate part that lies under the flaps of both cubes.',
   ),
   catalog: { category: 'modular', tags: ['unit', 'card'], occasions: [], sheets: 1, bases: [], techniques: ['origami.business-card-cube'] },
   paper: { shape: 'rect', ratio: 85 / 55, sizeCm: [8.5, 9], front: 'paper.white', back: 'paper.white', kinds: ['card'] },
@@ -41,7 +41,7 @@ export const cardJoint: ModelDef = {
     {
       do: [valley({ line: L.crease('mid'), moving: P.paper(0.5, 0.05), layers: 'all' })],
       say: bi('Сложите полосу пополам по средней складке и хорошо прогладьте.', 'Fold the strip in half along the middle crease and crease it firmly.'),
-      check: bi('Планка в четыре слоя, в четверть высоты визитки, а её края спрятаны внутри.', 'The strip has four layers, a quarter of the card\'s height, and its edges are hidden inside.'),
+      check: bi('Получилась планка в четыре слоя шириной в четверть высоты визитки, и её края спрятаны внутри.', 'The strip has four layers, a quarter of the card\'s height, and its edges are hidden inside.'),
     },
   ],
   expect: {

@@ -10,7 +10,7 @@ export const stellaOctangula = modularModel({
     'Twenty-four triangles on thirty-six clips: eight regular tetrahedra on the faces of an octahedron, or two tetrahedra grown through each other.',
   ),
   note: bi(
-    'Кеплер получил эту звезду, продолжив грани октаэдра до пересечения, и назвал её «восьмиугольной звездой». В сборке рёбра двух видов: на выпуклых плавник стоит снаружи, а во впадинах между лучами он уходит в щель.',
+    'Кеплер получил эту звезду, продолжив грани октаэдра до пересечения, и назвал её stella octangula, «восьмиконечной звездой». В сборке рёбра двух видов: на выпуклых рёбрах плавник стоит снаружи, а во впадинах между лучами он уходит в щель.',
     'Kepler obtained this star by extending the faces of the octahedron until they meet and named it the "eight-pointed star". The assembly has edges of two kinds: on the convex ones the fin stands outside, and in the hollows between the points it goes into the crevice.',
   ),
   polyhedron: POLY.stellaOctangula(),

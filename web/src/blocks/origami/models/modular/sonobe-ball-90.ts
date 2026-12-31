@@ -6,7 +6,7 @@ export const sonobeBall90 = modularModel({
   slug: 'sonobe-ball-90',
   title: bi('Шар из девяноста модулей', 'Ninety-unit ball'),
   blurb: bi(
-    'Додекаэдр, на каждую грань которого поставлена пятигранная пирамида из равносторонних треугольников, и шестьдесят пирамидок Сонобе поверх: почти круглый шар.',
+    'Додекаэдр, на каждую грань которого поставлена пятиугольная пирамида из равносторонних треугольников, и шестьдесят пирамидок Сонобе поверх: почти круглый шар.',
     'A dodecahedron with a pyramid of equilateral triangles on every face and sixty Sonobe pyramids on top: an almost round ball.',
   ),
   note: bi(

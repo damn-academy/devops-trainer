@@ -6,7 +6,7 @@ export const archimedeanTruncatedTetrahedron = modularModel({
   slug: 'archimedean-truncated-tetrahedron',
   title: bi('Усечённый тетраэдр', 'Truncated tetrahedron'),
   blurb: bi(
-    'Четыре шестиугольника и четыре треугольника на восемнадцати скрепках: тетраэдр со срезанными на треть рёбер углами.',
+    'Четыре шестиугольника и четыре треугольника на восемнадцати скрепках: тетраэдр, у которого углы срезаны на треть длины рёбер.',
     'Four hexagons and four triangles on eighteen clips: a tetrahedron with its corners cut off a third of the way along the edges.',
   ),
   note: bi(

@@ -67,8 +67,8 @@ const POLY_RU: Record<number, [string, string, string]> = {
 };
 
 const FACE_DESIGN: Bi = bi(
-  'Модуль придуман для курса. Грань — правильный многоугольник, у которого по каждой стороне заранее намечена полоса шириной в четверть расстояния от стороны до центра: середину стороны кладут на центр, а потом сторону — на получившуюся складку. При сборке полосы двух соседних граней отгибаются наружу на половину двугранного угла и встают спиной к спине, а скрепка держит их вместе. Перед выпуском мы искали такую систему среди опубликованных модулей: сайт базы Гилада Аарони отказал автоматическому доступу (HTTP 403), поиск по открытым источникам одинаковой конструкции не нашёл; грани с полосами и отдельные соединители встречаются в разных системах, поэтому система описана как вариант общей идеи.',
-  'The unit was designed for the course. A face is a regular polygon with a strip precreased along each side, a quarter of the distance from the side to the centre wide: the midpoint of the side is laid on the centre, then the side on the resulting crease. In assembly the strips of two neighbouring faces are bent outwards by half the dihedral angle and stand back to back, and a clip holds them together. Before release we searched for this system among published units: Gilad Aharoni\'s database refused automated access (HTTP 403), and a search of open sources found no identical construction; faces with border strips and separate connectors occur in several systems, so the system is described as a variant of a common idea.',
+  'Модуль придуман для курса. Грань — правильный многоугольник, у которого по каждой стороне заранее намечена полоса шириной в четверть расстояния от стороны до центра: середину стороны кладут на центр, а потом сторону — на получившуюся складку. При сборке полосы двух соседних граней отгибаются наружу на половину двугранного угла и встают спиной к спине, а скрепка держит их вместе. Грани с полосами и отдельные соединители встречаются в разных системах модульного оригами, и наша система — один из вариантов этой общей идеи.',
+  'The unit was designed for the course. A face is a regular polygon with a strip precreased along each side, a quarter of the distance from the side to the centre wide: the midpoint of the side is laid on the centre, then the side on the resulting crease. In assembly the strips of two neighbouring faces are bent outwards by half the dihedral angle and stand back to back, and a clip holds them together. Faces with border strips and separate connectors occur in several systems of modular origami, and ours is one variant of that common idea.',
 );
 
 export function faceUnit(n: 3 | 4 | 5 | 6): ModelDef {
@@ -79,7 +79,7 @@ export function faceUnit(n: 3 | 4 | 5 | 6): ModelDef {
     id: `origami.unit.face-${n}`,
     title: bi(ru, `${en[0].toUpperCase()}${en.slice(1)} face unit`),
     blurb: bi(
-      `Правильный ${n === 3 ? 'треугольник' : n === 4 ? 'квадрат' : n === 5 ? 'пятиугольник' : 'шестиугольник'} с намеченными полосами по краям: грань многогранника, которую соседи держат через скрепки.`,
+      `Правильный ${n === 3 ? 'треугольник' : n === 4 ? 'квадрат' : n === 5 ? 'пятиугольник' : 'шестиугольник'} с намеченными полосами по краям: грань многогранника, которая соединяется с соседними гранями скрепками.`,
       `A regular ${en} with strips precreased along its sides: a face of a polyhedron, held to its neighbours by clips.`,
     ),
     origin: { kind: 'course', note: bi('Модуль курса, система «грань и скрепка».', 'A course unit, the "face and clip" system.'), sources: ['wiki-modular-origami'] },
@@ -208,7 +208,7 @@ export function cardCompound(cells: Vec3[]): { covers: number; seams: number; jo
 }
 
 const SONOBE_ORIGIN: Bi = bi(
-  'Модуль Сонобе в свободном обращении. Его впервые опубликовали в 1968 году во втором журнале группы «Сосаку оригами 67» как «цветную шкатулку» Мицунобу Сонобэ, куб из шести модулей. Подпись в журнале оставляла вопрос об авторстве открытым, но в книге «Origami for the Connoisseur» (1987), соавтором которой была Тоси Такахама, создателем модуля назван Сонобэ, и историки Public Paperfolding History Project считают так же.',
+  'Модуль Сонобе давно стал общим достоянием. Его впервые опубликовали в 1968 году во втором номере журнала группы «Сосаку оригами 67» как «цветную шкатулку» Мицунобу Сонобе, куб из шести модулей. Подпись в журнале оставляла вопрос об авторстве открытым, но в книге «Origami for the Connoisseur» (1987), соавтором которой была Тосиэ Такахама, создателем модуля назван Сонобе, и историки Public Paperfolding History Project считают так же.',
   'The Sonobe unit is in free circulation. It was first published in 1968 in the second magazine of the Sosaku Origami Group 67 as Mitsunobu Sonobe\'s "Color Box", a cube of six units. The magazine\'s caption left the authorship open, but Origami for the Connoisseur (1987), co-written by Toshie Takahama, names Sonobe as the originator of the unit, and the historians of the Public Paperfolding History Project agree.',
 );
 

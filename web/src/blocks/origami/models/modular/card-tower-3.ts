@@ -10,8 +10,8 @@ export const cardTower3 = modularModel({
     'Three business-card cubes stacked, eight strips and fourteen covers.',
   ),
   note: bi(
-    'Каждый шов между кубами держат четыре планки на четырёх боковых плоскостях. Башня показывает, как растёт число деталей: кубов три, а визиток уже пятьдесят.',
-    'Each seam between cubes is held by four strips on the four side planes. The tower shows how the part count grows: three cubes already take fifty cards.',
+    'Каждый шов между кубами держат четыре планки на четырёх боковых плоскостях. Башня показывает, как растёт число деталей: кубов три, а визиток уже сорок.',
+    'Each seam between cubes is held by four strips on the four side planes. The tower shows how the part count grows: three cubes already take forty cards.',
   ),
   polyhedron: cubeCompound('card-tower-3', [[0, 0, 0], [0, 0, 1], [0, 0, 2]]),
   scheme: 'card-cube',

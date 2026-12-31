@@ -277,11 +277,18 @@ const make = (key: string, f: () => Polyhedron) => (): Polyhedron => {
 };
 
 /** Every polyhedron of module 8 by name. */
+/** A prism over a regular n-gon with unit edges (sides and height 1). */
+export function prism(name: string, n: number): Polyhedron {
+  const r = 1 / (2 * Math.sin(Math.PI / n));
+  const ring = (z: number): Vec3[] => Array.from({ length: n }, (_, i) => [r * Math.cos((2 * Math.PI * i) / n), r * Math.sin((2 * Math.PI * i) / n), z] as Vec3);
+  return hull(name, [...ring(0), ...ring(1)]);
+}
+
 export const POLY: Record<
   | 'tetrahedron' | 'cube' | 'octahedron' | 'dodecahedron' | 'icosahedron'
   | 'cuboctahedron' | 'icosidodecahedron' | 'truncatedOctahedron' | 'truncatedIcosahedron' | 'truncatedTetrahedron' | 'rhombicuboctahedron'
   | 'triangularBipyramid' | 'pentagonalBipyramid' | 'snubDisphenoid' | 'triaugmentedPrism' | 'gyroelongatedBipyramid' | 'dihedron'
-  | 'pentakisDodecahedron' | 'stellaOctangula' | 'smallStellatedDodecahedron',
+  | 'pentakisDodecahedron' | 'stellaOctangula' | 'smallStellatedDodecahedron' | 'hexagonalPrism',
   () => Polyhedron
 > = {
   tetrahedron: make('tetrahedron', () => hull('tetrahedron', [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]])),
@@ -320,6 +327,7 @@ export const POLY: Record<
     const R = circum(5);
     return kleetope('small-stellated-dodecahedron', POLY.dodecahedron(), () => Math.sqrt(PHI * PHI - R * R));
   }),
+  hexagonalPrism: make('hexagonal-prism', () => prism('hexagonal-prism', 6)),
 };
 
 export type PolyName = keyof typeof POLY;

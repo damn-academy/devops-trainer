@@ -10,8 +10,8 @@ export const archimedeanTruncatedOctahedron = modularModel({
     'Eight hexagons and six squares on thirty-six clips: a solid whose copies fill space without gaps.',
   ),
   note: bi(
-    'Одинаковые копии этого тела заполняют пространство без щелей, как кубики. Сложите два-три таких тела, и они встанут друг к другу квадратными и шестиугольными гранями без зазоров.',
-    'Identical copies of this solid fill space without gaps, as cubes do. Fold two or three and they fit together along their square and hexagonal faces with no gaps.',
+    'Вокруг каждого ребра такой кладки сходятся три тела, и между ними не остаётся зазоров. Сложите два-три таких тела, и они встанут друг к другу квадратными и шестиугольными гранями без зазоров.',
+    'Three such solids meet round every edge of the packing, and no gaps are left between them. Fold two or three and they fit together along their square and hexagonal faces with no gaps.',
   ),
   polyhedron: POLY.truncatedOctahedron(),
   scheme: 'face-clip',

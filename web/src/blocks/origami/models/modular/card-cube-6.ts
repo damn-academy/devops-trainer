@@ -10,7 +10,7 @@ export const cardCube6 = modularModel({
     'Six business cards, each with its ends folded, lock into a cube without glue: a modular model in ten minutes.',
   ),
   note: bi(
-    'Модули из визиток работают попарно: две визитки кладут крест-накрест и загибают концы каждой через другую. Три таких пары дают куб, и клапаны оказываются снаружи.',
+    'Модули из визиток удобно складывать попарно: две визитки кладут крест-накрест и загибают концы нижней через верхнюю. Три таких пары дают куб, и клапаны оказываются снаружи.',
     'Business-card units work in pairs: two cards are laid crosswise and the ends of each are folded over the other. Three such pairs make a cube, with the flaps on the outside.',
   ),
   polyhedron: cubeCompound('card-cube-6', [[0, 0, 0]]),

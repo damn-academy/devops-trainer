@@ -18,7 +18,7 @@ export const L5_QUIZ: QuizItem[] = [
     options(
       bi('12 вершин, 30 рёбер, 20 граней: это икосаэдр.', '12 vertices, 30 edges, 20 faces: it is the icosahedron.'),
       [bi('20 вершин, 12 рёбер, 30 граней.', '20 vertices, 12 edges, 30 faces.'), bi('У двойственного тела меняются местами вершины и грани, а рёбра остаются: каждое ребро двойника пересекает одно ребро исходного тела.', 'In the dual, vertices and faces swap places while the edges stay: each edge of the dual crosses one edge of the original.')],
-      [bi('20 вершин, 30 рёбер, 12 граней: двойник того же вида.', '20 vertices, 30 edges, 12 faces: a dual of the same kind.'), bi('Сам себе двойственен только тетраэдр, у которого вершин столько же, сколько граней. У додекаэдра их число разное, поэтому двойник другой.', 'Only the tetrahedron, with as many vertices as faces, is its own dual. The dodecahedron has different numbers, so its dual is different.')],
+      [bi('20 вершин, 30 рёбер, 12 граней: двойник того же вида.', '20 vertices, 30 edges, 12 faces: a dual of the same kind.'), bi('Из правильных многогранников сам себе двойственен только тетраэдр, у которого вершин столько же, сколько граней. У додекаэдра их число разное, поэтому двойник другой.', 'Only the tetrahedron, with as many vertices as faces, is its own dual. The dodecahedron has different numbers, so its dual is different.')],
     ),
     ['origami.dual-polyhedron'],
   ),
@@ -30,8 +30,8 @@ export const L5_QUIZ: QuizItem[] = [
     ),
     options(
       bi('Звёздчатый октаэдр Кеплера: два правильных тетраэдра, проросшие друг сквозь друга.', 'Kepler\'s stella octangula: two regular tetrahedra grown through each other.'),
-      [bi('Звезда из двенадцати модулей Сонобе.', 'The twelve-unit Sonobe star.'), bi('У пирамидки Сонобе грани прямоугольные и сходятся под прямыми углами, как угол куба; её высота меньше, и звезда Сонобе ниже звезды Кеплера.', 'The Sonobe pyramid has right-angled faces that meet at right angles, like a corner of a cube; it is lower, and the Sonobe star is flatter than Kepler\'s.')],
-      [bi('Куб: пирамиды заполняют промежутки.', 'A cube: the pyramids fill the gaps.'), bi('Если соединить вершины пирамид, действительно получится куб, но само тело — звезда с восемью лучами, а не куб.', 'Joining the apexes of the pyramids does give a cube, but the solid itself is an eight-pointed star, not a cube.')],
+      [bi('Звезда из двенадцати модулей Сонобе.', 'The twelve-unit Sonobe star.'), bi('Грани пирамидки Сонобе — прямоугольные равнобедренные треугольники и сходятся под прямыми углами, как угол куба; её высота меньше, и звезда Сонобе ниже звезды Кеплера.', 'The Sonobe pyramid has right-angled faces that meet at right angles, like a corner of a cube; it is lower, and the Sonobe star is flatter than Kepler\'s.')],
+      [bi('Куб: пирамиды заполняют промежутки.', 'A cube: the pyramids fill the gaps.'), bi('Если соединить вершины пирамид, получится куб, но само тело — звезда с восемью лучами, а не куб.', 'Joining the apexes of the pyramids does give a cube, but the solid itself is an eight-pointed star, not a cube.')],
     ),
     ['origami.stellation'],
   ),
@@ -52,7 +52,7 @@ export const L5: Lesson = {
   sections: [
     text(
       'hook',
-      'Поставьте рядом куб Сонобе и звезду из двенадцати модулей. Куб собран из шести модулей, звезда из двенадцати, и кажется, что общего у них нет. Но в первом уроке модуля вы заметили, что у куба и октаэдра одинаковое число рёбер, а вершины и грани меняются местами, а звезда — это октаэдр, на каждую грань которого поставлена пирамидка. Этот урок объясняет обе связи: что такое двойственные тела и что получается, когда на гранях вырастают пирамиды. После него вы сможете по одному известному телу находить новые и заранее знать, сколько модулей они потребуют.',
+      'Поставьте рядом куб Сонобе и звезду из двенадцати модулей. Куб собран из шести модулей, звезда из двенадцати, и кажется, что общего у них нет. Но в первом уроке этой части курса вы заметили, что у куба и октаэдра одинаковое число рёбер, а вершины и грани меняются местами, а звезда — это октаэдр, на каждую грань которого поставлена пирамидка. Этот урок объясняет обе связи: что такое двойственные тела и что получается, когда на гранях вырастают пирамиды. После него вы сможете по одному известному телу находить новые и заранее знать, сколько модулей они потребуют.',
       'Set a Sonobe cube next to the twelve-unit star. The cube is made of six units, the star of twelve, and they seem to have nothing in common. But in the first lesson of the module you noticed that the cube and the octahedron have the same number of edges while their vertices and faces swap, and the star is an octahedron with a pyramid set on each face. This lesson explains both links: what dual polyhedra are and what comes out when pyramids grow on the faces. After it you will be able to find new solids from one known solid and to know in advance how many units they need.',
       'hook',
     ),
@@ -63,7 +63,7 @@ export const L5: Lesson = {
     ),
     text(
       'look-dual-intro',
-      'В живой модели ползунок выращивает двойственное тело из центров граней. Начните с куба при ползунке около середины: синие точки сидят в центрах граней, синие отрезки соединяют соседние грани. Двигайте ползунок вправо и смотрите, как синее тело выходит наружу и становится октаэдром, а исходное тело бледнеет. Затем выберите додекаэдр: из его двенадцати граней вырастет икосаэдр.',
+      'В живой модели ползунок выращивает двойственное тело из центров граней. Начните с куба при ползунке около середины: синие точки стоят в центрах граней, синие отрезки соединяют соседние грани. Двигайте ползунок вправо и смотрите, как синее тело выходит наружу и становится октаэдром, а исходное тело бледнеет. Затем выберите додекаэдр: из его двенадцати граней вырастет икосаэдр.',
       'In the live model a slider grows the dual from the face centres. Start with the cube with the slider near the middle: the blue points sit at the face centres, and the blue segments join neighbouring faces. Move the slider to the right and watch the blue solid come out and become an octahedron while the original fades. Then pick the dodecahedron: an icosahedron grows from its twelve faces.',
       'look',
     ),
@@ -75,7 +75,7 @@ export const L5: Lesson = {
     solids('look-dual', { mode: 'dual', solids: ['cube', 'dodecahedron', 'tetrahedron', 'octahedron', 'icosahedron'] }),
     text(
       'dual-units',
-      'Для модульного оригами двойственность означает одинаковое число модулей на рёбрах. Тридцать скрепок держат и додекаэдр из пятиугольных граней, и икосаэдр из треугольных; двенадцать скрепок — и куб, и октаэдр. Меняется только то, сколько граней и какой формы складывать.',
+      'Для модульного оригами двойственность означает одинаковое число модулей на рёбрах. Тридцать скрепок держат и додекаэдр из пятиугольных граней, и икосаэдр из треугольных; а двенадцать скрепок держат и куб, и октаэдр. Меняется только то, сколько граней и какой формы складывать.',
       'For modular origami duality means the same number of edge units. Thirty clips hold both the dodecahedron of pentagonal faces and the icosahedron of triangular ones; twelve clips hold both the cube and the octahedron. Only the number and shape of the faces to fold changes.',
     ),
     text(
@@ -85,12 +85,12 @@ export const L5: Lesson = {
     ),
     text(
       'stellation',
-      'Звёздчатые формы получаются похожим, но более строгим способом. В 1619 году Кеплер определил звёздчатую форму многоугольника как фигуру, которая получается, если продолжать его стороны, пока они снова не встретятся; так из пятиугольника выходит пятиконечная звезда. Для многогранника продолжают грани или рёбра. Продолжив грани октаэдра, Кеплер получил звёздчатый октаэдр, который по-латыни называют stella octangula, «восьмиугольная звезда»: это два правильных тетраэдра, проросшие друг сквозь друга. На каждой грани октаэдра у него стоит пирамида, грани которой — равносторонние треугольники, то есть пирамида гораздо выше пирамидки Сонобе. Продолжив рёбра додекаэдра, Кеплер получил малый звёздчатый додекаэдр с двенадцатью пятиконечными лучами.',
+      'Звёздчатые формы получаются похожим, но более строгим способом. В 1619 году Кеплер определил звёздчатую форму многоугольника как фигуру, которая получается, если продолжать его стороны, пока они снова не встретятся; так из пятиугольника выходит пятиконечная звезда. Для многогранника продолжают грани или рёбра. Продолжив грани октаэдра, Кеплер получил звёздчатый октаэдр, который по-латыни называют stella octangula, «восьмиконечная звезда»: это два правильных тетраэдра, проросшие друг сквозь друга. На каждой грани октаэдра у него стоит пирамида, грани которой — равносторонние треугольники, то есть пирамида гораздо выше пирамидки Сонобе. Продолжив рёбра додекаэдра, Кеплер получил малый звёздчатый додекаэдр с двенадцатью лучами, каждый из которых — пятиугольная пирамида.',
       'Stellated forms come out in a similar but stricter way. In 1619 Kepler defined the stellation of a polygon as the figure obtained by extending its sides until they meet again; that is how a five-pointed star comes from a pentagon. For a polyhedron the faces or the edges are extended. By extending the faces of the octahedron Kepler obtained the stella octangula, Latin for "eight-pointed star": two regular tetrahedra grown through each other. It has a pyramid on every face of the octahedron whose faces are equilateral triangles, so the pyramid is much taller than the Sonobe one. By extending the edges of the dodecahedron Kepler obtained the small stellated dodecahedron with twelve five-pointed spikes.',
     ),
     text(
       'look-stellate-intro',
-      'Во второй живой модели ползунок поднимает пирамиды на гранях. Начните с октаэдра и нажмите «Высота Сонобе»: так выглядит звезда из двенадцати модулей. Потом ведите ползунок дальше: в одной точке каждая пирамида станет правильным тетраэдром, и модель подпишет, что перед вами звезда Кеплера. Посмотрите и на счётчики под холстом: при любой высоте у тела с пирамидами одно и то же число граней и рёбер, а формула Эйлера по-прежнему даёт два.',
+      'Во второй живой модели ползунок поднимает пирамиды на гранях. Начните с октаэдра и нажмите «Высота Сонобе»: так выглядит звезда из двенадцати модулей. Потом ведите ползунок дальше: в одном положении ползунка каждая пирамида станет правильным тетраэдром, и модель подпишет, что перед вами звезда Кеплера. Посмотрите и на счётчики под холстом: пока пирамиды не сливаются гранями, у тела одно и то же число граней и рёбер, а формула Эйлера по-прежнему даёт два.',
       'In the second live model a slider raises pyramids on the faces. Start with the octahedron and press "Sonobe height": this is what the twelve-unit star looks like. Then keep moving the slider: at one point every pyramid becomes a regular tetrahedron, and the model labels Kepler\'s star. Look at the counters under the canvas too: at any height the solid with pyramids has the same number of faces and edges, and Euler\'s formula still gives two.',
       'look',
     ),
@@ -102,13 +102,13 @@ export const L5: Lesson = {
     solids('look-stellate', { mode: 'stellate', solids: ['octahedron', 'icosahedron', 'tetrahedron', 'dodecahedron', 'cube'] }),
     text(
       'fold-them',
-      'В практике этого модуля обе звезды есть в каталоге. Звезду из двенадцати модулей Сонобе вы собирали в третьем модуле; звёздчатый октаэдр Кеплера складывается из двадцати четырёх треугольных граней со скрепками, и у него рёбра двух видов: на выпуклых плавник стоит снаружи, а во впадинах между лучами уходит в щель.',
-      'Both stars are in the catalogue for this module\'s practice. You assembled the twelve-unit Sonobe star in module 3; Kepler\'s stella octangula is folded from twenty-four triangular face units with clips, and it has edges of two kinds: on the convex ones the fin stands outside, and in the hollows between the points it goes into the crevice.',
+      'В практике этой части курса обе звезды есть в каталоге. Звезду из двенадцати модулей Сонобе вы собирали в третьей части курса; звёздчатый октаэдр Кеплера складывается из двадцати четырёх треугольных граней со скрепками. При сборке полосы вдоль сторон соседних граней отгибаются наружу и встают спиной к спине; такой двойной гребень вдоль ребра мы называем плавником, а держит его скрепка, квадратик, сложенный вчетверо. У звёздчатого октаэдра рёбра двух видов: на выпуклых рёбрах плавник стоит снаружи, а во впадинах между лучами уходит в щель.',
+      'Both stars are in the catalogue for the practice of this part of the course. You assembled the twelve-unit Sonobe star in the third part of the course; Kepler\'s stella octangula is folded from twenty-four triangular face units with clips. In assembly the strips along the sides of neighbouring faces are bent outwards and stand back to back; we call this double ridge along an edge a fin, and it is held by a clip, a small square folded in four. The stella octangula has edges of two kinds: on the convex ones the fin stands outside, and in the hollows between the points it goes into the crevice.',
     ),
     ...more(
       text(
         'fifty-nine',
-        'Если продолжать грани икосаэдра всеми возможными способами, выходит много разных звёздчатых форм. Гарольд Коксетер с соавторами описали их в книге «Пятьдесят девять икосаэдров» по правилам, которые предложил Миллер; по этим правилам у икосаэдра 58 звёздчатых форм, а пятьдесят девятым в названии книги считается сам икосаэдр.',
+        'Если продолжать грани икосаэдра всеми возможными способами, выходит много разных звёздчатых форм. Гарольд Коксетер с соавторами описали их в книге «Пятьдесят девять икосаэдров» по правилам, которые предложил британский математик Джеффри Миллер; по этим правилам у икосаэдра 58 звёздчатых форм, а пятьдесят девятым в названии книги считается сам икосаэдр.',
         'Extending the faces of the icosahedron in every possible way gives many different stellations. Harold Coxeter and his co-authors described them in the book The Fifty-Nine Icosahedra by rules suggested by Miller; by these rules the icosahedron has 58 stellations, and the fifty-ninth in the book\'s title is the icosahedron itself.',
       ),
     ),

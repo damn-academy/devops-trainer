@@ -31,6 +31,7 @@ import { platonicDodecahedron } from '../models/modular/platonic-dodecahedron';
 import { platonicIcosahedron } from '../models/modular/platonic-icosahedron';
 import { platonicOctahedron } from '../models/modular/platonic-octahedron';
 import { platonicTetrahedron } from '../models/modular/platonic-tetrahedron';
+import { prismHexagonal } from '../models/modular/prism-hexagonal';
 import { sonobeBall90 } from '../models/modular/sonobe-ball-90';
 import { sonobeBipyramid9 } from '../models/modular/sonobe-bipyramid-9';
 import { sonobeCube6 } from '../models/modular/sonobe-cube-6';
@@ -40,7 +41,6 @@ import { sonobeJewel3 } from '../models/modular/sonobe-jewel-3';
 import { sonobeOctahedron12 } from '../models/modular/sonobe-octahedron-12';
 import { sonobePentagonalBipyramid15 } from '../models/modular/sonobe-pentagonal-bipyramid-15';
 import { sonobeSnubDisphenoid18 } from '../models/modular/sonobe-snub-disphenoid-18';
-import { sonobeTetrahedron6 } from '../models/modular/sonobe-tetrahedron-6';
 import { sonobeTriaugmentedPrism21 } from '../models/modular/sonobe-triaugmented-prism-21';
 import { stellaOctangula } from '../models/modular/stella-octangula';
 import { EXAM_M08 } from './exam';
@@ -71,4 +71,4 @@ export const M08_WIDGETS: WidgetReg[] = [lazyWidget('origami.m08.solids', async 
 export const M08_UNITS: ModelDef[] = [businessCard, cardJoint, face3, face4, face5, face6, clip];
 
 /** The 29 models of the `modular` category built by package P4. */
-export const M08_MODELS: ModelDef[] = [archimedeanCuboctahedron, archimedeanIcosidodecahedron, archimedeanRhombicuboctahedron, archimedeanTruncatedIcosahedron, archimedeanTruncatedOctahedron, archimedeanTruncatedTetrahedron, cardCorner4, cardCube6, cardCubeCovered12, cardDomino2, cardMenger1, cardTower3, platonicCube, platonicDodecahedron, platonicIcosahedron, platonicOctahedron, platonicTetrahedron, sonobeBall90, sonobeBipyramid9, sonobeCube6, sonobeGyroelongatedBipyramid24, sonobeIcosahedron30, sonobeJewel3, sonobeOctahedron12, sonobePentagonalBipyramid15, sonobeSnubDisphenoid18, sonobeTetrahedron6, sonobeTriaugmentedPrism21, stellaOctangula];
+export const M08_MODELS: ModelDef[] = [archimedeanCuboctahedron, archimedeanIcosidodecahedron, archimedeanRhombicuboctahedron, archimedeanTruncatedIcosahedron, archimedeanTruncatedOctahedron, archimedeanTruncatedTetrahedron, cardCorner4, cardCube6, cardCubeCovered12, cardDomino2, cardMenger1, cardTower3, platonicCube, platonicDodecahedron, platonicIcosahedron, platonicOctahedron, platonicTetrahedron, prismHexagonal, sonobeBall90, sonobeBipyramid9, sonobeCube6, sonobeGyroelongatedBipyramid24, sonobeIcosahedron30, sonobeJewel3, sonobeOctahedron12, sonobePentagonalBipyramid15, sonobeSnubDisphenoid18, sonobeTriaugmentedPrism21, stellaOctangula];

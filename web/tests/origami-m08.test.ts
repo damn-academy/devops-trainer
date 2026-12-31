@@ -45,6 +45,7 @@ describe('origami m08: polyhedra', () => {
     pentakisDodecahedron: [32, 90, 60],
     stellaOctangula: [14, 36, 24],
     smallStellatedDodecahedron: [32, 90, 60],
+    hexagonalPrism: [12, 18, 8],
   };
   for (const [name, [V, E, F]] of Object.entries(expected)) {
     it(`${name} has V=${V}, E=${E}, F=${F}, unit edges and Euler characteristic 2`, () => {
@@ -102,7 +103,7 @@ describe('origami m08: colouring rules', () => {
     const want: [keyof typeof POLY, number][] = [
       ['tetrahedron', 4], ['cube', 3], ['octahedron', 2], ['dodecahedron', 4], ['icosahedron', 3],
       ['cuboctahedron', 2], ['icosidodecahedron', 2], ['truncatedTetrahedron', 4], ['truncatedOctahedron', 3],
-      ['truncatedIcosahedron', 4], ['rhombicuboctahedron', 2], ['stellaOctangula', 3],
+      ['truncatedIcosahedron', 4], ['rhombicuboctahedron', 2], ['stellaOctangula', 3], ['hexagonalPrism', 3],
     ];
     for (const [k, n] of want) {
       const p = POLY[k]();

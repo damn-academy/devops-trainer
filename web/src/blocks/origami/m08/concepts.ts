@@ -29,7 +29,7 @@ export const M08_CONCEPTS: Concept[] = [
     id: 'origami.dual-polyhedron',
     term: bi('двойственный многогранник', 'dual polyhedron'),
     short: bi(
-      'Многогранник, вершины которого стоят над центрами граней исходного: число вершин и граней у них меняется местами, а число рёбер совпадает.',
+      'Многогранник, вершины которого стоят в центрах граней исходного многогранника: число вершин и граней у них меняется местами, а число рёбер совпадает.',
       'A polyhedron whose vertices stand over the face centres of the original: the numbers of vertices and faces swap, and the number of edges is the same.',
     ),
     introducedIn: 'origami.stellation',
@@ -49,7 +49,7 @@ export const M08_CONCEPTS: Concept[] = [
     id: 'origami.three-colouring',
     term: bi('раскраска в три цвета', 'three-colouring'),
     short: bi(
-      'Раскраска модулей тремя цветами, при которой у каждой пирамидки сборки все три модуля разного цвета; для октаэдра и икосаэдра из Сонобе она существует.',
+      'Раскраска модулей тремя цветами, при которой у каждой пирамидки сборки все три модуля разного цвета; для звезды на октаэдре и шара на икосаэдре из модулей Сонобе она существует.',
       'A colouring of the units in three colours in which the three units of every pyramid of the assembly differ; it exists for the Sonobe octahedron and icosahedron.',
     ),
     introducedIn: 'origami.three-colouring',

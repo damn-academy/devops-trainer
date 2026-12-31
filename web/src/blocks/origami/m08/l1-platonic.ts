@@ -19,21 +19,21 @@ export const L1_QUIZ: QuizItem[] = [
       bi('Три угла шестиугольника по 120° дают ровно 360°, и вершина остаётся плоской: бумага не поднимается в объём.', 'Three hexagon angles of 120° add up to exactly 360°, so the vertex stays flat: the paper does not rise into a solid.'),
       [bi('Из шестиугольной бумаги нельзя сложить грань.', 'A face cannot be folded from hexagonal paper.'), bi('Шестиугольный лист складывается так же легко, как квадратный; дело в углах при вершине, а не в бумаге.', 'A hexagonal sheet folds as easily as a square one; the problem is the angles at the vertex, not the paper.')],
       [bi('У шестиугольника слишком много сторон, и модули не удержат друг друга.', 'A hexagon has too many sides, and the units will not hold one another.'), bi('Число сторон само по себе ничему не мешает: усечённый икосаэдр, «мяч», собран из шестиугольников и пятиугольников. Мешает только сумма углов в вершине.', 'The number of sides alone is no obstacle: the truncated icosahedron, the "football", is built of hexagons and pentagons. Only the sum of the angles at a vertex gets in the way.')],
-      [bi('Такой многогранник есть, просто его редко складывают.', 'Such a polyhedron exists, it is just rarely folded.'), bi('Его нет: три шестиугольника заполняют плоскость вокруг точки, как пчелиные соты, и замкнуть их в тело нельзя.', 'It does not exist: three hexagons fill the plane round a point, like a honeycomb, and they cannot be closed into a solid.')],
+      [bi('Такой многогранник есть, но его редко складывают.', 'Such a polyhedron exists, it is just rarely folded.'), bi('Его нет: три шестиугольника заполняют плоскость вокруг точки, как пчелиные соты, и замкнуть их в тело нельзя.', 'It does not exist: three hexagons fill the plane round a point, like a honeycomb, and they cannot be closed into a solid.')],
     ),
     ['origami.platonic-solids'],
   ),
   mcq(
     'origami.q.m08-count-units',
     bi(
-      'Вы собираете октаэдр со звёздочками из модулей Сонобе: каждый модуль ложится на одно ребро. Сколько модулей сложить?',
+      'Вы собираете звезду из двенадцати модулей Сонобе на октаэдре из модулей Сонобе: каждый модуль ложится на одно ребро. Сколько модулей сложить?',
       'You are assembling an octahedron with stars from Sonobe units: each unit lies along one edge. How many units do you fold?',
     ),
     options(
       bi('12, по числу рёбер октаэдра', '12, the number of the octahedron\'s edges'),
       [bi('8, по числу граней', '8, the number of faces'), bi('Восемь граней дадут восемь пирамидок, но каждую пирамидку складывают три модуля, а каждый модуль участвует в двух пирамидках: модулей столько, сколько рёбер.', 'Eight faces give eight pyramids, but each pyramid is made by three units, and each unit takes part in two pyramids: there are as many units as edges.')],
       [bi('6, по числу вершин', '6, the number of vertices'), bi('Вершин у октаэдра шесть, но модуль Сонобе привязан к ребру, а не к вершине.', 'The octahedron has six vertices, but a Sonobe unit belongs to an edge, not to a vertex.')],
-      [bi('24, по два на ребро', '24, two per edge'), bi('На одно ребро приходится один модуль: его два кармана и два клапана обслуживают обе соседние грани.', 'One unit goes to one edge: its two pockets and two tabs serve both neighbouring faces.')],
+      [bi('24, по два на ребро', '24, two per edge'), bi('На одно ребро приходится один модуль: два кармана и два клапана модуля входят в пирамидки обеих соседних граней.', 'One unit goes to one edge: its two pockets and two tabs serve both neighbouring faces.')],
     ),
     ['origami.platonic-solids', 'origami.sonobe-unit'],
   ),
@@ -44,7 +44,7 @@ export const L1: Lesson = {
   block: 'origami',
   title: bi('Пять правильных многогранников', 'The five regular polyhedra'),
   summary: bi(
-    'Почему правильных многогранников ровно пять, как сосчитать у них вершины, рёбра и грани и почему это число сразу говорит, сколько модулей складывать.',
+    'Почему правильных многогранников ровно пять, как сосчитать у них вершины, рёбра и грани и почему эти числа сразу говорят, сколько модулей складывать.',
     'Why there are exactly five regular polyhedra, how to count their vertices, edges and faces, and why that number tells you at once how many units to fold.',
   ),
   introduces: ['origami.platonic-solids'],
@@ -54,8 +54,8 @@ export const L1: Lesson = {
   sections: [
     text(
       'hook',
-      'В третьем модуле вы собрали из модулей Сонобе куб, звезду из двенадцати модулей и шар из тридцати. Каждая такая сборка держится на многограннике, который не видно: под звездой спрятан октаэдр, под шаром — икосаэдр, и модули ложатся на их рёбра. Чтобы собирать новые тела, а не только повторять схемы, нужно знать сами многогранники: какие из них бывают, сколько у каждого вершин, рёбер и граней и почему этих чисел хватает, чтобы заранее сказать, сколько квадратиков сложить. Этот урок начинает с самых симметричных тел, правильных многогранников, и к его концу вы будете знать все пять и причину, по которой шестого нет.',
-      'In module 3 you assembled a cube, a twelve-unit star and a thirty-unit ball from Sonobe units. Each of these assemblies rests on a polyhedron you cannot see: an octahedron is hidden under the star, an icosahedron under the ball, and the units lie along their edges. To build new solids rather than only repeat diagrams, you need to know the polyhedra themselves: which ones exist, how many vertices, edges and faces each has, and why those numbers are enough to say in advance how many squares to fold. This lesson starts with the most symmetric solids, the regular polyhedra, and by its end you will know all five and the reason there is no sixth.',
+      'В третьей части курса вы собрали из модулей Сонобе куб, звезду из двенадцати модулей и шар из тридцати. Каждая такая сборка держится на многограннике, который не видно: под звездой спрятан октаэдр, под шаром — икосаэдр, и модули ложатся на их рёбра. Чтобы собирать новые тела, а не только повторять схемы, нужно знать сами многогранники: какие из них бывают, сколько у каждого вершин, рёбер и граней и почему этих чисел хватает, чтобы заранее сказать, сколько квадратиков сложить. Этот урок начинает с самых симметричных тел, правильных многогранников, и к его концу вы будете знать все пять и причину, по которой шестого нет.',
+      'In the third part of the course you assembled a cube, a twelve-unit star and a thirty-unit ball from Sonobe units. Each of these assemblies rests on a polyhedron you cannot see: an octahedron is hidden under the star, an icosahedron under the ball, and the units lie along their edges. To build new solids rather than only repeat diagrams, you need to know the polyhedra themselves: which ones exist, how many vertices, edges and faces each has, and why those numbers are enough to say in advance how many squares to fold. This lesson starts with the most symmetric solids, the regular polyhedra, and by its end you will know all five and the reason there is no sixth.',
       'hook',
     ),
     text(
@@ -70,7 +70,7 @@ export const L1: Lesson = {
     ),
     text(
       'look-intro',
-      'Ниже — живая модель: все пять тел, которые можно поворачивать и считать. Начните с куба, у которого всё легко проверить по памяти, а потом выберите додекаэдр или икосаэдр, где на глаз уже не сосчитать. Смотрите на то, что происходит, когда вы поворачиваете тело: часть вершин и рёбер уходит назад, и без поворота их не отметить. Подсчёт закончен, когда «Проверить счёт» подтвердит вершины, рёбра и грани.',
+      'Ниже показана живая модель: все пять тел, которые можно поворачивать и считать. Начните с куба, у которого всё легко проверить по памяти, а потом выберите додекаэдр или икосаэдр, где на глаз уже не сосчитать. Смотрите на то, что происходит, когда вы поворачиваете тело: часть вершин и рёбер уходит назад, и без поворота их не отметить. Подсчёт закончен, когда «Проверить счёт» подтвердит вершины, рёбра и грани.',
       'Below is a live model: all five solids, to turn and to count. Start with the cube, where you can check everything from memory, then pick the dodecahedron or the icosahedron, where counting by eye no longer works. Watch what happens when you turn the solid: some vertices and edges go round to the back, and you cannot mark them without turning. The count is done when "Check the count" confirms the vertices, the edges and the faces.',
       'look',
     ),
@@ -87,13 +87,13 @@ export const L1: Lesson = {
     ),
     text(
       'units',
-      'Для складывания эти числа означают количество модулей. Модуль Сонобе в сборке на тело из треугольников всегда ложится на одно ребро: его клапаны уходят в карманы соседей с двух сторон, и над каждой гранью три модуля образуют пирамидку. Поэтому звезда на октаэдре требует двенадцать модулей, а шар на икосаэдре тридцать. Если модуль, наоборот, сам служит гранью, как в системе граней со скрепками из практики этого модуля, то граней нужно столько, сколько их у тела, а скрепок столько, сколько рёбер: додекаэдр складывается из двенадцати пятиугольников и тридцати скрепок.',
+      'Для складывания эти числа означают количество модулей. Модуль Сонобе в сборке на тело из треугольников всегда ложится на одно ребро: его клапаны уходят в карманы соседей с двух сторон, и над каждой гранью три модуля образуют пирамидку. Поэтому звезда на октаэдре требует двенадцать модулей, а шар на икосаэдре тридцать. Если модуль, наоборот, сам служит гранью, как в гранях со скрепками из практики этой части курса, то граней нужно столько, сколько их у тела, а скрепок столько, сколько рёбер: додекаэдр складывается из двенадцати пятиугольников и тридцати скрепок.',
       'For folding these numbers are unit counts. In an assembly on a solid made of triangles, a Sonobe unit always lies along one edge: its tabs go into the pockets of its neighbours on both sides, and over each face three units form a pyramid. So the star on the octahedron takes twelve units and the ball on the icosahedron thirty. If, on the contrary, a unit is a face itself, as in the system of faces and clips in this module\'s practice, you need as many faces as the solid has and as many clips as it has edges: the dodecahedron is folded from twelve pentagons and thirty clips.',
     ),
     ...more(
       text(
         'history',
-        'Правильные многогранники называют платоновыми телами, потому что Платон в диалоге «Тимей» связал четыре из них со стихиями: огонь с тетраэдром, воздух с октаэдром, воду с икосаэдром, землю с кубом, а додекаэдр, по его словам, бог использовал, чтобы расположить созвездия на небе. Описать все пять математически и, возможно, впервые доказать, что других нет, приписывают Теэтету, современнику Платона. Иоганн Кеплер в «Тайне мироздания» (1596) пытался объяснить расстояния между шестью известными тогда планетами, вкладывая пять тел друг в друга между сферами орбит. Модель пришлось оставить, но работа над ней привела его к законам движения планет.',
+        'Правильные многогранники называют платоновыми телами, потому что Платон в диалоге «Тимей» связал четыре из них со стихиями: огонь с тетраэдром, воздух с октаэдром, воду с икосаэдром, землю с кубом, а додекаэдр, по его словам, бог использовал, чтобы расположить созвездия на небе. Теэтету, современнику Платона, приписывают первое математическое описание всех пяти тел и, возможно, первое доказательство того, что других нет. Иоганн Кеплер в «Тайне мироздания» (1596) пытался объяснить расстояния между шестью известными тогда планетами, вкладывая пять тел друг в друга между сферами орбит. Модель не подтвердилась, но работа над ней привела его к законам движения планет.',
         'The regular polyhedra are called Platonic solids because Plato, in the dialogue Timaeus, linked four of them with the elements: fire with the tetrahedron, air with the octahedron, water with the icosahedron and earth with the cube, while the dodecahedron, he wrote, was used by the god to arrange the constellations in the heavens. Theaetetus, a contemporary of Plato, is credited with describing all five mathematically and perhaps with the first proof that there are no others. Johannes Kepler, in Mysterium Cosmographicum (1596), tried to explain the distances between the six planets known then by nesting the five solids between the spheres of their orbits. The model had to be abandoned, but working on it led him to his laws of planetary motion.',
       ),
     ),

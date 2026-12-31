@@ -10,8 +10,8 @@ export const sonobeGyroelongatedBipyramid24 = modularModel({
     'A square antiprism capped with pyramids above and below: sixteen faces, twenty-four units.',
   ),
   note: bi(
-    'Седьмой выпуклый дельтаэдр. Пояс из восьми треугольников между двумя квадратами повёрнут на 45°, отсюда «скрученная».',
-    'The seventh convex deltahedron. The belt of eight triangles between the two squares is turned by 45°, hence "gyro-".',
+    'Седьмой выпуклый дельтаэдр, скрученная удлинённая квадратная бипирамида. Два квадрата посередине повёрнуты друг относительно друга на 45°, а пояс из восьми треугольников соединяет их зигзагом; отсюда слово «скрученная».',
+    'The seventh convex deltahedron, the gyroelongated square bipyramid. The two squares in the middle are turned 45° against each other, and a belt of eight triangles joins them in a zigzag; hence "gyro-".',
   ),
   polyhedron: POLY.gyroelongatedBipyramid(),
   scheme: 'edge',

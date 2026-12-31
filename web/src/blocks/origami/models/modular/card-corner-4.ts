@@ -6,8 +6,8 @@ export const cardCorner4 = modularModel({
   slug: 'card-corner-4',
   title: bi('Уголок из четырёх кубов', 'Corner of four cubes'),
   blurb: bi(
-    'Куб и три соседа вдоль трёх его рёбер: деталь, из которой удобно собирать большие тела.',
-    'A cube with three neighbours along three of its edges: a part from which large bodies are easy to build.',
+    'Куб и ещё три куба, приставленные к трём его граням по трём направлениям: деталь, из которой удобно собирать большие тела.',
+    'A cube with three more cubes set against three of its faces in three directions: a part from which large bodies are easy to build.',
   ),
   note: bi(
     'У центрального куба три грани заняты соседями, поэтому планки здесь лежат только на тех плоскостях, где у двух кубов рядом наружные грани. Такие уголки удобно собирать заранее, а потом соединять в губку.',

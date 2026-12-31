@@ -24,8 +24,8 @@ export const businessCard: ModelDef = {
   origin: {
     kind: 'traditional',
     note: bi(
-      'Куб из визитных карточек считается традиционным: Википедия называет его так в статье о Джинин Мозли, которая в 1994 году придумала, как соединять такие кубы в большие конструкции.',
-      'The business-card cube is regarded as traditional: Wikipedia calls it so in its article on Jeannine Mosely, who in 1994 invented a way of linking such cubes into large structures.',
+      'Куб из визитных карточек считается традиционным, а соединять такие кубы в большие конструкции придумала в 1994 году Джинин Мозли.',
+      'The business-card cube is regarded as traditional, and Jeannine Mosely invented a way of linking such cubes into large structures in 1994.',
     ),
     sources: ['wiki-jeannine-mosely'],
   },
@@ -44,7 +44,7 @@ export const businessCard: ModelDef = {
         'Lay the card with a long edge towards you. Bring the right edge onto the top edge so that the top right corner folds at 45°, crease and unfold. Repeat with the top left corner.',
       ),
       check: bi(
-        'Две наклонные складки идут из верхних углов к нижнему краю, и каждая отсекает от визитки квадрат.',
+        'Две наклонные складки идут из верхних углов к нижнему краю, и каждая отмечает на нижнем крае сторону квадрата.',
         'Two slanted creases run from the top corners to the bottom edge, and each cuts a square off the card.',
       ),
     },

@@ -19,6 +19,7 @@ export const M08_SOURCES: Record<string, SourceLink> = {
   'wiki-dual': w('Dual polyhedron — Wikipedia', 'Dual_polyhedron'),
   'wiki-stellation': w('Stellation — Wikipedia', 'Stellation'),
   'wiki-four-colour': w('Four color theorem — Wikipedia', 'Four_color_theorem'),
+  'wiki-hexagonal-prism': w('Hexagonal prism — Wikipedia', 'Hexagonal_prism'),
   'wiki-kepler-poinsot': w('Kepler–Poinsot polyhedron — Wikipedia', 'Kepler%E2%80%93Poinsot_polyhedron'),
   'wiki-menger': w('Menger sponge — Wikipedia', 'Menger_sponge'),
   'wiki-jeannine-mosely': w('Jeannine Mosely — Wikipedia', 'Jeannine_Mosely'),

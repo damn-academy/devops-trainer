@@ -46,6 +46,7 @@ const NAMES: Record<SolidKey, Bi> = {
   pentakisDodecahedron: bi('додекаэдр с пирамидами', 'pentakis dodecahedron'),
   stellaOctangula: bi('звёздчатый октаэдр', 'stella octangula'),
   smallStellatedDodecahedron: bi('малый звёздчатый додекаэдр', 'small stellated dodecahedron'),
+  hexagonalPrism: bi('шестиугольная призма', 'hexagonal prism'),
   menger1: bi('губка Менгера первого уровня', 'level-1 Menger sponge'),
 };
 
