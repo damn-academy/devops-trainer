@@ -283,6 +283,8 @@ export interface Shaping {
    * corners stay, so a pentagon becomes a puffy five-pointed star.
    */
   dent?: number;
+  /** kind 'puff': how far the lower half sinks, as a share of the upper half's rise (default 1; 0 keeps a flat underside, as a turtle's belly). */
+  under?: number;
 }
 
 /** How the picture of a model's 3D ending is taken (catalogue and model page). */

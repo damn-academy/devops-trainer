@@ -592,6 +592,30 @@ describe('shaping puff', () => {
   });
 });
 
+describe('shaping puff with a flat underside', () => {
+  it('domes the turtle\'s shell and keeps its belly flat (under: 0)', async () => {
+    const { turtle } = await import('../src/blocks/origami/models/animals/turtle');
+    const { waterbomb } = await import('../src/blocks/origami/models/bases/waterbomb');
+    const { registerModels, timeline } = await import('../src/engine/fold/seq');
+    registerModels([waterbomb, turtle]);
+    const s = timeline(turtle).final;
+    const shaping = turtle.final!.shaping!;
+    const pose = shapePose(s, shaping);
+    const both = shapePose(s, shaping.map((x) => ({ ...x, under: 1 })));
+    const range = (p: { positions: ArrayLike<number> }) => {
+      let lo = Infinity, hi = -Infinity;
+      for (let i = 2; i < p.positions.length; i += 3) { lo = Math.min(lo, p.positions[i]); hi = Math.max(hi, p.positions[i]); }
+      return [lo, hi];
+    };
+    const [lo, hi] = range(pose);
+    const [lo2, hi2] = range(both);
+    // The shell rises as high as a puff that sinks its lower half too, but nothing sinks below the belly's layers.
+    expect(hi).toBeCloseTo(hi2, 6);
+    expect(hi - lo).toBeGreaterThan(0.1);
+    expect(lo).toBeGreaterThan(lo2 + 0.05);
+  });
+});
+
 describe('shaping the whole model (R-NYF-2)', () => {
   const zRange = (p: { positions: ArrayLike<number> }) => {
     let lo = Infinity;
