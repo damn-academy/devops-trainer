@@ -26,8 +26,8 @@ export const airship: ModelDef = {
   ),
   origin: courseOrigin,
   designNote: designNote(
-    'Дирижабль собран из трёх листов: оболочки, хвостового оперения и гондолы. Оболочка — полоска 3 : 1, у которой углы отогнуты назад: короткие складки скругляют нос, длинные сужают корму. Оперение — красный квадрат, сложенный пополам по диагонали и заправленный за хвост сгибом вверх, поэтому его концы выступают над кормой и под ней. Гондола — маленький синий прямоугольник со срезанными нижними углами, заправленный за середину оболочки. Во втором проходе дирижабль был серой полосой без гондолы, и зритель видел в нём ботинок или машину; гондола и рули дают силуэт дирижабля.',
-    'The airship is made of three sheets: the envelope, the tail fins and the gondola. The envelope is a 3 : 1 strip with its corners folded behind: short folds round the nose, and long ones taper the tail. The fins are a red square folded in half along a diagonal and tucked behind the tail with the fold upright, so its ends stand out above and below the tail. The gondola is a small navy rectangle with its bottom corners folded in, tucked behind the middle of the envelope. In the second pass the airship was a grey strip without a gondola, and viewers saw a shoe or a car in it; the gondola and the fins give the silhouette of an airship.',
+    'Дирижабль собран из трёх листов: оболочки, хвостового оперения и гондолы. Оболочка сделана из полоски 3 : 1, у которой углы отогнуты назад: короткие сгибы скругляют нос, а длинные сужают корму. Оперение сделано из красного квадрата, сложенного пополам по диагонали и заправленного за хвост сгибом вверх, поэтому его концы выступают над кормой и под ней. Гондола сделана из маленького синего прямоугольника со срезанными нижними углами и заправлена за середину оболочки. Гондола и рули делают силуэт дирижабля узнаваемым.',
+    'The airship is made of three sheets: the envelope, the tail fins and the gondola. The envelope is a 3 : 1 strip with its corners folded behind: short folds round the nose, and long ones taper the tail. The fins are a red square folded in half along a diagonal and tucked behind the tail with the fold upright, so its ends stand out above and below the tail. The gondola is a small navy rectangle with its bottom corners folded in, tucked behind the middle of the envelope. The gondola and the fins make the silhouette recognisable as an airship.',
   ),
   catalog: {
     category: 'vehicles', tags: ['aircraft', 'sky'], occasions: ['children'],
@@ -48,7 +48,7 @@ export const airship: ModelDef = {
       mountain({ line: now([0, 0.1], [0.12, 0]), moving: P.now(0.002, 0.002) }),
       mountain({ line: now([0, 0.233], [0.12, 0.333]), moving: P.now(0.002, 0.331) }),
     ], say: bi(
-      'Положите полоску серой стороной вверх, длинной стороной к себе. Отогните назад оба угла на левом конце короткими косыми складками: нос дирижабля станет тупым и закруглённым.',
+      'Положите полоску серой стороной вверх, длинной стороной к себе. Отогните назад оба угла на левом конце короткими косыми сгибами: нос дирижабля станет тупым и закруглённым.',
       'Lay the strip grey side up, with a long side towards you. Fold both corners at the left end behind with short slanting folds: the nose of the airship becomes blunt and rounded.',
     ), check: bi('Левый конец оболочки скошен сверху и снизу.', 'The left end of the envelope is sloped at the top and at the bottom.') },
     { do: [

@@ -8,7 +8,7 @@ import { P, L } from '../../../../engine/fold/refs';
 export const mushroom: ModelDef = {
   id: 'origami.model.mushroom',
   title: bi('Гриб', 'Mushroom'),
-  blurb: bi('Гриб со шляпкой, которая нависает над ножкой благодаря складке-ступеньке.', 'A mushroom whose cap overhangs the stem thanks to a single pleat.'),
+  blurb: bi('Гриб со шляпкой, которая нависает над ножкой благодаря складке-молнии.', 'A mushroom whose cap overhangs the stem thanks to a single pleat.'),
   origin: { kind: 'course', note: bi('Модель придумана для курса damn.academy.', 'Designed for the damn.academy course.'), sources: [] },
   catalog: {
     category: 'flowers', tags: ['mushroom', 'forest'], occasions: ['children'],
@@ -17,21 +17,21 @@ export const mushroom: ModelDef = {
   paper: { shape: 'square', sizeCm: [15, 25], front: 'paper.ivory', back: 'paper.red', kinds: ['kami'] },
   difficulty: 2,
   minutes: 10,
-  designNote: bi('Ступенька на расширяющейся части «змея» сдвигает широкий конец назад, и он нависает над узким: так получается край шляпки.', 'A pleat on the widening part of the kite shifts the wide end back so that it overhangs the narrow part: this makes the rim of the cap.'),
+  designNote: bi('Складка-молния на расширяющейся части «воздушного змея» сдвигает широкий конец назад, и он нависает над узким концом: так получается край шляпки.', 'A pleat on the widening part of the kite shifts the wide end back so that it overhangs the narrow end: this makes the rim of the cap.'),
   steps: [
     {
       do: [foldUnfold({ line: O2(P.corner('br'), P.corner('tl')), moving: P.corner('br'), as: 'valley' })],
-      say: bi('Сложите квадрат пополам по диагонали от левого нижнего угла к правому верхнему и разверните: эта складка станет осью модели.', 'Fold the square in half along the diagonal from the bottom left corner to the top right one, then unfold: this crease becomes the axis of the model.'),
-      check: bi('Посередине листа видна одна диагональная складка, лист снова лежит плоско.', 'One diagonal crease runs across the sheet, and the sheet lies flat again.'),
+      say: bi('Сложите квадрат пополам по диагонали от левого нижнего угла к правому верхнему и разверните: эта линия сгиба станет осью модели.', 'Fold the square in half along the diagonal from the bottom left corner to the top right one, then unfold: this crease becomes the axis of the model.'),
+      check: bi('Через середину листа проходит диагональная линия сгиба, а сам лист снова лежит плоско.', 'One diagonal crease runs across the sheet, and the sheet lies flat again.'),
     },
     {
       do: [valley({ line: O3(L.edge('bottom'), L.diag('a'), 0), moving: P.corner('br') }), valley({ line: O3(L.edge('left'), L.diag('a'), 0), moving: P.corner('tl') })],
-      say: bi('Совместите нижний и левый края с осевой складкой, сгибая их от левого нижнего угла: получится «воздушный змей».', 'Fold the bottom and left edges onto the axis crease, folding from the bottom left corner: this gives the kite base.'),
-      check: bi('Края встретились на оси без зазора, у фигуры острый угол внизу слева и тупой вверху справа.', 'The edges meet on the axis without a gap; the shape has a sharp corner at the bottom left and a blunt one at the top right.'),
+      say: bi('Согните нижний и левый края к осевой линии так, чтобы оба сгиба начинались в левом нижнем углу: получится базовая форма «воздушный змей».', 'Fold the bottom and left edges onto the axis crease, folding from the bottom left corner: this gives the kite base.'),
+      check: bi('Края встретились на оси без зазора, и у фигуры получился острый угол внизу слева и тупой угол вверху справа.', 'The edges meet on the axis without a gap; the shape has a sharp corner at the bottom left and a blunt one at the top right.'),
     },
     {
       do: [pleat({ lineA: O4(P.on(L.diag('a'), 0.42), L.diag('a')), lineB: O4(P.on(L.diag('a'), 0.52), L.diag('a')), moving: P.corner('tr') })],
-      say: bi('Заложите складку-ступеньку поперёк оси: сложите широкий конец вниз по линии чуть ниже середины, а затем верните его вверх по линии немного выше.', 'Pleat across the axis: fold the wide end down along a line just below the middle, then bring it back up along a line a little higher.'),
+      say: bi('Заложите поперёк оси складку-молнию: согните широкий конец вниз по линии чуть ниже середины, а затем верните его вверх по линии немного выше.', 'Pleat across the axis: fold the wide end down along a line just below the middle, then bring it back up along a line a little higher.'),
       check: bi('Широкая часть сдвинулась вниз и выступает над узкой по обе стороны: это край шляпки.', 'The wide part has moved down and sticks out over the narrow part on both sides: this is the rim of the cap.'),
     },
     {
@@ -47,7 +47,7 @@ export const mushroom: ModelDef = {
     {
       do: [rotate({ deg: 45 })],
       say: bi('Поверните модель так, чтобы шляпка оказалась наверху.', 'Rotate the model so that the cap is at the top.'),
-      check: bi('Модель стоит так, как на картинке результата.', 'The model stands as in the result picture.'),
+      check: bi('Теперь модель повёрнута так же, как на рисунке готовой модели.', 'The model is now turned the same way as in the picture of the finished model.'),
     },
   ],
   final: { view: { yaw: 0, pitch: 15 } },

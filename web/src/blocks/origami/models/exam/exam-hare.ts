@@ -31,8 +31,8 @@ export const examHare: ModelDef = {
   ),
   origin: { kind: 'course', note: bi('Модель придумана для экзамена курса.', 'Designed for the course exam.'), sources: [] },
   designNote: bi(
-    'Модель построена от птичьей базовой формы, сложенной с плоского листа. Нижние клапаны сужают, модель складывают пополам и кладут на бок, как для лошади курса. Оба узких клапана выворачивают вверх обратной складкой по одной линии, поэтому уши поднимаются из одной точки, а задний конец туловища уходит под него обратной складкой и становится задней лапой. Ступенька у основания ушей даёт голову, а последняя обратная складка отводит одно ухо назад. Модель переделана в третьем проходе: прежняя голова зайца анфас напоминала зрителю голову лошади или тюльпан. Перед выпуском её сравнивают по названию предмета с базой моделей Гилада Аарони (https://www.giladorigami.com); автоматический доступ к базе закрыт, поэтому сверку делает рецензент прав.',
-    'Built from the bird base folded from the flat sheet. The lower flaps are narrowed, and the model is folded in half and laid on its side, as for the course’s horse. Both narrow flaps are inside-reversed up along one line, so the ears rise from one point, and the rear end of the body goes under it by a reverse fold and becomes the hind leg. A crimp at the base of the ears gives the head, and a last reverse fold turns one ear back. The model was redone in the third pass: the earlier hare’s head seen from the front reminded viewers of a horse’s head or a tulip. Before release it is compared by subject name with the Gilad Aharoni origami database (https://www.giladorigami.com); the database refuses automated access, so the rights reviewer does the comparison.',
+    'Модель построена от базовой формы «птица», сложенной из плоского листа. Нижние клапаны сужают, затем модель складывают пополам и кладут на бок, как при складывании лошади в этом курсе. Оба узких клапана поднимают вверх внутренней обратной складкой по одной линии, поэтому уши растут из одной точки, а задний конец туловища уходит под туловище обратной складкой и становится задней лапой. Двойная обратная складка у основания ушей образует голову, а последняя обратная складка отводит одно ухо немного вперёд, чтобы уши разошлись. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'Built from the bird base folded from the flat sheet. The lower flaps are narrowed, and the model is folded in half and laid on its side, as for the horse in this course. Both narrow flaps are inside-reversed up along one line, so the ears rise from one point, and the rear end of the body is reverse-folded under the body and becomes the hind leg. A crimp at the base of the ears forms the head, and a last reverse fold turns one ear slightly forwards so that the ears part. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   catalog: {
     category: 'animals', hidden: true, tags: ['exam', 'hare', 'rabbit'], occasions: ['children'],
@@ -52,7 +52,7 @@ export const examHare: ModelDef = {
     ...petalSteps('tl', 'top', 'left', 'back', true),
     {
       do: [turnOver()],
-      say: bi('Переверните модель обратно. Это птичья базовая форма: длинный ромб, внизу у которого два узких клапана, разделённых щелью.', 'Turn the model back over. This is the bird base: a long diamond with two narrow flaps at the bottom, separated by a slit.'),
+      say: bi('Переверните модель обратно. Получилась базовая форма «птица»: длинный ромб, у которого внизу два узких клапана, разделённых щелью.', 'Turn the model back over. This is the bird base: a long diamond with two narrow flaps at the bottom, separated by a slit.'),
     },
     ...NARROWED.slice(1),
     HALVE,
@@ -66,10 +66,10 @@ export const examHare: ModelDef = {
     {
       do: [insideReverse({ line: EAR_LINE, moving: P.corner('bl') })],
       say: bi(
-        'Поднимите ближний узкий клапан вверх обратной складкой внутрь: раскройте его слои, вдавите кончик между ними по косой линии, которая идёт от спины вниз и влево, и снова сожмите. Клапан встанет вверх с наклоном назад: это первое ухо.',
-        'Raise the near narrow flap with an inside reverse fold: open its layers, push the tip in between them along a slanted line that runs from the back down and to the left, and press them together again. The flap stands up and leans back: this is the first ear.',
+        'Поднимите ближний узкий клапан вверх внутренней обратной складкой: раскройте его слои, вдавите кончик между ними по косой линии, которая идёт от спины вниз и влево, и снова сожмите слои. Клапан встанет вверх с наклоном назад и станет первым ухом.',
+        'Raise the near narrow flap with an inside reverse fold: open its layers, push the tip in between them along a slanted line that runs from the back down and to the left, and press them together again. The flap stands up, leans back and becomes the first ear.',
       ),
-      check: bi('Ухо поднимается над передним концом спины и наклонено назад, складка у его основания одинакова с обеих сторон.', 'The ear rises above the front end of the back and leans back, and the crease at its base is the same on both sides.'),
+      check: bi('Ухо поднимается над передним концом спины и наклонено назад, а сгиб у его основания одинаков с обеих сторон.', 'The ear rises above the front end of the back and leans back, and the crease at its base is the same on both sides.'),
       mistakes: [
         {
           do: [valley({ line: EAR_LINE_FLAT, moving: P.corner('bl'), layers: 'all' })],
@@ -88,22 +88,22 @@ export const examHare: ModelDef = {
     {
       do: [insideReverse({ line: N([0.0, 0.4636], [-0.06, 0.36]), moving: P.corner('br') })],
       say: bi(
-        'Подогните длинный задний конец туловища под него обратной складкой внутрь по крутой линии, которая идёт от спины вниз и влево. Конец уйдёт вниз и вперёд под брюхо: это задняя лапа, а над ней останется круглый зад.',
-        'Tuck the long rear end of the body under it with an inside reverse fold along a steep line that runs from the back down and to the left. The end goes down and forwards under the belly: this is the hind leg, and a rounded rump stays above it.',
+        'Подогните длинный задний конец туловища под туловище внутренней обратной складкой по крутой линии, которая идёт от спины вниз и влево. Конец уйдёт вниз и вперёд под брюхо и станет задней лапой, а над ней останется круглый зад.',
+        'Tuck the long rear end of the body under it with an inside reverse fold along a steep line that runs from the back down and to the left. The end goes down and forwards under the belly and becomes the hind leg, and a rounded rump stays above it.',
       ),
       check: bi('Задняя лапа идёт вниз и вперёд под туловищем, а зад стал коротким и тупым.', 'The hind leg runs down and forwards under the body, and the rump is now short and blunt.'),
     },
     {
       do: [crimp({ moving: P.corner('bl'), lineA: N([0.0, 0.58], [0.3, 0.46]), lineB: N([0.0, 0.67], [0.3, 0.55]) })],
       say: bi(
-        'Сложите ступеньку у основания ушей: две обратные складки подряд через все слои ушей, по двум параллельным линиям, которые спускаются вправо. Между ними получится голова, выступающая вперёд, а уши поднимутся над её затылком.',
-        'Crimp the base of the ears: two reverse folds in a row through all the layers of the ears, along two parallel lines that slope down to the right. Between them you get a head that sticks out forwards, and the ears rise above the back of it.',
+        'Сложите у основания ушей двойную обратную складку: сделайте две обратные складки подряд через все слои ушей по двум параллельным линиям, которые спускаются вправо. Между ними получится голова, выступающая вперёд, а уши поднимутся над её затылком.',
+        'Crimp the base of the ears: make two reverse folds in a row through all the layers of the ears, along two parallel lines that slope down to the right. Between them you get a head that sticks out forwards, and the ears rise above the back of it.',
       ),
       check: bi('Впереди над туловищем выступает голова, а уши поднимаются над ней.', 'A head sticks out forwards above the body, and the ears rise above it.'),
     },
     {
       do: [insideReverse({ line: N([0.12, 0.5], [0.12, 0.7]), moving: P.corner('tr') })],
-      say: bi('Отведите дальнее ухо немного вперёд обратной складкой внутрь по отвесной линии у его основания, чтобы уши разошлись.', 'Turn the far ear slightly forwards with an inside reverse fold along an upright line at its base, so that the ears part.'),
+      say: bi('Отведите дальнее ухо немного вперёд внутренней обратной складкой по отвесной линии у его основания, чтобы уши разошлись.', 'Turn the far ear slightly forwards with an inside reverse fold along an upright line at its base, so that the ears part.'),
       check: bi('Два уха расходятся из одной точки узкой галочкой.', 'The two ears part from one point in a narrow V.'),
     },
     {

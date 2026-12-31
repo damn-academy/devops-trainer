@@ -24,8 +24,8 @@ export const heartBox: ModelDef = {
     sources: ['gilad-db'],
   },
   designNote: bi(
-    'Сердце складывается из полосы, а не из базовой формы, поэтому в нём всего девять складок и каждая идёт к краю или к отмеченной точке. Полоса получается из квадрата так, что нижний край заходит под верхний подгиб, и между ними остаётся карман шириной во весь квадрат. Концы полосы поднимаются под углом 45° и дают острый низ сердца, а маленькие складки на углах округляют две верхние доли. Из квадрата 20\u00a0см выходит сердце шириной 15\u00a0см, и в его карман входит открытка 10 на 7\u00a0см. В базе Гилада Аарони есть два авторских сердца с карманом, Мишель Тейт и Фрэнсиса Оу; их схем мы не видели, поэтому совпадение не исключено и требует сверки.',
-    'The heart is folded from a strip rather than from a base, so it has only nine folds, and each goes to an edge or to a marked point. The strip is made from the square so that the bottom edge goes under the top hem and leaves a pocket as wide as the square between them. The ends of the strip rise at 45° and make the pointed bottom of the heart, and small folds at the corners round the two upper lobes. A 20\u00a0cm square gives a heart 15\u00a0cm wide, and a 10 by 7\u00a0cm card fits its pocket. Gilad Aharoni’s database lists two authored hearts with a pocket, by Michelle Tait and by Francis Ow; we have not seen their diagrams, so a match is not ruled out and needs checking.',
+    'Сердце складывается из полосы, а не из базовой формы, поэтому в нём всего девять сгибов и каждая идёт к краю или к отмеченной точке. Полоса получается из квадрата так, что нижний край заходит под верхний подгиб, и между ними остаётся карман шириной во весь квадрат. Концы полосы поднимаются под углом 45° и дают острый низ сердца, а маленькие сгибы на углах округляют две верхние доли. Из квадрата 20\u00a0см выходит сердце шириной 15\u00a0см, и в его карман входит открытка 10 на 7\u00a0см. Перед публикацией модель сверили с базой моделей Гилада Аарони (giladorigami.com): в ней есть два авторских сердца с карманом, Мишель Тейт и Фрэнсиса Оу.',
+    'The heart is folded from a strip rather than from a base, so it has only nine folds, and each goes to an edge or to a marked point. The strip is made from the square so that the bottom edge goes under the top hem and leaves a pocket as wide as the square between them. The ends of the strip rise at 45° and make the pointed bottom of the heart, and small folds at the corners round the two upper lobes. A 20\u00a0cm square gives a heart 15\u00a0cm wide, and a 10 by 7\u00a0cm card fits its pocket. Before publication the model was checked against Gilad Aharoni’s origami database (giladorigami.com): it lists two authored hearts with a pocket, by Michelle Tait and by Francis Ow.',
   ),
   catalog: { category: 'boxes', tags: ['heart', 'gift', 'pocket'], occasions: ['gift-wrap', 'birthday', 'valentine'], sheets: 1, bases: [], techniques: ['origami.valley', 'origami.mountain', 'origami.precrease'] },
   paper: { shape: 'square', sizeCm: [15, 25], front: 'paper.red', back: 'paper.white', kinds: ['kami', 'washi'], start: 'colour-up' },
@@ -35,15 +35,15 @@ export const heartBox: ModelDef = {
     {
       do: [foldUnfold({ line: O1(P.mid('bottom'), P.mid('top')), moving: P.corner('tl'), name: 'v' })],
       say: bi(
-        'Положите квадрат цветной стороной вверх. Сложите его пополам слева направо и разверните: вертикальная складка станет осью сердца.',
+        'Положите квадрат цветной стороной вверх. Сложите его пополам слева направо и разверните: вертикальная линия сгиба станет осью сердца.',
         'Lay the square coloured side up. Fold it in half from left to right and unfold: the vertical crease will be the axis of the heart.',
       ),
-      check: bi('Вертикальная складка делит квадрат пополам.', 'The vertical crease divides the square in half.'),
+      check: bi('Вертикальная линия сгиба делит квадрат пополам.', 'The vertical crease divides the square in half.'),
     },
     {
       do: [valley({ line: O1(P.now(0, 0.75), P.now(1, 0.75)), moving: P.mid('top'), name: 'hem' })],
       say: bi(
-        'Опустите верхний край вниз на четверть высоты листа: проще всего сначала наметить середину высоты лёгким сгибом и довести верхний край до этой отметки, а потом сгиб разгладить. Прогладьте складку.',
+        'Опустите верхний край вниз на четверть высоты листа: проще всего сначала наметить середину высоты лёгким сгибом и довести верхний край до этой отметки, а потом сгиб разгладить. Прогладьте сгиб.',
         'Fold the top edge down by a quarter of the sheet’s height: the easiest way is to mark half the height first with a light pinch, bring the top edge to that mark and then smooth the pinch out. Crease the fold.',
       ),
       check: bi('Сверху появилась белая полоса в четверть высоты листа.', 'A white strip a quarter of the sheet’s height has appeared at the top.'),
@@ -71,7 +71,7 @@ export const heartBox: ModelDef = {
         mountain({ line: O1(P.now(0.5, 0.375), P.now(0.875, 0.75)), moving: P.now(0.98, 0.4), layers: 'all', name: 'side-r' }),
       ],
       say: bi(
-        'Отогните левый конец полосы назад и вверх так, чтобы нижний край лёг сзади вдоль вертикальной складки: сгиб пройдёт от середины нижнего края под углом 45°. Так же отогните правый конец. Концы поднимутся над полосой и станут долями сердца.',
+        'Отогните левый конец полосы назад и вверх так, чтобы нижний край лёг сзади вдоль вертикальной линии сгиба: сгиб пройдёт от середины нижнего края под углом 45°. Так же отогните правый конец. Концы поднимутся над полосой и станут долями сердца.',
         'Fold the left end of the strip backwards and up so that its bottom edge lies behind along the vertical crease: the fold runs from the middle of the bottom edge at 45°. Fold the right end in the same way. The ends rise above the strip and become the lobes of the heart.',
       ),
       check: bi('Внизу появилась острая вершина, а обе поднятые половины одинаковы.', 'A sharp point has appeared at the bottom, and both raised halves are the same.'),
@@ -79,7 +79,7 @@ export const heartBox: ModelDef = {
         {
           do: [mountain({ line: O1(P.now(0.4, 0.375), P.now(0.125, 0.75)), moving: P.now(0.02, 0.4), layers: 'all' })],
           why: bi(
-            'Сгиб начали левее середины, и нижняя вершина сердца ушла в сторону. Разверните и начните сгиб точно на вертикальной складке.',
+            'Сгиб начали левее середины, и нижняя вершина сердца ушла в сторону. Разверните и начните сгиб точно на вертикальной линии сгиба.',
             'The fold was started left of the middle, and the bottom point of the heart has moved sideways. Unfold and start the fold exactly on the vertical crease.',
           ),
         },

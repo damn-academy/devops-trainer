@@ -42,7 +42,7 @@ export const planeGlider: ModelDef = {
         'Положите лист горизонтально, сложите его пополам вдоль, совместив верхний край с нижним, и разверните.',
         'Lay the sheet landscape, fold it in half lengthwise by bringing the top edge to the bottom edge, and unfold it.',
       ),
-      check: bi('Вдоль середины листа идёт складка-долина.', 'A valley crease runs along the middle of the sheet.'),
+      check: bi('Вдоль середины листа проходит намеченный сгиб долиной.', 'A valley crease runs along the middle of the sheet.'),
     },
     {
       do: [
@@ -50,32 +50,32 @@ export const planeGlider: ModelDef = {
         valley({ line: O5(P.corner('br'), axis, P.mid('right'), 0), moving: P.corner('br'), name: 'nose-bottom' }),
       ],
       say: bi(
-        'Загните правый верхний угол на среднюю складку так, чтобы линия сгиба прошла через середину правого края. Так же загните правый нижний угол.',
+        'Загните правый верхний угол на среднюю линию сгиба так, чтобы линия сгиба прошла через середину правого края. Так же загните правый нижний угол.',
         'Fold the top right corner onto the centre crease so that the fold line passes through the middle of the right edge. Fold the bottom right corner the same way.',
       ),
-      check: bi('Справа получился острый нос с прямым углом, а оба угла сошлись в одной точке на средней складке.', 'A right-angled nose has formed on the right, and both corners meet at one point on the centre crease.'),
+      check: bi('Справа получился острый нос с прямым углом, а оба угла сошлись в одной точке на средней линии сгиба.', 'A right-angled nose has formed on the right, and both corners meet at one point on the centre crease.'),
     },
     {
       do: [valley({ line: O2(P.mid('right'), P.corner('tr')), moving: P.mid('right'), layers: 'all', name: 'nose' })],
       say: bi(
-        'Отогните острие носа влево так, чтобы оно легло точно на ту точку средней складки, где сошлись загнутые углы. Нос стал тупым.',
+        'Отогните острие носа влево так, чтобы оно легло точно на ту точку средней линии сгиба, где сошлись загнутые углы. Нос стал тупым.',
         'Fold the tip of the nose to the left so that it lands exactly on the point of the centre crease where the folded corners met. The nose is now blunt.',
       ),
-      check: bi('Спереди у самолёта прямой край, перпендикулярный средней складке.', 'The front of the plane is a straight edge at right angles to the centre crease.'),
+      check: bi('Спереди у самолёта прямой край, перпендикулярный средней линии сгиба.', 'The front of the plane is a straight edge at right angles to the centre crease.'),
       mistakes: [
         {
           do: [valley({ line: O1(P.frac('top', 3, 4), P.frac('bottom', 3, 4)), moving: P.mid('right'), layers: 'all' })],
           why: bi(
-            'Острие отогнули слишком далеко, и у носа оказалось мало слоёв бумаги. Центр тяжести уйдёт назад, и планер будет задирать нос и сваливаться: разверните и положите острие на точку встречи углов.',
-            'The tip was folded back too far, so the nose has few layers of paper. The centre of gravity moves back, and the glider will pitch up and stall: unfold it and put the tip on the point where the corners meet.',
+            'Острие отогнули слишком далеко, и у носа оказалось мало слоёв бумаги. Центр тяжести уйдёт назад, и планер будет задирать нос и сваливаться. Разверните нос и положите острие на точку встречи углов.',
+            'The tip was folded back too far, so the nose has few layers of paper. The centre of gravity moves back, and the glider will pitch up and stall. Unfold the nose and put the tip on the point where the corners meet.',
           ),
         },
       ],
     },
     {
       do: [mountain({ line: axis, moving: P.corner('tl'), layers: 'all' })],
-      say: bi('Сложите самолёт пополам горой по средней складке, так чтобы все загнутые слои оказались снаружи.', 'Mountain-fold the plane in half along the centre crease so that all the folded layers end up outside.'),
-      check: bi('Самолёт лежит на боку, сгиб киля сверху, тупой нос справа.', 'The plane lies on its side with the fold of the keel on top and the blunt nose on the right.'),
+      say: bi('Сложите самолёт пополам горой по средней линии сгиба, так чтобы все загнутые слои оказались снаружи.', 'Mountain-fold the plane in half along the centre crease so that all the folded layers end up outside.'),
+      check: bi('Самолёт лежит на боку сгибом киля вверх и тупым носом вправо.', 'The plane lies on its side with the fold of the keel on top and the blunt nose on the right.'),
     },
     {
       do: [
@@ -83,7 +83,7 @@ export const planeGlider: ModelDef = {
         mountain({ line: O3(axis, quarterBack), moving: P.now(0.2121, 0.0707), layers: 'all' }),
       ],
       say: bi(
-        'Отогните переднее крыло вверх по линии, параллельной сгибу киля: она проходит на четверти расстояния от сгиба до нижнего края. Затем так же отогните назад второе крыло.',
+        'Отогните переднее крыло вверх по линии, которая идёт параллельно сгибу киля на четверти расстояния от сгиба до нижнего края. Затем так же отогните назад второе крыло.',
         'Fold the front wing up along a line parallel to the keel fold, a quarter of the way from the fold to the bottom edge. Then fold the second wing back in the same way.',
       ),
       check: bi('Киль остался узкой полосой, а крылья вдвое шире его и лежат точно друг на друге.', 'The keel is a narrow strip, and the wings, twice as wide, lie exactly on top of each other.'),
@@ -91,8 +91,8 @@ export const planeGlider: ModelDef = {
         {
           do: [valley({ line: O1(P.now(0, 0.2652), P.now(0.8231, 0.2121)), moving: P.now(0.2121, 0.0707), layers: { top: 1 } })],
           why: bi(
-            'Линия сгиба не параллельна килю, и крыло к носу сужается. Левое и правое крылья выйдут разными, и планер будет поворачивать: разверните и отмерьте линию от сгиба одинаково у носа и у хвоста.',
-            'The fold line is not parallel to the keel, and the wing narrows towards the nose. The left and right wings will differ and the glider will turn: unfold and measure the line from the fold equally at the nose and at the tail.',
+            'Линия сгиба не параллельна килю, и крыло к носу сужается. Левое и правое крылья выйдут разными, и планер будет поворачивать. Разверните крыло и отмерьте линию от сгиба одинаково у носа и у хвоста.',
+            'The fold line is not parallel to the keel, and the wing narrows towards the nose. The left and right wings will differ and the glider will turn. Unfold the wing and measure the line from the fold equally at the nose and at the tail.',
           ),
         },
       ],

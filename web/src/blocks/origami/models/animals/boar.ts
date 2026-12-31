@@ -27,15 +27,15 @@ const TW = 0.04;
 export const boar: ModelDef = {
   id: 'origami.model.boar',
   title: bi('Кабан', 'Wild boar'),
-  blurb: bi('Тёмно-бурый кабан в профиль: покатый лоб, белый клык у пасти и щетинистый гребень на спине.', 'A dark brown wild boar in profile: a sloping forehead, a white tusk at the mouth and a bristly ridge along the back.'),
+  blurb: bi('Тёмно-бурый кабан стоит в профиль; у него покатый лоб, белый клык у пасти и щетинистый гребень на спине.', 'A dark brown wild boar in profile: a sloping forehead, a white tusk at the mouth and a bristly ridge along the back.'),
   origin: courseOrigin('Модель курса damn.academy.', 'A damn.academy course model.'),
   catalog: { category: 'animals', tags: ['boar', 'forest', 'tusks'], occasions: ['children'], sheets: 1, techniques: ['origami.valley', 'origami.mountain', 'origami.inside-reverse', 'origami.kirigami'] },
   paper: { ...square('paper.brown', ['kami'], [15, 25], 'paper.white'), cuts: true },
   difficulty: 3,
   minutes: 20,
   designNote: designNote2(
-    'Модель придумана для курса в третьем проходе по категории: прежний кабан был плоским шестиугольником и не читался вовсе. Теперь он стоит в профиль, и его узнают по трём признакам: покатому лбу с рылом внизу, белому клыку у пасти и щетинистому гребню на спине. Клык получается, когда уголок над разрезом пасти отгибают на себя и он показывает белую изнанку, а гребень вырезан на спине короткими надрезами, уголки которых отогнуты зубцами.',
-    'Designed for the course in the third pass over the category: the old boar was a flat hexagon and did not read at all. Now it stands in profile and is known by three marks: a sloping forehead with the snout below it, a white tusk at the mouth and a bristly ridge along the back. The tusk appears when the corner above the mouth slit is folded over and shows the white back of the paper, and the ridge is cut into the back with short slits whose corners are folded into teeth.',
+    'Кабан стоит в профиль, и его узнают по трём признакам: покатому лбу с рылом внизу, белому клыку у пасти и щетинистому гребню на спине. Клык получается, когда уголок над разрезом пасти отгибают на себя, так что он показывает белую изнанку, а гребень вырезан на спине короткими надрезами, уголки которых отогнуты зубцами.',
+    'The boar stands in profile and is known by three features: a sloping forehead with the snout below it, a white tusk at the mouth and a bristly ridge along the back. The tusk appears when the corner above the mouth slit is folded over and shows the white back of the paper, and the ridge is cut into the back with short slits whose corners are folded into teeth.',
   ),
   steps: [
     {
@@ -56,7 +56,7 @@ export const boar: ModelDef = {
     },
     {
       do: tuckNear(TUCKED, LEG),
-      say: bi('Загните вверх внутрь передний слой трёх полосок, которые не станут ногами: под головой, между ногами и под крупом.', 'Fold the front layer of the three strips that do not become legs up inside: under the head, between the legs and under the rump.'),
+      say: bi('Загните вверх, внутрь модели, передний слой трёх полосок, которые не станут ногами: полоски под головой, между ногами и под крупом.', 'Fold the front layer of the three strips that do not become legs up inside: under the head, between the legs and under the rump.'),
       check: bi('Передние слои этих полосок спрятаны между слоями тела.', 'The front layers of these strips are hidden between the layers of the body.'),
     },
     {
@@ -66,13 +66,13 @@ export const boar: ModelDef = {
     },
     {
       do: [reverse([0.25, 0.55], [-0.05, 0.3], [0.01, H - 0.01])],
-      say: bi('Вогните верхний передний угол внутрь обратной складкой по наклонной линии от спины к переднему краю: лоб станет покатым, а внизу спереди останется рыло.', 'Inside-reverse fold the top front corner along a slanted line from the back to the front edge: the forehead slopes down, and the snout stays at the front below it.'),
+      say: bi('Вогните верхний передний угол внутренней обратной складкой по наклонной линии от спины к переднему краю, чтобы лоб стал покатым, а внизу спереди осталось рыло.', 'Inside-reverse fold the top front corner along a slanted line from the back to the front edge: the forehead slopes down, and the snout stays at the front below it.'),
       check: bi('Лоб скошен, и голова сужается к рылу.', 'The forehead slopes, and the head narrows towards the snout.'),
     },
     {
       do: [slit([-0.05, MY], [MX, MY])],
-      say: bi('Надрежьте оба слоя от переднего края вглубь, совсем низко у рыла: это пасть.', 'Slit both layers from the front edge inward, very low at the snout: this is the mouth.'),
-      check: bi('Под рылом короткий горизонтальный разрез.', 'There is a short horizontal slit under the snout.'),
+      say: bi('Надрежьте оба слоя от переднего края вглубь, низко, у самого рыла: этот разрез станет пастью.', 'Slit both layers from the front edge inward, very low at the snout: this slit becomes the mouth.'),
+      check: bi('Под рылом появился короткий горизонтальный разрез.', 'There is a short horizontal slit under the snout.'),
     },
     {
       do: [nearFold([TA, MY], [-0.001, MY + TD], [0.004, MY + 0.004])],
@@ -82,7 +82,7 @@ export const boar: ModelDef = {
     {
       do: [farFold([TA, MY], [-0.001, MY + TD], [0.004, MY + 0.004])],
       say: bi('Так же отогните уголок заднего слоя на другую сторону морды.', 'Fold the corner of the back layer onto the other side of the face in the same way.'),
-      check: bi('Клыки есть с обеих сторон рыла.', 'There is a tusk on both sides of the snout.'),
+      check: bi('Теперь клыки видны с обеих сторон рыла.', 'There is a tusk on both sides of the snout.'),
     },
     {
       do: RIDGE.map((x) => slit([x, H + 0.05], [x, H - RD])),
@@ -96,7 +96,7 @@ export const boar: ModelDef = {
     },
     {
       do: [slit([1.05, H - TW], [0.85, H - TW])],
-      say: bi('Надрежьте оба слоя вдоль спины от заднего края, коротко и близко к сгибу: это хвост.', 'Slit both layers along the back from the rear edge, a short way and close to the fold: this is the tail.'),
+      say: bi('Надрежьте оба слоя вдоль спины от заднего края, коротко и близко к сгибу: эта полоска станет хвостом.', 'Slit both layers along the back from the rear edge, a short way and close to the fold: this strip becomes the tail.'),
       check: bi('У крупа отделилась короткая узкая полоска.', 'A short narrow strip has come free at the rump.'),
     },
     {

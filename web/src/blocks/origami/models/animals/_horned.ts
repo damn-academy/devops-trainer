@@ -33,16 +33,16 @@ export const NARROW_LOWER: StepDef[] = [
   {
     do: [narrow('top', 'tr'), narrow('left', 'bl')],
     say: bi(
-      'Положите нижние края верхнего слоя на среднюю линию: оба нижних клапана станут вдвое уже.',
-      'Lay the lower edges of the top layer on the middle line: both lower flaps become half as wide.',
+      'Согните нижние края верхнего слоя к средней линии, и оба нижних клапана станут вдвое уже.',
+      'Fold the lower edges of the top layer to the middle line, and both lower flaps become half as wide.',
     ),
     check: bi('Нижняя половина ромба превратилась в узкий клин, а верхняя осталась широкой.', 'The lower half of the diamond has become a narrow wedge, while the upper half stays wide.'),
   },
   { do: [turnOver({ axis: 'vertical' })], say: bi('Переверните модель.', 'Turn the model over.') },
   {
     do: [narrow('right', 'tr'), narrow('bottom', 'bl')],
-    say: bi('Так же положите нижние края этого слоя на среднюю линию.', 'In the same way, lay the lower edges of this layer on the middle line.'),
-    check: bi('С обеих сторон нижние клапаны одинаково узкие.', 'The lower flaps are equally narrow on both sides.'),
+    say: bi('Так же согните к средней линии нижние края верхнего слоя на этой стороне.', 'In the same way, fold the lower edges of the top layer on this side to the middle line.'),
+    check: bi('Нижние клапаны теперь одинаково узкие с обеих сторон модели.', 'The lower flaps are equally narrow on both sides.'),
   },
   { do: [turnOver({ axis: 'vertical' })], say: bi('Переверните модель обратно.', 'Turn the model back over.') },
 ];
@@ -57,14 +57,14 @@ export const tipsStep = (a: number, b: number, outside: boolean, say: Bi, check:
 export const TURN_HEAD: StepDef = {
   do: [rotate({ deg: 180 })],
   say: bi('Поверните модель вверх ногами: рога окажутся наверху, а широкие клапаны повиснут вниз и станут мордой.', 'Turn the model upside down: the horns go to the top, and the wide flaps hang down and become the face.'),
-  check: bi('Рога расходятся вверху, а морда сужается книзу.', 'The horns spread at the top, and the face narrows towards the bottom.'),
+  check: bi('Рога расходятся в стороны наверху, а морда сужается книзу.', 'The horns spread at the top, and the face narrows towards the bottom.'),
 };
 
 /** Blunts the muzzle: the lower point of the face goes behind through every layer. */
 export const muzzleStep = (t: number): StepDef => ({
   do: [mountain({ line: L.foldCornerTo(P.corner('br'), P.on(L.through(P.corner('br'), P.center()), t)), moving: P.corner('br'), layers: 'all' })],
-  say: bi('Отогните нижний кончик морды назад через все слои: морда станет тупой.', 'Fold the lower tip of the face behind through every layer: the muzzle becomes blunt.'),
-  check: bi('Внизу морды вместо острого угла короткий ровный край.', 'At the bottom of the face, a short straight edge replaces the sharp point.'),
+  say: bi('Отогните нижний кончик морды назад через все слои, чтобы морда стала тупой.', 'Fold the lower tip of the face behind through every layer: the muzzle becomes blunt.'),
+  check: bi('Внизу морды вместо острого угла теперь проходит короткий ровный край.', 'At the bottom of the face, a short straight edge replaces the sharp point.'),
 });
 
 /** Flattens the top of the head between the horns: the point above them goes behind. */

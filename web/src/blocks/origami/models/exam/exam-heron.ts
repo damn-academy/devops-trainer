@@ -23,13 +23,13 @@ export const examHeron: ModelDef = {
   id: 'origami.model.exam-heron',
   title: bi('Цапля', 'Heron'),
   blurb: bi(
-    'Цапля с поднятой шеей и опущенным к воде клювом: обе части выходят из одного острого угла двумя обратными складками внутрь.',
-    'A heron with its neck raised and its bill lowered to the water: both come out of one sharp corner with two inside reverse folds.',
+    'Цапля с поднятой шеей и опущенным к воде клювом: шея и голова получаются из одного острого угла двумя внутренними обратными складками.',
+    'A heron with its neck raised and its bill lowered to the water: the neck and the head both come from one sharp corner with two inside reverse folds.',
   ),
   origin: { kind: 'course', note: bi('Модель придумана для экзамена курса.', 'Designed for the course exam.'), sources: [] },
   designNote: bi(
-    'Модель построена от воздушного змея, сложенного пополам: острый угол в 22,5° поднят обратной складкой внутрь по горизонтали через центр листа и стал шеей, а кончик шеи второй обратной складкой опущен вниз и стал головой. Перед выпуском её сравнивают по названию предмета с базой моделей Гилада Аарони (https://www.giladorigami.com); автоматический доступ к базе закрыт, поэтому сверку делает рецензент прав.',
-    'Built from a kite folded in half: the 22.5° corner is raised with an inside reverse fold along the horizontal through the centre of the sheet and becomes the neck, and a second inside reverse fold lowers the tip of the neck as the head. Before release it is compared by subject name with the Gilad Aharoni origami database (https://www.giladorigami.com); the database refuses automated access, so the rights reviewer does the comparison.',
+    'Модель построена от базовой формы «воздушный змей», сложенной пополам: острый угол в 22,5° поднят внутренней обратной складкой по горизонтальной линии через центр листа и стал шеей, а кончик шеи второй обратной складкой опущен вниз и стал головой. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'Built from the kite base folded in half: the 22.5° corner is raised with an inside reverse fold along the horizontal through the centre of the sheet and becomes the neck, and a second inside reverse fold lowers the tip of the neck as the head. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   catalog: {
     category: 'birds', hidden: true, tags: ['exam', 'heron', 'bird', 'water'], occasions: [],
@@ -45,7 +45,7 @@ export const examHeron: ModelDef = {
         'Положите лист белой стороной вверх, сложите его пополам по диагонали, совместив левый верхний угол с правым нижним, и разверните.',
         'Lay the sheet white side up, fold it in half along the diagonal, bringing the top left corner to the bottom right one, and unfold.',
       ),
-      check: bi('Через лист проходит одна складка-долина от левого нижнего угла к правому верхнему.', 'One valley crease runs from the bottom left corner to the top right one.'),
+      check: bi('Через лист проходит один сгиб долиной от левого нижнего угла к правому верхнему.', 'One valley crease runs from the bottom left corner to the top right one.'),
     },
     {
       do: [
@@ -53,14 +53,14 @@ export const examHeron: ModelDef = {
         valley({ line: O3(L.edge('bottom'), AXIS), moving: P.corner('br') }),
       ],
       say: bi(
-        'Сложите левый и нижний края долиной к диагональной складке: получится воздушный змей с острым углом слева внизу.',
-        'Valley-fold the left and bottom edges to the diagonal crease: you get a kite with its sharp corner at the bottom left.',
+        'Согните левый и нижний края долиной к диагональному сгибу, и получится базовая форма «воздушный змей» с острым углом слева внизу.',
+        'Valley-fold the left and bottom edges to the diagonal crease to get a kite base with its sharp corner at the bottom left.',
       ),
       check: bi('Края клапанов лежат точно на оси, а острый угол змея смотрит влево вниз.', 'The edges of the flaps lie exactly on the axis, and the sharp corner of the kite points to the bottom left.'),
       mistakes: [
         {
           do: [valley({ line: O3(L.edge('bottom'), AXIS), moving: P.corner('br') })],
-          why: bi('Сложен только нижний край. Сложите к оси и левый край, иначе у цапли не будет ровной шеи.', 'Only the bottom edge is folded. Fold the left edge to the axis too, or the heron will not get a straight neck.'),
+          why: bi('К оси сложен только нижний край. Сложите к оси и левый край, иначе у цапли не будет ровной шеи.', 'Only the bottom edge is folded to the axis. Fold the left edge to the axis too, or the heron will not get a straight neck.'),
         },
         {
           do: [
@@ -74,8 +74,8 @@ export const examHeron: ModelDef = {
     {
       do: [mountain({ line: AXIS, moving: P.mid('right') })],
       say: bi(
-        'Сложите змея пополам по оси горой, убрав нижнюю половину назад. Острый угол слева станет шеей, а сложенная ось нижним краем тела.',
-        'Mountain-fold the kite in half along its axis, taking the lower half behind. The sharp corner on the left becomes the neck, and the folded axis the bottom edge of the body.',
+        'Согните змея пополам по оси горой, убрав нижнюю половину назад. Острый угол слева станет шеей, а сложенная ось станет нижним краем тела.',
+        'Mountain-fold the kite in half along its axis, taking the lower half behind. The sharp corner on the left becomes the neck, and the folded axis becomes the bottom edge of the body.',
       ),
       check: bi('Половины змея совпали, и перед вами узкий треугольник с острым углом слева внизу.', 'The halves of the kite coincide, and you see a narrow triangle with the sharp corner at the bottom left.'),
       mistakes: [
@@ -88,25 +88,25 @@ export const examHeron: ModelDef = {
     {
       do: [insideReverse({ line: NECK_LINE, moving: P.corner('bl') })],
       say: bi(
-        'Выверните острый угол внутрь по горизонтальной линии, проходящей через центр листа. Угол уходит между слоями тела и выходит вверх, так что шея поднимается почти вертикально.',
+        'Вогните острый угол внутрь обратной складкой по горизонтальной линии, которая проходит через центр листа. Угол уходит между слоями тела и выходит вверх, так что шея поднимается почти вертикально.',
         'Inside-reverse-fold the sharp corner along the horizontal line through the centre of the sheet. The corner goes between the layers of the body and comes out upwards, so the neck rises almost vertically.',
       ),
       check: bi('Шея стоит над телом, её кончик выше верхнего края тела, а слои шеи спрятаны между слоями тела.', 'The neck stands above the body, its tip is higher than the top edge of the body, and the layers of the neck are hidden between the layers of the body.'),
       mistakes: [
         {
           do: [insideReverse({ line: O1(P.now(0.35, 0.35), P.now(T * 0.35, 0.35)), moving: P.corner('bl') })],
-          why: bi('Линия шеи взята ниже центра листа, и шея вышла короткой и толстой. Линия проходит через центр листа.', 'The neck line is below the centre of the sheet, so the neck came out short and thick. The line passes through the centre of the sheet.'),
+          why: bi('Линия шеи взята ниже центра листа, и шея вышла короткой и толстой. Линия шеи должна проходить через центр листа.', 'The neck line is below the centre of the sheet, so the neck came out short and thick. The neck line must pass through the centre of the sheet.'),
         },
         {
           do: [insideReverse({ line: O4(P.center(), AXIS), moving: P.corner('bl') })],
-          why: bi('Линия прошла поперёк оси, и угол ушёл внутрь тела целиком, не поднявшись над ним. Линия шеи горизонтальна, она идёт через центр листа к верхнему краю.', 'The line runs across the axis, so the corner went wholly inside the body without rising above it. The neck line is horizontal: it runs through the centre of the sheet to the top edge.'),
+          why: bi('Линия прошла поперёк оси, и угол ушёл внутрь тела целиком, не поднявшись над ним. Линия шеи должна быть горизонтальной и идти через центр листа к верхнему краю.', 'The line runs across the axis, so the corner went wholly inside the body without rising above it. The neck line must be horizontal and run through the centre of the sheet to the top edge.'),
         },
       ],
     },
     {
       do: [insideReverse({ line: HEAD_LINE, moving: P.corner('bl') })],
       say: bi(
-        'Выверните кончик шеи внутрь по горизонтальной линии на одной восьмой её высоты от вершины. Кончик опускается вниз и становится головой с клювом, направленным к воде.',
+        'Вогните кончик шеи внутрь обратной складкой по горизонтальной линии на одной восьмой высоты шеи от вершины. Кончик опускается вниз и становится головой с клювом, направленным к воде.',
         'Inside-reverse-fold the tip of the neck along the horizontal line one eighth of its height below the top. The tip drops and becomes the head, its bill pointing at the water.',
       ),
       check: bi('Голова висит слева от шеи, клюв смотрит вниз, а верх головы образует короткий прямой край.', 'The head hangs to the left of the neck, the bill points down, and the top of the head forms a short straight edge.'),

@@ -11,7 +11,7 @@ export const hen: ModelDef = {
   id: 'origami.model.hen',
   title: bi('Курица', 'Hen'),
   blurb: bi(
-    'Белая деревенская курица с красной головой и красным хвостом: она сидит на гнезде, у неё короткая шея и хвост торчком.',
+    'Белая деревенская курица с красной головой и красным хвостом сидит на гнезде, у неё короткая шея и хвост торчком.',
     'A white farmyard hen with a red head and a red tail, sitting on its nest with a short neck and its tail sticking up.',
   ),
   origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.'), sources: [] },
@@ -23,8 +23,8 @@ export const hen: ModelDef = {
   difficulty: 2,
   minutes: 8,
   designNote: bi(
-    'Модель придумана для курса во второй проход по каталогу, потому что первая курица на слепой проверке читалась как рыба, а вторая — как лебедь: у неё была длинная гладкая шея и плоская спина. Тело — воздушный змей, сложенный пополам так, что клапаны остались внутри, а сгиб лёг снизу: курица сидит на нём, как на гнезде. Шею поднимает внутренняя обратная складка, а голова, сделанная наружной обратной складкой, сидит низко и забирает лишний конец шеи, поэтому шея выходит короткой. Наружная складка выворачивает кончик и показывает красную сторону листа, так что голова читается как гребень с бородкой. Хвост поднимает вторая внутренняя обратная складка у широкого конца змея: там клапанов нет, поэтому хвост тоже выходит красным. Все шаги сложены движком курса без разрывов и проверкой сторон обратных складок, а вид спереди и объёмный вид мы сверили на отрисовке. 31 декабря 2026 года мы сверили модель с базой оригами Гилада Ахарони. В ней 109 моделей со словом «hen» в названии, из них 4 традиционные. База хранит названия, авторов и книги, но не схемы, поэтому сверка показывает, сколько моделей на эту тему уже придумано, и не может доказать, что ни одна из них не складывается так же.',
-    'Designed for the course in the second pass over the catalogue, because the first hen was read as a fish in the blind check and the second as a swan, with a long smooth neck and a flat back. The body is a kite folded in half with the flaps inside and the fold at the bottom: the hen sits on it as on a nest. An inside reverse fold raises the neck, and the head, made with an outside reverse fold, sits low and takes up the spare end of the neck, so the neck comes out short. The outside fold turns the tip inside out and shows the red side of the sheet, so the head reads as a comb with a wattle. A second inside reverse fold at the wide end of the kite raises the tail: there are no flaps there, so the tail comes out red as well. Every step was folded by the course engine without tearing and with the side check of the reverse folds, and we checked the front view and the 3D view on the render. On 31 December 2026 we checked the model against Gilad Aharoni\'s origami database. It lists 109 models with "hen" in the title, 4 of them traditional. The database lists titles, designers and books but not diagrams, so the check shows how many models on this subject already exist and cannot prove that none of them folds the same way.',
+    'Модель придумана для курса. Тело курицы складывается из воздушного змея, сложенного пополам так, что клапаны остались внутри, а сгиб лёг снизу, и курица сидит на этом сгибе, как на гнезде. Шею поднимает внутренняя обратная складка, а голова, сделанная наружной обратной складкой, сидит низко и забирает лишний конец шеи, поэтому шея выходит короткой. Наружная обратная складка выворачивает кончик шеи и показывает красную сторону листа, так что голова похожа на гребень с бородкой. Хвост поднимает вторая внутренняя обратная складка у широкого конца змея, а клапанов там нет, поэтому хвост тоже выходит красным. Перед публикацией модель сверили с базой моделей Гилада Аарони (giladorigami.com). В базе 109 моделей со словом «hen» в названии, из них 4 традиционные.',
+    'Designed for the course. The hen\'s body is a kite folded in half with the flaps inside and the fold at the bottom, so the hen sits on the fold as on a nest. An inside reverse fold raises the neck, and the head, made with an outside reverse fold, sits low and takes up the spare end of the neck, so the neck comes out short. The outside reverse fold turns the tip of the neck inside out and shows the red side of the sheet, so the head looks like a comb with a wattle. A second inside reverse fold at the wide end of the kite raises the tail, and there are no flaps there, so the tail comes out red as well. Before publication the model was checked against Gilad Aharoni\'s origami database (giladorigami.com). The database lists 109 models with "hen" in the title, 4 of them traditional.',
   ),
   steps: [
     use('origami.base.kite'),
@@ -39,7 +39,7 @@ export const hen: ModelDef = {
     {
       do: [mountain({ line: L.diag('a'), moving: P.paper(0.2, 0.6), layers: 'all' })],
       say: bi(
-        'Сложите змея пополам вдоль длинной диагонали складкой горой, то есть отогните одну половину назад. Клапаны окажутся внутри.',
+        'Сложите змея пополам горой вдоль длинной диагонали, то есть отогните одну половину назад. Клапаны окажутся внутри.',
         'Fold the kite in half along its long diagonal with a mountain fold, that is, fold one half back. The flaps end up inside.',
       ),
       check: bi(
@@ -50,7 +50,7 @@ export const hen: ModelDef = {
         {
           do: [valley({ line: L.diag('a'), moving: P.paper(0.2, 0.6), layers: 'all' })],
           why: bi(
-            'Сложенный долиной змей прячет белую сторону внутрь, и курица выйдет красной. Разверните его и сложите горой.',
+            'Если сложить змея долиной, то есть к себе, белая сторона окажется внутри, и курица выйдет красной. Разверните змея и сложите его горой.',
             'Folded as a valley, the kite hides the white side inside and the hen comes out red. Unfold it and fold it as a mountain.',
           ),
         },
@@ -59,7 +59,7 @@ export const hen: ModelDef = {
     {
       do: [rotate({ deg: 225 })],
       say: bi(
-        'Поверните фигуру так, чтобы сгиб лёг снизу горизонтально, длинный острый конец смотрел влево, а тупой угол — вверх. Сгиб станет грудкой и брюшком, тупой угол — спиной.',
+        'Поверните фигуру так, чтобы сгиб лёг снизу горизонтально, длинный острый конец смотрел влево, а тупой угол смотрел вверх. Сгиб станет грудкой и брюшком, а тупой угол станет спиной.',
         'Turn the shape so that the fold lies horizontally at the bottom, the long sharp end points left and the blunt corner points up. The fold becomes the breast and belly, and the blunt corner becomes the back.',
       ),
       check: bi(
@@ -95,7 +95,7 @@ export const hen: ModelDef = {
         {
           do: [insideReverse({ line: L.now([0.72, 0.5], [0.884, 0.615]), moving: P.corner('tr') })],
           why: bi(
-            'Если начать складку слишком близко к правому концу, хвост выйдет коротким и едва поднимется над спиной. Разверните его и начните линию левее, под самой высокой точкой спины.',
+            'Если начать обратную складку слишком близко к правому концу, хвост выйдет коротким и едва поднимется над спиной. Разверните хвост и начните линию левее, под самой высокой точкой спины.',
             'If the fold starts too close to the right end, the tail comes out short and barely rises above the back. Unfold it and start the line further left, below the highest point of the back.',
           ),
         },

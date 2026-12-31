@@ -40,14 +40,14 @@ export const tiger: ModelDef = {
   difficulty: 3,
   minutes: 25,
   designNote: designNote2(
-    'Модель придумана для курса в третьем проходе по категории: прежний тигр был мордочкой из треугольника и читался как лиса, потому что у мордочки не было полос. На одном слое бумаги складка-гармошка не может показать изнанку полосой, поэтому полосы сделаны надрезами: квадрат сложен пополам, нижняя половина разрезана на полоски, и каждая вторая узкая полоска отогнута вверх на себя, так что её чёрная изнанка ложится на бок. Тот же приём дал ноги, хвост и ухо.',
-    'Designed for the course in the third pass over the category: the old tiger was a face from a triangle and read as a fox, because the face had no stripes. On a single layer of paper a pleat cannot show the back of the paper as a band, so the stripes are made with slits: the square is folded in half, the lower half is cut into strips, and every second narrow strip is folded up on itself, so its black back lies on the flank. The same move gives the legs, the tail and the ear.',
+    'Тигра узнают по чёрным полосам. Гармошка на одном слое бумаги не может показать изнанку полосой, поэтому полосы сделаны надрезами: квадрат сложен пополам, нижняя половина разрезана на полоски, и каждая вторая узкая полоска отогнута вверх на себя, так что её чёрная изнанка ложится на бок. Тот же приём дал ноги, хвост и ухо.',
+    'A tiger is recognised by its black stripes. On a single layer of paper a pleat cannot show the back of the paper as a band, so the stripes are made with slits: the square is folded in half, the lower half is cut into strips, and every second narrow strip is folded up on itself, so its black back lies on the flank. The same move gives the legs, the tail and the ear.',
   ),
   steps: [
     {
       do: [halfFold()],
       say: bi(
-        'Положите квадрат чёрной стороной вверх и сложите его пополам сверху вниз. Сгиб наверху станет спиной тигра, голова будет слева.',
+        'Положите квадрат чёрной стороной вверх и согните его пополам сверху вниз. Сгиб наверху станет спиной тигра, а голова будет слева.',
         'Lay the square black side up and fold it in half from top to bottom. The fold at the top becomes the tiger’s back, and the head will be on the left.',
       ),
       check: bi('Получился прямоугольник, оранжевый с обеих сторон, со сгибом по верхнему краю.', 'The result is a rectangle, orange on both sides, with the fold along its top edge.'),
@@ -58,7 +58,7 @@ export const tiger: ModelDef = {
         'Надрежьте нижнюю половину через оба слоя снизу вверх до середины высоты: два разреза на пятой и на третьей десятой длины отделяют переднюю ногу, два разреза около трёх четвертей длины отделяют заднюю, а между ногами сделайте четыре пары близких разрезов, каждая шириной в двадцать пятую часть длины.',
         'Slit the lower half through both layers from the bottom edge up to half the height: two cuts at one fifth and three tenths of the length free the front leg, two cuts near three quarters of the length free the back leg, and between the legs make four pairs of close cuts, each pair one twenty-fifth of the length apart.',
       ),
-      check: bi('Внизу висят полоски разной ширины: две широкие станут ногами, четыре узкие станут полосами.', 'Strips of different widths hang at the bottom: the two wide ones become the legs, the four narrow ones become the stripes.'),
+      check: bi('Внизу висят полоски разной ширины: две широкие полоски станут ногами, а четыре узкие станут полосами на боку.', 'Strips of different widths hang at the bottom: the two wide ones become the legs, and the four narrow ones become the stripes.'),
     },
     {
       do: tuckNear(TUCKED, B),
@@ -79,16 +79,16 @@ export const tiger: ModelDef = {
         'Отогните передний слой каждой узкой полоски вверх, на бок тигра, по той же линии живота. Полоска перевернётся и покажет чёрную изнанку.',
         'Fold the front layer of each narrow strip up onto the tiger’s flank along the same belly line. The strip turns over and shows its black back.',
       ),
-      check: bi('На оранжевом боку четыре чёрные полосы от живота до спины.', 'Four black stripes run across the orange flank from the belly to the back.'),
+      check: bi('На оранжевом боку от живота до спины тянутся четыре чёрные полосы.', 'Four black stripes run across the orange flank from the belly to the back.'),
     },
     {
       do: STRIPES.map(up('far')),
-      say: bi('Так же отогните вверх задний слой узких полосок, на другой бок тигра.', 'In the same way, fold the back layer of the narrow strips up onto the other flank of the tiger.'),
+      say: bi('Так же отогните задний слой узких полосок вверх, на другой бок тигра.', 'In the same way, fold the back layer of the narrow strips up onto the other flank of the tiger.'),
       check: bi('Полосы есть на обоих боках, а под телом остались только ноги.', 'Both flanks are striped, and only the legs remain below the body.'),
     },
     {
       do: [slit([1.05, H - TW], [0.72, H - TW])],
-      say: bi('Надрежьте оба слоя вдоль спины от заднего края до задней ноги, совсем близко к сгибу: узкая полоска вдоль спины станет хвостом.', 'Slit both layers along the back from the rear edge to above the back leg, very close to the fold: the narrow strip along the back becomes the tail.'),
+      say: bi('Надрежьте оба слоя вдоль спины от заднего края до задней ноги, вплотную к сгибу: узкая полоска вдоль спины станет хвостом.', 'Slit both layers along the back from the rear edge to above the back leg, very close to the fold: the narrow strip along the back becomes the tail.'),
       check: bi('Вдоль спины от крупа отделилась узкая полоска из двух слоёв, соединённых сгибом.', 'A narrow strip of two layers joined by the fold has come free along the back from the rump.'),
     },
     {
@@ -98,7 +98,7 @@ export const tiger: ModelDef = {
     },
     {
       do: [slit([-0.05, H - EW], [0.16, H - EW])],
-      say: bi('Так же надрежьте оба слоя вдоль макушки от переднего края, но коротко: эта полоска станет ухом.', 'In the same way, slit both layers along the top of the head from the front edge, but only a short way: this strip becomes the ear.'),
+      say: bi('Так же надрежьте оба слоя вдоль макушки от переднего края, но на короткую длину: отделённая полоска станет ухом.', 'In the same way, slit both layers along the top of the head from the front edge, but only a short way: this strip becomes the ear.'),
       check: bi('Над головой отделилась короткая узкая полоска.', 'A short narrow strip has come free above the head.'),
     },
     {

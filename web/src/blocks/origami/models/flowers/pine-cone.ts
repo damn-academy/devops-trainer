@@ -21,18 +21,18 @@ export const pineCone: ModelDef = {
   difficulty: 2,
   minutes: 12,
   designNote: bi(
-    'Шишку узнают по чешуйкам, которые покрывают её ромбами, и по овальной форме. Чешуйки дают сетка складок шесть на шесть: модель складывается по диагонали листа, поэтому квадраты сетки встают ромбами. Бока листа отгибаются назад по двум линиям, параллельным диагонали, а оба конца диагонали отгибаются назад поперёк неё; верхний конец сразу выходит обратно коротким черенком. Срезанные складками углы делают силуэт овальным, а в конце модель выгибается по средней линии, и шишка становится выпуклой. В первом проходе шишка была ромбом с перекладиной, и зритель видел в нём самолёт; овал в ромбах чешуек и черенок отличают её от него. Базу моделей Гилада Аарони (giladorigami.com) автоматически проверить не удалось, потому что сайт отклоняет запросы программ; последовательность собрана из стандартных приёмов (сетка, горные складки, лепка), и сверку по названию «Pine cone» нужно повторить вручную в браузере.',
-    'A pine cone is recognised by the scales that cover it in diamonds and by its oval shape. The scales come from a six-by-six grid of creases: the model is folded along the diagonal of the sheet, so the squares of the grid stand as diamonds. The sides of the sheet are folded behind along two lines parallel to the diagonal, and both ends of the diagonal are folded behind across it; the top end at once comes back out as a short stalk. The corners trimmed by these folds make the silhouette oval, and at the end the model is bent along its centre line, so the cone becomes convex. In the first pass the pine cone was a diamond with a crossbar, and viewers saw an aeroplane in it; the oval with diamond scales and the stalk tell it apart from one. The Gilad Aharoni database (giladorigami.com) could not be checked automatically, because the site refuses requests from programs; the sequence is built from standard moves (grid, mountain folds, shaping), and the comparison by the title «Pine cone» has to be repeated by hand in a browser.',
+    'Шишку узнают по чешуйкам, которые покрывают её ромбами, и по овальной форме. Чешуйки получаются из сетки сгибов шесть на шесть: модель складывается по диагонали листа, поэтому квадраты сетки встают ромбами. Бока листа отгибаются назад по двум линиям, параллельным диагонали, а оба конца диагонали отгибаются назад поперёк неё; верхний конец сразу выходит обратно коротким черенком. Углы, срезанные этими сгибами, делают силуэт овальным, а в конце модель выгибают по средней линии, и шишка становится выпуклой. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'A pine cone is recognised by the scales that cover it in diamonds and by its oval shape. The scales come from a six-by-six grid of creases: the model is folded along the diagonal of the sheet, so the squares of the grid stand as diamonds. The sides of the sheet are folded behind along two lines parallel to the diagonal, and both ends of the diagonal are folded behind across it; the top end at once comes back out as a short stalk. The corners trimmed by these folds make the silhouette oval, and at the end the model is bent along its centre line, so the cone becomes convex. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   steps: [
     {
       do: sixths.map((x) => crease([x, -1], [x, 2])),
-      say: bi('Положите квадрат коричневой стороной вверх. Наметьте пять вертикальных складок, которые делят лист на шесть равных полос: сложите и разверните по каждой линии.', 'Lay the square brown side up. Make five vertical creases that divide the sheet into six equal strips: fold and unfold along each line.'),
+      say: bi('Положите квадрат коричневой стороной вверх. Наметьте пять вертикальных сгибов, которые делят лист на шесть равных полос: сложите лист по каждой линии и разверните.', 'Lay the square brown side up. Make five vertical creases that divide the sheet into six equal strips: fold and unfold along each line.'),
       check: bi('На листе видны пять вертикальных линий на равном расстоянии друг от друга.', 'Five evenly spaced vertical lines show on the sheet.'),
     },
     {
       do: sixths.map((y) => crease([-1, y], [2, y])),
-      say: bi('Так же наметьте пять горизонтальных складок.', 'Make five horizontal creases in the same way.'),
+      say: bi('Так же наметьте пять горизонтальных сгибов.', 'Make five horizontal creases in the same way.'),
       check: bi('Лист расчерчен на клетку шесть на шесть. Если повернуть его углом вверх, клетки станут ромбами чешуек.', 'The sheet is ruled into a six-by-six grid. If you turn it corner up, the squares become the diamonds of the scales.'),
     },
     {
@@ -61,7 +61,7 @@ export const pineCone: ModelDef = {
     {
       do: [rotate({ deg: 45 })],
       say: bi('Поверните модель так, чтобы черенок оказался наверху.', 'Rotate the model so that the stalk is at the top.'),
-      check: bi('Шишка стоит, как на картинке результата: коричневый овал в ромбах чешуек и черенок сверху.', 'The cone stands as in the result picture: a brown oval covered with diamond scales and the stalk on top.'),
+      check: bi('Шишка стоит, как на рисунке готовой модели: коричневый овал в ромбах чешуек и черенок сверху.', 'The cone stands as in the picture of the finished model: a brown oval covered with diamond scales and the stalk on top.'),
     },
   ],
   final: {

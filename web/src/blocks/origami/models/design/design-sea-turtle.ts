@@ -16,8 +16,8 @@ export const designSeaTurtle: ModelDef = {
   id: 'origami.model.design-sea-turtle',
   title: bi('Морская черепаха', 'Sea turtle'),
   blurb: bi(
-    'Девять клапанов из углов, середин сторон и центра: длинные передние ласты, голова и хвост, короткие задние ласты.',
-    'Nine flaps from the corners, the side middles and the centre: long front flippers, head and tail, short hind flippers.',
+    'Черепаха складывается из девяти клапанов, которые выходят из углов, середин сторон и центра листа. Из них получаются длинные передние ласты, голова, хвост и короткие задние ласты.',
+    'A turtle folded from nine flaps that come from the corners, the side middles and the centre of the sheet. They become long front flippers, a head, a tail and short hind flippers.',
   ),
   origin: {
     kind: 'course',
@@ -25,8 +25,8 @@ export const designSeaTurtle: ModelDef = {
     sources: ['lang-ods'],
   },
   designNote: bi(
-    'Дерево — звезда из девяти рёбер. Клапаны из середин сторон длиной √2/4 ≈ 0,354 становятся передними ластами, головой и хвостом; клапаны из углов и из центра длиной ½ − √2/4 ≈ 0,146 — задними ластами, а лишние три прячутся под панцирь. Восемь треугольников упаковки складываются заячьими ушами.',
-    'The tree is a star of nine edges. The flaps from the side middles, √2/4 ≈ 0.354 long, become the front flippers, the head and the tail; the flaps from the corners and the centre, ½ − √2/4 ≈ 0.146 long, become the hind flippers, and the three left over hide under the shell. The eight triangles of the packing fold as rabbit ears.',
+    'Дерево черепахи представляет собой звезду из девяти рёбер. Клапаны из середин сторон длиной √2/4 ≈ 0,354 становятся передними ластами, головой и хвостом. Из пяти клапанов длиной ½ − √2/4 ≈ 0,146, которые выходят из углов и из центра, два становятся задними ластами, а три лишних клапана прячутся под панцирь. Каждый из восьми треугольников упаковки складывается «заячьим ухом».',
+    'The turtle’s tree is a star of nine edges. The flaps from the side middles, √2/4 ≈ 0.354 long, become the front flippers, the head and the tail. Of the five flaps from the corners and the centre, ½ − √2/4 ≈ 0.146 long, two become the hind flippers and the other three hide under the shell. Each of the eight triangles of the packing folds as a rabbit ear.',
   ),
   catalog: {
     category: 'design',
@@ -43,26 +43,26 @@ export const designSeaTurtle: ModelDef = {
     {
       do: [foldUnfold({ line: L.through(P.mid('left'), P.mid('right')), moving: P.corner('bl') })],
       say: bi('Положите квадрат белой стороной вверх, сложите пополам снизу вверх и разверните.', 'Lay the square white side up, fold it in half bottom to top and unfold.'),
-      check: bi('Складка соединяет середины левого и правого краёв.', 'The crease joins the middles of the left and right edges.'),
+      check: bi('Линия сгиба соединяет середины левого и правого краёв.', 'The crease joins the middles of the left and right edges.'),
     },
     {
       do: [foldUnfold({ line: L.through(P.mid('bottom'), P.mid('top')), moving: P.corner('bl') })],
-      say: bi('Сложите пополам слева направо и разверните.', 'Fold in half left to right and unfold.'),
-      check: bi('Две складки делят лист на четыре равных квадрата.', 'The two creases divide the sheet into four equal squares.'),
+      say: bi('Сложите лист пополам слева направо и разверните.', 'Fold the sheet in half left to right and unfold.'),
+      check: bi('Две линии сгиба делят лист на четыре равных квадрата.', 'The two creases divide the sheet into four equal squares.'),
     },
     {
       do: [pre([0.5, 0], [0, 0.5], [0, 0]), pre([0.5, 0], [1, 0.5], [1, 0]), pre([0.5, 1], [1, 0.5], [1, 1]), pre([0.5, 1], [0, 0.5], [0, 1])],
       say: bi(
-        'Загните каждый угол к центру листа и разверните: четыре складки образуют ромб, вершины которого — середины сторон.',
-        'Fold each corner to the centre of the sheet and unfold: the four creases form a diamond whose vertices are the side middles.',
+        'Согните каждый угол к центру листа и разверните. Четыре новых сгиба образуют ромб, вершины которого лежат на серединах сторон.',
+        'Fold each corner to the centre of the sheet and unfold. The four new creases form a diamond whose corners lie at the middles of the sides.',
       ),
       check: bi('Ромб касается каждой стороны в её середине.', 'The diamond touches each side at its middle.'),
     },
     {
       do: [collapseDesign(assigned(turtlePattern(), TURTLE_CODE))],
       say: bi(
-        'В каждом из восьми треугольников наметьте биссектрисы углов до их общей точки и перпендикуляры из неё к сторонам, затем сложите базу по узору. Четыре длинных клапана выходят из середин сторон, пять коротких — из углов и центра.',
-        'In each of the eight triangles crease the angle bisectors up to their common point and the perpendiculars from it to the sides, then collapse the base along the pattern. Four long flaps come from the side middles, five short ones from the corners and the centre.',
+        'В каждом из восьми треугольников наметьте биссектрисы углов до их общей точки и перпендикуляры из неё к сторонам, затем сложите базовую форму по всем намеченным сгибам. Четыре длинных клапана выходят из середин сторон, а пять коротких выходят из углов и центра.',
+        'In each of the eight triangles crease the angle bisectors up to their common point and the perpendiculars from it to the sides, then collapse the base along all the creases. Four long flaps come from the side middles, and five short ones come from the corners and the centre.',
       ),
       check: bi('Длинные клапаны примерно в два с половиной раза длиннее коротких.', 'The long flaps are about two and a half times longer than the short ones.'),
     },

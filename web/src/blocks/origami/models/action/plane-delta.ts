@@ -43,7 +43,7 @@ export const planeDelta: ModelDef = {
     {
       do: [foldUnfold({ line: O1(P.mid('left'), P.mid('right')), moving: P.corner('tl'), name: 'axis' })],
       say: bi('Положите лист горизонтально, сложите пополам вдоль и разверните.', 'Lay the sheet landscape, fold it in half lengthwise and unfold.'),
-      check: bi('Вдоль середины листа идёт складка-долина.', 'A valley crease runs along the middle of the sheet.'),
+      check: bi('Вдоль середины листа проходит намеченный сгиб долиной.', 'A valley crease runs along the middle of the sheet.'),
     },
     {
       do: [
@@ -51,7 +51,7 @@ export const planeDelta: ModelDef = {
         valley({ line: O5(P.corner('br'), axis, P.mid('right'), 0), moving: P.corner('br'), name: 'nose-bottom' }),
       ],
       say: bi(
-        'Загните оба правых угла на среднюю складку так, чтобы линии сгиба прошли через середину правого края.',
+        'Загните оба правых угла на среднюю линию сгиба так, чтобы линии сгиба прошли через середину правого края.',
         'Fold both right corners onto the centre crease so that the fold lines pass through the middle of the right edge.',
       ),
       check: bi('Справа получился нос с прямым углом.', 'A right-angled nose has formed on the right.'),
@@ -62,20 +62,20 @@ export const planeDelta: ModelDef = {
         valley({ line: O3(L.crease('nose-bottom'), axis, 0), moving: P.now(0.7071, 0.0707) }),
       ],
       say: bi(
-        'Загните верхний наклонный край к средней складке так, чтобы он лёг вдоль неё, затем так же загните нижний наклонный край.',
+        'Загните верхний наклонный край к средней линии сгиба так, чтобы он лёг вдоль неё, затем так же загните нижний наклонный край.',
         'Fold the upper slanted edge to the centre crease so that it lies along it, then fold the lower slanted edge the same way.',
       ),
-      check: bi('Нос стал острее, наклонные края встретились на средней складке.', 'The nose is sharper, and the slanted edges meet on the centre crease.'),
+      check: bi('Нос стал острее, наклонные края встретились на средней линии сгиба.', 'The nose is sharper, and the slanted edges meet on the centre crease.'),
     },
     {
       do: [mountain({ line: axis, moving: P.corner('tl'), layers: 'all' })],
-      say: bi('Сложите самолёт пополам горой по средней складке, отведя верхнюю половину назад.', 'Mountain-fold the plane in half along the centre crease, taking the upper half backwards.'),
-      check: bi('Самолёт лежит на боку, сгиб киля сверху, а загнутые края снаружи.', 'The plane lies on its side with the keel fold on top and the folded edges outside.'),
+      say: bi('Сложите самолёт пополам горой по средней линии сгиба, отведя верхнюю половину назад.', 'Mountain-fold the plane in half along the centre crease, taking the upper half backwards.'),
+      check: bi('Самолёт лежит на боку сгибом киля вверх, а загнутые края оказались снаружи.', 'The plane lies on its side with the keel fold on top and the folded edges outside.'),
     },
     {
       do: [insideReverse({ line: NOSE, moving: P.mid('right') })],
       say: bi(
-        'Затупите нос: вдавите его острие внутрь, между половинами, обратной складкой так, чтобы острие дошло до той точки средней складки, где под слоями сошлись правые углы листа. Найти её можно на ощупь или на просвет.',
+        'Сделайте нос тупым: вдавите его острие внутрь, между половинами, внутренней обратной складкой так, чтобы острие дошло до той точки средней линии сгиба, где под слоями сошлись правые углы листа. Найти её можно на ощупь или на просвет.',
         'Blunt the nose: push its tip inside, between the halves, with an inside reverse fold, so that the tip reaches the point of the centre crease where the right corners of the sheet met under the layers. You can find it by touch or by holding the plane against the light.',
       ),
       check: bi('Спереди появился короткий прямой край, а острие спрятано внутри.', 'A short straight edge has appeared at the front, and the tip is hidden inside.'),
@@ -83,8 +83,8 @@ export const planeDelta: ModelDef = {
         {
           do: [insideReverse({ line: L.now([0.95, 0], [0.95, 1]), moving: P.mid('right') })],
           why: bi(
-            'Вдавлен только самый кончик, и нос остался почти острым. У такого дельталёта мало веса впереди, и он будет вилять: вдавите острие до точки встречи углов.',
-            'Only the very tip is pushed in, and the nose is still almost sharp. Such a delta has little weight at the front and will wobble: push the tip in as far as the point where the corners met.',
+            'Вдавлен только самый кончик, и нос остался почти острым. У такого дельталёта мало веса впереди, и он будет вилять. Вдавите острие глубже, до точки встречи углов.',
+            'Only the very tip is pushed in, and the nose is still almost sharp. Such a delta has little weight at the front and will wobble. Push the tip further in, as far as the point where the corners met.',
           ),
         },
       ],
@@ -100,7 +100,7 @@ export const planeDelta: ModelDef = {
         'Отогните переднее крыло вверх по линии, параллельной сгибу киля, на четверти расстояния от сгиба до нижнего края. Второе крыло отогните так же назад.',
         'Fold the front wing up along a line parallel to the keel fold, a quarter of the way from the fold to the bottom edge. Fold the second wing back in the same way.',
       ),
-      check: bi('Крылья стали треугольными: широкие у хвоста и сходящие на нет у носа.', 'The wings have become triangles: wide at the tail and narrowing to nothing at the nose.'),
+      check: bi('Крылья стали треугольными: они широкие у хвоста и сходят на нет у носа.', 'The wings have become triangles: wide at the tail and narrowing to nothing at the nose.'),
     },
   ],
   final: {

@@ -31,7 +31,7 @@ export const fortuneTeller: ModelDef = {
     {
       do: [turnOver({ axis: 'vertical' })],
       say: bi('Переверните квадрат так, чтобы загнутые уголки оказались снизу.', 'Turn the square over so that the folded corners are underneath.'),
-      check: bi('Сверху гладкая сторона без складок-клапанов.', 'The smooth side, without flaps, faces up.'),
+      check: bi('Сверху лежит гладкая сторона, на которой нет клапанов.', 'The smooth side, without flaps, faces up.'),
     },
     {
       do: [
@@ -41,7 +41,7 @@ export const fortuneTeller: ModelDef = {
         valley({ line: O2(P.mid('right'), P.center()), moving: P.mid('right'), name: 'q-r' }),
       ],
       say: bi(
-        'Снова загните все четыре угла квадрата к центру. Это тот же «блинчик», только на квадрате поменьше, и слоёв в каждом углу теперь три.',
+        'Снова загните все четыре угла квадрата к центру. Получится тот же «блинчик», только на квадрате поменьше, и слоёв в каждом углу теперь три.',
         'Fold all four corners of the square to the centre again. This is the same blintz on a smaller square, and each corner now has three layers.',
       ),
       check: bi('Квадрат снова уменьшился вдвое, а сверху видны четыре треугольных клапана, сходящихся в центре.', 'The square has halved again, and four triangular flaps meeting at the centre face up.'),
@@ -61,10 +61,10 @@ export const fortuneTeller: ModelDef = {
         foldUnfold({ line: O3(L.crease('q-l'), L.crease('q-r')), moving: P.intersect(L.crease('q-b'), L.crease('q-l')), layers: 'all', name: 'half-v' }),
       ],
       say: bi(
-        'Сложите квадрат пополам по горизонтали, хорошо прогладьте и разверните. Затем так же сложите и разверните его по вертикали. Эти две складки помогут кармашкам раскрываться.',
+        'Сложите квадрат пополам по горизонтали, хорошо прогладьте и разверните. Затем так же сложите и разверните его по вертикали. Эти два намеченных сгиба помогут кармашкам раскрываться.',
         'Fold the square in half horizontally, crease firmly and unfold. Then fold and unfold it vertically in the same way. These two creases let the pockets open.',
       ),
-      check: bi('На квадрате крест из двух складок, и он лежит ровно, без перекоса.', 'The square shows a cross of two creases and lies flat, without skewing.'),
+      check: bi('На квадрате намечены два сгиба крестом, и он лежит ровно, без перекоса.', 'The square shows a cross of two creases and lies flat, without skewing.'),
     },
     {
       do: [tag('model', { region: [[0.24, 0.24], [0.76, 0.24], [0.76, 0.76], [0.24, 0.76]] })],

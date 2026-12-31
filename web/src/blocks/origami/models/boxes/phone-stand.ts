@@ -36,8 +36,8 @@ export const phoneStand: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Подставка рассчитана как треугольник из трёх отрезков полосы: основание в три восьмых длины листа и две грани по две восьмых. По теореме косинусов грань, на которую опирается телефон, отходит от стола примерно на 41°. Четыре слоя бумаги делают полосу жёсткой, а короткая губа на конце основания упирается в нижний край телефона. Все деления получаются складыванием пополам, поэтому линейка не нужна. Поиск по сети показал много треугольных подставок из листа A4, сложенного вдоль; той же разбивки полосы среди найденных описаний нет. Объёмная картинка показывает подставку в деле, с телефоном на наклонной грани.',
-    'The stand is a triangle made of three segments of the strip: a base three eighths of the sheet’s length and two faces of two eighths each. By the law of cosines, the face the phone leans on rises from the table at about 41°. Four layers of paper make the strip stiff, and a short lip at the end of the base catches the bottom edge of the phone. Every division comes from folding in half, so no ruler is needed. A web search showed many triangular stands from an A4 sheet folded lengthwise; none of the descriptions found uses the same division of the strip. The 3D picture shows the stand in use, with a phone on the slanted face.',
+    'Подставка рассчитана как треугольник из трёх отрезков полосы: основание в три восьмых длины листа и две грани по две восьмых. По теореме косинусов грань, на которую опирается телефон, отходит от стола примерно на 41°. Четыре слоя бумаги делают полосу жёсткой, а короткая губа на конце основания упирается в нижний край телефона. Все деления получаются складыванием пополам, поэтому линейка не нужна. Поиск по сети показал много треугольных подставок из листа A4, сложенного вдоль; той же разбивки полосы среди найденных описаний нет. На объёмной картинке на наклонной грани подставки стоит телефон.',
+    'The stand is a triangle made of three segments of the strip: a base three eighths of the sheet’s length and two faces of two eighths each. By the law of cosines, the face the phone leans on rises from the table at about 41°. Four layers of paper make the strip stiff, and a short lip at the end of the base catches the bottom edge of the phone. Every division comes from folding in half, so no ruler is needed. A web search showed many triangular stands from an A4 sheet folded lengthwise; none of the descriptions found uses the same division of the strip. The 3D picture shows the stand with a phone on its slanted face.',
   ),
   catalog: { category: 'boxes', tags: ['useful', 'desk', 'phone'], occasions: ['table'], sheets: 1, bases: [], techniques: ['origami.valley', 'origami.precrease'] },
   paper: { shape: 'rect', ratio: Math.SQRT2, sizeCm: [21, 30], front: 'paper.white', back: 'paper.white', kinds: ['printer', 'card'],
@@ -52,7 +52,7 @@ export const phoneStand: ModelDef = {
         'Положите лист горизонтально и сложите его пополам вдоль, опустив верхний край на нижний. Хорошо прогладьте сгиб.',
         'Lay the sheet landscape and fold it in half lengthwise, bringing the top edge down to the bottom edge. Crease the fold well.',
       ),
-      check: bi('Получилась полоса в половину высоты листа, сгиб сверху, края снизу.', 'You have a strip half the sheet’s height, with the fold on top and the edges at the bottom.'),
+      check: bi('Получилась полоса в половину высоты листа: сгиб находится сверху, а края снизу.', 'You have a strip half the sheet’s height, with the fold on top and the edges at the bottom.'),
     },
     {
       do: [valley({ line: O1(P.frac('left', 1, 4), P.frac('right', 1, 4)), moving: P.mid('bottom'), layers: 'all' })],
@@ -78,11 +78,11 @@ export const phoneStand: ModelDef = {
         foldUnfold({ line: O4(P.frac('bottom', 3, 4), L.crease('half')), moving: P.corner('br'), layers: 'all', name: 'apex' }),
       ],
       say: bi(
-        'Сделайте три поперечные складки через все слои и каждую разверните. Первая отделяет губу длиной в восьмую часть полосы от левого конца. Вторая проходит посередине полосы. Третья делит пополам правую половину. Найти эти места проще всего, складывая полосу концом к концу. Затем поднимите губу вертикально, согните полосу по двум другим складкам в треугольник и заправьте правый конец под губу: телефон встанет на губу и обопрётся на наклонную грань.',
+        'Наметьте три поперечных сгиба через все слои: каждый раз сложите полосу и разверните. Первый сгиб отделяет от левого конца губу длиной в восьмую часть полосы. Второй сгиб проходит посередине полосы. Третий сгиб делит пополам её правую половину. Найти эти места проще всего, складывая полосу концом к концу. Затем поднимите губу вертикально, согните полосу по двум другим сгибам в треугольник и заправьте правый конец под губу: телефон встанет на губу и обопрётся на наклонную грань.',
         'Make three cross creases through all the layers and unfold each one. The first separates a lip one eighth of the strip long at the left end. The second runs across the very middle of the strip. The third halves the right half. The easiest way to find these places is to fold the strip end to end. Then raise the lip upright, bend the strip at the other two creases into a triangle and tuck the right end under the lip: the phone stands on the lip and leans on the slanted face.',
       ),
       check: bi(
-        'Поперечные складки делят полосу слева направо на части в одну, три, две и две восьмых длины.',
+        'Поперечные линии сгиба делят полосу слева направо на части в одну, три, две и две восьмых длины.',
         'From left to right, the cross creases divide the strip into parts one, three, two and two eighths long.',
       ),
     },

@@ -39,14 +39,14 @@ export const lion: ModelDef = {
   difficulty: 3,
   minutes: 20,
   designNote: designNote2(
-    'Модель придумана для курса в третьем проходе по категории: прежний лев был мордочкой из треугольника без гривы и читался как чаша или лодка, а складка ушей по плану второго прохода не ложилась плоско. Теперь лев стоит в профиль, а грива получается из цвета изнанки: за головой двойной лист надрезан по спине, его передний слой отогнут вниз, и бурая изнанка открывается и на шее, и под ней. Кисточка на хвосте сделана наружной обратной складкой, которая тоже выворачивает изнанку.',
-    'Designed for the course in the third pass over the category: the old lion was a face from a triangle with no mane and read as a bowl or a boat, and the ear fold planned in the second pass did not lie flat. Now the lion stands in profile, and the mane comes from the colour of the back of the paper: behind the head the doubled sheet is slit along the back, its front layer is folded down, and the brown back shows both on the neck and below it. The tuft of the tail is an outside reverse fold, which also turns the back of the paper out.',
+    'Льва узнают по гриве, поэтому он стоит в профиль, а грива получается из цвета изнанки: за головой двойной лист надрезан по спине, его передний слой отогнут вниз, и бурая изнанка открывается и на шее, и под ней. Кисточка на хвосте сделана наружной обратной складкой, которая тоже выворачивает изнанку.',
+    'A lion is known by its mane, so it stands in profile, and the mane comes from the colour of the back of the paper: behind the head the doubled sheet is slit along the back, its front layer is folded down, and the brown back shows both on the neck and below it. The tuft of the tail is an outside reverse fold, which also turns the back of the paper out.',
   ),
   steps: [
     {
       do: [halfFold()],
       say: bi(
-        'Положите квадрат бурой стороной вверх и сложите его пополам сверху вниз. Сгиб наверху станет спиной льва, голова будет слева.',
+        'Положите квадрат бурой стороной вверх и согните его пополам сверху вниз. Сгиб наверху станет спиной льва, а голова будет слева.',
         'Lay the square brown side up and fold it in half from top to bottom. The fold at the top becomes the lion’s back, and the head will be on the left.',
       ),
       check: bi('Получился золотистый прямоугольник со сгибом по верхнему краю.', 'The result is a golden rectangle with the fold along its top edge.'),
@@ -54,14 +54,14 @@ export const lion: ModelDef = {
     {
       do: bellySlits(SLITS, B),
       say: bi(
-        'Надрежьте оба слоя снизу вверх чуть меньше чем до середины высоты, пятью разрезами: на восьмой части длины и около трети длины отделите полоску под шеей, рядом с ней отделите переднюю ногу, а около трёх четвертей длины отделите заднюю.',
+        'Сделайте пять разрезов через оба слоя снизу вверх, чуть меньше чем до середины высоты. Разрезы на восьмой части длины и около трети длины отделят полоску под шеей, следующий разрез рядом с ней отделит переднюю ногу, а разрезы около трёх четвертей длины отделят заднюю ногу.',
         'Slit both layers from the bottom edge upward to a little below half the height with five cuts: at one eighth and near one third of the length free the strip under the neck, next to it free the front leg, and near three quarters of the length free the back leg.',
       ),
-      check: bi('Внизу пять разрезов, и между ними две полоски будущих ног.', 'There are five slits at the bottom, with the two strips of the legs among them.'),
+      check: bi('Внизу появились пять разрезов, и между ними висят две полоски будущих ног.', 'There are five slits at the bottom, with the two strips of the legs among them.'),
     },
     {
       do: tuckNear(TUCKED, B),
-      say: bi('Загните вверх внутрь передний слой четырёх полосок, которые не станут ногами: под головой, под шеей, между ногами и под крупом.', 'Fold the front layer of the four strips that do not become legs up inside: under the head, under the neck, between the legs and under the rump.'),
+      say: bi('Загните вверх, внутрь модели, передний слой четырёх полосок, которые не станут ногами: под головой, под шеей, между ногами и под крупом.', 'Fold the front layer of the four strips that do not become legs up inside: under the head, under the neck, between the legs and under the rump.'),
       check: bi('Передние слои этих полосок спрятаны между слоями тела.', 'The front layers of these strips are hidden between the layers of the body.'),
     },
     {
@@ -72,7 +72,7 @@ export const lion: ModelDef = {
     {
       do: [slit([M0, H - 0.006], [M1, H - 0.006]), slit([M0, H + 0.05], [M0, MY]), slit([M1, H + 0.05], [M1, MY])],
       say: bi(
-        'Надрежьте шею за головой: один разрез вдоль спины у самого сгиба, от восьмой части длины до трети, и два коротких разреза от его концов вниз через оба слоя, чуть ниже середины высоты.',
+        'Надрежьте шею за головой. Первый разрез проведите вдоль спины у самого сгиба, от восьмой части длины до трети, а от его концов сделайте вниз через оба слоя два коротких разреза, чуть ниже середины высоты.',
         'Cut the neck behind the head: one slit along the back right next to the fold, from one eighth to one third of the length, and two short slits down from its ends through both layers, to a little below half the height.',
       ),
       check: bi('За головой два слоя шеи держатся только снизу и больше не соединены сгибом.', 'Behind the head the two layers of the neck are held only at the bottom and are no longer joined by the fold.'),
@@ -87,28 +87,28 @@ export const lion: ModelDef = {
     },
     {
       do: SHAG.slice(1).map((x) => slit([x, LOW - 0.05], [x, LOW + SD])),
-      say: bi('Сделайте в нижнем краю гривы три коротких надреза снизу вверх, на равных расстояниях.', 'Make three short slits up from the lower edge of the mane, evenly spaced.'),
+      say: bi('Сделайте в нижнем краю гривы три коротких надреза снизу вверх на равных расстояниях друг от друга.', 'Make three short slits up from the lower edge of the mane, evenly spaced.'),
       check: bi('Нижний край гривы разделён на четыре полоски.', 'The lower edge of the mane is divided into four strips.'),
     },
     {
       do: SHAG.map((x) => mountain({ line: L.now([x, LOW + SD], [x + SD, LOW]), moving: P.now(x + 0.004, LOW + 0.004), layers: 'stack' })),
-      say: bi('У каждой полоски отогните передний нижний уголок назад под углом сорок пять градусов: задние уголки останутся торчать вниз, и край гривы станет лохматым.', 'On each strip, fold the front lower corner behind at forty-five degrees: the rear corners stay pointing down, and the edge of the mane becomes shaggy.'),
-      check: bi('Низ гривы стал зубчатым.', 'The bottom of the mane is now jagged.'),
+      say: bi('У каждой полоски отогните передний нижний уголок назад по линии под углом сорок пять градусов: задние уголки останутся торчать вниз, и край гривы станет лохматым.', 'On each strip, fold the front lower corner behind at forty-five degrees: the rear corners stay pointing down, and the edge of the mane becomes shaggy.'),
+      check: bi('Нижний край гривы стал зубчатым и лохматым.', 'The bottom of the mane is now jagged.'),
     },
     {
       do: [slit([1.05, H - TW], [0.72, H - TW])],
-      say: bi('Надрежьте оба слоя вдоль спины от заднего края до задней ноги, совсем близко к сгибу: эта полоска станет хвостом.', 'Slit both layers along the back from the rear edge to above the back leg, very close to the fold: this strip becomes the tail.'),
+      say: bi('Надрежьте оба слоя вдоль спины от заднего края до места над задней ногой, совсем близко к сгибу. Отделённая полоска станет хвостом.', 'Slit both layers along the back from the rear edge to above the back leg, very close to the fold. The freed strip becomes the tail.'),
       check: bi('Вдоль спины от крупа отделилась узкая полоска.', 'A narrow strip has come free along the back from the rump.'),
     },
     {
       do: [swing([0.72, H - TW], [0.8, H], [0.99, H - 0.02])],
       say: bi('Отогните хвост вверх и назад по наклонной линии от конца разреза.', 'Fold the tail up and back along a slanted line from the end of the slit.'),
-      check: bi('Хвост поднят над крупом.', 'The tail is raised above the rump.'),
+      check: bi('Хвост поднялся над крупом.', 'The tail is raised above the rump.'),
     },
     {
       do: [reverse([0.8, 0.632], [0.97, 0.62], [0.9, 0.67], true)],
-      say: bi('Выверните кончик хвоста наружу и вниз: он обернётся вокруг хвоста и покажет бурую изнанку кисточкой.', 'Outside-reverse fold the tip of the tail downward: it wraps round the tail and shows its brown back as a tuft.'),
-      check: bi('На конце хвоста бурая кисточка.', 'A brown tuft hangs at the end of the tail.'),
+      say: bi('Отогните кончик хвоста вниз наружной обратной складкой: кончик обернётся вокруг хвоста и покажет бурую изнанку, которая станет кисточкой.', 'Outside-reverse fold the tip of the tail downward: it wraps round the tail and shows its brown back as a tuft.'),
+      check: bi('На конце хвоста висит бурая кисточка.', 'A brown tuft hangs at the end of the tail.'),
     },
   ],
   expect: { flat: { silhouette: [[0.7205, 0.21], [0.7205, 0], [0.8195, 0], [0.8195, 0.21], [1, 0.21], [1, 0.4595], [0.72, 0.4595], [0.72, 0.4605], [0.721, 0.4605], [0.8, 0.5], [0.868, 0.5907], [0.8803, 0.5684], [0.9149, 0.5874], [0.894, 0.6254], [0.8471, 0.6287], [0.7506, 0.5], [0.3205, 0.5], [0.3205, 0.3], [0.3195, 0.3], [0.3195, 0.4935], [0.1205, 0.4935], [0.1205, 0.3], [0.1195, 0.3], [0.1195, 0.5], [0, 0.5], [0, 0.21], [0.1205, 0.21], [0.1205, 0.1555], [0.1695, 0.1065], [0.1695, 0.156], [0.1705, 0.156], [0.1705, 0.1555], [0.2195, 0.1065], [0.2195, 0.156], [0.2205, 0.156], [0.2205, 0.1555], [0.2695, 0.1065], [0.2695, 0.156], [0.2705, 0.156], [0.2705, 0.1555], [0.3195, 0.1065], [0.3195, 0.21], [0.3205, 0.21], [0.3205, 0], [0.4195, 0], [0.4195, 0.21]] } },

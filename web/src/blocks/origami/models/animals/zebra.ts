@@ -42,8 +42,8 @@ export const zebra: ModelDef = {
   difficulty: 3,
   minutes: 25,
   designNote: designNote2(
-    'Модель придумана для курса в третьем проходе по категории и заменила козу, которая в профиль читалась как собака или лошадь. Зебру узнают по чёрным полосам на белом, поэтому полосы сделаны тем же приёмом, что у тигра: квадрат сложен пополам, нижняя половина разрезана на полоски, и каждая узкая полоска отогнута вверх на себя, так что её чёрная изнанка ложится на бок. Полосы идут от шеи до крупа, а кисточка хвоста вывернута наружу чёрной стороной.',
-    'Designed for the course in the third pass over the category, replacing the goat, which read as a dog or a horse in profile. A zebra is known by its black stripes on white, so the stripes use the same move as the tiger: the square is folded in half, the lower half is cut into strips, and every narrow strip is folded up on itself, so its black back lies on the flank. The stripes run from the neck to the rump, and the tuft of the tail is turned out black side outward.',
+    'Зебру узнают по чёрным полосам на белом, поэтому полосы сделаны тем же приёмом, что у тигра: квадрат складывают пополам, нижнюю половину разрезают на полоски, и каждую узкую полоску отгибают вверх на себя, так что её чёрная изнанка ложится на бок. Полосы идут от шеи до крупа, а кисточку хвоста выворачивают наружу чёрной стороной.',
+    'A zebra is known by its black stripes on white, so the stripes use the same move as the tiger: the square is folded in half, the lower half is cut into strips, and every narrow strip is folded up on itself, so its black back lies on the flank. The stripes run from the neck to the rump, and the tuft of the tail is turned out black side outward.',
   ),
   steps: [
     {
@@ -57,7 +57,7 @@ export const zebra: ModelDef = {
     {
       do: bellySlits(SLITS, B),
       say: bi(
-        'Надрежьте нижнюю половину через оба слоя снизу вверх до середины высоты. Два разреза на пятой и на третьей десятой длины отделяют переднюю ногу, два разреза около трёх четвертей длины отделяют заднюю. Кроме того, сделайте пары близких разрезов шириной в двадцать пятую часть длины: одну под головой, четыре между ногами и одну под крупом.',
+        'Надрежьте нижнюю половину через оба слоя снизу вверх до середины высоты. Два разреза, на одной пятой и на трёх десятых длины от головы, отделяют переднюю ногу, а два разреза около трёх четвертей длины отделяют заднюю. Кроме того, сделайте пары близких разрезов на расстоянии одной двадцать пятой длины друг от друга: одну пару под головой, четыре пары между ногами и одну под крупом.',
         'Slit the lower half through both layers from the bottom edge up to half the height. Two cuts at one fifth and three tenths of the length free the front leg, and two cuts near three quarters of the length free the back leg. Then make pairs of close cuts one twenty-fifth of the length apart: one pair under the head, four between the legs and one under the rump.',
       ),
       check: bi('Внизу висят две широкие полоски ног и много узких полосок.', 'The two wide strips of the legs and many narrow strips hang at the bottom.'),
@@ -65,8 +65,8 @@ export const zebra: ModelDef = {
     {
       do: tuckNear(TUCKED, B),
       say: bi(
-        'Загните вверх внутрь передний слой каждой полоски, которая не станет ни ногой, ни узкой полоской между парой близких разрезов. Линия сгиба проходит по верхним концам разрезов.',
-        'Fold the front layer of every strip that is neither a leg nor a narrow strip between a pair of close cuts up inside. The crease runs along the top ends of the slits.',
+        'Загните вверх, внутрь модели, передний слой каждой полоски, кроме ног и узких полосок между парами близких разрезов. Линия сгиба проходит по верхним концам разрезов.',
+        'Fold up inside the front layer of every strip except the legs and the narrow strips between pairs of close cuts. The crease runs along the top ends of the slits.',
       ),
       check: bi('Под телом остались ноги и шесть узких полосок, а между ними видны промежутки.', 'The legs and six narrow strips remain below the body, with gaps between them.'),
     },
@@ -90,22 +90,22 @@ export const zebra: ModelDef = {
     },
     {
       do: [slit([1.05, H - TW], [0.72, H - TW])],
-      say: bi('Надрежьте оба слоя вдоль спины от заднего края до задней ноги, совсем близко к сгибу: узкая полоска вдоль спины станет хвостом.', 'Slit both layers along the back from the rear edge to above the back leg, very close to the fold: the narrow strip along the back becomes the tail.'),
+      say: bi('Надрежьте оба слоя вдоль спины у самого сгиба, от заднего края до места над задней ногой. Узкая полоска вдоль спины станет хвостом.', 'Slit both layers along the back from the rear edge to above the back leg, very close to the fold: the narrow strip along the back becomes the tail.'),
       check: bi('Вдоль спины от крупа отделилась узкая полоска.', 'A narrow strip has come free along the back from the rump.'),
     },
     {
       do: [swing([0.72, H - TW], [0.8, H], [0.99, H - 0.02])],
       say: bi('Отогните хвост вверх и назад по наклонной линии от конца разреза.', 'Fold the tail up and back along a slanted line from the end of the slit.'),
-      check: bi('Хвост поднят над крупом.', 'The tail is raised above the rump.'),
+      check: bi('Хвост поднялся и торчит над крупом.', 'The tail is raised above the rump.'),
     },
     {
       do: [reverse([0.8, 0.632], [0.97, 0.62], [0.9, 0.67], true)],
-      say: bi('Выверните кончик хвоста наружу и вниз: он обернётся вокруг хвоста и покажет чёрную изнанку кисточкой.', 'Outside-reverse fold the tip of the tail downward: it wraps round the tail and shows its black back as a tuft.'),
-      check: bi('На конце хвоста чёрная кисточка.', 'A black tuft hangs at the end of the tail.'),
+      say: bi('Выверните кончик хвоста вниз наружной обратной складкой: кончик обернётся вокруг хвоста и покажет чёрную изнанку, которая станет кисточкой.', 'Outside-reverse fold the tip of the tail downward: it wraps round the tail and shows its black back as a tuft.'),
+      check: bi('На конце хвоста теперь висит чёрная кисточка.', 'A black tuft hangs at the end of the tail.'),
     },
     {
       do: [slit([-0.05, H - EW], [0.16, H - EW])],
-      say: bi('Надрежьте оба слоя вдоль макушки от переднего края, коротко и близко к сгибу: эта полоска станет ухом.', 'Slit both layers along the top of the head from the front edge, a short way and close to the fold: this strip becomes the ear.'),
+      say: bi('Сделайте через оба слоя короткий надрез вдоль макушки от переднего края, близко к сгибу. Отделившаяся полоска станет ухом.', 'Slit both layers along the top of the head from the front edge, a short way and close to the fold: this strip becomes the ear.'),
       check: bi('Над головой отделилась короткая узкая полоска.', 'A short narrow strip has come free above the head.'),
     },
     {

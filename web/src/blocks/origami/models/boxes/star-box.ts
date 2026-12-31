@@ -35,7 +35,7 @@ function squashFlap(m: PointRef, edgePoint: PointRef, again: boolean): Step {
           'Поднимите клапан вертикально, раскройте его и прижмите так, чтобы сгиб лёг на среднюю линию.',
           'Lift the flap upright, open it and press it flat so that its folded edge lies on the middle line.',
         ),
-    check: bi('Клапан стал ромбом, сгиб лежит на средней линии.', 'The flap is now a diamond, and its folded edge lies on the middle line.'),
+    check: bi('Клапан стал ромбом, и его сгиб лежит на средней линии.', 'The flap is now a diamond, and its folded edge lies on the middle line.'),
   };
 }
 
@@ -74,7 +74,7 @@ function point(c: Corner, a1: PointRef, a2: PointRef, again: boolean): Step[] {
               'Сложите оба нижних края верхней грани к её средней линии, так чтобы они встретились на ней встык, прогладьте и разверните.',
               'Fold both lower edges of the top face to its middle line, so that they meet edge to edge on it, crease and unfold.',
             ),
-            check: bi('Две складки сходятся в нижнем углу грани.', 'Two creases meet at the bottom corner of the face.'),
+            check: bi('Две новые линии сгиба сходятся в нижнем углу грани.', 'Two creases meet at the bottom corner of the face.'),
           },
         ]),
     {
@@ -82,7 +82,7 @@ function point(c: Corner, a1: PointRef, a2: PointRef, again: boolean): Step[] {
       say: again
         ? bi('Так же сузьте эту грань и поднимите её кончик.', 'Narrow this face and lift its tip in the same way.')
         : bi(
-            'Поднимите нижний кончик верхней грани вверх по линии через её самые широкие места. Края грани при этом лягут по складкам к средней линии, а кончик ляжет остриём на закрытый верх.',
+            'Поднимите нижний кончик верхней грани вверх по линии через её самые широкие места. Края грани при этом лягут по намеченным сгибам к средней линии, а кончик ляжет остриём на закрытый верх.',
             'Lift the bottom tip of the top face up along the line through its widest points. The edges of the face fold in along the creases to the middle line, and the tip lies with its point on the closed top.',
           ),
       check: bi('Грань стала узким ромбом, а её кончик лежит остриём на закрытом верху.', 'The face is now a narrow diamond, and its tip lies with its point on the closed top.'),
@@ -164,14 +164,14 @@ export const starBox: ModelDef = {
   origin: {
     kind: 'traditional',
     note: bi(
-      'Звёздную коробку передают как традиционную японскую модель. Последовательность общая для известных нам описаний: базовая форма «квадрат», четыре расплющивания, складка дна, края граней к средней линии, кончики вверх и раскрытие.',
-      'The star box is handed down as a traditional Japanese model. The sequence is common to the descriptions we know: the preliminary base, four squash folds, the crease of the floor, the edges of the faces to the middle line, the tips folded up, and opening.',
+      'Звёздную коробку передают как традиционную японскую модель. Все известные нам описания модели следуют одной последовательности: складывают базовую форму «двойной квадрат», раскрывают и расплющивают четыре клапана, намечают сгиб дна, складывают края граней к средней линии, поднимают кончики и раскрывают коробку.',
+      'The star box is handed down as a traditional Japanese model. All the descriptions we know follow one sequence: fold the preliminary base, squash the four flaps, precrease the floor, fold the edges of the faces to the middle line, lift the tips and open the box.',
     ),
     sources: ['make-origami-star-box', 'kasahara-omnibus-1988'],
   },
   designNote: bi(
-    'В описаниях модели гладкую грань сначала сужают, складывая её нижние края к средней линии, а затем поднимают её нижний кончик по линии через самые широкие места. Вместе эти два движения дают складку «лепесток», как у базовой формы «лягушка», и схема показывает их одним шагом. Складка дна идёт поперёк модели по самым широким местам. На развёрнутом листе она образует правильный восьмиугольник вокруг центра, и при раскрытии этот восьмиугольник становится дном коробки.',
-    'Descriptions of the model first narrow a smooth face, folding its lower edges to the middle line, and then lift its bottom tip along the line through its widest points. Together these two moves make a petal fold, as in the frog base, and the diagram shows them as one step. The crease of the floor runs across the model through its widest points. On the unfolded sheet it forms a regular octagon around the centre, and when the box opens, this octagon becomes its floor.',
+    'В описаниях модели гладкую грань сначала сужают, складывая её нижние края к средней линии, а затем поднимают её нижний кончик по линии через самые широкие места. Вместе эти два движения дают складку-лепесток, как у базовой формы «лягушка», и схема показывает их одним шагом. Сгиб дна проходит поперёк модели по самым широким местам. На развёрнутом листе этот сгиб образует правильный восьмиугольник вокруг центра, и при раскрытии восьмиугольник становится дном коробки.',
+    'Descriptions of the model first narrow a smooth face, folding its lower edges to the middle line, and then lift its bottom tip along the line through its widest points. Together these two moves make a petal fold, as in the frog base, and the diagram shows them as one step. The crease of the floor runs across the model through its widest points. On the unfolded sheet this crease forms a regular octagon around the centre, and when the box opens, the octagon becomes its floor.',
   ),
   catalog: { category: 'boxes', tags: ['box', 'star', 'classic', 'dish'], occasions: ['new-year', 'table', 'gift-wrap'], sheets: 1, bases: ['origami.base.preliminary'], techniques: ['origami.preliminary-base', 'origami.squash', 'origami.petal-fold'] },
   paper: { shape: 'square', sizeCm: [15, 25], front: 'paper.gold', back: 'paper.white', kinds: ['kami', 'washi'] },
@@ -193,7 +193,7 @@ export const starBox: ModelDef = {
         'Сложите верхнюю часть модели вниз по линии через её самые широкие места, хорошо прогладьте через все слои и разверните. Эта часть станет дном коробки.',
         'Fold the top part of the model down along the line through its widest points, crease well through all the layers and unfold. This part will become the floor of the box.',
       ),
-      check: bi('Поперёк модели по самым широким местам идёт складка.', 'A crease runs across the model through its widest points.'),
+      check: bi('Поперёк модели по самым широким местам проходит линия сгиба.', 'A crease runs across the model through its widest points.'),
     },
     turn,
     book(AX2, 0.05, 0.2),
