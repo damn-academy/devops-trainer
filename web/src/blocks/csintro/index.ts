@@ -7,20 +7,29 @@
 // their exports by name, so a module is part of the course as soon as its
 // folder is merged:
 //   m<NN>/index.ts   M<NN>_MODULE (CourseModule), M<NN>_LESSONS, M<NN>_QUIZ,
-//                    M<NN>_EXAMS, M<NN>_WIDGETS, M<NN>_EXPLAINERS, M<NN>_DOCS
+//                    M<NN>_EXAMS, M<NN>_WIDGETS, M<NN>_EXPLAINERS, M<NN>_DOCS,
+//                    M<NN>_PLACEMENT (the level check of a module)
 //   exams/index.ts   part exams, the final exam and the placement checks
 // Every export whose name ends in _LESSONS, _QUIZ, _EXAMS, _WIDGETS,
-// _EXPLAINERS or _DOCS is registered; modules go in folder order.
+// _EXPLAINERS, _DOCS or _PLACEMENT is registered; modules go in folder order.
 //
 // The concept registry is written whole in concepts.ts. A concept is
 // registered once the lesson that introduces it is in the build, because the
 // platform linter requires `introducedIn` to name an existing lesson; the
 // course test checks the whole registry against the planned order.
+//
+// The platform's glossary scan runs over the whole route, and the terms of
+// an introduction to computer science («баг», «алгоритм», «функция»,
+// «сообщение об ошибке») occur in every course before this one. The course
+// therefore registers its concepts with `scan: false`: the platform still
+// checks `uses` and [[links]], and the course test runs the glossary scan
+// inside the course, in the planned order, with each concept's own flag.
 
 import { defineModule } from '../../core/define';
 import { bi } from '../../core/i18n';
 import type { Block, CourseModule, DocPage, Exam, ExplainerReg, Lesson, PlacementTask, QuizItem, WidgetReg } from '../../core/types';
 import { CSINTRO_CONCEPTS } from './concepts';
+import { CSINTRO_DOCS } from './docs';
 import { CSINTRO_SOURCES } from './sources';
 
 const parts = import.meta.glob<Record<string, unknown>>(['./m[0-9][0-9]/index.ts', './exams/index.ts'], { eager: true });
@@ -33,7 +42,7 @@ const byId = <T extends { id: string }>(xs: T[]): T[] => [...new Map(xs.map((x) 
 const modules: CourseModule[] = files.flatMap((f) =>
   Object.entries(parts[f]).flatMap(([name, value]) => (/^M\d\d_MODULE$/.test(name) && value && typeof value === 'object' ? [value as CourseModule] : [])),
 );
-const placement = (parts['./exams/index.ts']?.CSINTRO_PLACEMENT as PlacementTask[] | undefined) ?? [];
+const placement = exportsEnding<PlacementTask>('_PLACEMENT');
 
 const LESSONS = byId(exportsEnding<Lesson>('_LESSONS'));
 const present = new Set(LESSONS.map((l) => l.id));
@@ -63,10 +72,10 @@ export const CSINTRO_BLOCK: Block = {
 export default defineModule({
   blocks: [CSINTRO_BLOCK],
   lessons: LESSONS,
-  concepts: CSINTRO_CONCEPTS.filter((c) => present.has(c.introducedIn)),
+  concepts: CSINTRO_CONCEPTS.filter((c) => present.has(c.introducedIn)).map((c) => ({ ...c, scan: false as const })),
   quiz: byId(exportsEnding<QuizItem>('_QUIZ')),
   exams: byId(exportsEnding<Exam>('_EXAMS')),
   widgets: byId(exportsEnding<WidgetReg>('_WIDGETS')),
   explainers: byId(exportsEnding<ExplainerReg>('_EXPLAINERS')),
-  docs: byId(exportsEnding<DocPage>('_DOCS')),
+  docs: byId([...CSINTRO_DOCS, ...exportsEnding<DocPage>('_DOCS')]),
 });
