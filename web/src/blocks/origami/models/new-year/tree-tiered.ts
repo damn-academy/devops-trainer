@@ -1,4 +1,4 @@
-// Tree with a snowy tier from a kite, a course model of package P2 (module 4).
+// Tree with two tiers and snow on the lower branches, from a kite: a course model of package P2 (module 4).
 // The pleat-back fold names its moving layer by a P.now point just inside the lifted flap (P0 seeds from a face interior).
 // Checked by the P2 reference simulator and the P0 kernel.
 
@@ -11,7 +11,7 @@ import { L, P } from '../../../../engine/fold/refs';
 export const treeTiered: ModelDef = {
   id: 'origami.model.tree-tiered',
   title: bi('Ёлка со снегом на ветвях', 'Tree with snow on its branches'),
-  blurb: bi('Ёлка из «воздушного змея»: одна складка в складку даёт нижний ярус ветвей со снегом на концах.', 'A tree from a kite: a single pleat gives a lower tier of branches with snow on their ends.'),
+  blurb: bi('Ёлка из «воздушного змея»: две складки в складку дают два яруса ветвей, и на концах нижних лежит белый снег.', 'A tree from a kite: two pleats give two tiers of branches, with white snow on the ends of the lower ones.'),
   origin: { kind: 'course', note: bi('Модель придумана для курса как первое знакомство со складкой в складку: «воздушный змей» задаёт силуэт ёлки, а складка дважды переворачивает нижний угол и показывает обе стороны бумаги.', 'Designed for the course as a first look at the pleat: the kite gives the tree its outline, and the pleat turns the lower corner over twice and shows both sides of the paper.'), sources: [] },
   catalog: {
     category: 'new-year',
@@ -24,7 +24,7 @@ export const treeTiered: ModelDef = {
   paper: { shape: 'square', sizeCm: [15, 15], front: 'paper.green', back: 'paper.white', kinds: ['kami'] },
   difficulty: 1,
   minutes: 8,
-  designNote: bi('Квадрат складывается в «воздушный змей» по диагонали (операция O3: оба края ложатся на диагональ), змей переворачивается и ставится острым углом вверх. Нижний угол поднимается по средней линии на три четверти её длины, и треугольник выступает за края змея; затем его вершина складывается обратно вниз до середины нижнего края. Так одна складка в складку даёт ярус и белые уголки снега на концах ветвей. В базе Гилада Аарони (giladorigami.com) по запросу «christmas tree» нашлись 282 записи; база перечисляет публикации без самих схем, поэтому совпадение последовательности по ней исключить нельзя. Ход этот — общий приём, и модель подаётся как упражнение курса, а не как новое решение (проверка 31.12.2026).', 'The square is folded into a kite along the diagonal (an O3 fold: both edges go onto the diagonal), turned over and stood with its sharp corner up. The lower corner is lifted along the middle line three quarters of its length, and the triangle sticks out past the edges of the kite; its tip is then folded back down to the middle of the bottom edge. One pleat thus gives a tier and white corners of snow on the ends of the branches. Gilad Aharoni’s database (giladorigami.com) returns 282 entries for “christmas tree”; it lists publications without the diagrams, so a matching sequence cannot be ruled out. The move is a common one, and the model is presented as a course exercise rather than a new design (checked 31.12.2026).'),
+  designNote: bi('Квадрат складывается в «воздушный змей» по диагонали (операция O3: оба края ложатся на диагональ), змей переворачивается и ставится острым углом вверх. Нижний угол поднимается по средней линии на три четверти её длины, и треугольник выступает за края змея; затем его вершина складывается обратно вниз до середины нижнего края. Так одна складка в складку даёт ярус и белые уголки снега на концах ветвей. Вторая складка в складку повторяет тот же ход выше: макушка ложится на середину нижнего края и возвращается по сгибу на сантиметр ниже, и над нижним ярусом встаёт второй. В базе Гилада Аарони (giladorigami.com) по запросу «christmas tree» нашлись 282 записи; база перечисляет публикации без самих схем, поэтому совпадение последовательности по ней исключить нельзя. Ход этот — общий приём, и модель подаётся как упражнение курса, а не как новое решение (проверка 31.12.2026).', 'The square is folded into a kite along the diagonal (an O3 fold: both edges go onto the diagonal), turned over and stood with its sharp corner up. The lower corner is lifted along the middle line three quarters of its length, and the triangle sticks out past the edges of the kite; its tip is then folded back down to the middle of the bottom edge. One pleat thus gives a tier and white corners of snow on the ends of the branches. A second pleat repeats the move higher up: the top goes down to the middle of the bottom edge and comes back up along a crease one centimetre lower, and a second tier rises above the first. Gilad Aharoni’s database (giladorigami.com) returns 282 entries for “christmas tree”; it lists publications without the diagrams, so a matching sequence cannot be ruled out. The move is a common one, and the model is presented as a course exercise rather than a new design (checked 31.12.2026).'),
   steps: [
     {
       do: [foldUnfold({ line: O2(P.corner('tl'), P.corner('br')), moving: P.corner('tl'), as: 'valley' })],
@@ -58,8 +58,19 @@ export const treeTiered: ModelDef = {
       say: bi('Сложите вершину поднятого угла обратно вниз до середины нижнего края модели и прогладьте горизонтальный сгиб.', 'Fold the tip of the lifted corner back down to the middle of the bottom edge of the model, and crease the horizontal fold firmly.'),
       check: bi('Посередине яруса появился зелёный треугольник вершиной вниз, а по бокам от него остались белые уголки, похожие на снег на концах ветвей.', 'A green triangle pointing down now sits in the middle of the tier, and white corners are left on either side of it, like snow on the ends of the branches.'),
     },
+    {
+      do: [valley({ line: L.through(P.now(0.45, 0.7652), P.now(0.55, 0.7652)), moving: P.now(0.502, 1.15) })],
+      say: bi('Теперь сделайте второй ярус. Сложите макушку ёлки вниз так, чтобы её острый угол лёг на середину нижнего края модели, и прогладьте горизонтальный сгиб.', 'Now make the second tier. Fold the top of the tree down so that its sharp point lands on the middle of the bottom edge of the model, and crease the horizontal fold firmly.'),
+      check: bi('Сгиб прошёл немного выше нижнего яруса, а макушка лежит острым углом вниз поверх него.', 'The crease runs a little above the lower tier, and the top lies over it with its sharp point down.'),
+    },
+    {
+      do: [valley({ line: L.through(P.now(0.45, 0.7052), P.now(0.55, 0.7052)), moving: P.now(0.502, 0.4) })],
+      say: bi('Верните макушку вверх, но сделайте новый сгиб примерно на сантиметр ниже первого, чтобы между сгибами осталась узкая ступенька.', 'Fold the top back up, but make the new crease about one centimetre below the first one, so that a narrow step is left between the two creases.'),
+      check: bi('Над нижним ярусом со снегом появился второй ярус: края ёлки выступают в стороны короткими ступеньками, а макушка снова смотрит вверх. Ёлка стоит на трёх ярусах, и снег лежит на концах нижних ветвей.', 'A second tier now sits above the snowy lower tier: the edges of the tree stick out to the sides in short steps, and the top points up again. The tree stands in three tiers, with snow on the ends of the lowest branches.'),
+      mistakes: [{ do: [valley({ line: L.through(P.now(0.45, 0.7652), P.now(0.55, 0.7652)), moving: P.now(0.502, 0.4) })], why: bi('Макушку вернули по тому же сгибу, и ёлка снова стала гладкой: ступенька появляется, только когда второй сгиб лежит ниже первого.', 'The top was folded back along the same crease, so the tree is smooth again: the step appears only when the second crease lies below the first one.') }],
+    },
   ],
   expect: {
-    flat: { silhouette: [[0.0858, 0.4393], [0.2348, 0.5884], [0.2437, 0.5884], [0.5, 1.2071], [0.7563, 0.5884], [0.7652, 0.5884], [0.9142, 0.4393], [0.8661, 0.3232], [0.1339, 0.3232]], tol: 0.01 },
+    flat: { silhouette: [[0.683, 0.7652], [0.6333, 0.7652], [0.5, 1.0871], [0.3667, 0.7652], [0.317, 0.7652], [0.2437, 0.5884], [0.2348, 0.5884], [0.0858, 0.4393], [0.1339, 0.3232], [0.8661, 0.3232], [0.9142, 0.4393], [0.7652, 0.5884], [0.7563, 0.5884]], tol: 0.01 },
   },
 };

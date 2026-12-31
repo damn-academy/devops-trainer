@@ -6,32 +6,32 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
 import { foldUnfold, insideReverse, mountain, valley } from '../../../../engine/fold/ops';
-import { O1, O2, O3 } from '../../../../engine/fold/axioms';
+import { O1, O3 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
 export const examLantern: ModelDef = {
   id: 'origami.model.exam-lantern',
   title: bi('Новогодний фонарик', 'New Year lantern'),
   blurb: bi(
-    'Плоский фонарик для ёлки: два угла, вдавленные внутрь, дают треугольник, а верх, отогнутый назад, превращает его в фонарь с плоской крышкой.',
-    'A flat lantern for the tree: two corners pushed inside give a triangle, and the top folded behind turns it into a lantern with a flat lid.',
+    'Красный фонарик с петелькой: два угла, вдавленные внутрь, дают треугольник, вершина превращается в петельку, а бока уходят назад и делают корпус прямым.',
+    'A red lantern with a loop: two corners pushed inside give a triangle, the apex becomes the loop, and the sides go behind to make the body straight.',
   ),
   origin: { kind: 'course', note: bi('Модель придумана для экзамена курса.', 'Designed for the course exam.'), sources: [] },
   designNote: bi(
-    'Модель построена из листа, сложенного пополам: оба верхних угла вдавлены внутрь обратными складками, так что получается треугольник «водяной бомбочки», а верхняя половина его высоты отогнута назад и даёт трапецию фонаря. Перед выпуском её сравнивают по названию предмета с базой моделей Гилада Аарони (https://www.giladorigami.com); автоматический доступ к базе закрыт, поэтому сверку делает рецензент прав.',
-    'Built from a sheet folded in half: both top corners are pushed inside with reverse folds, giving the waterbomb triangle, and the top half of its height is folded behind to give the trapezoid of the lantern. Before release it is compared by subject name with the Gilad Aharoni origami database (https://www.giladorigami.com); the database refuses automated access, so the rights reviewer does the comparison.',
+    'Модель построена из листа, сложенного пополам: оба верхних угла вдавлены внутрь обратными складками, так что получается треугольник «водяной бомбочки». Во втором проходе модель переделана, потому что плоская трапеция не читалась как фонарь: вершина отгибается вперёд и возвращается вверх петелькой, бока уходят назад по вертикалям через концы верхнего края, а нижние углы скругляются. Перед выпуском её сравнивают по названию предмета с базой моделей Гилада Аарони (https://www.giladorigami.com); автоматический доступ к базе закрыт, поэтому сверку делает рецензент прав.',
+    'Built from a sheet folded in half: both top corners are pushed inside with reverse folds, giving the waterbomb triangle. In the second pass the model was redesigned because the flat trapezoid did not read as a lantern: the apex is folded forward and comes back up as a loop, the sides go behind along verticals through the ends of the top edge, and the bottom corners are rounded off. Before release it is compared by subject name with the Gilad Aharoni origami database (https://www.giladorigami.com); the database refuses automated access, so the rights reviewer does the comparison.',
   ),
   catalog: {
     category: 'new-year', hidden: true, tags: ['exam', 'lantern', 'christmas', 'ornament'], occasions: ['new-year'],
-    sheets: 1, bases: ['origami.base.waterbomb'], techniques: ['origami.inside-reverse', 'origami.mountain'],
+    sheets: 1, bases: ['origami.base.waterbomb'], techniques: ['origami.inside-reverse', 'origami.valley', 'origami.mountain'],
   },
-  paper: { shape: 'square', sizeCm: [10, 15], start: 'colour-up', front: 'paper.red', back: 'paper.gold', kinds: ['kami', 'foil'] },
+  paper: { shape: 'square', sizeCm: [10, 15], front: 'paper.red', back: 'paper.gold', kinds: ['kami', 'foil'] },
   difficulty: 2,
   minutes: 10,
   steps: [
     {
       do: [valley({ line: O3(L.edge('top'), L.edge('bottom')), moving: P.corner('tl') })],
-      say: bi('Положите лист цветной стороной вверх и сложите его пополам, совместив верхний край с нижним.', 'Lay the sheet colour side up and fold it in half, bringing the top edge to the bottom one.'),
+      say: bi('Положите лист золотой стороной вверх и сложите его пополам, совместив верхний край с нижним. Снаружи окажется красная сторона.', 'Lay the sheet gold side up and fold it in half, bringing the top edge to the bottom one. The red side ends up outside.'),
       check: bi('Сложенный край сверху, открытые края снизу.', 'The folded edge is at the top and the open edges at the bottom.'),
     },
     {
@@ -66,22 +66,45 @@ export const examLantern: ModelDef = {
       check: bi('Треугольник симметричен, его вершина — середина верхнего края, а основание — нижний край листа.', 'The triangle is symmetric, its apex is the middle of the top edge, and its base is the bottom edge of the sheet.'),
     },
     {
-      do: [mountain({ line: O2(P.center(), P.mid('bottom')), moving: P.center(), layers: 'all' })],
+      do: [valley({ line: L.now([0, 1 / 3], [1, 1 / 3]), moving: P.center(), layers: 'top' })],
       say: bi(
-        'Отогните вершину треугольника горой назад так, чтобы она легла сзади на середину нижнего края, захватив все слои. Сверху появится прямая крышка, и треугольник станет фонариком.',
-        'Mountain-fold the apex of the triangle behind so that it lies at the back on the middle of the bottom edge, taking all the layers. A straight lid appears at the top, and the triangle becomes a lantern.',
+        'Сложите вершину треугольника вниз, к себе, по горизонтальной линии, которая отсекает верхнюю треть его высоты. Отогнутый уголок ляжет на лицевую сторону, а у треугольника появится прямой верхний край.',
+        'Fold the apex of the triangle down towards you along the horizontal line that cuts off the top third of its height. The folded corner lies on the front, and the triangle gets a straight top edge.',
       ),
-      check: bi('Фонарик — трапеция, крышка вдвое короче основания, а вершины треугольника спереди не видно.', 'The lantern is a trapezoid, the lid half as long as the base, and the apex of the triangle is not visible at the front.'),
+      check: bi('Сверху прямой край, а на лицевой стороне лежит маленький треугольник вершиной вниз.', 'The top edge is straight, and a small triangle lies on the front with its point down.'),
       mistakes: [
         {
-          do: [mountain({ line: O2(P.center(), P.now(0.5, 0.25)), moving: P.center(), layers: 'all' })],
-          why: bi('Вершина отогнута до половины высоты, и крышка вышла слишком широкой. Опорная точка — середина нижнего края.', 'The apex is folded only to half the height, and the lid came out too wide. The landmark is the middle of the bottom edge.'),
+          do: [valley({ line: L.now([0, 0.25], [1, 0.25]), moving: P.center(), layers: 'top' })],
+          why: bi('Вершина сложена по середине высоты, и её кончик лёг на нижний край. Корпус вышел низким и широким. Разверните вершину и сложите её так, чтобы отогнулась только верхняя треть.', 'The apex was folded at half the height, and its point landed on the bottom edge, so the body came out low and wide. Unfold the apex and fold it so that only the top third turns down.'),
         },
       ],
     },
+    {
+      do: [valley({ line: L.now([0, 0.29], [1, 0.29]), moving: P.center(), layers: 'top' })],
+      say: bi(
+        'Отогните кончик маленького треугольника обратно вверх так, чтобы он немного выступил над верхним краем. Этот выступ станет петелькой, за которую фонарик вешают на ёлку.',
+        'Fold the point of the small triangle back up so that it sticks out a little above the top edge. This point becomes the loop by which the lantern hangs on the tree.',
+      ),
+      check: bi('Над серединой верхнего края торчит маленький треугольный выступ.', 'A small triangular point sticks up above the middle of the top edge.'),
+    },
+    {
+      do: [mountain({ line: L.now([1 / 3, 0], [1 / 3, 1]), moving: P.now(0.1, 0.05), layers: 'all' }), mountain({ line: L.now([2 / 3, 0], [2 / 3, 1]), moving: P.now(0.9, 0.05), layers: 'all' })],
+      say: bi(
+        'Отогните назад левую и правую части по вертикальным линиям, которые проходят через концы верхнего края, захватив все слои. Корпус фонарика станет прямым и почти квадратным.',
+        'Fold the left and right parts behind along the vertical lines through the ends of the top edge, taking all the layers. The body of the lantern becomes straight and almost square.',
+      ),
+      check: bi('Боковые стороны вертикальны, а косые края треугольника спрятались сзади.', 'The sides are vertical, and the slanted edges of the triangle are hidden at the back.'),
+    },
+    {
+      do: [mountain({ line: L.now([1 / 3, 0.05], [1 / 3 + 0.05, 0]), moving: P.now(0.34, 0.01), layers: 'all' }), mountain({ line: L.now([2 / 3, 0.05], [2 / 3 - 0.05, 0]), moving: P.now(0.66, 0.01), layers: 'all' })],
+      say: bi(
+        'Отогните назад оба нижних угла маленькими косыми складками, чтобы низ фонарика скруглился.',
+        'Fold both bottom corners behind with small slanted folds so that the bottom of the lantern is rounded.',
+      ),
+      check: bi('Внизу фонарика срезаны оба угла, а сверху над корпусом висит петелька.', 'Both bottom corners of the lantern are cut off, and the loop rises above the body.'),
+    },
   ],
-  // Silhouette by hand, in the frame of the waterbomb triangle (0,0), (1,0),
-  // (1/2,1/2): the apex goes onto (1/2,0), so the line is y = 1/4, which cuts the
-  // slanted sides at (1/4,1/4) and (3/4,1/4). The folded part lies behind, inside.
-  expect: { flat: { silhouette: [[0, 0], [1, 0], [0.75, 0.25], [0.25, 0.25]], tol: 0.01 } },
+  // Checked against the gate render: the body runs from x = 1/3 to 2/3 and up to y = 1/3,
+  // the loop rises to y ≈ 0.413, the bottom corners are cut by 0.05.
+  expect: { flat: { silhouette: [[0.3833, 0], [0.3333, 0.05], [0.3333, 0.3333], [0.42, 0.3333], [0.5, 0.4133], [0.58, 0.3333], [0.6667, 0.3333], [0.6667, 0.05], [0.6167, 0]], tol: 0.01 } },
 };
