@@ -116,6 +116,9 @@ export const descentScene: Scene<DState> = {
       ov.append(rect(x0 + (a - b) * s, y0 + (a - b) * s, (2 * b - a) * s, (2 * b - a) * s, 'box-warn', 2));
       ov.append(rect(x0 + b * s, y0, (a - b) * s, (a - b) * s, 'box-ok', 2));
       ov.append(rect(x0, y0 + b * s, (a - b) * s, (a - b) * s, 'box-ok', 2));
+      ov.append(text(x0 + (a - b + (2 * b - a) / 2) * s, y0 + (a - b + (2 * b - a) / 2) * s + 4, '2b − a', 'dx-small', 0, 'middle'));
+      ov.append(text(x0 + (b + (a - b) / 2) * s, y0 + ((a - b) / 2) * s + 4, 'a − b', 'dx-small', 0, 'middle'));
+      ov.append(text(x0 + ((a - b) / 2) * s, y0 + (b + (a - b) / 2) * s + 4, 'a − b', 'dx-small', 0, 'middle'));
       g.append(ov);
     }
     const tx = n ? 40 : 440, ty = n ? 380 : 60;

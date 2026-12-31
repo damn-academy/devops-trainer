@@ -202,7 +202,7 @@ export const switchesScene: Scene<SwState> = {
       wire([mid, T], [mid + 20, T], lit && on('B')); sw('B', mid + 20, T, mid + 80, lit && on('B')); wire([mid + 80, T], [R, T], lit);
       wire([mid, T], [mid, y2], lit && on('C')); wire([mid, y2], [mid + 20, y2], lit && on('C')); sw('C', mid + 20, y2, mid + 80, lit && on('C')); wire([mid + 80, y2], [mid + 110, y2], lit && on('C')); wire([mid + 110, y2], [mid + 110, T], lit && on('C'));
     }
-    g.append(text(n ? 190 : mid, n ? 24 : 30, `${t(bi('формула схемы', 'formula of the circuit'))}: ${c.formula}`, 'dx-small dx-mono', 0, 'middle'));
+    g.append(text(n ? 190 : mid, n ? 256 : 340, `${t(bi('формула схемы', 'formula of the circuit'))}: ${c.formula}`, 'dx-small dx-mono', 0, 'middle'));
     // the truth table
     const tx = n ? 40 : 600, ty = n ? 310 : 40;
     const cw = 52, rh = n ? 30 : 34;

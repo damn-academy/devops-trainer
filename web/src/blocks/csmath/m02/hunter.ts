@@ -1,9 +1,9 @@
 // csmath.m02.hunter — «Охотник за контрпримерами» (lesson 2.3). A claim about
 // natural numbers and a knob «check up to N»; every checked case becomes a dot
-// on a board of ten columns, green when the claim holds and red when it fails.
+// on a board of ten columns, dark when the claim holds and red when it fails.
 // n² + n + 41 turns red at n = 40 (1681 = 41 · 41), «2ⁿ − 1 is prime for prime
 // n» turns red at n = 11 (2047 = 23 · 89), and Goldbach's conjecture stays
-// green up to the limit of the model, which the caption says proves nothing.
+// dark up to the limit of the model, which the caption says proves nothing.
 
 import { bi, fmt, t, type Bi } from '../../../core/i18n';
 import type { Frame } from '../../deep/explainers/kit';
@@ -74,8 +74,8 @@ export const hunterModel: PlaneModel<HunterState> = {
   block: 'csmath',
   title: bi('Охотник за контрпримерами', 'The counterexample hunter'),
   summary: bi(
-    'Утверждение о натуральных числах и ручка «Проверить до N». Модель проверяет каждый случай подстановкой и ставит точку: зелёную, если утверждение на этом случае верно, и красную, если ложно. Одна красная точка опровергает утверждение «для каждого n», а сколько угодно зелёных его не доказывают.',
-    'A claim about natural numbers and the knob Check up to N. The model checks every case by substitution and puts a dot: green if the claim holds on this case and red if it fails. One red dot refutes a “for every n” claim, while any number of green ones do not prove it.',
+    'Утверждение о натуральных числах и ручка «Проверить до N». Модель проверяет каждый случай подстановкой и ставит точку: тёмную, если утверждение на этом случае верно, и красную, если ложно. Одна красная точка опровергает утверждение «для каждого n», а сколько угодно тёмных его не доказывают.',
+    'A claim about natural numbers and the knob Check up to N. The model checks every case by substitution and puts a dot: dark if the claim holds on this case and red if it fails. One red dot refutes a “for every n” claim, while any number of dark ones do not prove it.',
   ),
   knobs: [
     { id: 'claim', label: bi('Утверждение', 'The claim'), kind: 'choice', default: 'euler', options: [
@@ -108,8 +108,8 @@ export const hunterModel: PlaneModel<HunterState> = {
     const caption: Bi = s.first
       ? fmt(bi('Проверено {k} случаев, и на случае {n} утверждение ложно: {why}. Одного такого случая хватает, чтобы опровергнуть утверждение «{c}».', '{k} cases checked, and on the case {n} the claim fails: {why}. One such case is enough to refute the claim “{c}”.'), { k: String(s.cases.length), n: String(s.first.n), why: s.first.note, c: t(CLAIMS[s.claim].text) })
       : s.claim === 'goldbach'
-        ? fmt(bi('Проверено {k} чётных чисел до {N}, и все красятся в зелёный. Это не доказательство: утверждение говорит о каждом чётном числе, а проверено конечное их количество. Его называют гипотезой Гольдбаха, и до сих пор никто не доказал её и не нашёл контрпримера.', '{k} even numbers up to {N} checked, and all of them are green. This is not a proof: the claim speaks about every even number, and only finitely many were checked. It is called Goldbach’s conjecture, and nobody has yet proved it or found a counterexample.'), { k: String(s.cases.length), N: String(s.N) })
-        : fmt(bi('Проверено {k} случаев, и все зелёные. Это ещё не доказательство: следующий случай может оказаться красным. Увеличьте N.', '{k} cases checked, and all are green. This is not a proof yet: the next case may turn out red. Increase N.'), { k: String(s.cases.length) });
+        ? fmt(bi('Проверено {k} чётных чисел до {N}, и все точки тёмные. Это не доказательство: утверждение говорит о каждом чётном числе, а проверено конечное их количество. Его называют гипотезой Гольдбаха, и до сих пор никто не доказал её и не нашёл контрпримера.', '{k} even numbers up to {N} checked, and all of them are dark. This is not a proof: the claim speaks about every even number, and only finitely many were checked. It is called Goldbach’s conjecture, and nobody has yet proved it or found a counterexample.'), { k: String(s.cases.length), N: String(s.N) })
+        : fmt(bi('Проверено {k} случаев, и все тёмные. Это ещё не доказательство: следующий случай может оказаться красным. Увеличьте N.', '{k} cases checked, and all are dark. This is not a proof yet: the next case may turn out red. Increase N.'), { k: String(s.cases.length) });
     return [{ id: 'now', caption, focus: 'board', state: s } as Frame<HunterState>];
   },
   plane: (f) => {
@@ -117,7 +117,9 @@ export const hunterModel: PlaneModel<HunterState> = {
     const rows = Math.max(1, Math.ceil(s.cases.length / 10));
     const items = s.cases.map((c, i) => ({ t: 'point' as const, at: at(i), fam: (c.ok ? 'data' : 'error') as 'data' | 'error', ...(c.ok ? {} : { label: String(c.n) }) }));
     const label = s.first ? [{ t: 'label' as const, at: [0.6, 0.4] as V2, text: s.first.note, fam: 'error' as const }] : [];
-    return { props: { x: [0, 11], y: [-rows - 1, 1], grid: 0, items: [...items, ...label] } };
+    // The value of n at the start of every row, so each dot can be read.
+    const rowsN = s.cases.filter((_, i) => i % 10 === 0).map((c, r) => ({ t: 'label' as const, at: [-1.9, -r - 1] as V2, text: `n = ${c.n}`, fam: 'muted' as const }));
+    return { props: { x: [-2, 11], y: [-rows - 1, 1], grid: 0, items: [...items, ...rowsN, ...label] } };
   },
   values: (f) => ({
     checked: f.state.cases.length,
@@ -129,11 +131,11 @@ export const hunterModel: PlaneModel<HunterState> = {
   describe: (f) => {
     const s = f.state;
     const red = s.cases.filter((c) => !c.ok).length;
-    return fmt(bi('Утверждение «{c}» проверено на {k} случаях; зелёных {g}, красных {r}.', 'The claim “{c}” is checked on {k} cases; {g} green, {r} red.'), { c: t(CLAIMS[s.claim].text), k: String(s.cases.length), g: String(s.cases.length - red), r: String(red) });
+    return fmt(bi('Утверждение «{c}» проверено на {k} случаях; тёмных {g}, красных {r}.', 'The claim “{c}” is checked on {k} cases; {g} dark, {r} red.'), { c: t(CLAIMS[s.claim].text), k: String(s.cases.length), g: String(s.cases.length - red), r: String(red) });
   },
   tasks: [
     { id: 'euler', label: bi('Найдите первый контрпример к утверждению о n² + n + 41.', 'Find the first counterexample to the claim about n² + n + 41.'), check: { when: 'plane.values.eulerFirst = 40' }, hint: bi('Поднимите N выше 39.', 'Raise N above 39.') },
     { id: 'mersenne', label: bi('Найдите первый контрпример к утверждению о 2ⁿ − 1.', 'Find the first counterexample to the claim about 2ⁿ − 1.'), check: { when: 'plane.values.mersenneFirst = 11' }, hint: bi('Выберите это утверждение и поднимайте N, пока не появится красная точка.', 'Choose this claim and raise N until a red dot appears.') },
   ],
-  done: bi('У первых двух утверждений нашлись контрпримеры, а третье остаётся зелёным, сколько бы вы ни проверяли. Зелёные точки ничего не доказывают: доказательство должно работать для каждого n сразу.', 'The first two claims had counterexamples, and the third stays green however far you check. Green dots prove nothing: a proof must work for every n at once.'),
+  done: bi('У первых двух утверждений нашлись контрпримеры, а третье остаётся тёмным, сколько бы вы ни проверяли. Тёмные точки ничего не доказывают: доказательство должно работать для каждого n сразу.', 'The first two claims had counterexamples, and the third stays dark however far you check. Dark dots prove nothing: a proof must work for every n at once.'),
 };

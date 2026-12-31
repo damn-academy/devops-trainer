@@ -12,9 +12,9 @@ const LESSONS = [
   'what-is-proof', 'contrapositive-contradiction', 'cases-counterexamples', 'least-element', 'writing-proofs', 'm02.proofs', 'm02.problems', 'm02.final',
 ].map((s) => `csmath.${s}`);
 
-const MODELS: { lesson: string; name: string; idx?: number }[] = [
+const MODELS: { lesson: string; name: string; idx?: number; action?: string }[] = [
   { lesson: 'propositions', name: 'switches' },
-  { lesson: 'implication', name: 'wason' },
+  { lesson: 'implication', name: 'wason', action: 'Turn them all' },
   { lesson: 'quantifiers', name: 'world' },
   { lesson: 'circuits-sat', name: 'gates' },
   { lesson: 'contrapositive-contradiction', name: 'mirror' },
@@ -46,7 +46,7 @@ for (const size of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'phon
       await expect(svg).toBeVisible();
       await svg.scrollIntoViewIfNeeded();
       const before = await svg.innerHTML();
-      await page.getByRole('button', { name: 'Step forward' }).nth(m.idx ?? 0).click();
+      await page.getByRole('button', { name: m.action ?? 'Step forward' }).nth(m.action ? 0 : m.idx ?? 0).click();
       const skip = page.getByRole('button', { name: 'Skip prediction' }).first();
       await skip.waitFor({ timeout: 1500 }).then(() => skip.click(), () => undefined);
       await expect.poll(async () => (await svg.innerHTML()) !== before).toBe(true);

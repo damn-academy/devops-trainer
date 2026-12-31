@@ -109,8 +109,8 @@ export const mirrorScene: Scene<MirrorState> = {
     const st = f.state;
     const swap = st.form === 'converse' || st.form === 'contrapositive';
     const neg = st.form === 'inverse' || st.form === 'contrapositive';
-    const P = t(neg ? bi('дождя нет', 'no rain') : bi('идёт дождь', 'it rains'));
-    const Q = t(neg ? bi('асфальт сухой', 'dry asphalt') : bi('асфальт мокрый', 'wet asphalt'));
+    const P = t(neg ? bi('дождя нет', 'it does not rain') : bi('идёт дождь', 'it rains'));
+    const Q = t(neg ? bi('асфальт сухой', 'the asphalt is dry') : bi('асфальт мокрый', 'the asphalt is wet'));
     const [left, right] = swap ? [Q, P] : [P, Q];
     const px = n ? 20 : 120, py = 20, pw = n ? 150 : 220;
     const plates = el('plates', mirrorScene, '');
