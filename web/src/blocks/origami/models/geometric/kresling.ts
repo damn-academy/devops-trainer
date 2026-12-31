@@ -72,6 +72,6 @@ export const kresling: ModelDef = cpModel({
     say: bi("Сожмите полосу ярус за ярусом, поворачивая верхнюю часть относительно нижней: горизонтальные горы и короткие косые горы выйдут наружу, длинные долины уйдут внутрь, и каждый ярус ляжет плоско.", "Squeeze the strip storey by storey, turning the upper part against the lower: the horizontal and short slanted mountains stand out, the long valleys sink in, and each storey lies flat."),
     check: bi("Полоса сложилась в плоскую стопку косых треугольников. Если свести её короткие края в кольцо и потянуть вверх, она раскроется башней, поворачиваясь вокруг оси.", "The strip has folded into a flat stack of slanted triangles. Bring its short edges together into a ring and pull up, and it opens into a tower, turning about its axis."),
   },
-  final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.4 }], view: { yaw: 20, pitch: 30 } } as unknown as ModelDef['final'], // kind 'sim' waits for R-P8-4
+  final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.4 }], view: { yaw: 20, pitch: 30 } },
   silhouette: SILHOUETTE,
 });

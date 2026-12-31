@@ -33,6 +33,6 @@ export const curvedArc: ModelDef = cpModel({
       check: bi("Лист больше не лежит плоско: он изогнут вдоль складок и держит форму сам.", "The sheet no longer lies flat: it is curved along the creases and keeps its shape by itself."),
     } as Step,
   ],
-  final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.6 }], view: { yaw: 30, pitch: 30 } } as unknown as ModelDef['final'], // kind 'sim' waits for R-P8-4
+  final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.6 }], view: { yaw: 30, pitch: 30 } },
   silhouette: [[0, 0], [1, 0], [1, 1], [0, 1]],
 });

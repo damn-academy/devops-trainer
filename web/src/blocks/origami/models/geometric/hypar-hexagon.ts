@@ -29,6 +29,6 @@ export const hyparHexagon: ModelDef = cpModel({
       check: bi("Лист больше не лежит плоско: кольца остались слегка сложенными, а поверхность изогнулась и держит форму сама.", "The sheet no longer lies flat: the rings stay slightly folded, and the surface is curved and keeps its shape by itself."),
     },
   ],
-  final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.7 }], view: { yaw: 35, pitch: 25 } } as unknown as ModelDef['final'], // kind 'sim' waits for R-P8-4
+  final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.7 }], view: { yaw: 35, pitch: 25 } },
   silhouette: [[1.0, 0.5], [0.75, 0.933], [0.25, 0.933], [0.0, 0.5], [0.25, 0.067], [0.75, 0.067]],
 });

@@ -66,6 +66,6 @@ export const yoshimura: ModelDef = cpModel({
     say: bi("Сожмите лист сверху вниз, чтобы горизонтальные складки-долины ушли внутрь, а наклонные горы вышли наружу: треугольники лягут друг на друга, и лист сложится в один треугольник.", "Squeeze the sheet from top to bottom so that the horizontal valleys sink in and the slanted mountains stand out: the triangles stack on one another, and the sheet folds into a single triangle."),
     check: bi("Весь лист сложился в стопку размером с один треугольник, и если её приоткрыть, полосы выгибаются сводом.", "The whole sheet has folded into a stack the size of one triangle, and when half opened the strips arch into a vault."),
   },
-  final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.5 }], view: { yaw: 30, pitch: 25 } } as unknown as ModelDef['final'], // kind 'sim' waits for R-P8-4
+  final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.5 }], view: { yaw: 30, pitch: 25 } },
   silhouette: SILHOUETTE,
 });

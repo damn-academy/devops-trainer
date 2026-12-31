@@ -29,6 +29,6 @@ export const hypar: ModelDef = cpModel({
       check: bi("Лист больше не лежит плоско: кольца остались слегка сложенными, а поверхность изогнулась и держит форму сама.", "The sheet no longer lies flat: the rings stay slightly folded, and the surface is curved and keeps its shape by itself."),
     },
   ],
-  final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.7 }], view: { yaw: 35, pitch: 25 } } as unknown as ModelDef['final'], // kind 'sim' waits for R-P8-4
+  final: { shaping: [{ kind: 'sim', creases: 'all', percent: 0.7 }], view: { yaw: 35, pitch: 25 } },
   silhouette: [[0, 0], [1, 0], [1, 1], [0, 1]],
 });
