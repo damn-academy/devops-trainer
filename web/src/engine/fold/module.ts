@@ -12,7 +12,7 @@ const files = import.meta.glob<Record<string, unknown>>('./widgets/*.ts');
 const design = import.meta.glob<Record<string, unknown>>('./design/index.ts', { eager: true });
 
 /** Widget files; other files in widgets/ are helpers. */
-const NAMES = new Set(['player', 'task', 'basetree', 'print', 'predict', 'selfcheck', 'photo', 'thumb', 'cp', 'construct', 'sim', 'assembly', 'exam']);
+const NAMES = new Set(['player', 'task', 'basetree', 'print', 'predict', 'selfcheck', 'photo', 'thumb', 'cp', 'construct', 'sim', 'assembly', 'exam', 'vm', 'pick']);
 
 const isReg = (x: unknown): x is WidgetReg => !!x && typeof x === 'object' && typeof (x as WidgetReg).id === 'string' && typeof (x as WidgetReg).mount === 'function';
 

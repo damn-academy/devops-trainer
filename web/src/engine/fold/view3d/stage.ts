@@ -44,8 +44,13 @@ export class Stage {
   private ro: ResizeObserver | null = null;
   private opts: StageOptions;
   xray = false;
+  private noOrbit = false;
   private framed = false;
   private off: (() => void)[] = [];
+  /** The last view-projection matrix and canvas size in CSS pixels, for project(). */
+  private lastMvp: Float32Array | number[] | null = null;
+  /** Called after every drawn frame: overlays (the guided task's markers) follow the camera. */
+  onRender: (() => void) | null = null;
 
   constructor(opts: StageOptions) {
     this.opts = opts;
@@ -138,6 +143,32 @@ export class Stage {
     this.request();
   }
 
+  /**
+   * Where a 3D point of the paper is drawn, in CSS pixels from the stage's top
+   * left corner, or null before the first frame and behind the camera.
+   */
+  project(p: Vec3): [number, number] | null {
+    const m = this.lastMvp;
+    if (!m) return null;
+    const x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12];
+    const y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13];
+    const w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
+    if (w <= 1e-9) return null;
+    return [((x / w + 1) / 2) * this.el.clientWidth, ((1 - y / w) / 2) * this.el.clientHeight];
+  }
+
+  /** Turn orbiting by drag on or off (the guided task keeps the camera still while the learner taps). */
+  set orbitEnabled(on: boolean) {
+    this.noOrbit = !on;
+  }
+
+  /** Set the camera at once, without easing (yaw and pitch in radians). */
+  setView(yaw: number, pitch: number): void {
+    this.target = { ...this.target, yaw, pitch };
+    this.cam = { ...this.cam, yaw, pitch };
+    this.request();
+  }
+
   setXray(on: boolean): void {
     this.xray = on;
     this.request();
@@ -207,6 +238,8 @@ export class Stage {
     const up: Vec3 = [-Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), -Math.cos(yaw) * Math.sin(pitch)];
     const mvp = mul(perspective(fov, aspect, dist * 0.05, dist * 4), lookAt(eye, fit.c, up));
     this.renderer?.draw(this.buffers, { mvp, xray: this.xray && !this.crease, background: [0, 0, 0, 0] });
+    this.lastMvp = mvp;
+    this.onRender?.();
     if (moving) this.request();
   }
 
@@ -228,6 +261,7 @@ export class Stage {
       const cur = { x: e.clientX, y: e.clientY };
       pointers.set(e.pointerId, cur);
       if (pointers.size === 1) {
+        if (this.noOrbit) return;
         const k = 4 / Math.max(200, el.clientWidth);
         this.orbit((cur.x - prev.x) * k, (cur.y - prev.y) * k);
       } else if (pointers.size === 2) {

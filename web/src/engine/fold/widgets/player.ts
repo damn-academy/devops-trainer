@@ -29,7 +29,8 @@ export interface PlayerProps {
   /** An inline model (design tools pass the model they generate). */
   modelDef?: ModelDef;
   start?: number;
-  mode?: 'diagram' | 'build' | 'learn' | 'exam';
+  /** 'loop': the stage alone folds the whole model again and again (the first screen of a lesson). */
+  mode?: 'diagram' | 'build' | 'learn' | 'exam' | 'loop';
   alternative?: string;
   /** A bare op list instead of a model. */
   ops?: Op[];
@@ -77,10 +78,12 @@ const T = {
   watch: bi('Смотреть сборку', 'Watch it fold'),
   watchFrom: bi('Смотреть сборку с этого шага', 'Watch it fold from this step'),
   toDiagram: bi('Вернуться к схеме', 'Back to the diagram'),
-  next: bi('Дальше', 'Next'),
-  prev: bi('Назад', 'Back'),
-  play: bi('Сложить до конца', 'Play to the end'),
-  pause: bi('Остановить', 'Pause'),
+  next: bi('Дальше ›', 'Next ›'),
+  prev: bi('‹ Назад', '‹ Back'),
+  play: bi('▶ Показать всё подряд', '▶ Play all steps'),
+  more: bi('Ещё: вид, скорость, развёртка', 'More: view, speed, crease pattern'),
+  diagramNow: bi('Этот шаг на схеме', 'This step on the diagram'),
+  pause: bi('❚❚ Остановить', '❚❚ Pause'),
   speed: bi('Скорость', 'Speed'),
   scrub: bi('Положение на шкале сборки', 'Position in the folding sequence'),
   behind: bi('Посмотреть сзади', 'View from behind'),
@@ -92,7 +95,7 @@ const T = {
   zoomIn: bi('Приблизить', 'Zoom in'),
   zoomOut: bi('Отдалить', 'Zoom out'),
   legend: bi('Клавиши и цвета', 'Keys and colours'),
-  start: bi('Перед вами чистый лист. Нажмите «Дальше», и бумага сложится по первому шагу.', 'This is the blank sheet. Press «Next» and the paper folds the first step.'),
+  start: bi('Перед вами чистый лист. Нажмите «Дальше», и бумага сложится по первому шагу.', 'This is the blank sheet. Press “Next” and the paper folds the first step.'),
   done: bi('Модель сложена. Покрутите её мышью или пальцем и сравните со своей.', 'The model is folded. Turn it with the mouse or a finger and compare it with yours.'),
   check: bi('Проверьте', 'Check'),
   stage: bi('Объёмная модель бумаги, которая складывается по шагам схемы', 'A 3D model of the paper folding through the steps of the diagram'),
@@ -198,8 +201,54 @@ export function mountPlayer(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx):
   };
 }
 
+/** The loop: the paper folds from the sheet to the model, rests on the model, and starts again. */
+function buildLoop(root: HTMLElement, model: ModelDef, tl: Timeline): { dispose(): void; describe(): string } {
+  const stage = new Stage({ paint: paintOf(model), label: t(bi(`${model.title.ru}: модель складывается из листа`, `${model.title.en}: the model folds from the sheet`)) });
+  stage.orbitEnabled = false;
+  const v = model.final?.view;
+  if (v) stage.setView(((v.yaw ?? 0) * Math.PI) / 180, -((v.pitch ?? 30) * Math.PI) / 180);
+  stage.frameOn([tl.start, ...tl.steps.map((s) => s.after)]);
+  root.append(h('div', { class: 'fold-loop' }, stage.el));
+  const N = tl.steps.length;
+  const durs = tl.steps.map((s) => stepDuration(s) * 700);
+  const total = durs.reduce((a, b) => a + b, 0);
+  const rest = 2600;
+  let raf = 0;
+  let t0 = 0;
+  if (calm() || !N) stage.show(frameAt(tl, N));
+  else {
+    const tick = (now: number) => {
+      if (!t0) t0 = now;
+      let e = (now - t0) % (total + rest + 600);
+      let pos = N;
+      if (e < 600) pos = 0;
+      else {
+        e -= 600;
+        for (let i = 0; i < N; i++) {
+          if (e < durs[i]) {
+            pos = i + e / durs[i];
+            break;
+          }
+          e -= durs[i];
+        }
+      }
+      stage.show(frameAt(tl, Math.min(N, pos)));
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  }
+  return {
+    dispose() {
+      cancelAnimationFrame(raf);
+      stage.dispose();
+    },
+    describe: () => t(model.title),
+  };
+}
+
 function buildPlayer(root: HTMLElement, model: ModelDef, tl: Timeline, props: PlayerProps, ctx: WidgetCtx): { dispose(): void; describe(): string } {
   const mode = props.mode ?? 'diagram';
+  if (mode === 'loop') return buildLoop(root, model, tl);
   const exam = mode === 'exam' || !!ctx.exam;
   const paint = paintOf(model);
   const N = tl.steps.length;
@@ -212,7 +261,7 @@ function buildPlayer(root: HTMLElement, model: ModelDef, tl: Timeline, props: Pl
   const openBuild = (from: number) => {
     diagram.hidden = true;
     buildHost.hidden = false;
-    if (!build) build = new BuildView(buildHost, model, tl, { id, exam, learn: mode === 'learn', paint, ctx, onBack: mode === 'build' || mode === 'learn' ? null : closeBuild });
+    if (!build) build = new BuildView(buildHost, model, tl, { id, exam, learn: mode === 'learn', paint, ctx, onBack: mode === 'build' || mode === 'learn' ? null : closeBuild, title: t(model.title) });
     build.goTo(Math.max(0, Math.min(N, from)));
     build.focus();
   };
@@ -270,7 +319,9 @@ function buildPlayer(root: HTMLElement, model: ModelDef, tl: Timeline, props: Pl
     });
   }
 
-  if (mode === 'build' || mode === 'learn') openBuild(props.start ?? 0);
+  // In a lesson every model opens in watch mode («Смотреть сборку»); the
+  // diagram sheet stays one button away. The catalogue keeps the sheet first.
+  if (mode === 'build' || mode === 'learn' || (mode === 'diagram' && ctx.lessonId && !exam)) openBuild(props.start ?? 0);
   else buildHost.hidden = true;
 
   return {
@@ -289,6 +340,7 @@ interface BuildOpts {
   paint: ReturnType<typeof paintOf>;
   ctx: WidgetCtx;
   onBack: (() => void) | null;
+  title: string;
 }
 
 /** The build mode: the 3D stage with «Дальше» and «Назад», the scrubber, the view toggles and the step text. */
@@ -333,22 +385,24 @@ class BuildView {
 
     const N = tl.steps.length;
     this.stage = new Stage({ paint: o.paint, label: t(T.stage) });
-    this.stage.canvas.setAttribute('aria-describedby', `${o.id}-text`);
+    this.stage.canvas.setAttribute('aria-describedby', `${o.id}-say ${o.id}-text`);
     this.slider = h('input', { type: 'range', min: 0, max: N, step: 0.01, value: 0, class: 'fold-scrub', 'aria-label': t(T.scrub) }) as HTMLInputElement;
     this.slider.addEventListener('input', () => {
       this.stop();
       this.setT(Number(this.slider.value));
     });
     this.counter = h('span', { class: 'fold-counter', 'aria-live': 'polite' });
-    this.playBtn = btn(T.play, 'fold-play', () => (this.playing ? this.stop() : this.play()));
+    this.playBtn = btn(T.play, 'ghost fold-play', () => (this.playing ? this.stop() : this.play()));
     const speed = h('select', { class: 'fold-speed', 'aria-label': t(T.speed) }) as HTMLSelectElement;
     for (const v of [0.5, 1, 2]) speed.append(h('option', { value: v, selected: v === 1 }, `×${String(v).replace('.', lang() === 'ru' ? ',' : '.')}`));
     speed.addEventListener('change', () => (this.speed = Number(speed.value)));
+    // The bar: the step counter and its one-sentence caption, then the step buttons.
+    this.say = h('p', { class: 'fold-say fold-say-big', id: `${o.id}-say` });
     const bar = h(
       'div',
       { class: 'fold-bar' },
-      h('div', { class: 'fold-bar-row' }, btn(T.prev, '', () => this.back()), btn(T.next, 'primary', () => this.next()), this.counter),
-      h('div', { class: 'fold-bar-row' }, this.playBtn, speed, this.slider),
+      h('div', { class: 'fold-bar-row fold-bar-steps' }, btn(T.prev, '', () => this.back()), btn(T.next, 'primary fold-next', () => this.next()), this.playBtn, this.counter),
+      this.say,
     );
     this.behindBtn = btn(T.behind, 'ghost', () => this.toggleBehind());
     this.xrayBtn = btn(T.xray, 'ghost', () => this.toggleXray());
@@ -365,25 +419,33 @@ class BuildView {
       legendBtn.setAttribute('aria-expanded', String(!this.legend.hidden));
     });
     legendBtn.setAttribute('aria-expanded', 'false');
-    const tools = h(
-      'div',
-      { class: 'fold-tools' },
-      this.behindBtn,
-      this.xrayBtn,
-      this.creaseBtn,
-      btn({ ru: '+', en: '+' }, 'ghost fold-zoom', () => this.stage.zoomBy(1.25), T.zoomIn),
-      btn({ ru: '−', en: '−' }, 'ghost fold-zoom', () => this.stage.zoomBy(0.8), T.zoomOut),
-      btn(T.reset, 'ghost', () => this.resetView()),
-      legendBtn,
-      o.onBack ? btn(T.toDiagram, 'ghost', o.onBack) : null,
+    // Beginners see only the step buttons and «Посмотреть сзади»; the rest waits under «Ещё».
+    const more = h(
+      'details',
+      { class: 'fold-more' },
+      h('summary', {}, t(T.more)),
+      h(
+        'div',
+        { class: 'fold-tools' },
+        speed,
+        this.slider,
+        this.xrayBtn,
+        this.creaseBtn,
+        btn({ ru: '+', en: '+' }, 'ghost fold-zoom', () => this.stage.zoomBy(1.25), T.zoomIn),
+        btn({ ru: '−', en: '−' }, 'ghost fold-zoom', () => this.stage.zoomBy(0.8), T.zoomOut),
+        btn(T.reset, 'ghost', () => this.resetView()),
+        legendBtn,
+      ),
+      this.legend,
     );
-    this.say = h('p', { class: 'fold-say' });
+    const tools = h('div', { class: 'fold-tools' }, this.behindBtn, o.onBack ? btn(T.toDiagram, 'ghost', o.onBack) : null);
     this.check = h('p', { class: 'fold-check small' });
     this.desc = h('p', { class: 'fold-describe muted small' });
-    this.pic = h('div', { class: 'fold-step-pic fold-step-pic-small' });
+    this.pic = h('div', { class: 'fold-step-pic fold-step-pic-watch' });
     this.self = h('div', { class: 'fold-selfcheck-host' });
-    const text = h('div', { class: 'fold-text', id: `${o.id}-text` }, this.say, this.check, this.desc);
-    this.el = h('div', { class: 'fold-build', tabindex: '-1' }, bar, this.stage.el, tools, this.legend, h('div', { class: 'fold-under' }, text, this.pic), this.self);
+    const text = h('div', { class: 'fold-text', id: `${o.id}-text` }, this.check, this.desc);
+    const aside = h('div', { class: 'fold-watch-side' }, h('p', { class: 'small muted fold-watch-label' }, t(T.diagramNow)), this.pic, text);
+    this.el = h('div', { class: 'fold-build', tabindex: '-1' }, bar, h('div', { class: 'fold-watch' }, this.stage.el, aside), tools, more, this.self);
     host.append(this.el);
     this.stage.frameOn([tl.start]);
     this.onKey = (e) => this.key(e);
