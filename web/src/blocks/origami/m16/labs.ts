@@ -28,8 +28,8 @@ export const labOneCut: Lesson = {
       'For the practice you will need a few sheets of thin paper 15 by 15\u00a0cm, sharp scissors, a pencil and a ruler. Thin paper matters: after folding, there will be six to twelve layers under the scissors, and a thick sheet would shift and the cut come out ragged. First you will fold the star by a diagram in which all creases are already found, then the snowflake, and at the end the digits of the year, whose creases you will build yourself.',
       'practice',
     ),
-    player('star-player', 'origami.model.design-star-one-cut'),
-    selfcheck('star-check', 'origami.model.design-star-one-cut'),
+    player('star-player', 'origami.model.star-cut'),
+    selfcheck('star-check', 'origami.model.star-cut'),
     text(
       'snowflake',
       'Снежинку складывают из той же симметрии, что звезду, только лучей шесть. Сложите квадрат пополам по диагонали, затем треугольник ещё раз пополам, чтобы наметить середину длинной стороны. От этой середины разделите угол 180° на три равные части по 60°: загните сначала правую часть, затем левую поверх неё, выравнивая края на глаз так, чтобы получился острый клин без выступов. Сложите клин ещё раз пополам вдоль его оси, и у вас в руках будет одна двенадцатая круга.\n\nТеперь проведите карандашом одну прямую поперёк клина: от точки на одном краю к точке на другом, не перпендикулярно оси, а под наклоном. Разрежьте по линии и разверните нижнюю часть. Каждая складка клина отразила разрез, как зеркало, поэтому одна прямая превратилась в двенадцать отрезков, и вместе они образуют шестилучевую звезду. Чем сильнее наклон разреза, тем острее лучи.',
@@ -38,11 +38,11 @@ export const labOneCut: Lesson = {
     ),
     text(
       'snow-hex',
-      'Квадрат делится на шесть равных углов только на глаз, а у шестиугольного листа все нужные линии уже есть: они проходят через центр и через вершины или середины сторон. Ниже та же снежинка из шестиугольника, сложенная точно; вырезать шестиугольник из квадрата можно по линейке и транспортиру.',
-      'A square divides into six equal angles only by eye, while a hexagonal sheet already has every line you need: they pass through the centre and through the vertices or the side middles. Below is the same snowflake from a hexagon, folded exactly; you can cut a hexagon out of a square with a ruler and a protractor.',
+      'Квадрат делится на шесть равных углов только на глаз, а у шестиугольного листа все нужные линии уже есть: они проходят через центр и через вершины или середины сторон. Ниже снежинка из шестиугольника из новогоднего модуля, сложенная точно; вырезать шестиугольник из квадрата можно по линейке и транспортиру.',
+      'A square divides into six equal angles only by eye, while a hexagonal sheet already has every line you need: they pass through the centre and through the vertices or the side middles. Below is the hexagon snowflake from the New Year module, folded exactly; you can cut a hexagon out of a square with a ruler and a protractor.',
       'practice',
     ),
-    player('snow-player', 'origami.model.design-snowflake-one-cut'),
+    player('snow-player', 'origami.model.snowflake-cut-hexagon'),
     ...design(
       'digits',
       { mode: 'cut', shape: 'free', task: { kind: 'cut', id: 'origami.m16.t-cut-digit', prompt: bi('Нарисуйте цифру 2 или 7 одним многоугольником не меньше чем из восьми сторон и постройте её складки.', 'Draw the digit 2 or 7 as one polygon with at least eight sides and build its creases.'), minSides: 8, convex: false } },
