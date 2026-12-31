@@ -268,3 +268,46 @@ group('B (1, 13, 5, 10, 4)', 4, async (h, lab, q) => {
 group('C (8, 12, 7, 11)', 9, async (h, lab, q) => {
   for (const part of ['t8-pool', 't12-address', 't7-backup', 't11-ovn']) await STEPS[part](h, lab, q);
 }, 2 * 60 * 60_000);
+
+// Persona walk of 31.12.2026 (reviews/C2/round-2026-12-29/p33-aushra.ru.md): ticket 9 was never counted, though
+// oskar was moved to the use group and virtctl console opened as him. The API server answers here as on Cozystack
+// 1.8.0: a single kubectl auth can-i about the console says «no» on every level, even admin (golden 02:68–79,
+// kubectl's cani.go asks about a resource of no group when discovery has no virtualmachineinstances in
+// subresources.kubevirt.io), while can-i --list and SubjectAccessReview follow the role cozy:tenant:use:base.
+// The ticket counts the answers that do tell the levels apart, and «Start the ticket again» puts oskar back in view.
+group('console (p33)', 1, async (h, lab, q) => {
+  await q.arrive('t9-console');
+  const view = `${NORDLINE}-view`, use = `${NORDLINE}-use`, admin = `${NORDLINE}-admin`;
+  h.as('platform-admin');
+  const can = async (group: string, ...what: string[]) => (await h.run(`kubectl auth can-i ${what.join(' ')} -n ${NORDLINE} --as=oskar --as-group=${group} --as-group=system:authenticated`)).out.trim().split('\n').filter((l) => !/^Warning/.test(l))[0];
+  for (const g of [view, use, admin]) expect(await can(g, 'get', 'virtualmachineinstances.subresources.kubevirt.io', '--subresource=console'), g).toBe('no');
+  const list = async (group: string) => (await h.run(`kubectl auth can-i --list -n ${NORDLINE} --as=oskar --as-group=${group} --as-group=system:authenticated`)).out;
+  const consoleLine = /virtualmachineinstances\.subresources\.kubevirt\.io\/console\s.*\[get list\]/;
+  expect(await list(use)).toMatch(consoleLine);
+  expect(await list(admin)).toMatch(consoleLine);
+  const sar = (group: string) => `apiVersion: authorization.k8s.io/v1\nkind: SubjectAccessReview\nspec:\n  user: oskar\n  groups: [${group}, system:authenticated]\n  resourceAttributes: {namespace: ${NORDLINE}, verb: get, group: subresources.kubevirt.io, resource: virtualmachineinstances, subresource: console}\n`;
+  for (const [g, want] of [[use, 'true'], [admin, 'true']]) {
+    h.home.files['sar.yaml'] = sar(g);
+    expect((await h.run("kubectl create -f sar.yaml -o jsonpath='{.status.allowed}'")).out.trim(), g).toBe(want);
+  }
+  // The single can-i only, then the fix: the state is right, and the goal says why those «no»s prove nothing.
+  await groups(h, 'oskar', [use]);
+  await inGroups(h, 'oskar', [use]);
+  await q.round();
+  expect(await q.holds('t9-console')).toBe(false);
+  expect(await q.why('t9-console')).toMatch(/on every level, even `admin`/);
+  // «Start the ticket again»: oskar is in view again when the ticket arrives anew.
+  q.restart();
+  await q.arrive('t9-console');
+  await inGroups(h, 'oskar', [view]);
+  // As oskar himself: the view level lists no console, and virtctl refuses it.
+  h.as('kc:oskar' as IdentityId);
+  expect((await h.run(`kubectl auth can-i --list -n ${NORDLINE}`)).out).not.toMatch(consoleLine);
+  expect((await h.run(`virtctl console -n ${NORDLINE} vm-instance-legacy`, undefined, 5_000)).out).toMatch(/cannot get resource "virtualmachineinstances\/console"/);
+  h.as('platform-admin');
+  // A review printed with jsonpath counts too: the walk's first evidence.
+  h.home.files['sar.yaml'] = sar(view);
+  expect((await h.run("kubectl create -f sar.yaml -o jsonpath='{.status.allowed}'")).out.trim()).toBe('false');
+  await groups(h, 'oskar', [use]);
+  await q.close('t9-console');
+}, 60 * 60_000);
