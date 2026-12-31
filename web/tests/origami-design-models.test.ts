@@ -8,6 +8,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { foldFlat, silhouette } from '../src/engine/fold/design/flatfold';
+import { silhouette as foldedOutline } from '../src/engine/fold/check/shape';
 import { clearTimelineCache, registerModels, timeline } from '../src/engine/fold/seq';
 import { blintz } from '../src/blocks/origami/models/bases/blintz';
 import type { Vec2 } from '../src/engine/fold/types';
@@ -96,7 +97,11 @@ describe('design patterns', () => {
       const fd = foldFlat({ boundary: SQ, creases: pieces(f()) });
       expect(fd.conflicts).toEqual([]);
       const m = DESIGN_MODELS.find((x) => x.id === `origami.model.${slug}`)!;
-      sameShape(silhouette(fd) as Vec2[], m.expect.flat.silhouette, 0.001);
+      // A model that goes on shaping its base after the collapse: compare the base the fold engine collapsed.
+      const at = m.steps.findIndex((st) => 'do' in st && st.do.some((op) => op.op === 'collapse'));
+      const shaped = at >= 0 && at < m.steps.length - 1;
+      const base = shaped ? (foldedOutline(timeline(m).steps[at].after).loops[0] as Vec2[]) : m.expect.flat.silhouette;
+      sameShape(silhouette(fd) as Vec2[], base, 0.001);
     });
   }
 

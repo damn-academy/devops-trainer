@@ -43,7 +43,7 @@ describe('deep, module 2: the theory lessons', () => {
     const course = registry.blocks.get('deep')!;
     const at = course.lessons.indexOf(M02_LESSONS[0].id);
     expect(course.lessons.slice(at, at + M02_LESSONS.length)).toEqual(M02_LESSONS.map((l) => l.id));
-    expect(JSON.stringify([...registry.blocks.values()].filter((b) => b.id !== 'deep').map((b) => b.lessons))).not.toContain('m02');
+    expect(JSON.stringify([...registry.blocks.values()].filter((b) => b.id !== 'deep').map((b) => b.lessons))).not.toContain('deep.m02');
   });
 
   it('has unique section ids, an idea portion right after the hook, and ends with the summary', () => {

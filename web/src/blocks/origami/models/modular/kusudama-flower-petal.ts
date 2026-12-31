@@ -96,7 +96,13 @@ export const kusudamaFlowerPetal: ModelDef = {
       check: bi('Лепесток сложен в треугольник, а после склейки стал конусом с острым кончиком.', 'The petal is folded into a triangle, and after gluing it becomes a cone with a sharp tip.'),
     },
   ],
-  final: { view: { yaw: 20, pitch: 25 } },
+  final: {
+    // The glued petal: the centre fold opens and the two halves curve round into a cone.
+    shaping: [
+      { kind: 'fold', crease: { from: P.paper(0, 0), to: P.paper(0.5, 0.5) }, angle: 110 },
+    ],
+    view: { yaw: 20, pitch: 25 },
+  },
   expect: {
     flat: { silhouette: [[0, 0], [0.5, 0], [0.5, 0.5]], tol: 0.01 },
   },
