@@ -483,6 +483,8 @@ export interface Crease {
   /** Index of the step that made it (-1: the sheet's boundary). */
   step: number;
   tag?: string;
+  /** Older tags of the same edge: a later fold along it (a back wing creased through the front one) keeps them. */
+  tags?: string[];
   /** For a precrease (as 'F'): the assignment it was creased with, used by collapse('all-existing'). */
   pre?: 'M' | 'V';
   /** A flat seam no one creased (weave): it only splits faces where woven sheets cross, and is not drawn. */
