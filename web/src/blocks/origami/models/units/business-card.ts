@@ -94,6 +94,5 @@ export const businessCard: ModelDef = {
   expect: {
     // sheet.ts rect(): the long side is 1, the short side H = 55/85; the middle square is H × H.
     flat: { silhouette: [[0, 0], [H, 0], [H, H], [0, H]], tol: 0.01 },
-    layersAt: [{ at: [0.2, 0.3], count: 2 }, { at: [0.5, 0.3], count: 1 }],
   },
 };

@@ -82,10 +82,10 @@ export function faceUnit(n: 3 | 4 | 5 | 6): ModelDef {
       `Правильный ${n === 3 ? 'треугольник' : n === 4 ? 'квадрат' : n === 5 ? 'пятиугольник' : 'шестиугольник'} с намеченными полосами по краям: грань многогранника, которая соединяется с соседними гранями скрепками.`,
       `A regular ${en} with strips precreased along its sides: a face of a polyhedron, held to its neighbours by clips.`,
     ),
-    origin: { kind: 'course', note: bi('Модуль курса, система «грань и скрепка».', 'A course unit, the "face and clip" system.'), sources: ['wiki-modular-origami'] },
+    origin: { kind: 'course', note: bi('Модуль курса для граней со скрепками.', 'A course unit for faces with clips.'), sources: ['wiki-modular-origami'] },
     designNote: FACE_DESIGN,
     catalog: { category: 'modular', tags: ['unit', 'face'], occasions: [], sheets: 1, bases: [], techniques: ['origami.unit', 'origami.tab-pocket'] },
-    paper: { shape: n === 4 ? 'square' : n === 5 ? 'pentagon' : n === 6 ? 'hexagon' : 'custom', ...(n === 3 ? { polygon: g.v } : {}), sizeCm: [7, 12], front: 'paper.teal', back: 'paper.white', kinds: ['kami'] },
+    paper: { shape: n === 4 ? 'square' : 'custom', ...(n === 4 ? {} : { polygon: g.v }), sizeCm: [7, 12], front: 'paper.teal', back: 'paper.white', kinds: ['kami'] },
     difficulty: 1,
     minutes: n === 3 ? 2 : 3,
     steps: [
@@ -112,7 +112,7 @@ export function faceUnit(n: 3 | 4 | 5 | 6): ModelDef {
         ),
         mistakes: [
           {
-            do: [foldUnfold({ line: O3(g.side(0), L.crease('half-1'), 0), moving: g.centre })],
+            do: [valley({ line: O3(g.side(0), L.crease('half-1'), 0), moving: g.centre })],
             why: bi(
               'Сторону сложили к складке соседней стороны, а не к той, что идёт вдоль неё: полоса вышла клином, и плавник в сборке не встанет ровно. Наметьте полосу заново по параллельной складке.',
               'The side was folded to the crease of the neighbouring side, not to the one that runs along it: the strip is a wedge, and the fin will not stand straight in assembly. Mark the strip again from the parallel crease.',
@@ -132,7 +132,7 @@ export const clipUnit: ModelDef = {
     'Квадратик, сложенный пополам дважды: его надевают на плавник из двух полос, и он держит две грани вместе.',
     'A small square folded in half twice: it is slipped over a fin of two strips and holds two faces together.',
   ),
-  origin: { kind: 'course', note: bi('Модуль курса, система «грань и скрепка».', 'A course unit, the "face and clip" system.'), sources: ['wiki-modular-origami'] },
+  origin: { kind: 'course', note: bi('Модуль курса для граней со скрепками.', 'A course unit for faces with clips.'), sources: ['wiki-modular-origami'] },
   designNote: FACE_DESIGN,
   catalog: { category: 'modular', tags: ['unit', 'clip'], occasions: [], sheets: 1, bases: [], techniques: ['origami.unit'] },
   paper: { shape: 'square', sizeCm: [3, 5], front: 'paper.gold', back: 'paper.white', kinds: ['kami'] },
