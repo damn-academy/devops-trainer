@@ -44,7 +44,7 @@ export const bear: ModelDef = {
     },
   ],
   final: {
-    shaping: [{ kind: 'bend', line: O1(P.corner('tl'), P.center()), angle: 25 }],
+    shaping: [{ kind: 'bend', line: O1(P.corner('tl'), P.center()), angle: 12 }],
     view: { yaw: 20, pitch: 15 },
   },
   expect: { flat: { silhouette: [[0.8296, 0.5000], [0.1704, 0.5000], [0.1516, 0.6168], [0.0985, 0.6185], [0.0129, 0.5000], [0.2428, 0.0501], [0.5000, -0.2071], [0.7572, 0.0501], [0.9871, 0.5000], [0.9015, 0.6185], [0.8484, 0.6168]] } },

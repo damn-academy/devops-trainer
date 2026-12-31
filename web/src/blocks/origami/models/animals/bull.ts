@@ -39,7 +39,7 @@ export const bull: ModelDef = {
     },
   ],
   final: {
-    shaping: [{ kind: 'bend', line: O1(P.corner('tl'), P.center()), angle: 25 }],
+    shaping: [{ kind: 'bend', line: O1(P.corner('tl'), P.center()), angle: 12 }],
     view: { yaw: 20, pitch: 15 },
   },
   expect: { flat: { silhouette: [[0.8072, 0.5000], [0.1929, 0.5000], [0.0429, 0.2500], [0.3729, -0.0800], [0.6271, -0.0800], [0.9571, 0.2500]] } },

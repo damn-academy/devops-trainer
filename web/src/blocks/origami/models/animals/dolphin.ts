@@ -30,7 +30,7 @@ export const dolphin: ModelDef = {
       do: [insideReverse({ line: O1(P.paper(0.4815, 0.1758), P.paper(0.3979, 0.031)), moving: BL })],
       say: bi('Выверните острый конец вверх и немного вперёд обратной складкой внутрь.', 'Inside-reverse fold the sharp end up and slightly forward.'),
       check: bi('Хвост наклонён в сторону головы.', 'The tail leans toward the head.'),
-      mistakes: [{ do: [valley({ line: O1(P.paper(0.4815, 0.1758), P.paper(0.3979, 0.031)), moving: BL, layers: 'all' })], why: bi('Конец сложен долиной поверх корпуса, а не вывернут между половинами: так хвост ложится на бок и не держится.', 'The end is valley-folded over the body instead of being reversed between the halves, so the tail lies on one side and does not hold.') }],
+      mistakes: [{ do: [valley({ line: O1(P.paper(0.4815, 0.1758), P.paper(0.3979, 0.031)), moving: BL })], why: bi('Конец согнут долиной только верхним слоем, а не вывернут между половинами: хвост раздвоился, и одна его половина лежит поверх корпуса.', 'The end is valley-folded through the top layer only instead of being reversed between the halves: the tail has split, and one half of it lies over the body.') }],
     },
     {
       do: [outsideReverse({ line: O1(P.paper(0.735, 0.2658), P.paper(0.6461, 0.0515)), moving: BL })],
@@ -43,5 +43,5 @@ export const dolphin: ModelDef = {
       check: bi('Спереди остался один острый угол, направленный вперёд.', 'One sharp corner pointing forward remains at the front.'),
     },
   ],
-  expect: { flat: { silhouette: [[0.2923, 0.2931], [0.5933, 0.1685], [0.9456, 0.2385], [1.2071, 0.5000], [0.3196, 0.5000], [0.3432, 0.6794], [0.3153, 0.7467], [0.2233, 0.7712], [0.2969, 0.7148], [0.1729, 0.5000]] } },
+  expect: { flat: { silhouette: [[0.3196, 0.5000], [0.3432, 0.6794], [0.3153, 0.7467], [0.2233, 0.7712], [0.2969, 0.7148], [0.1729, 0.5000], [0.2923, 0.2931], [0.7929, 0.0858], [1.2071, 0.5000]] } },
 };

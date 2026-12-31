@@ -39,7 +39,7 @@ export const mouse: ModelDef = {
     },
   ],
   final: {
-    shaping: [{ kind: 'bend', line: O1(P.corner('tl'), P.center()), angle: 25 }],
+    shaping: [{ kind: 'bend', line: O1(P.corner('tl'), P.center()), angle: 12 }],
     view: { yaw: 20, pitch: 15 },
   },
   expect: { flat: { silhouette: [[0.5000, -0.2071], [0.7571, 0.0500], [0.9071, 0.5000], [0.7323, 0.6311], [0.6773, 0.6087], [0.6928, 0.5000], [0.3072, 0.5000], [0.3227, 0.6087], [0.2677, 0.6311], [0.0929, 0.5000], [0.2429, 0.0500]] } },

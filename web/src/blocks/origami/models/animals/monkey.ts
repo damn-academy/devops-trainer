@@ -38,5 +38,5 @@ export const monkey: ModelDef = {
       check: bi('Задний слой по-прежнему заканчивается острым углом, а на переднем видна ступенька с ровным краем.', 'The back layer still ends in a sharp corner, and the front layer shows a step with a straight edge.'),
     },
   ],
-  expect: { flat: { silhouette: [[0.9571, 0.2500], [0.9072, 0.5000], [0.0929, 0.5000], [0.0429, 0.2500], [0.5000, -0.2071]] } },
+  expect: { flat: { silhouette: [[0.9072, 0.5000], [0.0929, 0.5000], [0.0429, 0.2500], [0.5000, -0.2071], [0.9571, 0.2500]] } },
 };
