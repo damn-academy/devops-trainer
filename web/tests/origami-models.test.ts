@@ -125,7 +125,7 @@ function poseOfShaping(s: FlatState, shaping: AnyShaping[]): { pose: Pose; input
     if (!ids.has(k)) ids.set(k, ids.size);
     return ids.get(k)!;
   });
-  return { pose: { pos, paper, tris, face }, input: { positions: pos } };
+  return { pose: { pos, paper, tris, face, apart: p.apart }, input: { positions: pos } };
 }
 
 function invert(m: Affine): Affine {
@@ -164,13 +164,10 @@ function svgOf(id: string, s: FlatState, expectSil: Vec2[] | undefined, motion: 
 }
 
 /** Runs the fold test on a model or one of its alternatives. */
-// Models whose reverse folds land on the wrong side of the layers (requests.md, P0 answers): an
-// outside reverse whose mirrored spine falls inside the stationary layers is a plain fold (dolphin,
-// whale), and stacks with tips folded behind or flaps closed into a loop are split into halves
-// wrongly (snowdrop). The kernel now refuses such a reverse fold, so
-// these models are expected to fail until their owners redesign the step; a pending model that
-// starts to pass fails the run, so the list stays current.
-const REVERSE_PENDING = new Set(['origami.model.dolphin', 'origami.model.whale']);
+// Models whose reverse folds land on the wrong side of the layers (requests.md, P0 answers). The
+// kernel refuses such a reverse fold, so these models are expected to fail until their owners
+// redesign the step; a pending model that starts to pass fails the run, so the list stays current.
+const REVERSE_PENDING = new Set<string>([]);
 
 function foldTest(m: ModelDef, alt?: AlternativeDef): Row {
   const failures: string[] = [];
