@@ -7,7 +7,7 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { code, history, howto, mcq, options, predict, quiz, text } from '../shared';
+import { code, history, mcq, options, predict, quiz, text } from '../shared';
 import { uses } from '../m09/uses';
 import { race } from './models/race';
 import { R } from './refs';
@@ -64,7 +64,7 @@ export const L2: Lesson = {
       'The model below draws merge sort as a tree. From top to bottom the row is split in half down to single numbers, and from bottom to top the pieces merge; with eight numbers each comparison of a merge is shown as a separate step. Watch the comparison counter at the bottom and count the levels of the tree.',
       'look'),
     { id: 'tree', kind: 'explainer', step: 'look', explainer: 'csintro.mergetree',
-      howto: bi('Ручкой «Сколько чисел в ряду» вы выбираете 8 чисел, и тогда каждое сравнение показано отдельным шагом, или 16 чисел, и тогда отдельным шагом показано каждое слияние. Кнопка «Шаг вперёд» продвигает сортировку. Жёлтым выделены куски, которые сливаются сейчас, а зелёным — куски, которые уже слиты. Во время слияния под деревом видны две половины с указателями ▲ и результат. Нажмите на любой элемент схемы, чтобы прочитать, что он показывает.', 'The knob “How many numbers in the row” picks 8 numbers, where each comparison is a separate step, or 16, where each merge is one step. The “Step forward” button moves the sort on. Yellow marks the pieces being merged now, green those already merged; under the tree during a merge you see the two halves with the pointers ▲ and the result. Press any element of the diagram to read what it shows.') },
+      howto: bi('Нажимайте ▶, чтобы продвинуть сортировку на один шаг. Щелчок по куску или по половинам под деревом открывает карточку с объяснением.', 'Press ▶ to move the sort one step on. A click on a piece or on the halves under the tree opens a card that explains it.') },
     text('tree-meaning',
       'Посмотрите на дерево по уровням. Ряд из n чисел делится пополам log₂ n раз: у восьми чисел три уровня, у шестнадцати четыре, у 1024 десять. На каждом уровне все слияния вместе обрабатывают каждый элемент один раз и делают меньше n сравнений. Поэтому всего сравнений не больше n · log₂ n, и это верно на любом входе: дереву всё равно, был ли ряд перемешан или упорядочен. Для 50 000 заказов это меньше 800 000 сравнений вместо миллиарда.\n\nЗа скорость приходится платить памятью. Слияние складывает результат в новый список, поэтому сортировка слиянием из этого урока не относится к сортировкам на месте: ей нужен дополнительный список длиной порядка n.',
       'Look at the tree level by level. A row of n numbers is halved log₂ n times: eight numbers have three levels, sixteen have four, and 1024 have ten. On each level all the merges together handle every element once and make fewer than n comparisons. So in all there are at most n · log₂ n comparisons, and this holds on any input: the tree does not care whether the row was shuffled or sorted. For 50,000 orders that is fewer than 800,000 comparisons instead of a billion.\n\nThe speed is paid for with memory. Merging builds the result in a new list, so the merge sort of this lesson is not in-place sorting: it needs an extra list of a length on the order of n.',
@@ -92,9 +92,10 @@ export const L2: Lesson = {
       'practice'),
     code('merge-two', MERGE_TWO, { step: 'practice' }),
     raced('merge-sort', MERGE_SORT, MERGE_RACE),
-    howto('merge-sort-howto',
-      'Проверка считает сравнения элементов так же, как в уроке 10.1. Если число сравнений превысит предел, проверка остановит функцию и сообщит об этом; обычно это значит, что функция сливает куски не попарно, а добавляет элементы по одному.',
-      'The check counts comparisons of elements as in lesson 10.1. If the number of comparisons exceeds the limit, the check stops the function and says so; usually this means the function does not merge the pieces in pairs but adds the elements one at a time.'),
+    text('merge-sort-check',
+      'Проверка считает сравнения элементов так же, как в уроке 10.1. Если сравнений больше предела, проверка останавливает функцию и сообщает об этом: обычно это значит, что функция сливает куски не попарно, а добавляет элементы по одному.',
+      'The check counts comparisons of elements as in lesson 10.1. If there are more comparisons than the limit, the check stops the function and says so: usually this means the function does not merge the pieces in pairs but adds the elements one at a time.',
+      'explain'),
     quiz('exit', L2_QUIZ.map((q) => q.id)),
   ],
 };

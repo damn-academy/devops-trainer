@@ -18,8 +18,17 @@ describe('models', () => {
     expect(sl.some((f) => f.stop)).toBe(false);
     expect(sl[sl.length - 1].state.result).toBe("''");
   });
+  it('every setting is one frame that already shows its result', () => {
+    for (const p of [{ mode: 'index', a: 0 }, { mode: 'index', a: -1 }, { mode: 'slice', a: 4, b: 8 }, { mode: 'step', step: '2' }]) {
+      const f = rulerRun(p, new Set());
+      expect(f.length).toBe(1);
+      expect(f[0].state.result).not.toBeNull();
+    }
+    expect(rulerRun({ mode: 'index', a: 0 }, new Set())[0].state.result).toBe("'B'");
+    expect(rulerRun({ mode: 'slice', a: 4, b: 8 }, new Set())[0].state.result).toBe("'0042'");
+  });
   it('s[::-1] reverses the code', () => {
-    const f = rulerRun({ mode: 'slice', aNone: true, bNone: true, step: '-1' }, new Set());
+    const f = rulerRun({ mode: 'step', step: '-1' }, new Set());
     expect(f[f.length - 1].state.result).toBe(`'${[...WORD].reverse().join('')}'`);
   });
 });

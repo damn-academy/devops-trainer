@@ -51,9 +51,8 @@ test('the ruler and the boxes draw and step', async ({ page }) => {
   await page.goto('./en/lesson/csintro.strings');
   const ruler = page.locator('#s-ruler');
   await expect(ruler.locator('svg.dx-svg')).toBeVisible();
-  await ruler.getByRole('radio', { name: 'a slice s[a:b]' }).check({ force: true });
-  await ruler.getByRole('checkbox', { name: /Leave a out/ }).check({ force: true });
-  await ruler.getByRole('checkbox', { name: /Leave b out/ }).check({ force: true });
+  await expect(ruler.locator('svg.dx-svg')).toContainText("'B'");
+  await ruler.getByRole('radio', { name: 'a slice with a step s[::step]' }).check({ force: true });
   await ruler.getByRole('radio', { name: '−1' }).check({ force: true });
   await expect(page.getByText('What will it give?').first()).toBeVisible();
   await skipAsk(page);
