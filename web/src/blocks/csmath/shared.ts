@@ -188,3 +188,8 @@ export function plane<S>(m: PlaneModel<S>, concepts?: string[]): ExplainerReg {
 export function model(id: string, explainer: string, how: Bi, caption?: Bi, o: { step?: Section['step']; params?: ExplainerSection['params'] } = {}): Section {
   return { id, kind: 'explainer', step: o.step ?? 'look', explainer, howto: how, ...(caption ? { caption } : {}), ...(o.params ? { params: o.params } : {}) };
 }
+
+/** The closing callout of a final lesson with the button to the module exam. */
+export function toExam(id: string, exam: string, ru: string, en: string): Section {
+  return { id, kind: 'callout', tone: 'note', title: bi('Экзамен модуля', 'The module exam'), body: bi(ru, en), action: { label: bi('Перейти к экзамену', 'Go to the exam'), href: `#/exam/${exam}` } };
+}
