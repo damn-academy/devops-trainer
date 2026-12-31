@@ -122,15 +122,6 @@ const neckStep = {
     'Шея поднимается вверх над передним краем туловища, а её слои с обеих сторон охватывают туловище.',
     'The neck rises above the front of the body, and its layers wrap the body on both sides.',
   ),
-  mistakes: [
-    {
-      do: [insideReverse({ line: neckLine, moving: c('bl') })],
-      why: bi(
-        'Сделан внутренний обратный сгиб, поэтому шея ушла вниз между слоями туловища и стала похожа на третью ногу. Разверните сгиб и выверните кончик наружу и вверх.',
-        'An inside reverse fold was made, so the neck went down between the body layers and looks like a third leg. Undo the fold and turn the tip outwards and up.',
-      ),
-    },
-  ],
 };
 
 const headStep = {
@@ -165,14 +156,15 @@ export const pebbleDinosaur: ModelDef = {
     'The body is a narrow diamond folded in half along the diagonal: the fold becomes the back, the blunt corner underneath gives the legs, and the two sharp ends give the neck and the tail. An outside reverse fold raises the neck, and an inside reverse fold near its tip turns the head forwards and shows the pale reverse side. The character is recognised by the tall straight neck above the low body. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
   ),
   catalog: {
+    hidden: true,
     category: 'characters',
     tags: ['dinosaur', 'animal', 'profile', 'gallery:pebble-dinosaur'],
     occasions: ['children', 'party'],
     sheets: 1,
     bases: [],
-    techniques: ['origami.valley-fold', 'origami.mountain-fold', 'origami.turn-over', 'origami.inside-reverse', 'origami.outside-reverse'],
+    techniques: ['origami.valley', 'origami.mountain', 'origami.turn-over', 'origami.inside-reverse', 'origami.outside-reverse'],
   },
-  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.green', back: 'paper.lime', kinds: ['kami', 'duo'] },
+  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.green', back: 'paper.lime', kinds: ['kami'] },
   difficulty: 2,
   minutes: 10,
   steps: [...body, neckStep, headStep],

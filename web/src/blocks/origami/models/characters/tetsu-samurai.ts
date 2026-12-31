@@ -92,19 +92,20 @@ export const tetsuSamurai: ModelDef = {
     'The traditional paper kabuto is folded from a triangle; ours starts from a square. The top corners are folded to the middle like a roof, and the tips of these triangles are folded outwards with slanting folds, so the gold reverse side rises from the forehead as the two horns of the crest. The bottom edge is raised to the middle, and its raw edge is folded back, which gives the gold edge of the brim. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
   ),
   catalog: {
+    hidden: true,
     category: 'characters',
     tags: ['samurai', 'helmet', 'kabuto', 'colour-change', 'gallery:tetsu-samurai'],
     occasions: ['children', 'party'],
     sheets: 1,
     bases: [],
-    techniques: ['origami.valley-fold', 'origami.mountain-fold', 'origami.colour-change'],
+    techniques: ['origami.valley', 'origami.mountain', 'origami.colour-change'],
   },
-  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.black', back: 'paper.gold', kinds: ['kami', 'duo', 'foil'] },
+  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.black', back: 'paper.gold', kinds: ['kami', 'foil'] },
   difficulty: 1,
   minutes: 6,
   steps: helmet,
   final: { view: { yaw: 0, pitch: 15 } },
-  expect: { flat: { silhouette: /* sil:origami.model.tetsu-samurai */ [[0.0, 0.25], [0.0, 0.5], [0.5, 1.0], [1.0, 0.5], [1.0, 0.25]], tol: 0.01 } },
+  expect: { flat: { silhouette: /* sil:origami.model.tetsu-samurai */ [[0.0, 0.5], [0.5, 1.0], [1.0, 0.5], [1.0, 0.25], [0.0, 0.25]], tol: 0.01 } },
   alternatives: [
     {
       id: 'origami.model.tetsu-samurai.v2',
@@ -126,15 +127,6 @@ export const tetsuSamurai: ModelDef = {
           do: [mountain({ line: O1(row(25, 0.12), row(37, 0)), moving: row(26, 0.002), layers: 'all' })],
           say: bi('Отогните назад левый нижний угол косым сгибом.', 'Fold the bottom left corner behind with a slanting fold.'),
           check: bi('Левый нижний угол срезан наискосок.', 'The bottom left corner is cut off at an angle.'),
-          mistakes: [
-            {
-              do: [mountain({ line: O1(row(25, 0.12), row(37, 0)), moving: row(26, 0.002), layers: { top: 1 } })],
-              why: bi(
-                'Отогнут только верхний слой, и сзади торчит угол. Разверните сгиб и отогните угол всеми слоями сразу.',
-                'Only the top layer was folded, so a corner sticks out at the back. Undo the fold and fold the corner through all the layers at once.',
-              ),
-            },
-          ],
         },
         {
           do: [mountain({ line: O1(row(25, 0.88), row(37, 1)), moving: row(26, 0.998), layers: 'all' })],

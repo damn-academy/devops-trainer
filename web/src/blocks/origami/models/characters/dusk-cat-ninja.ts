@@ -67,7 +67,7 @@ const face = [
     ),
   },
   {
-    do: [valley({ line: rightEar, moving: c('br'), layers: { top: 2 } })],
+    do: [valley({ line: rightEar, moving: G(60, 2), layers: { top: 2 } })],
     say: bi(
       'Поднимите правое ухо. Возьмите правый клапан вместе со слоем под ним и сложите его вверх и вправо так, чтобы нижний кончик вышел за правый верхний край ромба острым ухом.',
       'Raise the right ear. Take the right flap together with the layer under it and fold it up and to the right so that its lower tip comes out past the upper right edge of the diamond as a pointed ear.',
@@ -87,7 +87,7 @@ const face = [
     ],
   },
   {
-    do: [valley({ line: leftEar, moving: c('tl'), layers: { top: 2 } })],
+    do: [valley({ line: leftEar, moving: H(2, 60), layers: { top: 2 } })],
     say: bi(
       'Так же поднимите левое ухо, зеркально правому.',
       'Raise the left ear in the same way, as a mirror image of the right one.',
@@ -98,7 +98,7 @@ const face = [
     ),
   },
   {
-    do: [valley({ line: O2(c('bl'), a(0.34)), moving: c('bl'), layers: { top: 1 } })],
+    do: [valley({ line: O2(c('bl'), a(0.34)), moving: G(4, 1.5), layers: { top: 1 } })],
     say: bi(
       'Поднимите нижний угол верхнего слоя к середине головы. Под ним откроется белая изнанка: из неё получатся глаза.',
       'Fold the bottom corner of the top layer up to the middle of the head. The white reverse side shows underneath it: the eyes will come from it.',
@@ -117,7 +117,7 @@ const face = [
     ),
   },
   {
-    do: [valley({ line: O2(c('tr'), a(0.34)), moving: c('tr'), layers: { top: 1 } })],
+    do: [valley({ line: O1(G(56.32, 49.92), G(49.92, 56.32)), moving: G(60, 60), layers: { top: 1 } })],
     say: bi(
       'Так же поднимите нижний угол на этой стороне к середине головы, чтобы снизу не торчал лишний клапан.',
       'Fold the bottom corner on this side up to the middle of the head in the same way, so that no loose flap sticks out at the bottom.',
@@ -136,7 +136,7 @@ const face = [
     ),
   },
   {
-    do: [valley({ line: O4(a(0.24), L.through(a(0.24), a(0.4))), moving: c('bl'), layers: { top: 1 } })],
+    do: [valley({ line: O4(a(0.24), L.through(a(0.24), a(0.4))), moving: G(4.5, 2), layers: { top: 1 } })],
     say: bi(
       'Опустите кончик белого треугольника вниз, чтобы чёрная сторона легла носом посередине. По бокам от носа останутся два белых треугольника: это прорези для глаз в чёрной маске.',
       'Fold the tip of the white triangle back down so that the black side lies in the middle as the nose. Two white triangles remain on either side of the nose: these are the eye slits in the black mask.',
@@ -168,14 +168,15 @@ export const duskCatNinja: ModelDef = {
     'The head is folded from a square folded into quarters: the closed top corner becomes the crown of the hood, two flaps rise as the ears, and the bottom corners show the white reverse side. When the tip of the white triangle is folded back down, the white remains only as two triangles on either side of the nose, and they read as eyes in the slit of a mask. The character is recognised by the black silhouette with ears and the two white eyes. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
   ),
   catalog: {
+    hidden: true,
     category: 'characters',
     tags: ['cat', 'ninja', 'animal', 'face', 'colour-change', 'gallery:dusk-cat-ninja'],
-    occasions: ['children', 'party', 'halloween'],
+    occasions: ['children', 'party'],
     sheets: 1,
     bases: [],
-    techniques: ['origami.valley-fold', 'origami.mountain-fold', 'origami.turn-over', 'origami.colour-change'],
+    techniques: ['origami.valley', 'origami.mountain', 'origami.turn-over', 'origami.colour-change'],
   },
-  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.black', back: 'paper.white', kinds: ['kami', 'duo'], start: 'colour-up' },
+  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.black', back: 'paper.white', kinds: ['kami'], start: 'colour-up' },
   difficulty: 1,
   minutes: 8,
   steps: face,
@@ -235,7 +236,7 @@ export const duskCatNinja: ModelDef = {
       ],
       final: { view: { yaw: 0, pitch: 15 } },
       expect: {
-        flat: { silhouette: /* sil:origami.model.dusk-cat-ninja.v2 */ [[-0.0419, 0.567], [0.4044, 0.4044], [0.5, 0.5], [0.5956, 0.4044], [1.0419, 0.567], [0.8483, 0.1517], [0.8536, 0.1464], [0.7671, 0.06], [0.2329, 0.06], [0.1464, 0.1464], [0.1517, 0.1517]], tol: 0.01 },
+        flat: { silhouette: /* sil:origami.model.dusk-cat-ninja.v2 */ [[-0.0419, 0.567], [0.4044, 0.4044], [0.5, 0.5], [0.5956, 0.4044], [1.0419, 0.567], [0.8483, 0.1517], [0.8536, 0.1464], [0.7671, 0.06], [0.5, 0.06], [0.2329, 0.06], [0.1464, 0.1464], [0.1517, 0.1517]], tol: 0.01 },
       },
     },
   ],

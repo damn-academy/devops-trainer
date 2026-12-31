@@ -82,14 +82,15 @@ export const pipDroid: ModelDef = {
     'The droid starts from a blintz: the four corners go to the centre, the model is turned over, and the tips of the flaps hidden behind are pulled out as the arms and the foot. The top flap is brought out above the body and laid down over the front, so the visor shows the grey reverse side. The character is recognised by the squat barrel body, the wide visor and the single foot. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
   ),
   catalog: {
+    hidden: true,
     category: 'characters',
     tags: ['droid', 'robot', 'space', 'colour-change', 'gallery:pip-droid'],
     occasions: ['children', 'party'],
     sheets: 1,
     bases: [],
-    techniques: ['origami.valley-fold', 'origami.mountain-fold', 'origami.colour-change'],
+    techniques: ['origami.valley', 'origami.mountain', 'origami.colour-change'],
   },
-  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.orange', back: 'paper.grey', kinds: ['kami', 'duo'] },
+  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.orange', back: 'paper.grey', kinds: ['kami'] },
   difficulty: 2,
   minutes: 10,
   steps: [
@@ -247,7 +248,7 @@ export const pipDroid: ModelDef = {
         },
       ],
       final: { view: { yaw: 0, pitch: 15 } },
-      expect: { flat: { silhouette: /* sil:origami.model.pip-droid.v2 */ [[0.0121, 0.4646], [0.0121, 0.5354], [0.1464, 0.6697], [0.1464, 0.698], [0.302, 0.8536], [0.698, 0.8536], [0.8536, 0.698], [0.8536, 0.6697], [0.9879, 0.5354], [0.9879, 0.4646], [0.8536, 0.3303], [0.8536, 0.2313], [0.7687, 0.1464], [0.6131, 0.1464], [0.5424, 0.0757], [0.4576, 0.0757], [0.3869, 0.1464], [0.2313, 0.1464], [0.1464, 0.2313], [0.1464, 0.3303]], tol: 0.01 } },
+      expect: { flat: { silhouette: /* sil:origami.model.pip-droid.v2 */ [[0.0121, 0.5354], [0.1464, 0.6697], [0.1464, 0.698], [0.302, 0.8536], [0.698, 0.8536], [0.8536, 0.698], [0.8536, 0.6697], [0.9879, 0.5354], [0.9879, 0.4646], [0.8536, 0.3303], [0.8536, 0.2313], [0.7687, 0.1464], [0.6131, 0.1464], [0.5424, 0.0757], [0.4576, 0.0757], [0.3869, 0.1464], [0.2313, 0.1464], [0.1464, 0.2313], [0.1464, 0.3303], [0.0121, 0.4646]], tol: 0.01 } },
     },
   ],
 };

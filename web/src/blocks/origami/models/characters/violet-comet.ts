@@ -125,14 +125,15 @@ export const violetComet: ModelDef = {
     'The figure starts from a blintz: the four corners go to the centre, the model is turned over, and the flaps hidden behind are brought out. The top flap becomes the head, the side flaps come out with slanting folds from the shoulders and spread behind the back as the wedges of the cape, and the bottom flap becomes the legs. The tips of the head and the legs are folded over the front to show the gold reverse side, which gives the mask and the boots. We left out a chest emblem: the hero is recognised by the cape, the mask and the boots. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
   ),
   catalog: {
+    hidden: true,
     category: 'characters',
     tags: ['superhero', 'cape', 'mask', 'colour-change', 'gallery:violet-comet'],
     occasions: ['children', 'party'],
     sheets: 1,
     bases: [],
-    techniques: ['origami.valley-fold', 'origami.mountain-fold', 'origami.colour-change'],
+    techniques: ['origami.valley', 'origami.mountain', 'origami.colour-change'],
   },
-  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.purple', back: 'paper.gold', kinds: ['kami', 'duo'] },
+  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.purple', back: 'paper.gold', kinds: ['kami'] },
   difficulty: 2,
   minutes: 12,
   steps: hero,
@@ -157,15 +158,6 @@ export const violetComet: ModelDef = {
             'Fold the very tip of the left wedge of the cape towards the figure. The gold corner becomes a gauntlet.',
           ),
           check: bi('На конце левого клина виден золотой уголок.', 'A gold corner shows at the end of the left wedge.'),
-          mistakes: [
-            {
-              do: [valley({ line: O2(tip('tl'), on(X, c('tl'), 0.6)), moving: tip('tl') })],
-              why: bi(
-                'Загнуто слишком много, и плащ стал коротким. Разверните сгиб и загните только самый кончик.',
-                'Too much was folded, and the cape became short. Undo the fold and fold only the very tip.',
-              ),
-            },
-          ],
         },
         {
           do: [valley({ line: O2(tip('br'), on(X, c('br'), 0.85)), moving: tip('br') })],
@@ -174,7 +166,7 @@ export const violetComet: ModelDef = {
         },
       ],
       final: { view: { yaw: 0, pitch: 15 } },
-      expect: { flat: { silhouette: /* sil:origami.model.violet-comet.v2 */ [[-0.0116, 0.4698], [0.1464, 0.8536], [0.1747, 0.8536], [0.3586, 1.0374], [0.6414, 1.0374], [0.8253, 0.8536], [0.8536, 0.8536], [1.0116, 0.4698], [0.9653, 0.3589], [0.8536, 0.3128], [0.8536, 0.1464], [0.7404, 0.1464], [0.5778, -0.0162], [0.4222, -0.0162], [0.2596, 0.1464], [0.1464, 0.1464], [0.1464, 0.3128], [0.0347, 0.3589]], tol: 0.01 } },
+      expect: { flat: { silhouette: /* sil:origami.model.violet-comet.v2 */ [[-0.0116, 0.4698], [0.1464, 0.8536], [0.1747, 0.8536], [0.3586, 1.0374], [0.6414, 1.0374], [0.8253, 0.8536], [0.8536, 0.8536], [1.0116, 0.4698], [0.9653, 0.3589], [0.8536, 0.3128], [0.8536, 0.1464], [0.7404, 0.1464], [0.5778, -0.0162], [0.5, -0.0162], [0.4222, -0.0162], [0.2596, 0.1464], [0.1464, 0.1464], [0.1464, 0.3128], [0.0347, 0.3589]], tol: 0.01 } },
     },
   ],
 };

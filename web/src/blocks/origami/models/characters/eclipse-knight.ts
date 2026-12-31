@@ -33,14 +33,15 @@ export const eclipseKnight: ModelDef = {
     'The helmet uses no base: two corners form a gabled crest, the bottom edge becomes the chin guard, and a strip folded back shows the pale side of the paper as the visor slit. The character is recognised by the dark closed silhouette and the single pale horizontal slit. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
   ),
   catalog: {
+    hidden: true,
     category: 'characters',
     tags: ['knight', 'helmet', 'space', 'colour-change', 'gallery:eclipse-knight'],
     occasions: ['children', 'party'],
     sheets: 1,
     bases: [],
-    techniques: ['origami.valley-fold', 'origami.mountain-fold', 'origami.colour-change'],
+    techniques: ['origami.valley', 'origami.mountain', 'origami.colour-change'],
   },
-  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.black', back: 'paper.silver', kinds: ['kami', 'duo'] },
+  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.black', back: 'paper.silver', kinds: ['kami'] },
   difficulty: 1,
   minutes: 5,
   steps: [
@@ -89,7 +90,7 @@ export const eclipseKnight: ModelDef = {
       ),
     },
     {
-      do: [valley({ line: O2(c('bl'), on(c('bl'), c('tl'), 7 / 16)), moving: c('bl'), layers: { top: 1 } })],
+      do: [valley({ line: O2(c('bl'), on(c('bl'), c('tl'), 7 / 16)), moving: on(on(c('bl'), c('br'), 0.3), on(c('tl'), c('tr'), 0.3), 0.03), layers: { top: 1 } })],
       say: bi(
         'Отогните верхний край чёрной полосы вниз на четверть её ширины. На сгибе откроется серебристая сторона: это прорезь забрала, сквозь которую рыцарь смотрит на мир.',
         'Fold the top edge of the black band down by a quarter of its width. The fold shows the silver side of the paper: this is the visor slit the knight looks through.',

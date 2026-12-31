@@ -54,15 +54,6 @@ const roll = {
     'Поперёк ромба лежит широкая белая полоса с ровным верхним краем, над ней красный колпак с помпоном.',
     'A wide white band with a straight upper edge lies across the diamond, with the red hat and its pompom above it.',
   ),
-  mistakes: [
-    {
-      do: [valley({ line: B, moving: a(0.75), layers: 'all' })],
-      why: bi(
-        'Вниз сложили верхнюю часть с колпаком, а не подняли нижнюю. Разверните сгиб и поднимите вверх ту часть, где лежит белый треугольник.',
-        'The upper part with the hat was folded down instead of the lower part being folded up. Unfold and fold up the part that holds the white triangle.',
-      ),
-    },
-  ],
 };
 const beardLeft = {
   do: [valley({ line: O1(b(3 / 4), on(c('tl'), c('tr'), 0.65)), moving: c('tl'), layers: 'all' })],
@@ -141,12 +132,13 @@ export const santa: ModelDef = {
     'The diagram relies on colour change: the red side faces up, and the white side shows wherever a corner is folded over. The bottom corner, folded up and then rolled along the diagonal, gives the fur trim a straight edge; the top corner gives the pompom; the side corners come down as the beard. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
   ),
   catalog: {
+    hidden: true,
     category: 'characters',
     tags: ['santa', 'christmas', 'beard', 'hat', 'colour-change', 'gallery:santa'],
     occasions: ['new-year', 'children'],
     sheets: 1,
     bases: [],
-    techniques: ['origami.valley-fold', 'origami.colour-change'],
+    techniques: ['origami.valley', 'origami.colour-change'],
   },
   paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.red', back: 'paper.white', kinds: ['kami'], start: 'colour-up' },
   difficulty: 1,

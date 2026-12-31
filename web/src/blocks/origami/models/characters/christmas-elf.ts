@@ -43,15 +43,6 @@ const roll = {
     'Сверху зелёный треугольник колпака, под ним широкая белая часть с ровной границей.',
     'The green triangle of the hat is on top, with a wide white part below it and a straight boundary between them.',
   ),
-  mistakes: [
-    {
-      do: [valley({ line: B, moving: a(0.75), layers: 'all' })],
-      why: bi(
-        'Вниз сложили верхнюю часть с колпаком. Разверните и поднимите вверх ту часть, где лежит белый треугольник.',
-        'The upper part with the hat was folded down. Unfold and fold up the part that holds the white triangle.',
-      ),
-    },
-  ],
 };
 const ears = [
   {
@@ -89,12 +80,13 @@ export const christmasElf: ModelDef = {
     'The elf follows the same layout as Santa and Father Frost from this course, but the side corners go up and outwards instead of down and become pointed ears. The ears and the drooping hat tip set the elf apart from the other New Year heads. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
   ),
   catalog: {
+    hidden: true,
     category: 'characters',
     tags: ['elf', 'christmas', 'new-year', 'ears', 'hat', 'colour-change', 'gallery:christmas-elf'],
     occasions: ['new-year', 'children'],
     sheets: 1,
     bases: [],
-    techniques: ['origami.valley-fold', 'origami.colour-change'],
+    techniques: ['origami.valley', 'origami.colour-change'],
   },
   paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.green', back: 'paper.white', kinds: ['kami'], start: 'colour-up' },
   difficulty: 1,

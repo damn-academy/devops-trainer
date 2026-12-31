@@ -32,12 +32,13 @@ export const captainSoot: ModelDef = {
     'The hat is made from two unequal top corners meeting at a point right of the middle: the left corner is larger and comes down lower, so the hat sits askew and its sharp front point covers one eye. The bottom edge, raised as a band, makes the black beard, and two folds behind narrow the chin. The character is recognised by the dark hat cocked over the pale face and the dark beard. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
   ),
   catalog: {
+    hidden: true,
     category: 'characters',
     tags: ['pirate', 'hat', 'beard', 'colour-change', 'gallery:captain-soot'],
     occasions: ['children', 'party'],
     sheets: 1,
     bases: [],
-    techniques: ['origami.valley-fold', 'origami.mountain-fold', 'origami.colour-change'],
+    techniques: ['origami.valley', 'origami.mountain', 'origami.colour-change'],
   },
   paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.black', back: 'paper.white', kinds: ['kami'] },
   difficulty: 1,
@@ -202,7 +203,7 @@ export const captainSoot: ModelDef = {
   ],
   final: { view: { yaw: 0, pitch: 15 } },
   expect: {
-    flat: { silhouette: /* sil:origami.model.captain-soot */ [[0.0, 0.6], [0.625, 1.0], [1.0, 0.4141], [1.0, 0.325], [0.8, 0.125], [0.2, 0.125], [0.0, 0.325]], tol: 0.01 },
+    flat: { silhouette: /* sil:origami.model.captain-soot */ [[-0.0, 0.6], [0.625, 1.0], [1.0, 0.4141], [1.0, 0.325], [0.8, 0.125], [0.2, 0.125], [0.0, 0.325]], tol: 0.01 },
   },
 };
 

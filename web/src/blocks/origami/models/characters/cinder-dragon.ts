@@ -6,7 +6,7 @@ import { P, L } from '../../../../engine/fold/refs';
 
 // Cinder: a small red dragon of our own.
 // Recognisable by the snake-like neck with a hooked open jaw, the tail raised high
-// and a folded wing on the back, never by any film or game dragon: no armour plates,
+// never by any film or game dragon: no armour plates,
 // no rider, no signature horns or colours of a known character.
 
 const c = P.corner;
@@ -21,7 +21,6 @@ const neckLine = O1(D(0.42), G(0.6, 0.42));
 const headLine = O1(D(0.1), G(0.2, 0.1));
 const jawLine = O1(D(0.045), G(0.045, 0.02));
 const tailLine = O1(D(0.82), G(0.88, 0.71));
-const wingLine = O1(G(0.5, 0.45), G(0.9, 0.62));
 
 /** The narrow diamond folded in half: the body of every version. */
 const body = [
@@ -125,15 +124,6 @@ const neckStep = {
     'Шея поднимается почти вертикально над передним краем туловища.',
     'The neck rises almost upright above the front of the body.',
   ),
-  mistakes: [
-    {
-      do: [insideReverse({ line: neckLine, moving: c('bl') })],
-      why: bi(
-        'Сделан внутренний обратный сгиб, поэтому шея ушла вниз между слоями туловища. Разверните сгиб и выверните кончик наружу и вверх.',
-        'An inside reverse fold was made, so the neck went down between the body layers. Undo the fold and turn the tip outwards and up.',
-      ),
-    },
-  ],
 };
 
 const headStep = {
@@ -172,18 +162,6 @@ const tailStep = {
   ),
 };
 
-const wingStep = {
-  do: [valley({ line: wingLine, moving: G(0.69, 0.31), layers: { top: 1 } })],
-  say: bi(
-    'Поднимите крыло. Сложите только верхний слой туловища вверх по линии, которая идёт чуть ниже спины от основания шеи к основанию хвоста и немного расходится со спиной к хвосту. Нижний угол этого слоя выйдет над спиной.',
-    'Raise the wing. Fold only the top layer of the body upwards along a line that runs just below the back from the base of the neck to the base of the tail and moves slightly away from the back towards the tail. The bottom corner of this layer comes up above the back.',
-  ),
-  check: bi(
-    'Над спиной между шеей и хвостом поднимается треугольное сложенное крыло, а нижний край туловища на этой стороне стал прямым.',
-    'A triangular folded wing rises above the back between the neck and the tail, and the lower edge of the body on this side has become straight.',
-  ),
-};
-
 const crease = (line: typeof neckLine, moving: ReturnType<typeof c>, ru: string, en: string, checkRu: string, checkEn: string) => ({
   do: [foldUnfold({ line, moving, layers: 'all' as const, as: 'valley' as const })],
   say: bi(ru, en),
@@ -206,32 +184,33 @@ export const cinderDragon: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Туловище — узкий ромб, сложенный пополам вдоль диагонали. Шею поднимает наружный обратный сгиб, голову поворачивает вперёд внутренний, а третий, совсем маленький наружный сгиб на кончике морды загибает нижнюю челюсть крючком. Хвост поднят наружным обратным сгибом, поэтому силуэт выходит хищным, а не птичьим. Во второй версии верхний слой туловища поднят над спиной и становится сложенным крылом. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
-    'The body is a narrow diamond folded in half along the diagonal. An outside reverse fold raises the neck, an inside one turns the head forwards, and a third, very small outside fold at the tip of the snout hooks the lower jaw down. An outside reverse fold raises the tail, so the silhouette looks fierce rather than bird-like. In the second version the top layer of the body is raised above the back and becomes a folded wing. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
+    'Туловище — узкий ромб, сложенный пополам вдоль диагонали. Шею поднимает наружный обратный сгиб, голову поворачивает вперёд внутренний, а третий, совсем маленький наружный сгиб на кончике морды загибает нижнюю челюсть крючком. Хвост поднят наружным обратным сгибом, поэтому силуэт выходит хищным, а не птичьим. Во второй версии шея и голова сначала размечаются складками через все слои. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
+    'The body is a narrow diamond folded in half along the diagonal. An outside reverse fold raises the neck, an inside one turns the head forwards, and a third, very small outside fold at the tip of the snout hooks the lower jaw down. An outside reverse fold raises the tail, so the silhouette looks fierce rather than bird-like. In the second version the neck and head are first marked with creases through all the layers. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
   ),
   catalog: {
+    hidden: true,
     category: 'characters',
     tags: ['dragon', 'fantasy', 'profile', 'gallery:cinder-dragon'],
     occasions: ['children', 'party', 'new-year'],
     sheets: 1,
     bases: [],
-    techniques: ['origami.valley-fold', 'origami.mountain-fold', 'origami.turn-over', 'origami.inside-reverse', 'origami.outside-reverse'],
+    techniques: ['origami.valley', 'origami.mountain', 'origami.turn-over', 'origami.inside-reverse', 'origami.outside-reverse'],
   },
-  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.red', back: 'paper.gold', kinds: ['kami', 'duo'] },
+  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.red', back: 'paper.gold', kinds: ['kami'] },
   difficulty: 2,
   minutes: 12,
   steps: [...body, neckStep, headStep, jawStep, tailStep],
   alternatives: [
     {
       id: 'origami.model.cinder-dragon.v2',
-      title: bi('Уголёк: дракон со сложенным крылом', 'Cinder: dragon with a folded wing'),
+      title: bi('Уголёк: дракон по намеченным складкам', 'Cinder: dragon from marked creases'),
       blurb: bi(
-        'Тот же дракончик, но шея и голова размечены заранее, а над спиной поднимается сложенное крыло.',
-        'The same little dragon, but the neck and head are creased in advance, and a folded wing rises above the back.',
+        'Тот же дракончик, но шея и голова сначала размечаются складками через все слои, поэтому обратные сгибы ложатся точнее.',
+        'The same little dragon, but the neck and head are first marked with creases through all the layers, so the reverse folds land more precisely.',
       ),
       note: bi(
-        'Версия посложнее: обратные сгибы шеи и головы сначала намечаются складками через все слои, а в конце один верхний слой туловища поднимается над спиной и становится крылом.',
-        'A harder version: the reverse folds of the neck and head are first marked with creases through all the layers, and at the end one top layer of the body is raised above the back to become a wing.',
+        'Версия посложнее: обратные сгибы шеи и головы сначала намечаются складками через все слои и только потом складываются.',
+        'A harder version: the reverse folds of the neck and head are first marked with creases through all the layers and only then folded.',
       ),
       difficulty: 2,
       minutes: 18,
@@ -251,11 +230,10 @@ export const cinderDragon: ModelDef = {
         headStep,
         jawStep,
         tailStep,
-        wingStep,
       ],
       final: { view: { yaw: 0, pitch: 15 } },
       expect: {
-        flat: { silhouette: /* sil:origami.model.cinder-dragon.v2 */ [[0.2822, 0.9206], [0.3005, 0.9412], [0.3774, 0.9525], [0.4714, 0.8729], [0.6072, 0.5636], [0.6929, 0.6011], [0.8004, 0.5], [0.8415, 0.5], [0.7543, 0.6597], [0.9525, 0.5], [0.909, 0.3765], [0.6307, 0.2612], [0.3869, 0.5], [0.3786, 0.8963], [0.2997, 0.9162], [0.2986, 0.8775]], tol: 0.01 },
+        flat: { silhouette: /* sil:origami.model.cinder-dragon.v2 */ [[0.2822, 0.9206], [0.3005, 0.9412], [0.3774, 0.9525], [0.4714, 0.8729], [0.6351, 0.5], [0.8415, 0.5], [0.7543, 0.6597], [0.9525, 0.5], [0.909, 0.3765], [0.6307, 0.2612], [0.3869, 0.5], [0.3786, 0.8963], [0.2997, 0.9162], [0.2986, 0.8775]], tol: 0.01 },
       },
     },
   ],
@@ -271,8 +249,8 @@ export const cinderDragonGallery = {
   name: bi('Уголёк', 'Cinder'),
   archetype: bi('маленький красный дракон', 'a little red dragon'),
   recognisedBy: bi(
-    'Уголька узнают по высокой шее с раскрытой пастью-крючком и высоко поднятому хвосту; во второй версии над спиной поднимается сложенное крыло.',
-    'Cinder is recognised by the tall neck with a hooked open mouth and the tail raised high; in the second version a folded wing rises above the back.',
+    'Уголька узнают по высокой шее с раскрытой пастью-крючком и высоко поднятому хвосту.',
+    'Cinder is recognised by the tall neck with a hooked open mouth and the tail raised high.',
   ),
   rightsCheck: bi(
     'Уголёк не повторяет ни одного дракона из фильмов, книг и игр: у него нет брони, всадника, фирменных рогов и раскраски известного героя, а имя придумано для курса.',

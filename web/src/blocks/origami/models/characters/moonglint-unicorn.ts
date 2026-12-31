@@ -170,6 +170,9 @@ const tailStep = {
   ),
 };
 
+/** The neck without the reverse-direction mistake: after the marking crease both directions give the same flat state. */
+const neckStepMarked = { do: neckStep.do, say: neckStep.say, check: neckStep.check };
+
 const crease = (line: typeof neckLine, moving: ReturnType<typeof c>, ru: string, en: string, checkRu: string, checkEn: string) => ({
   do: [foldUnfold({ line, moving, layers: 'all' as const, as: 'valley' as const })],
   say: bi(ru, en),
@@ -196,14 +199,15 @@ export const moonglintUnicorn: ModelDef = {
     'The body is a narrow diamond folded in half along the diagonal. Three outside reverse folds in a row on the same end give the neck, the head and the horn: each fold is smaller than the one before and turns the tip in a new direction. An inside reverse fold at the other end lowers the tail. The character is recognised by the single horn above the head: without it the figure would read as a horse. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
   ),
   catalog: {
+    hidden: true,
     category: 'characters',
     tags: ['unicorn', 'horse', 'fairy-tale', 'profile', 'gallery:moonglint-unicorn'],
     occasions: ['children', 'party', 'new-year'],
     sheets: 1,
     bases: [],
-    techniques: ['origami.valley-fold', 'origami.mountain-fold', 'origami.turn-over', 'origami.inside-reverse', 'origami.outside-reverse'],
+    techniques: ['origami.valley', 'origami.mountain', 'origami.turn-over', 'origami.inside-reverse', 'origami.outside-reverse'],
   },
-  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.white', back: 'paper.pink', kinds: ['kami', 'duo'] },
+  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.white', back: 'paper.pink', kinds: ['kami'] },
   difficulty: 2,
   minutes: 12,
   steps: [...body, neckStep, headStep, hornStep, tailStep],
@@ -212,8 +216,8 @@ export const moonglintUnicorn: ModelDef = {
       id: 'origami.model.moonglint-unicorn.v2',
       title: bi('Лунный Блик: единорог по разметке', 'Moonglint: unicorn from marked creases'),
       blurb: bi(
-        'Тот же единорог, но шея, голова и хвост сначала размечаются складками, поэтому все обратные сгибы встают точно на свои места.',
-        'The same unicorn, but the neck, the head and the tail are first marked with creases, so every reverse fold lands exactly where it belongs.',
+        'Тот же единорог, но шея и хвост сначала размечаются складками, поэтому большие обратные сгибы встают точно на свои места.',
+        'The same unicorn, but the neck and the tail are first marked with creases, so the large reverse folds land exactly where they belong.',
       ),
       note: bi(
         'Версия посложнее: каждый большой обратный сгиб сначала намечается складкой через все слои, и ученик учится переводить разметку в обратный сгиб.',
@@ -228,12 +232,7 @@ export const moonglintUnicorn: ModelDef = {
           'Mark the neck. Fold the left end up along a line from a point on the back just left of the middle running down and to the right, crease through all the layers and unfold.',
           'На туловище видна косая складка, и фигура снова лежит, как до этого шага.',
           'A slanted crease shows on the body, and the shape lies as it did before this step.'),
-        neckStep,
-        crease(headLine, c('bl'),
-          'Наметьте голову. На шестой части длины шеи от кончика сложите кончик вперёд через все слои, продавите и разверните.',
-          'Mark the head. A sixth of the neck\'s length from the tip, fold the tip forwards through all the layers, crease and unfold.',
-          'Возле кончика шеи появилась короткая складка поперёк.',
-          'A short crease runs across the neck near its tip.'),
+        neckStepMarked,
         headStep,
         hornStep,
         crease(tailLine, c('tr'),

@@ -81,12 +81,13 @@ export const stargazerFalko: ModelDef = {
     'The portrait starts from a kite turned with its narrow end up: the two kite flaps make the coloured hat and the white triangle left open below makes the beard. The crooked tip is folded through all layers, so it stays coloured. The character is recognised by the proportion of the tall pointed hat to the short white beard. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
   ),
   catalog: {
+    hidden: true,
     category: 'characters',
     tags: ['wizard', 'hat', 'beard', 'kite', 'gallery:stargazer-falko'],
     occasions: ['children', 'party', 'new-year'],
     sheets: 1,
     bases: [],
-    techniques: ['origami.valley-fold', 'origami.mountain-fold', 'origami.colour-change'],
+    techniques: ['origami.valley', 'origami.mountain', 'origami.colour-change'],
   },
   paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.purple', back: 'paper.white', kinds: ['kami'] },
   difficulty: 1,
@@ -103,15 +104,6 @@ export const stargazerFalko: ModelDef = {
         'Кончик колпака свешивается вправо и вниз и остаётся цветным, потому что сложены все слои вместе.',
         'The tip of the hat hangs down to the right and stays coloured, because all the layers were folded together.',
       ),
-      mistakes: [
-        {
-          do: [valley({ line: O1(on(c('tr'), kiteL, 0.35), on(c('tr'), kiteR, 0.18)), moving: c('tr'), layers: { top: 1 } })],
-          why: bi(
-            'Сложен только верхний слой, и на кончике открылась белая изнанка клапана. Разверните сгиб и заломите кончик вместе со всеми слоями под ним.',
-            'Only the top layer was folded, and the white back of the flap shows at the tip. Undo the fold and bend the tip together with all the layers under it.',
-          ),
-        },
-      ],
     },
     {
       do: [mountain({ line: O2(c('bl'), a(0.12)), moving: c('bl'), layers: 'all' })],

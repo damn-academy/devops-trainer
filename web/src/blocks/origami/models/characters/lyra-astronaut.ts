@@ -134,19 +134,20 @@ export const lyraAstronaut: ModelDef = {
     'The helmet starts from a blintz: the four corners go to the centre with the white side out, then the tips of the flaps are folded back, and the gold reverse side shows between them. The side flaps are folded back further than the top and bottom ones, so the visor comes out wide, as on a spacesuit. The corners are folded behind to round the helmet. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
   ),
   catalog: {
+    hidden: true,
     category: 'characters',
     tags: ['astronaut', 'space', 'helmet', 'colour-change', 'gallery:lyra-astronaut'],
     occasions: ['children', 'party'],
     sheets: 1,
     bases: [],
-    techniques: ['origami.valley-fold', 'origami.mountain-fold', 'origami.colour-change'],
+    techniques: ['origami.valley', 'origami.mountain', 'origami.colour-change'],
   },
-  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.white', back: 'paper.gold', kinds: ['kami', 'duo', 'foil'] },
+  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.white', back: 'paper.gold', kinds: ['kami', 'foil'] },
   difficulty: 1,
   minutes: 10,
   steps: [...blintz, ...visor, ...round(0.7, 0.8)],
   final: { view: { yaw: 0, pitch: 15 } },
-  expect: { flat: { silhouette: /* sil:origami.model.lyra-astronaut */ [[0.1464, 0.2879], [0.1464, 0.6414], [0.3586, 0.8536], [0.6414, 0.8536], [0.8536, 0.6414], [0.8536, 0.2879], [0.7121, 0.1464], [0.2879, 0.1464]], tol: 0.01 } },
+  expect: { flat: { silhouette: /* sil:origami.model.lyra-astronaut */ [[0.1464, 0.6414], [0.3586, 0.8536], [0.6414, 0.8536], [0.8536, 0.6414], [0.8536, 0.2879], [0.7121, 0.1464], [0.2879, 0.1464], [0.1464, 0.2879]], tol: 0.01 } },
   alternatives: [
     {
       id: 'origami.model.lyra-astronaut.v2',
