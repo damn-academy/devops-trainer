@@ -54,6 +54,8 @@ export interface AssemblySpec {
   hingeAngles?: number[];
   /** Integer cube positions of a card compound. */
   cells?: Vec3[];
+  /** Card compounds: one cover card on every outer face. */
+  covered?: boolean;
 }
 
 // ── vector helpers ──────────────────────────────────────────────────────────
@@ -296,7 +298,7 @@ export function assemblyMap(spec: AssemblySpec): AssemblyMap {
     case 'face-clip':
       return faceMap(p, scheme, true);
     case 'card-cube':
-      return cardMap(spec.cells ?? [[0, 0, 0]]);
+      return cardMap(spec.cells ?? [[0, 0, 0]], !!spec.covered);
     case 'flower':
       return flowerMap(p);
     case 'ring':
@@ -375,7 +377,10 @@ function faceMap(p: Polyhedron, scheme: Scheme, clips: boolean): AssemblyMap {
   return { polyhedron: p, scheme, slots, joints, groups: clips ? [] : vertexGroups, vertexGroups: vertexGroups.map((g) => g.filter((i) => i < faceCount)) };
 }
 
-function cardMap(cells: Vec3[]): AssemblyMap {
+/** Height step of joint strips above the outer face they lie on (cover cards go above all of them). */
+const STRIP_LIFT = 0.01;
+
+function cardMap(cells: Vec3[], covered = false): AssemblyMap {
   const has = (c: Vec3) => cells.some((d) => d[0] === c[0] && d[1] === c[1] && d[2] === c[2]);
   const dirs: Vec3[] = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
   const slots: Slot[] = [];
@@ -401,17 +406,46 @@ function cardMap(cells: Vec3[]): AssemblyMap {
     // The cards of one cube lock into the cards on the four neighbouring faces.
     for (let a = 0; a < 6; a++) for (let b = a + 1; b < 6; b++) if (Math.floor(a / 2) !== Math.floor(b / 2)) joints.push([base + a, base + b]);
   });
+  // Joint strips: across each seam, one strip on every plane where both cubes have an outer
+  // face side by side; it lies under the flaps of the two cards on that plane.
   cells.forEach((c, ci) =>
     dirs.forEach((d, di) => {
       const n = add(c, d);
       const nj = cells.findIndex((x) => x[0] === n[0] && x[1] === n[1] && x[2] === n[2]);
-      if (nj > ci) {
+      if (nj <= ci) return;
+      dirs.forEach((u, ui) => {
+        if (Math.floor(ui / 2) === Math.floor(di / 2)) return;
+        if (has(add(c, u)) || has(add(n, u))) return;
+        // Strips of seams in different directions cross on a plane where a cube has two
+        // neighbours: they lie at different heights, one above the other.
+        const lift = STRIP_LIFT * (1 + Math.floor(di / 2));
+        const centre = add(add(c, mul(d, 0.5)), mul(u, 0.5 + lift));
+        const w = cross(d, u);
+        // Inset by more than the lift, so strips on two planes meeting at an inner edge stay apart.
+        const half = 0.5 - 2 * lift;
+        const q = (s: number, t: number) => add(centre, add(mul(d, s * 0.25), mul(w, t * half)));
         const ji = slots.length;
-        slots.push({ at: `j${ci}-${nj}`, role: 'joint', tris: [], centre: add(c, mul(d, 0.5)), normal: d });
-        joints.push([ci * 6 + di, ji], [nj * 6 + (di ^ 1), ji]);
-      }
+        slots.push({ at: `j${ci}-${nj}.f${ui}`, role: 'joint', tris: [[q(-1, -1), q(1, -1), q(1, 1)], [q(-1, -1), q(1, 1), q(-1, 1)]], centre, normal: u });
+        joints.push([ci * 6 + ui, ji], [nj * 6 + ui, ji]);
+      });
     }),
   );
+  // Cover cards: one on every outer face, over the cube card there.
+  if (covered)
+    cells.forEach((c, ci) =>
+      dirs.forEach((d, di) => {
+        if (has(add(c, d))) return;
+        const ctr = add(c, mul(d, 0.5 + 4 * STRIP_LIFT));
+        const u: Vec3 = d[0] ? [0, 1, 0] : [1, 0, 0];
+        const w = cross(d, u);
+        // Inset as the strips are: covers on two faces meeting at an inner edge stay apart.
+        const half = 0.5 - 8 * STRIP_LIFT;
+        const q = (s: number, t: number) => add(ctr, add(mul(u, s * half), mul(w, t * half)));
+        const vi = slots.length;
+        slots.push({ at: `c${ci}.f${di}.cover`, role: 'cover', tris: [[q(-1, -1), q(1, -1), q(1, 1)], [q(-1, -1), q(1, 1), q(-1, 1)]], centre: ctr, normal: d });
+        joints.push([ci * 6 + di, vi]);
+      }),
+    );
   void cube;
   return { polyhedron: { name: 'card-compound', vertices, faces }, scheme: 'card-cube', slots, joints, groups: [], vertexGroups: [] };
 }

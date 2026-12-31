@@ -19,7 +19,7 @@
 import type { FlatState, LineRef, Shaping, ShapingSim, Vec2 } from '../types';
 import { faceAffines, rebuild } from '../state';
 import { resolveLine } from '../resolve';
-import { applyA, clipLineToConvex, interiorPoint, invertA, pointInPolygon, side, type Line } from '../geom';
+import { applyA, clipLineToConvex, interiorPoint, invertA, pointInPolygon, segDistance, side, type Line } from '../geom';
 import { Sim } from '../solver/core';
 import { anglesIn, foldedPose, simInput, stateMesh } from '../solver/mesh';
 import { solvePose, type Pose } from '../solver';
@@ -56,6 +56,10 @@ function addLine(s: FlatState, l: Line, only?: Set<number>, tag?: string): FlatS
     const folded = F.map((v) => s.Vf[v]);
     const seg = clipLineToConvex(l, folded);
     if (!seg) return [];
+    // A bend line along an edge of the face is that edge, already a hinge: a flat crease
+    // there would unfold it.
+    const m: Vec2 = [(seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2];
+    if (folded.some((p, i) => segDistance(m, p, folded[(i + 1) % folded.length]) < 1e-9)) return [];
     const inv = invertA(aff[f]);
     const a = applyA(inv, seg[0]);
     const b = applyA(inv, seg[1]);
@@ -119,14 +123,22 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
   }
   const mesh = stateMesh(s);
   const start = foldedPose(s, mesh);
-  const theta0 = anglesIn(s, mesh);
+  const flat = anglesIn(s, mesh);
+  // The start pose keeps the layers a gap apart, so a flat fold measures a
+  // little less than ±π there. Folds no shaping changes keep that measured
+  // angle; targeting ±π (or opening every fold a little) would swing whole
+  // flaps through the layers stacked on them.
+  const probe = new Sim(simInput(mesh, start, flat));
+  const theta0 = Float64Array.from(flat, (t, h) => (t ? probe.measuredOf(h, t) : t));
   const target = Float64Array.from(theta0);
+  const changed = new Uint8Array(target.length);
   const faceL = (h: number) => s.EF[mesh.edge[h]][0];
   const faceR = (h: number) => s.EF[mesh.edge[h]][1];
   const openBy = (h: number, deg: number) => {
     const t = theta0[h];
     if (!t) return;
     target[h] = Math.sign(t) * Math.max(0, Math.abs(t) - deg * DEG);
+    changed[h] = 1;
   };
   for (const sh of shaping as Shaping[]) {
     switch (sh.kind) {
@@ -147,6 +159,7 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
       case 'inflate':
         mesh.hinges.forEach((_, h) => {
           target[h] = theta0[h] * 0.55;
+          changed[h] = 1;
         });
         break;
       default:
@@ -163,10 +176,11 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
       const towardViewer = b.deg >= 0;
       const valleyInPaper = s.up[f] === towardViewer;
       target[h] = (valleyInPaper ? -1 : 1) * Math.min(Math.abs(b.deg), 179) * DEG;
+      changed[h] = 1;
     });
   }
-  // Keep a little gap at full folds so stacked layers stay apart.
-  for (let h = 0; h < target.length; h++) target[h] = Math.max(-Math.PI * 0.985, Math.min(Math.PI * 0.985, target[h]));
+  // Keep a little gap at the folds a shaping changed, so stacked layers stay apart.
+  for (let h = 0; h < target.length; h++) if (changed[h]) target[h] = Math.max(-Math.PI * 0.985, Math.min(Math.PI * 0.985, target[h]));
   const sim2 = new Sim(simInput(mesh, start, theta0));
   for (let k = 1; k <= 8; k++) {
     for (let h = 0; h < target.length; h++) sim2.setTarget(h, theta0[h] + ((target[h] - theta0[h]) * k) / 8);

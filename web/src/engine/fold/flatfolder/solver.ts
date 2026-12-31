@@ -11,6 +11,30 @@ import { CON } from "./constraints";
 import { X } from "./conversion";
 
 const flip = [[0, 1, 2], [0, 2, 1]];
+
+// port: variable indices by a numeric key (lo * 2^16 + hi), built once per map,
+// so the hot loops do not build a string for every face pair.
+const NUM = new WeakMap();
+const numIndex = (BI) => {
+    let N = NUM.get(BI);
+    if (N === undefined) {
+        N = new Map();
+        let ok = true;
+        for (const [k, i] of BI) {
+            const P = M.decode(k);
+            if (P.length != 2 || P[0] >= 0x10000 || P[1] >= 0x10000) { ok = false; break; }
+            N.set(P[0] * 0x10000 + P[1], i);
+        }
+        if (!ok) { N = null; }
+        NUM.set(BI, N);
+    }
+    return N;
+};
+const pairIndex = (BI, x, y) => {
+    const N = numIndex(BI);
+    if (N === null) { return BI.get(M.encode_order_pair([x, y])); }
+    return (x < y) ? N.get(x * 0x10000 + y) : N.get(y * 0x10000 + x);
+};
 export const SOLVER = {    // STATE SOLVER
     infer: (type, F, BI, BA) => {
         // In: type | constraint type
@@ -20,15 +44,18 @@ export const SOLVER = {    // STATE SOLVER
         // Out:   I | false if BA conflicts with T, else array of pairs [i, a]
         //          | where a is assignment inferred for variable at index i
         const pairs = CON.type_F_2_pairs(type, F);
-        const tuple = pairs.map(([x, y]) => {
-            const a = BA[BI.get(M.encode_order_pair([x, y]))];
-            return flip[+(y < x)][a];
-        });
-        const I = CON.implied[type].get(tuple.join(""));
+        // port: build the tuple key without intermediate arrays.
+        let key = "";
+        for (let i = 0; i < pairs.length; i++) {
+            const x = pairs[i][0], y = pairs[i][1];
+            const a = BA[pairIndex(BI, x, y)];
+            key += flip[+(y < x)][a];
+        }
+        const I = CON.implied[type].get(key);
         if (!Array.isArray(I)) { return I; } // I in [0, 1, 2]
         return I.map(([i, a]) => {      // flip infered orders as necessary
             const [x, y] = pairs[i];
-            const bi = BI.get(M.encode_order_pair([x, y]));
+            const bi = pairIndex(BI, x, y);
             return [bi, flip[+(y < x)][a]];
         });
     },
@@ -97,10 +124,9 @@ export const SOLVER = {    // STATE SOLVER
                         for (const F of TF) {
                             const I = SOLVER.infer(type, F, BI, BA);
                             if (I == CON.state.dead) { continue; }
-                            const vars = CON.type_F_2_pairs(type, F).map(
-                                (p) => M.encode_order_pair(p));
-                            for (const k__ of vars) {
-                                const bi__ = BI.get(k__);
+                            const vars = CON.type_F_2_pairs(type, F);
+                            for (const p of vars) {
+                                const bi__ = pairIndex(BI, p[0], p[1]);
                                 if (!seen.has(bi__) && (BA[bi__] == 0)) {
                                     stack.push(bi__);
                                     seen.add(bi__);

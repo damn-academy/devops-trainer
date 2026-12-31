@@ -6,7 +6,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { Sim } from '../src/engine/fold/solver/core';
-import { foldedPose, stateMesh } from '../src/engine/fold/solver/mesh';
+import { foldedPose, GAP, stateMesh } from '../src/engine/fold/solver/mesh';
+import { collisions } from '../src/engine/fold/collide';
 import { keyframes, layerCheck, cpGraph, solvePose } from '../src/engine/fold/solver';
 import { shapePose } from '../src/engine/fold/ops/shape';
 import { applyOp } from '../src/engine/fold/ops/apply';
@@ -139,6 +140,39 @@ describe('shaping', () => {
     expect(simmed.steps).toBeGreaterThan(0);
   });
 
+  it('keeps a stack of layers apart in its pose and when it is bent (P3: masu, wallet)', () => {
+    // A blintz folded in half: corners tucked between layers of the stack.
+    const c = P.center();
+    const { states } = fold([
+      valley({ line: O2(P.corner('bl'), c), moving: P.corner('bl') }),
+      valley({ line: O2(P.corner('br'), c), moving: P.corner('br') }),
+      valley({ line: O2(P.corner('tr'), c), moving: P.corner('tr') }),
+      valley({ line: O2(P.corner('tl'), c), moving: P.corner('tl') }),
+      valley({ line: L.through(P.mid('left'), P.mid('right')), moving: P.mid('top'), layers: 'all' }),
+    ]);
+    const s = states[states.length - 1];
+    const asPose = (p: ReturnType<typeof shapePose>) => {
+      const ids = new Map<string, number>();
+      return {
+        pos: Array.from({ length: p.positions.length / 3 }, (_, i) => [p.positions[3 * i], p.positions[3 * i + 1], p.positions[3 * i + 2]] as [number, number, number]),
+        tris: Array.from({ length: p.tris.length / 3 }, (_, t) => [p.tris[3 * t], p.tris[3 * t + 1], p.tris[3 * t + 2]] as [number, number, number]),
+        face: Array.from(p.faceOf),
+        paper: p.paper.map((q) => {
+          const k = `${Math.round(q[0] * 1e7)},${Math.round(q[1] * 1e7)}`;
+          if (!ids.has(k)) ids.set(k, ids.size);
+          return ids.get(k)!;
+        }),
+      };
+    };
+    // Folds no shaping changes keep their angle: the stack stays as it lay.
+    expect(collisions(asPose(shapePose(s, [])), undefined, 1, 3 * GAP)).toHaveLength(0);
+    for (const angle of [20, 60]) {
+      const bent = shapePose(s, [{ kind: 'bend', line: L.through(P.now(0.5, 0), P.now(0.5, 1)), angle }]);
+      expect(bent.angleError).toBeLessThan(0.1);
+      expect(collisions(asPose(bent), undefined, 1, 3 * GAP)).toHaveLength(0);
+    }
+  });
+
   it('opens a flat fold with inflate', () => {
     const { states } = fold([valley({ line: L.diag('a'), moving: P.corner('br') })]);
     const pose = shapePose(states[1], [{ kind: 'inflate' }]);
@@ -194,7 +228,25 @@ describe('polyhedra and assemblies', () => {
     expect(two.faces.length).toBe(10);
     const cards = assemblyMap({ polyhedron: 'cube', scheme: 'card-cube', cells: [[0, 0, 0], [1, 0, 0]] });
     expect(cards.slots.filter((s) => s.role === 'cube').length).toBe(12);
-    expect(cards.slots.filter((s) => s.role === 'joint').length).toBe(1);
+    // One joint strip per plane where both cubes of a seam have outer faces: 4 on a pair.
+    expect(cards.slots.filter((s) => s.role === 'joint').length).toBe(4);
+    expect(cards.slots.filter((s) => s.role === 'cover').length).toBe(0);
+  });
+
+  it('places card-compound joints per coplanar pair of outer faces and covers on outer faces (R-P4-8)', () => {
+    const count = (cells: [number, number, number][], covered = false) => {
+      const m = assemblyMap({ polyhedron: 'cube', scheme: 'card-cube', cells, covered });
+      const by = (r: string) => m.slots.filter((s) => s.role === r).length;
+      return { cube: by('cube'), joint: by('joint'), cover: by('cover') };
+    };
+    expect(count([[0, 0, 0]], true)).toEqual({ cube: 6, joint: 0, cover: 6 });
+    expect(count([[0, 0, 0], [1, 0, 0]], true)).toEqual({ cube: 12, joint: 4, cover: 10 });
+    // A corner of three cubes: the seams' strips stop where the third cube covers a plane.
+    expect(count([[0, 0, 0], [1, 0, 0], [0, 1, 0]])).toEqual({ cube: 18, joint: 6, cover: 0 });
+    // Level-1 Menger sponge: 20 cubes, 24 seams, 48 strips, 72 outer faces.
+    const menger: [number, number, number][] = [];
+    for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) for (let z = 0; z < 3; z++) if ([x, y, z].filter((v) => v === 1).length < 2) menger.push([x, y, z]);
+    expect(count(menger, true)).toEqual({ cube: 120, joint: 48, cover: 72 });
   });
 });
 
