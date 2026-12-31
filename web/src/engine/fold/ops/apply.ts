@@ -858,6 +858,16 @@ function petalFold(s: FlatState, op: Extract<Op, { op: 'petal' }>, stepIdx: numb
     [...U(hingeTop), ...U(kites)],
     [...U(hingeAll), ...U(kites)],
   ];
+  // A petal of a kite that is not square (the squashed flaps of the frog base): the
+  // folded edges beyond the side lines open, and each layer behind them is creased
+  // from the end of the opened piece in the one direction that folds flat there.
+  const kitesTop = sideLines.flatMap((sl) => segsIn(s, sl, topOnly, [below]));
+  const opened = openedSpines(s, topOnly, sideFaces, below, sideRegions, sideLines, stepIdx);
+  if (opened.creases.length) {
+    const base = [...U(hingeTop), ...U(kitesTop), ...opened.creases];
+    const extra = opened.tips.flatMap((t) => flatFoldRay(s, t.x, t.g, base, stepIdx));
+    if (extra.length) sets.push([...base, ...extra]);
+  }
   const { next } = firstThatFolds(
     s,
     sets,
@@ -881,6 +891,136 @@ function petalFold(s: FlatState, op: Extract<Op, { op: 'petal' }>, stepIdx: numb
     state: finish(s, next, stepIdx, lf.anchor, tagNewCrease(s, op.name, hingeTop, ext)),
     plan: { marks, anim: { kind: 'solver', moving: movedAfter(s, next, lf), dir: 1 }, words: bi('Сложите «лепесток»', 'Petal fold') },
   };
+}
+
+/**
+ * The pieces of the folded edges between the top layer and a layer behind it that lie
+ * beyond a side line (below the hinge): they open flat when the sides swing in. Each
+ * piece ends on its side line at a tip, where the layer behind needs a crease.
+ */
+function openedSpines(
+  s: FlatState,
+  top: Set<number>,
+  sideFaces: Set<number>[],
+  below: { l: Line; sg: number },
+  regions: { l: Line; sg: number }[],
+  sideLines: Line[],
+  stepIdx: number,
+): { creases: Crease[]; tips: { x: Vec2; g: number }[] } {
+  const creases: Crease[] = [];
+  const tips: { x: Vec2; g: number }[] = [];
+  s.EV.forEach(([a, b], e) => {
+    const F = s.EF[e];
+    if (F.length < 2 || !isFolded(s.EA[e])) return;
+    const t = top.has(F[0]) ? F[0] : top.has(F[1]) ? F[1] : -1;
+    if (t < 0) return;
+    const g = t === F[0] ? F[1] : F[0];
+    if (top.has(g)) return;
+    sideFaces.forEach((sf, i) => {
+      if (!sf.has(g)) return;
+      const fa = s.Vf[a];
+      const fb = s.Vf[b];
+      // The part of the edge inside the side region below the hinge, as parameters along it.
+      let t0 = 0;
+      let t1 = 1;
+      for (const { l, sg } of [below, regions[i]]) {
+        const sa = side(l, fa) * sg;
+        const sb = side(l, fb) * sg;
+        if (sa <= 1e-9 && sb <= 1e-9) return;
+        if (sa < 1e-9 || sb < 1e-9) {
+          const u = sa / (sa - sb);
+          if (sa < sb) t0 = Math.max(t0, u);
+          else t1 = Math.min(t1, u);
+        }
+      }
+      if (t1 - t0 < 1e-6) return;
+      const at = (u: number): Vec2 => add(s.V[a], mul(sub(s.V[b], s.V[a]), u));
+      creases.push({ a: at(t0), b: at(t1), as: 'F', step: stepIdx });
+      for (const u of [t0, t1]) {
+        const q = add(fa, mul(sub(fb, fa), u));
+        if (Math.abs(side(sideLines[i], q)) < 1e-7 && !tips.some((t) => near(t.x, at(u), 1e-7) && t.g === g)) tips.push({ x: at(u), g });
+      }
+    });
+  });
+  return { creases, tips };
+}
+
+/**
+ * The crease from the paper point `x` into face `g` that makes the vertex fold flat
+ * (Kawasaki: the alternating sum of the angles between creases is zero), given the
+ * folded edges there and the new creases. None when no direction into `g` does it.
+ */
+function flatFoldRay(s: FlatState, x: Vec2, g: number, added: Crease[], stepIdx: number): Crease[] {
+  const rays: number[] = [];
+  const ang = (q: Vec2) => Math.atan2(q[1] - x[1], q[0] - x[0]);
+  const addSeg = (p: Vec2, q: Vec2) => {
+    if (segDistance(x, p, q) > 1e-7) return;
+    if (dist(p, x) > 1e-7) rays.push(ang(p));
+    if (dist(q, x) > 1e-7) rays.push(ang(q));
+  };
+  // Opened pieces cancel the folded edge they lie on.
+  const opened = added.filter((c) => c.as === 'F');
+  const isOpened = (th: number) =>
+    opened.some((c) => {
+      const far = dist(c.a, x) > dist(c.b, x) ? c.a : c.b;
+      return dist(far, x) > 1e-7 && segDistance(x, c.a, c.b) < 1e-7 && Math.abs(Math.atan2(Math.sin(ang(far) - th), Math.cos(ang(far) - th))) < 1e-6;
+    });
+  s.EV.forEach(([a, b], e) => {
+    if (!isFolded(s.EA[e])) return;
+    const before = rays.length;
+    addSeg(s.V[a], s.V[b]);
+    for (let i = rays.length - 1; i >= before; i--) if (isOpened(rays[i])) rays.splice(i, 1);
+  });
+  for (const c of added) if (c.as !== 'F') addSeg(c.a, c.b);
+  const uniq = rays.map((r) => (r + 2 * Math.PI) % (2 * Math.PI)).sort((p, q) => p - q).filter((r, i, all) => i === 0 || r - all[i - 1] > 1e-7);
+  if (uniq.length % 2 === 0) return [];
+  const poly = paperPoly(s, g);
+  // The gap between creases that holds face g (a flat precrease may split g, so the ray may leave it).
+  const gq = interiorPoint(poly);
+  const gdir = (Math.atan2(gq[1] - x[1], gq[0] - x[0]) + 2 * Math.PI) % (2 * Math.PI);
+  const inGap = (lo: number, hi: number) => (gdir > lo && gdir < hi) || (gdir + 2 * Math.PI > lo && gdir + 2 * Math.PI < hi);
+  // Kawasaki with one more ray at th between uniq[j] and uniq[j+1]: solve the linear equation.
+  const n = uniq.length;
+  for (let j = 0; j < n; j++) {
+    const lo = uniq[j];
+    const hi = j + 1 < n ? uniq[j + 1] : uniq[0] + 2 * Math.PI;
+    const angles = [...uniq.slice(0, j + 1), NaN, ...uniq.slice(j + 1)];
+    // sector k runs from angles[k] to angles[k+1]; th is at index j+1.
+    let constSum = 0;
+    let coef = 0;
+    for (let k = 0; k <= n; k++) {
+      const sign = k % 2 === 0 ? 1 : -1;
+      const from = angles[k];
+      const to = k + 1 <= n ? angles[k + 1] : angles[0] + 2 * Math.PI;
+      if (k === j) {
+        constSum -= sign * from;
+        coef += sign;
+      } else if (k === j + 1) {
+        constSum += sign * (to === to ? to : 0);
+        coef -= sign;
+      } else constSum += sign * (to - from);
+    }
+    if (Math.abs(coef) < 1e-12) continue;
+    const th = -constSum / coef;
+    if (!(th > lo + 1e-6 && th < hi - 1e-6) || !inGap(lo, hi)) continue;
+    // The ray from x into g, through flat precreases, to the first folded edge or the outline.
+    const d: Vec2 = [Math.cos(th), Math.sin(th)];
+    let tBest = Infinity;
+    s.EV.forEach(([a, b], e) => {
+      if (s.EA[e] !== 'B' && !isFolded(s.EA[e])) return;
+      const p = s.V[a];
+      const r = sub(s.V[b], p);
+      const den = d[0] * r[1] - d[1] * r[0];
+      if (Math.abs(den) < 1e-12) return;
+      const w = sub(p, x);
+      const t = (w[0] * r[1] - w[1] * r[0]) / den;
+      const u = (w[0] * d[1] - w[1] * d[0]) / den;
+      if (t > 1e-7 && u > -1e-9 && u < 1 + 1e-9) tBest = Math.min(tBest, t);
+    });
+    if (!Number.isFinite(tBest)) continue;
+    return [{ a: x, b: add(x, mul(d, tBest)), as: 'U', step: stepIdx }];
+  }
+  return [];
 }
 
 function movedLift(ctx: RebuildContext, line: Line, sg: number, top: Set<number>, f: number): boolean {

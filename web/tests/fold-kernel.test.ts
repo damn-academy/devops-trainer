@@ -162,6 +162,23 @@ describe('fold kernel: bases', () => {
     expect(s.FV).toHaveLength(10);
     expect(flatPose(s) && collisions(flatPose(s))).toHaveLength(0);
   });
+  it('petal fold of a squashed flap face (frog base): the layers behind are creased where the vertex folds flat', () => {
+    const T = P.center();
+    const k = 1 - Math.SQRT1_2;
+    const sq = (m: [number, number], e: [number, number]) => squash({ moving: P.paper(...m), line: O1(T, P.paper(...e)) });
+    const before = run([...preliminaryOps(), sq([0.75, 0.5], [1, k]), sq([0.5, 0.25], [k, 0]), turnOver(), sq([0.25, 0.5], [0, k]), sq([0.5, 0.75], [k, 1]), turnOver()]);
+    // The face around corner tr is on top; its side corners are where the squash creases meet the edges.
+    const B = P.corner('tr');
+    const A1 = P.paper(1 - k, 1);
+    const A2 = P.paper(1, 1 - k);
+    const X1 = P.on(L.through(A1, T), k);
+    const X2 = P.on(L.through(A2, T), k);
+    const s = run([petal({ moving: P.on(L.through(B, T), 0.05), line: O1(X1, X2), sides: [O1(B, X1), O1(B, X2)] })], before);
+    // The corner rises from the bottom point to the top point (the hinge is halfway between them).
+    const tr = s.V.findIndex((p) => Math.hypot(p[0] - 1, p[1] - 1) < 1e-9);
+    expect(s.Vf[tr][1]).toBeCloseTo(Math.max(...before.Vf.map((p) => p[1])), 6);
+    expect(collisions(flatPose(s))).toHaveLength(0);
+  });
   it('petal fold of the preliminary base (bird base, front)', () => {
     const T = P.center();
     const Lp = P.mid('bottom');
