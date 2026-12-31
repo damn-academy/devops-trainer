@@ -69,7 +69,10 @@ export function pythonAdapter(env: Env): LangAdapter {
         py.setStderr({ write: write('stderr') });
         py.setStdin({
           stdin: () => {
-            if (stdinLines === 'interactive') return env.ask?.('') ?? null;
+            if (stdinLines === 'interactive') {
+              const line = env.ask?.('');
+              return line === null || line === undefined ? null : line + '\n';
+            }
             if (!stdinLines || !stdinLines.length) return null;
             return stdinLines.shift()! + '\n';
           },
@@ -179,6 +182,7 @@ export function pythonAdapter(env: Env): LangAdapter {
       await load();
       return parse<string[]>(H.mutants(src, count, seed));
     },
+    memory: () => heap(),
     async reset() {
       if (py) py.runPython('import gc; _dt_harness = __import__("_dt_harness"); _dt_harness._modules.clear(); gc.collect()');
     },

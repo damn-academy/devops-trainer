@@ -12,6 +12,8 @@ export function precacheable(file: string): boolean {
   if (file.startsWith('media/')) return false;
   if (file.endsWith('.map')) return false;
   if (/^(v86|rv64)\//.test(file)) return false;
+  // Pyodide of the code runner downloads when a Python task opens (engine/code).
+  if (file.startsWith('pyodide/')) return false;
   if (/(^|\/)(?:libv86|v86|rv64)[^/]*\.(wasm|js|bin|img)$/.test(file)) return false;
   if (file === 'sw.js' || file.startsWith('.vite/')) return false;
   // The pages of the language sections (core/share.ts) are the same app as index.html with their own preview.

@@ -21,7 +21,7 @@ export interface Env {
   poll(): number;
   /** Start the clock of one run or call; null stops it. */
   setDeadline(ms: number | null): void;
-  /** Interactive input, when the host can give it (the browser with SharedArrayBuffer): the typed line or null for EOF. */
+  /** Interactive input, when the host can give it (the browser with SharedArrayBuffer): the typed line without its newline, or null for EOF. */
   ask?(prompt: string): string | null;
   /** Live output of the current request. */
   out(stream: 'stdout' | 'stderr', text: string): void;
@@ -100,6 +100,8 @@ export interface LangAdapter {
   evalTest?(spec: TestSpec, src: string, seed: string): Promise<TestReport | null>;
   /** Forget all namespaces and state between programs. */
   reset(): Promise<void>;
+  /** Memory of the interpreter in bytes (the WebAssembly heap of Pyodide), for the load indicator and measurements. */
+  memory?(): number;
 }
 
 export type AdapterFactory = (env: Env) => LangAdapter;

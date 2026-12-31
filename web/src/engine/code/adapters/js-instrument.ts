@@ -39,9 +39,13 @@ export function parseJs(src: string): Parsed {
     const err = e as SyntaxError & { loc?: { line: number; column: number } };
     throw new JsSyntaxError({ type: 'SyntaxError', message: err.message.replace(/ \(\d+:\d+\)$/, ''), line: err.loc?.line, col: err.loc ? err.loc.column + 1 : undefined });
   }
+  // import() reaches the network from a worker: refused like static imports.
+  walk(ast, (n) => {
+    if (n.type === 'ImportExpression') throw new JsSyntaxError({ type: 'ImportError', message: 'import() is not available here: the program runs on its own, without modules', line: n.loc!.start.line });
+  });
   const edits: Edit[] = [];
   for (const st of ast.body as N[]) {
-    if (st.type === 'ImportDeclaration') throw new JsSyntaxError({ type: 'ImportError', message: 'import is not available here: the program runs on its own, without modules', line: st.loc.start.line });
+    if (st.type === 'ImportDeclaration') throw new JsSyntaxError({ type: 'ImportError', message: 'import is not available here: the program runs on its own, without modules', line: st.loc!.start.line });
     if (st.type === 'ExportNamedDeclaration' && st.declaration) edits.push({ at: st.start, del: st.declaration.start - st.start, text: '' });
     else if (st.type === 'ExportNamedDeclaration') edits.push({ at: st.start, del: st.end - st.start, text: '' });
     else if (st.type === 'ExportDefaultDeclaration') {
@@ -222,7 +226,7 @@ export function instrumentTrace(p: Parsed): string {
   let lvl = 1;
   edits.push({ at: 0, text: `__dt.G(${getter(scopes)});`, order: -1000 });
 
-  const hook = (st: N) => `__dt.s(${st.loc.start.line},${getter(scopes)});`;
+  const hook = (st: N) => `__dt.s(${st.loc!.start.line},${getter(scopes)});`;
   const list = (stmts: N[]) => {
     for (const st of stmts) {
       edits.push({ at: st.start, text: hook(st), order: lvl });
@@ -246,7 +250,7 @@ export function instrumentTrace(p: Parsed): string {
       const own = declaredIn(n.body.body, true);
       for (const v of varsOf(n.body)) own.add(v);
       scopes.push({ names: new Set([...params, ...own]), fn: true });
-      edits.push({ at: n.body.start + 1, text: `__dt.e(${JSON.stringify(name)},${n.loc.start.line},${getter(scopes)});try{`, order: my });
+      edits.push({ at: n.body.start + 1, text: `__dt.e(${JSON.stringify(name)},${n.loc!.start.line},${getter(scopes)});try{`, order: my });
       lvl++;
       list(n.body.body);
       lvl--;
@@ -254,11 +258,11 @@ export function instrumentTrace(p: Parsed): string {
       scopes.pop();
     } else {
       scopes.push({ names: params, fn: true });
-      edits.push({ at: n.body.start, text: `{__dt.e(${JSON.stringify(name)},${n.loc.start.line},${getter(scopes)});try{return __dt.r((`, order: my });
+      edits.push({ at: n.body.start, text: `{__dt.e(${JSON.stringify(name)},${n.loc!.start.line},${getter(scopes)});try{return __dt.r((`, order: my });
       lvl++;
       visit(n.body, n);
       lvl--;
-      edits.push({ at: n.body.end, text: `),${n.body.loc.start.line})}catch(__e){__dt.ex(__e);throw __e}finally{__dt.x()}}`, order: -my });
+      edits.push({ at: n.body.end, text: `),${n.body.loc!.start.line})}catch(__e){__dt.ex(__e);throw __e}finally{__dt.x()}}`, order: -my });
       scopes.pop();
     }
     lvl--;
@@ -319,7 +323,7 @@ export function instrumentTrace(p: Parsed): string {
           const my = ++lvl;
           edits.push({ at: n.argument.start, text: '__dt.r((', order: my });
           visit(n.argument, n);
-          edits.push({ at: n.argument.end, text: `),${n.loc.start.line})`, order: -my });
+          edits.push({ at: n.argument.end, text: `),${n.loc!.start.line})`, order: -my });
           lvl--;
         }
         return;
@@ -369,7 +373,7 @@ export function jsRule(ast: N, rule: StructCheck['rule'], fn?: string): { holds:
     walk(root, (n, parent) => {
       if (!hit && pred(n, parent)) {
         hit = true;
-        line = n.loc.start.line;
+        line = n.loc!.start.line;
       }
     });
     return hit;
@@ -393,7 +397,7 @@ export function jsRule(ast: N, rule: StructCheck['rule'], fn?: string): { holds:
           walk(n.body, (m) => {
             if (!holds && m.type === 'CallExpression' && m.callee.type === 'Identifier' && m.callee.name === name) {
               holds = true;
-              line = m.loc.start.line;
+              line = m.loc!.start.line;
             }
           });
         });
@@ -434,7 +438,7 @@ export function jsMutants(src: string, count: number, seed: number): string[] {
       const at = gap.indexOf(n.operator);
       if (at >= 0) points.push({ at: n.left.end + at, del: n.operator.length, text: SWAP[n.operator] });
     } else if (n.type === 'Literal' && typeof n.value === 'number' && Number.isInteger(n.value)) points.push({ at: n.start, del: n.end - n.start, text: String(n.value + 1) });
-    else if (n.type === 'UnaryExpression' && n.operator === '!') points.push({ at: n.start, del: 1, text: '' });
+    else if (n.type === 'UnaryExpression' && (n.operator === '!' || n.operator === '-')) points.push({ at: n.start, del: 1, text: '' });
     else if (n.type === 'UpdateExpression') points.push({ at: n.start, del: n.end - n.start, text: s.slice(n.start, n.end).replace(n.operator, n.operator === '++' ? '--' : '++') });
   });
   // A seeded shuffle of the points (mulberry32), so the same reference gives the same mutants.

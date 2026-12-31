@@ -693,7 +693,7 @@ def _points(tree):
             pts.append(('bool', n, None))
         elif isinstance(n, ast.Constant) and type(n.value) is int:
             pts.append(('int', n, None))
-        elif isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.Not):
+        elif isinstance(n, ast.UnaryOp) and isinstance(n.op, (ast.Not, ast.USub)):
             pts.append(('not', n, None))
     return pts
 
@@ -720,7 +720,7 @@ def mutants(src, count, seed):
         elif kind == 'int':
             node.value = node.value + 1
         elif kind == 'not':
-            # `not x` → `x`: replace through the parent
+            # `not x` → `x` and `-x` → `x`: replace through the parent
             for p in ast.walk(t):
                 for field, value in ast.iter_fields(p):
                     if value is node:

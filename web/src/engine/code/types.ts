@@ -328,7 +328,7 @@ export interface TestReport {
   /** mutation: how many mutants the learner's tests caught. */
   mutants?: { total: number; killed: number; refPass: boolean; survivors: string[] };
   /** counterexample: the input the learner gave, its size and whether the implementations differ. */
-  counter?: { input: string; size: number; differs: boolean; valid: boolean };
+  counter?: { input: string; size: number; differs: boolean; valid: boolean; maxSize?: number };
   error?: ErrInfo;
   ms: number;
   /** Whatever a layer adds. */
@@ -394,7 +394,7 @@ export interface Trace {
 // ── Worker protocol ────────────────────────────────────────────────────────
 
 export type WorkerRequest =
-  | { op: 'init'; control?: SharedArrayBuffer; stdin?: SharedArrayBuffer; base?: string }
+  | { op: 'init'; control?: SharedArrayBuffer; stdin?: SharedArrayBuffer; interrupt?: SharedArrayBuffer; base?: string }
   | { op: 'load'; lang: LangId }
   | { op: 'run'; req: RunRequest }
   | { op: 'check'; task: CodeTask; src: string; seed: string; exam?: boolean }

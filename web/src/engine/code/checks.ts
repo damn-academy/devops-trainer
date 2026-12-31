@@ -238,7 +238,7 @@ export async function runCheck(task: CodeTask, src: string, seed: string, opts: 
     const differs = valid && (!b.ok || !(await compare(t.compare, args, b.value!, e.value!)));
     const small = t.maxSize === undefined || size <= t.maxSize;
     const c: CaseReport = { pass: valid && differs && small, args: input, ...(e.ok ? { expect: shown(e.value!) } : {}), ...(b.ok ? { got: shown(b.value!) } : { error: b.error }) };
-    return { ...report(t, [c]), counter: { input, size, differs, valid } };
+    return { ...report(t, [c]), counter: { input, size, differs, valid, ...(t.maxSize !== undefined ? { maxSize: t.maxSize } : {}) } };
   };
 
   const structure = async (t: StructureTest): Promise<TestReport> => {
@@ -371,8 +371,8 @@ export async function runCheck(task: CodeTask, src: string, seed: string, opts: 
           r = await run(t as LayerTest, api);
         }
       } catch (e) {
-        if (!(e instanceof AuthorError)) throw e;
-        r = failAll(t, { type: 'TaskError', message: e.message });
+        // Any failure of the machinery is the task's, never the learner's.
+        r = failAll(t, { type: 'TaskError', message: e instanceof Error ? e.message : String(e) });
       }
       r.ms = Date.now() - s;
       tests.push(r);

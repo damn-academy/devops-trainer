@@ -11,7 +11,7 @@ export const NONE: Val = { t: 'none' };
 export function fromPlain(p: Plain): Val {
   if (p === null) return NONE;
   if (typeof p === 'boolean') return { t: 'bool', v: p };
-  if (typeof p === 'number') return Number.isInteger(p) && !Object.is(p, -0) ? { t: 'int', v: String(p) } : { t: 'float', v: floatOf(p) };
+  if (typeof p === 'number') return Number.isInteger(p) && !Object.is(p, -0) ? { t: 'int', v: BigInt(p).toString() } : { t: 'float', v: floatOf(p) };
   if (typeof p === 'string') return { t: 'str', v: p };
   if (Array.isArray(p)) return { t: 'list', v: p.map(fromPlain) };
   const o = p as Record<string, unknown>;

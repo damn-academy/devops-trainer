@@ -146,7 +146,7 @@ export function jsAdapter(env: Env, lang: LangId = 'javascript'): LangAdapter {
       const line = lineOf(e, measureOffset());
       if (line && line > 0) info.line = line;
       if (e instanceof RangeError && /call stack/i.test(e.message)) info.type = 'RangeError';
-      const nm = /^(\S+) is not defined$/.exec(e.message);
+      const nm = /^(\S+) is not defined$/.exec(e.message) ?? /^Cannot access '(.+)' before initialization$/.exec(e.message) ?? /^can't access lexical declaration '(.+)' before initialization$/.exec(e.message);
       if (e.name === 'ReferenceError' && nm) info.name = nm[1];
       info.trace = `${info.type}: ${e.message}${info.line ? ` (line ${info.line})` : ''}`;
       return info;
