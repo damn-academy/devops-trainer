@@ -160,10 +160,10 @@ function svgOf(id: string, s: FlatState, expectSil: Vec2[] | undefined, motion: 
 // Models whose reverse folds land on the wrong side of the layers (requests.md, P0 answers): an
 // outside reverse whose mirrored spine falls inside the stationary layers is a plain fold (dolphin,
 // whale), and stacks with tips folded behind or flaps closed into a loop are split into halves
-// wrongly (snowdrop, the v2 dragon and dinosaur). The kernel now refuses such a reverse fold, so
+// wrongly (snowdrop, the v2 dragon). The kernel now refuses such a reverse fold, so
 // these models are expected to fail until their owners redesign the step; a pending model that
 // starts to pass fails the run, so the list stays current.
-const REVERSE_PENDING = new Set(['origami.model.snowdrop', 'origami.model.dolphin', 'origami.model.whale', 'origami.model.cinder-dragon.v2', 'origami.model.pebble-dinosaur.v2']);
+const REVERSE_PENDING = new Set(['origami.model.snowdrop', 'origami.model.dolphin', 'origami.model.whale', 'origami.model.cinder-dragon.v2']);
 
 function foldTest(m: ModelDef, alt?: AlternativeDef): Row {
   const failures: string[] = [];

@@ -502,6 +502,8 @@ describe('fold kernel: flaps that only touch do not collide (P1 item 16)', () =>
     s = r.state;
     expect(r.plan.anim.kind).toBe('rigid');
     for (let k = 1; k < 16; k++) expect(collisions(rigidPose(s, r.plan.anim, k / 16), undefined, 1)).toEqual([]);
+  });
+});
 
 describe('fold kernel: precreases, segments, pockets and slits (P1, P2, P3, P11)', () => {
   const SPLIT = 1 - Math.SQRT1_2;
