@@ -5,7 +5,7 @@
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import '../src/blocks/csintro/layer';
-import { dialogSecrets, type DialogTest } from '../src/blocks/csintro/layer';
+import { dialogSecrets, type DialogTest, type InputsTest, type OutputTest } from '../src/blocks/csintro/layer';
 import { drawnEditors } from '../src/engine/code/exam-widget';
 import { createNodeRunner, type NodeRunner } from '../src/engine/code/node';
 import { predictOutput, runForPredict, setPredictRunner } from '../src/engine/code/predict';
@@ -52,6 +52,47 @@ describe('layer:csintro.dialog', () => {
     expect(dialogSecrets(game, 'a')).toEqual(dialogSecrets(game, 'a'));
     expect(dialogSecrets(game, 'a')).not.toEqual(dialogSecrets(game, 'b'));
     expect(dialogSecrets(game, 'a').every((n) => n >= 1 && n <= 100)).toBe(true);
+  });
+});
+
+describe('layer:csintro.inputs', () => {
+  const ref = 'orders = 1200\nspeed = 50\nprint(orders / speed)\n';
+  const t: InputsTest = { kind: 'layer:csintro.inputs', id: 'other', names: ['orders', 'speed'], sets: [[600, 40], [90, 9]], ref };
+  const task: CodeTask = { id: 'shift', lang: 'python', tests: [t] };
+  it('passes a program that computes from the first lines', async () => {
+    const r = await R.check(task, 'orders = 1200\nspeed = 50\nhours = orders / speed\nprint(hours)\n', 's');
+    expect(r.pass).toBe(true);
+    expect(r.tests[0].total).toBe(2);
+  });
+  it('fails a ready answer, a missing line and an error, saying why', async () => {
+    const ready = await R.check(task, 'orders = 1200\nspeed = 50\nprint(24.0)\n', 's');
+    expect(ready.pass).toBe(false);
+    expect(ready.tests[0].cases[0].say?.en).toMatch(/ready number/);
+    const gone = await R.check(task, 'print(1200 / 50)\n', 's');
+    expect(gone.tests[0].cases[0].say?.ru).toMatch(/orders =/);
+    const err = await R.check(task, 'orders = 1200\nspeed = 50\nprint(orders / speed + "ч")\n', 's');
+    expect(err.tests[0].cases[0].say?.en).toMatch(/TypeError/);
+  });
+});
+
+describe('layer:csintro.output', () => {
+  const t: OutputTest = { kind: 'layer:csintro.output', id: 'o', any: ['Склад открыт', 'The warehouse is open'] };
+  const task: CodeTask = { id: 'open', lang: 'python', tests: [t] };
+  it('accepts the output of either page language and nothing else', async () => {
+    expect((await R.check(task, 'print("Склад открыт")\n', 's')).pass).toBe(true);
+    expect((await R.check(task, 'print("The warehouse is open")  \n', 's')).pass).toBe(true);
+    expect((await R.check(task, 'print("Склад закрыт")\n', 's')).pass).toBe(false);
+  });
+  it('counts lines and rejects the starter’s own output', async () => {
+    const own: CodeTask = { id: 'own', lang: 'python', tests: [{ kind: 'layer:csintro.output', id: 'o', lines: 2, not: ['a\nb'] } as OutputTest] };
+    expect((await R.check(own, 'print("a")\nprint("c")\n', 's')).pass).toBe(true);
+    expect((await R.check(own, 'print("a")\nprint("b")\n', 's')).pass).toBe(false);
+    expect((await R.check(own, 'print("a")\n', 's')).tests[0].cases[0].say?.en).toMatch(/Lines of output needed: 2/);
+  });
+  it('lets the exam beyond tasks rely on the built-in help', async () => {
+    const r = await R.run({ lang: 'python', src: 'help(abs)\n', stdin: [] });
+    expect(r.ok).toBe(true);
+    expect(r.stdout).toMatch(/absolute value/);
   });
 });
 
