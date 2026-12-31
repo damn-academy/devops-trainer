@@ -8,7 +8,7 @@
 import { bi, fmt, t } from '../../../core/i18n';
 import '../../deep/explainers/explainers.css';
 import './m04.css';
-import { el, line, rect, text, type Frame, type Params, type Scene } from '../../deep/explainers/kit';
+import { el, line, path, rect, text, type Frame, type Params, type Scene } from '../../deep/explainers/kit';
 import { tile, type Tromino } from './logic';
 
 export interface TrominoState {
@@ -119,13 +119,28 @@ export const trominoScene: Scene<TrominoState> = {
     const board = el('board', trominoScene, f.focus === 'board' ? 'dx-focus' : '');
     // The empty cells are drawn one by one, pale, so a covered cell never looks like an empty one.
     for (let r = 0; r < side; r++) for (let c = 0; c < side; c++) board.append(rect(x0 + c * cell, y0 + r * cell, cell, cell, 'm4-cell', 0));
+    const edges: SVGElement[] = [];
     for (const p of s.pieces) {
       if (p.depth >= s.level) continue;
       const cls = TILE_CLASSES[Math.min(p.depth, TILE_CLASSES.length - 1)];
       const grp = el(p.depth === s.level - 1 && s.level < s.n ? 'centre' : 'board', trominoScene, '');
-      for (const [r, c] of p.cells) grp.append(rect(x0 + c * cell + 0.5, y0 + r * cell + 0.5, cell - 1, cell - 1, cls, Math.min(3, cell / 8)));
+      for (const [r, c] of p.cells) grp.append(rect(x0 + c * cell, y0 + r * cell, cell, cell, cls, 0));
+      // The outline of the whole L: an edge of a cell is drawn where the neighbour is not part of the same piece,
+      // so pieces of one colour still read as separate L shapes.
+      const has = (r: number, c: number) => p.cells.some(([a, b]) => a === r && b === c);
+      const d: string[] = [];
+      for (const [r, c] of p.cells) {
+        const X = x0 + c * cell, Y = y0 + r * cell;
+        if (!has(r - 1, c)) d.push(`M${X} ${Y}h${cell}`);
+        if (!has(r + 1, c)) d.push(`M${X} ${Y + cell}h${cell}`);
+        if (!has(r, c - 1)) d.push(`M${X} ${Y}v${cell}`);
+        if (!has(r, c + 1)) d.push(`M${X + cell} ${Y}v${cell}`);
+      }
+      edges.push(path(d.join(''), 'm4-tile-edge'));
       board.append(grp);
     }
+    // The outlines go over all the fills, so a later piece does not paint over an earlier piece's edge.
+    for (const e of edges) board.append(e);
     if (s.level < s.n) {
       const q = 2 ** (s.n - s.level);
       for (let k = q; k < side; k += q) {

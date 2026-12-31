@@ -68,7 +68,7 @@ export const L33b: Lesson = {
     quiz('inverse-why', [
       mcq(
         `${MOD}.q.inverse-why`,
-        bi('В примере $f^{-1}(y) = (y - 3)/2$ сначала вычитается 3, а потом идёт деление. Почему не наоборот?', 'In the example $f^{-1}(y) = (y - 3)/2$ one first subtracts 3 and then divides. Why not the other way round?'),
+        bi('В примере f⁻¹(y) = (y − 3)/2 сначала вычитается 3, а потом идёт деление. Почему не наоборот?', 'In the example f⁻¹(y) = (y − 3)/2 one first subtracts 3 and then divides. Why not the other way round?'),
         options(
           [bi('Последнее действие f нужно отменить первым', 'The last step of f must be undone first'), bi('f прибавляла 3 последней, поэтому f⁻¹ убирает слагаемое 3 первым, как одежду снимают в обратном порядке.', 'f added 3 last, so f⁻¹ removes this 3 first, the way clothes come off in reverse order.')],
           [bi('Порядок не важен, (y − 3)/2 = y/2 − 3', 'The order does not matter, (y − 3)/2 = y/2 − 3'), bi('Подставьте y = 5: (5 − 3)/2 = 1, а 5/2 − 3 = −0,5, и числа получились разные.', 'Substitute y = 5: (5 − 3)/2 = 1, while 5/2 − 3 = −0.5. These are different numbers.')],
@@ -112,7 +112,7 @@ export const L33b: Lesson = {
       [
         mcq(
           `${MOD}.q.exit-33b`,
-          bi('У функции $f: \\{1, 2, 3\\} \\to \\{a, b, c, d\\}$ разные входы дают разные выходы. Есть ли у неё обратная функция из $\\{a, b, c, d\\}$ в $\\{1, 2, 3\\}$?', 'The function $f: \\{1, 2, 3\\} \\to \\{a, b, c, d\\}$ sends different inputs to different outputs. Does it have an inverse function from $\\{a, b, c, d\\}$ to $\\{1, 2, 3\\}$?'),
+          bi('У функции f: {1, 2, 3} → {a, b, c, d} разные входы дают разные выходы. Есть ли у неё обратная функция из {a, b, c, d} в {1, 2, 3}?', 'The function f: {1, 2, 3} → {a, b, c, d} sends different inputs to different outputs. Does it have an inverse function from {a, b, c, d} to {1, 2, 3}?'),
           options(
             [bi('Нет: один из четырёх элементов останется без стрелки', 'No: one of the four elements is left without an arrow'), bi('Три входа дают только три выхода, а обратная функция должна быть определена на всех четырёх элементах.', 'Three inputs give only three outputs, while an inverse function must be defined on all four elements.')],
             [bi('Да, потому что f инъективна', 'Yes, because f is injective'), bi('Инъективности мало: нужна ещё сюръективность, иначе у обратной функции не будет значения в пропущенной точке.', 'Injectivity is not enough: surjectivity is needed too, or the inverse has no value at the missed point.')],

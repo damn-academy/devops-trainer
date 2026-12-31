@@ -276,7 +276,14 @@ function draggable(dot: SVGGElement, i: number, m0: Mask, G: Geo, sets: 2 | 3): 
     const m = regionAt(at[0], at[1], G.centre, G.r, sets) | (sets === 2 ? m0 & 4 : 0);
     if (m !== m0) dot.dispatchEvent(new CustomEvent(MOVE_EVENT, { bubbles: true, detail: { i, m } }));
   };
-  dot.addEventListener('pointerup', (e) => end(e, true));
+  // Chrome ignores `touch-action` on SVG shapes and cancels the pointer to scroll the page, so a
+  // touch that starts on a dot is kept from scrolling here; a tap still opens the card, below.
+  dot.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+  dot.addEventListener('pointerup', (e) => {
+    const tap = !moved && e.pointerType === 'touch' && start?.id === e.pointerId;
+    end(e, true);
+    if (tap) dot.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
   dot.addEventListener('pointercancel', (e) => end(e, false));
   // A drag is not a press: the card opens only on a press without movement.
   dot.addEventListener('click', (e) => { if (moved) { e.stopImmediatePropagation(); moved = false; } });
@@ -378,7 +385,7 @@ export const vennScene: Scene<VS> = {
       defs.append(m);
     }
     g.append(defs);
-    g.append(el('u', vennScene, '', rect(G.u[0], G.u[1], G.u[2], G.u[3], 'm3-universe', 8), text(G.u[0] + 10, G.u[1] + 18, 'U', 'dx-big')));
+    g.append(el('u', vennScene, '', rect(G.u[0], G.u[1], G.u[2], G.u[3], 'm3-universe', 8)));
     // shading of the current result
     if (st.shown) {
       const shade = el('shade', vennScene, f.focus === 'shade' ? 'dx-focus' : '');
@@ -393,6 +400,8 @@ export const vennScene: Scene<VS> = {
       }
       g.append(shade);
     }
+    // The letter of the frame goes over the shading, so a shaded complement does not hide it.
+    g.append(el('u', vennScene, '', text(G.u[0] + 10, G.u[1] + 18, 'U', 'dx-big dx-halo')));
     for (const nm of names) {
       const [cx, cy] = G.centre[nm];
       const lab: Pt = nm === 'A' ? [cx - G.r * 0.75, cy - G.r * 0.78] : nm === 'B' ? [cx + G.r * 0.7, cy - G.r * 0.78] : [cx + G.r * 0.78, cy + G.r * 0.72];
@@ -482,7 +491,9 @@ export const vennScene: Scene<VS> = {
       if (b === null) return bi('Модель не прочитала новое выражение, и вычисление остановилось на первом шаге.', 'The model could not read the new expression, and the computation stopped at the first step.');
       return fmt(bi('Выражение сменилось с {x} на {y}. Теперь в результате точек: {b}{was}.', 'The expression changed from {x} to {y}. The result now has {b} dots{was}.'), { x: String(p0.expr), y: String(p1.expr), b, was: a === null ? '' : t(fmt(bi(', а было {a}', ' where it had {a}'), { a })) });
     }
-    if (c.kind === 'param' && c.id === 'moves') return bi('Точка перешла в другую область, поэтому изменился состав множеств A, B и C. Модель вычислила то же выражение заново на новых данных.', 'The dot moved to another region, so the members of A, B and C changed. The model computed the same expression again on the new data.');
+    if (c.kind === 'param' && c.id === 'moves') return Number(p1.sets) === 3
+      ? bi('Точка перешла в другую область, поэтому изменился состав множеств A, B и C. Модель вычислила то же выражение заново на новых данных.', 'The dot moved to another region, so the members of A, B and C changed. The model computed the same expression again on the new data.')
+      : bi('Точка перешла в другую область, поэтому изменился состав множеств A и B. Модель вычислила то же выражение заново на новых данных.', 'The dot moved to another region, so the members of A and B changed. The model computed the same expression again on the new data.');
     if (c.kind === 'param' && c.id === 'sets') return Number(p1.sets) === 2 ? bi('Круг C убран: точки, которые лежали только в C, оказались вне кругов, а выражения с буквой C модель больше не принимает.', 'Circle C is gone: the dots that lay only in C are now outside the circles, and the model no longer accepts expressions with C.') : bi('Появился круг C, и часть точек оказалась внутри него.', 'Circle C has appeared, and some dots are now inside it.');
     return null;
   },

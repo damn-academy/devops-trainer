@@ -9,7 +9,7 @@ import { s as svg } from '../../../core/dom';
 import { bi, fmt, t } from '../../../core/i18n';
 import '../../deep/explainers/explainers.css';
 import './m04.css';
-import { el, line, path, rect, text, type Frame, type Params, type Scene } from '../../deep/explainers/kit';
+import { el, line, rect, text, type Frame, type Params, type Scene } from '../../deep/explainers/kit';
 import { fallen } from './logic';
 
 export const N_DOMINOES = 30;
@@ -51,8 +51,8 @@ export function dominoRun(p: Params, broken: Set<string>): Frame<DominoState>[] 
     {
       id: 'push',
       caption: step
-        ? bi('Костяшка номер n изображает утверждение P(n). База проверена, поэтому рука толкнула первую костяшку: P(1) верно. Костяшки высокие, и каждая достаёт до следующей, так что падение пойдёт дальше по ряду.', 'Domino number n stands for the statement P(n). The base is checked, so the hand has pushed the first domino: P(1) holds. The dominoes are tall, and each reaches the next, so the fall will go on along the row.')
-        : bi('Костяшка номер n изображает утверждение P(n). База проверена, поэтому рука толкнула первую костяшку: P(1) верно. Но костяшки низкие, и первая не достаёт до второй.', 'Domino number n stands for the statement P(n). The base is checked, so the hand has pushed the first domino: P(1) holds. But the dominoes are short, and the first one does not reach the second.'),
+        ? bi('База проверена, и рука толкнула первую костяшку: P(1) верно.', 'The base is checked, and the hand has pushed the first domino: P(1) holds.')
+        : bi('База проверена, и рука толкнула первую костяшку: P(1) верно. Но костяшки низкие, и первая не достаёт до второй.', 'The base is checked, and the hand has pushed the first domino: P(1) holds. But the dominoes are short, and the first does not reach the second.'),
       focus: 'hand',
       state: s(0, 1),
     },
@@ -184,11 +184,11 @@ export const dominoesScene: Scene<DominoState> = {
     }
     // The counter keeps pace with the wave: each number covers the one before it at its domino's moment.
     const count = el('count', dominoesScene, '');
-    const label = (d: number) => t(fmt(bi('упало: {d} из {n}', 'down: {d} of {n}'), { d: String(d), n: String(N_DOMINOES) }));
+    const countLabel = (d: number) => t(fmt(bi('упало: {d} из {n}', 'down: {d} of {n}'), { d: String(d), n: String(N_DOMINOES) }));
     const counts = play && s.down > s.from ? Array.from({ length: s.down - s.from + 1 }, (_, k) => s.from + k) : [s.down];
     for (const d of counts) {
       const node = svg('g', counts.length > 1 && d > s.from ? { class: 'm4-count', style: `animation-delay:${(d - s.from - 1) * WAVE_MS + 250}ms` } : {});
-      node.append(rect(x0 - 4, 12, 190, 30, 'm4-count-bg', 0), text(x0, 34, label(d), 'dx-big'));
+      node.append(rect(x0 - 4, 12, 190, 30, 'm4-count-bg', 0), text(x0, 34, countLabel(d), 'dx-big'));
       count.append(node);
     }
     g.append(count);
@@ -212,5 +212,5 @@ export const dominoesScene: Scene<DominoState> = {
   },
   // A knob or the break lands on the last frame, so the drawing shows its result at once and the delta line is true.
   jump: (_c, frames) => frames.length - 1,
-  done: bi('Включите базу и шаг, а затем поломку при k = 17, и цепочка остановится на 17-й костяшке. Доказательство по индукции требует обеих частей, и шаг должен работать для каждого k.', 'Turn on the base and the step, then the break at k = 17: the chain stops on the 17th domino. A proof by induction needs both parts, and the step must work for every k.'),
+  done: bi('Теперь включите поломку при k = 17, и цепочка остановится на 17-й костяшке, а потом выключите базу и посмотрите, что упадёт без неё. Доказательство по индукции требует обеих частей, и шаг должен работать для каждого k.', 'Now turn on the break at k = 17, and the chain stops on the 17th domino; then turn off the base and see what falls without it. A proof by induction needs both parts, and the step must work for every k.'),
 };

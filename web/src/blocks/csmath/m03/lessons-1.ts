@@ -142,7 +142,7 @@ export const L31: Lesson = {
       [
         mcq(
           `${MOD}.q.exit-31`,
-          bi('Какое из высказываний о произвольном элементе x определяет множество $(A \\cup B)\'$?', 'Which proposition about an arbitrary element x defines the set $(A \\cup B)\'$?'),
+          bi('Какое из высказываний о произвольном элементе x определяет множество (A ∪ B)′?', 'Which proposition about an arbitrary element x defines the set (A ∪ B)′?'),
           options(
             [bi('x не лежит в A и не лежит в B', 'x lies neither in A nor in B'), bi('По закону де Моргана «не (A или B)» равносильно «не A и не B».', 'By De Morgan’s law “not (A or B)” is equivalent to “not A and not B”.')],
             [bi('x не лежит в A или не лежит в B', 'x does not lie in A or does not lie in B'), bi('Так задаётся (A ∩ B)′: отрицание «и» превращается в «или».', 'This defines (A ∩ B)′: the negation of “and” turns into “or”.')],
@@ -230,7 +230,7 @@ export const L32: Lesson = {
     quiz('order-check', [
       mcq(
         `${MOD}.q.divides`,
-        bi('Рассмотрим отношение «a делит b» на множестве $\\{1, 2, 3, 4, 6, 12\\}$. К какому виду оно относится?', 'Consider the relation “a divides b” on the set $\\{1, 2, 3, 4, 6, 12\\}$. What kind of relation is it?'),
+        bi('Рассмотрим отношение «a делит b» на множестве {1, 2, 3, 4, 6, 12}. К какому виду оно относится?', 'Consider the relation “a divides b” on the set {1, 2, 3, 4, 6, 12}. What kind of relation is it?'),
         options(
           [bi('Частичный порядок: рефлексивно, антисимметрично, транзитивно', 'A partial order: reflexive, antisymmetric, transitive'), bi('Каждое число делит себя; если a делит b и b делит a, то a = b; делимость переходит по цепочке.', 'Every number divides itself; if a divides b and b divides a, then a = b; divisibility passes along a chain.')],
           [bi('Отношение эквивалентности', 'An equivalence relation'), bi('Число 2 делит 4, а 4 не делит 2, поэтому отношение не симметрично.', '2 divides 4, but 4 does not divide 2, so there is no symmetry.')],
@@ -291,7 +291,7 @@ export const L33a: Lesson = {
     quiz('formal-check', [
       mcq(
         `${MOD}.q.is-function`,
-        bi('Какое отношение из $A = \\{1, 2, 3\\}$ в $B = \\{a, b\\}$ — функция?', 'Which relation from $A = \\{1, 2, 3\\}$ to $B = \\{a, b\\}$ is a function?'),
+        bi('Какое отношение из A = {1, 2, 3} в B = {a, b} — функция?', 'Which relation from A = {1, 2, 3} to B = {a, b} is a function?'),
         options(
           [bi('{(1, a), (2, a), (3, b)}', '{(1, a), (2, a), (3, b)}'), bi('У каждого входа ровно одна пара; то, что два входа ведут в a, функции не мешает.', 'Each input has exactly one pair; two inputs leading to a do not stop it being a function.')],
           [bi('{(1, a), (1, b), (2, a), (3, b)}', '{(1, a), (1, b), (2, a), (3, b)}'), bi('У входа 1 две пары, а функция даёт каждому входу один выход.', 'Input 1 has two pairs, while a function gives each input one output.')],

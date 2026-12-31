@@ -145,7 +145,7 @@ export const POWERS: Lesson = {
       mcq(
         'csmath.powers.exit-next',
         bi('В следующем уроке числа будут попадать в ящик, который делает с каждым числом одно и то же. Ящик извлекает квадратный корень. Какое число он не сможет обработать?', 'In the next lesson numbers will go into a box that does the same thing to each of them. The box takes the square root. Which number can it not handle?'),
-        options('−4', ['0', bi('$\\sqrt{0} = 0$, потому что 0² = 0.', '$\\sqrt{0} = 0$, because 0² = 0.')], ['1/4', bi('$\\sqrt{1/4} = 1/2$, потому что (1/2)² = 1/4.', '$\\sqrt{1/4} = 1/2$, because (1/2)² = 1/4.')]),
+        options('−4', ['0', bi('√0 = 0, потому что 0² = 0.', '√0 = 0, because 0² = 0.')], ['1/4', bi('√(1/4) = 1/2, потому что (1/2)² = 1/4.', '√(1/4) = 1/2, because (1/2)² = 1/4.')]),
         { concepts: ['csmath.root'] },
       ),
     ]),

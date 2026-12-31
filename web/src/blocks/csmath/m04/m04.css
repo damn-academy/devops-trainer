@@ -17,11 +17,12 @@
 /* The tromino board (UX report 31.12.2026, #1): every level of pieces has a strong colour of its
    own, far from the pale empty cells, and the cut-out cell is dark with a red frame. */
 .dx-svg .m4-cell { fill: var(--surface); stroke: var(--line-2); stroke-width: 0.8; }
-.dx-svg .m4-tile-0 { fill: var(--c-warn); stroke: var(--surface); stroke-width: 1.5; }
-.dx-svg .m4-tile-1 { fill: var(--c-ok); stroke: var(--surface); stroke-width: 1.5; }
-.dx-svg .m4-tile-2 { fill: var(--focus); stroke: var(--surface); stroke-width: 1.5; }
-.dx-svg .m4-tile-3 { fill: var(--c-ns); stroke: var(--surface); stroke-width: 1.5; }
-.dx-svg .m4-tile-4 { fill: var(--c-cp); stroke: var(--surface); stroke-width: 1.5; }
+.dx-svg .m4-tile-0 { fill: var(--c-warn); stroke: none; }
+.dx-svg .m4-tile-1 { fill: var(--c-ok); stroke: none; }
+.dx-svg .m4-tile-2 { fill: var(--focus); stroke: none; }
+.dx-svg .m4-tile-3 { fill: var(--c-ns); stroke: none; }
+.dx-svg .m4-tile-4 { fill: var(--c-cp); stroke: none; }
+.dx-svg .m4-tile-edge { pointer-events: none; fill: none; stroke: var(--surface); stroke-width: 3; stroke-linecap: square; }
 .dx-svg .m4-hole { fill: var(--ink); stroke: var(--c-err); stroke-width: 3; }
 .dx-sw.sw-m4-hole { background: var(--ink); border: 2px solid var(--c-err); }
 .dx-sw.sw-m4-t0 { background: var(--c-warn); }
