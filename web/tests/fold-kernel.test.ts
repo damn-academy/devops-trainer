@@ -573,3 +573,22 @@ describe('fold kernel: precreases, segments, pockets and slits (P1, P2, P3, P11)
     expect(layers(inner, [0.2, 0.5])).toBe(1);
   });
 });
+
+describe('fold kernel: collapse of an unassigned box-pleated lattice (P10 item 8)', () => {
+  it('collapses the 5 × 5 lattice with every crease unassigned in a few seconds', async () => {
+    const { bpLatticePattern } = await import('../src/blocks/origami/models/design/patterns');
+    const { collapseDesign } = await import('../src/blocks/origami/models/design/kit');
+    const creases = bpLatticePattern(5).map((c) => ({ ...c, assign: 'U' as const }));
+    const t0 = performance.now();
+    const s = applyOp(initialState(PAPER), collapseDesign(creases), 0).state;
+    // About 1.7 s in the build pod; the bound leaves room for slower CI runners.
+    expect(performance.now() - t0).toBeLessThan(10000);
+    expect(s.FV.length).toBe(128);
+    // Every crease folds: the solved layer order assigned each one mountain or valley.
+    expect(s.EA.filter((a) => a === 'U').length).toBe(0);
+    const xs = s.Vf.map((p) => p[0]);
+    const ys = s.Vf.map((p) => p[1]);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(0.125, 6);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(0.125, 6);
+  }, 30000);
+});

@@ -109,7 +109,32 @@ export function solveLayers(
         return p > 0 ? 2 : p < 0 ? 1 : 0;
       }
     : undefined;
-  const GA = SOLVER.solve(BI, BF, BT, BA, GB, FC, CF, CC, 1, prefFF);
+  // A value to try first for pairs without a preference, used only when the search has to guess
+  // beyond its budget: the face farther from face 0 over the crease pattern (more creases crossed)
+  // lies higher along +z, as when the creases fold one after another from face 0.
+  const adj: number[][] = FV.map(() => []);
+  EF.forEach((F) => {
+    if (F.length === 2) {
+      adj[F[0]].push(F[1]);
+      adj[F[1]].push(F[0]);
+    }
+  });
+  const dist = FV.map(() => -1);
+  const queue = [0];
+  dist[0] = 0;
+  for (let qi = 0; qi < queue.length; qi++) {
+    for (const g of adj[queue[qi]]) {
+      if (dist[g] < 0) {
+        dist[g] = dist[queue[qi]] + 1;
+        queue.push(g);
+      }
+    }
+  }
+  const hint = (bi: number): number => {
+    const [f, g] = M.decode(BF[bi]) as [number, number];
+    return dist[f] === dist[g] ? 0 : dist[f] > dist[g] ? 2 : 1;
+  };
+  const GA = SOLVER.solve(BI, BF, BT, BA, GB, FC, CF, CC, 1, prefFF, hint);
   if (!Array.isArray(GA)) {
     const F = new Set<number>();
     for (const bi of GB[GA]) for (const f of M.decode(BF[bi])) F.add(f);
