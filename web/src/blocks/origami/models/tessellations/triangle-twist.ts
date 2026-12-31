@@ -20,8 +20,8 @@ const RAW = [
   [0, 2, 6, -4, 'M'],
 ] as const;
 const SEGS: readonly Seg[] = hexGrid(6, RAW);
-// The folded flat silhouette computed by the same folder.
-const SILHOUETTE: [number, number][] = [[0, 0.7887], [0.1667, 0.7887], [0.25, 0.933], [0.75, 0.933], [0.6667, 0.7887], [0.75, 0.6443], [0.5, 0.2113], [0.4167, 0.3557], [0.25, 0.3557]];
+// The folded flat silhouette computed by the reference folder, moved rigidly into the engine's frame and split at the points where the engine splits its outline.
+const SILHOUETTE: [number, number][] = [[0.75, 0.933013], [0.708333, 0.860844], [0.666667, 0.788675], [0.583333, 0.788675], [0.5, 0.788675], [0.458333, 0.716506], [0.416667, 0.644338], [0.375, 0.572169], [0.333333, 0.5], [0.291667, 0.427831], [0.25, 0.355662], [0.333333, 0.355662], [0.416667, 0.355662], [0.458333, 0.283494], [0.5, 0.211325], [0.583333, 0.211325], [0.666667, 0.211325], [0.75, 0.211325], [0.833333, 0.211325], [0.916667, 0.211325], [1.0, 0.211325], [0.958333, 0.283494], [0.916667, 0.355662], [0.958333, 0.427831], [1.0, 0.5], [0.958333, 0.572169], [0.916667, 0.644338], [0.875, 0.716506], [0.833333, 0.788675], [0.791667, 0.860844]];
 
 export const triangleTwist: ModelDef = cpModel({
   slug: 'triangle-twist',

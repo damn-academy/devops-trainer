@@ -9,7 +9,7 @@ import { bi } from '../../../../core/i18n';
 import { O3 } from '../../../../engine/fold/axioms';
 import { foldUnfold } from '../../../../engine/fold/ops';
 import { L, P } from '../../../../engine/fold/refs';
-import { precreaseLine, precreaseSegment, scoreArc, type Mv, type RefBook, type Step } from '../tessellations/cp-lib';
+import { markSegment, precreaseLine, precreaseSegment, scoreArc, type Mv, type RefBook, type Step } from '../tessellations/cp-lib';
 
 type Xy = readonly [number, number];
 
@@ -148,7 +148,7 @@ export function vertexPrecrease(book: RefBook, v: Xy, rays: readonly (readonly [
   void v;
   return [
     {
-      do: rays.map((r, i) => precreaseSegment(book, `ray${i}`, r)),
+      do: rays.map((r, i) => markSegment(book, `ray${i}`, r)),
       say: bi(
         'Сложите и разверните четыре складки, которые выходят из одной точки к краям листа: вправо, вверх под углом 60°, влево под углом 160° и вниз под углом 280°. Сгибайте каждую только от общей точки до края.',
         'Fold and unfold four creases leaving one point for the edges: right, up at 60°, left at 160° and down at 280°. Crease each only from the common point to the edge.',
@@ -177,11 +177,11 @@ export function ringSteps(book: RefBook, n: number, a0: number, kind: { ru: stri
   const even = n % 2 === 0;
   const radii = even
     ? Array.from({ length: n / 2 }, (_, k) => precreaseLine(book, `rad${k}`, vtx(k), vtx(k + n / 2)))
-    : Array.from({ length: n }, (_, k) => precreaseSegment(book, `rad${k}`, [c[0], c[1], ...vtx(k), 'V'] as const));
+    : Array.from({ length: n }, (_, k) => markSegment(book, `rad${k}`, [c[0], c[1], ...vtx(k), 'V'] as const));
   const ring = (k: number, mv: Mv) =>
     Array.from({ length: n }, (_, i) => {
       const r = (R * k) / 8;
-      return precreaseSegment(book, `ring${k}-${i}`, [...vtx(i, r), ...vtx(i + 1, r), mv] as const);
+      return (even ? precreaseSegment : markSegment)(book, `ring${k}-${i}`, [...vtx(i, r), ...vtx(i + 1, r), mv] as const);
     });
   const mountains = [7, 5, 3, 1].flatMap((k) => ring(k, 'M'));
   const valleys = [6, 4, 2].flatMap((k) => ring(k, 'V'));

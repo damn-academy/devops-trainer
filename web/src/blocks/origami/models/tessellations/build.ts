@@ -36,6 +36,8 @@ export interface CpSpec {
   after?: (book: RefBook) => Step[];
   final?: ModelDef['final'];
   silhouette: [number, number][];
+  /** Tolerance of the silhouette check, 0.01 unless the outline needs more (a ring drawn with a bridge). */
+  tol?: number;
   designNote?: Bi;
   expectExtra?: Record<string, unknown>;
 }
@@ -69,7 +71,7 @@ export function cpModel(spec: CpSpec): ModelDef {
     steps,
     ...(spec.final ? { final: spec.final } : {}),
     ...(spec.designNote ? { designNote: spec.designNote } : {}),
-    expect: { flat: { silhouette: spec.silhouette, tol: 0.01 }, ...(spec.expectExtra ?? {}) },
+    expect: { flat: { silhouette: spec.silhouette, tol: spec.tol ?? 0.01 }, ...(spec.expectExtra ?? {}) },
   };
   return def as unknown as ModelDef;
 }

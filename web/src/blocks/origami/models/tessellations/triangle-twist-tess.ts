@@ -43,8 +43,8 @@ const RAW = [
   [-8, -2, -8, -4, 'V'],
 ] as const;
 const SEGS: readonly Seg[] = hexGrid(12, RAW);
-// The folded flat silhouette computed by the same folder.
-const SILHOUETTE: [number, number][] = [[0.0833, 0.6443], [0.25, 0.933], [0.5, 0.933], [0.5417, 0.8608], [0.7083, 0.8608], [0.875, 0.5722], [0.75, 0.3557], [0.6667, 0.3557], [0.5833, 0.2113], [0.25, 0.2113], [0.125, 0.4278], [0.1667, 0.5]];
+// The folded flat silhouette computed by the same folder, seen from the side the engine shows (mirrored in x).
+const SILHOUETTE: [number, number][] = [[-0.1667, 0.5], [-0.125, 0.4278], [-0.25, 0.2113], [-0.5833, 0.2113], [-0.6667, 0.3557], [-0.75, 0.3557], [-0.875, 0.5722], [-0.7083, 0.8608], [-0.5417, 0.8608], [-0.5, 0.933], [-0.25, 0.933], [-0.0833, 0.6443]];
 
 export const triangleTwistTess: ModelDef = cpModel({
   slug: 'triangle-twist-tess',
@@ -56,9 +56,9 @@ export const triangleTwistTess: ModelDef = cpModel({
   difficulty: 5,
   minutes: 150,
   frame: polygonFrame(6, 0, 'hexagon'),
-  precrease: (book) => hexGridSteps(book, 12),
+  precrease: (book) => hexGridSteps(book, 6),
   segs: SEGS,
-  edges: { say: bi("Сложите и разверните долинами четыре маленьких треугольника: один в центре вершиной вверх и три вокруг него, каждый в четырёх шагах сетки от центра и повёрнутый в обратную сторону.", "Fold and unfold four small valley triangles: one at the centre pointing up and three round it, each four grid steps from the centre and turned the other way."), check: bi("Вокруг центрального треугольника на равных расстояниях лежат три треугольника, повёрнутые зеркально к нему.", "Three triangles mirrored to the central one lie round it at equal distances.") },
+  edges: { say: bi("Сложите и разверните долинами четыре маленьких треугольника: один в центре вершиной вверх и три вокруг него, каждый в двух шагах сетки от центра и повёрнутый в обратную сторону.", "Fold and unfold four small valley triangles: one at the centre pointing up and three round it, each two grid steps from the centre and turned the other way."), check: bi("Вокруг центрального треугольника на равных расстояниях лежат три треугольника, повёрнутые зеркально к нему.", "Three triangles mirrored to the central one lie round it at equal distances.") },
   collapse: {
     say: plus(twistWords.collapseSay(bi("каждый треугольник", "each triangle")), bi(" Сначала сложите центральный поворот, потом соседей: каждая общая ступенька соединяет центральный треугольник с одним из соседних.", " Fold the central twist first, then the neighbours: each shared pleat joins the central triangle to one neighbour.")),
     check: bi("Все четыре треугольника повернулись, общие ступеньки легли между ними без складок поперёк, а свободные ступеньки ушли к краям.", "All four triangles have turned, the shared pleats lie between them without cross-creases, and the free pleats run out to the edges."),

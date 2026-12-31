@@ -251,6 +251,20 @@ export function scoreCurve(book: RefBook, tag: string, pts: readonly Xy[], mv: M
   return score({ curve: { kind: 'polyline', points: pts.map((p) => book.ref(p[0], p[1])) }, as: mv === 'M' ? 'mountain' : 'valley', name: tag } as never);
 }
 
+/**
+ * A straight crease made between two points and recorded as a scored mark
+ * (R-P8-3), which does not split faces. Used where segment precreases would
+ * leave a face that is not convex (the rays of a single vertex, the radii of
+ * an odd polygon); the engine folds these lines later in a collapse or a pose.
+ */
+export function markSegment(book: RefBook, tag: string, s: Seg) {
+  const p: Xy = [s[0], s[1]];
+  const q: Xy = [s[2], s[3]];
+  const op = scoreCurve(book, tag, [p, q], s[4]);
+  book.add(tag, p, q);
+  return op;
+}
+
 /** A scored circle or arc (R-P8-3). Angles in degrees. */
 export function scoreArc(book: RefBook, tag: string, center: Xy, radius: number, from: number, to: number, mv: Mv) {
   return score({ curve: { kind: 'arc', center: book.ref(center[0], center[1]), radius, from, to }, as: mv === 'M' ? 'mountain' : 'valley', name: tag } as never);
