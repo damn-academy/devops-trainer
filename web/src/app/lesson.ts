@@ -6,6 +6,8 @@ import { mountTaskDocument } from '../engine/trainers/document';
 /** Widgets that already hold the practice result: a field of their own, or a terminal that checks the work itself. */
 /** A department simulator holds game moves, not the written task, so it is not listed here. */
 const FIELD_WIDGETS = new Set(['rubric', 'roleplay', 'signal-feed', 'marketing.dns-lab']);
+/** Widgets that check the learner's work by facts: a practice text right before one states its task. */
+const FACT_WIDGETS = new Set(['code', 'tm', 'lambda']);
 /** XLSX templates are worked on in the file; CSV cards of the metrics course keep their own calculation field. */
 const isSpreadsheet = (props: unknown) => { const file = props && typeof props === 'object' && 'file' in props ? props.file : undefined; return typeof file === 'string' && !file.startsWith('metrics-') && file !== 'ru-intensifiers-lint'; };
 // The lesson page: sections in order (re-ordered for Experienced: the
@@ -13,7 +15,7 @@ const isSpreadsheet = (props: unknown) => { const file = props && typeof props =
 
 import { renderInline } from '../core/markdown';
 import { clear, h, icon } from '../core/dom';
-import { bi, lang, t, UI } from '../core/i18n';
+import { bi, lang, t, UI, type Bi } from '../core/i18n';
 import { registry } from '../core/registry';
 import { href, rerender } from '../core/router';
 import { store } from '../core/store';
@@ -73,9 +75,14 @@ export function sectionName(s: Section, n: number): string {
       const title = registry.explainers.get(s.explainer)?.title;
       return title ? q(t(title)) : t(bi('схема', 'the diagram'));
     }
-    case 'widget':
+    case 'widget': {
+      // A widget with a title of its own (an editor «Проверьте свои предсказания», a machine) is named by it,
+      // so the learner finds which of several editors is left (persona round of 31.12.2026).
+      const own = s.props && typeof s.props === 'object' && 'title' in s.props ? (s.props as { title?: unknown }).title : undefined;
+      if (own && typeof own === 'object' && 'ru' in own && 'en' in own) return q(t(own as Bi));
       // A widget without a name of its own is called by its kind of work, never «тренажёр», which is the name of the whole site.
       return t(WIDGET_NAMES[s.widget] ?? bi('задание', 'the exercise'));
+    }
     case 'text':
       // Sections are not numbered on the page, so "section 5" cannot be found; a text is named by its first words, which the learner can find on the page.
       {
@@ -227,14 +234,14 @@ export function lessonPage(id: string, focusSection?: string): Page {
     // In a language course it also counts once every exercise of the lesson is done (review round of module 8, 25.12.2026).
     if (left.some((s) => s.kind === 'explainer')) leftList.append(' ', t(cefr
       ? bi('Схема засчитывается, когда вы прошли все её шаги, например кнопкой «Проиграть», или когда выполнены все остальные задания урока.', 'A model counts once you have gone through all its steps, for example with “Play”, or once every other exercise of the lesson is done.')
-      : bi('Схема засчитывается, когда вы прошли все шаги одного её показа, например кнопкой «Проиграть».', 'A model counts once you have gone through every step of one of its runs, for example with “Play”.')));
+      : bi('Схема засчитывается, когда вы увидели все шаги одного её показа: пройдите их кнопкой «Шаг вперёд» или «Проиграть». Схема из одного шага засчитывается после первого действия на ней.', 'A model counts once you have seen every step of one of its runs: go through them with “Step forward” or “Play”. A model of one step counts after your first action on it.')));
   };
   // Text and callouts count when they are seen. A learner who goes straight to
   // a task (a click into its field scrolls the page past the text) has passed
   // the reading above it, so finishing the task counts that reading too;
   // otherwise the lesson stayed open with «Осталось пройти: текст урока»
   // until a reload happened to show the text (review round of 11.12.2026).
-  const readByView = (s: Section) => s.kind === 'callout' || (s.kind === 'widget' && s.widget === 'lang.rule') || (s.kind === 'text' && !(standaloneCourse && s.step === 'practice'));
+  const readByView = (s: Section) => s.kind === 'callout' || (s.kind === 'widget' && s.widget === 'lang.rule') || (s.kind === 'text' && !written.has(s.id));
   const record = (sid: string) => {
     if (doneSet.has(sid)) return;
     doneSet.add(sid);
@@ -258,13 +265,21 @@ export function lessonPage(id: string, focusSection?: string): Page {
   };
 
   const standaloneCourse = PRODUCTS.some(p => p.kind === 'course' && p.id === lesson.block);
+  // A practice text of a standalone course is a written task, finished in the self-review document,
+  // unless it only states the task of the element after it: a quiz it leads into (`lead`) or an element
+  // that checks the work by facts (an editor, a machine, a model). Before, every practice paragraph of
+  // csintro, such as «Ответьте на три таких вопроса» above a quiz, got an empty «Ваш текст» field, and
+  // the lesson stayed open until the learner wrote something into it (persona round of 31.12.2026).
+  const checksItself = (s: Section | undefined) => !!s && (s.kind === 'explainer' || (s.kind === 'widget' && (FACT_WIDGETS.has(s.widget) || /^(csintro|csmath)\./.test(s.widget))));
+  const nextElement = (i: number) => sections.slice(i + 1).find((x) => x.kind !== 'callout' && !(x.kind === 'text' && x.role === 'howto'));
+  const written = new Set(sections.filter((s, i) => standaloneCourse && s.kind === 'text' && s.step === 'practice' && !s.lead && !checksItself(nextElement(i))).map((s) => s.id));
   const mounts: Mounted[] = [];
   const body = h('div.lesson-body');
   // Practice of a business course is written down once per lesson: one
   // document after the last practice step, or nothing when a trainer widget
   // already gives the learner a field of its own. Finishing it (or that
   // widget) completes every practice step of the lesson.
-  const practice = sections.filter((s): s is TextSection => standaloneCourse && s.kind === 'text' && s.step === 'practice');
+  const practice = sections.filter((s): s is TextSection => s.kind === 'text' && written.has(s.id));
   const fieldWidget = sections.some((s) => s.kind === 'widget' && FIELD_WIDGETS.has(s.widget));
   const lastPractice = practice[practice.length - 1];
   const sharedDocument = !!lastPractice && !fieldWidget;
@@ -275,7 +290,7 @@ export function lessonPage(id: string, focusSection?: string): Page {
   const donePractice = () => [...practice, ...spreadsheets].forEach((p) => markDone(p.id));
   const renderOne = (s: Section, into: HTMLElement) => {
     const widgetDone = s.kind === 'widget' && FIELD_WIDGETS.has(s.widget) ? (sid: string) => { markDone(sid); donePractice(); } : markDone;
-    const r = renderSection(s, { lesson, block: lesson.block, level, index, count: total, manualTextCompletion: standaloneCourse && s.kind === 'text' && s.step === 'practice', isDone: doneSet.has(s.id), casual, sharedDocument, done: widgetDone });
+    const r = renderSection(s, { lesson, block: lesson.block, level, index, count: total, manualTextCompletion: s.kind === 'text' && written.has(s.id), isDone: doneSet.has(s.id), casual, sharedDocument, done: widgetDone });
     if (doneSet.has(s.id)) r.el.classList.add('seen');
     const aside = presenter ? presenterAside(s.presenter, s.detail) : null;
     if (aside) r.el.prepend(aside);

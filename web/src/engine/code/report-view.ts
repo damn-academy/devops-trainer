@@ -33,6 +33,36 @@ const RULE: Record<string, Bi> = {
   node: bi('есть конструкция `{v}`', 'the construct `{v}` is used'),
 };
 
+/**
+ * Syntax-tree node names in the learner's words: a report said «нужно: есть конструкция `BinOp`»,
+ * a word from inside the checker that a beginner cannot read (persona round of 31.12.2026).
+ */
+const NODE: Record<string, Bi> = {
+  BinOp: bi('арифметическое действие (например, `+` или `/`)', 'an arithmetic operation (such as `+` or `/`)'),
+  Pow: bi('возведение в степень `**`', 'raising to a power with `**`'),
+  Mult: bi('умножение `*`', 'multiplication with `*`'),
+  Add: bi('сложение `+`', 'addition with `+`'),
+  Sub: bi('вычитание `-`', 'subtraction with `-`'),
+  Div: bi('деление `/`', 'division with `/`'),
+  FloorDiv: bi('деление нацело `//`', 'floor division with `//`'),
+  Mod: bi('остаток от деления `%`', 'the remainder with `%`'),
+  LShift: bi('сдвиг битов влево `<<`', 'a left bit shift with `<<`'),
+  RShift: bi('сдвиг битов вправо `>>`', 'a right bit shift with `>>`'),
+  BitAnd: bi('побитовое «и» `&`', 'a bitwise “and” with `&`'),
+  BitOr: bi('побитовое «или» `|`', 'a bitwise “or” with `|`'),
+  BitXor: bi('побитовое «исключающее или» `^`', 'a bitwise “exclusive or” with `^`'),
+  Compare: bi('сравнение (например, `<` или `==`)', 'a comparison (such as `<` or `==`)'),
+  If: bi('условие `if`', 'an `if` condition'),
+  For: bi('цикл `for`', 'a `for` loop'),
+  While: bi('цикл `while`', 'a `while` loop'),
+  Assert: bi('проверка `assert`', 'an `assert` check'),
+  Try: bi('перехват ошибки `try`', 'catching an error with `try`'),
+  Global: bi('слово `global`', 'the word `global`'),
+  Return: bi('возврат значения `return`', 'returning a value with `return`'),
+  Lambda: bi('функция без имени `lambda`', 'a nameless function with `lambda`'),
+  keyword: bi('именованный аргумент при вызове', 'a named argument in a call'),
+};
+
 export const L = {
   passed: bi('Решение прошло проверку.', 'The solution passed the check.'),
   failed: bi('Решение пока не прошло проверку.', 'The solution has not passed the check yet.'),
@@ -70,9 +100,11 @@ export function kindName(kind: TestKind, title?: Bi): string {
 
 export function ruleText(rule: string): string {
   const [k, v] = rule.split(':');
+  const name = (v ?? '').split(' in ')[0];
+  const tail = rule.includes(' in ') ? ` (${t(bi('в функции', 'in the function'))} \`${rule.split(' in ')[1]}\`)` : '';
+  if (k.split(' ')[0] === 'node' && NODE[name]) return t(NODE[name]) + tail;
   const base = RULE[k.split(' ')[0]];
-  const tail = rule.includes(' in ') ? ` (${rule.split(' in ')[1]})` : '';
-  return base ? f(t(base), { v: (v ?? '').split(' in ')[0] }) + tail : rule;
+  return base ? f(t(base), { v: name }) + tail : rule;
 }
 
 function caseBlock(c: CaseReport, lang: LangId): HTMLElement {
@@ -83,10 +115,12 @@ function caseBlock(c: CaseReport, lang: LangId): HTMLElement {
   if (c.stdin !== undefined) row(L.stdin, c.stdin || '—');
   if (c.expect !== undefined) row(L.expect, c.expect);
   if (c.got !== undefined) row(L.got, c.got);
-  if (c.note) row(L.note, c.note);
-  if (c.say) row(L.note, t(c.say));
+  // Notes are prose with inline code, so they are rendered as Markdown, not as a preformatted value.
+  const prose = (label: Bi, value: string) => rows.push(h('div.code-kv', {}, h('span.code-k', {}, t(label)), h('div.code-v.code-note', {}, ...renderInline(value))));
+  if (c.note) prose(L.note, c.note);
+  if (c.say) prose(L.note, t(c.say));
   const out = h('div.code-case', {}, ...rows);
-  if (c.error) out.append(h('div.code-explain', {}, h('strong', {}, c.error.type), ' ', ...renderInline(t(explain(c.error, lang)))));
+  if (c.error) out.append(h('div.code-explain', {}, ...renderInline(t(explain(c.error, lang)))));
   return out;
 }
 
@@ -120,13 +154,14 @@ function growthChart(sizes: number[], ops: number[]): SVGElement {
 }
 
 function testBlock(r: TestReport, lang: LangId): HTMLElement {
-  const head = h('div.code-test-head', {}, h(`span.st-icon.${r.pass ? 'ok' : 'warn'}`, { 'aria-hidden': 'true' }, r.pass ? '✓' : '!'), h('strong', {}, kindName(r.kind, r.title)), h('span.muted', {}, ' · ', f(t(L.cases), { p: r.passed, n: r.total })));
+  const head = h('div.code-test-head', {}, h(`span.st-icon.${r.pass ? 'ok' : 'warn'}`, { 'aria-hidden': 'true' }, r.pass ? '✓' : '!'), h('strong', {}, ...renderInline(kindName(r.kind, r.title))), h('span.muted', {}, ' · ', f(t(L.cases), { p: r.passed, n: r.total })));
   const box = h(`div.code-test${r.pass ? '.ok' : '.fail'}`, { 'data-test': r.id }, head);
   if (r.rules) {
     const ul = h('ul.code-rules', {});
     for (const x of r.rules) {
       const ok = x.holds === x.must;
-      ul.append(h(`li${ok ? '.ok' : '.fail'}`, {}, `${ok ? '✓' : '✗'} ${t(x.must ? L.need : L.forbid)}: ${ruleText(x.rule)}`, x.line && !ok && !x.must ? ` (${f(t(L.line), { n: x.line })})` : '', !ok && x.say ? h('div.code-say', {}, ...renderInline(t(x.say))) : null));
+      // Rules are rendered as inline Markdown: the names in them are code, not raw backticks.
+      ul.append(h(`li${ok ? '.ok' : '.fail'}`, {}, `${ok ? '✓' : '✗'} ${t(x.must ? L.need : L.forbid)}: `, ...renderInline(ruleText(x.rule)), x.line && !ok && !x.must ? ` (${f(t(L.line), { n: x.line })})` : '', !ok && x.say ? h('div.code-say', {}, ...renderInline(t(x.say))) : null));
     }
     box.append(ul);
   }

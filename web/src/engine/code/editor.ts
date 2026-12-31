@@ -4,7 +4,7 @@
 // out of the editor is Escape and then Tab within two seconds (a built-in
 // of CodeMirror; the page names the combination next to the editor, ДОС-1).
 
-import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+import { defaultKeymap, history, historyKeymap, indentLess, indentWithTab } from '@codemirror/commands';
 import { javascript } from '@codemirror/lang-javascript';
 import { python } from '@codemirror/lang-python';
 import { bracketMatching, defaultHighlightStyle, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language';
@@ -64,6 +64,8 @@ export interface CodeEditor {
   /** Grey these lines (an empty list clears). */
   dim(lines: number[]): void;
   insert(text: string): void;
+  /** Remove one indent level from the current line (Shift+Tab; the phone's «⇤» key). */
+  outdent(): void;
   focus(): void;
   destroy(): void;
 }
@@ -121,6 +123,10 @@ export function createEditor(host: HTMLElement, opts: { doc: string; lang: LangI
       if (text === '\t') {
         indentWithTab.run?.(view);
       } else view.dispatch(view.state.replaceSelection(text));
+      view.focus();
+    },
+    outdent() {
+      indentLess(view);
       view.focus();
     },
     focus: () => view.focus(),

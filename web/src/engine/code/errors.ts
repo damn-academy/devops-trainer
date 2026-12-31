@@ -177,9 +177,38 @@ const GENERAL = bi(
   'An error message is read from the bottom up. The last line names the type of the error and explains it briefly, and the lines above show the calls through which the program got there. The line number says where the error was noticed; its cause may be higher up.',
 );
 
+/**
+ * Python's syntax errors told apart by their message: «invalid character '«'» from typographic
+ * quotes typed by a beginner got only the general text about colons and brackets, under an English
+ * message nobody translated (persona round of 31.12.2026). {char} is the character Python named.
+ */
+const PY_SYNTAX: [RegExp, Bi][] = [
+  [/invalid character '([«»“”„‘’])'/, bi(
+    'В строке {line} стоит типографская кавычка {char}, а Python понимает только прямые кавычки `"` и `\'`. Такие кавычки подставляет текстовый редактор или клавиатура телефона. Сотрите кавычку и наберите прямую: на клавиатуре это клавиша с двумя короткими чёрточками, а на телефоне её можно поставить кнопкой `"` в ряду символов под редактором.',
+    'Line {line} has the typographic quote {char}, while Python understands only the straight quotes `"` and `\'`. Word processors and phone keyboards put such quotes in. Delete it and type a straight quote: on a phone, use the `"` key in the row of symbols under the editor.')],
+  [/invalid character '(.)'/, bi(
+    'В строке {line} стоит символ {char}, которого не может быть в коде на Python вне кавычек. Чаще всего он попадает в программу вместе со скопированным текстом. Удалите его или возьмите текст в кавычки, если это часть строки.',
+    'Line {line} has the character {char}, which cannot appear in Python code outside quotes. Most often it comes in with copied text. Delete it, or put the text in quotes if it is part of a string.')],
+  [/unterminated string literal|EOL while scanning string literal/, bi(
+    'В строке {line} кавычка открыта, но не закрыта: Python дошёл до конца строки и не нашёл второй кавычки. Поставьте такую же кавычку в конце текста.',
+    'In line {line} a quote is opened but not closed: Python reached the end of the line without finding the second quote. Put the same quote at the end of the text.')],
+  [/'\(' was never closed|'\[' was never closed|'\{' was never closed/, bi(
+    'В строке {line} скобка открыта, но не закрыта. Посчитайте открывающие и закрывающие скобки в этой строке: их должно быть поровну.',
+    'In line {line} a bracket is opened but never closed. Count the opening and closing brackets on that line: there must be as many of each.')],
+  [/expected ':'/, bi(
+    'В конце строки {line} не хватает двоеточия. После `if`, `else`, `for`, `while` и `def` Python ждёт двоеточие, а следующие строки блока пишутся с отступом.',
+    'Line {line} is missing a colon at its end. After `if`, `else`, `for`, `while` and `def` Python expects a colon, and the lines of the block below are indented.')],
+];
+
 /** The explanation of an error in both languages, placeholders filled. */
 export function explain(e: ErrInfo, lang: LangId): Bi {
   const l = lang === 'typescript' ? 'javascript' : lang;
+  const syntax = l === 'python' && e.type === 'SyntaxError' ? PY_SYNTAX.find(([re]) => re.test(e.message)) : undefined;
+  if (syntax) {
+    const char = e.message.match(syntax[0])?.[1] ?? '';
+    const fillS = (x: string) => x.replace(/\{line\}/g, e.line ? String(e.line) : '?').replace(/\{char\}/g, char);
+    return { ru: fillS(syntax[1].ru), en: fillS(syntax[1].en) };
+  }
   const text = table.get(`${l}:${e.type}`) ?? table.get(`*:${e.type}`) ?? GENERAL;
   const fill = (s: string) =>
     s

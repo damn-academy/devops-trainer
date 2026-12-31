@@ -16,3 +16,5 @@
 .feedback-launch.feedback-launch-inline{position:static;margin:12px;display:inline-block}.feedback-launch.feedback-launch-inline[hidden]{display:none}
 /* On a narrow screen the comment button takes its own line under the section instead of covering its last line. */
 @media (max-width:640px) and (pointer:fine){.feedback-comment{position:static;display:block;margin:4px 0 0 auto}}
+/* On any screen with a mouse «Комментировать» stands under the section, not over the end of its last line, in a readable size (persona round of 31.12.2026). */
+@media (pointer:fine){.feedback-comment{position:static;display:block;margin:2px 0 0 auto;font-size:13px}}

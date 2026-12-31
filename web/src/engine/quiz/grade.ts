@@ -292,5 +292,34 @@ export async function gradePredict(item: PredictOutputItem, answer: string): Pro
     return { ...g, actual };
   }
   const correct = normalizeOutput(answer) === normalizeOutput(actual);
+  if (!correct && item.program && sameNumbers(answer, actual)) {
+    return { correct: true, score: 1, feedback: withExplain(item, [numberFormNote(actual)]), actual };
+  }
   return { correct, score: correct ? 1 : 0, feedback: withExplain(item, []), actual };
+}
+
+const NUM = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i;
+
+/**
+ * The same numbers written differently, line by line: «24» for a program that prints «24.0». The
+ * value is right, only its form differs, so the answer counts and a note shows the exact form:
+ * marking «24» wrong before the course had said that `/` gives a fractional number read as a
+ * trick question (persona round of 31.12.2026).
+ */
+export function sameNumbers(answer: string, actual: string): boolean {
+  const a = normalizeOutput(answer).split('\n');
+  const b = normalizeOutput(actual).split('\n');
+  if (a.length !== b.length) return false;
+  return a.every((x, i) => {
+    if (x === b[i]) return true;
+    const xs = x.split(' '), ys = b[i].split(' ');
+    return xs.length === ys.length && xs.every((w, j) => w === ys[j] || (NUM.test(w) && NUM.test(ys[j]) && Number(w) === Number(ys[j])));
+  });
+}
+
+function numberFormNote(actual: string): Bi {
+  const exact = normalizeOutput(actual);
+  return /\d\.\d|\.\d|e[-+]?\d/i.test(exact)
+    ? { ru: `Ответ засчитан: число то же самое. Python напечатает его в точности так: ${exact}. Точка и цифры после неё показывают, что это дробное число. Такое число даёт, например, деление \`/\`: в Python его результат всегда дробный, даже когда одно число делится на другое нацело.`, en: `Answer accepted: the number is the same. Python prints it exactly like this: ${exact}. The point and the digits after it show that this is a fractional number. Division with \`/\` gives one, for example: in Python its result is always fractional, even when one number divides the other evenly.` }
+    : { ru: `Ответ засчитан: число то же самое. Python напечатает его в точности так: ${exact}, без дробной части, потому что это целое число.`, en: `Answer accepted: the number is the same. Python prints it exactly like this: ${exact}, without a fractional part, because it is a whole number.` };
 }

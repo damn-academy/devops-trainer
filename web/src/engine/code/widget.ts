@@ -24,8 +24,8 @@ import { panelOf, type PanelEvents } from './panels';
 import { L as RL, renderReport, reportSummary } from './report-view';
 import { attemptSeed } from './rng';
 import { loadProject, saveProject } from './store';
-import { lineRuns, renderStep, runsTable, traceTable, unreachedLines } from './tracer-view';
-import type { CheckReport, CodeTask, ErrInfo, LangId, Limits, RunResult, Trace } from './types';
+import { inlineRepr, lineRuns, renderStep, runsTable, traceTable, unreachedLines } from './tracer-view';
+import type { CheckReport, CodeTask, ErrInfo, LangId, Limits, RunResult, Trace, TraceStep } from './types';
 import './code.css';
 
 export interface CodeGoal {
@@ -80,6 +80,10 @@ const T = {
   lang: bi('Язык', 'Language'),
   editor: bi('Редактор кода', 'Code editor'),
   keys: bi('Tab в редакторе делает отступ. Чтобы перейти от редактора к кнопкам с клавиатуры, нажмите Esc, затем Tab. Ctrl+Enter запускает программу.', 'Tab in the editor indents. To move from the editor to the buttons with the keyboard, press Esc, then Tab. Ctrl+Enter runs the program.'),
+  keysTouch: bi('Новая строка начинается с тем же отступом, что и предыдущая. Чтобы убрать отступ, нажмите «⇤», а чтобы добавить его, нажмите «⇥».', 'A new line starts with the same indent as the line before. To remove an indent, press “⇤”; to add one, press “⇥”.'),
+  outdent: bi('Убрать отступ', 'Remove indent'),
+  indent: bi('Добавить отступ', 'Add indent'),
+  checkOutput: bi('Это вывод обычного запуска программы, а результат проверки показан ниже.', 'This is the output of an ordinary run of the program; the result of the check is below.'),
   loading: bi('Загружаю интерпретатор {lang}: редактор уже работает, запуск начнётся, как только он загрузится.', 'Loading the {lang} interpreter: the editor already works, and the run starts as soon as it loads.'),
   loaded: bi('Интерпретатор {lang} загружен за {s} с.', 'The {lang} interpreter loaded in {s} s.'),
   loadFailed: bi('Интерпретатор не загрузился: {msg}. Обновите страницу или проверьте соединение.', 'The interpreter did not load: {msg}. Reload the page or check the connection.'),
@@ -92,12 +96,13 @@ const T = {
   stdinLabel: bi('Строки для input(), по одной в строке', 'Lines for input(), one per line'),
   errorAt: bi('Ошибка в строке {line}', 'Error on line {line}'),
   error: bi('Ошибка', 'Error'),
+  rawError: bi('Сообщение Python целиком (по-английски)', 'Python’s full message'),
   trace: bi('Шаги программы', 'Steps of the program'),
   prev: bi('Шаг назад', 'Step back'),
   next: bi('Шаг вперёд', 'Step forward'),
   first: bi('К началу', 'To the start'),
   last: bi('К концу', 'To the end'),
-  stepOf: bi('Шаг {i} из {n}: строка {line}', 'Step {i} of {n}: line {line}'),
+  stepOf: bi('Шаг {i} из {n}', 'Step {i} of {n}'),
   truncated: bi('Запись оборвалась на {n} шагах: дальше программа шла без записи.', 'The recording stopped at {n} steps: the program went on without it.'),
   modeFull: bi('Объекты и ссылки', 'Objects and references'),
   modeSimple: bi('Значения в кадре', 'Values in the frame'),
@@ -105,8 +110,15 @@ const T = {
   counts: bi('Сколько раз выполнилась каждая строка', 'How many times each line ran'),
   nth: bi('Строка {line} выполняется уже в {n}-й раз.', 'This is run number {n} of line {line}.'),
   dimmed: bi('Серым отмечены строки, до которых программа в этом запуске не дошла.', 'Lines in grey are the ones this run never reached.'),
+  done: bi('Выполнена строка {line}.', 'Line {line} ran.'),
+  start: bi('Программа ещё ничего не сделала.', 'The program has not done anything yet.'),
+  made: bi('Появилось имя {name}, его значение {v}.', 'The name {name} appeared with the value {v}.'),
+  changed: bi('Имя {name} теперь означает {v} (было {old}).', 'The name {name} now means {v} (it was {old}).'),
+  printed: bi('Программа напечатала: {text}.', 'The program printed: {text}.'),
+  legend: bi('Кадр — это табличка имён и их значений. Глобальный кадр хранит имена, созданные вне функций; каждый вызов функции получает свой кадр поверх него, а после возврата значения кадр исчезает.', 'A frame is a small table of names and their values. The global frame holds the names made outside functions; each function call gets its own frame on top of it, and the frame disappears when the call returns.'),
+  modeHint: bi('Кнопка «{full}» рисует списки и словари отдельно, а стрелки показывают, какое имя на какой объект ссылается; кнопка «{simple}» печатает значения прямо в кадре.', 'The “{full}” button draws lists and dictionaries apart, with arrows from each name to the object it refers to; “{simple}” prints the values right in the frame.'),
   event: {
-    line: bi('Сейчас выполнится строка {line}.', 'Line {line} runs next.'),
+    line: bi('Дальше выполнится строка {line}.', 'Line {line} runs next.'),
     call: bi('Вызвана функция {func}: для неё создан новый кадр.', 'The function {func} is called: a new frame is made for it.'),
     return: bi('Функция {func} возвращает значение, и её кадр сейчас исчезнет.', 'The function {func} returns a value, and its frame is about to disappear.'),
     exception: bi('В функции {func} возникла ошибка: {exc}.', 'An error happened in {func}: {exc}.'),
@@ -120,6 +132,26 @@ const T = {
 };
 
 const fmt = (s0: string, v: Record<string, string | number>) => s0.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ''));
+
+/** What one step of the tracer did: the line that ran, the names it made or changed, the text it printed. */
+export function happened(prev: TraceStep, cur: TraceStep): string {
+  const parts: string[] = [];
+  if (prev.event === 'line') parts.push(fmt(t(T.done), { line: prev.line }));
+  // Names of the frame that ran the line: the same frame (by id) in the next step, when it is still there.
+  const before = prev.frames[prev.frames.length - 1];
+  const after = cur.frames.find((f) => f.id === before?.id);
+  if (before && after) {
+    const old = new Map(before.vars.map(([k, v]) => [k, inlineRepr(v, prev.heap, 'python')]));
+    for (const [k, v] of after.vars) {
+      const now = inlineRepr(v, cur.heap, 'python');
+      if (!old.has(k)) parts.push(fmt(t(T.made), { name: k, v: now }));
+      else if (old.get(k) !== now) parts.push(fmt(t(T.changed), { name: k, v: now, old: old.get(k)! }));
+    }
+  }
+  const printed = cur.stdout.slice(prev.stdout.length).trim();
+  if (printed) parts.push(fmt(t(T.printed), { text: printed.length > 60 ? `${printed.slice(0, 60)}…` : printed }));
+  return parts.join(' ');
+}
 const LEARNER_KEY = 'dt.learner.v1';
 
 /** The learner's id kept in this browser (shared with the proof engine), the base of check seeds. */
@@ -192,12 +224,17 @@ export function mountCode(el: HTMLElement, props: CodeWidgetProps, ctx: WidgetCt
   const resetBtn = btn(T.reset, 'code-reset', () => reset());
   const checkBtn = taskOf(lang) ? btn(T.check, 'code-check', () => void check()) : null;
   const toolbar = h('div.code-toolbar', {}, runBtn, stepBtn, stopBtn, resetBtn, checkBtn, langSel);
-  const keysHint = h('p.code-keys.muted.small', {}, t(T.keys));
+  // A phone has no Tab, Esc or Ctrl+Enter: there the hint explains the indent keys of the symbol row instead.
+  const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  const keysHint = h('p.code-keys.muted.small', {}, t(touch ? T.keysTouch : T.keys));
   const host = h('div.code-editor');
   const symbols = h(
     'div.code-symbols',
     { role: 'toolbar', 'aria-label': t(T.symbols) },
-    ...[':', '(', ')', '[', ']', '"', "'", '=', 'Tab'].map((sym) => h('button.code-sym', { type: 'button', onmousedown: (e: MouseEvent) => e.preventDefault(), onclick: () => editor.insert(sym === 'Tab' ? '\t' : sym) }, sym)),
+    // The keys a phone keyboard hides deepest; the indent keys stand in for Tab and Shift+Tab (persona round of 31.12.2026).
+    h('button.code-sym.code-sym-ind', { type: 'button', 'aria-label': t(T.outdent), title: t(T.outdent), onmousedown: (e: MouseEvent) => e.preventDefault(), onclick: () => editor.outdent() }, '⇤'),
+    h('button.code-sym.code-sym-ind', { type: 'button', 'aria-label': t(T.indent), title: t(T.indent), onmousedown: (e: MouseEvent) => e.preventDefault(), onclick: () => editor.insert('\t') }, '⇥'),
+    ...[':', '(', ')', '[', ']', '"', "'", '=', '+', '-', '*', '/', '<', '>', ',', '.', '_', '#'].map((sym) => h('button.code-sym', { type: 'button', onmousedown: (e: MouseEvent) => e.preventDefault(), onclick: () => editor.insert(sym) }, sym)),
   );
   const stdinBox = runner.isolated ? null : (h('textarea.code-stdin', { rows: 2, 'aria-label': t(T.stdinLabel), placeholder: t(T.stdinLabel) }) as HTMLTextAreaElement);
   if (stdinBox && props.stdin) stdinBox.value = props.stdin.join('\n');
@@ -297,10 +334,12 @@ export function mountCode(el: HTMLElement, props: CodeWidgetProps, ctx: WidgetCt
     errBox.hidden = !e;
     editor.mark(e?.line ?? null, 'error');
     if (!e) return;
+    // The explanation in the page's language comes first; Python's own English message is kept
+    // folded under it for those who want to read it (persona round of 31.12.2026).
     errBox.append(
-      h('p.code-error-h', {}, h('strong', {}, e.line ? fmt(t(T.errorAt), { line: e.line }) : t(T.error)), ' · ', h('code', {}, e.type)),
-      ...(e.trace ? [h('pre.code-traceback', {}, e.trace)] : []),
+      h('p.code-error-h', {}, h('strong', {}, e.line ? fmt(t(T.errorAt), { line: e.line }) : t(T.error))),
       h('div.code-explain', {}, ...renderInline(t(explain(e, lang)))),
+      ...(e.trace || e.message ? [h('details.code-trace-raw', {}, h('summary', {}, t(T.rawError)), h('pre.code-traceback', {}, e.trace || `${e.type}: ${e.message}`))] : []),
     );
   };
   let running = false;
@@ -390,10 +429,36 @@ export function mountCode(el: HTMLElement, props: CodeWidgetProps, ctx: WidgetCt
     state.checks++;
     state.reports[tk.id] = r;
     renderReport(report, r, lang);
+    if (!r.timedOut) void showPlainOutput();
     const firstErr = r.tests.flatMap((x) => x.cases).find((c) => c.error?.line)?.error;
     if (firstErr && !r.pass) editor.mark(firstErr.line ?? null, 'error');
     for (const p of panels) p.onCheck?.(r);
     judge();
+  };
+
+  /**
+   * After «Проверить» the output panel shows what the program prints in an ordinary run: the check
+   * calls the learner's code on its own data and kept the panel empty, so the learner never saw what
+   * the program printed, «€» from `chr(8364)` included (persona round of 31.12.2026). A program that
+   * asks for input without prepared lines is not run, so the check never waits for the keyboard.
+   */
+  const showPlainOutput = async () => {
+    if (running || disposed) return;
+    const src = editor.get();
+    if (/\binput\s*\(/.test(src) && !(stdinLines() ?? []).length) return;
+    out.replaceChildren();
+    let r: RunResult;
+    busy(true);
+    try {
+      r = await runner.run({ lang, src, limits: props.limits, layers: props.layers, ...(props.files ? { files: props.files } : {}), ...(runner.isolated ? {} : { stdin: stdinLines() ?? [] }) }, { onOut: write, onInput: () => runner.stop() });
+    } catch {
+      return;
+    } finally {
+      busy(false);
+    }
+    if (disposed) return;
+    if (!out.textContent) out.append(h('span.muted', {}, t(r.error ? T.error : T.noOutput)));
+    out.append(h('span.code-out-note.muted', {}, '\n', t(T.checkOutput)));
   };
 
   // ── the step tracer ──
@@ -443,7 +508,8 @@ export function mountCode(el: HTMLElement, props: CodeWidgetProps, ctx: WidgetCt
     const counts = h('details.code-trace-counts', trace.truncated ? { open: true } : {}, h('summary', {}, t(T.counts)), runsTable(trace.steps));
     const unreached = unreachedLines(editor.get(), trace.steps, trace.truncated);
     editor.dim(unreached);
-    traceBox.replaceChildren(h('h4', {}, t(T.trace)), controls, caption, stage, ...(trace.truncated ? [h('p.muted.small', {}, fmt(t(T.truncated), { n: trace.steps.length }))] : []), ...(unreached.length ? [h('p.muted.small', {}, t(T.dimmed))] : []), counts, table);
+    const legend = h('p.code-trace-legend.muted.small', {}, t(T.legend), ' ', fmt(t(T.modeHint), { full: t(T.modeFull), simple: t(T.modeSimple) }));
+    traceBox.replaceChildren(h('h4', {}, t(T.trace)), legend, controls, caption, stage, ...(trace.truncated ? [h('p.muted.small', {}, fmt(t(T.truncated), { n: trace.steps.length }))] : []), ...(unreached.length ? [h('p.muted.small', {}, t(T.dimmed))] : []), counts, table);
     traceBox.hidden = false;
     traceBox.onkeydown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement && e.target !== slider) return;
@@ -461,7 +527,10 @@ export function mountCode(el: HTMLElement, props: CodeWidgetProps, ctx: WidgetCt
     editor.mark(st.line, 'step');
     const ev = T.event[st.event];
     const nth = st.event === 'line' ? (lineRuns(trace.steps, traceAt).get(st.line) ?? 1) : 0;
-    caption.textContent = `${fmt(t(T.stepOf), { i: traceAt + 1, n: trace.steps.length, line: st.line })}. ${fmt(t(ev), { line: st.line, func: st.func, exc: st.exception ?? '' })}${nth > 1 ? ` ${fmt(t(T.nth), { line: st.line, n: nth })}` : ''}`;
+    // The caption says what the previous step did (a line ran, a name appeared or changed, something
+    // was printed) before what comes next: «Сейчас выполнится строка 2» alone explained nothing.
+    const what = traceAt === 0 ? t(T.start) : happened(trace.steps[traceAt - 1], st);
+    caption.textContent = `${fmt(t(T.stepOf), { i: traceAt + 1, n: trace.steps.length, line: st.line })}. ${what} ${fmt(t(ev), { line: st.line, func: st.func, exc: st.exception ?? '' })}${nth > 1 ? ` ${fmt(t(T.nth), { line: st.line, n: nth })}` : ''}`;
     redraw = renderStep(stage, st, { mode: traceMode, lang });
     out.textContent = st.stdout;
   };

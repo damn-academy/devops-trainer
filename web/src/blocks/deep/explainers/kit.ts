@@ -490,7 +490,11 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     run.add(index);
     if (runKey() === firstRun) { try { sessionStorage.setItem(stepKey, JSON.stringify({ index, seen: [...run], load: PAGE_LOAD })); } catch { /* storage may be off */ } }
     ctx.record({ kind: 'explainer.step', explainer: scene.id, step: index, total: frames.length });
-    if (!complete && frames.every((_, i) => run.has(i))) {
+    checkComplete();
+  };
+  /** The model counts once every step of one run was shown. */
+  const checkComplete = () => {
+    if (!complete && frames.every((_, i) => runSeen().has(i))) {
       complete = true;
       ctx.record({ kind: 'explainer.done', explainer: scene.id });
       ctx.onComplete();
@@ -614,6 +618,10 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     }
     seen.add(index);
     runSeen().add(index);
+    // A run of one step is shown whole as soon as a change lands on it: a model of one frame
+    // (the lamps of module 2) counted only after «Проиграть», which did nothing at «Шаг 1 из 1»
+    // (persona round of 31.12.2026).
+    checkComplete();
   };
 
   const api: SceneApi = {
@@ -634,6 +642,13 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
         }
         pending = { ask, apply: () => { applyChange(c, patch); render(); }, change: c };
         render();
+        // A question asked by a control under the drawing appears above it: on a phone it was off
+        // the screen, so the page brings it into view (persona round of 31.12.2026).
+        const askEl = wrapEl.querySelector<HTMLElement>('.dx-ask');
+        if (askEl && typeof askEl.getBoundingClientRect === 'function') {
+          const r = askEl.getBoundingClientRect();
+          if (r.top < 0 || r.bottom > window.innerHeight) askEl.scrollIntoView?.({ block: 'center', behavior: calm() ? 'auto' : 'smooth' });
+        }
         return;
       }
       applyChange(c, patch);
@@ -793,8 +808,11 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     if (deltaText && !pending) wrapEl.append(h('p.dx-delta', { role: 'status' }, h('strong', {}, `${t(L.changed)}. `), ...inline(t(deltaText))));
 
     // Step bar: sticky above the drawing, with the caption of the frame.
-    const btn = (label: Bi, icon: string, on: () => void, dis: boolean, key: string) =>
-      h('button.btn.small', { type: 'button', 'aria-label': t(label), title: t(label), disabled: dis || !!pending, 'data-dx-key': key, onclick: on }, icon);
+    // «Шаг назад» and «Шаг вперёд» carry their words next to the arrow, so a text that names the button
+    // finds it on screen (persona round of 31.12.2026); a narrow screen keeps the arrows only.
+    const btn = (label: Bi, icon: string, on: () => void, dis: boolean, key: string, worded = false) =>
+      h('button.btn.small', { type: 'button', 'aria-label': t(label), title: t(label), disabled: dis || !!pending, 'data-dx-key': key, onclick: on },
+        worded && key === 'fwd' ? h('span.dx-btn-word', {}, `${t(label)} `) : null, icon, worded && key === 'back' ? h('span.dx-btn-word', {}, ` ${t(label)}`) : null);
     // On a phone the caption sticks with the buttons, folded to a few lines, so the learner sees the caption and the change on the drawing together.
     if (capStep !== index) { capStep = index; capOpen = false; }
     const capText = t(f.caption);
@@ -805,12 +823,14 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     const capBtn = foldable
       ? h('button.btn.ghost.small.dx-cap-more', { type: 'button', 'aria-expanded': String(capOpen), 'aria-controls': `${scene.id}-cap`, 'data-dx-key': 'cap-more', onclick: () => { capOpen = !capOpen; render(); } }, t(capOpen ? L.capLess : L.capMore))
       : null;
-    const bar = h(`div.dx-bar${compact ? '.dx-bar-compact' : ''}`, {},
-      h('div.dx-bar-btns', {},
+    // A run of one step has nothing to step through or play: the bar keeps only its caption.
+    const single = frames.length === 1 && !(stage?.hasTime && scene.time);
+    const bar = h(`div.dx-bar${compact ? '.dx-bar-compact' : ''}${single ? '.dx-bar-single' : ''}`, {},
+      single ? null : h('div.dx-bar-btns', {},
         btn(L.first, '⏮', () => { stopPlay(); go(0); }, index === 0, 'first'),
-        btn(L.back, '◀', () => { stopPlay(); go(index - 1); }, index === 0, 'back'),
+        btn(L.back, '◀', () => { stopPlay(); go(index - 1); }, index === 0, 'back', !narrow),
         h('button.btn.small.primary', { type: 'button', disabled: !!pending, title: pending ? t(L.answerBelow) : undefined, 'data-dx-key': 'play', onclick: () => (playing ? (stopPlay(), render()) : (index >= frames.length - 1 ? (go(0), schedule()) : schedule())) }, t(playing ? L.pause : L.play)),
-        btn(L.fwd, '▶', () => { stopPlay(); go(index + 1, true); }, index >= frames.length - 1, 'fwd'),
+        btn(L.fwd, '▶', () => { stopPlay(); go(index + 1, true); }, index >= frames.length - 1, 'fwd', !narrow),
         stage?.hasTime && scene.time ? (stage.relabel(), stage.controls) : null,
         h('span.dx-count', {}, `${t(L.step)} ${index + 1} ${t(L.of)} ${frames.length}`)),
       caption, capBtn);
