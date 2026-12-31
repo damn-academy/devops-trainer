@@ -930,3 +930,27 @@ describe('fold kernel: two-layer tips (R-NYF-6)', () => {
     expect(st.slice(3)).toEqual(st.slice(0, 3).reverse().map((u) => !u));
   });
 });
+
+describe('fold kernel: tucks and bevels (R-NYF-5, R-NYF-4)', () => {
+  it('a mountain fold of the top layer behind itself is a tuck and is animated by the solver', () => {
+    const half = run([valley({ line: O2(P.corner('bl'), P.corner('tl')), moving: P.corner('tl') })]);
+    const r = applyOp(half, mountain({ line: O1(P.paper(0.7, 0), P.paper(1, 0.3)), moving: P.corner('br'), layers: { top: 1 } }), half.step);
+    expect(r.plan.anim.kind).toBe('solver');
+    // The tucked corner of the top layer (paper corner tr) lies between the two layers.
+    const q = paperToFolded(r.state, [0.97, 0.97]);
+    const at = facesAt(r.state, q);
+    expect(at).toHaveLength(3);
+    expect(reverseSide(r.state, r.plan.anim.moving!)).toBe('inside');
+  });
+
+  it('two bevels meet at one point of the edge, and the second folds the first one where it crosses it', () => {
+    const b1 = mountain({ line: O1(P.paper(0, 0.4), P.paper(0.3, 0)), moving: P.corner('bl') });
+    const s1 = run([b1]);
+    const r = applyOp(s1, mountain({ line: O1(P.paper(0, 0.4), P.paper(0.5, 0.15)), moving: P.paper(0.02, 0.3) }), s1.step);
+    // Only the sheet below the second line and the part of the first bevel there move.
+    expect(r.plan.anim.moving).toHaveLength(2);
+    const out = silhouette(r.state).loops[0];
+    expect(out.some((p) => Math.hypot(p[0], p[1] - 0.4) < 1e-6)).toBe(true);
+    expect(outlineArea(r.state)).toBeGreaterThan(0.75);
+  });
+});

@@ -443,3 +443,32 @@ describe('shaping puff', () => {
     expect(Math.abs(farNow - far)).toBeLessThan(0.01 * far + 1e-9);
   });
 });
+
+describe('shaping the whole model (R-NYF-2)', () => {
+  const zRange = (p: { positions: ArrayLike<number> }) => {
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let i = 2; i < p.positions.length; i += 3) {
+      lo = Math.min(lo, p.positions[i]);
+      hi = Math.max(hi, p.positions[i]);
+    }
+    return hi - lo;
+  };
+
+  it('curls the whole sheet when no flap or region is named, the bends parallel to the given line', () => {
+    const s = initialState(paper);
+    const curled = shapePose(s, [{ kind: 'curl', radius: 0.3, line: L.now([0.5, 0], [0.5, 1]) }]);
+    expect(zRange(curled)).toBeGreaterThan(0.2);
+    expect(curled.strain).toBeLessThan(0.01);
+    // The bends run vertically: every point keeps its height on the sheet.
+    const xs: number[] = [];
+    for (let i = 0; i < curled.positions.length; i += 3) xs.push(curled.positions[i]);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(0.95);
+  });
+
+  it('opens every fold of the model when open names no region', () => {
+    const s = applyOp(initialState(paper), valley({ line: L.diag('a'), moving: P.corner('tl') }), 0).state;
+    const opened = shapePose(s, [{ kind: 'open', angle: 60 }]);
+    expect(zRange(opened)).toBeGreaterThan(0.2);
+  });
+});

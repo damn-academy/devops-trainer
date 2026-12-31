@@ -5,11 +5,13 @@
 // changes the targets the shapings name:
 //
 //   spread(flap, angle)   the folds on the flap's hinge open by `angle` degrees
-//   open(region, angle)   every fold inside the region opens by `angle` degrees
+//   open(region?, angle)  every fold inside the region (or the whole model) opens by `angle` degrees
 //   inflate()             every fold opens to 55 % of its angle (a blown-up box or balloon)
 //   bend(line, angle)     a new crease along the line through all layers, bent by `angle`
 //                         degrees towards the viewer (negative: away)
-//   curl(flap|region, radius)  six parallel bends across the flap, so it curls with that radius
+//   curl(flap|region?, radius, line?)  six parallel bends across the flap, so it curls with that
+//                         radius; without a flap or region the whole model curls, the bends
+//                         parallel to `line` or across the longer extent of the outline
 //   twist(region, deg)    the region turns by `deg` about its axis after the solve
 //   fold(crease, angle)   the hinges of a crease (a tag or a paper segment, optionally only in
 //                         a region or flap) go to `angle` degrees: a folded crease keeps its
@@ -121,6 +123,25 @@ function flapAxis(s: FlatState, faces: Set<number>, tip?: Vec2): { base: Vec2; d
   return { base: far, dir: [(tipF[0] - far[0]) / len, (tipF[1] - far[1]) / len], len };
 }
 
+/** The axis of a whole folded model for a curl: across `line` if given, else along its longer extent. */
+function sheetAxis(s: FlatState, line?: Line): { base: Vec2; dir: Vec2; len: number } {
+  const pts = s.Vf;
+  let dir: Vec2;
+  if (line) {
+    const n = Math.hypot(line.d[0], line.d[1]) || 1;
+    dir = [-line.d[1] / n, line.d[0] / n];
+  } else {
+    const xs = pts.map((p) => p[0]);
+    const ys = pts.map((p) => p[1]);
+    dir = Math.max(...xs) - Math.min(...xs) >= Math.max(...ys) - Math.min(...ys) ? [1, 0] : [0, 1];
+  }
+  const t = pts.map((p) => p[0] * dir[0] + p[1] * dir[1]);
+  const lo = Math.min(...t);
+  const hi = Math.max(...t);
+  const i = t.indexOf(lo);
+  return { base: pts[i], dir, len: hi - lo || 1 };
+}
+
 /** The 3D pose of a flat state after the given shapings. */
 export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
   const sim = shaping.find((x): x is ShapingSim => x.kind === 'sim');
@@ -148,15 +169,17 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
       if (!sh.line) throw new Error('shaping cone needs a line across the strip where the cone starts');
       cones.push({ sh, ax: stripAxis(s, facesOfTag(s, sh.region ?? sh.flap), resolveLine(s, sh.line as LineRef)) });
     } else if (sh.kind === 'curl') {
-      const faces = facesOfTag(s, sh.flap ?? sh.region);
-      const tag = s.tags[(sh.flap ?? sh.region)!];
-      const ax = flapAxis(s, faces, tag?.kind === 'flap' ? tag.tip : undefined);
+      // Without a flap or region the whole model curls (R-NYF-2): the bends run parallel to
+      // `line` if given, else across the longer extent of the folded outline.
+      const zone = sh.flap ?? sh.region;
+      const tag = zone ? s.tags[zone] : undefined;
+      const ax = zone ? flapAxis(s, facesOfTag(s, zone), tag?.kind === 'flap' ? tag.tip : undefined) : sheetAxis(s, sh.line ? resolveLine(s, sh.line as LineRef) : undefined);
       const r = sh.radius ?? 0.2;
       const k = 6;
       for (let i = 1; i <= k; i++) {
         const at: Vec2 = [ax.base[0] + (ax.dir[0] * ax.len * i) / (k + 1), ax.base[1] + (ax.dir[1] * ax.len * i) / (k + 1)];
         const line: Line = { p: at, d: [-ax.dir[1], ax.dir[0]] };
-        s = addLine(s, line, facesOfTag(s, sh.flap ?? sh.region));
+        s = addLine(s, line, zone ? facesOfTag(s, zone) : undefined);
         bends.push({ line, deg: ((ax.len / (k + 1)) / r) / DEG });
       }
     }
@@ -222,9 +245,11 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
         break;
       }
       case 'open': {
-        const faces = facesOfTag(s, sh.region ?? sh.flap);
+        // Without a region every fold of the model opens (R-NYF-2).
+        const zone = sh.region ?? sh.flap;
+        const faces = zone ? facesOfTag(s, zone) : null;
         mesh.hinges.forEach((_, h) => {
-          if (faces.has(faceL(h)) && faces.has(faceR(h))) openBy(h, sh.angle ?? 60);
+          if (!faces || (faces.has(faceL(h)) && faces.has(faceR(h)))) openBy(h, sh.angle ?? 60);
         });
         break;
       }

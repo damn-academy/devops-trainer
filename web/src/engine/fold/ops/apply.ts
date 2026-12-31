@@ -410,13 +410,16 @@ function simpleFold(s: FlatState, op: Extract<Op, { op: 'valley' | 'mountain' | 
   if (ext) marks.push({ symbol: kind === 'valley' ? 'valley-line' : 'mountain-line', a: ext[0], b: ext[1], label: kind === 'valley' ? LABELS.valleyLine : LABELS.mountainLine });
   marks.push(arrowMarks(from, lf.line, pre ? 'arrow-fold-unfold' : kind === 'valley' ? 'arrow-valley' : 'arrow-mountain', pre ? LABELS.foldUnfold : kind === 'valley' ? LABELS.arrowValley : LABELS.arrowMountain));
   const moved = movedAfter(s, seamed, lf);
+  // A fold of the top layers that ends between other layers (a mountain tuck of the top layer
+  // behind itself, R-NYF-5) cannot turn rigidly: it would pass through the layers it ends above.
+  const tucked = !pre && moved.length > 0 && ['inside', 'mixed'].includes(reverseSide(seamed, moved));
   return {
     state: finish(s, seamed, stepIdx, lf.anchor, tags),
     plan: {
       marks,
       // A tuck slides the moving part beneath a flap that lies on top of it: a rigid
       // turn would pass through that flap, so the solver animates it (hands lift the flap).
-      anim: { kind: under || wish.size ? 'solver' : 'rigid', axis: ext ?? [lf.line.p, add(lf.line.p, lf.line.d)], moving: moved, dir, angle: pre ? 0 : 180, back: pre },
+      anim: { kind: under || wish.size || tucked ? 'solver' : 'rigid', axis: ext ?? [lf.line.p, add(lf.line.p, lf.line.d)], moving: moved, dir, angle: pre ? 0 : 180, back: pre },
       words: pre ? bi('Сложите и разверните', 'Fold and unfold') : kind === 'valley' ? bi('Сложите долиной', 'Valley fold') : bi('Сложите горой', 'Mountain fold'),
     },
   };
