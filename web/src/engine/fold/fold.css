@@ -1,0 +1,74 @@
+/* The fold engine's widgets: diagram sheet, 3D stage, virtual folding task, base tree. */
+
+.fold-player, .fold-task, .fold-basetree { font-family: var(--font-ui); }
+
+.fold-diagram-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
+.fold-title { margin: 0; }
+
+.fold-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: 16px; }
+@media (min-width: 720px) { .fold-steps { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1100px) { .fold-steps { grid-template-columns: 1fr 1fr 1fr; } }
+.fold-step { position: relative; border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.fold-step-no { position: absolute; top: 8px; left: 8px; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--ink); display: grid; place-items: center; font-weight: 600; background: var(--surface); }
+.fold-step-pic { display: flex; justify-content: center; }
+.fold-step-pic svg { width: 100%; max-width: 320px; height: auto; max-height: 260px; }
+.fold-step-pic-small svg { max-width: 160px; max-height: 140px; }
+.fold-say { margin: 0; }
+.fold-check { margin: 0; }
+.fold-step .btn { align-self: flex-start; }
+
+.fold-build { display: flex; flex-direction: column; gap: 8px; outline: none; }
+.fold-build:focus-visible { box-shadow: 0 0 0 2px var(--focus); border-radius: 8px; }
+.fold-bar { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 6px 0; display: flex; flex-direction: column; gap: 6px; border-bottom: 1px solid var(--line); }
+.fold-bar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.fold-counter { font-variant-numeric: tabular-nums; color: var(--ink-2); margin-left: auto; }
+.fold-scrub { flex: 1 1 140px; min-width: 120px; min-height: 24px; }
+.fold-speed { min-height: 32px; }
+
+.fold-stage { position: relative; width: 100%; aspect-ratio: 4 / 3; min-height: 220px; max-height: 70vh; border-radius: 10px; background: radial-gradient(circle at 50% 40%, var(--surface), var(--bg-2)); touch-action: none; cursor: grab; overflow: hidden; }
+.fold-stage:active { cursor: grabbing; }
+.fold-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.fold-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.fold-tools .btn { min-height: 32px; min-width: 32px; }
+.fold-tools .btn[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.fold-zoom { font-weight: 700; }
+
+.fold-legend { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; background: var(--surface); }
+.fold-legend dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0 0 6px; }
+.fold-legend dt { font-weight: 600; font-variant-numeric: tabular-nums; }
+.fold-legend dd { margin: 0; }
+
+.fold-under { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.fold-text { flex: 1 1 220px; display: flex; flex-direction: column; gap: 4px; }
+.fold-under .fold-step-pic { flex: 0 0 160px; }
+
+.fold-still { display: block; }
+
+/* fold.task */
+.fold-task-board { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.fold-task-sheet { flex: 1 1 260px; max-width: 460px; touch-action: manipulation; }
+.fold-task-sheet svg { width: 100%; height: auto; display: block; border-radius: 10px; background: var(--bg-2); }
+.fold-task-side { flex: 1 1 220px; display: flex; flex-direction: column; gap: 8px; }
+.fold-task-side .fold-stage { aspect-ratio: 1; min-height: 180px; max-width: 360px; }
+.fold-task-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+.fold-task-controls .btn[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.fold-snap { cursor: pointer; }
+.fold-snap:focus-visible { outline: none; stroke: var(--focus); stroke-width: 0.012; }
+.fold-task-msg { margin: 0; min-height: 1.4em; }
+.fold-task-msg.ok { color: var(--c-ok, green); font-weight: 600; }
+.fold-task-msg.err { color: var(--c-err, crimson); }
+.fold-side-hit { cursor: pointer; }
+
+/* fold.basetree */
+.fold-basetree-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.fold-base-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--surface); display: flex; flex-direction: column; gap: 6px; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.fold-base-card:hover { border-color: var(--ink-2); }
+.fold-base-card[aria-expanded='true'] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.fold-base-card .fold-stage { aspect-ratio: 1; min-height: 110px; pointer-events: none; }
+.fold-base-root { text-align: center; margin-bottom: 12px; }
+.fold-base-root svg { width: 120px; height: auto; }
+.fold-base-branch { font-size: 0.86rem; color: var(--ink-2); margin: 0; }
+.fold-base-detail { margin-top: 12px; }
+.fold-base-models { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; list-style: none; }
+.fold-step-drawn > .fold-step-no { display: none; }
