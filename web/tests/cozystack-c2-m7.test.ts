@@ -148,7 +148,7 @@ describe('the alert storm model', () => {
     expect(journalMissing('srv3 03:09 keycloak pilot-dev admin. srv3 03:09 keycloak pilot-dev admin. srv3 03:09 keycloak pilot-dev admin.').length).toBeGreaterThan(0);
     expect(sentences('Один два три четыре пять. Шесть.')).toHaveLength(1);
     // Without the time the node’s trouble began, the entry is not complete.
-    expect(journalMissing(solved().journal.replace('03:09', 'ночью')).map((m) => m.ru).join(' ')).toMatch(/время/);
+    expect(journalMissing(solved().journal.replace('03:09', 'ночью')).map((m) => m.ru).join(' ')).toMatch(/времени/);
   });
 
   it('accepts an entry that says the node’s facts across sentences and rejects «fix it myself» (p33 Аушра)', () => {
