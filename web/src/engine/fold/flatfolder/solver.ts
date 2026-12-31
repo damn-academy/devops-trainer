@@ -62,6 +62,67 @@ const pairIndex = (BI, x, y) => {
     if (N === null) { return BI.get(M.encode_order_pair([x, y])); }
     return (x < y) ? N.get(x * 0x10000 + y) : N.get(y * 0x10000 + x);
 };
+
+// port: the transitivity constraint of a face triple without building arrays. The pairs are read
+// in the cycle (a, b), (b, c), (c, a): two that agree force the third to the other value, and
+// three that agree are a conflict. Returns CON.state.conflict, CON.state.alive (nothing new) or
+// an array [bi, value] of the one inferred pair.
+const TRANS_OUT = [0, 0];
+// port: variable indices in a dense face-by-face table (index + 1, 0 for no variable), built once
+// per map for up to 2048 faces; the transitivity loop reads three of them per triple.
+const DENSE = new WeakMap();
+const denseIndex = (BI) => {
+    let D = DENSE.get(BI);
+    if (D === undefined) {
+        D = null;
+        let n = 0, ok = true;
+        const P = [];
+        for (const [k, i] of BI) {
+            const p = M.decode(k);
+            if (p.length != 2) { ok = false; break; }
+            P.push(p[0], p[1], i);
+            n = Math.max(n, p[0] + 1, p[1] + 1);
+        }
+        if (ok && n <= 2048) {
+            const T = new Int32Array(n * n);
+            for (let j = 0; j < P.length; j += 3) {
+                T[P[j] * n + P[j + 1]] = P[j + 2] + 1;
+                T[P[j + 1] * n + P[j]] = P[j + 2] + 1;
+            }
+            D = { n, T };
+        }
+        DENSE.set(BI, D);
+    }
+    return D;
+};
+const transIdx = (N, BI, x, y) => {
+    if (N.D !== null) { const v = N.D.T[x * N.D.n + y]; return v === 0 ? undefined : v - 1; }
+    return (N.N === null) ? BI.get(M.encode_order_pair([x, y])) : (x < y ? N.N.get(x * 0x10000 + y) : N.N.get(y * 0x10000 + x));
+};
+const TIDX = new WeakMap();
+const transIndex = (BI) => {
+    let t = TIDX.get(BI);
+    if (t === undefined) { t = { D: denseIndex(BI), N: numIndex(BI) }; TIDX.set(BI, t); }
+    return t;
+};
+const transInfer = (a, b, c, BI, BA, N, iab) => {
+    const ibc = transIdx(N, BI, b, c), ica = transIdx(N, BI, c, a);
+    const vab = flip[+(b < a)][BA[iab]], vbc = flip[+(c < b)][BA[ibc]], vca = flip[+(a < c)][BA[ica]];
+    let bi = -1, want = 0, x = 0, y = 0;
+    if (vab != 0 && vab == vbc) {
+        if (vca == vab) { return CON.state.conflict; }
+        if (vca == 0) { bi = ica; want = 3 - vab; x = c; y = a; }
+    } else if (vbc != 0 && vbc == vca) {
+        if (vab == 0) { bi = iab; want = 3 - vbc; x = a; y = b; }
+    } else if (vca != 0 && vca == vab) {
+        if (vbc == 0) { bi = ibc; want = 3 - vca; x = b; y = c; }
+    }
+    if (bi < 0) { return CON.state.alive; }
+    TRANS_OUT[0] = bi;
+    TRANS_OUT[1] = flip[+(y < x)][want];
+    return TRANS_OUT;
+};
+
 export const SOLVER = {    // STATE SOLVER
     infer: (type, F, BI, BA) => {
         // In: type | constraint type
@@ -107,6 +168,23 @@ export const SOLVER = {    // STATE SOLVER
             const [f1, f2] = M.decode(BF[i]);
             const C = BT[i];
             for (const type of CON.types) {
+                if (type == CON.T.transitivity) {
+                    // port: the transitivity triples without copying them (see transInfer).
+                    const L3 = SOLVER.trans_list(f1, f2, FC, CF, CC);
+                    const N3 = transIndex(BI);
+                    for (let ci = 0; ci < L3.length; ci++) {
+                        const I = transInfer(f1, f2, L3[ci], BI, BA, N3, i);
+                        if (I == CON.state.conflict) {
+                            for (const j of B) { BA[j] = 0; }
+                            return [];
+                        }
+                        if (I == CON.state.alive) { continue; }
+                        const j = I[0], v = I[1];
+                        if (BA[j] == 0) { B.push(j); BA[j] = v; }
+                        else if (BA[j] != v) { for (const k of B) { BA[k] = 0; } return []; }
+                    }
+                    continue;
+                }
                 const TF = SOLVER.unpack_cons(C, type, f1, f2, FC, CF, CC);
                 for (const F of TF) {
                     const I = SOLVER.infer(type, F, BI, BA);
@@ -184,17 +262,21 @@ export const SOLVER = {    // STATE SOLVER
             if (out === undefined) { out = C[type].map(k => M.decode(k)); D[type] = out; }
             return out;
         }
-        // port: the transitivity triples of a face pair are computed once per solve and
-        // copied on every use (callers clear the returned array after reading it).
+        // port: the transitivity triples of a face pair, as fresh arrays (callers clear the
+        // returned array after reading it).
+        return SOLVER.trans_list(f1, f2, FC, CF, CC, trans_count).map(f3 => [f1, f2, f3]);
+    },
+    // port: the third faces of the transitivity triples of a face pair, computed once per solve.
+    trans_list: (f1, f2, FC, CF, CC, trans_count) => {
         let T = TRANS.get(FC);
         if (T === undefined) { T = new Map(); TRANS.set(FC, T); }
         const key = f1 * 0x10000 + f2;
         let out = T.get(key);
         if (out === undefined) {
-            out = X.FC_CF_CC_Bf_2_Bt3(FC, CF, CC, [f1, f2], trans_count).map(f3 => [f1, f2, f3]);
+            out = X.FC_CF_CC_Bf_2_Bt3(FC, CF, CC, [f1, f2], trans_count);
             T.set(key, out);
         }
-        return out.slice();
+        return out;
     },
     guess_vars: (G, BI, BF, BT, BA, FC, CF, CC, lim, pref, budget = Infinity) => {
         const first = (bi) => (pref ? (pref(bi) || 1) : 1);   // port: preferred value tried first
@@ -361,17 +443,21 @@ export const SOLVER = {    // STATE SOLVER
         }
         return BA0;
     },
-    initial_assignment: (BA, BF, BT, BI, FC, CF, CC, trans_count) => {
+    // port: `seeds` (an engine addition) lists the variables whose constraints the first round
+    // reads; without it every assigned variable is read. An incremental solve passes the pairs
+    // it left free: the constraints among fixed pairs only are known to hold and are skipped.
+    initial_assignment: (BA, BF, BT, BI, FC, CF, CC, trans_count, seeds) => {
         const BP = BA.map(() => undefined);
         let level = new Map(), new_level = new Map();
         for (const [i, a] of BA.entries()) {
-            if (a != 0) { level.set(i, a); BP[i] = []; }
+            if (a != 0) { BP[i] = []; if (!seeds) { level.set(i, a); } }
         }
+        if (seeds) { for (const i of seeds) { level.set(i, BA[i]); } }
         let count = 0, depth = 0;
         NOTE.start_check("variable", BA);
         while (level.size > 0) {
             NOTE.log(`   - ${level.size} orders assigned at depth ${depth}`);
-            for (const [i, a] of level) { BA[i] = a; }
+            for (const [i, a] of level) { if (a != 0) { BA[i] = a; } }
             new_level.clear();
             for (const [i, a] of level) {
                 NOTE.check(count);
@@ -379,6 +465,29 @@ export const SOLVER = {    // STATE SOLVER
                 const [f1, f2] = M.decode(BF[i]);
                 const C = BT[i];
                 for (const type of CON.types) {
+                    if (type == CON.T.transitivity) {
+                        // port: the transitivity triples without copying them (see transInfer).
+                        const L3 = SOLVER.trans_list(f1, f2, FC, CF, CC, trans_count);
+                        const N3 = transIndex(BI);
+                        for (let ci = 0; ci < L3.length; ci++) {
+                            const I = transInfer(f1, f2, L3[ci], BI, BA, N3, i);
+                            if (I == CON.state.conflict) {
+                                const E = SOLVER.error_faces(type, [f1, f2, L3[ci]], BF, BT, BI, BA, BP, FC, CF, CC);
+                                return [type, [f1, f2, L3[ci]], E];
+                            }
+                            if (I == CON.state.alive) { continue; }
+                            const i_ = I[0], a_ = I[1];
+                            const a__ = new_level.get(i_);
+                            if (a__ == undefined) {
+                                BP[i_] = [type, i, ci];
+                                new_level.set(i_, a_);
+                            } else if (a_ != a__) {
+                                const E = SOLVER.error_faces(type, [f1, f2, L3[ci]], BF, BT, BI, BA, BP, FC, CF, CC);
+                                return [type, [f1, f2, L3[ci]], E];
+                            }
+                        }
+                        continue;
+                    }
                     const TF = SOLVER.unpack_cons(C, type, f1, f2,
                         FC, CF, CC, trans_count);
                     for (const [ci, F] of TF.entries()) {

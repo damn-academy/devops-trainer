@@ -96,6 +96,8 @@ export function solveLayers(
   Vf: Vec2[],
   Ff: boolean[],
   pref?: (f: number, g: number) => number,
+  /** Orders known before the solve (the faces the fold leaves where they were), same sign as `pref`. */
+  known?: (f: number, g: number) => number,
 ): SolveResult {
   ensureBuilt();
   const L = EV.map(([a, b]) => [Vf[a], Vf[b]]);
@@ -110,66 +112,104 @@ export function solveLayers(
   BF.forEach((k, i) => BI.set(k, i));
   const BT = X.BF_BI_EF_SE_CF_SC_2_BT(BF, BI, EF, SE, CF, SC);
   const CC = X.FC_BF_BI_BT_2_CC(FC, BF, BI, BT);
-  const BA0 = SOLVER.EF_EA_Ff_BF_BI_2_BA0(EF, EA, Ff, BF, BI);
-  const count = { all: 0, reduced: 0 };
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const out: any = SOLVER.initial_assignment(BA0, BF, BT, BI, FC, CF, CC, count);
-  if (out.length === 3 && Array.isArray(out[1])) {
-    const [type, , E] = out as [number, number[], number[]];
-    return { ok: false, reason: `the layers cannot be ordered (${CON.names[type]})`, faces: E };
-  }
-  const BA: number[] = out;
-  const GB = SOLVER.get_components(BI, BF, BT, BA, FC, CF, CC, count);
-  // Flat-Folder's value 1 for the pair [f, g] (f < g) means f is "over" g, which is lower along +z.
-  const prefFF = pref
-    ? (bi: number) => {
-        const [f, g] = M.decode(BF[bi]) as [number, number];
-        const p = pref(f, g);
-        return p > 0 ? 2 : p < 0 ? 1 : 0;
-      }
-    : undefined;
-  // A value to try first for pairs without a preference, used only when the search has to guess
-  // beyond its budget: the face farther from face 0 over the crease pattern (more creases crossed)
-  // lies higher along +z, as when the creases fold one after another from face 0.
-  const adj: number[][] = FV.map(() => []);
-  EF.forEach((F) => {
-    if (F.length === 2) {
-      adj[F[0]].push(F[1]);
-      adj[F[1]].push(F[0]);
+  // One attempt: with `fixed`, an incremental solve that returns null when it finds no order;
+  // `guess` fixes more orders whose constraints are still read.
+  const attempt = (fixed?: (f: number, g: number) => number, guess?: (f: number, g: number) => number): SolveResult | null => {
+    const BA0 = SOLVER.EF_EA_Ff_BF_BI_2_BA0(EF, EA, Ff, BF, BI);
+    const count = { all: 0, reduced: 0 };
+    // An incremental solve: pairs with a known order (+1: f higher along +z, -1: lower) are fixed,
+    // and only the constraints of the other pairs are read. A known order that contradicts a
+    // crease, or a search that finds no order, returns null.
+    let seeds: number[] | undefined;
+    if (fixed) {
+      const free: number[] = [];
+      let clash = false;
+      BF.forEach((k, bi) => {
+        const [f, g] = M.decode(k) as [number, number];
+        // A guessed order is fixed too, but its pair stays a seed, so its constraints are checked.
+        let p = fixed(f, g);
+        if (!p) {
+          free.push(bi);
+          p = guess ? guess(f, g) : 0;
+          if (!p) return;
+        }
+        const v = p > 0 ? 2 : 1;
+        if (BA0[bi] && BA0[bi] !== v) clash = true;
+        BA0[bi] = v;
+      });
+      if (clash) return null;
+      seeds = free;
     }
-  });
-  const dist = FV.map(() => -1);
-  const queue = [0];
-  dist[0] = 0;
-  for (let qi = 0; qi < queue.length; qi++) {
-    for (const g of adj[queue[qi]]) {
-      if (dist[g] < 0) {
-        dist[g] = dist[queue[qi]] + 1;
-        queue.push(g);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const out: any = SOLVER.initial_assignment(BA0, BF, BT, BI, FC, CF, CC, count, seeds);
+    if (seeds && out.length === 3 && Array.isArray(out[1])) return null;
+    if (out.length === 3 && Array.isArray(out[1])) {
+      const [type, , E] = out as [number, number[], number[]];
+      return { ok: false, reason: `the layers cannot be ordered (${CON.names[type]})`, faces: E };
+    }
+    const BA: number[] = out;
+    const GB = SOLVER.get_components(BI, BF, BT, BA, FC, CF, CC, count);
+    // Flat-Folder's value 1 for the pair [f, g] (f < g) means f is "over" g, which is lower along +z.
+    const prefFF = pref
+      ? (bi: number) => {
+          const [f, g] = M.decode(BF[bi]) as [number, number];
+          const p = pref(f, g);
+          return p > 0 ? 2 : p < 0 ? 1 : 0;
+        }
+      : undefined;
+    // A value to try first for pairs without a preference, used only when the search has to guess
+    // beyond its budget: the face farther from face 0 over the crease pattern (more creases crossed)
+    // lies higher along +z, as when the creases fold one after another from face 0.
+    const adj: number[][] = FV.map(() => []);
+    EF.forEach((F) => {
+      if (F.length === 2) {
+        adj[F[0]].push(F[1]);
+        adj[F[1]].push(F[0]);
+      }
+    });
+    const dist = FV.map(() => -1);
+    const queue = [0];
+    dist[0] = 0;
+    for (let qi = 0; qi < queue.length; qi++) {
+      for (const g of adj[queue[qi]]) {
+        if (dist[g] < 0) {
+          dist[g] = dist[queue[qi]] + 1;
+          queue.push(g);
+        }
       }
     }
-  }
-  const hint = (bi: number): number => {
-    const [f, g] = M.decode(BF[bi]) as [number, number];
-    return dist[f] === dist[g] ? 0 : dist[f] > dist[g] ? 2 : 1;
+    const hint = (bi: number): number => {
+      const [f, g] = M.decode(BF[bi]) as [number, number];
+      return dist[f] === dist[g] ? 0 : dist[f] > dist[g] ? 2 : 1;
+    };
+    const GA = SOLVER.solve(BI, BF, BT, BA, GB, FC, CF, CC, 1, prefFF, hint);
+    if (!Array.isArray(GA) && seeds) return null;
+    if (!Array.isArray(GA)) {
+      const F = new Set<number>();
+      for (const bi of GB[GA]) for (const f of M.decode(BF[bi])) F.add(f);
+      return { ok: false, reason: 'no layer order folds this crease pattern flat', faces: [...F] };
+    }
+    // Read every group's single solution back into the assignment array.
+    for (let gi = 1; gi < GB.length; gi++) {
+      const orders = M.bit_decode(GA[gi][0], GB[gi].length) as number[];
+      GB[gi].forEach((bi: number, j: number) => (BA[bi] = orders[j]));
+    }
+    const pairs: [number, number][] = [];
+    const fAbove: boolean[] = [];
+    BF.forEach((k, i) => {
+      const [f, g] = M.decode(k) as [number, number];
+      pairs.push([f, g]);
+      fAbove.push(BA[i] === 2);
+    });
+    return { ok: true, pairs, fAbove };
   };
-  const GA = SOLVER.solve(BI, BF, BT, BA, GB, FC, CF, CC, 1, prefFF, hint);
-  if (!Array.isArray(GA)) {
-    const F = new Set<number>();
-    for (const bi of GB[GA]) for (const f of M.decode(BF[bi])) F.add(f);
-    return { ok: false, reason: 'no layer order folds this crease pattern flat', faces: [...F] };
+  // The incremental solve fixes the orders the fold keeps and the fold's own preferences, and
+  // reads only the constraints of the pairs that are not kept. It is used only when it meets every
+  // preference: when the preferences conflict, several orders meet the same share of them, and the
+  // full solve's search is the one the folds were written for.
+  if (known && pref) {
+    const r = attempt(known, pref);
+    if (r) return r;
   }
-  // Read every group's single solution back into the assignment array.
-  for (let gi = 1; gi < GB.length; gi++) {
-    const orders = M.bit_decode(GA[gi][0], GB[gi].length) as number[];
-    GB[gi].forEach((bi: number, j: number) => (BA[bi] = orders[j]));
-  }
-  const pairs: [number, number][] = [];
-  const fAbove: boolean[] = [];
-  BF.forEach((k, i) => {
-    const [f, g] = M.decode(k) as [number, number];
-    pairs.push([f, g]);
-    fAbove.push(BA[i] === 2);
-  });
-  return { ok: true, pairs, fAbove };
+  return attempt()!;
 }

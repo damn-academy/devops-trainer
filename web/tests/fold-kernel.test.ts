@@ -12,13 +12,15 @@ import { applyOp } from '../src/engine/fold/ops/apply';
 import { collapse, crimp, cut, foldUnfold, insideReverse, mountain, outsideReverse, petal, rabbitEar, rotate, squash, tag, turnOver, unfold, use, valley, weave } from '../src/engine/fold/ops';
 import { statesEqual } from '../src/engine/fold/check/state-equal';
 import { bird } from '../src/blocks/origami/models/bases/bird';
+import { blintz } from '../src/blocks/origami/models/bases/blintz';
 import { frog } from '../src/blocks/origami/models/bases/frog';
 import { kite } from '../src/blocks/origami/models/bases/kite';
 import { waterbomb } from '../src/blocks/origami/models/bases/waterbomb';
 import { preliminary } from '../src/blocks/origami/models/bases/preliminary';
 import { expandSteps, registerModels } from '../src/engine/fold/seq';
 import { L, P } from '../src/engine/fold/refs';
-import { convexSeams, facesAt, foldedToPaper, initialState, interiorPaperOf, isSeam, paperToFolded, pieceAt } from '../src/engine/fold/state';
+import { resolveLine } from '../src/engine/fold/resolve';
+import { convexSeams, faceAtPaper, facesAt, foldedToPaper, initialState, interiorPaperOf, isSeam, paperToFolded, pieceAt } from '../src/engine/fold/state';
 import { timeline } from '../src/engine/fold/seq';
 import { facesOfTag } from '../src/engine/fold/ops/shape';
 import { froebelStar } from '../src/blocks/origami/models/new-year/froebel-star';
@@ -932,12 +934,82 @@ describe('fold kernel: frog base petals (R-NYF-1)', () => {
     expect(collisions({ pos, paper, tris, face: Array.from(p.faceOf) }, undefined, 1, 3 * GAP)).toEqual([]);
   }, 60000);
 
+  it('solves the deep stack of the narrowed lily incrementally to the same layer order as the full solve', async () => {
+    const { lily, SP, H } = await import('../src/blocks/origami/models/traditional/lily');
+    const { INCREMENTAL } = await import('../src/engine/fold/state');
+    registerModels([lily]);
+    const tl = timeline(lily);
+    const before = tl.steps[tl.steps.length - 2].after;
+    // A further narrowing of every layer: the moved half of the 144-face stack turns over, the rest stays.
+    const tip = H - ((Math.SQRT2 + 1) / 4 - H);
+    const tn = Math.tan(Math.PI / 32);
+    const op = valley({ line: L.now([SP, tip], [SP - tn * (H - tip), H]), moving: P.now(SP - 0.05, H - 0.02), layers: 'all' });
+    const inc = applyOp(before, op, 90).state;
+    INCREMENTAL.on = false;
+    let full: FlatState;
+    try {
+      full = applyOp(before, op, 90).state;
+    } finally {
+      INCREMENTAL.on = true;
+    }
+    expect(inc.FV.length).toBe(full.FV.length);
+    expect(inc.orders).toEqual(full.orders);
+    expect(inc.EA).toEqual(full.EA);
+  }, 60000);
+
   it('keeps an edge that runs along the line from cutting the segment', () => {
     // A face edge on the line, a hair off parallel after rounding, bounds nothing.
     const poly: Vec2[] = [[0.1, 0], [0.3, 0], [0.3, 1], [0.1 + 1e-12, 1]];
     const seg = clipLineToConvex(lineThrough([0.1, -1], [0.1, 2]), poly);
     expect(seg).not.toBeNull();
     expect(Math.abs(seg![0][1] - seg![1][1])).toBeCloseTo(1, 9);
+  });
+
+  it('splits the faces of a tagged flap along its hinge with a seam that moves nothing', async () => {
+    const { flapFaces } = await import('../src/engine/fold/resolve');
+    const s = frogState();
+    const hinge = L.now([-1, HINGE], [2, HINGE]);
+    const plain = applyOp(s, tag('leg', { flapAt: P.corner('tl'), hinge }), 60).state;
+    const split = applyOp(s, tag('leg', { flapAt: P.corner('tl'), hinge, split: true }), 60).state;
+    expect(plain.FV.length).toBe(s.FV.length);
+    expect(split.FV.length).toBeGreaterThan(s.FV.length);
+    // Every face of the split flap lies wholly on the tip's side of the hinge.
+    const leg = flapFaces(split, 'leg');
+    expect(leg.length).toBeGreaterThan(0);
+    for (const f of leg) for (const v of split.FV[f]) expect(split.Vf[v][1]).toBeGreaterThan(HINGE - 1e-7);
+    // The seam is flat and not drawn: every paper point stays where it was.
+    for (const c of corners) expect(tipY(split, c)).toBeCloseTo(tipY(s, c), 9);
+    expect(split.creases.filter((c) => c.seam).length).toBeGreaterThan(0);
+  });
+
+  // The diagonal of corner c, from the corner to the centre: the assignment of every edge on it, and
+  // whether the faces on its two sides show the same side of the paper.
+  const diagonal = (s: FlatState, c: (typeof corners)[number]) => {
+    const k: Vec2 = [c.endsWith('l') ? 0 : 1, c.startsWith('b') ? 0 : 1];
+    const onIt = (p: Vec2) => Math.abs((p[0] - k[0]) * (0.5 - k[1]) - (p[1] - k[1]) * (0.5 - k[0])) < 1e-9 && Math.hypot(p[0] - k[0], p[1] - k[1]) <= Math.SQRT1_2 + 1e-9 && Math.hypot(p[0] - 0.5, p[1] - 0.5) <= Math.SQRT1_2 + 1e-9;
+    const edges = s.EV.map((_, e) => e).filter((e) => onIt(s.V[s.EV[e][0]]) && onIt(s.V[s.EV[e][1]]));
+    return { as: edges.map((e) => s.EA[e]), oneFace: edges.every((e) => s.EF[e].length === 2 && s.up[s.EF[e][0]] === s.up[s.EF[e][1]]) };
+  };
+
+  it('leaves the front and back petals flat and the inner two folded in half like pages', () => {
+    // The four petals lie on four faces around the spine. Every petal is flat when it is folded,
+    // but the page turns that reach the next face fold the petal on top in half along its diagonal.
+    // So the finished base shows the br petal whole in front and the bl petal whole at the back,
+    // while tr and tl lie folded as pages: two pages turned from left to right bring tr whole to
+    // the top, and after turning the model over, two pages turned from right to left bring tl.
+    const s = frogState();
+    for (const c of ['bl', 'br'] as const) {
+      const d = diagonal(s, c);
+      expect(d.as.length).toBeGreaterThan(0);
+      expect(d.as.every((a) => a === 'F')).toBe(true);
+      expect(d.oneFace).toBe(true);
+    }
+    for (const c of ['tl', 'tr'] as const) expect(diagonal(s, c).as.some((a) => a === 'M' || a === 'V')).toBe(true);
+    const pageLeft = valley({ line: L.now([SP, -2], [SP, 2]), moving: P.now(SP + 0.05, 0.3), layers: 'page' });
+    const tr = run([page, page], s);
+    expect(diagonal(tr, 'tr').as.every((a) => a === 'F')).toBe(true);
+    const tl = run([turnOver(), pageLeft, pageLeft], s);
+    expect(diagonal(tl, 'tl').as.every((a) => a === 'F')).toBe(true);
   });
 
   it('ends as a narrow diamond with all four corners at the top point', () => {
@@ -1156,6 +1228,70 @@ describe('squash by hand: the layers move as the hand moves them', () => {
       });
     }
   }
+});
+
+describe('L.crease on a crease whose ends fold onto one point (a diagonal of a blintzed sheet)', () => {
+  // All four corners of the blintzed sheet lie at its centre, so both ends of the diagonal 'diag-a'
+  // land on one point. The line must run along the folded diagonal and not fall back to an arbitrary direction.
+  registerModels([blintz]);
+  const precreased = (): FlatState =>
+    run([foldUnfold({ line: O1(P.now(0.5, 0), P.now(0.5, 1)), moving: P.now(0.8, 0.5), layers: 'all', name: 'axis' })], run([...expandSteps([{ use: 'origami.base.blintz' }]).flatMap((x) => x.def.do), turnOver()]));
+  it('finds the diagonal where the folded sheet holds it', () => {
+    const s = precreased();
+    for (const tag of ['diag-a', 'diag-b']) {
+      const ln = resolveLine(s, L.crease(tag));
+      const [a, b] = ln.seg!;
+      close(Math.hypot(b[0] - a[0], b[1] - a[1]), Math.SQRT1_2);
+      close(Math.abs(ln.d[0] * ln.d[1]), 0.5);
+      close(side(ln, [0.5, 0.5]), 0);
+    }
+  });
+  it('collapses the blintzed sheet into a square base along both diagonals and one axis', () => {
+    const base = run([collapse({ creases: [{ line: L.crease('diag-a'), assign: 'V' }, { line: L.crease('diag-b'), assign: 'V' }, { line: L.crease('axis'), assign: 'M' }] })], precreased());
+    // A square with half the blintzed sheet's side: a quarter of its area, every point under eight layers.
+    const loops = silhouette(base).loops;
+    expect(loops.length).toBe(1);
+    expect(loops[0].length).toBe(4);
+    close(outlineArea(base), 0.125);
+    const [lo, hi] = [0, 1].map((k) => loops[0].reduce((m, p) => (k ? Math.max(m, p[0]) : Math.min(m, p[0])), k ? -Infinity : Infinity));
+    const [ylo, yhi] = [0, 1].map((k) => loops[0].reduce((m, p) => (k ? Math.max(m, p[1]) : Math.min(m, p[1])), k ? -Infinity : Infinity));
+    expect(layers(base, [(lo + hi) / 2 + 0.01, (ylo + yhi) / 2 + 0.02])).toBe(8);
+    // Folding both diagonals the same way as the axis breaks Maekawa's rule at the centre.
+    expect(() => run([collapse({ creases: [{ line: L.crease('diag-a'), assign: 'V' }, { line: L.crease('diag-b'), assign: 'V' }, { line: L.crease('axis'), assign: 'V' }] })], precreased())).toThrow();
+  });
+});
+
+describe('collapse with a preferred layer order (stack)', () => {
+  // A blintzed sheet collapsed flaps outside into a square base (as for the sanbo): the crease
+  // pattern allows two blintz flaps either against their own faces or wrapped round the outside.
+  registerModels([blintz]);
+  const precreased = (): FlatState =>
+    run([foldUnfold({ line: O1(P.now(0.5, 0), P.now(0.5, 1)), moving: P.now(0.8, 0.5), layers: 'all', name: 'axis' })], run(expandSteps([{ use: 'origami.base.blintz' }]).flatMap((x) => x.def.do)));
+  const creases = [{ line: L.crease('diag-a'), assign: 'M' as const }, { line: L.crease('diag-b'), assign: 'M' as const }, { line: L.crease('axis'), assign: 'V' as const }];
+  // Flap halves (corners (1, 0) and (1, 1)) and the sheet faces they are hinged to.
+  const pairs: [Vec2, Vec2][] = [[[0.75, 0.08], [0.58, 0.25]], [[0.75, 0.92], [0.58, 0.75]]];
+  /** How many layers lie between a flap and its own face where the flap is. */
+  const between = (s: FlatState, flap: Vec2, own: Vec2): number => {
+    const f = faceAtPaper(s, flap), g = faceAtPaper(s, own);
+    const at = facesAt(s, paperToFolded(s, flap));
+    expect(at).toContain(g);
+    const [lo, hi] = [Math.min(s.z[f], s.z[g]), Math.max(s.z[f], s.z[g])];
+    return at.filter((h) => s.z[h] > lo && s.z[h] < hi).length;
+  };
+  it('wraps a flap round the other layers when nothing says otherwise', () => {
+    const s = run([collapse({ creases })], precreased());
+    expect(pairs.some(([a, b]) => between(s, a, b) > 0)).toBe(true);
+  });
+  it('keeps each flap against its own face when stack asks for it', () => {
+    const inner: Vec2[][] = [[[0.25, 0.25], [0.5, 0.5], [0.25, 0.75], [0, 0.5]], [[0, 0], [0.5, 0], [0, 0.5]], [[0.5, 0], [0.5, 0.5], [0.25, 0.25]], [[0, 0.5], [0.5, 1], [0, 1]], [[0.5, 0.5], [0.5, 1], [0.25, 0.75]]];
+    const stack = [
+      { above: inner.slice(0, 3), below: [[[0.5, 0], [1, 0], [0.75, 0.25]] as Vec2[]] },
+      { above: [inner[0], ...inner.slice(3)], below: [[[0.75, 0.75], [1, 1], [0.5, 1]] as Vec2[]] },
+    ];
+    const s = run([collapse({ creases, stack })], precreased());
+    for (const [a, b] of pairs) expect(between(s, a, b)).toBe(0);
+    close(outlineArea(s), 0.125);
+  });
 });
 
 describe('fold kernel: two-layer tips (R-NYF-6)', () => {

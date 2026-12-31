@@ -71,7 +71,12 @@ export type LayerSel = 'all' | 'top' | 'page' | 'flap' | 'stack' | { top: number
 
 /** What a tag names (§4.1). */
 export type TagSelector =
-  | { flapAt: PointRef; hinge?: LineRef }
+  /**
+   * A flap: the layers that hold `flapAt` and everything joined to them on its side of `hinge`.
+   * With `split`, faces that cross the hinge are split along it by a flat seam that is not drawn,
+   * so that a later fold of `{ flap: name }` takes whole faces (a leg folded in half).
+   */
+  | { flapAt: PointRef; hinge?: LineRef; split?: true }
   | { crease: LineRef }
   | { vertex: PointRef }
   | { region: Vec2[] };
@@ -136,7 +141,7 @@ export type Op =
   | { op: 'swivel'; moving: PointRef; pivot: PointRef; lineFrom: LineRef; lineTo: LineRef }
   | { op: 'openOut'; region: string }
   | { op: 'spreadSquash'; region: string }
-  | { op: 'collapse'; creases?: CreaseSpec[] | 'all-existing'; cp?: CollapseCP; fixed?: PointRef; order?: number; flatten?: CreaseSpec[]; pull?: CollapsePull[] }
+  | { op: 'collapse'; creases?: CreaseSpec[] | 'all-existing'; cp?: CollapseCP; fixed?: PointRef; order?: number; flatten?: CreaseSpec[]; pull?: CollapsePull[]; stack?: CollapseStack[] }
   | { op: 'cut'; line: LineRef; keep?: PointRef; from?: PointRef; to?: PointRef }
   | { op: 'score'; curve: CurveDef; as: 'valley' | 'mountain'; name?: string }
   | { op: 'repeat'; times?: number; behind?: boolean; note?: Bi }
@@ -170,6 +175,17 @@ export interface WeaveArgs {
 export interface CollapsePull {
   from: PointRef;
   to: PointRef;
+}
+
+/**
+ * A layer order the collapse prefers where the crease pattern allows more than one: wherever
+ * paper inside one of the `above` regions overlaps paper inside one of the `below` regions,
+ * the first lies above the second (toward the viewer). Regions are paper polygons; a flap of a
+ * blintzed sheet, say, is kept against its own face and not wrapped around the other layers.
+ */
+export interface CollapseStack {
+  above: Vec2[][];
+  below: Vec2[][];
 }
 
 export interface CollapseCP {
