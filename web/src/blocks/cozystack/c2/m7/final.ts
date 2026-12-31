@@ -88,8 +88,10 @@ export const M7_FINAL_QUIZ: QuizItem[] = [
     misconceptions: [
       { match: 'container_log', why: bi('`container_log` — это строки контейнеров, а события fluent-bit помечает как `kube_events`.', '`container_log` marks container lines, while fluent-bit marks events as `kube_events`.') },
       { match: 'audit_log', why: bi('Поток `audit_log` содержит журнал аудита API-сервера, а события fluent-bit помечает иначе.', '`audit_log` is the API server’s audit log, not events.') },
+      // p35 Рафаэль: `events` and its look-alikes find nothing, because LogsQL compares a stream field with the exact value.
+      { match: '^(log_source:)?(k8s[-_]?|kube-|kubernetes[-_]?)?events?$', why: bi('Значение поля потока LogsQL сравнивает целиком, поэтому похожее слово не найдёт ни одной строки. События fluent-bit помечает значением `kube_events`.', 'LogsQL compares the value of a stream field as a whole, so a similar word finds no line at all. fluent-bit marks events with the value `kube_events`.') },
     ],
-    explain: bi('Поле `log_source` fluent-bit добавляет ко всем трём потокам, и по нему они различаются.', 'fluent-bit adds the `log_source` field to all three streams, and they are told apart by it.'),
+    explain: bi('Поле `log_source` fluent-bit добавляет ко всем трём потокам: строки контейнеров получают значение `container_log`, события Kubernetes значение `kube_events`, а журнал аудита API-сервера значение `audit_log` (пакет `monitoring-agents`, `values.yaml`).', 'fluent-bit adds the `log_source` field to all three streams: container lines get the value `container_log`, Kubernetes events the value `kube_events`, and the API server’s audit log the value `audit_log` (the `monitoring-agents` package, `values.yaml`).'),
     concepts: ['cozy.platform-logs'],
   },
   {

@@ -105,11 +105,12 @@ describe.skipIf(!enabled)('E5: virtual machine application lifecycle', () => {
   it('keeps the VMI identity on migration and live resize, and restarts for a new seed', async () => {
     const before = await tab.client.get(kv('virtualmachineinstances'));
     const node = before.status.nodeName;
-    expect((await tab.kubectl(['cordon', node])).code).toBe(0);
+    // KubeVirt v1.9.0 evacuates a node for the taint kubevirt.io/drain:NoSchedule, not for a cordon (p35 Рафаэль).
+    expect((await tab.kubectl(['taint', 'nodes', node, 'kubevirt.io/drain=draining:NoSchedule'])).code).toBe(0);
     const migrated = await until('live migration', async () => { const v = await tab.client.get(kv('virtualmachineinstances')); return v.status.nodeName !== node && v.status.migrationState?.completed && v; });
     expect(migrated.metadata.uid).toBe(before.metadata.uid);
     expect(migrated.status.interfaces[0].ipAddress).toBe(before.status.interfaces[0].ipAddress);
-    expect((await tab.kubectl(['uncordon', node])).code).toBe(0);
+    expect((await tab.kubectl(['taint', 'nodes', node, 'kubevirt.io/drain-'])).code).toBe(0);
     await tab.client.merge(app('vminstances', 'billing'), { spec: { instanceType: 'u1.medium' } });
     await until('live memory resize', async () => (await tab.client.get(kv('virtualmachineinstances'))).spec.domain.memory.guest === '4Gi');
     await tab.client.merge(app('vminstances', 'billing'), { spec: { cloudInitSeed: 'e5-new-seed' } });

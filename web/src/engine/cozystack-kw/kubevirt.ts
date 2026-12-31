@@ -24,12 +24,20 @@
 // Real KubeVirt starts the evacuation when the eviction of the launcher is
 // requested (its eviction webhook) or the node carries the drain taint. The
 // tab has no admission webhooks: the tab's kubectl drain asks
-// launcherEvictionRefusal before each eviction, and a cordon
-// (spec.unschedulable) starts the evacuation as well.
+// launcherEvictionRefusal before each eviction. A cordon alone moves nothing:
+// KubeVirt v1.9.0 evacuates a node only for the taint `kubevirt.io/drain`
+// with the effect NoSchedule (pkg/virt-controller/watch/drain/evacuation/
+// evacuation.go:358–423, NodeDrainTaintDefaultKey in pkg/virt-config/
+// configuration.go:41), and Cozystack 1.8.0 leaves that key at its default
+// (packages/system/kubevirt values.yaml `migrations: {}`); a cordon puts
+// `node.kubernetes.io/unschedulable` (review round 31.12.2026, p35 Рафаэль).
 
 import { ApiError, apiPath, Kube, now, setCondition, type Obj } from './client';
 import { registerState } from './ext';
 import { withStateMutation } from './state/barrier';
+
+/** The node taint KubeVirt v1.9.0 evacuates a node for (virt-config NodeDrainTaintDefaultKey). */
+export const DRAIN_TAINT = 'kubevirt.io/drain';
 
 const KV = 'kubevirt.io/v1';
 const CDI = 'cdi.kubevirt.io/v1beta1';
@@ -743,7 +751,7 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
   };
 
   /**
-   * Node checks: evacuate VMIs off unschedulable nodes; a VMI on a node that
+   * Node checks: evacuate VMIs off nodes with the drain taint; a VMI on a node that
    * stopped answering stays where it is, not ready (virt-handler there is
    * silent, and its launcher pod still exists, Terminating once the
    * not-ready toleration of 300 s runs out); a VMI whose launcher pod is gone
@@ -791,7 +799,8 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
       // its own work item: a migration that waits for quota room must not hold the evacuation of
       // the other machines on the node (exam e2e 29.12.2026: a refused machine of one tenant kept
       // another tenant's machine on srv2 for twenty minutes).
-      if ((migrating || node.spec?.unschedulable || vmi.status?.evacuationNodeName) && ready(vmi, 'LiveMigratable')) void once(key, () => migrate(vmi, 'evacuation'));
+      const drainTaint = (node.spec?.taints ?? []).some((t: Obj) => t.key === DRAIN_TAINT && t.effect === 'NoSchedule');
+      if ((migrating || drainTaint || vmi.status?.evacuationNodeName) && ready(vmi, 'LiveMigratable')) void once(key, () => migrate(vmi, 'evacuation'));
     }
     // Finalizer of the VMI: KubeVirt removes it once the domain is gone.
     for (const vmi of vmis) {

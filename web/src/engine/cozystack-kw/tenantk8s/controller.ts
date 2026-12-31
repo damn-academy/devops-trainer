@@ -1,6 +1,6 @@
 // Cozystack v1.8 packages/apps/kubernetes and kubernetes-nodes render the inputs.
 // CAP Kamaji v0.19.0 controllers/kamajicontrolplane_controller_tcp.go maps KCP to TCP.
-import { apiPath, Kube, ApiError, type Obj } from '../client';
+import { apiPath, Kube, ApiError, now, type Obj } from '../client';
 import { registerEmulator, registerState, type EmulatorEnv } from '../ext';
 import { clusterConfig, endpoints, type ClusterEndpoint } from './contexts';
 import { reconcileEtcd } from './etcd';
@@ -47,8 +47,32 @@ export function poolSize(md: Obj): number {
   const max = Number(a['cluster.x-k8s.io/cluster-api-autoscaler-node-group-max-size'] ?? 10);
   return Math.max(0, Math.min(max, Math.max(min, Number(md.spec.replicas ?? min))));
 }
+/**
+ * How long an old worker stays in the phase Deleting while Cluster API drains its node and waits for its
+ * volumes to detach: golden stand-c2-2026-12-24/04:121–123 shows the old machine Deleting, its node
+ * Ready,SchedulingDisabled, for about 30 s before it went.
+ */
+export const DRAIN_MS = 30_000;
+/** The old MachineSet of a worker: its name without the machine's random suffix (CAPI <MachineSet>-<5 random>). */
+const machineSetOf = (machine: string) => machine.replace(/-[a-z0-9]{5}$/, '');
+
 export function startTenantClusters(env: EmulatorEnv) {
   let stopped = false, busy = false;
+  /** Old workers in the phase Deleting: since when (ms), by namespace/name. */
+  const deleting = new Map<string, number>();
+  /**
+   * An event as the controllers of Cluster API v1.14.4 record it (capi-providers-core appVersion): MachineDeployment
+   * core/reconcilers/machinedeployment/machinedeployment_controller.go:407 «Created MachineSet %s with %d replicas»,
+   * :444 «Scaled down MachineSet %v: %d -> %d»; MachineSet machineset_controller.go:1024 «Created Machine %q»,
+   * :1071 «Deleted Machine %q»; Machine machine_controller_noderef.go:115 SuccessfulSetNodeRef, machine_controller.go:566
+   * SuccessfulDrainNode and :598 NodeVolumesDetached. The events stay for the API server's event TTL (one hour), longer than the lab.
+   */
+  const capiEvent = (ns: string, kind: string, name: string, reason: string, message: string, component: string, uid?: string) => env.client.create(apiPath('v1', 'events', ns), {
+    apiVersion: 'v1', kind: 'Event',
+    metadata: { name: `${name}.${capiRandom(`${name}/${reason}/${message}/${Date.now()}`)}${capiRandom(`${Date.now()}/${reason}`)}`, namespace: ns },
+    involvedObject: { apiVersion: CAPI, kind, name, namespace: ns, ...(uid ? { uid } : {}) },
+    type: 'Normal', reason, message, source: { component }, firstTimestamp: now(), lastTimestamp: now(), count: 1,
+  }).catch(() => {});
   const apply = async (o: Obj) => {
     const r = await env.kubectl(['apply', '--server-side', '--force-conflicts', '--field-manager=e4-operators', '-f', '-'], JSON.stringify(o));
     if (r.code) throw new Error(r.stderr || r.stdout);
@@ -123,8 +147,16 @@ export function startTenantClusters(env: EmulatorEnv) {
       let surgeSlots = count + 1 - existingVMs.length;
       for (let i = 0; i < count; i++) {
         const machineName = names[i];
+        const fresh = !existingVMs.some((v) => v.metadata.name === machineName);
         // kubernetes-nodes nodegroup.yaml RollingUpdate maxSurge=1/maxUnavailable=0.
-        if (!existingVMs.some((v) => v.metadata.name === machineName) && obsolete.length && surgeSlots-- <= 0) continue;
+        if (fresh && obsolete.length && surgeSlots-- <= 0) continue;
+        if (fresh) {
+          // A new MachineSet for a new template: the MachineDeployment creates it with its replicas, then the MachineSet its Machine.
+          if (!existingVMs.some((v) => machineSetOf(v.metadata.name) === machineSet) && !names.slice(0, i).some((x) => existingVMs.some((v) => v.metadata.name === x))) {
+            await capiEvent(ns, 'MachineDeployment', md.metadata.name, 'SuccessfulCreate', `Created MachineSet ${ns}/${machineSet} with ${count} replicas`, 'machinedeployment-controller', md.metadata.uid);
+          }
+          await capiEvent(ns, 'MachineSet', machineSet, 'SuccessfulCreate', `Created Machine "${machineName}"`, 'machineset-controller');
+        }
         const metadata = { name: machineName, namespace: ns, labels: md.spec.template.metadata.labels, ownerReferences: owner(md) };
         const spec = tpl.spec.template.spec;
         await apply({ apiVersion: INFRA, kind: 'KubevirtMachine', metadata, spec });
@@ -145,7 +177,12 @@ export function startTenantClusters(env: EmulatorEnv) {
         if (vmi) { workerVMs.push(vmi); versions.set(machineName, md.spec.template.spec.version ?? kcp.spec.version); }
         const isRunning = !!vmi && workerReady(vmi);
         if (isRunning) running++;
+        const before = await env.client.getOr(apiPath(CAPI, 'machines', ns, machineName));
         await apply({ apiVersion: CAPI, kind: 'Machine', metadata, spec: { ...md.spec.template.spec, infrastructureRef: { apiVersion: INFRA, kind: 'KubevirtMachine', name: machineName } } });
+        if (isRunning && before?.status?.phase !== 'Running') {
+          const m = await env.client.getOr(apiPath(CAPI, 'machines', ns, machineName));
+          await capiEvent(ns, 'Machine', machineName, 'SuccessfulSetNodeRef', machineName, 'machine-controller', m?.metadata?.uid);
+        }
         // CAPI MachinePhase enum (api/v1beta1/machine_types.go).
         await env.client.merge(apiPath(CAPI, 'machines', ns, machineName, 'status'), { status: { phase: isRunning ? 'Running' : 'Provisioning', infrastructureReady: isRunning, bootstrapReady: true, ...(isRunning ? { nodeRef: { kind: 'Node', name: machineName } } : {}) } });
         await env.client.merge(apiPath(INFRA, 'kubevirtmachines', ns, machineName, 'status'), { status: { ready: isRunning } });
@@ -154,10 +191,30 @@ export function startTenantClusters(env: EmulatorEnv) {
       const oldVMIs = await Promise.all(obsolete.map((v) => env.client.getOr(apiPath('kubevirt.io/v1', 'virtualmachineinstances', ns, v.metadata.name))));
       let deleteBudget = count === 0 ? obsolete.length : Math.max(0, oldVMIs.filter((v) => v && workerReady(v)).length + running - count);
       for (const [index, vm] of obsolete.entries()) {
-        if (deleteBudget > 0 || !oldVMIs[index] || !workerReady(oldVMIs[index]!)) {
-          if (oldVMIs[index] && workerReady(oldVMIs[index]!)) deleteBudget--;
-          for (const [version, plural] of [['kubevirt.io/v1', 'virtualmachines'], [CAPI, 'machines'], [INFRA, 'kubevirtmachines']]) await env.client.del(apiPath(version, plural, ns, vm.metadata.name));
-        } else if (oldVMIs[index]) { workerVMs.push(oldVMIs[index]!); versions.set(vm.metadata.name, md.spec.template.spec.version ?? kcp.spec.version); }
+        const old = vm.metadata.name, oldKey = `${ns}/${old}`;
+        const keepNode = () => { if (oldVMIs[index]) { workerVMs.push(oldVMIs[index]!); versions.set(old, md.spec.template.spec.version ?? kcp.spec.version); } };
+        if (deleting.has(oldKey) || deleteBudget > 0 || !oldVMIs[index] || !workerReady(oldVMIs[index]!)) {
+          if (!deleting.has(oldKey) && oldVMIs[index] && workerReady(oldVMIs[index]!)) deleteBudget--;
+          const machine = await env.client.getOr(apiPath(CAPI, 'machines', ns, old));
+          // A ready old worker is drained first: the phase Deleting, its node cordoned, for DRAIN_MS (golden 04:121–123).
+          if (machine && oldVMIs[index] && workerReady(oldVMIs[index]!)) {
+            if (!deleting.has(oldKey)) {
+              deleting.set(oldKey, Date.now());
+              await capiEvent(ns, 'MachineDeployment', md.metadata.name, 'SuccessfulScale', `Scaled down MachineSet ${machineSetOf(old)}: 1 -> 0`, 'machinedeployment-controller', md.metadata.uid);
+              await cluster!.runtime.client.merge(`/api/v1/nodes/${old}`, { spec: { unschedulable: true } }).catch(() => {});
+            }
+            if (Date.now() - deleting.get(oldKey)! < DRAIN_MS) {
+              await env.client.merge(apiPath(CAPI, 'machines', ns, old, 'status'), { status: { phase: 'Deleting' } }).catch(() => {});
+              keepNode();
+              continue;
+            }
+            await capiEvent(ns, 'Machine', old, 'SuccessfulDrainNode', `success draining Machine's node "${old}"`, 'machine-controller', machine.metadata.uid);
+            await capiEvent(ns, 'Machine', old, 'NodeVolumesDetached', `success waiting for node volumes detaching Machine's node "${old}"`, 'machine-controller', machine.metadata.uid);
+          }
+          deleting.delete(oldKey);
+          for (const [version, plural] of [['kubevirt.io/v1', 'virtualmachines'], [CAPI, 'machines'], [INFRA, 'kubevirtmachines']]) await env.client.del(apiPath(version, plural, ns, old));
+          if (machine) await capiEvent(ns, 'MachineSet', machineSetOf(old), 'SuccessfulDelete', `Deleted Machine "${old}"`, 'machineset-controller');
+        } else keepNode();
       }
       await env.client.merge(apiPath(CAPI, 'machinedeployments', ns, md.metadata.name, 'status'), { status: { replicas: count, readyReplicas: running, availableReplicas: running, updatedReplicas: count, observedGeneration: md.metadata.generation, phase: running === count ? 'Running' : 'ScalingUp' } });
     }
