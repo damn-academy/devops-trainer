@@ -631,6 +631,41 @@ describe('fold kernel: precreases, segments, pockets and slits (P1, P2, P3, P11)
   });
 });
 
+describe('fold kernel: collapse of an unassigned box-pleated lattice (P10 item 8)', () => {
+  it('collapses the 5 × 5 lattice with every crease unassigned in a few seconds', async () => {
+    // The layer search is synchronous and cannot be interrupted inside the test process, so the
+    // collapse runs in its own node process, bundled with Vite, and is stopped after 60 s.
+    const { build } = await import('vite');
+    const { spawnSync } = await import('node:child_process');
+    const { mkdirSync, writeFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const root = join(__dirname, '..');
+    const res = (await build({
+      configFile: false,
+      root,
+      logLevel: 'silent',
+      ssr: { noExternal: true },
+      build: { ssr: join(__dirname, 'fold-lattice.run.ts'), write: false, minify: false },
+    })) as { output: { type: string; code?: string }[] } | { output: { type: string; code?: string }[] }[];
+    const chunk = (Array.isArray(res) ? res[0] : res).output.find((o) => o.type === 'chunk');
+    const dir = join(root, 'test-results', 'fold-lattice');
+    mkdirSync(dir, { recursive: true });
+    const file = join(dir, 'run.mjs');
+    writeFileSync(file, chunk?.code ?? '');
+    const run = spawnSync(process.execPath, [file], { encoding: 'utf8', timeout: 60000 });
+    expect(run.signal, 'the collapse did not finish within 60 s').toBeNull();
+    expect(run.status, run.stderr).toBe(0);
+    const r = JSON.parse(run.stdout.trim().split('\n').pop() ?? '{}') as { ms: number; faces: number; unassigned: number; w: number; h: number };
+    // About 1.7 s in the build pod; the bound leaves room for slower CI runners.
+    expect(r.ms).toBeLessThan(10000);
+    expect(r.faces).toBe(128);
+    // Every crease folds: the solved layer order assigned each one mountain or valley.
+    expect(r.unassigned).toBe(0);
+    expect(r.w).toBeCloseTo(0.125, 6);
+    expect(r.h).toBeCloseTo(0.125, 6);
+  }, 90000);
+});
+
 describe('several sheets and weaving', () => {
   const w = 1 / 16;
   const strips: PaperDef = {
