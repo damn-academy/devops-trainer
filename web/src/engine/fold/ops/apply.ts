@@ -36,7 +36,7 @@ import {
 import { reverseSide } from '../collide';
 import { clipToSilhouette, flapFaces, innerPaper, paperPoint, resolveLine, resolvePoint, withLineSnap } from '../resolve';
 import { faceAtPaper, facesAt, faceAffines, foldedPoly, foldedToPaper, interiorPaperOf, isFolded, mapFrame, paperPoly, paperToFolded, pieceAt, rebuild, type RebuildContext, type RebuildOptions } from '../state';
-import { type Assign, type CreaseSpec, type Crease, FoldError, type FlatState, type LayerSel, type LineRef, type Mark, type PointRef, type Op, type OpPlan, type Tag, type Vec2 } from '../types';
+import { type Assign, type CollapseStack, type CreaseSpec, type Crease, FoldError, type FlatState, type LayerSel, type LineRef, type Mark, type PointRef, type Op, type OpPlan, type Tag, type Vec2 } from '../types';
 
 export interface Applied {
   state: FlatState;
@@ -794,7 +794,7 @@ function collapseOp(s: FlatState, op: Extract<Op, { op: 'collapse' }>, stepIdx: 
   for (const c of op.cp?.creases ?? []) added.push({ a: c.a, b: c.b, as: c.assign, step: stepIdx });
   for (const spec of op.flatten ?? []) added.push(...specSegments(s, spec, stepIdx, 'F'));
   const anchor = op.fixed ? (paperPoint(s, op.fixed) ?? anchorAt(s, resolvePoint(s, op.fixed))) : largestFacePoint(s);
-  const next = rebuild(s, [...s.creases, ...added], { anchor, step: stepIdx, prefer: (f, g, ctx) => preByCrease(ctx, f, g) || oldOrder(ctx, ctx.parent[f], ctx.parent[g]) });
+  const next = rebuild(s, [...s.creases, ...added], { anchor, step: stepIdx, prefer: (f, g, ctx) => preByCrease(ctx, f, g) || byStack(op.stack, ctx, f, g) || oldOrder(ctx, ctx.parent[f], ctx.parent[g]) });
   const marks: Mark[] = added
     .filter((c) => c.as !== 'F')
     .map((c) => ({ symbol: c.as === 'M' ? 'mountain-line' : 'valley-line', a: paperToFolded(s, c.a), b: paperToFolded(s, c.b) }) as Mark);
@@ -804,6 +804,17 @@ function collapseOp(s: FlatState, op: Extract<Op, { op: 'collapse' }>, stepIdx: 
     state: finish(s, next, stepIdx, anchor, s.tags),
     plan: { marks, anim: { kind: 'solver' }, words },
   };
+}
+
+/** The order the collapse's `stack` asks for between two new faces, from a paper point inside each. */
+function byStack(stack: CollapseStack[] | undefined, ctx: RebuildContext, f: number, g: number): number {
+  if (!stack) return 0;
+  const inAny = (x: number, regions: Vec2[][]) => regions.some((r) => pointInPolygon(ctx.inner[x], r));
+  for (const st of stack) {
+    if (inAny(f, st.above) && inAny(g, st.below)) return 1;
+    if (inAny(f, st.below) && inAny(g, st.above)) return -1;
+  }
+  return 0;
 }
 
 /** A new crease along a precrease keeps the assignment the precrease was made with (as a preference). */
