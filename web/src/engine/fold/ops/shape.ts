@@ -24,6 +24,10 @@
 //                         the ground and the rest of the model stands above it;
 //   stand(on: [p, q, r])  ... so the three paper points end on the ground (edges, fins);
 //   stand(up: {from, to}) ... so the paper segment ends vertical, the lowest point on the ground
+//   stand(..., sheet)     ... only that sheet of a multi-sheet model turns and stands
+//   place(sheet, move)    the sheet turns about the vertical (`turn`) and moves so its paper point
+//                         `from` lands on another sheet's paper point `to` (plus `offset`): a drawer
+//                         in its sleeve, a divider in its box
 //   hinge(crease, angle)  the flap beyond the crease turns rigidly about it until the crease
 //                         stands at `angle`; the rest keeps its flat stack, and no solver runs
 //   cone(region, turns, height)  a strip end lying flat is wound into a cone that stands on the
@@ -39,6 +43,7 @@ import { faceAffines, rebuild } from '../state';
 import { paperPoint, resolveLine } from '../resolve';
 import { applyA, area, clipLineToConvex, interiorPoint, invertA, pointInPolygon, segDistance, side, type Line } from '../geom';
 import { Sim } from '../solver/core';
+import { SHEET_GAP } from '../sheet';
 import { anglesIn, foldedPose, GAP, simInput, stateMesh } from '../solver/mesh';
 import { solvePose, type Pose } from '../solver';
 
@@ -237,6 +242,8 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
   const theta0 = Float64Array.from(flat, (t, h) => (t ? probe.measuredOf(h, t) : t));
   const target = Float64Array.from(theta0);
   const changed = new Uint8Array(target.length);
+  // Hinges a `fold` shaping names: only those get the limit against swinging through.
+  const named = new Uint8Array(target.length);
   const faceL = (h: number) => s.EF[mesh.edge[h]][0];
   const faceR = (h: number) => s.EF[mesh.edge[h]][1];
   const openBy = (h: number, deg: number) => {
@@ -314,6 +321,7 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
         target[h] = -deg * DEG;
       }
       changed[h] = 1;
+      named[h] = 1;
       hit++;
     });
     if (!hit) throw new Error(`shaping fold: no crease of the pattern lies on ${typeof sh.crease === 'string' ? `"${sh.crease}"` : 'the given segment'}`);
@@ -321,6 +329,10 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
   // Keep a little gap at the folds a shaping changed, so stacked layers stay apart.
   for (let h = 0; h < target.length; h++) if (changed[h]) target[h] = Math.max(-Math.PI * 0.985, Math.min(Math.PI * 0.985, target[h]));
   const sim2 = new Sim({ ...simInput(mesh, start, theta0), weldable });
+  // A crease the shaping folds almost flat may close, but its moving layer must not swing
+  // through the layer it closes onto: the solver alone sees only angles, and a wrapped corner
+  // pressed by the paper around it would end on the outer side of its wall.
+  for (let h = 0; h < target.length; h++) if (named[h] && Math.abs(target[h]) > (160 * Math.PI) / 180) sim2.setLimit(h, Math.max(Math.PI - 0.002, Math.abs(theta0[h])));
   // Crease angles move whole walls and gussets a long way: those solves ramp in more stages
   // and run until the angles arrive, not only until the sheet slows down.
   const rigid = (shaping as Shaping[]).some((x) => x.kind === 'fold');
@@ -334,6 +346,7 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
   const positions = Float32Array.from(sim2.pos);
   for (const sh of shaping as Shaping[]) if (sh.kind === 'twist') twistRegion(s, mesh.paper, positions, sh);
   for (const sh of shaping as Shaping[]) if (sh.kind === 'stand') standOn(s, mesh.paper, mesh.tris, mesh.faceOf, positions, sh);
+  for (const sh of shaping as Shaping[]) if (sh.kind === 'place') placeSheet(s, mesh.paper, mesh.tris, mesh.faceOf, positions, sh);
   return {
     positions,
     tris: mesh.tris,
@@ -913,8 +926,12 @@ function standOn(s: FlatState, paper: Vec2[], tris: Uint32Array, faceOf: Uint32A
     return v.map((x) => x / l);
   };
   const N = pos.length / 3;
+  const mine = sheetMask(s, paper, sh.sheet);
   const c = [0, 0, 0];
-  for (let i = 0; i < N; i++) for (let k = 0; k < 3; k++) c[k] += pos[3 * i + k] / N;
+  let cnt = 0;
+  for (let i = 0; i < N; i++) if (mine(i)) { for (let k = 0; k < 3; k++) c[k] += pos[3 * i + k]; cnt++; }
+  if (!cnt) throw new Error(`shaping stand: the model has no sheet ${sh.sheet}`);
+  for (let k = 0; k < 3; k++) c[k] /= cnt;
   // n: the direction that ends as +z; ground: a point that ends at z = 0 (undefined: the lowest point).
   let n: number[];
   let ground: number[] | undefined;
@@ -955,10 +972,56 @@ function standOn(s: FlatState, paper: Vec2[], tris: Uint32Array, faceOf: Uint32A
   };
   const out: number[][] = [];
   for (let i = 0; i < N; i++) out.push(rot([pos[3 * i] - c[0], pos[3 * i + 1] - c[1], pos[3 * i + 2] - c[2]]));
-  const z0 = ground ? rot(sub3(ground, c))[2] : Math.min(...out.map((p) => p[2]));
+  const z0 = ground ? rot(sub3(ground, c))[2] : Math.min(...out.filter((_, i) => mine(i)).map((p) => p[2]));
   for (let i = 0; i < N; i++) {
+    if (!mine(i)) continue;
     pos[3 * i] = out[i][0] + c[0];
     pos[3 * i + 1] = out[i][1] + c[1];
     pos[3 * i + 2] = out[i][2] - z0;
+  }
+}
+
+/** Which mesh vertices belong to sheet `k` of a multi-sheet model (every vertex when `k` is not given). */
+function sheetMask(s: FlatState, paper: Vec2[], k: number | undefined): (i: number) => boolean {
+  if (k === undefined) return () => true;
+  if (!s.pieces || k < 0 || k >= s.pieces.length) throw new Error(`shaping: the model has no sheet ${k}`);
+  // Sheet k's paper coordinates are shifted by k × SHEET_GAP along x (sheet.ts); every sheet is at
+  // most 1 wide, so the boundary between two sheets lies halfway across the gap between them.
+  return (i) => Math.floor((paper[i][0] + (SHEET_GAP - 1) / 2) / SHEET_GAP) === k;
+}
+
+/** Where a paper point is in the pose: inside the mesh triangle that holds it, by its barycentric weights. */
+function poseAt(s: FlatState, paper: Vec2[], tris: Uint32Array, faceOf: Uint32Array, pos: Float32Array, ref: PointRef, what: string): [number, number, number] {
+  const q = paperPoint(s, ref);
+  if (!q) throw new Error(`shaping place: ${what} must be a paper point`);
+  for (let t = 0; t < faceOf.length; t++) {
+    const [ia, ib, ic] = [0, 1, 2].map((k) => tris[3 * t + k]);
+    const [a, b, c] = [paper[ia], paper[ib], paper[ic]];
+    const d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+    if (Math.abs(d) < 1e-14) continue;
+    const wa = ((b[1] - c[1]) * (q[0] - c[0]) + (c[0] - b[0]) * (q[1] - c[1])) / d;
+    const wb = ((c[1] - a[1]) * (q[0] - c[0]) + (a[0] - c[0]) * (q[1] - c[1])) / d;
+    const wc = 1 - wa - wb;
+    if (wa < -1e-9 || wb < -1e-9 || wc < -1e-9) continue;
+    return [0, 1, 2].map((k) => wa * pos[3 * ia + k] + wb * pos[3 * ib + k] + wc * pos[3 * ic + k]) as [number, number, number];
+  }
+  throw new Error(`shaping place: ${what} is not on the paper`);
+}
+
+/** Turns one sheet of the pose about the vertical through its paper point `from` and moves it so `from` lands on `to` plus `offset`. */
+function placeSheet(s: FlatState, paper: Vec2[], tris: Uint32Array, faceOf: Uint32Array, pos: Float32Array, sh: Shaping): void {
+  if (sh.sheet === undefined || !sh.move) throw new Error('shaping place needs a `sheet` and a `move` from one paper point to another');
+  const mine = sheetMask(s, paper, sh.sheet);
+  const from = poseAt(s, paper, tris, faceOf, pos, sh.move.from, '`move.from`');
+  const to = poseAt(s, paper, tris, faceOf, pos, sh.move.to, '`move.to`');
+  const off = sh.move.offset ?? [0, 0, 0];
+  const t = ((sh.move.turn ?? 0) * Math.PI) / 180;
+  const [co, sn] = [Math.cos(t), Math.sin(t)];
+  for (let i = 0; i < pos.length / 3; i++) {
+    if (!mine(i)) continue;
+    const x = pos[3 * i] - from[0], y = pos[3 * i + 1] - from[1];
+    pos[3 * i] = to[0] + off[0] + x * co - y * sn;
+    pos[3 * i + 1] = to[1] + off[1] + x * sn + y * co;
+    pos[3 * i + 2] += to[2] + off[2] - from[2];
   }
 }
