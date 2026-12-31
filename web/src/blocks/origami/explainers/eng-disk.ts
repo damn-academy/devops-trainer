@@ -1,10 +1,11 @@
 // origami.x.eng-disk — a big disk that wraps around the spacecraft. A
 // starshade or a large flat array is split into petals joined to a central
 // hub; for launch the petals wrap around the hub, and in orbit they unwind
-// into a flat disk. JPL describes this for the starshade prototypes: the
-// petals furl, wrapping around the spacecraft for launch (JPL images
-// PIA20905 and PIA20907, 2013–2014; JPL news of 22 September 2017 gives a
-// diameter of about 26 m). The model is a drawing of the principle, not the
+// into a flat disk. NASA describes a starshade with an inner disk whose
+// petals are unfurled by a separate subsystem (NASA's starshade technology
+// page: the inner disk, the Petal Launch and Unfurl Subsystem, the "wrapped
+// architecture"; the JPL news story of 22 September 2017 gives a diameter of
+// about 26 m). The model is a drawing of the principle, not the
 // real crease pattern (that is the designers' own work).
 //
 // The stowed size comes from conserving the cross-section of the wrapped
@@ -12,7 +13,7 @@
 // radius R fill an annulus, so the stowed radius is √(R² + n·Lp·t/π). The
 // thickness knob shows what Brian Trease of JPL said about the BYU/JPL
 // array of 2013: the thickness that accumulates with each bend forces the
-// design to change (JPL news, 14 August 2014). Break: the material is thicker than the design assumed, and the
+// design to change (JPL news «Solar power, origami-style», 2014). Break: the material is thicker than the design assumed, and the
 // stowed bundle no longer fits the fairing.
 
 import { bi, t } from '../../../core/i18n';
@@ -82,7 +83,7 @@ const asks: Ask[] = [{
 
 const cards: Scene<DState>['cards'] = {
   hub: { title: bi('Корпус аппарата', 'The spacecraft body'), what: bi('Центральная часть, к которой крепятся основания лепестков. На ней лепестки и наматываются для запуска.', 'The central part that holds the bases of the petals. The petals are wound round it for launch.'), whoLabel: bi('В модели', 'In the model'), who: bi('Диаметр корпуса 2,5 м.', 'The body is 2.5 m across.') },
-  petals: { title: bi('Лепестки', 'The petals'), what: bi('Части диска, которые сворачиваются вокруг корпуса и разматываются на орбите. Так JPL укладывал прототипы звёздного экрана.', 'The parts of the disk that wrap round the body and unwind in orbit. This is how JPL packed its starshade prototypes.'), whoLabel: bi('Оговорка', 'A caveat'), who: bi('Рисунок показывает принцип, а не настоящий чертёж экрана: узор складок настоящего экрана принадлежит его авторам.', 'The drawing shows the principle, not the real design of the shade: the crease pattern of a real shade belongs to its designers.') },
+  petals: { title: bi('Лепестки', 'The petals'), what: bi('Части диска, которые сворачиваются вокруг корпуса и разматываются на орбите. У проекта звёздного экрана NASA тоже есть центральный диск и лепестки, которые разворачивает отдельная система.', 'The parts of the disk that wrap round the body and unwind in orbit. NASA’s starshade design also has an inner disk and petals that a separate subsystem unfurls.'), whoLabel: bi('Оговорка', 'A caveat'), who: bi('Рисунок показывает принцип, а не настоящий чертёж экрана: узор складок настоящего экрана принадлежит его авторам.', 'The drawing shows the principle, not the real design of the shade: the crease pattern of a real shade belongs to its designers.') },
   bundle: { title: bi('Свёрток', 'The bundle'), what: bi('Корпус с намотанными лепестками. Его радиус равен √(R² + n·L·t/π), где R — радиус корпуса, n — число лепестков, L — их длина, t — толщина пакета.', 'The body with the petals wound round it. Its radius is √(R² + n·L·t/π), where R is the body radius, n the number of petals, L their length and t the pack thickness.'), whoLabel: bi('Откуда формула', 'Where the formula comes from'), who: bi('Площадь кольца из витков равна суммарному сечению лепестков.', 'The ring of turns has the same area as the total cross-section of the petals.') },
   fairing: { title: bi('Обтекатель', 'The fairing'), what: bi('Круг показывает сечение обтекателя ракеты, под которым аппарат проходит атмосферу.', 'The circle is the cross-section of the rocket fairing that shields the spacecraft through the atmosphere.'), whoLabel: bi('В модели', 'In the model'), who: bi('Обтекатель условный, его диаметр 5 м.', 'The fairing is imaginary, 5 m across.') },
   scale: { title: bi('Масштаб', 'Scale'), what: bi('Отрезок показывает 5 м в текущем масштабе рисунка. Пока диск свёрнут, рисунок показан крупно, а при раскрытии масштаб уменьшается, чтобы диск поместился.', 'The bar shows 5 m at the current scale of the drawing. While the disk is wound the drawing is close up, and as it opens the scale shrinks so the disk fits.'), whoLabel: bi('Зачем', 'Why'), who: bi('Свёрток и раскрытый диск различаются в несколько раз, и в одном масштабе свёрток был бы точкой.', 'The bundle and the open disk differ several times over, and at one scale the bundle would be a dot.') },

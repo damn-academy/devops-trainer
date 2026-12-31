@@ -3,7 +3,7 @@
 // Ario, "Twist buckling and the foldable cylinder: an exercise in origami",
 // Int. J. Non-Linear Mech. 40, 2005); a paper tower folded on the pattern
 // has two stable heights, open and folded, and snaps from one to the other
-// (Cai, Deng, Masters and Wang, "Bistable behavior of the cylindrical origami
+// (Cai, Deng, Zhou, Feng and Tu, "Bistable behavior of the cylindrical origami
 // structure with Kresling pattern", J. Mech. Des. 137, 2015). The facets
 // cannot stay flat on the way between the two states: they must bend or
 // stretch, and that is where the energy barrier comes from (Kaufmann and Li,

@@ -17,7 +17,7 @@
 // cells, and a free fold angle. Break: one crease segment folded the other
 // way, so its two vertices break Maekawa's theorem and the sheet locks.
 
-import { bi, t, type Bi } from '../../../core/i18n';
+import { bi, t } from '../../../core/i18n';
 import type { Obj } from '../../../engine/scene';
 import type { Ask, Frame, Knob, Params, Scene } from '../../deep/explainers/kit';
 import { faces2, geo, project, rad, type Cam, type Face3, type Seg3, type V3, cross, sub, dot, engRegister, bboxOfPaths } from './eng-kit';
@@ -148,7 +148,7 @@ export function runMiura(p: Params, broken: Set<string>): Frame<MState>[] {
 
 const knobs: Knob[] = [
   { id: 'gamma', label: bi('Угол параллелограмма', 'Parallelogram angle'), kind: 'choice', default: '70', group: bi('Узор', 'Pattern'), options: [
-    { id: '60', label: bi('60°', '60°') }, { id: '70', label: bi('70°', '70°') }, { id: '84', label: bi('84°, как в Википедии', '84°, as on Wikipedia') }, { id: '90', label: bi('90°, сетка карты', '90°, a map grid') },
+    { id: '60', label: bi('60°', '60°') }, { id: '70', label: bi('70°', '70°') }, { id: '84', label: bi('84°, почти прямоугольник', '84°, almost a rectangle') }, { id: '90', label: bi('90°, сетка карты', '90°, a map grid') },
   ] },
   { id: 'cells', label: bi('Клеток по стороне', 'Cells per side'), kind: 'choice', default: '6', group: bi('Узор', 'Pattern'), options: [{ id: '4', label: bi('4', '4') }, { id: '6', label: bi('6', '6') }] },
   { id: 'fold', label: bi('Сложить на угол', 'Fold to an angle'), kind: 'range', default: 0, min: 0, max: 85, step: 5, unit: bi('°', '°'), group: bi('Свободно', 'Free') },

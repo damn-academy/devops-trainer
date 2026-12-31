@@ -4,9 +4,7 @@
 // polyhedron, given creases that make it flat, then folded up. Robert Lang
 // describes the problem as Rainer Hoffmann of EASi Engineering put it to him
 // and how EASi built his "universal molecule" algorithm into its simulation
-// code (langorigami.com, "Airbag folding"); in Cabinet magazine (issue 17)
-// Lang adds that the simulation needs to know where the crease lines form
-// when the bag is collapsed.
+// code (langorigami.com, "Airbag folding").
 //
 // The drawing shows the steps on a box-shaped bag: its side panels tuck in
 // along their middle lines, like the gussets of a paper bag, the bag lies
@@ -71,7 +69,7 @@ export function runAirbag(p: Params, broken: Set<string>): Frame<AState>[] {
   ];
   if (broken.has('nostate')) {
     fr.push({ id: 'nostate', focus: 'sim', state: st('nostate', 0, 0), caption: bi('Пробуем запустить симуляцию с надутой подушки. Расчёт не знает, где проходят складки сложенного пакета и как лежат его слои, поэтому начать с настоящего первого мгновения раскрытия ему не с чего.', 'We try to start the simulation from the inflated bag. The computation does not know where the creases of the folded packet run or how its layers lie, so it has nothing to start the first instant of the inflation from.'),
-      stop: { tool: 'initial state: folded packet missing', note: bi('Лэнг объясняет задачу так: чтобы смоделировать подушку, нужно знать, где образуются линии сгиба, когда подушку складывают. Поэтому сначала её делают плоской и складывают в пакет на компьютере.', 'Lang puts the task this way: to simulate an airbag you need to know where the crease lines form when it is collapsed. So the bag is first flattened and folded into a packet in the computer.') } });
+      stop: { tool: 'initial state: folded packet missing', note: bi('Лэнг пишет, что моделирование надутой подушки должно начинаться с моделирования сложенной. Поэтому подушку сначала делают плоской по найденным складкам и складывают в пакет на компьютере.', 'Lang puts it this way: a simulation of an inflated airbag needs to start with a simulation of a folded one. So the bag is first flattened along computed creases and folded into a packet in the computer.') } });
     return fr;
   }
   if (boxy) {
