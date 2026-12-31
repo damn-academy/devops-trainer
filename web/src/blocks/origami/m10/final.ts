@@ -21,7 +21,7 @@ export const FINAL_QUIZ: QuizItem[] = [
         bi('Так каждая складка опирается на две готовые, и ошибки не копятся к дальнему краю, а без ровной сетки ступеньки соседних поворотов не совпадут.', 'This way every crease rests on two finished ones and errors do not pile up towards the far edge, and without an even grid the pleats of neighbouring twists will not meet.'),
       ],
       [
-        bi('Отмерить линейкой одну клетку и откладывать каждую следующую складку от предыдущей.', 'Measure one cell with a ruler and lay off every next crease from the previous one.'),
+        bi('Отмерить линейкой одну клетку и откладывать каждую следующую складку от предыдущей, сверяя каждую с линейкой ещё раз.', 'Measure one cell with a ruler and lay off every next crease from the previous one, checking each against the ruler again.'),
         bi('Ошибка каждой складки перейдёт на все следующие, и последняя полоса заметно разойдётся с остальными.', 'The error of each crease will pass on to all the next ones, and the last strip will noticeably differ from the rest.'),
       ],
       [

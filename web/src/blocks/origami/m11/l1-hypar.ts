@@ -41,7 +41,7 @@ export const HYPAR_QUIZ: QuizItem[] = [
         bi('Пирамида получилась бы, если бы углы вели себя одинаково. У гиперпараболоида соседние углы уходят в разные стороны, поэтому выходит седло.', 'A pyramid would appear if all corners behaved alike. In the hypar, neighbouring corners go opposite ways, which makes a saddle.'),
       ],
       [
-        bi('Как плоский квадрат меньшего размера: все кольца легли друг на друга.', 'Like a smaller flat square: all the rings have stacked on top of each other.'),
+        bi('Как плоский квадрат меньшего размера: все кольца легли друг на друга ровной стопкой.', 'Like a smaller flat square: all the rings have stacked neatly on top of each other in one pile.'),
         bi('Кольца сложились бы плоско только в гармошку на каждой стороне по отдельности; в углах складки колец сходятся на диагоналях, и плоско сложить всё сразу не получается.', 'The rings would fold flat only as a separate accordion on each side; at the corners the ring creases meet on the diagonals, and everything cannot be folded flat at once.'),
       ],
     ),
@@ -86,7 +86,7 @@ export const HYPAR_QUIZ: QuizItem[] = [
     options(
       bi('Перегнуть каждое второе кольцо горой, чтобы горы и долины чередовались.', 'Refold every second ring as a mountain so that mountains and valleys alternate.'),
       [
-        bi('Добавить ещё восемь колец, чтобы складок стало больше.', 'Add eight more rings to have more creases.'),
+        bi('Добавить ещё восемь колец, чтобы складок стало больше и каждая ступенька стала уже.', 'Add eight more rings so that there are more creases and every step becomes narrower.'),
         bi('Число колец меняет только размер ступенек; если направления не чередуются, гармошки не будет при любом числе колец.', 'The number of rings changes only the size of the steps; if the directions do not alternate, there is no accordion with any number of rings.'),
       ],
       [

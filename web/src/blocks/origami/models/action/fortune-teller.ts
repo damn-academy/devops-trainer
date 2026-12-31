@@ -66,11 +66,45 @@ export const fortuneTeller: ModelDef = {
       ),
       check: bi('На квадрате крест из двух складок, и он лежит ровно, без перекоса.', 'The square shows a cross of two creases and lies flat, without skewing.'),
     },
+    {
+      do: [turnOver({ axis: 'vertical' })],
+      say: bi(
+        'Переверните квадрат: сверху окажутся четыре квадратных кармашка. Вставьте в них большие и указательные пальцы обеих рук и сведите пальцы вместе. Квадрат прогнётся по средним линиям внутрь, а по диагоналям наружу, и четыре уголка поднимутся вверх, как четыре клюва.',
+        'Turn the square over: the four square pockets are now on top. Slide the thumbs and forefingers of both hands into them and bring your fingers together. The square bends inwards along the middle lines and outwards along the diagonals, and the four corners rise like four beaks.',
+      ),
+      check: bi(
+        'Четыре уголка стоят вверх и почти сходятся, а между ними видны белые внутренние стенки с треугольниками для ответов.',
+        'The four corners point up and nearly meet, and between them you see the white inner walls with the triangles for the answers.',
+      ),
+    },
   ],
   final: {
-    shaping: [{ kind: 'open', region: 'model', angle: 45 }],
-    view: { yaw: 20, pitch: 35 },
-    action: { kind: 'talk', frames: [[{ kind: 'open', region: 'model', angle: 10 }], [{ kind: 'open', region: 'model', angle: 45 }]] },
+    shaping: [
+      // The fingers in the pockets: the middle lines fold in and the diagonals fold out,
+      // so the four corners rise. Deeper bends make the stacked flaps collide in the solver.
+      { kind: 'bend', line: L.now([0.5, 0], [0.5, 1]), angle: -80 },
+      { kind: 'bend', line: L.now([0, 0.5], [1, 0.5]), angle: -80 },
+      { kind: 'bend', line: L.now([0, 0], [1, 1]), angle: 125 },
+      { kind: 'bend', line: L.now([0, 1], [1, 0]), angle: 125 },
+    ],
+    view: { yaw: 20, pitch: 45 },
+    action: {
+      kind: 'talk',
+      frames: [
+        [
+          { kind: 'bend', line: L.now([0.5, 0], [0.5, 1]), angle: -80 },
+          { kind: 'bend', line: L.now([0, 0.5], [1, 0.5]), angle: -40 },
+          { kind: 'bend', line: L.now([0, 0], [1, 1]), angle: 100 },
+          { kind: 'bend', line: L.now([0, 1], [1, 0]), angle: 100 },
+        ],
+        [
+          { kind: 'bend', line: L.now([0.5, 0], [0.5, 1]), angle: -40 },
+          { kind: 'bend', line: L.now([0, 0.5], [1, 0.5]), angle: -80 },
+          { kind: 'bend', line: L.now([0, 0], [1, 1]), angle: 100 },
+          { kind: 'bend', line: L.now([0, 1], [1, 0]), angle: 100 },
+        ],
+      ],
+    },
   },
   expect: {
     // Hand check: the blintz square (vertices at the edge midpoints) has side

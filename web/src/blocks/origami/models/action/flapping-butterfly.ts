@@ -86,8 +86,10 @@ export const flappingButterfly: ModelDef = {
     },
   ],
   final: {
+    // The wings lift in a V along the body, as when the butterfly flaps.
+    shaping: [{ kind: 'bend', line: axis, angle: 70 }],
     view: { yaw: 0, pitch: 35 },
-    action: { kind: 'flap', frames: [] },
+    action: { kind: 'flap', frames: [[{ kind: 'bend', line: axis, angle: 70 }], [{ kind: 'bend', line: axis, angle: 20 }]] },
   },
   expect: {
     // Hand check, in the engine's frame (the waterbomb base apex up at (0.25, 0.75),

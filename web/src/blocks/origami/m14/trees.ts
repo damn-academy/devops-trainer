@@ -78,8 +78,8 @@ export const LIZARD: Tree = {
   ],
 };
 
-/** STAR4 on the four corners: scale 0.5 (neighbouring corners are 1 apart, path 2). */
-export const STAR4_CORNERS: LeafPlacement = { n: [0, 1], e: [1, 1], s: [1, 0], w: [0, 0] };
+/** The star4 preset (leaves r1–r4) on the four corners: scale 0.5 (neighbouring corners are 1 apart, path 2). The widget builds the tree from the preset, so the keys are the preset's leaf ids. */
+export const STAR4_CORNERS: LeafPlacement = { r1: [0, 0], r2: [1, 0], r3: [1, 1], r4: [0, 1] };
 
 /** STAR5 on the corners and the centre: scale 0.35 (centre to corner √2/2 over path 2). */
 export const STAR5_CENTRE: LeafPlacement = { p1: [0, 1], p2: [1, 1], p3: [1, 0], p4: [0, 0], p5: [0.5, 0.5] };

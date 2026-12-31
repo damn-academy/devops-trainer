@@ -115,7 +115,7 @@ const AIRBAG: QuizItem = mcq(
   ),
   options(
     [bi('Уплощение, потому что плоской подушке не нужны складки, чтобы лечь плоско.', 'Flattening, because a flat bag needs no creases to lie flat.'), bi('Подушка из двух плоских панелей уже лежит плоско, и алгоритм поиска складок уплощения ей не нужен. Складывать в пакет и рассчитывать раскрытие всё равно придётся.', 'A bag of two flat panels already lies flat and needs no algorithm to find flattening creases. Folding it into a packet and computing the opening are still needed.')],
-    [bi('Расчёт раскрытия, который теперь можно пропустить.', 'The opening computation, which can now be skipped.'), bi('Ради расчёта раскрытия всё и делается, пропустить его нельзя.', 'The opening computation is the point of it all and cannot be skipped.')],
+    [bi('Расчёт раскрытия подушки, который для плоской подушки теперь можно пропустить целиком.', 'The opening computation, which a flat bag can now skip altogether.'), bi('Ради расчёта раскрытия всё и делается, пропустить его нельзя.', 'The opening computation is the point of it all and cannot be skipped.')],
     [bi('Ничего не упрощается.', 'Nothing becomes simpler.'), bi('Упрощается первый шаг: искать складки, при которых объёмный многогранник ложится плоско, больше не нужно.', 'The first step does: there is no longer any need to find creases that bring a 3D polyhedron flat.')],
   ),
   ['origami.deployable-structure', 'origami.molecule'],

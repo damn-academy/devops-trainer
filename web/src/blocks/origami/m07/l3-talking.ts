@@ -99,13 +99,13 @@ export const talking: Lesson = {
         bi('Перетащите угол на центр: линия сгиба сама пройдёт посередине между ними.', 'Drag a corner onto the centre: the fold line will pass halfway between them by itself.'),
       ],
     }),
-    player('teller', 'origami.model.fortune-teller'),
+    player('teller-player', 'origami.model.fortune-teller'),
     text(
       'banger',
       'Хлопушка не говорит, а хлопает. Её складывают из прямоугольника так, что внутри, между двумя треугольными половинами, спрятан сложенный клапан. Модель держат за острые углы и резко взмахивают вниз: клапан выворачивается наружу, раскрывается и хлопает. Если хлопка нет, проверьте, что внутренний клапан не зажат пальцами и что вы держите модель за углы с той стороны, где нет открытых краёв.',
       'The banger does not talk; it bangs. It is folded from a rectangle so that a folded flap is hidden inside, between two triangular halves. You hold the model by the sharp corners and swing it down hard: the flap swings out, opens and bangs. If there is no bang, check that your fingers are not clamping the inner flap and that you are holding the model by the corners on the side without open edges.',
     ),
-    player('banger', 'origami.model.banger', { mode: 'diagram' }),
+    player('banger-player', 'origami.model.banger', { mode: 'diagram' }),
     callout(
       'names',
       'note',

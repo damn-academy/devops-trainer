@@ -2,7 +2,7 @@ import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
 import { foldUnfold, valley } from '../../../../engine/fold/ops';
 import { O1, O2 } from '../../../../engine/fold/axioms';
-import { P } from '../../../../engine/fold/refs';
+import { L, P } from '../../../../engine/fold/refs';
 
 // A long box with a sliding drawer, from two 3:2 rectangles of the same size
 // ([0, 1.5] × [0, 1]). The steps fold the drawer: the long edges go to the
@@ -84,6 +84,10 @@ export const drawerBox: ModelDef = {
     },
   ],
   final: {
+    shaping: [
+      { kind: 'bend', line: L.now([0, 0.25], [1, 0.25]), angle: 90 },
+      { kind: 'bend', line: L.now([0, 0.4167], [1, 0.4167]), angle: 90 },
+    ],
     view: { yaw: 35, pitch: 30 },
   },
   expect: {

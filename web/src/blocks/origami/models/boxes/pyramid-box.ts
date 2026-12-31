@@ -1,6 +1,6 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { mountain, use, valley } from '../../../../engine/fold/ops';
+import { collapse, foldUnfold, mountain, rotate, tag, use, valley } from '../../../../engine/fold/ops';
 import { L, P } from '../../../../engine/fold/refs';
 
 // A pyramid box (a pyramid-shaped cover for a small gift) from the
@@ -33,9 +33,37 @@ export const pyramidBox: ModelDef = {
   difficulty: 3,
   minutes: 10,
   steps: [
-    use('origami.base.preliminary'),
+    use('origami.base.preliminary', 4),
     {
-      do: [valley({ line: L.through(P.mid('bottom'), P.mid('right')), moving: P.now(0.25, -0.05), layers: { top: 2 }, name: 'rim-front' })],
+      do: [
+        tag('half', { region: [[-0.01, -0.01], [1.01, -0.01], [1.01, 1.01]] }),
+        collapse({ creases: [{ line: L.crease('mid-v') }, { line: L.crease('mid-h') }, { line: L.crease('diag-a') }] }),
+      ],
+      say: bi(
+        'Сведите три угла к нижнему по готовым складкам: середины сторон уходят внутрь, и лист складывается в маленький квадрат.',
+        'Bring three corners down to the fourth along the existing creases: the middles of the sides go inside, and the sheet collapses into a small square.',
+      ),
+      check: bi('Получился квадрат в четверть листа, по два клапана с каждой стороны.', 'The result is a square a quarter of the sheet, with two flaps on each side.'),
+    },
+    {
+      do: [rotate({ deg: 45 })],
+      say: bi('Поверните квадрат так, чтобы открытый конец смотрел вниз.', 'Rotate the square so that the open end points down.'),
+    },
+    {
+      do: [
+        foldUnfold({ line: L.through(P.mid('bottom'), P.mid('right')), moving: P.now(0.25, -0.05), layers: 'all', name: 'rim-line' }),
+        tag('body', { region: [[-0.2, 0.26], [0.7, 0.26], [0.25, 0.7]] }),
+      ],
+      say: bi(
+        'Сложите все слои базовой формы по линии между боковыми углами, так чтобы открытый конец лёг на закрытую вершину, хорошо прогладьте и разверните. Эта складка станет нижним краем пирамиды.',
+        'Fold all layers of the base along the line between the side corners, so that the open point lies on the closed point, crease well and unfold. This crease will become the bottom edge of the pyramid.',
+      ),
+      check: bi('Поперёк ромба между боковыми углами видна чёткая складка через все слои.', 'A sharp crease through all layers runs across the diamond between the side corners.'),
+    },
+    {
+      do: [
+        valley({ line: L.through(P.mid('bottom'), P.mid('right')), moving: P.now(0.25, -0.05), layers: { top: 2 }, name: 'rim-front' }),
+      ],
       say: bi(
         'Положите базовую форму «квадрат» открытым концом к себе. Поднимите открытый конец верхнего слоя к закрытой вершине: складка пройдёт через два боковых угла. Прогладьте её.',
         'Lay the preliminary base with its open end towards you. Lift the open end of the top layer up to the closed point: the fold runs through the two side corners. Crease it.',
@@ -64,7 +92,10 @@ export const pyramidBox: ModelDef = {
     },
   ],
   final: {
-    shaping: [{ kind: 'inflate' }],
+    shaping: [
+      { kind: 'open', region: 'body', angle: 90 },
+      { kind: 'spread', region: 'half', angle: 0 },
+    ],
     view: { yaw: 30, pitch: 20 },
   },
   expect: {

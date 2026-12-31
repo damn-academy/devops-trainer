@@ -23,7 +23,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { cpFromState, globalFlat } from '../src/engine/fold/check/cp';
+import { cpsFromState, globalFlat } from '../src/engine/fold/check/cp';
 import { checkExpect, type PoseInput } from '../src/engine/fold/check/shape';
 import { statesEqual } from '../src/engine/fold/check/state-equal';
 import { collisions, type Pose, reverseSide, rigidPose } from '../src/engine/fold/collide';
@@ -160,10 +160,10 @@ function svgOf(id: string, s: FlatState, expectSil: Vec2[] | undefined, motion: 
 // Models whose reverse folds land on the wrong side of the layers (requests.md, P0 answers): an
 // outside reverse whose mirrored spine falls inside the stationary layers is a plain fold (dolphin,
 // whale), and stacks with tips folded behind or flaps closed into a loop are split into halves
-// wrongly (snowdrop, the v2 dragon). The kernel now refuses such a reverse fold, so
+// wrongly (snowdrop). The kernel now refuses such a reverse fold, so
 // these models are expected to fail until their owners redesign the step; a pending model that
 // starts to pass fails the run, so the list stays current.
-const REVERSE_PENDING = new Set(['origami.model.snowdrop', 'origami.model.dolphin', 'origami.model.whale', 'origami.model.cinder-dragon.v2']);
+const REVERSE_PENDING = new Set(['origami.model.snowdrop', 'origami.model.dolphin', 'origami.model.whale']);
 
 function foldTest(m: ModelDef, alt?: AlternativeDef): Row {
   const failures: string[] = [];
@@ -200,7 +200,7 @@ function foldTest(m: ModelDef, alt?: AlternativeDef): Row {
   // 1. No paper lost or doubled: the faces cover the sheet exactly once in paper coordinates (cuts excepted).
   const cuts = tl.steps.some((st) => st.def.do.some((op) => op.op === 'cut'));
   if (!cuts) {
-    const sheetArea = Math.abs(area(end.sheet));
+    const sheetArea = end.pieces ? end.pieces.reduce((sum, pc) => sum + Math.abs(area(pc.outline)), 0) : Math.abs(area(end.sheet));
     for (const st of tl.steps) {
       const a = st.after.FV.reduce((sum, _, f) => sum + Math.abs(area(paperPoly(st.after, f))), 0);
       if (Math.abs(a - sheetArea) > 1e-6) {
@@ -289,9 +289,12 @@ function foldTest(m: ModelDef, alt?: AlternativeDef): Row {
 
   // 4. The final crease pattern folds flat (models that end flat; cuts change the sheet).
   if (!final?.shaping?.length && !cuts) {
-    const g = globalFlat(cpFromState(end));
-    if (g.ok === false) failures.push(`the final crease pattern does not fold flat: ${g.reason}`);
-    if (g.ok === null) warnings.push(`globalFlat not checked: ${g.reason}`);
+    // A multi-sheet model: every sheet's crease pattern folds flat on its own.
+    for (const cp of cpsFromState(end)) {
+      const g = globalFlat(cp);
+      if (g.ok === false) failures.push(`the final crease pattern does not fold flat: ${g.reason}`);
+      if (g.ok === null) warnings.push(`globalFlat not checked: ${g.reason}`);
+    }
   }
 
   // 5. Completeness.

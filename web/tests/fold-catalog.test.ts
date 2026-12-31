@@ -180,6 +180,24 @@ describe('the catalogue and model pages', () => {
   };
 
   it('renders the catalogue with search, filters and one card per listed model', async () => {
+    // A browser draws a card's picture when the card scrolls into view. jsdom has no
+    // IntersectionObserver, and without one every picture is folded at once, which takes
+    // longer the more models the catalogue lists; the stub keeps the pictures lazy here.
+    const g = globalThis as { IntersectionObserver?: unknown };
+    const had = g.IntersectionObserver;
+    g.IntersectionObserver ??= class {
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    };
+    try {
+      await cataloguePages();
+    } finally {
+      g.IntersectionObserver = had;
+    }
+  });
+
+  const cataloguePages = async () => {
     for (const l of ['ru', 'en'] as const) {
       setLang(l);
       const page = origamiCatalogPage();
@@ -191,7 +209,7 @@ describe('the catalogue and model pages', () => {
       for (const a of page.el.querySelectorAll<HTMLAnchorElement>('.oc-card a')) expect(a.getAttribute('href')).toMatch(new RegExp(`^/${l}/origami/model/`));
       page.dispose?.();
     }
-  });
+  };
 
   it('renders a model page, and a clear message for an unknown model', async () => {
     setLang('ru');

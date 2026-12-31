@@ -87,3 +87,6 @@ export function sheetOf(paper: PaperDef): Vec2[] {
       return paper.polygon;
   }
 }
+
+/** How far apart along x the paper coordinates of the sheets of a multi-sheet model lie. */
+export const SHEET_GAP = 2;

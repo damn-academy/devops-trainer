@@ -1,17 +1,15 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { collapse, foldUnfold, valley, tag } from '../../../../engine/fold/ops';
-import { O1, O2, O3 } from '../../../../engine/fold/axioms';
-import { L, P } from '../../../../engine/fold/refs';
+import { collapse, tag, use, valley } from '../../../../engine/fold/ops';
+import { O2 } from '../../../../engine/fold/axioms';
+import { P } from '../../../../engine/fold/refs';
 
-// The pinwheel: the windmill base with all four vanes turned the same way,
-// collapsed in one move from cupboard creases in both directions (the
-// traditional way folds the windmill base first and swings two vanes round;
-// the engine cannot unfold a folded crease inside a swivel, so the diagram
-// shows the pinwheel collapse directly). Square paper [0, 1]².
-
-const midV = L.crease('mid-v');
-const midH = L.crease('mid-h');
+// The pinwheel: the windmill base with all four vanes turned the same way.
+// It takes the windmill base's creases (its first three steps) and collapses
+// them with the four slanted creases leaning one way, so the corners come out
+// as vanes in one move. Swinging two vanes of a finished windmill base would
+// need the engine to open one layer's crease inside the stack, which its
+// flatten does on every layer under the segment. Square paper [0, 1]².
 
 // The creases of the pinwheel, in paper coordinates: the sides of the middle
 // square (the cupboard creases between their crossings), the diagonal of every
@@ -46,39 +44,7 @@ export const pinwheel: ModelDef = {
   difficulty: 2,
   minutes: 10,
   steps: [
-    {
-      do: [
-        foldUnfold({ line: O1(P.mid('bottom'), P.mid('top')), moving: P.corner('bl'), name: 'mid-v' }),
-        foldUnfold({ line: O1(P.mid('left'), P.mid('right')), moving: P.corner('bl'), name: 'mid-h' }),
-      ],
-      say: bi(
-        'Сложите квадрат пополам и разверните, затем сложите пополам в другую сторону и снова разверните.',
-        'Fold the square in half and unfold it, then fold it in half the other way and unfold it again.',
-      ),
-      check: bi('На листе крест из двух складок, который делит его на четыре квадрата.', 'A cross of two creases divides the sheet into four squares.'),
-    },
-    {
-      do: [
-        foldUnfold({ line: O3(L.edge('left'), midV), moving: P.corner('bl'), name: 'c-left' }),
-        foldUnfold({ line: O3(L.edge('right'), midV), moving: P.corner('br'), name: 'c-right' }),
-      ],
-      say: bi(
-        'Сложите левый и правый края к вертикальной складке посередине, хорошо прогладьте и разверните оба. Это складки «шкафчика».',
-        'Fold the left and right edges to the vertical crease in the middle, crease them well and unfold both. These are cupboard creases.',
-      ),
-      check: bi('Вертикальные складки делят лист на четыре равные полосы.', 'Vertical creases divide the sheet into four equal strips.'),
-    },
-    {
-      do: [
-        foldUnfold({ line: O3(L.edge('bottom'), midH), moving: P.mid('bottom'), name: 'c-bottom' }),
-        foldUnfold({ line: O3(L.edge('top'), midH), moving: P.mid('top'), name: 'c-top' }),
-      ],
-      say: bi(
-        'Так же сложите нижний и верхний края к горизонтальной складке посередине и разверните их.',
-        'In the same way, fold the bottom and top edges to the horizontal crease in the middle and unfold them.',
-      ),
-      check: bi('Складки делят лист на шестнадцать одинаковых квадратиков.', 'The creases divide the sheet into sixteen equal small squares.'),
-    },
+    use('origami.base.windmill', 3),
     {
       do: [collapse({ creases: PINWHEEL, fixed: P.center() }), tag('model', { region: [[-0.01, -0.01], [1.01, -0.01], [1.01, 1.01], [-0.01, 1.01]] })],
       say: bi(

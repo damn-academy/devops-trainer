@@ -57,7 +57,7 @@ export const labNewYear: Lesson = {
     ...widget(
       'ball',
       'fold.assembly',
-      { model: 'origami.model.kusudama-sonobe-30', mode: 'watch', colouring: 'three-colour' },
+      { model: 'origami.model.sonobe-icosahedron-30', mode: 'watch', colouring: 'three-colour' },
       bi('Шар из тридцати модулей Сонобе вы собирали в третьем модуле: тридцать модулей образуют икосаэдр с пирамидой на каждой из двадцати граней. Для ёлки сложите модули трёх цветов и соберите их так, чтобы соседние модули не совпадали по цвету: это правило раскраски из урока о раскраске.', 'You assembled the ball of thirty Sonobe units in module 3: thirty units form an icosahedron with a pyramid on each of its twenty faces. For the tree fold units in three colours and assemble them so that neighbouring units never share a colour: this is the colouring rule from the lesson on colouring.'),
       bi('«Дальше» подлетает следующий модуль, и подпись говорит, в чей карман входит его клапан. Цвет модуля на сборке — тот, который нужно взять. Модель вращается мышью или пальцем.', '«Next» brings in the next unit, and the caption says whose pocket its tab goes into. The colour of the unit in the assembly is the one to take. The model rotates with the mouse or a finger.'),
       bi('Каталог оценивает шар примерно в полтора часа работы, поэтому складывайте модули заранее, по несколько за раз. Шар вешают на нитку, продетую между модулями у двух противоположных вершин.', 'The catalogue puts the ball at about an hour and a half of work, so fold the units in advance, a few at a time. The ball hangs on a thread passed between the units at two opposite vertices.'),

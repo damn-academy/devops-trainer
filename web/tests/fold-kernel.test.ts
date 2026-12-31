@@ -7,14 +7,17 @@ import { bestMotion, checkExpect, polySegs, silhouette } from '../src/engine/fol
 import { collisions, convexOverlap, flatPose, reverseSide, rigidPose } from '../src/engine/fold/collide';
 import { area, lineAngle, lineThrough, reflect, side } from '../src/engine/fold/geom';
 import { applyOp } from '../src/engine/fold/ops/apply';
-import { collapse, cut, foldUnfold, insideReverse, mountain, outsideReverse, petal, rabbitEar, rotate, squash, tag, turnOver, unfold, valley } from '../src/engine/fold/ops';
+import { collapse, cut, foldUnfold, insideReverse, mountain, outsideReverse, petal, rabbitEar, rotate, squash, tag, turnOver, unfold, valley, weave } from '../src/engine/fold/ops';
 import { statesEqual } from '../src/engine/fold/check/state-equal';
 import { bird } from '../src/blocks/origami/models/bases/bird';
 import { kite } from '../src/blocks/origami/models/bases/kite';
 import { preliminary } from '../src/blocks/origami/models/bases/preliminary';
 import { expandSteps, registerModels } from '../src/engine/fold/seq';
 import { L, P } from '../src/engine/fold/refs';
-import { facesAt, initialState } from '../src/engine/fold/state';
+import { facesAt, initialState, interiorPaperOf, pieceAt } from '../src/engine/fold/state';
+import { timeline } from '../src/engine/fold/seq';
+import { froebelStar } from '../src/blocks/origami/models/new-year/froebel-star';
+import { wovenHeart } from '../src/blocks/origami/models/new-year/woven-heart';
 import type { FlatState, Op, PaperDef, Vec2 } from '../src/engine/fold/types';
 
 const PAPER: PaperDef = { shape: 'square', sizeCm: [15, 15], front: 'paper.red', back: 'paper.white' };
@@ -162,6 +165,60 @@ describe('fold kernel: bases', () => {
     ]);
     expect(s.FV).toHaveLength(10);
     expect(flatPose(s) && collisions(flatPose(s))).toHaveLength(0);
+  });
+  it('petal fold of a squashed flap face (frog base): the layers behind are creased where the vertex folds flat', () => {
+    const T = P.center();
+    const k = 1 - Math.SQRT1_2;
+    const sq = (m: [number, number], e: [number, number]) => squash({ moving: P.paper(...m), line: O1(T, P.paper(...e)) });
+    const before = run([...preliminaryOps(), sq([0.75, 0.5], [1, k]), sq([0.5, 0.25], [k, 0]), turnOver(), sq([0.25, 0.5], [0, k]), sq([0.5, 0.75], [k, 1]), turnOver()]);
+    // The face around corner tr is on top; its side corners are where the squash creases meet the edges.
+    const B = P.corner('tr');
+    const A1 = P.paper(1 - k, 1);
+    const A2 = P.paper(1, 1 - k);
+    const X1 = P.on(L.through(A1, T), k);
+    const X2 = P.on(L.through(A2, T), k);
+    const s = run([petal({ moving: P.on(L.through(B, T), 0.05), line: O1(X1, X2), sides: [O1(B, X1), O1(B, X2)] })], before);
+    // The corner rises from the bottom point to the top point (the hinge is halfway between them).
+    const tr = s.V.findIndex((p) => Math.hypot(p[0] - 1, p[1] - 1) < 1e-9);
+    expect(s.Vf[tr][1]).toBeCloseTo(Math.max(...before.Vf.map((p) => p[1])), 6);
+    expect(collisions(flatPose(s))).toHaveLength(0);
+  });
+  it("book fold with layers 'page' turns every layer over the page, so the page swings free", () => {
+    const T = P.center();
+    const k = 1 - Math.SQRT1_2;
+    const top = (Math.SQRT2 + 1) / 4;
+    const low = (Math.SQRT2 - 1) / 4;
+    const ax2 = (Math.SQRT2 - 1) / 4;
+    const sq = (m: [number, number], e: [number, number]) => squash({ moving: P.paper(...m), line: O1(T, P.paper(...e)) });
+    const book = (ax: number, dx: number, layers?: 'page') => valley({ line: O1(P.now(ax, top), P.now(ax, -low)), moving: P.now(ax + dx, low), ...(layers ? { layers } : {}) });
+    const petalAt = (c: 'bl' | 'tr', a1: [number, number], a2: [number, number]) => {
+      const B = P.corner(c);
+      const X1 = P.on(L.through(P.paper(...a1), T), k);
+      const X2 = P.on(L.through(P.paper(...a2), T), k);
+      return petal({ moving: P.on(L.through(B, T), 0.05), line: O1(X1, X2), sides: [O1(B, X1), O1(B, X2)] });
+    };
+    // The frog base (from the preliminary base, turned to stand on a corner) after two
+    // petal folds: two squashed diamonds are still hidden inside.
+    registerModels([preliminary]);
+    const s = run([
+      ...expandSteps(preliminary.steps).flatMap((x) => x.def.do),
+      sq([0.75, 0.5], [1, k]), turnOver(), sq([0.5, 0.75], [k, 1]), book(0.25, 0.08, 'page'),
+      sq([0.25, 0.5], [0, k]), turnOver(), book(ax2, 0.08, 'page'), sq([0.5, 0.25], [k, 0]),
+      petalAt('bl', [k, 0], [0, k]), turnOver(), petalAt('tr', [1 - k, 1], [1, 1 - k]),
+    ]);
+    const r = applyOp(s, book(ax2, -0.08, 'page'), s.step);
+    const hits = (x: typeof r) => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].some((i) => collisions(rigidPose(x.state, x.plan.anim, i / 16, undefined, 'common'), undefined, 1).length > 0);
+    // Turning only the layers hinged to the top face either does not fold flat or drags
+    // them through the layers that cover them.
+    let plain: typeof r | null = null;
+    try {
+      plain = applyOp(s, book(ax2, -0.08), s.step);
+    } catch {
+      plain = null;
+    }
+    expect(plain === null || hits(plain)).toBe(true);
+    // The page turns about the spine without passing through any layer.
+    expect(hits(r)).toBe(false);
   });
   it('petal fold of the preliminary base (bird base, front)', () => {
     const T = P.center();
@@ -591,4 +648,60 @@ describe('fold kernel: collapse of an unassigned box-pleated lattice (P10 item 8
     expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(0.125, 6);
     expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(0.125, 6);
   }, 30000);
+});
+
+describe('several sheets and weaving', () => {
+  const w = 1 / 16;
+  const strips: PaperDef = {
+    shape: 'strip', sizeCm: [40, 2.5], front: 'paper.red', back: 'paper.red',
+    sheets: [
+      { shape: 'strip', ratio: 16, front: 'paper.red', back: 'paper.red' },
+      { shape: 'strip', ratio: 16, front: 'paper.blue', back: 'paper.blue', at: [0, 0.3] },
+    ],
+  };
+  const half = (k: number) => valley({ line: L.through(P.sheet(k, 0.5, 0), P.sheet(k, 0.5, w)), moving: P.sheet(k, 0.9, w / 2) });
+  const run = (s: FlatState, ops: Op[]) => ops.reduce((st, op, i) => applyOp(st, op, i).state, s);
+  /** The sheets at a folded point, from the top layer down. */
+  const sheetsAt = (s: FlatState, q: Vec2) => facesAt(s, q).sort((a, b) => s.z[b] - s.z[a]).map((f) => pieceAt(s, interiorPaperOf(s, f)));
+
+  it('starts with every sheet in its place, each with its own outline', () => {
+    const s = initialState(strips);
+    expect(s.pieces?.length).toBe(2);
+    expect(s.FV.length).toBe(2);
+    expect(s.orders).toEqual([]);
+    expect(sheetsAt(s, [0.5, 0.3 + w / 2])).toEqual([1]);
+    expect(pieceAt(s, interiorPaperOf(s, 1))).toBe(1);
+  });
+
+  it('folds one sheet and leaves the other where it lies', () => {
+    const s = run(initialState(strips), [half(1)]);
+    expect(sheetsAt(s, [0.25, w / 2])).toEqual([0]);
+    expect(sheetsAt(s, [0.25, 0.3 + w / 2])).toEqual([1, 1]);
+    expect(facesAt(s, [0.75, 0.3 + w / 2]).length).toBe(0);
+  });
+
+  it('weaves one folded strip between the layers of another as the stacks say', () => {
+    const top = (k: number, d: number) => P.sheet(k, 0.5 + d, w / 2);
+    const bot = (k: number, d: number) => P.sheet(k, 0.5 - d, w / 2);
+    const s = run(initialState(strips), [half(0), half(1), weave({ piece: P.sheet(1, 0.5, 0), rotate: 90, to: P.now(0.5, 2 * w), stacks: [[top(0, w / 2), top(1, 1.5 * w), bot(1, 1.5 * w), bot(0, w / 2)]] })]);
+    // Red holds blue: red, blue, blue, red at the crossing; blue alone below it.
+    expect(sheetsAt(s, [0.5 - w / 2, w / 2])).toEqual([0, 1, 1, 0]);
+    expect(sheetsAt(s, [0.5 - w / 2, -0.2])).toEqual([1, 1]);
+  });
+
+  it('draws a ring of four woven strips, each on top in its own cell', () => {
+    const s = timeline(froebelStar).final;
+    const fw = 1 / 25;
+    const cells: Vec2[] = [[0.5 - fw / 2, fw / 2], [0.5 - (3 * fw) / 2, fw / 2], [0.5 - (3 * fw) / 2, (3 * fw) / 2], [0.5 - fw / 2, (3 * fw) / 2]];
+    const tops = cells.map((q) => sheetsAt(s, q)[0]);
+    expect(new Set(tops).size).toBe(4);
+    for (const q of cells) expect(sheetsAt(s, q).length).toBe(4);
+  });
+
+  it('keeps both sheets through slits and weaves a heart with one outline', () => {
+    const s = timeline(wovenHeart).final;
+    expect(s.pieces?.length).toBe(2);
+    const loops = silhouette(s).loops;
+    expect(loops.length).toBe(1);
+  });
 });

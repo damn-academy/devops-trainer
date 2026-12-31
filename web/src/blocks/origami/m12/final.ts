@@ -54,7 +54,7 @@ export const M12_FINAL_QUIZ: QuizItem[] = [
     bi('Вы раскрашиваете грани узора в два цвета, и в одной вершине раскраска не сходится. Что это значит?', 'You colour the faces of a pattern in two colours, and the colouring fails at one vertex. What does it mean?'),
     bi('В этой вершине нечётное число складок, и узор плоско не сложится.', 'That vertex has an odd number of creases, and the pattern will not fold flat.'),
     [
-      [bi('Нужно поменять горы и долины в этой вершине.', 'The mountains and valleys at that vertex must be swapped.'), bi('Раскраска зависит только от числа складок, а не от их назначения, поэтому перестановка гор и долин её не исправит.', 'The colouring depends only on the number of creases, not on their assignment, so swapping mountains and valleys does not fix it.')],
+      [bi('Нужно поменять горы и долины в этой вершине, и тогда раскраска сойдётся.', 'The mountains and valleys at that vertex must be swapped, and then the colouring will work out.'), bi('Раскраска зависит только от числа складок, а не от их назначения, поэтому перестановка гор и долин её не исправит.', 'The colouring depends only on the number of creases, not on their assignment, so swapping mountains and valleys does not fix it.')],
       [bi('Нужно взять бумагу другого цвета.', 'Paper of another colour is needed.'), bi('Раскраска граней — это рассуждение о том, как лежит каждая грань, а не о цвете бумаги.', 'The colouring of faces is reasoning about how each face lies, not about the paper’s colour.')],
     ],
     ['origami.two-colourability'],

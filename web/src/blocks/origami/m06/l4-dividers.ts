@@ -15,7 +15,7 @@ export const DIVIDERS_QUIZ: QuizItem[] = [
         bi('Около 5,3\u00a0см, как сторона дна коробки.', 'About 5.3 cm, the side of the box floor.'),
         bi('«Водяная бомбочка» из квадрата b в центре высотой b/2, а середины сторон квадрата отстоят от центра тоже на b/2. Если b равно стороне дна, перегородка достаёт до края коробки и упирается в стенки.', 'A waterbomb base from a square b is b/2 high at the centre, and the midpoints of the square’s sides are also b/2 from the centre. When b equals the side of the floor, the divider reaches the rim and touches the walls.'),
       ],
-      [bi('15\u00a0см, как лист самой коробки.', '15 cm, the sheet of the box itself.'), bi('Из такого листа выйдет «водяная бомбочка» почти втрое шире дна, и в коробку она не войдёт.', 'Such a sheet gives a waterbomb base almost three times wider than the floor, and it will not go into the box.')],
+      [bi('15\u00a0см, такой же лист, из которого сложена сама коробка.', '15 cm, the same sheet the box itself was folded from.'), bi('Из такого листа выйдет «водяная бомбочка» почти втрое шире дна, и в коробку она не войдёт.', 'Such a sheet gives a waterbomb base almost three times wider than the floor, and it will not go into the box.')],
       [bi('2,65\u00a0см, как высота стенки.', '2.65 cm, the height of the wall.'), bi('Перегородка выйдет вдвое ниже стенки и вдвое уже дна, и её клапаны не дотянутся до стенок.', 'The divider comes out half as high as the wall and half as wide as the floor, and its flaps will not reach the walls.')],
     ),
     ['origami.divider', 'origami.box-size-formula'],

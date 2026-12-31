@@ -14,7 +14,7 @@ export const SENBAZURU_QUIZ: QuizItem[] = [
     bi('Чем книга «Хидэн сэмбадзуру ориката» 1797 года отличается от правил ориката, о которых шла речь в прошлом уроке?', 'How does the 1797 book “Hiden Senbazuru Orikata” differ from the orikata rules of the previous lesson?'),
     bi('Она учит складывать для удовольствия, а не для обряда', 'It teaches folding for pleasure, not for ceremony'),
     [
-      [bi('В ней впервые появились значки долины и горы', 'It introduced the valley and mountain symbols'), bi('Систему значков ввёл Акира Ёсидзава в 1954 году, больше чем через полтора века.', 'The system of symbols was introduced by Akira Yoshizawa in 1954, more than a century and a half later.')],
+      [bi('В ней впервые появились значки долины и горы на схемах', 'It introduced the valley and mountain symbols of diagrams'), bi('Систему значков ввёл Акира Ёсидзава в 1954 году, больше чем через полтора века.', 'The system of symbols was introduced by Akira Yoshizawa in 1954, more than a century and a half later.')],
       [bi('Её модели складывают без надрезов', 'Its models are folded without cuts'), bi('Наоборот, связанные журавли складывают из листа с надрезами: так несколько журавлей остаются соединены.', 'On the contrary, the linked cranes are folded from a sheet with cuts, which keeps several cranes joined.')],
     ],
     bi('Книгу считают одной из самых старых известных книг о складывании для удовольствия: её 49 моделей — игра, а не обряд.', 'The book is thought to be one of the oldest known books about folding for pleasure: its 49 models are play, not ceremony.'),

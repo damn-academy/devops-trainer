@@ -36,10 +36,28 @@ export interface CPGraph {
 const MAX_MERGE = 1e-4;
 
 /** The planar crease pattern of a set of segments: vertices, edges, faces. */
+/**
+ * Flat-Folder drops one outer face (the clockwise boundary of the whole drawing); with several
+ * separate pieces (a multi-sheet model) the outer boundary of every other piece stays as a
+ * clockwise face, so every clockwise face is dropped.
+ */
+function innerFaces(V: Vec2[], FV: number[][]): number[][] {
+  return FV.filter((F) => {
+    let a = 0;
+    for (let i = 0; i < F.length; i++) {
+      const p = V[F[i]];
+      const q = V[F[(i + 1) % F.length]];
+      a += p[0] * q[1] - q[0] * p[1];
+    }
+    return a > 0;
+  });
+}
+
 export function linesToCP(lines: [Vec2, Vec2][]): CPGraph {
   const [V, EV, EL] = X.L_2_V_EV_EL(lines, MAX_MERGE) as [Vec2[], [number, number][], number[][]];
   if (!V.length) throw new Error('the crease pattern could not be built from its segments');
-  const [, FV] = X.V_EV_2_VV_FV(V, EV) as [number[][], number[][]];
+  const [, FV0] = X.V_EV_2_VV_FV(V, EV) as [number[][], number[][]];
+  const FV = innerFaces(V, FV0);
   const [EF] = X.EV_FV_2_EF_FE(EV, FV) as [number[][], number[][]];
   return { V, EV, EL, FV, EF };
 }
@@ -83,7 +101,8 @@ export function solveLayers(
   const L = EV.map(([a, b]) => [Vf[a], Vf[b]]);
   const [P, SP, SE] = X.L_2_V_EV_EL(L) as [Vec2[], [number, number][], number[][]];
   if (!P.length) return { ok: false, reason: 'the folded state could not be overlaid', faces: [] };
-  const [, CP] = X.V_EV_2_VV_FV(P, SP);
+  const [, CP0] = X.V_EV_2_VV_FV(P, SP);
+  const CP = innerFaces(P, CP0 as number[][]);
   const [SC] = X.EV_FV_2_EF_FE(SP, CP);
   const [CF, FC] = X.EF_FV_P_SP_SE_CP_SC_2_CF_FC(EF, FV, P, SP, SE, CP, SC);
   const BF = X.EF_SP_SE_CP_CF_2_BF(EF, SP, SE, CP, CF) as string[];

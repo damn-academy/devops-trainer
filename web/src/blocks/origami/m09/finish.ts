@@ -14,7 +14,7 @@ export const FINISH_QUIZ: QuizItem[] = [
     options(
       [bi('Тёмный фон и свет сбоку, из окна.', 'A dark background and light from the side, from a window.'), bi('Тёмный фон отделяет модель, а боковой свет даёт тени на складках, и по теням глаз читает объём.', 'A dark background separates the model, and side light casts shadows on the folds, and the eye reads volume from the shadows.')],
       [bi('Вспышка прямо в лоб.', 'A flash straight on.'), bi('Свет спереди убирает тени, и модель становится ещё более плоской.', 'Light from the front removes the shadows, and the model looks even flatter.')],
-      [bi('Снимать сверху, строго вниз.', 'Shoot from above, straight down.'), bi('Сверху видно только плоскую проекцию. Объёмную модель снимают в три четверти, примерно с высоты её середины.', 'From above you see only a flat projection. A 3D model is shot in three-quarter view, from about the height of its middle.')],
+      [bi('Снимать сверху, строго вниз, чтобы модель целиком попала в кадр.', 'Shoot from above, straight down, so that the whole model fits in the frame.'), bi('Сверху видно только плоскую проекцию. Объёмную модель снимают в три четверти, примерно с высоты её середины.', 'From above you see only a flat projection. A 3D model is shot in three-quarter view, from about the height of its middle.')],
     ),
     ['origami.shaping'],
   ),

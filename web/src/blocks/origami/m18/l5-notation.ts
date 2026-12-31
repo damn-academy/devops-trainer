@@ -27,7 +27,7 @@ export const NOTATION_QUIZ: QuizItem[] = [
     bi('Несколько значков, например «повернуть» и «увеличить»', 'A few symbols, such as “rotate” and “zoom in”'),
     [
       [bi('Пунктирную линию для складки долиной', 'The dashed line for a valley fold'), bi('Пунктир для долины и линия из точек и чёрточек для горы есть уже в системе Ёсидзавы.', 'The dashed line for a valley and the dot-and-dash line for a mountain were already in Yoshizawa’s system.')],
-      [bi('Подписи к каждому шагу на английском', 'English captions to every step'), bi('Смысл системы как раз в том, что значки понятны без подписей на каком-либо языке.', 'The point of the system is that the symbols are understood without captions in any language.')],
+      [bi('Подписи к каждому шагу на английском языке для западных читателей', 'English captions to every step for Western readers'), bi('Смысл системы как раз в том, что значки понятны без подписей на каком-либо языке.', 'The point of the system is that the symbols are understood without captions in any language.')],
     ],
     bi('Википедия пишет, что Рэндлетт и Харбин добавили несколько значков, таких как «повернуть» и «увеличить», и приняли систему как стандарт.', 'Wikipedia says that Randlett and Harbin added a few symbols such as “rotate” and “zoom in” and adopted the system as the standard.'),
     ['origami.yoshizawa-randlett']),

@@ -83,7 +83,8 @@ export function silhouette(s: FlatState): { segs: Seg[]; loops: Vec2[][] } {
   }
   // A crack between two faces that meet along a crease can leave a loop of no
   // area inside the outline (the probe beside the edge found no paper); drop it.
-  const loops = chain(segs).filter((l) => Math.abs(area(l)) > 1e-7);
+  // Holes smaller than about a square millimetre on a 15 cm sheet (where the kerfs of two crossing slits meet) are not part of the shape.
+  const loops = chain(segs).filter((l) => (area(l) < 0 ? -area(l) > 2e-5 : area(l) > 1e-7));
   const out = { segs: loops.flatMap(polySegs), loops };
   silCache.set(s, out);
   return out;

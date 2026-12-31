@@ -54,8 +54,8 @@ export const collapseLesson: Lesson = {
   sections: [
     text(
       'hook',
-      'Иногда схема на одном шаге показывает лист, расчерченный десятком линий, и стрелки, которые смотрят во все стороны сразу, с подписью «сложите по готовым складкам». Ни одна из этих линий по отдельности ничего не делает, а вместе они складывают лист в нужную форму за одно движение. Так устроены базовые формы, многие коробки и все тесселяции, к которым мы придём позже, поэтому приём стоит освоить на простом примере.',
-      'Sometimes a diagram shows, in one step, a sheet ruled with a dozen lines and arrows pointing every way at once, labelled “collapse along the creases”. None of these lines does anything alone, but together they fold the sheet into the shape in one motion. Bases, many boxes and all the tessellations we will come to later work this way, so the move is worth learning on a simple example.',
+      'Иногда схема на одном шаге показывает лист, расчерченный десятком линий, и стрелки, которые смотрят во все стороны сразу, с подписью «сложите по готовым складкам». Ни одна из этих линий по отдельности ничего не делает, а вместе они складывают лист в нужную форму за одно движение. Так устроены базовые формы, многие коробки и все мозаики из повторяющихся складок, к которым мы придём позже, поэтому приём стоит освоить на простом примере.',
+      'Sometimes a diagram shows, in one step, a sheet ruled with a dozen lines and arrows pointing every way at once, labelled “collapse along the creases”. None of these lines does anything alone, but together they fold the sheet into the shape in one motion. Bases, many boxes and all the mosaics of repeating folds we will come to later work this way, so the move is worth learning on a simple example.',
       'hook',
     ),
     text(

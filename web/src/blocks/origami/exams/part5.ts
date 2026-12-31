@@ -124,7 +124,7 @@ export const PART5: OrigamiExamDef = {
         bi('Свой узор складок вы хотите проверить в программе Flat-Folder Джейсона Ку. Найдите в её описании (https://github.com/origamimagiro/flat-folder), в каких форматах она принимает узор.', 'You want to check your crease pattern in Jason Ku’s Flat-Folder. Find in its description (https://github.com/origamimagiro/flat-folder) which formats it accepts for a pattern.'),
         ['FOLD, SVG, OPX, CP', bi('Описание предлагает загрузить узор в форматах FOLD, SVG, OPX или CP.', 'The description asks you to upload a pattern in FOLD, SVG, OPX or CP format.')],
         [
-          ['FOLD, STL, OBJ', bi('STL и OBJ — форматы трёхмерных моделей, в которые сохраняет сложенную форму Origami Simulator, а не форматы узоров для Flat-Folder.', 'STL and OBJ are 3D model formats that Origami Simulator exports the folded form to, not pattern formats of Flat-Folder.')],
+          ['FOLD, STL, OBJ, PNG', bi('STL и OBJ — форматы трёхмерных моделей, в которые сохраняет сложенную форму Origami Simulator, а не форматы узоров для Flat-Folder.', 'STL and OBJ are 3D model formats that Origami Simulator exports the folded form to, not pattern formats of Flat-Folder.')],
           ['SVG, PNG, PDF', bi('Картинки PNG и PDF программа не читает: ей нужны линии с назначениями.', 'The program does not read PNG or PDF pictures: it needs lines with assignments.')],
           [bi('только FOLD', 'FOLD only'), bi('FOLD программа читает, но не только его.', 'The program reads FOLD, but not only FOLD.')],
         ],

@@ -45,7 +45,7 @@ export const hexahexaflexagon: ModelDef = {
     sources: ['flexagon-wiki', 'ru-flexagon-wiki', 'gardner-1956-flexagons'],
   },
   catalog: { category: 'action', tags: ['flexagon', 'strip', 'math', 'toy'], occasions: ['children', 'party'], sheets: 1, bases: [], techniques: ['origami.precrease', 'origami.valley', 'origami.mountain', 'origami.flexagon'] },
-  paper: { shape: 'strip', ratio: 20 / Math.sqrt(3), sizeCm: [2.5, 28.9], front: 'paper.white', back: 'paper.white', kinds: ['printer'], cuts: true },
+  paper: { shape: 'strip', ratio: 20 / Math.sqrt(3), sizeCm: [2.5, 28.9], front: 'paper.orange', back: 'paper.teal', kinds: ['printer'], cuts: true },
   difficulty: 3,
   minutes: 30,
   steps: [

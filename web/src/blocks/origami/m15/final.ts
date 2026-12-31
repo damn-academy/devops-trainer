@@ -69,15 +69,15 @@ export const final: Lesson = {
     'A review of the module in five questions: the scale on the grid, the order of a grid design, where flaps go, grafting and colour change, then the module exam.',
   ),
   introduces: [],
-  uses: ['origami.box-pleating', 'origami.22-5-grid', 'origami.pleat-flap', 'origami.grafting', 'origami.colour-change'],
+  uses: ['origami.box-pleating', 'origami.22-5-grid', 'origami.pleat-flap', 'origami.grafting', 'origami.colour-change', 'origami.flap'],
   tier: 'core',
   minutes: 20,
   sources: src([S.ods2, S.bpStudioApp]),
   sections: [
     text(
       'recap',
-      'В этом модуле вы перешли от кругов к квадратам. Сетка под 45° заставляет складки идти по линиям и диагоналям клеток, поэтому клапан занимает квадрат, а расстояние между узлами меряют наибольшей из разностей координат. Система 22,5° даёт более экономные, но менее регулярные проекты. Длинные клапаны ставят в углы, реки огибают группы клапанов квадратными кольцами, а прививка и смена цвета добавляют детали, не ломая раскладку.',
-      'In this module you moved from circles to squares. The 45° grid makes creases run along cell lines and diagonals, so a flap takes a square, and the distance between nodes is measured by the larger difference of coordinates. The 22.5° system gives more economical but less regular designs. Long flaps go into the corners, rivers go round groups of flaps as square rings, and grafting and colour change add details without breaking the layout.',
+      'В этом модуле вы перешли от кругов к квадратам. Сетка под 45° заставляет складки идти по линиям и диагоналям клеток, поэтому [[origami.flap|клапан]] занимает квадрат, а расстояние между узлами меряют наибольшей из разностей координат. Система 22,5° даёт более экономные, но менее регулярные проекты. Длинные клапаны ставят в углы, реки огибают группы клапанов квадратными кольцами, а прививка и смена цвета добавляют детали, не ломая раскладку.',
+      'In this module you moved from circles to squares. The 45° grid makes creases run along cell lines and diagonals, so a [[origami.flap|flap]] takes a square, and the distance between nodes is measured by the larger difference of coordinates. The 22.5° system gives more economical but less regular designs. Long flaps go into the corners, rivers go round groups of flaps as square rings, and grafting and colour change add details without breaking the layout.',
       'review',
     ),
     quiz('quiz', 'origami.q.m15-final-scale', 'origami.q.m15-final-order', 'origami.q.m15-final-corner', 'origami.q.m15-graft', 'origami.q.m15-colour'),

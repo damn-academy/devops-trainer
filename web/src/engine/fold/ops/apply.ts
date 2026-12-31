@@ -35,7 +35,7 @@ import {
 } from '../geom';
 import { reverseSide } from '../collide';
 import { clipToSilhouette, flapFaces, innerPaper, paperPoint, resolveLine, resolvePoint, withLineSnap } from '../resolve';
-import { faceAtPaper, facesAt, faceAffines, foldedPoly, foldedToPaper, isFolded, mapFrame, paperPoly, paperToFolded, rebuild, type RebuildContext } from '../state';
+import { faceAtPaper, facesAt, faceAffines, foldedPoly, foldedToPaper, interiorPaperOf, isFolded, mapFrame, paperPoly, paperToFolded, pieceAt, rebuild, type RebuildContext } from '../state';
 import { type Assign, type CreaseSpec, type Crease, FoldError, type FlatState, type LayerSel, type LineRef, type Mark, type PointRef, type Op, type OpPlan, type Tag, type Vec2 } from '../types';
 
 export interface Applied {
@@ -167,7 +167,11 @@ function invertAff(m: Affine): Affine {
 function anchorFor(s: FlatState, l: Line, sg: number, moving: Set<number>): Vec2 {
   let best: Vec2 | null = null;
   let bestA = 0;
+  // With several sheets the anchor lies on the sheet being folded: a folded sheet that is not
+  // the anchor's could otherwise come to rest on either half, both covering the same area.
+  const pieces = s.pieces ? new Set([...moving].map((f) => pieceAt(s, interiorPaperOf(s, f)))) : null;
   for (let f = 0; f < N(s); f++) {
+    if (pieces?.size && !pieces.has(pieceAt(s, interiorPaperOf(s, f)))) continue;
     const poly = foldedPoly(s, f);
     const keep = moving.has(f) ? clipConvex(poly, l, sg > 0 ? -1 : 1) : poly;
     if (keep.length < 3) continue;
@@ -254,11 +258,34 @@ function prepareLineFold(s: FlatState, lineRef: LineRef, movingRef: PointRef, la
   const sg = Math.sign(d);
   const seeds = allAtPoint ? allAt(s, q, line, sg) : seedsFor(s, q, layers, line, sg, paperPoint(s, movingRef));
   if (!seeds.length) throw new FoldError('no layer under the moving point reaches the fold line side that moves');
-  const moving = sandwiched(s, line, sg, closure(s, line, sg, seeds), seeds);
+  let moving = sandwiched(s, line, sg, closure(s, line, sg, seeds), seeds);
+  if (layers === 'page') moving = withCover(s, line, sg, moving);
   const segs = creaseSegments(s, line, moving);
   if (!segs.length) throw new FoldError('the fold line does not cross the layers that move');
   const anchor = anchorFor(s, line, sg, moving);
   return { line, sg, moving, segs, anchor, q };
+}
+
+/**
+ * A book fold turns a whole page: every layer that lies over a moving layer on the
+ * moving side would block it, so it turns too, with everything hinged to it.
+ */
+function withCover(s: FlatState, line: Line, sg: number, moving: Set<number>): Set<number> {
+  const part = (f: number) => clipConvex(foldedPoly(s, f), line, sg as 1 | -1);
+  for (let round = 0; round < 16; round++) {
+    const mv = [...moving].map((f) => ({ f, P: part(f) })).filter((x) => x.P.length >= 3);
+    const add: number[] = [];
+    for (let f = 0; f < s.FV.length; f++) {
+      if (moving.has(f)) continue;
+      const P = part(f);
+      if (P.length < 3 || Math.abs(area(P)) < 1e-9) continue;
+      if (mv.some((m) => s.z[f] > s.z[m.f] && Math.abs(area(intersectConvex(P, m.P))) > 1e-9)) add.push(f);
+    }
+    if (!add.length) return moving;
+    const seeds = [...moving, ...add];
+    moving = sandwiched(s, line, sg, closure(s, line, sg, seeds), seeds);
+  }
+  return moving;
 }
 
 /**
@@ -897,6 +924,16 @@ function petalFold(s: FlatState, op: Extract<Op, { op: 'petal' }>, stepIdx: numb
     [...U(hingeTop), ...U(kites)],
     [...U(hingeAll), ...U(kites)],
   ];
+  // A petal of a kite that is not square (the squashed flaps of the frog base): the
+  // folded edges beyond the side lines open, and each layer behind them is creased
+  // from the end of the opened piece in the one direction that folds flat there.
+  const kitesTop = sideLines.flatMap((sl) => segsIn(s, sl, topOnly, [below]));
+  const opened = openedSpines(s, topOnly, sideFaces, below, sideRegions, sideLines, stepIdx);
+  if (opened.creases.length) {
+    const base = [...U(hingeTop), ...U(kitesTop), ...opened.creases];
+    const extra = opened.tips.flatMap((t) => flatFoldRay(s, t.x, t.g, base, stepIdx));
+    if (extra.length) sets.push([...base, ...extra]);
+  }
   const { next } = firstThatFolds(
     s,
     sets,
@@ -920,6 +957,136 @@ function petalFold(s: FlatState, op: Extract<Op, { op: 'petal' }>, stepIdx: numb
     state: finish(s, next, stepIdx, lf.anchor, tagNewCrease(s, op.name, hingeTop, ext)),
     plan: { marks, anim: { kind: 'solver', moving: movedAfter(s, next, lf), dir: 1 }, words: bi('Сложите «лепесток»', 'Petal fold') },
   };
+}
+
+/**
+ * The pieces of the folded edges between the top layer and a layer behind it that lie
+ * beyond a side line (below the hinge): they open flat when the sides swing in. Each
+ * piece ends on its side line at a tip, where the layer behind needs a crease.
+ */
+function openedSpines(
+  s: FlatState,
+  top: Set<number>,
+  sideFaces: Set<number>[],
+  below: { l: Line; sg: number },
+  regions: { l: Line; sg: number }[],
+  sideLines: Line[],
+  stepIdx: number,
+): { creases: Crease[]; tips: { x: Vec2; g: number }[] } {
+  const creases: Crease[] = [];
+  const tips: { x: Vec2; g: number }[] = [];
+  s.EV.forEach(([a, b], e) => {
+    const F = s.EF[e];
+    if (F.length < 2 || !isFolded(s.EA[e])) return;
+    const t = top.has(F[0]) ? F[0] : top.has(F[1]) ? F[1] : -1;
+    if (t < 0) return;
+    const g = t === F[0] ? F[1] : F[0];
+    if (top.has(g)) return;
+    sideFaces.forEach((sf, i) => {
+      if (!sf.has(g)) return;
+      const fa = s.Vf[a];
+      const fb = s.Vf[b];
+      // The part of the edge inside the side region below the hinge, as parameters along it.
+      let t0 = 0;
+      let t1 = 1;
+      for (const { l, sg } of [below, regions[i]]) {
+        const sa = side(l, fa) * sg;
+        const sb = side(l, fb) * sg;
+        if (sa <= 1e-9 && sb <= 1e-9) return;
+        if (sa < 1e-9 || sb < 1e-9) {
+          const u = sa / (sa - sb);
+          if (sa < sb) t0 = Math.max(t0, u);
+          else t1 = Math.min(t1, u);
+        }
+      }
+      if (t1 - t0 < 1e-6) return;
+      const at = (u: number): Vec2 => add(s.V[a], mul(sub(s.V[b], s.V[a]), u));
+      creases.push({ a: at(t0), b: at(t1), as: 'F', step: stepIdx });
+      for (const u of [t0, t1]) {
+        const q = add(fa, mul(sub(fb, fa), u));
+        if (Math.abs(side(sideLines[i], q)) < 1e-7 && !tips.some((t) => near(t.x, at(u), 1e-7) && t.g === g)) tips.push({ x: at(u), g });
+      }
+    });
+  });
+  return { creases, tips };
+}
+
+/**
+ * The crease from the paper point `x` into face `g` that makes the vertex fold flat
+ * (Kawasaki: the alternating sum of the angles between creases is zero), given the
+ * folded edges there and the new creases. None when no direction into `g` does it.
+ */
+function flatFoldRay(s: FlatState, x: Vec2, g: number, added: Crease[], stepIdx: number): Crease[] {
+  const rays: number[] = [];
+  const ang = (q: Vec2) => Math.atan2(q[1] - x[1], q[0] - x[0]);
+  const addSeg = (p: Vec2, q: Vec2) => {
+    if (segDistance(x, p, q) > 1e-7) return;
+    if (dist(p, x) > 1e-7) rays.push(ang(p));
+    if (dist(q, x) > 1e-7) rays.push(ang(q));
+  };
+  // Opened pieces cancel the folded edge they lie on.
+  const opened = added.filter((c) => c.as === 'F');
+  const isOpened = (th: number) =>
+    opened.some((c) => {
+      const far = dist(c.a, x) > dist(c.b, x) ? c.a : c.b;
+      return dist(far, x) > 1e-7 && segDistance(x, c.a, c.b) < 1e-7 && Math.abs(Math.atan2(Math.sin(ang(far) - th), Math.cos(ang(far) - th))) < 1e-6;
+    });
+  s.EV.forEach(([a, b], e) => {
+    if (!isFolded(s.EA[e])) return;
+    const before = rays.length;
+    addSeg(s.V[a], s.V[b]);
+    for (let i = rays.length - 1; i >= before; i--) if (isOpened(rays[i])) rays.splice(i, 1);
+  });
+  for (const c of added) if (c.as !== 'F') addSeg(c.a, c.b);
+  const uniq = rays.map((r) => (r + 2 * Math.PI) % (2 * Math.PI)).sort((p, q) => p - q).filter((r, i, all) => i === 0 || r - all[i - 1] > 1e-7);
+  if (uniq.length % 2 === 0) return [];
+  const poly = paperPoly(s, g);
+  // The gap between creases that holds face g (a flat precrease may split g, so the ray may leave it).
+  const gq = interiorPoint(poly);
+  const gdir = (Math.atan2(gq[1] - x[1], gq[0] - x[0]) + 2 * Math.PI) % (2 * Math.PI);
+  const inGap = (lo: number, hi: number) => (gdir > lo && gdir < hi) || (gdir + 2 * Math.PI > lo && gdir + 2 * Math.PI < hi);
+  // Kawasaki with one more ray at th between uniq[j] and uniq[j+1]: solve the linear equation.
+  const n = uniq.length;
+  for (let j = 0; j < n; j++) {
+    const lo = uniq[j];
+    const hi = j + 1 < n ? uniq[j + 1] : uniq[0] + 2 * Math.PI;
+    const angles = [...uniq.slice(0, j + 1), NaN, ...uniq.slice(j + 1)];
+    // sector k runs from angles[k] to angles[k+1]; th is at index j+1.
+    let constSum = 0;
+    let coef = 0;
+    for (let k = 0; k <= n; k++) {
+      const sign = k % 2 === 0 ? 1 : -1;
+      const from = angles[k];
+      const to = k + 1 <= n ? angles[k + 1] : angles[0] + 2 * Math.PI;
+      if (k === j) {
+        constSum -= sign * from;
+        coef += sign;
+      } else if (k === j + 1) {
+        constSum += sign * (to === to ? to : 0);
+        coef -= sign;
+      } else constSum += sign * (to - from);
+    }
+    if (Math.abs(coef) < 1e-12) continue;
+    const th = -constSum / coef;
+    if (!(th > lo + 1e-6 && th < hi - 1e-6) || !inGap(lo, hi)) continue;
+    // The ray from x into g, through flat precreases, to the first folded edge or the outline.
+    const d: Vec2 = [Math.cos(th), Math.sin(th)];
+    let tBest = Infinity;
+    s.EV.forEach(([a, b], e) => {
+      if (s.EA[e] !== 'B' && !isFolded(s.EA[e])) return;
+      const p = s.V[a];
+      const r = sub(s.V[b], p);
+      const den = d[0] * r[1] - d[1] * r[0];
+      if (Math.abs(den) < 1e-12) return;
+      const w = sub(p, x);
+      const t = (w[0] * r[1] - w[1] * r[0]) / den;
+      const u = (w[0] * d[1] - w[1] * d[0]) / den;
+      if (t > 1e-7 && u > -1e-9 && u < 1 + 1e-9) tBest = Math.min(tBest, t);
+    });
+    if (!Number.isFinite(tBest)) continue;
+    return [{ a: x, b: add(x, mul(d, tBest)), as: 'U', step: stepIdx }];
+  }
+  return [];
 }
 
 function movedLift(ctx: RebuildContext, line: Line, sg: number, top: Set<number>, f: number): boolean {
@@ -1285,7 +1452,8 @@ function slitOp(s: FlatState, op: Extract<Op, { op: 'cut' }>, stepIdx: number): 
     if (s1 - s0 < 1e-9) continue;
     const inv = invertAff(aff[f]);
     const crease = (a: Vec2, b: Vec2) => {
-      if (dist(a, b) > 1e-9) added.push({ a: applyA(inv, a), b: applyA(inv, b), as: 'F', step: stepIdx });
+      // The sides of the slit's thin cut-out strip only split faces: no one creased them, so they are not drawn.
+      if (dist(a, b) > 1e-9) added.push({ a: applyA(inv, a), b: applyA(inv, b), as: 'F', step: stepIdx, seam: true });
     };
     for (const o of [h, -h]) {
       const side = clipLineToConvex(lineThrough(at(0, o), at(1, o)), poly);
@@ -1469,7 +1637,96 @@ function applyOpExact(s: FlatState, op: Op, stepIdx: number): Applied {
       return scoreOp(s, op, stepIdx);
     case 'repeat':
       return { state: s, plan: { marks: [{ symbol: op.behind ? 'repeat-behind' : 'repeat', value: op.times ?? 1, label: op.note }], anim: { kind: 'none' }, words: op.note ?? bi('Повторите', 'Repeat') } };
+    case 'weave':
+      return weaveOp(s, op, stepIdx);
   }
+}
+
+const segT = (a: Vec2, b: Vec2, q: Vec2): number => {
+  const d: Vec2 = [b[0] - a[0], b[1] - a[1]];
+  return ((q[0] - a[0]) * d[0] + (q[1] - a[1]) * d[1]) / (d[0] * d[0] + d[1] * d[1]);
+};
+const lerp = (a: Vec2, b: Vec2, t: number): Vec2 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+
+/** Moves one sheet of a multi-sheet model and threads it through the others (WeaveArgs). */
+function weaveOp(s: FlatState, op: Extract<Op, { op: 'weave' }>, stepIdx: number): Applied {
+  if (!s.pieces) throw new FoldError('weave: the model has one sheet; weaving needs paper.sheets', stepIdx);
+  const pp = paperPoint(s, op.piece);
+  if (!pp) throw new FoldError('weave: name the sheet to move by a paper point of it (P.sheet(k, x, y))', stepIdx);
+  const k = pieceAt(s, pp);
+  const from = paperToFolded(s, pp);
+  const to = op.to ? resolvePoint(s, op.to) : from;
+  const r = ((op.rotate ?? 0) * Math.PI) / 180;
+  const cos = Math.cos(r);
+  const sin = Math.sin(r);
+  const T: Affine = [cos, sin, -sin, cos, to[0] - (cos * from[0] - sin * from[1]), to[1] - (sin * from[0] + cos * from[1])];
+  const inPiece = (f: number) => pieceAt(s, innerPaper(s, f)) === k;
+  let anchorFace = -1;
+  for (let f = 0; f < N(s); f++) if (!inPiece(f) && (anchorFace < 0 || Math.abs(area(paperPoly(s, f))) > Math.abs(area(paperPoly(s, anchorFace))))) anchorFace = f;
+  if (anchorFace < 0) throw new FoldError('weave: there is no other sheet to weave through', stepIdx);
+  const anchor = innerPaper(s, anchorFace);
+  // Pairwise wishes from the stacks, by faces of the state before the step.
+  const wish = new Map<number, number>();
+  for (const stack of op.stacks ?? []) {
+    const faces = stack.map((ref) => {
+      const q = paperPoint(s, ref);
+      const f = q ? faceAtPaper(s, q) : -1;
+      if (f < 0) throw new FoldError('weave: every layer of a stack must be a paper point of the model', stepIdx);
+      return f;
+    });
+    for (let i = 0; i < faces.length; i++)
+      for (let j = i + 1; j < faces.length; j++) {
+        wish.set(faces[i] * N(s) + faces[j], 1);
+        wish.set(faces[j] * N(s) + faces[i], -1);
+      }
+  }
+  const prefer = (f: number, g: number, ctx: RebuildContext): number => {
+    const pf = ctx.parent[f];
+    const pg = ctx.parent[g];
+    const w = wish.get(pf * N(s) + pg);
+    if (w !== undefined) return w;
+    const mf = inPiece(pf);
+    const mg = inPiece(pg);
+    if (mf !== mg) return (mf ? 1 : -1) * (op.under ? -1 : 1);
+    return oldOrder(ctx, pf, pg);
+  };
+  const placed = rebuild(s, s.creases, { anchor, step: stepIdx, prefer, move: { at: pp, T } });
+  // Woven sheets hold each other in a ring (each one over the next and under the one before), which
+  // no single stacking of whole faces can draw. Flat seams along the borders of every crossing
+  // split the faces so that each crossing has faces of its own.
+  const seams: Crease[] = [];
+  const cross = (f: number, g: number) => {
+    const P = foldedPoly(placed, f);
+    const Q = foldedPoly(placed, g);
+    for (let i = 0; i < Q.length; i++) {
+      const seg = clipLineToConvex(lineThrough(Q[i], Q[(i + 1) % Q.length]), P);
+      if (!seg) continue;
+      const lo = Math.max(0, Math.min(segT(Q[i], Q[(i + 1) % Q.length], seg[0]), segT(Q[i], Q[(i + 1) % Q.length], seg[1])));
+      const hi = Math.min(1, Math.max(segT(Q[i], Q[(i + 1) % Q.length], seg[0]), segT(Q[i], Q[(i + 1) % Q.length], seg[1])));
+      if (hi - lo < 1e-9) continue;
+      const a = lerp(Q[i], Q[(i + 1) % Q.length], lo);
+      const b = lerp(Q[i], Q[(i + 1) % Q.length], hi);
+      if (!pointInPolygon(mid(a, b), P) || distToPoly(mid(a, b), P) < 1e-7) continue;
+      seams.push({ a: foldedToPaper(placed, f, a), b: foldedToPaper(placed, f, b), as: 'F', step: stepIdx, seam: true });
+    }
+  };
+  for (const [f, g] of placed.orders) {
+    const kf = pieceAt(placed, innerPaper(placed, f));
+    const kg = pieceAt(placed, innerPaper(placed, g));
+    if (kf === kg) continue;
+    cross(f, g);
+    cross(g, f);
+  }
+  const next = seams.length ? rebuild(placed, [...placed.creases, ...seams], { anchor, step: stepIdx, prefer: (f, g, ctx) => oldOrder(ctx, ctx.parent[f], ctx.parent[g]) }) : placed;
+  const moving = next.FV.map((_, f) => f).filter((f) => pieceAt(next, innerPaper(next, f)) === k);
+  return {
+    state: finish(s, next, stepIdx, anchor, s.tags),
+    plan: {
+      marks: dist(from, to) > 1e-6 ? [{ symbol: 'arrow-push', a: from, b: to }] : [],
+      anim: { kind: 'slide', moving, from, to, deg: op.rotate ?? 0 },
+      words: bi('Проденьте', 'Weave'),
+    },
+  };
 }
 
 export { EPS };

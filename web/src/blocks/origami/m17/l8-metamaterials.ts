@@ -19,7 +19,7 @@ export const META_QUIZ: QuizItem[] = [
     ),
     options(
       [bi('Пять высот, от всех раскрытых ячеек до всех сложенных.', 'Five heights, from all cells open to all folded.'), bi('Высота зависит только от того, сколько ячеек сложено: 0, 1, 2, 3 или 4. Это пять разных высот, и каждая держится без силы.', 'The height depends only on how many cells are folded: 0, 1, 2, 3 or 4. That is five different heights, and each holds with no force.')],
-      [bi('Две высоты, раскрытая и сложенная.', 'Two heights, open and folded.'), bi('Две устойчивых высоты у одной ячейки. В колонне ячейки переключаются независимо, поэтому промежуточные высоты тоже устойчивы.', 'One cell has two stable heights. In a column the cells switch independently, so the intermediate heights are stable too.')],
+      [bi('Две высоты, когда башня раскрыта и когда она сложена целиком.', 'Two heights, with the tower fully open and fully folded.'), bi('Две устойчивых высоты у одной ячейки. В колонне ячейки переключаются независимо, поэтому промежуточные высоты тоже устойчивы.', 'One cell has two stable heights. In a column the cells switch independently, so the intermediate heights are stable too.')],
       [bi('Шестнадцать, по числу сочетаний.', 'Sixteen, by the number of combinations.'), bi('Сочетаний действительно 16, но одинаковые ячейки дают одну и ту же высоту, когда сложено одно и то же их число. Разных высот пять.', 'There are indeed 16 combinations, but identical cells give the same height when the same number of them is folded. There are five different heights.')],
     ),
     ['origami.kresling', 'origami.metamaterial'],

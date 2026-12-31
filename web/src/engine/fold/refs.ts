@@ -1,6 +1,7 @@
 // Reference points and lines (contract §4.1). These constructors only build
 // data; resolve.ts finds where each reference is in a folded state.
 
+import { SHEET_GAP } from './sheet';
 import type { Corner, EdgeName, LineRef, PointRef, TagSelector, Vec2 } from './types';
 
 export const P = {
@@ -11,6 +12,8 @@ export const P = {
   frac: (e: EdgeName, num: number, den: number): PointRef => ({ k: 'frac', e, num, den }),
   /** A point of the sheet by its paper coordinates. */
   paper: (x: number, y: number): PointRef => ({ k: 'paper', x, y }),
+  /** A point of sheet k of a multi-sheet model, by that sheet's own paper coordinates. */
+  sheet: (k: number, x: number, y: number): PointRef => ({ k: 'paper', x: x + k * SHEET_GAP, y }),
   /** The point at parameter t along a line's segment (0 at its first end, 1 at its second). */
   on: (line: LineRef, t: number): PointRef => ({ k: 'on', line, t }),
   intersect: (a: LineRef, b: LineRef): PointRef => ({ k: 'intersect', a, b }),

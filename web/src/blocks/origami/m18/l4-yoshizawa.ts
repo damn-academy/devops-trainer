@@ -14,7 +14,7 @@ export const YOSHIZAWA_QUIZ: QuizItem[] = [
     bi('Автор придумывает новую модель, а не повторяет известную', 'The author invents a new model instead of repeating a known one'),
     [
       [bi('Его складывают только из мокрой бумаги', 'It is folded only from wet paper'), bi('Мокрое складывание — один из приёмов Ёсидзавы, но творческая модель может быть сложена и из сухого листа.', 'Wet-folding is one of Yoshizawa’s techniques, but a creative model can be folded from a dry sheet too.')],
-      [bi('Его модели всегда продают как произведения искусства', 'Its models are always sold as works of art'), bi('Сам Ёсидзава, напротив, никогда не продавал своих фигур.', 'Yoshizawa himself, on the contrary, never sold his figures.')],
+      [bi('Его модели всегда продают в галереях как произведения искусства', 'Its models are always sold in galleries and shops as works of art'), bi('Сам Ёсидзава, напротив, никогда не продавал своих фигур.', 'Yoshizawa himself, on the contrary, never sold his figures.')],
     ],
     bi('Ёсидзава назвал одну из своих книг «Сосаку оригами», то есть «Творческое оригами», и ему приписывают превращение оригами из ремесла в живое искусство.', 'Yoshizawa called one of his books “Sōsaku Origami”, “Creative Origami”, and he is credited with raising origami from a craft to a living art.'),
     ['origami.creative-origami']),
