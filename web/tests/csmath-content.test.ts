@@ -186,7 +186,7 @@ describe('lessons, quizzes, exams and level checks', () => {
     }
   });
   it('the handbook has a page per built module in each language', () => {
-    const pages = [...registry.docs.values()].filter((d) => d.source === HANDBOOK);
+    const pages = registry.corpus.bySource([HANDBOOK]);
     for (const m of BLOCK.modules ?? []) {
       const n = String(moduleOfLesson(m.lessons[0])).padStart(2, '0');
       for (const lang of ['ru', 'en']) expect(pages.some((p) => p.id === `${HANDBOOK}/${lang}/m${n}`), `${lang} m${n}`).toBe(true);
@@ -235,11 +235,11 @@ describe('math answers', () => {
     const issues: string[] = [];
     for (const it of items) {
       if (it.ref && !['antiderivative', 'kernel-basis', 'eigenvector', 'topo-order', 'counterexample'].includes(it.spec.type)) {
-        const r = await checkAnswer(it.spec, it.ref, { seed: 1 });
+        const r = await checkAnswer(it.spec, it.ref, { seed: '1' });
         if (!r.pass) issues.push(`${it.where}: the reference ${JSON.stringify(it.ref)} fails: ${r.why?.en ?? r.taskError ?? ''}`);
       }
       for (const m of it.mistakes) {
-        const r = await checkAnswer(it.spec, m, { seed: 1 });
+        const r = await checkAnswer(it.spec, m, { seed: '1' });
         if (r.pass) issues.push(`${it.where}: the known mistake ${JSON.stringify(m)} passes`);
       }
     }
