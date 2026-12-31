@@ -1,6 +1,6 @@
 // The top bar in a browser. On a wide window the brand, the six text links and
 // the tools share one row; narrower, the links take a row of their own, and on a
-// phone they keep only their icons. At every width, in both languages and both
+// phone each word stands small under its icon. At every width, in both languages and both
 // themes, nothing overlaps, nothing leaves the window and the page does not
 // scroll sideways. My messages and Settings are named icons among the tools and
 // keep the highlight of the open page; the «?» link opens the help page, which
@@ -14,7 +14,6 @@ const SHOTS = process.env.SHOTS;
 // The widths the owner checks, plus both sides of each breakpoint (680 and 1180 px).
 const WIDTHS = [320, 360, 390, 414, 520, 641, 679, 680, 768, 900, 1000, 1024, 1179, 1180, 1280, 1440];
 const ONE_ROW = 1180;
-const LABELS = 680;
 const NAV = ['/professions', '/courses', '/workshops', '/projects', '/sandbox', '/review'];
 const NAMES = {
   ru: { messages: 'Мои сообщения', settings: 'Настройки' },
@@ -72,7 +71,8 @@ test('the top bar fits at every width in both languages and themes', async ({ pa
         expect(r.outside, `${at}: outside`).toEqual([]);
         expect(r.navRows, `${at}: links in one row`).toBe(1);
         expect(r.oneRow, `${at}: one row`).toBe(w >= ONE_ROW);
-        expect(r.labels, `${at}: labels`).toBe(w >= LABELS);
+        // Every width shows the words: on a phone they stand under the icons (persona round of 31.12.2026).
+        expect(r.labels, `${at}: labels`).toBe(true);
       }
     }
 });
