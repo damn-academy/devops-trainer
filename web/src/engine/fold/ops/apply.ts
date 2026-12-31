@@ -951,6 +951,26 @@ function tagOp(s: FlatState, op: Extract<Op, { op: 'tag' }>): FlatState {
       }
     } else {
       faces = facesAt(s, q);
+      const pp = paperPoint(s, sel.flapAt);
+      if (pp) {
+        // A paper point names one flap: the layers stacked at its place that join its own face without leaving that place.
+        const stacked = new Set(facesAt(s, q, false));
+        const own = [...stacked].filter((f) => pointInOrOn(pp, paperPoly(s, f), 1e-7));
+        const seen = new Set(own);
+        const queue = [...own];
+        while (queue.length) {
+          const f = queue.pop()!;
+          s.EF.forEach((F) => {
+            if (F.length < 2 || !F.includes(f)) return;
+            const g = F[0] === f ? F[1] : F[0];
+            if (stacked.has(g) && !seen.has(g)) {
+              seen.add(g);
+              queue.push(g);
+            }
+          });
+        }
+        faces = [...seen];
+      }
       for (const f of faces) polys.push(paperPoly(s, f));
     }
     if (!polys.length) throw new FoldError(`tag('${op.name}'): no flap at that point`);

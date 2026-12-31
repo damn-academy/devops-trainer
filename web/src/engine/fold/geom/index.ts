@@ -261,7 +261,18 @@ export function bbox(points: Vec2[]): [Vec2, Vec2] {
 
 /** Convex hull (monotone chain), counter-clockwise. */
 export function hull(points: Vec2[]): Vec2[] {
-  const P = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  // Snap to 1e-9 first: float noise in x would otherwise break the monotone order.
+  const seen = new Set<string>();
+  const P: Vec2[] = [];
+  for (const p of points) {
+    const q: Vec2 = [Math.round(p[0] * 1e9) / 1e9, Math.round(p[1] * 1e9) / 1e9];
+    const k = `${q[0]},${q[1]}`;
+    if (!seen.has(k)) {
+      seen.add(k);
+      P.push(q);
+    }
+  }
+  P.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   if (P.length < 3) return P;
   const lower: Vec2[] = [];
   for (const p of P) {
