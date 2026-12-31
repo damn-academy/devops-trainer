@@ -3,7 +3,7 @@
 // Stop on an endless loop, interactive input(), a check with its report,
 // the step tracer, and the phone layout. It also measures how long Pyodide
 // takes to load and how much memory the page holds afterwards, on a
-// desktop and on a 390 px phone with the processor slowed down four times;
+// desktop and on a 390 px phone with the page's processor slowed down four times;
 // set CODE_MEASURE=<file> to append the numbers to a JSON lines file.
 
 import { appendFileSync } from 'node:fs';
@@ -36,7 +36,7 @@ async function memory(page: Page, w: Locator): Promise<{ pyodideHeapMB: number; 
 async function busyMs(page: Page, w: Locator): Promise<number> {
   await setCode(page, w, 's = 0\nfor i in range(300000):\n    s += i\nprint(s)\n');
   await w.getByRole('button', { name: 'Run' }).click();
-  await expect(w.locator('.code-out')).toHaveText('44999850000\n', { timeout: 60_000 });
+  await expect(w.locator('.code-out')).toHaveText('44999850000\n', { timeout: 120_000 });
   return Number((await w.locator('.code-load').innerText()).match(/(\d+) ms/)?.[1] ?? NaN);
 }
 
@@ -138,23 +138,17 @@ test('input() asks in the page, JavaScript runs and the tracer steps through fra
 for (const width of [390, 320]) {
   test(`phone ${width} px: no sideways scrolling, the symbol bar works${width === 390 ? ', Pyodide load measured with a 4x slower processor' : ''}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    const throttled: string[] = [];
     if (width === 390) {
-      // The page and every worker it starts (Pyodide loads in the runner's worker) get a 4x slower processor.
+      // Chromium slows down only the page's thread ("Operation is only supported for pages, not workers"),
+      // so the run that measures a slow phone also pins the whole browser to one shared core (CODE_CPU names how).
       const cdp = await page.context().newCDPSession(page);
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-      cdp.on('Target.attachedToTarget', (e) => {
-        throttled.push(e.targetInfo.type);
-        const msg = (id: number, method: string, params: object = {}) => cdp.send('Target.sendMessageToTarget', { sessionId: e.sessionId, message: JSON.stringify({ id, method, params }) }).catch(() => undefined);
-        void msg(1, 'Emulation.setCPUThrottlingRate', { rate: 4 }).then(() => msg(2, 'Runtime.runIfWaitingForDebugger'));
-      });
-      await cdp.send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: false });
     }
     await page.goto(LESSON);
     const w = widget(page, 'A playground with the step-by-step view');
-    await expect(w.locator('.cm-content')).toBeVisible();
+    await expect(w.locator('.cm-content')).toBeVisible({ timeout: 120_000 });
     await expect(w).toHaveAttribute('data-load-ms', /\d+/, { timeout: 180_000 });
-    if (width === 390) record({ case: 'phone-390-cpu4x', throttled, loadMs: Number(await w.getAttribute('data-load-ms')), ...(await memory(page, w)), loopMs: await busyMs(page, w) });
+    if (width === 390) record({ case: 'phone-390', cpu: process.env.CODE_CPU ?? 'page thread 4x slower', loadMs: Number(await w.getAttribute('data-load-ms')), ...(await memory(page, w)), loopMs: await busyMs(page, w) });
     await expect(w.locator('.code-symbols')).toBeVisible();
     await w.locator('.cm-content').click();
     await page.keyboard.press('ControlOrMeta+End');

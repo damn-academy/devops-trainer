@@ -51,7 +51,15 @@ The checks protect against mistakes and fitting a solution to the answers, not a
 
 ## Measurements
 
-Pyodide 314.0.8 loads from the site's own address. The numbers below were measured with Playwright in Chromium in the course pod, against the Vite development server; see the pull request that added the engine for the run.
+Pyodide 314.0.8 loads from the site's own address. The browser downloads about 13 MB once (the WebAssembly module of 9.6 MB, the standard library of 2.5 MB and the loader of 1.3 MB) and keeps it in the service worker's cache. The numbers below were measured on 31.12.2026 with `e2e/code-runner.spec.ts` in headless Chromium in the course pod, against the production build (`vite preview`); the time is from opening the lesson to the interpreter being ready, and the memory is the WebAssembly heap of Pyodide after loading and the page's JavaScript heap.
+
+| Case | Load | Pyodide heap | Page heap | 300,000 additions in Python |
+|---|---|---|---|---|
+| Desktop, 1280 px | 1.7 s | 30 MB | 18 MB | 37 ms |
+| Phone, 390 px, page thread 4x slower | 2.0 s | 30 MB | 16 MB | 39 ms |
+| Phone, 390 px, whole browser on one shared core | 15.6 s | 30 MB | 16 MB | 270 ms |
+
+Chromium slows down only the page's own thread and refuses to throttle workers ("Operation is only supported for pages, not workers"), so the second row shows the interpreter at full speed. The third row emulates a slow phone by running the whole browser on one processor core shared with three busy loops; the loop of additions ran 7.3 times slower there than on the desktop, so it is a harsher case than a fourfold slowdown. While the interpreter loads, the editor already works and the page says that the run starts as soon as the interpreter is ready.
 
 ## Licences
 
