@@ -1,55 +1,23 @@
 // Lesson 2 of module 1 «Как читать схему» (plan §7, module 1, lesson 2).
 // The Yoshizawa–Randlett notation: lines, arrows, turn over, rotate, the
 // anatomy of a step (before, action, after). The live model «Знак и
-// движение» is the player of the cup in learn mode: the symbol on the 2D
-// step and the motion in 3D side by side. The «Знаки» panel is introduced
-// here and stays next to every player.
+// движение» is the player of the dog face in watch mode: the symbol of the
+// step beside the motion in 3D. The questions are engine pictures.
 
 import { bi } from '../../../core/i18n';
-import type { Lesson, QuizItem } from '../../../core/types';
-import { BLOCK, howto, learn, match, mcq, options, predict, quiz, text } from './kit';
+import type { Lesson, QuizItem, WidgetSection } from '../../../core/types';
+import { foldUnfold, mountain, rotate, turnOver, valley } from '../../../engine/fold/ops';
+import { L, P } from '../../../engine/fold/refs';
+import { BLOCK, learn, predict, text } from './kit';
 import { S1, src } from './sources';
 
-export const NOTATION_QUIZ: QuizItem[] = [
-  match(
-    'origami.q.symbols',
-    bi('Сопоставьте значок на схеме с тем, что он просит сделать.', 'Match each diagram symbol with what it asks you to do.'),
-    [
-      [bi('Пунктир из одинаковых штрихов', 'A line of equal dashes'), bi('Сложить долиной по этой линии', 'Valley fold along this line')],
-      [bi('Штрих, две точки, штрих', 'Dash, dot, dot, dash'), bi('Сложить горой по этой линии', 'Mountain fold along this line')],
-      [bi('Тонкая сплошная линия внутри листа', 'A thin solid line inside the sheet'), bi('Здесь уже есть линия складки от прошлого шага', 'A crease from an earlier step is already here')],
-      [bi('Петля со стрелкой', 'A looped arrow'), bi('Перевернуть модель на другую сторону', 'Turn the model over')],
-      [bi('Стрелка, которая сгибается и возвращается назад', 'An arrow that bends and comes back'), bi('Сложить и развернуть, оставив след', 'Fold and unfold, leaving a trace')],
-    ],
-    ['origami.notation', 'origami.turn-over', 'origami.precrease'],
-  ),
-  mcq(
-    'origami.q.arrow-head',
-    bi(
-      'У стрелки на схеме полый наконечник в виде половинки, и сама стрелка уходит за край модели. Что она показывает?',
-      'An arrow in a diagram has a hollow half head, and the arrow itself passes behind the edge of the model. What does it show?',
-    ),
-    options(
-      [bi('Складку горой: бумага уходит назад, за модель.', 'A mountain fold: the paper goes back, behind the model.'), bi('Полый половинчатый наконечник и путь за моделью — знак движения назад, то есть горы.', 'The hollow half head and the path behind the model mark a movement backwards, that is, a mountain fold.')],
-      [bi('Складку долиной, нарисованную бледнее, потому что она второстепенная.', 'A valley fold drawn paler because it is less important.'), bi('Долину показывают стрелкой с залитым треугольным наконечником, которая идёт перед моделью. Полый наконечник означает движение назад.', 'A valley is shown by an arrow with a filled triangular head that passes in front of the model. A hollow head means a movement backwards.')],
-      [bi('Переворот модели.', 'Turning the model over.'), bi('Переворот рисуют отдельным знаком, петлёй со стрелкой, и он не связан с линией складки.', 'Turning over has its own symbol, a looped arrow, and it is not tied to a fold line.')],
-    ),
-    ['origami.arrow-mountain', 'origami.arrow-valley'],
-  ),
-  mcq(
-    'origami.q.step-anatomy',
-    bi(
-      'На шаге 4 схемы нарисована линия и стрелка, а на шаге 5 — модель без линий. Откуда известно, правильно ли вы сделали шаг 4?',
-      'Step 4 of a diagram shows a line and an arrow, and step 5 shows the model without lines. How do you know whether you did step 4 correctly?',
-    ),
-    options(
-      [bi('Нужно сравнить свою модель с рисунком шага 5: он показывает результат шага 4.', 'Compare your model with the drawing of step 5: it shows the result of step 4.'), bi('Каждый рисунок схемы показывает состояние до действия, и следующий рисунок тем самым показывает результат предыдущего шага.', 'Every drawing of a diagram shows the state before an action, so the next drawing shows the result of the previous step.')],
-      [bi('Никак: схема показывает только действия, а результат приходится угадывать.', 'There is no way: a diagram shows only actions, and the result has to be guessed.'), bi('Результат каждого шага нарисован на следующем шаге, поэтому угадывать не нужно.', 'The result of each step is drawn in the next step, so there is nothing to guess.')],
-      [bi('Нужно развернуть модель и посмотреть, есть ли на листе нужная линия.', 'Unfold the model and see whether the right crease is on the sheet.'), bi('Разворачивать модель незачем и вредно: схема показывает результат на следующем рисунке.', 'There is no need to unfold the model, and it does harm: the diagram shows the result in the next drawing.')],
-    ),
-    ['origami.diagram-step'],
-  ),
-];
+/** Lesson 2 asks with engine pictures (fold.pick, fold.predict) after the learner has watched a model fold. */
+export const NOTATION_QUIZ: QuizItem[] = [];
+
+const DOG = 'origami.model.dog-face';
+const DIAG = L.through(P.paper(1, 0), P.paper(0, 1));
+const CORNER = L.through(P.paper(0.5, 1), P.paper(1, 0.5));
+const w = (id: string, widget: string, props: unknown, step: WidgetSection['step']): WidgetSection => ({ id, kind: 'widget', widget, step, props });
 
 export const notation: Lesson = {
   id: 'origami.notation',
@@ -88,29 +56,66 @@ export const notation: Lesson = {
     ),
     text(
       'look-intro',
-      'Ниже стаканчик, первая модель этого модуля, в режиме обучения. Слева нарисован шаг схемы, справа та же бумага в трёх измерениях. Когда вы нажимаете «Дальше», значок шага превращается в движение: подсвечивается линия складки, часть листа поворачивается вокруг неё и ложится на место, а под сценой появляется подпись шага. Смотрите на два вида вместе: так значок и движение свяжутся в голове, и потом вы будете видеть движение, глядя на одну двумерную схему.',
-      'Below is the cup, the first model of this module, in learn mode. On the left is the diagram step, on the right the same paper in three dimensions. When you press “Next”, the symbol of the step turns into motion: the fold line lights up, part of the sheet turns about it and settles, and the step caption appears under the stage. Watch both views together: that way symbol and motion connect in your mind, and later you will see the motion when you look at the flat diagram alone.',
+      'Ниже мордочка собаки, следующая модель после стаканчика. Нажимайте «Дальше»: бумага на сцене складывается по одному шагу, а рядом нарисован тот же шаг на схеме, с линией и стрелкой. Смотрите на оба вида вместе, и значок свяжется с движением. Потом вы будете видеть движение, глядя на одну плоскую схему.',
+      'Below is the dog face, the next model after the cup. Press “Next”: the paper on the stage folds one step, and beside it the same step is drawn as a diagram, with its line and arrow. Watch both views together, and the symbol will connect with the movement. Later you will see the movement when you look at the flat diagram alone.',
       'look',
     ),
-    howto(
-      'look-howto',
-      'Кнопки «Дальше» и «Назад» проигрывают шаг вперёд или назад, клавиши со стрелками вправо и влево делают то же. Перетаскивание сцены поворачивает модель, колесо мыши или два пальца её приближают, клавиша T переворачивает модель, клавиша 0 возвращает исходный вид. Щёлкните по любому значку на двумерном шаге, и откроется карточка с тем, что этот значок означает. Панель «Знаки» справа от плеера собирает все значки с объяснениями, она будет рядом с каждой схемой курса.',
-      'The “Next” and “Back” buttons play a step forward or back; the right and left arrow keys do the same. Dragging the stage turns the model, the mouse wheel or two fingers zoom in, the T key turns the model over, and the 0 key resets the view. Click any symbol in the flat step to open a card that explains it. The “Symbols” panel next to the player lists every symbol with its explanation, and it will sit beside every diagram of the course.',
-    ),
-    learn('look-cup', 'origami.model.cup'),
+    learn('look-dog', DOG),
     text(
       'predict-intro',
       'Теперь проверьте, как вы читаете значки. На следующем задании показан шаг схемы, а вам нужно выбрать, какой станет бумага после него. Неверные варианты нарисованы тем же движком и показывают ошибки, которые делают чаще всего: гору вместо долины, движение не той части или зеркальный результат.',
       'Now check how you read the symbols. The next task shows a diagram step, and you pick what the paper becomes after it. The wrong options are drawn by the same engine and show the most common mistakes: a mountain instead of a valley, the wrong part moving, or a mirrored result.',
       'try',
     ),
-    predict('predict-cup', 'origami.model.cup', 3, bi('Какой станет модель после этого шага?', 'What will the model look like after this step?')),
+    predict('predict-dog', DOG, 2, bi('Вот третий шаг мордочки на схеме. Какой станет модель после него?', 'Here is the third step of the dog face in a diagram. What will the model look like after it?')),
     text(
       'exit-intro',
       'Теперь вы знаете почти все значки, которые встретятся в первом модуле: две линии складок, след, две стрелки, переворот и поворот, и умеете читать шаг в порядке «до, действие, после». Следующий урок объясняет, как складывать точно: от каких точек листа отсчитывать складку и зачем заранее делать складки, которые сразу разворачивают.',
       'You now know almost every symbol of the first module: two fold lines, the crease, two arrows, turning over and rotation, and you can read a step in the order “before, action, after”. The next lesson explains how to fold accurately: which points of the sheet to measure a fold from, and why you make folds in advance that you unfold straight away.',
       'exit',
     ),
-    quiz('exit-quiz', 'origami.q.symbols', 'origami.q.arrow-head', 'origami.q.step-anatomy'),
+    w(
+      'pick-turn-over',
+      'fold.pick',
+      {
+        id: 'origami.q.nt-turn-over',
+        prompt: bi('Какой из этих шагов просит перевернуть модель на другую сторону?', 'Which of these steps asks you to turn the model over?'),
+        options: [
+          { pic: { ops: [valley({ line: DIAG, moving: P.corner('bl') }), turnOver()], as: 'diagram' }, correct: true, why: bi('Петля со стрелкой означает переворот: модель кладут другой стороной вверх.', 'A looped arrow means turning over: the model is laid the other side up.') },
+          { pic: { ops: [valley({ line: DIAG, moving: P.corner('bl') }), rotate({ deg: 90 })], as: 'diagram' }, why: bi('Круговая стрелка с градусами просит повернуть модель на столе, той же стороной вверх.', 'A circular arrow with degrees asks you to rotate the model on the table, the same side up.') },
+          { pic: { ops: [valley({ line: DIAG, moving: P.corner('bl') }), mountain({ line: L.through(P.paper(0, 0.5), P.paper(0.5, 1)), moving: P.corner('tl') })], as: 'diagram' }, why: bi('Здесь линия горы и стрелка с полым наконечником: угол уходит назад, но модель не переворачивают.', 'Here is a mountain line and an arrow with a hollow head: the corner goes behind, but the model is not turned over.') },
+        ],
+      },
+      'exit',
+    ),
+    w(
+      'pick-behind',
+      'fold.pick',
+      {
+        id: 'origami.q.nt-behind',
+        prompt: bi('На каком рисунке угол нужно увести назад, за лист?', 'In which drawing must the corner go back, behind the sheet?'),
+        options: [
+          { pic: { ops: [mountain({ line: CORNER, moving: P.corner('tr') })], as: 'diagram' }, correct: true, why: bi('Штрих с двумя точками и полый наконечник стрелки: угол уходит за лист, это гора.', 'A dash and two dots and a hollow arrowhead: the corner goes behind the sheet, a mountain.') },
+          { pic: { ops: [valley({ line: CORNER, moving: P.corner('tr') })], as: 'diagram' }, why: bi('Пунктир и залитый наконечник: угол ложится сверху, к вам, это долина.', 'Dashes and a filled head: the corner comes over the top, towards you, a valley.') },
+          { pic: { ops: [foldUnfold({ line: CORNER, moving: P.corner('tr') })], as: 'diagram' }, why: bi('Стрелка с двумя наконечниками: угол сгибают и сразу возвращают, остаётся только линия сгиба.', 'An arrow with two heads: the corner is folded and brought straight back, leaving only a crease.') },
+        ],
+      },
+      'exit',
+    ),
+    w(
+      'pick-next-drawing',
+      'fold.pick',
+      {
+        id: 'origami.q.nt-next-drawing',
+        prompt: bi('Вот четвёртый шаг мордочки собаки. Каким должен быть следующий рисунок схемы, с которым вы сверите свою модель?', 'Here is the fourth step of the dog face. What should the next drawing of the diagram look like, the one you check your model against?'),
+        figure: { model: DOG, step: 4, as: 'diagram' },
+        options: [
+          { pic: { model: DOG, step: 4, as: 'state' }, correct: true, why: bi('Следующий рисунок показывает результат шага: второе ухо опущено, как и первое.', 'The next drawing shows the result of the step: the second ear is down, like the first.') },
+          { pic: { model: DOG, step: 3, as: 'state' }, why: bi('Это модель до шага: второе ухо ещё не опущено.', 'This is the model before the step: the second ear is not down yet.') },
+          { pic: { model: DOG, step: 'last', as: 'state' }, why: bi('Это готовая мордочка: здесь сделан и следующий шаг.', 'This is the finished face: the step after this one has been made too.') },
+        ],
+      },
+      'exit',
+    ),
   ],
 };
