@@ -42,7 +42,10 @@ export const P1_MODEL_SOURCES: Record<string, ModelSource> = {
   'pphp-lily': pphp('historyofthelily', 'The History of the Lily and Iris'),
   'pphp-connected-cranes': pphp('historyofconnectedcranedesigns', 'Connected Crane Designs'),
   'kuwana-challenge': { title: 'Hanamiguruma, step by step — Kuwana no Senbazuru preservation society', url: 'https://kuwananosenbazuru.com/challenge/index.html' },
+  'met-senbazuru-1797': { title: 'A Thousand Cranes and How to Fold Them (Senbazuru orikata), Kyoto, 1797 — The Metropolitan Museum of Art, 2013.824', url: 'https://www.metmuseum.org/art/collection/search/78714' },
+  'kuwana-gallery': { title: 'Gallery of the 49 models — Kuwana no Senbazuru preservation society', url: 'http://kuwananosenbazuru.com/gallery/index.html' },
   'kuwana-city': { title: 'Kuwana no Senbazuru — Kuwana City', url: 'https://www.city.kuwana.lg.jp/brand/bunka/rekishibunkazai/24-11179-234-642.html' },
   'wiki-noshi': { title: 'Noshi — Wikipedia', url: 'https://en.wikipedia.org/wiki/Noshi' },
   'wiki-orizuru': { title: 'Orizuru — Wikipedia', url: 'https://en.wikipedia.org/wiki/Orizuru' },
+  'pphp-paper-boats': pphp('historyofpaperboats', 'The History of Paper Boats'),
 };

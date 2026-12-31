@@ -39,4 +39,8 @@ export const M04_CONCEPTS: Concept[] = [
     'Гирлянда в оригами — цепочка одинаковых моделей на нитке, закреплённых без клея: модели надевают на нитку через сгиб или загибают вокруг неё полоску бумаги. Расстояние между моделями держат узелки или бусины на нитке.',
     'A garland in origami is a chain of identical models on a thread, fixed without glue: the models are threaded through a fold or a strip of paper is folded round the thread. Knots or beads on the thread keep the spacing between the models.',
   ], { ru: ['гирлянды', 'гирлянду', 'гирляндой', 'гирлянд'], en: ['garlands'] }),
+  c('origami.paper-weaving', 'origami.decorations', ['плетение из бумаги', 'paper weaving'], [
+    'Плетение из бумаги соединяет детали так же, как ткацкий станок соединяет нитки: сложенная пополам полоска раскрывается, и в неё продевают полоску соседней детали. Каждая полоска оказывается зажата слоями соседней, и модель держится трением без клея; так плетут рождественское сердечко из двух деталей с надрезами и узел звезды Фрёбеля из четырёх полосок.',
+    'Paper weaving joins pieces the way a loom joins threads: a strip folded in half is opened, and a strip of the neighbouring piece is passed into it. Each strip is gripped by the layers of its neighbour, and the model holds by friction without glue; this is how the Christmas heart is woven from two slit pieces and the knot of the Fröbel star from four strips.',
+  ], { ru: ['плетения из бумаги', 'плетение', 'плетения'], en: ['weaving', 'woven'] }),
 ];

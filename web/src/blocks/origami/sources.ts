@@ -86,6 +86,9 @@ export const ORIGAMI_SOURCES: Record<string, SourceLink> = {
   'wiki-kusudama': { title: 'Kusudama — Wikipedia', url: 'https://en.wikipedia.org/wiki/Kusudama' },
   'planetjune-kusudama': { title: 'June Gilbank, Kusudama flowers tutorial — PlanetJune', url: 'https://www.planetjune.com/kusudama' },
   'origami-me-cicada': { title: 'Traditional origami cicada — origami.me', url: 'https://origami.me/cicada/' },
+  'pphp-kan-no-mado': { title: 'The Kan No Mado, 1845 — Public Paperfolding History Project', url: 'https://www.origamiheaven.com/historyofthekannomado.htm' },
+  'loc-kayaragusa-8': { title: 'Adachi Kazuyuki, Kayaragusa, maki no 8 (斯哉等草 卷之八), c. 1845 — Library of Congress catalogue', url: 'https://lccn.loc.gov/2002536297' },
+  'loc-blog-cicada': { title: 'Build a Brood of Cicadas: Origami Collections Activity — Library of Congress blog, 2024 (photograph of the cicada page)', url: 'https://blogs.loc.gov/families/2024/06/build-a-brood-of-cicadas-origami-collections-activity/' },
 };
 
 /** Other names packages use for the same sources. */

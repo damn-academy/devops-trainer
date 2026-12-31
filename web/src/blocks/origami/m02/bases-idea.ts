@@ -1,6 +1,6 @@
 // Lesson 1 of module 2 «Что такое базовая форма» (plan §7, module 2, lesson
 // 1): the base, the flap, the layer; the live model «Дерево баз» (widget
-// fold.basetree): the six bases of the module growing from one square, a
+// fold.basetree): the six bases of the module and the windmill base growing from one square, a
 // click on a base shows its steps and the catalogue models built on it.
 
 import { bi } from '../../../core/i18n';
@@ -58,8 +58,8 @@ export const basesIdea: Lesson = {
     ),
     text(
       'look-intro',
-      'Схема ниже показывает, как базовые формы этого модуля связаны между собой. В центре квадрат. От него расходятся ветви: по одной квадрат превращается в «воздушного змея», а змей дальше в «рыбу»; по другой в «предварительную форму», из которой выходит «птица»; по третьей в «бомбочку». На каждой ветви подписаны складки, которые ведут от одной формы к другой, поэтому видно, что «птица» — это «предварительная форма» и ещё несколько шагов. Щёлкните по любой базе: откроются её шаги в плеере и список моделей каталога, которые с неё начинаются.',
-      'The diagram below shows how the bases of this module are related. The square is in the middle. Branches spread out from it: along one the square turns into the kite base, and the kite into the fish base; along another into the preliminary base, from which the bird base comes; along a third into the waterbomb base. Each branch is labelled with the folds that lead from one shape to the next, so you can see that the bird base is the preliminary base plus a few steps. Click any base to open its steps in the player and the list of catalogue models that start from it.',
+      'Схема ниже показывает, как базовые формы этого модуля связаны между собой. В центре квадрат. От него расходятся ветви: по одной квадрат превращается в «воздушного змея», а змей дальше в «рыбу»; по другой в «предварительную форму», из которой выходят «птица» и «лягушка»; по третьей в «бомбочку». Седьмая база, «мельница», в этот модуль не входит, но тоже растёт из квадрата, и её стоит увидеть рядом с остальными: вы сложите её в пятом модуле вместе с «блинчиком» и «шкафом». На каждой ветви подписаны складки, которые ведут от одной формы к другой, поэтому видно, что «птица» и «лягушка» — это «предварительная форма» и ещё несколько шагов. Щёлкните по любой базе: откроются её шаги в плеере и список моделей каталога, которые с неё начинаются.',
+      'The diagram below shows how the bases of this module are related. The square is in the middle. Branches spread out from it: along one the square turns into the kite base, and the kite into the fish base; along another into the preliminary base, from which the bird and the frog bases come; along a third into the waterbomb base. A seventh base, the windmill, is not part of this module, but it also grows from the square, and it is worth seeing beside the others: you will fold it in module 5 together with the blintz and the cupboard bases. Each branch is labelled with the folds that lead from one shape to the next, so you can see that the bird and the frog bases are the preliminary base plus a few steps. Click any base to open its steps in the player and the list of catalogue models that start from it.',
       'look',
     ),
     howto(
@@ -72,12 +72,12 @@ export const basesIdea: Lesson = {
       kind: 'widget',
       step: 'look',
       widget: 'fold.basetree',
-      props: { bases: ['origami.base.kite', 'origami.base.fish', 'origami.base.preliminary', 'origami.base.waterbomb', 'origami.base.bird'] },
+      props: { bases: ['origami.base.kite', 'origami.base.fish', 'origami.base.preliminary', 'origami.base.waterbomb', 'origami.base.bird', 'origami.base.frog', 'origami.base.windmill'] },
     },
     text(
       'after-tree',
-      'Из предварительной формы выходит и шестая база модуля, «лягушка». «Птица» и «лягушка» начинаются с одного и того же, а различаются тем, что делают с клапанами дальше: у птицы каждый из двух передних клапанов раскрывают как лепесток, а у лягушки каждый из четырёх клапанов сначала сплющивают, а потом раскрывают. Этим приёмам, лепестку и расплющиванию, посвящена середина модуля, и после неё вы разберёте обе базы.',
-      'The preliminary base also leads to the sixth base of the module, the frog base. The bird and the frog bases start the same way and differ in what is done to the flaps next: in the bird base each of the two front flaps is opened like a petal, while in the frog base each of the four flaps is first squashed and then opened. These two moves, the petal fold and the squash fold, are the subject of the middle of the module, and after it you will take both bases apart.',
+      'На дереве видно, что «птица» и «лягушка» растут из одной ветви. Они начинаются с одного и того же, а различаются тем, что делают с клапанами дальше: у птицы каждый из двух передних клапанов раскрывают как лепесток, а у лягушки каждый из четырёх клапанов сначала сплющивают, а потом раскрывают. Этим приёмам, лепестку и расплющиванию, посвящена середина модуля, и после неё вы разберёте обе базы.',
+      'The tree shows the bird and the frog bases growing from one branch. They start the same way and differ in what is done to the flaps next: in the bird base each of the two front flaps is opened like a petal, while in the frog base each of the four flaps is first squashed and then opened. These two moves, the petal fold and the squash fold, are the subject of the middle of the module, and after it you will take both bases apart.',
     ),
     text(
       'exit-intro',
