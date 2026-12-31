@@ -80,6 +80,7 @@ export const ORIGAMI_SOURCES: Record<string, SourceLink> = {
   'lucky-stars-dirk': { title: 'Alexandra Dirk, «Lucky stars», The Big Origami Christmas Book, p. 115 — Gilad’s Origami Page', url: 'https://www.giladorigami.com/origami-database/Lucky+star+Traditional' },
   'wiki-kusudama': { title: 'Kusudama — Wikipedia', url: 'https://en.wikipedia.org/wiki/Kusudama' },
   'planetjune-kusudama': { title: 'June Gilbank, Kusudama flowers tutorial — PlanetJune', url: 'https://www.planetjune.com/kusudama' },
+  'origami-me-cicada': { title: 'Traditional origami cicada — origami.me', url: 'https://origami.me/cicada/' },
 };
 
 /** Other names packages use for the same sources. */
