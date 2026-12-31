@@ -396,14 +396,24 @@ function insideCreases(s: FlatState, lf: LineFold, stepIdx: number, as: Assign =
 }
 
 function squashFold(s: FlatState, op: Extract<Op, { op: 'squash' }>, stepIdx: number): Applied {
-  const lf = prepareLineFold(s, op.line, op.moving, undefined, true);
+  // The flap: the top layer under the point and every layer hinged to it beyond the squash line.
+  const lf = prepareLineFold(s, op.line, op.moving, undefined);
   const added: Crease[] = lf.segs.map((x) => ({ a: x.a, b: x.b, as: 'U' as Assign, step: stepIdx, tag: op.name }));
   // The flap opens: the folded edges that join its upper half to its lower half lie flat afterwards.
   const ranks = [...lf.moving].sort((a, b) => s.z[a] - s.z[b]);
   const midRank = (ranks.length - 1) / 2;
   const upper = new Set(ranks.filter((_, i) => i > midRank));
   added.push(...insideCreases(s, lf, stepIdx, 'F', (f, g) => upper.has(f) !== upper.has(g)));
-  const next = rebuild(s, [...s.creases, ...added], { anchor: lf.anchor, step: stepIdx, prefer: (f, g, ctx) => oldOrder(ctx, ctx.parent[f], ctx.parent[g]) });
+  // The hinge: edges that join the flap to the rest of the model; a squash may turn it over.
+  const hinge: Crease[] = [];
+  s.EV.forEach(([a, b], e) => {
+    const F = s.EF[e];
+    if (F.length < 2 || s.EA[e] === 'B') return;
+    if (lf.moving.has(F[0]) === lf.moving.has(F[1])) return;
+    hinge.push({ a: s.V[a], b: s.V[b], as: 'U', step: stepIdx });
+  });
+  const keep: Pref = (f, g, ctx) => oldOrder(ctx, ctx.parent[f], ctx.parent[g]);
+  const { next } = firstThatFolds(s, [added, [...added, ...hinge]], lf.anchor, stepIdx, keep, [lf.line]);
   const ext = extent(lf.segs, lf.line);
   const from = movingFrom(s, lf);
   const marks: Mark[] = [];
@@ -715,21 +725,6 @@ function petalFold(s: FlatState, op: Extract<Op, { op: 'petal' }>, stepIdx: numb
 
 function movedLift(ctx: RebuildContext, line: Line, sg: number, top: Set<number>, f: number): boolean {
   return top.has(ctx.parent[f]) && side(line, paperToFolded(ctx.prev, ctx.inner[f])) * sg > 0;
-}
-
-/** Segments of a line over the given faces, restricted to the moving side of a hinge. */
-function clipSegs(s: FlatState, l: Line, faces: Set<number>, hinge: Line, sg: number): { a: Vec2; b: Vec2 }[] {
-  const aff = faceAffines(s);
-  const out: { a: Vec2; b: Vec2 }[] = [];
-  for (const f of faces) {
-    const poly = clipConvex(foldedPoly(s, f), hinge, sg > 0 ? 1 : -1);
-    if (poly.length < 3) continue;
-    const seg = clipLineToConvex(l, poly);
-    if (!seg || dist(seg[0], seg[1]) < 1e-9) continue;
-    const inv = invertAff(aff[f]);
-    out.push({ a: applyA(inv, seg[0]), b: applyA(inv, seg[1]) });
-  }
-  return out;
 }
 
 function rabbitEarOp(s: FlatState, op: Extract<Op, { op: 'rabbitEar' }>, stepIdx: number): Applied {

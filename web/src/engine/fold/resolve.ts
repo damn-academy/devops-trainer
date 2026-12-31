@@ -2,7 +2,7 @@
 // now, which line a Huzita–Justin operation gives, which faces a flap is.
 
 import { axiom1, axiom2, axiom3, axiom4, axiom5, axiom6, axiom7 } from './axioms';
-import { add, clipLineToConvex, dist, EPS, intersectLines, type Line, lineThrough, mul, near, pointInPolygon, reflect, side, sub } from './geom';
+import { add, clipLineToConvex, dist, intersectLines, type Line, lineThrough, mul, near, pointInPolygon, reflect, side, sub } from './geom';
 import { facesAt, foldedPoly, paperPoly, paperToFolded } from './state';
 import { type EdgeName, FoldError, type FlatState, type LineRef, type PointRef, type Vec2 } from './types';
 

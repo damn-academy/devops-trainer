@@ -75,19 +75,20 @@ export function solveLayers(
 ): SolveResult {
   ensureBuilt();
   const L = EV.map(([a, b]) => [Vf[a], Vf[b]]);
-  const [P, SP, SE] = X.L_2_V_EV_EL(L);
+  const [P, SP, SE] = X.L_2_V_EV_EL(L) as [Vec2[], [number, number][], number[][]];
   if (!P.length) return { ok: false, reason: 'the folded state could not be overlaid', faces: [] };
   const [, CP] = X.V_EV_2_VV_FV(P, SP);
   const [SC] = X.EV_FV_2_EF_FE(SP, CP);
   const [CF, FC] = X.EF_FV_P_SP_SE_CP_SC_2_CF_FC(EF, FV, P, SP, SE, CP, SC);
-  const BF: string[] = X.EF_SP_SE_CP_CF_2_BF(EF, SP, SE, CP, CF);
+  const BF = X.EF_SP_SE_CP_CF_2_BF(EF, SP, SE, CP, CF) as string[];
   const BI = new Map<string, number>();
   BF.forEach((k, i) => BI.set(k, i));
   const BT = X.BF_BI_EF_SE_CF_SC_2_BT(BF, BI, EF, SE, CF, SC);
   const CC = X.FC_BF_BI_BT_2_CC(FC, BF, BI, BT);
   const BA0 = SOLVER.EF_EA_Ff_BF_BI_2_BA0(EF, EA, Ff, BF, BI);
   const count = { all: 0, reduced: 0 };
-  const out = SOLVER.initial_assignment(BA0, BF, BT, BI, FC, CF, CC, count);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const out: any = SOLVER.initial_assignment(BA0, BF, BT, BI, FC, CF, CC, count);
   if (out.length === 3 && Array.isArray(out[1])) {
     const [type, , E] = out as [number, number[], number[]];
     return { ok: false, reason: `the layers cannot be ordered (${CON.names[type]})`, faces: E };
@@ -110,7 +111,7 @@ export function solveLayers(
   }
   // Read every group's single solution back into the assignment array.
   for (let gi = 1; gi < GB.length; gi++) {
-    const orders = M.bit_decode(GA[gi][0], GB[gi].length);
+    const orders = M.bit_decode(GA[gi][0], GB[gi].length) as number[];
     GB[gi].forEach((bi: number, j: number) => (BA[bi] = orders[j]));
   }
   const pairs: [number, number][] = [];
