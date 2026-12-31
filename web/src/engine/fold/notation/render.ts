@@ -8,7 +8,7 @@
 
 import { t, type Bi, type Lang } from '../../../core/i18n';
 import { bbox, edgeDistance, pointInPolygon } from '../geom';
-import { foldedPoly, mapFrame } from '../state';
+import { faceTokens, foldedPoly, isSeam, mapFrame, outlines } from '../state';
 import type { FlatState, Mark, Timeline, Vec2 } from '../types';
 import { DASH, HALO, INK, INK_DARK, INK_LIGHT, drawSymbol, esc, group, inkOn, line, paperFill, paperHex, ring, type P2, type SymbolStyle } from './symbols';
 
@@ -55,7 +55,8 @@ export const showsFront = (s: FlatState, f: number): boolean => s.up[f] === s.co
 function faces(s: FlatState, o: RenderOpts): Face[] {
   return s.FV.map((_, f) => {
     const front = showsFront(s, f);
-    const tok = front ? o.front : o.back;
+    const [ft, bt] = faceTokens(s, f, o.front, o.back);
+    const tok = front ? ft : bt;
     return { f, poly: foldedPoly(s, f), front, hex: paperHex(tok), fill: paperFill(tok, o.resolve) };
   }).sort((a, b) => s.z[a.f] - s.z[b.f]);
 }
@@ -124,6 +125,7 @@ function paperSvg(s: FlatState, list: Face[], fr: Frame, o: RenderOpts, xray: bo
       const [x0, y0] = fr.map(s.Vf[v]);
       const [x1, y1] = fr.map(s.Vf[u]);
       const seg = `M${n2(x0)} ${n2(y0)}L${n2(x1)} ${n2(y1)}`;
+      if (e !== undefined && isSeam(s, e)) return;
       if (as === 'F') soft += seg;
       else hard += seg;
     });
@@ -267,14 +269,20 @@ export function fromBehind(s: FlatState): FlatState {
 export function renderCreasePattern(s: FlatState, o: Omit<RenderOpts, 'marks' | 'result' | 'number'> & { cm?: number }): string {
   const size = o.size ?? 320;
   const lang = o.lang ?? 'ru';
-  const fr = frameOf(s.sheet, size, o.frame);
+  const fr = frameOf(outlines(s).flat(), size, o.frame);
   const startTok = s.colourUp ? o.front : o.back;
   const hex = paperHex(startTok);
   const ink = inkOn(hex);
   const st: SymbolStyle = { w: fr.w * 0.8, ink, halo: 'none', lang };
   // The paper that is left: every face in paper coordinates (a cut may have taken pieces away), then the raw edges.
-  const fill = paperFill(startTok, o.resolve);
-  let body = `<path d="${s.FV.map((F) => `M${F.map((v) => fr.map(s.V[v]).map(n2).join(' ')).join('L')}Z`).join('')}" fill="${fill}" stroke="${fill}" stroke-width="${n2(fr.w * 0.3)}"/>`;
+  // Each sheet of a multi-sheet model in its own colour.
+  const byFill = new Map<string, string>();
+  s.FV.forEach((F, f) => {
+    const [ft, bt] = faceTokens(s, f, o.front, o.back);
+    const fill = paperFill(s.colourUp ? ft : bt, o.resolve);
+    byFill.set(fill, (byFill.get(fill) ?? '') + `M${F.map((v) => fr.map(s.V[v]).map(n2).join(' ')).join('L')}Z`);
+  });
+  let body = [...byFill].map(([fill, d]) => `<path d="${d}" fill="${fill}" stroke="${fill}" stroke-width="${n2(fr.w * 0.3)}"/>`).join('');
   let raw = '';
   s.EV.forEach(([a, b], e) => {
     if (s.EA[e] === 'B') raw += `M${fr.map(s.V[a]).map(n2).join(' ')}L${fr.map(s.V[b]).map(n2).join(' ')}`;
@@ -283,7 +291,7 @@ export function renderCreasePattern(s: FlatState, o: Omit<RenderOpts, 'marks' | 
   const groups: Record<string, string> = { V: '', M: '', F: '' };
   s.EV.forEach(([a, b], e) => {
     const as = s.EA[e];
-    if (as === 'B') return;
+    if (as === 'B' || isSeam(s, e)) return;
     const k = as === 'U' ? 'F' : as;
     groups[k] += line(fr.map(s.V[a]), fr.map(s.V[b]), st, k === 'V' ? DASH.valley(st.w) : k === 'M' ? DASH.mountain(st.w) : undefined, k === 'F' ? st.w * 0.5 : st.w);
   });

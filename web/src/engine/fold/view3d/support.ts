@@ -5,6 +5,7 @@
 
 import { loadAllModels } from '../models';
 import { getModel } from '../seq';
+import { interiorPaperOf, pieceAt } from '../state';
 import type { FlatState, Mark, ModelDef, Timeline, TimelineStep, Vec2 } from '../types';
 import { lang, t, type Bi } from '../../../core/i18n';
 import type { Mounted, WidgetCtx, WidgetReg } from '../../../core/types';
@@ -25,7 +26,10 @@ export async function findModel(props: { model?: string; def?: ModelDef; modelDe
 }
 
 export function paintOf(m: Pick<ModelDef, 'paper'> | undefined): Paint {
-  return { front: paperRgb(m?.paper.front ?? 'paper.red'), back: paperRgb(m?.paper.back ?? 'paper.white') };
+  const front = m?.paper.front ?? 'paper.red';
+  const back = m?.paper.back ?? 'paper.white';
+  const sheets = m?.paper.sheets?.map((d) => ({ front: paperRgb(d.front ?? front), back: paperRgb(d.back ?? back) }));
+  return { front: paperRgb(front), back: paperRgb(back), ...(sheets ? { sheets } : {}) };
 }
 
 // Optional parts of the engine, written by other packages; each loads only when present.
@@ -125,10 +129,11 @@ export function stateSvg(s: FlatState, paint: Paint, opts: { marks?: Mark[]; siz
   const g = el('g', { transform: 'scale(1,-1)' });
   svg.append(g);
   const order = s.FV.map((_, f) => f).sort((a, b) => s.z[a] - s.z[b]);
-  const start = s.colourUp ? paint.front : paint.back;
-  const other = s.colourUp ? paint.back : paint.front;
   const sw = Math.max(w, h) * 0.006;
   for (const f of order) {
+    const pf = (s.pieces && paint.sheets?.[pieceAt(s, interiorPaperOf(s, f))]) || paint;
+    const start = s.colourUp ? pf.front : pf.back;
+    const other = s.colourUp ? pf.back : pf.front;
     const pts = s.FV[f].map((v) => `${s.Vf[v][0]},${s.Vf[v][1]}`).join(' ');
     g.append(el('polygon', { points: pts, fill: css(s.up[f] ? start : other), stroke: css(INK), 'stroke-width': sw, 'stroke-linejoin': 'round' }));
   }

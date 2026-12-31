@@ -139,6 +139,8 @@ export function opFrame(before: FlatState, after: FlatState, plan: OpPlan, p: nu
       return rotateFrame(before, a, ease(p), stepIndex);
     case 'none':
       return restFrame(after, stepIndex);
+    case 'slide':
+      return slideFrame(after, a, p, stepIndex);
     case 'solver': {
       const f = solverAnimator?.(before, after, plan, p, stepIndex);
       if (f) return f;
@@ -147,6 +149,32 @@ export function opFrame(before: FlatState, after: FlatState, plan: OpPlan, p: nu
     default:
       return crossfade(before, after, p, stepIndex);
   }
+}
+
+/** A sheet carried to its place (weave): it turns and travels from where it lay, lifted over the paper and lowered into its layer. */
+function slideFrame(after: FlatState, a: AnimPlan, p: number, step: number): Frame {
+  const mv = new Set(a.moving ?? []);
+  const from = a.from ?? [0, 0];
+  const to = a.to ?? from;
+  const e = ease(p);
+  const r = ((a.deg ?? 0) * Math.PI) / 180;
+  // The point q of the result lay at R⁻¹(q − to) + from before the step; at progress e it is turned by e·r and carried e of the way.
+  const c0 = Math.cos(-r);
+  const s0 = Math.sin(-r);
+  const ce = Math.cos(r * e);
+  const se = Math.sin(r * e);
+  const lift = 0.12 * Math.sin(Math.PI * p);
+  const point: FrameLayer['point'] = (f, q) => {
+    if (!mv.has(f)) return [q[0], q[1], after.z[f] * LAYER];
+    const dx = q[0] - to[0];
+    const dy = q[1] - to[1];
+    const lx = c0 * dx - s0 * dy;
+    const ly = s0 * dx + c0 * dy;
+    const cx = from[0] + (to[0] - from[0]) * e;
+    const cy = from[1] + (to[1] - from[1]) * e;
+    return [cx + ce * lx - se * ly, cy + se * lx + ce * ly, after.z[f] * LAYER + lift];
+  };
+  return { layers: [{ state: after, point, alpha: 1 }], highlightLayer: 0, step };
 }
 
 function crossfade(before: FlatState, after: FlatState, p: number, step: number): Frame {
@@ -298,6 +326,6 @@ export function frameAt(tl: Timeline, t: number): Frame {
 export function stepDuration(step: TimelineStep): number {
   const segs = segments(step);
   let s = 0;
-  for (const g of segs) s += g.plan.anim.kind === 'rigid' ? 1.4 : g.plan.anim.kind === 'none' ? 0.3 : 1.8;
+  for (const g of segs) s += g.plan.anim.kind === 'rigid' || g.plan.anim.kind === 'slide' ? 1.4 : g.plan.anim.kind === 'none' ? 0.3 : 1.8;
   return Math.max(0.6, s);
 }
