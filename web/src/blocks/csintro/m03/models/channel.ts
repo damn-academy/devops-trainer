@@ -119,7 +119,7 @@ const VERDICT: Record<Verdict, Bi> = {
   miscorrected: bi('исправлен не тот бит', 'the wrong bit was fixed'),
 };
 
-const VENN: Record<number, [number, number]> = { 0: [-64, -40], 1: [64, -40], 2: [0, -34], 3: [0, 70], 4: [-38, 22], 5: [38, 22], 6: [0, 2] };
+const VENN: Record<number, [number, number]> = { 0: [-64, -40], 1: [64, -40], 2: [0, -52], 3: [0, 62], 4: [-34, 14], 5: [34, 14], 6: [0, -6] };
 const CIRCLES: [number, number][] = [[-30, -18], [30, -18], [0, 32]];
 
 export const channelScene: Scene<CS> = {

@@ -59,3 +59,21 @@ for (const size of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'phon
       await svg.screenshot({ path: info.outputPath(`${m.explainer}-${size.name}.png`) });
       expect(errors.filter((e) => !ignorable(e))).toEqual([]);
     });
+
+for (const size of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'phone', width: 390, height: 844 }])
+  test(`the noisy channel fixes one flipped bit and miscorrects two (${size.name})`, async ({ page }, info) => {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    const errors = watchErrors(page);
+    await page.goto('./en/lesson/csintro.error-correction');
+    const svg = page.locator('svg.dx-svg').first();
+    await svg.scrollIntoViewIfNeeded();
+    await page.getByRole('button', { name: 'Noise on bit d2' }).click();
+    await expect(svg).toContainText('the error is found and fixed');
+    await svg.screenshot({ path: info.outputPath(`channel-fixed-${size.name}.png`) });
+    await page.getByRole('button', { name: 'Noise on bit d4' }).click();
+    const skip = page.getByRole('button', { name: 'Skip prediction' }).first();
+    await skip.waitFor({ timeout: 1500 }).then(() => skip.click(), () => undefined);
+    await expect(svg).toContainText('the wrong bit was fixed');
+    await svg.screenshot({ path: info.outputPath(`channel-two-${size.name}.png`) });
+    expect(errors.filter((e) => !ignorable(e))).toEqual([]);
+  });
