@@ -471,10 +471,15 @@ export const X = {     // CONVERSION
         }
         const CF = CP.map(() => []);
         const Q = [];
+        let next = 0;
+        const seen = new Set();
+        // damn.academy change: the overlap graph of a multi-sheet model can have several separate
+        // pieces; the BFS starts again from the border of every piece it has not reached.
+        for (;;) {
         {                                   // Look for a segment on the
             let si, ci, d = -1;             // border of the overlap graph
             for (const [i, sC] of SC.entries()) {   // to start BFS
-                if (sC.length == 1) {
+                if (sC.length == 1 && !seen.has(sC[0])) {
                     const [p1, p2] = SP[i].map(pi => P[pi]);
                     const d_ = M.distsq(p1, p2);
                     if (d_ > d) {
@@ -484,11 +489,10 @@ export const X = {     // CONVERSION
                     }
                 }
             }
+            if (ci == undefined) { break; }
             CF[ci] = SF_map.get(M.encode_order_pair(SP[si]));
             Q.push([ci, d]);
         }
-        let next = 0;
-        const seen = new Set();
         while (next < Q.length) {   // BFS on cells in the overlap graph
             const ci = Q[next][0]; next++;
             if (seen.has(ci)) { continue; }
@@ -516,6 +520,7 @@ export const X = {     // CONVERSION
                 }
                 p1 = p2;
             }
+        }
         }
         const FC = FV.map(() => []);
         for (const [ci, cF] of CF.entries()) {
@@ -593,6 +598,16 @@ export const X = {     // CONVERSION
                     }
                 }
                 v1 = v2;
+            }
+        }
+        // damn.academy change: the cells of the pieces of the overlap graph that the BFS did not
+        // reach (separate stacks of a multi-sheet model) add every pair of their faces.
+        for (const [ci, F] of CF.entries()) {
+            if (ci == 0 || seen.has(ci)) { continue; }
+            for (let j = 1; j < F.length; ++j) {
+                for (let i = 0; i < j; ++i) {
+                    BF_set.add(M.encode_order_pair([F[i], F[j]]));
+                }
             }
         }
         return Array.from(BF_set).sort();

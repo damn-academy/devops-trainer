@@ -2,7 +2,7 @@
 // paper side, edge lines, and ribbons along the creases of the current step.
 // Pure functions: the WebGL and Canvas2D renderers draw the same buffers.
 
-import { faceMesh } from '../state';
+import { faceMesh, interiorPaperOf, isSeam, pieceAt } from '../state';
 import type { Frame } from '../anim';
 import type { FlatState, Vec2 } from '../types';
 import { CREASE, HIGHLIGHT, INK, MOUNTAIN, UNASSIGNED, VALLEY, type RGB } from './colors';
@@ -36,6 +36,13 @@ export interface Paint {
   /** Colour of the sheet's front (coloured) side and back. */
   front: RGB;
   back: RGB;
+  /** The colours of each sheet of a multi-sheet model. */
+  sheets?: { front: RGB; back: RGB }[];
+}
+
+/** The paint of face f: its sheet's own colours in a multi-sheet model. */
+function facePaint(s: FlatState, f: number, paint: Paint): { front: RGB; back: RGB } {
+  return (s.pieces && paint.sheets?.[pieceAt(s, interiorPaperOf(s, f))]) || paint;
 }
 
 const edgeKey = (a: number, b: number): number => (a < b ? a * 1e6 + b : b * 1e6 + a);
@@ -47,7 +54,8 @@ function edgeIndex(s: FlatState): Map<number, number> {
 }
 
 /** The colour that faces the viewer (+z) for face f at rest, and the colour of its other side. */
-function faceColours(s: FlatState, f: number, paint: Paint): [RGB, RGB] {
+function faceColours(s: FlatState, f: number, paint0: Paint): [RGB, RGB] {
+  const paint = facePaint(s, f, paint0);
   const start = s.colourUp ? paint.front : paint.back;
   const other = s.colourUp ? paint.back : paint.front;
   return s.up[f] ? [start, other] : [other, start];
@@ -193,7 +201,7 @@ export function buildScene(frame: Frame, opt: BuildOptions): SceneBuffers {
         const a = F[i];
         const b = F[(i + 1) % F.length];
         const e = idx.get(edgeKey(a, b));
-        if (e === undefined) continue;
+        if (e === undefined || isSeam(s, e)) continue;
         const as = s.EA[e];
         const c = as === 'F' ? CREASE : INK;
         lp.push3(at(f, a));
@@ -231,12 +239,13 @@ export function buildScene(frame: Frame, opt: BuildOptions): SceneBuffers {
  */
 export function buildCreaseView(s: FlatState, step: number, opt: BuildOptions): SceneBuffers {
   const mesh = faceMesh(s);
-  const start = s.colourUp ? opt.paint.front : opt.paint.back;
-  const other = s.colourUp ? opt.paint.back : opt.paint.front;
   const pos = new Grow();
   const fr = new Grow();
   const bk = new Grow();
   for (let t = 0; t < mesh.faceOf.length; t++) {
+    const paint = facePaint(s, mesh.faceOf[t], opt.paint);
+    const start = s.colourUp ? paint.front : paint.back;
+    const other = s.colourUp ? paint.back : paint.front;
     const tri = [mesh.tris[t * 3], mesh.tris[t * 3 + 1], mesh.tris[t * 3 + 2]];
     const [P0, P1, P2] = tri.map((v) => s.V[v]);
     const ccw = (P1[0] - P0[0]) * (P2[1] - P0[1]) - (P1[1] - P0[1]) * (P2[0] - P0[0]) > 0;
@@ -250,6 +259,7 @@ export function buildCreaseView(s: FlatState, step: number, opt: BuildOptions): 
   const lp = new Grow();
   const lc = new Grow();
   s.EV.forEach(([a, b], e) => {
+    if (isSeam(s, e)) return;
     const as = s.EA[e];
     const c = as === 'B' ? INK : as === 'V' ? VALLEY : as === 'M' ? MOUNTAIN : as === 'U' ? UNASSIGNED : CREASE;
     lp.push3([s.V[a][0], s.V[a][1], 0.0005]);
@@ -265,7 +275,7 @@ export function buildCreaseView(s: FlatState, step: number, opt: BuildOptions): 
   }
   let min: Vec3 = [Infinity, Infinity, 0];
   let max: Vec3 = [-Infinity, -Infinity, 0];
-  for (const p of s.sheet) {
+  for (const p of s.pieces ? s.V : s.sheet) {
     min = [Math.min(min[0], p[0]), Math.min(min[1], p[1]), 0];
     max = [Math.max(max[0], p[0]), Math.max(max[1], p[1]), 0];
   }

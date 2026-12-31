@@ -2,7 +2,7 @@
 // returns data; ops/apply.ts folds it.
 
 import type { Bi } from '../../../core/i18n';
-import type { CollapseCP, CreaseSpec, CurveDef, FoldArgs, LayerSel, LineRef, Op, PointRef, StepDef, TagSelector, UseStep } from '../types';
+import type { CollapseCP, CreaseSpec, CurveDef, FoldArgs, LayerSel, LineRef, Op, PointRef, StepDef, TagSelector, UseStep, WeaveArgs } from '../types';
 
 /** Use the steps of a base or another model (`use('origami.base.bird')`). */
 export const use = (id: string, upTo?: number): UseStep => (upTo === undefined ? { use: id } : { use: id, upTo });
@@ -50,3 +50,6 @@ export const cut = (a: { line: LineRef; keep: PointRef } | { from: PointRef; to:
 export const score = (a: { curve: CurveDef; as: 'valley' | 'mountain'; name?: string }): Op => ({ op: 'score', ...a });
 /** The repeat symbol: the step's folds are drawn once and marked to be repeated (the folds themselves are still written). */
 export const repeat = (a: { times?: number; behind?: boolean; note?: Bi } = {}): Op => ({ op: 'repeat', ...a });
+
+/** Moves one sheet of a multi-sheet model and threads it through the others (see WeaveArgs). */
+export const weave = (a: WeaveArgs): Op => ({ op: 'weave', ...a });
