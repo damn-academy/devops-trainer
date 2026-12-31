@@ -11,10 +11,10 @@ test.setTimeout(300_000);
 
 const LESSONS = ['simple-sorts', 'merge-sort', 'quicksort', 'sort-limits', 'm10.lab-sorting', 'm10.final'].map((s) => `csintro.${s}`);
 
-const MODELS: { lesson: string; explainer: string }[] = [
-  { lesson: 'merge-sort', explainer: 'csintro.mergetree' },
-  { lesson: 'quicksort', explainer: 'csintro.pivot' },
-  { lesson: 'sort-limits', explainer: 'csintro.decision' },
+const MODELS: { lesson: string; explainer: string; steps: number }[] = [
+  { lesson: 'merge-sort', explainer: 'csintro.mergetree', steps: 6 },
+  { lesson: 'quicksort', explainer: 'csintro.pivot', steps: 3 },
+  { lesson: 'sort-limits', explainer: 'csintro.decision', steps: 4 },
 ];
 
 const ignorable = (e: string) => /favicon|Failed to load resource|AudioContext/.test(e);
@@ -50,7 +50,7 @@ for (const size of SIZES)
       await expect(svg).toBeVisible();
       await svg.scrollIntoViewIfNeeded();
       const before = await svg.innerHTML();
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < m.steps; i++) {
         await page.getByRole('button', { name: 'Step forward' }).first().click();
         const skip = page.getByRole('button', { name: 'Skip prediction' }).first();
         await skip.waitFor({ timeout: 1000 }).then(() => skip.click(), () => undefined);

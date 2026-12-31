@@ -158,8 +158,9 @@ export const shelfScene: Scene<SS> = {
     g.append(grp);
     const rows = Math.ceil(n / perRow);
     const y = 20 + rows * 62 + 14;
-    g.append(el('count', shelfScene, '',
-      text(20, y, t(fmt(bi('ищем код {t}; открыто коробок: {k} (в худшем случае нужно {w})', 'looking for code {t}; boxes opened: {k} (the worst case needs {w})'), { t: st.target, k: st.looks.length, w: worstLooks(n) })), 'dx-big')));
+    const l1 = t(fmt(bi('ищем код {t}; открыто коробок: {k}', 'looking for code {t}; boxes opened: {k}'), { t: st.target, k: st.looks.length }));
+    const l2 = t(fmt(bi('в худшем случае нужно {w}', 'the worst case needs {w}'), { w: worstLooks(n) }));
+    g.append(el('count', shelfScene, '', ...(v.narrow ? [text(20, y, l1, 'dx-big'), text(20, y + 22, l2, 'dx-small')] : [text(20, y, `${l1} (${l2})`, 'dx-big')])));
   },
   delta(_a, next, c) {
     if (c.kind === 'break') return c.on ? bi('Полка перемешана, а правило поиска осталось прежним.', 'The shelf is shuffled, while the search rule stays the same.') : bi('Полка снова упорядочена.', 'The shelf is ordered again.');

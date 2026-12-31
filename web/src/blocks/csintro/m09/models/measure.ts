@@ -42,6 +42,7 @@ const T = {
   stopped: bi('На n = {n} замер остановлен: {why}. Шаги для больших размеров не посчитаны.', 'At n = {n} the measurement stopped: {why}. Steps for larger sizes were not counted.'),
   timeout: bi('функция не уложилась в пять секунд', 'the function did not finish within five seconds'),
   summary: bi('При каждом удвоении n число шагов росло примерно в {r} раза.', 'Each time n doubled, the step count grew about {r} times.'),
+  same: bi('При удвоении n число шагов почти не менялось.', 'As n doubled, the step count hardly changed.'),
   chart: bi('Точки «размер n — шаги»', 'The points “size n — steps”'),
 };
 
@@ -106,7 +107,8 @@ function mountMeasure(host: HTMLElement, api: PanelApi, raw: unknown) {
     const ratios = ops.slice(1).map((v, i) => v / Math.max(1, ops[i]));
     const tail = ratios.slice(-2);
     const lines: string[] = [];
-    if (tail.length) lines.push(t(fmt(T.summary, { r: ru(tail.reduce((a, b) => a + b, 0) / tail.length) })));
+    const mean = tail.length ? tail.reduce((a, b) => a + b, 0) / tail.length : 0;
+    if (tail.length) lines.push(mean < 1.1 ? t(T.same) : t(fmt(T.summary, { r: ru(mean) })));
     if (ops.length < p.sizes.length) {
       const err = g?.error ?? g?.cases.find((c) => c.error)?.error;
       lines.push(t(fmt(T.stopped, { n: p.sizes[ops.length], why: err && err.type !== 'TimeLimit' ? `${err.type}: ${err.message}` : t(T.timeout) })));

@@ -102,7 +102,7 @@ export const pivotScene: Scene<PS> = {
     row: { title: bi('Ряд', 'The row'), what: bi('Числа ряда. Рамкой выделен кусок, который разбивается сейчас; опорный приподнят над рядом, зелёные числа уже стоят на своих местах.', 'The numbers of the row. A frame marks the piece being partitioned now; the pivot is raised above the row, and green numbers already stand in their places.'), who: bi('Кнопки шагов и поломка.', 'The step buttons and the break.'), whoLabel: bi('Что меняет', 'What changes it') },
     count: { title: bi('Счётчик сравнений', 'The comparison counter'), what: bi('Каждое разбиение куска из k чисел добавляет k − 1 сравнение: опорный сравнивается со всеми остальными.', 'Each partition of a piece of k numbers adds k − 1 comparisons: the pivot is compared with all the others.'), who: bi('Растёт с каждым разбиением.', 'It grows with each partition.'), whoLabel: bi('Как меняется', 'How it changes') },
   },
-  size: (narrow) => (narrow ? { w: 380, h: 250 } : { w: 860, h: 200 }),
+  size: (narrow) => (narrow ? { w: 380, h: 270 } : { w: 860, h: 200 }),
   run: (p, b) => pivotRun(p, b),
   draw(g, f, v) {
     const st = f.state;
@@ -123,8 +123,9 @@ export const pivotScene: Scene<PS> = {
       if (st.piece && inPiece && !isPivot) rowG.append(text(x + (cell - 4) / 2, y + 48, i < st.piece.at ? '<' : '≥', 'dx-small dx-muted', 0, 'middle'));
     }
     g.append(rowG);
-    const y = v.narrow ? 228 : 180;
-    g.append(el('count', pivotScene, '', text(20, y, t(fmt(bi('сравнений: {c}; при n = {n} худший случай n(n − 1)/2 = {w}', 'comparisons: {c}; for n = {n} the worst case n(n − 1)/2 = {w}'), { c: st.cmp, n, w: (n * (n - 1)) / 2 })), 'dx-big')));
+    const l1 = t(fmt(bi('сравнений: {c}', 'comparisons: {c}'), { c: st.cmp }));
+    const l2 = t(fmt(bi('при n = {n} худший случай n(n − 1)/2 = {w}', 'for n = {n} the worst case n(n − 1)/2 = {w}'), { n, w: (n * (n - 1)) / 2 }));
+    g.append(el('count', pivotScene, '', ...(v.narrow ? [text(20, 228, l1, 'dx-big'), text(20, 252, l2, 'dx-small')] : [text(20, 180, `${l1}; ${l2}`, 'dx-big')])));
   },
   delta: (_a, next, c) =>
     c.kind === 'break'

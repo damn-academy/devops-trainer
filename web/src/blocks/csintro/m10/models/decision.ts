@@ -122,7 +122,7 @@ export const decisionScene: Scene<DS> = {
     tree: { title: bi('Дерево', 'The tree'), what: bi('Каждая развилка — вопрос «x < y?»: ответ «да» ведёт влево, «нет» вправо. Глубина дерева — самое большое число сравнений на одном пути.', 'Each fork asks “x < y?”: the answer “yes” leads left, “no” right. The depth of the tree is the largest number of comparisons on one path.'), who: bi('Ручка порядка и поломка.', 'The order knob and the break.'), whoLabel: bi('Что меняет', 'What changes it') },
     count: { title: bi('Лист', 'The leaf'), what: bi('Порядок, который выдаёт сортировка. Листьев должно быть не меньше, чем перестановок: для n элементов n!, отсюда нижняя граница log₂(n!) сравнений.', 'The order the sort gives. There must be at least as many leaves as orders: n! for n elements, hence the lower bound of log₂(n!) comparisons.'), who: bi('Конец пути.', 'The end of the path.'), whoLabel: bi('Когда появляется', 'When it appears') },
   },
-  size: (narrow) => (narrow ? { w: 380, h: 330 } : { w: 860, h: 300 }),
+  size: (narrow) => (narrow ? { w: 380, h: 340 } : { w: 860, h: 320 }),
   run: (p, b) => decisionRun(p, b),
   draw(g, f, v) {
     const st = f.state;
@@ -139,7 +139,7 @@ export const decisionScene: Scene<DS> = {
     }
     for (const n of st.nodes) {
       const on = st.path.includes(n.id);
-      const w = v.narrow ? 62 : 96;
+      const w = v.narrow ? (n.leaf ? 44 : 58) : 96;
       if (n.leaf) {
         const isEnd = st.answer !== null && on;
         const cls = isEnd ? (n.leaf === st.order ? 'box-ok' : 'box-err') : on ? 'box-warn' : 'box';
@@ -149,8 +149,9 @@ export const decisionScene: Scene<DS> = {
       }
     }
     g.append(tree);
-    const y = v.narrow ? 300 : 290;
-    g.append(el('count', decisionScene, '', text(20, y, t(fmt(bi('a = {a}, b = {b}, c = {c}; сравнений на пути: {k}; листьев в дереве: {l}, глубина {d}', 'a = {a}, b = {b}, c = {c}; comparisons on the path: {k}; leaves in the tree: {l}, depth {d}'), { ...st.vals, k: st.path.length - 1, l: leaves(st.nodes), d: depth(st.nodes) })), 'dx-small')));
+    const line1 = t(fmt(bi('a = {a}, b = {b}, c = {c}; сравнений на пути: {k}', 'a = {a}, b = {b}, c = {c}; comparisons on the path: {k}'), { ...st.vals, k: st.path.length - 1 }));
+    const line2 = t(fmt(bi('листьев в дереве: {l}, глубина {d}', 'leaves in the tree: {l}, depth {d}'), { l: leaves(st.nodes), d: depth(st.nodes) }));
+    g.append(el('count', decisionScene, '', ...(v.narrow ? [text(20, 304, line1, 'dx-small'), text(20, 324, line2, 'dx-small')] : [text(20, 306, `${line1}; ${line2}`, 'dx-small')])));
   },
   delta: (_a, next, c) =>
     c.kind === 'break'
