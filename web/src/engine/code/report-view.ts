@@ -34,6 +34,23 @@ const RULE: Record<string, Bi> = {
 };
 
 /**
+ * The same rules said the other way round, for a forbidden thing the code does not have: a green ✓
+ * next to «нельзя: в коде есть цикл» was read by every learner as «there is a loop» (UX round of
+ * 31.12.2026), so the line says «Цикла в коде нет, так и нужно».
+ */
+const RULE_NOT: Record<string, Bi> = {
+  recursion: bi('функция не вызывает саму себя', 'the function does not call itself'),
+  loop: bi('цикла в коде нет', 'the code has no loop'),
+  'nested-loop': bi('цикла внутри цикла в коде нет', 'the code has no loop inside a loop'),
+  comprehension: bi('генератора списка в коде нет', 'the code has no comprehension'),
+  dict: bi('словаря в коде нет', 'the code uses no dictionary'),
+  call: bi('`{v}` не вызывается', '`{v}` is not called'),
+  import: bi('модуль `{v}` не подключается', 'the module `{v}` is not imported'),
+  defines: bi('функции `{v}` в коде нет', 'no function `{v}` is defined'),
+  node: bi('конструкции `{v}` в коде нет', 'the construct `{v}` is not used'),
+};
+
+/**
  * Syntax-tree node names in the learner's words: a report said «нужно: есть конструкция `BinOp`»,
  * a word from inside the checker that a beginner cannot read (persona round of 31.12.2026).
  */
@@ -67,7 +84,7 @@ const NODE: Record<string, Bi> = {
 export const L = {
   passed: bi('Решение прошло проверку.', 'The solution passed the check.'),
   failed: bi('Решение пока не прошло проверку.', 'The solution has not passed the check yet.'),
-  timedOut: bi('Проверка не уложилась в отведённое время, поэтому оставшиеся тесты не запускались.', 'The check ran out of its time, so the remaining tests did not run.'),
+  timedOut: bi('Функция не вернула ответ за отведённое время, поэтому проверка остановилась, а оставшиеся тесты не запускались. Похоже, цикл не кончается: проверьте, что условие цикла когда-нибудь станет ложным, то есть что переменная из условия меняется внутри цикла и движется в нужную сторону.', 'The function did not return an answer in the time it is given, so the check stopped and the remaining tests did not run. It looks like a loop never ends: make sure the loop condition becomes false at some point, that is, the variable in the condition changes inside the loop and moves in the right direction.'),
   cases: bi('пройдено {p} из {n}', '{p} of {n} passed'),
   input: bi('Вход', 'Input'),
   stdin: bi('Строки ввода', 'Input lines'),
@@ -75,8 +92,11 @@ export const L = {
   got: bi('Получено', 'Received'),
   hiddenFail: bi('Не прошёл скрытый тест: его данные не показываются, чтобы решение нельзя было подогнать под ответ.', 'A hidden test failed: its data is not shown, so that the solution cannot be fitted to the answer.'),
   minimal: bi('Самый маленький вход, на котором решение ошибается', 'The smallest input on which the solution is wrong'),
-  need: bi('нужно', 'required'),
-  forbid: bi('нельзя', 'not allowed'),
+  /** A rule line is a whole sentence that says what the code has and whether that is right (UX round of 31.12.2026). */
+  needOk: bi('{rule}, так и нужно.', '{rule}, as required.'),
+  needFail: bi('Не выполнено требование: {rule}.', 'A requirement is not met: {rule}.'),
+  forbidOk: bi('{rule}, так и нужно.', '{rule}, as required.'),
+  forbidFail: bi('{rule}, а здесь это запрещено', '{rule}, and that is not allowed here'),
   line: bi('строка {n}', 'line {n}'),
   growth: bi('Проверка несколько раз удвоила размер входа n и посчитала шаги программы. Число шагов растёт примерно как n в степени {e}, а задача разрешает рост не быстрее, чем n в степени {limit} (это класс {max}).', 'The check doubled the input size n several times and counted the steps of the program. The step count grows roughly as n to the power {e}, while the task allows growth no faster than n to the power {limit} (the class {max}).'),
   size: bi('размер входа', 'input size'),
@@ -98,6 +118,26 @@ const f = (s0: string, vars: Record<string, string | number>) => s0.replace(/\{(
 export function kindName(kind: TestKind, title?: Bi): string {
   if (title) return t(title);
   return KIND[kind] ? t(KIND[kind]) : kind.replace(/^layer:/, '');
+}
+
+/** A rule as a statement that the code has the thing (`has`) or does not have it, first letter capital. */
+export function ruleStatement(rule: string, has: boolean): string {
+  const [k, v] = rule.split(':');
+  const kind = k.split(' ')[0];
+  const name = (v ?? '').split(' in ')[0];
+  const tail = rule.includes(' in ') ? ` (${t(bi('в функции', 'in the function'))} \`${rule.split(' in ')[1]}\`)` : '';
+  let text: string;
+  if (has) text = kind === 'node' && NODE[name] ? f(t(bi('в коде есть {v}', 'the code has {v}')), { v: t(NODE[name]) }) + tail : ruleText(rule);
+  else if (kind === 'node' && NODE[name]) text = f(t(bi('в коде нет такой конструкции: {v}', 'the code has no such construct: {v}')), { v: t(NODE[name]) }) + tail;
+  else text = RULE_NOT[kind] ? f(t(RULE_NOT[kind]), { v: name }) + tail : f(t(bi('в коде нет того, что здесь запрещено: {v}', 'the code has nothing of what is forbidden here: {v}')), { v: ruleText(rule) });
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** One line of the structure report: a whole sentence for each of the four cases (required or forbidden, holds or not). */
+export function ruleLine(x: { rule: string; must: boolean; holds: boolean }): string {
+  const ok = x.holds === x.must;
+  if (x.must) return ok ? f(t(L.needOk), { rule: ruleStatement(x.rule, true) }) : f(t(L.needFail), { rule: ruleText(x.rule) });
+  return ok ? f(t(L.forbidOk), { rule: ruleStatement(x.rule, false) }) : f(t(L.forbidFail), { rule: ruleStatement(x.rule, true) });
 }
 
 export function ruleText(rule: string): string {
@@ -166,7 +206,7 @@ function testBlock(r: TestReport, lang: LangId): HTMLElement {
     for (const x of r.rules) {
       const ok = x.holds === x.must;
       // Rules are rendered as inline Markdown: the names in them are code, not raw backticks.
-      ul.append(h(`li${ok ? '.ok' : '.fail'}`, {}, `${ok ? '✓' : '✗'} ${t(x.must ? L.need : L.forbid)}: `, ...renderInline(ruleText(x.rule)), x.line && !ok && !x.must ? ` (${f(t(L.line), { n: x.line })})` : '', !ok && x.say ? h('div.code-say', {}, ...renderInline(t(x.say))) : null));
+      ul.append(h(`li${ok ? '.ok' : '.fail'}`, {}, `${ok ? '✓' : '✗'} `, ...renderInline(ruleLine(x)), x.line && !ok && !x.must ? ` (${f(t(L.line), { n: x.line })}).` : '', !ok && x.say ? h('div.code-say', {}, ...renderInline(t(x.say))) : null));
     }
     box.append(ul);
   }

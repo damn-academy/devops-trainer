@@ -123,6 +123,9 @@ export function createEditor(host: HTMLElement, opts: { doc: string; lang: LangI
         markField,
         dimField,
         EditorState.readOnly.of(!!opts.readOnly),
+        // On a phone a long line wraps instead of running off the right edge, where the learner never
+        // saw the end of `print(...)` (UX round of csmath, 31.12.2026).
+        ...(typeof matchMedia === 'function' && matchMedia('(max-width: 640px)').matches ? [EditorView.lineWrapping] : []),
         EditorView.contentAttributes.of({ 'aria-label': opts.label, spellcheck: 'false', autocapitalize: 'off', autocorrect: 'off' }),
         EditorView.updateListener.of((u) => {
           if (u.docChanged) opts.onChange?.(u.state.doc.toString());
