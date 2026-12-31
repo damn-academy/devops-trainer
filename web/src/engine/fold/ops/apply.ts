@@ -1379,7 +1379,7 @@ function centerOf(s: FlatState): Vec2 {
   return mid(a, b);
 }
 
-function tagOp(s: FlatState, op: Extract<Op, { op: 'tag' }>): FlatState {
+function tagOp(s: FlatState, op: Extract<Op, { op: 'tag' }>, stepIdx: number): FlatState {
   const sel = op.sel;
   let t: Tag;
   if ('flapAt' in sel) {
@@ -1392,10 +1392,29 @@ function tagOp(s: FlatState, op: Extract<Op, { op: 'tag' }>): FlatState {
       // A flap tip lies on the outline of its faces, where the strict test finds none: a paper
       // point names the faces that hold it, and a folded point falls back to the faces it touches.
       const pp = paperPoint(s, sel.flapAt);
-      let seeds = facesAt(s, q);
-      if (pp) seeds = facesAt(s, q, false).filter((f) => pointInOrOn(pp, paperPoly(s, f), 1e-7));
-      else if (!seeds.length) seeds = facesAt(s, q, false);
-      faces = [...closure(s, h, sg, seeds)];
+      const flapOf = (st: FlatState): number[] => {
+        let seeds = facesAt(st, q);
+        if (pp) seeds = facesAt(st, q, false).filter((f) => pointInOrOn(pp, paperPoly(st, f), 1e-7));
+        else if (!seeds.length) seeds = facesAt(st, q, false);
+        return [...closure(st, h, sg, seeds)];
+      };
+      faces = flapOf(s);
+      if (sel.split) {
+        // Seams along the hinge through every face of the flap that crosses it; nothing moves, so
+        // every layer keeps its order.
+        const seams: Crease[] = [];
+        for (const f of faces) {
+          const seg = clipLineToConvex(h, foldedPoly(s, f));
+          if (!seg || dist(seg[0], seg[1]) < 1e-7) continue;
+          const a = foldedToPaper(s, f, seg[0]);
+          const b = foldedToPaper(s, f, seg[1]);
+          if (s.FV[f].some((v) => Math.abs(side(h, s.Vf[v])) > 1e-7 && Math.sign(side(h, s.Vf[v])) !== sg)) seams.push({ a, b, as: 'F', step: stepIdx, seam: true });
+        }
+        if (seams.length) {
+          s = rebuild(s, [...s.creases, ...seams], { anchor: largestFacePoint(s), step: stepIdx, prefer: (f, g, ctx) => oldOrder(ctx, ctx.parent[f], ctx.parent[g]) });
+          faces = flapOf(s);
+        }
+      }
       for (const f of faces) {
         const kept = clipConvex(foldedPoly(s, f), h, sg > 0 ? 1 : -1);
         if (kept.length >= 3) polys.push(kept.map((x) => foldedToPaper(s, f, x)));
@@ -1681,7 +1700,7 @@ function applyOpExact(s: FlatState, op: Op, stepIdx: number): Applied {
       });
     }
     case 'tag':
-      return { state: tagOp(s, op), plan: { marks: [], anim: { kind: 'none' }, words: bi('', '') } };
+      return { state: tagOp(s, op, stepIdx), plan: { marks: [], anim: { kind: 'none' }, words: bi('', '') } };
     case 'insideReverse':
     case 'outsideReverse':
     case 'sink':

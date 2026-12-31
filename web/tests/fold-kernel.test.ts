@@ -939,6 +939,23 @@ describe('fold kernel: frog base petals (R-NYF-1)', () => {
     expect(Math.abs(seg![0][1] - seg![1][1])).toBeCloseTo(1, 9);
   });
 
+  it('splits the faces of a tagged flap along its hinge with a seam that moves nothing', async () => {
+    const { flapFaces } = await import('../src/engine/fold/resolve');
+    const s = frogState();
+    const hinge = L.now([-1, HINGE], [2, HINGE]);
+    const plain = applyOp(s, tag('leg', { flapAt: P.corner('tl'), hinge }), 60).state;
+    const split = applyOp(s, tag('leg', { flapAt: P.corner('tl'), hinge, split: true }), 60).state;
+    expect(plain.FV.length).toBe(s.FV.length);
+    expect(split.FV.length).toBeGreaterThan(s.FV.length);
+    // Every face of the split flap lies wholly on the tip's side of the hinge.
+    const leg = flapFaces(split, 'leg');
+    expect(leg.length).toBeGreaterThan(0);
+    for (const f of leg) for (const v of split.FV[f]) expect(split.Vf[v][1]).toBeGreaterThan(HINGE - 1e-7);
+    // The seam is flat and not drawn: every paper point stays where it was.
+    for (const c of corners) expect(tipY(split, c)).toBeCloseTo(tipY(s, c), 9);
+    expect(split.creases.filter((c) => c.seam).length).toBeGreaterThan(0);
+  });
+
   it('ends as a narrow diamond with all four corners at the top point', () => {
     const s = frogState();
     for (const c of corners) expect(tipY(s, c)).toBeCloseTo((Math.SQRT2 + 1) / 4, 3);

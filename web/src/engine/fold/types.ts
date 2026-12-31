@@ -69,7 +69,12 @@ export type LayerSel = 'all' | 'top' | 'page' | 'flap' | { top: number } | { bot
 
 /** What a tag names (§4.1). */
 export type TagSelector =
-  | { flapAt: PointRef; hinge?: LineRef }
+  /**
+   * A flap: the layers that hold `flapAt` and everything joined to them on its side of `hinge`.
+   * With `split`, faces that cross the hinge are split along it by a flat seam that is not drawn,
+   * so that a later fold of `{ flap: name }` takes whole faces (a leg folded in half).
+   */
+  | { flapAt: PointRef; hinge?: LineRef; split?: true }
   | { crease: LineRef }
   | { vertex: PointRef }
   | { region: Vec2[] };
