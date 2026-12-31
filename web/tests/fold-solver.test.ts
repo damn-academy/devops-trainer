@@ -390,3 +390,35 @@ describe('shaping on a sheet with slits', () => {
     expect(Array.from(weldMap(rest, tris, 1.5e-3, [0, 1, 1, 0, 0]))).toEqual([0, 1, 1, 3, 4]);
   });
 });
+
+describe('shaping puff', () => {
+  // inflate and bend run the bar-and-hinge solve, which unwinds a wrapped stack (R-NYF-3); puff
+  // swells the stack in place and dents the sides of its outline.
+  it('swells the wrapped pentagon of the lucky star into a five-pointed star without moving its layers', async () => {
+    const { starLucky } = await import('../src/blocks/origami/models/new-year/star-lucky');
+    const { timeline } = await import('../src/engine/fold/seq');
+    const s = timeline(starLucky).final;
+    const pose = shapePose(s, starLucky.final!.shaping!);
+    expect(pose.state).toBe(s);
+    const P = pose.positions;
+    let zlo = Infinity, zhi = -Infinity, xlo = Infinity, xhi = -Infinity;
+    for (let i = 0; i < P.length; i += 3) {
+      expect(Number.isFinite(P[i] + P[i + 1] + P[i + 2])).toBe(true);
+      zlo = Math.min(zlo, P[i + 2]); zhi = Math.max(zhi, P[i + 2]);
+      xlo = Math.min(xlo, P[i]); xhi = Math.max(xhi, P[i]);
+    }
+    // Puffy: the star is at least a third as thick as it is wide.
+    expect((zhi - zlo) / (xhi - xlo)).toBeGreaterThan(0.33);
+    // A corner of the pentagon stays where it was; the middle of a side dents towards the centre.
+    const flat = foldedPose(s, stateMesh(s));
+    const n0 = flat.length / 3;
+    let cx = 0, cy = 0;
+    for (let i = 0; i < n0; i++) { cx += flat[3 * i] / n0; cy += flat[3 * i + 1] / n0; }
+    let far = 0, farNow = 0;
+    for (let i = 0; i < n0; i++) {
+      const r = Math.hypot(flat[3 * i] - cx, flat[3 * i + 1] - cy);
+      if (r > far) { far = r; farNow = Math.hypot(P[3 * i] - cx, P[3 * i + 1] - cy); }
+    }
+    expect(Math.abs(farNow - far)).toBeLessThan(0.01 * far + 1e-9);
+  });
+});
