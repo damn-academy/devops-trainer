@@ -9,9 +9,10 @@ import { checkDefinitions } from '../src/engine/lambda/check';
 import { normalize, recognize } from '../src/engine/lambda/reduce';
 import { parse, show } from '../src/engine/lambda/term';
 import { M16_LAMBDA_SETS } from '../src/blocks/csintro/m16/defs';
+import { P4_LAMBDA_SETS } from '../src/blocks/csintro/exams/part4-tasks';
 
 describe('module 16 lambda tasks', () => {
-  for (const set of M16_LAMBDA_SETS)
+  for (const set of [...M16_LAMBDA_SETS, ...P4_LAMBDA_SETS])
     it(`${set.task.id}: references pass, wrong definitions and the starter fail`, () => {
       for (const [i, src] of set.pass.entries()) {
         const r = checkDefinitions(set.task, src);
@@ -74,6 +75,8 @@ describe('normal forms asked in the quizzes and the exam', () => {
     ['(λf.λx.f (f x)) (λy.y y) a', 'a a (a a)'],
     ['(λx.x x) (λy.y)', 'λy.y'],
     ['(λx.λy.y) OMEGA', 'λy.y'],
+    ['(λx.λy.x) b ((λz.z) c)', 'b'],
+    ['(λf.f (f a)) (λx.x b)', 'a b b'],
   ])('%s → %s', (src, nf) => {
     const r = normalize(parse(src), { defs: {} }, 'normal', 2000);
     expect(r.stop).toBe('normal');
