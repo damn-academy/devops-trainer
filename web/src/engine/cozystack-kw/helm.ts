@@ -610,7 +610,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
             if (/no matches for kind|ensure CRDs are installed/.test(line)) skipped.push(line.replace(/^error: /, '').trim());
             else if (line.trim()) onLog(`${key}: ${line}`);
           }
-          if (r.code !== 0 && (!skipped.length || /Error from server/.test(r.stderr)) && bundle.charts[chartName].files) throw new Error(r.stderr || r.stdout || 'Helm apply failed');
+          if (r.code !== 0 && (!skipped.length || /Error from server/.test(r.stderr)) && bundle.charts[chartName].files) throw new Error(helmApplyError(r.stderr || r.stdout) || 'Helm apply failed');
         }
       };
       const remove = async (set: string[]) => {
@@ -852,6 +852,25 @@ export function hookJobResult(job: Obj | undefined, name: string): { done: boole
 }
 
 /** A Flux duration (10m0s, 5m, 300s) in ms. */
+/**
+ * The error Helm reports when the API server refuses an object of a release, from what `kubectl apply` printed.
+ * The tab registers no CRDs of the monitoring operators, so kubectl also prints «no matches for kind» for objects
+ * such as the VMServiceScrape every Redis release renders (v1.8.0 packages/apps/redis/templates/servicescrape.yaml).
+ * A real platform has those CRDs: victoria-metrics-operator is a default package of the system bundle
+ * (packages/core/platform/templates/bundles/system.yaml:420), so Helm applies them and reports only the refusal.
+ * Those lines are dropped, and the refusal reads as Helm words it, without kubectl's «Error from server (Invalid): »:
+ * golden stand-c2-2026-12-30/09-redis-backup-plan-tls.txt:173 (TLS turned on for a running Redis) shows
+ * «Helm upgrade failed for release …: RedisFailover.databases.spotahome.com "redis-tokens" is invalid: spec: …».
+ */
+export function helmApplyError(out: string): string {
+  return out
+    .split('\n')
+    .filter((l) => l.trim() && !/no matches for kind|ensure CRDs are installed/.test(l))
+    .map((l) => l.replace(/^Error from server(?: \([A-Za-z]+\))?: (?:error when (?:creating|applying patch|patching|replacing) [^:]*: )?/, ''))
+    .join('\n')
+    .trim();
+}
+
 /**
  * The event helm-controller records on the HelmRelease for the outcome of a
  * Helm action (goldens 03-postgres.txt, 08-quota.txt, 10-change-and-events.txt):
