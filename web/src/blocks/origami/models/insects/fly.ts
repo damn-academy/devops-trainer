@@ -58,15 +58,15 @@ export const fly: ModelDef = {
       do: [
         valley({ line: O1(P.on(L.through(P.corner('tl'), P.corner('tr')), 0.6), P.on(L.through(P.corner('br'), P.corner('tr')), 0.6)), moving: P.corner('tr') }),
       ],
-      say: bi("Поднимите оба слоя нижнего угла вверх почти до верхнего угла: получилась большая голова.", "Fold both layers of the bottom corner up almost to the top corner: this makes the big head."),
-      check: bi("Нижний угол лёг поверх крыльев, его кончик почти у верхнего угла.", "The bottom corner lies over the wings, and its tip is almost at the top corner."),
+      say: bi("Поднимите верхний слой нижнего угла вверх почти до верхнего угла: он закроет основания крыльев.", "Fold the top layer of the bottom corner up almost to the top corner: it covers the bases of the wings."),
+      check: bi("Белый треугольник лёг поверх крыльев, его кончик почти у верхнего угла.", "A white triangle lies over the wings, and its tip is almost at the top corner."),
     },
     {
       do: [
         valley({ line: O1(P.on(L.through(P.corner('bl'), P.corner('tl')), 0.35), P.on(L.through(P.corner('bl'), P.corner('br')), 0.35)), moving: P.corner('bl') }),
       ],
-      say: bi("Поднимите оставшийся слой нижнего угла чуть ниже предыдущего.", "Fold the remaining layer of the bottom corner up a little lower than the previous one."),
-      check: bi("Под головой видна узкая полоска.", "A narrow stripe shows below the head."),
+      say: bi("Поднимите оставшийся слой нижнего угла вверх так, чтобы над ним осталась белая полоска: это голова мухи.", "Fold the remaining layer of the bottom corner up so a white stripe stays above it: this is the fly's head."),
+      check: bi("Над чёрным треугольником видна белая полоска. Муха готова.", "A white stripe shows above the black triangle. The fly is finished."),
     },
   ],
   final: {
