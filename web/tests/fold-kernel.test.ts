@@ -3,11 +3,15 @@
 // must give (outline area, layer counts, outline vertices).
 import { describe, expect, it } from 'vitest';
 import { axiom1, axiom2, axiom3, axiom5, axiom6, O1, O2, O3 } from '../src/engine/fold/axioms';
-import { silhouette } from '../src/engine/fold/check/shape';
+import { bestMotion, checkExpect, polySegs, silhouette } from '../src/engine/fold/check/shape';
 import { collisions, convexOverlap, flatPose, reverseSide, rigidPose } from '../src/engine/fold/collide';
 import { area, lineAngle, lineThrough, reflect, side } from '../src/engine/fold/geom';
 import { applyOp } from '../src/engine/fold/ops/apply';
-import { collapse, foldUnfold, insideReverse, mountain, petal, squash, tag, turnOver, valley } from '../src/engine/fold/ops';
+import { collapse, cut, foldUnfold, insideReverse, mountain, petal, rabbitEar, squash, tag, turnOver, unfold, valley } from '../src/engine/fold/ops';
+import { bird } from '../src/blocks/origami/models/bases/bird';
+import { kite } from '../src/blocks/origami/models/bases/kite';
+import { preliminary } from '../src/blocks/origami/models/bases/preliminary';
+import { expandSteps, registerModels } from '../src/engine/fold/seq';
 import { L, P } from '../src/engine/fold/refs';
 import { facesAt, initialState } from '../src/engine/fold/state';
 import type { FlatState, Op, PaperDef, Vec2 } from '../src/engine/fold/types';
@@ -249,5 +253,163 @@ describe('fold kernel: requests of the model packages', () => {
     const s2 = applyOp(s1, valley({ line: L.diag('a'), moving: P.now(0.3, 0.6) }), 1).state;
     const xs = s2.Vf.map((p) => p[0] - p[1]);
     expect(Math.max(...xs)).toBeGreaterThan(0.99);
+  });
+});
+
+describe('fold kernel: rabbit ear (P3)', () => {
+  const r2 = Math.SQRT2;
+  const I: Vec2 = [(r2 + 1) / (2 + r2), 1 / (2 + r2)];
+  const ear = (moving: Parameters<typeof rabbitEar>[0]['moving']) =>
+    rabbitEar({ moving, lines: [L.through(P.paper(0, 0), P.paper(...I)), L.through(P.paper(1, 0), P.paper(...I)), L.through(P.paper(1, 1), P.paper(...I))] });
+  const cornerMoved = (s: FlatState, c: Vec2) => {
+    const v = s.V.findIndex((p) => Math.hypot(p[0] - c[0], p[1] - c[1]) < 1e-6);
+    return Math.hypot(s.Vf[v][0] - c[0], s.Vf[v][1] - c[1]) > 0.1;
+  };
+  it('folds a single-layer triangle: the corner nearest the moving point becomes the ear', () => {
+    const s0 = initialState({ shape: 'custom', polygon: [[0, 0], [1, 0], [1, 1]], sizeCm: [15, 15], front: 'paper.red', back: 'paper.white' });
+    const s = applyOp(s0, ear(P.now(0.9, 0.3)), 0).state;
+    expect(cornerMoved(s, [1, 0])).toBe(true);
+    expect(cornerMoved(s, [0, 0])).toBe(false);
+    expect(cornerMoved(s, [1, 1])).toBe(false);
+  });
+  it('folds a square folded along its diagonal (two layers)', () => {
+    let s = applyOp(initialState(PAPER), valley({ line: L.diag('a'), moving: P.corner('tl') }), 0).state;
+    s = applyOp(s, ear(P.now(0.9, 0.3)), 1).state;
+    expect(s.FV.length).toBe(8);
+    expect(cornerMoved(s, [1, 0])).toBe(true);
+  });
+});
+
+describe('fold kernel: squash of front and back flaps (P3)', () => {
+  const t = 0.5 - 0.5 * Math.tan(Math.PI / 8);
+  const sq = (layers?: { bottom: number }) => squash({ moving: P.now(0.1, 0.45), line: O1(P.now(0.5, 0.5), P.now(0, t)), ...(layers ? { layers } : {}) });
+  const kite = (s: FlatState) => s.FV.map((_, f) => f).filter((f) => s.FV[f].some((v) => Math.hypot(s.Vf[v][0] - 0.146, s.Vf[v][1] - 0.146) < 2e-3));
+  it('the front flap opens along its spine: both halves of the kite face the same way', () => {
+    const s = run([...preliminaryOps(), sq()]);
+    const k = kite(s);
+    expect(k.length).toBeGreaterThanOrEqual(2);
+    const top = [...k].sort((a, b) => s.z[b] - s.z[a]).slice(0, 2);
+    expect(s.up[top[0]]).toBe(s.up[top[1]]);
+    expect(Math.max(...top.map((f) => s.z[f]))).toBe(Math.max(...s.z));
+  });
+  it('{ bottom: 1 } squashes the back flap and presses it flat behind the model', () => {
+    const s = run([...preliminaryOps(), sq({ bottom: 1 })]);
+    const k = kite(s);
+    const low = [...k].sort((a, b) => s.z[a] - s.z[b]).slice(0, 2);
+    expect(Math.min(...low.map((f) => s.z[f]))).toBe(0);
+    expect(s.up[low[0]]).toBe(s.up[low[1]]);
+  });
+});
+
+describe('fold kernel: cuts, holes and outline matching (P2, P8)', () => {
+  it('a piece cut away at the centre stays a hole after unfolding, and expect.flat.holes checks it', () => {
+    const s = run(
+      [
+        valley({ line: O2(P.corner('tl'), P.corner('bl')), moving: P.corner('tl') }),
+        valley({ line: O2(P.corner('br'), P.corner('bl')), moving: P.corner('br'), layers: 'all' }),
+        valley({ line: L.through(P.corner('bl'), P.center()), moving: P.now(0.1, 0.45), layers: 'all' }),
+        cut({ line: O1(P.now(0.15, 0), P.now(0, 0.15)), keep: P.now(0.3, 0.1) }),
+        cut({ line: O1(P.now(0.5, 0.35), P.now(0.35, 0.5)), keep: P.now(0.3, 0.1) }),
+        unfold({ all: true }),
+      ],
+      initialState({ ...PAPER, cuts: true }),
+    );
+    const outer: Vec2[] = [[0.15, 0], [0.85, 0], [1, 0.15], [1, 0.85], [0.85, 1], [0.15, 1], [0, 0.85], [0, 0.15]];
+    const hole: Vec2[] = [[0.5, 0.35], [0.65, 0.5], [0.5, 0.65], [0.35, 0.5]];
+    expect(checkExpect(s, { flat: { silhouette: outer, holes: [hole] } }).failures).toEqual([]);
+    expect(checkExpect(s, { flat: { silhouette: outer } }).ok).toBe(false);
+  });
+  it('finds the rotation when the engine splits edges into short pieces (R-P8-9)', () => {
+    const pieces: [Vec2, Vec2][] = [];
+    const sq: Vec2[] = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    for (let i = 0; i < 4; i++)
+      for (let k = 0; k < 3; k++) {
+        const [a, b] = [sq[i], sq[(i + 1) % 4]];
+        const p = (t: number): Vec2 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+        pieces.push([p(k / 3), p((k + 1) / 3)]);
+      }
+    const t = Math.PI / 6;
+    const rot = sq.map(([x, y]): Vec2 => [0.5 + (x - 0.5) * Math.cos(t) - (y - 0.5) * Math.sin(t), 0.5 + (x - 0.5) * Math.sin(t) + (y - 0.5) * Math.cos(t)]);
+    expect(bestMotion(pieces, polySegs(rot)).distance).toBeLessThan(1e-6);
+  });
+});
+
+describe('fold kernel: bird base legs and kite ends', () => {
+  registerModels([preliminary, bird, kite]);
+  const birdBase = (): FlatState => run(expandSteps([{ use: 'origami.base.bird' }]).flatMap((x) => x.def.do));
+  // The bird base folded from these corners has the legs bl and tr at the bottom. The front
+  // layers of the right leg come from the paper round the point where the creases of tr and
+  // tl meet the midline, (0.5, 0.793); its back layers come from round (0.793, 0.5).
+  const k = Math.SQRT2 - 1;
+  const narrowRight = (front: boolean) =>
+    valley({
+      line: O2(P.on(L.through(P.mid('top'), P.center()), k), P.on(L.through(P.corner('tr'), P.center()), Math.sqrt(2 - Math.SQRT2))),
+      moving: P.on(L.through(P.on(L.through(P.corner('tr'), P.on(L.through(P.mid(front ? 'top' : 'right'), P.center()), k)), 0.6), P.on(L.through(P.corner('tr'), P.center()), 0.3)), 0.2),
+    });
+  const narrowLeft = () =>
+    valley({
+      line: O2(P.on(L.through(P.mid('left'), P.center()), k), P.on(L.through(P.corner('bl'), P.center()), Math.sqrt(2 - Math.SQRT2))),
+      moving: P.on(L.through(P.on(L.through(P.corner('bl'), P.on(L.through(P.mid('left'), P.center()), k)), 0.6), P.on(L.through(P.corner('bl'), P.center()), 0.3)), 0.2),
+    });
+  const hasPaperVertex = (s: FlatState, f: number, q: Vec2) => s.FV[f].some((v) => Math.hypot(s.V[v][0] - q[0], s.V[v][1] - q[1]) < 1e-6);
+
+  it('narrowing the front of a leg moves the paper round its own vertex, a sliver of the wing included, and leaves the back of the leg', () => {
+    const s0 = birdBase();
+    const r = applyOp(s0, narrowRight(true), s0.step);
+    const moved = r.plan.anim.moving!;
+    expect(moved.length).toBeGreaterThan(0);
+    // Every moved face lies in the paper of the front group (round (0.5, 0.793)), none in the back group.
+    const inFront = (f: number) => r.state.FV[f].every((v) => r.state.V[v][1] >= r.state.V[v][0] - 1e-9);
+    expect(moved.every(inFront)).toBe(true);
+    // The back layers of the leg still reach the side corner of the base.
+    const side: Vec2 = [0.457107, 0.396447];
+    const backAtCorner = r.state.FV.some((F, f) => !inFront(f) && F.some((v) => Math.hypot(r.state.Vf[v][0] - side[0], r.state.Vf[v][1] - side[1]) < 1e-3));
+    expect(backAtCorner).toBe(true);
+    // The moved part reaches above the hinge of the wings: the crease runs on through the front wing to its edge.
+    const top = Math.max(...moved.flatMap((f) => r.state.FV[f].map((v) => r.state.Vf[v][1])));
+    expect(top).toBeGreaterThan(0.396447 + 0.1);
+  });
+
+  it('a valley of the back layers of a leg, under its front layers, cannot turn without passing through them', () => {
+    const s0 = birdBase();
+    const r = applyOp(s0, narrowRight(false), s0.step);
+    const free = (hinges: 'common' | 'layers') => {
+      for (let t = 1; t < 16; t++) if (collisions(rigidPose(r.state, r.plan.anim, t / 16, undefined, hinges), undefined, 1).length) return false;
+      return true;
+    };
+    expect(free('common') || free('layers')).toBe(false);
+  });
+
+  it('two legs narrowed to their shared tip: each layer bends at its own crease and passes clear of the first leg', () => {
+    const s0 = birdBase();
+    const s1 = applyOp(s0, narrowRight(true), s0.step).state;
+    const r = applyOp(s1, narrowLeft(), s1.step);
+    let free = true;
+    for (let t = 1; t < 16; t++) if (collisions(rigidPose(r.state, r.plan.anim, t / 16, undefined, 'layers'), undefined, 1).length) free = false;
+    expect(free).toBe(true);
+    // At the end of the motion both poses agree with the flat state.
+    const end = rigidPose(r.state, r.plan.anim, 1, undefined, 'layers');
+    const flat = flatPose(r.state);
+    expect(Math.max(...end.pos.map((p, i) => Math.hypot(p[0] - flat.pos[i][0], p[1] - flat.pos[i][1], p[2] - flat.pos[i][2])))).toBeLessThan(1e-9);
+  });
+
+  it('a reverse fold at one end of the folded kite takes only its own end; the flap reversed at the other end stays', () => {
+    const halved = run([...expandSteps(kite.steps).flatMap((x) => x.def.do), mountain({ line: O1(P.corner('bl'), P.corner('tr')), moving: P.on(L.through(P.corner('tl'), P.corner('tr')), 0.7), layers: 'all' })]);
+    const s1 = applyOp(halved, insideReverse({ line: O1(P.on(L.through(P.corner('bl'), P.corner('tr')), 0.6), P.on(L.through(P.corner('bl'), P.on(L.through(P.corner('br'), P.corner('tr')), k)), 0.4)), moving: P.corner('bl') }), halved.step).state;
+    const where = (s: FlatState) => {
+      const out = new Map<string, string>();
+      s.FV.forEach((F, f) => {
+        if (!hasPaperVertex(s, f, [0, 0])) return;
+        const c = F.map((v) => s.Vf[v]).reduce((a, p) => [a[0] + p[0] / F.length, a[1] + p[1] / F.length], [0, 0]);
+        const pc = F.map((v) => s.V[v]).reduce((a, p) => [a[0] + p[0] / F.length, a[1] + p[1] / F.length], [0, 0]);
+        out.set(pc.map((x) => x.toFixed(3)).join(','), c.map((x) => x.toFixed(4)).join(','));
+      });
+      return out;
+    };
+    const before = where(s1);
+    const r = applyOp(s1, insideReverse({ line: O1(P.on(L.through(P.corner('tr'), P.corner('bl')), 0.15), P.on(L.through(P.corner('tr'), P.corner('br')), 0.4)), moving: P.corner('tr') }), s1.step);
+    expect(before.size).toBeGreaterThan(0);
+    expect(where(r.state)).toEqual(before);
+    expect(r.plan.anim.moving!.every((f) => !hasPaperVertex(r.state, f, [0, 0]))).toBe(true);
   });
 });

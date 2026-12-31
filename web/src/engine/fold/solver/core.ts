@@ -361,6 +361,18 @@ export class Sim {
     return m;
   }
 
+  /**
+   * The dihedral angle of an input hinge measured from the current geometry,
+   * on the branch nearest to `near` (a flat fold measures ±π either way).
+   */
+  measuredOf(src: number, near = 0): number {
+    const i = this.hingeOf[src];
+    if (i < 0) return 0;
+    let d = this.measure(i) - near;
+    d -= 2 * Math.PI * Math.round(d / (2 * Math.PI));
+    return near + d;
+  }
+
   /** Current dihedral angle of an input hinge. */
   angleOf(src: number): number {
     const i = this.hingeOf[src];
