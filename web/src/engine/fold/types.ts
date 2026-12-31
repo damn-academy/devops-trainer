@@ -213,7 +213,7 @@ export interface UseStep {
 
 export type Step = StepDef | UseStep;
 
-export type ShapingKind = 'spread' | 'curl' | 'inflate' | 'open' | 'twist' | 'bend' | 'fold' | 'stand' | 'cone' | 'puff';
+export type ShapingKind = 'spread' | 'curl' | 'inflate' | 'open' | 'twist' | 'bend' | 'fold' | 'stand' | 'cone' | 'puff' | 'hinge';
 
 export interface Shaping {
   kind: ShapingKind;
@@ -232,6 +232,12 @@ export interface Shaping {
    * that faced up at step 0 (as assignment V), negative a mountain.
    */
   crease?: string | { from: PointRef; to: PointRef };
+  /*
+   * kind 'hinge': the flap beyond `crease` (the smaller part of the paper it cuts off) turns
+   * rigidly about the crease until the crease stands at `angle` degrees (180 flat, 90 square);
+   * the rest of the model keeps its flat stack. No solver runs, so a body whose layers the
+   * solver cannot hold apart (inside reverse folds) stays as folded: the wings of a crane.
+   */
   /** kind 'fold' on flat creases: 'viewer' takes positive as a valley seen by the viewer of the flat model in every layer (as bend), so a stack folds together. */
   sense?: 'pattern' | 'viewer';
   /** kind 'stand': a paper point of the face the shaped model rests on; the pose turns so that face lies on the ground with the rest above it. */

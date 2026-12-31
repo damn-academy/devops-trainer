@@ -443,3 +443,56 @@ describe('shaping puff', () => {
     expect(Math.abs(farNow - far)).toBeLessThan(0.01 * far + 1e-9);
   });
 });
+
+describe('shaping the whole model (R-NYF-2)', () => {
+  const zRange = (p: { positions: ArrayLike<number> }) => {
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let i = 2; i < p.positions.length; i += 3) {
+      lo = Math.min(lo, p.positions[i]);
+      hi = Math.max(hi, p.positions[i]);
+    }
+    return hi - lo;
+  };
+
+  it('curls the whole sheet when no flap or region is named, the bends parallel to the given line', () => {
+    const s = initialState(paper);
+    const curled = shapePose(s, [{ kind: 'curl', radius: 0.3, line: L.now([0.5, 0], [0.5, 1]) }]);
+    expect(zRange(curled)).toBeGreaterThan(0.2);
+    expect(curled.strain).toBeLessThan(0.01);
+    // The bends run vertically: every point keeps its height on the sheet.
+    const xs: number[] = [];
+    for (let i = 0; i < curled.positions.length; i += 3) xs.push(curled.positions[i]);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(0.95);
+  });
+
+  it('opens every fold of the model when open names no region', () => {
+    const s = applyOp(initialState(paper), valley({ line: L.diag('a'), moving: P.corner('tl') }), 0).state;
+    const opened = shapePose(s, [{ kind: 'open', angle: 60 }]);
+    expect(zRange(opened)).toBeGreaterThan(0.2);
+  });
+});
+
+describe('shaping hinge: a flap turns rigidly about a crease', () => {
+  it('turns the flap beyond the crease to the given angle and leaves the rest flat', () => {
+    const s = applyOp(initialState(paper), valley({ line: L.diag('a'), moving: P.corner('tl'), name: 'h' }), 0).state;
+    const p = shapePose(s, [{ kind: 'hinge', crease: 'h', angle: 90 }]);
+    // The flap (half the square) stands up: its far corner rises by the distance to the diagonal.
+    let zmax = -Infinity;
+    let zmin = Infinity;
+    for (let i = 2; i < p.positions.length; i += 3) {
+      zmax = Math.max(zmax, p.positions[i]);
+      zmin = Math.min(zmin, p.positions[i]);
+    }
+    expect(zmax - zmin).toBeGreaterThan(0.65);
+    expect(zmax - zmin).toBeLessThan(0.75);
+    expect(p.strain).toBe(0);
+    // Faces of the flat stack are not tested against each other; the turned flap is.
+    expect(p.apart).toBeDefined();
+  });
+
+  it('refuses to mix with solver shapings', () => {
+    const s = applyOp(initialState(paper), valley({ line: L.diag('a'), moving: P.corner('tl'), name: 'h' }), 0).state;
+    expect(() => shapePose(s, [{ kind: 'hinge', crease: 'h', angle: 90 }, { kind: 'open', angle: 30 }])).toThrow(/hinge/);
+  });
+});
