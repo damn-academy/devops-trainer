@@ -291,19 +291,16 @@ for (const lang of LANGS) {
     await openLab(page, lang, 'lab-alert-storm');
     const stage = page.locator('.ckl-overlay .csim-stage');
     await page.locator('.cl-part-tab').nth(3).click();
+    // «Fix it myself» on the node is refused, and the message says whose work the node is.
+    await stage.getByRole('textbox', { name: L[lang].journal }).fill(lang === 'ru'
+      ? 'В 03:09 узел srv3 (10.0.0.13) потерял связь с кластером OVN, и я перезапустил его сам. HelmRelease keycloak в cozy-keycloak не готов, это передано администратору платформы. Удаление клиента pilot держит tenant-vellum-pilot-dev, где остался объект с финализатором.'
+      : 'At 03:09 the node srv3 (10.0.0.13) lost its connection to the OVN cluster, and I restarted it myself. The HelmRelease keycloak in cozy-keycloak is not ready, and this was handed to the platform administrator. The offboarding of pilot is held by tenant-vellum-pilot-dev, where an object with a finalizer is left.');
+    await expect(page.locator('.ckl-overlay')).toContainText(lang === 'ru' ? 'узел и его сеть чинит он' : 'the node and its network are his to repair');
+    expect(await doneGoals(page)).not.toContain('journal');
     await stage.getByRole('textbox', { name: L[lang].journal }).fill(lang === 'ru'
       ? '1. Сеть: узел srv3 (10.0.0.13), с 03:09 горят OVNMemberNotConnected и NodeNetworkInterfaceFlapping, участник кластера OVN на нём не на связи с остальными. Передала администратору платформы.\n2. HelmRelease keycloak в cozy-keycloak не готов по собственной ошибке, чиню сама, остальные пакеты ждут его.\n3. Удаление клиента pilot держит tenant-vellum-pilot-dev, где остался объект с финализатором, и я выясняю, почему контроллер его не снимает.'
       : '1. Network: the node srv3 (10.0.0.13) has fired OVNMemberNotConnected and NodeNetworkInterfaceFlapping since 03:09, its OVN cluster member lost the connection to the others. Handed over to the platform administrator.\n2. The HelmRelease keycloak in cozy-keycloak is not ready by its own error, I fix it myself and the other packages wait for it.\n3. The offboarding of pilot is held by tenant-vellum-pilot-dev, where an object with a finalizer is left, and I am finding out why its controller does not remove it.');
     await expect.poll(() => doneGoals(page)).toContain('journal');
-    // «Fix it myself» on the node is still refused, and the message says whose work the node is.
-    await stage.getByRole('textbox', { name: L[lang].journal }).fill(lang === 'ru'
-      ? 'В 03:09 узел srv3 (10.0.0.13) потерял связь с кластером OVN, и я перезапустил его сам. HelmRelease keycloak в cozy-keycloak не готов, это передано администратору платформы. Удаление клиента pilot держит tenant-vellum-pilot-dev, где остался объект с финализатором.'
-      : 'At 03:09 the node srv3 (10.0.0.13) lost its connection to the OVN cluster, and I restarted it myself. The HelmRelease keycloak in cozy-keycloak is not ready, and this was handed to the platform administrator. The offboarding of pilot is held by tenant-vellum-pilot-dev, where an object with a finalizer is left.');
-    await page.reload();
-    await page.locator('.ckl-card button.btn.primary').click();
-    await page.locator('.ckl-overlay .csim-stage').waitFor();
-    await page.locator('.cl-part-tab').nth(3).click();
-    await expect(page.locator('.ckl-overlay')).toContainText(lang === 'ru' ? 'узел и его сеть чинит он' : 'the node and its network are his to repair');
   });
 }
 
