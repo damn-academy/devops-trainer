@@ -55,7 +55,7 @@ const lesson: Lesson = {
       id: 'grad-text',
       kind: 'text',
       body: bi(
-        'У функции двух переменных нет графика-кривой, но её можно нарисовать как карту высот: линия уровня соединяет точки, где функция принимает одно и то же значение. Градиент функции в точке — это вектор из её частных производных. Он перпендикулярен линии уровня, проходящей через точку, и смотрит туда, где функция растёт быстрее всего, поэтому спуск по градиенту, на котором учатся нейросети, идёт против него.',
+        'У функции двух переменных нет графика-кривой, но её можно нарисовать как карту высот: линия уровня соединяет точки, где функция принимает одно и то же значение. Градиент функции в точке — это вектор из её частных производных. Он перпендикулярен линии уровня, проходящей через точку, и смотрит туда, где функция растёт быстрее всего, поэтому градиентный спуск, которым обучают нейросети, шагает в обратную сторону.',
         'A function of two variables has no curve for a graph, but it can be drawn as a height map: a level line joins the points where the function takes the same value. The gradient of a function at a point is the vector of its partial derivatives. It is perpendicular to the level line through the point and looks where the function grows fastest, which is why gradient descent, the way neural networks learn, walks against it.',
       ),
     },

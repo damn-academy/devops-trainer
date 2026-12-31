@@ -204,9 +204,10 @@ function drawGrid(f: Frame2, p: PlaneProps): El[] {
 }
 
 function drawItem(it: PlaneItem, f: Frame2): El[] {
+  if (!it || typeof it !== 'object') return [];
   const P = (q: V2) => toPx(f, q);
   const cls = famCls((it as { fam?: PlaneFam }).fam);
-  switch (it?.t) {
+  switch (it.t) {
     case 'point': {
       if (!num2(it.at)) return [];
       const q = P(it.at);

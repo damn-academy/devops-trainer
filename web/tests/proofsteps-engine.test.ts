@@ -37,7 +37,8 @@ describe('proof blocks', () => {
     expect(dis.pass).toBe(false);
     expect(dis.first).toMatchObject({ kind: 'distractor', at: 1, id: 'x1' });
     expect(checkBlocks(D.ODD_BLOCKS, D.ODD_UNUSED).first).toMatchObject({ kind: 'unused', id: 'e2' });
-    expect(checkBlocks(D.ODD_BLOCKS, ['a', 'b', 'c', 'd', 'g', 'e1']).first).toMatchObject({ kind: 'goal' });
+    expect(checkBlocks(D.ODD_BLOCKS, ['a', 'b', 'c', 'd', 'g', 'e1']).first).toMatchObject({ kind: 'early', id: 'g' });
+    expect(checkBlocks(D.ODD_BLOCKS, ['a', 'b', 'c', 'd', 'e1']).first).toMatchObject({ kind: 'goal' });
   });
 
   it('gives partial credit by the edit distance to the nearest correct proof', () => {

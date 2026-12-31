@@ -121,7 +121,7 @@ export const gradModel: PlaneModel<GradState> = {
       : bi(`Точка P = ${pt(p)}: значение функции ${fmtNum(f.state.f)}, градиент ${pt(g)} перпендикулярен линии уровня и смотрит в сторону роста.`, `Point P = ${pt(p)}: the value of the function is ${fmtNum(f.state.f)}, the gradient ${pt(g)} is perpendicular to the level line and looks towards growth.`);
   },
   tasks: [
-    { id: 'min', label: bi('Найдите точку, в которой градиент равен нулю.', 'Find the point where the gradient is zero.'), check: { when: 'plane.values.gnorm = 0' }, hint: bi('Подсказка: идите против стрелки градиента.', 'Hint: walk against the gradient arrow.') },
+    { id: 'min', label: bi('Найдите точку, в которой градиент равен нулю.', 'Find the point where the gradient is zero.'), check: { when: 'plane.values.gnorm = 0' }, hint: bi('Подсказка: двигайтесь в сторону, противоположную стрелке градиента.', 'Hint: walk against the gradient arrow.') },
   ],
 };
 
