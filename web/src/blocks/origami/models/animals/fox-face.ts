@@ -1,4 +1,4 @@
-// Fox mask (fox-mask): a head from a triangle, package P5. Geometry placed on the
+// Fox face (fox-face): a head from a triangle, package P5. Geometry placed on the
 // course simulator; P.paper points are where each fold line meets the paper.
 
 import { bi } from '../../../../core/i18n';
@@ -10,9 +10,9 @@ import { TRIANGLE, courseOrigin, designNote, square } from './_kit';
 
 const BL = P.corner('bl'), TR = P.corner('tr'), BR = P.corner('br');
 
-export const foxMask: ModelDef = {
-  id: 'origami.model.fox-mask',
-  title: bi('Маска лисы', 'Fox mask'),
+export const foxFace: ModelDef = {
+  id: 'origami.model.fox-face',
+  title: bi('Мордочка лисы', 'Fox face'),
   blurb: bi('Острая мордочка с высокими ушами; из влажной бумаги она выгибается и становится маской.', 'A sharp face with tall ears; folded from damp paper, it curves into a mask.'),
   origin: courseOrigin('Модель курса damn.academy.', 'A damn.academy course model.'),
   catalog: { category: 'animals', tags: ['fox', 'mask', 'face'], occasions: ['children'], sheets: 1, techniques: ['origami.valley', 'origami.mountain', 'origami.pleat', 'origami.wet-folding', 'origami.shaping'] },
