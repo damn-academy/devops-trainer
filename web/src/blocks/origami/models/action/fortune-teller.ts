@@ -1,0 +1,80 @@
+import { bi } from '../../../../core/i18n';
+import type { ModelDef } from '../../../../engine/fold/types';
+import { foldUnfold, turnOver, use, valley, tag } from '../../../../engine/fold/ops';
+import { O2, O3 } from '../../../../engine/fold/axioms';
+import { L, P } from '../../../../engine/fold/refs';
+
+// The fortune teller (salt cellar): a blintz base, turned over and blintzed
+// again, then creased in half both ways so that the four pockets open.
+
+export const fortuneTeller: ModelDef = {
+  id: 'origami.model.fortune-teller',
+  title: bi('Гадалка', 'Fortune teller'),
+  blurb: bi(
+    'Четыре кармашка на пальцах открываются то в одну, то в другую сторону, а под клапанами прячутся загаданные ответы.',
+    'Four pockets on your fingers open one way, then the other, and the answers you have written hide under the flaps.',
+  ),
+  origin: {
+    kind: 'traditional',
+    note: bi(
+      'Ту же форму в XIX веке складывали как бумажную солонку в детских садах по системе Фрёбеля; игрой-гадалкой она стала позже, и автора у неё нет.',
+      'In the nineteenth century the same shape was folded as a paper salt cellar in Froebel kindergartens; it became a fortune-telling game later, and it has no author.',
+    ),
+    sources: ['paper-fortune-teller-wiki', 'pphp-salt-cellar'],
+  },
+  catalog: { category: 'action', tags: ['game', 'classic', 'pockets'], occasions: ['children', 'party'], sheets: 1, bases: ['origami.base.blintz'], techniques: ['origami.valley', 'origami.turn-over', 'origami.precrease', 'origami.action-model'] },
+  paper: { shape: 'square', sizeCm: [15, 21], front: 'paper.yellow', back: 'paper.white', kinds: ['printer', 'kami'] },
+  difficulty: 1,
+  minutes: 7,
+  steps: [
+    use('origami.base.blintz'),
+    {
+      do: [turnOver({ axis: 'vertical' })],
+      say: bi('Переверните квадрат так, чтобы загнутые уголки оказались снизу.', 'Turn the square over so that the folded corners are underneath.'),
+      check: bi('Сверху гладкая сторона без складок-клапанов.', 'The smooth side, without flaps, faces up.'),
+    },
+    {
+      do: [
+        valley({ line: O2(P.mid('bottom'), P.center()), moving: P.mid('bottom'), name: 'q-b' }),
+        valley({ line: O2(P.mid('top'), P.center()), moving: P.mid('top'), name: 'q-t' }),
+        valley({ line: O2(P.mid('left'), P.center()), moving: P.mid('left'), name: 'q-l' }),
+        valley({ line: O2(P.mid('right'), P.center()), moving: P.mid('right'), name: 'q-r' }),
+      ],
+      say: bi(
+        'Снова загните все четыре угла квадрата к центру. Это тот же «блинчик», только на квадрате поменьше, и слоёв в каждом углу теперь три.',
+        'Fold all four corners of the square to the centre again. This is the same blintz on a smaller square, and each corner now has three layers.',
+      ),
+      check: bi('Квадрат снова уменьшился вдвое, а сверху видны четыре треугольных клапана, сходящихся в центре.', 'The square has halved again, and four triangular flaps meeting at the centre face up.'),
+      mistakes: [
+        {
+          do: [valley({ line: O2(P.mid('bottom'), P.mid('top')), moving: P.mid('bottom'), layers: 'all' })],
+          why: bi(
+            'Квадрат сложили пополам вместо того, чтобы загнуть углы к центру, поэтому кармашков не получится. Разверните лист и загибайте каждый угол отдельно до центральной точки.',
+            'The square was folded in half instead of folding its corners to the centre, so no pockets will form. Unfold it and fold each corner on its own to the centre point.',
+          ),
+        },
+      ],
+    },
+    {
+      do: [
+        foldUnfold({ line: O3(L.crease('q-b'), L.crease('q-t')), moving: P.intersect(L.crease('q-b'), L.crease('q-l')), layers: 'all', name: 'half-h' }),
+        foldUnfold({ line: O3(L.crease('q-l'), L.crease('q-r')), moving: P.intersect(L.crease('q-b'), L.crease('q-l')), layers: 'all', name: 'half-v' }),
+      tag('model', { region: [[0.24, 0.24], [0.76, 0.24], [0.76, 0.76], [0.24, 0.76]] })],
+      say: bi(
+        'Сложите квадрат пополам по горизонтали, хорошо прогладьте и разверните. Затем так же сложите и разверните его по вертикали. Эти две складки помогут кармашкам раскрываться.',
+        'Fold the square in half horizontally, crease firmly and unfold. Then fold and unfold it vertically in the same way. These two creases let the pockets open.',
+      ),
+      check: bi('На квадрате крест из двух складок, и он лежит ровно, без перекоса.', 'The square shows a cross of two creases and lies flat, without skewing.'),
+    },
+  ],
+  final: {
+    shaping: [{ kind: 'open', region: 'model', angle: 45 }],
+    view: { yaw: 20, pitch: 35 },
+    action: { kind: 'talk', frames: [[{ kind: 'open', region: 'model', angle: 10 }], [{ kind: 'open', region: 'model', angle: 45 }]] },
+  },
+  expect: {
+    // Hand check: the blintz square (vertices at the edge midpoints) has side
+    // √2/2; blintzing it again gives the square [0.25, 0.75]², side 0.5.
+    flat: { silhouette: [[0.2500, 0.2500], [0.2500, 0.7500], [0.7500, 0.7500], [0.7500, 0.2500]], tol: 0.01 },
+  },
+};

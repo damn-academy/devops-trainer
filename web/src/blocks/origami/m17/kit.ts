@@ -1,0 +1,49 @@
+// Helpers for the lessons of module 17 «Оригами в инженерии» (package P12):
+// prose sections, the living models of explainers/eng-*, the fold.player of
+// a catalogue model, and quiz items. The same shapes as the helpers of the
+// neighbouring modules, kept here so the module depends only on the engine.
+
+import { bi, type Bi } from '../../../core/i18n';
+import type { CalloutSection, ExplainerSection, LessonStep, QuizItem, QuizOption, Section, SourceLink, Sources, TextSection, WidgetSection } from '../../../core/types';
+
+export const src = (en: SourceLink[], ru: SourceLink[] = []): Sources => ({ en, ru: ru.length ? ru : en });
+
+export const text = (id: string, ru: string, en: string, step: LessonStep = 'explain'): TextSection => ({ id, kind: 'text', step, body: bi(ru, en) });
+
+export const note = (id: string, ru: string, en: string, step: LessonStep = 'review'): CalloutSection => ({ id, kind: 'callout', tone: 'note', step, body: bi(ru, en) });
+
+/** Secondary material under «Подробнее». */
+export const more = (...parts: (Section | Section[])[]): Section[] => parts.flat().map((s) => ({ ...s, detail: true }));
+
+/**
+ * A living model: the lead before it (what situation it shows, where to
+ * start, what to watch), then the explainer with its how-to panel.
+ */
+export function look(id: string, explainer: string, intro: Bi, how: Bi, params?: ExplainerSection['params']): Section[] {
+  return [
+    { id: `${id}-intro`, kind: 'text', step: 'look', body: intro },
+    { id, kind: 'explainer', step: 'look', explainer, howto: how, ...(params ? { params } : {}) },
+  ];
+}
+
+/** The 2D diagram and «Смотреть сборку» of a catalogue model (fold.player of package P0). */
+export const player = (id: string, model: string, mode: 'diagram' | 'build' | 'learn' = 'learn'): WidgetSection => ({ id, kind: 'widget', step: 'practice', widget: 'fold.player', props: { model, mode } });
+
+/** A mini-quiz of bank items right after the portion they ask about. */
+export const quiz = (id: string, ...items: string[]): Section => ({ id, kind: 'quiz', step: 'exit', items });
+
+/** Options of a multiple-choice item: the first is correct, the rest carry «почему нет». */
+export function options(right: [Bi, Bi?] | Bi, ...wrong: [Bi, Bi][]): QuizOption[] {
+  const [t, why] = Array.isArray(right) ? right : [right, undefined];
+  return [{ id: 'a', text: t, correct: true, ...(why ? { why } : {}) }, ...wrong.map(([w, y], i) => ({ id: String.fromCharCode(98 + i), text: w, why: y }))];
+}
+
+export const mcq = (id: string, prompt: Bi, opts: QuizOption[], concepts: string[], explain?: Bi): QuizItem => ({ id, kind: 'mcq', prompt, options: opts, concepts, ...(explain ? { explain } : {}) });
+
+export const multi = (id: string, prompt: Bi, opts: QuizOption[], concepts: string[], explain?: Bi): QuizItem => ({ id, kind: 'multi', prompt, options: opts, concepts, ...(explain ? { explain } : {}) });
+
+export const order = (id: string, prompt: Bi, steps: [string, Bi][], concepts: string[], explain?: Bi): QuizItem => ({ id, kind: 'order', prompt, steps: steps.map(([sid, t]) => ({ id: sid, text: t })), concepts, ...(explain ? { explain } : {}) });
+
+export const match = (id: string, prompt: Bi, pairs: [string, Bi, Bi][], concepts: string[], explain?: Bi): QuizItem => ({ id, kind: 'match', prompt, pairs: pairs.map(([pid, l, r]) => ({ id: pid, left: l, right: r })), concepts, ...(explain ? { explain } : {}) });
+
+export { bi };
