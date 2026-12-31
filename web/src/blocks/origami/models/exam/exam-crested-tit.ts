@@ -29,7 +29,7 @@ export const examCrestedTit: ModelDef = {
   ),
   catalog: {
     category: 'birds', hidden: true, tags: ['exam', 'bird', 'tit'], occasions: [],
-    sheets: 1, bases: ['origami.preliminary-base'], techniques: ['origami.collapse', 'origami.petal-fold'],
+    sheets: 1, bases: ['origami.base.preliminary'], techniques: ['origami.collapse', 'origami.petal-fold'],
   },
   paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.blue', back: 'paper.yellow', kinds: ['kami'] },
   difficulty: 3,

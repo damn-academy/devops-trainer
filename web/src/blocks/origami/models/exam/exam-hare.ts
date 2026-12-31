@@ -65,7 +65,7 @@ export const examHare: ModelDef = {
   ),
   catalog: {
     category: 'animals', hidden: true, tags: ['exam', 'hare', 'rabbit'], occasions: ['children'],
-    sheets: 1, bases: ['origami.preliminary-base', 'origami.bird-base'], techniques: ['origami.collapse', 'origami.petal-fold', 'origami.inside-reverse'],
+    sheets: 1, bases: ['origami.base.preliminary', 'origami.base.bird'], techniques: ['origami.collapse', 'origami.petal-fold', 'origami.inside-reverse'],
   },
   paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.brown', back: 'paper.white', kinds: ['kami'] },
   difficulty: 3,

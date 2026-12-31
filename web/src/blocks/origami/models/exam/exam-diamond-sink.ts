@@ -34,7 +34,7 @@ export const examDiamondSink: ModelDef = {
   ),
   catalog: {
     category: 'geometric', hidden: true, tags: ['exam', 'crystal', 'sink'], occasions: [],
-    sheets: 1, bases: ['origami.preliminary-base'], techniques: ['origami.collapse', 'origami.sink-open'],
+    sheets: 1, bases: ['origami.base.preliminary'], techniques: ['origami.collapse', 'origami.open-sink'],
   },
   paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.purple', back: 'paper.white', kinds: ['kami'] },
   difficulty: 3,

@@ -23,7 +23,7 @@ export const examLantern: ModelDef = {
   ),
   catalog: {
     category: 'new-year', hidden: true, tags: ['exam', 'lantern', 'christmas', 'ornament'], occasions: ['new-year'],
-    sheets: 1, bases: ['origami.waterbomb-base'], techniques: ['origami.inside-reverse', 'origami.mountain'],
+    sheets: 1, bases: ['origami.base.waterbomb'], techniques: ['origami.inside-reverse', 'origami.mountain'],
   },
   paper: { shape: 'square', sizeCm: [10, 15], start: 'colour-up', front: 'paper.red', back: 'paper.gold', kinds: ['kami', 'foil'] },
   difficulty: 2,

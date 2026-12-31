@@ -26,7 +26,7 @@ export const examPenguin: ModelDef = {
   ),
   catalog: {
     category: 'animals', hidden: true, tags: ['exam', 'penguin', 'bird', 'kite'], occasions: ['children'],
-    sheets: 1, bases: ['origami.kite-base'], techniques: ['origami.valley', 'origami.mountain', 'origami.precrease'],
+    sheets: 1, bases: ['origami.base.kite'], techniques: ['origami.valley', 'origami.mountain', 'origami.precrease'],
   },
   paper: { shape: 'square', sizeCm: [10, 15], start: 'colour-up', front: 'paper.black', back: 'paper.white', kinds: ['kami'] },
   difficulty: 2,

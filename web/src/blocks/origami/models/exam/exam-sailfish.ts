@@ -31,7 +31,7 @@ export const examSailfish: ModelDef = {
   ),
   catalog: {
     category: 'animals', hidden: true, tags: ['exam', 'fish', 'sea', 'kite'], occasions: ['children'],
-    sheets: 1, bases: ['origami.kite-base'], techniques: ['origami.mountain', 'origami.outside-reverse'],
+    sheets: 1, bases: ['origami.base.kite'], techniques: ['origami.mountain', 'origami.outside-reverse'],
   },
   paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.blue', back: 'paper.white', kinds: ['kami'] },
   difficulty: 2,

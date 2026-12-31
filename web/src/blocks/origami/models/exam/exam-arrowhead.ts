@@ -29,7 +29,7 @@ export const examArrowhead: ModelDef = {
   ),
   catalog: {
     category: 'geometric', hidden: true, tags: ['exam', 'arrow', 'triangle'], occasions: [],
-    sheets: 1, bases: [], techniques: ['origami.valley', 'origami.rabbit-ear', 'origami.angle-bisector'],
+    sheets: 1, bases: [], techniques: ['origami.valley', 'origami.rabbit-ear'],
   },
   paper: { shape: 'square', sizeCm: [10, 15], front: 'paper.orange', back: 'paper.white', kinds: ['kami'] },
   difficulty: 2,

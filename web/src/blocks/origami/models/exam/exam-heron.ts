@@ -33,7 +33,7 @@ export const examHeron: ModelDef = {
   ),
   catalog: {
     category: 'birds', hidden: true, tags: ['exam', 'heron', 'bird', 'water'], occasions: [],
-    sheets: 1, bases: ['origami.kite-base'], techniques: ['origami.mountain', 'origami.inside-reverse'],
+    sheets: 1, bases: ['origami.base.kite'], techniques: ['origami.mountain', 'origami.inside-reverse'],
   },
   paper: { shape: 'square', sizeCm: [15, 25], front: 'paper.grey', back: 'paper.white', kinds: ['kami', 'washi'] },
   difficulty: 3,
