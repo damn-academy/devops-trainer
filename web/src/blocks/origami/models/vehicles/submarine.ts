@@ -17,7 +17,7 @@ export const submarine: ModelDef = {
   paper: { shape: 'square', sizeCm: [15, 25], front: 'paper.yellow', back: 'paper.navy', kinds: ['kami'] },
   difficulty: 2,
   minutes: 8,
-  designNote: bi('Прямоугольник со срезанными углами даёт корпус, а ступенька на верхнем слое — рубку.', 'A rectangle with trimmed corners gives the hull, and a pleat in the top layer gives the tower.'),
+  designNote: bi('Прямоугольник со срезанными углами даёт корпус, а вертикальная складка-гармошка через все слои даёт рубку.', 'A rectangle with trimmed corners gives the hull, and a vertical pleat through all layers gives the tower.'),
   steps: [
     {
       do: [valley({ line: O2(P.corner('tl'), P.corner('bl')), moving: P.corner('tl') })],
@@ -30,13 +30,13 @@ export const submarine: ModelDef = {
       check: bi('Концы корпуса скошены одинаково.', 'The ends of the hull are slanted the same way.'),
     },
     {
-      do: [pleat({ lineA: O4(P.on(L.through(P.mid('bottom'), P.mid('top')), 0.2), L.through(P.frac('bottom', 3, 8), P.frac('bottom', 5, 8))), lineB: O4(P.on(L.through(P.mid('bottom'), P.mid('top')), 0.3), L.through(P.frac('bottom', 3, 8), P.frac('bottom', 5, 8))), moving: P.on(L.through(P.frac('left', 1, 2), P.frac('right', 1, 2)), 0.6), layers: { top: 1 } })],
-      say: bi('Заложите складку-ступеньку поперёк оси: заложите на верхнем слое вертикальную ступеньку: она изобразит рубку.', 'Pleat across the axis: make a vertical pleat in the top layer: it stands for the tower.'),
+      do: [pleat({ lineA: O4(P.frac('bottom', 11, 20), L.through(P.frac('bottom', 3, 8), P.frac('bottom', 5, 8))), lineB: O4(P.frac('bottom', 3, 5), L.through(P.frac('bottom', 3, 8), P.frac('bottom', 5, 8))), moving: P.on(L.through(P.frac('left', 1, 2), P.frac('right', 1, 2)), 0.8), layers: 'all' })],
+      say: bi('Заложите поперёк корпуса вертикальную складку-гармошку через все слои: она изобразит рубку.', 'Pleat all layers across the hull with a vertical pleat: it stands for the tower.'),
       check: bi('На корпусе видна вертикальная полоска рубки.', 'A vertical tower strip shows on the hull.'),
     },
   ],
   final: { view: { yaw: 0, pitch: 15 } },
   expect: {
-    flat: { silhouette: [[0.0, 0.125], [0.0, 0.375], [0.12, 0.5], [0.88, 0.5], [1.0, 0.375], [1.0, 0.125], [0.875, 0.0], [0.125, 0.0]], tol: 0.01 },
+    flat: { silhouette: [[0.0, 0.375], [0.12, 0.5], [0.78, 0.5], [0.9, 0.375], [0.9, 0.125], [0.775, 0.0], [0.125, 0.0], [0.0, 0.125]], tol: 0.01 },
   },
 };

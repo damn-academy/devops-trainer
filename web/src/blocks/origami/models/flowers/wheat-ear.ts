@@ -35,17 +35,17 @@ export const wheatEar: ModelDef = {
       check: bi('Оба конца ромба острые, а все четыре клапана сходятся на оси.', 'Both ends of the diamond are sharp, and all four flaps meet on the axis.'),
     },
     {
-      do: [pleat({ lineA: O4(P.on(L.diag('a'), 0.62), L.diag('a')), lineB: O4(P.on(L.diag('a'), 0.66), L.diag('a')), moving: P.corner('tr') })],
+      do: [pleat({ lineA: O4(P.on(L.diag('a'), 0.62), L.diag('a')), lineB: O4(P.on(L.diag('a'), 0.66), L.diag('a')), moving: P.corner('tr'), layers: 'all' })],
       say: bi('Заложите складку-ступеньку поперёк оси: начните у верхнего конца и сдвиньте его вниз.', 'Pleat across the axis: start near the top end and shift it down.'),
       check: bi('Край колоска сделал уступ.', 'The edge of the ear has a step.'),
     },
     {
-      do: [pleat({ lineA: O4(P.on(L.diag('a'), 0.52), L.diag('a')), lineB: O4(P.on(L.diag('a'), 0.56), L.diag('a')), moving: P.corner('tr') })],
+      do: [pleat({ lineA: O4(P.on(L.diag('a'), 0.52), L.diag('a')), lineB: O4(P.on(L.diag('a'), 0.56), L.diag('a')), moving: P.corner('tr'), layers: 'all' })],
       say: bi('Заложите складку-ступеньку поперёк оси: заложите вторую ступеньку ниже первой.', 'Pleat across the axis: make the second pleat below the first.'),
       check: bi('Край колоска сделал уступ.', 'The edge of the ear has a step.'),
     },
     {
-      do: [pleat({ lineA: O4(P.on(L.diag('a'), 0.42), L.diag('a')), lineB: O4(P.on(L.diag('a'), 0.46), L.diag('a')), moving: P.corner('tr') })],
+      do: [pleat({ lineA: O4(P.on(L.diag('a'), 0.42), L.diag('a')), lineB: O4(P.on(L.diag('a'), 0.46), L.diag('a')), moving: P.corner('tr'), layers: 'all' })],
       say: bi('Заложите складку-ступеньку поперёк оси: заложите третью ступеньку ещё ниже.', 'Pleat across the axis: make the third pleat lower still.'),
       check: bi('Край колоска сделал уступ.', 'The edge of the ear has a step.'),
     },

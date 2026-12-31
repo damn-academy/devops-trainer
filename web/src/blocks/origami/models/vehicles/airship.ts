@@ -25,13 +25,13 @@ export const airship: ModelDef = {
       check: bi('Получился прямоугольник вдвое ниже квадрата, сгиб проходит сверху.', 'You have a rectangle half the height of the square, with the fold along the top.'),
     },
     {
-      do: [mountain({ line: O1(P.frac('bottom', 1, 4), P.frac('left', 1, 4)), moving: P.corner('bl'), layers: 'all' }), mountain({ line: O1(P.frac('bottom', 3, 4), P.frac('right', 1, 4)), moving: P.corner('br'), layers: 'all' }), mountain({ line: O1(P.frac('left', 1, 4), P.on(L.through(P.frac('left', 1, 2), P.frac('right', 1, 2)), 0.25)), moving: P.mid('left'), layers: 'all' }), mountain({ line: O1(P.frac('right', 1, 4), P.on(L.through(P.frac('left', 1, 2), P.frac('right', 1, 2)), 0.75)), moving: P.mid('right'), layers: 'all' })],
-      say: bi('Отогните назад все четыре угла по линиям под 45 градусов.', 'Mountain-fold all four corners behind along 45-degree lines.'),
-      check: bi('Получился вытянутый шестиугольник.', 'You have an elongated hexagon.'),
+      do: [mountain({ line: O1(P.frac('left', 1, 4), P.on(L.through(P.frac('left', 1, 2), P.frac('right', 1, 2)), 0.25)), moving: P.mid('left'), layers: 'all' }), mountain({ line: O1(P.frac('right', 1, 4), P.on(L.through(P.frac('left', 1, 2), P.frac('right', 1, 2)), 0.75)), moving: P.mid('right'), layers: 'all' }), mountain({ line: O1(P.frac('bottom', 1, 5), P.frac('left', 1, 5)), moving: P.corner('bl'), layers: 'all' }), mountain({ line: O1(P.frac('bottom', 4, 5), P.frac('right', 1, 5)), moving: P.corner('br'), layers: 'all' })],
+      say: bi('Отогните назад все четыре угла по линиям под 45 градусов: верхние углы крупнее нижних.', 'Mountain-fold all four corners behind along 45-degree lines: the top corners are larger than the bottom ones.'),
+      check: bi('Получился вытянутый восьмиугольник, сверху он скруглён сильнее, чем снизу.', 'You have an elongated octagon, more rounded at the top than at the bottom.'),
     },
   ],
   final: { view: { yaw: 0, pitch: 15 } },
   expect: {
-    flat: { silhouette: [[0.0, 0.25], [0.25, 0.5], [0.75, 0.5], [1.0, 0.25], [0.75, 0.0], [0.25, 0.0]], tol: 0.01 },
+    flat: { silhouette: [[0.0, 0.2], [0.0, 0.25], [0.25, 0.5], [0.75, 0.5], [1.0, 0.25], [1.0, 0.2], [0.8, 0.0], [0.2, 0.0]], tol: 0.01 },
   },
 };

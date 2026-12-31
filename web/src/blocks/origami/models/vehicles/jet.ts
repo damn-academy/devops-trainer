@@ -35,12 +35,12 @@ export const jet: ModelDef = {
       check: bi('Оба конца ромба острые, а все четыре клапана сходятся на оси.', 'Both ends of the diamond are sharp, and all four flaps meet on the axis.'),
     },
     {
-      do: [pleat({ lineA: O4(P.on(L.diag('a'), 0.62), L.through(P.corner('bl'), P.center())), lineB: O4(P.on(L.diag('a'), 0.68), L.through(P.corner('bl'), P.center())), moving: P.corner('tr') })],
+      do: [pleat({ lineA: O4(P.on(L.diag('a'), 0.62), L.through(P.corner('bl'), P.center())), lineB: O4(P.on(L.diag('a'), 0.68), L.through(P.corner('bl'), P.center())), moving: P.corner('tr'), layers: 'all' })],
       say: bi('Заложите складку-ступеньку поперёк оси: у верхнего конца сдвиньте его вниз: получатся крылья.', 'Pleat across the axis: shift the top end down: this makes the wings.'),
       check: bi('По бокам выступают крылья.', 'The wings stick out at the sides.'),
     },
     {
-      do: [pleat({ lineA: O4(P.on(L.diag('a'), 0.38), L.through(P.corner('bl'), P.center())), lineB: O4(P.on(L.diag('a'), 0.32), L.through(P.corner('bl'), P.center())), moving: P.corner('bl') })],
+      do: [pleat({ lineA: O4(P.on(L.diag('a'), 0.38), L.through(P.corner('bl'), P.center())), lineB: O4(P.on(L.diag('a'), 0.32), L.through(P.corner('bl'), P.center())), moving: P.corner('bl'), layers: 'all' })],
       say: bi('Заложите складку-ступеньку поперёк оси: у нижнего конца сдвиньте его вверх: получится хвост.', 'Pleat across the axis: shift the bottom end up: this makes the tail.'),
       check: bi('У хвоста тоже появились выступы.', 'Small steps appear at the tail too.'),
     },

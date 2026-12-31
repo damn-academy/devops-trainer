@@ -40,7 +40,7 @@ export const banana: ModelDef = {
       check: bi('Модель стала узкой и длинной.', 'The model is long and narrow.'),
     },
     {
-      do: [tag('a', { flapAt: P.corner('bl') }), outsideReverse({ flap: 'a', line: O1(P.on(L.diag('a'), 0.2), P.on(L.through(P.corner('bl'), P.on(L.edge('right'), Math.SQRT2 - 1)), 0.3)) })],
+      do: [tag('a', { flapAt: P.corner('bl') }), outsideReverse({ flap: 'a', moving: P.corner('bl'), line: O1(P.on(L.diag('a'), 0.2), P.on(L.through(P.corner('bl'), P.on(L.edge('right'), Math.SQRT2 - 1)), 0.3)) })],
       say: bi('Выверните нижний кончик наружу по наклонной линии: банан изогнётся.', 'Outside-reverse fold the bottom tip along a slanted line: the banana bends.'),
       check: bi('Кончик обхватил модель снаружи и смотрит в сторону.', 'The tip wraps around the outside of the model and points sideways.'),
     },

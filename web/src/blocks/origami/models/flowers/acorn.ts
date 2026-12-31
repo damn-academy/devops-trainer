@@ -35,7 +35,7 @@ export const acorn: ModelDef = {
       check: bi('Спереди наверху остался узкий треугольник другого цвета, его края совпадают с краями нижних клапанов.', 'A narrow triangle of the other colour stays at the top front, and its edges line up with the edges of the lower flaps.'),
     },
     {
-      do: [pleat({ lineA: O4(P.on(L.diag('a'), 0.6), L.diag('a')), lineB: O4(P.on(L.diag('a'), 0.65), L.diag('a')), moving: P.corner('tr') })],
+      do: [pleat({ lineA: O4(P.on(L.diag('a'), 0.6), L.diag('a')), lineB: O4(P.on(L.diag('a'), 0.65), L.diag('a')), moving: P.corner('tr'), layers: 'all' })],
       say: bi('Заложите складку-ступеньку поперёк оси: опустите верхушку по линии чуть выше середины и верните её вверх по соседней линии.', 'Pleat across the axis: fold the top down along a line just above the middle and bring it back up along the next line.'),
       check: bi('Тёмная шапочка отделена от плода ровной ступенькой.', 'The dark cap is separated from the nut by an even step.'),
     },

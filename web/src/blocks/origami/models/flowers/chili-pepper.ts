@@ -40,7 +40,7 @@ export const chiliPepper: ModelDef = {
       check: bi('Модель вдвое уже, хвостик сложен пополам.', 'The model is half as wide, and the stalk is folded in half.'),
     },
     {
-      do: [tag('tip', { flapAt: P.corner('bl') }), insideReverse({ flap: 'tip', line: O1(P.on(L.diag('a'), 0.3), P.on(L.through(P.corner('bl'), P.on(L.edge('right'), Math.SQRT2 - 1)), 0.42)) })],
+      do: [tag('tip', { flapAt: P.corner('bl') }), insideReverse({ flap: 'tip', moving: P.corner('bl'), line: O1(P.on(L.diag('a'), 0.3), P.on(L.through(P.corner('bl'), P.on(L.edge('right'), Math.SQRT2 - 1)), 0.42)) })],
       say: bi('Вогните острый кончик внутрь по наклонной линии: перец изогнётся.', 'Inside-reverse fold the sharp tip along a slanted line: the pepper bends.'),
       check: bi('Кончик ушёл в сторону, а снаружи не видно его изнанки.', 'The tip has turned aside, and its inside does not show.'),
     },

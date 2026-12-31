@@ -40,7 +40,7 @@ export const snowdrop: ModelDef = {
       check: bi('Модель стала вдвое уже, белая верхушка сложена пополам.', 'The model is half as wide, and the white top is folded in half.'),
     },
     {
-      do: [tag('head', { flapAt: P.corner('tr') }), insideReverse({ flap: 'head', line: O1(P.on(L.diag('a'), 0.62), P.on(L.through(P.corner('bl'), P.on(L.edge('right'), Math.SQRT2 - 1)), 0.95)) })],
+      do: [tag('head', { flapAt: P.corner('tr') }), insideReverse({ flap: 'head', moving: P.corner('tr'), line: O1(P.on(L.diag('a'), 0.62), P.on(L.through(P.corner('bl'), P.on(L.edge('right'), Math.SQRT2 - 1)), 0.95)) })],
       say: bi('Вогните белую верхушку внутрь по наклонной линии: головка цветка опустится вниз.', 'Inside-reverse fold the white top along a slanted line: the flower head drops down.'),
       check: bi('Белая головка свисает вниз, между её половинками не видно зелёного.', 'The white head hangs down, and no green shows between its halves.'),
     },
