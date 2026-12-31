@@ -200,6 +200,15 @@ export function rebuild(prev: FlatState, creases: Crease[], opt: RebuildOptions)
   });
   const { Vf: VfFF, Ff } = foldVertices(G.V, G.FV, G.EV, EA);
   checkRigid(G.V, VfFF, G.FV, G.EV, EA, opt.step);
+  // A flat crease keeps both faces on the same side up; a folded one turns one of them over.
+  G.EF.forEach((F, e) => {
+    if (F.length < 2 || EA[e] === 'B') return;
+    const same = Ff[F[0]] === Ff[F[1]];
+    if ((EA[e] === 'F') !== same) {
+      const [a, b] = G.EV[e];
+      throw new FoldError(`the creases do not fold flat at the paper point (${fmtP(G.V[a])}): the crease to (${fmtP(G.V[b])}) ${EA[e] === 'F' ? 'would have to fold' : 'would stay flat'}`, opt.step);
+    }
+  });
 
   // Which face of the previous state every new face lies in.
   const inner = G.FV.map((F) => interiorPoint(F.map((v) => G.V[v])));

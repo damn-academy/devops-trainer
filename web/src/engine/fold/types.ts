@@ -5,6 +5,7 @@
 // the folded state of each step, so a model can never disagree with its
 // diagram or its animation.
 
+import type { AssemblySpec } from './polyhedra';
 import type { Bi } from '../../core/i18n';
 
 // ── Geometry ───────────────────────────────────────────────────────────────
@@ -184,8 +185,16 @@ export interface ActionDef {
   frames: Shaping[][];
 }
 
+/** R-P8-4: fold the crease pattern with the bar-and-hinge solver to `percent` of the target angles. */
+export interface ShapingSim {
+  kind: 'sim';
+  creases: 'all' | string[];
+  percent: number;
+  assign?: { tag: string; mv: 'M' | 'V' }[];
+}
+
 export interface FinalDef {
-  shaping?: Shaping[];
+  shaping?: (Shaping | ShapingSim)[];
   view?: ViewDef;
   action?: ActionDef;
 }
@@ -196,6 +205,8 @@ export interface ExpectDef {
   /** Tracked points by name: `P.vertex(name)` or a tagged vertex, and where they must end. */
   points?: Record<string, Vec2>;
   layersAt?: { at: Vec2; count: number }[];
+  /** For 3D endings: the axis extents of the shaped pose after the best rotation (R-P8-5). */
+  pose?: { bbox: [number, number, number]; tol?: number };
 }
 
 export type OriginKind = 'traditional' | 'mathematical' | 'course';
@@ -288,14 +299,8 @@ export interface UnitsDef {
   assembly: AssemblyDef;
 }
 
-export interface AssemblyDef {
-  /** A polyhedron id from polyhedra.ts ('cube', 'octahedron', 'icosahedron', 'stellated-octahedron'…). */
-  polyhedron: string;
-  /** For each unit: the polyhedron element its body sits on ('e3' edge, 'f2' face) and its colour index. */
-  slots?: { at: string; colour?: number }[];
-  /** A colouring rule the result must satisfy. */
-  colouring?: 'none' | 'three-colour' | 'no-same-colour-at-vertex';
-}
+/** A modular assembly (polyhedra.ts AssemblySpec: a named polyhedron, a Polyhedron object or a compound, scheme, parts, colouring). */
+export type AssemblyDef = AssemblySpec;
 
 export interface ModelDef {
   id: string;

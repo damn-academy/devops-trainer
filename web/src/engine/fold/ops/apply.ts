@@ -277,6 +277,14 @@ function simpleFold(s: FlatState, op: Extract<Op, { op: 'valley' | 'mountain' | 
     });
     if (!lf.segs.length) throw new FoldError('from/to: the segment does not cross the paper that moves');
   }
+  if (pre) {
+    // A precrease along a crease that is already folded changes nothing there (and must not flatten it).
+    lf.segs = lf.segs.filter((x) => {
+      const e = edgeAlong(s, x.f, [x.fa, x.fb]);
+      return e < 0 || !isFolded(s.EA[e]);
+    });
+    if (!lf.segs.length) throw new FoldError('the precrease lies on creases that are already folded');
+  }
   const under = op.under ? new Set(flapFaces(s, op.under)) : null;
   if (under && !under.size) throw new FoldError(`under: no flap is tagged '${op.under}'`);
   const underTop = under ? Math.max(...[...under].map((f) => s.z[f])) : 0;

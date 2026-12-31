@@ -5,7 +5,7 @@ import type { CatalogDef, OriginDef, PaperDef } from '../../../../engine/fold/ty
 export const BASE_ORIGIN = (en: string, ru: string): OriginDef => ({
   kind: 'traditional',
   note: bi(ru, en),
-  sources: ['randlett-1961', 'kasahara-1988'],
+  sources: ['randlett-1961', 'kasahara-omnibus-1988'],
 });
 
 export const BASE_PAPER: PaperDef = {
