@@ -64,7 +64,7 @@ test('Python runs in Pyodide, stops on an endless loop and explains errors', asy
   await expect(w.getByRole('button', { name: 'Stop' })).toBeEnabled();
   await page.waitForTimeout(500);
   await w.getByRole('button', { name: 'Stop' }).click();
-  await expect(w.locator('.code-error')).toContainText('Stopped');
+  // The runner's own stops are told in words; there is no Python message to fold under them.
   await expect(w.locator('.code-explain')).toContainText('Stop button');
 
   // An error with its line and the explanation in the page language.
@@ -77,9 +77,9 @@ test('Python runs in Pyodide, stops on an endless loop and explains errors', asy
   // The time limit stops a loop nobody stops by hand.
   await setCode(page, w, 'while True:\n    pass\n');
   await w.getByRole('button', { name: 'Run' }).click();
-  await expect(w.locator('.code-error')).toContainText('TimeLimit', { timeout: 20_000 });
+  await expect(w.locator('.code-explain')).toContainText('ran longer than the time', { timeout: 20_000 });
   await w.getByRole('button', { name: 'Run' }).click();
-  await expect(w.locator('.code-error')).toContainText('TimeLimit', { timeout: 20_000 });
+  await expect(w.locator('.code-explain')).toContainText('ran longer than the time', { timeout: 20_000 });
   expect(errors).toEqual([]);
 });
 
