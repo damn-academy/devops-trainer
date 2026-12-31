@@ -22,16 +22,6 @@ export const SNOWFLAKES_QUIZ: QuizItem[] = [
     ),
     ['origami.fold-and-cut-practice'],
   ),
-  mcq(
-    'origami.q.m04-why-six',
-    bi('Почему бумажная снежинка с восемью лучами выглядит неправдоподобно?', 'Why does a paper snowflake with eight arms look implausible?'),
-    options(
-      [bi('Кристаллическая решётка льда шестиугольная, поэтому лучи настоящей снежинки растут из углов шестиугольника, и их шесть.', 'The crystal lattice of ice is hexagonal, so the arms of a real snowflake grow from the corners of a hexagon, and there are six of them.'), bi('Молодая снежинка — крошечный шестиугольник, и её шесть лучей растут из его углов. Идеально симметричные снежинки редки, но число лучей задаёт сам лёд.', 'A young snowflake is a tiny hexagon, and its six arms grow from its corners. Perfectly symmetric snowflakes are rare, but the number of arms is set by the ice itself.')],
-      [bi('Восемь лучей слишком трудно вырезать.', 'Eight arms are too hard to cut.'), bi('Восьмилучевую снежинку вырезать даже проще: квадрат складывается на восемь частей одними сгибами пополам. Неправдоподобной её делает число лучей, которого у льда не бывает.', 'An eight-armed snowflake is even easier to cut: a square folds into eight parts by halving alone. What makes it implausible is a number of arms that ice does not have.')],
-      [bi('Потому что у настоящих снежинок пять лучей, как у звезды.', 'Because real snowflakes have five arms, like a star.'), bi('У снежинок шесть лучей, а не пять: решётка льда шестиугольная.', 'Snowflakes have six arms, not five: the ice lattice is hexagonal.')],
-    ),
-    ['origami.hexagon-from-square'],
-  ),
 ];
 
 export const snowflakes: Lesson = {
@@ -59,7 +49,7 @@ export const snowflakes: Lesson = {
       'fold.player',
       model('snowflake-folded'),
       bi('Сложенная снежинка курса начинается с правильного шестиугольника и складывается тем же приёмом, что звёзды прошлых уроков: углы шестиугольника складывают внутрь, а потом кончики треугольников отгибают наружу, и они становятся шестью лучами.', 'The course’s folded snowflake starts from a regular hexagon and is folded with the same technique as the stars of the earlier lessons: the corners of the hexagon are folded in, then the tips of the triangles are turned outwards, and they become six arms.'),
-      bi('Прокрутите схему до шага, который непонятен, и нажмите «Смотреть сборку». В сборке «Дальше» и «Назад» переходят между шагами, а самопроверка после шага спрашивает, похожа ли ваша модель на образец.', 'Scroll the diagram to the step that is unclear and press «Смотреть сборку». In the build «Next» and «Back» move between steps, and the self-check after a step asks whether your model looks like the reference.'),
+      bi('Плеер сразу складывает модель по шагам: «Дальше» делает следующий шаг, «Назад» его отменяет, а рядом со сценой нарисован этот шаг на схеме. «Вернуться к схеме» показывает всю схему целиком, а «Просвет» лежит в меню «Ещё».', 'The player folds the model step by step straight away: “Next” makes the next step, “Back” undoes it, and the step is drawn beside the stage as the diagram shows it. “Back to the diagram” shows the whole diagram, and “X-ray” is in the “More” menu.'),
       bi('Шестиугольник для снежинки вырежьте из квадрата по углам в 60° из первого урока или сложите квадрат так, как описано ниже, и отрежьте лишнее одним разрезом.', 'Cut the hexagon for the snowflake from a square using the 60° angles of the first lesson, or fold the square as described below and trim the excess with one cut.'),
     ),
     text(
@@ -72,7 +62,7 @@ export const snowflakes: Lesson = {
       'fold.task',
       { start: { model: 'origami.model.snowflake-cut-hexagon', step: 'last' }, mode: 'cut-draw', prompt: bi('Нарисуйте на клине разрез и разверните лист.', 'Draw a cut on the wedge and unfold the sheet.') },
       bi('Здесь шестиугольник уже сложен в клин в 30°. Вы проводите разрез сами, а движок разворачивает лист и показывает снежинку, которая из этого разреза выходит. Задание не проверяется: это мастерская, где можно пробовать сколько угодно.', 'Here the hexagon is already folded into a 30° wedge. You draw the cut yourself, and the engine unfolds the sheet and shows the snowflake that the cut makes. This task is not graded: it is a workshop where you may try as often as you like.'),
-      bi('Щёлкните две точки на клине или по его краю, и между ними пройдёт прямой разрез; кнопка «Отрезать» убирает ту часть, которую вы выберете. Разрезов можно сделать несколько. «Развернуть» открывает лист, «Сложить обратно» возвращает клин, «Сначала» стирает все разрезы.', 'Click two points on the wedge or on its edge, and a straight cut runs between them; the button «Cut off» removes the part you choose. You may make several cuts. «Unfold» opens the sheet, «Fold back» returns the wedge, «Reset» erases all cuts.'),
+      bi('Щёлкните две точки на клине или по его краю, и между ними пройдёт прямой разрез; кнопка «Отрезать» убирает ту часть, которую вы выберете. Разрезов можно сделать несколько. «Развернуть» открывает лист, «Сложить обратно» возвращает клин, «Начать сначала» стирает все разрезы.', 'Click two points on the wedge or on its edge, and a straight cut runs between them; the button «Cut off» removes the part you choose. You may make several cuts. «Unfold» opens the sheet, «Fold back» returns the wedge, «Start again» erases all cuts.'),
       bi('Заметьте, что треугольный вырез на сгибе после развёртывания превращается в отверстие-ромб, потому что сгиб удваивает треугольник зеркально, а такой же вырез на открытом крае клина остаётся зубцом на краю луча. Внешний контур снежинки задаёт разрез, который пересекает весь клин: разрез под прямым углом к одной из сторон клина даёт шестиугольник, а косой разрез — шесть острых лучей.', 'Notice that a triangular notch on a fold becomes a diamond-shaped hole when unfolded, because the fold doubles the triangle as a mirror image, while the same notch on the open edge of the wedge stays a tooth on the edge of an arm. The outline of the snowflake is set by the cut that crosses the whole wedge: a cut at a right angle to one side of the wedge gives a hexagon, a slanted cut six sharp arms.'),
     ),
     text(
@@ -88,7 +78,18 @@ export const snowflakes: Lesson = {
       bi('Рассмотрите, где разрез начинается и где кончается, и выберите одну из трёх развёрнутых фигур. После ответа движок развернёт лист и покажет, почему остальные фигуры дают другие разрезы.', 'Look at where the cut starts and where it ends, and choose one of the three unfolded shapes. After your answer the engine unfolds the sheet and shows why the other shapes come from other cuts.'),
       bi('Разрез здесь косой: он начинается далеко от вершины на сгибе и кончается близко к вершине на второй стороне клина, поэтому получается звезда. Сложите настоящий клин из половины квадрата и повторите все три разреза ножницами: пятиугольник пригодится для звезды из второго урока.', 'The cut here is slanted: it starts far from the tip on the fold and ends near the tip on the other side of the wedge, so it makes a star. Fold a real wedge from half a square and repeat all three cuts with scissors: the pentagon will do for the star of the second lesson.'),
     ),
-    quiz('check', 'origami.q.m04-wedge-layers', 'origami.q.m04-why-six'),
+    {
+      id: 'check-unfold',
+      kind: 'widget',
+      step: 'exit',
+      widget: 'fold.predict',
+      props: {
+        model: 'origami.model.snowflake-cut-hexagon',
+        step: 'last',
+        prompt: bi('Шестиугольник сложили в узкий клин и сделали на нём разрезы. Какая снежинка получится, когда лист развернут?', 'A hexagon was folded into a narrow wedge, and cuts were made in it. Which snowflake do you get when the sheet is opened out?'),
+      },
+    },
+    quiz('check', 'origami.q.m04-wedge-layers'),
     summary(
       'У снежинки шесть лучей, потому что решётка льда шестиугольная. Сложенную снежинку делают из шестиугольника без ножниц, а вырезанную — складыванием с одним разрезом: лист сворачивают в клин, и каждый слой повторяет разрез, соседние слои зеркально. Для шести лучей нужен клин в 30°, для пятиконечной звезды и пятиугольника — клин в 36°. Любую фигуру с прямыми сторонами можно вырезать одним разрезом, и модуль 16 покажет почему. В практике модуля снежинки займут своё место на окнах рядом с ёлкой.',
       'A snowflake has six arms because the ice lattice is hexagonal. A folded snowflake is made from a hexagon without scissors, and a cut one by fold and cut: the sheet is rolled into a wedge, and each layer repeats the cut, neighbouring layers mirrored. Six arms need a 30° wedge, a five-pointed star and a pentagon a 36° wedge. Any shape with straight sides can be cut with one cut, and module 16 shows why. In the module practice the snowflakes take their place on the windows next to the tree.',

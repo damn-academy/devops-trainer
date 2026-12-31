@@ -22,19 +22,6 @@ export const HAGA_QUIZ: QuizItem[] = [
     ),
     ['origami.haga-thirds'],
   ),
-  mcq(
-    'origami.q.m05-thirds-why',
-    bi(
-      'Зачем делить сторону на трети складыванием, если можно отмерить линейкой?',
-      'Why divide a side into thirds by folding if you can measure with a ruler?',
-    ),
-    options(
-      [bi('Складка проходит через опорные точки самого листа, поэтому она точна для любого размера и не добавляет ошибки разметки.', 'The fold passes through reference points of the sheet itself, so it is accurate for any size and adds no marking error.'), bi('Сторона 15\u00a0см делится на трети по 5\u00a0см, а сторона 17,3\u00a0см линейкой делится уже с ошибкой, складке же размер безразличен.', 'A 15\u00a0cm side divides into 5\u00a0cm thirds, but a 17.3\u00a0cm side is divided with a ruler only approximately, while the fold does not care about the size.')],
-      [bi('Линейка запрещена правилами оригами.', 'Rulers are forbidden by the rules of origami.'), bi('Правил, запрещающих линейку, нет. Складками пользуются потому, что они точнее и быстрее на бумаге любого размера.', 'There are no rules forbidding a ruler. Folds are used because they are more accurate and faster on paper of any size.')],
-      [bi('Карандашная линия портит бумагу.', 'A pencil line spoils the paper.'), bi('Линию можно и не рисовать, а ставить точку. Главное отличие в точности: складка опирается на углы и середины листа.', 'You need not draw a line, a dot is enough. The main difference is accuracy: the fold rests on the corners and midpoints of the sheet.')],
-    ),
-    ['origami.haga-thirds', 'origami.reference-point'],
-  ),
 ];
 
 export const hagaThirds: Lesson = {
@@ -77,7 +64,7 @@ export const hagaThirds: Lesson = {
         ],
       },
       hints: [
-        bi('Перетащите левый нижний угол на середину верхней стороны.', 'Drag the bottom left corner onto the midpoint of the top side.'),
+        bi('Левый нижний угол ложится на середину верхней стороны.', 'The bottom left corner goes onto the midpoint of the top side.'),
         bi('Запомните, где загнутый нижний край пересёк правую сторону, разверните лист и сложите горизонтальную складку через эту точку.', 'Remember where the folded bottom edge crossed the right side, unfold the sheet and fold a horizontal crease through that point.'),
       ],
     }),
@@ -89,6 +76,6 @@ export const hagaThirds: Lesson = {
       undefined,
       'review',
     ),
-    quiz('quiz-haga', 'origami.q.m05-haga', 'origami.q.m05-thirds-why'),
+    quiz('quiz-haga', 'origami.q.m05-haga'),
   ],
 };
