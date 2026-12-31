@@ -144,7 +144,7 @@ export const perceptronScene: Scene<PcS> = {
       if (s.at === undefined || hot) parts.push(text(X(a.p[0]), Y(a.p[1]) + 4, predict(s.w, a.p) === a.y ? '✓' : '✗', 'dx-small', 0, 'middle'));
     });
     parts.push(text(L.x0 + L.side / 2, L.y0 + L.side + 16, t(bi('размер →', 'size →')), 'dx-small dx-muted', 0, 'middle'));
-    parts.push(text(L.x0 - 8, L.y0 + 10, t(bi('румяность ↑', 'redness ↑')), 'dx-small dx-muted', 0, 'end'));
+    parts.push(text(L.x0 + 4, L.y0 - 4, t(bi('румяность ↑', 'redness ↑')), 'dx-small dx-muted'));
     g.append(el('plane', perceptronScene, '', ...parts));
     const lang = t(bi('ru', 'en')) as 'ru' | 'en';
     const rows: SVGElement[] = [

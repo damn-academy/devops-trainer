@@ -119,7 +119,7 @@ export const avalancheScene: Scene<AvS> = {
     const l = LY(v.narrow);
     const shown = s.cur ? s.cur[L] : s.base[L];
     const bits = bitsOf(shown.hex), was = bitsOf(s.base[L].hex);
-    const cells: SVGElement[] = [text(l.gx, l.gy - 14, `«${shown.word}»`, 'dx-big')];
+    const cells: SVGElement[] = [text(l.gx, l.gy - 14, t(bi(`«${shown.word}»`, `“${shown.word}”`)), 'dx-big')];
     bits.forEach((b, i) => {
       const x = l.gx + (i % 16) * l.c, y = l.gy + Math.floor(i / 16) * l.c;
       const flipped = s.cur && b !== was[i];
