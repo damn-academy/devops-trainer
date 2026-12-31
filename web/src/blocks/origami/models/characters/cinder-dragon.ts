@@ -216,6 +216,7 @@ export const cinderDragon: ModelDef = {
       minutes: 18,
       steps: [
         ...body,
+        tailStep,
         crease(neckLine, c('bl'),
           'Наметьте шею. Сложите левый конец вверх по линии от точки на спине чуть левее середины наискосок вниз и вправо, продавите сгиб через все слои и разверните.',
           'Mark the neck. Fold the left end up along a line from a point on the back just left of the middle running down and to the right, crease through all the layers and unfold.',
@@ -229,7 +230,6 @@ export const cinderDragon: ModelDef = {
           'A short crease runs across the neck near its tip.'),
         headStep,
         jawStep,
-        tailStep,
       ],
       final: { view: { yaw: 0, pitch: 15 } },
       expect: {

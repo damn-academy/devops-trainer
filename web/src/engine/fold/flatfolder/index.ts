@@ -29,6 +29,12 @@ export interface CPGraph {
   EF: number[][];
 }
 
+/**
+ * The widest distance at which two points of a crease pattern are taken as one vertex.
+ * Flat-Folder's adaptive tolerance alone merged vertices about 0.01 apart (P1, item 17).
+ */
+const MAX_MERGE = 1e-4;
+
 /** The planar crease pattern of a set of segments: vertices, edges, faces. */
 /**
  * Flat-Folder drops one outer face (the clockwise boundary of the whole drawing); with several
@@ -48,7 +54,7 @@ function innerFaces(V: Vec2[], FV: number[][]): number[][] {
 }
 
 export function linesToCP(lines: [Vec2, Vec2][]): CPGraph {
-  const [V, EV, EL] = X.L_2_V_EV_EL(lines) as [Vec2[], [number, number][], number[][]];
+  const [V, EV, EL] = X.L_2_V_EV_EL(lines, MAX_MERGE) as [Vec2[], [number, number][], number[][]];
   if (!V.length) throw new Error('the crease pattern could not be built from its segments');
   const [, FV0] = X.V_EV_2_VV_FV(V, EV) as [number[][], number[][]];
   const FV = innerFaces(V, FV0);

@@ -7,7 +7,7 @@ import { bestMotion, checkExpect, polySegs, silhouette } from '../src/engine/fol
 import { collisions, convexOverlap, flatPose, reverseSide, rigidPose } from '../src/engine/fold/collide';
 import { area, lineAngle, lineThrough, reflect, side } from '../src/engine/fold/geom';
 import { applyOp } from '../src/engine/fold/ops/apply';
-import { collapse, cut, foldUnfold, insideReverse, mountain, outsideReverse, petal, rabbitEar, squash, tag, turnOver, unfold, valley, weave } from '../src/engine/fold/ops';
+import { collapse, cut, foldUnfold, insideReverse, mountain, outsideReverse, petal, rabbitEar, rotate, squash, tag, turnOver, unfold, valley, weave } from '../src/engine/fold/ops';
 import { statesEqual } from '../src/engine/fold/check/state-equal';
 import { bird } from '../src/blocks/origami/models/bases/bird';
 import { kite } from '../src/blocks/origami/models/bases/kite';
@@ -411,10 +411,100 @@ describe('fold kernel: bird base legs and kite ends', () => {
       return out;
     };
     const before = where(s1);
-    const r = applyOp(s1, insideReverse({ line: O1(P.on(L.through(P.corner('tr'), P.corner('bl')), 0.15), P.on(L.through(P.corner('tr'), P.corner('br')), 0.4)), moving: P.corner('tr') }), s1.step);
+    // The line at the far end is steep enough that only an outside reverse fits there (an inside reverse is refused).
+    const farLine = O1(P.on(L.through(P.corner('tr'), P.corner('bl')), 0.15), P.on(L.through(P.corner('tr'), P.corner('br')), 0.4));
+    expect(() => applyOp(s1, insideReverse({ line: farLine, moving: P.corner('tr') }), s1.step)).toThrow(/not an inside reverse fold/);
+    const r = applyOp(s1, outsideReverse({ line: farLine, moving: P.corner('tr') }), s1.step);
     expect(before.size).toBeGreaterThan(0);
     expect(where(r.state)).toEqual(before);
     expect(r.plan.anim.moving!.every((f) => !hasPaperVertex(r.state, f, [0, 0]))).toBe(true);
+  });
+});
+
+describe('fold kernel: tolerances (P1 items 17 and 18, P11 R-P11-3)', () => {
+  const at = (s: FlatState, p: Vec2): Vec2 => s.Vf[s.V.findIndex((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1e-6)];
+  it('keeps two vertices 0.02 apart distinct (the flaps of a narrow anchor stay symmetric)', () => {
+    const D = 0.01;
+    const s = run([
+      rotate({ deg: 45 }),
+      valley({ line: L.diag('b'), moving: P.corner('tr') }),
+      valley({ line: L.now([0, D], [1, 1 + D]), moving: P.corner('tl') }),
+      valley({ line: L.now([1, D], [0, 1 + D]), moving: P.corner('br') }),
+    ]);
+    const tl = at(s, [0, 1]);
+    const br = at(s, [1, 0]);
+    expect(br[1]).toBeCloseTo(tl[1], 6);
+    expect(br[0] - 0.5).toBeCloseTo(0.5 - tl[0], 6);
+    expect(s.V.length).toBe(10);
+  });
+  it('folds along a line given by rounded coordinates that misses a flap tip by a few millionths', () => {
+    const k = Math.SQRT2 - 1;
+    const kite = [
+      foldUnfold({ line: O1(P.corner('bl'), P.corner('tr')), moving: P.corner('br'), as: 'valley' }),
+      valley({ line: O3(L.edge('bottom'), L.diag('a'), 0), moving: P.corner('br') }),
+      valley({ line: O3(L.edge('left'), L.diag('a'), 0), moving: P.corner('tl') }),
+    ];
+    const exact = run([...kite, valley({ line: L.now([k, 1], [1, k]), moving: P.corner('tr') })]);
+    const rounded = run([...kite, valley({ line: L.now([0.41421, 1], [1, 0.41421]), moving: P.corner('tr') })]);
+    expect(at(rounded, [1, 1])[0]).toBeCloseTo(at(exact, [1, 1])[0], 4);
+    expect(at(rounded, [1, 1])[1]).toBeCloseTo(at(exact, [1, 1])[1], 4);
+  });
+  it('bevels the crown of the snowman hat at every width (no false tear)', () => {
+    const c = P.corner;
+    const on = (p: Parameters<typeof L.through>[0], q: Parameters<typeof L.through>[0], t: number) => P.on(L.through(p, q), t);
+    const bt = (t: number) => on(c('bl'), c('br'), t);
+    const tp = (t: number) => on(c('tl'), c('tr'), t);
+    const lf = (t: number) => on(c('bl'), c('tl'), t);
+    const rt = (t: number) => on(c('br'), c('tr'), t);
+    const L1 = (t: number) => on(bt(0.22), tp(0.22), t);
+    const R1 = (t: number) => on(bt(0.78), tp(0.78), t);
+    for (const crown of [0.35, 0.4, 0.42, 0.45]) {
+      expect(() =>
+        run([
+          foldUnfold({ line: L.through(P.mid('bottom'), P.mid('top')), moving: c('br'), layers: 'all', as: 'valley' }),
+          valley({ line: O2(c('tl'), lf(0.5)), moving: c('tl'), layers: 'all' }),
+          valley({ line: O2(c('bl'), lf(0.25)), moving: c('bl'), layers: 'all' }),
+          mountain({ line: L.through(bt(0.22), tp(0.22)), moving: lf(0.5), layers: 'all' }),
+          mountain({ line: L.through(bt(0.78), tp(0.78)), moving: rt(0.5), layers: 'all' }),
+          mountain({ line: O1(L1(0.62), on(L1(0.75), R1(0.75), crown)), moving: L1(0.75), layers: 'all' }),
+          mountain({ line: O1(R1(0.55), on(R1(0.75), L1(0.75), 0.2)), moving: R1(0.75), layers: 'all' }),
+        ]),
+      ).not.toThrow();
+    }
+  });
+});
+
+describe('fold kernel: a corner as the moving point with { top: n } (P11, R-P11-1)', () => {
+  it('folds the same layers as an interior point of that flap (the cat ninja ear)', async () => {
+    const { duskCatNinja: m } = await import('../src/blocks/origami/models/characters/dusk-cat-ninja');
+    const { statesEqual } = await import('../src/engine/fold/check/state-equal');
+    const ops = expandSteps(m.steps).flatMap((x) => x.def.do);
+    const ear = ops[4] as Extract<Op, { op: 'valley' }>;
+    expect(ear.layers).toEqual({ top: 2 });
+    const viaInterior = run(ops.slice(0, 5), initialState(m.paper));
+    const viaCorner = run([...ops.slice(0, 4), { ...ear, moving: P.corner('br') }], initialState(m.paper));
+    expect(statesEqual(viaCorner, viaInterior).equal).toBe(true);
+  });
+});
+
+describe('fold kernel: flaps that only touch do not collide (P1 item 16)', () => {
+  it('folds the second kabuto horn past the first, whose point touches it, without a collision', () => {
+    const YD = 0.5 - Math.SQRT1_2;
+    const Y1 = (0.5 + YD) / 2;
+    const BASE = L.now([0, Y1], [1, Y1]);
+    let s = run([
+      rotate({ deg: 45 }),
+      valley({ line: L.diag('b'), moving: P.corner('tr') }),
+      valley({ line: L.now([0, 0], [1, 1]), moving: P.corner('tl') }),
+      valley({ line: L.now([1, 0], [0, 1]), moving: P.corner('br') }),
+      valley({ line: BASE, moving: P.now(0.4, 0), layers: { top: 2 } }),
+      valley({ line: BASE, moving: P.now(0.6, 0), layers: { top: 2 } }),
+      valley({ line: L.now([0.5, Y1 + 0.02], [0.4, 0.4]), moving: P.now(0.465, 0.45), layers: { top: 2 } }),
+    ]);
+    const r = applyOp(s, valley({ line: L.now([0.5, Y1 + 0.02], [0.6, 0.4]), moving: P.now(0.535, 0.45), layers: { top: 2 } }), s.step);
+    s = r.state;
+    expect(r.plan.anim.kind).toBe('rigid');
+    for (let k = 1; k < 16; k++) expect(collisions(rigidPose(s, r.plan.anim, k / 16), undefined, 1)).toEqual([]);
   });
 });
 
@@ -436,14 +526,16 @@ describe('fold kernel: precreases, segments, pockets and slits (P1, P2, P3, P11)
     expect(pre.creases.filter((c) => c.as === 'F').length).toBeGreaterThan(plain.creases.filter((c) => c.as === 'F').length - 1);
   });
 
-  it('after a precrease through all layers, inside and outside reverse folds differ (R-P11-4)', () => {
+  it('after a precrease through all layers, a reverse fold behaves as without it (R-P11-4)', () => {
     const tri = run([valley({ line: L.diag('b'), moving: P.corner('tr') })]);
     const line = L.now([0.6, 0], [0.8, 0.4]);
     const marked = run([foldUnfold({ line, moving: P.corner('br'), layers: 'all' })], tri);
     const inside = run([insideReverse({ line, moving: P.corner('br') })], marked);
-    const outside = run([outsideReverse({ line, moving: P.corner('br') })], marked);
-    expect(statesEqual(inside, outside).equal).toBe(false);
     expect(statesEqual(inside, run([insideReverse({ line, moving: P.corner('br') })], tri)).equal).toBe(true);
+    // The outside reverse is not possible on this line; the precrease must not turn it into
+    // a copy of the inside reverse, so it is refused with and without the precrease.
+    expect(() => run([outsideReverse({ line, moving: P.corner('br') })], tri)).toThrow(/not an outside reverse/);
+    expect(() => run([outsideReverse({ line, moving: P.corner('br') })], marked)).toThrow(/not an outside reverse/);
   });
 
   it('a fold-and-unfold from the edge of the sheet creases only the segment (P3 item 5)', () => {

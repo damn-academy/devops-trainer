@@ -33,7 +33,8 @@ import {
   sub,
   unit,
 } from '../geom';
-import { clipToSilhouette, flapFaces, innerPaper, paperPoint, resolveLine, resolvePoint } from '../resolve';
+import { reverseSide } from '../collide';
+import { clipToSilhouette, flapFaces, innerPaper, paperPoint, resolveLine, resolvePoint, withLineSnap } from '../resolve';
 import { faceAtPaper, facesAt, faceAffines, foldedPoly, foldedToPaper, interiorPaperOf, isFolded, mapFrame, paperPoly, paperToFolded, pieceAt, rebuild, type RebuildContext } from '../state';
 import { type Assign, type CreaseSpec, type Crease, FoldError, type FlatState, type LayerSel, type LineRef, type Mark, type PointRef, type Op, type OpPlan, type Tag, type Vec2 } from '../types';
 
@@ -88,7 +89,22 @@ function seedsFor(s: FlatState, q: Vec2, layers: LayerSel | undefined, l: Line, 
   if (!at.length) at = facesAt(s, q, false).filter((f) => hasPart(s, f, l, sg));
   if (!at.length) throw new FoldError(`there is no paper under the moving point (${q[0].toFixed(3)}, ${q[1].toFixed(3)})`);
   if (layers && typeof layers === 'object' && 'behind' in layers) return [at[at.length - 1]];
-  if (layers && typeof layers === 'object' && 'top' in layers) return at.slice(0, layers.top);
+  if (layers && typeof layers === 'object' && 'top' in layers) {
+    // A corner or a point on a crease lies on its own face's boundary, where the topmost face at
+    // the folded point may be another layer that only touches it there. When that face is not the
+    // point's own face, the stack is read just inside the own face (P11, R-P11-1). A point inside
+    // its face keeps the top n layers at that place.
+    const own = pp ? facesAt(s, q, false).find((f) => hasPart(s, f, l, sg) && pointInOrOn(pp, paperPoly(s, f), 1e-7)) : undefined;
+    if (own === undefined || own === at[0] || distToPoly(pp!, paperPoly(s, own)) > 1e-7) return at.slice(0, layers.top);
+    // The stack is read just inside the own face, next to the point.
+    const poly = paperPoly(s, own);
+    const c = poly.reduce((m, p) => [m[0] + p[0] / poly.length, m[1] + p[1] / poly.length] as Vec2, [0, 0] as Vec2);
+    const inner: Vec2 = [pp![0] + (c[0] - pp![0]) * 1e-3, pp![1] + (c[1] - pp![1]) * 1e-3];
+    const qi = applyA(faceAffines(s)[own], inner);
+    const near = facesAt(s, qi).filter((f) => hasPart(s, f, l, sg));
+    const list = near.includes(own) ? near : [...near, own].sort((a, b) => s.z[b] - s.z[a]);
+    return list.slice(0, layers.top);
+  }
   if (layers && typeof layers === 'object' && 'bottom' in layers) return at.slice(-layers.bottom);
   if (pp) {
     // A paper point names its own layer: the topmost face that holds it (a corner lies on its face's boundary).
@@ -467,9 +483,22 @@ function reverseFold(s: FlatState, op: Extract<Op, { op: 'insideReverse' | 'outs
         : op.mode === 'open'
           ? bi('Утопите (открытое утапливание)', 'Open sink')
           : bi('Утопите (закрытое утапливание)', 'Closed sink');
+  const state = finish(s, next, stepIdx, lf.anchor, tags);
+  const moved = movedAfter(s, next, lf);
+  if (op.op !== 'sink' && moved.length) {
+    // An inside reverse puts the moved pieces between the layers of the flap, an outside reverse
+    // wraps them around it. A line that allows neither gives a plain fold of the flap, which the
+    // diagram must not call a reverse fold.
+    const want = op.op === 'insideReverse' ? 'inside' : 'outside';
+    const got = reverseSide(state, moved);
+    if (got !== want) {
+      const where = got === 'mixed' ? 'lie partly inside and partly outside the other layers' : got === 'folded' ? 'all lie on one side of the other layers, as in a plain fold of the flap' : `lie ${got} the other layers`;
+      throw new FoldError(`this is not an ${want === 'inside' ? 'inside' : 'outside'} reverse fold: with this line the moved pieces ${where}`, stepIdx);
+    }
+  }
   return {
-    state: finish(s, next, stepIdx, lf.anchor, tags),
-    plan: { marks, anim: { kind: op.op === 'sink' && op.mode === 'closed' ? 'crossfade' : 'solver', axis: ext ?? undefined, moving: movedAfter(s, next, lf), dir: 1 }, words },
+    state,
+    plan: { marks, anim: { kind: op.op === 'sink' && op.mode === 'closed' ? 'crossfade' : 'solver', axis: ext ?? undefined, moving: moved, dir: 1 }, words },
   };
 }
 
@@ -1360,6 +1389,22 @@ function overPrecreases(s: FlatState, lineRef: LineRef, stepIdx: number, run: (t
 
 /** Applies one operation. */
 export function applyOp(s: FlatState, op: Op, stepIdx: number): Applied {
+  try {
+    return applyOpExact(s, op, stepIdx);
+  } catch (e) {
+    // A line given by rounded coordinates can miss a flap tip by a few millionths and leave a
+    // crease that cannot fold flat; the operation is tried once more with its lines snapped
+    // onto the vertices they nearly pass through (P1, item 18).
+    if (!(e instanceof FoldError)) throw e;
+    try {
+      return withLineSnap(() => applyOpExact(s, op, stepIdx));
+    } catch {
+      throw e;
+    }
+  }
+}
+
+function applyOpExact(s: FlatState, op: Op, stepIdx: number): Applied {
   switch (op.op) {
     case 'valley':
     case 'mountain':
