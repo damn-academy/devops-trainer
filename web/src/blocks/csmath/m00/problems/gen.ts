@@ -306,6 +306,7 @@ export const toBinary: MathGenerator = {
         type: 'number',
         value: b,
         exact: true,
+        binary: true,
         mistakes: rev !== b ? [{ id: 'reversed', answer: rev, why: bi('Остатки от деления на 2 читают от последнего к первому: первый остаток — самая правая цифра.', 'The remainders of division by 2 are read from last to first: the first remainder is the rightmost digit.') }] : [],
       },
       sympy: { params: { n }, ref: b },

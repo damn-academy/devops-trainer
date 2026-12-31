@@ -4,3 +4,7 @@
 .dx-svg .cm-lamp-on { fill: color-mix(in oklch, var(--c-warn) 70%, var(--surface)); stroke: var(--c-warn); stroke-width: 2.5; }
 .dx-svg .cm-lamp-off { fill: var(--surface); stroke: var(--muted); stroke-width: 1.4; }
 .dx-svg .cm-contact { fill: var(--ink); }
+/* The mark that leads the first touch: «нажмите на B». */
+.dx-svg .cm-tap-me { fill: var(--c-warn); font-weight: 600; animation: cm-tap 1.6s ease-in-out infinite; }
+@keyframes cm-tap { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .dx-svg .cm-tap-me { animation: none; } }

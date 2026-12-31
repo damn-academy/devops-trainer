@@ -28,17 +28,19 @@ export const NUMBERS: Lesson = {
   sections: [
     text(
       'hook',
-      'Попросите компьютер сложить 0,1 и 0,2, и он ответит 0,30000000000000004. Компьютер не сломан: он хранит числа иначе, чем мы пишем их на бумаге, и в уроке 0.7 вы увидите, где возникает эта лишняя четвёрка в семнадцатом знаке. Чтобы это понять, сначала нужно разобраться, какие бывают числа.\n\nВесь модуль держится на одной рабочей задаче. Сервис хранит фотографии пользователей, и каждый месяц их становится на 8\u00a0% больше. Сейчас занято 1,2\u00a0ТБ из 10\u00a0ТБ. Через сколько месяцев хранилище заполнится? Сегодня вы ответили бы перебором месяцев в таблице, а к концу модуля ответите одной строкой.\n\nНиже вы увидите живую модель, которая показывает отрезок числовой прямой под лупой. Коричневая точка обозначает число, которое вы поставили на прямую, серые чёрточки отмечают все дроби, у которых знаменатель не больше N, а красная чёрточка отмечает дробь, ближайшую к коричневой точке. Начните с числа 3/7 и подвигайте ручку N, затем поставьте на прямую √2, число, квадрат которого равен 2, и снова подвигайте N. Следите за надписью над прямой: она показывает, на сколько ближайшая дробь отличается от выбранного числа.',
-      'Ask a computer to add 0.1 and 0.2, and it answers 0.30000000000000004. The computer is not broken: it stores numbers differently from the way we write them on paper, and in lesson 0.7 you will see where the stray 4 in the seventeenth digit comes from. To understand that, you first need to sort out which numbers there are at all.\n\nThe whole module rests on one working problem. A service stores its users’ photos, and every month there are 8\u00a0% more of them. Right now 1.2\u00a0TB of 10\u00a0TB is used. In how many months will the storage be full? Today you would answer by going through the months in a table; by the end of the module you will answer with one line.\n\nBelow is a living model: a piece of the number line under a magnifier. The brown point is the number you put on the line, the grey ticks are all the fractions whose denominator is at most N, and the red tick is the fraction closest to the brown point. Start with the number 3/7 and move the N knob, then put √2, the number whose square is 2, on the line and move N again. Watch the label above the line: it shows how far the closest fraction is from the chosen number.',
+      'Попросите компьютер сложить 0,1 и 0,2, и он ответит 0,30000000000000004. Компьютер не сломан: он хранит числа иначе, чем мы пишем их на бумаге, и в уроке «Как компьютер хранит числа» вы увидите, где возникает эта лишняя четвёрка в семнадцатом знаке. Чтобы это понять, сначала нужно разобраться, какие бывают числа.\n\nВесь модуль держится на одной рабочей задаче. Сервис хранит фотографии пользователей, и каждый месяц их становится на 8\u00a0% больше. Сейчас занято 1,2\u00a0ТБ из 10\u00a0ТБ. Через сколько месяцев хранилище заполнится? Сегодня вы ответили бы перебором месяцев в таблице, а к концу модуля ответите одной строкой.\n\nНиже стоит отрезок числовой прямой под лупой, а на нём коричневая точка, число 3/7. Красная чёрточка отмечает ближайшую к нему дробь, а надпись над ней показывает, на сколько эта дробь промахивается. Сдвигайте ручку «Знаменатель дробей не больше N» вправо, пока промах не станет нулевым, а потом поставьте на прямую √2 и попробуйте добиться того же.',
+      'Ask a computer to add 0.1 and 0.2, and it answers 0.30000000000000004. The computer is not broken: it stores numbers differently from the way we write them on paper, and in the lesson “How a computer stores numbers” you will see where the stray 4 in the seventeenth digit comes from. To understand that, you first need to sort out which numbers there are at all.\n\nThe whole module rests on one working problem. A service stores its users’ photos, and every month there are 8\u00a0% more of them. Right now 1.2\u00a0TB of 10\u00a0TB is used. In how many months will the storage be full? Today you would answer by going through the months in a table; by the end of the module you will answer with one line.\n\nBelow is a piece of the number line under a magnifier, with a brown point on it, the number 3/7. The red tick marks the fraction closest to it, and the label over the tick shows by how much that fraction misses. Move the Denominator of the fractions at most N knob to the right until the miss is zero, then put √2 on the line and try to do the same.',
       'hook',
     ),
     model(
       'zoom',
       'csmath.m00.zoom-line',
       bi(
-        'Ручка «Какое число стоит на прямой» выбирает коричневую точку, ручка «Знаменатель дробей не больше N» решает, какие дроби отмечены, а ручка «Увеличение лупы» показывает отрезок крупнее. Под моделью две задачи, и каждая из них отмечается галочкой, когда её условие выполнено. Перед первым изменением N для √2 модель спросит, что вы ожидаете увидеть.',
-        'The knob Which number stands on the line picks the brown point, the Denominator knob decides which fractions are marked, and Magnification shows the piece larger. Under the model there are two tasks: each is ticked once its condition holds. Before your first change of N for √2 the model asks what you expect to see.',
+        'Список «Какое число стоит на прямой» меняет коричневую точку, ручка «Знаменатель дробей не больше N» решает, какие дроби отмечены, а список «Увеличение лупы» показывает отрезок крупнее. Под моделью две задачи, и каждая отмечается галочкой, когда её условие выполнено.',
+        'The Which number stands on the line list changes the brown point, the Denominator of the fractions at most N knob decides which fractions are marked, and the Magnification list shows the piece larger. Under the model are two tasks, and each is ticked once its condition holds.',
       ),
+      undefined,
+      { params: { target: 'frac' } },
     ),
     ...only(
       ['beginner', 'intermediate'],
@@ -61,7 +63,7 @@ export const NUMBERS: Lesson = {
         'csmath.numbers.smallest-set',
         bi('Температура за ночь опустилась на 7 градусов и стала −3. Какое наименьшее из четырёх множеств содержит число −3?', 'Overnight the temperature fell by 7 degrees and became −3. Which is the smallest of the four sets that contains −3?'),
         options(
-          bi('Целые числа', 'Integers'),
+          [bi('Целые числа', 'Integers'), bi('Верно: −3 не натуральное число, а целые числа уже содержат отрицательные, и это наименьшее из четырёх множеств, в котором −3 есть.', 'Right: −3 is not a natural number, the integers already contain the negatives, and they are the smallest of the four sets that contains −3.')],
           [bi('Натуральные числа', 'Natural numbers'), bi('Натуральные числа начинаются с 1 и отрицательных среди них нет.', 'Natural numbers start at 1 and contain no negatives.')],
           [bi('Рациональные числа', 'Rational numbers'), bi('Рациональные числа содержат −3, но это множество больше целых, а спрашивали наименьшее.', 'The rationals contain −3, but that set is larger than the integers, and the question asks for the smallest.')],
           [bi('Вещественные числа', 'Real numbers'), bi('Вещественные числа содержат −3, но это самое большое из четырёх множеств.', 'The reals contain −3, but that is the largest of the four sets.')],
@@ -79,7 +81,7 @@ export const NUMBERS: Lesson = {
         'csmath.numbers.why-stop',
         bi('В примере проверку остановили на 13. Почему этого достаточно, чтобы назвать 221 составным?', 'In the example the search stopped at 13. Why is that enough to call 221 composite?'),
         options(
-          [bi('13 делит 221', '13 divides 221'), bi('Нашёлся делитель, отличный от 1 и от самого числа, а для составного числа достаточно одного такого делителя.', 'A divisor other than 1 and the number itself was found, and one such divisor is enough for a composite number.')],
+          [bi('Потому что 221 делится на 13 нацело', 'Because 221 is divisible by 13 exactly'), bi('Нашёлся делитель, отличный от 1 и от самого числа, а для составного числа достаточно одного такого делителя.', 'A divisor other than 1 and the number itself was found, and one such divisor is enough for a composite number.')],
           [bi('Потому что 13 — простое число', 'Because 13 is prime'), bi('Простота самого делителя ничего не решает: составным 221 делает то, что 13 делит его нацело.', 'Whether the divisor is prime decides nothing: what makes 221 composite is that 13 divides it at all.')],
           [bi('Потому что делители больше 13 проверять запрещено', 'Because divisors above 13 must not be tried'), bi('Запрета нет: проверять дальше не нужно, потому что ответ уже получен.', 'There is no ban: there is no need to go on, because the answer is already found.')],
         ),
@@ -107,7 +109,7 @@ export const NUMBERS: Lesson = {
         value: '3',
         exact: true,
         mistakes: [
-          { id: 'minus-two', answer: '-2', why: bi('Остаток не может быть отрицательным: условие 0 ≤ r < 5. Возьмите q = −4: −17 = 5·(−4) + 3.', 'The remainder cannot be negative: the condition is 0 ≤ r < 5. Take q = −4: −17 = 5·(−4) + 3.') },
+          { id: 'minus-two', answer: '-2', why: bi('Остаток не может быть отрицательным: условие 0 ≤ r < 5. Возьмите q = −4: −17 = 5·(−4) + 3. Ответ −2 даёт оператор % в JavaScript, C и Java, потому что там частное округляется к нулю; в математике и в Python, где `-17 % 5` равно 3, частное округляется вниз, и остаток всегда лежит между 0 и делителем.', 'The remainder cannot be negative: the condition is 0 ≤ r < 5. Take q = −4: −17 = 5·(−4) + 3. The answer −2 is what the % operator gives in JavaScript, C and Java, because there the quotient is rounded towards zero; in mathematics and in Python, where `-17 % 5` is 3, the quotient is rounded down, and the remainder always lies between 0 and the divisor.') },
           { id: 'two', answer: '2', why: bi('Остаток 2 получается при делении 17 на 5, а для −17 он не подходит: 5·(−3) + 2 = −13.', 'That is the remainder for 17, not −17: 5·(−3) + 2 = −13.') },
         ],
         hints: [bi('Возьмите q таким, чтобы 5·q было чуть меньше −17.', 'Pick q so that 5·q is just below −17.')],
@@ -133,7 +135,7 @@ export const NUMBERS: Lesson = {
         'csmath.numbers.exit-irrational',
         bi('Что показала модель для √2, когда предел знаменателя N рос?', 'What did the model show for √2 as the denominator limit N grew?'),
         options(
-          bi('Ближайшая дробь подходила всё ближе, но ни при каком N не попала в точку', 'The closest fraction came ever closer but landed on the point at no N'),
+          [bi('Ближайшая дробь подходила всё ближе, но ни при каком N не попала в точку', 'The closest fraction came ever closer but landed on the point at no N'), bi('Верно: промах уменьшался с ростом N, но не исчезал, потому что √2 нельзя записать дробью.', 'Right: the miss shrank as N grew but never vanished, because √2 cannot be written as a fraction.')],
           [bi('При N = 7 дробь попала в точку', 'At N = 7 a fraction landed on the point'), bi('Так было с числом 3/7, у которого знаменатель 7.', 'That happened with the number 3/7, whose denominator is 7.')],
           [bi('Ближайшая дробь отходила всё дальше', 'The closest fraction moved ever further away'), bi('С ростом N дробей становится больше, и ближайшая может только приблизиться.', 'As N grows there are more fractions, and the closest one can only come nearer.')],
         ),

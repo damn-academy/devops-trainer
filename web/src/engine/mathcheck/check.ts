@@ -37,6 +37,7 @@ const M = {
   syntax: (detail: string, pos: number) =>
     bi(`Запись не читается: ${detail} (символ ${pos + 1}). Предпросмотр под полем показывает, как прочитана запись.`, `The answer cannot be read: ${detail} (character ${pos + 1}). The preview under the field shows how the answer was read.`),
   unknownName: (name: string) => bi(`В ответе есть имя «${name}», которого нет в задаче. Переменные этой задачи перечислены под полем.`, `The answer uses the name “${name}”, which this task does not have. The variables of this task are listed under the field.`),
+  letterInNumber: (name: string) => bi(`В ответе есть буква «${name}», а здесь нужно число: цифры, дробь или корень.`, `The answer has the letter “${name}”, while a number is needed here: digits, a fraction or a root.`),
   notNumber: bi('Здесь нужно число, а в ответе есть переменная.', 'A number is needed here, but the answer contains a variable.'),
   undefinedValue: bi('Значение ответа не определено: проверьте деление на ноль и корни из отрицательных чисел.', 'The value of the answer is undefined: check for division by zero and roots of negative numbers.'),
   wrong: bi('Ответ неверен.', 'The answer is wrong.'),
@@ -94,18 +95,29 @@ const M = {
 
 // ── reading ──
 
-function syntaxResult(e: unknown): MathResult {
+/** The short reason a parse failed, for the preview line «Запись пока не читается: …»; `noVars` when the answer is a number. */
+export function parseErrorWhy(e: ParseError, noVars = false): Bi {
+  if (e.code === 'unknown-name') return noVars ? M.letterInNumber(e.detail) : M.unknownName(e.detail);
+  const d = parseDetail(e);
+  return bi(`${d[0]} (символ ${e.pos + 1}).`, `${d[1]} (character ${e.pos + 1}).`);
+}
+
+function parseDetail(e: ParseError): [string, string] {
+  return ({
+    end: ['запись оборвалась', 'the answer ends too early'],
+    paren: ['не хватает закрывающей скобки или стоит лишняя', 'a closing bracket is missing or extra'],
+    arity: [`у функции ${e.detail} не тот набор аргументов`, `the function ${e.detail} has the wrong arguments`],
+    unexpected: [`неожиданный знак «${e.detail}»`, `unexpected “${e.detail}”`],
+    'unknown-name': ['', ''],
+    empty: ['', ''],
+  } as Record<ParseError['code'], [string, string]>)[e.code];
+}
+
+function syntaxResult(e: unknown, noVars = false): MathResult {
   if (e instanceof ParseError) {
-    if (e.code === 'unknown-name') return { pass: false, syntax: true, why: M.unknownName(e.detail) };
+    if (e.code === 'unknown-name') return { pass: false, syntax: true, why: noVars ? M.letterInNumber(e.detail) : M.unknownName(e.detail) };
     if (e.code === 'empty') return { pass: false, syntax: true, why: M.empty };
-    const detail = {
-      end: ['запись оборвалась', 'the answer ends too early'],
-      paren: ['не хватает закрывающей скобки или стоит лишняя', 'a closing bracket is missing or extra'],
-      arity: [`у функции ${e.detail} не тот набор аргументов`, `the function ${e.detail} has the wrong arguments`],
-      unexpected: [`неожиданный знак «${e.detail}»`, `unexpected “${e.detail}”`],
-      'unknown-name': ['', ''],
-      empty: ['', ''],
-    }[e.code];
+    const detail = parseDetail(e);
     return { pass: false, syntax: true, why: bi(M.syntax(detail[0], e.pos).ru, M.syntax(detail[1], e.pos).en) };
   }
   throw e;
@@ -117,7 +129,7 @@ export function readExpr(text: string, vars?: string[], relations = false): Node
   try {
     return parse(text, { vars, relations });
   } catch (e) {
-    return syntaxResult(e);
+    return syntaxResult(e, !!vars && vars.length === 0);
   }
 }
 const isResult = (x: unknown): x is MathResult => !!x && typeof x === 'object' && 'pass' in x;
@@ -161,6 +173,8 @@ function checkNumber(spec: NumberSpec, text: string): MathResult {
   const right = readNumber(spec.value);
   if (isResult(right)) return { pass: false, taskError: `reference "${spec.value}" is not a number` };
   const accPercent = spec.percent || spec.unit === 'percent';
+  // A binary answer may carry Python's prefix: 0b1101111 is the same digits as 1101111.
+  if (spec.binary) text = text.trim().replace(/^0b/i, '');
   let yours = readNumber(text, accPercent);
   if (isResult(yours)) return yours;
   // With the unit "percent" a bare 25 means 25 %; "25%" also means 25 %.
@@ -276,7 +290,7 @@ function readElems(texts: string[], vars: Domain | undefined): Elem[] | MathResu
 function checkSet(spec: SetSpec, text: string, seed: string): MathResult {
   const ref = readElems(spec.value, spec.vars);
   if (isResult(ref)) return { pass: false, taskError: 'reference set does not parse' };
-  const ans = readElems(listElements(text), spec.vars);
+  const ans = readElems(answerElements(text), spec.vars);
   if (isResult(ans)) return ans;
   const has = (xs: Elem[], y: Elem) => xs.some((x) => sameElem(x, y, spec.vars, spec.tol, seed));
   // Repeats do not matter in a set.
@@ -284,11 +298,26 @@ function checkSet(spec: SetSpec, text: string, seed: string): MathResult {
   return { pass: false, why: M.setMissing };
 }
 
+/**
+ * The elements of a list answer. Besides commas and semicolons, numbers may be
+ * separated by spaces (0 1 0 0), and a column of single digits may be typed as
+ * one string (0100) when the reference is that many single digits.
+ */
+export function answerElements(text: string, ref?: string[]): string[] {
+  const xs = listElements(text);
+  if (xs.length !== 1) return xs;
+  const num = String.raw`[-−]?\d+(?:[.,/]\d+)?`;
+  const one = xs[0].trim();
+  if (new RegExp(`^${num}(?:\\s+${num})+$`).test(one)) return one.split(/\s+/);
+  if (ref && ref.length > 1 && one.length === ref.length && /^\d+$/.test(one) && ref.every((r) => /^\d$/.test(r.trim()))) return [...one];
+  return xs;
+}
+
 function checkTuple(spec: TupleSpec | SequenceSpec, text: string, seed: string): MathResult {
   const vars = 'vars' in spec ? spec.vars : undefined;
   const ref = readElems(spec.value, vars);
   if (isResult(ref)) return { pass: false, taskError: 'reference does not parse' };
-  const ans = readElems(listElements(text), vars);
+  const ans = readElems(answerElements(text, spec.value), vars);
   if (isResult(ans)) return ans;
   if (ans.length !== ref.length) return { pass: false, why: M.count(ans.length, ref.length) };
   for (let i = 0; i < ref.length; i++) if (!sameElem(ans[i], ref[i], vars, spec.tol, seed)) return { pass: false, why: spec.type === 'sequence' ? M.sequenceAt(i) : M.tupleAt(i) };

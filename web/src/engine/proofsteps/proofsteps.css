@@ -4,6 +4,10 @@
 .ps-title { margin: 0; }
 .ps-theorem { margin: 0; padding: 8px 12px; border-left: 3px solid var(--c-cp); background: var(--bg-2); border-radius: var(--r); }
 .ps-help { margin: 0.25rem 0; color: var(--ink-2); font-size: 0.9rem; }
+.ps-rules { margin: 0.25rem 0 0.5rem; font-size: 0.9rem; color: var(--ink-2); }
+.ps-rules summary { cursor: pointer; }
+.ps-rules ul { margin: 0.35rem 0 0; padding-left: 1.2rem; }
+.ps-rules li { margin: 0.15rem 0; }
 .ps-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .ps .btn { min-height: 44px; touch-action: manipulation; }
 .ps .btn.small { min-height: 36px; }

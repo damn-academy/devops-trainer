@@ -17,6 +17,10 @@ import { parseFormula, type Formula } from '../../../engine/proofsteps/logic';
 /** Words and signs a learner may type for the connectives, and those MathLive gives (` and `, ` not `). */
 export function normalizeLogic(src: string): string {
   return src
+    // A programmer's notation: !A && !N, A || B.
+    .replace(/&&/g, ' & ')
+    .replace(/\|\|/g, ' | ')
+    .replace(/!(?!=)/g, ' ~')
     .replace(/\b(and|AND)\b|(?<![а-яё])и(?![а-яё])/g, ' & ')
     .replace(/\b(or|OR)\b|(?<![а-яё])или(?![а-яё])/g, ' | ')
     .replace(/\b(not|NOT)\b|(?<![а-яё])не(?![а-яё])/g, ' ~')

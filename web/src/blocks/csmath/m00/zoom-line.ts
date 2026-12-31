@@ -6,7 +6,7 @@
 // N reaches 7, while for √2 the closest fraction keeps creeping up and never
 // arrives. The word «корень» is not used: lesson 0.2 introduces it.
 
-import { bi, pluralRu, type Bi } from '../../../core/i18n';
+import { bi, fmt, pluralRu, t, type Bi } from '../../../core/i18n';
 import type { Frame } from '../../deep/explainers/kit';
 import type { PlaneModel } from '../../../engine/plane/model';
 import type { PlaneItem } from '../../../engine/scene/plane';
@@ -114,7 +114,8 @@ export const zoomLineModel: PlaneModel<ZoomState> = {
       { t: 'segment', a: [s.lo, 0], b: [s.hi, 0], fam: 'muted' },
       ...s.marks.map((m): PlaneItem => ({ t: 'segment', a: [m.v, -tickH(m.q)], b: [m.v, tickH(m.q)], fam: 'muted' })),
       { t: 'segment', a: [s.best.p / s.best.q, -0.45], b: [s.best.p / s.best.q, 0.45], fam: 'error' },
-      { t: 'label', at: [s.best.p / s.best.q, 0.62], text: `${s.best.p}/${s.best.q}`, fam: 'error' },
+      // The label over the closest fraction says how far it misses, as the lesson text promises.
+      { t: 'label', at: [s.best.p / s.best.q, 0.62], text: `${s.best.p}/${s.best.q}, ${t(s.best.err < 1e-12 ? bi('попадает точно', 'hits exactly') : fmt(bi('промах {e}', 'misses by {e}'), { e: t(errText(s.best.err)) }))}`, fam: 'error' },
       { t: 'point', at: [s.target, 0], fam: 'accent' },
       { t: 'label', at: [s.target, -0.3], text: s.name, fam: 'accent' },
       ...labels,

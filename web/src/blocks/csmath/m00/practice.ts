@@ -157,8 +157,8 @@ export const LAB_LESSON: Lesson = {
   sections: [
     text(
       'task',
-      'Сервис хранит фотографии, их объём каждый месяц умножается на 1 + rate, и сейчас занято used терабайт из total. В уроке 0.4а вы нашли ответ для used = 1,2, total = 10 и rate = 0,08: 28 месяцев. Теперь сделайте из этого функцию, которую можно вызвать для любого хранилища. Сначала напишите медленную, но очевидно верную версию с циклом, потом быструю версию одной формулой; проверка сравнит обе с эталоном.',
-      'A service stores photos, the volume is multiplied by 1 + rate every month, and used terabytes of total are taken now. In lesson 0.4a you found the answer for used = 1.2, total = 10 and rate = 0.08: 28 months. Now turn this into a function that can be called for any storage. First write a slow but obviously correct version with a loop, then a fast version with one formula; the check compares both with a reference.',
+      'Сервис хранит фотографии, их объём каждый месяц умножается на 1 + rate, и сейчас занято used терабайт из total. В уроке «Экспонента и логарифм» вы нашли ответ для used = 1,2, total = 10 и rate = 0,08: 28 месяцев. Теперь сделайте из этого функцию, которую можно вызвать для любого хранилища. Сначала напишите медленную, но очевидно верную версию с циклом, потом быструю версию одной формулой; проверка сравнит обе с эталоном.',
+      'A service stores photos, the volume is multiplied by 1 + rate every month, and used terabytes of total are taken now. In the lesson “Exponential and logarithm” you found the answer for used = 1.2, total = 10 and rate = 0.08: 28 months. Now turn this into a function that can be called for any storage. First write a slow but obviously correct version with a loop, then a fast version with one formula; the check compares both with a reference.',
       'try',
     ),
     howto(
@@ -222,7 +222,7 @@ export const FINAL_LESSON: Lesson = {
         'csmath.m00.final-float',
         bi('Программа проверяет `if total == 0.3:` после того, как сложила 0,1 и 0,2. Как исправить проверку?', 'A program checks `if total == 0.3:` after adding 0.1 and 0.2. How should the check be fixed?'),
         options(
-          bi('Сравнивать с допуском: `abs(total - 0.3) < 1e-9`', 'Compare with a tolerance: `abs(total - 0.3) < 1e-9`'),
+          [bi('Сравнивать с допуском: `abs(total - 0.3) < 1e-9`', 'Compare with a tolerance: `abs(total - 0.3) < 1e-9`'), bi('Верно: сумма хранится с крошечной ошибкой, и сравнение с допуском считает равными числа, которые отличаются меньше чем на одну миллиардную.', 'Right: the sum is stored with a tiny error, and a comparison with a tolerance treats numbers that differ by less than a billionth as equal.')],
           [bi('Писать `0.30000000000000004` вместо `0.3`', 'Write `0.30000000000000004` instead of `0.3`'), bi('Это сработает только для этой суммы: при другом порядке сложения или других слагаемых ошибка будет другой.', 'This works only for this sum: with another order of addition or other terms the error is different.')],
           [bi('Проверку исправлять не нужно, она верна', 'The check needs no fixing; it is correct'), bi('0,1 и 0,2 хранятся с ошибкой, и сумма не совпадает с сохранённым 0,3, поэтому сравнение даёт `False`.', '0.1 and 0.2 are stored with an error, and the sum does not match the stored 0.3, so the comparison gives `False`.')],
         ),
@@ -232,7 +232,7 @@ export const FINAL_LESSON: Lesson = {
         'csmath.m00.final-cos',
         bi('Точка окружности радиуса 1 повёрнута на угол 2π/3. Какой знак у её координат?', 'A point of the circle of radius 1 is turned by the angle 2π/3. What signs do its coordinates have?'),
         options(
-          bi('Косинус отрицателен, синус положителен', 'The cosine is negative and the sine positive'),
+          [bi('Косинус отрицателен, синус положителен', 'The cosine is negative and the sine positive'), bi('Верно: угол 2π/3 равен 120°, поэтому точка лежит левее вертикальной оси, где косинус отрицателен, и выше горизонтальной оси, где синус положителен.', 'Right: 2π/3 is 120°, so the point lies left of the vertical axis, where the cosine is negative, and above the horizontal axis, where the sine is positive.')],
           [bi('Оба положительны', 'Both are positive'), bi('Угол 2π/3 = 120° больше прямого, поэтому точка лежит левее вертикальной оси и косинус отрицателен.', '2π/3 = 120° is more than a right angle; the point is left of the vertical axis.')],
           [bi('Оба отрицательны', 'Both are negative'), bi('Оба отрицательны при углах от 180° до 270°, а точка на 120° лежит выше горизонтальной оси.', 'Both are negative for angles from 180° to 270°, while 120° is above the horizontal axis.')],
         ),

@@ -48,12 +48,44 @@ export type ProofstepsProps = Common & (
   | { mode: 'finderror'; problem: FindErrorProblem }
 );
 
+/** What each Fitch rule allows, in the learner's words (forall x: Calgary). Shown under a derivation and in the rule list. */
+export const RULE_HELP: Record<string, Bi> = {
+  PR: bi('посылка: формула, данная в условии задачи', 'premise: a formula given in the problem'),
+  AS: bi('допущение: первая строка подвывода, она действует только внутри него', 'assumption: the first line of a subproof, which holds only inside it'),
+  R: bi('повтор: переписать формулу из строки выше', 'reiteration: copy a formula from a line above'),
+  '∧I': bi('введение «и»: из строк A и B записать A ∧ B', 'and introduction: from lines A and B write A ∧ B'),
+  '∧E': bi('удаление «и»: из строки A ∧ B записать A или B', 'and elimination: from a line A ∧ B write A or B'),
+  '∨I': bi('введение «или»: из строки A записать A ∨ B или B ∨ A', 'or introduction: from a line A write A ∨ B or B ∨ A'),
+  '∨E': bi('удаление «или»: из A ∨ B и двух подвыводов, от A к C и от B к C, записать C', 'or elimination: from A ∨ B and two subproofs, from A to C and from B to C, write C'),
+  '→I': bi('введение импликации: подвывод от допущения A к строке B даёт A → B', 'conditional introduction: a subproof from the assumption A to a line B gives A → B'),
+  '→E': bi('удаление импликации: из A → B и A записать B', 'conditional elimination: from A → B and A write B'),
+  '↔I': bi('введение равносильности: подвыводы от A к B и от B к A дают A ↔ B', 'biconditional introduction: subproofs from A to B and from B to A give A ↔ B'),
+  '↔E': bi('удаление равносильности: из A ↔ B и одной из сторон записать другую', 'biconditional elimination: from A ↔ B and one side write the other'),
+  '¬I': bi('введение отрицания: подвывод от допущения A к противоречию ⊥ даёт ¬A', 'negation introduction: a subproof from the assumption A to a contradiction ⊥ gives ¬A'),
+  '¬E': bi('удаление отрицания: из A и ¬A записать противоречие ⊥', 'negation elimination: from A and ¬A write the contradiction ⊥'),
+  IP: bi('косвенное доказательство: подвывод от допущения ¬A к противоречию ⊥ даёт A', 'indirect proof: a subproof from the assumption ¬A to a contradiction ⊥ gives A'),
+  X: bi('из противоречия ⊥ записать любую формулу', 'from a contradiction ⊥ write any formula'),
+  DS: bi('из A ∨ B и ¬A записать B', 'from A ∨ B and ¬A write B'),
+  MT: bi('из A → B и ¬B записать ¬A', 'from A → B and ¬B write ¬A'),
+  DNE: bi('из ¬¬A записать A', 'from ¬¬A write A'),
+  LEM: bi('подвыводы от A к C и от ¬A к C дают C', 'subproofs from A to C and from ¬A to C give C'),
+  DeM: bi('законы де Моргана: ¬(A ∧ B) и ¬A ∨ ¬B, ¬(A ∨ B) и ¬A ∧ ¬B выводятся друг из друга', 'De Morgan’s laws: ¬(A ∧ B) and ¬A ∨ ¬B, ¬(A ∨ B) and ¬A ∧ ¬B follow from each other'),
+  '∀E': bi('из ∀x A(x) записать A(c) для любого имени c', 'from ∀x A(x) write A(c) for any name c'),
+  '∀I': bi('из A(c), где имя c нигде не упомянуто в посылках и допущениях, записать ∀x A(x)', 'from A(c), where the name c appears in no premise or assumption, write ∀x A(x)'),
+  '∃I': bi('из A(c) записать ∃x A(x)', 'from A(c) write ∃x A(x)'),
+  '∃E': bi('из ∃x A(x) и подвывода от A(c) с новым именем c к строке B записать B', 'from ∃x A(x) and a subproof from A(c) with a new name c to a line B write B'),
+  '=I': bi('записать c = c', 'write c = c'),
+  '=E': bi('из a = b и формулы с a записать ту же формулу с b', 'from a = b and a formula with a write the same formula with b'),
+  CQ: bi('перенос отрицания через квантор: ¬∀x A и ∃x ¬A, ¬∃x A и ∀x ¬A выводятся друг из друга', 'moving a negation across a quantifier: ¬∀x A and ∃x ¬A, ¬∃x A and ∀x ¬A follow from each other'),
+};
+
 const T = {
   check: bi('Проверить', 'Check'),
   pass: bi('Доказательство верно.', 'The proof is correct.'),
   fail: bi('Доказательство пока неверно.', 'The proof is not correct yet.'),
-  score: bi('Частичный балл: {s} %. До ближайшего верного доказательства не хватает {d} {ops}.', 'Partial credit: {s}%. The nearest correct proof is {d} {ops} away.'),
-  ops: bi('изменений (вставить или убрать строку)', 'changes (insert or remove a line)'),
+  /** «Найдите ошибку» checks the learner's diagnosis of a wrong proof, not a proof of theirs. */
+  fePass: bi('Верно: вы нашли ошибку и назвали её причину.', 'Right: you found the error and named its cause.'),
+  feFail: bi('Ошибка пока найдена не до конца.', 'The error is not pinned down yet.'),
   pool: bi('Строки на выбор', 'Lines to choose from'),
   proof: bi('Доказательство', 'Proof'),
   add: bi('В доказательство', 'Add to the proof'),
@@ -117,7 +149,9 @@ const T = {
     goal: bi('Нужно доказать: {g}', 'To prove: {g}'),
     premises: bi('Посылки: {p}', 'Premises: {p}'),
     none: bi('нет', 'none'),
-    syntaxHelp: bi('Ввод с клавиатуры: ~ — ¬, & — ∧, v — ∨, -> — →, <-> — ↔, # — ⊥, Ax — ∀x, Ex — ∃x.', 'Typing: ~ for ¬, & for ∧, v for ∨, -> for →, <-> for ↔, # for ⊥, Ax for ∀x, Ex for ∃x.'),
+    syntaxHelp: bi('Знаки формулы можно набирать с клавиатуры: ~ даёт ¬, & даёт ∧, v даёт ∨, -> даёт →, <-> даёт ↔, # даёт ⊥.', 'Formula signs can be typed on a keyboard: ~ gives ¬, & gives ∧, v gives ∨, -> gives →, <-> gives ↔, # gives ⊥.'),
+    syntaxQ: bi(' Кванторы набираются так: Ax даёт ∀x, Ex даёт ∃x.', ' Quantifiers are typed so: Ax gives ∀x, Ex gives ∃x.'),
+    rulesTitle: bi('Что значат правила в списке «Правило»', 'What the rules in the Rule list mean'),
   },
   fe: {
     which: bi('Какой шаг неверен?', 'Which step is wrong?'),
@@ -211,7 +245,6 @@ export function mountProofsteps(el: HTMLElement, rawProps: unknown, ctx: WidgetC
         const n = 'at' in f ? f.at + 1 : ans.length;
         const reason = f.kind === 'distractor' ? t(T.distractor) + t(f.why) : f.kind === 'early' ? t(T.early) : f.kind === 'unused' ? t(T.unused) : f.kind === 'group' ? t(T.group) : t(T.goal);
         out.push(h('p.ps-why', {}, fmt(T.firstBad, { n }), reason));
-        out.push(h('p.ps-score', {}, fmt(T.score, { s: Math.round(report.score * 100), d: report.distance, ops: t(T.ops) })));
       }
       return { pass: report.pass, score: report.score, first: f ? { at: 'at' in f ? f.at : ans.length, kind: f.kind } : undefined, lines: ans.length, out };
     };
@@ -319,10 +352,15 @@ export function mountProofsteps(el: HTMLElement, rawProps: unknown, ctx: WidgetC
     let rows: FitchLine[] = props.start?.map((x) => ({ ...x })) ?? [...pb.premises.map((p) => ({ depth: 0, formula: p, rule: 'PR' })), { depth: 0, formula: '', rule: '' }];
     let reps: ({ ok: boolean; msg?: Bi } | undefined)[] = [];
     const rules = ['PR', 'AS', ...(pb.rules ?? RULES).map(ruleName)];
+    // Quantifier typing is named only where the derivation has quantifiers.
+    const quantified = /[∀∃]/.test([...pb.premises, pb.goal].join(' ')) || rules.some((r) => /^[∀∃]|^CQ$/.test(r));
+    const rulesHelp = h('details.ps-rules', {}, h('summary', {}, t(T.fitch.rulesTitle)),
+      h('ul', {}, ...rules.filter((r) => RULE_HELP[r]).map((r) => h('li', {}, h('strong', {}, r), ` — ${t(RULE_HELP[r])}`))));
     const render = () => {
       body.replaceChildren(
         h('p.ps-theorem', {}, fmt(T.fitch.premises, { p: pb.premises.length ? pb.premises.join(', ') : t(T.fitch.none) }), ' · ', fmt(T.fitch.goal, { g: pb.goal })),
-        h('p.ps-help', {}, t(T.fitch.syntaxHelp)),
+        h('p.ps-help', {}, t(T.fitch.syntaxHelp), quantified ? t(T.fitch.syntaxQ) : ''),
+        rulesHelp,
         h('ol.ps-fitch', {}, ...rows.map((r, i) => {
           const m = reps[i];
           return h('li.ps-fline', { class: m ? (m.ok ? 'ok' : 'bad') : '', style: `--depth:${r.depth}`, 'data-line': i + 1 },
@@ -330,7 +368,7 @@ export function mountProofsteps(el: HTMLElement, rawProps: unknown, ctx: WidgetC
             h('span.ps-bars', { 'aria-hidden': 'true' }, '│'.repeat(r.depth)),
             h('input.ps-input.ps-formula', { type: 'text', value: r.formula, 'aria-label': `${t(T.fitch.formula)} ${i + 1}`, spellcheck: 'false', 'data-ps': 'formula', class: r.rule === 'AS' ? 'ps-as' : '', oninput: (e: Event) => { rows[i] = { ...rows[i], formula: (e.target as HTMLInputElement).value }; } }),
             h('select', { 'aria-label': `${t(T.fitch.rule)} ${i + 1}`, 'data-ps': 'rule', onchange: (e: Event) => { rows[i] = { ...rows[i], rule: (e.target as HTMLSelectElement).value }; } },
-              h('option', { value: '' }, '—'), ...rules.map((x) => h('option', { value: x, selected: ruleName(r.rule) === x }, x))),
+              h('option', { value: '' }, '—'), ...rules.map((x) => h('option', { value: x, selected: ruleName(r.rule) === x, title: RULE_HELP[x] ? t(RULE_HELP[x]) : undefined }, x))),
             h('input.ps-cites', { type: 'text', value: r.cites ?? '', placeholder: '1, 3–5', 'aria-label': `${t(T.fitch.cites)} ${i + 1}`, 'data-ps': 'fcites', oninput: (e: Event) => { rows[i] = { ...rows[i], cites: (e.target as HTMLInputElement).value }; } }),
             h('button.btn.small', { type: 'button', 'aria-label': `${t(T.fitch.del)} ${i + 1}`, onclick: () => { rows = rows.filter((_, j) => j !== i); reps = []; render(); say(t(T.fitch.del)); } }, '✕'),
             m?.msg ? h('p.ps-why', {}, t(m.msg)) : null);
@@ -389,6 +427,11 @@ export function mountProofsteps(el: HTMLElement, rawProps: unknown, ctx: WidgetC
     return props.goals ?? [{ id: props.problem.id, label: bi('Доказательство проверено и верно', 'The proof is checked and correct'), check: { when: `proofsteps.passed has '${props.problem.id}'` } }];
   }
 
+  function verdictText(pass: boolean): string {
+    if (props.mode === 'finderror') return t(pass ? T.fePass : T.feFail);
+    return t(pass ? T.pass : T.fail);
+  }
+
   function doCheck(): void {
     const r = check();
     state.attempts++;
@@ -397,7 +440,7 @@ export function mountProofsteps(el: HTMLElement, rawProps: unknown, ctx: WidgetC
     state.first = r.first;
     state.lines = r.lines;
     if (r.pass && !state.passed.includes(props.problem.id)) state.passed.push(props.problem.id);
-    verdict.replaceChildren(h('p', { class: r.pass ? 'ps-ok' : 'ps-fail' }, `${r.pass ? '✓' : '⨯'} ${t(r.pass ? T.pass : T.fail)}`), ...(ctx.exam ? [] : r.out));
+    verdict.replaceChildren(h('p', { class: r.pass ? 'ps-ok' : 'ps-fail' }, `${r.pass ? '✓' : '⨯'} ${verdictText(r.pass)}`), ...(ctx.exam ? [] : r.out));
     ctx.record({ kind: 'x.proofsteps.check', problem: props.problem.id, mode: props.mode, pass: r.pass, score: state.score });
     report();
   }
@@ -416,7 +459,7 @@ export function mountProofsteps(el: HTMLElement, rawProps: unknown, ctx: WidgetC
 
   return {
     dispose() { root.remove(); },
-    describe() { return `${props.title ? t(props.title) : props.problem.id}. ${state.attempts ? t(state.pass ? T.pass : T.fail) : ''}`; },
+    describe() { return `${props.title ? t(props.title) : props.problem.id}. ${state.attempts ? verdictText(state.pass) : ''}`; },
   };
 }
 
