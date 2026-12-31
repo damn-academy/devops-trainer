@@ -21,9 +21,12 @@ export const text = (id: string, ru: string, en: string, step: TextSection['step
 /** An instruction for the learner (how to use a model or a lab), in the interface type. */
 export const howto = (id: string, ru: string, en: string): TextSection => ({ id, kind: 'text', step: 'try', role: 'howto', body: bi(ru, en) });
 
-/** Real output in a code fence; the English one defaults to the Russian, since outputs are not translated. */
-export function figure(id: string, ru: string, en: string = ru): TextSection {
-  const fence = (art: string) => '```\n' + art.replace(/^\n/, '').replace(/\s+$/, '') + '\n```';
+/**
+ * Real output in a code fence; the English one defaults to the Russian, since outputs are not translated.
+ * `info` is the fence's info string: `wrap` makes long lines wrap instead of scrolling (app/common.ts codeBlock).
+ */
+export function figure(id: string, ru: string, en: string = ru, info = ''): TextSection {
+  const fence = (art: string) => '```' + info + '\n' + art.replace(/^\n/, '').replace(/\s+$/, '') + '\n```';
   return { id, kind: 'text', step: 'explain', body: { ru: fence(ru), en: fence(en) } };
 }
 

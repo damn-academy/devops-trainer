@@ -48,4 +48,10 @@ describe('trimmed operator CRD schemas', () => {
     const doc = crd('clusters.postgresql.cnpg.io', { x: { type: 'object', properties: { affinity: { type: 'object', properties: { y: { type: 'string' } } } } } });
     expect(trimEmbeddedSchemas(doc)).toBe(doc);
   });
+
+  it('keeps an enum of "no" and "yes" strings for the YAML 1.1 parser of kube-apiserver', () => {
+    // The RedisFailover tls.authClients enum of the v1.8.0 redis-operator CRD.
+    const out = trimEmbeddedSchemas(crd('redisfailovers.databases.spotahome.com', { tls: { type: 'object', properties: { authClients: { type: 'string', enum: ['no', 'optional', 'yes'] } } } }));
+    expect(YAML.parse(out, { version: '1.1' }).spec.versions[0].schema.openAPIV3Schema.properties.spec.properties.tls.properties.authClients.enum).toEqual(['no', 'optional', 'yes']);
+  });
 });

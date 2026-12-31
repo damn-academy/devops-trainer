@@ -450,6 +450,32 @@ function cardMap(cells: Vec3[], covered = false): AssemblyMap {
   return { polyhedron: { name: 'card-compound', vertices, faces }, scheme: 'card-cube', slots, joints, groups: [], vertexGroups: [] };
 }
 
+/** How far a petal's axis rises from the face towards the outside, radians. */
+const PETAL_TILT = (40 * Math.PI) / 180;
+/** Half the opening angle of a petal cone: five cones round a flower touch along their sides. */
+const PETAL_HALF = (26 * Math.PI) / 180;
+const PETAL_SIDES = 12;
+
+/**
+ * One petal of a flower kusudama as it is after gluing: an open cone whose tip sits at the
+ * flower's centre `c` and whose mouth opens outwards, towards the middle `m` of the face's
+ * edge and up along the face normal `n`. Five such cones glued side by side make the flower.
+ */
+function petalCone(c: Vec3, n: Vec3, m: Vec3): [Vec3, Vec3, Vec3][] {
+  const radial = norm(sub(m, c));
+  const axis = norm(add(mul(radial, Math.cos(PETAL_TILT)), mul(n, Math.sin(PETAL_TILT))));
+  const length = 1.15 * len(sub(m, c));
+  const r = length * Math.tan(PETAL_HALF);
+  const u = norm(cross(axis, n));
+  const v = cross(axis, u);
+  const mouth = add(c, mul(axis, length));
+  const rim = Array.from({ length: PETAL_SIDES }, (_, j) => {
+    const a = (2 * Math.PI * j) / PETAL_SIDES;
+    return add(mouth, add(mul(u, r * Math.cos(a)), mul(v, r * Math.sin(a))));
+  });
+  return rim.map((q, j) => [c, q, rim[(j + 1) % PETAL_SIDES]] as [Vec3, Vec3, Vec3]);
+}
+
 function flowerMap(p: Polyhedron): AssemblyMap {
   const slots: Slot[] = [];
   const joints: [number, number][] = [];
@@ -459,13 +485,13 @@ function flowerMap(p: Polyhedron): AssemblyMap {
     const P = f.map((i) => p.vertices[i]);
     const c = centroid(P);
     const n = faceNormal(p, f);
-    const tip = add(c, mul(n, 0.6));
     const ids: number[] = [];
     for (let i = 0; i < f.length; i++) {
       const A = P[i], B = P[(i + 1) % P.length];
       const m = mul(add(A, B), 0.5);
       ids.push(slots.length);
-      slots.push({ at: `f${fi}.p${i}`, role: 'petal', tris: [[c, A, tip], [c, tip, B], [A, m, tip], [m, B, tip]], centre: mul(add(add(c, m), tip), 1 / 3), normal: norm(add(n, norm(sub(m, c)))) });
+      const axis = norm(add(mul(norm(sub(m, c)), Math.cos(PETAL_TILT)), mul(n, Math.sin(PETAL_TILT))));
+      slots.push({ at: `f${fi}.p${i}`, role: 'petal', tris: petalCone(c, n, m), centre: add(c, mul(axis, 0.6 * len(sub(m, c)))), normal: axis });
     }
     petalsOf.push(ids);
     groups.push(ids);

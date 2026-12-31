@@ -74,6 +74,7 @@
 .ws-an-tabs { display: flex; flex-wrap: wrap; gap: .25rem; margin: .3rem 0; }
 .ws-an-tab { font: .78rem var(--mono, monospace); padding: .15rem .4rem; border: 1px solid var(--line-2); border-radius: 4px; background: var(--bg-2); color: var(--ink); cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ws-an-tab[aria-selected="true"] { border-color: var(--focus); background: var(--focus); color: #fff; }
+.ws-an-input { font: .8rem var(--mono, monospace); padding: .2rem .4rem; border: 1px solid var(--line-2); border-radius: 4px; background: var(--bg); color: var(--ink); min-width: 0; flex: 1 1 14rem; }
 .ws-an-line { display: flex; flex-wrap: wrap; gap: .25rem; margin: .35rem 0; font-family: var(--mono, monospace); }
 .ws-an-pattern { opacity: .9; }
 .ws-an-tok { font: inherit; font-size: .88rem; padding: .1rem .35rem; border: 1px solid var(--role, var(--line-2)); border-bottom-width: 3px; border-radius: 4px; background: var(--bg); color: var(--ink); cursor: pointer; }
@@ -127,3 +128,14 @@
   /* «Дальше» scrolls the new part's title into view: it must not end under the sticky part tabs. */
   .cl-part-title { scroll-margin-top: 3.2rem; }
 }
+/* A queue of parts (WorkshopDef.queue): the tickets that have arrived, one per row. */
+.cl-queue { position: sticky; top: 0; background: var(--bg, #fff); padding: .5rem 0 .4rem; margin-top: -.2rem; z-index: 3; box-shadow: 0 1px 0 var(--line); }
+.cl-queue-head { display: block; font-size: .85rem; margin-bottom: .3rem; }
+.cl-queue-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .2rem; max-height: 12.5rem; overflow-y: auto; }
+.cl-queue-item { display: grid; grid-template-columns: 1.6rem 1fr auto; gap: .4rem; align-items: center; width: 100%; text-align: left; padding: .25rem .4rem; border: 1px solid var(--line-2); border-radius: .4rem; background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; font-size: .85rem; }
+.cl-queue-item[aria-current="step"] { border-color: var(--focus); box-shadow: inset 3px 0 0 var(--focus); }
+.cl-queue-item[data-done="1"] { background: var(--c-ok-bg); border-color: var(--c-ok); }
+.cl-queue-num { font-weight: 600; text-align: center; }
+.cl-queue-state { font-size: .75rem; color: var(--muted, #666); }
+.cl-queue-note { margin: .35rem 0 0; }
+.ws-watch { border-left-color: var(--c-warn); background: var(--c-warn-bg); }

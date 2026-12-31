@@ -5,19 +5,21 @@ import { describe, expect, it } from 'vitest';
 import { axiom1, axiom2, axiom3, axiom5, axiom6, O1, O2, O3 } from '../src/engine/fold/axioms';
 import { bestMotion, checkExpect, polySegs, silhouette } from '../src/engine/fold/check/shape';
 import { collisions, convexOverlap, flatPose, reverseSide, rigidPose } from '../src/engine/fold/collide';
-import { area, lineAngle, lineThrough, reflect, side } from '../src/engine/fold/geom';
+import { area, clipLineToConvex, lineAngle, lineThrough, reflect, side } from '../src/engine/fold/geom';
 import { applyOp } from '../src/engine/fold/ops/apply';
-import { collapse, cut, foldUnfold, insideReverse, mountain, outsideReverse, petal, rabbitEar, rotate, squash, tag, turnOver, unfold, valley, weave } from '../src/engine/fold/ops';
+import { collapse, cut, foldUnfold, insideReverse, mountain, outsideReverse, petal, rabbitEar, rotate, squash, tag, turnOver, unfold, use, valley, weave } from '../src/engine/fold/ops';
 import { statesEqual } from '../src/engine/fold/check/state-equal';
 import { bird } from '../src/blocks/origami/models/bases/bird';
+import { frog } from '../src/blocks/origami/models/bases/frog';
 import { kite } from '../src/blocks/origami/models/bases/kite';
 import { preliminary } from '../src/blocks/origami/models/bases/preliminary';
 import { expandSteps, registerModels } from '../src/engine/fold/seq';
 import { L, P } from '../src/engine/fold/refs';
-import { convexSeams, facesAt, foldedToPaper, initialState, interiorPaperOf, isSeam, pieceAt } from '../src/engine/fold/state';
+import { convexSeams, facesAt, foldedToPaper, initialState, interiorPaperOf, isSeam, paperToFolded, pieceAt } from '../src/engine/fold/state';
 import { timeline } from '../src/engine/fold/seq';
 import { froebelStar } from '../src/blocks/origami/models/new-year/froebel-star';
 import { wovenHeart } from '../src/blocks/origami/models/new-year/woven-heart';
+import { designWaterStrider } from '../src/blocks/origami/models/design/design-water-strider';
 import { paperHat } from '../src/blocks/origami/models/traditional/paper-hat';
 import { paperBoat } from '../src/blocks/origami/models/traditional/paper-boat';
 import { house } from '../src/blocks/origami/models/traditional/house';
@@ -842,6 +844,110 @@ describe('non-convex sheets', () => {
     );
     const rep = checkExpect(s, { flat: { silhouette: [[0.4, 0], [0.8, 0], [0.8, 0.4], [0.4, 0.4]], tol: 0.01 } });
     expect(rep.failures).toEqual([]);
+  });
+});
+
+describe('fold kernel: frog base petals (R-NYF-1)', () => {
+  registerModels([preliminary, frog]);
+  const SP = 0.25 + (1 - Math.SQRT1_2) / 2; // the spine of the finished base
+  const HINGE = 0.25; // the height of the side corners, where the petal flaps are hinged
+  const frogState = () => run(expandSteps([use('origami.base.frog')]).flatMap((x) => x.def.do));
+  const corners = ['bl', 'br', 'tl', 'tr'] as const;
+  const tipY = (s: FlatState, c: (typeof corners)[number]) => paperToFolded(s, [c.endsWith('l') ? 1e-4 : 1 - 1e-4, c.startsWith('b') ? 1e-4 : 1 - 1e-4])[1];
+  const downCount = (s: FlatState) => corners.filter((c) => tipY(s, c) < HINGE).length;
+  // Fold the front petal flap down along the line through the side corners.
+  const down = valley({ line: L.now([-1, HINGE], [2, HINGE]), moving: P.now(SP + 0.004, 0.45) });
+  // Turn one page from left to right about the spine.
+  const page = valley({ line: L.now([SP, -2], [SP, 2]), moving: P.now(SP - 0.05, 0.3), layers: 'page' });
+
+  it('keeps an edge that runs along the line from cutting the segment', () => {
+    // A face edge on the line, a hair off parallel after rounding, bounds nothing.
+    const poly: Vec2[] = [[0.1, 0], [0.3, 0], [0.3, 1], [0.1 + 1e-12, 1]];
+    const seg = clipLineToConvex(lineThrough([0.1, -1], [0.1, 2]), poly);
+    expect(seg).not.toBeNull();
+    expect(Math.abs(seg![0][1] - seg![1][1])).toBeCloseTo(1, 9);
+  });
+
+  it('ends as a narrow diamond with all four corners at the top point', () => {
+    const s = frogState();
+    for (const c of corners) expect(tipY(s, c)).toBeCloseTo((Math.SQRT2 + 1) / 4, 3);
+  });
+
+  it('folds the four petal flaps down one at a time, turning two pages between them', () => {
+    let s = frogState();
+    const plan: Op[] = [down, page, page, down, turnOver(), down, page, page, down];
+    let expected = 0;
+    plan.forEach((op, i) => {
+      s = applyOp(s, op, 100 + i).state;
+      if (op === down) expect(downCount(s)).toBe(++expected);
+    });
+    expect(expected).toBe(4);
+  });
+
+  it('narrows the four petal flaps page by page after a half turn (R-TRAD2-C1)', () => {
+    // After the half turn the petal flaps hang from the side corners to the bottom point.
+    const yTip = (Math.SQRT2 - 1) / 4;
+    const ySide = Math.SQRT1_2 - HINGE;
+    const tn = Math.tan(Math.PI / 16);
+    // Fold a lower edge of the front petal flap to the spine (the line halves the 22.5° at the tip).
+    const narrow = (sg: -1 | 1, reach: number) =>
+      valley({ line: L.now([SP, yTip], [SP + sg * tn * (ySide - yTip), ySide]), moving: P.now(SP + sg * reach, ySide - 0.02), layers: { top: 1 } });
+    const pageTo = (dx: number) => valley({ line: L.now([SP, -2], [SP, 2]), moving: P.now(SP + dx, 0.5), layers: 'page' });
+    let s = run([rotate({ deg: 180 })], frogState());
+    const width = (t: FlatState) => Math.max(...t.Vf.map((v) => v[0])) - Math.min(...t.Vf.map((v) => v[0]));
+    const w0 = width(s);
+    const plan: Op[] = [narrow(-1, 0.12), narrow(1, 0.12), pageTo(0.05), pageTo(0.05), narrow(-1, 0.12), narrow(1, 0.12), turnOver(), narrow(-1, 0.12), narrow(1, 0.12), pageTo(-0.05), pageTo(-0.05), narrow(-1, 0.12), narrow(1, 0.078)];
+    plan.forEach((op, i) => {
+      s = applyOp(s, op, 200 + i).state;
+    });
+    // With all four flaps narrowed on both sides, the outline is narrower on both sides of the spine.
+    expect(width(s)).toBeLessThan(w0 - 0.1);
+    expect(Math.min(...s.Vf.map((v) => v[0]))).toBeGreaterThan(SP - 0.1);
+    expect(Math.max(...s.Vf.map((v) => v[0]))).toBeLessThan(SP + 0.1);
+  });
+});
+
+describe('a single flap of a collapsed base', () => {
+  // The water strider's base: four leg flaps from the corners stacked on one axis, tips at (1, 0).
+  // The collapse stacks the bottom-left leg around the other flaps.
+  const base = () => timeline(designWaterStrider).steps[2].after;
+  const tips = (s: FlatState) => (['bl', 'br', 'tl', 'tr'] as const).map((c) => paperToFolded(s, { bl: [0, 0], br: [1, 0], tl: [0, 1], tr: [1, 1] }[c] as Vec2));
+  const knee = L.now([0.8, -1], [0.8, 1]);
+
+  it('a fold of the top layer takes every flap held between the leg\'s layers', () => {
+    const r = applyOp(base(), valley({ line: knee, moving: P.corner('bl'), layers: { top: 1 } }), 9);
+    for (const t of tips(r.state)) expect(t[0]).toBeCloseTo(0.6, 6);
+  });
+
+  it("layers: 'flap' folds that leg alone: the other flaps move aside and keep their places", () => {
+    const s = base();
+    const r = applyOp(s, valley({ line: knee, moving: P.corner('bl'), layers: 'flap' }), 9);
+    const [bl, br, tl, tr] = tips(r.state);
+    expect(bl[0]).toBeCloseTo(0.6, 6);
+    for (const t of [br, tl, tr]) expect(t[0]).toBeCloseTo(1, 6);
+    // The leg's layers held the other flaps, so it cannot turn rigidly: the solver animates the swing.
+    expect(r.plan.anim.kind).toBe('solver');
+    // Only the leg's faces moved, and the crease lines of the base did not change.
+    expect(r.plan.anim.moving?.length).toBe(4);
+    expect(r.state.FV.length).toBe(s.FV.length + 4);
+  });
+
+  it("layers: 'flap' turns a leg over its hinge like a page, then folds it again on its own", () => {
+    let s = base();
+    s = applyOp(s, valley({ line: L.now([0.5, -1], [0.5, 1]), moving: P.corner('bl'), layers: 'flap' }), 9).state;
+    expect(tips(s)[0][0]).toBeCloseTo(0, 6);
+    s = applyOp(s, valley({ line: L.now([0.3, 0], [0.2, 0.0414]), moving: P.corner('bl'), layers: 'flap' }), 10).state;
+    const [bl, br, tl, tr] = tips(s);
+    expect(bl[1]).toBeGreaterThan(0.05);
+    for (const t of [br, tl, tr]) expect(t).toEqual([expect.closeTo(1, 6), expect.closeTo(0, 6)]);
+  });
+
+  it('a leg whose layers lie free folds rigidly', () => {
+    let s = base();
+    s = applyOp(s, valley({ line: L.now([0.5, -1], [0.5, 1]), moving: P.corner('bl'), layers: 'flap' }), 9).state;
+    const r = applyOp(s, valley({ line: L.now([0.2, -1], [0.2, 1]), moving: P.corner('bl'), layers: 'flap' }), 10);
+    expect(r.plan.anim.kind).toBe('rigid');
+    expect(tips(r.state)[0][0]).toBeCloseTo(0.4, 6);
   });
 });
 

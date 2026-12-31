@@ -9,7 +9,7 @@
 // correction through server-side apply); the GitOps model of E4
 // (cloudlab/gitops, cozystack-kw/gitops).
 
-import { kubectlCalls, readsResource } from './cmd';
+import { kubectlCalls, readsResource } from '../../labs/cmd';
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
 import { WEB_INGRESS, deployment, ensureFront, ensureWeb, front, typedIn, wentTo } from './clusters';

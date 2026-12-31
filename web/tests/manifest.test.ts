@@ -15,7 +15,9 @@ const json = JSON.stringify(manifest);
 // and module 5 of English B1 (9 lessons and a check) past 180 kB.
 // Cozystack for Application Teams (about 60 lessons) took it past 190 kB,
 // and modules 8 and 9 of English B1 together (19 lessons and two checks) past 200 kB.
-const MANIFEST_BUDGET = 210_000;
+// Cozystack Platform Operator (about 75 lessons with the capstone and the closing lesson) took it
+// past 215 kB: a hidden block's lessons keep their stubs, since the route map resolves them by id.
+const MANIFEST_BUDGET = 230_000;
 
 describe('course manifest', () => {
   it('is plain data that survives JSON', () => {

@@ -28,7 +28,8 @@ import { Contexts, type ClusterEndpoint } from './tenantk8s/contexts';
 import { outputRedirect, base64Filter } from './tenantk8s/pipes';
 import { workspace } from './gitops/repository';
 import { sed, sedArgs, sedFilter } from './sed';
-import { jqFilter } from './jq';
+import { jqRun } from './jq';
+import { parseAllDocuments } from 'yaml';
 
 const DIM = '\x1b[2m';
 const BOLD = '\x1b[1m';
@@ -119,6 +120,18 @@ export interface ShellOptions {
   trustDatabaseOwner?: boolean;
 }
 
+/** The impersonation flags of a kubectl command line: [resource, value] with resource users, groups or uids. */
+export function impersonated(args: string[]): [string, string][] {
+  const out: [string, string][] = [];
+  const kinds: Record<string, string> = { '--as': 'users', '--as-group': 'groups', '--as-uid': 'uids' };
+  for (let i = 0; i < args.length; i++) {
+    const m = /^(--as(?:-group|-uid)?)(?:=(.*))?$/.exec(args[i]);
+    if (!m) continue;
+    out.push([kinds[m[1]], m[2] ?? args[++i] ?? '']);
+  }
+  return out;
+}
+
 export class CozyShell implements Machine {
   readonly kind = 'vm' as const;
   readonly id = 'cozystack-kw';
@@ -153,6 +166,8 @@ export class CozyShell implements Machine {
 
   /** What `<(command)` printed, under the /dev/fd path bash would give it; cleared before every line. */
   private procFiles = new Map<string, string>();
+  /** SubjectAccessReviews the running line created, with the API server's answers (TypedFact.reviews). */
+  private reviews: NonNullable<TypedFact['reviews']> = [];
 
   /** A file a command reads: the output of a process substitution or a file of the home directory. */
   private readFile(name: string): string | undefined {
@@ -163,7 +178,7 @@ export class CozyShell implements Machine {
     const words = line.split(/\s+/);
     const word = words.at(-1) ?? '';
     const pool = words.length <= 1
-      ? ['kubectl', 'psql', 'virtctl', 'node', 'help', 'clear', 'watch', 'sleep', 'ls', 'cat', 'grep', 'nano', 'cp', 'sed', 'export', 'env', 'history', 'echo', ...extensionCommands().flatMap((x) => x.names)]
+      ? ['kubectl', 'psql', 'virtctl', 'node', 'help', 'clear', 'watch', 'sleep', 'ls', 'cat', 'grep', 'nano', 'cp', 'sed', 'jq', 'export', 'env', 'history', 'echo', ...extensionCommands().flatMap((x) => x.names)]
       : ['get', 'describe', 'delete', 'apply', 'create', 'explain', 'api-resources', 'cordon', 'drain', 'uncordon', 'console', 'nodes', 'pods', 'pvc', 'tenants', 'postgreses', 'vmdisks', 'vminstances', 'applicationdefinitions', 'helmreleases', 'hr', 'resourcequota', 'namespaces', 'storageclasses', 'datavolumes', 'virtualmachines', 'virtualmachineinstances', 'vmi', 'tenant-root', 'tenant-academy', '-n', '-o', 'wide', 'yaml', '-A', '-w', '--ignore-daemonsets', '--delete-emptydir-data', 'srv1', 'srv2', 'srv3', 'fail', 'recover', ...Object.keys(this.files())];
     return [...new Set(pool)].filter((w) => w.startsWith(word) && word.length > 0);
   }
@@ -249,6 +264,7 @@ export class CozyShell implements Machine {
     if (!trimmed || trimmed.startsWith('#')) return 0;
     this.ranIn = undefined;
     this.procFiles.clear();
+    this.reviews = [];
     if (!inList && stdin === undefined && trimmed !== this.history.at(-1)) this.history.push(trimmed);
     let captured = '';
     // The command is on record while it runs (exit -1), so a lab can see what a watch has printed so far.
@@ -272,6 +288,7 @@ export class CozyShell implements Machine {
     fact.at = this.record.clock();
     // The cluster the command went to: kubectl and flux select it from the kubeconfig (tenantk8s/contexts.ts).
     if (this.ranIn) fact.context = this.ranIn;
+    if (this.reviews.length) fact.reviews = this.reviews;
     this.o.onCommand?.(trimmed, code);
     return code;
   }
@@ -368,8 +385,16 @@ export class CozyShell implements Machine {
           buf = next;
           continue;
         }
+        // jq prints what it produced before an error, then jq's own message, with jq's exit code.
+        if (argv[0] === 'jq') {
+          const r = jqRun(argv, buf, (name) => this.readFile(name), { ...this.o.env?.(), ...this.env });
+          if (r.err) tee.err(r.err);
+          code = r.code;
+          buf = r.out;
+          continue;
+        }
         let r: string | null;
-        try { r = base64Filter(argv, buf) ?? sedFilter(argv, buf) ?? jqFilter(argv, buf) ?? filter(argv, buf); }
+        try { r = base64Filter(argv, buf) ?? sedFilter(argv, buf) ?? filter(argv, buf); }
         catch (e) { tee.err(`${(e as Error).message}\n`); code = 1; buf = ''; break; }
         if (r === null) {
           tee.err(`${argv[0]}: ${t(afterPipe)}\n`);
@@ -451,6 +476,13 @@ export class CozyShell implements Machine {
         return 0;
       }
       case 'sed': return this.sed(args, io);
+      // jq on a saved file (kubectl get … -o json > s.json; jq -r '.data | keys[]' s.json) or on a here-document.
+      case 'jq': {
+        const r = jqRun([cmd, ...args], stdin, (name) => this.readFile(name), { ...this.o.env?.(), ...this.env });
+        io.out(r.out);
+        if (r.err) io.err(r.err);
+        return r.code;
+      }
       case 'sleep': return this.sleepCmd(args, io);
       // head, tail, wc and sort on a home file or on stdin, as after a pipe (personas C1 round 2: tail did not exist).
       case 'head': case 'tail': case 'wc': case 'sort': {
@@ -479,7 +511,25 @@ export class CozyShell implements Machine {
         if (r.err) io.err(r.err);
         return r.code;
       }
-      case 'ls': { workspace.pullFiles(this.files()); const names = workspace.fs.list(workspace.fs.resolve(args[0] ?? '.')); io.out(names.join('  ') + (names.length ? '\n' : '')); return 0; }
+      case 'ls': {
+        // p34 Горан (31.12.2026): `ls -l` took the flag for a folder and printed nothing. Flags are read; -l prints one
+        // line per entry with its size, as GNU ls does.
+        workspace.pullFiles(this.files());
+        const long = args.some((x) => /^-[a-zA-Z]*l/.test(x));
+        const dir = workspace.fs.resolve(args.find((x) => !x.startsWith('-')) ?? '.');
+        const target = args.find((x) => !x.startsWith('-'));
+        if (target && workspace.fs.read(dir) !== undefined) { io.out(`${target}\n`); return 0; }
+        if (!workspace.fs.isDir(dir)) { io.err(`ls: cannot access '${args.find((x) => !x.startsWith('-'))}': No such file or directory\n`); return 2; }
+        const names = workspace.fs.list(dir);
+        if (!long) { io.out(names.join('  ') + (names.length ? '\n' : '')); return 0; }
+        const rows = names.map((n) => {
+          const d = n.endsWith('/');
+          const p = `${dir === '/' ? '' : dir}/${n.replace(/\/$/, '')}`;
+          return `${d ? 'drwxr-xr-x' : '-rw-r--r--'} 1 student student ${String(d ? 4096 : new TextEncoder().encode(workspace.fs.read(p) ?? '').length).padStart(6)} ${n}`;
+        });
+        io.out(`total ${names.length}\n${rows.map((r) => `${r}\n`).join('')}`);
+        return 0;
+      }
       case 'cat': {
         // GNU cat: -n numbers the lines; with no file (or -) it copies stdin (a here-document, a pipe).
         const number = args.includes('-n');
@@ -520,7 +570,7 @@ export class CozyShell implements Machine {
       case 'watch': return this.watch(args, io);
       case 'node': return this.node(args, io);
       case 'psql': return this.psql(args, io, env);
-      case 'virtctl': return this.virtctl(args, io);
+      case 'virtctl': return this.identity().disabled ? this.loginRefused(io) : this.virtctl(args, io);
       case 'k':
       case 'kubectl': return this.kubectl(args, io, env, stdin);
       default: {
@@ -529,6 +579,7 @@ export class CozyShell implements Machine {
           try { const probe = new Contexts(undefined, (path) => workspace.path(path)); probe.select(args, env, this.files()); this.ranIn = probe.current; } catch { /* flux reports it */ }
         }
         const ext = extensionCommand(cmd);
+        if (ext && this.identity().disabled && (cmd === 'flux' || cmd === 'helm')) return this.loginRefused(io);
         if (ext) return ext.run(this.commandCtx(), args, io, env);
         // `command not found` is bash's; the hint after it is the terminal's own.
         io.err(`${cmd}: command not found ${t(bi('(список команд — help)', '(type help)'))}\n`);
@@ -545,9 +596,66 @@ export class CozyShell implements Machine {
     };
   }
 
-  private asArgs(): string[] {
+  /**
+   * A command of a Keycloak user switched off with `enabled: false`. The kubeconfig of an OIDC
+   * platform gets the token from `kubectl oidc-login` (packages/apps/kubernetes/templates/NOTES.txt
+   * and docs/security/threat-model.md of v1.8.0), and Keycloak 26 refuses a disabled user both the
+   * refresh of the token (TokenManager: invalid_grant «User disabled») and a new login
+   * (AbstractUsernameFormAuthenticator: «Account is disabled, contact your administrator.»), so the
+   * credential plugin fails and client-go reports it (plugin/pkg/client/auth/exec/exec.go:
+   * «getting credentials: exec: executable … failed with exit code 1»). A token issued before the
+   * switch-off stays valid until it expires; the stage, like the rest of its identities, models
+   * a fresh login.
+   */
+  private loginRefused(io: ShellIO): number {
+    io.err('error: get-token: authentication error: Keycloak: Account is disabled, contact your administrator.\n');
+    io.err('Unable to connect to the server: getting credentials: exec: executable kubectl failed with exit code 1\n');
+    return 1;
+  }
+
+  /**
+   * The identity's own --as/--as-group for the tab's kubectl. When the learner
+   * typed impersonation flags, they stay alone: kubectl sends them, and the
+   * API server acts as the impersonated user once impersonationDenied let them.
+   */
+  private asArgs(args: string[] = []): string[] {
     const who = this.identity();
-    return who.groups.includes('system:masters') ? [] : [`--as=${who.user}`, ...who.groups.filter((g) => g !== 'system:authenticated').map((g) => `--as-group=${g}`)];
+    return who.groups.includes('system:masters') || impersonated(args).length ? [] : [`--as=${who.user}`, ...who.groups.filter((g) => g !== 'system:authenticated').map((g) => `--as-group=${g}`)];
+  }
+
+  /**
+   * kubectl --as/--as-group/--as-uid from an identity that is not the cluster
+   * administrator: the API server's impersonation filter asks RBAC for the verb
+   * `impersonate` on users, then on each group and uid, and refuses the whole
+   * request with its own Forbidden when one of them is not allowed
+   * (k8s.io/apiserver pkg/endpoints/filters/impersonation.go). No tenant level
+   * of Cozystack 1.8.0 grants `impersonate` (packages/system/cozystack-basics/templates/clusterroles.yaml).
+   */
+  private async impersonationDenied(args: string[]): Promise<string | undefined> {
+    const flags = impersonated(args);
+    if (!flags.length || this.identity().groups.includes('system:masters')) return undefined;
+    for (const [kind, name] of [...flags.filter(([k]) => k === 'users'), ...flags.filter(([k]) => k !== 'users')]) {
+      const group = kind === 'uids' ? 'authentication.k8s.io' : '';
+      if (await this.allowed({ verb: 'impersonate', resource: kind, group, namespace: '', name })) continue;
+      return `Error from server (Forbidden): ${kind} "${name}" is forbidden: User "${this.identity().user}" cannot impersonate resource "${kind}" in API group "${group}" at the cluster scope\n`;
+    }
+    return undefined;
+  }
+
+  /**
+   * The answers to the SubjectAccessReviews a line created from a file, whatever its output format
+   * printed (`-o jsonpath='{.status.allowed}'` prints only «false»): the same review is asked again as
+   * the platform administrator, so a goal knows whose access was checked and what the answer was
+   * (review round 31.12.2026, p33 Аушра: a review printed with jsonpath did not count).
+   */
+  private async rememberReviews(stdin: string): Promise<void> {
+    for (const d of parseAllDocuments(stdin)) {
+      const o = d.toJSON() as { kind?: string; spec?: { user?: string; groups?: string[]; resourceAttributes?: Record<string, string> } } | null;
+      if (o?.kind !== 'SubjectAccessReview' || !o.spec) continue;
+      const r = await this.tab.client.create('/apis/authorization.k8s.io/v1/subjectaccessreviews', { apiVersion: 'authorization.k8s.io/v1', kind: 'SubjectAccessReview', spec: o.spec }).catch(() => undefined);
+      if (typeof r?.status?.allowed !== 'boolean') continue;
+      this.reviews.push({ user: o.spec.user ?? '', groups: o.spec.groups ?? [], resourceAttributes: o.spec.resourceAttributes ?? {}, allowed: r.status.allowed });
+    }
   }
 
   /** A SubjectAccessReview for the chosen identity, sent as the platform administrator. */
@@ -601,6 +709,11 @@ export class CozyShell implements Machine {
       }
     } catch (e) { io.err(`${(e as Error).message}\n`); return 1; }
     const target = selected.endpoint;
+    if (!target && this.identity().disabled) return this.loginRefused(io);
+    if (!target) {
+      const denied = await this.impersonationDenied(args);
+      if (denied) { io.err(denied); return 1; }
+    }
     if (selected.namespace && !args.some((a) => a === '-n' || a.startsWith('--namespace'))) args = [...args, '-n', selected.namespace];
     // Text home files become literal values for native kubectl create secret/configmap.
     // This preserves the real API's validation and encoding without exposing the host filesystem.
@@ -616,6 +729,7 @@ export class CozyShell implements Machine {
       if (content === undefined) { io.err(`error: the path "${path}" does not exist\n`); return 1; }
       args.splice(i, separate ? 2 : 1, `--from-literal=${key}=${content}`);
     }
+    if (args[0] === 'version') return this.kubectlVersion(args, io, target);
     const args0 = args;
     const w = args.findIndex((a) => a === '-w' || a === '--watch' || a === '--watch-only');
     if (w >= 0 && args[0] === 'get') return this.kubectlWatch(args.filter((_, i) => i !== w), args[w] === '--watch-only', io, target);
@@ -697,7 +811,7 @@ export class CozyShell implements Machine {
     // delete itself runs with --wait=false and the terminal waits here (deleteWait).
     const waitDelete = args[0] === 'delete' && !args.includes('--wait=false') && !args.some((a) => a.startsWith('--dry-run'));
     if (args[0] === 'delete') args = [...args.filter((a) => a !== '--wait' && !a.startsWith('--wait=')), '--wait=false'];
-    const r = target ? await target.kubectl(args, stdin) : await this.tab.kubectl([...args, ...this.asArgs()], stdin);
+    const r = target ? await target.kubectl(args, stdin) : await this.tab.kubectl([...args, ...this.asArgs(args)], stdin);
     const file = fi >= 0 && stdin !== undefined && !many ? this.fileArg(args0, fi) : undefined;
     const err = this.tidy(r.stderr, args, file);
     if (args[0] === 'drain') {
@@ -711,6 +825,7 @@ export class CozyShell implements Machine {
       io.out(this.tidy(r.stdout, args, file));
       if (err && !before) io.err(err);
     }
+    if (!target && r.code === 0 && stdin && (args[0] === 'create' || args[0] === 'apply') && /kind:\s*["']?SubjectAccessReview/.test(stdin)) await this.rememberReviews(stdin);
     if (waitDelete && r.stdout.trim()) {
       const waited = await this.deleteWait(r.stdout, this.nsOf(args, ''), io, target);
       if (waited !== 0) return waited;
@@ -766,6 +881,30 @@ export class CozyShell implements Machine {
    * that is not a cluster administrator, and --disable-eviction, keep the
    * real kubectl (kubectlDrainRounds).
    */
+  /**
+   * kubectl version. kube.wasm is built without the version ldflags, so kubectl printed «v0.0.0-master+$Format:%H$»
+   * and failed to parse its own version (review round 30.12.2026, Н-5). The lab platform runs Kubernetes v1.37.2
+   * (nodes.ts KUBELET); a tenant cluster answers with its control plane's version. The form follows golden
+   * stand-c2-2026-12-24/04: «Client Version: v1.37.4», «Server Version: v1.34.9» and the skew warning.
+   */
+  private async kubectlVersion(args: string[], io: ShellIO, target?: ClusterEndpoint): Promise<number> {
+    const { KUBELET } = await import('./nodes');
+    const client = KUBELET;
+    if (args.includes('--client') || args.includes('--client=true')) { io.out(`Client Version: ${client}\n`); return 0; }
+    let server = KUBELET;
+    if (target) {
+      const { tenantClusters } = await import('./tenantk8s/controller');
+      const c = [...tenantClusters.values()].find((x) => x.endpoint === target);
+      const kcp = c ? await this.tab.client.getOr(`/apis/controlplane.cluster.x-k8s.io/v1alpha1/namespaces/${c.ns}/kamajicontrolplanes/kubernetes-${c.name}`) : undefined;
+      server = String(kcp?.status?.version ?? kcp?.spec?.version ?? '');
+      if (!server) { io.out(`Client Version: ${client}\n`); io.err('The connection to the server was refused - did you specify the right host or port?\n'); return 1; }
+    }
+    io.out(`Client Version: ${client}\nServer Version: ${server}\n`);
+    const minor = (v: string) => Number(/^v\d+\.(\d+)/.exec(v)?.[1] ?? NaN);
+    if (Math.abs(minor(client) - minor(server)) > 1) io.err(`Warning: version difference between client (${client.replace(/^v(\d+\.\d+).*/, '$1')}) and server (${server.replace(/^v(\d+\.\d+).*/, '$1')}) exceeds the supported minor version skew of +/-1\n`);
+    return 0;
+  }
+
   private async kubectlDrain(args: string[], io: ShellIO): Promise<number> {
     if (!this.identity().groups.includes('system:masters') || args.includes('--disable-eviction')) return this.kubectlDrainRounds(args, io);
     const ti = args.findIndex((a) => a === '--timeout' || a.startsWith('--timeout='));
@@ -830,7 +969,7 @@ export class CozyShell implements Machine {
         if (!err && !left.length) { io.out(`node/${node} drained\n`); break; }
         if (!err && Date.now() >= end) {
           const p = left[0];
-          err = p.evicted ? `error when waiting for pod "${p.name}" in namespace "${p.ns}" to terminate: context deadline exceeded` : `error when evicting pods/"${p.name}" -n "${p.ns}": global timeout reached: ${raw}`;
+          err = p.evicted ? `error when waiting for pod "${p.name}" in namespace "${p.ns}" to terminate: context deadline exceeded` : `error when evicting pods/"${p.name}" -n "${p.ns}": global timeout reached: ${goDuration(limitMs)}`;
         }
         if (err) {
           io.err(`There are pending pods in node "${node}" when an error occurred: ${err}\n${left.map((x) => `pod/${x.name}\n`).join('')}error: unable to drain node "${node}" due to error: ${err}, continuing command...\n`);
@@ -918,7 +1057,7 @@ export class CozyShell implements Machine {
       if (text) io.out(text);
       if (last) {
         if (io.signal.aborted) return 130;
-        if (rest && !(r.code === 0 && !rest.trim())) io.err(timedOut ? rest.replaceAll(`global timeout reached: ${round}s`, `global timeout reached: ${raw}`).replaceAll(`within ${round}s`, `within ${raw}`) : rest);
+        if (rest && !(r.code === 0 && !rest.trim())) io.err(timedOut ? rest.replaceAll(`global timeout reached: ${goDuration(round * 1000)}`, `global timeout reached: ${goDuration(limitMs)}`).replaceAll(`within ${goDuration(round * 1000)}`, `within ${goDuration(limitMs)}`) : rest);
         return r.code;
       }
       await reportGone();
@@ -941,7 +1080,7 @@ export class CozyShell implements Machine {
     const once = [...(ti < 0 ? args : args.filter((_, i) => i !== ti && !(args[ti] === '--timeout' && i === ti + 1))), '--timeout=0s'];
     const end = Date.now() + timeoutMs;
     for (;;) {
-      const r = target ? await target.kubectl(once) : await this.tab.kubectl([...once, ...this.asArgs()]);
+      const r = target ? await target.kubectl(once) : await this.tab.kubectl([...once, ...this.asArgs(once)]);
       // kubectl 1.37 says «condition not met» for a check with --timeout=0s.
       const timedOut = r.code !== 0 && /timed out waiting for the condition|condition not met/.test(r.stderr);
       if (!timedOut || Date.now() >= end || io.signal.aborted) {
@@ -968,7 +1107,7 @@ export class CozyShell implements Machine {
     // The AGE column's value, wherever it is: 5s, 2m30s, 3h, 12d...
     const same = (row: string) => row.replace(/(^|\s)\d+(?:d\d+h|h\d+m|m\d+s|[smhd])(?=\s|$)/g, '$1~').replace(/\s+/g, ' ').trim();
     while (!io.signal.aborted) {
-      const r = target ? await target.kubectl(args) : await this.tab.kubectl([...args, ...this.asArgs()]);
+      const r = target ? await target.kubectl(args) : await this.tab.kubectl([...args, ...this.asArgs(args)]);
       if (r.code !== 0) {
         io.err(this.tidy(r.stderr || r.stdout, args));
         return r.code;
@@ -1030,6 +1169,15 @@ export class CozyShell implements Machine {
       io.err(`Error from server (Forbidden): pods "${pod}" is forbidden: User "${this.identity().user}" cannot create resource "pods/exec" in API group "" in the namespace "${ns}"\n`);
       return 1;
     }
+    // Keycloak's admin CLI inside the Keycloak pod (golden 09): kcadm.sh over the tab's realm model.
+    if (/(^|\/)kcadm\.sh$/.test(args[dash + 1] ?? '') && ns === 'cozy-keycloak' && /^keycloak-\d+$/.test(pod)) {
+      if (!(await this.tab.client.getOr(`/api/v1/namespaces/${ns}/pods/${pod}`))) { io.err(`Error from server (NotFound): pods "${pod}" not found\n`); return 1; }
+      const { kcadm } = await import('./keycloak');
+      const r = kcadm(args.slice(dash + 2), this.identity().user);
+      io.out(r.out);
+      if (r.err) io.err(r.err);
+      return r.code;
+    }
     if (args[dash + 1] !== 'psql') {
       io.err(`error: ${t(bi('в подах этой платформы не работают контейнеры; приглашение открывает только `-- psql` (к Postgres кластера этого пода)', 'the pods of this platform run no containers; only `-- psql` opens a prompt (on the Postgres of the pod\'s cluster)'))}\n`);
       return 1;
@@ -1039,7 +1187,33 @@ export class CozyShell implements Machine {
       io.err(p.stderr || `error: pod ${pod} is not an instance of a Postgres cluster\n`);
       return 1;
     }
-    await this.open(`${ns}/${p.stdout.trim()}`, 'postgres', 'postgres', '/var/run/postgresql', io);
+    // psql's own flags after `--`: -d names the database, -c runs one command and exits, -t drops the header and the
+    // row count, -A prints the columns unaligned with «|». Before, any arguments opened the prompt, and
+    // `psql -d shop -Atc 'SELECT …'` left the learner at a psql prompt (persona round 29.12.2026, p31 Arvid).
+    let db = 'postgres', command: string | undefined, tuples = false, unaligned = false;
+    const rest = args.slice(dash + 2);
+    for (let i = 0; i < rest.length; i++) {
+      const a = rest[i];
+      if (a === '-d' || a === '--dbname') db = rest[++i] ?? db;
+      else if (a.startsWith('--dbname=')) db = a.slice(9);
+      else if (a === '-c' || a === '--command') command = rest[++i] ?? '';
+      else if (a.startsWith('--command=')) command = a.slice(10);
+      else if (a === '--tuples-only') tuples = true;
+      else if (a === '--no-align') unaligned = true;
+      else if (/^-[AtqXc]+$/.test(a)) {
+        if (a.includes('t')) tuples = true;
+        if (a.includes('A')) unaligned = true;
+        if (a.endsWith('c')) command = rest[++i] ?? '';
+      } else if (!a.startsWith('-')) db = a;
+    }
+    const cluster = `${ns}/${p.stdout.trim()}`;
+    if (command === undefined) {
+      await this.open(cluster, 'postgres', db, '/var/run/postgresql', io);
+      return 0;
+    }
+    const r = await psqlSession(cluster, 'postgres', db, '/var/run/postgresql').line(/;\s*$/.test(command) || command.trim().startsWith('\\') ? command : `${command};`);
+    if (/^ERROR:/m.test(r.out)) { io.err(r.out); return 1; }
+    io.out(psqlLayout(r.out, tuples, unaligned));
     return 0;
   }
 
@@ -1442,6 +1616,18 @@ export class CozyShell implements Machine {
  * was evicted. Returns the merged output and the stderr lines left over.
  */
 /** A kubectl --timeout value (Go duration, or a bare number of seconds) in ms; 0 checks once, negative waits a week. */
+/**
+ * A duration as Go's time.Duration.String prints it, the form kubectl's messages carry:
+ * `--timeout=60s` gives «global timeout reached: 1m0s» (golden stand-luks-2026-12-24/05:62; r04 m8-10/11).
+ */
+export function goDuration(ms: number): string {
+  if (ms === 0) return '0s';
+  if (ms < 1000) return `${ms}ms`;
+  const h = Math.floor(ms / 3_600_000), m = Math.floor((ms % 3_600_000) / 60_000), sec = (ms % 60_000) / 1000;
+  const s = `${Number.isInteger(sec) ? sec : String(Number(sec.toFixed(9)))}s`;
+  return h ? `${h}h${m}m${s}` : m ? `${m}m${s}` : s;
+}
+
 export function waitTimeoutMs(raw: string): number | undefined {
   if (/^-?\d+$/.test(raw)) { const n = Number(raw); return n < 0 ? 7 * 86400_000 : n * 1000; }
   const m = /^(-)?((?:\d+(?:\.\d+)?(?:ms|s|m|h))+)$/.exec(raw);
@@ -1583,4 +1769,24 @@ export function splitList(line: string): { command: string; op: ';' | '&&' | '||
   }
   if (cur.trim()) out.push({ command: cur.trim(), op: '' });
   return out;
+}
+
+/**
+ * psql's -t and -A applied to an aligned result: -t keeps the rows only (no header, no separator, no «(n rows)»), -A
+ * joins the cells with «|» without padding. Text that is not a table (a command tag, a notice) passes as it is.
+ */
+export function psqlLayout(out: string, tuples: boolean, unaligned: boolean): string {
+  if (!tuples && !unaligned) return out;
+  const lines = out.replace(/\n$/, '').split('\n');
+  const sep = lines.findIndex((l) => /^-+(\+-+)*$/.test(l));
+  if (sep < 1) return out;
+  const header = lines[sep - 1];
+  let end = lines.length;
+  while (end > sep + 1 && (lines[end - 1] === '' || /^\(\d+ rows?\)$/.test(lines[end - 1]))) end--;
+  const footer = lines.slice(end).find((l) => /^\(\d+ rows?\)$/.test(l));
+  const cells = (l: string) => l.split('|').map((c) => c.trim());
+  const row = (l: string) => (unaligned ? cells(l).join('|') : l);
+  const rows = lines.slice(sep + 1, end).map(row);
+  const body = tuples ? rows : [row(header), ...(unaligned ? [] : [lines[sep]]), ...rows, ...(footer ? [footer] : [])];
+  return `${body.join('\n')}\n`;
 }

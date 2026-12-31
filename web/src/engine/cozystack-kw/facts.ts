@@ -75,6 +75,7 @@ export async function collectFacts(tab: CozystackTab, rec: Recorder): Promise<Co
       name, ready: cond(n, 'Ready')?.status === 'True', unschedulable: !!n.spec?.unschedulable, off: failed.has(name),
       cpu: milli(n.status?.allocatable?.cpu), memoryMi: mebi(n.status?.allocatable?.memory),
       cpuRequested: req.cpu, memoryRequestedMi: req.mem, pods: on.length,
+      taints: ((n.spec?.taints ?? []) as { key: string; value?: string; effect: string }[]).map((t) => ({ key: t.key, value: t.value, effect: t.effect })),
       volumes: pvs.filter((pv) => !pv.metadata.deletionTimestamp && replicasOf(pv).includes(name)).length,
     };
   });

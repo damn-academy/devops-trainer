@@ -48,7 +48,7 @@ const crds = [
   ...ls('packages/system/cozystack-controller/definitions'),
   ...ls('packages/system/backup-controller/definitions'),
   // E3: the CNPG and Velero strategies the tab runs, and the Velero objects they create.
-  ...ls('packages/system/backupstrategy-controller/definitions').filter((f) => /_(cnpgs|veleroes)\.yaml$/.test(f)),
+  ...ls('packages/system/backupstrategy-controller/definitions').filter((f) => /_(cnpgs|veleroes|redis)\.yaml$/.test(f)),
   ...ls('packages/system/velero/charts/velero/crds').filter((f) => /\/(backups|restores|backupstoragelocations)\.yaml$/.test(f)),
   ...ls('packages/system/cozystack-scheduler/charts/cozystack-scheduler/crds'),
 ].flatMap((f) => docs(read(f)));
@@ -129,6 +129,11 @@ for (const name of c1Apps) {
   charts[name].files = chartFiles(path.join(SRC, 'packages/apps', name));
 }
 charts['tenant-root'] = { ...charts.tenant };
+// C2: NATS, the kind the catalog lab switches off (goldens 1.8.0 stand-c2-2026-12-24/07);
+// the order's chart renders a <name>-system release of packages/system/nats
+// (extra-charts.mjs writes the same charts for bundles published before C2).
+charts.nats = { prefix: 'nats-', chart: 'nats', version: '0.0.0+20700842f428', appVersion: appVersion('nats'), manifest: '', files: chartFiles(path.join(SRC, 'packages/apps/nats')) };
+charts['nats-system'] = { prefix: '', chart: 'cozy-nats', manifest: '', files: chartFiles(path.join(SRC, 'packages/system/nats')) };
 charts.info = { prefix: '', chart: 'info', version: REVISIONS.info, manifest: '', files: chartFiles(path.join(SRC, 'packages/extra/info')) };
 // bucket-system: the <bucket>-system release with the users' credentials Secrets.
 for (const [name, dir] of Object.entries({ seaweedfs: 'packages/extra/seaweedfs', 'seaweedfs-system': 'packages/system/seaweedfs', 'seaweedfs-db': 'packages/system/seaweedfs-db', 'bucket-system': 'packages/system/bucket' })) {
@@ -154,6 +159,11 @@ fs.cpSync(path.join(SRC, 'packages/core/platform'), platformDir, { recursive: tr
 fs.rmSync(path.join(platformDir, 'templates/repository.yaml'));
 const packages = docs(execFileSync(values.helm, ['template', 'cozystack-platform', platformDir, '-n', 'cozy-system', '-f', path.join(platformDir, 'values-isp-full.yaml')], { encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'pipe'] }))
   .filter((d) => /^Package(Source)?$/.test(kindOf(d) ?? ''));
+// C2: the cozystack-operator emulator installs cozy-system/cozystack-platform
+// from this chart, so that bundles.disabledPackages and the other platform
+// values are rendered by Helm in the tab (platform-chart.mjs writes the same
+// files for bundles published before it).
+charts['cozy-platform'] = { prefix: '', chart: 'cozy-platform', version: '0.0.0+17515699007d', manifest: '', files: chartFiles(platformDir) };
 fs.rmSync(platformDir, { recursive: true, force: true });
 packages.push(`apiVersion: cozystack.io/v1alpha1
 kind: Package
