@@ -61,3 +61,6 @@
 .sc-svg .eng-petal { fill: none; stroke: color-mix(in oklch, var(--c-cp) 55%, var(--surface)); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
 .dx-narrow .sc-svg .eng-petal { stroke-width: 4; }
 .sc-svg .eng-hidden-line { fill: none; stroke: color-mix(in oklch, var(--c-cp) 25%, var(--surface)); stroke-width: 0.8; }
+.sc-svg .eng-robot-line { fill: none; stroke: oklch(0.6 0.13 80); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.sc-svg .eng-joint { fill: var(--c-err); stroke: none; }
+.sc-svg .eng-force { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
