@@ -331,6 +331,9 @@ describe('fold kernel: cuts, holes and outline matching (P2, P8)', () => {
     const t = Math.PI / 6;
     const rot = sq.map(([x, y]): Vec2 => [0.5 + (x - 0.5) * Math.cos(t) - (y - 0.5) * Math.sin(t), 0.5 + (x - 0.5) * Math.sin(t) + (y - 0.5) * Math.cos(t)]);
     expect(bestMotion(pieces, polySegs(rot)).distance).toBeLessThan(1e-6);
+  });
+});
+
 describe('fold kernel: bird base legs and kite ends', () => {
   registerModels([preliminary, bird, kite]);
   const birdBase = (): FlatState => run(expandSteps([{ use: 'origami.base.bird' }]).flatMap((x) => x.def.do));
