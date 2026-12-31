@@ -7,9 +7,9 @@
 //
 // The blintzes give in turn the diamond with the edge midpoints as corners,
 // the square [0.25, 0.75]², and after the model is turned over the back
-// corners fold along x + y = 0.74 and its three mirror images, which leaves
-// the octagon (0.25, 0.49), (0.49, 0.25), (0.51, 0.25), (0.75, 0.49), … as
-// the flat silhouette. The petals are
+// corners fold along x + y = 0.75 and its three mirror images, which leaves
+// the diamond (0.25, 0.5), (0.5, 0.25), (0.75, 0.5), (0.5, 0.75) as the flat
+// silhouette. The petals are
 // pulled out in the shaped ending.
 
 import { bi } from '../../../../core/i18n';
@@ -27,9 +27,8 @@ const second = [
   valley({ line: L.now([0.75, 0.75], [0.25, 0.75]), moving: P.now(0.55, 0.9) }),
   valley({ line: L.now([0.25, 0.75], [0.25, 0.25]), moving: P.now(0.1, 0.55) }),
 ];
-// The back corners stop 1 % of the sheet short of the centre, so that
-// neighbouring flaps do not lie edge to edge (engine request 12).
-const G = 0.01;
+// The back corners meet at the centre (exact geometry, engine #305).
+const G = 0;
 const third = [
   valley({ line: L.now([0.25, 0.5 - G], [0.5 - G, 0.25]), moving: P.now(0.3, 0.3), layers: 'all' }),
   valley({ line: L.now([0.5 + G, 0.25], [0.75, 0.5 - G]), moving: P.now(0.7, 0.3), layers: 'all' }),
@@ -78,6 +77,6 @@ export const lotus: ModelDef = {
   ],
   final: { view: { yaw: 0, pitch: 45 } },
   expect: {
-    flat: { silhouette: [[0.25, 0.49], [0.49, 0.25], [0.51, 0.25], [0.75, 0.49], [0.75, 0.51], [0.51, 0.75], [0.49, 0.75], [0.25, 0.51]], tol: 0.01 },
+    flat: { silhouette: [[0.25, 0.5], [0.5, 0.25], [0.75, 0.5], [0.5, 0.75]], tol: 0.01 },
   },
 };

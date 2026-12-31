@@ -5,11 +5,10 @@
 // Project).
 //
 // Frame after the 45° turn: the triangle has its fold along y = 0.5 and its
-// point at (0.5, −0.2071). The side corners fold along y = x + 0.02 and
-// y = 1.02 − x to (0.48, −0.1871) and (0.52, −0.1871). The flaps fold up
-// along y = 0.1564. The horns fold along the lines from (0.48, 0.1764) to
-// (0.4, 0.42) and from (0.52, 0.1764) to (0.6, 0.42). The brim folds at
-// y = −0.0253 and then at y = 0.1564.
+// point at (0.5, −0.2071). The side corners fold along y = x and y = 1 − x
+// down to the point. The flaps fold up along y = 0.1464. The horns fold along
+// the lines from (0.5, 0.1664) to (0.4, 0.4) and from (0.5, 0.1664) to
+// (0.6, 0.4). The brim folds at y = −0.0303 and then at y = 0.1464.
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
@@ -17,10 +16,8 @@ import { mountain, rotate, valley } from '../../../../engine/fold/ops';
 import { L, P } from '../../../../engine/fold/refs';
 import { st, traditional } from './_kit';
 
-// The side corners stop 0.02 short of the bottom corner, so the two flaps lie
-// with a hairline gap between them and the horns fold without touching the
-// other flap.
-const D = 0.02;
+// The side corners meet at the bottom corner (exact geometry, engine #305).
+const D = 0;
 const YD = 0.5 - Math.SQRT1_2;
 const Y1 = (0.5 + YD + D) / 2;
 const YB = (Y1 + YD) / 2;
@@ -48,7 +45,7 @@ export const kabuto: ModelDef = {
     ),
     st(
       [valley({ line: L.now([0, D], [1, 1 + D]), moving: P.corner('tl') }), valley({ line: L.now([1, D], [0, 1 + D]), moving: P.corner('br') })],
-      ['Сложите левый и правый углы вниз к нижнему углу так, чтобы между краями клапанов осталась тонкая щель. Получится квадрат, поставленный на угол.', 'Fold the left and right corners down to the bottom corner, leaving a thin gap between the edges of the flaps. This makes a square standing on a corner.'],
+      ['Сложите левый и правый углы вниз к нижнему углу так, чтобы их кончики сошлись с ним. Получится квадрат, поставленный на угол.', 'Fold the left and right corners down to the bottom corner, so that their points meet it. This makes a square standing on a corner.'],
       ['Спереди на квадрате лежат два клапана, и их кончики сходятся внизу.', 'Two flaps lie on the front of the square, and their points meet at the bottom.'],
     ),
     st(
@@ -85,6 +82,6 @@ export const kabuto: ModelDef = {
   ],
   final: { view: { yaw: 0, pitch: 10 } },
   expect: {
-    flat: { silhouette: [[0.1364, 0.1564], [0.3428, 0.3628], [0.2881, 0.437], [0.4, 0.42], [0.5, 0.52], [0.6, 0.42], [0.7119, 0.437], [0.6572, 0.3628], [0.8636, 0.1564]], tol: 0.01 },
+    flat: { silhouette: [[0.1464, 0.1464], [0.3293, 0.3293], [0.2586, 0.3966], [0.4, 0.4], [0.5, 0.5], [0.6, 0.4], [0.7414, 0.3966], [0.6707, 0.3293], [0.8536, 0.1464]], tol: 0.01 },
   },
 };
