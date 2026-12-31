@@ -1,0 +1,196 @@
+// The error explainer: an error of the learner's program, explained in the
+// language of the page. The core holds the explanations of the common
+// errors of Python and JavaScript and of the runner's own stops; a course
+// adds or replaces explanations with registerExplanation as its lessons
+// meet new errors (csintro §10.1: about 25 types, written in the course
+// block). An error without an explanation gets the general one on how to
+// read an error message.
+
+import { bi, type Bi } from '../../core/i18n';
+import type { ErrInfo, LangId } from './types';
+
+const table = new Map<string, Bi>();
+
+/** `lang` '*' applies to every language. Placeholders: {line}, {name}, {message}. */
+export function registerExplanation(lang: LangId | '*', type: string, text: Bi): void {
+  table.set(`${lang}:${type}`, text);
+}
+
+const py = (type: string, ru: string, en: string) => registerExplanation('python', type, bi(ru, en));
+const js = (type: string, ru: string, en: string) => registerExplanation('javascript', type, bi(ru, en));
+const all = (type: string, ru: string, en: string) => registerExplanation('*', type, bi(ru, en));
+
+// ── the runner's own stops ──
+all(
+  'TimeLimit',
+  'Программа работала дольше отведённого ей времени, и её остановили. Чаще всего так бывает с бесконечным циклом: условие цикла никогда не становится ложным, потому что переменная, от которой оно зависит, внутри цикла не меняется.',
+  'The program ran longer than the time it is given, so it was stopped. Most often this is an endless loop: the loop condition never becomes false because the variable it depends on does not change inside the loop.',
+);
+all(
+  'MemoryLimit',
+  'Программа заняла больше памяти, чем ей отведено, и её остановили. Обычно память съедает список или строка, которые растут внутри цикла, у которого нет конца.',
+  'The program used more memory than it is given, so it was stopped. Usually a list or a string grows inside a loop that never ends.',
+);
+all('Stopped', 'Вы остановили программу кнопкой «Стоп».', 'You stopped the program with the Stop button.');
+all(
+  'OutputLimit',
+  'Программа напечатала слишком много текста, и её остановили. Обычно это вывод внутри бесконечного цикла.',
+  'The program printed too much text, so it was stopped. Usually this is printing inside an endless loop.',
+);
+all(
+  'StepLimit',
+  'Пошаговый просмотр записывает не больше 2000 шагов, а программа сделала больше, поэтому запись оборвалась. Уменьшите входные данные, чтобы увидеть программу до конца.',
+  'Step-by-step view records at most 2,000 steps, and the program took more, so the recording was cut short. Make the input smaller to see the program to the end.',
+);
+all(
+  'MissingFunction',
+  'В программе нет функции `{name}`, которую вызывает проверка. Имя функции должно совпадать с условием задания буква в букву, включая регистр.',
+  'The program has no function `{name}`, which the check calls. The function name must match the task exactly, letter case included.',
+);
+all(
+  'TaskError',
+  'Проверка этого задания не смогла запуститься. Это ошибка курса, а не ваша: пожалуйста, сообщите о ней кнопкой «Сообщить о проблеме».',
+  'The check of this task could not start. This is a mistake in the course, not yours: please report it with the “Report a problem” button.',
+);
+
+// ── Python ──
+py(
+  'SyntaxError',
+  'Python не смог прочитать программу: в строке {line} нарушены правила записи языка. Чаще всего это пропущенное двоеточие после `if`, `for`, `while` или `def`, незакрытая скобка или кавычка. Посмотрите и на строку перед ней: незакрытая скобка там обнаруживается только на следующей строке.',
+  'Python could not read the program: line {line} breaks the rules of the language. Most often this is a missing colon after `if`, `for`, `while` or `def`, or an unclosed bracket or quote. Look at the line before it too: an unclosed bracket there is only noticed on the next line.',
+);
+py(
+  'IndentationError',
+  'Отступ в Python показывает, какие строки входят в блок после `if`, `for` или `def`. В строке {line} отступ не совпадает с соседними строками того же блока. Строки одного блока должны начинаться на одном уровне, а табуляцию с пробелами лучше не смешивать.',
+  'In Python, indentation shows which lines belong to the block after `if`, `for` or `def`. The indentation of line {line} does not match the other lines of its block. Lines of one block must start at the same level, and tabs and spaces are best not mixed.',
+);
+py(
+  'TabError',
+  'В строке {line} отступ сделан табуляцией, а в соседних строках пробелами, и Python не может понять, на каком уровне стоит эта строка. Сделайте все отступы пробелами.',
+  'Line {line} is indented with a tab while the lines around it use spaces, so Python cannot tell which level the line is on. Indent everything with spaces.',
+);
+py(
+  'NameError',
+  'В строке {line} программа обратилась к имени `{name}`, которого Python не знает. Так бывает, когда переменную ещё не создали (присваивание стоит ниже по тексту), когда в имени опечатка или другой регистр букв и когда вокруг текста забыли кавычки.',
+  'On line {line} the program used the name `{name}`, which Python does not know. This happens when the variable has not been created yet (the assignment comes later in the text), when the name has a typo or different letter case, and when quotes around a piece of text were forgotten.',
+);
+py(
+  'UnboundLocalError',
+  'Внутри функции этой переменной присваивается значение, поэтому Python считает её локальной переменной функции, но в строке {line} её читают раньше, чем присвоили.',
+  'The variable is assigned inside the function, so Python treats it as the function’s local variable, but line {line} reads it before it is assigned.',
+);
+py(
+  'TypeError',
+  'Операция в строке {line} получила значение не того типа: например, программа складывает число со строкой или вызывает функцию с неверным числом аргументов. Последняя строка сообщения называет типы, которые встретились, а узнать тип значения можно функцией `type()`.',
+  'The operation on line {line} got a value of the wrong type: for example, the program adds a number to a string or calls a function with the wrong number of arguments. The last line of the message names the types it met, and `type()` tells the type of a value.',
+);
+py(
+  'ValueError',
+  'Тип значения в строке {line} подходит, а само значение нет: например, `int("abc")` не может превратить буквы в число. Посмотрите, какое значение пришло в эту строку, и проверьте его до преобразования.',
+  'The type of the value on line {line} is right but the value itself is not: for example, `int("abc")` cannot turn letters into a number. Look at the value that reached this line and check it before converting.',
+);
+py(
+  'IndexError',
+  'Программа обратилась к элементу списка или строки по номеру, которого нет. Номера начинаются с нуля, поэтому у списка из трёх элементов последний имеет номер 2. Сравните номер в строке {line} с длиной списка, которую возвращает `len`.',
+  'The program asked for an element of a list or string by a position that does not exist. Positions start at zero, so the last element of a three-element list is at position 2. Compare the position on line {line} with the length that `len` returns.',
+);
+py(
+  'KeyError',
+  'В словаре нет ключа, который запросила строка {line}. Проверьте ключ на опечатку и на тип: `1` и `"1"` — разные ключи. Метод `get` возвращает запасное значение вместо ошибки, если ключа нет.',
+  'The dictionary has no key that line {line} asked for. Check the key for a typo and for its type: `1` and `"1"` are different keys. The `get` method returns a fallback value instead of an error when the key is missing.',
+);
+py(
+  'ZeroDivisionError',
+  'В строке {line} программа делит на ноль, а у этой операции нет результата. Найдите, откуда в делителе взялся ноль, и обработайте этот случай отдельно.',
+  'On line {line} the program divides by zero, which has no result. Find where the zero in the divisor came from and handle that case separately.',
+);
+py(
+  'AttributeError',
+  'У значения в строке {line} нет атрибута или метода, к которому обратилась программа: например, у списка нет метода `push`, а у числа нет метода `append`. Проверьте имя метода и тип значения.',
+  'The value on line {line} has no attribute or method the program asked for: for example, a list has no `push` method and a number has no `append`. Check the method name and the type of the value.',
+);
+py(
+  'RecursionError',
+  'Функция вызывала саму себя так много раз, что Python остановил программу: глубина вызовов превысила предел в 1000. Обычно у такой рекурсии нет базового случая или он недостижим, потому что аргумент не приближается к нему от вызова к вызову.',
+  'The function called itself so many times that Python stopped the program: the depth of calls went over the limit of 1,000. Usually such recursion has no base case, or the base case is never reached because the argument does not get closer to it from call to call.',
+);
+py(
+  'EOFError',
+  'Программа вызвала `input()`, а строк ввода больше нет. Проверка задания даёт программе ровно те строки, которые описаны в условии, поэтому лишний вызов `input()` приводит к этой ошибке.',
+  'The program called `input()`, but there are no more input lines. The check gives the program exactly the lines described in the task, so an extra call to `input()` leads to this error.',
+);
+py(
+  'ModuleNotFoundError',
+  'Такого модуля нет в этой среде. Программы здесь работают без интернета, поэтому доступна стандартная библиотека Python, но не пакеты, которые обычно ставят отдельно.',
+  'This module is not available here. Programs run without the internet, so the Python standard library is available, but not packages that are usually installed separately.',
+);
+py(
+  'AssertionError',
+  'Условие `assert` в строке {line} оказалось ложным. Так проверка сообщает, что значение не такое, какого от него ждали.',
+  'The `assert` condition on line {line} turned out false. This is how a check reports that a value is not what it was expected to be.',
+);
+py(
+  'OverflowError',
+  'Результат вычисления в строке {line} слишком велик для числа с плавающей точкой. Целые числа в Python растут без предела, а числа с плавающей точкой ограничены примерно значением 1,8·10³⁰⁸.',
+  'The result on line {line} is too large for a floating-point number. Integers in Python grow without limit, but floating-point numbers stop at about 1.8·10³⁰⁸.',
+);
+py(
+  'MemoryError',
+  'Программа попыталась занять больше памяти, чем есть у интерпретатора. Обычно это список или строка, которые растут в цикле без конца.',
+  'The program tried to take more memory than the interpreter has. Usually a list or a string grows in a loop without end.',
+);
+
+// ── JavaScript and TypeScript ──
+js(
+  'SyntaxError',
+  'JavaScript не смог прочитать программу: в строке {line} нарушены правила записи языка. Чаще всего это незакрытая скобка или кавычка, лишняя или пропущенная запятая. Посмотрите и на строки выше: незакрытая скобка обнаруживается позже того места, где её забыли.',
+  'JavaScript could not read the program: line {line} breaks the rules of the language. Most often this is an unclosed bracket or quote, or a missing or extra comma. Look at the lines above too: an unclosed bracket is noticed later than where it was forgotten.',
+);
+js(
+  'ReferenceError',
+  'В строке {line} программа обратилась к имени `{name}`, которого в этом месте нет. Так бывает, когда в имени опечатка или другой регистр букв и когда переменной, объявленной через `let` или `const`, пользуются раньше строки с объявлением.',
+  'On line {line} the program used the name `{name}`, which does not exist at that point. This happens when the name has a typo or different letter case, and when a variable declared with `let` or `const` is used before the line that declares it.',
+);
+js(
+  'TypeError',
+  'Значение в строке {line} не умеет того, что с ним делают: `{message}`. Чаще всего программа читает свойство у `undefined` или `null` (значение не нашлось) или вызывает как функцию то, что функцией не является.',
+  'The value on line {line} cannot do what the program asks of it: `{message}`. Most often the program reads a property of `undefined` or `null` (a value was not found) or calls something that is not a function.',
+);
+js(
+  'RangeError',
+  'Значение вышло за допустимые пределы: `{message}`. Если в сообщении говорится о стеке вызовов, функция вызывала саму себя без конца: у рекурсии нет базового случая или он недостижим.',
+  'A value went out of its allowed range: `{message}`. If the message mentions the call stack, a function called itself without end: the recursion has no base case, or it is never reached.',
+);
+js(
+  'ImportError',
+  'Подключать модули здесь нельзя: программа работает сама по себе, без файлов и пакетов вокруг неё. Всё нужное для задания уже есть в программе или в её заготовке.',
+  'Modules cannot be imported here: the program runs on its own, without files or packages around it. Everything the task needs is already in the program or its starter code.',
+);
+js(
+  'Thrown',
+  'Программа выбросила значение, которое не является ошибкой: `{message}`. Выбрасывать лучше объект `Error`, тогда сообщение покажет строку, где это случилось.',
+  'The program threw a value that is not an error: `{message}`. It is better to throw an `Error` object, so that the message shows the line where it happened.',
+);
+
+const GENERAL = bi(
+  'Сообщение об ошибке читается снизу вверх. Последняя строка называет тип ошибки и коротко объясняет её, а строки выше показывают, через какие вызовы программа пришла к этому месту. Номер строки указывает, где ошибку заметили; её причина может быть выше.',
+  'An error message is read from the bottom up. The last line names the type of the error and explains it briefly, and the lines above show the calls through which the program got there. The line number says where the error was noticed; its cause may be higher up.',
+);
+
+/** The explanation of an error in both languages, placeholders filled. */
+export function explain(e: ErrInfo, lang: LangId): Bi {
+  const l = lang === 'typescript' ? 'javascript' : lang;
+  const text = table.get(`${l}:${e.type}`) ?? table.get(`*:${e.type}`) ?? GENERAL;
+  const fill = (s: string) =>
+    s
+      .replace(/\{line\}/g, e.line ? String(e.line) : '?')
+      .replace(/\{name\}/g, e.name ?? '?')
+      .replace(/\{message\}/g, e.message.replace(/`/g, "'"));
+  return { ru: fill(text.ru), en: fill(text.en) };
+}
+
+/** True when the core or a course has an explanation of its own for this error. */
+export function hasExplanation(e: ErrInfo, lang: LangId): boolean {
+  const l = lang === 'typescript' ? 'javascript' : lang;
+  return table.has(`${l}:${e.type}`) || table.has(`*:${e.type}`);
+}
