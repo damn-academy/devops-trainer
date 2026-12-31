@@ -87,6 +87,13 @@ export interface FoldArgs {
   to?: PointRef;
   /** Put the moving layers directly beneath this tagged flap instead of on top of the stack (tucking). */
   under?: string;
+  /**
+   * Layer orders where the moved part comes to lie (threading a strip through a loop or a
+   * pocket): each stack lists layers from top to bottom, every layer named by a paper point
+   * of it in the state before the fold. A pair of layers no stack names follows the usual
+   * rule (the moved part on top for a valley fold).
+   */
+  stacks?: PointRef[][];
 }
 
 /** A crease line of a collapse: the line, the layers it goes through, and optionally its assignment. */
@@ -188,7 +195,7 @@ export interface UseStep {
 
 export type Step = StepDef | UseStep;
 
-export type ShapingKind = 'spread' | 'curl' | 'inflate' | 'open' | 'twist' | 'bend' | 'fold' | 'stand';
+export type ShapingKind = 'spread' | 'curl' | 'inflate' | 'open' | 'twist' | 'bend' | 'fold' | 'stand' | 'cone';
 
 export interface Shaping {
   kind: ShapingKind;
@@ -211,6 +218,9 @@ export interface Shaping {
   sense?: 'pattern' | 'viewer';
   /** kind 'stand': a paper point of the face the shaped model rests on; the pose turns so that face lies on the ground with the rest above it. */
   at?: PointRef;
+  /** cone: how many times the strip winds round the cone, and the cone's height (sheet units). */
+  turns?: number;
+  height?: number;
 }
 
 /** How the picture of a model's 3D ending is taken (catalogue and model page). */
