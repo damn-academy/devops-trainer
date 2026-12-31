@@ -153,7 +153,7 @@ export function choice(key: string, question: Bi, options: ChoiceOption[]): Choi
         // `code` in the explanation is shown as code, not with its backticks (personas C1, 17.12.2026).
         `${t(ok ? UI.right : UI.wrong)} ${t(optionBi(o.why, last))}`.split(/(`[^`]+`)/).forEach((part) => verdict.append(part.startsWith('`') && part.endsWith('`') && part.length > 1 ? h('code', {}, part.slice(1, -1)) : part));
       };
-      const list = h('div.ws-an-tabs', { role: 'group', 'aria-label': t(question) });
+      const list = h('div.ws-an-tabs', { role: 'group', 'aria-label': t(question).replace(/`([^`]+)`/g, '$1') });
       options.forEach((o, i) => {
         const b = h('button.ws-an-tab', { type: 'button', 'data-choice': `${key}:${i}` }, t(optionBi(o.text, last))) as HTMLButtonElement;
         buttons.push(b);
@@ -172,7 +172,9 @@ export function choice(key: string, question: Bi, options: ChoiceOption[]): Choi
         const right = options.find((o) => (typeof o.right === 'function' ? o.right(last!) : o.right));
         if (first && answered(key) && right) explain(true, right);
       });
-      return h('figure.ws-anatomy', { 'data-widget': 'choice' }, h('figcaption.ws-an-title', {}, t(question)), list, verdict);
+      // `code` in the question is shown as code too, not with its backticks (persona round C2 29.12.2026, p31).
+      const caption = t(question).split(/(`[^`]+`)/).filter((part) => part !== '').map((part) => (part.startsWith('`') && part.endsWith('`') && part.length > 1 ? h('code', {}, part.slice(1, -1)) : part));
+      return h('figure.ws-anatomy', { 'data-widget': 'choice' }, h('figcaption.ws-an-title', {}, ...caption), list, verdict);
     },
   };
 }

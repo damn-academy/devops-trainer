@@ -78,6 +78,15 @@ export const CAPACITY_MEMORY = NODE.memory * NODE_NAMES.length;
 /** Free memory by requests now, and with one node freed (every node is the same size). */
 export const FREE_NOW = CAPACITY_MEMORY - USED_MEMORY;
 export const FREE_N1 = CAPACITY_MEMORY - NODE.memory - USED_MEMORY;
+/**
+ * What the five other nodes really have free once a node is freed: its DaemonSet pod (10 GiB, as on every node) leaves
+ * with it, so 80 GiB rather than 70. The field asks for N-1 headroom as the platform counts it: KubeMemoryOvercommit
+ * (packages/system/monitoring-agents/alerts/kubernetes-resources.yaml:25–35, v1.8.0) compares the requests of all pods
+ * with the allocatable memory less the largest node, DaemonSet pods included, so FREE_N1 is the answer and this number
+ * gets its own explanation (persona round 29.12.2026, p31 Arvid: the model showed 80 and the check took only 70 in silence).
+ */
+export const DAEMON_MEMORY = sum(PODS.filter((p) => p.daemon && p.node === NODE_NAMES[0]), 'memory');
+export const FREE_N1_ON_NODES = FREE_N1 + DAEMON_MEMORY;
 
 export type Decision = '' | 'smaller' | 'nodes' | 'move';
 
@@ -268,8 +277,8 @@ export const CAPACITY_PARTS: WorkshopPart<CapFacts>[] = [
         'A new customer, Altair, asks for a tenant with a quota of 40 CPUs and 200 GiB of memory for ten `u1.xlarge` machines. On the right is a model of Vellum’s cluster: six nodes of 32 CPUs and 120 GiB that pods can be given, and the pods of the tenants with their requests and limits.',
       ),
       bi(
-        'Посчитайте, сколько процессора скедулер зарезервирует под квоту клиента, сколько памяти свободно по запросам сейчас и сколько останется, если один узел освободить для обслуживания. Затем решите, хватит ли места по процессору и по памяти.',
-        'Work out how much CPU the scheduler will reserve for the customer’s quota, how much memory is free by requests now and how much remains if one node is freed for maintenance. Then decide whether there is room by CPU and by memory.',
+        'Посчитайте, сколько процессора скедулер зарезервирует под квоту клиента, сколько памяти свободно по запросам сейчас и сколько останется, если один узел освободить для обслуживания. Запас на освобождение узла считайте так же, как правило `KubeMemoryOvercommit` платформы: ёмкость всех узлов, кроме одного, минус запросы всех подов. Затем решите, хватит ли места по процессору и по памяти.',
+        'Work out how much CPU the scheduler will reserve for the customer’s quota, how much memory is free by requests now and how much remains if one node is freed for maintenance. Count the headroom for a freed node the way the platform’s `KubeMemoryOvercommit` rule does: the capacity of all nodes but one less the requests of all pods. Then decide whether there is room by CPU and by memory.',
       ),
     ],
     goals: [
@@ -283,9 +292,9 @@ export const CAPACITY_PARTS: WorkshopPart<CapFacts>[] = [
       {
         id: 'free',
         text: bi('Свободная память посчитана сейчас и с освобождённым узлом', 'Free memory is worked out now and with one node freed'),
-        hint: bi('Сложите запросы памяти всех подов из таблицы узлов и вычтите из памяти шести узлов. Если один узел освобождают, его поды переезжают на остальные пять, поэтому из ёмкости уходит целый узел. Поды DaemonSet уходят вместе с узлом, но их немного, поэтому для расчёта с запасом занятую память считают прежней.', 'Add up the memory requests of all pods from the nodes table and subtract them from the memory of six nodes. When one node is freed, its pods move to the other five, so a whole node leaves the capacity. DaemonSet pods leave with the node, but they are few, so a conservative estimate keeps the used memory unchanged.'),
+        hint: bi('Сложите запросы памяти всех подов из таблицы узлов и вычтите из памяти шести узлов. Если один узел освобождают, его поды переезжают на остальные пять, поэтому из ёмкости уходит целый узел, а запросы всех подов, в том числе подов DaemonSet, вычитают по-прежнему: так запас на один узел считает правило `KubeMemoryOvercommit` платформы.', 'Add up the memory requests of all pods from the nodes table and subtract them from the memory of six nodes. When one node is freed, its pods move to the other five, so a whole node leaves the capacity, while the requests of all pods, DaemonSet pods included, are still subtracted: this is how the platform’s `KubeMemoryOvercommit` rule counts N-1 headroom.'),
         check: (f) => freeRight(f.s),
-        why: (f) => (near(f.s.freeN1, FREE_NOW) ? bi('Во втором поле стоит свободная память при всех шести узлах. При освобождённом узле из ёмкости уходит 120\u00a0ГиБ, а поды остаются.', 'The second field holds the free memory with all six nodes. With one node freed, 120 GiB leave the capacity while the pods stay.') : f.s.freeNow.trim() && !near(f.s.freeNow, FREE_NOW) ? bi('Свободная память сейчас посчитана неверно: проверьте сумму запросов по узлам.', 'The free memory now is wrong: check the sum of requests over the nodes.') : undefined),
+        why: (f) => (near(f.s.freeN1, FREE_N1_ON_NODES) ? bi(`Столько, ${FREE_N1_ON_NODES}\u00a0ГиБ, модель показывает свободным на пяти оставшихся узлах, потому что под DaemonSet освобождённого узла уходит вместе с ним. Запас на освобождение узла правило \`KubeMemoryOvercommit\` считает иначе: ёмкость всех узлов, кроме одного, минус запросы всех подов, в том числе ${DAEMON_MEMORY}\u00a0ГиБ пода DaemonSet. Этот запас и спрашивает поле.`, `That is what the model shows free on the five remaining nodes, ${FREE_N1_ON_NODES} GiB, because the DaemonSet pod of the freed node leaves with it. The \`KubeMemoryOvercommit\` rule counts N-1 headroom differently: the capacity of all nodes but one less the requests of all pods, the ${DAEMON_MEMORY} GiB of the DaemonSet pod included. That headroom is what the field asks for.`) : near(f.s.freeN1, FREE_NOW) ? bi('Во втором поле стоит свободная память при всех шести узлах. При освобождённом узле из ёмкости уходит 120\u00a0ГиБ, а поды остаются.', 'The second field holds the free memory with all six nodes. With one node freed, 120 GiB leave the capacity while the pods stay.') : f.s.freeNow.trim() && !near(f.s.freeNow, FREE_NOW) ? bi('Свободная память сейчас посчитана неверно: проверьте сумму запросов по узлам.', 'The free memory now is wrong: check the sum of requests over the nodes.') : undefined),
       },
       {
         id: 'verdict',
@@ -390,7 +399,9 @@ const U = {
   freed: bi('освобождён: поды переезжают, поды DaemonSet уходят вместе с узлом', 'freed: its pods move, DaemonSet pods leave with the node'),
   leaves: bi('уходит вместе с узлом', 'leaves with the node'),
   fitsAll: bi('Всем подам нашлось место на других узлах.', 'Every pod found room on the other nodes.'),
-  afterLine: bi('После решения: ёмкость {c}\u00a0ГиБ, при освобождённом узле {n}\u00a0ГиБ, занято {u}\u00a0ГиБ.', 'After the decision: capacity {c} GiB, with one node freed {n} GiB, used {u} GiB.'),
+  afterLine: bi('После решения: ёмкость {c}\u00a0ГиБ, при освобождённом узле {n}\u00a0ГиБ, занято {u}\u00a0ГиБ, а вместе с квотой клиента {q}\u00a0ГиБ.', 'After the decision: capacity {c} GiB, with one node freed {n} GiB, used {u} GiB, and {q} GiB together with the customer’s quota.'),
+  // The model's free memory with a node freed, next to the N-1 headroom the field asks for (persona round p31).
+  freeLine: bi('На оставшихся узлах свободно {f}\u00a0ГиБ, потому что поды DaemonSet освобождённого узла ушли вместе с ним. Запас на освобождение узла правило KubeMemoryOvercommit считает по запросам всех подов, в том числе этих: {n}\u00a0ГиБ.', 'The remaining nodes have {f} GiB free, because the DaemonSet pods of the freed node left with it. The KubeMemoryOvercommit rule counts N-1 headroom by the requests of all pods, these included: {n} GiB.'),
 };
 
 const fmt = (n: number) => String(Math.round(n * 100) / 100);
@@ -460,6 +471,16 @@ export function capacityStage(onComplete: () => void, ids: string[]): Stage<CapF
     if (l.stuck.length) parts.push(h('b.csim-bad', {}, ` · ${t(U.stuck)}: ${l.stuck.map((p) => `${p.name} ${p.memory}`).join(', ')}`));
     else parts.push(` · ${t(U.fitsAll)}`);
     planBox.append(h('p.small.csim-planline', {}, ...parts));
+    if (s.drain) {
+      let left = 0, used = 0;
+      for (const [n, pods] of l.on) {
+        if (n === s.drain) continue;
+        left += NODE.memory;
+        used += sum(pods, 'memory') + sum(l.placed.filter(([, to]) => to === n).map(([p]) => p), 'memory');
+      }
+      const free = left - used - sum(l.stuck, 'memory');
+      planBox.append(h('p.small.csim-freeline', {}, t(U.freeLine).replace('{f}', fmt(free)).replace('{n}', fmt(free - sum(l.gone, 'memory')))));
+    }
   };
 
   const drawTenants = () => {
@@ -477,7 +498,7 @@ export function capacityStage(onComplete: () => void, ids: string[]): Stage<CapF
     const q = s.decision === 'smaller' ? smallQuota(s) : null;
     if (q) effectBox.append(h('p.small.csim-effect', {}, t(U.smallEffect).replace(/`/g, '').replace('{c}', fmt(q.cpu)).replace('{m}', fmt(q.memory)).replace('{n}', String(q.machines)).replace('{r}', String(REQUEST.machines))));
     const a = after(s);
-    if (s.decision) afterBox.append(h('p.small', {}, t(U.afterLine).replace('{c}', fmt(a.capacity)).replace('{n}', fmt(a.n1)).replace('{u}', fmt(a.used))));
+    if (s.decision) afterBox.append(h('p.small', {}, t(U.afterLine).replace('{c}', fmt(a.capacity)).replace('{n}', fmt(a.n1)).replace('{u}', fmt(a.used)).replace('{q}', fmt(a.used + a.quota))));
   };
 
   const refresh = () => { drawNodes(); drawTenants(); drawDecision(); };
