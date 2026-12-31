@@ -175,3 +175,29 @@ describe('fold animation of a real base', () => {
     }
   });
 });
+
+describe('fold player: deep stacks are drawn low', () => {
+  // Models of up to 277 layers: at the full layer step their top flaps floated half a sheet
+  // above the rest. Every state of their timelines is drawn at most MAX_STACK tall.
+  it('keeps the drawn stack of the deepest models within MAX_STACK in every frame', async () => {
+    const { loadAllModels } = await import('../src/engine/fold/models');
+    const { registerModels } = await import('../src/engine/fold/seq');
+    const { MAX_STACK } = await import('../src/engine/fold/anim');
+    const all = await loadAllModels();
+    registerModels(all);
+    for (const id of ['origami.model.frog-traditional', 'origami.model.sheep', 'origami.model.square-twist-steep']) {
+      const m = all.find((x) => x.id === id);
+      expect(m, id).toBeDefined();
+      const tl = timeline(m!);
+      const deepest = Math.max(...tl.steps.map((st) => Math.max(...st.after.z)));
+      expect(deepest, `${id} is a deep model`).toBeGreaterThan(MAX_STACK / 0.002);
+      for (let t = 0; t <= tl.steps.length; t++) {
+        for (const layer of frameAt(tl, t).layers) {
+          // Height of every face, at its first vertex, above the lowest face.
+          const zs = layer.state.FV.map((F, k) => layer.point(k, layer.state.Vf[F[0]])[2]);
+          expect(Math.max(...zs) - Math.min(...zs), `${id} after step ${t}`).toBeLessThanOrEqual(MAX_STACK + 1e-9);
+        }
+      }
+    }
+  }, 120000);
+});
