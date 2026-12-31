@@ -17,7 +17,7 @@ export const candy: ModelDef = {
     occasions: ['new-year', 'children'],
     sheets: 1,
     bases: [],
-    techniques: ['origami.valley', 'origami.precrease', 'origami.strip'],
+    techniques: ['origami.valley', 'origami.precrease', 'origami.strip-folding'],
   },
   paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.red', back: 'paper.white', kinds: ['kami'] },
   difficulty: 1,

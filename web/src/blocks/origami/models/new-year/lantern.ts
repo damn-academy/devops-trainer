@@ -18,7 +18,7 @@ export const lantern: ModelDef = {
     occasions: ['new-year', 'children', 'party'],
     sheets: 1,
     bases: [],
-    techniques: ['origami.precrease', 'origami.pleat', 'origami.cut', 'origami.shaping'],
+    techniques: ['origami.precrease', 'origami.pleat', 'origami.shaping'],
   },
   paper: { shape: 'rect', ratio: 1.6667, sizeCm: [20, 12], front: 'paper.red', back: 'paper.white', kinds: ['kami', 'printer'], cuts: true },
   difficulty: 1,

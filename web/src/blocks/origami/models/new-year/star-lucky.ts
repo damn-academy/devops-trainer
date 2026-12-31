@@ -19,7 +19,7 @@ export const starLucky: ModelDef = {
     occasions: ['new-year', 'children'],
     sheets: 1,
     bases: [],
-    techniques: ['origami.valley', 'origami.mountain', 'origami.wrap', 'origami.inflate'],
+    techniques: ['origami.valley', 'origami.mountain', 'origami.strip-folding', 'origami.inflate'],
   },
   paper: { shape: 'strip', ratio: 25.0998, sizeCm: [25, 30], front: 'paper.gold', back: 'paper.gold', kinds: ['printer', 'kami'] },
   difficulty: 1,
