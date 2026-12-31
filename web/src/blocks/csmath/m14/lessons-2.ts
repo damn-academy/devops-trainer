@@ -34,15 +34,9 @@ export const L144: Lesson = {
   sections: [
     text(
       'hook',
-      'После каждого действия в редакторе есть кнопка «Отменить». Для поворота она работает: картинку поворачивают на тот же угол в другую сторону. Для растяжения вдвое тоже: картинку сжимают вдвое. Но в редакторе есть и эффект «тень на полу», который сплющивает картинку в полоску: все точки ложатся на одну прямую. Отменить его по одной полоске нельзя, потому что разные точки картинки попали в одно место, и по результату уже не понять, откуда пришла каждая.\n\nУрок отвечает на два вопроса. Как найти матрицу, которая отменяет действие, если это возможно? И как по самой матрице понять, сплющивает ли она пространство и насколько сильно?',
-      'Every action in the editor has an “Undo” button. For a turn it works: the picture is turned by the same angle the other way. For a stretch by two it works too: the picture is shrunk by two. But the editor also has a “shadow on the floor” effect that squashes the picture into a strip: all points fall onto one line. It cannot be undone from the strip alone, because different points of the picture landed in the same place, and from the result one can no longer tell where each came from.\n\nThe lesson answers two questions. How to find the matrix that undoes an action when this is possible? And how to tell from the matrix itself whether it squashes space and how badly?',
+      'После каждого действия в редакторе есть кнопка «Отменить». Для поворота она работает: картинку поворачивают на тот же угол в другую сторону. Для растяжения вдвое тоже: картинку сжимают вдвое. Но в редакторе есть и эффект «тень на полу», который сплющивает картинку в полоску: все точки ложатся на одну прямую. Отменить его по одной полоске нельзя, потому что разные точки картинки попали в одно место, и по результату уже не понять, откуда пришла каждая.',
+      'Every action in the editor has an “Undo” button. For a turn it works: the picture is turned by the same angle the other way. For a stretch by two it works too: the picture is shrunk by two. But the editor also has a “shadow on the floor” effect that squashes the picture into a strip: all points fall onto one line. It cannot be undone from the strip alone, because different points of the picture landed in the same place, and from the result one can no longer tell where each came from.',
       'hook',
-    ),
-    text(
-      'look-intro',
-      'Модель с сеткой открыта в сплющенном состоянии: $\\hat\\imath$ и $\\hat\\jmath$ лежат на одной прямой, и вся плоскость ушла на неё. Отметьте, что флажок превратился в отрезок, а точка $x$ легла на ту же прямую. Затем отведите конец $\\hat\\jmath$ с прямой в сторону: сетка снова заполнит плоскость, и разные точки снова будут попадать в разные места.',
-      'The grid model opens in a squashed state: $\\hat\\imath$ and $\\hat\\jmath$ lie on one line, and the whole plane has gone onto it. Note that the flag has turned into a segment and the point $x$ lies on the same line. Then move the tip of $\\hat\\jmath$ off the line: the grid fills the plane again, and different points land in different places again.',
-      'look',
     ),
     model(
       'grid-flat',
@@ -53,6 +47,17 @@ export const L144: Lesson = {
       ),
       bi('Сплющенную плоскость нельзя расправить обратно: точки, которые слились, уже не различить. Если же сетка покрывает плоскость, каждая точка результата пришла только из одной точки, и действие можно отменить.', 'A squashed plane cannot be spread out again: the points that merged can no longer be told apart. If the grid covers the plane, every point of the result came from exactly one point, and the action can be undone.'),
       { params: { ax: 1, ay: 1, bx: 2, by: 2 } },
+    ),
+    text(
+      'hook-more',
+      'Урок отвечает на два вопроса. Как найти матрицу, которая отменяет действие, если это возможно? И как по самой матрице понять, сплющивает ли она пространство и насколько сильно?',
+      'The lesson answers two questions. How to find the matrix that undoes an action when this is possible? And how to tell from the matrix itself whether it squashes space and how badly?',
+    ),
+    text(
+      'look-intro',
+      'Модель с сеткой открыта в сплющенном состоянии: $\\hat\\imath$ и $\\hat\\jmath$ лежат на одной прямой, и вся плоскость ушла на неё. Отметьте, что флажок превратился в отрезок, а точка $x$ легла на ту же прямую. Затем отведите конец $\\hat\\jmath$ с прямой в сторону: сетка снова заполнит плоскость, и разные точки снова будут попадать в разные места.',
+      'The grid model opens in a squashed state: $\\hat\\imath$ and $\\hat\\jmath$ lie on one line, and the whole plane has gone onto it. Note that the flag has turned into a segment and the point $x$ lies on the same line. Then move the tip of $\\hat\\jmath$ off the line: the grid fills the plane again, and different points land in different places again.',
+      'look',
     ),
     text(
       'inverse',
@@ -73,14 +78,14 @@ export const L144: Lesson = {
       ['beginner'],
       text(
         'worked',
-        'Разберём пример. Найдём обратную к $A = \\begin{pmatrix} 2 & 1 \\\\ 5 & 3 \\end{pmatrix}$. Здесь $ad - bc = 2 \\cdot 3 - 1 \\cdot 5 = 1$, поэтому делить ни на что не придётся: $A^{-1} = \\begin{pmatrix} 3 & -1 \\\\ -5 & 2 \\end{pmatrix}$. Проверка: первая строка $A^{-1}$ на первый столбец $A$ даёт $3 \\cdot 2 + (-1) \\cdot 5 = 1$, на второй столбец — $3 \\cdot 1 + (-1) \\cdot 3 = 0$; вторая строка даёт $-5 \\cdot 2 + 2 \\cdot 5 = 0$ и $-5 \\cdot 1 + 2 \\cdot 3 = 1$. Получилась $I$, значит, обратная найдена верно.',
-        'Let us work through an example. Find the inverse of $A = \\begin{pmatrix} 2 & 1 \\\\ 5 & 3 \\end{pmatrix}$. Here $ad - bc = 2 \\cdot 3 - 1 \\cdot 5 = 1$, so there is nothing to divide by: $A^{-1} = \\begin{pmatrix} 3 & -1 \\\\ -5 & 2 \\end{pmatrix}$. A check: the first row of $A^{-1}$ times the first column of $A$ gives $3 \\cdot 2 + (-1) \\cdot 5 = 1$, times the second column $3 \\cdot 1 + (-1) \\cdot 3 = 0$; the second row gives $-5 \\cdot 2 + 2 \\cdot 5 = 0$ and $-5 \\cdot 1 + 2 \\cdot 3 = 1$. The result is $I$, so the inverse is right.',
+        'Разберём пример.\n\nНайдём обратную к $A = \\begin{pmatrix} 2 & 1 \\\\ 5 & 3 \\end{pmatrix}$.\n\nЗдесь $ad - bc = 2 \\cdot 3 - 1 \\cdot 5 = 1$, поэтому делить ни на что не придётся: $A^{-1} = \\begin{pmatrix} 3 & -1 \\\\ -5 & 2 \\end{pmatrix}$.\n\nПроверка: первая строка $A^{-1}$ на первый столбец $A$ даёт $3 \\cdot 2 + (-1) \\cdot 5 = 1$, на второй столбец — $3 \\cdot 1 + (-1) \\cdot 3 = 0$; вторая строка даёт $-5 \\cdot 2 + 2 \\cdot 5 = 0$ и $-5 \\cdot 1 + 2 \\cdot 3 = 1$.\n\nПолучилась $I$, значит, обратная найдена верно.',
+        'Let us work through an example.\n\nFind the inverse of $A = \\begin{pmatrix} 2 & 1 \\\\ 5 & 3 \\end{pmatrix}$.\n\nHere $ad - bc = 2 \\cdot 3 - 1 \\cdot 5 = 1$, so there is nothing to divide by: $A^{-1} = \\begin{pmatrix} 3 & -1 \\\\ -5 & 2 \\end{pmatrix}$.\n\nA check: the first row of $A^{-1}$ times the first column of $A$ gives $3 \\cdot 2 + (-1) \\cdot 5 = 1$, times the second column $3 \\cdot 1 + (-1) \\cdot 3 = 0$; the second row gives $-5 \\cdot 2 + 2 \\cdot 5 = 0$ and $-5 \\cdot 1 + 2 \\cdot 3 = 1$.\n\nThe result is $I$, so the inverse is right.',
       ),
     ),
     check('rank-check', [
       mcq(
         `${MOD}.q.rank-meaning`,
-        bi('Матрица $3 \\times 3$ имеет ранг 2. Что она делает с пространством?', 'A $3 \\times 3$ matrix has rank 2. What does it do to space?'),
+        bi('Матрица 3 × 3 имеет ранг 2. Что она делает с пространством?', 'A 3 × 3 matrix has rank 2. What does it do to space?'),
         options(
           [bi('Сплющивает всё пространство в плоскость через начало координат', 'It squashes the whole of space into a plane through the origin'), bi('Выходы Ax заполняют оболочку двух независимых столбцов, а это плоскость.', 'The outputs Ax fill the span of two independent columns, which is a plane.')],
           [bi('Сохраняет пространство, но поворачивает его на два угла', 'It keeps space but turns it by two angles'), bi('Ранг говорит о размерности выходов, а не об углах; при ранге 3 пространство сохранялось бы.', 'The rank tells the dimension of the outputs, not angles; with rank 3 space would be kept.')],
@@ -141,15 +146,9 @@ export const L145: Lesson = {
   sections: [
     text(
       'hook',
-      'Вернёмся к серверам из урока о методе Гаусса и представим, что инженер перепутал настройку: третий сервер на самом деле берёт столько же, сколько первые два вместе, а счётчик электричества вместо своего показания повторил сумму первых двух уравнений. Тогда третье уравнение ничего не добавляет, и система имеет бесконечно много решений. Какие именно? И при каких показаниях счётчиков у системы вообще есть решения?\n\nОба вопроса — о том, что матрица делает с входами. Одни входы она отправляет в ноль, и их можно прибавлять к любому решению, не меняя результата. Другие выходы она не может получить ни из какого входа, и тогда решений нет. Этот урок раскладывает всё, что делает матрица, на четыре части.',
-      'Back to the servers from the lesson on elimination, and suppose the engineer mixed up a setting: the third server really takes as much as the first two together, and the electricity meter, instead of its own reading, repeated the sum of the first two equations. Then the third equation adds nothing, and the system has infinitely many solutions. Which ones? And for which meter readings does the system have solutions at all?\n\nBoth questions are about what the matrix does to its inputs. Some inputs it sends to zero, and these can be added to any solution without changing the result. Some outputs it cannot produce from any input, and then there are no solutions. This lesson splits everything a matrix does into four parts.',
+      'Вернёмся к серверам из урока о методе Гаусса и представим, что инженер перепутал настройку: третий сервер на самом деле берёт столько же, сколько первые два вместе, а счётчик электричества вместо своего показания повторил сумму первых двух уравнений. Тогда третье уравнение ничего не добавляет, и система имеет бесконечно много решений. Какие именно? И при каких показаниях счётчиков у системы вообще есть решения?',
+      'Back to the servers from the lesson on elimination, and suppose the engineer mixed up a setting: the third server really takes as much as the first two together, and the electricity meter, instead of its own reading, repeated the sum of the first two equations. Then the third equation adds nothing, and the system has infinitely many solutions. Which ones? And for which meter readings does the system have solutions at all?',
       'hook',
-    ),
-    text(
-      'look-intro',
-      'Модель ниже — «большая картина» Стрэнга для матрицы $2 \\times 2$ ранга 1. Слева плоскость входов, справа плоскость выходов. Сдвиньте точку $x$ и посмотрите, куда попала $Ax$. Перед вторым движением модель спросит, куда может попасть $Ax$; ответьте, глядя на прямые справа.\n\nПотом проведите $x$ вдоль пунктирной прямой слева и посмотрите, что происходит с $Ax$. Проведите вдоль сплошной прямой и снова посмотрите. Наконец, выберите матрицу ранга 2 и сравните.',
-      'The model below is Strang’s “big picture” for a $2 \\times 2$ matrix of rank 1. On the left is the plane of inputs, on the right the plane of outputs. Move the point $x$ and see where $Ax$ lands. Before the second move the model will ask where $Ax$ can land; answer by looking at the lines on the right.\n\nThen move $x$ along the dashed line on the left and watch what happens to $Ax$. Move it along the solid line and watch again. Finally, choose the matrix of rank 2 and compare.',
-      'look',
     ),
     model(
       'big-picture',
@@ -159,6 +158,17 @@ export const L145: Lesson = {
         'Drag the point x over the left plane of inputs; it snaps to grid nodes. The brown arrow on the left is the input x itself. The teal arrow is its row-space part and lies on the solid teal line; the grey arrow from its tip to x is the null-space part and runs parallel to the grey dashed line. On the right the brown arrow is the output Ax, and the red point at the origin is what the matrix makes of the null-space part. The grey dashed line between the planes leads from the row-space part to Ax. A click on the label of a line opens a card with its dimension. The knob “Matrix” chooses one of three matrices, and the checkbox in the group “Break the split” splits x along a wrong direction.',
       ),
       bi('Каждый вход распадался на две перпендикулярные части. Часть из ядра пропадала, а часть из пространства строк целиком переходила в выход, и все выходы ложились на одну прямую.', 'Every input fell apart into two perpendicular parts. The null-space part vanished, while the row-space part went entirely to the output, and all outputs lay on one line.'),
+    ),
+    text(
+      'hook-more',
+      'Оба вопроса — о том, что матрица делает с входами. Одни входы она отправляет в ноль, и их можно прибавлять к любому решению, не меняя результата. Другие выходы она не может получить ни из какого входа, и тогда решений нет. Этот урок раскладывает всё, что делает матрица, на четыре части.',
+      'Both questions are about what the matrix does to its inputs. Some inputs it sends to zero, and these can be added to any solution without changing the result. Some outputs it cannot produce from any input, and then there are no solutions. This lesson splits everything a matrix does into four parts.',
+    ),
+    text(
+      'look-intro',
+      'Модель выше — «большая картина» Стрэнга для матрицы $2 \\times 2$ ранга 1. Слева плоскость входов, справа плоскость выходов. Сдвиньте точку $x$ и посмотрите, куда попала $Ax$. Перед вторым движением модель спросит, куда может попасть $Ax$; ответьте, глядя на прямые справа.\n\nПотом проведите $x$ вдоль пунктирной прямой слева и посмотрите, что происходит с $Ax$. Проведите вдоль сплошной прямой и снова посмотрите. Наконец, выберите матрицу ранга 2 и сравните.',
+      'The model above is Strang’s “big picture” for a $2 \\times 2$ matrix of rank 1. On the left is the plane of inputs, on the right the plane of outputs. Move the point $x$ and see where $Ax$ lands. Before the second move the model will ask where $Ax$ can land; answer by looking at the lines on the right.\n\nThen move $x$ along the dashed line on the left and watch what happens to $Ax$. Move it along the solid line and watch again. Finally, choose the matrix of rank 2 and compare.',
+      'look',
     ),
     text(
       'spaces',
@@ -179,14 +189,14 @@ export const L145: Lesson = {
       ['beginner'],
       text(
         'worked',
-        'Разберём пример. Пусть $A = \\begin{pmatrix} 1 & 2 & 3 \\\\ 2 & 4 & 6 \\end{pmatrix}$. Вторая строка — удвоенная первая, после исключения остаётся одна строка $(1, 2, 3)$, и ранг равен 1. Ведущая неизвестная — $x_1$, свободные — $x_2$ и $x_3$, поэтому ядро двумерно: $3 - 1 = 2$. Положим $x_2 = 1$, $x_3 = 0$: из $x_1 + 2x_2 + 3x_3 = 0$ получаем $x_1 = -2$, вектор $(-2, 1, 0)$. Положим $x_2 = 0$, $x_3 = 1$: $x_1 = -3$, вектор $(-3, 0, 1)$. Это базис ядра. Пространство столбцов — прямая через $(1; 2)$, потому что все три столбца ей кратны, а левое ядро — прямая через $(2; -1)$: дважды первая строка минус вторая дают ноль.',
-        'Let us work through an example. Let $A = \\begin{pmatrix} 1 & 2 & 3 \\\\ 2 & 4 & 6 \\end{pmatrix}$. The second row is twice the first, after elimination one row $(1, 2, 3)$ remains, and the rank is 1. The pivot unknown is $x_1$, the free ones are $x_2$ and $x_3$, so the null space is two-dimensional: $3 - 1 = 2$. Set $x_2 = 1$, $x_3 = 0$: from $x_1 + 2x_2 + 3x_3 = 0$ we get $x_1 = -2$, the vector $(-2, 1, 0)$. Set $x_2 = 0$, $x_3 = 1$: $x_1 = -3$, the vector $(-3, 0, 1)$. This is a basis of the null space. The column space is the line through $(1, 2)$, because all three columns are multiples of it, and the left null space is the line through $(2, -1)$: twice the first row minus the second gives zero.',
+        'Разберём пример.\n\nПусть $A = \\begin{pmatrix} 1 & 2 & 3 \\\\ 2 & 4 & 6 \\end{pmatrix}$.\n\nВторая строка — удвоенная первая, после исключения остаётся одна строка $(1, 2, 3)$, и ранг равен 1.\n\nВедущая неизвестная — $x_1$, свободные — $x_2$ и $x_3$, поэтому ядро двумерно: $3 - 1 = 2$.\n\nПоложим $x_2 = 1$, $x_3 = 0$: из $x_1 + 2x_2 + 3x_3 = 0$ получаем $x_1 = -2$, вектор $(-2, 1, 0)$.\n\nПоложим $x_2 = 0$, $x_3 = 1$: $x_1 = -3$, вектор $(-3, 0, 1)$.\n\nЭто базис ядра.\n\nПространство столбцов — прямая через $(1; 2)$, потому что все три столбца ей кратны, а левое ядро — прямая через $(2; -1)$: дважды первая строка минус вторая дают ноль.',
+        'Let us work through an example.\n\nLet $A = \\begin{pmatrix} 1 & 2 & 3 \\\\ 2 & 4 & 6 \\end{pmatrix}$.\n\nThe second row is twice the first, after elimination one row $(1, 2, 3)$ remains, and the rank is 1.\n\nThe pivot unknown is $x_1$, the free ones are $x_2$ and $x_3$, so the null space is two-dimensional: $3 - 1 = 2$.\n\nSet $x_2 = 1$, $x_3 = 0$: from $x_1 + 2x_2 + 3x_3 = 0$ we get $x_1 = -2$, the vector $(-2, 1, 0)$.\n\nSet $x_2 = 0$, $x_3 = 1$: $x_1 = -3$, the vector $(-3, 0, 1)$.\n\nThis is a basis of the null space.\n\nThe column space is the line through $(1, 2)$, because all three columns are multiples of it, and the left null space is the line through $(2, -1)$: twice the first row minus the second gives zero.',
       ),
     ),
     check('spaces-check', [
       mcq(
         `${MOD}.q.solutions-shape`,
-        bi('У системы $Ax = b$ нашлось решение $x_0$, а ядро $A$ — прямая. Как устроены все решения?', 'The system $Ax = b$ has a solution $x_0$, and the null space of $A$ is a line. What do all solutions look like?'),
+        bi('У системы Ax = b нашлось решение x₀, а ядро A — прямая. Как устроены все решения?', 'The system Ax = b has a solution x₀, and the null space of A is a line. What do all solutions look like?'),
         options(
           [bi('Это прямая: x₀ плюс любой вектор ядра', 'A line: x₀ plus any vector of the null space'), bi('A(x₀ + z) = b + 0 = b для любого z из ядра, и других решений нет.', 'A(x₀ + z) = b + 0 = b for any z in the null space, and there are no other solutions.')],
           [bi('Только x₀ и ноль', 'Only x₀ and zero'), bi('Ноль — решение только при b = 0; к x₀ прибавляется вся прямая ядра.', 'Zero is a solution only when b = 0; the whole line of the null space is added to x₀.')],
@@ -212,7 +222,7 @@ export const L145: Lesson = {
         math(`${MOD}.q.exit-145-dim`, bi('Матрица $3 \\times 5$ имеет ранг 3. Найдите размерность её ядра.', 'A $3 \\times 5$ matrix has rank 3. Find the dimension of its null space.'), { type: 'number', value: '2', exact: true, mistakes: [{ id: 'rows', answer: '0', why: bi('Ядро считают по столбцам: 5 − 3 = 2. Ноль — размерность левого ядра, 3 − 3.', 'The null space is counted by columns: 5 − 3 = 2. Zero is the dimension of the left null space, 3 − 3.') }] }, { concepts: ['csmath.four-subspaces'] }),
         mcq(
           `${MOD}.q.exit-145-solvable`,
-          bi('Когда у системы $Ax = b$ есть хотя бы одно решение?', 'When does the system $Ax = b$ have at least one solution?'),
+          bi('Когда у системы Ax = b есть хотя бы одно решение?', 'When does the system Ax = b have at least one solution?'),
           options(
             [bi('Когда b лежит в пространстве столбцов A', 'When b lies in the column space of A'), bi('Ax — комбинация столбцов, поэтому получить можно только векторы их оболочки.', 'Ax is a combination of the columns, so only vectors of their span can be produced.')],
             [bi('Когда b лежит в ядре A', 'When b lies in the null space of A'), bi('Ядро состоит из входов x, которые дают ноль; к разрешимости это не относится.', 'The null space consists of inputs x that give zero; it has nothing to do with solvability.')],
@@ -222,7 +232,7 @@ export const L145: Lesson = {
         ),
         mcq(
           `${MOD}.q.exit-145-free`,
-          bi('Откуда в теореме о ранге берётся число $n - r$?', 'Where does the number $n - r$ in the rank theorem come from?'),
+          bi('Откуда в теореме о ранге берётся число n − r?', 'Where does the number n − r in the rank theorem come from?'),
           options(
             [bi('Это число свободных неизвестных после исключения', 'It is the number of free unknowns after elimination'), bi('Ведущих элементов r, остальные n − r неизвестных свободны, и каждая даёт направление ядра.', 'There are r pivots, the other n − r unknowns are free, and each gives a direction of the null space.')],
             [bi('Это число строк, которые обнулились', 'It is the number of rows that became zero'), bi('Нулевых строк m − r; это размерность левого ядра, а не ядра.', 'There are m − r zero rows; that is the dimension of the left null space, not the null space.')],
@@ -259,12 +269,6 @@ export const L146: Lesson = {
       'Next to every action the editor shows by how much it changes the area of the picture: a stretch by two along one axis doubles the area, a turn does not change it. It also warns when an action turns the picture over like a mirror image, because the text on it would read backwards. Both numbers come from one formula, and the same formula tells whether the action can be undone. This formula is the subject of the last lesson of the module.',
       'hook',
     ),
-    text(
-      'look-intro',
-      'В модели ниже единичный квадрат со стороной 1 и его образ под матрицей, концы $\\hat\\imath$ и $\\hat\\jmath$ можно тянуть. Сейчас $\\hat\\imath = (2; 0)$, и площадь фигуры равна 2. Сдвиньте конец $\\hat\\jmath$ вбок и посмотрите на площадь. Перед вторым движением модель спросит, где он может оказаться, чтобы площадь осталась прежней.\n\nПосле ответа переверните квадрат, поменяв $\\hat\\imath$ и $\\hat\\jmath$ местами, и следите за треугольником в углу. Затем поставьте их на одну прямую и посмотрите на лампу.',
-      'In the model below there is the unit square with side 1 and its image under a matrix, and the tips of $\\hat\\imath$ and $\\hat\\jmath$ can be dragged. Now $\\hat\\imath = (2, 0)$, and the area of the shape is 2. Move the tip of $\\hat\\jmath$ sideways and watch the area. Before the second move the model will ask where it can go so that the area stays the same.\n\nAfter the answer turn the square over by swapping $\\hat\\imath$ and $\\hat\\jmath$, and watch the triangle in the corner. Then put them on one line and look at the lamp.',
-      'look',
-    ),
     model(
       'area',
       'csmath.m14.area',
@@ -273,6 +277,12 @@ export const L146: Lesson = {
         'Drag the tips of î and ĵ; the step is half a cell. The filled parallelogram is the image of the grey unit square, and the label at the bottom computes its signed area: ad − bc. The corner triangle shows the orientation: if it has flipped and the shape has turned red, the determinant is negative. The lamp in the top right corner is lit while the shape is not squashed. The checkbox in the group “Break the formula” replaces the formula by a·d.',
       ),
       bi('Площадь образа менялась вместе с ad − bc, знак говорил, перевёрнут ли квадрат, а ноль означал, что квадрат сплющен в отрезок и действие отменить нельзя.', 'The area of the image changed together with ad − bc, the sign told whether the square was turned over, and zero meant that the square was squashed into a segment and the action could not be undone.'),
+    ),
+    text(
+      'look-intro',
+      'В модели выше единичный квадрат со стороной 1 и его образ под матрицей, концы $\\hat\\imath$ и $\\hat\\jmath$ можно тянуть. Сейчас $\\hat\\imath = (2; 0)$, и площадь фигуры равна 2. Сдвиньте конец $\\hat\\jmath$ вбок и посмотрите на площадь. Перед вторым движением модель спросит, где он может оказаться, чтобы площадь осталась прежней.\n\nПосле ответа переверните квадрат, поменяв $\\hat\\imath$ и $\\hat\\jmath$ местами, и следите за треугольником в углу. Затем поставьте их на одну прямую и посмотрите на лампу.',
+      'In the model above there is the unit square with side 1 and its image under a matrix, and the tips of $\\hat\\imath$ and $\\hat\\jmath$ can be dragged. Now $\\hat\\imath = (2, 0)$, and the area of the shape is 2. Move the tip of $\\hat\\jmath$ sideways and watch the area. Before the second move the model will ask where it can go so that the area stays the same.\n\nAfter the answer turn the square over by swapping $\\hat\\imath$ and $\\hat\\jmath$, and watch the triangle in the corner. Then put them on one line and look at the lamp.',
+      'look',
     ),
     text(
       'det',
@@ -293,14 +303,14 @@ export const L146: Lesson = {
       ['beginner'],
       text(
         'worked',
-        'Разберём пример. Найдём определитель $A = \\begin{pmatrix} 2 & 1 & 0 \\\\ 1 & 3 & 1 \\\\ 0 & 1 & 2 \\end{pmatrix}$ разложением по первой строке. Первое слагаемое: $2 \\cdot (3 \\cdot 2 - 1 \\cdot 1) = 2 \\cdot 5 = 10$. Второе берётся со знаком минус: $-1 \\cdot (1 \\cdot 2 - 1 \\cdot 0) = -2$. Третье равно нулю, потому что $a_{13} = 0$. Итого $\\det A = 10 - 2 = 8$: матрица увеличивает объёмы в 8 раз и сохраняет ориентацию.',
-        'Let us work through an example. Find the determinant of $A = \\begin{pmatrix} 2 & 1 & 0 \\\\ 1 & 3 & 1 \\\\ 0 & 1 & 2 \\end{pmatrix}$ by expansion along the first row. The first term: $2 \\cdot (3 \\cdot 2 - 1 \\cdot 1) = 2 \\cdot 5 = 10$. The second comes with a minus sign: $-1 \\cdot (1 \\cdot 2 - 1 \\cdot 0) = -2$. The third is zero, because $a_{13} = 0$. So $\\det A = 10 - 2 = 8$: the matrix scales volumes by 8 and keeps the orientation.',
+        'Разберём пример.\n\nНайдём определитель $A = \\begin{pmatrix} 2 & 1 & 0 \\\\ 1 & 3 & 1 \\\\ 0 & 1 & 2 \\end{pmatrix}$ разложением по первой строке.\n\nПервое слагаемое: $2 \\cdot (3 \\cdot 2 - 1 \\cdot 1) = 2 \\cdot 5 = 10$.\n\nВторое берётся со знаком минус: $-1 \\cdot (1 \\cdot 2 - 1 \\cdot 0) = -2$.\n\nТретье равно нулю, потому что $a_{13} = 0$.\n\nИтого $\\det A = 10 - 2 = 8$: матрица увеличивает объёмы в 8 раз и сохраняет ориентацию.',
+        'Let us work through an example.\n\nFind the determinant of $A = \\begin{pmatrix} 2 & 1 & 0 \\\\ 1 & 3 & 1 \\\\ 0 & 1 & 2 \\end{pmatrix}$ by expansion along the first row.\n\nThe first term: $2 \\cdot (3 \\cdot 2 - 1 \\cdot 1) = 2 \\cdot 5 = 10$.\n\nThe second comes with a minus sign: $-1 \\cdot (1 \\cdot 2 - 1 \\cdot 0) = -2$.\n\nThe third is zero, because $a_{13} = 0$.\n\nSo $\\det A = 10 - 2 = 8$: the matrix scales volumes by 8 and keeps the orientation.',
       ),
     ),
     check('det-check', [
       mcq(
         `${MOD}.q.det-swap`,
-        bi('В матрице $3 \\times 3$ с определителем 5 переставили две строки. Чему равен новый определитель?', 'Two rows of a $3 \\times 3$ matrix with determinant 5 were swapped. What is the new determinant?'),
+        bi('В матрице 3 × 3 с определителем 5 переставили две строки. Чему равен новый определитель?', 'Two rows of a 3 × 3 matrix with determinant 5 were swapped. What is the new determinant?'),
         options(
           [bi('−5', '−5'), bi('Перестановка строк меняет ориентацию, объём остаётся тем же, а знак меняется.', 'Swapping rows changes the orientation: the volume stays, the sign changes.')],
           [bi('5', '5'), bi('Объём тот же, но ориентация сменилась, поэтому знак другой.', 'The volume is the same, but the orientation has changed, so the sign differs.')],
@@ -327,7 +337,7 @@ export const L146: Lesson = {
         math(`${MOD}.q.exit-146-det`, bi('Найдите определитель $\\begin{pmatrix} 3 & 2 \\\\ 4 & 1 \\end{pmatrix}$.', 'Find the determinant of $\\begin{pmatrix} 3 & 2 \\\\ 4 & 1 \\end{pmatrix}$.'), { type: 'number', value: '-5', exact: true, mistakes: [{ id: 'plus', answer: '11', why: bi('Произведение побочной диагонали вычитают: 3·1 − 2·4 = −5.', 'The product of the other diagonal is subtracted: 3·1 − 2·4 = −5.') }] }, { concepts: ['csmath.determinant'] }),
         mcq(
           `${MOD}.q.exit-146-neg`,
-          bi('Определитель матрицы действия в редакторе равен $-2$. Что это действие делает с картинкой?', 'The determinant of the matrix of an action in the editor is $-2$. What does the action do to the picture?'),
+          bi('Определитель матрицы действия в редакторе равен −2. Что это действие делает с картинкой?', 'The determinant of the matrix of an action in the editor is −2. What does the action do to the picture?'),
           options(
             [bi('Удваивает площадь и переворачивает картинку, как зеркало', 'It doubles the area and turns the picture over like a mirror'), bi('Модуль определителя — коэффициент площади, минус — смена ориентации.', 'The absolute value of the determinant is the area factor, the minus is the change of orientation.')],
             [bi('Уменьшает площадь вдвое', 'It halves the area'), bi('Уменьшение вдвое дало бы определитель ±1/2.', 'Halving would give the determinant ±1/2.')],
@@ -337,7 +347,7 @@ export const L146: Lesson = {
         ),
         mcq(
           `${MOD}.q.exit-146-zero`,
-          bi('Что из перечисленного не равносильно условию $\\det A = 0$ для квадратной матрицы $A$?', 'Which of the following is not equivalent to $\\det A = 0$ for a square matrix $A$?'),
+          bi('Что из перечисленного не равносильно условию det A = 0 для квадратной матрицы A?', 'Which of the following is not equivalent to det A = 0 for a square matrix A?'),
           options(
             [bi('Все элементы A равны нулю', 'All entries of A are zero'), bi('Это лишь один частный случай: у ((1, 2), (2, 4)) определитель ноль, хотя элементы ненулевые.', 'This is only one special case: ((1, 2), (2, 4)) has determinant zero although its entries are nonzero.')],
             [bi('Столбцы A зависимы', 'The columns of A are dependent'), bi('Это равносильно: зависимые столбцы сплющивают пространство.', 'This is equivalent: dependent columns squash space.')],

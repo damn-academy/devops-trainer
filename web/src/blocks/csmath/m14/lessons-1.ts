@@ -36,24 +36,29 @@ export const L141: Lesson = {
   sections: [
     text(
       'hook',
-      'Графический редактор умеет поворачивать картинку, растягивать её и отражать как в зеркале. В картинке миллионы точек, и для каждой нужно вычислить, куда она переедет. Писать отдельную программу для каждого действия неудобно, и редакторы поступают иначе: любое такое действие задают таблицей из четырёх чисел, а новое положение точки считают по одной и той же формуле. Поворот, растяжение и отражение отличаются только числами в таблице.\n\nУ этой задачи есть продолжение. Пользователь сначала поворачивает картинку, а потом растягивает её, и редактор хочет применить к точкам одну таблицу вместо двух. Откуда её взять, и важно ли, в каком порядке шли действия? На первый вопрос ответит следующий урок, а этот урок объясняет, почему четырёх чисел вообще хватает, чтобы описать действие над всей плоскостью.',
-      'A picture editor can turn a picture, stretch it and mirror it. A picture has millions of points, and for each one the editor must compute where it moves. Writing a separate program for each action is inconvenient, so editors do something else: every such action is given by a table of four numbers, and the new position of a point is computed by one and the same formula. A turn, a stretch and a mirror image differ only in the numbers of the table.\n\nThe task goes on. A user first turns the picture and then stretches it, and the editor wants to apply one table to the points instead of two. Where does it come from, and does the order of the actions matter? The next lesson answers the first question, and this lesson explains why four numbers are enough to describe an action on the whole plane at all.',
+      'Графический редактор умеет поворачивать картинку, растягивать её и отражать как в зеркале. В картинке миллионы точек, и для каждой нужно вычислить, куда она переедет. Писать отдельную программу для каждого действия неудобно, и редакторы поступают иначе: любое такое действие задают таблицей из четырёх чисел, а новое положение точки считают по одной и той же формуле. Поворот, растяжение и отражение отличаются только числами в таблице.',
+      'A picture editor can turn a picture, stretch it and mirror it. A picture has millions of points, and for each one the editor must compute where it moves. Writing a separate program for each action is inconvenient, so editors do something else: every such action is given by a table of four numbers, and the new position of a point is computed by one and the same formula. A turn, a stretch and a mirror image differ only in the numbers of the table.',
       'hook',
-    ),
-    text(
-      'look-intro',
-      'Ниже — плоскость с сеткой, флажком и двумя базисными векторами: î ведёт в точку (1; 0), ĵ — в точку (0; 1). Концы î и ĵ можно тянуть мышью, и вся сетка будет следовать за ними. Растяните сетку, отведя конец î в (2; 0), и посмотрите, куда переехала отмеченная точка x = (1; 2). Когда вы потянете базисный вектор второй раз, модель спросит, куда переедет точка: ответьте, глядя на то, как устроена сетка.\n\nПосле ответа сделайте ещё две вещи. Наклоните её, поставив ĵ в (1; 1). Затем попробуйте выполнить задачи под рисунком: повернуть флажок на прямой угол и отразить его.',
-      'Below is a plane with a grid, a flag and two basis vectors: î leads to the point (1, 0), ĵ to the point (0, 1). You can drag the tips of î and ĵ with the mouse, and the whole grid will follow them. Stretch the grid by moving the tip of î to (2, 0), and see where the marked point x = (1, 2) went. When you drag a basis vector the second time, the model will ask where the point will go: answer by looking at how the grid is built.\n\nAfter the answer do two more things. Tilt it by putting ĵ at (1, 1). Then try the tasks under the drawing: turn the flag through a right angle and mirror it.',
-      'look',
     ),
     model(
       'grid',
       'csmath.m14.grid',
       bi(
-        'Тяните мышью концы векторов î и ĵ: каждый встаёт только в узлы сетки. Серая сетка и серый флажок показывают плоскость до преобразования, а бирюзовая сетка и бирюзовый флажок — после него. Серая точка x — исходная точка, красная точка Ax — то место, куда она переехала; пока матрица единичная, они совпадают. Матрица из координат концов подписана в левом верхнем углу: её первый столбец — конец î, второй — конец ĵ. Ручки «Куда переходит î» и «Куда переходит ĵ» делают то же с клавиатуры. Флажок в группе «Сломать линейность» добавляет после преобразования сдвиг, и видно, что сдвиг уводит начало координат.',
-        'Drag the tips of the vectors î and ĵ with the mouse: each snaps to grid nodes only. The grey grid and the grey flag show the plane before the map, and the teal grid and the teal flag after it. The grey point x is the original point, and the red point Ax is where it went; while the matrix is the identity, they coincide. The matrix made of the coordinates of the tips is written in the top left corner: its first column is the tip of î, the second the tip of ĵ. The knobs “Where î goes” and “Where ĵ goes” do the same from the keyboard. The checkbox in the group “Break linearity” adds a shift after the map, and you can see that the shift moves the origin.',
+        'Тяните мышью концы векторов î и ĵ: каждый встаёт только в узлы сетки. Серая сетка и серый флажок показывают плоскость до преобразования, а бирюзовая сетка и бирюзовый флажок — после него. Серая точка x — исходная точка, красная точка Ax — то место, куда она переехала; пока матрица единичная, они совпадают. Матрица из координат концов подписана в левом верхнем углу: её первый столбец — конец î, второй — конец ĵ. Ручки «Куда переходит î: x», «Куда переходит î: y», «Куда переходит ĵ: x» и «Куда переходит ĵ: y» делают то же с клавиатуры. Флажок в группе «Сломать линейность» добавляет после преобразования сдвиг, и видно, что сдвиг уводит начало координат.',
+        'Drag the tips of the vectors î and ĵ with the mouse: each snaps to grid nodes only. The grey grid and the grey flag show the plane before the map, and the teal grid and the teal flag after it. The grey point x is the original point, and the red point Ax is where it went; while the matrix is the identity, they coincide. The matrix made of the coordinates of the tips is written in the top left corner: its first column is the tip of î, the second the tip of ĵ. The knobs “Where î goes: x”, “Where î goes: y”, “Where ĵ goes: x” and “Where ĵ goes: y” do the same from the keyboard. The checkbox in the group “Break linearity” adds a shift after the map, and you can see that the shift moves the origin.',
       ),
       bi('Сетка всегда оставалась сеткой: прямые линии переходили в прямые, параллельные в параллельные, а шаги вдоль линий оставались равными. Поэтому точка x всегда попадала в 1·î + 2·ĵ по новой сетке.', 'The grid always stayed a grid: straight lines went to straight lines, parallel ones to parallel ones, and the steps along the lines stayed equal. That is why the point x always landed at 1·î + 2·ĵ of the new grid.'),
+    ),
+    text(
+      'hook-more',
+      'У этой задачи есть продолжение. Пользователь сначала поворачивает картинку, а потом растягивает её, и редактор хочет применить к точкам одну таблицу вместо двух. Откуда её взять, и важно ли, в каком порядке шли действия? На первый вопрос ответит следующий урок, а этот урок объясняет, почему четырёх чисел вообще хватает, чтобы описать действие над всей плоскостью.',
+      'The task goes on. A user first turns the picture and then stretches it, and the editor wants to apply one table to the points instead of two. Where does it come from, and does the order of the actions matter? The next lesson answers the first question, and this lesson explains why four numbers are enough to describe an action on the whole plane at all.',
+    ),
+    text(
+      'look-intro',
+      'Выше — плоскость с сеткой, флажком и двумя базисными векторами: î ведёт в точку (1; 0), ĵ — в точку (0; 1). Концы î и ĵ можно тянуть мышью, и вся сетка будет следовать за ними. Растяните сетку, отведя конец î в (2; 0), и посмотрите, куда переехала отмеченная точка x = (1; 2). Когда вы потянете базисный вектор второй раз, модель спросит, куда переедет точка: ответьте, глядя на то, как устроена сетка.\n\nПосле ответа сделайте ещё две вещи. Наклоните её, поставив ĵ в (1; 1). Затем попробуйте выполнить задачи под рисунком: повернуть флажок на прямой угол и отразить его.',
+      'Above is a plane with a grid, a flag and two basis vectors: î leads to the point (1, 0), ĵ to the point (0, 1). You can drag the tips of î and ĵ with the mouse, and the whole grid will follow them. Stretch the grid by moving the tip of î to (2, 0), and see where the marked point x = (1, 2) went. When you drag a basis vector the second time, the model will ask where the point will go: answer by looking at how the grid is built.\n\nAfter the answer do two more things. Tilt it by putting ĵ at (1, 1). Then try the tasks under the drawing: turn the flag through a right angle and mirror it.',
+      'look',
     ),
     text(
       'matrix',
@@ -74,14 +79,14 @@ export const L141: Lesson = {
       ['beginner'],
       text(
         'worked',
-        'Разберём пример целиком. Найдём матрицу поворота на 90° против часовой стрелки и то, куда она переводит точку $(3; 1)$. При таком повороте $\\hat\\imath = (1; 0)$ переходит в $(0; 1)$, а $\\hat\\jmath = (0; 1)$ — в $(-1; 0)$. Это и есть столбцы: $R = \\begin{pmatrix} 0 & -1 \\\\ 1 & 0 \\end{pmatrix}$. Теперь $R(3; 1) = 3 \\cdot (0; 1) + 1 \\cdot (-1; 0) = (-1; 3)$. Проверка по картинке: точка $(3; 1)$ лежит справа и чуть выше оси $x$, после поворота она должна оказаться сверху и чуть левее оси $y$, и $(-1; 3)$ там и находится.',
-        'Let us work through an example in full. Find the matrix of the turn by 90° anticlockwise and where it sends the point $(3, 1)$. Under this turn $\\hat\\imath = (1, 0)$ goes to $(0, 1)$, and $\\hat\\jmath = (0, 1)$ goes to $(-1, 0)$. These are the columns: $R = \\begin{pmatrix} 0 & -1 \\\\ 1 & 0 \\end{pmatrix}$. Now $R(3, 1) = 3 \\cdot (0, 1) + 1 \\cdot (-1, 0) = (-1, 3)$. A check on the picture: the point $(3, 1)$ lies to the right and slightly above the $x$ axis, after the turn it must be at the top and slightly left of the $y$ axis, and $(-1, 3)$ is there.',
+        'Разберём пример целиком.\n\nНайдём матрицу поворота на 90° против часовой стрелки и то, куда она переводит точку $(3; 1)$.\n\nПри таком повороте $\\hat\\imath = (1; 0)$ переходит в $(0; 1)$, а $\\hat\\jmath = (0; 1)$ — в $(-1; 0)$.\n\nЭто и есть столбцы: $R = \\begin{pmatrix} 0 & -1 \\\\ 1 & 0 \\end{pmatrix}$.\n\nТеперь $R(3; 1) = 3 \\cdot (0; 1) + 1 \\cdot (-1; 0) = (-1; 3)$.\n\nПроверка по картинке: точка $(3; 1)$ лежит справа и чуть выше оси $x$, после поворота она должна оказаться сверху и чуть левее оси $y$, и $(-1; 3)$ там и находится.',
+        'Let us work through an example in full.\n\nFind the matrix of the turn by 90° anticlockwise and where it sends the point $(3, 1)$.\n\nUnder this turn $\\hat\\imath = (1, 0)$ goes to $(0, 1)$, and $\\hat\\jmath = (0, 1)$ goes to $(-1, 0)$.\n\nThese are the columns: $R = \\begin{pmatrix} 0 & -1 \\\\ 1 & 0 \\end{pmatrix}$.\n\nNow $R(3, 1) = 3 \\cdot (0, 1) + 1 \\cdot (-1, 0) = (-1, 3)$.\n\nA check on the picture: the point $(3, 1)$ lies to the right and slightly above the $x$ axis, after the turn it must be at the top and slightly left of the $y$ axis, and $(-1, 3)$ is there.',
       ),
     ),
     check('worked-why', [
       mcq(
         `${MOD}.q.not-linear`,
-        bi('Какое из действий над плоскостью нельзя записать матрицей $2 \\times 2$?', 'Which action on the plane cannot be written as a $2 \\times 2$ matrix?'),
+        bi('Какое из действий над плоскостью нельзя записать матрицей 2 × 2?', 'Which action on the plane cannot be written as a 2 × 2 matrix?'),
         options(
           [bi('Сдвиг всех точек на вектор (1; 0)', 'Shifting all points by the vector (1, 0)'), bi('Матрица переводит ноль в ноль: A·0 = 0, а сдвиг уводит начало координат в (1; 0).', 'A matrix sends zero to zero: A·0 = 0, while the shift moves the origin to (1, 0).')],
           [bi('Поворот на 30° вокруг начала координат', 'A turn by 30° about the origin'), bi('Поворот вокруг начала сохраняет сетку; его столбцы — повёрнутые î и ĵ.', 'A turn about the origin keeps the grid; its columns are the turned î and ĵ.')],
@@ -159,12 +164,6 @@ export const L142: Lesson = {
       'Back to the editor. A user turned the picture by 90° and then stretched it twice horizontally. The editor could go over all points twice, first turning and then stretching, but it pays to compute the matrix of the total action once and apply that to every point. In this lesson you will find this matrix and also find out what happens if the user does the same two actions in reverse order.',
       'hook',
     ),
-    text(
-      'look-intro',
-      'Модель та же, что в прошлом уроке, но теперь она применяет два преобразования подряд: сначала $B$, выбранное ручкой «Преобразование B», потом $A$, которое вы задаёте концами $\\hat\\imath$ и $\\hat\\jmath$. Серый флажок с подписью B показывает картинку после первого шага, а бирюзовый с подписью AB — после обоих. Поставьте $\\hat\\imath$ в (2; 0), чтобы $A$ растягивало вдвое по горизонтали, и посмотрите, куда попадает флажок после поворота и растяжения.\n\nЗатем переключите режим на «сравнить AB и BA». Модель спросит, совпадут ли два порядка; ответьте и посмотрите на два флажка.',
-      'The model is the same as in the previous lesson, but now it applies two maps in a row: first $B$, chosen with the knob “The map B”, then $A$, which you set with the tips of $\\hat\\imath$ and $\\hat\\jmath$. The grey flag labelled B shows the picture after the first step, and the teal one labelled AB after both. Put $\\hat\\imath$ at (2, 0) so that $A$ stretches twice horizontally, and see where the flag lands after the turn and the stretch.\n\nThen switch the mode to “compare AB and BA”. The model will ask whether the two orders agree; answer and look at the two flags.',
-      'look',
-    ),
     model(
       'grid-ab',
       'csmath.m14.grid',
@@ -174,6 +173,12 @@ export const L142: Lesson = {
       ),
       bi('Общее действие двух преобразований снова сохраняло сетку, значит, у него тоже есть матрица. Её столбцы — то, куда два шага подряд переводят î и ĵ.', 'The total action of two maps kept the grid again, so it has a matrix too. Its columns are where the two steps in a row send î and ĵ.'),
       { params: { mode: 'ab', ax: 2, ay: 0, bx: 0, by: 1 } },
+    ),
+    text(
+      'look-intro',
+      'Модель та же, что в прошлом уроке, но теперь она применяет два преобразования подряд: сначала $B$, выбранное ручкой «Преобразование B», потом $A$, которое вы задаёте концами $\\hat\\imath$ и $\\hat\\jmath$. Серый флажок с подписью B показывает картинку после первого шага, а бирюзовый с подписью AB — после обоих. Поставьте $\\hat\\imath$ в (2; 0), чтобы $A$ растягивало вдвое по горизонтали, и посмотрите, куда попадает флажок после поворота и растяжения.\n\nЗатем переключите режим на «сравнить AB и BA». Модель спросит, совпадут ли два порядка; ответьте и посмотрите на два флажка.',
+      'The model is the same as in the previous lesson, but now it applies two maps in a row: first $B$, chosen with the knob “The map B”, then $A$, which you set with the tips of $\\hat\\imath$ and $\\hat\\jmath$. The grey flag labelled B shows the picture after the first step, and the teal one labelled AB after both. Put $\\hat\\imath$ at (2, 0) so that $A$ stretches twice horizontally, and see where the flag lands after the turn and the stretch.\n\nThen switch the mode to “compare AB and BA”. The model will ask whether the two orders agree; answer and look at the two flags.',
+      'look',
     ),
     text(
       'product',
@@ -206,8 +211,8 @@ export const L142: Lesson = {
       ['beginner'],
       text(
         'worked',
-        'Разберём произведение по правилу «строка на столбец». Пусть $A = \\begin{pmatrix} 1 & 2 \\\\ 3 & 0 \\end{pmatrix}$ и $B = \\begin{pmatrix} 4 & -1 \\\\ 1 & 2 \\end{pmatrix}$. Элемент в первой строке и первом столбце: первая строка $A$ на первый столбец $B$, $1 \\cdot 4 + 2 \\cdot 1 = 6$. В первой строке и втором столбце: $1 \\cdot (-1) + 2 \\cdot 2 = 3$. Во второй строке: $3 \\cdot 4 + 0 \\cdot 1 = 12$ и $3 \\cdot (-1) + 0 \\cdot 2 = -3$. Итого $AB = \\begin{pmatrix} 6 & 3 \\\\ 12 & -3 \\end{pmatrix}$. Проверка по столбцам: первый столбец $AB$ должен быть $A \\cdot (4; 1) = 4 \\cdot (1; 3) + 1 \\cdot (2; 0) = (6; 12)$, и он такой.',
-        'Let us compute a product by the row-by-column rule. Let $A = \\begin{pmatrix} 1 & 2 \\\\ 3 & 0 \\end{pmatrix}$ and $B = \\begin{pmatrix} 4 & -1 \\\\ 1 & 2 \\end{pmatrix}$. The entry in the first row and first column: the first row of $A$ times the first column of $B$, $1 \\cdot 4 + 2 \\cdot 1 = 6$. In the first row and second column: $1 \\cdot (-1) + 2 \\cdot 2 = 3$. In the second row: $3 \\cdot 4 + 0 \\cdot 1 = 12$ and $3 \\cdot (-1) + 0 \\cdot 2 = -3$. So $AB = \\begin{pmatrix} 6 & 3 \\\\ 12 & -3 \\end{pmatrix}$. A check by columns: the first column of $AB$ must be $A \\cdot (4, 1) = 4 \\cdot (1, 3) + 1 \\cdot (2, 0) = (6, 12)$, and it is.',
+        'Разберём произведение по правилу «строка на столбец».\n\nПусть $A = \\begin{pmatrix} 1 & 2 \\\\ 3 & 0 \\end{pmatrix}$ и $B = \\begin{pmatrix} 4 & -1 \\\\ 1 & 2 \\end{pmatrix}$.\n\nЭлемент в первой строке и первом столбце: первая строка $A$ на первый столбец $B$, $1 \\cdot 4 + 2 \\cdot 1 = 6$.\n\nВ первой строке и втором столбце: $1 \\cdot (-1) + 2 \\cdot 2 = 3$.\n\nВо второй строке: $3 \\cdot 4 + 0 \\cdot 1 = 12$ и $3 \\cdot (-1) + 0 \\cdot 2 = -3$.\n\nИтого $AB = \\begin{pmatrix} 6 & 3 \\\\ 12 & -3 \\end{pmatrix}$.\n\nПроверка по столбцам: первый столбец $AB$ должен быть $A \\cdot (4; 1) = 4 \\cdot (1; 3) + 1 \\cdot (2; 0) = (6; 12)$, и он такой.',
+        'Let us compute a product by the row-by-column rule.\n\nLet $A = \\begin{pmatrix} 1 & 2 \\\\ 3 & 0 \\end{pmatrix}$ and $B = \\begin{pmatrix} 4 & -1 \\\\ 1 & 2 \\end{pmatrix}$.\n\nThe entry in the first row and first column: the first row of $A$ times the first column of $B$, $1 \\cdot 4 + 2 \\cdot 1 = 6$.\n\nIn the first row and second column: $1 \\cdot (-1) + 2 \\cdot 2 = 3$.\n\nIn the second row: $3 \\cdot 4 + 0 \\cdot 1 = 12$ and $3 \\cdot (-1) + 0 \\cdot 2 = -3$.\n\nSo $AB = \\begin{pmatrix} 6 & 3 \\\\ 12 & -3 \\end{pmatrix}$.\n\nA check by columns: the first column of $AB$ must be $A \\cdot (4, 1) = 4 \\cdot (1, 3) + 1 \\cdot (2, 0) = (6, 12)$, and it is.',
       ),
     ),
     text('practice-intro', 'Первая задача — рабочая задача урока: одна матрица для двух действий редактора. Дальше три задачи с новыми числами при каждой попытке: произведение двух матриц $2 \\times 2$, произведение прямоугольных матриц и матрица композиции, где важно не перепутать порядок.', 'The first task is the working problem of the lesson: one matrix for two actions of the editor. Then come three tasks with new numbers on every attempt: the product of two $2 \\times 2$ matrices, the product of rectangular matrices and the matrix of a composition, where the order must not be mixed up.', 'explain', bi('Задачи', 'Tasks')),
@@ -271,9 +276,23 @@ export const L143: Lesson = {
   sections: [
     text(
       'hook',
-      'Три сервера делят между собой входящие запросы, и инженеру нужно узнать нагрузку каждого: $x$, $y$ и $z$ тысяч запросов в секунду. Прямо её никто не измерял, зато известны три факта. Всего приходит 6 тысяч запросов в секунду, поэтому $x + y + z = 6$. Третий сервер настроен брать столько же, сколько первые два вместе: $z = x + y$, то есть $x + y - z = 0$. Наконец, счётчик электричества показывает 7 условных единиц, а первый сервер тратит на тысячу запросов вдвое больше остальных: $2x + y + z = 7$.\n\nТакой набор уравнений — система, и у неё есть решение. Но иногда данные противоречат друг другу, например счётчик врёт, и решения нет вовсе; а иногда третье условие ничего не добавляет к первым двум, и решений бесконечно много. Урок даёт способ, который в любом случае приводит к ответу и сам показывает, какой из трёх случаев перед вами.',
-      'Three servers share incoming requests, and an engineer needs the load of each: $x$, $y$ and $z$ thousand requests per second. Nobody measured it directly, but three facts are known. In total 6 thousand requests per second arrive, so $x + y + z = 6$. The third server is set to take as much as the first two together: $z = x + y$, that is, $x + y - z = 0$. Finally, the electricity meter shows 7 units, and the first server spends twice as much per thousand requests as the others: $2x + y + z = 7$.\n\nSuch a set of equations is a system, and it has a solution. But sometimes the data contradict each other, for example the meter is wrong, and there is no solution at all; and sometimes the third condition adds nothing to the first two, and there are infinitely many solutions. The lesson gives a method that leads to the answer in every case and shows by itself which of the three cases you face.',
+      'Три сервера делят между собой входящие запросы, и инженеру нужно узнать нагрузку каждого: $x$, $y$ и $z$ тысяч запросов в секунду. Прямо её никто не измерял, зато известны три факта. Всего приходит 6 тысяч запросов в секунду, поэтому $x + y + z = 6$. Третий сервер настроен брать столько же, сколько первые два вместе: $z = x + y$, то есть $x + y - z = 0$. Наконец, счётчик электричества показывает 7 условных единиц, а первый сервер тратит на тысячу запросов вдвое больше остальных: $2x + y + z = 7$.',
+      'Three servers share incoming requests, and an engineer needs the load of each: $x$, $y$ and $z$ thousand requests per second. Nobody measured it directly, but three facts are known. In total 6 thousand requests per second arrive, so $x + y + z = 6$. The third server is set to take as much as the first two together: $z = x + y$, that is, $x + y - z = 0$. Finally, the electricity meter shows 7 units, and the first server spends twice as much per thousand requests as the others: $2x + y + z = 7$.',
       'hook',
+    ),
+    model(
+      'elimination',
+      'csmath.m14.elimination',
+      bi(
+        'Выберите ручками, из какой строки вычитать, какую строку и с каким множителем k, и нажмите «Вычесть». Кнопка «Поменять эти две строки местами» переставляет выбранные строки, «Следующий шаг за меня» делает очередной шаг метода, «Начать заново» отменяет все шаги. Слева смотрите на числа: цель — нули под диагональю. Справа смотрите на плоскости, номер строки подписан на каждой из них: при вычитании поворачивается плоскость изменённой строки, а красная общая точка стоит на месте. Полоса шагов над рисунком прокручивает сделанные операции. Рисунок поворачивается перетаскиванием. Флажок в группе «Сломать исключение» моделирует программу, которая забывает менять правую часть.',
+        'Choose with the knobs which row to subtract from, which row to subtract and with what factor k, and press “Subtract”. The button “Swap these two rows” swaps the chosen rows, “Next step for me” performs the next step of the method, and “Start over” cancels all steps. On the left watch the numbers: the goal is zeros below the diagonal. On the right watch the planes, each labelled with its row number: on a subtraction the plane of the changed row turns, while the red common point stays put. The step bar above the drawing replays the operations done. Drag the drawing to turn it. The checkbox in the group “Break the elimination” models a program that forgets to change the right-hand side.',
+      ),
+      bi('Вычитание строк меняло уравнения, но не меняло решений: плоскости поворачивались вокруг общих точек. Когда общих точек не было, исключение приводило к уравнению 0 = 5.', 'Subtracting rows changed the equations but not the solutions: the planes turned about the common points. When there were no common points, elimination led to the equation 0 = 5.'),
+    ),
+    text(
+      'hook-more',
+      'Такой набор уравнений — система, и у неё есть решение. Но иногда данные противоречат друг другу, например счётчик врёт, и решения нет вовсе; а иногда третье условие ничего не добавляет к первым двум, и решений бесконечно много. Урок даёт способ, который в любом случае приводит к ответу и сам показывает, какой из трёх случаев перед вами.',
+      'Such a set of equations is a system, and it has a solution. But sometimes the data contradict each other, for example the meter is wrong, and there is no solution at all; and sometimes the third condition adds nothing to the first two, and there are infinitely many solutions. The lesson gives a method that leads to the answer in every case and shows by itself which of the three cases you face.',
     ),
     text(
       'pictures',
@@ -284,18 +303,9 @@ export const L143: Lesson = {
     ),
     text(
       'look-intro',
-      'Модель ниже показывает картину строк. Слева записаны коэффициенты системы, справа нарисованы три её плоскости. Вычтите из второй строки первую, умноженную на 2, и посмотрите на плоскости и на точку их пересечения. Перед следующей операцией модель спросит, что станет с этой точкой. Затем доведите систему до вида, где под диагональю одни нули; если не знаете, какой шаг сделать, нажмите «Следующий шаг за меня».\n\nПосле этого переключите систему на «две параллельные плоскости» и «прямую решений» и снова доведите исключение до конца. Последняя строка сама скажет, есть ли решения.',
-      'The model below shows the row picture. On the left are the coefficients of the system, on the right its three planes. Subtract the first row times 2 from the second, and look at the planes and the point where they meet. Before the next operation the model will ask what happens to that point. Then bring the system to a form with only zeros below the diagonal; if you do not know which step to take, press “Next step for me”.\n\nAfter that switch the system to “two parallel planes” and to “a line of solutions”, and again take the elimination to the end. The last row will tell you by itself whether there are solutions.',
+      'Модель выше показывает картину строк. Слева записаны коэффициенты системы, справа нарисованы три её плоскости. Вычтите из второй строки первую, умноженную на 2, и посмотрите на плоскости и на точку их пересечения. Перед следующей операцией модель спросит, что станет с этой точкой. Затем доведите систему до вида, где под диагональю одни нули; если не знаете, какой шаг сделать, нажмите «Следующий шаг за меня».\n\nПосле этого переключите систему на «две параллельные плоскости» и «прямую решений» и снова доведите исключение до конца. Последняя строка сама скажет, есть ли решения.',
+      'The model above shows the row picture. On the left are the coefficients of the system, on the right its three planes. Subtract the first row times 2 from the second, and look at the planes and the point where they meet. Before the next operation the model will ask what happens to that point. Then bring the system to a form with only zeros below the diagonal; if you do not know which step to take, press “Next step for me”.\n\nAfter that switch the system to “two parallel planes” and to “a line of solutions”, and again take the elimination to the end. The last row will tell you by itself whether there are solutions.',
       'look',
-    ),
-    model(
-      'elimination',
-      'csmath.m14.elimination',
-      bi(
-        'Выберите ручками, из какой строки вычитать, какую строку и с каким множителем k, и нажмите «Вычесть». Кнопка «Поменять эти две строки местами» переставляет выбранные строки, «Следующий шаг за меня» делает очередной шаг метода, «Начать заново» отменяет все шаги. Слева смотрите на числа: цель — нули под диагональю. Справа смотрите на плоскости, номер строки подписан на каждой из них: при вычитании поворачивается плоскость изменённой строки, а красная общая точка стоит на месте. Полоса шагов над рисунком прокручивает сделанные операции. Рисунок поворачивается перетаскиванием. Флажок в группе «Сломать исключение» моделирует программу, которая забывает менять правую часть.',
-        'Choose with the knobs which row to subtract from, which row to subtract and with what factor k, and press “Subtract”. The button “Swap these two rows” swaps the chosen rows, “Next step for me” performs the next step of the method, and “Start over” cancels all steps. On the left watch the numbers: the goal is zeros below the diagonal. On the right watch the planes, each labelled with its row number: on a subtraction the plane of the changed row turns, while the red common point stays put. The step bar above the drawing replays the operations done. Drag the drawing to turn it. The checkbox in the group “Break the elimination” models a program that forgets to change the right-hand side.',
-      ),
-      bi('Вычитание строк меняло уравнения, но не меняло решений: плоскости поворачивались вокруг общих точек. Когда общих точек не было, исключение приводило к уравнению 0 = 5.', 'Subtracting rows changed the equations but not the solutions: the planes turned about the common points. When there were no common points, elimination led to the equation 0 = 5.'),
     ),
     text(
       'gauss',
@@ -314,7 +324,7 @@ export const L143: Lesson = {
     check('lu-check', [
       mcq(
         `${MOD}.q.zero-row`,
-        bi('После исключения последняя строка расширенной матрицы стала $(0, 0, 0 \\mid 0)$, а противоречий нет. Что это значит?', 'After elimination the last row of the augmented matrix became $(0, 0, 0 \\mid 0)$, and there are no contradictions. What does this mean?'),
+        bi('После исключения последняя строка расширенной матрицы стала (0, 0, 0 | 0), а противоречий нет. Что это значит?', 'After elimination the last row of the augmented matrix became (0, 0, 0 | 0), and there are no contradictions. What does this mean?'),
         options(
           [bi('Решений бесконечно много: одно уравнение следовало из остальных', 'There are infinitely many solutions: one equation followed from the others'), bi('Осталось два независимых уравнения на три неизвестные, и одна неизвестная свободна.', 'Two independent equations remain for three unknowns, and one unknown is free.')],
           [bi('Решений нет', 'There are no solutions'), bi('Решений нет при строке 0 = c с ненулевым c; 0 = 0 выполняется всегда.', 'There are no solutions with a row 0 = c with nonzero c; 0 = 0 always holds.')],
@@ -340,7 +350,7 @@ export const L143: Lesson = {
       [
         mcq(
           `${MOD}.q.exit-143-contra`,
-          bi('Исключение дало строку $(0, 0, 0 \\mid 5)$. Как выглядит такая система в картине строк?', 'Elimination gave the row $(0, 0, 0 \\mid 5)$. What does such a system look like in the row picture?'),
+          bi('Исключение дало строку (0, 0, 0 | 5). Как выглядит такая система в картине строк?', 'Elimination gave the row (0, 0, 0 | 5). What does such a system look like in the row picture?'),
           options(
             [bi('У трёх плоскостей нет общей точки', 'The three planes have no common point'), bi('Уравнение 0 = 5 не выполняется нигде, значит, общих точек нет: плоскости параллельны или образуют «призму».', 'The equation 0 = 5 holds nowhere, so there are no common points: the planes are parallel or form a “prism”.')],
             [bi('Плоскости проходят через одну прямую', 'The planes pass through one line'), bi('Общая прямая даёт строку 0 = 0, а не 0 = 5.', 'A common line gives the row 0 = 0, not 0 = 5.')],

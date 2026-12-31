@@ -117,7 +117,7 @@ const GEN_FIT = 'def gen(rng, i):\n    deg = rng.randint(1, 3)\n    m = rng.rand
  * fit_qr must stay below 10⁻⁸. Modified Gram–Schmidt gives about 3·10⁻⁹ or less, while the normal
  * equations give 10⁻⁷ and classical Gram–Schmidt 10⁻⁵ (measured, build/log-w2-b.md).
  */
-const RESIDUAL = "import math\ndef check(args, got, expect):\n    ts, ys, deg = args\n    if not isinstance(got, (list, tuple)) or len(got) != deg + 1:\n        return 'expected a list of ' + str(deg + 1) + ' coefficients'\n    r = math.sqrt(sum((sum(c * t ** k for k, c in enumerate(got)) - y) ** 2 for t, y in zip(ts, ys)))\n    if r < 1e-8:\n        return True\n    return 'the residual is ' + format(r, '.1e') + ', above 1e-8: precision is lost on the way'\n";
+const RESIDUAL = "import math\ndef check(args, got, expect):\n    ts, ys, deg = args\n    if not isinstance(got, (list, tuple)) or len(got) != deg + 1:\n        return 'нужен список из ' + str(deg + 1) + ' коэффициентов / expected a list of ' + str(deg + 1) + ' coefficients'\n    r = math.sqrt(sum((sum(c * t ** k for k, c in enumerate(got)) - y) ** 2 for t, y in zip(ts, ys)))\n    if r < 1e-8:\n        return True\n    return 'невязка ' + format(r, '.1e') + ', больше 1e-8: точность теряется по дороге / the residual is ' + format(r, '.1e') + ', above 1e-8: precision is lost on the way'\n";
 
 const T31 = Array.from({ length: 31 }, (_, i) => i / 30);
 const T41 = Array.from({ length: 41 }, (_, i) => i / 40);

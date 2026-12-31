@@ -36,7 +36,9 @@ export function paintRun(p: Record<string, unknown>, broken: Set<string> = new S
   const a = Number(p.a), b = Number(p.b);
   const sprays = Number(p.spray) || 0;
   const cloud = sprayCoefs(SPRAY * sprays).map(([x, y]) => combo(x, u, y, v));
-  return [{ id: 'now', caption: bi('Векторы u и v — две краски, а каждая точка вида a·u + b·v — их смесь. Нажмите «Набрызгать ещё 60 смесей» и смотрите, какую часть плоскости закрывают бирюзовые точки.', 'The vectors u and v are two paints, and every point of the form a·u + b·v is a mix of them. Press Spray 60 more mixes and watch which part of the plane the teal dots cover.'), state: { u, v, a, b, w: combo(a, u, b, v), sprays, cloud, rank: rank([u, v]), zeroV } }];
+  return [{ id: 'now', caption: sprays > 0
+    ? bi(`Векторы u и v — две краски, и модель только что набрызгала ${SPRAY * sprays} случайных смесей a·u + b·v: бирюзовые точки показывают, какую часть плоскости закрывают эти две краски. Сотрите краску, поставьте u и v иначе и брызните снова.`, `The vectors u and v are two paints, and the model has just sprayed ${SPRAY * sprays} random mixes a·u + b·v: the teal dots show which part of the plane these two paints cover. Wipe the paint, place u and v differently and spray again.`)
+    : bi('Краска стёрта. Каждая точка вида a·u + b·v — смесь двух красок u и v. Нажмите «Набрызгать ещё 60 смесей» и смотрите, какую часть плоскости закроют бирюзовые точки.', 'The paint is wiped. Every point of the form a·u + b·v is a mix of the two paints u and v. Press “Spray 60 more mixes” and watch which part of the plane the teal dots cover.'), state: { u, v, a, b, w: combo(a, u, b, v), sprays, cloud, rank: rank([u, v]), zeroV } }];
 }
 
 const range = (id: string, ru: string, en: string, d: number, group: [string, string]) => ({ id, label: bi(ru, en), kind: 'range' as const, default: d, min: -4, max: 4, step: 1, group: bi(group[0], group[1]) });
@@ -165,7 +167,11 @@ export function paint3Run(p: Record<string, unknown>): Frame<Paint3State>[] {
     const c = withW ? extra[i] : 0;
     return [a * U3[0] + b * V3_[0] + c * w[0], a * U3[1] + b * V3_[1] + c * w[1], a * U3[2] + b * V3_[2] + c * w[2]] as V3;
   });
-  return [{ id: 'now', caption: bi('Поворачивайте рисунок перетаскиванием. Ручка «Где третий вектор w» ставит w в плоскость u и v, на прямую u или выводит из плоскости; набрызгайте смеси и смотрите, заполняют они плоскость или всё пространство.', 'Turn the drawing by dragging it. The knob Where the third vector w is puts w in the plane of u and v, on the line of u, or out of the plane; spray mixes and watch whether they fill a plane or the whole of space.'), state: { u: U3, v: V3_, w, yaw: Number(p.yaw), pitch: Number(p.pitch), third, rank: rank([U3, V3_, w]), cloud } }];
+  return [{ id: 'now', caption: !Number(p.spray)
+    ? bi('Краска стёрта. Нажмите «Набрызгать ещё 60 смесей» и смотрите, заполнят точки плоскость или всё пространство.', 'The paint is wiped. Press “Spray 60 more mixes” and watch whether the dots fill a plane or the whole of space.')
+    : rank([U3, V3_, w]) === 3 && p.withw !== false
+    ? bi('Вектор w выходит из плоскости u и v, и смеси трёх векторов больше не помещаются в плоскость: набрызгайте ещё и посмотрите, как точки занимают пространство. Верните w в плоскость, и модель спросит, независимы ли тогда три вектора.', 'The vector w leaves the plane of u and v, and the mixes of the three vectors no longer fit in the plane: spray more and watch the dots fill space. Put w back into the plane, and the model will ask whether the three vectors are then independent.')
+    : bi('Модель набрызгала случайные смеси трёх векторов u, v и w, и сейчас все точки лежат в одной плоскости. Ручка «Где третий вектор w» выводит w из плоскости; выведите его, набрызгайте ещё и смотрите, останутся точки в плоскости или займут всё пространство. Рисунок поворачивается перетаскиванием.', 'The model has sprayed random mixes of the three vectors u, v and w, and now all the dots lie in one plane. The knob “Where the third vector w is” takes w out of the plane; take it out, spray more and watch whether the dots stay in the plane or fill the whole of space. Drag the drawing to turn it.'), state: { u: U3, v: V3_, w, yaw: Number(p.yaw), pitch: Number(p.pitch), third, rank: rank([U3, V3_, w]), cloud } }];
 }
 
 export const paint3Model: PlaneModel<Paint3State> = {

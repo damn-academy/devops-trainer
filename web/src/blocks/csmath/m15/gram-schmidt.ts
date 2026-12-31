@@ -37,7 +37,7 @@ const v3 = (v: V3, lang: 'ru' | 'en' = 'ru') => `(${v.map((x) => num(r2(x), lang
 
 function caption(s: GsStep, broken: boolean): Bi {
   const k = s.k, n = SUB[k];
-  if (s.kind === 'start') return bi('Три исходных вектора a₁, a₂, a₃: они независимы, но не перпендикулярны и разной длины. Нажимайте «Шаг вперёд»: модель выпрямит их по одному.', 'Three original vectors a₁, a₂, a₃: they are independent, but neither perpendicular nor of equal length. Press “Step forward”: the model will straighten them one by one.');
+  if (s.kind === 'start') return bi('Три исходных вектора a₁, a₂, a₃: они независимы, но не перпендикулярны и разной длины. Модель начинает выпрямлять их по одному: сначала a₁ станет вектором длины 1.', 'Three original vectors a₁, a₂, a₃: they are independent, but neither perpendicular nor of equal length. The model starts straightening them one by one: first a₁ becomes a vector of length 1.');
   if (s.kind === 'normalise') {
     const q = s.qs[k];
     if (k === 0) return bi(`Первый вектор только укорачивают до длины 1: q₁ = a₁ / |a₁| = ${v3(q)}. Направление не меняется, выпрямлять его не относительно чего.`, `The first vector is only shortened to length 1: q₁ = a₁ / |a₁| = ${v3(q, 'en')}. The direction stays, since there is nothing yet to straighten it against.`);
@@ -130,7 +130,7 @@ export const gsModel: PlaneModel<GsState> = {
     },
   ],
   tasks: [
-    { id: 'all', label: bi('Дойдите до последнего шага: таблица в углу должна стать зелёной.', 'Go to the last step: the table in the corner should turn green.'), check: { when: 'plane.values.built = 3 && plane.values.ortho = true' }, hint: bi('Нажимайте «Шаг вперёд» или «Проиграть».', 'Press “Step forward” or “Play”.') },
+    { id: 'all', label: bi('Дойдите до последнего шага: таблица в углу должна стать зелёной.', 'Go to the last step: the table in the corner should turn green.'), check: { when: 'plane.values.built = 3 && plane.values.ortho = true' }, hint: bi('Нажимайте ▶ над рисунком или «Проиграть».', 'Press ▶ above the drawing or “Play”.') },
     { id: 'close', label: bi('Выберите почти параллельные векторы и дойдите до конца: базис всё равно получается прямым.', 'Choose the nearly parallel vectors and go to the end: the basis still comes out straight.'), check: { when: 'plane.values.isclose = true && plane.values.built = 3 && plane.values.ortho = true' }, hint: bi('Остатки получаются короткими, но после деления на длину они снова длины 1.', 'The rests come out short, but after dividing by their length they have length 1 again.') },
     { id: 'raw', label: bi('Включите поломку и найдите шаг, на котором остаток перестаёт быть перпендикулярным.', 'Turn on the break and find the step where the rest stops being perpendicular.'), check: { when: 'plane.values.broken = true && plane.values.subtract = true && plane.values.wperp = false' }, hint: bi('Это шаг вычитания у a₂. Сравните угол в подписи с 90°.', 'It is the subtraction step of a₂. Compare the angle in the caption with 90°.') },
   ],

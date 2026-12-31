@@ -140,11 +140,11 @@ export const FINAL_LESSON: Lesson = {
       math(`${MOD}.f.span`, bi('Найдите $c$, при котором вектор $(3, 5, c)$ лежит в оболочке векторов $(1, 1, 0)$ и $(1, 2, 1)$.', 'Find $c$ for which the vector $(3, 5, c)$ lies in the span of the vectors $(1, 1, 0)$ and $(1, 2, 1)$.'), { type: 'number', value: '2', exact: true, mistakes: [{ id: 'swap', answer: '1', why: bi('По первым двум координатам a + b = 3 и a + 2b = 5, откуда b = 2, а третья координата равна b.', 'From the first two coordinates a + b = 3 and a + 2b = 5, so b = 2, and the third coordinate equals b.') }] }, { concepts: ['csmath.span'] }),
       mcq(
         `${MOD}.f.indep`,
-        bi('Векторы $u$, $v$, $w$ попарно не лежат на одной прямой. Следует ли отсюда, что они независимы?', 'The vectors $u$, $v$, $w$ do not lie on one line pairwise. Does it follow that they are independent?'),
+        bi('Векторы u, v, w попарно не лежат на одной прямой. Следует ли отсюда, что они независимы?', 'The vectors u, v, w do not lie on one line pairwise. Does it follow that they are independent?'),
         options(
-          [bi('Нет: третий может лежать в плоскости первых двух', 'No: the third may lie in the plane of the first two'), bi('Например, $w = u + v$ не лежит на прямой ни с u, ни с v, но выражается через них.', 'For example, $w = u + v$ is on a line with neither u nor v but is expressed through them.')],
+          [bi('Нет: третий может лежать в плоскости первых двух', 'No: the third may lie in the plane of the first two'), bi('Например, w = u + v не лежит на прямой ни с u, ни с v, но выражается через них.', 'For example, w = u + v is on a line with neither u nor v but is expressed through them.')],
           [bi('Да: зависимость бывает только у векторов на одной прямой', 'Yes: only vectors on one line are dependent'), bi('Это верно для двух векторов; для трёх зависимость — это лежать в одной плоскости.', 'This holds for two vectors; for three, dependence means lying in one plane.')],
-          [bi('Да, если ни один из них не нулевой', 'Yes, if none of them is zero'), bi('Нулевой вектор — лишь одна из причин зависимости; $w = u + v$ — другая.', 'The zero vector is only one cause of dependence; $w = u + v$ is another.')],
+          [bi('Да, если ни один из них не нулевой', 'Yes, if none of them is zero'), bi('Нулевой вектор — лишь одна из причин зависимости; w = u + v — другая.', 'The zero vector is only one cause of dependence; w = u + v is another.')],
         ),
         { concepts: ['csmath.linear-independence'] },
       ),

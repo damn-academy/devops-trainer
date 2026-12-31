@@ -34,9 +34,23 @@ export const L131: Lesson = {
   sections: [
     text(
       'hook',
-      'Интернет-магазин хочет показывать под каждым товаром похожие. Покупатель смотрит на походный рюкзак, а внизу страницы должны появиться другие рюкзаки, а не кастрюли. Сравнивать названия бесполезно: «рюкзак туристический 40 л» и «заплечная сумка для походов» не имеют общих слов, хотя это почти одно и то же. Поэтому поиск устроен иначе. Отдельная программа читает описание, отзывы и историю покупок и выдаёт для каждого товара список из 300 чисел, и у похожих товаров эти списки оказываются похожими.\n\nНо что значит «похожие списки»? Поиск отвечает на это одним числом, которое называет косинусом угла между списками, и выбирает товары, у которых это число ближе всего к единице. Угол между стрелками на чертеже понятен, а угол между двумя наборами по 300 чисел звучит как бессмыслица. Модуль объясняет, откуда этот угол берётся и почему поиск сравнивает его, а не, скажем, разность чисел. В последнем уроке модуля вы посчитаете такое сходство сами. Начинается всё с того, что список чисел можно нарисовать.',
-      'An online shop wants to show similar products under each product. A customer looks at a hiking backpack, and the bottom of the page should show other backpacks, not saucepans. Comparing names is useless: “40 l touring backpack” and “rucksack for hikes” share no words, though they are almost the same thing. So the search works differently. A separate program reads the description, the reviews and the purchase history and produces a list of 300 numbers for every product, and similar products get similar lists.\n\nBut what does “similar lists” mean? The search answers with a single number, which it calls the cosine of the angle between the lists, and picks the products for which this number is closest to one. An angle between arrows on a drawing is clear, while an angle between two sets of 300 numbers sounds like nonsense. The module explains where this angle comes from and why the search compares it rather than, say, the difference of the numbers. In the last lesson of the module you will compute such a similarity yourself. It all begins with the fact that a list of numbers can be drawn.',
+      'Интернет-магазин хочет показывать под каждым товаром похожие. Покупатель смотрит на походный рюкзак, а внизу страницы должны появиться другие рюкзаки, а не кастрюли. Сравнивать названия бесполезно: «рюкзак туристический 40 л» и «заплечная сумка для походов» не имеют общих слов, хотя это почти одно и то же. Поэтому поиск устроен иначе. Отдельная программа читает описание, отзывы и историю покупок и выдаёт для каждого товара список из 300 чисел, и у похожих товаров эти списки оказываются похожими.',
+      'An online shop wants to show similar products under each product. A customer looks at a hiking backpack, and the bottom of the page should show other backpacks, not saucepans. Comparing names is useless: “40 l touring backpack” and “rucksack for hikes” share no words, though they are almost the same thing. So the search works differently. A separate program reads the description, the reviews and the purchase history and produces a list of 300 numbers for every product, and similar products get similar lists.',
       'hook',
+    ),
+    model(
+      'arrow',
+      'csmath.m13.arrow',
+      bi(
+        'Тяните концы стрелок u и v мышью: точка встаёт только в узлы сетки. Ручки «Конец u: x», «Конец u: y», «Конец v: x» и «Конец v: y» делают то же с клавиатуры. Ручка «Число k» умножает u на k, переключатель «Сложить k·u и v» достраивает сумму по правилу параллелограмма. Щелчок по стрелке открывает карточку с объяснением. Переключатель «Сломать» моделирует ошибку в программе, которая умножает на число только первую координату.',
+        'Drag the tips of the arrows u and v with the mouse: a point snaps only to grid nodes. The knobs “Tip of u: x”, “Tip of u: y”, “Tip of v: x” and “Tip of v: y” do the same from the keyboard. The knob “The number k” multiplies u by k, and the switch “Add k·u and v” builds the sum by the parallelogram rule. A click on an arrow opens a card with an explanation. The Break it switch models a bug in a program that multiplies only the first coordinate by the number.',
+      ),
+      bi('На модели сумма получалась сложением координат, а умножение на число растягивало стрелку, не меняя её прямой. В тексте ниже то же записано формулами.', 'On the model the sum came from adding coordinates, and multiplying by a number stretched the arrow without leaving its line. The text below writes the same as formulas.'),
+    ),
+    text(
+      'hook-more',
+      'Но что значит «похожие списки»? Поиск отвечает на это одним числом, которое называет косинусом угла между списками, и выбирает товары, у которых это число ближе всего к единице. Угол между стрелками на чертеже понятен, а угол между двумя наборами по 300 чисел звучит как бессмыслица. Модуль объясняет, откуда этот угол берётся и почему поиск сравнивает его, а не, скажем, разность чисел. В последнем уроке модуля вы посчитаете такое сходство сами. Начинается всё с того, что список чисел можно нарисовать.',
+      'But what does “similar lists” mean? The search answers with a single number, which it calls the cosine of the angle between the lists, and picks the products for which this number is closest to one. An angle between arrows on a drawing is clear, while an angle between two sets of 300 numbers sounds like nonsense. The module explains where this angle comes from and why the search compares it rather than, say, the difference of the numbers. In the last lesson of the module you will compute such a similarity yourself. It all begins with the fact that a list of numbers can be drawn.',
     ),
     text(
       'vector',
@@ -47,18 +61,9 @@ export const L131: Lesson = {
     ),
     text(
       'look-intro',
-      'Живая модель ниже показывает два вектора на плоскости, u и v. Их концы можно тянуть мышью, и координаты в подписях меняются вместе со стрелками. Ручка «Число k» растягивает u: при k = 2 стрелка становится вдвое длиннее, при k = 0,5 вдвое короче.\n\nСначала потяните концы стрелок и убедитесь, что подписи повторяют координаты точки. Затем включите «Сложить k·u и v» и посмотрите, где окажется конец суммы; когда вы после этого сдвинете одну из стрелок, модель спросит, куда переедет конец новой суммы. После этого сделайте k отрицательным и посмотрите, куда повернётся стрелка.',
-      'The living model below shows two vectors in the plane, u and v. You can drag their tips with the mouse, and the coordinates in the labels change with the arrows. The knob “The number k” stretches u: at k = 2 the arrow becomes twice as long, at k = 0.5 half as long.\n\nFirst drag the tips of the arrows and make sure the labels repeat the coordinates of the point. Then turn on “Add k·u and v” and see where the tip of the sum lands; when you move one of the arrows after that, the model will ask where the tip of the new sum will go. After that make k negative and see where the arrow turns.',
+      'Живая модель выше показывает два вектора на плоскости, u и v. Их концы можно тянуть мышью, и координаты в подписях меняются вместе со стрелками. Ручка «Число k» растягивает u: при k = 2 стрелка становится вдвое длиннее, при k = 0,5 вдвое короче.\n\nСначала потяните концы стрелок и убедитесь, что подписи повторяют координаты точки. Затем включите «Сложить k·u и v» и посмотрите, где окажется конец суммы; когда вы после этого сдвинете одну из стрелок, модель спросит, куда переедет конец новой суммы. После этого сделайте k отрицательным и посмотрите, куда повернётся стрелка.',
+      'The living model above shows two vectors in the plane, u and v. You can drag their tips with the mouse, and the coordinates in the labels change with the arrows. The knob “The number k” stretches u: at k = 2 the arrow becomes twice as long, at k = 0.5 half as long.\n\nFirst drag the tips of the arrows and make sure the labels repeat the coordinates of the point. Then turn on “Add k·u and v” and see where the tip of the sum lands; when you move one of the arrows after that, the model will ask where the tip of the new sum will go. After that make k negative and see where the arrow turns.',
       'look',
-    ),
-    model(
-      'arrow',
-      'csmath.m13.arrow',
-      bi(
-        'Тяните концы стрелок u и v мышью: точка встаёт только в узлы сетки. Ручки «Конец u» и «Конец v» делают то же с клавиатуры. Ручка «Число k» умножает u на k, переключатель «Сложить k·u и v» достраивает сумму по правилу параллелограмма. Щелчок по стрелке открывает карточку с объяснением. Переключатель «Сломать» моделирует ошибку в программе, которая умножает на число только первую координату.',
-        'Drag the tips of the arrows u and v with the mouse: a point snaps only to grid nodes. The knobs “Tip of u” and “Tip of v” do the same from the keyboard. The knob “The number k” multiplies u by k, and the switch “Add k·u and v” builds the sum by the parallelogram rule. A click on an arrow opens a card with an explanation. The Break it switch models a bug in a program that multiplies only the first coordinate by the number.',
-      ),
-      bi('На модели сумма получалась сложением координат, а умножение на число растягивало стрелку, не меняя её прямой. В тексте ниже то же записано формулами.', 'On the model the sum came from adding coordinates, and multiplying by a number stretched the arrow without leaving its line. The text below writes the same as formulas.'),
     ),
     text(
       'ops',
@@ -79,18 +84,18 @@ export const L131: Lesson = {
       ['beginner'],
       text(
         'worked',
-        'Разберём пример целиком. Пусть $u = (1, -2, 3)$ и $v = (4, 0, -1)$, и нужно найти $2u - 3v$. Сначала умножим: $2u = (2, -4, 6)$ и $3v = (12, 0, -3)$. Затем вычтем по координатам: $2u - 3v = (2 - 12, -4 - 0, 6 - (-3)) = (-10, -4, 9)$. Чаще всего ошибаются в последней координате: вычесть $-3$ — значит прибавить 3.',
-        'Let us work through an example in full. Let $u = (1, -2, 3)$ and $v = (4, 0, -1)$, and find $2u - 3v$. First multiply: $2u = (2, -4, 6)$ and $3v = (12, 0, -3)$. Then subtract coordinate by coordinate: $2u - 3v = (2 - 12, -4 - 0, 6 - (-3)) = (-10, -4, 9)$. The most common mistake is in the last coordinate: subtracting $-3$ means adding 3.',
+        'Разберём пример целиком.\n\nПусть $u = (1, -2, 3)$ и $v = (4, 0, -1)$, и нужно найти $2u - 3v$.\n\nСначала умножим: $2u = (2, -4, 6)$ и $3v = (12, 0, -3)$.\n\nЗатем вычтем по координатам: $2u - 3v = (2 - 12, -4 - 0, 6 - (-3)) = (-10, -4, 9)$.\n\nЧаще всего ошибаются в последней координате: вычесть $-3$ — значит прибавить 3.',
+        'Let us work through an example in full.\n\nLet $u = (1, -2, 3)$ and $v = (4, 0, -1)$, and find $2u - 3v$.\n\nFirst multiply: $2u = (2, -4, 6)$ and $3v = (12, 0, -3)$.\n\nThen subtract coordinate by coordinate: $2u - 3v = (2 - 12, -4 - 0, 6 - (-3)) = (-10, -4, 9)$.\n\nThe most common mistake is in the last coordinate: subtracting $-3$ means adding 3.',
       ),
     ),
     check('worked-why', [
       mcq(
         `${MOD}.q.scale-line`,
-        bi('Почему вектор $3u$ лежит на той же прямой через начало координат, что и $u$?', 'Why does the vector $3u$ lie on the same line through the origin as $u$?'),
+        bi('Почему вектор 3u лежит на той же прямой через начало координат, что и u?', 'Why does the vector 3u lie on the same line through the origin as u?'),
         options(
-          [bi('Все его координаты в 3 раза больше, поэтому отношение координат то же', 'All its coordinates are 3 times larger, so the ratio of coordinates is the same'), bi('Точки $(x; y)$ и $(3x; 3y)$ лежат на одной прямой через начало, потому что их координаты пропорциональны.', 'The points $(x; y)$ and $(3x; 3y)$ lie on one line through the origin, because their coordinates are proportional.')],
-          [bi('Потому что к каждой координате прибавили 3', 'Because 3 was added to every coordinate'), bi('Умножение на число не прибавляет, а умножает: к координатам $(2; 1)$ прибавление 3 дало бы $(5; 4)$, а это другая прямая.', 'Scaling multiplies, it does not add: adding 3 to the coordinates of $(2; 1)$ would give $(5; 4)$, which is another line.')],
-          [bi('Это верно только для векторов с положительными координатами', 'This holds only for vectors with positive coordinates'), bi('Знак координат не важен: $3 \\cdot (-1; 2) = (-3; 6)$ лежит на той же прямой, что $(-1; 2)$.', 'The signs of the coordinates do not matter: $3 \\cdot (-1; 2) = (-3; 6)$ lies on the same line as $(-1; 2)$.')],
+          [bi('Все его координаты в 3 раза больше, поэтому отношение координат то же', 'All its coordinates are 3 times larger, so the ratio of coordinates is the same'), bi('Точки (x; y) и (3x; 3y) лежат на одной прямой через начало, потому что их координаты пропорциональны.', 'The points (x; y) and (3x; 3y) lie on one line through the origin, because their coordinates are proportional.')],
+          [bi('Потому что к каждой координате прибавили 3', 'Because 3 was added to every coordinate'), bi('Умножение на число не прибавляет, а умножает: к координатам (2; 1) прибавление 3 дало бы (5; 4), а это другая прямая.', 'Scaling multiplies, it does not add: adding 3 to the coordinates of (2; 1) would give (5; 4), which is another line.')],
+          [bi('Это верно только для векторов с положительными координатами', 'This holds only for vectors with positive coordinates'), bi('Знак координат не важен: 3·(−1; 2) = (−3; 6) лежит на той же прямой, что (−1; 2).', 'The signs of the coordinates do not matter: 3·(−1; 2) = (−3; 6) lies on the same line as (−1; 2).')],
         ),
         { concepts: ['csmath.vector-ops'] },
       ),
@@ -116,7 +121,7 @@ export const L131: Lesson = {
       [
         mcq(
           `${MOD}.q.exit-131-neg`,
-          bi('Что происходит со стрелкой вектора при умножении на $-2$?', 'What happens to the arrow of a vector when it is multiplied by $-2$?'),
+          bi('Что происходит со стрелкой вектора при умножении на −2?', 'What happens to the arrow of a vector when it is multiplied by −2?'),
           options(
             [bi('Она разворачивается в обратную сторону и становится вдвое длиннее', 'It turns to the opposite direction and becomes twice as long'), bi('Множитель −2 — это разворот (−1) и растяжение в 2 раза.', 'The factor −2 is a turn (−1) and a stretch by 2.')],
             [bi('Она становится вдвое короче', 'It becomes half as long'), bi('Вдвое короче её сделал бы множитель ½ или −½; множитель −2 растягивает.', 'The factor ½ or −½ would halve it; the factor −2 stretches.')],
@@ -164,20 +169,20 @@ export const L132: Lesson = {
       'A painter mixes paints. With one blue paint he gets only shades of blue, lighter or darker. Adding yellow, he gets greens, and with red as well the palette becomes almost complete. But if the second paint is the same blue, only thicker, no new colour appears however much of it he adds. The same happens with vectors. Vectors are the paints, coefficients are the amount of each paint, and a linear combination is a mix. The question of the lesson is which mixes a given set of vectors can produce and which vectors of the set are superfluous.',
       'hook',
     ),
-    text(
-      'look-intro',
-      'Живая модель ниже показывает две краски, векторы u и v, и коричневую ломаную к их смеси a·u + b·v. Ручки a и b меняют количество каждой краски, а концы стрелок можно тянуть. Кнопка «Набрызгать ещё 60 смесей» ставит точки в шестьдесят случайных смесей сразу.\n\nСначала подберите a и b так, чтобы смесь попала в точку (4; 5). Модель открывается с уже набрызганными смесями: посмотрите, какую фигуру они заполняют. Затем нажмите «Стереть краску», поставьте u и v на одну прямую, например u = (1; 2) и v = (2; 4), и брызните снова: перед этим модель спросит, какую фигуру теперь заполнят точки.',
-      'The living model below shows two paints, the vectors u and v, and a brown path to their mix a·u + b·v. The knobs a and b change the amount of each paint, and the tips of the arrows can be dragged. The button “Spray 60 more mixes” puts dots at sixty random mixes at once.\n\nFirst choose a and b so that the mix lands at the point (4; 5). The model opens with mixes already sprayed: look at the shape they fill. Then press “Wipe the paint”, put u and v on one line, for example u = (1; 2) and v = (2; 4), and spray again: before that the model will ask what shape the dots will fill now.',
-      'look',
-    ),
     model(
       'paint',
       'csmath.m13.paint',
       bi(
-        'Тяните концы стрелок u и v мышью или меняйте ручки «Конец u» и «Конец v». Ручки a и b задают, сколько взять каждой краски. «Набрызгать ещё 60 смесей» добавляет случайные смеси, «Стереть краску» убирает их. Подпись в углу говорит, независимы ли векторы. Переключатель «Сломать» моделирует случай, когда вторая краска кончилась и вектор v стал нулевым.',
-        'Drag the tips of the arrows u and v with the mouse or change the knobs “Tip of u” and “Tip of v”. The knobs a and b set how much of each paint to take. “Spray 60 more mixes” adds random mixes, and “Wipe the paint” removes them. The label in the corner says whether the vectors are independent. The Break it switch models the case when the second paint ran out and the vector v became zero.',
+        'Тяните концы стрелок u и v мышью или меняйте ручки «Конец u: x», «Конец u: y», «Конец v: x» и «Конец v: y». Ручки a и b задают, сколько взять каждой краски. «Набрызгать ещё 60 смесей» добавляет случайные смеси, «Стереть краску» убирает их. Подпись в углу говорит, независимы ли векторы. Переключатель «Сломать» моделирует случай, когда вторая краска кончилась и вектор v стал нулевым.',
+        'Drag the tips of the arrows u and v with the mouse or change the knobs “Tip of u: x”, “Tip of u: y”, “Tip of v: x” and “Tip of v: y”. The knobs a and b set how much of each paint to take. “Spray 60 more mixes” adds random mixes, and “Wipe the paint” removes them. The label in the corner says whether the vectors are independent. The Break it switch models the case when the second paint ran out and the vector v became zero.',
       ),
       bi('Точки заполняли то всю плоскость, то одну прямую. Ниже у этой фигуры появляется имя, а у разницы между двумя случаями — точное определение.', 'The dots filled the whole plane or a single line. Below, this shape gets a name, and the difference between the two cases gets an exact definition.'),
+    ),
+    text(
+      'look-intro',
+      'Живая модель выше показывает две краски, векторы u и v, и коричневую ломаную к их смеси a·u + b·v. Ручки a и b меняют количество каждой краски, а концы стрелок можно тянуть. Кнопка «Набрызгать ещё 60 смесей» ставит точки в шестьдесят случайных смесей сразу.\n\nСначала подберите a и b так, чтобы смесь попала в точку (4; 5). Модель открывается с уже набрызганными смесями: посмотрите, какую фигуру они заполняют. Затем нажмите «Стереть краску», поставьте u и v на одну прямую, например u = (1; 2) и v = (2; 4), и брызните снова: перед этим модель спросит, какую фигуру теперь заполнят точки.',
+      'The living model above shows two paints, the vectors u and v, and a brown path to their mix a·u + b·v. The knobs a and b change the amount of each paint, and the tips of the arrows can be dragged. The button “Spray 60 more mixes” puts dots at sixty random mixes at once.\n\nFirst choose a and b so that the mix lands at the point (4; 5). The model opens with mixes already sprayed: look at the shape they fill. Then press “Wipe the paint”, put u and v on one line, for example u = (1; 2) and v = (2; 4), and spray again: before that the model will ask what shape the dots will fill now.',
+      'look',
     ),
     text(
       'span',
@@ -190,14 +195,14 @@ export const L132: Lesson = {
       ['beginner'],
       text(
         'worked',
-        'Разберём пример. Лежит ли $w = (5, 1, 7)$ в оболочке $u = (1, 1, 1)$ и $v = (2, -1, 3)$? Ищем $a$ и $b$ с $a(1, 1, 1) + b(2, -1, 3) = (5, 1, 7)$. Координаты дают три равенства: $a + 2b = 5$, $a - b = 1$, $a + 3b = 7$. Вычтем второе равенство из первого: $(a + 2b) - (a - b) = 3b = 5 - 1 = 4$, откуда $b = 4/3$ и $a = 7/3$. Подставим в третье: $7/3 + 4 = 19/3$, а не 7. Третье равенство не выполняется, значит, $w$ в оболочку не входит. Если бы третья координата $w$ была $19/3$, вектор лежал бы в оболочке с коэффициентами $7/3$ и $4/3$.',
-        'Let us work an example. Does $w = (5, 1, 7)$ lie in the span of $u = (1, 1, 1)$ and $v = (2, -1, 3)$? We look for $a$ and $b$ with $a(1, 1, 1) + b(2, -1, 3) = (5, 1, 7)$. The coordinates give three equalities: $a + 2b = 5$, $a - b = 1$, $a + 3b = 7$. Subtract the second from the first: $(a + 2b) - (a - b) = 3b = 5 - 1 = 4$, so $b = 4/3$ and $a = 7/3$. Substitute into the third: $7/3 + 4 = 19/3$, not 7. The third equality fails, so $w$ is not in the span. If the third coordinate of $w$ were $19/3$, the vector would lie in the span with coefficients $7/3$ and $4/3$.',
+        'Разберём пример.\n\nЛежит ли $w = (5, 1, 7)$ в оболочке $u = (1, 1, 1)$ и $v = (2, -1, 3)$? Ищем $a$ и $b$ с $a(1, 1, 1) + b(2, -1, 3) = (5, 1, 7)$.\n\nКоординаты дают три равенства: $a + 2b = 5$, $a - b = 1$, $a + 3b = 7$.\n\nВычтем второе равенство из первого: $(a + 2b) - (a - b) = 3b = 5 - 1 = 4$, откуда $b = 4/3$ и $a = 7/3$.\n\nПодставим в третье: $7/3 + 4 = 19/3$, а не 7.\n\nТретье равенство не выполняется, значит, $w$ в оболочку не входит.\n\nЕсли бы третья координата $w$ была $19/3$, вектор лежал бы в оболочке с коэффициентами $7/3$ и $4/3$.',
+        'Let us work an example.\n\nDoes $w = (5, 1, 7)$ lie in the span of $u = (1, 1, 1)$ and $v = (2, -1, 3)$? We look for $a$ and $b$ with $a(1, 1, 1) + b(2, -1, 3) = (5, 1, 7)$.\n\nThe coordinates give three equalities: $a + 2b = 5$, $a - b = 1$, $a + 3b = 7$.\n\nSubtract the second from the first: $(a + 2b) - (a - b) = 3b = 5 - 1 = 4$, so $b = 4/3$ and $a = 7/3$.\n\nSubstitute into the third: $7/3 + 4 = 19/3$, not 7.\n\nThe third equality fails, so $w$ is not in the span.\n\nIf the third coordinate of $w$ were $19/3$, the vector would lie in the span with coefficients $7/3$ and $4/3$.',
       ),
     ),
     check('span-why', [
       mcq(
         `${MOD}.q.span-third`,
-        bi('Чтобы проверить, лежит ли $w \\in \\mathbb{R}^3$ в оболочке $u$ и $v$, нашли $a$ и $b$ по первым двум координатам. Зачем подставлять их в третью?', 'To check whether $w \\in \\mathbb{R}^3$ lies in the span of $u$ and $v$, $a$ and $b$ were found from the first two coordinates. Why substitute them into the third?'),
+        bi('Чтобы проверить, лежит ли w ∈ ℝ³ в оболочке u и v, нашли a и b по первым двум координатам. Зачем подставлять их в третью?', 'To check whether w ∈ ℝ³ lies in the span of u and v, a and b were found from the first two coordinates. Why substitute them into the third?'),
         options(
           [bi('Два числа подобраны под два равенства, а третье может не выполниться', 'Two numbers were fitted to two equalities, and the third may fail'), bi('Если третье равенство нарушено, никакие другие a и b не помогут: первые два уже задали их однозначно.', 'If the third equality fails, no other a and b help: the first two already fixed them uniquely.')],
           [bi('Чтобы проверить арифметику: третье равенство выполняется всегда', 'To check the arithmetic: the third equality always holds'), bi('Не всегда: оболочка двух векторов пространства — плоскость, и векторы вне её дают противоречие в третьем равенстве.', 'Not always: the span of two vectors in space is a plane, and vectors outside it give a contradiction in the third equality.')],
@@ -256,7 +261,7 @@ export const L132: Lesson = {
       [
         mcq(
           `${MOD}.q.exit-132-span`,
-          bi('Какую фигуру образует оболочка векторов $(1, 2)$ и $(-2, -4)$?', 'What shape is the span of the vectors $(1, 2)$ and $(-2, -4)$?'),
+          bi('Какую фигуру образует оболочка векторов (1, 2) и (−2, −4)?', 'What shape is the span of the vectors (1, 2) and (−2, −4)?'),
           options(
             [bi('Прямую через начало координат', 'A line through the origin'), bi('Второй вектор равен первому, умноженному на −2, и все смеси лежат на одной прямой.', 'The second vector is the first times −2, and all the mixes lie on one line.')],
             [bi('Всю плоскость', 'The whole plane'), bi('Для всей плоскости нужны векторы, которые смотрят в разные стороны, а эти лежат на одной прямой.', 'The whole plane needs vectors pointing in different directions, and these lie on one line.')],
@@ -267,10 +272,10 @@ export const L132: Lesson = {
         math(`${MOD}.q.exit-132-dim`, bi('Какова размерность оболочки векторов $(1, 0, 1)$, $(0, 1, 1)$ и $(1, 1, 2)$?', 'What is the dimension of the span of the vectors $(1, 0, 1)$, $(0, 1, 1)$ and $(1, 1, 2)$?'), { type: 'number', value: '2', exact: true, mistakes: [{ id: 'three', answer: '3', why: bi('Третий вектор — сумма первых двух, поэтому независимых только два.', 'The third vector is the sum of the first two, so only two are independent.') }] }, { concepts: ['csmath.dimension', 'csmath.linear-independence'] }),
         mcq(
           `${MOD}.q.exit-132-basis`,
-          bi('Сколько векторов в любом базисе пространства $\\mathbb{R}^4$?', 'How many vectors does any basis of $\\mathbb{R}^4$ have?'),
+          bi('Сколько векторов в любом базисе пространства ℝ⁴?', 'How many vectors does any basis of ℝ⁴ have?'),
           options(
-            [bi('Четыре', 'Four'), bi('Размерность $\\mathbb{R}^4$ равна 4, и во всех базисах одно и то же число векторов.', 'The dimension of $\\mathbb{R}^4$ is 4, and all bases have the same number of vectors.')],
-            [bi('Сколько угодно, лишь бы векторы были независимы', 'Any number, as long as the vectors are independent'), bi('Больше четырёх независимых векторов в $\\mathbb{R}^4$ не бывает, а трёх не хватит на всё пространство.', 'There are never more than four independent vectors in $\\mathbb{R}^4$, and three are not enough for the whole space.')],
+            [bi('Четыре', 'Four'), bi('Размерность ℝ⁴ равна 4, и во всех базисах одно и то же число векторов.', 'The dimension of ℝ⁴ is 4, and all bases have the same number of vectors.')],
+            [bi('Сколько угодно, лишь бы векторы были независимы', 'Any number, as long as the vectors are independent'), bi('Больше четырёх независимых векторов в ℝ⁴ не бывает, а трёх не хватит на всё пространство.', 'There are never more than four independent vectors in ℝ⁴, and three are not enough for the whole space.')],
             [bi('Шестнадцать: по одному на каждую пару координат', 'Sixteen: one for each pair of coordinates'), bi('Базис задаётся по вектору на каждое независимое направление, а не на пары координат.', 'A basis has one vector per independent direction, not per pair of coordinates.')],
           ),
           { concepts: ['csmath.basis', 'csmath.dimension'] },
@@ -304,6 +309,15 @@ export const L133: Lesson = {
       'In the first lesson product search compared lists of 300 numbers by the angle between them. In the plane an angle is measured with a protractor, but in a space of 300 coordinates there is no protractor, and the angle has to be computed from the coordinates. This needs one operation that takes two vectors and returns a number. In the plane it has a visual meaning: it measures the shadow one vector casts on the direction of another. The formula through coordinates works for lists of any length, and both the length and the angle come out of it.',
       'hook',
     ),
+    model(
+      'shadow',
+      'csmath.m13.shadow',
+      bi(
+        'Тяните конец стрелки v мышью или меняйте ручки «Конец v: x» и «Конец v: y». Ручки «Угол θ между u и v, градусы» и «Длина u» задают вектор u относительно v. Пунктир — луч света от конца u, отрезок на прямой v — тень. Две строки внизу — скалярное произведение по координатам и через угол. Переключатель «Сломать» моделирует ошибку, при которой тень рисуют длиной u·v, забыв разделить на длину v.',
+        'Drag the tip of the arrow v with the mouse or change the knobs “Tip of v: x” and “Tip of v: y”. The knobs “The angle θ between u and v, degrees” and “Length of u” set the vector u relative to v. The dashed line is the ray of light from the tip of u, and the segment on the line of v is the shadow. The two lines below are the dot product by coordinates and through the angle. The Break it switch models a bug that draws the shadow with length u·v, forgetting to divide by the length of v.',
+      ),
+      bi('Две строки внизу модели всегда давали одно и то же число, хотя одна умножала координаты, а другая — длины и косинус. Ниже объясняется, почему они совпадают.', 'The two lines at the bottom of the model always gave the same number, though one multiplied coordinates and the other lengths and a cosine. Below it is explained why they agree.'),
+    ),
     text(
       'length',
       'Начнём с длины. Стрелка $v = (3; 4)$ — гипотенуза прямоугольного треугольника с катетами 3 и 4, и по теореме Пифагора её длина $\\sqrt{3^2 + 4^2} = 5$. В пространстве теорема применяется дважды и даёт $\\sqrt{x^2 + y^2 + z^2}$. Для вектора из $n$ чисел длину определяют той же формулой: корень из суммы квадратов координат. Её называют [[csmath.norm|нормой вектора]] и пишут $|v|$ или $\\|v\\|$. Длина равна нулю только у нулевого вектора, а умножение на число $k$ меняет её в $|k|$ раз. Вектор длины 1 называют единичным; чтобы получить единичный вектор того же направления, что $v$, делят $v$ на его длину.',
@@ -314,18 +328,9 @@ export const L133: Lesson = {
     formula('norm-f', '|v| = \\sqrt{v_1^2 + v_2^2 + \\dots + v_n^2}', bi('Теорема Пифагора, применённая столько раз, сколько нужно', 'The Pythagorean theorem applied as many times as needed')),
     text(
       'look-intro',
-      'Теперь от длины перейдём к тени. Живая модель ниже показывает вектор v, конец которого можно тянуть, и вектор u, заданный длиной и углом θ с v. Лампа светит перпендикулярно прямой v, и u отбрасывает на неё тень: бирюзовую, пока угол острый, и красную, когда он тупой. Внизу модель считает одно и то же число двумя способами.\n\nПроведите ручку угла от 0° до 180° и следите за тенью; когда угол перейдёт 90°, модель спросит, какой знак будет у числа внизу. Затем меняйте длину v и сравнивайте, что происходит с тенью, а что с числом.',
-      'Now from length to the shadow. The living model below shows a vector v whose tip you can drag, and a vector u given by its length and the angle θ with v. A lamp shines perpendicular to the line of v, and u casts a shadow on it: teal while the angle is acute and red when it is obtuse. Below, the model computes the same number in two ways.\n\nRun the angle knob from 0° to 180° and watch the shadow; when the angle passes 90°, the model will ask what sign the number below will have. Then change the length of v and compare what happens to the shadow and what to the number.',
+      'Теперь от длины перейдём к тени. Живая модель выше показывает вектор v, конец которого можно тянуть, и вектор u, заданный длиной и углом θ с v. Лампа светит перпендикулярно прямой v, и u отбрасывает на неё тень: бирюзовую, пока угол острый, и красную, когда он тупой. Внизу модель считает одно и то же число двумя способами.\n\nПроведите ручку угла от 0° до 180° и следите за тенью; когда угол перейдёт 90°, модель спросит, какой знак будет у числа внизу. Затем меняйте длину v и сравнивайте, что происходит с тенью, а что с числом.',
+      'Now from length to the shadow. The living model above shows a vector v whose tip you can drag, and a vector u given by its length and the angle θ with v. A lamp shines perpendicular to the line of v, and u casts a shadow on it: teal while the angle is acute and red when it is obtuse. Below, the model computes the same number in two ways.\n\nRun the angle knob from 0° to 180° and watch the shadow; when the angle passes 90°, the model will ask what sign the number below will have. Then change the length of v and compare what happens to the shadow and what to the number.',
       'look',
-    ),
-    model(
-      'shadow',
-      'csmath.m13.shadow',
-      bi(
-        'Тяните конец стрелки v мышью или меняйте ручки «Конец v». Ручки «Угол θ» и «Длина u» задают вектор u относительно v. Пунктир — луч света от конца u, отрезок на прямой v — тень. Две строки внизу — скалярное произведение по координатам и через угол. Переключатель «Сломать» моделирует ошибку, при которой тень рисуют длиной u·v, забыв разделить на длину v.',
-        'Drag the tip of the arrow v with the mouse or change the knobs “Tip of v”. The knobs “Angle θ” and “Length of u” set the vector u relative to v. The dashed line is the ray of light from the tip of u, and the segment on the line of v is the shadow. The two lines below are the dot product by coordinates and through the angle. The Break it switch models a bug that draws the shadow with length u·v, forgetting to divide by the length of v.',
-      ),
-      bi('Две строки внизу модели всегда давали одно и то же число, хотя одна умножала координаты, а другая — длины и косинус. Ниже объясняется, почему они совпадают.', 'The two lines at the bottom of the model always gave the same number, though one multiplied coordinates and the other lengths and a cosine. Below it is explained why they agree.'),
     ),
     text(
       'dot',
@@ -346,14 +351,14 @@ export const L133: Lesson = {
       ['beginner'],
       text(
         'worked',
-        'Разберём пример. Найдём угол между $u = (1, 1, 0)$ и $v = (1, 0, 1)$. Скалярное произведение $u \\cdot v = 1 \\cdot 1 + 1 \\cdot 0 + 0 \\cdot 1 = 1$. Длины векторов равны $|u| = \\sqrt{1 + 1 + 0} = \\sqrt2$ и $|v| = \\sqrt2$. Косинус $\\cos\\theta = \\dfrac{1}{\\sqrt2 \\cdot \\sqrt2} = \\dfrac12$, и угол равен 60°, потому что косинус 60° — это ½. Проверьте себя на круге из модуля 0: точка единичной окружности с абсциссой ½ лежит на 60° от оси.',
-        'Let us work an example. Find the angle between $u = (1, 1, 0)$ and $v = (1, 0, 1)$. The dot product is $u \\cdot v = 1 \\cdot 1 + 1 \\cdot 0 + 0 \\cdot 1 = 1$. The lengths are $|u| = \\sqrt{1 + 1 + 0} = \\sqrt2$ and $|v| = \\sqrt2$. The cosine is $\\cos\\theta = \\dfrac{1}{\\sqrt2 \\cdot \\sqrt2} = \\dfrac12$, and the angle is 60°, because the cosine of 60° is ½. Check yourself on the circle of module 0: the point of the unit circle with abscissa ½ lies 60° from the axis.',
+        'Разберём пример.\n\nНайдём угол между $u = (1, 1, 0)$ и $v = (1, 0, 1)$.\n\nСкалярное произведение $u \\cdot v = 1 \\cdot 1 + 1 \\cdot 0 + 0 \\cdot 1 = 1$.\n\nДлины векторов равны $|u| = \\sqrt{1 + 1 + 0} = \\sqrt2$ и $|v| = \\sqrt2$.\n\nКосинус $\\cos\\theta = \\dfrac{1}{\\sqrt2 \\cdot \\sqrt2} = \\dfrac12$, и угол равен 60°, потому что косинус 60° — это ½.\n\nПроверьте себя на круге из модуля 0: точка единичной окружности с абсциссой ½ лежит на 60° от оси.',
+        'Let us work an example.\n\nFind the angle between $u = (1, 1, 0)$ and $v = (1, 0, 1)$.\n\nThe dot product is $u \\cdot v = 1 \\cdot 1 + 1 \\cdot 0 + 0 \\cdot 1 = 1$.\n\nThe lengths are $|u| = \\sqrt{1 + 1 + 0} = \\sqrt2$ and $|v| = \\sqrt2$.\n\nThe cosine is $\\cos\\theta = \\dfrac{1}{\\sqrt2 \\cdot \\sqrt2} = \\dfrac12$, and the angle is 60°, because the cosine of 60° is ½.\n\nCheck yourself on the circle of module 0: the point of the unit circle with abscissa ½ lies 60° from the axis.',
       ),
     ),
     check('dot-why', [
       mcq(
         `${MOD}.q.dot-sign`,
-        bi('Скалярное произведение двух ненулевых векторов оказалось равным $-6$. Что можно сказать об угле между ними?', 'The dot product of two nonzero vectors came out as $-6$. What can be said about the angle between them?'),
+        bi('Скалярное произведение двух ненулевых векторов оказалось равным −6. Что можно сказать об угле между ними?', 'The dot product of two nonzero vectors came out as −6. What can be said about the angle between them?'),
         options(
           [bi('Он тупой, больше 90°', 'It is obtuse, greater than 90°'), bi('Длины положительны, поэтому знак произведения даёт косинус, а косинус отрицателен при углах больше 90°.', 'The lengths are positive, so the sign of the product comes from the cosine, and the cosine is negative for angles above 90°.')],
           [bi('Он равен −6 градусам', 'It is −6 degrees'), bi('Скалярное произведение — не угол, а число |u||v|cos θ; угол между векторами лежит от 0° до 180°.', 'The dot product is not an angle but the number |u||v|cos θ; the angle between vectors lies from 0° to 180°.')],

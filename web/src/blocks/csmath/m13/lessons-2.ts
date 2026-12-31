@@ -33,9 +33,23 @@ export const L134: Lesson = {
   sections: [
     text(
       'hook',
-      'Вернёмся к поиску товаров. Пусть программа описывает каждый товар не тремястами, а четырьмя числами: насколько он походный, носят ли его на себе, относится ли он к кухне и насколько он вместительный. Рюкзак получил вектор $r = (2, 2, 0, 1)$, сумка $s = (1, 2, 0, 2)$, кастрюля $k = (0, 0, 4, 3)$. Рюкзак и сумка похожи, кастрюля на них не похожа, и мера сходства должна это показать.\n\nСамая простая мысль — мерить расстояние между концами стрелок, длину разности. От рюкзака до сумки $|r - s| = |(1, 0, 0, -1)| = \\sqrt2 \\approx 1{,}4$, до кастрюли $|(2, 2, -4, -2)| = \\sqrt{28} \\approx 5{,}3$, и пока всё верно. Но у рюкзака с длинным подробным описанием программа выдаёт те же числа, только крупнее, скажем $2r = (4, 4, 0, 2)$. Его расстояние до сумки $|(3, 2, 0, 0)| = \\sqrt{13} \\approx 3{,}6$ — больше, чем у простого рюкзака, хотя товар тот же. Расстояние путает «другой товар» и «то же самое, только подробнее».',
-      'Back to product search. Let the program describe each product not with three hundred but with four numbers: how much it is for hiking, whether it is carried on the body, whether it belongs to the kitchen, and how roomy it is. The backpack got the vector $r = (2, 2, 0, 1)$, the bag $s = (1, 2, 0, 2)$, the saucepan $k = (0, 0, 4, 3)$. The backpack and the bag are similar, the saucepan is not like them, and a measure of similarity must show this.\n\nThe simplest idea is to measure the distance between the tips of the arrows, the length of the difference. From the backpack to the bag $|r - s| = |(1, 0, 0, -1)| = \\sqrt2 \\approx 1.4$, to the saucepan $|(2, 2, -4, -2)| = \\sqrt{28} \\approx 5.3$, and so far all is well. But for a backpack with a long detailed description the program produces the same numbers, only larger, say $2r = (4, 4, 0, 2)$. Its distance to the bag $|(3, 2, 0, 0)| = \\sqrt{13} \\approx 3.6$ is larger than for the plain backpack, although the product is the same. Distance confuses “another product” with “the same, only in more detail”.',
+      'Вернёмся к поиску товаров. Пусть программа описывает каждый товар не тремястами, а четырьмя числами: насколько он походный, носят ли его на себе, относится ли он к кухне и насколько он вместительный. Рюкзак получил вектор $r = (2, 2, 0, 1)$, сумка $s = (1, 2, 0, 2)$, кастрюля $k = (0, 0, 4, 3)$. Рюкзак и сумка похожи, кастрюля на них не похожа, и мера сходства должна это показать.',
+      'Back to product search. Let the program describe each product not with three hundred but with four numbers: how much it is for hiking, whether it is carried on the body, whether it belongs to the kitchen, and how roomy it is. The backpack got the vector $r = (2, 2, 0, 1)$, the bag $s = (1, 2, 0, 2)$, the saucepan $k = (0, 0, 4, 3)$. The backpack and the bag are similar, the saucepan is not like them, and a measure of similarity must show this.',
       'hook',
+    ),
+    model(
+      'balls',
+      'csmath.m13.unit-balls',
+      bi(
+        'Ручка «Норма ℓp» выбирает показатель p. Точку P можно тянуть мышью или ручками «Точка P»; рядом с ней три её нормы, а внизу они записаны строкой. Переключатель «Прямая» раздувает шар, пока он не коснётся прямой x + 2y = 2, и отмечает точку касания. Переключатель «Сломать» берёт p = 1/2 — формулу, которая уже не задаёт норму.',
+        'The knob “The ℓp norm” chooses the exponent p. The point P can be dragged with the mouse or moved with the knobs “Point P”; its three norms are next to it and also written in a line at the bottom. The Line switch inflates the ball until it touches the line x + 2y = 2 and marks the point of contact. The Break it switch takes p = 1/2, a formula that no longer gives a norm.',
+      ),
+      bi('Ромб касался прямой вершиной, где одна координата нулевая, а круг — в точке, где обе координаты ненулевые. Ниже объясняется, почему эта разница важна.', 'The diamond touched the line with a corner, where one coordinate is zero, and the circle at a point where both coordinates are nonzero. Below it is explained why this difference matters.'),
+    ),
+    text(
+      'hook-more',
+      'Самая простая мысль — мерить расстояние между концами стрелок, длину разности. От рюкзака до сумки $|r - s| = |(1, 0, 0, -1)| = \\sqrt2 \\approx 1{,}4$, до кастрюли $|(2, 2, -4, -2)| = \\sqrt{28} \\approx 5{,}3$, и пока всё верно. Но у рюкзака с длинным подробным описанием программа выдаёт те же числа, только крупнее, скажем $2r = (4, 4, 0, 2)$. Его расстояние до сумки $|(3, 2, 0, 0)| = \\sqrt{13} \\approx 3{,}6$ — больше, чем у простого рюкзака, хотя товар тот же. Расстояние путает «другой товар» и «то же самое, только подробнее».',
+      'The simplest idea is to measure the distance between the tips of the arrows, the length of the difference. From the backpack to the bag $|r - s| = |(1, 0, 0, -1)| = \\sqrt2 \\approx 1.4$, to the saucepan $|(2, 2, -4, -2)| = \\sqrt{28} \\approx 5.3$, and so far all is well. But for a backpack with a long detailed description the program produces the same numbers, only larger, say $2r = (4, 4, 0, 2)$. Its distance to the bag $|(3, 2, 0, 0)| = \\sqrt{13} \\approx 3.6$ is larger than for the plain backpack, although the product is the same. Distance confuses “another product” with “the same, only in more detail”.',
     ),
     text(
       'cosine',
@@ -48,7 +62,7 @@ export const L134: Lesson = {
     check('cos-why', [
       mcq(
         `${MOD}.q.cos-long`,
-        bi('Описание сумки дописали, и программа выдала для неё вектор $3s$ вместо $s$. Как изменится косинусное сходство сумки с рюкзаком?', 'The bag’s description was extended, and the program produced the vector $3s$ for it instead of $s$. How will the cosine similarity of the bag and the backpack change?'),
+        bi('Описание сумки дописали, и программа выдала для неё вектор 3s вместо s. Как изменится косинусное сходство сумки с рюкзаком?', 'The bag’s description was extended, and the program produced the vector 3s for it instead of s. How will the cosine similarity of the bag and the backpack change?'),
         options(
           [bi('Не изменится', 'It will not change'), bi('Скалярное произведение и длина сумки выросли втрое, и множитель 3 сократился.', 'The dot product and the length of the bag tripled, and the factor 3 cancelled.')],
           [bi('Вырастет втрое', 'It will triple'), bi('Втрое вырастет скалярное произведение, но и знаменатель вырастет втрое; к тому же сходство не бывает больше 1.', 'The dot product triples, but so does the denominator; besides, similarity is never above 1.')],
@@ -67,18 +81,9 @@ export const L134: Lesson = {
     formula('lp-f', '\\|v\\|_1 = \\sum |v_i|, \\qquad \\|v\\|_2 = \\sqrt{\\sum v_i^2}, \\qquad \\|v\\|_\\infty = \\max_i |v_i|', bi('Сумма модулей, корень из суммы квадратов и наибольший модуль', 'The sum of absolute values, the root of the sum of squares and the largest absolute value')),
     text(
       'look-intro',
-      'Как выглядят точки на расстоянии 1 от начала в каждой норме? Живая модель ниже рисует такую кривую для выбранного $p$ и закрашивает точки внутри неё. Начните с $p = 2$, где получается обычный круг, и переключайте $p$ на 1 и на ∞. Потом тяните точку P и сравнивайте три её нормы. В конце включите прямую x + 2y = 2 и посмотрите, где её касается круг $\\ell_2$; когда вы после этого выберете $p = 1$, модель спросит, где раздуваемый ромб впервые коснётся прямой.',
-      'What do the points at distance 1 from the origin look like in each norm? The living model below draws this curve for the chosen $p$ and shades the points inside it. Start with $p = 2$, where you get an ordinary circle, and switch $p$ to 1 and to ∞. Then drag the point P and compare its three norms. At the end turn on the line x + 2y = 2 and see where the $\\ell_2$ circle touches it; when you then choose $p = 1$, the model will ask where the inflating diamond will first touch the line.',
+      'Как выглядят точки на расстоянии 1 от начала в каждой норме? Живая модель выше рисует такую кривую для выбранного $p$ и закрашивает точки внутри неё. Начните с $p = 2$, где получается обычный круг, и переключайте $p$ на 1 и на ∞. Потом тяните точку P и сравнивайте три её нормы. В конце включите прямую x + 2y = 2 и посмотрите, где её касается круг $\\ell_2$; когда вы после этого выберете $p = 1$, модель спросит, где раздуваемый ромб впервые коснётся прямой.',
+      'What do the points at distance 1 from the origin look like in each norm? The living model above draws this curve for the chosen $p$ and shades the points inside it. Start with $p = 2$, where you get an ordinary circle, and switch $p$ to 1 and to ∞. Then drag the point P and compare its three norms. At the end turn on the line x + 2y = 2 and see where the $\\ell_2$ circle touches it; when you then choose $p = 1$, the model will ask where the inflating diamond will first touch the line.',
       'look',
-    ),
-    model(
-      'balls',
-      'csmath.m13.unit-balls',
-      bi(
-        'Ручка «Норма ℓp» выбирает показатель p. Точку P можно тянуть мышью или ручками «Точка P»; рядом с ней три её нормы, а внизу они записаны строкой. Переключатель «Прямая» раздувает шар, пока он не коснётся прямой x + 2y = 2, и отмечает точку касания. Переключатель «Сломать» берёт p = 1/2 — формулу, которая уже не задаёт норму.',
-        'The knob “The ℓp norm” chooses the exponent p. The point P can be dragged with the mouse or moved with the knobs “Point P”; its three norms are next to it and also written in a line at the bottom. The Line switch inflates the ball until it touches the line x + 2y = 2 and marks the point of contact. The Break it switch takes p = 1/2, a formula that no longer gives a norm.',
-      ),
-      bi('Ромб касался прямой вершиной, где одна координата нулевая, а круг — в точке, где обе координаты ненулевые. Ниже объясняется, почему эта разница важна.', 'The diamond touched the line with a corner, where one coordinate is zero, and the circle at a point where both coordinates are nonzero. Below it is explained why this difference matters.'),
     ),
     text(
       'sparse',
@@ -91,8 +96,8 @@ export const L134: Lesson = {
       ['beginner'],
       text(
         'worked',
-        'Разберём пример. Для $v = (3, -4, 12)$ норма $\\ell_1$ равна $3 + 4 + 12 = 19$, норма $\\ell_2$ равна $\\sqrt{9 + 16 + 144} = \\sqrt{169} = 13$, норма $\\ell_\\infty$ равна 12. Обратите внимание на порядок: $\\ell_\\infty \\le \\ell_2 \\le \\ell_1$. Так бывает для любого вектора, потому что наибольшая координата входит во все три меры, а остальные добавляют к ней всё больше при переходе от $\\ell_\\infty$ к $\\ell_1$.',
-        'Let us work an example. For $v = (3, -4, 12)$ the $\\ell_1$ norm is $3 + 4 + 12 = 19$, the $\\ell_2$ norm is $\\sqrt{9 + 16 + 144} = \\sqrt{169} = 13$, and the $\\ell_\\infty$ norm is 12. Note the order: $\\ell_\\infty \\le \\ell_2 \\le \\ell_1$. This holds for every vector, because the largest coordinate enters all three measures, and the others add more and more to it on the way from $\\ell_\\infty$ to $\\ell_1$.',
+        'Разберём пример.\n\nДля $v = (3, -4, 12)$ норма $\\ell_1$ равна $3 + 4 + 12 = 19$, норма $\\ell_2$ равна $\\sqrt{9 + 16 + 144} = \\sqrt{169} = 13$, норма $\\ell_\\infty$ равна 12.\n\nОбратите внимание на порядок: $\\ell_\\infty \\le \\ell_2 \\le \\ell_1$.\n\nТак бывает для любого вектора, потому что наибольшая координата входит во все три меры, а остальные добавляют к ней всё больше при переходе от $\\ell_\\infty$ к $\\ell_1$.',
+        'Let us work an example.\n\nFor $v = (3, -4, 12)$ the $\\ell_1$ norm is $3 + 4 + 12 = 19$, the $\\ell_2$ norm is $\\sqrt{9 + 16 + 144} = \\sqrt{169} = 13$, and the $\\ell_\\infty$ norm is 12.\n\nNote the order: $\\ell_\\infty \\le \\ell_2 \\le \\ell_1$.\n\nThis holds for every vector, because the largest coordinate enters all three measures, and the others add more and more to it on the way from $\\ell_\\infty$ to $\\ell_1$.',
       ),
     ),
     text('practice-intro', 'Задачи: косинусное сходство, три нормы одного вектора и два расстояния между точками города.', 'The tasks: cosine similarity, three norms of one vector, and two distances between points of a city.', 'explain', bi('Задачи', 'Tasks')),
@@ -127,7 +132,7 @@ export const L134: Lesson = {
         math(`${MOD}.q.exit-134-l1`, bi('Найдите норму $\\ell_1$ вектора $(-2, 5, 0, -1)$.', 'Find the $\\ell_1$ norm of the vector $(-2, 5, 0, -1)$.'), { type: 'number', value: '8', exact: true, mistakes: [{ id: 'signed', answer: '2', why: bi('Норма складывает модули: 2 + 5 + 0 + 1 = 8.', 'The norm adds absolute values: 2 + 5 + 0 + 1 = 8.') }] }, { concepts: ['csmath.lp-norms'] }),
         mcq(
           `${MOD}.q.exit-134-ball`,
-          bi('Какую форму имеет единичный шар нормы $\\ell_\\infty$ на плоскости?', 'What shape is the unit ball of the $\\ell_\\infty$ norm in the plane?'),
+          bi('Какую форму имеет единичный шар нормы ℓ∞ на плоскости?', 'What shape is the unit ball of the ℓ∞ norm in the plane?'),
           options(
             [bi('Квадрат со сторонами вдоль осей', 'A square with sides along the axes'), bi('Условие max(|x|, |y|) ≤ 1 значит −1 ≤ x ≤ 1 и −1 ≤ y ≤ 1.', 'The condition max(|x|, |y|) ≤ 1 means −1 ≤ x ≤ 1 and −1 ≤ y ≤ 1.')],
             [bi('Ромб с вершинами на осях', 'A diamond with corners on the axes'), bi('Ромб — шар нормы ℓ₁, где |x| + |y| ≤ 1.', 'The diamond is the ball of the ℓ₁ norm, where |x| + |y| ≤ 1.')],
@@ -164,12 +169,6 @@ export const L135: Lesson = {
       'Sound in a computer is stored as a list of numbers: a microphone records, for example, forty-eight thousand times a second how much the air is compressed. To mix a voice and music, a program adds the two lists number by number, and to make the music quieter, it multiplies its list by 0.3. This is vector addition and scaling, only the vectors are very long. But the same sound can also be described by a function of time, and then mixing is adding functions. It turns out that functions behave like vectors. This lesson finds out what lists, functions and polynomials have in common and what follows from it.',
       'hook',
     ),
-    text(
-      'look-intro',
-      'Живая модель показывает две функции, f и g, и их комбинацию a·f + b·g. Сначала меняйте коэффициенты и смотрите, как бирюзовая кривая собирается из двух коричневых. Затем включите «Показать отсчёты»: функция превратится в девять чисел, как звук в компьютере. После этого выберите набор «с условием f(0) = 0» и посмотрите, где окажется красная точка при x = 0. Затем при a = b = 1 переключите набор на «с условием f(0) = 1»: модель спросит, чему теперь равна сумма при x = 0.',
-      'The living model shows two functions, f and g, and their combination a·f + b·g. First change the coefficients and watch the teal curve assemble from the two brown ones. Then turn on “Show samples”: the function turns into nine numbers, like sound in a computer. After that choose the set “with f(0) = 0” and see where the red point lands at x = 0. Then, at a = b = 1, switch the set to “with f(0) = 1”: the model will ask what the sum is now at x = 0.',
-      'look',
-    ),
     model(
       'signals',
       'csmath.m13.signals',
@@ -178,6 +177,12 @@ export const L135: Lesson = {
         'The knob “Which functions are taken” picks the pair f and g from one of three sets. The knobs a and b set the coefficients of the combination. The switch “Show samples” draws the values of the combination at nine points. The red point on the vertical axis is the value of the combination at x = 0. The Break it switch replaces the addition of functions by f + g + 1.',
       ),
       bi('Функции складывались по точкам, как координаты, а набор с условием f(0) = 1 выпустил сумму наружу. Ниже это становится определениями.', 'The functions added point by point, like coordinates, and the set with f(0) = 1 let the sum escape. Below, this becomes definitions.'),
+    ),
+    text(
+      'look-intro',
+      'Живая модель показывает две функции, f и g, и их комбинацию a·f + b·g. Сначала меняйте коэффициенты и смотрите, как бирюзовая кривая собирается из двух коричневых. Затем включите «Показать отсчёты»: функция превратится в девять чисел, как звук в компьютере. После этого выберите набор «с условием f(0) = 0» и посмотрите, где окажется красная точка при x = 0. Затем при a = b = 1 переключите набор на «с условием f(0) = 1»: модель спросит, чему теперь равна сумма при x = 0.',
+      'The living model shows two functions, f and g, and their combination a·f + b·g. First change the coefficients and watch the teal curve assemble from the two brown ones. Then turn on “Show samples”: the function turns into nine numbers, like sound in a computer. After that choose the set “with f(0) = 0” and see where the red point lands at x = 0. Then, at a = b = 1, switch the set to “with f(0) = 1”: the model will ask what the sum is now at x = 0.',
+      'look',
     ),
     text(
       'space',
@@ -213,7 +218,7 @@ export const L135: Lesson = {
     check('sub-why', [
       mcq(
         `${MOD}.q.sub-plane`,
-        bi('Почему множество векторов $(x, y)$ с $x + y = 1$ не является подпространством?', 'Why is the set of vectors $(x, y)$ with $x + y = 1$ not a subspace?'),
+        bi('Почему множество векторов (x, y) с x + y = 1 не является подпространством?', 'Why is the set of vectors (x, y) with x + y = 1 not a subspace?'),
         options(
           [bi('В нём нет нулевого вектора', 'It does not contain the zero vector'), bi('0 + 0 = 0 ≠ 1; к тому же сумма двух его векторов даёт x + y = 2.', '0 + 0 = 0 ≠ 1; besides, the sum of two of its vectors gives x + y = 2.')],
           [bi('Это прямая, а прямая не бывает подпространством', 'It is a line, and a line is never a subspace'), bi('Прямая через начало координат — подпространство; эта прямая через начало не проходит.', 'A line through the origin is a subspace; this line does not pass through the origin.')],
@@ -255,9 +260,9 @@ export const L135: Lesson = {
           `${MOD}.q.exit-135-sub`,
           bi('Какое из множеств — подпространство плоскости?', 'Which of these sets is a subspace of the plane?'),
           options(
-            [bi('Все векторы $(x, y)$ с $y = 3x$', 'All vectors $(x, y)$ with $y = 3x$'), bi('Это прямая через начало: она содержит ноль, и суммы и кратные остаются на ней.', 'It is a line through the origin: it contains zero, and sums and multiples stay on it.')],
-            [bi('Все векторы $(x, y)$ с $y = 3x + 1$', 'All vectors $(x, y)$ with $y = 3x + 1$'), bi('Эта прямая не проходит через начало координат.', 'This line does not pass through the origin.')],
-            [bi('Все векторы с $x \\ge 0$', 'All vectors with $x \\ge 0$'), bi('Умножение на −1 выводит из этого множества.', 'Multiplying by −1 leads out of this set.')],
+            [bi('Все векторы (x, y) с y = 3x', 'All vectors (x, y) with y = 3x'), bi('Это прямая через начало: она содержит ноль, и суммы и кратные остаются на ней.', 'It is a line through the origin: it contains zero, and sums and multiples stay on it.')],
+            [bi('Все векторы (x, y) с y = 3x + 1', 'All vectors (x, y) with y = 3x + 1'), bi('Эта прямая не проходит через начало координат.', 'This line does not pass through the origin.')],
+            [bi('Все векторы с x ≥ 0', 'All vectors with x ≥ 0'), bi('Умножение на −1 выводит из этого множества.', 'Multiplying by −1 leads out of this set.')],
           ),
           { concepts: ['csmath.subspace'] },
         ),
