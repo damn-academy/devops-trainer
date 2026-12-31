@@ -15,7 +15,7 @@
 // A model whose last steps cut the folded sheet and unfold it (request
 // P2-17d): asked about the unfolding (`step: 'last'`), the wrong options are
 // the sheets those cuts give when one of them is made as its recorded mistake
-// or left out, each folded on to the asked step. With `cut: 'described'` the
+// or left out, each folded on to the asked step, and only these. With `cut: 'described'` the
 // figure shows the folded sheet before the first cut with every cut drawn on
 // it, rather than the diagram of the last step.
 
@@ -142,16 +142,21 @@ export function predictCandidates(tl: Timeline, i: number, max = 4): Candidate[]
       /* a mistake that cannot be folded is not an option */
     }
   });
-  // The mirror image of the answer about the vertical axis of its drawing, with the same side up.
-  const [[ax0], [ax1]] = bbox(st.after.Vf);
-  wrong.push({ state: { ...st.after, Vf: st.after.Vf.map(([x, y]) => [ax0 + ax1 - x, y] as Vec2) }, correct: false, why: WHY.mirror });
-  if (st.def.do.some((op) => swapOp(op) !== op))
-    try {
-      wrong.push({ state: foldSteps(st.before, [{ def: { ...st.def, do: st.def.do.map(swapOp) } }], i)[0].after, correct: false, why: WHY.swap });
-    } catch {
-      /* the swapped fold may not exist */
-    }
-  wrong.push({ state: st.before, correct: false, why: WHY.skip });
+  // An unfolded cut sheet is symmetric, so its mirror image is the same snowflake turned, and the sheet before
+  // the unfolding is still folded: after a cut run only the cut mistakes above are options.
+  const cutQuestion = run.length > 0 && wrong.length > 0;
+  if (!cutQuestion) {
+    // The mirror image of the answer about the vertical axis of its drawing, with the same side up.
+    const [[ax0], [ax1]] = bbox(st.after.Vf);
+    wrong.push({ state: { ...st.after, Vf: st.after.Vf.map(([x, y]) => [ax0 + ax1 - x, y] as Vec2) }, correct: false, why: WHY.mirror });
+    if (st.def.do.some((op) => swapOp(op) !== op))
+      try {
+        wrong.push({ state: foldSteps(st.before, [{ def: { ...st.def, do: st.def.do.map(swapOp) } }], i)[0].after, correct: false, why: WHY.swap });
+      } catch {
+        /* the swapped fold may not exist */
+      }
+    wrong.push({ state: st.before, correct: false, why: WHY.skip });
+  }
   const all = [right, ...wrong];
   const frame = bbox(all.flatMap((c) => c.state.Vf));
   const seen = new Set<string>();

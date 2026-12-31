@@ -160,8 +160,9 @@ describe('fold.predict on a cut model (P2-17d)', () => {
     expect(cutRun(tl, last)).toEqual([last - 2, last - 1, last]);
     const c = predictCandidates(tl, last);
     expect(c.filter((x) => x.correct)).toHaveLength(1);
-    // The answer, the first cut made as its mistake, each cut left out (the folded wedge is the fifth, cut off by max).
+    // The answer, the first cut made as its mistake, each cut left out; no mirror image and no folded wedge.
     expect(c).toHaveLength(4);
+    expect(c.some((x) => x.why.en.startsWith('This is the mirror image') || x.why.en.startsWith('This is the model before'))).toBe(false);
     const mistake = tl.steps[last - 2].def.mistakes![0].why.en;
     expect(c.some((x) => !x.correct && x.why.en === mistake)).toBe(true);
     expect(c.filter((x) => !x.correct && x.why.en.startsWith('This is the sheet you get if one of the cuts is left out'))).toHaveLength(2);
@@ -178,6 +179,18 @@ describe('fold.predict on a cut model (P2-17d)', () => {
     expect(tl.steps[last - 2].plans.flatMap((p) => p.marks).filter((m) => m.symbol === 'cut')).toHaveLength(1);
     expect(tl.steps[last - 1].plans.flatMap((p) => p.marks).filter((m) => m.symbol === 'cut')).toHaveLength(1);
     expect(fig.length).toBeGreaterThan(plain.length);
+  });
+
+  it('offers only cut mistakes for a one-cut snowflake, not its turned mirror image', async () => {
+    const { snowflakeCutSquare } = await import('../src/blocks/origami/models/new-year/snowflake-cut-square');
+    registerModels([snowflakeCutSquare]);
+    const tl = timeline(snowflakeCutSquare);
+    const c = predictCandidates(tl, tl.steps.length - 1);
+    expect(c.filter((x) => x.correct)).toHaveLength(1);
+    // The answer, the slanting cut made straight, the cut left out.
+    expect(c).toHaveLength(3);
+    expect(c.some((x) => x.why.en.startsWith('This is the mirror image'))).toBe(false);
+    for (const x of c) expect(x.state.EA.every((a) => a !== 'M' && a !== 'V')).toBe(true);
   });
 
   it('leaves a model without cuts as it was', () => {
