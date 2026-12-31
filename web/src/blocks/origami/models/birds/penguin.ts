@@ -9,7 +9,7 @@ export const penguin: ModelDef = {
   id: 'origami.model.penguin',
   title: bi("Пингвин", "Penguin"),
   blurb: bi("Пингвин в чёрном фраке и с белой грудкой: пять простых складок, и он стоит на столе.", "A penguin in a black tailcoat with a white chest: five simple folds and it stands on the table."),
-  origin: { kind: 'traditional', note: bi("Простой пингвин из квадрата, сложенного по диагонали, относится к традиционным моделям: в базе оригами Гилада Ахарони 17 традиционных пингвинов, в том числе в книге Флоренс Сакаде «Origami. Book Three». Схема нарисована движком курса.", "A simple penguin from a square folded on the diagonal is a traditional model: Gilad Aharoni's origami database lists 17 traditional penguins, including one in Florence Sakade's Origami: Book Three. The diagram is drawn by the course engine."), sources: ["gilad-db-traditional"] },
+  origin: { kind: 'traditional', note: bi("Простой пингвин из квадрата, сложенного по диагонали, относится к традиционным моделям: в базе оригами Гилада Ахарони 17 традиционных пингвинов, в том числе в книге Флоренс Сакаде «Origami. Book Three». Схема нарисована движком курса.", "A simple penguin from a square folded on the diagonal is a traditional model: Gilad Aharoni's origami database lists 17 traditional penguins, including one in Florence Sakade's Origami: Book Three. The diagram is drawn by the course engine."), sources: ["gilad-traditional"] },
   catalog: {
     category: 'birds', tags: ["bird", "simple", "winter"], occasions: ["children", "new-year"],
     sheets: 1, bases: [], techniques: ["origami.precrease", "origami.valley", "origami.mountain"],

@@ -9,7 +9,7 @@ export const cicada: ModelDef = {
   id: 'origami.model.cicada',
   title: bi("Цикада", "Cicada"),
   blurb: bi("Одна из старейших записанных моделей-насекомых: крылья, полоски на голове и узкое тело из одного квадрата.", "One of the oldest recorded insect models: wings, stripes on the head and a narrow body from one square."),
-  origin: { kind: 'traditional', note: bi("Традиционная японская модель; один из вариантов опубликован в книге «Кан-но мадо» (1845). Схема нарисована движком курса.", "A traditional Japanese model; one version appears in Kan no Mado (1845). The diagram is drawn by the course engine."), sources: ["gilad-db-traditional", "kan-no-mado-1845"] },
+  origin: { kind: 'traditional', note: bi("Традиционная японская модель; один из вариантов опубликован в книге «Кан-но мадо» (1845). Схема нарисована движком курса.", "A traditional Japanese model; one version appears in Kan no Mado (1845). The diagram is drawn by the course engine."), sources: ["gilad-traditional", "origami-me-cicada"] },
   catalog: {
     category: 'insects', tags: ["insect", "simple", "classic"], occasions: ["children"],
     sheets: 1, bases: [], techniques: ["origami.valley", "origami.mountain"],
