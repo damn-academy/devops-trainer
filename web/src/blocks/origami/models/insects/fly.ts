@@ -1,0 +1,78 @@
+// Generated from the P6 reference description; the 2D diagram and the 3D fold come from these steps.
+import { bi } from '../../../../core/i18n';
+import type { ModelDef } from '../../../../engine/fold/types';
+import { valley } from '../../../../engine/fold/ops';
+import { O1, O2 } from '../../../../engine/fold/axioms';
+import { P, L } from '../../../../engine/fold/refs';
+
+export const fly: ModelDef = {
+  id: 'origami.model.fly',
+  title: bi("Муха", "Fly"),
+  blurb: bi("Муха с широко расставленными крыльями и большой головой.", "A fly with widely spread wings and a big head."),
+  origin: { kind: 'course', note: bi("Модель придумана для курса.", "Designed for the course."), sources: [] },
+  catalog: {
+    category: 'insects', tags: ["insect", "simple"], occasions: [],
+    sheets: 1, bases: [], techniques: ["origami.valley", "origami.mountain"],
+  },
+  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.black', back: 'paper.white', kinds: ["kami"] },
+  difficulty: 1,
+  minutes: 6,
+  designNote: bi("Модель придумана для курса и складывается из квадрата, сложенного треугольником и затем маленьким квадратом, как в традиционной цикаде: крылья, голова и тело получаются из тех же клапанов, что у цикады, но при других углах складок. Углы и места складок подбирались на эталонном симуляторе курса, пока силуэт не стал узнаваемым, а все шаги не сложились без разрывов. 31 декабря 2026 года мы сверили модель с базой оригами Гилада Ахарони. В ней 107 моделей со словом «fly» в названии, из них 3 традиционные. База хранит названия, авторов и книги, но не схемы, поэтому сверка показывает, сколько моделей на эту тему уже придумано, и не может доказать, что ни одна из них не складывается так же.", "Designed for the course and folded from a square folded into a triangle and then into a small square, as in the traditional cicada: the wings, the head and the body come from the same flaps as in the cicada, but at other fold angles. The angles and positions of the folds were tuned on the course's reference simulator until the silhouette was recognisable and every step folded without tearing. On 31 December 2026 we checked the model against Gilad Aharoni's origami database. It lists 107 models with \"fly\" in the title, 3 of them traditional. The database lists titles, designers and books but not diagrams, so the check shows how many models on this subject already exist and cannot prove that none of them folds the same way."),
+  steps: [
+    {
+      do: [
+        valley({ line: O1(P.corner('tl'), P.corner('br')), moving: P.corner('tr'), layers: 'all' }),
+      ],
+      say: bi("Сложите лист пополам по диагонали, совместив правый верхний угол с левым нижним.", "Fold the sheet in half along the diagonal, bringing the top right corner onto the bottom left one."),
+      check: bi("Получился треугольник из двух слоёв, длинная сторона его проходит по сгибу.", "You have a two-layer triangle whose long side is the fold."),
+    },
+    {
+      do: [
+        valley({ line: O2(P.corner('tl'), P.corner('bl')), moving: P.corner('tl'), layers: 'all' }),
+      ],
+      say: bi("Сложите левый угол треугольника вниз к прямому углу.", "Fold the left corner of the triangle down to the right angle."),
+      check: bi("Угол лёг точно на прямой угол, а сгиб прошёл через середину длинной стороны.", "The corner lies exactly on the right angle, and the crease passes through the middle of the long side."),
+    },
+    {
+      do: [
+        valley({ line: O2(P.corner('br'), P.corner('bl')), moving: P.corner('br'), layers: 'all' }),
+      ],
+      say: bi("Сложите так же второй острый угол к прямому углу: получился квадрат, поставленный на угол.", "Fold the other sharp corner to the right angle in the same way: you have a square standing on a corner."),
+      check: bi("Все четыре угла листа собрались внизу, а наверху остался закрытый угол.", "All four corners of the sheet are at the bottom, and a closed corner is at the top."),
+    },
+    {
+      do: [
+        valley({ line: O1(P.on(L.through(P.mid('left'), P.corner('bl')), 0.3), P.on(L.through(P.center(), P.corner('tl')), 0.4)), moving: P.corner('tl') }),
+      ],
+      say: bi("Сложите левый клапан вверх и в сторону по линии от середины левой стороны, чтобы крыло смотрело влево.", "Fold the left flap up and outwards along a line from the middle of the left side, so the wing points to the left."),
+      check: bi("Крыло торчит влево за край квадрата.", "The wing sticks out to the left beyond the edge of the square."),
+    },
+    {
+      do: [
+        valley({ line: O1(P.on(L.through(P.mid('bottom'), P.corner('bl')), 0.3), P.on(L.through(P.center(), P.corner('br')), 0.4)), moving: P.corner('br') }),
+      ],
+      say: bi("Сложите так же правый клапан, симметрично левому.", "Fold the right flap in the same way, symmetrically to the left one."),
+      check: bi("Оба крыла лежат симметрично относительно средней линии.", "Both wings lie symmetrically about the centre line."),
+    },
+    {
+      do: [
+        valley({ line: O1(P.on(L.through(P.corner('tl'), P.corner('tr')), 0.6), P.on(L.through(P.corner('br'), P.corner('tr')), 0.6)), moving: P.corner('tr') }),
+      ],
+      say: bi("Поднимите оба слоя нижнего угла вверх почти до верхнего угла: получилась большая голова.", "Fold both layers of the bottom corner up almost to the top corner: this makes the big head."),
+      check: bi("Нижний угол лёг поверх крыльев, его кончик почти у верхнего угла.", "The bottom corner lies over the wings, and its tip is almost at the top corner."),
+    },
+    {
+      do: [
+        valley({ line: O1(P.on(L.through(P.corner('bl'), P.corner('tl')), 0.45), P.on(L.through(P.corner('bl'), P.corner('br')), 0.45)), moving: P.corner('bl') }),
+      ],
+      say: bi("Поднимите оставшийся слой нижнего угла чуть ниже предыдущего.", "Fold the remaining layer of the bottom corner up a little lower than the previous one."),
+      check: bi("Под головой видна узкая полоска.", "A narrow stripe shows below the head."),
+    },
+  ],
+  final: {
+    view: { yaw: 0, pitch: 0 },
+  },
+  expect: {
+    flat: { silhouette: [[0.06, 0.34], [-0, 0.35], [-0, 0.5], [0.05143, 0.5], [0.11351, 0.68108], [0.20213, 0.5], [0.5, 0.5], [0.5, 0.20213], [0.68108, 0.11351], [0.5, 0.05143], [0.5, -0], [0.35, -0], [0.34, 0.06]], tol: 0.01 },
+  },
+};
