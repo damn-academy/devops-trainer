@@ -2,14 +2,16 @@
 // decorations of the New Year catalogue are folded from one
 // sheet with the moves of modules 1–2 and of the star lesson; two new ideas
 // keep them in use: the lock, which closes the gift envelope without glue, and
-// the garland, a strip of flags held on a thread by a hem. Introduces the lock and
-// the garland. Every model here is described from its own .ts file in
-// models/new-year/; the lesson makes no historical claims, and its sources
-// are the diagram notation and the design reference the course relies on.
+// the garland, a strip of flags held on a thread by a hem; paper weaving holds
+// the woven heart and the knot of the Fröbel star. Introduces the lock, the
+// garland and paper weaving. Every model here is described from its own .ts
+// file in models/new-year/; the history of the heart and the star comes from
+// their Wikipedia articles (checked 31.12.2026).
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
 import { mcq, model, options, quiz, summary, text, widget } from './shared';
+import { M } from './sources';
 
 export const DECORATIONS_QUIZ: QuizItem[] = [
   mcq(
@@ -32,6 +34,16 @@ export const DECORATIONS_QUIZ: QuizItem[] = [
     ),
     ['origami.garland'],
   ),
+  mcq(
+    'origami.q.m04-weave',
+    bi('Четыре полоски звезды Фрёбеля сплели в узел, но он рассыпается, как только его берут в руки. Каждая полоска сложена пополам, а последняя, зелёная, просто лежит поверх жёлтой. Что не так?', 'The four strips of the Fröbel star were woven into a knot, but it falls apart as soon as it is picked up. Each strip is folded in half, and the last one, the green strip, just lies on top of the yellow one. What is wrong?'),
+    options(
+      [bi('Зелёная полоска должна войти между слоями жёлтой, а её концы пройти в петлю красной: тогда кольцо замкнётся и каждая полоска будет обнимать соседнюю.', 'The green strip must go between the layers of the yellow one, and its ends must pass through the loop of the red one: then the ring closes, and every strip embraces its neighbour.'), bi('Узел держится потому, что полоски сцеплены по кругу: красная обнимает синюю, синяя жёлтую, жёлтая зелёную, а зелёная снова красную. Пока последнее звено не продето в петлю первой полоски, кольцо открыто, и полоски расходятся.', 'The knot holds because the strips are linked in a ring: red embraces blue, blue embraces yellow, yellow embraces green, and green embraces red again. Until the last link passes through the loop of the first strip, the ring is open and the strips slide apart.')],
+      [bi('Полоски слишком узкие, нужны полоски пошире.', 'The strips are too narrow; wider strips are needed.'), bi('Ширина полосок меняет размер звезды, но не то, как держится узел. Традиционные полоски и так узкие: их ширина составляет от 1/25 до 1/30 длины.', 'The width of the strips changes the size of the star, not how the knot holds. Traditional strips are narrow anyway: their width is 1/25 to 1/30 of their length.')],
+      [bi('Узел нужно склеить в середине.', 'The knot must be glued in the middle.'), bi('Звезду Фрёбеля складывают без клея. Узел держится трением и тем, что полоски сцеплены по кругу.', 'The Fröbel star is folded without glue. The knot holds by friction and because the strips are linked in a ring.')],
+    ),
+    ['origami.paper-weaving'],
+  ),
 ];
 
 export const decorations: Lesson = {
@@ -42,18 +54,23 @@ export const decorations: Lesson = {
     'Ёлочный шар, колокольчик, колпак Санты и конфета в фантике складываются из одного листа теми складками, которые вы уже знаете. Урок показывает, как в этих моделях повторяются приёмы первых модулей и урока о звёздах, а потом вводит два новых понятия: замок, который закрывает конверт для подарка без клея, и гирлянду, на которой флажки держатся на нитке.',
     'A tree bauble, a bell, a Santa hat and a wrapped sweet are folded from one sheet with folds you already know. The lesson shows how these models repeat the moves of the first modules and of the star lesson, and then introduces two new ideas: the lock, which closes a gift envelope without glue, and the garland, on which flags stay on a thread.',
   ),
-  introduces: ['origami.lock', 'origami.garland'],
+  introduces: ['origami.lock', 'origami.garland', 'origami.paper-weaving'],
   uses: ['origami.valley', 'origami.mountain', 'origami.precrease', 'origami.landmark', 'origami.flap', 'origami.layer', 'origami.strip-folding'],
   tier: 'core',
-  minutes: 25,
+  minutes: 35,
   sources: {
     en: [
       { title: 'Yoshizawa–Randlett system — Wikipedia', url: 'https://en.wikipedia.org/wiki/Yoshizawa%E2%80%93Randlett_system' },
       { title: 'Robert J. Lang, Origami Design Secrets, 2nd ed., CRC Press, 2011', url: 'https://langorigami.com/publication/origami-design-secrets-2nd-edition/' },
+      M.hearts,
+      M.froebelStar,
     ],
     ru: [
       { title: 'Yoshizawa–Randlett system — Wikipedia', url: 'https://en.wikipedia.org/wiki/Yoshizawa%E2%80%93Randlett_system' },
       { title: 'Robert J. Lang, Origami Design Secrets, 2nd ed., CRC Press, 2011', url: 'https://langorigami.com/publication/origami-design-secrets-2nd-edition/' },
+      M.hearts,
+      M.froebelStar,
+      M.ruFroebel,
     ],
   },
   sections: [
@@ -131,10 +148,36 @@ export const decorations: Lesson = {
       bi('Найдите на схеме шестой шаг, где верхнюю полосу загибают на нитку, и нажмите над ним «Смотреть сборку»: трёхмерная модель покажет, как нитка оказывается внутри сгиба. На третьем шаге самопроверка показывает рез, начатый слишком высоко.', 'Find the sixth step in the diagram, where the top band is folded over the thread, and press «Смотреть сборку» above it: the 3D model shows how the thread ends up inside the fold. At the third step the self-check shows a cut started too high.'),
       bi('Чередуйте полоски двух цветов и завязывайте между полосками узелки: тогда полоски не сползут к середине, даже если гирлянда висит наклонно.', 'Alternate strips of two colours and tie knots between the strips: then the strips do not slide to the middle even if the garland hangs at a slant.'),
     ),
-    quiz('check', 'origami.q.m04-lock', 'origami.q.m04-garland'),
+    text(
+      'weave',
+      'Гирлянде нужна нитка, а две модели ниже держатся друг за друга сами. Это [[origami.paper-weaving|плетение из бумаги]]: сложенные пополам полоски проходят одна сквозь другую, как нитки в ткани, и каждая полоска оказывается зажата слоями соседней. Клея здесь тоже нет, а держит модель то же трение бумаги о бумагу, что и замок конверта, только распределено оно по всему плетёному квадрату, а не собрано в одном углу.\n\nПлетёное сердечко делают из двух одинаковых деталей разного цвета со скруглёнными концами. Каждую деталь складывают пополам и надрезают от сгиба двумя надрезами, так что у сгиба получаются три полоски, сложенные вдвое. Потом детали ставят под прямым углом и плетут: первую полоску одной детали продевают в полоску другой, саму её продевают в следующую, и так попеременно, поэтому в готовом квадрате клетки двух цветов чередуются, как на шахматной доске. Такие сердечки — ремесло Дании, Норвегии и северной Германии, по-датски их называют julehjerte, «рождественское сердце». Самые старые из известных плетёных сердечек сделал Ганс Христиан Андерсен в 1860 году, а самое раннее известное изображение ёлки, украшенной ими, относится к 1901 году.',
+      'A garland needs a thread, while the two models below hold on to each other by themselves. This is [[origami.paper-weaving|paper weaving]]: strips folded in half pass through each other like the threads of a cloth, and each strip is gripped by the layers of its neighbour. There is no glue here either, and the model is held by the same friction of paper on paper as the envelope’s lock, except that it is spread over the whole woven square instead of gathered in one corner.\n\nA woven heart is made of two identical pieces of different colours with rounded ends. Each piece is folded in half and slit twice from the fold, so that three strips folded double form at the fold. Then the pieces are placed at a right angle and woven: the first strip of one piece is passed into a strip of the other, then passed itself through the next one, and so on alternately, so the cells of the finished square alternate in colour like a chessboard. Such hearts are a craft of Denmark, Norway and northern Germany; in Danish they are called julehjerte, “Christmas heart”. The oldest known woven hearts were made by Hans Christian Andersen in 1860, and the earliest known picture of a Christmas tree decorated with them dates from 1901.',
+    ),
+    ...widget(
+      'play-heart',
+      'fold.player',
+      model('woven-heart', { mode: 'build' }),
+      bi('Сердечко открывается в режиме сборки: детали красная и белая, поэтому в каждой клетке видно, какая полоска лежит снаружи, а какая прошла внутрь.', 'The heart opens in build mode: the pieces are red and white, so in every cell you can see which strip lies outside and which went inside.'),
+      bi('«Дальше» показывает следующий шаг: сложить детали, надрезать, сплести и повернуть сердечко лопастями вверх. Поверните модель на шаге плетения, чтобы увидеть, что полоска каждый раз проходит между двумя слоями соседней, а не просто ложится сверху.', '«Next» shows the next step: fold the pieces, slit them, weave and turn the heart lobes up. Rotate the model at the weaving step to see that each time a strip passes between the two layers of its neighbour instead of simply lying on top.'),
+      bi('Для первого сердечка берите плотную бумагу: тонкая рвётся у концов надрезов, когда полоски раскрывают, чтобы продеть в них соседние.', 'For your first heart take fairly stiff paper: thin paper tears at the ends of the slits when the strips are opened to pass their neighbours through.'),
+    ),
+    text(
+      'froebel',
+      'Звезду Фрёбеля плетут из четырёх одинаковых полосок, ширина которых составляет от 1/25 до 1/30 длины. Каждую полоску складывают пополам, а потом вставляют полоски одну в другую по кругу: красная обнимает синюю, синяя жёлтую, жёлтая зелёную, а концы зелёной проходят в петлю красной. Когда концы затягивают, в середине получается плотный квадрат, с которого начинается звезда. Из этого узла дальше складывают восемь плоских лучей и восемь объёмных лучей-конусов; если остановиться на плоских лучах, получится плоская восьмиконечная звезда.\n\nЗвезда носит имя Фридриха Фрёбеля (1782–1852), основателя детского сада, который учил детей складывать бумагу. Саму звезду он, скорее всего, не придумывал: её описания известны по меньшей мере с XIX века, например в немецкой книге для детей 1891 года, а общим названием в Германии «звезда Фрёбеля» стала с 1960-х годов. По традиции готовые звёзды окунали в воск и посыпали блёстками.',
+      'The Fröbel star is woven from four identical strips whose width is 1/25 to 1/30 of their length. Each strip is folded in half, and then the strips are slotted into each other in a ring: red embraces blue, blue embraces yellow, yellow embraces green, and the ends of green pass through the loop of red. When the ends are pulled tight, a firm square forms in the middle, and the star starts from it. From this knot one then folds eight flat points and eight cone-shaped points; if you stop after the flat points, you get a flat eight-pointed star.\n\nThe star is named after Friedrich Fröbel (1782–1852), the founder of the kindergarten, who taught children to fold paper. He most likely did not invent the star itself: instructions for it are known at least from the nineteenth century, for example in a German children’s book of 1891, and “Fröbel star” has been its common name in Germany since the 1960s. Traditionally the finished stars were dipped in wax and sprinkled with glitter.',
+    ),
+    ...widget(
+      'play-froebel',
+      'fold.player',
+      model('froebel-star', { mode: 'build' }),
+      bi('Узел звезды открывается в режиме сборки. Полоски окрашены в четыре цвета, хотя настоящую звезду обычно складывают из одноцветных: так видно, какая полоска где лежит.', 'The star’s knot opens in build mode. The strips are coloured in four colours, although a real star is usually folded from strips of one colour: this way you can see which strip lies where.'),
+      bi('«Дальше» вставляет следующую полоску. После последнего шага поверните узел и посмотрите на четыре квадрата в его середине: в каждом сверху лежит своя полоска, потому что кольцо, в котором каждая полоска обнимает соседнюю, нельзя сложить стопкой.', '«Next» slots in the next strip. After the last step rotate the knot and look at the four squares in its middle: a different strip lies on top in each, because a ring in which every strip embraces its neighbour cannot be laid as a stack.'),
+      bi('Если узел вышел рыхлым, лучи потом не встанут ровно: затяните все восемь концов, прежде чем складывать первый луч, и проверьте, что сгибы полосок лежат точно по сторонам квадрата.', 'If the knot came out loose, the points will not stand evenly later: pull all eight ends tight before folding the first point, and check that the folds of the strips lie exactly along the sides of the square.'),
+    ),
+    quiz('check', 'origami.q.m04-lock', 'origami.q.m04-garland', 'origami.q.m04-weave'),
     summary(
-      'Ёлочные игрушки каталога складываются из одного листа знакомыми складками: диагонали и отметки находят опорные точки, углы ложатся к ним, а изнанка листа даёт второй цвет там, где нужны белая опушка или золотой колпачок. Замок — складка, которая держит модель без клея трением бумаги о бумагу, как угол конверта под нижним клапаном. Гирлянда — цепочка моделей на нитке; в гирлянде курса флажки вырезаны из одной полоски, и загнутая кромка держит их на нитке. Гирлянда и конфета уже потребовали ножниц, а в следующем уроке резы по сложенной бумаге станут главным приёмом: из одного разреза выйдет снежинка.',
-      'The tree decorations of the catalogue are folded from one sheet with familiar folds: diagonals and marks find the reference points, corners are laid on them, and the back of the sheet gives a second colour where a white brim or a gold cap is needed. A lock is a fold that holds a model without glue by the friction of paper on paper, like the envelope’s corner under the bottom flap. A garland is a chain of models on a thread; in the course’s garland the flags are cut from one strip, and the folded hem holds them on the thread. The garland and the sweet already needed scissors, and in the next lesson cuts through folded paper become the main technique: one cut will make a snowflake.',
+      'Ёлочные игрушки каталога складываются из одного листа знакомыми складками: диагонали и отметки находят опорные точки, углы ложатся к ним, а изнанка листа даёт второй цвет там, где нужны белая опушка или золотой колпачок. Замок — складка, которая держит модель без клея трением бумаги о бумагу, как угол конверта под нижним клапаном. Гирлянда — цепочка моделей на нитке; в гирлянде курса флажки вырезаны из одной полоски, и загнутая кромка держит их на нитке. Плетёное сердечко и звезда Фрёбеля держатся без нитки и без клея, потому что их сложенные пополам полоски проходят одна сквозь другую и каждая зажата слоями соседней. Гирлянда и конфета уже потребовали ножниц, а в следующем уроке резы по сложенной бумаге станут главным приёмом: из одного разреза выйдет снежинка.',
+      'The tree decorations of the catalogue are folded from one sheet with familiar folds: diagonals and marks find the reference points, corners are laid on them, and the back of the sheet gives a second colour where a white brim or a gold cap is needed. A lock is a fold that holds a model without glue by the friction of paper on paper, like the envelope’s corner under the bottom flap. A garland is a chain of models on a thread; in the course’s garland the flags are cut from one strip, and the folded hem holds them on the thread. The woven heart and the Fröbel star hold without a thread and without glue, because their strips, folded in half, pass through each other and each is gripped by the layers of its neighbour. The garland and the sweet already needed scissors, and in the next lesson cuts through folded paper become the main technique: one cut will make a snowflake.',
     ),
   ],
 };

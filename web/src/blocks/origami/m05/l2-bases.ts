@@ -96,6 +96,13 @@ export const bases: Lesson = {
     ),
     player('player-pinwheel', 'origami.model.pinwheel'),
     player('player-fortune', 'origami.model.fortune-teller', { levels: ['intermediate', 'experienced'] }),
+    text(
+      'boats',
+      'Из мельницы складывают и лодки, и они старше вертушки на бумаге: двойную лодку и лодку с парусом нарисовал французский карикатурист Гранвиль ещё в 1832 году. Чтобы получить двойную лодку, сложите мельницу пополам горой по линии, которая проходит через кончики клапанов. Клапаны лягут попарно и станут острыми концами корпуса, а средний квадрат станет его бортом. Если после этого отогнуть один передний клапан вниз, так чтобы его кончик вышел за сгиб, над корпусом встанет треугольный парус. В Японии эту модель называют лодкой-обманкой: человек держит лодку за парус и закрывает глаза, вы опускаете два уголка корпуса, и когда он открывает глаза, у него в руке уже нос лодки.',
+      'Boats are folded from the windmill too, and on paper they are older than the pinwheel: the French caricaturist Grandville drew the double boat and the boat with sail as early as 1832. To get the double boat, mountain fold the windmill in half along the line through the points of the flaps. The flaps fold together in pairs and become the pointed ends of the hull, and the middle square becomes its side. If you then fold one front flap down so that its point comes out past the fold, a triangular sail stands above the hull. In Japan this model is called the trick boat: someone holds the boat by its sail and closes their eyes, you fold down two corners of the hull, and when they open their eyes they are holding the bow of the boat.',
+    ),
+    player('player-double-boat', 'origami.model.double-boat'),
+    player('player-trick-boat', 'origami.model.trick-boat'),
     callout(
       'summary',
       'note',
