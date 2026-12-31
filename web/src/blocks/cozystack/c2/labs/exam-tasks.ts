@@ -525,7 +525,10 @@ export function instanceTypeTask(n: TypeNames): C2ExamTask {
   const label: Record<CatalogWay, Bi> = {
     new: bi(`Тип, с которым заказана машина, есть в каталоге платформы на ${cpuRu} и ${gib} памяти`, `The type the machine is ordered with is in the platform’s catalog with ${n.cpu} CPUs and ${gibEn} of memory`),
     standard: bi(`Заказ переведён на стандартный тип платформы на ${cpuRu} и ${gib} памяти`, `The order is moved to a standard type of the platform with ${n.cpu} CPUs and ${gibEn} of memory`),
-    resources: bi(`Размер машины, ${cpuRu} и ${gib} памяти, задан в самом заказе`, `The machine’s size, ${n.cpu} CPUs and ${gibEn} of memory, is given in the order itself`),
+    // p36 №22: «Either instanceType or resources (cpu, sockets, memory)» is the chart's own message for a block without
+    // `sockets` (v1.8.0 packages/apps/vm-instance/templates/vm.yaml:19–21, test instancetype_resources_test.yaml:354–362),
+    // so the emulator keeps it; the label says the block must be complete, as lesson 5.2 does, without naming the field.
+    resources: bi(`Размер машины, ${cpuRu} и ${gib} памяти, задан в самом заказе полным блоком \`resources\``, `The machine’s size, ${n.cpu} CPUs and ${gibEn} of memory, is given in the order itself by a complete \`resources\` block`),
   };
   const fails: Record<CatalogWay, { if: (c: CozyFacts) => boolean; say: Bi }[]> = {
     new: [
@@ -537,6 +540,7 @@ export function instanceTypeTask(n: TypeNames): C2ExamTask {
       { if: (c) => { const t = typeOf(c, order(c)?.spec.instanceType); return !!t && shipped(t) && !sizeIs(t, n.cpu, n.memory); }, say: bi('Стандартный тип выбран, но его размер не совпадает с тем, о котором просил клиент.', 'A standard type is chosen, but its size differs from the one the customer asked for.') },
     ],
     resources: [
+      { if: (c) => { const r = res(c); return r.cpu !== undefined && r.memory !== undefined && r.sockets === undefined; }, say: bi('В блоке `resources` заданы не все поля, которые перечисляет сообщение чарта в HelmRelease машины: размер из заказа чарт берёт, только когда заданы все три.', 'The `resources` block lacks one of the fields the chart lists in its message in the machine’s HelmRelease: the chart takes the size from the order only when all three are set.') },
       { if: (c) => newOfSize(c).length > 0, say: bi('Ради одной машины тип в каталог не добавляют: по правилу каталога её размер задают в самом заказе.', 'A type is not added to the catalog for a single machine: by the catalog rule its size is given in the order itself.') },
       { if: (c) => !sized(c) && !!typeOf(c, order(c)?.spec.instanceType) && !sizeIs(typeOf(c, order(c)?.spec.instanceType)!, n.cpu, n.memory), say: bi('Заказ переведён на тип другого размера: клиент получит не ту машину, о которой просил.', 'The order was moved to a type of another size: the customer gets a machine other than the one asked for.') },
     ],

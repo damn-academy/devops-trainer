@@ -43,3 +43,12 @@
   .topbar, .foot, .ex2-proto, .reminder { display: none !important; }
   .ex2-card, .pl-host { break-inside: avoid; }
 }
+.ex2-wait { margin: 1rem 0; font-family: var(--font-ui); }
+.ex2-tasks[inert] { opacity: 0.55; }
+.ex2-results .ex2-title pre { white-space: pre; overflow-x: auto; }
+.ex2-goals { list-style: none; padding-left: 0; margin: 0.25rem 0 0.5rem; }
+.ex2-goals li { display: block; margin: 0.25rem 0; }
+.ex2-goals li .st-icon { display: inline-block; width: 1.25em; }
+.ex2-goals li.ok .st-icon { color: var(--c-ok); }
+.ex2-goals li.miss .st-icon { color: var(--c-err); }
+.ex2-goals .why { color: var(--muted); }

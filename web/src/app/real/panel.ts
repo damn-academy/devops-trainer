@@ -281,13 +281,16 @@ export function realHowTo(where: 'own' | 'tab', steps?: Bi[]): HTMLElement {
   return h('section.rl-how', {}, h('h3', {}, t(L.howTitle)), h('ol', {}, ...(steps ?? (where === 'tab' ? L.howTab : L.howOwn)).map((b) => h('li', {}, ...renderInline(t(b))))));
 }
 
+/** The state of one goal of a real task when the attempt ended: the result page names what did not hold and why. */
+export interface RealGoalNote { id: string; held: boolean; waiting?: boolean; say?: Bi }
+
 export interface RealCardView {
   el: HTMLElement;
   update(m: MachinesFacts): void;
 }
 
 /** One real task: its goals with their state; `onScore` gets the best share of goals held so far. */
-export function mountRealCard(task: RealTask, opts: { feedback: boolean; onScore: (s: number) => void; where?: 'own' | 'tab'; machines?: () => HTMLElement | null; howAbove?: boolean }): RealCardView {
+export function mountRealCard(task: RealTask, opts: { feedback: boolean; onScore: (s: number) => void; onGoals?: (notes: RealGoalNote[]) => void; where?: 'own' | 'tab'; machines?: () => HTMLElement | null; howAbove?: boolean }): RealCardView {
   const list = h('ul.rl-goals');
   // The state of each goal is said in words, not only by the colour of its dot, and a change of
   // the count is announced (review round 23.12.2026, ДОС-2/1).
@@ -325,6 +328,11 @@ export function mountRealCard(task: RealTask, opts: { feedback: boolean; onScore
     const line = t(L.heldOf).replace('{n}', String(held.size)).replace('{m}', String(r.goals.length));
     if (tally.textContent !== line) tally.textContent = line;
     report(r.goals.length ? held.size / r.goals.length : 0);
+    // The say is copied: a check may build it for the facts it has just seen.
+    opts.onGoals?.(r.goals.map((g) => {
+      const say = !held.has(g.goal.id) && g.result?.say ? { ru: g.result.say.ru, en: g.result.say.en } : undefined;
+      return { id: g.goal.id, held: held.has(g.goal.id), ...(g.waiting ? { waiting: true } : {}), ...(say ? { say } : {}) };
+    }));
   };
   let pasteEl: HTMLElement | null = null;
   if (task.paste) {

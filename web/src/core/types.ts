@@ -1051,6 +1051,8 @@ export interface RealTask {
   paste?: { label: Bi; accept: RegExp[] };
   /** The task needs something the course never showed (DL5): tokens the mentor must never say. */
   solutionTokens?: string[];
+  /** How the task is solved, shown on the result page when it did not fully count (never during the attempt). */
+  solution?: Bi;
 }
 
 export interface RealGoal {

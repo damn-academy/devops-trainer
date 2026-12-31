@@ -28,7 +28,7 @@ import { Contexts, type ClusterEndpoint } from './tenantk8s/contexts';
 import { outputRedirect, base64Filter } from './tenantk8s/pipes';
 import { workspace } from './gitops/repository';
 import { sed, sedArgs, sedFilter } from './sed';
-import { jqFilter } from './jq';
+import { jqRun } from './jq';
 import { parseAllDocuments } from 'yaml';
 
 const DIM = '\x1b[2m';
@@ -178,7 +178,7 @@ export class CozyShell implements Machine {
     const words = line.split(/\s+/);
     const word = words.at(-1) ?? '';
     const pool = words.length <= 1
-      ? ['kubectl', 'psql', 'virtctl', 'node', 'help', 'clear', 'watch', 'sleep', 'ls', 'cat', 'grep', 'nano', 'cp', 'sed', 'export', 'env', 'history', 'echo', ...extensionCommands().flatMap((x) => x.names)]
+      ? ['kubectl', 'psql', 'virtctl', 'node', 'help', 'clear', 'watch', 'sleep', 'ls', 'cat', 'grep', 'nano', 'cp', 'sed', 'jq', 'export', 'env', 'history', 'echo', ...extensionCommands().flatMap((x) => x.names)]
       : ['get', 'describe', 'delete', 'apply', 'create', 'explain', 'api-resources', 'cordon', 'drain', 'uncordon', 'console', 'nodes', 'pods', 'pvc', 'tenants', 'postgreses', 'vmdisks', 'vminstances', 'applicationdefinitions', 'helmreleases', 'hr', 'resourcequota', 'namespaces', 'storageclasses', 'datavolumes', 'virtualmachines', 'virtualmachineinstances', 'vmi', 'tenant-root', 'tenant-academy', '-n', '-o', 'wide', 'yaml', '-A', '-w', '--ignore-daemonsets', '--delete-emptydir-data', 'srv1', 'srv2', 'srv3', 'fail', 'recover', ...Object.keys(this.files())];
     return [...new Set(pool)].filter((w) => w.startsWith(word) && word.length > 0);
   }
@@ -385,8 +385,16 @@ export class CozyShell implements Machine {
           buf = next;
           continue;
         }
+        // jq prints what it produced before an error, then jq's own message, with jq's exit code.
+        if (argv[0] === 'jq') {
+          const r = jqRun(argv, buf, (name) => this.readFile(name), { ...this.o.env?.(), ...this.env });
+          if (r.err) tee.err(r.err);
+          code = r.code;
+          buf = r.out;
+          continue;
+        }
         let r: string | null;
-        try { r = base64Filter(argv, buf) ?? sedFilter(argv, buf) ?? jqFilter(argv, buf) ?? filter(argv, buf); }
+        try { r = base64Filter(argv, buf) ?? sedFilter(argv, buf) ?? filter(argv, buf); }
         catch (e) { tee.err(`${(e as Error).message}\n`); code = 1; buf = ''; break; }
         if (r === null) {
           tee.err(`${argv[0]}: ${t(afterPipe)}\n`);
@@ -468,6 +476,13 @@ export class CozyShell implements Machine {
         return 0;
       }
       case 'sed': return this.sed(args, io);
+      // jq on a saved file (kubectl get … -o json > s.json; jq -r '.data | keys[]' s.json) or on a here-document.
+      case 'jq': {
+        const r = jqRun([cmd, ...args], stdin, (name) => this.readFile(name), { ...this.o.env?.(), ...this.env });
+        io.out(r.out);
+        if (r.err) io.err(r.err);
+        return r.code;
+      }
       case 'sleep': return this.sleepCmd(args, io);
       // head, tail, wc and sort on a home file or on stdin, as after a pipe (personas C1 round 2: tail did not exist).
       case 'head': case 'tail': case 'wc': case 'sort': {

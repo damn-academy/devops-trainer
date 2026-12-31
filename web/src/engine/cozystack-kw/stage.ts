@@ -238,6 +238,8 @@ export interface CozyStageOptions {
   onComplete?: () => void;
   /** Called with fresh facts every few seconds. */
   onFacts?: (f: CozyFacts) => void;
+  /** Called after every command line the learner runs in the terminal, with its exit code. */
+  onCommand?: (line: string, exit: number) => void;
 }
 
 type PaneT = import('../cloudlab/panes').Pane;
@@ -338,7 +340,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       console.info(`[cozystack-kw] lab ${o.lab.id} prepared in ${Math.round(performance.now() - prepared)} ms (${Math.round(performance.now())} ms after navigation)`);
       Pane = panes.Pane;
       collect = factsMod.collectFacts;
-      shell = new shellMod.CozyShell(p.tab, identity, splitArgs, { files: () => p!.files, env: () => p!.env ?? {}, record: p.record, trustDatabaseOwner: o.lab.id.startsWith('c0.'), onContext: (name) => { if (contextLabel) contextLabel.textContent = name; }, onCommand: (line, exit) => { if (exit === 0 && changes(line)) saveSoon(); } });
+      shell = new shellMod.CozyShell(p.tab, identity, splitArgs, { files: () => p!.files, env: () => p!.env ?? {}, record: p.record, trustDatabaseOwner: o.lab.id.startsWith('c0.'), onContext: (name) => { if (contextLabel) contextLabel.textContent = name; }, onCommand: (line, exit) => { if (exit === 0 && changes(line)) saveSoon(); o.onCommand?.(line, exit); } });
     },
 
     mount() {

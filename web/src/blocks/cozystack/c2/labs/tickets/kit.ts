@@ -46,6 +46,8 @@ export interface TicketDef {
   hint: Bi;
   /** The second hint, on a second request: where the cause shows and what closes the ticket, still no command (МЕТ-9/1). */
   answer?: Bi;
+  /** How the ticket is solved, for the exam's result page when the ticket did not count (RealTask.solution). */
+  solution?: Bi;
   /** Widgets the lab puts under the message (an answer field, the escalation form); keys are unique per variant. */
   blocks?: Block[];
   /** Extra condition the lab adds to the goal (an answer field filled); the exam has no fields. */
