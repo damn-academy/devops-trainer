@@ -273,8 +273,8 @@ export const CAPACITY_PARTS: WorkshopPart<CapFacts>[] = [
     minutes: '15',
     body: [
       bi(
-        'Новый клиент «Альтаир» просит тенант с квотой 40\u00a0процессоров и 200\u00a0ГиБ памяти под десять машин `u1.xlarge`. Справа модель кластера «Веллума»: шесть узлов по 32\u00a0процессора и 120\u00a0ГиБ, которые можно отдать подам, и поды тенантов с их запросами и лимитами.',
-        'A new customer, Altair, asks for a tenant with a quota of 40 CPUs and 200 GiB of memory for ten `u1.xlarge` machines. On the right is a model of Vellum’s cluster: six nodes of 32 CPUs and 120 GiB that pods can be given, and the pods of the tenants with their requests and limits.',
+        'Новый клиент «Альтаир» просит тенант с квотой 40\u00a0процессоров и 200\u00a0ГиБ памяти под десять машин `u1.xlarge`. В модели кластера «Веллума», которая на широком экране стоит справа от шагов, а на телефоне под ними, показаны шесть узлов по 32\u00a0процессора и 120\u00a0ГиБ, которые можно отдать подам, и поды тенантов с их запросами и лимитами.',
+        'A new customer, Altair, asks for a tenant with a quota of 40 CPUs and 200 GiB of memory for ten `u1.xlarge` machines. The model of Vellum’s cluster, to the right of the steps on a wide screen and below them on a phone, shows six nodes of 32 CPUs and 120 GiB that pods can be given, and the pods of the tenants with their requests and limits.',
       ),
       bi(
         'Посчитайте, сколько процессора скедулер зарезервирует под квоту клиента, сколько памяти свободно по запросам сейчас и сколько останется, если один узел освободить для обслуживания. Запас на освобождение узла считайте так же, как правило `KubeMemoryOvercommit` платформы: ёмкость всех узлов, кроме одного, минус запросы всех подов. Затем решите, хватит ли места по процессору и по памяти.',
@@ -376,6 +376,7 @@ const U = {
   quotaCpu: bi('Процессоры (лимит)', 'CPUs (limit)'),
   quotaMemory: bi('Память, ГиБ', 'Memory, GiB'),
   decision: bi('Решение', 'Decision'),
+  worse: bi('Цель отмечена за прежнее решение, а с решением, которое задано сейчас, квота клиента не помещается с запасом на освобождение узла.', 'The goal was ticked for the earlier decision, and with the decision set now the customer’s quota does not fit with N-1 headroom.'),
   smaller: bi('Уменьшить квоту тенанта клиента', 'Reduce the quota of the customer’s tenant'),
   smallCpu: bi('новый лимит процессора', 'new CPU limit'),
   smallMemory: bi('новая квота памяти, ГиБ', 'new memory quota, GiB'),
@@ -499,6 +500,12 @@ export function capacityStage(onComplete: () => void, ids: string[]): Stage<CapF
     if (q) effectBox.append(h('p.small.csim-effect', {}, t(U.smallEffect).replace(/`/g, '').replace('{c}', fmt(q.cpu)).replace('{m}', fmt(q.memory)).replace('{n}', String(q.machines)).replace('{r}', String(REQUEST.machines))));
     const a = after(s);
     if (s.decision) afterBox.append(h('p.small', {}, t(U.afterLine).replace('{c}', fmt(a.capacity)).replace('{n}', fmt(a.n1)).replace('{u}', fmt(a.used)).replace('{q}', fmt(a.used + a.quota))));
+    // Personas p31 Арвид and p34 Горан (31.12.2026): a reached goal stays reached in every course, so after the decision
+    // was made worse (fewer nodes, none at all) the goal stayed ticked without a word. The model now says it.
+    if (lastDone?.has('decision') && !decisionRight(s)) {
+      const why = choiceWhy(s);
+      afterBox.append(h('p.small.csim-warn', { role: 'status' }, `${t(U.worse)}${why ? ` ${t(why).replace(/`/g, '')}` : ''}`));
+    }
   };
 
   const refresh = () => { drawNodes(); drawTenants(); drawDecision(); };
@@ -557,8 +564,11 @@ export function capacityStage(onComplete: () => void, ids: string[]): Stage<CapF
     async facts(done) {
       for (const [k, v] of restored) if (!done.has(k)) done.set(k, v);
       restored.clear();
+      const had = lastDone.has('decision');
       lastDone = done;
       persist();
+      // The line under the decision depends on the reached goals too (the warning when a decision got worse).
+      if (root && had !== done.has('decision')) drawDecision();
       if (!completed && ids.every((id) => done.has(id))) { completed = true; onComplete(); }
       return { done, now: Date.now() - t0, s: { ...s } };
     },

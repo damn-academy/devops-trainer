@@ -118,7 +118,8 @@ kubernetesnodes.apps.cozystack.io/front-workers patched
 # +229s machines: s8zkw-l72fx:Running:3m45s x6br2-jrjbx:Deleting:10m | nodes: s8zkw-l72fx:Ready:v1.35.6 x6br2-jrjbx:Ready,SchedulingDisabled:v1.34.9
 # +244s machines: s8zkw-l72fx:Running:4m | nodes: s8zkw-l72fx:Ready:v1.35.6 `;
 
-/** stand-c2-2026-12-24/04: a full version in version; names replaced with the course's: tenant-c2rec-kube → tenant-vellum-nordline. */
+/** stand-c2-2026-12-24/04:143–157: a full version in version, written into a cluster already on v1.35 (:124–141; p36 Ханна read the
+ * output as a v1.34.9 cluster that moved); names replaced with the course's: tenant-c2rec-kube → tenant-vellum-nordline. */
 const FULL = `$ kubectl patch kubernetes -n tenant-vellum-nordline front --type merge -p '{"spec":{"version":"v1.35.6"}}'
 kubernetes.apps.cozystack.io/front patched
 
@@ -182,14 +183,14 @@ export const versionsUpgrades: Lesson = {
     ),
     text(
       'allowed',
-      'Cozystack 1.8.0 разрешает пять [[cozy.minor-version|минорных версий]]: `v1.35` (значение по умолчанию), `v1.34`, `v1.33`, `v1.32` и `v1.31`. Чарт превращает их в полные версии `v1.35.6`, `v1.34.9`, `v1.33.13`, `v1.32.13` и `v1.31.14`, поэтому номер исправления выбирает платформа, а не клиент. Полную версию в поле `version` API-сервер принимает, но HelmRelease кластера не проходит проверку по схеме чарта, и кластер продолжает работать на прежней версии. Так это выглядит на кластере `front` клиента Nordline:',
-      'Cozystack 1.8.0 allows five [[cozy.minor-version|minor versions]]: `v1.35` (the default), `v1.34`, `v1.33`, `v1.32` and `v1.31`. The chart turns them into the full versions `v1.35.6`, `v1.34.9`, `v1.33.13`, `v1.32.13` and `v1.31.14`, so the patch number is chosen by the platform, not by the customer. The API server accepts a full version in the `version` field, but the cluster’s HelmRelease fails on the chart schema, and the cluster keeps running its former version. This is how it looks on Nordline’s cluster `front`:',
+      'Cozystack 1.8.0 разрешает пять [[cozy.minor-version|минорных версий]]: `v1.35` (значение по умолчанию), `v1.34`, `v1.33`, `v1.32` и `v1.31`. Чарт превращает их в полные версии `v1.35.6`, `v1.34.9`, `v1.33.13`, `v1.32.13` и `v1.31.14`, поэтому номер исправления выбирает платформа, а не клиент. Полную версию в поле `version` API-сервер принимает, но HelmRelease кластера не проходит проверку по схеме чарта, и кластер продолжает работать на прежней версии. Так это выглядит на кластере `front` клиента Nordline, который к этому моменту уже обновили до минорной версии `v1.35`, то есть до `v1.35.6`: администратор записал в поле ту же версию, но полностью.',
+      'Cozystack 1.8.0 allows five [[cozy.minor-version|minor versions]]: `v1.35` (the default), `v1.34`, `v1.33`, `v1.32` and `v1.31`. The chart turns them into the full versions `v1.35.6`, `v1.34.9`, `v1.33.13`, `v1.32.13` and `v1.31.14`, so the patch number is chosen by the platform, not by the customer. The API server accepts a full version in the `version` field, but the cluster’s HelmRelease fails on the chart schema, and the cluster keeps running its former version. This is how it looks on Nordline’s cluster `front`, which by then had already been upgraded to the minor version `v1.35`, that is, to `v1.35.6`: the administrator wrote the same version into the field, only in full.',
     ),
     figure('full-out', FULL),
     text(
       'full-read',
-      'Приложение `front` стало `Ready=False`, но KamajiControlPlane остался готов на `v1.35.6`. Исправляют это возвратом минорной версии `v1.35`, и через полминуты приложение снова готово.',
-      'The application `front` went `Ready=False`, but the KamajiControlPlane stayed ready on `v1.35.6`. The fix is to set the minor version `v1.35` back, and half a minute later the application is ready again.',
+      'Приложение `front` стало `Ready=False`, но KamajiControlPlane остался готов на прежней `v1.35.6`, потому что Helm не применил новые значения. Если бы кластер работал на `v1.34.9`, он так же остался бы на `v1.34.9`. Исправляют это возвратом минорной версии `v1.35`, и через полминуты приложение снова готово.',
+      'The application `front` went `Ready=False`, but the KamajiControlPlane stayed ready on its former `v1.35.6`, because Helm did not apply the new values. Had the cluster run `v1.34.9`, it would have stayed on `v1.34.9` just the same. The fix is to set the minor version `v1.35` back, and half a minute later the application is ready again.',
     ),
     quiz('check-full', 'cozy.q.c2-ver-full'),
     text(

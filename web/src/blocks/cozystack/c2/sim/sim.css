@@ -91,3 +91,4 @@
 .csim-bar-alt { background: var(--c-ok); }
 .csim-legend { display: flex; flex-wrap: wrap; gap: .2rem .9rem; margin: .2rem 0 .4rem; font-size: .8rem; }
 .csim-legend i { display: inline-block; width: .9rem; height: .7rem; border: 1px solid var(--line); vertical-align: -1px; margin-right: .3rem; }
+.csim-warn { margin: .3rem 0 0; padding: .3rem .5rem; border-left: 3px solid var(--c-warn); background: var(--c-warn-bg); }

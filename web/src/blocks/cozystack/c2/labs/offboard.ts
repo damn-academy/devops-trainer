@@ -4,8 +4,10 @@
 // platform.cozystack.io/no-delete=true, a child tenant dev (namespace
 // tenant-vellum-pilot-dev) with the machine legacy, and backups of both. As
 // the super-admin of vellum the learner stops the customer's machine, takes
-// the last backup of db, gets the guardrail's refusal and removes the label,
-// finds where each backup's data lives and what of it outlives the tenant,
+// the last backup of db, finds where each backup's data lives and what of it
+// outlives the tenant, gets the guardrail's refusal and removes the label right
+// before the deletion (the order of lesson offboarding; persona p34 Горан,
+// 31.12.2026: the lab removed the label before the decision on the backups),
 // then deletes pilot and checks that the tenants are gone.
 // - The refusal: ValidatingAdmissionPolicy cozystack-no-delete-guardrail,
 //   «Deletion blocked: object carries platform.cozystack.io/no-delete=true. To
@@ -112,11 +114,14 @@ spec:
 const lastBackup = (c: CozyFacts) => (c.backupJobs ?? []).find((j) => j.namespace === PILOT && j.kind === 'Postgres' && j.app === 'db' && j.name !== 'db-1' && j.phase === 'Succeeded');
 const refused = (c: CozyFacts) => c.typed.some((x) => /Deletion blocked: object carries platform\.cozystack\.io\/no-delete=true/.test(x.out));
 const unlabelled = (c: CozyFacts) => { const a = appIn(c, 'Postgres', 'db', PILOT); return !a || a.labels?.['platform.cozystack.io/no-delete'] !== 'true'; };
-/** The learner read a Backup of db with the CNPG strategy's driver metadata: the archive's place in the bucket. */
-const readArchive = (c: CozyFacts) => c.typed.some((x) => /cnpg\.io\/destination-path/.test(x.out) && /s3:\/\/[^/\s]+\/tenant-vellum-pilot\/db\//.test(x.out));
 /** The machine of pilot's dev is stopped (runStrategy Halted), or already gone with the tenant. */
 const stopped = (c: CozyFacts) => appIn(c, 'VMInstance', 'legacy', PILOT_DEV)?.spec.runStrategy === 'Halted';
 const pilotGone = (c: CozyFacts) => !c.tenants.some((x) => x.namespace.startsWith(PILOT) && x.nsExists !== false) && !appIn(c, 'Tenant', 'pilot', VELLUM) && !c.pvcs.some((p) => p.ns.startsWith(PILOT));
+/** A line that removed the label from db while the label was still there (before any refusal, the order of the step is lost). */
+const unlabelledBeforeRefusal = (c: CozyFacts) => {
+  const first = c.typed.find((x) => /Deletion blocked: object carries platform\.cozystack\.io\/no-delete=true/.test(x.out));
+  return c.typed.some((x) => x.exit === 0 && (!first || x.at < first.at) && kubectlCalls(x.line).some((k) => k.verb === 'label' && k.args.some((a) => a === 'platform.cozystack.io/no-delete-')));
+};
 const deletedNamespace = (c: CozyFacts) => c.typed.some((x) => kubectlCalls(x.line).some((k) => k.verb === 'delete' && /^(ns|namespaces?)$/.test(k.args[0] ?? '') && k.args.some((a) => a.startsWith(PILOT))));
 
 const WHERE = field('c2-offboard-where', bi('Где останется архив базы `db` после удаления тенанта?', 'Where does the archive of the database `db` stay after the tenant is deleted?'), {
@@ -160,6 +165,14 @@ const WHY = field('c2-offboard-why', bi('Почему копии машины `l
   },
 });
 
+/**
+ * Persona p34 Горан (31.12.2026): after the tenant was deleted the goals of the earlier steps stayed unticked and the lab
+ * said nothing. A goal that can no longer be reached because the tenant is gone says so, and what the step was for.
+ */
+const goneBefore = (f: CozyStepFacts, what: { ru: string; en: string }) => (pilotGone(f.c)
+  ? bi(`Тенант \`pilot\` уже удалён, и ${what.ru} теперь нельзя: удаление необратимо. В настоящем отключении это значит, что ${what.ru} не успели. Чтобы пройти порядок до конца, нажмите «Начать с чистой платформы».`, `The tenant \`pilot\` is already deleted, so ${what.en} is no longer possible: the deletion cannot be undone. In a real offboarding this means that ${what.en} came too late. To walk the whole order, press “Start from a clean platform”.`)
+  : undefined);
+
 const wrongPath = (f: CozyStepFacts) => {
   if (deletedNamespace(f.c)) return bi('Пространство имён тенанта вручную не удаляют: тенант удаляют как приложение, объект Tenant `pilot` в пространстве имён `tenant-vellum`, и его пространство имён уходит вместе с ним, а заодно дочерний тенант, тома и группы Keycloak.', 'A tenant’s namespace is not deleted by hand: the tenant is deleted as an application, by deleting the Tenant object `pilot` in the namespace `tenant-vellum`, and its namespace goes with it, together with the child tenant, the volumes and the Keycloak groups.');
   return undefined;
@@ -190,8 +203,9 @@ export const offboard: CozyLab = {
   },
   files: { 'db-last.yaml': backupJob('db-last', PILOT, 'Postgres', 'db') },
   sample: {
-    command: 'kubectl delete postgres -n tenant-root blank',
-    output: "The postgreses \"blank\" is invalid: : ValidatingAdmissionPolicy 'cozystack-no-delete-guardrail' with binding 'cozystack-no-delete-guardrail' denied request: Deletion blocked: object carries platform.cozystack.io/no-delete=true. To bypass, first remove the label: kubectl label <kind> <name> --namespace <ns> platform.cozystack.io/no-delete- (omit --namespace for cluster-scoped resources)",
+    // golden stand-c2-2026-12-24/10 refused `blank` in tenant-root; the names are this lab's (p34 Горан), the message is the policy's own.
+    command: 'kubectl delete postgres -n tenant-vellum-pilot db',
+    output: "The postgreses \"db\" is invalid: : ValidatingAdmissionPolicy 'cozystack-no-delete-guardrail' with binding 'cozystack-no-delete-guardrail' denied request: Deletion blocked: object carries platform.cozystack.io/no-delete=true. To bypass, first remove the label: kubectl label <kind> <name> --namespace <ns> platform.cozystack.io/no-delete- (omit --namespace for cluster-scoped resources)",
   },
   parts: [
     {
@@ -200,8 +214,8 @@ export const offboard: CozyLab = {
       minutes: '0–4',
       body: [
         bi(
-          'Отключение начинают с того, что клиент больше не может менять свои данные. Людей клиента убирают из групп его тенантов в Keycloak, как в модуле 4, а приложения останавливают, чтобы последние копии сделали с данных, которые уже не меняются. У клиента `pilot` не было своих пользователей платформы, поэтому здесь осталось остановить машину `legacy` в дочернем тенанте `dev` (пространство имён `tenant-vellum-pilot-dev`): поставьте ей `runStrategy: Halted`.',
-          'Offboarding starts by making sure the customer can no longer change its data. The customer’s people are removed from the groups of its tenants in Keycloak, as in module 4, and the applications are stopped, so that the last backups are taken of data that no longer changes. The customer `pilot` had no platform users of its own, so what is left here is to stop the machine `legacy` in the child tenant `dev` (namespace `tenant-vellum-pilot-dev`): give it `runStrategy: Halted`.',
+          'Отключение начинают с того, что клиент больше не может менять свои данные. Людей клиента убирают из групп его тенантов в Keycloak (как это делают, покажет модуль 4), а приложения останавливают, чтобы последние копии сделали с данных, которые уже не меняются. У клиента `pilot` не было своих пользователей платформы, поэтому здесь осталось остановить машину `legacy` в дочернем тенанте `dev` (пространство имён `tenant-vellum-pilot-dev`). Машину останавливают полем `runStrategy: Halted` её заказа VMInstance: `kubectl patch vminstances.apps.cozystack.io -n tenant-vellum-pilot-dev legacy --type=merge -p \'{"spec":{"runStrategy":"Halted"}}\'`.',
+          'Offboarding starts by making sure the customer can no longer change its data. The customer’s people are removed from the groups of its tenants in Keycloak (module 4 shows how), and the applications are stopped, so that the last backups are taken of data that no longer changes. The customer `pilot` had no platform users of its own, so what is left here is to stop the machine `legacy` in the child tenant `dev` (namespace `tenant-vellum-pilot-dev`). A machine is stopped with the field `runStrategy: Halted` of its VMInstance order: `kubectl patch vminstances.apps.cozystack.io -n tenant-vellum-pilot-dev legacy --type=merge -p \'{"spec":{"runStrategy":"Halted"}}\'`.',
         ),
       ],
       goals: [
@@ -209,7 +223,7 @@ export const offboard: CozyLab = {
           id: 'stopped',
           text: bi('Машина `legacy` клиента остановлена', 'The customer’s machine `legacy` is stopped'),
           hint: bi('Наберите `kubectl patch vminstances.apps.cozystack.io -n tenant-vellum-pilot-dev legacy --type=merge -p \'{"spec":{"runStrategy":"Halted"}}\'`.', 'Type `kubectl patch vminstances.apps.cozystack.io -n tenant-vellum-pilot-dev legacy --type=merge -p \'{"spec":{"runStrategy":"Halted"}}\'`.'),
-          why: (f) => wrongPath(f),
+          why: (f) => goneBefore(f, { ru: 'остановить машину до последних копий', en: 'stopping the machine before the last backups' }) ?? wrongPath(f),
           check: (f) => stopped(f.c),
         },
       ],
@@ -220,8 +234,8 @@ export const offboard: CozyLab = {
       minutes: '4–10',
       body: [
         bi(
-          'Вы работаете суперадминистратором `vellum`, а `pilot` — его дочерний тенант, поэтому права на него у вас есть. Посмотрите, что у клиента осталось: `kubectl get postgres,backupjobs,backups -n tenant-vellum-pilot` и то же для `tenant-vellum-pilot-dev`. Затем закажите последнюю копию базы по заготовке из файла `db-last.yaml`. Примените её и дождитесь, пока BackupJob перейдёт в `Succeeded`.',
-          'You work as the `vellum` super-admin, and `pilot` is its child tenant, so you have access to it. See what the customer has left: `kubectl get postgres,backupjobs,backups -n tenant-vellum-pilot` and the same for `tenant-vellum-pilot-dev`. Then order the last backup of the database: the draft is in `db-last.yaml`. Apply it and wait until the BackupJob reaches `Succeeded`.',
+          'Вы работаете суперадминистратором `vellum`, а `pilot` — его дочерний тенант, поэтому права на него у вас есть. Посмотрите, что у клиента осталось: `kubectl get postgres,backupjobs,backups -n tenant-vellum-pilot` и то же для `tenant-vellum-pilot-dev`. Затем закажите последнюю копию базы по заготовке из файла `db-last.yaml`. Примените её и проверьте, что BackupJob перешёл в `Succeeded`: база здесь маленькая, и копия проходит за секунды, а у настоящего клиента её ждут дольше.',
+          'You work as the `vellum` super-admin, and `pilot` is its child tenant, so you have access to it. See what the customer has left: `kubectl get postgres,backupjobs,backups -n tenant-vellum-pilot` and the same for `tenant-vellum-pilot-dev`. Then order the last backup of the database: the draft is in `db-last.yaml`. Apply it and check that the BackupJob reached `Succeeded`: the database here is small and the backup takes seconds, while for a real customer you wait longer.',
         ),
       ],
       goals: [
@@ -229,28 +243,8 @@ export const offboard: CozyLab = {
           id: 'last-backup',
           text: bi('Последняя копия базы `db` готова', 'The last backup of the database `db` has succeeded'),
           hint: bi('Наберите `kubectl apply -f db-last.yaml`, затем `kubectl get backupjobs -n tenant-vellum-pilot`.', 'Type `kubectl apply -f db-last.yaml`, then `kubectl get backupjobs -n tenant-vellum-pilot`.'),
-          why: wrongPath,
+          why: (f) => goneBefore(f, { ru: 'сделать последнюю копию базы', en: 'taking the last backup of the database' }) ?? wrongPath(f),
           check: (f) => !!lastBackup(f.c),
-        },
-      ],
-    },
-    {
-      id: 'label',
-      title: bi('Защита от удаления', 'The deletion protection'),
-      minutes: '10–15',
-      body: [
-        bi(
-          'Попробуйте удалить базу командой `kubectl delete postgres -n tenant-vellum-pilot db`. Прочтите отказ, в котором названы политика, отклонившая запрос, и команда, снимающая метку. Снимите метку с базы: она отмечала, что базу защищают по договору, а договор закончился. Саму базу удалять не нужно, потому что она уйдёт вместе с тенантом.',
-          'Try to delete the database: `kubectl delete postgres -n tenant-vellum-pilot db`. Read the refusal: it names the policy that gave it and the command that removes the label. Remove the label from the database: it marked that the database is protected under the contract, and the contract has ended. You need not delete the database itself, because it goes with the tenant.',
-        ),
-      ],
-      goals: [
-        {
-          id: 'unlabelled',
-          text: bi('Отказ политики получен, и метка no-delete с базы снята', 'The policy’s refusal came, and the no-delete label is removed from the database'),
-          hint: bi('Наберите `kubectl label postgres -n tenant-vellum-pilot db platform.cozystack.io/no-delete-`.', 'Type `kubectl label postgres -n tenant-vellum-pilot db platform.cozystack.io/no-delete-`.'),
-          why: wrongPath,
-          check: (f) => refused(f.c) && unlabelled(f.c),
         },
       ],
     },
@@ -260,8 +254,8 @@ export const offboard: CozyLab = {
       minutes: '15–21',
       body: [
         bi(
-          'По договору копию базы нужно хранить ещё год, а машину клиент забирать не стал. Копии лежат в разных местах, и удаление тенанта действует на них по-разному. Прочтите объекты Backup обоих тенантов: `kubectl get backups.backups.cozystack.io -n tenant-vellum-pilot -o yaml` и то же для `tenant-vellum-pilot-dev`. В `spec.driverMetadata` каждого названо, где стратегия хранит данные копии. Ответьте в полях, где останется архив базы и почему не останется копии машины.',
-          'Under the contract a copy of the database has to be kept for another year, and the customer chose not to keep the machine. The backups live in different places, and deleting the tenant affects them differently. Read the Backup objects of both tenants: `kubectl get backups.backups.cozystack.io -n tenant-vellum-pilot -o yaml` and the same for `tenant-vellum-pilot-dev`. The `spec.driverMetadata` of each names where the strategy keeps the backup’s data. Answer in the fields where the archive of the database stays and why no backup of the machine is left.',
+          'По договору копию базы нужно хранить ещё год, а машину клиент забирать не стал. Копии лежат в разных местах, и удаление тенанта действует на них по-разному. Прочтите объекты Backup обоих тенантов: `kubectl get backups.backups.cozystack.io -n tenant-vellum-pilot -o yaml` и то же для `tenant-vellum-pilot-dev`. В `spec.driverMetadata` каждого названо, где стратегия хранит данные копии. Ответьте в полях, где останется архив базы и почему не останется копии машины. Объект Backup можно сохранить в файл, но файл будет лишь записью о копии: саму копию машины Velero удалит вместе с тенантом, и восстановить из такого файла будет нечего.',
+          'Under the contract a copy of the database has to be kept for another year, and the customer chose not to keep the machine. The backups live in different places, and deleting the tenant affects them differently. Read the Backup objects of both tenants: `kubectl get backups.backups.cozystack.io -n tenant-vellum-pilot -o yaml` and the same for `tenant-vellum-pilot-dev`. The `spec.driverMetadata` of each names where the strategy keeps the backup’s data. Answer in the fields where the archive of the database stays and why no backup of the machine is left. You may save a Backup object to a file, but the file is only a record of the backup: Velero deletes the machine’s backup itself together with the tenant, and nothing can be restored from that file.',
         ),
         WHERE,
         WHY,
@@ -271,7 +265,33 @@ export const offboard: CozyLab = {
           id: 'saved',
           text: bi('Найдено, где лежит архив базы, и названо, почему копии машины не останется', 'You found where the database’s archive lives and explained why no backup of the machine is left'),
           hint: bi('Выведите объект Backup базы `db` в виде YAML и найдите в `spec.driverMetadata` ключ `cnpg.io/destination-path`. Для машины прочтите объект Backup в `tenant-vellum-pilot-dev`: в каком пространстве имён он лежит и что делает его финализатор.', 'Print the Backup object of the database `db` as YAML and find the key `cnpg.io/destination-path` in its `spec.driverMetadata`. For the machine, read the Backup object in `tenant-vellum-pilot-dev`: which namespace it lives in and what its finalizer does.'),
-          check: (f) => readArchive(f.c) && filled('c2-offboard-where') && filled('c2-offboard-why'),
+          // p34 Горан: the right answers are the step's result; the goal no longer waits for the YAML the answers were read from.
+          check: () => filled('c2-offboard-where') && filled('c2-offboard-why'),
+        },
+      ],
+    },
+    {
+      id: 'label',
+      title: bi('Защита от удаления', 'The deletion protection'),
+      minutes: '10–15',
+      body: [
+        bi(
+          'Префикс архива записан, и защита по договору больше не нужна, поэтому метку снимают сейчас, последней перед удалением тенанта. Сначала попробуйте удалить базу командой `kubectl delete postgres -n tenant-vellum-pilot db` и прочтите отказ, в котором названы политика, отклонившая запрос, и команда, снимающая метку. Затем снимите метку с базы. Саму базу удалять не нужно, потому что она уйдёт вместе с тенантом.',
+          'The archive’s prefix is recorded and the protection under the contract is no longer needed, so the label is removed now, last before the tenant is deleted. First try to delete the database: `kubectl delete postgres -n tenant-vellum-pilot db`, and read the refusal: it names the policy that gave it and the command that removes the label. Then remove the label from the database. You need not delete the database itself, because it goes with the tenant.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'unlabelled',
+          text: bi('Отказ политики получен, и метка no-delete с базы снята', 'The policy’s refusal came, and the no-delete label is removed from the database'),
+          hint: bi('Сначала наберите `kubectl delete postgres -n tenant-vellum-pilot db` и прочтите отказ, затем `kubectl label postgres -n tenant-vellum-pilot db platform.cozystack.io/no-delete-`.', 'First type `kubectl delete postgres -n tenant-vellum-pilot db` and read the refusal, then `kubectl label postgres -n tenant-vellum-pilot db platform.cozystack.io/no-delete-`.'),
+          // p34 Горан: with the label removed before any refusal the goal was out of reach, and the hint repeated the command already typed.
+          why: (f) => {
+            if (!refused(f.c) && pilotGone(f.c)) return goneBefore(f, { ru: 'увидеть отказ политики защиты', en: 'seeing the protection policy’s refusal' });
+            if (!refused(f.c) && unlabelled(f.c) && unlabelledBeforeRefusal(f.c)) return bi('Метка снята, но отказа политики вы не видели, а шаг учит его читать: по отказу видно, что защита действует и какой командой её снимают. Верните метку командой `kubectl label postgres -n tenant-vellum-pilot db platform.cozystack.io/no-delete=true`, попробуйте удалить базу и снимите метку снова.', 'The label is removed, but you have not seen the policy’s refusal, and the step teaches to read it: the refusal shows that the protection works and which command removes it. Put the label back with `kubectl label postgres -n tenant-vellum-pilot db platform.cozystack.io/no-delete=true`, try to delete the database and remove the label again.');
+            return wrongPath(f);
+          },
+          check: (f) => refused(f.c) && unlabelled(f.c),
         },
       ],
     },
@@ -281,8 +301,8 @@ export const offboard: CozyLab = {
       minutes: '21–27',
       body: [
         bi(
-          'Удалите тенант `pilot`: `kubectl delete tenants -n tenant-vellum pilot`. Удаление занимает около двух минут, потому что первым уходит дочерний тенант `dev`, затем приложения и тома. Все пространства имён видит только роль администратора кластера, а вы проверьте, что `pilot` пропал из `kubectl get tenants -n tenant-vellum` и что квоты клиента вернулись в пул `vellum`: `kubectl get resourcequota -n tenant-vellum`.',
-          'Delete the tenant `pilot`: `kubectl delete tenants -n tenant-vellum pilot`. The deletion takes about two minutes, because the child tenant `dev` goes first, then the applications and the volumes. Only the cluster administrator role sees all namespaces; you check that `pilot` is gone from `kubectl get tenants -n tenant-vellum` and that the customer’s quotas returned to the pool of `vellum`: `kubectl get resourcequota -n tenant-vellum`.',
+          'Удаление тенанта необратимо, поэтому сначала убедитесь, что цели всех прежних шагов отмечены. Затем удалите тенант `pilot`: `kubectl delete tenants -n tenant-vellum pilot`. Удаление занимает около двух минут, потому что первым уходит дочерний тенант `dev`, затем приложения и тома. Все пространства имён видит только роль администратора кластера, а вы проверьте, что `pilot` пропал из `kubectl get tenants -n tenant-vellum` и что квоты клиента вернулись в пул `vellum`: `kubectl get resourcequota -n tenant-vellum`.',
+          'Deleting a tenant cannot be undone, so first make sure that the goals of all earlier steps are ticked. Then delete the tenant `pilot`: `kubectl delete tenants -n tenant-vellum pilot`. The deletion takes about two minutes, because the child tenant `dev` goes first, then the applications and the volumes. Only the cluster administrator role sees all namespaces; you check that `pilot` is gone from `kubectl get tenants -n tenant-vellum` and that the customer’s quotas returned to the pool of `vellum`: `kubectl get resourcequota -n tenant-vellum`.',
         ),
       ],
       goals: [
@@ -290,7 +310,12 @@ export const offboard: CozyLab = {
           id: 'deleted',
           text: bi('Тенант `pilot` удалён вместе с дочерним тенантом `dev`; пространств имён и томов клиента не осталось', 'The tenant `pilot` is deleted with its child tenant `dev`, and no namespaces and volumes of the customer are left'),
           hint: bi('Удалите объект Tenant `pilot` в пространстве имён `tenant-vellum` и подождите пару минут.', 'Delete the Tenant object `pilot` in the namespace `tenant-vellum` and wait a couple of minutes.'),
-          why: (f) => (pilotGone(f.c) && !f.done.has('last-backup') ? bi('Тенант удалён раньше, чем последняя копия базы стала готова: последней копии с данными, которые уже не менялись, у клиента теперь нет.', 'The tenant was deleted before the last backup of the database had succeeded: the customer now has no last backup of data that no longer changed.') : wrongPath(f)),
+          why: (f) => {
+            if (pilotGone(f.c) && !f.done.has('last-backup')) return bi('Тенант удалён раньше, чем последняя копия базы стала готова: последней копии с данными, которые уже не менялись, у клиента теперь нет.', 'The tenant was deleted before the last backup of the database had succeeded: the customer now has no last backup of data that no longer changed.');
+            if (pilotGone(f.c) && !f.done.has('stopped')) return bi('Тенант удалён, а машину перед последними копиями так и не остановили. Цель этого шага отметится, когда будут отмечены цели прежних шагов.', 'The tenant is deleted, but the machine was never stopped before the last backups. The goal of this step ticks once the goals of the earlier steps are ticked.');
+            if (pilotGone(f.c) && !f.done.has('saved')) return bi('Тенант удалён. Ответьте в полях шага «Что переживёт тенант», где остался архив базы и почему не осталось копии машины, и цель отметится.', 'The tenant is deleted. Answer in the fields of the step “What outlives the tenant” where the database’s archive stayed and why no backup of the machine is left, and the goal ticks.');
+            return wrongPath(f);
+          },
           check: (f) => pilotGone(f.c) && f.done.has('stopped') && f.done.has('last-backup') && f.done.has('saved'),
         },
       ],

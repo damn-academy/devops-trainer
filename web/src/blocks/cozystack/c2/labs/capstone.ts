@@ -118,36 +118,56 @@ const sentences = (v: string) => v.split(/(?<=[.!?;])\s+|\n+/).map((x) => x.trim
 /** Some sentence of the note holds the name and passes the value's pattern. */
 const near = (v: string, name: RegExp, value: RegExp) => sentences(v).some((x) => name.test(x) && value.test(x));
 const LEVEL = /\b(super-admin|admin|use|view)\b|администр|разработ|просмотр|только смотр|full|developer|read-only/i;
-export const NOTE_POINTS: { label: Bi; test: (v: string) => boolean }[] = [
+/**
+ * Persona p34 Горан (31.12.2026): a full note was accepted on a fresh platform where no part was done, and a wrong
+ * value (the backup time, v1.34, a closed node) was reported as «not said». Each point now also names its topic
+ * (`mentioned`: the note speaks of it, rightly or not) and the goals of the part whose result it reports (`goals`):
+ * a note is accepted only when the platform holds what it says.
+ */
+export const NOTE_POINTS: { label: Bi; test: (v: string) => boolean; mentioned: (v: string) => boolean; goals: string[]; topic: Bi }[] = [
   { label: bi('какие дочерние тенанты созданы и с какими квотами', 'which child tenants were created and with which quotas'),
-    test: (v) => near(v, /warehouse/i, /\b4\b/) && near(v, /routing/i, /\b2\b/) },
+    test: (v) => near(v, /warehouse/i, /\b4\b/) && near(v, /routing/i, /\b2\b/), mentioned: (v) => /warehouse|routing/i.test(v), goals: ['tree'], topic: bi('тенанты `warehouse` и `routing`', 'the tenants `warehouse` and `routing`') },
   { label: bi('кто какой доступ получил', 'who got which access'),
-    test: (v) => PEOPLE.every((p) => near(v, new RegExp(`\\b${p.user}\\b`, 'i'), LEVEL)) && near(v, /\bkemal\b/i, /routing/i) },
+    test: (v) => PEOPLE.every((p) => near(v, new RegExp(`\\b${p.user}\\b`, 'i'), LEVEL)) && near(v, /\bkemal\b/i, /routing/i),
+    mentioned: (v) => PEOPLE.some((p) => new RegExp(`\\b${p.user}\\b`, 'i').test(v)), goals: ['placed'], topic: bi('доступ сотрудников «Логистики»', 'the access of the Logistics staff') },
   // The plan's cron is read in UTC: 23:00 UTC is 02:00 at UTC+3, so 02:00 counts only next to its zone. A CRON_TZ=
   // zone never fires on v1.8.0: the backup controller's image has no time zone database (stand-c2-2026-12-30/09).
   { label: bi('когда и в каком классе копируется база', 'when and in which class the database is backed up'),
-    test: (v) => near(v, /\bledger\b/i, /cozy-default/i) && near(v, /ledger|cozy-default|копи|backup/i, /23:00\s*(UTC|по UTC)|0 23 \* \* \*|02:00\s*(по\s*)?(UTC\s*\+\s*3|UTC\+3)/i) },
-  { label: bi('на какой версии теперь кластер', 'which version the cluster runs now'), test: (v) => near(v, /routes/i, /1\.35/) },
+    test: (v) => near(v, /\bledger\b/i, /cozy-default/i) && near(v, /ledger|cozy-default|копи|backup/i, /23:00\s*(UTC|по UTC)|0 23 \* \* \*|02:00\s*(по\s*)?(UTC\s*\+\s*3|UTC\+3)/i),
+    mentioned: (v) => near(v, /ledger|cozy-default|копи|backup/i, /\d{1,2}:\d{2}|\d+ \d+ \* \* \*/), goals: ['plan'], topic: bi('ночное копирование базы `ledger`', 'the nightly backups of the database `ledger`') },
+  { label: bi('на какой версии теперь кластер', 'which version the cluster runs now'), test: (v) => near(v, /routes/i, /1\.35/),
+    mentioned: (v) => near(v, /routes|кластер|cluster/i, /v?1\.\d\d/), goals: ['upgraded'], topic: bi('кластер `routes` на версии v1.35', 'the cluster `routes` on v1.35') },
   { label: bi('что стало с освобождённым узлом', 'what became of the node that was freed'),
     // The restore meaning only: a bare «again» or «снова» also fits «srv2 failed again» (review round 30.12.2026, v09-13 Н-3).
-    test: (v) => near(v, /srv2/i, /возвращ|снова (в работ|принима|открыт)|в работ|принимает|открыт|uncordon|back in(to)? service|returned (to|into) (service|work)|re-?opened|open(ed)? again|schedulable|takes pods|accepts pods/i) },
+    test: (v) => near(v, /srv2/i, /возвращ|снова (в работ|принима|открыт)|в работ|принимает|открыт|uncordon|back in(to)? service|returned (to|into) (service|work)|re-?opened|open(ed)? again|schedulable|takes pods|accepts pods/i),
+    mentioned: (v) => /srv2/i.test(v), goals: ['back'], topic: bi('узел `srv2`, возвращённый в работу', 'the node `srv2` back in service') },
 ];
+/** The points the platform does not hold yet: their parts' goals are not reached. Without facts (unit tests) nothing is checked. */
+const notOnPlatform = (f: CozyStepFacts | null) => (f ? NOTE_POINTS.filter((p) => p.goals.some((g) => !f.done.has(g))) : []);
 
 export const NOTE_KEY = 'c2-capstone-handover';
 export const NOTE_SPEC: FieldSpec = {
-  accept: (v) => NOTE_POINTS.every((p) => p.test(v)),
+  accept: (v, f) => NOTE_POINTS.every((p) => p.test(v)) && !notOnPlatform(f).length,
   right: bi('Запись называет всё, что нужно следующей смене.', 'The note names everything the next shift needs.'),
-  wrong: (v) => {
-    const missing = NOTE_POINTS.filter((p) => !p.test(v)).map((p) => p.label);
-    return bi(`В записи не сказано: ${missing.map((m) => m.ru).join('; ')}.`, `The note does not say: ${missing.map((m) => m.en).join('; ')}.`);
+  wrong: (v, f) => {
+    const missing = NOTE_POINTS.filter((p) => !p.test(v) && !p.mentioned(v)).map((p) => p.label);
+    const wrong = NOTE_POINTS.filter((p) => !p.test(v) && p.mentioned(v)).map((p) => p.label);
+    const absent = notOnPlatform(f).filter((p) => p.test(v)).map((p) => p.topic);
+    const parts: { ru: string; en: string }[] = [];
+    if (missing.length) parts.push({ ru: `в записи не сказано, ${missing.map((m) => m.ru).join('; ')}`, en: `the note does not say ${missing.map((m) => m.en).join('; ')}` });
+    if (wrong.length) parts.push({ ru: `в записи неверно указано, ${wrong.map((m) => m.ru).join('; ')}`, en: `the note gets wrong ${wrong.map((m) => m.en).join('; ')}` });
+    if (absent.length) parts.push({ ru: `запись описывает то, чего на платформе пока нет: ${absent.map((m) => m.ru).join(', ')}`, en: `the note describes what the platform does not hold yet: ${absent.map((m) => m.en).join(', ')}` });
+    const cap = (x: string) => `${x.charAt(0).toUpperCase()}${x.slice(1)}.`;
+    return bi(parts.map((x) => cap(x.ru)).join(' '), parts.map((x) => cap(x.en)).join(' '));
   },
 };
 
 const UI = {
   check: bi('Проверить запись', 'Check the note'),
   empty: bi('Напишите запись для следующей смены и нажмите «Проверить запись».', 'Write the note and press “Check the note”.'),
-  right: bi('Запись принята: в ней названо всё, что нужно следующей смене.', 'The note is accepted: it names everything the next shift needs.'),
-  wrong: bi('В записи названо не всё, что нужно следующей смене.', 'The note does not name everything the next shift needs.'),
+  // p34 Горан: «Запись принята: в ней названо всё… Запись называет всё…» said one thing twice; the field's own text follows.
+  right: bi('Запись принята.', 'The note is accepted.'),
+  wrong: bi('Запись пока не принята.', 'The note is not accepted yet.'),
 };
 
 /** A handover note in a part's text: a free text checked by key points, with the answer field's `submit` and `filled` (field.ts). */
@@ -165,7 +185,8 @@ export function noteField(key: string, question: Bi, spec: FieldSpec): WorkshopW
         if (!v) { note.append(t(UI.empty)); return; }
         const ok = submit(key, spec, v, last);
         const said = ok ? (typeof spec.right === 'function' ? spec.right(last) : spec.right) : (typeof spec.wrong === 'function' ? spec.wrong(v, last) : spec.wrong);
-        note.append(`${t(ok ? UI.right : UI.wrong)} ${t(said)}`);
+        // `code` spans as code, as the answer field does (field.ts).
+        note.append(...`${t(ok ? UI.right : UI.wrong)} ${t(said)}`.split(/(`[^`]+`)/).filter((x) => x !== '').map((x) => (x.length > 1 && x.startsWith('`') && x.endsWith('`') ? h('code', {}, x.slice(1, -1)) : x)));
       });
       ctx.subscribe((f) => { last = f as CozyStepFacts; });
       return h('figure.ws-anatomy', { 'data-widget': 'note' }, h('figcaption.ws-an-title', {}, t(question)), area, h('div.ws-an-tabs', {}, button), note);
@@ -273,14 +294,15 @@ export const capstoneLab: CozyLab = {
       minutes: '40–60',
       body: [
         bi(
-          'Складу нужен готовый образ Alpine 3.21 для терминалов. Включите на платформе коллекцию образов с одним образом `alpine-3.21`, а не со всеми шестнадцатью образами чарта, и закажите в `warehouse` диск `base` из этого образа. Объект Package со списком из одного образа лежит в домашней папке в файле `vdi.yaml`, но релиз платформы пока не сможет взять его под своё управление.',
-          'The warehouse needs a ready Alpine 3.21 image for its terminals. Turn on the platform’s image collection with the one image `alpine-3.21` rather than all sixteen images of the chart, and order the disk `base` from this image in `warehouse`. A Package object with a list of one image is in the file `vdi.yaml` in the home folder, but the platform release cannot take it over yet.',
+          'Складу нужен готовый образ Alpine 3.21 для терминалов. Включите на платформе коллекцию образов с одним образом `alpine-3.21`, а не со всеми шестнадцатью образами чарта, и закажите в `warehouse` диск `base` из этого образа. Объект Package со списком из одного образа лежит в домашней папке в файле `vdi.yaml`. Релиз платформы сохранит этот список, только если объект создан до того, как пакет внесли в список включённых пакетов платформы; иначе релиз создаст Package сам, со всеми образами чарта.',
+          'The warehouse needs a ready Alpine 3.21 image for its terminals. Turn on the platform’s image collection with the one image `alpine-3.21` rather than all sixteen images of the chart, and order the disk `base` from this image in `warehouse`. A Package object with a list of one image is in the file `vdi.yaml` in the home folder. The platform release keeps this list only if the object is created before the package goes into the platform’s list of enabled packages; otherwise the release creates the Package itself, with all the chart’s images.',
         ),
       ],
       goals: [{
         id: 'image',
         text: bi('Коллекция образов включена с одним образом, и диск `base` из него готов', 'The image collection is on with one image, and the disk `base` from it is ready'),
-        hint: bi('Метаданные, по которым релиз платформы берёт объект под своё управление, разбирались в модуле 5.', 'The metadata by which the platform release takes an object over were covered in module 5.'),
+        // p34 Горан: «the release cannot take it over yet» was unclear without lesson 30, and since fx-p31 the release adopts the object without hand-written metadata (stand-c2-2026-12-30/02).
+        hint: bi('Включение пакета со своим списком разбиралось в модуле 5: сначала создают Package из `vdi.yaml`, затем вносят пакет в `bundles.enabledPackages` пакета платформы.', 'Turning a package on with a list of your own was covered in module 5: first create the Package from `vdi.yaml`, then add the package to `bundles.enabledPackages` of the platform package.'),
         check: (f) => alpineCollection(f.c) && alpineDisk(f.c, WAREHOUSE, DISK)?.ready?.status === 'True',
       }],
     },
@@ -290,8 +312,8 @@ export const capstoneLab: CozyLab = {
       minutes: '60–90',
       body: [
         bi(
-          'База `ledger` пока не копируется. Подразделение просит копию каждую ночь в 02:00 по своему времени, а его часовой пояс UTC+3. Поставьте базу на такое расписание в классе платформы и убедитесь, что первая копия прошла. Копия, из которой ни разу не восстанавливали, ещё ничего не обещает, поэтому восстановите первую копию в отдельную базу `ledger-check` рядом с рабочей и проверьте, что в ней лежат все три записи таблицы `entries`. Саму `ledger` трогать нельзя.',
-          'The database `ledger` is not backed up yet. The department asks for a backup every night at 02:00 its local time, and it is in the UTC+3 zone. Put the database on that schedule in the platform’s class and make sure the first backup went through. A backup nobody has ever restored from promises nothing yet, so restore the first backup into a separate database `ledger-check` next to the live one and check that it holds all three rows of the table `entries`. Do not touch `ledger` itself.',
+          'База `ledger` пока не копируется. Подразделение просит копию каждую ночь в 02:00 по своему времени, а его часовой пояс UTC+3. Поставьте базу на такое расписание в классе платформы и, не дожидаясь ночи, закажите первую копию сразу, чтобы убедиться, что она проходит. Копия, из которой ни разу не восстанавливали, ещё ничего не обещает, поэтому восстановите первую копию в отдельную базу `ledger-check` рядом с рабочей и проверьте, что в ней лежат все три записи таблицы `entries`. Саму `ledger` трогать нельзя.',
+          'The database `ledger` is not backed up yet. The department asks for a backup every night at 02:00 its local time, and it is in the UTC+3 zone. Put the database on that schedule in the platform’s class and, without waiting for the night, order the first backup right away to make sure it goes through. A backup nobody has ever restored from promises nothing yet, so restore the first backup into a separate database `ledger-check` next to the live one and check that it holds all three rows of the table `entries`. Do not touch `ledger` itself.',
         ),
       ],
       goals: [
@@ -353,7 +375,7 @@ export const capstoneLab: CozyLab = {
         {
           id: 'moved',
           text: bi('Машина `scanner` переехала с `srv2` живой миграцией', 'The machine `scanner` moved off `srv2` by live migration'),
-          hint: bi('Обслуживание узлов разбиралось в модуле 10: переносит машину без остановки только вытеснение.', 'Node maintenance was covered in module 10: only an eviction moves a machine without stopping it.'),
+          hint: bi('Обслуживание узлов разбиралось в модуле 10: `cordon` только закрывает узел, а без остановки машину переносит живая миграция, которую запускает вытеснение при `drain` или заказ VirtualMachineInstanceMigration.', 'Node maintenance was covered in module 10: `cordon` only cordons the node, and a machine is moved without stopping by a live migration, which an eviction during `drain` or an ordered VirtualMachineInstanceMigration starts.'),
           check: (f) => migratedOff(f.c, LOGISTICS, VM),
         },
         {

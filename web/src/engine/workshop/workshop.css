@@ -138,3 +138,4 @@
 .cl-queue-num { font-weight: 600; text-align: center; }
 .cl-queue-state { font-size: .75rem; color: var(--muted, #666); }
 .cl-queue-note { margin: .35rem 0 0; }
+.ws-watch { border-left-color: var(--c-warn); background: var(--c-warn-bg); }

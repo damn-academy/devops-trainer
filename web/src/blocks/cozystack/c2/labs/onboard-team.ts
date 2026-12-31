@@ -25,6 +25,7 @@ import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, CozyStepFacts, PrepareStep } from '../../../../engine/cozystack-kw/lab-types';
 import { kubectlCalls } from '../../labs/cmd';
 import { ANALYTICS_NS, NORDLINE, NORDLINE_DEV, TREE_FULL } from './vellum';
+import { watch } from './watch';
 
 const ID = 'c2.onboard-team';
 const GROUP = (level: string) => `${ANALYTICS_NS}-${level}`;
@@ -89,16 +90,25 @@ const missingFor = (c: CozyFacts, s: (typeof STAFF)[number]) => {
 };
 const checked = (c: CozyFacts) => STAFF.every((s) => !missingFor(c, s).length);
 
-/** A RoleBinding the learner made by hand: a new one (created), or a change to one of the chart's `cozy:tenant:*` (configured, patched). */
-const handRoleBinding = (c: CozyFacts) => c.typed.some((x) => /rolebinding\.rbac\.authorization\.k8s\.io\/\S+ created/.test(x.out) || (kubectlCalls(x.line).some((k) => k.verb === 'create' && /^rolebindings?$/.test(k.args[0] ?? '')) && x.exit === 0));
-const chartRoleBindingEdited = (c: CozyFacts) => c.typed.some((x) => /rolebinding\.rbac\.authorization\.k8s\.io\/cozy:tenant\S* (configured|patched|edited)/.test(x.out));
+/**
+ * A RoleBinding the learner made by hand: a new one (created), or a change to one of the chart's `cozy:tenant:*` (configured,
+ * patched), typed after `since` (persona p36 Ханна, 31.12.2026: the advice of the first step stayed under the goals of the next
+ * steps after the RoleBinding had been put back, so each step reads only what was typed in it).
+ */
+const handRoleBinding = (c: CozyFacts, since = -1) => c.typed.some((x) => x.at > since && (/rolebinding\.rbac\.authorization\.k8s\.io\/\S+ created/.test(x.out) || (kubectlCalls(x.line).some((k) => k.verb === 'create' && /^rolebindings?$/.test(k.args[0] ?? '')) && x.exit === 0)));
+const chartRoleBindingEdited = (c: CozyFacts, since = -1) => c.typed.some((x) => x.at > since && /rolebinding\.rbac\.authorization\.k8s\.io\/cozy:tenant\S* (configured|patched|edited)/.test(x.out));
+/** The user `name` as a RoleBinding subject: the bare name or the API server's OIDC name `<issuer>#name`. */
+const isUser = (subject: { kind: string; name: string }, name: string) => subject.kind === 'User' && (subject.name === name || subject.name.endsWith(`#${name}`) || subject.name.startsWith(`${name}@`));
+/** RoleBindings of Analytics' namespaces that name tomas himself, past the groups. */
+const tomasBindings = (c: CozyFacts) => (c.roleBindings ?? []).filter((b) => b.ns.startsWith(ANALYTICS_NS) && b.subjects.some((x) => isUser(x, 'tomas')));
 
 // ФАК-1/m4-3: the tenant chart renders only cozy:tenant and cozy:tenant:{view,use,admin,super-admin}
 // (packages/apps/tenant/templates/tenant.yaml:8–114) and the HelmRelease has no drift detection, so Helm
 // puts back the subjects of those on the next upgrade but leaves a RoleBinding of another name alone.
-const wrongPath = (f: CozyStepFacts) => {
-  if (chartRoleBindingEdited(f.c)) return bi('Субъекты RoleBinding `cozy:tenant:*` расставляет чарт тенанта, и при следующем обновлении релиза Helm вернёт их к шаблону. Верните RoleBinding к прежнему виду и добавьте пользователя в группу Keycloak.', 'The subjects of the RoleBindings `cozy:tenant:*` are set by the tenant chart, and at the next release upgrade Helm puts them back to the template. Put the RoleBinding back as it was and add the user to a Keycloak group.');
-  if (handRoleBinding(f.c)) return bi('Отдельный RoleBinding Helm не тронет, но он выдаёт доступ мимо групп Keycloak: его не видно в группах пользователя, он не действует в дочерних тенантах и останется, когда человека уберут из группы. Удалите свой RoleBinding и добавьте пользователя в группу Keycloak.', 'Helm leaves a separately created RoleBinding alone, but that RoleBinding bypasses the Keycloak groups: it does not appear among the user’s groups, it does not apply in child tenants, and it stays when the person is removed from the group. Delete your RoleBinding and add the user to a Keycloak group.');
+const wrongPath = (f: CozyStepFacts, after?: string) => {
+  const since = after ? f.done.get(after) ?? -1 : -1;
+  if (chartRoleBindingEdited(f.c, since)) return bi('Субъекты RoleBinding `cozy:tenant:*` расставляет чарт тенанта, и при следующем обновлении релиза Helm вернёт их к шаблону. Верните RoleBinding к прежнему виду и добавьте пользователя в группу Keycloak.', 'The subjects of the RoleBindings `cozy:tenant:*` are set by the tenant chart, and at the next release upgrade Helm puts them back to the template. Put the RoleBinding back as it was and add the user to a Keycloak group.');
+  if (handRoleBinding(f.c, since)) return bi('Отдельный RoleBinding Helm не тронет, но он выдаёт доступ мимо групп Keycloak: его не видно в группах пользователя, он не действует в дочерних тенантах и останется, когда человека уберут из группы. Удалите свой RoleBinding и добавьте пользователя в группу Keycloak.', 'Helm leaves a separately created RoleBinding alone, but that RoleBinding bypasses the Keycloak groups: it does not appear among the user’s groups, it does not apply in child tenants, and it stays when the person is removed from the group. Delete your RoleBinding and add the user to a Keycloak group.');
   return undefined;
 };
 /**
@@ -143,7 +153,8 @@ export const onboardTeam: CozyLab = {
   files: { 'sar.yaml': SAR },
   sample: {
     command: 'kubectl get keycloakrealmusers -n cozy-keycloak',
-    output: 'NAME   STATUS\nann    OK\nbob    OK',
+    // The users this lab prepares (p34 Горан: the phone sample showed users of another recording).
+    output: 'NAME    STATUS\nkai     OK\nmira    OK\nsam     OK\ntomas   OK',
   },
   parts: [
     {
@@ -187,7 +198,7 @@ export const onboardTeam: CozyLab = {
           hint: bi('Для каждого из трёх нужны два ответа `kubectl auth can-i` (от его имени или с `--as-group` его группы) и SubjectAccessReview с его группой.', 'Each of the three needs two answers of `kubectl auth can-i` (as the user, or with `--as-group` of their group) and a SubjectAccessReview with their group.'),
           // The hint names what is missing for whom, so a check the learner believes done is easy to find.
           why: (f) => {
-            const wrong = wrongPath(f);
+            const wrong = wrongPath(f, 'groups');
             if (wrong) return wrong;
             const rows = STAFF.map((s) => ({ s, m: missingFor(f.c, s) })).filter((r) => r.m.length);
             if (!rows.length || rows.length === 3 && rows.every((r) => r.m.length === 3)) return undefined;
@@ -206,16 +217,17 @@ export const onboardTeam: CozyLab = {
       minutes: '25–33',
       body: [
         bi(
-          'Администратор Nordline просит доступ для подрядчика `sam` (`sam@contractor.example.net`) только в тенант `dev`: подрядчик там всё настраивает, но остальной тенант Nordline видеть не должен. Добавьте его в группу нужного уровня, затем выберите `sam` в списке ролей и убедитесь, что приложения в `tenant-vellum-nordline-dev` он видит, а в `tenant-vellum-nordline` получает отказ.',
-          'Nordline’s administrator asks for access for the contractor `sam` (`sam@contractor.example.net`) to the tenant `dev` only: the contractor sets everything up there but must not see the rest of the Nordline tenant. Put him into the group of the right level, then pick `sam` in the role list and make sure that he sees the applications in `tenant-vellum-nordline-dev` and is refused in `tenant-vellum-nordline`.',
+          'Администратор Nordline просит доступ для подрядчика `sam` (`sam@contractor.example.net`) только в тенант `dev`: подрядчик там всё настраивает, но остальной тенант Nordline видеть не должен. Добавьте его в группу нужного уровня, затем выберите `sam` в списке ролей и убедитесь, что приложения в `tenant-vellum-nordline-dev` он видит, а в `tenant-vellum-nordline` получает отказ. В приглашении терминала и в отказе API-сервера подрядчик называется `https://keycloak.example.org/realms/cozy#sam`: API-сервер платформы берёт имя из поля `preferred_username` токена и приписывает к нему адрес издателя, realm `cozy` в Keycloak, и знак `#`. Под этим именем человека потом ищут и в журнале аудита.',
+          'Nordline’s administrator asks for access for the contractor `sam` (`sam@contractor.example.net`) to the tenant `dev` only: the contractor sets everything up there but must not see the rest of the Nordline tenant. Put him into the group of the right level, then pick `sam` in the role list and make sure that he sees the applications in `tenant-vellum-nordline-dev` and is refused in `tenant-vellum-nordline`. In the terminal prompt and in the API server’s refusal the contractor is called `https://keycloak.example.org/realms/cozy#sam`: the platform’s API server takes the name from the token’s `preferred_username` field and puts the issuer’s address, the realm `cozy` in Keycloak, and the sign `#` in front of it. This is also the name to look for in the audit log.',
         ),
       ],
       goals: [
         {
           id: 'contractor',
-          text: bi('`sam` в группе `tenant-vellum-nordline-dev-admin` и получил отказ в `tenant-vellum-nordline`', '`sam` is in the group `tenant-vellum-nordline-dev-admin` and was refused in `tenant-vellum-nordline`'),
+          // p34 Горан and p36 Ханна: the goal no longer names the group the step asks the learner to choose.
+          text: bi('`sam` настраивает `dev` и получил отказ в `tenant-vellum-nordline`', '`sam` can set up `dev` and was refused in `tenant-vellum-nordline`'),
           hint: bi('Добавьте `sam` в группу `tenant-vellum-nordline-dev-admin`, затем от его имени наберите `kubectl get postgreses -n tenant-vellum-nordline`.', 'Put `sam` into `tenant-vellum-nordline-dev-admin`, then as him type `kubectl get postgreses -n tenant-vellum-nordline`.'),
-          why: (f) => ((groupsOf(f.c, 'sam') ?? []).some((g) => g.startsWith(`${NORDLINE}-`) && !g.startsWith(NORDLINE_DEV)) ? bi('Группа `tenant-vellum-nordline-*` действует в тенанте Nordline и во всех его потомках, поэтому `sam` видит весь тенант клиента. Чтобы пустить его только в `dev`, нужна группа самого `dev`: `tenant-vellum-nordline-dev-admin`.', 'A group `tenant-vellum-nordline-*` applies in the Nordline tenant and in all its descendants, so `sam` sees the customer’s whole tenant. To let him into `dev` only, he needs a group of `dev` itself: `tenant-vellum-nordline-dev-admin`.') : wrongPath(f)),
+          why: (f) => ((groupsOf(f.c, 'sam') ?? []).some((g) => g.startsWith(`${NORDLINE}-`) && !g.startsWith(NORDLINE_DEV)) ? bi('Группа `tenant-vellum-nordline-*` действует в тенанте Nordline и во всех его потомках, поэтому `sam` видит весь тенант клиента. Чтобы пустить его только в `dev`, нужна группа самого `dev`: `tenant-vellum-nordline-dev-admin`.', 'A group `tenant-vellum-nordline-*` applies in the Nordline tenant and in all its descendants, so `sam` sees the customer’s whole tenant. To let him into `dev` only, he needs a group of `dev` itself: `tenant-vellum-nordline-dev-admin`.') : wrongPath(f, 'checked')),
           check: (f) => only(f.c, 'sam', CONTRACTOR_GROUP) && f.c.typed.some((x) => x.who === 'kc:sam' && x.line.includes(NORDLINE) && !x.line.includes(NORDLINE_DEV) && /forbidden|cannot/i.test(x.out)),
         },
       ],
@@ -229,6 +241,18 @@ export const onboardTeam: CozyLab = {
           'Аналитик `tomas` уходит из компании. Сначала от его имени выведите приложения «Аналитики»: `kubectl get postgreses -n tenant-vellum-analytics` — уровень `use` это позволяет. Затем от имени администратора кластера уберите его из группы, оставив пустой список `spec.groups`, и повторите тот же запрос от его имени: теперь он должен получить отказ. У настоящего человека группы приходят в токене, и уже выданный токен действует до конца своего срока, поэтому при уходе сотрудника его ещё выключают полем `enabled: false` того же объекта и завершают его сессии в консоли Keycloak. Если вы выключите `tomas` в этой лабораторной, он останется в списке ролей с пометкой «выключен», а его запрос получит отказ уже при входе, потому что Keycloak не выдаст ему токен; цель засчитывает и такой отказ.',
           'The analyst `tomas` is leaving the company. First list the applications of Analytics as him: `kubectl get postgreses -n tenant-vellum-analytics` — the `use` level allows it. Then, as the cluster administrator, take him out of the group by leaving the list `spec.groups` empty, and repeat the same request as him: now he must be refused. A real person’s groups come in a token, and a token that was already issued stays valid until it expires, so when someone leaves, you also disable the account with `enabled: false` on the same object and end their sessions in the Keycloak console. If you disable `tomas` in this lab, he stays in the role list marked “disabled”, and his request is refused already at the login, because Keycloak issues him no token; the goal counts that refusal too.',
         ),
+        // p36 Ханна: a RoleBinding or a group given back to tomas after the goal ticked went unnoticed, and he had access again.
+        watch('c2-onboard-leaver-access', (f) => {
+          if (!f.done.has('leaver')) return undefined;
+          const groups = (groupsOf(f.c, 'tomas') ?? []).filter((g) => g.startsWith(ANALYTICS_NS));
+          const bindings = tomasBindings(f.c);
+          if (!groups.length && !bindings.length) return undefined;
+          const how = [...groups.map((g) => ({ ru: `группа \`${g}\``, en: `the group \`${g}\`` })), ...bindings.map((b) => ({ ru: `RoleBinding \`${b.name}\``, en: `the RoleBinding \`${b.name}\`` }))];
+          return bi(
+            `Цель отмечена, но \`tomas\` снова получил доступ к тенанту «Аналитики»: его даёт ${how.map((x) => x.ru).join(' и ')}. Ушедший сотрудник не должен иметь доступа, поэтому уберите его снова.`,
+            `The goal is ticked, but \`tomas\` has access to the Analytics tenant again: ${how.map((x) => x.en).join(' and ')} gives it to him. A leaver must have no access, so take it away again.`,
+          );
+        }),
       ],
       goals: [
         {
@@ -236,14 +260,15 @@ export const onboardTeam: CozyLab = {
           text: bi('`tomas` убран из группы, и его запрос получил отказ', '`tomas` is out of the group, and his request was refused'),
           hint: bi('Оставьте у объекта KeycloakRealmUser `tomas` пустой список групп, затем выберите `tomas` в списке ролей и повторите от его имени запрос о приложениях «Аналитики». От имени администратора кластера тот же вопрос задают с ключом `--as=tomas` без группы «Аналитики».', 'Leave the KeycloakRealmUser object `tomas` with an empty list of groups, then pick `tomas` in the role list and repeat the request about Analytics’ applications as him. As the cluster administrator you ask the same with `--as=tomas` and no Analytics group.'),
           why: (f) => {
-            const wrong = wrongPath(f);
+            const wrong = wrongPath(f, 'contractor');
             if (wrong) return wrong;
+            if (tomasBindings(f.c).length) return bi(`Пользователь \`tomas\` назван в RoleBinding ${tomasBindings(f.c).map((b) => `\`${b.name}\``).join(', ')} пространства имён «Аналитики», и этот RoleBinding даёт ему доступ мимо групп Keycloak. Удалите его или уберите \`tomas\` из субъектов.`, `The user \`tomas\` is named in the RoleBinding ${tomasBindings(f.c).map((b) => `\`${b.name}\``).join(', ')} of Analytics’ namespace, and that RoleBinding gives him access past the Keycloak groups. Delete it or take \`tomas\` out of its subjects.`);
             const me = (f.c.identities ?? []).find((i) => i.realm === 'cozy' && i.username === 'tomas');
             if (me && !me.enabled && me.groups.some((g) => g.startsWith(ANALYTICS_NS))) return bi('Выключенный пользователь не войдёт заново, но уже выданный ему токен с группой `use` действует до конца своего срока. Уберите `tomas` и из группы: оставьте пустой список `spec.groups`.', 'A disabled user cannot log in again, but a token already issued to him with the `use` group stays valid until it expires. Take `tomas` out of the group as well: leave the list `spec.groups` empty.');
             return undefined;
           },
           // ПРА-8/2: only a refusal asked after the change of his groups shows that the access is closed.
-          check: (f) => !(groupsOf(f.c, 'tomas') ?? []).some((g) => g.startsWith(ANALYTICS_NS)) && tomasRefused(f.c),
+          check: (f) => !(groupsOf(f.c, 'tomas') ?? []).some((g) => g.startsWith(ANALYTICS_NS)) && !tomasBindings(f.c).length && tomasRefused(f.c),
         },
       ],
     },

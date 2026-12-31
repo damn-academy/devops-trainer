@@ -167,8 +167,44 @@ export const courseFinal: Lesson = {
     ),
     text(
       'can-do',
-      'Теперь вы можете обслуживать готовую установку Cozystack для многих команд или внешних клиентов. Вы находите, какой пакет задерживает остальные, и устраняете причину в корне цепочки, а не снимаете ожидание. Вы строите дерево тенантов так, чтобы квоты дочерних тенантов не превышали то, что родитель получил сам, и даёте каждому человеку тот уровень доступа, который ему нужен, в самом нижнем тенанте. Вы меняете каталог так, чтобы платформа не вернула выключенное при следующей сверке, отличаете корень шторма оповещений от его следствий и знаете, когда обращение нужно передать администратору платформы.',
-      'You can now look after a working Cozystack installation for many teams or external customers. You find which package holds up the others and remove the cause at the root of the chain instead of lifting the wait. You build a tenant tree so that the child tenants’ quotas do not exceed what the parent got itself, and you give every person exactly the access level they need in the lowest tenant. You change the catalog so that the platform does not bring back what was switched off at its next reconciliation, you tell the root of an alert storm from its consequences, and you know when a ticket has to go to the platform administrator.',
+      'Теперь вы можете обслуживать готовую установку Cozystack для многих команд или внешних клиентов. Вы находите, какой пакет задерживает остальные, и устраняете причину в корне цепочки, а не снимаете ожидание. Вы строите дерево тенантов так, чтобы квоты дочерних тенантов не превышали то, что родитель получил сам, и даёте каждому человеку тот уровень доступа, который ему нужен, в самом нижнем тенанте. Вы меняете каталог так, чтобы платформа не вернула выключенное при следующей сверке, отличаете корень шторма оповещений от его следствий и знаете, когда обращение нужно передать администратору платформы. Вы отключаете клиента так, что нужные по договору копии остаются, а ненужные не тянутся годами, и передаёте смену записью, по которой коллега продолжит работу, не переспрашивая.',
+      'You can now look after a working Cozystack installation for many teams or external customers. You find which package holds up the others and remove the cause at the root of the chain instead of lifting the wait. You build a tenant tree so that the child tenants’ quotas do not exceed what the parent got itself, and you give every person exactly the access level they need in the lowest tenant. You change the catalog so that the platform does not bring back what was switched off at its next reconciliation, you tell the root of an alert storm from its consequences, and you know when a ticket has to go to the platform administrator. You offboard a customer so that the backups the contract requires stay and the others do not linger for years, and you hand over a shift with a note from which a colleague carries on without asking again.',
+      'review',
+    ),
+    // p34 Горан (31.12.2026): the closing lesson had no map of the platform operator's duties to show a team; the table
+    // gathers what the modules taught: what the operator does and what goes to the platform administrator.
+    text(
+      'duties',
+      `Карта обязанностей ниже собирает курс в одну таблицу, которую можно показать своей группе: что оператор платформы делает сам, что он передаёт администратору платформы и в каком модуле это разбиралось.
+
+<!-- table: cards -->
+| Область | Что оператор платформы делает сам | Что передаёт администратору платформы | Модуль |
+| --- | --- | --- | --- |
+| Пакеты платформы | находит пакет, который задерживает цепочку HelmRelease, и устраняет причину в её корне | установку платформы и переход на новую версию | 1 |
+| Дерево и квоты | строит дерево тенантов, раздаёт квоты из пулов родителей и разбирает отказы квот | — | 2, 3 |
+| Подключение и отключение клиентов | заводит тенант с доступом; перед удалением тенанта делает последние копии, записывает префикс архива базы и выгружает машины, которые нужно сохранить | — | 2 |
+| Доступ | добавляет людей в группы Keycloak, проверяет доступ вопросом к API-серверу и закрывает его ушедшим | — | 4 |
+| Каталог | включает и выключает пакеты, типы экземпляров и образы так, чтобы релиз платформы их не вернул | — | 5 |
+| Резервные копии | ставит приложения клиентов на копирование и восстанавливает удалённое | внешнее хранилище копий, значение \`backupStorage\` | 6 |
+| Здоровье и ёмкость | разбирает шторм оповещений и считает запас на освобождение узла | неисправные и новые узлы | 7, 8 |
+| Кластеры клиентов | обновляет control plane и группы узлов по очереди | — | 9 |
+| Машины клиентов | освобождает узел, не останавливая машин, и договаривается о квоте на перенос | сами работы на узле | 10 |
+| Обращения и смена | разбирает обращения, пишет запись для следующей смены и ответ клиенту | неисправности серверов, сети и хранилища | 11 |`,
+      `The map of duties below gathers the course into one table you can show your team: what the platform operator does, what goes to the platform administrator, and which module covered it.
+
+<!-- table: cards -->
+| Area | What the platform operator does | What goes to the platform administrator | Module |
+| --- | --- | --- | --- |
+| Platform packages | finds the package that holds up a chain of HelmReleases and removes the cause at its root | installing the platform and moving to a new version | 1 |
+| Tree and quotas | builds the tenant tree, hands out quotas from the parents’ pools and works out quota refusals | — | 2, 3 |
+| Onboarding and offboarding | sets up a tenant with access; before deleting a tenant, takes the last backups, records the prefix of the database archive and exports the machines that must be kept | — | 2 |
+| Access | puts people into Keycloak groups, checks access by asking the API server and closes it for leavers | — | 4 |
+| Catalog | turns packages, instance types and images on and off so that the platform release does not bring them back | — | 5 |
+| Backups | puts customers’ applications on backups and restores what was deleted | the external backup storage, the \`backupStorage\` value | 6 |
+| Health and capacity | works an alert storm and counts the headroom for freeing a node | failed and new nodes | 7, 8 |
+| Customers’ clusters | upgrades the control plane and the node groups in turn | — | 9 |
+| Customers’ machines | frees a node without stopping machines and agrees on quota for the move | the work on the node itself | 10 |
+| Tickets and shifts | works tickets, writes the note for the next shift and the reply to the customer | failures of servers, network and storage | 11 |`,
       'review',
     ),
     // The first item of the self-check between the summary of the course and the way on, so four prose sections do not

@@ -496,7 +496,25 @@ export class CozyShell implements Machine {
         if (r.err) io.err(r.err);
         return r.code;
       }
-      case 'ls': { workspace.pullFiles(this.files()); const names = workspace.fs.list(workspace.fs.resolve(args[0] ?? '.')); io.out(names.join('  ') + (names.length ? '\n' : '')); return 0; }
+      case 'ls': {
+        // p34 Горан (31.12.2026): `ls -l` took the flag for a folder and printed nothing. Flags are read; -l prints one
+        // line per entry with its size, as GNU ls does.
+        workspace.pullFiles(this.files());
+        const long = args.some((x) => /^-[a-zA-Z]*l/.test(x));
+        const dir = workspace.fs.resolve(args.find((x) => !x.startsWith('-')) ?? '.');
+        const target = args.find((x) => !x.startsWith('-'));
+        if (target && workspace.fs.read(dir) !== undefined) { io.out(`${target}\n`); return 0; }
+        if (!workspace.fs.isDir(dir)) { io.err(`ls: cannot access '${args.find((x) => !x.startsWith('-'))}': No such file or directory\n`); return 2; }
+        const names = workspace.fs.list(dir);
+        if (!long) { io.out(names.join('  ') + (names.length ? '\n' : '')); return 0; }
+        const rows = names.map((n) => {
+          const d = n.endsWith('/');
+          const p = `${dir === '/' ? '' : dir}/${n.replace(/\/$/, '')}`;
+          return `${d ? 'drwxr-xr-x' : '-rw-r--r--'} 1 student student ${String(d ? 4096 : new TextEncoder().encode(workspace.fs.read(p) ?? '').length).padStart(6)} ${n}`;
+        });
+        io.out(`total ${names.length}\n${rows.map((r) => `${r}\n`).join('')}`);
+        return 0;
+      }
       case 'cat': {
         // GNU cat: -n numbers the lines; with no file (or -) it copies stdin (a here-document, a pipe).
         const number = args.includes('-n');

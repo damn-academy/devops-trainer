@@ -80,10 +80,11 @@ describe('drain-vms (r05 ПРА-5/2, r03 ЭКС/47, r04 ФАК m8-10/12)', () =>
       f.done.set('found', 1);
       return f;
     };
-    // 16Gi with 8.3Gi used leaves 7.7Gi: the target pod of web (8Gi and the launcher's overhead) does not fit.
-    expect(g.check(at('16Gi', '8460Mi'))).toBe(false);
-    expect(g.why!(at('16Gi', '8460Mi'))?.en).toMatch(/target pod of web needs about/);
-    expect(g.check(at('20Gi', '8460Mi'))).toBe(true);
+    // web is a u1.medium (p36 Ханна): its target pod needs 4342Mi (4Gi and the launcher's overhead). Above the 12Gi of
+    // the starting quota, 13Gi with 9000Mi used leaves 4312Mi and the pod does not fit; 14Gi leaves 5336Mi, and it does.
+    expect(g.check(at('13Gi', '9000Mi'))).toBe(false);
+    expect(g.why!(at('13Gi', '9000Mi'))?.en).toMatch(/target pod of web needs about/);
+    expect(g.check(at('14Gi', '9000Mi'))).toBe(true);
   });
 });
 

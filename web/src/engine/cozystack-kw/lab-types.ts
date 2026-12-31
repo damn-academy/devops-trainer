@@ -361,6 +361,8 @@ export interface CozyFacts {
   accessChecks?: AccessCheckFact[];
   catalog?: CatalogFact;
   migrations?: MigrationFact[];
+  /** RoleBindings of the tenant namespaces (`tenant-*`) with their subjects (facts-c2.ts): who has access besides the groups. */
+  roleBindings?: { ns: string; name: string; role: string; subjects: { kind: string; name: string }[] }[];
   /** BackupClasses of backups.cozystack.io with the application kinds their strategies serve. */
   backupClasses?: { name: string; kinds: string[] }[];
   /** Runs of the terminal's writer (C1 labs of modules 2 and 3), oldest first. */
