@@ -479,3 +479,24 @@ describe('fold kernel: a corner as the moving point with { top: n } (P11, R-P11-
     expect(statesEqual(viaCorner, viaInterior).equal).toBe(true);
   });
 });
+
+describe('fold kernel: flaps that only touch do not collide (P1 item 16)', () => {
+  it('folds the second kabuto horn past the first, whose point touches it, without a collision', () => {
+    const YD = 0.5 - Math.SQRT1_2;
+    const Y1 = (0.5 + YD) / 2;
+    const BASE = L.now([0, Y1], [1, Y1]);
+    let s = run([
+      rotate({ deg: 45 }),
+      valley({ line: L.diag('b'), moving: P.corner('tr') }),
+      valley({ line: L.now([0, 0], [1, 1]), moving: P.corner('tl') }),
+      valley({ line: L.now([1, 0], [0, 1]), moving: P.corner('br') }),
+      valley({ line: BASE, moving: P.now(0.4, 0), layers: { top: 2 } }),
+      valley({ line: BASE, moving: P.now(0.6, 0), layers: { top: 2 } }),
+      valley({ line: L.now([0.5, Y1 + 0.02], [0.4, 0.4]), moving: P.now(0.465, 0.45), layers: { top: 2 } }),
+    ]);
+    const r = applyOp(s, valley({ line: L.now([0.5, Y1 + 0.02], [0.6, 0.4]), moving: P.now(0.535, 0.45), layers: { top: 2 } }), s.step);
+    s = r.state;
+    expect(r.plan.anim.kind).toBe('rigid');
+    for (let k = 1; k < 16; k++) expect(collisions(rigidPose(s, r.plan.anim, k / 16), undefined, 1)).toEqual([]);
+  });
+});

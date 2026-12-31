@@ -23,6 +23,12 @@ export interface Pose {
   tris: [number, number, number][];
   /** The face of every triangle (for reports). */
   face: number[];
+  /**
+   * Face pairs that cannot meet in this motion (a moving and a stationary face that neither
+   * overlap nor share an edge before or after the fold); their contact comes only from the
+   * layer thickness at a hinge end, and the collision test skips them.
+   */
+  apart?: (f: number, g: number) => boolean;
 }
 
 export interface Collision {
@@ -119,7 +125,27 @@ export function rigidPose(s: FlatState, plan: AnimPlan, t: number, gap = LAYER_G
   }
   const angle = amount * side * dir;
   const own = plan.back || hinges === 'common' ? new Map<number, number>() : layerHinges(s, moving, p0, d);
-  return buildPose(s, (f) => (moving.has(f) ? { p0, d, hinge: own.get(f) ?? hinge, angle } : null), gap);
+  const pose = buildPose(s, (f) => (moving.has(f) ? { p0, d, hinge: own.get(f) ?? hinge, angle } : null), gap);
+  // A moving face sweeps only the paper between where it lies before and after the fold, so a
+  // stationary face that it meets in neither place (two flaps touching at a point, P1 item 16)
+  // cannot be crossed.
+  const meets = new Set<number>();
+  const n = s.FV.length;
+  for (const m of moving) {
+    const P = polyOf(m);
+    const Q = P.map(mirror);
+    for (let f = 0; f < n; f++) {
+      if (moving.has(f)) continue;
+      const F = polyOf(f);
+      if (convexOverlap(P, F) || edgeContact(P, F) || convexOverlap(Q, F) || edgeContact(Q, F)) meets.add(m * n + f);
+    }
+  }
+  pose.apart = (f, g) => {
+    if (moving.has(f) === moving.has(g)) return false;
+    const [m, x] = moving.has(f) ? [f, g] : [g, f];
+    return !meets.has(m * n + x);
+  };
+  return pose;
 }
 
 /**
@@ -371,6 +397,7 @@ export function collisions(pose: Pose, tol = COLLIDE_TOL, limit = 16, thickness 
     const a = pv[i];
     const b = pv[j];
     if (a.some((x) => b.includes(x))) return;
+    if (pose.apart?.(pose.face[i], pose.face[j])) return;
     const A = pose.tris[i].map((k) => pose.pos[k]) as [Vec3, Vec3, Vec3];
     const B = pose.tris[j].map((k) => pose.pos[k]) as [Vec3, Vec3, Vec3];
     const hit = trianglesIntersect(A, B, tol, thickness);
