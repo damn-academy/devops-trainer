@@ -639,6 +639,23 @@ describe('fold kernel: precreases, segments, pockets and slits (P1, P2, P3, P11)
     expect(layers(inner, [0.5, 0.5])).toBe(0);
     expect(layers(inner, [0.2, 0.5])).toBe(1);
   });
+
+  it("layers: 'stack' folds a strip cut free by slits through both its layers and leaves the strips beside it", () => {
+    const where = (s: FlatState, p: Vec2) => s.Vf[s.V.findIndex((v) => Math.hypot(v[0] - p[0], v[1] - p[1]) < 1e-6)];
+    // The sheet folded in half, then slit from the open edge upward into strips 0.25 wide.
+    const half = run([valley({ line: L.now([0, 0.5], [1, 0.5]), moving: P.corner('tl'), layers: 'all' })]);
+    const strips = run([0.25, 0.5, 0.75].map((x) => cut({ from: P.now(x, -0.05), to: P.now(x, 0.25) })), half);
+    const leg = valley({ line: L.now([0.25, 0.25], [0, 0]), moving: P.now(0.05, 0.02), layers: 'stack' });
+    const s = applyOp(strips, leg, 9).state;
+    // Both layers of the first strip turn about the line y = x: the corners on the line stay, the strip's lower edge stands up along x = 0.
+    expect(where(s, [0, 0])).toEqual([expect.closeTo(0, 9), expect.closeTo(0, 9)]);
+    expect(where(s, [0, 1])[0]).toBeCloseTo(0, 9);
+    expect(where(s, [0.25 - 5e-4, 0])[0]).toBeCloseTo(0, 6);
+    expect(where(s, [0.25 - 5e-4, 0])[1]).toBeCloseTo(0.25 - 5e-4, 6);
+    expect(where(s, [0.25 - 5e-4, 1])[1]).toBeCloseTo(0.25 - 5e-4, 6);
+    // The next strip has not moved.
+    expect(where(s, [0.5 - 5e-4, 0])).toEqual([expect.closeTo(0.5 - 5e-4, 9), expect.closeTo(0, 9)]);
+  });
 });
 
 describe('fold kernel: collapse of an unassigned box-pleated lattice (P10 item 8)', () => {

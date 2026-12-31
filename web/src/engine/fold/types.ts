@@ -63,9 +63,11 @@ export type LineRef =
  * whole page of a flap stack turns about the spine. 'flap' is a single flap of a collapsed
  * base: the layers that hold the moving paper point (the flap's tip) and everything hinged to
  * them on the moving side; other flaps stacked between those layers are swung out of the way
- * first (the layer order changes, the creases stay).
+ * first (the layer order changes, the creases stay). 'stack' is every layer under the moving
+ * point and the paper joined to them on the moving side, but no other paper the line crosses:
+ * a strip cut free by slits, or a point of several layers, folds as one piece without the rest.
  */
-export type LayerSel = 'all' | 'top' | 'page' | 'flap' | { top: number } | { bottom: number } | { flap: string } | { behind: true };
+export type LayerSel = 'all' | 'top' | 'page' | 'flap' | 'stack' | { top: number } | { bottom: number } | { flap: string } | { behind: true };
 
 /** What a tag names (§4.1). */
 export type TagSelector =
