@@ -130,7 +130,10 @@ export const X = {     // CONVERSION
                     continue;
                 }
             }
-            if (S1.length == 1) {
+            // (Upstream also takes the branch below when no line starts here and every line
+            // of the segment ends here; the segment then ran on past its end. The vertex is kept.)
+            if ((S1.length == 1) && ((VL[vi].length > 0) ||
+                SL[S1[0]].some((li) => point_comp(V[LV[li][1]], V[vi]) > 0))) {
                 const s0 = S1[0];
                 let all_parallel = true;
                 for (const ll of VL[vi]) {

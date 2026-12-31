@@ -34,7 +34,7 @@ import {
   unit,
 } from '../geom';
 import { clipToSilhouette, flapFaces, innerPaper, paperPoint, resolveLine, resolvePoint } from '../resolve';
-import { facesAt, faceAffines, foldedPoly, foldedToPaper, isFolded, mapFrame, paperPoly, paperToFolded, rebuild, type RebuildContext } from '../state';
+import { faceAtPaper, facesAt, faceAffines, foldedPoly, foldedToPaper, isFolded, mapFrame, paperPoly, paperToFolded, rebuild, type RebuildContext } from '../state';
 import { type Assign, type CreaseSpec, type Crease, FoldError, type FlatState, type LayerSel, type LineRef, type Mark, type PointRef, type Op, type OpPlan, type Tag, type Vec2 } from '../types';
 
 export interface Applied {
@@ -605,8 +605,18 @@ function specSegments(s: FlatState, spec: CreaseSpec, stepIdx: number, defaultAs
   } else if (spec.layers === undefined || spec.layers === 'all') {
     faces = s.FV.map((_, f) => f);
   } else {
+    // The layers at the middle of the segment, from either side of the line: a crease along a
+    // folded edge of the model has paper on one side only.
     const mq = from && to ? mid(from, to) : line.p;
-    faces = seedsFor(s, mq, spec.layers, line, 1).concat(seedsFor(s, mq, spec.layers, line, -1));
+    const at = (sg: number) => {
+      try {
+        return seedsFor(s, mq, spec.layers, line, sg);
+      } catch {
+        return [];
+      }
+    };
+    faces = at(1).concat(at(-1));
+    if (!faces.length) throw new FoldError(`there is no paper under the middle of the crease (${mq[0].toFixed(3)}, ${mq[1].toFixed(3)})`);
   }
   const aff = faceAffines(s);
   const out: Crease[] = [];
@@ -643,7 +653,7 @@ function largestFacePoint(s: FlatState): Vec2 {
 
 function collapseOp(s: FlatState, op: Extract<Op, { op: 'collapse' }>, stepIdx: number): Applied {
   let added: Crease[] = [];
-  if (!op.creases && !op.cp) throw new FoldError('collapse needs creases or a crease pattern (cp)');
+  if (!op.creases && !op.cp && !op.flatten) throw new FoldError('collapse needs creases, a crease pattern (cp) or creases to flatten');
   if (op.creases === 'all-existing') {
     // Every precrease folds; the assignment it was made with is a preference, because a collapse may turn some over.
     added = s.creases.filter((c) => c.as === 'F').map((c) => ({ ...c, as: 'U' as Assign, step: stepIdx }));
@@ -1184,7 +1194,8 @@ function tagOp(s: FlatState, op: Extract<Op, { op: 'tag' }>): FlatState {
 
 /** A straight cut through every layer along a line; the paper on the side of `keep` stays, the rest falls away. */
 function cutOp(s: FlatState, op: Extract<Op, { op: 'cut' }>, stepIdx: number): Applied {
-  if (op.from || op.to) throw new FoldError('cut: a slit between two points is not supported yet; cut across the whole model and keep one side');
+  if (op.from || op.to) return slitOp(s, op, stepIdx);
+  if (!op.keep) throw new FoldError('cut: a cut across the model needs the point to keep');
   const line = resolveLine(s, op.line);
   const q = resolvePoint(s, op.keep);
   const sg = Math.sign(side(line, q));
@@ -1207,6 +1218,61 @@ function cutOp(s: FlatState, op: Extract<Op, { op: 'cut' }>, stepIdx: number): A
   const seg = clipToSilhouette(s, line);
   const marks: Mark[] = seg ? [{ symbol: 'cut', a: seg[0], b: seg[1], label: bi('Разрежьте все слои по этой линии.', 'Cut through every layer along this line.') }] : [];
   return { state: finish(s, next, stepIdx, anchor, s.tags), plan: { marks, anim: { kind: 'crossfade' }, words: bi('Разрежьте', 'Cut') } };
+}
+
+/** Width of the paper a slit takes away (a knife's kerf), as a fraction of the sheet. */
+const KERF = 1e-3;
+
+/**
+ * A slit between two points through every layer it crosses. The engine's faces
+ * share their vertices, so a slit is a thin strip of paper cut away (KERF wide):
+ * the paper on its two sides then folds apart. In each face the strip is bounded
+ * by two flat creases along the slit across the whole face and closed by short
+ * flat creases at the slit's ends, so every face stays convex.
+ */
+function slitOp(s: FlatState, op: Extract<Op, { op: 'cut' }>, stepIdx: number): Applied {
+  if (!op.from || !op.to) throw new FoldError('cut: a slit needs both from and to');
+  const A = resolvePoint(s, op.from);
+  const B = resolvePoint(s, op.to);
+  if (dist(A, B) < 1e-9) throw new FoldError('cut: the two ends of the slit are the same point');
+  const line = lineThrough(A, B);
+  const n = perp(line.d);
+  const h = KERF / 2;
+  const t = (x: Vec2) => (x[0] - line.p[0]) * line.d[0] + (x[1] - line.p[1]) * line.d[1];
+  const lo = Math.min(t(A), t(B));
+  const hi = Math.max(t(A), t(B));
+  const at = (u: number, o = 0): Vec2 => add(add(line.p, mul(line.d, u)), mul(n, o));
+  const aff = faceAffines(s);
+  const added: Crease[] = [];
+  const removed: Vec2[][] = [];
+  for (let f = 0; f < N(s); f++) {
+    const poly = foldedPoly(s, f);
+    const chord = clipLineToConvex(line, poly);
+    if (!chord) continue;
+    const c0 = Math.min(t(chord[0]), t(chord[1]));
+    const c1 = Math.max(t(chord[0]), t(chord[1]));
+    const s0 = Math.max(c0, lo);
+    const s1 = Math.min(c1, hi);
+    if (s1 - s0 < 1e-9) continue;
+    const inv = invertAff(aff[f]);
+    const crease = (a: Vec2, b: Vec2) => {
+      if (dist(a, b) > 1e-9) added.push({ a: applyA(inv, a), b: applyA(inv, b), as: 'F', step: stepIdx });
+    };
+    for (const o of [h, -h]) {
+      const side = clipLineToConvex(lineThrough(at(0, o), at(1, o)), poly);
+      if (side) crease(side[0], side[1]);
+    }
+    for (const u of [s0, s1]) if (u - c0 > 1e-9 && c1 - u > 1e-9) crease(at(u, h), at(u, -h));
+    const strip = clipConvex(clipConvex(clipConvex(clipConvex(poly, lineThrough(at(0, h), at(1, h)), -1), lineThrough(at(0, -h), at(1, -h)), 1), lineThrough(at(s0, 0), at(s0, 1)), -1), lineThrough(at(s1, 0), at(s1, 1)), 1);
+    if (strip.length >= 3 && Math.abs(area(strip)) > 1e-12) removed.push(strip.map((x) => applyA(inv, x)));
+  }
+  if (!removed.length) throw new FoldError('cut: the slit does not cross the paper');
+  const anchor = largestFacePoint(s);
+  const next = rebuild(s, [...s.creases, ...added], { anchor, step: stepIdx, removed, prefer: (f, g, ctx) => oldOrder(ctx, ctx.parent[f], ctx.parent[g]) });
+  return {
+    state: finish(s, next, stepIdx, anchor, s.tags),
+    plan: { marks: [{ symbol: 'cut', a: A, b: B, label: bi('Надрежьте все слои между этими точками.', 'Slit every layer between these two points.') }], anim: { kind: 'crossfade' }, words: bi('Надрежьте', 'Slit') },
+  };
 }
 
 /** Scores a curve on the flat sheet: up to 64 straight pieces recorded as precreases; the sheet stays flat. */
@@ -1254,6 +1320,39 @@ function scoreOp(s: FlatState, op: Extract<Op, { op: 'score' }>, stepIdx: number
   return { state: finish(s, next, stepIdx, anchor, tags), plan: { marks, anim: { kind: 'none' }, words: bi('Продавите кривую линию', 'Score the curve') } };
 }
 
+/**
+ * A squash, sink or reverse fold along a line that was precreased: the hand folds
+ * the flap as if the precrease were not there (it only makes the fold easier), so
+ * the operation runs on the state without the flat creases that lie on its line.
+ * The precreases come back afterwards wherever the operation left them flat.
+ * When that fails, the operation runs on the state as it is.
+ */
+function overPrecreases(s: FlatState, lineRef: LineRef, stepIdx: number, run: (t: FlatState) => Applied): Applied {
+  let line: Line;
+  try {
+    line = resolveLine(s, lineRef);
+  } catch {
+    return run(s);
+  }
+  const drop = new Set<number>();
+  s.EV.forEach(([a, b], e) => {
+    if (s.EA[e] === 'F' && Math.abs(side(line, s.Vf[a])) < 1e-7 && Math.abs(side(line, s.Vf[b])) < 1e-7) drop.add(e);
+  });
+  if (!drop.size) return run(s);
+  const old = (f: number, g: number, ctx: RebuildContext) => oldOrder(ctx, ctx.parent[f], ctx.parent[g]);
+  try {
+    const bare = rebuild(s, s.creases.filter((_, i) => !drop.has(i)), { anchor: largestFacePoint(s), step: stepIdx, prefer: old });
+    const r = run(bare);
+    const back = rebuild(r.state, [...s.creases.filter((_, i) => drop.has(i)), ...r.state.creases], { anchor: largestFacePoint(r.state), step: stepIdx, prefer: old });
+    const mv = r.plan.anim.moving ? new Set(r.plan.anim.moving) : null;
+    const moving = mv ? back.FV.map((_, f) => f).filter((f) => mv.has(faceAtPaper(r.state, interiorPoint(paperPoly(back, f))))) : undefined;
+    return { state: back, plan: mv ? { ...r.plan, anim: { ...r.plan.anim, moving } } : r.plan };
+  } catch (e) {
+    if (!(e instanceof FoldError)) throw e;
+    return run(s);
+  }
+}
+
 /** Applies one operation. */
 export function applyOp(s: FlatState, op: Op, stepIdx: number): Applied {
   switch (op.op) {
@@ -1291,9 +1390,9 @@ export function applyOp(s: FlatState, op: Op, stepIdx: number): Applied {
     case 'insideReverse':
     case 'outsideReverse':
     case 'sink':
-      return reverseFold(s, op, stepIdx);
+      return overPrecreases(s, op.line, stepIdx, (t) => reverseFold(t, op, stepIdx));
     case 'squash':
-      return squashFold(s, op, stepIdx);
+      return overPrecreases(s, op.line, stepIdx, (t) => squashFold(t, op, stepIdx));
     case 'petal':
       return petalFold(s, op, stepIdx);
     case 'rabbitEar':

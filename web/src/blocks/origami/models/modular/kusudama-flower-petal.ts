@@ -5,7 +5,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { mountain, squash, valley } from '../../../../engine/fold/ops';
+import { foldUnfold, mountain, squash, valley } from '../../../../engine/fold/ops';
 import { O1, O2 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
@@ -54,10 +54,24 @@ export const kusudamaFlowerPetal: ModelDef = {
     },
     {
       do: [
+        foldUnfold({ line: O1(P.now(0.5, 0.5), P.now(SPLIT, 0)), moving: P.now(0.2, 0.05) }),
+        foldUnfold({ line: O1(P.now(0.5, 0.5), P.now(0, SPLIT)), moving: P.now(0.05, 0.2) }),
+      ],
+      say: bi(
+        'Наметьте линии будущих сгибов. Загните каждый клапан так, чтобы его средний край лёг на боковую сторону квадрата, прогладьте сгиб и разверните клапан обратно.',
+        'Mark the lines of the coming folds. Fold each flap so that its middle edge lies on the side of the square, crease the fold, and unfold the flap again.',
+      ),
+      check: bi(
+        'Каждый клапан пересекает складка, которая идёт от боковой вершины квадрата и делит угол клапана пополам.',
+        'A crease crosses each flap, running from the side point of the square and splitting the flap’s corner in half.',
+      ),
+    },
+    {
+      do: [
         squash({ moving: P.now(0.2, 0.05), line: O1(P.now(0.5, 0.5), P.now(SPLIT, 0)) }),
         squash({ moving: P.now(0.05, 0.2), line: O1(P.now(0.5, 0.5), P.now(0, SPLIT)) }),
       ],
-      say: bi('Раскройте каждый клапан как кармашек и расплющите его так, чтобы средний край клапана лёг на боковую сторону квадрата. Клапан ляжет ровным ромбом, а сгиб пройдёт от боковой вершины квадрата и разделит угол клапана пополам.', 'Open each flap like a little pocket and squash it so that the flap’s middle edge lies on the side of the square. The flap lies flat as an even kite, and the fold runs from the side point of the square, splitting the flap’s corner in half.'),
+      say: bi('Раскройте каждый клапан как кармашек и расплющите его по намеченной складке так, чтобы средний край клапана лёг на боковую сторону квадрата. Клапан ляжет ровным ромбом.', 'Open each flap like a little pocket and squash it along the marked crease, so that the flap’s middle edge lies on the side of the square. The flap lies flat as an even kite.'),
       check: bi('На квадрате лежат два ромба, и острый кончик каждого выступает за край квадрата.', 'Two kites lie on the square, and the sharp tip of each sticks out past the edge of the square.'),
     },
     {
