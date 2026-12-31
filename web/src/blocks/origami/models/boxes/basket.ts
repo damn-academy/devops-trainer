@@ -28,7 +28,9 @@ const LAST: ModelDef['steps'][number] = {
  */
 const BASKET_RAISED: Shaping[] = [
   ...folds([0.25, 0.5], [0.5, 0.25], 90),
-  ...folds([0, 0.25], [0.25, 0], 90),
+  // The corner folded inside each long wall leans in by 3°, as in the masu.
+  ...folds([0.125, 0.375], [0.375, 0.125], 177),
+  ...folds([0, 0.25], [0.25, 0], 87),
   ...folds([0.25, 0.5], [0.5, 0.75], 90),
   ...folds([0.125, 0.625], [0.375, 0.875], 29),
   ...folds([0, 0.5], [0.125, 0.625], -29),

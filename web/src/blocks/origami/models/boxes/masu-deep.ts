@@ -32,6 +32,7 @@ function foldsAt(a: Vec2, b: Vec2, angle: number, which = [0, 1, 2, 3]): Shaping
 
 const T = 1 / 3;
 const H = 1 / 6;
+const LEAN = 3;
 
 /**
  * The deep masu raised from its last flat state, in the pattern of the masu's ending
@@ -42,11 +43,14 @@ const H = 1 / 6;
 const MASU_DEEP_RAISED: Shaping[] = [
   // The long walls rise off the floor; the tip of the corner folded inside them follows.
   ...foldsAt([T, 0.5], [0.5, T], 90),
-  ...foldsAt([0, H], [H, 0], 90),
+  // The corner folded inside each long wall leans in by a few degrees, as in the masu, so a
+  // sheet without thickness does not lie in the wall's own plane.
+  ...foldsAt([H, T], [T, H], 180 - LEAN),
+  ...foldsAt([0, H], [H, 0], 90 - LEAN),
   // The end walls rise, the opened corner wraps over their top edge and down inside, and its tip lies on the floor.
   ...foldsAt([T, 0.5], [0.5, 2 * T], 90),
-  ...foldsAt([0, 0.5], [0.5, 1], 178),
-  ...foldsAt([0, 5 / 6], [H, 1], -90),
+  ...foldsAt([0, 0.5], [0.5, 1], 180 - LEAN),
+  ...foldsAt([0, 5 / 6], [H, 1], -(90 - LEAN)),
   // Every corner gusset folds in half along the middle line of the sheet.
   ...foldsAt([0, 0.5], [T, 0.5], -178),
   // Two opposite gussets lie flat against the end walls, under the wrapped corners.
