@@ -517,17 +517,25 @@ describe('shaping puff', () => {
     }
     // Puffy: the star is at least a third as thick as it is wide.
     expect((zhi - zlo) / (xhi - xlo)).toBeGreaterThan(0.33);
-    // A corner of the pentagon stays where it was; the middle of a side dents towards the centre.
-    const flat = foldedPose(s, stateMesh(s));
-    const n0 = flat.length / 3;
+    // A corner of the pentagon stays where it was (the dent moves only the middles of the sides;
+    // it is drawn on the lattice of the swelling, so a corner between lattice points moves a little).
+    const { faceAffines } = await import('../src/engine/fold/state');
+    const { applyA } = await import('../src/engine/fold/geom');
     let cx = 0, cy = 0;
-    for (let i = 0; i < n0; i++) { cx += flat[3 * i] / n0; cy += flat[3 * i + 1] / n0; }
-    let far = 0, farNow = 0;
-    for (let i = 0; i < n0; i++) {
-      const r = Math.hypot(flat[3 * i] - cx, flat[3 * i + 1] - cy);
-      if (r > far) { far = r; farNow = Math.hypot(P[3 * i] - cx, P[3 * i + 1] - cy); }
-    }
-    expect(Math.abs(farNow - far)).toBeLessThan(0.01 * far + 1e-9);
+    for (const q of s.Vf) { cx += q[0] / s.Vf.length; cy += q[1] / s.Vf.length; }
+    const corner = s.Vf.reduce((a, q) => (Math.hypot(q[0] - cx, q[1] - cy) > Math.hypot(a[0] - cx, a[1] - cy) ? q : a));
+    const far = Math.hypot(corner[0] - cx, corner[1] - cy);
+    const A = faceAffines(s);
+    let checked = 0;
+    for (let t = 0; t < pose.faceOf.length; t++)
+      for (let k = 0; k < 3; k++) {
+        const v = pose.tris[3 * t + k];
+        const q = applyA(A[pose.faceOf[t]], pose.paper[v]);
+        if (Math.hypot(q[0] - corner[0], q[1] - corner[1]) > 1e-7) continue;
+        checked++;
+        expect(Math.hypot(P[3 * v] - corner[0], P[3 * v + 1] - corner[1])).toBeLessThan(0.06 * far);
+      }
+    expect(checked).toBeGreaterThan(0);
   });
 
   it('keeps the outer layers of an inflated waterbomb outside (R-P3C-2)', async () => {
