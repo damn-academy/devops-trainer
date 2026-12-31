@@ -214,6 +214,8 @@ export interface Shaping {
    * that faced up at step 0 (as assignment V), negative a mountain.
    */
   crease?: string | { from: PointRef; to: PointRef };
+  /** kind 'fold' on flat creases: 'viewer' takes positive as a valley seen by the viewer of the flat model in every layer (as bend), so a stack folds together. */
+  sense?: 'pattern' | 'viewer';
   /** kind 'stand': a paper point of the face the shaped model rests on; the pose turns so that face lies on the ground with the rest above it. */
   at?: PointRef;
   /** cone: how many times the strip winds round the cone, and the cone's height (sheet units). */
@@ -221,8 +223,11 @@ export interface Shaping {
   height?: number;
 }
 
+/** How the picture of a model's 3D ending is taken (catalogue and model page). */
 export interface ViewDef {
+  /** Turn about the vertical axis, degrees: 0 looks from the sheet's bottom edge, positive towards its right edge. */
   yaw?: number;
+  /** Tilt from straight above, degrees: 0 looks down on the table, 90 along it. */
   pitch?: number;
   zoom?: number;
 }

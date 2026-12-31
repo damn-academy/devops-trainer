@@ -249,6 +249,11 @@ export function shapePose(s0: FlatState, shaping: AnyShaping[]): ShapedPose {
         // A folded crease keeps its direction: the angle says how far it stays folded
         // (180 flat, 90 half open, 0 open); a negative angle swings it to the other side.
         target[h] = Math.sign(theta0[h]) * (deg >= 0 ? 1 : -1) * Math.abs(deg) * DEG;
+      } else if (sh.sense === 'viewer') {
+        // As bend: positive is a valley as the viewer of the flat model sees this layer, so a
+        // stack whose layers face both ways folds together.
+        const valleyInPaper = s.up[faceL(h)] === deg >= 0;
+        target[h] = (valleyInPaper ? -1 : 1) * Math.abs(deg) * DEG;
       } else {
         // A flat crease folds in the crease-pattern sense: positive is a valley seen from the
         // side that faced up at step 0 (assignment V, a negative solver angle), negative a mountain.

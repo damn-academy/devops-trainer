@@ -206,7 +206,7 @@ export class Stage {
     ];
     const up: Vec3 = [-Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), -Math.cos(yaw) * Math.sin(pitch)];
     const mvp = mul(perspective(fov, aspect, dist * 0.05, dist * 4), lookAt(eye, fit.c, up));
-    this.renderer.draw(this.buffers, { mvp, xray: this.xray && !this.crease, background: [0, 0, 0, 0] });
+    this.renderer?.draw(this.buffers, { mvp, xray: this.xray && !this.crease, background: [0, 0, 0, 0] });
     if (moving) this.request();
   }
 
@@ -264,7 +264,7 @@ export class Stage {
     if (this.raf) cancelAnimationFrame(this.raf);
     this.ro?.disconnect();
     this.off.forEach((f) => f());
-    this.renderer.dispose();
+    this.renderer?.dispose();
     this.el.remove();
   }
 }

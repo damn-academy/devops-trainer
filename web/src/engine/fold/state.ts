@@ -26,10 +26,76 @@ import {
 import { SHEET_GAP, sheetOf } from './sheet';
 import { type Assign, type Crease, FoldError, type FlatState, type PaperDef, type Piece, type Vec2 } from './types';
 
+/** Whether a counter-clockwise polygon is convex (collinear corners allowed). */
+function isConvexCcw(P: Vec2[]): boolean {
+  for (let i = 0; i < P.length; i++) {
+    const a = P[i], b = P[(i + 1) % P.length], c = P[(i + 2) % P.length];
+    if (cross(sub(b, a), sub(c, b)) < -1e-12) return false;
+  }
+  return true;
+}
+
+/**
+ * Seams that cut a counter-clockwise simple polygon into convex pieces: at a reflex corner the
+ * incoming edge is extended into the polygon until it meets the boundary, the polygon is split
+ * there, and both parts are cut again until none has a reflex corner. A zigzag of squares is
+ * cut along the rows it is drawn from.
+ */
+export function convexSeams(P: Vec2[], depth = 0): [Vec2, Vec2][] {
+  const n = P.length;
+  const reflex = P.findIndex((b, i) => cross(sub(b, P[(i + n - 1) % n]), sub(P[(i + 1) % n], b)) < -1e-12);
+  if (reflex < 0 || depth > 2 * n) return [];
+  const a = P[(reflex + n - 1) % n], b = P[reflex];
+  const d = sub(b, a);
+  // The nearest boundary point along the ray b + t·d, t > 0, on an edge not touching b.
+  let best = Infinity;
+  let hitEdge = -1;
+  for (let k = 0; k < n; k++) {
+    if (k === reflex || (k + 1) % n === reflex) continue;
+    const p = P[k], q = P[(k + 1) % n];
+    const e = sub(q, p);
+    const den = cross(d, e);
+    if (Math.abs(den) < 1e-15) continue;
+    const w = sub(p, b);
+    const t = cross(w, e) / den;
+    const u = cross(w, d) / den;
+    if (t > 1e-9 && u >= -1e-9 && u <= 1 + 1e-9 && t < best) {
+      best = t;
+      hitEdge = k;
+    }
+  }
+  if (hitEdge < 0) return [];
+  const hit: Vec2 = [b[0] + d[0] * best, b[1] + d[1] * best];
+  // Split into the ring from b to the hit point and the ring from the hit point back to b.
+  const atVertex = (q: Vec2) => P.findIndex((r) => dist(r, q) < 1e-9);
+  const hv = atVertex(hit);
+  const ringA: Vec2[] = [b];
+  for (let k = (reflex + 1) % n; ; k = (k + 1) % n) {
+    if (k === hv) break;
+    ringA.push(P[k]);
+    if (k === hitEdge && hv < 0) break;
+  }
+  ringA.push(hit);
+  const ringB: Vec2[] = [hit];
+  const startB = hv >= 0 ? (hv + 1) % n : (hitEdge + 1) % n;
+  for (let k = startB; k !== reflex; k = (k + 1) % n) ringB.push(P[k]);
+  ringB.push(b);
+  return [[b, hit], ...convexSeams(ringA, depth + 1), ...convexSeams(ringB, depth + 1)];
+}
+
 export function initialState(paper: PaperDef): FlatState {
   if (paper.sheets?.length) return initialSheets(paper);
   const sheet = sheetOf(paper);
   const ccw = area(sheet) < 0 ? [...sheet].reverse() : sheet;
+  const flat = flatSheet(paper, ccw);
+  if (isConvexCcw(ccw)) return flat;
+  // The engine's faces are convex: a non-convex sheet starts cut into convex pieces by flat
+  // seams that are not drawn (as weave's), and every fold keeps the pieces convex.
+  const seams: Crease[] = convexSeams(ccw).map(([a, b]) => ({ a, b, as: 'F', step: -1, seam: true }));
+  return rebuild(flat, [...flat.creases, ...seams], { anchor: interiorPoint(ccw), step: 0 });
+}
+
+function flatSheet(paper: PaperDef, ccw: Vec2[]): FlatState {
   const creases: Crease[] = ccw.map((a, i) => ({ a, b: ccw[(i + 1) % ccw.length], as: 'B', step: -1 }));
   const FV = [ccw.map((_, i) => i)];
   return {

@@ -37,6 +37,6 @@ export const masuWithLid: ModelDef = {
   steps: [...MASU_STEPS],
   final: {
     ...masu.final,
-    view: { yaw: 35, pitch: 40 },
+    view: { yaw: -30, pitch: 55 },
   },
 };
