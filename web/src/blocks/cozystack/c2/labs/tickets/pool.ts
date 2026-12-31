@@ -78,7 +78,11 @@ export function ticketTask(d: TicketDef, weight: number, extra: Partial<ExamTask
   // The goal needs both the platform's state and the cause read in the terminal; the result page of the exam names
   // which of the two was missing (persona round 29.12.2026, p35 №12: «0 of 8» without the fact that did not match).
   // A check's `say` is a fixed text, so the ticket's own `why` is copied into it at the moment it holds.
-  const why: Bi = { ru: '', en: '' };
+  // The default text is what the content linter sees; the ticket's own reason replaces it when it holds.
+  const why: Bi = bi(
+    'Обращение закрыто не тем путём, которого ждал клиент.',
+    'The ticket was closed in a way the customer did not ask for.',
+  );
   const goal: RealGoal = {
     id: `${d.id}-closed`,
     label: d.goal,
