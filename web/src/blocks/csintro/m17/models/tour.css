@@ -1,0 +1,7 @@
+/* csintro.machine-tour: the guided walk above the machine (tour.ts). */
+.mt-panel { background: var(--bg); border: 1px solid var(--line); border-left: 3px solid var(--c-ok); border-radius: var(--r-lg); padding: 10px 12px; margin-bottom: 10px; font-family: var(--font-ui); }
+.mt-say { margin: 4px 0 8px; line-height: 1.5; color: var(--ink); }
+.mt-count { margin: 0; }
+.mt-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+.mt-bar .btn { min-height: 44px; }
+.mt-bar [hidden] { display: none; }
