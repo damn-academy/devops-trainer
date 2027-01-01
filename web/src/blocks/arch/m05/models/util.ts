@@ -19,6 +19,8 @@ export function num(x: number, digits = 0, l: 'ru' | 'en' = lang()): string {
   const s = x.toLocaleString(l === 'ru' ? 'ru-RU' : 'en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
   return l === 'ru' ? s.replace(/\s/g, ' ') : s;
 }
+/** A percentage in the lesson language: a non-breaking space before % in Russian, none in English. */
+export const pct = (x: number, digits = 0, l: 'ru' | 'en' = lang()): string => `${num(x, digits, l)}${l === 'ru' ? '\u00a0' : ''}%`;
 export const numBi = (x: number, digits = 0): Bi => bi(num(x, digits, 'ru'), num(x, digits, 'en'));
 
 export interface ModelTask<S> {

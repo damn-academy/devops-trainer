@@ -11,16 +11,16 @@ import { bi, t, type Bi } from '../../../../core/i18n';
 import '../../../deep/explainers/explainers.css';
 import { el, line, path, rect, text, type Frame, type Params, type Scene } from '../../../deep/explainers/kit';
 import { aerialImage, expose, maskAt, type LithoOut } from './litho-core';
-import { lang, num } from './util';
+import { lang, num, pct } from './util';
 import './m05.css';
 
 export const LAMBDAS: { id: string; nm: number; water?: boolean; label: Bi }[] = [
-  { id: '436', nm: 436, label: bi('436 нм, ртутная лампа', '436 nm, mercury lamp') },
-  { id: '365', nm: 365, label: bi('365 нм, ртутная лампа', '365 nm, mercury lamp') },
-  { id: '248', nm: 248, label: bi('248 нм, лазер KrF', '248 nm, KrF laser') },
-  { id: '193', nm: 193, label: bi('193 нм, лазер ArF', '193 nm, ArF laser') },
-  { id: '193w', nm: 193, water: true, label: bi('193 нм в воде', '193 nm in water') },
-  { id: '13.5', nm: 13.5, label: bi('13,5 нм, EUV', '13.5 nm, EUV') },
+  { id: '436', nm: 436, label: bi('436 нм, ртутная лампа', '436 nm, mercury lamp') },
+  { id: '365', nm: 365, label: bi('365 нм, ртутная лампа', '365 nm, mercury lamp') },
+  { id: '248', nm: 248, label: bi('248 нм, лазер KrF', '248 nm, KrF laser') },
+  { id: '193', nm: 193, label: bi('193 нм, лазер ArF', '193 nm, ArF laser') },
+  { id: '193w', nm: 193, water: true, label: bi('193 нм в воде', '193 nm in water') },
+  { id: '13.5', nm: 13.5, label: bi('13,5 нм, EUV', '13.5 nm, EUV') },
 ];
 export const NAS = [0.33, 0.55, 0.8, 0.93, 1.35];
 export const K1S = [0.27, 0.3, 0.35, 0.4, 0.5, 0.6];
@@ -48,7 +48,7 @@ export function lithoState(p: Params): LithoState {
   return { lambda: L.nm, water: !!L.water, na, k1, pitch, double, out, invalid };
 }
 
-const nm = (x: number) => `${num(x, x < 20 ? 1 : 0)} ${t(bi('нм', 'nm'))}`;
+const nm = (x: number) => `${num(x, x < 20 ? 1 : 0)}\u00a0${t(bi('нм', 'nm'))}`;
 
 export function lithoRun(p: Params): Frame<LithoState>[] {
   const s = lithoState(p);
@@ -58,20 +58,20 @@ export function lithoRun(p: Params): Frame<LithoState>[] {
   void l;
   const printedLine = o.printed
     ? (s.double
-      ? bi(`Каждое из двух экспонирований печатает решётку с шагом ${num(2 * s.pitch, 0, 'ru')} нм, и вместе они дают линии с шагом ${num(s.pitch, 0, 'ru')} нм.`, `Each of the two exposures prints a grating with a pitch of ${num(2 * s.pitch, 0, 'en')} nm, and together they give lines with a pitch of ${num(s.pitch, 0, 'en')} nm.`)
-      : bi(`Проявитель смыл резист в просветах, и на пластине остались ровные линии с шагом ${num(s.pitch, 0, 'ru')} нм.`, `The developer washed the resist away in the spaces, and even lines with a pitch of ${num(s.pitch, 0, 'en')} nm remained on the wafer.`))
+      ? bi(`Каждое из двух экспонирований печатает решётку с шагом ${num(2 * s.pitch, 0, 'ru')} нм, и вместе они дают линии с шагом ${num(s.pitch, 0, 'ru')} нм.`, `Each of the two exposures prints a grating with a pitch of ${num(2 * s.pitch, 0, 'en')} nm, and together they give lines with a pitch of ${num(s.pitch, 0, 'en')} nm.`)
+      : bi(`Проявитель смыл резист в просветах, и на пластине остались ровные линии с шагом ${num(s.pitch, 0, 'ru')} нм.`, `The developer washed the resist away in the spaces, and even lines with a pitch of ${num(s.pitch, 0, 'en')} nm remained on the wafer.`))
     : bi('Контраста не хватило: резист засветился почти везде одинаково, и вместо линий осталась серая каша. Шаг меньше того, что печатает этот литограф.', 'There was not enough contrast: the resist was exposed almost equally everywhere, and grey mush was left instead of lines. The pitch is smaller than this scanner prints.');
   const c = num(o.image.contrast * 100, 0, 'ru'), ce = num(o.image.contrast * 100, 0, 'en');
   const need = num(Math.max(o.needed, 0.02) * 100, 0, 'ru'), neede = num(Math.max(o.needed, 0.02) * 100, 0, 'en');
   return [
-    { id: 'mask', focus: 'mask', state: s, caption: bi(`На маске линии хрома и просветы с шагом ${num(s.pitch, 0, 'ru')} нм. Просветы пропускают свет, хром его задерживает.`, `The mask has chrome lines and spaces with a pitch of ${num(s.pitch, 0, 'en')} nm. The spaces let light through; the chrome stops it.`) },
+    { id: 'mask', focus: 'mask', state: s, caption: bi(`На маске линии хрома и просветы с шагом ${num(s.pitch, 0, 'ru')} нм. Просветы пропускают свет, хром его задерживает.`, `The mask has chrome lines and spaces with a pitch of ${num(s.pitch, 0, 'en')} nm. The spaces let light through; the chrome stops it.`) },
     { id: 'optics', focus: 'optics', state: s, caption: bi('Линзы собирают свет, прошедший сквозь маску, но каждую точку они рисуют на резисте размытым пятном: чем короче волна и больше апертура, тем пятно уже.', 'The lenses collect the light that passed the mask, but they draw every point on the resist as a blurred spot: the shorter the wave and the larger the aperture, the narrower the spot.') },
-    { id: 'image', focus: 'image', state: s, caption: bi(`Пятна сложились в изображение на резисте. Его контраст ${c} %, а процессу с k1 = ${num(s.k1, 2, 'ru')} нужно не меньше ${need} %.`, `The spots added up to an image on the resist. Its contrast is ${ce} %, while a process with k1 = ${num(s.k1, 2, 'en')} needs at least ${neede} %.`) },
+    { id: 'image', focus: 'image', state: s, caption: bi(`Пятна сложились в изображение на резисте. Его контраст ${c} %, а процессу с k1 = ${num(s.k1, 2, 'ru')} нужно не меньше ${need} %.`, `The spots added up to an image on the resist. Its contrast is ${ce}%, while a process with k1 = ${num(s.k1, 2, 'en')} needs at least ${neede}%.`) },
     { id: 'develop', focus: 'resist', state: s, caption: printedLine },
   ];
 }
 
-const SIZE = (narrow: boolean) => (narrow ? { w: 380, h: 640 } : { w: 900, h: 360 });
+const SIZE = (narrow: boolean) => (narrow ? { w: 380, h: 560 } : { w: 900, h: 330 });
 
 export const lithoScene: Scene<LithoState> = {
   id: 'arch.m05.litho',
@@ -89,20 +89,20 @@ export const lithoScene: Scene<LithoState> = {
     { id: 'lambda', label: bi('Длина волны источника', 'Wavelength of the source'), kind: 'choice', default: '193', options: LAMBDAS.map((x) => ({ id: x.id, label: x.label })) },
     { id: 'na', label: bi('Числовая апертура оптики', 'Numerical aperture of the optics'), kind: 'choice', default: '0.93', options: NAS.map((x) => ({ id: String(x), label: bi(num(x, 2, 'ru'), num(x, 2, 'en')) })) },
     { id: 'k1', label: bi('Коэффициент k1 процесса', 'Process factor k1'), kind: 'choice', default: '0.3', options: K1S.map((x) => ({ id: String(x), label: bi(num(x, 2, 'ru'), num(x, 2, 'en')) })) },
-    { id: 'pitch', label: bi('Шаг линий маски', 'Pitch of the mask lines'), kind: 'choice', default: '180', options: PITCHES.map((x) => ({ id: String(x), label: bi(`${num(x, 0, 'ru')} нм`, `${num(x, 0, 'en')} nm`) })) },
+    { id: 'pitch', label: bi('Шаг линий маски', 'Pitch of the mask lines'), kind: 'choice', default: '180', options: PITCHES.map((x) => ({ id: String(x), label: bi(`${num(x, 0, 'ru')} нм`, `${num(x, 0, 'en')} nm`) })) },
     { id: 'double', label: bi('Двойное экспонирование', 'Double patterning'), kind: 'toggle', default: false },
   ],
   asks: [{
     id: 'smaller-pitch',
-    prompt: bi('Шаг маски уменьшают со 180 до 100 нм, а источник, оптика и k1 остаются прежними. Что останется на резисте?', 'The mask pitch goes down from 180 to 100 nm, while the source, the optics and k1 stay the same. What will remain on the resist?'),
+    prompt: bi('Шаг маски уменьшают со 180 до 100 нм, а источник, оптика и k1 остаются прежними. Что останется на резисте?', 'The mask pitch goes down from 180 to 100 nm, while the source, the optics and k1 stay the same. What will remain on the resist?'),
     options: [
-      { id: 'lines', text: bi('Ровные линии с шагом 100 нм', 'Even lines with a pitch of 100 nm') },
+      { id: 'lines', text: bi('Ровные линии с шагом 100 нм', 'Even lines with a pitch of 100 nm') },
       { id: 'mush', text: bi('Серая каша: линии сольются', 'Grey mush: the lines will merge') },
-      { id: 'thin', text: bi('Линии с шагом 180 нм, только тоньше', 'Lines with a pitch of 180 nm, only thinner') },
+      { id: 'thin', text: bi('Линии с шагом 180 нм, только тоньше', 'Lines with a pitch of 180 nm, only thinner') },
     ],
     trigger: (c, p) => c.kind === 'param' && c.id === 'pitch' && String(c.value) === '100' && String(p.pitch ?? '180') === '180' && String(p.lambda ?? '193') === '193' && String(p.na ?? '0.93') === '0.93' && String(p.k1 ?? '0.3') === '0.3' && !(p.double === true),
     resolve: (f) => ((f[0].state as LithoState).out?.printed ? 'lines' : 'mush'),
-    why: bi('Критерий Рэлея даёт для 193 нм, апертуры 0,93 и k1 = 0,3 половину шага 62 нм, то есть наименьший шаг около 125 нм. Шаг 100 нм меньше, и изображение на резисте получается слишком бледным, чтобы проявитель отличил линии от просветов.', 'The Rayleigh criterion gives, for 193 nm, an aperture of 0.93 and k1 = 0.3, a half-pitch of 62 nm, that is, a smallest pitch of about 125 nm. A pitch of 100 nm is smaller, and the image on the resist is too faint for the developer to tell lines from spaces.'),
+    why: bi('Критерий Рэлея даёт для 193 нм, апертуры 0,93 и k1 = 0,3 половину шага 62 нм, то есть наименьший шаг около 125 нм. Шаг 100 нм меньше, и изображение на резисте получается слишком бледным, чтобы проявитель отличил линии от просветов.', 'The Rayleigh criterion gives, for 193 nm, an aperture of 0.93 and k1 = 0.3, a half-pitch of 62 nm, that is, a smallest pitch of about 125 nm. A pitch of 100 nm is smaller, and the image on the resist is too faint for the developer to tell lines from spaces.'),
   }],
   cards: {
     mask: { title: bi('Маска', 'Mask'), what: bi('Рисунок линий, который нужно перенести на пластину. Шаг — расстояние от начала одной линии до начала следующей: линия и просвет вместе.', 'The pattern of lines to be transferred to the wafer. The pitch is the distance from the start of one line to the start of the next: a line and a space together.'), who: bi('Ручка «Шаг линий маски».', 'The knob Pitch of the mask lines.'), whoLabel: bi('Что его меняет', 'What changes it') },
@@ -144,7 +144,7 @@ export const lithoScene: Scene<LithoState> = {
     // Optics: a lens with light cones
     const ly = 60;
     g.append(el('optics', lithoScene, f.focus === 'optics' ? 'dx-focus' : '', path(`M${X0 + WD * 0.2} ${ly} Q${X0 + WD / 2} ${ly - 12} ${X0 + WD * 0.8} ${ly} Q${X0 + WD / 2} ${ly + 12} ${X0 + WD * 0.2} ${ly}`, 'm5-lens'),
-      text(X0 + WD * 0.82, ly + 4, `λ = ${nm(s.lambda)}${s.water ? t(bi(', вода', ', water')) : ''}, NA = ${num(s.na, 2)}`, 'dx-small')));
+      nw ? text(X0 + WD, ly + 18, `λ = ${nm(s.lambda)}${s.water ? t(bi(', вода', ', water')) : ''}, NA = ${num(s.na, 2)}`, 'dx-small', 0, 'end') : text(X0 + WD * 0.82, ly + 4, `λ = ${nm(s.lambda)}${s.water ? t(bi(', вода', ', water')) : ''}, NA = ${num(s.na, 2)}`, 'dx-small')));
     if (stage >= 1) {
       // Image
       const gy = 90, gh = nw ? 110 : 120;
@@ -192,8 +192,8 @@ export const lithoScene: Scene<LithoState> = {
       ['CD = k1 · λ / NA', `${num(s.k1, 2)} · ${num(s.lambda, s.lambda < 20 ? 1 : 0)} / ${num(s.na, 2)} = ${nm(o.cd)}`],
       [t(bi('наименьший шаг 2 · CD', 'smallest pitch 2 · CD')), nm(o.minPitch)],
       [t(bi('шаг маски', 'mask pitch')), nm(s.pitch)],
-      [t(bi('контраст изображения', 'image contrast')), `${num(o.image.contrast * 100, 0)} %`],
-      [t(bi('нужен процессу', 'the process needs')), `${num(Math.max(o.needed, 0.02) * 100, 0)} %`],
+      [t(bi('контраст изображения', 'image contrast')), pct(o.image.contrast * 100)],
+      [t(bi('нужен процессу', 'the process needs')), pct(Math.max(o.needed, 0.02) * 100)],
     ];
     const box = el('rayleigh', lithoScene, '');
     lines.forEach(([a, b], k) => { box.append(text(rx, ry0 + k * 38, a, 'dx-small dx-muted')); box.append(text(rx, ry0 + k * 38 + 17, b, 'dx-mono')); });
@@ -209,8 +209,8 @@ export const lithoScene: Scene<LithoState> = {
       ? bi('Теперь каждое экспонирование видит только каждую вторую линию, то есть решётку с вдвое большим шагом, и контраст вырос.', 'Now each exposure sees only every second line, that is, a grating with twice the pitch, and the contrast went up.')
       : bi('Снова одно экспонирование на все линии: контраст вернулся к прежнему.', 'Back to one exposure for all lines: the contrast is as before.');
     return bi(
-      `Наименьший шаг по Рэлею был ${num(a.out.minPitch, 0, 'ru')} нм, стал ${num(b.out.minPitch, 0, 'ru')} нм; контраст изображения был ${num(a.out.image.contrast * 100, 0, 'ru')} %, стал ${num(b.out.image.contrast * 100, 0, 'ru')} %.`,
-      `The smallest pitch by Rayleigh was ${num(a.out.minPitch, 0, 'en')} nm and is now ${num(b.out.minPitch, 0, 'en')} nm; the image contrast was ${num(a.out.image.contrast * 100, 0, 'en')} % and is now ${num(b.out.image.contrast * 100, 0, 'en')} %.`);
+      `Наименьший шаг по Рэлею был ${num(a.out.minPitch, 0, 'ru')} нм, стал ${num(b.out.minPitch, 0, 'ru')} нм; контраст изображения был ${num(a.out.image.contrast * 100, 0, 'ru')} %, стал ${num(b.out.image.contrast * 100, 0, 'ru')} %.`,
+      `The smallest pitch by Rayleigh was ${num(a.out.minPitch, 0, 'en')} nm and is now ${num(b.out.minPitch, 0, 'en')} nm; the image contrast was ${num(a.out.image.contrast * 100, 0, 'en')}% and is now ${num(b.out.image.contrast * 100, 0, 'en')}%.`);
   },
   done: bi('Найдите для каждой длины волны самый мелкий шаг, который ещё печатается, и сравните его с числом Рэлея справа: граница совпадает. Потом включите двойное экспонирование и посмотрите, как она сдвигается вдвое.', 'Find the finest pitch that still prints for each wavelength and compare it with the Rayleigh number on the right: the boundary matches. Then switch double patterning on and see the boundary move by half.'),
 };
@@ -219,7 +219,7 @@ export const lithoDescribe = (f: Frame<LithoState>): Bi => {
   const s = f.state;
   if (!s.out) return s.invalid!;
   return bi(
-    `Источник ${num(s.lambda, s.lambda < 20 ? 1 : 0, 'ru')} нм, апертура ${num(s.na, 2, 'ru')}, k1 = ${num(s.k1, 2, 'ru')}: по Рэлею наименьший шаг ${num(s.out.minPitch, 0, 'ru')} нм. Шаг маски ${num(s.pitch, 0, 'ru')} нм ${s.out.printed ? 'печатается' : 'не печатается'}.`,
+    `Источник ${num(s.lambda, s.lambda < 20 ? 1 : 0, 'ru')} нм, апертура ${num(s.na, 2, 'ru')}, k1 = ${num(s.k1, 2, 'ru')}: по Рэлею наименьший шаг ${num(s.out.minPitch, 0, 'ru')} нм. Шаг маски ${num(s.pitch, 0, 'ru')} нм ${s.out.printed ? 'печатается' : 'не печатается'}.`,
     `Source ${num(s.lambda, s.lambda < 20 ? 1 : 0, 'en')} nm, aperture ${num(s.na, 2, 'en')}, k1 = ${num(s.k1, 2, 'en')}: by Rayleigh the smallest pitch is ${num(s.out.minPitch, 0, 'en')} nm. The mask pitch of ${num(s.pitch, 0, 'en')} nm ${s.out.printed ? 'prints' : 'does not print'}.`);
 };
 

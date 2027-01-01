@@ -68,3 +68,4 @@
 .m5-compare li { margin: 0.15rem 0; }
 .m5-compare li.ok { color: var(--c-ok); }
 .m5-compare li.bad .pl-hint { color: var(--muted); }
+.dx-svg .m5-budget { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 2 4; }

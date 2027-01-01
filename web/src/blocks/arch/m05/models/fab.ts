@@ -12,7 +12,7 @@ import { bi, t, type Bi } from '../../../../core/i18n';
 import { h } from '../../../../core/dom';
 import '../../../deep/explainers/explainers.css';
 import { el, line, path, rect, text, type Act, type Frame, type Params, type Scene } from '../../../deep/explainers/kit';
-import { CONTACTS, FULL_FLOW, GATE, GATE_FLOW, STEP_IDS, STEP_LABEL, W, compare, finalOf, matches, parseSeq, runFlow, start, type Layer, type Mat, type Outcome, type Section, type StepId } from './fab-core';
+import { CONTACTS, FULL_FLOW, GATE, GATE_FLOW, STEP_IDS, heightOf, STEP_LABEL, W, compare, finalOf, matches, parseSeq, runFlow, start, type Layer, type Mat, type Outcome, type Section, type StepId } from './fab-core';
 import { type TaskModel } from './util';
 import './m05.css';
 
@@ -60,7 +60,9 @@ function focusOf(step: StepId): string {
   }
 }
 
-const add = (id: StepId): Act => ({ id, label: STEP_LABEL[id], apply: (p) => ({ ...p, seq: [...parseSeq(p.seq), id].join(',') }) });
+/** Steps of the contact level: lesson 2 builds only the gate, so it shows them only in the lab. */
+const CONTACT_STEPS: StepId[] = ['oxide', 'expose-contacts', 'metal', 'polish'];
+const add = (id: StepId): Act => ({ id, label: STEP_LABEL[id], apply: (p) => ({ ...p, seq: [...parseSeq(p.seq), id].join(',') }), ...(CONTACT_STEPS.includes(id) ? { when: (p: Params) => String(p.goal ?? 'gate') !== 'gate' } : {}) });
 
 const MAT_CLASS: Record<Mat, string> = { gox: 'm5-gox', poly: 'm5-poly', ox: 'm5-ox', resist: 'm5-resist', resistX: 'm5-resistx', metal: 'm5-metal' };
 
@@ -101,7 +103,7 @@ function drawSection(g: SVGGElement, s: Section, x0: number, base: number, cw: n
   }
 }
 
-const SIZE = (narrow: boolean) => (narrow ? { w: 380, h: 600 } : { w: 900, h: 400 });
+const SIZE = (narrow: boolean) => (narrow ? { w: 380, h: 470 } : { w: 900, h: 300 });
 
 export const fabScene: Scene<FabState> = {
   id: 'arch.m05.fab',
@@ -115,7 +117,7 @@ export const fabScene: Scene<FabState> = {
     { cls: 'sw-m5-gox', text: bi('тонкий окисел под затвором', 'thin oxide under the gate') },
     { cls: 'sw-m5-poly', text: bi('поликремний', 'polysilicon') },
     { cls: 'sw-m5-ox', text: bi('толстый окисел', 'thick oxide') },
-    { cls: 'sw-m5-resist', text: bi('резист; засвеченный — светлый с штриховкой', 'resist; the exposed one is light and hatched') },
+    { cls: 'sw-m5-resist', text: bi('резист; засвеченный — светлый со штриховкой', 'resist; the exposed one is light and hatched') },
     { cls: 'sw-m5-metal', text: bi('металл', 'metal') },
   ],
   knobs: [
@@ -173,8 +175,8 @@ export const fabScene: Scene<FabState> = {
     const x0 = nw ? 20 : 30;
     const cw = secW / W;
     const unit = nw ? 7 : 8;
-    const base = nw ? 250 : 270;
-    const siH = nw ? 60 : 70;
+    const base = 230;
+    const siH = 50;
     const ref = refOf(st.goal);
     // The step that acts now, above the section.
     if (st.step) g.append(text(x0, 22, `${t(bi('Шаг', 'Step'))} ${st.i}: ${t(STEP_LABEL[st.step])}`, 'dx-big'));
@@ -188,12 +190,12 @@ export const fabScene: Scene<FabState> = {
       mask.append(text(x0 + secW + (nw ? -2 : 10), my + 10, t(bi('маска', 'mask')), 'dx-small', 0, nw ? 'end' : 'start'));
       g.append(mask);
       const light = el('mask', fabScene, 'm5-light-g');
-      for (let x = 0; x < W; x++) if (open(x)) light.append(path(`M${x0 + x * cw + 2} ${my + 12} L${x0 + x * cw + cw - 2} ${my + 12} L${x0 + x * cw + cw - 2} ${base - 60} L${x0 + x * cw + 2} ${base - 60} Z`, 'm5-light'));
+      for (let x = 0; x < W; x++) if (open(x)) { const yb = base - heightOf(st.s.stack[x]) * unit; light.append(path(`M${x0 + x * cw + 2} ${my + 12} L${x0 + x * cw + cw - 2} ${my + 12} L${x0 + x * cw + cw - 2} ${yb} L${x0 + x * cw + 2} ${yb} Z`, 'm5-light')); }
       g.append(light);
     }
     if (st.step === 'implant') {
       const ions = el('ions', fabScene, 'dx-focus');
-      for (let x = 0; x < W; x += 1) ions.append(line([x0 + x * cw + cw / 2, 40], [x0 + x * cw + cw / 2, base - 70], 'm5-ion'));
+      for (let x = 0; x < W; x += 1) ions.append(line([x0 + x * cw + cw / 2, 40], [x0 + x * cw + cw / 2, base - heightOf(st.s.stack[x]) * unit], 'm5-ion'));
       ions.append(text(x0 + secW / 2, 36, t(bi('ионы фосфора', 'phosphorus ions')), 'dx-small', 0, 'middle'));
       g.append(ions);
     }
@@ -201,7 +203,7 @@ export const fabScene: Scene<FabState> = {
     drawSection(g, st.s, x0, base, cw, unit, siH, true);
     g.append(text(x0, base + siH + 18, t(bi('ваш разрез', 'your section')), 'dx-small dx-muted'));
     if (ref) {
-      const rx = nw ? 20 : 640, rb = nw ? 520 : 270, rcw = (nw ? 340 : 240) / W, ru = nw ? 4 : 5, rsi = nw ? 30 : 40;
+      const rx = nw ? 20 : 640, rb = nw ? 420 : 230, rcw = (nw ? 340 : 240) / W, ru = nw ? 4 : 5, rsi = nw ? 30 : 40;
       const ok = matches(st.s, ref);
       const box = el('ref', fabScene, ok ? 'm5-ref-ok' : '');
       g.append(box);
@@ -230,7 +232,7 @@ export function describeSection(s: Section): Bi {
   const have = names.filter(([m]) => mats.has(m)).map(([, b]) => b);
   const films = have.length ? bi(`на кремнии лежат: ${have.map((b) => b.ru).join(', ')}`, `on the silicon: ${have.map((b) => b.en).join(', ')}`) : bi('на кремнии нет ни одной плёнки', 'there is no film on the silicon');
   const dope = n ? bi(`кремний n-типа в ${n} столбцах из ${W}`, `n-type silicon in ${n} of ${W} columns`) : bi('весь кремний p-типа', 'all the silicon is p-type');
-  return bi(`Разрез: ${dope}; ${films.ru}.`, `Section: ${dope.en}; ${films.en}.`);
+  return bi(`Разрез: ${dope.ru}; ${films.ru}.`, `Section: ${dope.en}; ${films.en}.`);
 }
 
 const goalTask = (goal: 'gate' | 'full'): TaskModel<FabState>['tasks'] => [{
@@ -256,8 +258,8 @@ function fabExtra(f: Frame<FabState>): HTMLElement | null {
   return out.childNodes.length ? out : null;
 }
 
-const fabModel = (id: string, goal: 'gate' | 'full', seq: string, title: Bi): TaskModel<FabState> => ({
-  scene: { ...fabScene, id, title, knobs: [{ ...fabScene.knobs[0], default: seq }, { ...fabScene.knobs[1], default: goal }], firstTouch: goal === 'full' ? 'act-resist' : 'act-etch' },
+const fabModel = (id: string, goal: 'gate' | 'full', seq: string, title: Bi, summary: Bi = fabScene.summary): TaskModel<FabState> => ({
+  scene: { ...fabScene, id, title, summary, knobs: [{ ...fabScene.knobs[0], default: seq }, { ...fabScene.knobs[1], default: goal }], firstTouch: goal === 'full' ? 'act-resist' : 'act-etch' },
   tasks: goalTask(goal),
   describe: (f) => describeSection(f.state.s),
   extra: fabExtra,
@@ -267,4 +269,6 @@ const fabModel = (id: string, goal: 'gate' | 'full', seq: string, title: Bi): Ta
 /** Lesson 2: the lithography steps already play; the learner finishes the gate with its source and drain. */
 export const FAB_LESSON = fabModel('arch.m05.fab', 'gate', 'oxidize,poly,resist,expose-gate,develop', bi('Фабрика в разрезе', 'The fab in cross-section'));
 /** The lab: from the first two films to the whole transistor with contacts. */
-export const FAB_LAB = fabModel('arch.m05.fab-lab', 'full', 'oxidize,poly', bi('Фабрика в разрезе: транзистор с контактами', 'The fab in cross-section: a transistor with contacts'));
+export const FAB_LAB = fabModel('arch.m05.fab-lab', 'full', 'oxidize,poly', bi('Фабрика в разрезе: транзистор с контактами', 'The fab in cross-section: a transistor with contacts'),
+  bi('Разрез пластины, на которой уже лежат тонкий окисел и поликремний. Кнопки под разрезом — шаги фабрики, и с их помощью нужно довести пластину до эталона: затвор, исток и сток, толстый окисел с тремя окнами и металлические контакты в них. Сверка под разрезом сравнивает результат с эталоном по слоям и засчитывает любой порядок шагов, который даёт тот же разрез.',
+    'A cross-section of a wafer that already carries thin oxide and polysilicon. The buttons under the section are the steps of the fab, and with them you bring the wafer to the reference: a gate, a source and a drain, thick oxide with three windows and metal contacts in them. The check under the section compares the result with the reference layer by layer and accepts any order of steps that gives the same section.'));
