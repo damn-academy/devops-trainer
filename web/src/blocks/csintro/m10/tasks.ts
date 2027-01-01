@@ -34,6 +34,34 @@ const noBuiltin = (id = 'own'): TestSpec => ({
 export const INSERTION_REF = 'def insertion_sort(xs):\n    for i in range(1, len(xs)):\n        x = xs[i]\n        j = i - 1\n        while j >= 0 and x < xs[j]:\n            xs[j + 1] = xs[j]\n            j = j - 1\n        xs[j + 1] = x\n';
 export const SELECTION_REF = 'def selection_sort(xs):\n    for i in range(len(xs) - 1):\n        m = i\n        for j in range(i + 1, len(xs)):\n            if xs[j] < xs[m]:\n                m = j\n        xs[i], xs[m] = xs[m], xs[i]\n';
 
+const INSERT_AT_REF = 'def insert_at(xs, i):\n    x = xs[i]\n    j = i - 1\n    while j >= 0 and x < xs[j]:\n        xs[j + 1] = xs[j]\n        j = j - 1\n    xs[j + 1] = x\n    return xs\n';
+
+/** The first rung before insertion sort: one insertion with one line missing. */
+export const INSERT_AT: CsTask = {
+  id: 'csintro-m10-insert-at',
+  title: bi('Вставить один элемент', 'Insert one element'),
+  prompt: bi(
+    'Сортировка вставками повторяет одно и то же действие: берёт очередной элемент и вставляет его среди уже упорядоченных элементов слева. Функция `insert_at(xs, i)` делает это действие один раз: элементы `xs[0]` … `xs[i - 1]` уже стоят по возрастанию, а элемент `xs[i]` нужно поставить на своё место. В функции не хватает одной строки, которая сдвигает больший элемент на одну клетку вправо. Допишите её вместо `...` и запустите программу: она должна напечатать `[1, 3, 4, 6, 9]`.',
+    'Insertion sort repeats one and the same action: it takes the next element and inserts it among the already sorted elements on its left. The function `insert_at(xs, i)` does this action once: the elements `xs[0]` … `xs[i - 1]` already stand in ascending order, and the element `xs[i]` has to be put into its place. The function lacks one line, the one that moves a greater element one cell to the right. Write it in place of `...` and run the program: it must print `[1, 3, 4, 6, 9]`.'),
+  starter: {
+    ru: 'def insert_at(xs, i):\n    x = xs[i]          # элемент, который вставляем\n    j = i - 1          # с этой клетки смотрим влево\n    while j >= 0 and x < xs[j]:\n        # сдвиньте xs[j] на одну клетку вправо\n        ...\n        j = j - 1\n    xs[j + 1] = x      # ставим x в освободившуюся клетку\n    return xs\n\n\nprint(insert_at([1, 4, 6, 9, 3], 4))\n',
+    en: 'def insert_at(xs, i):\n    x = xs[i]          # the element we insert\n    j = i - 1          # we look left from this cell\n    while j >= 0 and x < xs[j]:\n        # move xs[j] one cell to the right\n        ...\n        j = j - 1\n    xs[j + 1] = x      # put x into the freed cell\n    return xs\n\n\nprint(insert_at([1, 4, 6, 9, 3], 4))\n',
+  },
+  tests: [
+    { kind: 'values', id: 'examples', fn: 'insert_at', cases: [{ args: [[1, 4, 6, 9, 3], 4], expect: [1, 3, 4, 6, 9] }, { args: [[2, 5, 0], 2], expect: [0, 2, 5] }, { args: [[2, 5, 7], 2], expect: [2, 5, 7] }, { args: [[4, 4, 1], 2], expect: [1, 4, 4] }, { args: [[8], 0], expect: [8] }] },
+    { kind: 'property', id: 'random', fn: 'insert_at', ref: INSERT_AT_REF, gen: 'def gen(rng, k):\n    n = rng.randint(1, 12)\n    xs = sorted(rng.randint(0, 20) for _ in range(n - 1)) + [rng.randint(0, 20)]\n    return [xs, n - 1]\n', count: 60 },
+  ],
+  pass: [
+    `${INSERT_AT_REF}\n\nprint(insert_at([1, 4, 6, 9, 3], 4))\n`,
+    INSERT_AT_REF.replace('xs[j + 1] = xs[j]\n', 'xs[j + 1] = xs[j]  # shift\n'),
+  ],
+  fail: [
+    INSERT_AT_REF.replace('xs[j + 1] = xs[j]\n', 'xs[j] = xs[j + 1]\n'),
+    INSERT_AT_REF.replace('    xs[j + 1] = x\n', ''),
+    INSERT_AT_REF.replace('xs[j + 1] = xs[j]\n', 'pass\n'),
+  ],
+};
+
 export const INSERTION: CsTask = {
   id: 'csintro-m10-insertion',
   title: bi('Сортировка вставками', 'Insertion sort'),
@@ -41,8 +69,8 @@ export const INSERTION: CsTask = {
     'Допишите функцию `insertion_sort(xs)`: она упорядочивает список `xs` по возрастанию на месте, не создавая нового списка. Берите элементы по одному слева направо и сдвигайте каждый влево, пока слева от него не окажется элемент не больше него. Проверка прогонит функцию на 300 случайных списках с повторами и посчитает сравнения на 1000 почти упорядоченных элементах: их должно быть не больше 3000. Когда проверка пройдёт, выпустите сортировку на дорожку гонки под редактором.',
     'Complete the function `insertion_sort(xs)`: it sorts the list `xs` in ascending order in place, without creating a new one. Take the elements one by one from left to right and shift each to the left until the element to its left is not greater than it. The check runs the function on 300 random lists with repeats and counts the comparisons on 1000 nearly sorted elements: there must be at most 3000. When the check passes, release the sort onto a lane of the race under the editor.'),
   starter: {
-    ru: 'def insertion_sort(xs):\n    for i in range(1, len(xs)):\n        x = xs[i]\n        j = i - 1\n        # сдвигайте xs[j] вправо, пока x меньше него\n        ...\n\n\nnumbers = [5, 2, 8, 1, 9, 3]\ninsertion_sort(numbers)\nprint(numbers)\n',
-    en: 'def insertion_sort(xs):\n    for i in range(1, len(xs)):\n        x = xs[i]\n        j = i - 1\n        # shift xs[j] to the right while x is less than it\n        ...\n\n\nnumbers = [5, 2, 8, 1, 9, 3]\ninsertion_sort(numbers)\nprint(numbers)\n',
+    ru: 'def insertion_sort(xs):\n    # 1. Берите элементы по одному слева направо, начиная со второго (номер 1)\n    for i in range(1, len(xs)):\n        # 2. Запомните элемент, который вставляете, и начните смотреть с клетки слева от него\n        x = xs[i]\n        j = i - 1\n        # 3. Пока слева стоит элемент больше x, сдвигайте его на клетку вправо (как в insert_at)\n        ...\n        # 4. Поставьте x в освободившуюся клетку\n        ...\n\n\nnumbers = [5, 2, 8, 1, 9, 3]\ninsertion_sort(numbers)\nprint(numbers)\n',
+    en: 'def insertion_sort(xs):\n    # 1. Take the elements one by one from left to right, starting with the second (number 1)\n    for i in range(1, len(xs)):\n        # 2. Remember the element you insert and start looking at the cell to its left\n        x = xs[i]\n        j = i - 1\n        # 3. While the element on the left is greater than x, move it one cell to the right (as in insert_at)\n        ...\n        # 4. Put x into the freed cell\n        ...\n\n\nnumbers = [5, 2, 8, 1, 9, 3]\ninsertion_sort(numbers)\nprint(numbers)\n',
   },
   tests: [sorts('random', 'insertion_sort'), compares('nearly', 'insertion_sort', 1000, 'nearly', 3000), noBuiltin()],
   layers: COST,
@@ -58,7 +86,7 @@ export const INSERTION: CsTask = {
   ],
 };
 
-export const INSERTION_RACE: RaceProps = { fn: 'insertion_sort', lanes: ['selection', 'insertion'], size: 100, order: 'nearly' };
+export const INSERTION_RACE: RaceProps = { fn: 'insertion_sort', lanes: ['selection', 'insertion'], size: 100, order: 'nearly', offer: ['selection', 'insertion'] };
 
 // ── 10.2 ──
 
@@ -69,9 +97,12 @@ export const MERGE_TWO: CsTask = {
   id: 'csintro-m10-merge-two',
   title: bi('Слияние двух упорядоченных списков', 'Merging two sorted lists'),
   prompt: bi(
-    'Напишите функцию `merge(a, b)`: списки `a` и `b` упорядочены по возрастанию, а функция возвращает новый упорядоченный список из всех их элементов. Держите два указателя, по одному на каждый список, и на каждом шаге переносите в результат меньший из двух элементов под указателями; когда один список кончится, допишите остаток другого. При равных элементах первым берите элемент из `a`. Встроенными `sorted` и `sort` пользоваться нельзя.',
-    'Write a function `merge(a, b)`: the lists `a` and `b` are sorted in ascending order, and the function returns a new sorted list of all their elements. Keep two pointers, one on each list, and at each step move the smaller of the two elements under the pointers into the result; when one list runs out, append the rest of the other. With equal elements take the one from `a` first. The built-in `sorted` and `sort` may not be used.'),
-  starter: 'def merge(a, b):\n    result = []\n    i = 0\n    j = 0\n    ...\n    return result\n\n\nprint(merge([1, 4, 9], [2, 3, 10, 11]))\n',
+    'Допишите функцию `merge(a, b)`: списки `a` и `b` упорядочены по возрастанию, а функция возвращает новый упорядоченный список из всех их элементов. Держите два указателя, по одному на каждый список, и на каждом шаге переносите в результат меньший из двух элементов под указателями; когда один список кончится, допишите остаток другого. При равных элементах первым берите элемент из `a`. Встроенными `sorted` и `sort` пользоваться нельзя.',
+    'Complete the function `merge(a, b)`: the lists `a` and `b` are sorted in ascending order, and the function returns a new sorted list of all their elements. Keep two pointers, one on each list, and at each step move the smaller of the two elements under the pointers into the result; when one list runs out, append the rest of the other. With equal elements take the one from `a` first. The built-in `sorted` and `sort` may not be used.'),
+  starter: {
+    ru: 'def merge(a, b):\n    result = []\n    i = 0   # указатель в списке a\n    j = 0   # указатель в списке b\n    # 1. Пока ни один список не кончился, переносите в result меньший из a[i] и b[j]\n    #    и сдвигайте указатель того списка, из которого взяли элемент\n    ...\n    # 2. Допишите в result остаток того списка, который не кончился (срезы a[i:] и b[j:])\n    ...\n    return result\n\n\nprint(merge([1, 4, 9], [2, 3, 10, 11]))\n',
+    en: 'def merge(a, b):\n    result = []\n    i = 0   # the pointer in the list a\n    j = 0   # the pointer in the list b\n    # 1. While neither list has run out, move the smaller of a[i] and b[j] into result\n    #    and advance the pointer of the list the element came from\n    ...\n    # 2. Append to result the rest of the list that has not run out (the slices a[i:] and b[j:])\n    ...\n    return result\n\n\nprint(merge([1, 4, 9], [2, 3, 10, 11]))\n',
+  },
   tests: [
     { kind: 'values', id: 'examples', fn: 'merge', cases: [{ args: [[1, 4, 9], [2, 3, 10, 11]], expect: [1, 2, 3, 4, 9, 10, 11] }, { args: [[], [1, 2]], expect: [1, 2] }, { args: [[5], []], expect: [5] }] },
     { kind: 'property', id: 'random', fn: 'merge', ref: MERGE_REF, gen: TWO_SORTED, count: 80 },
@@ -93,7 +124,10 @@ export const MERGE_SORT: CsTask = {
   prompt: bi(
     'Допишите функцию `merge_sort(xs)`: она возвращает новый упорядоченный список. Список из одного элемента или пустой уже упорядочен; иначе разделите его пополам, отсортируйте половины этой же функцией и слейте их функцией `merge`. Проверка прогонит функцию на 300 случайных списках и посчитает сравнения на 1024 элементах в случайном порядке: их должно быть не больше n·log₂ n = 10 240. Когда проверка пройдёт, выпустите сортировку на дорожку гонки рядом с сортировкой вставками на 2000 элементах.',
     'Complete the function `merge_sort(xs)`: it returns a new sorted list. A list of one element or an empty one is already sorted; otherwise split it in half, sort the halves with this same function and merge them with `merge`. The check runs the function on 300 random lists and counts the comparisons on 1024 elements in random order: there must be at most n·log₂ n = 10,240. When the check passes, release the sort onto a lane of the race next to insertion sort on 2000 elements.'),
-  starter: `${MERGE_REF}\n\ndef merge_sort(xs):\n    if len(xs) <= 1:\n        return xs\n    ...\n\n\nprint(merge_sort([5, 2, 8, 1, 9, 3]))\n`,
+  starter: {
+    ru: `${MERGE_REF}\n\ndef merge_sort(xs):\n    # 1. Базовый случай: пустой список и список из одного элемента уже упорядочены\n    if len(xs) <= 1:\n        return xs\n    # 2. Найдите середину и отсортируйте половины xs[:mid] и xs[mid:] этой же функцией\n    ...\n    # 3. Слейте две упорядоченные половины функцией merge и верните результат\n    ...\n\n\nprint(merge_sort([5, 2, 8, 1, 9, 3]))\n`,
+    en: `${MERGE_REF}\n\ndef merge_sort(xs):\n    # 1. Base case: an empty list and a list of one element are already sorted\n    if len(xs) <= 1:\n        return xs\n    # 2. Find the middle and sort the halves xs[:mid] and xs[mid:] with this same function\n    ...\n    # 3. Merge the two sorted halves with merge and return the result\n    ...\n\n\nprint(merge_sort([5, 2, 8, 1, 9, 3]))\n`,
+  },
   tests: [sorts('random', 'merge_sort'), compares('count', 'merge_sort', 1024, 'random', 10240), noBuiltin()],
   layers: COST,
   pass: [`${MERGE_SORT_REF}\n\nprint(merge_sort([5, 2, 8, 1, 9, 3]))\n`],
@@ -103,7 +137,7 @@ export const MERGE_SORT: CsTask = {
   ],
 };
 
-export const MERGE_RACE: RaceProps = { fn: 'merge_sort', lanes: ['insertion', 'merge'], size: 2000, order: 'random' };
+export const MERGE_RACE: RaceProps = { fn: 'merge_sort', lanes: ['insertion', 'merge'], size: 2000, order: 'random', offer: ['selection', 'insertion', 'merge'] };
 
 // ── 10.3 ──
 
@@ -137,9 +171,12 @@ export const COUNTING: CsTask = {
   id: 'csintro-m10-counting',
   title: bi('Сортировка подсчётом', 'Counting sort'),
   prompt: bi(
-    'Оценки на экзамене выставляются целыми числами от 0 до 5. Напишите функцию `counting_sort(marks)`, которая возвращает новый список оценок по возрастанию, ни разу не сравнивая оценки между собой: посчитайте, сколько раз встречается каждая оценка, и выпишите их по порядку. Проверка сравнит ответы с эталоном и замерит число операций на 1000, 2000, 4000 и 8000 оценках: при каждом удвоении числа оценок число операций должно расти не больше чем в 2,3 раза.',
-    'Exam marks are whole numbers from 0 to 5. Write a function `counting_sort(marks)` that returns a new list of the marks in ascending order without ever comparing marks with each other: count how many times each mark occurs and write them out in order. The check compares the answers with a reference and measures the number of operations on 1000, 2000, 4000 and 8000 marks: each time the number of marks doubles, the operations must grow at most 2.3 times.'),
-  starter: 'def counting_sort(marks):\n    count = [0] * 6\n    ...\n\n\nprint(counting_sort([3, 5, 0, 3, 2, 5, 1]))\n',
+    'Оценки на экзамене выставляются целыми числами от 0 до 5. Допишите функцию `counting_sort(marks)`, которая возвращает новый список оценок по возрастанию, ни разу не сравнивая оценки между собой: посчитайте, сколько раз встречается каждая оценка, и выпишите их по порядку. Проверка сравнит ответы с эталоном и замерит число операций на 1000, 2000, 4000 и 8000 оценках: при каждом удвоении числа оценок число операций должно расти не больше чем в 2,3 раза.',
+    'Exam marks are whole numbers from 0 to 5. Complete the function `counting_sort(marks)` that returns a new list of the marks in ascending order without ever comparing marks with each other: count how many times each mark occurs and write them out in order. The check compares the answers with a reference and measures the number of operations on 1000, 2000, 4000 and 8000 marks: each time the number of marks doubles, the operations must grow at most 2.3 times.'),
+  starter: {
+    ru: 'def counting_sort(marks):\n    count = [0] * 6   # count[m] — сколько раз встретилась оценка m\n    # 1. Пройдите по оценкам и для каждой оценки m прибавьте единицу к count[m]\n    ...\n    # 2. Для каждой оценки от 0 до 5 допишите её в result столько раз, сколько она встретилась\n    result = []\n    ...\n    return result\n\n\nprint(counting_sort([3, 5, 0, 3, 2, 5, 1]))\n',
+    en: 'def counting_sort(marks):\n    count = [0] * 6   # count[m] is how many times the mark m occurred\n    # 1. Go through the marks and for each mark m add one to count[m]\n    ...\n    # 2. For each mark from 0 to 5, append it to result as many times as it occurred\n    result = []\n    ...\n    return result\n\n\nprint(counting_sort([3, 5, 0, 3, 2, 5, 1]))\n',
+  },
   tests: [
     { kind: 'property', id: 'same', fn: 'counting_sort', ref: COUNTING_REF, gen: 'def gen(rng, i):\n    return [[rng.randint(0, 5) for _ in range(rng.randint(0, 30))]]\n', count: 60, edge: [[[]], [[5]], [[0, 0, 0]]] },
     { kind: 'layer:csintro.cost.doubling', id: 'linear', fn: 'counting_sort', gen: 'def gen(rng, n):\n    return [[rng.randint(0, 5) for _ in range(n)]]\n', sizes: [1000, 2000, 4000, 8000], maxRatio: 2.3 },
@@ -259,4 +296,4 @@ export const EXAM_KEY_B: CsTask = {
 
 export const EXAM_TASKS: CsTask[] = [EXAM_SORT_A, EXAM_SORT_B, EXAM_KEY_A, EXAM_KEY_B];
 
-export const M10_TASK_LIST: CsTask[] = [INSERTION, MERGE_TWO, MERGE_SORT, QUICK, COUNTING, LAB_MERGE, LAB_QUICK, ...EXAM_TASKS];
+export const M10_TASK_LIST: CsTask[] = [INSERT_AT, INSERTION, MERGE_TWO, MERGE_SORT, QUICK, COUNTING, LAB_MERGE, LAB_QUICK, ...EXAM_TASKS];

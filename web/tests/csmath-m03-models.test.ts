@@ -54,7 +54,13 @@ describe('set expressions', () => {
     expect(ok[0].id).toBe('start');
     expect(ok.at(-1)!.id).toBe('count');
     const bad = vennRun({ sets: '3', expr: 'A ∪ B ∩ C' });
-    expect(bad.some((f) => f.id === 'error' && f.stop)).toBe(true);
+    // A wrong expression keeps the drawing: one frame whose caption names the place, no stop plate.
+    expect(bad.map((f) => f.id)).toEqual(['error']);
+    expect(bad[0].stop).toBeUndefined();
+    expect(bad[0].caption.ru).toContain('начиная с «∩C»');
+    // The prefix «не» of the logic lessons reads as the complement.
+    expect(vennRun({ sets: '2', expr: '!A & ~B' }).at(-1)!.id).toBe('count');
+    expect(membersOf(parse('!A & !B'), VENN_START, 2)).toEqual(membersOf(parse("A' ∩ B'"), VENN_START, 2));
   });
 });
 
