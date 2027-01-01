@@ -127,7 +127,7 @@ export const EXAM_M10: Exam = {
   allowedDocs: ['damn.academy', 'docs.riscv.org', 'github.com'],
   inTab: {
     widget: 'arch.m10.exam',
-    props: { tasks: Object.fromEntries(EXAM_PROGRAMS.map((p) => [p.id, p.key])) },
+    props: { programs: Object.fromEntries(EXAM_PROGRAMS.map((p) => [p.id, p.key])) },
   },
   tasks,
   explain,

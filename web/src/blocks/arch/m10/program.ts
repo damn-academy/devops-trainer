@@ -23,13 +23,13 @@ export function mountProgram(el: HTMLElement, props: ProgramProps, ctx: WidgetCt
 
 export interface ProgramExamProps {
   /** Exam task id → the key of the program in PROGRAMS. */
-  tasks: Record<string, string>;
+  programs: Record<string, string>;
 }
 
 /** The id the exam reports a program task under: an exam goal's `on`. */
 export const examId = (key: string) => `arch.m10.x.${key}`;
 
 export function mountProgramExam(el: HTMLElement, props: ProgramExamProps, ctx: WidgetCtx): Mounted {
-  const tasks = Object.fromEntries(Object.entries(props.tasks).map(([taskId, key]) => [taskId, { ...PROGRAMS[key], id: examId(key) }]));
-  return mountRvlabExam(el, { tasks }, ctx);
+  const tasks = Object.fromEntries(Object.entries(props.programs).map(([taskId, key]) => [taskId, { ...PROGRAMS[key], id: examId(key) }]));
+  return mountRvlabExam(el, { programs: tasks }, ctx);
 }

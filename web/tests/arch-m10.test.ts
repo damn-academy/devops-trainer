@@ -265,9 +265,9 @@ describe('the exam', () => {
     const drawn = [fn[0], ...EXAM_M10.tasks.filter((x) => !x.pool)];
     expect(drawn.reduce((a, x) => a + x.weight, 0)).toBe(100);
     expect(drawn.find((x) => x.beyond)!.weight).toBe(10);
-    const props = EXAM_M10.inTab!.props as { tasks: Record<string, string> };
+    const props = EXAM_M10.inTab!.props as { programs: Record<string, string> };
     for (const p of EXAM_PROGRAMS) {
-      expect(PROGRAMS[props.tasks[p.id]], p.id).toBeTruthy();
+      expect(PROGRAMS[props.programs[p.id]], p.id).toBeTruthy();
       expect(PROGRAMS[p.key].task.id).toBe(`arch.m10.${p.key}`);
     }
     for (const x of fn) for (const g of x.kind === 'real' ? x.real.goals ?? [] : []) expect(g.on).toMatch(/^arch\.m10\.x\./);

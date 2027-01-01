@@ -200,12 +200,13 @@ export function mountRvlabTask(root: HTMLElement, props: RvlabTaskProps, ctx: Wi
 }
 
 /** The exam widget of program tasks: one task per drawn exam task, each reporting its facts by its id. */
-export interface RvlabExamProps { tasks: Record<string, RvlabTaskProps> }
+// The prop is not called `tasks`: an in-tab exam lab reads `tasks` as goals with checks (tests/exam-tab-lab.test.ts).
+export interface RvlabExamProps { programs: Record<string, RvlabTaskProps> }
 
 export function mountRvlabExam(root: HTMLElement, props: RvlabExamProps, ctx: WidgetCtx): Mounted {
   const merged: Record<string, unknown> = {};
   const children: Mounted[] = [];
-  for (const [taskId, p] of Object.entries(props.tasks)) {
+  for (const [taskId, p] of Object.entries(props.programs)) {
     if (ctx.examTasks?.length && !ctx.examTasks.includes(taskId)) continue;
     const el = h('div.rv-exam-task', { 'data-task': taskId });
     root.append(el);
