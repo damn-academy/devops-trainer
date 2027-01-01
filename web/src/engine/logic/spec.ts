@@ -25,6 +25,11 @@ export interface SeqStep {
   set?: Inputs;
   /** A clock period after setting the inputs (default true). */
   tick?: boolean;
+  /**
+   * Inputs changed after the rising edge, while the clock is still high (event mode): a flip-flop keeps
+   * what it took on the edge, a latch open on the high clock lets the change through.
+   */
+  high?: Inputs;
 }
 
 export interface TestPlan {
@@ -408,7 +413,16 @@ export function checkChip(file: CircuitFile, chip: string, spec: ChipSpec, opts:
           ref.tick();
         } else if (step.tick ?? true) {
           ref.tick();
-          note(sim.tick());
+          if (step.high && sim instanceof EventSim) {
+            sim.set(spec.clock, 1);
+            note(sim.settle());
+            Object.assign(state, step.high);
+            apply(step.high);
+            ref.set(step.high);
+            note(sim.settle());
+            sim.set(spec.clock, 0);
+            note(sim.settle());
+          } else note(sim.tick());
           ticks++;
         }
         if (res.oscillation) break outer;
@@ -428,7 +442,7 @@ export function checkChip(file: CircuitFile, chip: string, spec: ChipSpec, opts:
 export function selfCheck(spec: ChipSpec): boolean {
   try {
     const r = new Reference(spec);
-    if (spec.clock || spec.tick) for (const s of sequences(spec)) for (const st of s) { r.set(st.set ?? {}); if (st.tick ?? true) r.tick(); r.out(); }
+    if (spec.clock || spec.tick) for (const s of sequences(spec)) for (const st of s) { r.set(st.set ?? {}); if (st.tick ?? true) { r.tick(); if (st.high) r.set(st.high); } r.out(); }
     else for (const v of vectors(spec)) { r.set(v); r.out(); }
     return true;
   } catch {
