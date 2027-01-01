@@ -9,18 +9,9 @@ import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
 import { M, src } from './sources';
 import { mcq, options, quiz, summary, text, widget } from './shared';
+import { after, dia, no, pick, yes } from '../pick-kit';
 
 export const SONOBE_QUIZ: QuizItem[] = [
-  mcq(
-    'origami.q.m03-sonobe-tuck',
-    bi('На четвёртом шаге модуля Сонобе нижний конец полосы поднимают по диагонали. Куда девается получившийся угол?', 'At the fourth step of the Sonobe unit the lower end of the strip is lifted along a diagonal. Where does the resulting point go?'),
-    options(
-      [bi('Его заправляют под левый клапан полосы, и он остаётся между клапаном и нижним слоем.', 'It is tucked under the strip’s left flap and stays between the flap and the layer beneath.'), bi('Заправленный угол держит модуль сложенным и не даёт ему раскрыться при сборке, поэтому он должен уйти под клапан.', 'The tucked point keeps the unit folded and stops it from opening in assembly, so it must go under the flap.')],
-      [bi('Угол остаётся сверху, поверх левого клапана.', 'The point stays on top of the left flap.'), bi('Так выглядит типичная ошибка этого шага. Угол поверх клапана ничем не закреплён, и модуль раскрывается, как только в него вставляют клапан соседа.', 'That is the typical mistake of this step. A point on top of the flap is held by nothing, and the unit opens as soon as a neighbour’s tab is pushed into it.')],
-      [bi('Угол отгибают назад, на гладкую сторону модуля.', 'The point is folded back onto the smooth side of the unit.'), bi('Гладкая сторона модуля должна остаться ровной: на неё смотрят снаружи готовой модели. Угол прячут под клапан на лицевой стороне.', 'The smooth side of the unit must stay flat, because it faces outwards on the finished model. The point is hidden under the flap on the front.')],
-    ),
-    ['origami.sonobe-unit'],
-  ),
   mcq(
     'origami.q.m03-sonobe-mirror',
     bi('Для куба нужно шесть модулей. Пять сложены по схеме, а шестой по ошибке зеркально: в нём вогнуты левый нижний и правый верхний углы. Что будет при сборке?', 'A cube needs six units. Five are folded by the diagram, and the sixth is folded as a mirror image by mistake: its lower left and upper right corners are pushed in. What happens in assembly?'),
@@ -63,15 +54,15 @@ export const sonobe: Lesson = {
       'fold.player',
       { model: 'origami.unit.sonobe', mode: 'learn' },
       bi('Ниже схема модуля Сонобе из семи шагов. Каждый шаг показан в нотации, которую вы читаете с первого модуля: пунктир — складка долиной, стрелка показывает, куда идёт бумага, кольца отмечают точки, которые нужно совместить. На четвёртом и пятом шагах есть новый для вас значок: стрелка уходит под край клапана, и это значит, что угол нужно заправить под клапан, а не положить сверху. Возьмите квадрат со стороной 7,5–15 см, цветной стороной вниз, и складывайте вместе со схемой.', 'Below is the seven-step diagram of the Sonobe unit. Each step is drawn in the notation you have read since module 1: a dashed line is a valley fold, an arrow shows where the paper goes, and rings mark the points to bring together. Steps 4 and 5 have a symbol that is new to you: the arrow goes under the edge of a flap, which means the point is tucked under the flap instead of being laid on top. Take a square with a side of 7.5–15 cm, coloured side down, and fold along with the diagram.'),
-      bi('Кнопка «Смотреть сборку» открывает шаг в 3D: «Дальше» складывает бумагу по одной складке, «Назад» возвращает её. Модель вращается перетаскиванием, а переключатель «Просвет» делает бумагу полупрозрачной, и тогда виден заправленный угол под клапаном. После каждого шага сравните свою бумагу с эталоном и ответьте на вопрос «Ваша модель выглядит так?»; ответ «Нет, иначе» покажет типичные ошибки этого шага.', 'The “Watch the fold” button opens a step in 3D: “Next” folds the paper by one fold, and “Back” returns it. Drag to rotate the model, and the “X-ray” toggle makes the paper translucent so that you can see the point tucked under the flap. After each step compare your paper with the reference and answer the question “Does yours look like this?”; the answer “No, it’s different” shows the typical mistakes of that step.'),
+      bi('«Дальше» складывает шаг, «Назад» его отменяет. После каждого шага ответьте, похожа ли ваша бумага на эталон: ответ «Нет, иначе» покажет частые ошибки этого шага.', '“Next” folds the step and “Back” undoes it. After each step, answer whether your paper looks like the reference: the answer “No, different” shows the common mistakes of that step.'),
       bi('Если ваш модуль совпал с эталоном, сложите ещё пять таких же: для куба в практике модуля их понадобится шесть. Складывайте все модули одинаково, не меняя местами левый и правый углы на третьем шаге, иначе модули выйдут зеркальными и не соберутся.', 'If your unit matches the reference, fold five more just like it: the cube in the module’s practice needs six. Fold every unit the same way, without swapping the left and right corners at step 3, or the units come out mirrored and will not go together.'),
     ),
     ...widget(
       'predict',
       'fold.predict',
-      { model: 'origami.unit.sonobe', step: 4 },
+      { model: 'origami.unit.sonobe', step: 3 },
       bi('Проверьте, читаете ли вы схему без анимации. Перед вами состояние модуля после третьего шага и значки четвёртого шага. Один из вариантов ниже показывает, что получится, если выполнить шаг правильно, а остальные показывают частые ошибки.', 'Check whether you read the diagram without the animation. Here is the unit after step 3 together with the symbols of step 4. One of the pictures below shows what comes out when the step is done right, and the others show common mistakes.'),
-      bi('Рассмотрите значки шага и выберите картинку с результатом. Картинки можно вращать. После ответа откроется объяснение для каждого варианта.', 'Study the step’s symbols and choose the picture of the result. The pictures can be rotated. After you answer, an explanation opens for every option.'),
+      bi('Выберите картинку с результатом шага. После ответа каждый вариант объяснит, чем он отличается от верного.', 'Choose the picture with the result of the step. After you answer, each option explains how it differs from the right one.'),
       bi('Значок «заправить под клапан» встретится вам ещё не раз: в коробках, конвертах и замках звёзд следующих модулей. Каждый раз он говорит одно и то же: угол уходит под слой бумаги, а не ложится сверху.', 'The “tuck under the flap” symbol will meet you again and again: in the boxes, envelopes and star locks of the modules ahead. Every time it says the same thing: the point goes under a layer of paper instead of lying on top.'),
     ),
     text(
@@ -84,10 +75,19 @@ export const sonobe: Lesson = {
       'fold.photo',
       { model: 'origami.unit.sonobe' },
       bi('Сверьте свой готовый модуль с эталоном камерой телефона. Платформа ничего не отправляет и не оценивает: камера нужна только вам, чтобы увидеть, совпадают ли углы и края.', 'Check your finished unit against the reference with your phone camera. The platform sends and grades nothing: the camera is there only for you, to see whether the corners and edges match.'),
-      bi('Положите модуль гладкой стороной вниз на тёмный стол и наведите камеру. Поверх изображения появится контур эталона; перетащите его и поверните ручками, чтобы совместить с модулем. Если вы подключили свою нейросеть, кнопка «Попросить разбор у вашей нейросети» отправит ей снимок и эталон, и она опишет, где модуль расходится с эталоном.', 'Lay the unit smooth side down on a dark table and point the camera at it. The reference outline appears over the picture; drag and rotate it with its handles to line it up with the unit. If you have connected your own AI, the button “Ask your AI for a review” sends it the photo and the reference, and it describes where the unit differs from the reference.'),
+      bi('Положите модель на однотонный фон, нажмите «Открыть камеру» и совместите белый контур эталона с моделью: контур можно перетащить, а ползунки «Размер контура» и «Поворот контура» подгоняют его. Если вы подключили свою нейросеть, кнопка «Попросить разбор у вашей нейросети» отправит ей снимок и эталон, и она опишет, где модуль расходится с эталоном.', 'Lay the model on a plain background, press “Open the camera” and match the white outline of the reference with the model: the outline can be dragged, and the “Outline size” and “Outline rotation” sliders adjust it. If you have connected your own AI, the button “Ask your AI for a review” sends it the photo and the reference, and it describes where the unit differs from the reference.'),
       bi('Чаще всего модуль расходится с эталоном на острых углах: если края на втором шаге не дошли до средней линии или зашли за неё, острые углы выходят тупее 45°, и клапан хуже входит в карман. Такой модуль лучше сложить заново.', 'A unit most often differs from the reference at its sharp corners: if the edges at step 2 stopped short of the centre crease or went past it, the sharp corners come out blunter than 45°, and the tab goes into the pocket less well. Such a unit is better folded again.'),
     ),
-    quiz('check', 'origami.q.m03-sonobe-tuck', 'origami.q.m03-sonobe-mirror'),
+    pick('check-next', {
+      prompt: bi('Оба конца полосы подняты и заправлены под клапаны. Какой шаг модуля идёт следующим?', 'Both ends of the strip are raised and tucked under the flaps. Which step of the unit comes next?'),
+      figure: after('origami.unit.sonobe', 5),
+      options: [
+        yes({ pic: dia('origami.unit.sonobe', 6) }, bi('Модуль переворачивают: последние складки, которые делают клапаны, намечают с обратной стороны.', 'The unit is turned over: the last creases, which make the tabs, are made on the back.')),
+        no({ pic: dia('origami.unit.sonobe', 7) }, bi('Эти складки намечают на обратной стороне, когда модуль уже перевернули, поэтому сначала идёт переворот.', 'These creases are made on the back, once the unit has been turned over, so the turn comes first.')),
+        no({ pic: dia('origami.unit.sonobe', 3) }, bi('Углы полосы вогнуты внутрь ещё на третьем шаге: второй раз этот шаг не делают.', 'The corners of the strip were pushed in at step three: this step is not made again.')),
+      ],
+    }),
+    quiz('check', 'origami.q.m03-sonobe-mirror'),
     summary(
       'Модуль Сонобе — параллелограмм с острыми углами по 45°, двумя клапанами-треугольниками по концам и двумя карманами в квадрате посередине. Его складывают из квадрата за семь шагов: средняя линия, края к ней, два угла обратной складкой внутрь, два конца под клапаны, переворот и предварительные складки. Все модули одной сборки складывают одинаково, иначе они выйдут зеркальными. В следующем уроке вы узнаете, сколько модулей нужно для куба, звезды и шара и куда ложится каждый из них.',
       'The Sonobe unit is a parallelogram with sharp corners of 45°, two triangular tabs at its ends and two pockets in the square in its middle. It is folded from a square in seven steps: the centre crease, the edges to it, two corners pushed in with an inside reverse fold, both ends tucked under the flaps, turning over and the precreases. All units of one assembly are folded the same way, or they come out mirrored. In the next lesson you learn how many units a cube, a star and a ball need and where each of them goes.',

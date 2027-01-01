@@ -62,8 +62,8 @@ Each of these movements changes the shape but leaves no new straight line on the
 
 Shaping works best on damp sized paper or on tissue foil: both hold a curve. Dry kami does not hold a curve and straightens out, so shaping on it comes down to a slight curve held by the folds themselves.`),
     howto('shape-how',
-      'Это мордочка лисы после последнего шага схемы, в объёме. Захватите мышью или пальцем подсвеченную щёку и потяните её вперёд: мордочка выгнется, а складки останутся на месте. Если потянуть слишком сильно, бумага упрётся сама в себя, и область подсветится красным. Кнопка «Сначала» возвращает плоскую модель.',
-      'This is the fox face after the last step of the diagram, in 3D. Grab the highlighted cheek with the mouse or a finger and pull it forward: the face curves, and the folds stay where they are. Pull too hard, and the paper runs into itself and the region turns red. The “Start over” button brings back the flat model.'),
+      'Это мордочка лисы после последнего шага схемы, в объёме. Ползунок «Насколько сложено» раскрывает бумагу и снова складывает её по тем же складкам, а если потянуть модель мышью или пальцем, она повернётся, и щёки можно рассмотреть сбоку.',
+      'This is the fox face after the last step of the diagram, in 3D. The “How far it is folded” slider opens the paper and folds it again along the same creases, and dragging the model with the mouse or a finger turns it so that you can look at the cheeks from the side.'),
     shape('shape-fox', 'origami.model.fox-face'),
     text('diagram',
       `На схемах лепку рисуют без пунктира: дугой со стрелкой поперёк поверхности, которую нужно выгнуть, и подписью «скруглить», «раскрыть» или «придать объём». Последний рисунок схемы показывает модель в объёме, чаще всего в трёх четвертях, и с него удобно сверять свою работу.`,

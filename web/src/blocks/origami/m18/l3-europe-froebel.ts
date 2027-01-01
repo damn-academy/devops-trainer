@@ -11,28 +11,24 @@ import { LessonText, mcq, model } from './shared';
 const T = new LessonText();
 
 export const EUROPE_QUIZ: QuizItem[] = [
-  mcq('origami.q.m18-froebel-folding',
-    bi('Каким было складывание бумаги в детском саду Фрёбеля?', 'What was paperfolding in Fröbel’s kindergarten?'),
-    bi('Отдельным занятием, где фигуры делили на формы жизни, красоты и познания', 'An occupation of its own, in which figures were divided into forms of life, beauty and knowledge'),
+  mcq('origami.q.m18-froebel-kind',
+    bi('Воспитательница в детском саду Фрёбеля складывает с детьми квадрат по диагонали и показывает, что из двух одинаковых треугольников снова получается квадрат. К какому роду фигур Фрёбеля относится это занятие?', 'A teacher in a Fröbel kindergarten folds a square along its diagonal with the children and shows that two equal triangles make the square again. Which of Fröbel’s kinds of figures does this activity belong to?'),
+    bi('К формам познания', 'Forms of knowledge'),
     [
-      [bi('Одним из «даров», то есть наборов предметов, которые ребёнок получал готовыми', 'One of the “gifts”, the sets of objects the child received ready-made'), bi('Дарами Фрёбель называл наборы предметов, а складывание было занятием, которое ребёнок выполнял сам.', 'Fröbel’s gifts were sets of objects, while folding was an occupation the child carried out himself.')],
-      [bi('Наградой за хорошее поведение', 'A reward for good behaviour'), bi('Для Фрёбеля складывание было частью обучения, а не наградой: формы познания, например, учили математике.', 'For Fröbel folding was part of learning, not a reward: the forms of knowledge, for example, taught mathematics.')],
+      [bi('К формам жизни', 'Forms of life'), bi('Формы жизни изображают знакомые ребёнку вещи, например домик или лодку, а здесь складка показывает геометрическое свойство квадрата.', 'Forms of life depict things familiar to the child, such as a house or a boat, while here the fold shows a geometric property of the square.')],
+      [bi('К формам красоты', 'Forms of beauty'), bi('Формы красоты — плоские симметричные узоры, которыми любуются, а это занятие учит математике.', 'Forms of beauty are flat symmetrical patterns made to be admired, while this activity teaches mathematics.')],
     ],
-    bi('По данным Public Paperfolding History Project, складывание было у Фрёбеля самостоятельным занятием, а фигуры делились на формы жизни, красоты и познания.', 'According to the Public Paperfolding History Project, folding was an occupation of its own for Fröbel, and the figures were divided into forms of life, beauty and knowledge.'),
+    bi('Простые геометрические складки, которые учили математике, Фрёбель относил к формам познания.', 'Fröbel counted simple geometric folds that taught mathematics as forms of knowledge.'),
     ['origami.froebel-gifts']),
-  {
-    id: 'origami.q.m18-european-models',
-    kind: 'multi',
-    prompt: bi('Какие из этих моделей, которые часто считают японскими, по известным записям впервые появились в Европе?', 'Which of these models, often thought of as Japanese, first appear in records in Europe?'),
-    options: [
-      { id: 'waterbomb', text: bi('надувная бомбочка', 'the waterbomb'), correct: true, why: bi('Она описана в нидерландской книге 1863 года, а в Японии записана только в 1894 году.', 'It is described in a Dutch book of 1863 and recorded in Japan only in 1894.') },
-      { id: 'flapping', text: bi('машущая птица', 'the flapping bird'), correct: true, why: bi('Самый ранний рисунок сделан в Испании в 1883 году, первые схемы напечатаны во Франции в 1885 году.', 'The earliest picture was made in Spain in 1883, the first diagrams printed in France in 1885.') },
-      { id: 'masu', text: bi('коробка масу', 'the masu box'), correct: true, why: bi('Сложенная коробка такого устройства впервые описана в немецком источнике 1874 года.', 'A folded box of this construction is first described in a German source of 1874.') },
-      { id: 'lily', text: bi('лилия', 'the lily'), why: bi('Самые ранние схемы лилии находятся в японской рукописи «Кан-но мадо» около 1845 года.', 'The earliest diagrams of the lily are in the Japanese manuscript “Kan no mado” of about 1845.') },
+  mcq('origami.q.m18-waterbomb-record',
+    bi('Надувная бомбочка описана в нидерландской книге 1863 года, а в японских источниках её записали только в 1894 году. Что из этого следует?', 'The waterbomb is described in a Dutch book of 1863, while Japanese sources record it only in 1894. What follows from this?'),
+    bi('Самая ранняя известная запись о бомбочке европейская, но где модель придумали, записи не доказывают', 'The earliest known record of the waterbomb is European, but the records do not prove where the model was invented'),
+    [
+      [bi('Бомбочку придумали в Нидерландах', 'The waterbomb was invented in the Netherlands'), bi('Запись показывает, где модель увидели и записали впервые. Её могли складывать и раньше, в другой стране, не оставив записей.', 'A record shows where a model was first seen and written down. It may have been folded earlier, in another country, without leaving records.')],
+      [bi('Бомбочка японская, потому что оригами — японское искусство', 'The waterbomb is Japanese, because origami is a Japanese art'), bi('Происхождение модели не выводят из названия искусства. Самая ранняя известная запись о бомбочке сделана в Европе.', 'A model’s origin is not deduced from the name of the art. The earliest known record of the waterbomb was made in Europe.')],
     ],
-    explain: bi('Записи не доказывают, где модель придумали, но показывают, где её увидели впервые. Для бомбочки, машущей птицы и масу это Европа.', 'Records do not prove where a model was invented, but they show where it was first seen. For the waterbomb, the flapping bird and the masu that place is Europe.'),
-    concepts: ['origami.froebel-gifts'],
-  },
+    bi('Ранние записи говорят, где и когда модель увидели впервые. Новая находка может сдвинуть и дату, и место.', 'Early records say where and when a model was first seen. A new find can move both the date and the place.'),
+    ['origami.froebel-gifts']),
 ];
 
 const sections = [

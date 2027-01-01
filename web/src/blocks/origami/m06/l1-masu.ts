@@ -76,10 +76,17 @@ export const masu: Lesson = {
     ),
     howto(
       'player-howto',
-      'Ниже открыта схема масу. Нажмите «Смотреть сборку» и проходите шаги кнопкой «Дальше»: на каждом шаге подсвечена линия, по которой сгибается бумага. На последних шагах, где заготовка становится коробкой, поверните модель пальцем или мышью и посмотрите, куда уходят уголки. Если ваша коробка выглядит иначе, чем эталон после шага, нажмите «Нет, иначе»: откроются частые ошибки этого шага.',
-      'The masu diagram is open below. Press “Watch the fold” and go through the steps with “Next”: each step highlights the line along which the paper bends. On the last steps, where the blank becomes a box, turn the model with your finger or the mouse and see where the corners go. If your box looks different from the reference after a step, press “No, different”: the common mistakes of that step will open.',
+      '«Дальше» складывает следующий шаг, «Назад» его отменяет. На последних шагах, где заготовка становится коробкой, поверните модель мышью или пальцем и посмотрите, куда уходят уголки. Если ваша коробка после шага выглядит иначе, чем эталон, ответьте «Нет, иначе»: откроются частые ошибки этого шага.',
+      '“Next” folds the next step and “Back” undoes it. On the last steps, where the blank becomes a box, turn the model with the mouse or a finger and see where the corners go. If your box looks different from the reference after a step, answer “No, different”: the common mistakes of that step will open.',
     ),
     player('player-masu', 'origami.model.masu'),
+    {
+      id: 'predict-masu',
+      kind: 'widget',
+      step: 'try',
+      widget: 'fold.predict',
+      props: { model: 'origami.model.masu', step: 6, prompt: bi('Это последний шаг масу: стороны поднимают по готовым складкам, и заготовка становится коробкой. Какой станет модель после него?', 'This is the last step of the masu: the sides are raised along the ready creases, and the blank becomes a box. What will the model look like after it?') },
+    },
     text(
       'walls-intro',
       'Самый ответственный момент в масу — складки стенок. Если сторона «блинчика» ляжет не точно на центр, дно выйдет прямоугольным, а стенки разной высоты, и замок перестанет сходиться. Сложите эти складки сами на виртуальном листе: так вы увидите, к какой точке тянуть край.',

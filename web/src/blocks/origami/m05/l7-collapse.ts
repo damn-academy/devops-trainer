@@ -4,10 +4,19 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { collapse, foldUnfold } from '../../../engine/fold/ops';
+import { collapse, foldUnfold, valley } from '../../../engine/fold/ops';
 import { O1, O2 } from '../../../engine/fold/axioms';
 import { L, P } from '../../../engine/fold/refs';
+
+/** The three creases of the collapse task: both diagonals and the horizontal middle line. */
+const CREASES = [
+  foldUnfold({ line: O2(P.corner('bl'), P.corner('tr')), moving: P.corner('bl'), name: 'diag-a' }),
+  foldUnfold({ line: O2(P.corner('br'), P.corner('tl')), moving: P.corner('br'), name: 'diag-b' }),
+  foldUnfold({ line: O1(P.mid('left'), P.mid('right')), moving: P.corner('bl'), name: 'middle' }),
+];
+const RED = { front: 'paper.red', back: 'paper.white' };
 import { callout, foldSim, foldTask, mcq, options, quiz, src, text } from './shared';
+import { after, no, ops, pick, yes } from '../pick-kit';
 
 export const COLLAPSE_QUIZ: QuizItem[] = [
   mcq(
@@ -22,19 +31,6 @@ export const COLLAPSE_QUIZ: QuizItem[] = [
       [bi('Так делают только с мокрой бумагой.', 'This is done only with wet paper.'), bi('Сухая бумага подходит: заранее сделанные складки и задают, куда бумага пойдёт.', 'Dry paper works: the creases made in advance are what tell the paper where to go.')],
     ),
     ['origami.collapse'],
-  ),
-  mcq(
-    'origami.q.m05-collapse-same',
-    bi(
-      'Предварительная форма и бомбочка складываются по одним и тем же линиям: диагоналям и средним линиям. Чем они отличаются?',
-      'The preliminary base and the waterbomb base fold along the same lines: the diagonals and the centre lines. How do they differ?',
-    ),
-    options(
-      [bi('Тем, какие линии стали горами, а какие долинами.', 'In which lines became mountains and which became valleys.'), bi('Если смотреть на белую сторону листа, то с диагоналями-горами и средними линиями-долинами лист складывается в бомбочку, а наоборот — в предварительную форму.', 'Seen from the white side of the sheet, with the diagonals as mountains and the centre lines as valleys the sheet collapses into a waterbomb base, and the other way round into a preliminary base.')],
-      [bi('Бомбочку складывают из прямоугольника.', 'The waterbomb base is folded from a rectangle.'), bi('Обе формы складывают из квадрата, и отличаются они только направлением складок.', 'Both are folded from a square, and they differ only in the direction of the creases.')],
-      [bi('У бомбочки на две складки больше.', 'The waterbomb has two more creases.'), bi('Линий у обеих форм одинаково, четыре; разное у них только то, какой стороной сложена каждая.', 'Both have the same four lines; the only difference is which way each is folded.')],
-    ),
-    ['origami.collapse', 'origami.waterbomb-base', 'origami.preliminary-base'],
   ),
 ];
 
@@ -93,7 +89,7 @@ export const collapseLesson: Lesson = {
       },
       hints: [
         bi('Диагонали сложите горой, то есть с обратной стороны листа, а среднюю линию долиной.', 'Fold the diagonals as mountains, that is from the back of the sheet, and the centre line as a valley.'),
-        bi('Выберите приём «Сложить по складкам» и отметьте все три линии.', 'Choose the «Сложить по складкам» (collapse) move and select all three lines.'),
+        bi('Лист складывается сразу по всем трём линиям: сведите их одновременно, а не по одной.', 'The sheet folds along all three lines at once: bring them together at the same time, not one by one.'),
       ],
     }),
     callout(
@@ -104,6 +100,15 @@ export const collapseLesson: Lesson = {
       undefined,
       'review',
     ),
-    quiz('quiz-collapse', 'origami.q.m05-collapse-why', 'origami.q.m05-collapse-same'),
+    pick('quiz-pick-collapse', {
+      prompt: bi('Лист размечен так, как в задании: обе диагонали и горизонтальная средняя линия. Что получится, если сложить его сразу по всем трём складкам?', 'The sheet is creased as in the task: both diagonals and the horizontal middle line. What do you get if you fold it along all three creases at once?'),
+      figure: ops(CREASES, 'state', RED),
+      options: [
+        yes({ pic: ops([...CREASES, collapse({ creases: [{ line: L.diag('a') }, { line: L.diag('b') }, { line: L.through(P.mid('left'), P.mid('right')) }] })], 'state', RED) }, bi('Средняя линия складывается внутрь, диагонали ложатся рёбрами, и лист собирается в треугольник: это бомбочка.', 'The middle line folds inside, the diagonals become the edges, and the sheet collapses into a triangle: this is the waterbomb base.')),
+        no({ pic: ops([...CREASES, valley({ line: L.crease('middle'), moving: P.corner('bl') })], 'state', RED) }, bi('Здесь лист сложили только по средней линии, а диагонали остались незадействованными.', 'Here the sheet is folded only along the middle line, and the diagonals are left unused.')),
+        no({ pic: after('origami.base.preliminary', 'last') }, bi('Для предварительной формы нужны обе средние линии, а в этом листе намечена только одна.', 'The preliminary base needs both middle lines, and this sheet has only one.')),
+      ],
+    }),
+    quiz('quiz-collapse', 'origami.q.m05-collapse-why'),
   ],
 };

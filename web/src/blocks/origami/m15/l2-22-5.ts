@@ -25,15 +25,15 @@ export const T225_QUIZ: QuizItem[] = [
     ['origami.22-5-grid'],
   ),
   mcq(
-    'origami.q.m15-225-ref',
+    'origami.q.m15-225-bisector',
     bi(
-      'Чем опорные точки проекта 22,5° отличаются от опорных точек сеточного проекта 45°?',
-      'How do the reference points of a 22.5° design differ from those of a 45° grid design?',
+      'В проекте 22,5° нужна складка из левого нижнего угла под углом 22,5° к нижнему краю. Как получить её точно?',
+      'A 22.5° design needs a crease from the bottom left corner at 22.5° to the bottom edge. How do you get it exactly?',
     ),
     options(
-      [bi('Их находят складыванием биссектрис углов, а не делением стороны на равные части.', 'They are found by folding angle bisectors rather than by dividing the edge into equal parts.'), bi('Биссектриса прямого угла даёт 45°, биссектриса угла 45° — 22,5°, и пересечения таких линий с краями листа задают точки проекта.', 'The bisector of a right angle gives 45°, the bisector of a 45° angle gives 22.5°, and where such lines cross the edges of the sheet lie the points of the design.')],
-      [bi('Их находят теми же делениями стороны на равные части, только сторону делят не на 16, а на 32 или 64 части.', 'They are found by the same divisions of the side into equal parts, only into 32 or 64 parts instead of 16.'), bi('Точки 22,5° в общем случае иррациональны в долях стороны, например 0,4142, и ни одним делением на равные части не получаются.', 'The 22.5° points are generally irrational fractions of the side, 0.4142 for example, and no division into equal parts gives them.')],
-      [bi('Опорных точек в системе 22,5° нет: всё складывают на глаз.', 'The 22.5° system has no reference points: everything is folded by eye.'), bi('Все точки проекта строятся точно, складыванием биссектрис.', 'Every point of the design is built exactly, by folding bisectors.')],
+      [bi('Сложить диагональ из левого нижнего угла, а затем положить нижний край на эту диагональ.', 'Fold the diagonal from the bottom left corner, then lay the bottom edge on that diagonal.'), bi('Диагональ стоит под 45°, и складка, которая кладёт на неё нижний край, делит этот угол пополам. Так работает вся система 22,5°: её линии и опорные точки дают биссектрисы.', 'The diagonal runs at 45°, and the fold that lays the bottom edge on it halves that angle. The whole 22.5° system works this way: its lines and reference points come from bisectors.')],
+      [bi('Разделить правый край на 16 частей и провести складку из угла в ближайшую к 0,41 отметку.', 'Divide the right edge into 16 parts and fold from the corner to the mark nearest 0.41.'), bi('Складка под 22,5° приходит на правый край в точку √2 − 1 ≈ 0,414, а это иррациональная доля стороны. Деление на равные части даёт к ней только приближение, например 7/16 = 0,4375.', 'A 22.5° crease meets the right edge at √2 − 1 ≈ 0.414, an irrational fraction of the side. Dividing into equal parts only approximates it, for example 7/16 = 0.4375.')],
+      [bi('Отложить угол транспортиром и прогладить по линейке.', 'Measure the angle with a protractor and crease along a ruler.'), bi('Так складка выйдет только приблизительной. В оригами все линии проекта 22,5° строят складками, без измерений.', 'That gives only an approximate crease. In origami every line of a 22.5° design is built by folding, without measuring.')],
     ),
     ['origami.22-5-grid'],
   ),
@@ -81,7 +81,7 @@ export const t225Lesson: Lesson = {
         'The “22.5° grid” switch shows and hides the slanted lines. Nodes are dragged with the mouse or a finger and snap to the points of the square grid, and the model counts the flap squares as in a grid design, so it does not compute the gain of the 22.5° system: Box Pleating Studio does that. The scale of the base and the flap lengths are shown on the right; clicking a square explains its size.',
       ),
     ),
-    quiz('quiz', 'origami.q.m15-225-angles', 'origami.q.m15-225-ref'),
+    quiz('quiz', 'origami.q.m15-225-angles', 'origami.q.m15-225-bisector'),
     note(
       'summary',
       'В системе 22,5° складки идут под углами, кратными шестнадцатой части оборота, и к ней принадлежат птичья база и журавль. Опорные точки строятся биссектрисами и бывают иррациональными в долях стороны. Такие проекты экономнее сеточных, но труднее, поэтому на практике сетку 45° и молекулы 22,5° часто сочетают в одном узоре.',

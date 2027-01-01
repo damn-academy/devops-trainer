@@ -41,8 +41,8 @@ export const ORIGAMI_PLACEMENT_DATA: OrigamiPlacementTask[] = [
   fold(PART1, 'p1-fold-tree', 'intermediate', 1, true, 'pl-i1-fold'),
   fold(PART1, 'p1-fold-house', 'intermediate', 1, false, 'pl-i1-fold2'),
   fold(PART1, 'p1-read-boat', 'intermediate', 1, false, 'pl-i1-read2'),
-  quiz(PART1, 'p1-base-kite', 'intermediate', 1, 'pl-i1-base'),
-  quiz(PART1, 'p1-notation', 'intermediate', 1, 'pl-i1-notation'),
+  fold(PART1, 'p1-base-kite', 'intermediate', 1, false, 'pl-i1-base'),
+  fold(PART1, 'p1-notation', 'intermediate', 1, false, 'pl-i1-notation'),
   quiz(PART1, 'p1-sonobe-octa', 'intermediate', 1, 'pl-i1-units'),
   // «Средний»: part 1, variant 2.
   fold(PART1, 'p1-read-house', 'intermediate', 2, true, 'pl-i2-read'),
@@ -50,7 +50,7 @@ export const ORIGAMI_PLACEMENT_DATA: OrigamiPlacementTask[] = [
   fold(PART1, 'p1-fold-tree', 'intermediate', 2, false, 'pl-i2-fold2'),
   fold(PART1, 'p1-read-penguin', 'intermediate', 2, false, 'pl-i2-read2'),
   quiz(PART1, 'p1-base-twins', 'intermediate', 2, 'pl-i2-base'),
-  quiz(PART1, 'p1-notation', 'intermediate', 2, 'pl-i2-notation'),
+  fold(PART1, 'p1-notation', 'intermediate', 2, false, 'pl-i2-notation'),
   quiz(PART1, 'p1-sonobe-icosa', 'intermediate', 2, 'pl-i2-units'),
   // «Опытный»: parts 1–2, variant 1.
   fold(PART2, 'p2-tech-rabbit', 'experienced', 1, true, 'pl-e1-tech'),
@@ -69,7 +69,7 @@ export const ORIGAMI_PLACEMENT_DATA: OrigamiPlacementTask[] = [
   quiz(PART2, 'p2-box-7', 'experienced', 2, 'pl-e2-box'),
   quiz(PART2, 'p2-euler-octa', 'experienced', 2, 'pl-e2-euler'),
   quiz(PART2, 'p2-flexagon', 'experienced', 2, 'pl-e2-flexagon'),
-  quiz(PART1, 'p1-base-kite', 'experienced', 2, 'pl-e2-base'),
+  fold(PART1, 'p1-base-kite', 'experienced', 2, false, 'pl-e2-base'),
 ];
 
 /**

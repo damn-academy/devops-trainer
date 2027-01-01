@@ -26,6 +26,8 @@ import type { FlatState, LayerSel, ModelDef, Op, OpPlan, PaperDef, Vec2 } from '
 import { Stage } from '../view3d/stage';
 import { extent, findModel, paintOf, stateSvg } from '../view3d/support';
 import { creasesMet, goalMarks } from './goal-creases';
+import { buildGuided, type GuideSpec } from './guided';
+import { opsModel } from './player';
 import '../fold.css';
 
 type StartSpec = 'square' | { model: string; step: number | 'last' } | { ops: Op[]; sheet?: Partial<PaperDef> | 'square' };
@@ -45,12 +47,17 @@ export interface TaskProps {
   hints?: Bi[];
   allow?: { mirror?: boolean; turnOver?: boolean; rotate?: boolean };
   free?: boolean;
+  /**
+   * Guided mode (default in lessons whenever the goal is a model step or ops):
+   * the widget leads through each fold (guided.ts). false gives the free sheet.
+   */
+  guide?: boolean;
 }
 
 const DEFAULT_PAPER: PaperDef = { shape: 'square', sizeCm: [15, 15], front: 'paper.crimson', back: 'paper.white' };
 
 const T = {
-  pickA: bi('Нажмите на первую точку: угол, середину края или пересечение складок.', 'Tap the first point: a corner, the middle of an edge or where creases cross.'),
+  pickA: bi('Нажмите на первую точку: угол, середину края или пересечение линий сгиба.', 'Tap the first point: a corner, the middle of an edge or where creases cross.'),
   pickB: bi('Нажмите на вторую точку.', 'Tap the second point.'),
   pickMode: bi('Выберите, как пройдёт линия сгиба.', 'Choose how the fold line goes.'),
   through: bi('Через обе точки', 'Through both points'),
@@ -71,7 +78,7 @@ const T = {
   solved: bi('Получилось: лист сложен так, как требует задание.', 'Done: the sheet is folded as the task asks.'),
   notYet: bi('Пока не совпадает с целью. Можно отменить сгиб или продолжить.', 'This does not match the goal yet. Undo the fold or keep going.'),
   creases: bi(
-    'Лист развёрнут: синие линии остались от складок долиной, красные — от складок горой.',
+    'Лист развёрнут: синие линии остались от сгибов долиной, а красные остались от сгибов горой.',
     'The sheet is unfolded: blue lines are left by valley folds, red by mountain folds.',
   ),
   sheet: bi('Лист сверху: точки, на которые можно нажать, отмечены кружками', 'The sheet from above: the points you can tap are marked with circles'),
@@ -96,10 +103,28 @@ export function mountTask(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): M
   el.append(root);
   let inner: { dispose(): void; describe(): string } | null = null;
   let disposed = false;
+  const free = (start: FlatState, goal: Goal, paper: PaperDef) => {
+    inner?.dispose();
+    root.replaceChildren();
+    inner = buildTask(root, props, ctx, start, goal, paper);
+  };
   resolveStates(props)
-    .then(({ start, goal, paper }) => {
+    .then(async ({ start, goal, paper }) => {
       if (disposed) return;
-      inner = buildTask(root, props, ctx, start, goal, paper);
+      const g = await guideSpec(props, ctx, paper).catch(() => null);
+      if (disposed) return;
+      if (g) {
+        let solved = false;
+        inner = buildGuided(root, g, ctx, {
+          prompt: props.prompt,
+          onFree: () => free(start, goal, paper),
+          onSolved: () => {
+            if (solved || !props.id) return;
+            solved = true;
+            ctx.record({ kind: 'x.fold.result', id: props.id, score: 1, solved: true, folds: g.to - g.from });
+          },
+        });
+      } else free(start, goal, paper);
     })
     .catch((e: Error) => {
       if (!disposed) root.replaceChildren(h('p', { class: 'err' }, e.message));
@@ -112,6 +137,28 @@ export function mountTask(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): M
     },
     describe: () => inner?.describe() ?? '',
   };
+}
+
+/** The folds the guided mode walks through, or null when the task is free, an exam or has no folds to follow. */
+async function guideSpec(p: TaskProps, ctx: WidgetCtx, paper: PaperDef): Promise<GuideSpec | null> {
+  if (p.guide === false || p.free || p.mode === 'exam' || p.mode === 'cut-draw' || ctx.exam || !p.goal || 'creases' in p.goal) return null;
+  const goal = goalAfterStart(p);
+  if ('model' in goal) {
+    const start = p.start ?? 'square';
+    if (start !== 'square' && !('model' in start && start.model === goal.model)) return null;
+    const model = await findModel({ model: goal.model });
+    const tl = timeline(model);
+    const N = tl.steps.length;
+    const from = start === 'square' ? 0 : start.step === 'last' ? N : Math.max(0, Math.min(N, Number(start.step) || 0));
+    const to = goal.step === 'last' ? N : Math.max(0, Math.min(N, Number(goal.step) || 0));
+    return to > from ? { tl, from, to, paper: model.paper } : null;
+  }
+  const start = p.start ?? 'square';
+  if (start !== 'square' && !('ops' in start)) return null;
+  const startOps = start === 'square' ? [] : (start.ops ?? []);
+  const model = opsModel({ ops: [...startOps, ...goal.ops], paper });
+  const tl = timeline(model);
+  return goal.ops.length ? { tl, from: startOps.length, to: tl.steps.length, paper } : null;
 }
 
 async function stateOf(spec: StartSpec | { model: string; step: number | 'last' } | { ops: Op[] }, paper: PaperDef, from: FlatState): Promise<{ state: FlatState; model?: ModelDef }> {
@@ -313,6 +360,8 @@ function buildTask(root: HTMLElement, p: TaskProps, ctx: WidgetCtx, start: FlatS
   const foldRow = h('div', { class: 'fold-task-controls', hidden: true });
   const layerSel = h('select', { 'aria-label': t(bi('Какие слои сгибать', 'Which layers to fold')) }, h('option', { value: 'all' }, t(T.all)), h('option', { value: 'top' }, t(T.top))) as HTMLSelectElement;
   layerSel.addEventListener('change', () => (layers = layerSel.value === 'top' ? 'top' : 'all'));
+  // Beginners fold every layer; the choice of layers waits for later modules.
+  if (ctx.level === 'beginner') layerSel.hidden = true;
   if (cutDraw) foldRow.append(h('button', { type: 'button', class: 'btn small primary', onclick: () => doCut() }, t(T.cut)));
   else
     foldRow.append(

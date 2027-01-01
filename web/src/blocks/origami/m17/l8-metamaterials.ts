@@ -76,8 +76,8 @@ export const metamaterialsLesson: Lesson = {
     quiz('quiz-1', 'origami.q.m17-kresling-stack'),
     text(
       'practice-intro',
-      'Теперь сложите башенку Креслинга из бумаги. Возьмите прямоугольный лист и следуйте схеме, а если шаг непонятен, нажмите «Смотреть сборку» и посмотрите его на объёмной модели. Готовую башенку нажмите сверху с поворотом и отпустите: если она защёлкнулась в сложенное состояние и стоит сама, вы получили бистабильную ячейку.',
-      'Now fold a Kresling tower from paper. Take a rectangular sheet and follow the diagram, and if a step is unclear, press «Watch it fold» and see it on the 3D model. Press the finished tower from above with a twist and let go: if it snaps into the folded state and stands by itself, you have a bistable cell.',
+      'Теперь сложите башенку Креслинга из бумаги. Возьмите прямоугольный лист и складывайте вместе с плеером: кнопка «Дальше ›» складывает модель на один шаг, а рядом с объёмной бумагой стоит схема этого шага. Готовую башенку нажмите сверху с поворотом и отпустите: если она защёлкнулась в сложенное состояние и стоит сама, вы получили бистабильную ячейку.',
+      'Now fold a Kresling tower from paper. Take a rectangular sheet and fold along with the player: «Next ›» folds the model one step, and the diagram of that step stands beside the 3D paper. Press the finished tower from above with a twist and let go: if it snaps into the folded state and stands by itself, you have a bistable cell.',
       'practice',
     ),
     player('kresling-practice', 'origami.model.kresling'),

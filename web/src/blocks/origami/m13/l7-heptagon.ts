@@ -13,14 +13,19 @@ import { HEPTAGON_TASKS } from './tasks';
 
 export const HEPTAGON_QUIZ: QuizItem[] = [
   mcq(
-    'origami.q.heptagon-why',
-    bi('Почему правильный семиугольник нельзя построить циркулем и линейкой, а пятиугольник можно?', 'Why can the regular pentagon be constructed with compass and straightedge but the heptagon cannot?'),
-    opts(
-      bi('Косинус центрального угла семиугольника — корень неприводимого кубического уравнения, а косинус угла пятиугольника записывается квадратными корнями', 'The cosine of the heptagon’s central angle is a root of an irreducible cubic, while the pentagon’s cosine is written with square roots'),
-      [bi('У семиугольника нечётное число сторон', 'The heptagon has an odd number of sides'), bi('У пятиугольника тоже нечётное число сторон, а он строится. Важно не чётность, а вид простого числа: 5 = 2² + 1, а 7 так не записывается.', 'The pentagon also has an odd number of sides, and it is constructible. What matters is not parity but the form of the prime: 5 = 2² + 1, and 7 cannot be written so.')],
-      [bi('Семь сторон слишком много: все многоугольники больше шести сторон не строятся', 'Seven sides are too many: no polygon with more than six sides is constructible'), bi('Правильный восьмиугольник, десятиугольник и даже семнадцатиугольник строятся циркулем и линейкой.', 'The regular octagon, decagon and even the 17-gon are constructible with compass and straightedge.')],
+    'origami.q.polygon-needs-o6',
+    bi(
+      'Какой из этих правильных многоугольников нельзя построить складыванием без операции О6?',
+      'Which of these regular polygons cannot be constructed by folding without operation O6?',
     ),
-    ['origami.heptagon', 'origami.ruler-compass-limits'],
+    opts(
+      bi('Девятиугольник', 'The nonagon'),
+      [bi('Восьмиугольник', 'The octagon'), bi('Центральный угол восьмиугольника равен 45°, и его даёт биссектриса прямого угла, то есть операция О3.', 'The octagon’s central angle is 45°, and the bisector of a right angle gives it, that is, operation O3.')],
+      [bi('Пятиугольник', 'The pentagon'), bi('Косинус угла 72° равен (√5 − 1)/4 и записывается квадратным корнем, поэтому пятиугольник строится операциями О1–О5, как циркулем и линейкой.', 'The cosine of 72° equals (√5 − 1)/4 and is written with a square root, so the pentagon is constructed with O1–O5, as with compass and straightedge.')],
+      [bi('Двенадцатиугольник', 'The dodecagon'), bi('Центральный угол двенадцатиугольника равен 30°, а складку под 30° вы строили операцией О5 без кубических уравнений.', 'The dodecagon’s central angle is 30°, and you built a 30° fold with operation O5 without any cubic equation.')],
+    ),
+    ['origami.heptagon', 'origami.ruler-compass-limits', 'origami.angle-trisection'],
+    bi('Центральный угол девятиугольника равен 40°, то есть трети от 120°. Косинус 40° — корень неприводимого кубического уравнения, как и у семиугольника, поэтому вершины девятиугольника даёт только трисекция угла складкой О6.', 'The nonagon’s central angle is 40°, a third of 120°. The cosine of 40° is a root of an irreducible cubic, as with the heptagon, so the vertices of the nonagon come only from trisecting an angle with an O6 fold.'),
   ),
   mcq(
     'origami.q.heptagon-steps',

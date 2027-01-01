@@ -4,7 +4,8 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { BLOCK, NB, howto, learn, mcq, multi, options, order, quiz, text, widget } from './kit';
+import { BLOCK, NB, howto, learn, mcq, multi, options, quiz, text, widget } from './kit';
+import { after, no, pick, yes } from '../pick-kit';
 import { M10S, src } from './sources';
 
 export const GRID_QUIZ: QuizItem[] = [
@@ -49,21 +50,6 @@ export const GRID_QUIZ: QuizItem[] = [
     bi(
       'Ширина клетки равна стороне листа, делённой на число делений. Чем меньше клетка, тем толще пачка слоёв в каждой ступеньке и тем заметнее ошибка в полмиллиметра.',
       'The width of a cell is the side of the sheet divided by the number of divisions. The smaller the cell, the thicker the stack of layers in each pleat and the more a half-millimetre error shows.',
-    ),
-  ),
-  order(
-    'origami.q.m10-grid-order',
-    bi('Расставьте шаги складывания сетки 8×8 в одном направлении по порядку', 'Put the steps of folding an 8×8 grid in one direction in order'),
-    [
-      bi('Сложить лист пополам и развернуть.', 'Fold the sheet in half and unfold it.'),
-      bi('Совместить каждый край со средней складкой, сложить и развернуть: лист разделён на четверти.', 'Bring each edge to the middle crease, fold and unfold: the sheet is divided into quarters.'),
-      bi('Совместить каждую складку четвертей с соседней, сложить и развернуть: лист разделён на восьмые.', 'Bring each quarter crease to its neighbour, fold and unfold: the sheet is divided into eighths.'),
-      bi('Повернуть лист на четверть оборота и повторить то же поперёк.', 'Turn the sheet a quarter turn and repeat the same across.'),
-    ],
-    ['origami.grid', 'origami.precrease'],
-    bi(
-      'Каждый уровень делит пополам полосы предыдущего уровня, поэтому новая складка всегда опирается на две готовые. Второе направление складывают точно так же, повернув лист.',
-      'Each level halves the strips of the level before, so a new crease always rests on two finished ones. The second direction is folded the same way after turning the sheet.',
     ),
   ),
   multi(
@@ -155,6 +141,14 @@ export const gridLesson: Lesson = {
       'You can check a finished grid without a ruler. Fold the accordion into a stack and look at it end on: if all strips are equal, the edges of the layers lie one above the other, and if one strip is wider, its edge sticks out. A second check suits a grid in both directions: hold the sheet against the light, and the lines should form even cells without a wedge at the far edge.\n\nA 32-division grid calls for paper thinner than usual and a sheet of at least 25' + NB + 'cm. On a sheet with a 25' + NB + 'cm side a cell is about 7.8' + NB + 'mm wide, and every pleat will hold three layers of paper, so thick paper will not let the pleats lie tight. An edge is first lined up exactly with the line and held down with a finger, and only then is the crease sharpened with a fingernail: a sharpened crease cannot be moved.',
     ),
     quiz('quiz', GRID_QUIZ),
+    pick('exit-accordion-eighths', {
+      prompt: bi('Гармошку на восемь полос складывают в три уровня. Какая картинка показывает лист, на котором закончен третий уровень?', 'An eight-strip accordion is folded in three levels. Which picture shows the sheet with the third level finished?'),
+      options: [
+        yes({ pic: after('origami.model.accordion', 3) }, bi('Семь складок делят лист на восемь равных полос: третий уровень разделил пополам каждую из четырёх полос второго уровня. Теперь складки перекладывают горами и долинами.', 'Seven creases divide the sheet into eight equal strips: the third level halved each of the four strips of the second. Now the creases are rearranged into mountains and valleys.')),
+        no({ pic: after('origami.model.accordion', 2) }, bi('Здесь три складки и четыре полосы: это второй уровень. Каждую полосу нужно разделить пополам ещё раз.', 'There are three creases and four strips here: this is the second level. Each strip has to be halved once more.')),
+        no({ pic: after('origami.model.accordion', 1) }, bi('Здесь одна средняя складка: это первый уровень, от которого отсчитывают все остальные складки.', 'There is one middle crease here: this is the first level, from which all the other creases are measured.')),
+      ],
+    }),
     text(
       'exit',
       'exit',

@@ -12,25 +12,12 @@
 // not folded»).
 
 import { bi } from '../../../core/i18n';
-import type { MatchItem } from '../../../core/types';
 import { exercise, foldTask, mcq, predictTask } from './shared';
+import { after, dia, no, pickTask, yes } from '../pick-kit';
 import type { OrigamiExamDef } from './types';
 
 const READ = ['origami.notation', 'origami.diagram-step', 'origami.arrow-valley', 'origami.arrow-mountain', 'origami.turn-over'];
 const FOLD = ['origami.valley', 'origami.mountain', 'origami.landmark'];
-
-const notation: MatchItem = {
-  id: 'origami.exam.part1.notation',
-  kind: 'match',
-  prompt: bi('Соедините линию на схеме с тем, что она означает.', 'Match each line of a diagram with what it means.'),
-  concepts: ['origami.notation', 'origami.valley', 'origami.mountain', 'origami.crease', 'origami.xray'],
-  pairs: [
-    { id: 'dash', left: bi('пунктир из коротких штрихов', 'a line of short dashes'), right: bi('согнуть долиной: край поднимается к вам', 'fold a valley: the edge comes up towards you') },
-    { id: 'dashdot', left: bi('штрих и две точки, повторяющиеся по линии', 'a dash and two dots repeated along the line'), right: bi('согнуть горой: край уходит от вас за лист', 'fold a mountain: the edge goes away from you behind the sheet') },
-    { id: 'thin', left: bi('тонкая сплошная линия внутри листа', 'a thin solid line inside the sheet'), right: bi('след складки, которую уже сделали и развернули', 'the trace of a crease already made and unfolded') },
-    { id: 'dots', left: bi('линия из точек', 'a dotted line'), right: bi('край, который скрыт под верхним слоем и показан на просвет', 'an edge hidden under the top layer and shown as if seen through it') },
-  ],
-};
 
 export const PART1: OrigamiExamDef = {
   id: 'origami.exam.part1',
@@ -72,23 +59,21 @@ export const PART1: OrigamiExamDef = {
       bi('Справа показано, какой должна стать бумага, а на листе слева она лежит в начальном состоянии. Сложите лист так, чтобы он пришёл в то же состояние, что и на образце. Засчитывается результат, а не порядок складок.', 'The reference on the right shows what the paper must become; the sheet on the left lies in its starting state. Fold the sheet into the same state as the reference. The result counts, not the order of the folds.'),
       FOLD,
     ),
-    {
-      id: 'p1-base-kite',
+    pickTask('p1-base-kite', {
       weight: 10,
       pool: 'base',
-      kind: 'quiz',
-      item: mcq(
-        'origami.exam.part1.base-kite',
-        bi('Квадрат лежит углом к вам, и по нему уже согнута одна диагональ. Вы складываете две соседние стороны к этой диагонали так, что они встречаются на ней. Какая базовая форма получилась?', 'A square lies with a corner towards you, and one diagonal is already creased. You fold two adjacent edges to that diagonal so that they meet on it. Which base is this?'),
-        [bi('воздушный змей', 'the kite base'), bi('Две стороны, сложенные к диагонали, дают узкий угол с одной стороны и широкий с другой: это и есть воздушный змей.', 'Two edges folded to the diagonal give a narrow point at one end and a wide one at the other: that is the kite base.')],
-        [
-          [bi('«рыба»', 'the fish base'), bi('«Рыба» начинается со змея, но складывается с обоих концов диагонали и даёт ещё два клапана; здесь сложен только один конец.', 'The fish base starts from a kite but is folded at both ends of the diagonal and gives two more flaps; here only one end is folded.')],
-          [bi('предварительная базовая форма', 'the preliminary base'), bi('Предварительная форма складывается по обеим диагоналям и обеим средним линиям сразу и получается квадратной, в несколько слоёв.', 'The preliminary base collapses along both diagonals and both midlines at once and comes out square, in several layers.')],
-          [bi('«водяная бомбочка»', 'the waterbomb base'), bi('«Водяная бомбочка» складывается по тем же линиям, что и предварительная, и получается треугольной; к одной диагонали в ней стороны не сгибают.', 'The waterbomb base collapses along the same lines as the preliminary base and comes out triangular; no edges are folded to one diagonal in it.')],
-        ],
-        ['origami.base', 'origami.kite-base'],
-      ),
-    },
+      title: bi('База по шагу схемы', 'A base from a diagram step'),
+      goal: bi('Выбрана форма, которая получается после этого шага.', 'The base this step gives is chosen.'),
+      concepts: ['origami.base', 'origami.kite-base'],
+      prompt: bi('На схеме последний шаг одной из базовых форм. Какая форма получится после него?', 'The diagram shows the last step of one of the bases. Which base do you get after it?'),
+      figure: dia('origami.base.kite', 3),
+      options: [
+        yes({ pic: after('origami.base.kite', 'last') }, bi('Это «воздушный змей»: две соседние стороны легли на одну диагональ, и с одной стороны получился узкий острый угол.', 'This is the kite base: two neighbouring sides lie on one diagonal, giving a narrow sharp point on one side.')),
+        no({ pic: after('origami.base.fish', 'last') }, bi('«Рыба» складывается с обоих концов диагонали и даёт ещё два клапана, а на схеме края кладут только с одной стороны.', 'The fish base is folded from both ends of the diagonal and gives two more flaps, while the diagram lays edges on one side only.')),
+        no({ pic: after('origami.base.preliminary', 'last') }, bi('Предварительную форму собирают по обеим диагоналям и обеим средним линиям, а на схеме только одна диагональ.', 'The preliminary base collapses along both diagonals and both middle lines, while the diagram has a single diagonal.')),
+        no({ pic: after('origami.base.waterbomb', 'last') }, bi('Бомбочка собирается по тем же линиям, что и предварительная форма, и получается треугольник, а не узкий угол.', 'The waterbomb base collapses along the same lines as the preliminary base and gives a triangle, not a narrow point.')),
+      ],
+    }),
     {
       id: 'p1-base-twins',
       weight: 10,
@@ -106,7 +91,18 @@ export const PART1: OrigamiExamDef = {
         ['origami.preliminary-base', 'origami.waterbomb-base', 'origami.valley', 'origami.mountain'],
       ),
     },
-    { id: 'p1-notation', weight: 10, kind: 'quiz', item: notation },
+    pickTask('p1-notation', {
+      weight: 10,
+      title: bi('Знак горы на схеме', 'The mountain sign on a diagram'),
+      goal: bi('Выбран шаг, на котором складывают горой.', 'The step with a mountain fold is chosen.'),
+      concepts: ['origami.notation', 'origami.valley', 'origami.mountain', 'origami.crease'],
+      prompt: bi('На каком из этих шагов схемы лебедя складку делают горой?', 'In which of these steps of the swan’s diagram is the fold a mountain?'),
+      options: [
+        yes({ pic: dia('origami.model.swan', 5) }, bi('Гору рисуют линией из штриха и точек, а стрелка уводит половину модели за лист: здесь левая половина уходит назад.', 'A mountain is drawn as a line of dashes and dots, and the arrow takes half of the model behind the sheet: here the left half goes back.')),
+        no({ pic: dia('origami.model.swan', 4) }, bi('Здесь линии из коротких штрихов, а стрелки поднимают края к вам: это складки долиной.', 'Here the lines are short dashes, and the arrows bring the edges up towards you: these are valley folds.')),
+        no({ pic: dia('origami.model.swan', 2) }, bi('Стрелка с двумя наконечниками значит «сложить и развернуть»: после шага на листе останется только след складки.', 'An arrow with two heads means fold and unfold: after the step the sheet keeps only the crease.')),
+      ],
+    }),
     {
       id: 'p1-sonobe-octa',
       weight: 10,

@@ -58,8 +58,8 @@ export const labBpBase: Lesson = {
     ),
     text(
       'fold-intro',
-      'Ниже схема модели. Первые шаги размечают сетку 4 × 4 предварительными складками: лист складывают пополам в обе стороны, затем каждый край к средней линии. Следующий шаг добавляет диагонали и ромб через середины сторон, после чего база складывается целиком по уже намеченным складкам. Если не уверены, как движется бумага, нажмите «Смотреть сборку» и пройдите шаг в трёх измерениях, а после каждого шага сверьтесь с эталоном.',
-      'Below is the model’s diagram. The first steps mark out the 4 × 4 grid with precreases: the sheet is folded in half both ways, then each edge to the midline. The next step adds the diagonals and the diamond through the side middles, after which the base is collapsed as a whole along the creases already in place. If you are unsure how the paper moves, press “Watch the fold” and go through the step in three dimensions, and after every step compare with the reference.',
+      'Ниже схема модели. Первые шаги размечают сетку 4 × 4 предварительными складками: лист складывают пополам в обе стороны, затем каждый край к средней линии. Следующий шаг добавляет диагонали и ромб через середины сторон, после чего база складывается целиком по уже намеченным складкам. Кнопка «Дальше ›» складывает модель на один шаг, и рядом с объёмной бумагой стоит схема этого шага; после каждого шага сверьтесь с эталоном.',
+      'Below is the model’s diagram. The first steps mark out the 4 × 4 grid with precreases: the sheet is folded in half both ways, then each edge to the midline. The next step adds the diagonals and the diamond through the side middles, after which the base is collapsed as a whole along the creases already in place. “Next ›” folds the model one step, with the diagram of that step beside the 3D paper; after every step compare with the reference.',
       'practice',
     ),
     player('fold', 'origami.model.design-bp-beetle'),

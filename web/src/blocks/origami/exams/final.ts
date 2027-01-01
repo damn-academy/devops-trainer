@@ -25,7 +25,7 @@ import { bi } from '../../../core/i18n';
 import { miuraBlock, squareTwist, twinVertices } from './patterns';
 import { assignTask, constructFold, cpFold, fifthTask, findTask, trisectTask } from './part4';
 import { animalPack, birdPack } from './part5';
-import { engineering, explainEngineering, explainHistory, history } from './part6';
+import { chain, engineering, explainEngineering, explainHistory } from './part6';
 import { foldTask, mcq, predictTask, technique } from './shared';
 import type { FoldTask, OrigamiExamDef } from './types';
 
@@ -117,7 +117,7 @@ export const FINAL: OrigamiExamDef = {
     animalPack({ id: 'f-d-pack-animal', weight: 10, critical: true, pool: 'd-pack' }),
     birdPack({ id: 'f-d-pack-bird', weight: 10, critical: true, pool: 'd-pack' }),
     { id: 'f-d-engineering', weight: 3, kind: 'quiz', item: { ...engineering, id: 'origami.exam.final.engineering' } },
-    { id: 'f-d-history', weight: 2, kind: 'quiz', item: { ...history, id: 'origami.exam.final.history' } },
+    { id: 'f-d-history', weight: 2, kind: 'quiz', item: { ...chain, id: 'origami.exam.final.chain' } },
     {
       id: 'f-d-beyond-export',
       weight: 10,

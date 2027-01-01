@@ -4,31 +4,11 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { BLOCK, learn, mcq, options, player, quiz, task, text } from '../m01/kit';
+import { BLOCK, learn, player, predict, task, text } from '../m01/kit';
+import { after, dia, no, pick, yes } from '../pick-kit';
 import { S1, src } from '../m01/sources';
 
-export const KITE_FISH_QUIZ: QuizItem[] = [
-  mcq(
-    'origami.q.kite-what',
-    bi('Квадрат повёрнут углом вверх, по вертикальной диагонали есть след. Вы кладёте левую нижнюю и правую нижнюю стороны на этот след. Что получилось?', 'A square is turned point up, with a crease along the vertical diagonal. You lay the lower left and lower right sides on that crease. What have you made?'),
-    options(
-      [bi('Базовая форма «воздушный змей»: вытянутый ромб с острым нижним углом.', 'The kite base: an elongated diamond with a sharp bottom corner.'), bi('Две стороны легли на диагональ, нижний угол стал острым, и форма похожа на воздушного змея.', 'Two sides lay on the diagonal, the bottom corner became sharp, and the shape looks like a kite.')],
-      [bi('Базовая форма «рыба».', 'The fish base.'), bi('Рыба получается из двух змеев, сложенных с обоих концов диагонали. Здесь складки сделаны только с одной стороны.', 'The fish comes from two kites folded at both ends of the diagonal. Here the folds were made at one end only.')],
-      [bi('Треугольник.', 'A triangle.'), bi('Треугольник получается складкой угла на угол. Стороны, положенные на диагональ, дают четырёхугольник с одним острым углом.', 'A triangle comes from folding corner to corner. Sides laid on the diagonal give a quadrilateral with one sharp corner.')],
-    ),
-    ['origami.kite-base'],
-  ),
-  mcq(
-    'origami.q.fish-flaps',
-    bi('Чем базовая форма «рыба» отличается от «воздушного змея»?', 'How does the fish base differ from the kite base?'),
-    options(
-      [bi('Змея складывают с обоих концов диагонали и излишки у двух тупых углов отгибают в клапаны.', 'The kite is folded at both ends of the diagonal, and the surplus at the two obtuse corners is folded into flaps.'), bi('У рыбы два острых конца и два маленьких клапана по бокам, из которых получаются плавники.', 'The fish has two sharp ends and two small flaps at the sides, which become fins.')],
-      [bi('Рыбу складывают из прямоугольника.', 'The fish is folded from a rectangle.'), bi('Обе базы складывают из квадрата. Различие в том, что у рыбы стороны кладут на диагональ с обоих концов.', 'Both bases are folded from a square. The difference is that the fish lays the sides on the diagonal at both ends.')],
-      [bi('Ничем: это два названия одной формы, просто в японских книгах её называют рыбой, а в европейских воздушным змеем.', 'In nothing: these are two names of one shape, which Japanese books call the fish base and European books call the kite base.'), bi('У змея один острый угол и нет клапанов, а у рыбы два острых угла и два клапана.', 'The kite has one sharp corner and no flaps, while the fish has two sharp corners and two flaps.')],
-    ),
-    ['origami.fish-base', 'origami.kite-base'],
-  ),
-];
+export const KITE_FISH_QUIZ: QuizItem[] = [];
 
 export const kiteFish: Lesson = {
   id: 'origami.kite-fish',
@@ -57,8 +37,8 @@ export const kiteFish: Lesson = {
     ),
     text(
       'try-intro',
-      'Сложите змея на виртуальном листе. Засчитывается любой змей, с острым углом вверху, внизу или сбоку, если обе стороны лежат на одной диагонали.',
-      'Fold the kite on the virtual sheet. Any kite counts, with its sharp corner at the top, the bottom or the side, as long as both sides lie on one diagonal.',
+      'Сложите змея на виртуальном листе: лист сам покажет, какую точку взять и куда её положить, а вы выберете, сгибать к себе или от себя. Каждую складку сразу повторяйте на настоящем квадрате.',
+      'Fold the kite on the virtual sheet: the sheet shows which point to take and where to put it, and you choose whether to fold towards you or away. Repeat each fold on a real square straight away.',
       'try',
     ),
     task('try-kite', {
@@ -94,6 +74,15 @@ export const kiteFish: Lesson = {
       'The swan and the whale you meet in this lesson do not raise the neck and the tail with a plain valley fold through all layers: each is turned inside out between the layers of the model and holds by itself. The crane raises its neck in the same way. Such a fold is called a reverse fold, and it is the subject of the next lesson.',
       'exit',
     ),
-    quiz('exit-quiz', 'origami.q.kite-what', 'origami.q.fish-flaps'),
+    predict('exit-predict-kite', 'origami.model.swan', 2, bi('Это третий шаг лебедя: оба нижних края ложатся на среднюю линию. Какой станет модель после него?', 'This is the third step of the swan: both lower edges are laid on the middle line. What will the model look like after it?')),
+    pick('exit-pick-fish', {
+      prompt: bi('На схеме шаг, где по складкам «воздушного змея» с обеих сторон диагонали все четыре края сводят к диагонали. Какая базовая форма получится после него?', 'The diagram shows the step where all four edges are brought to the diagonal along the kite creases on both sides of it. Which base do you get after it?'),
+      figure: dia('origami.base.fish', 4),
+      options: [
+        yes({ pic: after('origami.base.fish', 'last') }, bi('Это «рыба»: четыре края сходятся на диагонали, а лишняя бумага у двух углов встаёт торчком и ложится двумя клапанами.', 'This is the fish base: four edges meet on the diagonal, and the spare paper at two corners stands up and lies down as two flaps.')),
+        no({ pic: after('origami.base.kite', 'last') }, bi('Так выглядит «воздушный змей»: к диагонали сложены только два края, с одной её стороны.', 'This is the kite base: only two edges are folded to the diagonal, on one side of it.')),
+        no({ pic: after('origami.base.preliminary', 'last') }, bi('Предварительную форму собирают по диагоналям и средним линиям, а складок змея в ней нет.', 'The preliminary base collapses along the diagonals and the middle lines, and it has no kite creases.')),
+      ],
+    }),
   ],
 };

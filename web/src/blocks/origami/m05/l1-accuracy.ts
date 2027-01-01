@@ -98,7 +98,7 @@ export const accuracy: Lesson = {
       },
       hints: [
         bi('Центр квадрата не нужно искать на глаз: он там, где пересекаются две диагональные складки.', 'You do not need to find the centre of the square by eye: it is where the two diagonal creases cross.'),
-        bi('Чтобы загнуть угол к центру, перетащите угол на точку пересечения диагоналей; движок сам построит линию сгиба посередине между ними.', 'To fold a corner to the centre, drag the corner onto the crossing of the diagonals; the engine builds the fold line halfway between them.'),
+        bi('Угол кладут точно на точку, где пересекаются диагонали, а линия сгиба проходит посередине между углом и этой точкой.', 'The corner is laid exactly on the point where the diagonals cross, and the fold line runs halfway between the corner and that point.'),
       ],
     }),
     callout(

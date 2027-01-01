@@ -5,6 +5,7 @@ import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
 import { callout, mcq, options, quiz, text } from '../m05/shared';
 import { src7 } from './shared-extra';
+import { after, dia, no, pick, yes } from '../pick-kit';
 
 export const FINAL_QUIZ: QuizItem[] = [
   {
@@ -32,16 +33,6 @@ export const FINAL_QUIZ: QuizItem[] = [
     ),
     ['origami.paper-airplane-cg'],
   ),
-  mcq(
-    'origami.q.m07-final-flexagon',
-    bi('Сколько перегибов подряд нужно, чтобы тригексафлексагон вернулся к лицу, с которого вы начали?', 'How many flexes in a row does it take for a trihexaflexagon to come back to the face you started with?'),
-    options(
-      [bi('Три.', 'Three.'), bi('Каждый перегиб выводит наверх следующее лицо, и за три перегиба флексагон проходит все три.', 'Each flex brings the next face to the top, and in three flexes the flexagon goes through all three.')],
-      [bi('Два.', 'Two.'), bi('После двух перегибов наверху окажется лицо, которое было снизу в начале, а не первое.', 'After two flexes the face on top is the one that was underneath at the start, not the first one.')],
-      [bi('Шесть.', 'Six.'), bi('Шесть перегибов вернут первое лицо дважды; хватает трёх.', 'Six flexes bring back the first face twice; three are enough.')],
-    ),
-    ['origami.flexagon'],
-  ),
 ];
 
 export const final: Lesson = {
@@ -65,6 +56,15 @@ export const final: Lesson = {
       'hook',
     ),
     quiz('module-quiz', ...FINAL_QUIZ.map((q) => q.id)),
+    pick('final-dart-wings', {
+      prompt: bi('Последний шаг схемы «стрелы» опускает крылья. Какая картинка показывает самолёт после этого шага?', 'The last step of the dart’s diagram folds the wings down. Which picture shows the plane after this step?'),
+      figure: dia('origami.model.plane-dart', 5),
+      options: [
+        yes({ pic: after('origami.model.plane-dart', 5) }, bi('Крылья отогнуты от киля по линиям, которые начинаются у носа, и самолёт готов к полёту.', 'The wings are folded away from the keel along lines that start at the nose, and the plane is ready to fly.')),
+        no({ pic: after('origami.model.plane-dart', 4) }, bi('Это самолёт до последнего шага: он только сложен пополам, и крыльев ещё нет.', 'This is the plane before the last step: it is only folded in half, and there are no wings yet.')),
+        no({ pic: after('origami.model.plane-glider', 'last') }, bi('Это планер: у него тупой нос, отогнутый назад. У «стрелы» нос острый, потому что его не отгибают.', 'This is the glider: its nose is blunt because it is folded back. The dart’s nose is sharp because nobody folds it back.')),
+      ],
+    }),
     callout(
       'to-exam',
       'note',
