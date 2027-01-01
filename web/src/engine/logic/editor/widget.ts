@@ -121,6 +121,9 @@ const T = {
   tabPart: bi('Элемент', 'Part'),
   crit: bi('Показать критический путь', 'Show the critical path'),
   hot: bi('Подсветить провода, которые изменились', 'Highlight the wires that changed'),
+  countSame: bi('Транзисторов в схеме {m}, столько же, сколько в эталонной.', 'The circuit has {m} transistors, as many as the reference one.'),
+  countMore: bi('Транзисторов в схеме {m}, а в эталонной {r}: попробуйте обойтись меньшим числом.', 'The circuit has {m} transistors, and the reference one has {r}: try to do with fewer.'),
+  countLess: bi('Транзисторов в схеме {m}, меньше, чем в эталонной ({r}).', 'The circuit has {m} transistors, fewer than the reference one ({r}).'),
   counts: bi('Элементов: {p}. Транзисторов по стоимости КМОП: {t}. Самый длинный путь сигнала проходит через {d} вентилей, его задержка {dl} единиц времени.', 'Parts: {p}. Transistors at CMOS cost: {t}. The longest signal path goes through {d} gates, and its delay is {dl} time units.'),
   loop: bi('В схеме есть петля обратной связи, поэтому длина пути через неё не определена.', 'The circuit has a feedback loop, so the length of a path through it is not defined.'),
   legendKeys: bi('Провод, по которому идёт ток от батареи или на котором нажатая кнопка, зелёный и подписан «1»; провод без тока тёмный и подписан «0».', 'A wire that carries current from the battery, or comes from a pressed button, is green and labelled “1”; a wire without current is dark and labelled “0”.'),
@@ -404,7 +407,10 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
       const r = await engine.call<CheckResult>({ type: 'check', file: model.file, chip: model.file.main, spec: spec.id, seed: `${ctx.lessonId ?? ''}/${props.id}` });
       errorParts = new Set([...(r.error?.parts ?? []), ...r.violations.flatMap((v) => v.parts ?? []), ...(r.oscillation?.ring ?? [])]);
       if (r.pass) {
-        result = { ok: true, text: fmt(T.passed, { n: r.total }) };
+        const ref = spec.transistors, mine = r.stats?.transistors;
+        const ok = fmt(T.passed, { n: r.total });
+        const c = mode === 'switch' && ref && mine !== undefined ? fmt(mine === ref ? T.countSame : mine > ref ? T.countMore : T.countLess, { m: mine, r: ref }) : null;
+        result = { ok: true, text: c ? bi(`${ok.ru} ${c.ru}`, `${ok.en} ${c.en}`) : ok };
         complete(r);
       } else {
         const why = r.error?.message ?? r.oscillation?.message ?? r.mismatch?.message ?? r.violations[0]?.message ?? bi('Схема не прошла проверку.', 'The circuit did not pass the check.');
