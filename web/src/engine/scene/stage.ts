@@ -23,10 +23,15 @@ export const SL = {
   dragHint: bi('Можно перетащить мышью или пальцем; то же делает', 'Can be dragged with a mouse or a finger; the same is done by'),
 };
 
+/** What a tap names: the `data-tap` mark under the pointer, or the key of the tapped object. */
+const markOf = (target: Element, g: Element): string | undefined =>
+  target.closest?.('[data-tap]')?.getAttribute('data-tap') ?? g.closest?.('.sc-obj')?.getAttribute('data-key') ?? undefined;
+
 export interface StageOptions {
   /** The label of a card, for the accessible name of an object. */
   cardLabel(id: string): string;
-  onPick(id: string): void;
+  /** An object was tapped: its card, and the key of the object (or the `data-tap` mark of the part under the pointer). */
+  onPick(id: string, mark?: string): void;
   /** A draggable object was dropped on a target. */
   onDrop?(key: string, target: string): void;
   /** The name of the control that duplicates a drag (`act:…`, `knob:…`). */
@@ -504,7 +509,7 @@ export class Stage {
       const g = (e.target as Element).closest?.('[data-card]');
       if (g) {
         e.stopPropagation();
-        this.o.onPick(g.getAttribute('data-card')!);
+        this.o.onPick(g.getAttribute('data-card')!, markOf(e.target as Element, g));
       }
     });
     this.svg.addEventListener('keydown', (e) => {
@@ -526,7 +531,7 @@ export class Stage {
       if (g) {
         e.preventDefault();
         e.stopPropagation();
-        this.o.onPick(g.getAttribute('data-card')!);
+        this.o.onPick(g.getAttribute('data-card')!, markOf(e.target as Element, g));
       }
     });
     this.svg.addEventListener('pointerdown', (e) => {
