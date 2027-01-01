@@ -116,7 +116,7 @@ export const PROBLEMS_LESSON: Lesson = {
         'csmath.m04.problems.table-sum',
         bi('Программа хранит пару (x, y) и за шаг заменяет её на (x + 2, y − 1) или на (x − 4, y + 2). Наблюдались состояния (0, 10), (2, 9), (−2, 11), (0, 10), (4, 8). Какое свойство служит инвариантом?', 'A program keeps a pair (x, y) and in one step replaces it with (x + 2, y − 1) or with (x − 4, y + 2). The states (0, 10), (2, 9), (−2, 11), (0, 10), (4, 8) were observed. Which property is an invariant?'),
         options(
-          bi('x + 2y = 20', 'x + 2y = 20'),
+          [bi('x + 2y = 20', 'x + 2y = 20'), bi('Верно: в начале 0 + 2 · 10 = 20, первый переход меняет x + 2y на 2 − 2 = 0, а второй на −4 + 4 = 0, поэтому сумма остаётся равной 20.', 'Right: at the start 0 + 2 · 10 = 20, the first transition changes x + 2y by 2 − 2 = 0 and the second by −4 + 4 = 0, so the sum stays 20.')],
           [bi('x + y = 10', 'x + y = 10'), bi('Первый переход увеличивает x + y на 1, поэтому в состоянии (2, 9) сумма уже равна 11.', 'The first transition changes x + y by +1: in (2, 9) the sum is already 11.')],
           [bi('y ≥ 8', 'y ≥ 8'), bi('Пять шагов первого вида из (0, 10) дают (10, 5), а там y = 5 < 8.', 'Five steps of the first kind from (0, 10) give (10, 5).')],
         ),
@@ -126,7 +126,7 @@ export const PROBLEMS_LESSON: Lesson = {
         'csmath.m04.problems.table-parity',
         bi('Таблица прогона цикла `while i < n: i += 2; s += i`, начатого с i = 0, s = 0, при n = 8: (i, s) = (0, 0), (2, 2), (4, 6), (6, 12), (8, 20). Какое утверждение служит инвариантом цикла?', 'The trace of the loop `while i < n: i += 2; s += i`, started with i = 0, s = 0, for n = 8: (i, s) = (0, 0), (2, 2), (4, 6), (6, 12), (8, 20). Which statement is a loop invariant?'),
         options(
-          bi('i чётно и 4s = i(i + 2)', 'i is even and 4s = i(i + 2)'),
+          [bi('i чётно и 4s = i(i + 2)', 'i is even and 4s = i(i + 2)'), bi('Верно: утверждение выполняется в каждой строке таблицы, например в (4, 6) получается 24 = 4 · 6, и итерация его сохраняет, потому что из 4s = i(i + 2) следует 4(s + i + 2) = (i + 2)(i + 4).', 'Right: the statement holds in every row of the trace, for example at (4, 6) we get 24 = 4 · 6, and an iteration keeps it, because 4s = i(i + 2) gives 4(s + i + 2) = (i + 2)(i + 4).')],
           [bi('s = 2i', 's = 2i'), bi('В состоянии (2, 2) равенство неверно, потому что 2 ≠ 4, так что утверждение нарушается уже после первой итерации.', 'Does it hold at (2, 2)? No: 2 ≠ 4. It fails after the very first iteration.')],
           [bi('s < i', 's < i'), bi('Неравенство нарушается в состоянии (4, 6), потому что 6 > 4.', 'It fails at (4, 6): 6 > 4.')],
         ),
@@ -159,8 +159,8 @@ export const LAB_LESSON: Lesson = {
   sections: [
     text(
       'task',
-      'В уроке 4.5 вы доказали, что двоичный поиск отвечает верно, потому что сохраняет инвариант «x, если он есть, лежит в a[lo:hi]», и останавливается, потому что убывает hi − lo. Теперь доказательство станет частью программы. Функция `invariant` записывает инвариант на Python, поиск проверяет его на каждой итерации, и если правка в коде нарушит инвариант, программа остановится на первой же итерации, где это случилось, а не вернёт неверный ответ где-то потом. Третья функция содержит ваши тесты. Проверка подставит в них пять вариантов поиска с типичными ошибками на единицу, и тесты должны поймать каждый из этих вариантов.',
-      'In lesson 4.5 you proved that binary search answers correctly because it keeps the invariant “x, if present, lies in a[lo:hi]”, and stops because hi − lo decreases. Now the proof becomes part of the program. The function `invariant` writes the invariant in Python, the search checks it on every iteration, and if an edit to the code breaks the invariant, the program stops at the very iteration where that happened rather than returning a wrong answer somewhere later. The third function is your tests: the check gives them five searches with typical off-by-one mistakes, and the tests must catch each.',
+      'В уроке «Корректность программы: инвариант цикла и завершение» вы доказали, что двоичный поиск отвечает верно, потому что сохраняет инвариант «x, если он есть, лежит в a[lo:hi]», и останавливается, потому что убывает hi − lo. Теперь доказательство станет частью программы. Функция `invariant` записывает инвариант на Python, поиск проверяет его на каждой итерации, и если правка в коде нарушит инвариант, программа остановится на первой же итерации, где это случилось, а не вернёт неверный ответ где-то потом. Третья функция содержит ваши тесты. Проверка подставит в них пять вариантов поиска с типичными ошибками на единицу, и тесты должны поймать каждый из этих вариантов.',
+      'In the lesson “Program correctness: the loop invariant and termination” you proved that binary search answers correctly because it keeps the invariant “x, if present, lies in a[lo:hi]”, and stops because hi − lo decreases. Now the proof becomes part of the program. The function `invariant` writes the invariant in Python, the search checks it on every iteration, and if an edit to the code breaks the invariant, the program stops at the very iteration where that happened rather than returning a wrong answer somewhere later. The third function is your tests: the check gives them five searches with typical off-by-one mistakes, and the tests must catch each.',
       'try',
     ),
     howto(
@@ -220,7 +220,7 @@ export const FINAL_LESSON: Lesson = {
         'csmath.m04.final-invariant',
         bi('В головоломке на доске 3 × 3 каждый ход меняет число беспорядков на чётное число. Сейчас беспорядков 7, а в собранной головоломке 0. Что следует?', 'In a puzzle on a 3 × 3 board every move changes the number of inversions by an even number. There are now 7 inversions, and the solved puzzle has 0. What follows?'),
         options(
-          bi('Головоломку собрать нельзя', 'The puzzle cannot be solved'),
+          [bi('Головоломку собрать нельзя', 'The puzzle cannot be solved'), bi('Верно: чётность числа беспорядков не меняется ни одним ходом, а у 7 и 0 она разная, поэтому из нынешнего положения собранное не получить.', 'Right: no move changes the parity of the number of inversions, and 7 and 0 differ in it, so the solved position cannot be reached from the current one.')],
           [bi('Нужно семь ходов', 'Seven moves are needed'), bi('Чётные изменения не превратят нечётное 7 в чётный 0 за любое число ходов.', 'Even changes cannot turn the odd 7 into the even 0 in any number of moves.')],
           [bi('Ничего не следует', 'Nothing follows'), bi('Вывод есть: чётность числа беспорядков служит инвариантом, а у чисел 7 и 0 чётность разная.', 'Something does: the parity of the number of inversions is an invariant, and 7 and 0 differ in it.')],
         ),

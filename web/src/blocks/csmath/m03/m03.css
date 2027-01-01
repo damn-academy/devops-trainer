@@ -45,3 +45,9 @@
 .m3-matrix td button[aria-pressed='true'] { background: color-mix(in oklch, var(--c-process) 22%, var(--surface)); font-weight: 700; }
 .m3-matrix td button:focus-visible { outline: 3px solid var(--focus); }
 .m3-note { color: var(--muted); font-size: 0.85rem; margin: 0.25rem 0; }
+/* Venn dots follow a finger or the mouse (UX report 31.12.2026, #15): no page scroll, text selection or callout under the finger. */
+.dx-svg:has(.m3-drag) { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.dx-svg .m3-drag { cursor: grab; touch-action: none; }
+.dx-svg .m3-dragging { cursor: grabbing; opacity: 0.85; }
+.m3-ctl .btn[aria-pressed='true'] { border-color: var(--focus); box-shadow: inset 0 0 0 1px var(--focus); }
+.m3-ctl .m3-words { color: var(--muted); font-weight: 400; }
