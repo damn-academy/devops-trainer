@@ -4,33 +4,12 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { LessonText, mcq } from './shared';
+import { dia, no, pick, yes } from '../pick-kit';
+import { LessonText } from './shared';
 
 const T = new LessonText();
 
 export const NOTATION_QUIZ: QuizItem[] = [
-  {
-    id: 'origami.q.m18-notation-order',
-    kind: 'order',
-    prompt: bi('Расставьте события по порядку, от самого раннего к самому позднему.', 'Put the events in order, from the earliest to the latest.'),
-    steps: [
-      { id: 'book', text: bi('Ёсидзава вводит систему значков в книге «Новое искусство оригами»', 'Yoshizawa introduces his system of symbols in “New Origami Art”'), why: bi('Первая книга Ёсидзавы вышла в 1954 году.', 'The book came out in 1954.') },
-      { id: 'amsterdam', text: bi('Первая зарубежная выставка Ёсидзавы в Амстердаме', 'Yoshizawa’s first exhibition abroad, in Amsterdam'), why: bi('Выставку устроил Гершон Легман в октябре 1955 года.', 'Gershon Legman organised it in October 1955.') },
-      { id: 'randlett', text: bi('Рэндлетт описывает систему в «Искусстве оригами»', 'Randlett describes the system in “The Art of Origami”'), why: bi('Книга Рэндлетта «Искусство оригами» вышла в 1961 году.', 'The book came out in 1961.') },
-      { id: 'bos', text: bi('В Лондоне основано Британское общество оригами', 'The British Origami Society is founded in London'), why: bi('Учредительное собрание прошло 28 октября 1967 года.', 'The inaugural meeting was held on 28 October 1967.') },
-    ],
-    explain: bi('Система Ёсидзавы появилась раньше, чем её узнал Запад: сначала книга 1954 года, потом выставка, потом английское описание и только после него общества, которые сделали систему общим стандартом.', 'Yoshizawa’s system existed before the West knew it: first the 1954 book, then the exhibition, then the English description, and only after that the societies that made the system a common standard.'),
-    concepts: ['origami.yoshizawa-randlett'],
-  },
-  mcq('origami.q.m18-notation-added',
-    bi('Что добавили к системе Ёсидзавы Сэмюэл Рэндлетт и Роберт Харбин?', 'What did Samuel Randlett and Robert Harbin add to Yoshizawa’s system?'),
-    bi('Несколько значков, например «повернуть» и «увеличить»', 'A few symbols, such as “rotate” and “zoom in”'),
-    [
-      [bi('Пунктирную линию для складки долиной', 'The dashed line for a valley fold'), bi('Пунктир для долины и линия из точек и чёрточек для горы есть уже в системе Ёсидзавы.', 'The dashed line for a valley and the dot-and-dash line for a mountain were already in Yoshizawa’s system.')],
-      [bi('Подписи к каждому шагу на английском языке для западных читателей', 'English captions to every step for Western readers'), bi('Смысл системы как раз в том, что значки понятны без подписей на каком-либо языке.', 'The point of the system is that the symbols are understood without captions in any language.')],
-    ],
-    bi('Википедия пишет, что Рэндлетт и Харбин добавили несколько значков, таких как «повернуть» и «увеличить», и приняли систему как стандарт.', 'Wikipedia says that Randlett and Harbin added a few symbols such as “rotate” and “zoom in” and adopted the system as the standard.'),
-    ['origami.yoshizawa-randlett']),
 ];
 
 const sections = [
@@ -70,7 +49,24 @@ const sections = [
   T.text('practice', bi('Прочитайте схему без слов', 'Read a diagram without words'), 'practice',
     T.p('Откройте в каталоге модель, которую ещё не складывали, закройте рукой подписи под шагами схемы и попробуйте сложить первые пять шагов, глядя только на значки. Если застрянете, откройте панель «Знаки» рядом со схемой: каждый значок в ней открывает карточку с объяснением. Потом прочитайте подписи и сверьте, правильно ли вы поняли значки.', 'Open a model you have not folded yet in the catalogue, cover the captions under the steps with your hand and try to fold the first five steps looking only at the symbols. If you get stuck, open the “Symbols” panel next to the diagram: every symbol in it opens a card with an explanation. Then read the captions and check whether you understood the symbols correctly.'),
   ),
-  { kind: 'quiz' as const, id: 'quiz', step: 'exit' as const, items: NOTATION_QUIZ.map((q) => q.id) },
+  pick('pick-kabuto', {
+    prompt: bi('Подпись под этим шагом схемы японского шлема закрыта. Что просит сделать шаг?', 'The caption under this step of the Japanese helmet diagram is covered. What does the step ask you to do?'),
+    figure: dia('origami.model.kabuto', 9),
+    options: [
+      yes({ text: bi('Сложить оставшийся нижний угол назад, горой', 'Fold the remaining bottom corner back, as a mountain') }, bi('Линия сгиба нарисована точками и чёрточками: так значки Ёсидзавы обозначают складку горой, при которой бумага уходит за модель.', 'The fold line is drawn with dots and dashes: that is how Yoshizawa’s symbols mark a mountain fold, in which the paper goes behind the model.')),
+      no({ text: bi('Сложить нижний угол вперёд, долиной', 'Fold the bottom corner forward, as a valley') }, bi('Долину рисуют пунктиром из одних чёрточек, а здесь между чёрточками стоят точки.', 'A valley is drawn as a line of dashes only, while here there are dots between the dashes.')),
+      no({ text: bi('Перевернуть модель', 'Turn the model over') }, bi('Переворот обозначают петлёй со стрелкой, и линии сгиба на таком шаге нет.', 'Turning over is marked by a looped arrow, and such a step has no fold line.')),
+    ],
+  }),
+  pick('pick-crane', {
+    prompt: bi('А этот шаг из начала журавля, тоже без подписи. Что нужно сделать?', 'And this step from the start of the crane, also without a caption. What do you have to do?'),
+    figure: dia('origami.model.crane', 2),
+    options: [
+      yes({ text: bi('Перевернуть лист на другую сторону', 'Turn the sheet over') }, bi('Петля со стрелкой под листом — значок переворота, а новой линии сгиба на шаге нет.', 'The looped arrow under the sheet is the turn-over symbol, and the step has no new fold line.')),
+      no({ text: bi('Повернуть лист на четверть оборота, не переворачивая', 'Rotate the sheet a quarter turn without turning it over') }, bi('Поворот рисуют круговой стрелкой рядом с моделью, а петля, которая уходит под лист, означает переворот.', 'A rotation is drawn as a circular arrow beside the model, while a loop that goes under the sheet means turning over.')),
+      no({ text: bi('Сложить лист пополам по средней линии', 'Fold the sheet in half along the middle line') }, bi('Средние линии уже намечены на прошлом шаге, а у складки пополам была бы стрелка поверх листа с одного края на другой.', 'The middle lines were creased in the previous step, and a fold in half would have an arrow over the sheet from one edge to the other.')),
+    ],
+  }),
 ];
 
 export const notationHistory: Lesson = {

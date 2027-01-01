@@ -4,29 +4,30 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { sink } from '../../../engine/fold/ops';
-import { O1 } from '../../../engine/fold/axioms';
+import { collapse, foldUnfold, rotate, sink, turnOver, valley } from '../../../engine/fold/ops';
+import { O1, O2 } from '../../../engine/fold/axioms';
 import { L, P } from '../../../engine/fold/refs';
 import { callout, foldTask, mcq, options, quiz, src, text } from './shared';
+import { no, ops, pick, yes } from '../pick-kit';
 
 // The sink line crosses the preliminary base 40% of the way from the closed
 // tip (the centre of the sheet) to its side corners (the midpoints of the sides).
+/** The preliminary base as raw ops (the steps of origami.base.preliminary), for the pictures of the question. */
+const PRELIM = [
+  foldUnfold({ line: O2(P.corner('bl'), P.corner('br')), moving: P.corner('br'), name: 'mid-v' }),
+  foldUnfold({ line: O2(P.corner('bl'), P.corner('tl')), moving: P.corner('tl'), name: 'mid-h' }),
+  turnOver(),
+  foldUnfold({ line: L.diag('a'), moving: P.corner('br'), name: 'diag-a' }),
+  foldUnfold({ line: L.diag('b'), moving: P.corner('bl'), name: 'diag-b' }),
+  turnOver(),
+  collapse({ creases: [{ line: L.crease('mid-v') }, { line: L.crease('mid-h') }, { line: L.crease('diag-a') }] }),
+  rotate({ deg: 45 }),
+];
+const GOLD = { front: 'paper.gold', back: 'paper.white' };
+
 const sinkLine = () => O1(P.on(L.through(P.center(), P.mid('bottom')), 0.4), P.on(L.through(P.center(), P.mid('top')), 0.4));
 
 export const SINKS_QUIZ: QuizItem[] = [
-  mcq(
-    'origami.q.m05-sink-vs-fold',
-    bi(
-      'Верхушку предварительной формы можно загнуть долиной вниз или утопить. Чем отличается результат?',
-      'The tip of a preliminary base can be valley-folded down or sunk. How do the results differ?',
-    ),
-    options(
-      [bi('После утапливания верхушки снаружи не видно, а все слои остаются симметричными с обеих сторон.', 'After sinking, the tip is not visible from outside, and all the layers stay symmetric on both sides.'), bi('Верхушка уходит внутрь между слоями, поэтому форма спереди и сзади выглядит одинаково и клапаны остаются свободными.', 'The tip goes inside between the layers, so the form looks the same from the front and back and the flaps stay free.')],
-      [bi('Никакой разницы нет, это два названия одного приёма.', 'There is no difference; these are two names for one move.'), bi('Долина кладёт верхушку поверх передних слоёв и запирает их, а утапливание прячет верхушку внутрь и ничего не запирает.', 'A valley lays the tip over the front layers and locks them, while a sink hides the tip inside and locks nothing.')],
-      [bi('Утапливание делает форму толще, а долина тоньше.', 'A sink makes the form thicker, and a valley thinner.'), bi('Толщина в обоих случаях одна: в верхней части лежит столько же слоёв, меняется только то, где оказалась верхушка.', 'The thickness is the same in both cases: the top part has as many layers, and only the place of the tip changes.')],
-    ),
-    ['origami.open-sink'],
-  ),
   mcq(
     'origami.q.m05-closed-why',
     bi(
@@ -65,7 +66,7 @@ export const sinks: Lesson = {
     text(
       'open',
       'Возьмите [[origami.preliminary-base|предварительную форму]] закрытой вершиной вверх. Загните верхушку долиной вниз по линии поперёк формы, прогладьте через все [[origami.layer|слои]] и разверните. Так появилась опорная складка, по которой верхушка уйдёт внутрь.\n\nТеперь раскройте форму почти до плоского листа. На развёрнутом листе вокруг центра видна квадратная рамка из только что сделанной складки. Переделайте её в гору по всему контуру, а складки внутри рамки, которые шли к центру, оставьте как есть, только поменяйте их направление на противоположное. Затем надавите на центр пальцем и сложите форму обратно: центр уйдёт внутрь, а слои снова лягут плоско. Это [[origami.open-sink|открытое утапливание]]: на время приёма слои раскрываются, и каждую складку видно.\n\nВ режиме «Просвет» плеера бумага становится полупрозрачной, и внутри формы видно, куда ушла верхушка: её грани лежат между слоями, перевёрнутые и сложенные по тем же линиям, что и снаружи.',
-      'Take a [[origami.preliminary-base|preliminary base]] with its closed tip up. Valley-fold the tip down along a line across the form, crease through all the [[origami.layer|layers]], and unfold. This makes the reference crease along which the tip will go inside.\n\nNow open the form almost to a flat sheet. On the opened sheet, a square frame of the crease you just made surrounds the centre. Turn it into a mountain all the way round, and the creases inside the frame that run to the centre stay where they are, only with their direction reversed. Then press on the centre with a finger and fold the form back: the centre goes inside, and the layers lie flat again. This is the [[origami.open-sink|open sink]]: during the move the layers open, and every crease is visible.\n\nIn the player’s «Просвет» (x-ray) mode the paper becomes translucent, and inside the form you can see where the tip went: its faces lie between the layers, turned over and folded along the same lines as outside.',
+      'Take a [[origami.preliminary-base|preliminary base]] with its closed tip up. Valley-fold the tip down along a line across the form, crease through all the [[origami.layer|layers]], and unfold. This makes the reference crease along which the tip will go inside.\n\nNow open the form almost to a flat sheet. On the opened sheet, a square frame of the crease you just made surrounds the centre. Turn it into a mountain all the way round, and the creases inside the frame that run to the centre stay where they are, only with their direction reversed. Then press on the centre with a finger and fold the form back: the centre goes inside, and the layers lie flat again. This is the [[origami.open-sink|open sink]]: during the move the layers open, and every crease is visible.\n\nIn the player’s «X-ray» mode the paper becomes translucent, and inside the form you can see where the tip went: its faces lie between the layers, turned over and folded along the same lines as outside.',
     ),
     foldTask('task-open-sink', {
       id: 'origami.task.m05-open-sink',
@@ -82,10 +83,17 @@ export const sinks: Lesson = {
       },
       hints: [
         bi('Сначала сделайте опорную складку: загните верхушку вниз через все слои и разверните.', 'First make the reference crease: fold the tip down through all the layers and unfold.'),
-        bi('Выберите приём «Утопить», точку — верхушку формы, линию — только что сделанную складку, вид — открытое.', 'Choose the «Утопить» (sink) move, the tip of the form as the point, the crease you have just made as the line, and the open kind.'),
+        bi('Утапливать нужно верхушку формы по только что сделанной складке, и утапливание здесь открытое: слои раскрывают и вдавливают верхушку внутрь.', 'The tip of the form is sunk along the crease you have just made, and the sink is open: the layers are spread and the tip is pushed inside.'),
       ],
     }),
-    quiz('quiz-sink-vs-fold', 'origami.q.m05-sink-vs-fold'),
+    pick('quiz-pick-sink', {
+      prompt: bi('Верхушку предварительной формы можно загнуть долиной вниз или утопить по той же линии. На какой картинке верхушка утоплена?', 'The tip of the preliminary base can be valley-folded down or sunk along the same line. Which picture shows the tip sunk?'),
+      options: [
+        yes({ pic: ops([...PRELIM, sink({ moving: P.now(0.25, 0.55), line: sinkLine(), mode: 'open' })], 'state', GOLD) }, bi('Верхушка ушла внутрь формы, и сверху осталась ровная тупая кромка: снаружи не видно ни одного лишнего слоя.', 'The tip has gone inside the form, leaving a clean blunt edge at the top: no extra layer shows outside.')),
+        no({ pic: ops([...PRELIM, valley({ line: sinkLine(), moving: P.now(0.25, 0.55) })], 'state', GOLD) }, bi('Здесь верхушку загнули долиной: она лежит треугольником поверх формы, а при утапливании она прячется внутрь.', 'Here the tip is valley-folded: it lies on top of the form as a triangle, while a sink hides it inside.')),
+        no({ pic: ops(PRELIM, 'state', GOLD) }, bi('Это предварительная форма до шага: верхушка ещё острая и никуда не сложена.', 'This is the preliminary base before the step: the tip is still pointed and not folded anywhere.')),
+      ],
+    }),
     text(
       'closed',
       'Бывает, что раскрыть форму нельзя: верхушку держат слои, которые уже заперты другими складками. Тогда её утапливают, не раскрывая, и это [[origami.closed-sink|закрытое утапливание]]. Вершина вдавливается внутрь и одновременно выворачивается, так что внутренние слои вершины оказываются снаружи кармана. Такой шаг нельзя выполнить, оставляя каждую грань плоской: бумагу приходится на время слегка изогнуть, а потом расправить. Поэтому в плеере закрытое утапливание показано не непрерывной анимацией, а переходом от кадра «до» к кадру «после» с промежуточным рисунком из схемы.\n\nВ руках это делают так: сначала тщательно продавливают опорную складку в обе стороны, чтобы она стала мягкой, затем немного разводят слои снизу и проталкивают вершину внутрь большим пальцем, расправляя её изнутри. Плотная бумага сопротивляется, а тонкая или чуть влажная проходит легче.',

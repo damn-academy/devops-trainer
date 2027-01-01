@@ -78,6 +78,8 @@ export function fifteenRun(p: Params): Frame<FifteenState>[] {
 const move = (d: Dir): Act => ({ id: d, label: NAMES[d], apply: (p) => ({ ...p, path: [...String(p.path ?? '').split(',').filter(Boolean), d].slice(-60).join(',') }) });
 
 export const fifteenScene: Scene<FifteenState> = {
+  // Show first, act later: the walk plays by itself when the model comes into view (UX round of 31.12.2026).
+  autoplay: true,
   id: 'csmath.m04.fifteen',
   title: bi('Головоломка «15»', 'The 15 puzzle'),
   summary: bi(

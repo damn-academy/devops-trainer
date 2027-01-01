@@ -4,28 +4,20 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
+import { after, dia, no, pick, yes } from '../pick-kit';
 import { LessonText, mcq, model } from './shared';
 
 const T = new LessonText();
 
 export const RITUAL_QUIZ: QuizItem[] = [
-  mcq('origami.q.m18-noshi',
-    bi('Что первоначально заворачивали в бумажный знак носи, который прикрепляют к подарку?', 'What was originally wrapped in the paper token noshi that is attached to a gift?'),
-    bi('Вытянутое и высушенное мясо морского ушка', 'Stretched and dried abalone'),
+  mcq('origami.q.m18-orikata-rule',
+    bi('Вы собираетесь сложить три вещи: обёртку для денежного подарка на свадьбу, журавля для себя и новую лису, которую придумали сами. Какую из них по традиции ориката нельзя складывать по-своему?', 'You are about to fold three things: a wrapper for a wedding gift of money, a crane for yourself and a new fox you designed yourself. Which of them may not be folded your own way by the orikata tradition?'),
+    bi('Обёртку для свадебного подарка', 'The wrapper for the wedding gift'),
     [
-      [bi('Записку с именем дарителя', 'A note with the giver’s name'), bi('Имя дарителя пишут на обёртке, а носи по японской Википедии первоначально был связан с высушенным морским ушком.', 'The giver’s name is written on the wrapper; according to the Japanese Wikipedia, noshi was originally tied to dried abalone.')],
-      [bi('Сложенного бумажного журавля', 'A folded paper crane'), bi('Журавль — модель для развлечения, а носи появился как часть обряда дарения.', 'The crane is a model for pleasure, while noshi arose as part of the gift ceremony.')],
+      [bi('Журавля', 'The crane'), bi('Журавля складывают для собственного удовольствия, и правила этикета на него не распространяются.', 'The crane is folded for one’s own pleasure, and the rules of etiquette do not apply to it.')],
+      [bi('Лису', 'The fox'), bi('Лиса — ваша собственная модель: её можно менять как угодно, потому что она сложена для игры, а не для обряда.', 'The fox is your own model: you may change it as you like, because it is folded for play, not for ceremony.')],
     ],
-    bi('Сегодня морское ушко заменяет жёлтая бумажная полоска внутри красно-белой обёртки, но форма обычая сохранилась.', 'Today a yellow paper strip inside a red-and-white wrapper stands in for the abalone, but the form of the custom has survived.'),
-    ['origami.orikata']),
-  mcq('origami.q.m18-orikata-who',
-    bi('Кто в Японии эпохи Муромати разрабатывал правила церемониального складывания?', 'Who in Muromachi Japan developed the rules of ceremonial folding?'),
-    bi('Дома Огасавара и Исэ, ведавшие этикетом', 'The Ogasawara and Ise houses, in charge of etiquette'),
-    [
-      [bi('Монахи храма в Кувана, знаменитые своими журавлями', 'The monks of a temple in Kuwana, famous for their cranes'), bi('Монах из Кувана придумал связанных журавлей для книги 1797 года, то есть гораздо позже и для развлечения.', 'A monk from Kuwana designed the linked cranes for the 1797 book, much later and for pleasure.')],
-      [bi('Учителя детских садов', 'Kindergarten teachers'), bi('Детские сады появились в Японии только в 1876 году и пришли из Европы.', 'Kindergartens appeared in Japan only in 1876 and came from Europe.')],
-    ],
-    bi('Ориката была частью этикета, поэтому её правила хранили дома, которые этикетом ведали.', 'Orikata was part of etiquette, so its rules were kept by the houses in charge of etiquette.'),
+    bi('Ориката складывают для того, кому дарят, по правилу этикета, которое нельзя менять. Фигурки, которые складывают для удовольствия, можно складывать и придумывать по-своему.', 'Orikata is folded for the person receiving the gift, by a rule of etiquette that cannot be changed. Figures folded for pleasure can be folded and invented your own way.'),
     ['origami.orikata']),
 ];
 
@@ -62,6 +54,15 @@ const sections = [
     T.p(`Откройте [модель «Носи»](${model('noshi')}) в каталоге и сложите её из прямоугольного листа: красный или белый лист и узкая жёлтая полоска внутри повторяют современный вид знака. Сверьте результат с эталоном на последнем шаге «Смотреть сборку». Если под рукой есть подарок, прикрепите носи к нему: так этот знак используют и сейчас.`, `Open [the Noshi model](${model('noshi')}) in the catalogue and fold it from a rectangular sheet: a red or white sheet with a narrow yellow strip inside repeats the present-day look of the token. Compare the result with the reference on the last step of “Watch the fold”. If you have a present at hand, attach the noshi to it: this is how the token is still used.`),
   ),
   { kind: 'quiz' as const, id: 'quiz', step: 'exit' as const, items: RITUAL_QUIZ.map((q) => q.id) },
+  pick('pick-noshi', {
+    prompt: bi('Вот последний шаг схемы носи. Какой станет модель после него?', 'Here is the last step of the noshi diagram. What will the model look like after it?'),
+    figure: dia('origami.model.noshi', 3),
+    options: [
+      yes({ pic: after('origami.model.noshi', 3) }, bi('Нижний край отогнут назад горой, и неровные кончики клапанов спрятаны за моделью.', 'The bottom edge is folded back as a mountain, and the uneven tips of the flaps are hidden behind the model.')),
+      no({ pic: after('origami.model.noshi', 2) }, bi('Это носи до последнего шага: нижний край ещё не отогнут, и кончики клапанов видны снизу.', 'This is the noshi before the last step: the bottom edge is not folded back yet, and the tips of the flaps show at the bottom.')),
+      no({ pic: after('origami.model.noshi', 1) }, bi('Здесь загнута только левая часть листа, а правый клапан и нижний край ещё впереди.', 'Here only the left part of the sheet is folded, and the right flap and the bottom edge are still to come.')),
+    ],
+  }),
 ];
 
 export const ritualPaper: Lesson = {

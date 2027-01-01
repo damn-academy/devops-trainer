@@ -91,9 +91,10 @@ export function switchesRun(p: Params, broken: Set<string>): Frame<SwState>[] {
     id: 'verdict',
     caption: jammed
       ? fmt(bi('Таблица заполнена, и в {n} {rw} лампа повела себя не так, как требует формула {f}. В каждой такой строке выключатель {s} выключен, а лампа ведёт себя так, будто он включён, значит, залип выключатель {s}.', 'The table is filled, and in {n} rows the lamp behaved differently from what the formula {f} requires. In each such row switch {s} is off, yet the lamp behaves as if it were on, so switch {s} is jammed.'), { n: bad, rw: pluralRu(bad, ['строке', 'строках', 'строках']), f: formula, s: jammed })
-      : fmt(bi('Таблица заполнена: в ней {k} {rw}, по одной на каждое сочетание положений выключателей, и последний столбец совпадает с формулой {f}. Такая таблица называется таблицей истинности формулы.', 'The table is filled: it has {k} rows, one for each combination of switch positions, and the last column matches the formula {f}. Such a table is called the truth table of the formula.'), { k: all.length, rw: pluralRu(all.length, ['строка', 'строки', 'строк']), f: formula }),
+      : fmt(bi('Таблица заполнена: в ней {k} {rw}, по одной на каждое сочетание положений выключателей, и последний столбец совпадает с формулой {f}. Такая таблица называется таблицей истинности формулы. Выключатели на схеме вернулись в положение, с которого начался проход: {pos}.', 'The table is filled: it has {k} rows, one for each combination of switch positions, and the last column matches the formula {f}. Such a table is called the truth table of the formula. The switches in the drawing are back where the walk started: {pos}.'), { k: all.length, rw: pluralRu(all.length, ['строка', 'строки', 'строк']), f: formula, pos: posText(vars, pos) }),
     focus: 'table',
-    state: { circuit, pos: all[all.length - 1], lit: table[table.length - 1][1], table, row: -1, jammed },
+    // After the walk the switches return to the positions the learner set, so the drawing agrees with the boxes above it.
+    state: { circuit, pos, lit, table, row: -1, jammed },
   });
   return frames;
 }
@@ -148,13 +149,21 @@ export const switchesScene: Scene<SwState> = {
   cards: {
     battery: { title: bi('Батарейка', 'The battery'), what: bi('Батарейка служит источником тока. Ток идёт от неё к лампе, только если на пути есть замкнутая дорожка из проводов и включённых выключателей.', 'The battery is the source of current. Current flows from it to the lamp only if there is a closed path of wires and switched-on switches.'), who: bi('Она стоит в схеме всегда и ничем не управляется.', 'It is always in the circuit and nothing controls it.'), whoLabel: bi('Кто управляет', 'Who controls it') },
     lamp: { title: bi('Лампа', 'The lamp'), what: bi('Лампа горит, когда через неё идёт ток. Горящая лампа означает, что формула имеет значение «истина», а тёмная лампа означает значение «ложь».', 'The lamp burns when current flows through it. A burning lamp means that the formula has the value “true”, and a dark lamp means the value “false”.'), who: bi('Её состояние определяют только положения выключателей и то, как они соединены.', 'Its state is set only by the switch positions and how they are wired.'), whoLabel: bi('Кто управляет', 'Who controls it') },
-    A: { title: bi('Выключатель A', 'Switch A'), what: bi('Включённый выключатель пропускает ток и соответствует высказыванию A со значением «истина».', 'A switched-on switch lets current through and stands for the proposition A with the value “true”.'), who: bi('Его положение задаёте вы переключателем «Выключатель A включён».', 'You set its position with the Switch A is on toggle.'), whoLabel: bi('Кто управляет', 'Who controls it') },
-    B: { title: bi('Выключатель B', 'Switch B'), what: bi('Выключатель B соответствует второму высказыванию схемы, B. Если этот выключатель залип, он пропускает ток в любом положении рычажка.', 'Switch B stands for the second proposition of the circuit, B. If it is jammed, it lets current through whatever position its lever is in.'), who: bi('Его положение задаёте вы переключателем «Выключатель B включён».', 'You set its position with the Switch B is on toggle.'), whoLabel: bi('Кто управляет', 'Who controls it') },
-    C: { title: bi('Выключатель C', 'Switch C'), what: bi('Выключатель C соответствует третьему высказыванию смешанной схемы. Он стоит параллельно выключателю B, поэтому вместе они дают «B или C».', 'Switch C stands for the third proposition of the mixed circuit. It stands side by side with B, so together they give “B or C”.'), who: bi('Его положение задаёте вы переключателем «Выключатель C включён».', 'You set its position with the Switch C is on toggle.'), whoLabel: bi('Кто управляет', 'Who controls it') },
+    A: { title: bi('Выключатель A', 'Switch A'), what: bi('Включённый выключатель пропускает ток и соответствует высказыванию A со значением «истина».', 'A switched-on switch lets current through and stands for the proposition A with the value “true”.'), who: bi('Его положение задаёте вы: нажатием на выключатель на схеме или флажком «Выключатель A включён».', 'You set its position: by tapping the switch in the circuit or with the Switch A is on box.'), whoLabel: bi('Кто управляет', 'Who controls it') },
+    B: { title: bi('Выключатель B', 'Switch B'), what: bi('Выключатель B соответствует второму высказыванию схемы, B. Если этот выключатель залип, он пропускает ток в любом положении рычажка.', 'Switch B stands for the second proposition of the circuit, B. If it is jammed, it lets current through whatever position its lever is in.'), who: bi('Его положение задаёте вы: нажатием на выключатель на схеме или флажком «Выключатель B включён».', 'You set its position: by tapping the switch in the circuit or with the Switch B is on box.'), whoLabel: bi('Кто управляет', 'Who controls it') },
+    C: { title: bi('Выключатель C', 'Switch C'), what: bi('Выключатель C соответствует третьему высказыванию смешанной схемы. Он стоит параллельно выключателю B, поэтому вместе они дают «B или C».', 'Switch C stands for the third proposition of the mixed circuit. It stands side by side with B, so together they give “B or C”.'), who: bi('Его положение задаёте вы: нажатием на выключатель на схеме или флажком «Выключатель C включён».', 'You set its position: by tapping the switch in the circuit or with the Switch C is on box.'), whoLabel: bi('Кто управляет', 'Who controls it') },
     table: { title: bi('Таблица истинности', 'The truth table'), what: bi('В таблице по строке на каждое сочетание положений выключателей: при двух выключателях строк четыре, при трёх восемь. Последний столбец показывает, горит ли лампа, то есть значение формулы на этой строке.', 'The table has a row for each combination of switch positions: four rows with two switches, eight with three. The last column shows whether the lamp burns, that is, the value of the formula on this row.'), who: bi('Её заполняет модель, когда вы проходите шаги.', 'The model fills it as you step through.'), whoLabel: bi('Кто заполняет', 'Who fills it') },
   },
   size: (n) => (n ? { w: 380, h: 600 } : { w: 860, h: 360 }),
   run: switchesRun,
+  autoplay: true,
+  compactPhone: true,
+  // A tap on a switch in the drawing flips it, as on a real switch; the battery, lamp and table open their cards.
+  tap: (id, p) => (id === 'A' || id === 'B' || id === 'C' ? `knob:${id.toLowerCase()}=${p[id.toLowerCase()] ? 'false' : 'true'}` : null),
+  // While the walk goes through the rows, the boxes above the drawing show the positions of the row on screen.
+  knobsFor: (f, p) => (f.id.startsWith('row-') ? { ...p, a: f.state.pos.A, b: f.state.pos.B, c: f.state.pos.C } : p),
+  // A flipped switch or a new circuit is shown on the first step, with the positions the learner set.
+  jump: (c) => (c.kind === 'param' ? 0 : undefined),
   draw(g, f, v) {
     const n = v.narrow;
     const st = f.state;
@@ -177,6 +186,8 @@ export const switchesScene: Scene<SwState> = {
       const closed = on(s);
       const spring = st.circuit === 'not';
       const grp = el(s, switchesScene, st.jammed === s && f.id === 'verdict' ? 'box-err' : '');
+      // A wide invisible target: the lever is a thin line, and a tap next to it must still flip the switch.
+      grp.append(rect(x1 - 14, y - 44, x2 - x1 + 28, 76, 'cm-hit', 6));
       grp.append(s_circle(x1, y, 4, 'cm-contact'), s_circle(x2, y, 4, 'cm-contact'));
       const lifted: [number, number] = [x2 - 6, y - 22];
       // a spring button: pressed (A on) lifts the bridge and breaks the circuit
@@ -202,9 +213,13 @@ export const switchesScene: Scene<SwState> = {
       wire([mid, T], [mid + 20, T], lit && on('B')); sw('B', mid + 20, T, mid + 80, lit && on('B')); wire([mid + 80, T], [R, T], lit);
       wire([mid, T], [mid, y2], lit && on('C')); wire([mid, y2], [mid + 20, y2], lit && on('C')); sw('C', mid + 20, y2, mid + 80, lit && on('C')); wire([mid + 80, y2], [mid + 110, y2], lit && on('C')); wire([mid + 110, y2], [mid + 110, T], lit && on('C'));
     }
-    g.append(text(n ? 190 : mid, n ? 256 : 340, `${t(bi('формула схемы', 'formula of the circuit'))}: ${c.formula}`, 'dx-small dx-mono', 0, 'middle'));
+    g.append(text(n ? 190 : mid, n ? 296 : 340, `${t(bi('формула схемы', 'formula of the circuit'))}: ${c.formula}`, 'dx-small dx-mono', 0, 'middle'));
+    // The first touch is led by the hand: when the walk of the series circuit with B off is over, a mark sends the learner to switch B.
+    if (st.circuit === 'and' && !v.p.b && !st.jammed && f.id === 'verdict') {
+      g.append(text(mid + 90, T + 46, t(bi('нажмите на B', 'tap B')), 'dx-small cm-tap-me', 0, 'middle'));
+    }
     // the truth table
-    const tx = n ? 40 : 600, ty = n ? 310 : 40;
+    const tx = n ? 40 : 600, ty = n ? 336 : 40;
     const cw = 52, rh = n ? 30 : 34;
     const tab = el('table', switchesScene, '');
     const cols = [...c.vars, t(bi('лампа', 'lamp'))];
@@ -223,7 +238,11 @@ export const switchesScene: Scene<SwState> = {
   delta(_prev, next, c) {
     if (c.kind === 'break') return c.on ? bi('Один из выключателей залип: теперь он пропускает ток в любом положении рычажка. Пройдите все строки таблицы и найдите залипший выключатель.', 'One of the switches is jammed: now it lets current through in any position of its lever. Walk through all rows of the table and find the jammed switch.') : bi('Залипание устранено, и схема снова ведёт себя как её формула.', 'The jam is fixed, and the circuit behaves like its formula again.');
     if (c.kind === 'param' && c.id === 'circuit') return fmt(bi('Схема пересобрана, и её формула теперь {f}. В таблице {k} {rw}.', 'The circuit is rewired, and its formula is now {f}. The table has {k} rows.'), { f: CIRCUITS[next[0].state.circuit].formula, k: next.length - 2, rw: pluralRu(next.length - 2, ['строка', 'строки', 'строк']) });
-    if (c.kind === 'param') return next[0].state.lit ? bi('Ток нашёл замкнутый путь, и лампа горит.', 'The current found a closed path, and the lamp burns.') : bi('Замкнутого пути нет, и лампа не горит.', 'There is no closed path, and the lamp stays dark.');
+    if (c.kind === 'param') {
+      const st = next[0].state;
+      const what = fmt(c.value ? bi('Вы включили выключатель {s}', 'You turned switch {s} on') : bi('Вы выключили выключатель {s}', 'You turned switch {s} off'), { s: c.id.toUpperCase() });
+      return fmt(st.lit ? bi('{what}. Теперь {pos}, ток нашёл замкнутый путь, и лампа горит.', '{what}. Now {pos}, the current found a closed path, and the lamp burns.') : bi('{what}. Теперь {pos}, замкнутого пути нет, и лампа не горит.', '{what}. Now {pos}, there is no closed path, and the lamp stays dark.'), { what: t(what), pos: posText(CIRCUITS[st.circuit].vars, st.pos) });
+    }
     return null;
   },
   done: bi('Включите поломку и найдите залипший выключатель по красным строкам таблицы, а затем выберите смешанную схему и проверьте, что её столбец совпадает с формулой A ∧ (B ∨ C).', 'Turn the break on and find the jammed switch from the red rows of the table, then choose the mixed circuit and check that its column matches the formula A ∧ (B ∨ C).'),

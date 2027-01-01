@@ -90,6 +90,8 @@ export const WAVE_MS = 70;
 let lastDrawn = '';
 
 export const dominoesScene: Scene<DominoState> = {
+  // Show first, act later: the walk plays by itself when the model comes into view (UX round of 31.12.2026).
+  autoplay: true,
   id: 'csmath.m04.dominoes',
   title: bi('Цепочка домино', 'A chain of dominoes'),
   summary: bi(

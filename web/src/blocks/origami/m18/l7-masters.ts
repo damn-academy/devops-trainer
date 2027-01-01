@@ -11,16 +11,16 @@ const T = new LessonText();
 
 export const MASTERS_QUIZ: QuizItem[] = [
   {
-    id: 'origami.q.m18-masters-match',
+    id: 'origami.q.m18-masters-goal',
     kind: 'match',
-    prompt: bi('Сопоставьте мастера с тем, что изменилось благодаря ему.', 'Match each master with what changed thanks to them.'),
+    prompt: bi('Сопоставьте вашу цель с мастером, чьи работы стоит изучить первыми.', 'Match your goal with the master whose work you should study first.'),
     pairs: [
-      { id: 'montroll', left: bi('Джон Монтролл', 'John Montroll'), right: bi('сделал правилом складывание из одного квадрата без надрезов и клея', 'made folding from one square without cuts or glue the rule') },
-      { id: 'fuse', left: bi('Томоко Фусэ', 'Tomoko Fuse'), right: bi('написала классическую книгу о модульном оригами', 'wrote a classic book on modular origami') },
-      { id: 'kamiya', left: bi('Сатоси Камия', 'Satoshi Kamiya'), right: bi('сложил дракона «Рюдзин 3.5» с тысячами отдельно сложенных чешуек', 'folded the dragon Ryūjin 3.5 with thousands of individually folded scales') },
-      { id: 'joisel', left: bi('Эрик Жуазель', 'Eric Joisel'), right: bi('перенёс в мокрое складывание опыт скульптора', 'brought a sculptor’s experience into wet-folding') },
+      { id: 'montroll', left: bi('сложить сложного зверя из одного квадрата без надрезов и клея', 'fold a complex animal from one square without cuts or glue'), right: bi('Джон Монтролл', 'John Montroll') },
+      { id: 'fuse', left: bi('собрать многогранник из одинаковых модулей', 'assemble a polyhedron from identical units'), right: bi('Томоко Фусэ', 'Tomoko Fuse') },
+      { id: 'kamiya', left: bi('сложить дракона с тысячами отдельно сложенных чешуек', 'fold a dragon with thousands of individually folded scales'), right: bi('Сатоси Камия', 'Satoshi Kamiya') },
+      { id: 'joisel', left: bi('вылепить из мокрой бумаги выразительную фигуру, как скульптуру', 'shape an expressive figure from wet paper, like a sculpture'), right: bi('Эрик Жуазель', 'Eric Joisel') },
     ],
-    explain: bi('Каждый из четырёх мастеров изменил своё: правила игры, модули, сложность и выразительность фигуры.', 'Each of the four masters changed something different: the rules of the game, units, complexity and the expressiveness of the figure.'),
+    explain: bi('Каждый из четырёх мастеров изменил своё: правило одного квадрата, модульное оригами, предел сложности и выразительность мокрой лепки. Поэтому учиться каждому приёму лучше у того, кто его развил.', 'Each of the four masters changed something different: the one-square rule, modular origami, the limit of complexity and the expressiveness of wet shaping. So each technique is best learnt from the one who developed it.'),
     concepts: ['origami.design-revolution', 'origami.creative-origami'],
   },
   mcq('origami.q.m18-copyright',

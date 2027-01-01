@@ -6,31 +6,9 @@ import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
 import { BLOCK, NB, howto, mcq, model, options, order, quiz, text, widget } from './kit';
 import { M10S, src } from './sources';
+import { after, no, pick, yes } from '../pick-kit';
 
 export const WATERBOMB_QUIZ: QuizItem[] = [
-  mcq(
-    'origami.q.m10-wb-cell',
-    bi('Какие складки есть в каждой клетке бомбочковой тесселяции?', 'Which creases does every cell of a waterbomb tessellation carry?'),
-    options(
-      [
-        bi('Две диагонали и горизонтальная линия, как в базовой форме «водяная бомбочка».', 'Two diagonals and a horizontal line, as in the waterbomb base.'),
-        bi('Каждая клетка складывается как маленькая бомбочка: диагонали долинами, горизонталь горой.', 'Each cell folds as a small waterbomb: the diagonals as valleys, the horizontal as a mountain.'),
-      ],
-      [
-        bi('Две диагонали и обе средние линии, как в предварительной базовой форме.', 'Two diagonals and both middle lines, as in the preliminary base.'),
-        bi('Вертикальной линии в клетке нет: с ней клетка сложилась бы в предварительную форму, а не в бомбочку.', 'The cell has no vertical line: with one it would fold into the preliminary base, not a waterbomb.'),
-      ],
-      [
-        bi('Квадратный поворот в центре клетки.', 'A square twist at the centre of the cell.'),
-        bi('Поворотов в бомбочковой тесселяции нет: её клетки складываются, а не поворачиваются.', 'A waterbomb tessellation has no twists: its cells collapse, they do not turn.'),
-      ],
-    ),
-    ['origami.waterbomb-tessellation', 'origami.waterbomb-base'],
-    bi(
-      'Бомбочковая тесселяция — это базовая форма «водяная бомбочка», повторённая по сетке, и соседние клетки делят общие складки.',
-      'A waterbomb tessellation is the waterbomb base repeated over a grid, with neighbouring cells sharing creases.',
-    ),
-  ),
   mcq(
     'origami.q.m10-wb-tube',
     bi(
@@ -131,6 +109,14 @@ export const waterbombLesson: Lesson = {
       'The flat sheet shrank in both directions at once, while on the strip the half-opened waterbombs stood up as pyramids and bent it. All that is left is to bring the short ends of the strip together and tuck the end row of pyramids into the next, and the tube holds without glue. Press the finished tube, and the waterbombs squash and then spread, and the tube returns to its shape. Squeeze the ends of the tube, and the waterbombs at the ends draw closer, so the tube rounds off towards its ends like a ball; this is how flexible balls come out of a waterbomb tessellation.\n\nOn paper this pattern takes patience: every cell has three creases, and all of them must be prepared in advance. Use a sheet of at least 20' + NB + 'cm and thin paper, because several layers meet in a folded waterbomb.',
     ),
     quiz('quiz', WATERBOMB_QUIZ),
+    pick('exit-wb-marking', {
+      prompt: bi('Какой лист размечен до конца и готов к тому, чтобы сложить его в бомбочковую тесселяцию?', 'Which sheet is fully marked and ready to collapse into a waterbomb tessellation?'),
+      options: [
+        yes({ pic: after('origami.model.waterbomb-tess', 2) }, bi('В каждой клетке есть горизонталь и две диагонали, как в базовой форме «водяная бомбочка». Горизонтали станут горами, диагонали долинами, и каждая клетка сложится в маленькую бомбочку.', 'Every cell has a horizontal and two diagonals, as in the waterbomb base. The horizontals become mountains, the diagonals valleys, and each cell collapses into a small waterbomb.')),
+        no({ pic: after('origami.model.waterbomb-tess', 1) }, bi('Намечены только горизонтальные полосы. Без диагоналей клетки не сложатся в бомбочки, а лист сложится обычной гармошкой.', 'Only the horizontal strips are marked. Without the diagonals the cells cannot collapse into waterbombs, and the sheet folds as a plain accordion.')),
+        no({ pic: after('origami.model.square-twist', 3) }, bi('Это квадратная сетка в обоих направлениях. В клетке бомбочки нет вертикальной линии, зато есть диагонали, а здесь диагоналей нет.', 'This is a square grid in both directions. A waterbomb cell has no vertical line but does have diagonals, and there are no diagonals here.')),
+      ],
+    }),
     text(
       'exit',
       'exit',

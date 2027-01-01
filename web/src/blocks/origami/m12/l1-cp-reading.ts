@@ -7,19 +7,9 @@ import type { Lesson, QuizItem } from '../../../core/types';
 import { cpWidget, howto, mcq, quiz, simWidget, text } from './shared';
 import { S12, src } from './sources';
 import { READ_TASKS } from './tasks';
+import { after, dia, no, pick, yes } from '../pick-kit';
 
 export const CP_READING_QUIZ: QuizItem[] = [
-  mcq(
-    'origami.q.cp-reading-order',
-    bi('Что нельзя узнать из узора складок готовой модели?', 'What can you not learn from the crease pattern of a finished model?'),
-    bi('В каком порядке складывали линии.', 'In which order the lines were folded.'),
-    [
-      [bi('Какие линии сложены.', 'Which lines are folded.'), bi('Узор показывает каждую сложенную линию: это след складки на развёрнутом листе.', 'The pattern shows every folded line: it is the trace of a fold on the unfolded sheet.')],
-      [bi('Гора или долина каждая из линий.', 'Whether each line is a mountain or a valley.'), bi('Вид линии нарисован на узоре тем же знаком, что в схемах: пунктир для долины, штрихпунктир для горы.', 'The kind of each line is drawn with the signs of the diagrams: dashes for a valley, dash and dots for a mountain.')],
-    ],
-    ['origami.crease-pattern'],
-    bi('Узор складок — это итог, а не инструкция: один и тот же узор часто получается разными последовательностями шагов, поэтому порядок по нему не восстановить.', 'A crease pattern is the outcome, not the instructions: the same pattern often comes from different sequences of steps, so the order cannot be read from it.'),
-  ),
   mcq(
     'origami.q.cp-reading-swap',
     bi(
@@ -100,5 +90,14 @@ export const cpReading: Lesson = {
       'All four patterns were simple: each has at most one vertex inside the sheet, with well-known creases. The next lessons bring patterns you see for the first time, and the question gets stricter: not “which shape is this” but “will it fold at all”. The answer starts with counting mountains and valleys at one vertex.',
     ),
     quiz('exit', CP_READING_QUIZ, ['Проверьте себя', 'Check yourself']),
+    pick('exit-read-base', {
+      prompt: bi('На схеме нарисованы горы и долины развёрнутого листа, а стрелки показывают, как лист сводят по ним. Какая базовая форма получится?', 'The diagram shows the mountains and valleys of the unfolded sheet, and arrows show how the sheet is gathered along them. Which base comes out?'),
+      figure: dia('origami.base.waterbomb', 4),
+      options: [
+        yes({ pic: after('origami.base.waterbomb', 5) }, bi('По этой схеме левую и правую стороны сводят внутрь по готовым складкам и прижимают верх, и лист складывается в треугольник: это «водяная бомбочка».', 'With this diagram the left and right sides are brought inside along the creases and the top is pressed down, so the sheet folds into a triangle: the waterbomb base.')),
+        no({ pic: after('origami.base.preliminary', 6) }, bi('Это предварительная форма: для неё три угла сводят к четвёртому, и лист складывается в квадрат. На схеме внутрь уходят стороны, а не углы.', 'This is the preliminary base: for it three corners are brought to the fourth, and the sheet folds into a square. In the diagram the sides go inside, not the corners.')),
+        no({ pic: after('origami.base.blintz', 'last') }, bi('Это «блинчик»: в нём углы загибают к центру, а по диагоналям и средним линиям лист не сводят, поэтому получается квадрат с четырьмя треугольниками сверху.', 'This is the blintz base: its corners are folded to the centre, and the sheet is not gathered along the diagonals and middle lines, so it becomes a square with four triangles on top.')),
+      ],
+    }),
   ],
 };

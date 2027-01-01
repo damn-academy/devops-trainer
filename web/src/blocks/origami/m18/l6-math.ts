@@ -11,26 +11,26 @@ const T = new LessonText();
 
 export const MATH_QUIZ: QuizItem[] = [
   {
-    id: 'origami.q.m18-math-match',
+    id: 'origami.q.m18-math-tools',
     kind: 'match',
-    prompt: bi('Сопоставьте человека с тем, что он сделал.', 'Match each person with what they did.'),
+    prompt: bi('Сопоставьте задачу с тем, что из истории математики оригами поможет её решить.', 'Match each problem with what from the history of origami mathematics helps to solve it.'),
     pairs: [
-      { id: 'maekawa', left: bi('Дзюн Маэкава', 'Jun Maekawa'), right: bi('нашёл, что в плоской вершине число гор и долин различается на два', 'found that at a flat vertex the numbers of mountains and valleys differ by two') },
-      { id: 'kawasaki', left: bi('Тосикадзу Кавасаки', 'Toshikazu Kawasaki'), right: bi('нашёл, что чередующиеся углы плоской вершины дают в сумме 180°', 'found that the alternating angles of a flat vertex add up to 180°') },
-      { id: 'justin', left: bi('Жак Жюстин', 'Jacques Justin'), right: bi('первым описал семь операций складывания', 'first described the seven folding operations') },
-      { id: 'lang', left: bi('Роберт Ланг', 'Robert Lang'), right: bi('написал программу TreeMaker', 'wrote the TreeMaker program') },
+      { id: 'maekawa', left: bi('по горам и долинам в вершине понять, сложится ли она плоско', 'tell from the mountains and valleys at a vertex whether it folds flat'), right: bi('теорема Маэкавы: число гор и число долин в плоской вершине различаются на два', 'Maekawa’s theorem: at a flat vertex the numbers of mountains and valleys differ by two') },
+      { id: 'kawasaki', left: bi('по углам между складками понять, сложится ли вершина плоско', 'tell from the angles between the creases whether a vertex folds flat'), right: bi('теорема Кавасаки: углы через один дают в сумме 180°', 'Kawasaki’s theorem: alternate angles add up to 180°') },
+      { id: 'justin', left: bi('без линейки построить точку на трети стороны', 'construct the point a third of the way along a side without a ruler'), right: bi('семь операций складывания Жюстена и Худзиты', 'the seven folding operations of Justin and Huzita') },
+      { id: 'treemaker', left: bi('получить узор базы для модели с шестью клапанами заданной длины', 'get the pattern of a base for a model with six flaps of given lengths'), right: bi('программа TreeMaker и метод упаковки кругов', 'the TreeMaker program and the circle-packing method') },
     ],
-    explain: bi('Теоремы Маэкавы и Кавасаки говорят, когда узор складывается плоско, операции Жюстина — что можно построить складыванием, а TreeMaker превращает эти знания в инструмент проектирования.', 'The Maekawa and Kawasaki theorems say when a pattern folds flat, Justin’s operations what can be constructed by folding, and TreeMaker turns this knowledge into a design tool.'),
+    explain: bi('Теоремы Маэкавы и Кавасаки говорят, когда узор складывается плоско, операции складывания — что можно построить, а метод упаковки кругов рассчитывает базу по дереву модели.', 'The Maekawa and Kawasaki theorems say when a pattern folds flat, the folding operations what can be constructed, and the circle-packing method computes a base from the model’s tree.'),
     concepts: ['origami.design-revolution'],
   },
-  mcq('origami.q.m18-revolution',
-    bi('Что изменилось в том, как придумывают модели, когда появился метод упаковки кругов?', 'What changed in how models are invented once the circle-packing method appeared?'),
-    bi('Узор складок стали вычислять по схеме будущей фигуры, а не искать перебором', 'The crease pattern began to be computed from a plan of the future figure rather than searched for by trial'),
+  mcq('origami.q.m18-packing-limits',
+    bi('Какую из этих задач метод упаковки кругов решает за вас?', 'Which of these problems does the circle-packing method solve for you?'),
+    bi('Найти узор складок базы, у которой столько клапанов нужной длины, сколько требует дерево модели', 'Find the crease pattern of a base with as many flaps of the right lengths as the model’s tree requires'),
     [
-      [bi('Модели стали складывать только на компьютере', 'Models began to be folded only on a computer'), bi('Программа рассчитывает узор, а складывают модель по-прежнему руками из бумаги.', 'The program computes the pattern, but the model is still folded by hand from paper.')],
-      [bi('Исчезла нужда в системе значков', 'The system of symbols was no longer needed'), bi('Схемы спроектированных моделей рисуют той же системой Ёсидзавы — Рэндлетта.', 'Diagrams of designed models are drawn in the same Yoshizawa–Randlett system.')],
+      [bi('Сделать модель выразительной, чтобы зверь был похож на живого', 'Make the model expressive, so that the animal looks alive'), bi('Метод даёт базу, а истончение, суставы и лепка остаются работой складывателя.', 'The method gives a base, while thinning, joints and shaping remain the folder’s work.')],
+      [bi('Записать шаги схемы, по которым модель сложит новичок', 'Write the diagram steps by which a beginner will fold the model'), bi('Метод строит узор складок, а последовательность шагов схемы автор придумывает сам.', 'The method builds the crease pattern, while the author works out the sequence of diagram steps.')],
     ],
-    bi('Метод, который разработали Ланг, Мэгуро и другие, позволяет спроектировать модель с нужным числом клапанов нужной длины.', 'The method developed by Lang, Meguro and others makes it possible to design a model with the required number of flaps of the required length.'),
+    bi('До метода узор базы искали перебором, а теперь его вычисляют по дереву будущей фигуры. Всё, что идёт после базы, по-прежнему делает человек.', 'Before the method the pattern of a base was searched for by trial; now it is computed from the tree of the future figure. Everything after the base is still done by a person.'),
     ['origami.design-revolution']),
 ];
 

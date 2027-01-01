@@ -61,6 +61,8 @@ export function trominoRun(p: Params): Frame<TrominoState>[] {
 export const TILE_CLASSES = ['m4-tile-0', 'm4-tile-1', 'm4-tile-2', 'm4-tile-3', 'm4-tile-4'];
 
 export const trominoScene: Scene<TrominoState> = {
+  // Show first, act later: the walk plays by itself when the model comes into view (UX round of 31.12.2026).
+  autoplay: true,
   id: 'csmath.m04.tromino',
   title: bi('Плитки уголками', 'Tiling with L-shaped pieces'),
   summary: bi(

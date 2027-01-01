@@ -19,13 +19,13 @@
 
 .fold-build { display: flex; flex-direction: column; gap: 8px; outline: none; }
 .fold-build:focus-visible { box-shadow: 0 0 0 2px var(--focus); border-radius: 8px; }
-.fold-bar { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 6px 0; display: flex; flex-direction: column; gap: 6px; border-bottom: 1px solid var(--line); }
+.fold-bar { position: sticky; top: var(--top-h, 54px); z-index: 20; background: var(--bg); padding: 6px 0; display: flex; flex-direction: column; gap: 6px; border-bottom: 1px solid var(--line); }
 .fold-bar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .fold-counter { font-variant-numeric: tabular-nums; color: var(--ink-2); margin-left: auto; }
 .fold-scrub { flex: 1 1 140px; min-width: 120px; min-height: 24px; }
 .fold-speed { min-height: 32px; }
 
-.fold-stage { position: relative; width: 100%; aspect-ratio: 4 / 3; min-height: 220px; max-height: 70vh; border-radius: 10px; background: radial-gradient(circle at 50% 40%, var(--surface), var(--bg-2)); touch-action: none; cursor: grab; overflow: hidden; }
+.fold-stage { --fold-table: oklch(0.80 0.025 70); position: relative; width: 100%; aspect-ratio: 4 / 3; min-height: 220px; max-height: 70vh; border-radius: 10px; background: radial-gradient(circle at 50% 35%, color-mix(in oklch, var(--fold-table), white 22%), var(--fold-table)); touch-action: none; cursor: grab; overflow: hidden; }
 .fold-stage:active { cursor: grabbing; }
 .fold-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
@@ -89,3 +89,94 @@
   height: auto;
   max-height: 340px;
 }
+
+/* A table under the paper, so a white sheet reads as a sheet. */
+@media (prefers-color-scheme: dark) { .fold-stage { --fold-table: oklch(0.42 0.03 60); } }
+:root[data-theme='dark'] .fold-stage { --fold-table: oklch(0.42 0.03 60); }
+
+/* Watch mode: the stage and, beside it, this step as the diagram draws it. */
+.fold-say-big { font-size: 1.08rem; line-height: 1.45; font-family: var(--font-body, inherit); }
+.fold-bar-steps .btn { min-height: 40px; padding-inline: 14px; }
+.fold-watch { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (min-width: 760px) { .fold-watch { grid-template-columns: minmax(0, 3fr) minmax(180px, 2fr); } }
+.fold-watch-side { display: flex; flex-direction: column; gap: 6px; }
+.fold-watch-label { margin: 0; }
+.fold-step-pic-watch svg { max-width: 300px; max-height: 280px; }
+@media (max-width: 759px) { .fold-step-pic-watch svg { max-width: 220px; max-height: 200px; } }
+.fold-more > summary { cursor: pointer; color: var(--ink-2); font-size: 0.9rem; padding: 4px 0; }
+.fold-more[open] > .fold-tools { margin-top: 6px; }
+.fold-loop .fold-stage { aspect-ratio: 16 / 10; max-height: 340px; cursor: default; }
+
+/* Guided mode: markers on the paper, the fold line, a bubble, two big choices. */
+.fold-guide-bar .fold-say { font-weight: 600; }
+.fold-guide-instr { margin: 0; min-height: 4.4em; padding: 8px 12px; border-radius: 8px; background: var(--bg-2); border-left: 4px solid oklch(0.72 0.17 60); }
+.fold-guide-instr.ok { border-left-color: var(--c-ok, green); }
+.fold-guide-overlay { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+/* A solid line: dashes would already say valley before the learner chooses. */
+.fold-guide-line { stroke: oklch(0.68 0.19 50); stroke-width: 4; stroke-linecap: round; }
+.fold-guide-drag { stroke: oklch(0.65 0.18 55); stroke-width: 3; stroke-linecap: round; }
+.fold-guide-marks { position: absolute; inset: 0; pointer-events: none; }
+.fold-guide-mark { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 0; padding: 0; background: transparent; pointer-events: auto; cursor: pointer; touch-action: none; }
+.fold-guide-mark::before { content: ''; position: absolute; inset: 12px; border-radius: 50%; background: oklch(0.70 0.19 55); border: 3px solid white; box-shadow: 0 1px 4px rgb(0 0 0 / 0.35); }
+.fold-guide-mark.is-target::after { content: ''; position: absolute; inset: 4px; border-radius: 50%; border: 3px solid oklch(0.70 0.19 55); animation: fold-pulse 1.1s ease-out infinite; }
+.fold-guide-mark.is-picked::before { background: rgb(41, 107, 217); }
+.fold-guide-mark:focus-visible { outline: 3px solid var(--focus); }
+@keyframes fold-pulse { from { transform: scale(0.6); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fold-guide-mark.is-target::after { animation: none; } }
+.fold-guide-bubble { position: absolute; z-index: 3; left: 8px; right: 8px; bottom: 8px; max-width: 520px; margin: 0 auto; padding: 10px 12px; border-radius: 10px; background: var(--surface); color: var(--ink); border: 2px solid var(--c-err, crimson); box-shadow: 0 4px 14px rgb(0 0 0 / 0.2); font-size: 0.95rem; line-height: 1.35; }
+.fold-guide-choices { display: flex; flex-wrap: wrap; gap: 10px; }
+.fold-guide-choice { min-height: 56px; display: inline-flex; align-items: center; gap: 10px; font-size: 1.02rem; padding: 8px 18px; flex: 1 1 200px; justify-content: center; }
+.fold-guide-valley .fold-icon { color: rgb(41, 107, 217); }
+.fold-guide-mountain .fold-icon { color: rgb(205, 60, 50); }
+.fold-guide-next { align-self: flex-start; min-height: 44px; }
+.fold-task:has(.fold-guide-bar) { display: flex; flex-direction: column; gap: 10px; }
+
+/* The valley and mountain explainer. */
+.fold-vm-wrap { display: flex; flex-direction: column; gap: 10px; font-family: var(--font-ui); }
+.fold-vm { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 560px) { .fold-vm { grid-template-columns: 1fr; } }
+.fold-vm-card { margin: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.fold-vm-head { display: flex; align-items: center; gap: 8px; }
+.fold-vm-title { margin: 0; font-size: 1.1rem; }
+.fold-vm-card .fold-stage { aspect-ratio: 4 / 3; min-height: 160px; cursor: default; }
+.fold-vm-pic { display: flex; justify-content: center; }
+.fold-vm-pic svg { width: 100%; max-width: 200px; height: auto; }
+.fold-vm-say { margin: 0; font-family: var(--font-body, inherit); }
+.fold-vm-note { margin: 0; min-height: 1.4em; font-weight: 600; }
+.fold-vm-flip { align-self: flex-start; min-height: 44px; }
+.fold-vm-icon .fold-icon { display: block; }
+
+/* A question with engine pictures. */
+.fold-pick { font-family: var(--font-ui); display: flex; flex-direction: column; gap: 10px; }
+.fold-pick-prompt { margin: 0; font-weight: 600; font-family: var(--font-body, inherit); }
+.fold-pick-figure { display: flex; justify-content: center; }
+.fold-pick-figure svg { width: 100%; max-width: 280px; height: auto; }
+.fold-pick-options { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.fold-pick-options.is-pictures { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.fold-pick-option { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 6px; text-align: left; padding: 10px 10px 10px 40px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface); color: inherit; font: inherit; cursor: pointer; min-height: 44px; }
+.fold-pick-options.is-pictures .fold-pick-option { padding: 34px 10px 10px; }
+.fold-pick-option:hover:not([aria-disabled]) { border-color: var(--ink-2); }
+.fold-pick-no { position: absolute; top: 8px; left: 10px; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--ink-2); display: grid; place-items: center; font-size: 0.8rem; }
+.fold-pick-pic { display: flex; justify-content: center; }
+.fold-pick-pic svg { width: 100%; max-width: 200px; height: auto; }
+.fold-pick-why { font-size: 0.9rem; color: var(--ink-2); }
+.fold-pick-option.is-right { border-color: var(--c-ok, green); box-shadow: inset 0 0 0 1px var(--c-ok, green); }
+.fold-pick-option.is-wrong { border-color: var(--c-err, crimson); box-shadow: inset 0 0 0 1px var(--c-err, crimson); }
+.fold-pick-option.is-other { opacity: 0.6; }
+.fold-pick-option.is-chosen { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.fold-pick-verdict { margin: 0; min-height: 1.4em; }
+.fold-pick-verdict.ok { color: var(--c-ok, green); font-weight: 600; }
+.fold-pick-verdict.err { color: var(--c-err, crimson); }
+
+/* The hidden attribute must win over the display of buttons and panels. */
+.fold-task [hidden], .fold-pick [hidden], .fold-vm-wrap [hidden], .fold-player [hidden] { display: none !important; }
+
+/* A stage that does not orbit lets a finger scroll the page across it. */
+.fold-stage-still canvas { touch-action: pan-y; }
+.fold-guide-bar { display: grid; gap: 6px; scroll-margin-top: calc(var(--top-h, 54px) + 8px); }
+.fold-loop { margin: 0; }
+.fold-loop-caption { margin: 6px 0 0; min-height: 3em; font-size: 0.95rem; color: var(--muted, #555); }
+.fold-vm-stagebox { position: relative; }
+.fold-vm-badge { position: absolute; left: 8px; right: 8px; bottom: 8px; margin: 0; padding: 4px 8px; border-radius: 6px; background: color-mix(in oklch, var(--bg, #fff) 88%, transparent); font-size: 0.9rem; text-align: center; }
+@media (max-width: 600px) { .fold-bar { position: static; } }
+.fold-loop-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }

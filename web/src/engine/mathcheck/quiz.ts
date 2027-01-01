@@ -4,11 +4,12 @@
 // kind 'quiz' with an item of kind 'math'; the exam page hides the
 // explanation until the attempt is over, as for every quiz item.
 
+import './mathcheck.css';
 import { bi, t, type Bi } from '../../core/i18n';
 import type { MathItem, QuizGrade } from '../../core/types';
 import { answerVars, checkAnswer } from './check';
 import { fill, generate } from './gen';
-import { createMathInput } from './input';
+import { createMathInput, formatFor } from './input';
 import type { MathSpec } from './spec';
 import { typesetIn } from './tex';
 
@@ -51,7 +52,7 @@ export function mountMathItem(body: HTMLElement, promptEl: HTMLElement | null, i
     typesetIn(promptEl);
   };
   drawPrompt();
-  const input = createMathInput({ id: item.id, type: inst.spec.type, vars: answerVars(inst.spec), keyboard: item.keyboard });
+  const input = createMathInput({ id: item.id, type: inst.spec.type, vars: answerVars(inst.spec), keyboard: item.keyboard, format: formatFor(inst.spec), binary: inst.spec.type === 'number' && !!inst.spec.binary });
   input.onChange(onChange);
   input.onSubmit(submit);
   body.append(input.el);

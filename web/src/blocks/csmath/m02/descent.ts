@@ -68,6 +68,8 @@ export function descentRun(p: Params): Frame<DState>[] {
 }
 
 export const descentScene: Scene<DState> = {
+  // Show first, act later: the walk plays by itself when the model comes into view (UX round of 31.12.2026).
+  autoplay: true,
   id: 'csmath.m02.descent',
   title: bi('Бесконечный спуск квадратов', 'The infinite descent of squares'),
   summary: bi(

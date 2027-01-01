@@ -5,31 +5,11 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { BLOCK, howto, mcq, options, quiz, text } from '../m01/kit';
+import { BLOCK, howto, text } from '../m01/kit';
+import { after, no, pick, yes } from '../pick-kit';
 import { S1, src } from '../m01/sources';
 
-export const BASES_IDEA_QUIZ: QuizItem[] = [
-  mcq(
-    'origami.q.base-why',
-    bi('Почему схемы многих моделей начинаются словами «сложите базовую форму „птица“» и не показывают первые шаги?', 'Why do the diagrams of many models start with “fold a bird base” and skip the first steps?'),
-    options(
-      [bi('Базовая форма — общее начало многих моделей, и её шаги знают наизусть, как алфавит.', 'A base is the common start of many models, and its steps are known by heart, like an alphabet.'), bi('Из одной базы складывают десятки моделей, поэтому её выучивают один раз, а схемы начинают с её готового вида.', 'Dozens of models are folded from one base, so it is learnt once, and diagrams start from its finished shape.')],
-      [bi('Первые шаги не важны и делаются как угодно, поэтому авторы схем экономят место и не рисуют их подробно.', 'The first steps do not matter and can be done any way, so authors save space by not drawing them in detail.'), bi('Первые шаги важнее всех остальных: ошибка в базе тянется до конца модели. Их пропускают, потому что они одинаковы у многих моделей.', 'The first steps matter more than any others: a mistake in the base carries to the end of the model. They are skipped because many models share them.')],
-      [bi('Так авторы скрывают свои приёмы от конкурентов, чтобы модель нельзя было повторить без их книги.', 'Authors hide their techniques from competitors that way, so that the model cannot be repeated without their book.'), bi('Шаги базовых форм опубликованы и известны всем, их ничто не скрывает. Схема опускает их ради краткости.', 'The steps of the bases are published and known to everyone; nothing hides them. The diagram leaves them out for brevity.')],
-    ),
-    ['origami.base'],
-  ),
-  mcq(
-    'origami.q.flap-count',
-    bi('Сколько клапанов у базовой формы, если у неё четыре длинных острых конца, каждый из которых можно отогнуть отдельно?', 'How many flaps does a base have if it has four long pointed ends, each of which can be folded on its own?'),
-    options(
-      [bi('Четыре.', 'Four.'), bi('Клапан — часть модели, которую можно отогнуть отдельно от остального, и каждый острый конец здесь такой клапан. Из клапанов потом получаются голова, хвост, крылья или лапы.', 'A flap is a part of the model that can be folded on its own, and each pointed end here is such a flap. Flaps later become a head, a tail, wings or legs.')],
-      [bi('Столько же, сколько слоёв бумаги в самом толстом месте.', 'As many as there are layers of paper at the thickest spot.'), bi('Слой и клапан — разные вещи: один клапан может состоять из нескольких слоёв бумаги. Клапаны считают по частям, которые отгибаются отдельно.', 'A layer and a flap are different things: one flap can consist of several layers of paper. Flaps are counted by the parts that fold on their own.')],
-      [bi('Один, потому что модель сложена из одного листа.', 'One, because the model is folded from one sheet.'), bi('Модель сложена из одного листа, но в ней может быть много клапанов: лист складывается так, что разные его части становятся отдельными концами.', 'The model is folded from one sheet, but it may have many flaps: the sheet folds so that different parts of it become separate ends.')],
-    ),
-    ['origami.flap', 'origami.layer'],
-  ),
-];
+export const BASES_IDEA_QUIZ: QuizItem[] = [];
 
 export const basesIdea: Lesson = {
   id: 'origami.bases-idea',
@@ -64,8 +44,8 @@ export const basesIdea: Lesson = {
     ),
     howto(
       'look-howto',
-      'Наведите указатель на ветвь, чтобы прочитать, какие складки ведут к следующей базе. Щелчок по базе открывает под схемой её плеер и модели каталога на ней; кнопка «Все базы» возвращает дерево целиком. Каждую базу можно вращать, перетаскивая её изображение.',
-      'Hover over a branch to read which folds lead to the next base. A click on a base opens its player and its catalogue models under the diagram; the “All bases” button brings back the whole tree. Every base can be turned by dragging its picture.',
+      'Каждая карточка — одна базовая форма, а под её названием написано, из чего она растёт. Нажмите на карточку, и под деревом откроются шаги этой базы и модели каталога, которые из неё складывают.',
+      'Each card is one base, and the line under its name says what it grows from. Tap a card to open the steps of that base under the tree, with the catalogue models folded from it.',
     ),
     {
       id: 'look-tree',
@@ -85,6 +65,23 @@ export const basesIdea: Lesson = {
       'The next lesson starts with the simplest bases, the kite and the fish. They contain nothing but valley folds, and the kite will already give a swan in that lesson.',
       'exit',
     ),
-    quiz('exit-quiz', 'origami.q.base-why', 'origami.q.flap-count'),
+    pick('exit-pick-bird', {
+      prompt: bi('Какая из этих базовых форм — «птица»?', 'Which of these bases is the bird base?'),
+      options: [
+        yes({ pic: after('origami.base.bird', 'last') }, bi('Это «птица»: узкий ромб, у которого внизу два длинных клапана, спереди и сзади, а сверху два коротких.', 'This is the bird base: a narrow diamond with two long flaps at the bottom, one in front and one behind, and two short ones at the top.')),
+        no({ pic: after('origami.base.preliminary', 'last') }, bi('Это предварительная форма. «Птица» растёт из неё, но у предварительной формы ещё нет длинных узких клапанов: их дают два лепестка.', 'This is the preliminary base. The bird base grows from it, but the preliminary base has no long narrow flaps yet: two petal folds make them.')),
+        no({ pic: after('origami.base.fish', 'last') }, bi('Это «рыба»: она растёт из «воздушного змея», а не из предварительной формы, и её клапаны короткие и торчат в стороны.', 'This is the fish base: it grows from the kite, not from the preliminary base, and its flaps are short and stick out sideways.')),
+        no({ pic: after('origami.base.waterbomb', 'last') }, bi('Это бомбочка, двойной треугольник. У неё нет длинных клапанов, и складывают её по тем же линиям, что предварительную форму, но наизнанку.', 'This is the waterbomb base, a double triangle. It has no long flaps, and it folds along the same lines as the preliminary base, but inside out.')),
+      ],
+    }),
+    pick('exit-pick-parent', {
+      prompt: bi('На дереве баз «лягушка» растёт из другой базы, и первые шаги у них общие. Из какой?', 'On the tree of bases the frog base grows from another base, and their first steps are shared. Which one?'),
+      figure: after('origami.base.frog', 'last'),
+      options: [
+        yes({ pic: after('origami.base.preliminary', 'last') }, bi('Да: «лягушка» начинается с предварительной формы, каждый из её четырёх клапанов расплющивают в ромб, а потом складывают лепестком.', 'Yes: the frog base starts from the preliminary base; each of its four flaps is squashed into a diamond and then petal-folded.')),
+        no({ pic: after('origami.base.kite', 'last') }, bi('Из «воздушного змея» растёт «рыба». У «лягушки» восемь клапанов, а змей даёт только один острый угол.', 'The fish base grows from the kite. The frog base has eight flaps, and the kite gives only one sharp point.')),
+        no({ pic: after('origami.base.waterbomb', 'last') }, bi('Бомбочка — соседняя ветвь: та же разметка, но собранная наизнанку. «Лягушку» из неё не складывают.', 'The waterbomb base is the neighbouring branch: the same creases collapsed inside out. The frog base is not folded from it.')),
+      ],
+    }),
   ],
 };

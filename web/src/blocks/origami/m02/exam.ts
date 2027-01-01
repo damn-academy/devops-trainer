@@ -3,39 +3,69 @@
 // (pools) for the retake after 24 hours.
 
 import { bi } from '../../../core/i18n';
-import type { Exam, ExamTask, QuizItem } from '../../../core/types';
+import type { ConceptId, Exam, ExamTask, QuizItem } from '../../../core/types';
 import { BLOCK, mcq, options, order } from '../m01/kit';
+import { toExam } from '../exams/adapter';
+import type { FoldTask } from '../exams/types';
+import { after, dia, no, pickTask, yes } from '../pick-kit';
 
 const q = (id: string, weight: number, pool: string, item: QuizItem, critical = false): ExamTask => ({ id, weight, pool, kind: 'quiz', item, ...(critical ? { critical: true } : {}), ...(pool === 'wrong' ? { beyond: true } : {}) });
 
 const B = (ru: string, en: string) => bi(ru, en);
 
-export const M02_EXAM: Exam = {
+/** «Predict the result of the step»: the step of `model` after `done` steps, judged by fold.predict on the exam board. */
+const predictTask = (id: string, weight: number, pool: string, model: string, done: number, title: [string, string], prompt: [string, string], concepts: ConceptId[], critical = false): FoldTask => ({
+  id,
+  weight,
+  pool,
+  ...(critical ? { critical: true } : {}),
+  title: B(...title),
+  prompt: B(...prompt),
+  goal: B('Выбран рисунок, который показывает модель после этого шага.', 'The picture of the model after this step is chosen.'),
+  concepts,
+  fold: { widget: 'fold.predict', model, step: done, count: 1 },
+});
+
+export const M02_EXAM: Exam = toExam({
   id: 'origami.exam.m02',
   block: BLOCK,
   title: bi('Экзамен модуля 2: базовые формы и журавль', 'Module 2 exam: bases and the crane'),
   intro: bi(
-    'Шесть заданий проверяют, узнаёте ли вы базовые формы, понимаете ли, как работают обратные складки, расплющивание и лепесток, и читаете ли схему журавля. Бумага не нужна, но можно держать её под рукой. Чтобы сдать экзамен, нужно набрать 70\u00a0% и решить задание о лепестке.',
-    'Six tasks check whether you recognise the bases, understand how reverse folds, squash folds and petal folds work, and can read the crane’s diagram. You need no paper, but you may keep some at hand. To pass you need 70\u00a0% and the petal fold task solved.',
+    'Шесть заданий проверяют, узнаёте ли вы базовые формы по разметке листа, понимаете ли, как работают обратные складки, расплющивание и лепесток, и читаете ли схему журавля. Задания с рисунками собраны на доске заданий. Бумага не нужна, но можно держать её под рукой. Чтобы сдать экзамен, нужно набрать 70\u00a0% и решить задание о лепестке.',
+    'Six tasks check whether you recognise the bases from the creases on the sheet, understand how reverse folds, squash folds and petal folds work, and can read the crane’s diagram. The picture tasks are on the task board. You need no paper, but you may keep some at hand. To pass you need 70\u00a0% and the petal fold task solved.',
   ),
   minutes: 25,
   pass: 0.7,
   allowedDocs: [],
   tasks: [
-    q('base-a', 15, 'base', mcq('origami.x.m02-base-a',
-      B('Развёрнутая база показывает четыре следа: обе диагонали — долины, обе средние линии — горы, если смотреть на цветную сторону. Какая это база?', 'An unfolded base shows four creases: seen from the coloured side, both diagonals are valleys and both middle lines are mountains. Which base is it?'),
-      options(
-        [B('Предварительная форма.', 'The preliminary base.'), B('Диагонали-долины и средние линии-горы собирают лист в квадрат с четырьмя клапанами: это предварительная форма.', 'Valley diagonals and mountain middle lines collapse the sheet into a square with four flaps: this is the preliminary base.')],
-        [B('Бомбочка.', 'The waterbomb base.'), B('С цветной стороны бомбочка выглядит наоборот: средние линии долины, диагонали горы. Это та же предварительная форма, вывернутая наизнанку, поэтому важно, с какой стороны смотреть.', 'Seen from the coloured side, the waterbomb base looks the other way round: middle lines valleys, diagonals mountains. It is the same preliminary base turned inside out, so the side you look from matters.')],
-        [B('Воздушный змей, у которого две стороны легли на диагональ.', 'The kite base, with two sides laid on the diagonal.'), B('У змея нет следов средних линий: две стороны кладут на одну диагональ.', 'The kite has no middle-line creases: two sides are laid on one diagonal.')],
-      ), ['origami.preliminary-base', 'origami.waterbomb-base'])),
-    q('base-b', 15, 'base', mcq('origami.x.m02-base-b',
-      B('Развёрнутая база показывает след одной диагонали и два следа, которые идут от одного её конца и делят пополам углы между диагональю и сторонами. Какая это база?', 'An unfolded base shows the crease of one diagonal and two creases that run from one of its ends and halve the angles between the diagonal and the sides. Which base is it?'),
-      options(
-        [B('Воздушный змей.', 'The kite base.'), B('Две стороны, положенные на диагональ, оставляют следы, которые делят пополам углы у одного конца диагонали.', 'Two sides laid on the diagonal leave creases that halve the angles at one end of the diagonal.')],
-        [B('Рыба.', 'The fish base.'), B('У рыбы такие следы идут от обоих концов диагонали, и между ними ещё складки клапанов.', 'The fish has such creases from both ends of the diagonal, with the flap folds between them.')],
-        [B('Птица.', 'The bird base.'), B('Птица начинается с предварительной формы, у которой следы обеих диагоналей и средних линий.', 'The bird base starts from the preliminary base, with the creases of both diagonals and middle lines.')],
-      ), ['origami.kite-base', 'origami.fish-base'])),
+    pickTask('base-a', {
+      weight: 15,
+      pool: 'base',
+      title: B('База по разметке', 'A base from its creases'),
+      goal: B('Выбрана форма, которая собирается из этой разметки.', 'The base this sheet collapses into is chosen.'),
+      concepts: ['origami.preliminary-base', 'origami.waterbomb-base'],
+      prompt: B('На схеме шаг сборки: лист лежит белой стороной вверх, долины и горы показаны линиями, а стрелки показывают, куда идут углы. Какая форма получится после этого шага?', 'The diagram shows a collapse step: the sheet lies white side up, the valleys and mountains are drawn as lines, and the arrows show where the corners go. Which base do you get after this step?'),
+      figure: dia('origami.base.preliminary', 5),
+      options: [
+        yes({ pic: after('origami.base.preliminary', 'last') }, B('С белой стороны средние линии прогнуты впадинами, а диагонали гребнями, поэтому углы листа сходятся вниз и получается предварительная форма, цветной стороной наружу.', 'Seen from the white side, the middle lines are troughs and the diagonals ridges, so the corners of the sheet meet below and the preliminary base comes out, coloured side outside.')),
+        no({ pic: after('origami.base.waterbomb', 'last') }, B('Бомбочка получилась бы из той же разметки, если бы вверх смотрела цветная сторона: тогда наружу выходят середины сторон.', 'The waterbomb base would come from the same creases with the coloured side up: then the middles of the sides come out.')),
+        no({ pic: after('origami.base.fish', 'last') }, B('Для «рыбы» нужны складки «воздушного змея» у диагонали, а здесь только диагонали и средние линии.', 'The fish base needs the kite creases along a diagonal, and here there are only the diagonals and the middle lines.')),
+      ],
+    }),
+    pickTask('base-b', {
+      weight: 15,
+      pool: 'base',
+      title: B('База по разметке', 'A base from its creases'),
+      goal: B('Выбрана форма, которая собирается из этой разметки.', 'The base this sheet collapses into is chosen.'),
+      concepts: ['origami.kite-base', 'origami.fish-base'],
+      prompt: B('На схеме шаг, где по складкам «воздушного змея» с обеих сторон диагонали все четыре края сводят к диагонали. Какая форма получится после него?', 'The diagram shows the step where all four edges are brought to the diagonal along the kite creases on both sides of it. Which base do you get after it?'),
+      figure: dia('origami.base.fish', 4),
+      options: [
+        yes({ pic: after('origami.base.fish', 'last') }, B('Это «рыба»: четыре края сходятся на диагонали, а лишняя бумага у двух углов ложится двумя клапанами.', 'This is the fish base: four edges meet on the diagonal, and the spare paper at two corners lies down as two flaps.')),
+        no({ pic: after('origami.base.kite', 'last') }, B('«Воздушный змей» складывают только по двум складкам у одного конца диагонали, а здесь их четыре.', 'The kite is folded along only two creases at one end of the diagonal, and here there are four.')),
+        no({ pic: after('origami.base.bird', 'last') }, B('«Птица» начинается с предварительной формы, разметки по диагоналям и средним линиям.', 'The bird base starts from the preliminary base, creased along the diagonals and the middle lines.')),
+      ],
+    }),
     q('collapse-a', 15, 'collapse', order('origami.x.m02-collapse-a',
       B('Расставьте по порядку действия, которые собирают предварительную форму.', 'Put in order the actions that collapse the preliminary base.'),
       [
@@ -52,13 +82,10 @@ export const M02_EXAM: Exam = {
         [B('Не хватает следа одной диагонали, поэтому лист не может собраться: каждая из четырёх половинок диагоналей должна быть намечена заранее.', 'The crease of one diagonal is missing, so the sheet cannot collapse: each of the four halves of the diagonals has to be creased in advance, before the collapse begins.'), B('Без одного следа лист не соберётся вовсе. Треугольник получается из полного узора, собранного наизнанку.', 'Without one crease the sheet does not collapse at all. A triangle comes from the full pattern collapsed inside out.')],
         [B('Лист был прямоугольным.', 'The sheet was rectangular.'), B('Из прямоугольника не получилось бы ни ровного треугольника, ни квадрата. Причина в направлении складок.', 'A rectangle would give neither a neat triangle nor a square. The cause is the direction of the folds.')],
       ), ['origami.preliminary-base', 'origami.waterbomb-base'])),
-    q('reverse-a', 15, 'reverse', mcq('origami.x.m02-reverse-a',
-      B('Узкий клапан из двух половин смотрит вниз. Его нужно направить вверх так, чтобы кончик оказался между половинами тела и был виден с обеих сторон. Какой приём выбрать?', 'A narrow flap of two halves points down. It must point up so that its tip lies between the halves of the body and shows from both sides. Which move do you choose?'),
-      options(
-        [B('Внутреннюю обратную складку.', 'An inside reverse fold.'), B('Внутренняя обратная складка выворачивает клапан между его половинами и сохраняет симметрию.', 'An inside reverse fold turns the flap between its halves and keeps the symmetry.')],
-        [B('Складку долиной через все слои.', 'A valley fold through all layers.'), B('Долина положит клапан на одну сторону модели, и с другой стороны его не будет видно.', 'A valley lays the flap on one side of the model, and it will not show from the other side.')],
-        [B('Расплющивание.', 'A squash fold.'), B('Расплющивание раскрывает клапан и кладёт его плоско, а не меняет его направление.', 'A squash fold opens the flap and lays it flat rather than changing its direction.')],
-      ), ['origami.inside-reverse'])),
+    predictTask('reverse-a', 15, 'reverse', 'origami.model.flapping-bird', 14,
+      ['Шея машущей птицы', 'The flapping bird’s neck'],
+      ['Шаг схемы машущей птицы поднимает шею внутренней обратной складкой. Выберите рисунок модели после этого шага.', 'A step of the flapping bird’s diagram raises the neck with an inside reverse fold. Choose the picture of the model after this step.'],
+      ['origami.inside-reverse']),
     q('reverse-b', 15, 'reverse', mcq('origami.x.m02-reverse-b',
       B('На шее птицы нужно сделать голову так, чтобы слои шеи охватили её снаружи, как капюшон. Какой приём выбрать?', 'A head must be made on a bird’s neck so that the layers of the neck wrap round it from outside like a hood. Which move do you choose?'),
       options(
@@ -66,13 +93,21 @@ export const M02_EXAM: Exam = {
         [B('Внутреннюю обратную складку.', 'An inside reverse fold.'), B('Внутренняя прячет кончик между слоями, а здесь слои должны оказаться снаружи.', 'An inside fold hides the tip between the layers, while here the layers must end up outside.')],
         [B('Лепесток.', 'A petal fold.'), B('Лепесток делает из широкого клапана узкий и не меняет направления кончика.', 'A petal fold makes a wide flap narrow and does not change the direction of the tip.')],
       ), ['origami.outside-reverse'])),
-    q('petal-a', 25, 'petal', mcq('origami.x.m02-petal-a',
-      B('Предварительная форма лежит открытым концом к вам, на верхнем слое три следа лепестка. Вы поднимаете нижний угол верхнего слоя вверх и прижимаете края к середине. Какой станет модель спереди?', 'The preliminary base lies open end towards you, with three petal creases on the top layer. You lift the bottom corner of the top layer and press the edges to the middle. What does the model look like from the front?'),
-      options(
-        [B('Длинный узкий ромб, заметно выше прежнего квадрата, с поднятым клапаном спереди.', 'A long narrow diamond, clearly taller than the square was, with the raised flap in front.'), B('Нижний угол уходит вверх и становится новой верхней вершиной, а края сходятся к середине, поэтому модель вытягивается в ромб.', 'The bottom corner goes up and becomes the new top point, and the edges meet in the middle, so the model stretches into a diamond.')],
-        [B('Тот же квадрат, только с отогнутым вниз верхним треугольником, потому что лепесток складывается по горизонтальному следу вниз.', 'The same square, only with the top triangle folded down, because the petal folds downwards along the level crease.'), B('Так выглядит модель после одной поперечной складки, без подъёма слоя. Лепесток поднимает нижний угол вверх.', 'That is the model after just the cross fold, without lifting the layer. A petal fold lifts the bottom corner up.')],
-        [B('Треугольник.', 'A triangle.'), B('Треугольник даёт бомбочка. Лепесток вытягивает квадрат в ромб.', 'A triangle is the waterbomb base. A petal fold stretches the square into a diamond.')],
-      ), ['origami.petal-fold'], ), true),
+    pickTask('petal-a', {
+      weight: 25,
+      pool: 'petal',
+      critical: true,
+      title: B('Лепесток на ромбе лягушки', 'A petal fold on the frog’s diamond'),
+      goal: B('Выбран рисунок модели после этого шага.', 'The picture of the model after this step is chosen.'),
+      concepts: ['origami.petal-fold'],
+      prompt: B('На ромбе базы «лягушка» намечены три складки, и шаг схемы складывает его лепестком. Какой станет модель после этого шага?', 'Three creases are made on a diamond of the frog base, and the diagram step petal-folds it. What will the model look like after this step?'),
+      figure: dia('origami.base.frog', 18),
+      options: [
+        yes({ pic: after('origami.base.frog', 18) }, B('Нижний угол верхнего слоя поднят вверх, бока легли к середине, и ромб вытянулся в длинный узкий клапан.', 'The bottom corner of the top layer is lifted, the sides lie in the middle, and the diamond has stretched into a long narrow flap.')),
+        no({ pic: after('origami.base.frog', 17) }, B('Это модель до шага: складки намечены, но нижний угол ещё не поднят.', 'This is the model before the step: the creases are made, but the bottom corner has not been lifted yet.')),
+        no({ pic: after('origami.base.frog', 7) }, B('Это модель после первого расплющивания: клапан стал ромбом, но лепестком его ещё не складывали.', 'This is the model after the first squash: the flap has become a diamond, but it has not been petal-folded yet.')),
+      ],
+    }),
     q('petal-b', 25, 'petal', mcq('origami.x.m02-petal-b',
       B('Вы делаете лепесток, но поднимаете не один верхний слой, а сразу все слои спереди. Что получится?', 'You make a petal fold but lift all the front layers at once instead of the top layer alone. What happens?'),
       options(
@@ -111,4 +146,4 @@ export const M02_EXAM: Exam = {
         [B('Крылья опущены слишком рано.', 'The wings were lowered too early.'), B('Положение крыльев не меняет того, куда ложится шея: это решает вид складки.', 'The position of the wings does not change where the neck lies: the kind of fold decides that.')],
       ), ['origami.inside-reverse'])),
   ],
-};
+});

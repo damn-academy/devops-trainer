@@ -62,8 +62,8 @@ export const stars: Lesson = {
       'play-four',
       'fold.player',
       model('star-four'),
-      bi('Схема четырёхлучевой звезды показывает все пять шагов на одном листе, а кнопка «Смотреть сборку» открывает трёхмерную сборку с того шага, который вам непонятен.', 'The diagram of the four-point star shows all five steps on one sheet, and the button «Смотреть сборку» opens the 3D fold at the step you do not understand.'),
-      bi('В режиме схемы прокрутите лист до нужного шага и нажмите «Смотреть сборку» над ним. В сборке «Дальше» и «Назад» переходят между шагами, модель вращается мышью или пальцем, а «Просвет» делает бумагу полупрозрачной. После каждого шага модель спрашивает «Ваша модель выглядит так?»; ответ «Нет, иначе» открывает типичные ошибки этого шага.', 'In diagram mode scroll to the step you need and press «Смотреть сборку» above it. In the build «Next» and «Back» move between steps, the model rotates with the mouse or a finger, and «Просвет» makes the paper translucent. After each step the model asks «Does yours look like this?»; the answer «No, different» opens the typical mistakes of that step.'),
+      bi('Схема четырёхлучевой звезды показывает все пять шагов на одном листе, а кнопка «Смотреть сборку» открывает трёхмерную сборку с того шага, который вам непонятен.', 'The diagram of the four-point star shows all five steps on one sheet, and the button «Watch it fold» opens the 3D fold at the step you do not understand.'),
+      bi('Плеер сразу складывает модель по шагам: «Дальше» делает следующий шаг, «Назад» его отменяет, а рядом со сценой нарисован этот шаг на схеме. «Вернуться к схеме» показывает всю схему целиком, а «Просвет» лежит в меню «Ещё».', 'The player folds the model step by step straight away: “Next” makes the next step, “Back” undoes it, and the step is drawn beside the stage as the diagram shows it. “Back to the diagram” shows the whole diagram, and “X-ray” is in the “More” menu.'),
       bi('Самое трудное место — последний шаг: если поперечная линия не легла точно на наружную складку, луч выходит коротким. Сложите звезду из квадрата со стороной 15 см, и все четыре луча будут хорошо видны.', 'The hardest part is the last step: if the cross line does not lie exactly on the outer crease, the point comes out short. Fold the star from a 15 cm square, and all four points will be clearly visible.'),
     ),
     text(
@@ -76,7 +76,7 @@ export const stars: Lesson = {
       'fold.player',
       model('star-five'),
       bi('Сравните схему пятиконечной звезды со схемой четырёхлучевой: шаги те же, меняется только число углов.', 'Compare the diagram of the five-point star with that of the four-point star: the steps are the same, only the number of corners changes.'),
-      bi('Прокрутите схему до шага, который непонятен, и нажмите «Смотреть сборку». В сборке «Дальше» и «Назад» переходят между шагами, а самопроверка после шага спрашивает, похожа ли ваша модель на образец.', 'Scroll the diagram to the step that is unclear and press «Смотреть сборку». In the build «Next» and «Back» move between steps, and the self-check after a step asks whether your model looks like the reference.'),
+      bi('Плеер сразу складывает модель по шагам: «Дальше» делает следующий шаг, «Назад» его отменяет, а рядом со сценой нарисован этот шаг на схеме. «Вернуться к схеме» показывает всю схему целиком, а «Просвет» лежит в меню «Ещё».', 'The player folds the model step by step straight away: “Next” makes the next step, “Back” undoes it, and the step is drawn beside the stage as the diagram shows it. “Back to the diagram” shows the whole diagram, and “X-ray” is in the “More” menu.'),
       bi('Если лучи вышли разной длины, вспомните первый урок: скорее всего, пятиугольник был неточным, и одна его сторона короче остальных.', 'If the points came out of different lengths, remember the first lesson: most likely the pentagon was inexact, with one side shorter than the others.'),
     ),
     text(
@@ -102,7 +102,7 @@ export const stars: Lesson = {
       'fold.player',
       model('candy', { mode: 'build' }),
       bi('Трость открывается в режиме сборки: в трёхмерной модели лучше видно, как перегиб под 45° поворачивает полоску.', 'The cane opens in build mode: the 3D model shows better how a 45° bend turns the strip.'),
-      bi('«Дальше» показывает следующий шаг, подсвеченная линия — линия перегиба. Модель вращается мышью или пальцем. «Посмотреть сзади» поворачивает модель, чтобы проверить, что все слои полоски сложены вместе.', '«Next» shows the next step; the highlighted line is the bend line. The model rotates with the mouse or a finger. «Посмотреть сзади» turns the model round so you can check that all the layers of the strip are folded together.'),
+      bi('«Дальше» складывает следующий шаг, подсвеченная линия — линия перегиба, а модель поворачивается, если потянуть её мышью или пальцем. «Посмотреть сзади» показывает, что все слои полоски сложены вместе.', '“Next” folds the next step, the highlighted line is the bend line, and the model turns when you drag it with the mouse or a finger. “View from behind” shows that all the layers of the strip are folded together.'),
       bi('Чем плотнее прогладить полосу перед перегибами, тем ровнее выйдет трость. Сложите её из красной бумаги, а на ёлку повесьте за крючок.', 'The firmer you crease the strip before the bends, the neater the cane. Fold it from red paper and hang it on the tree by its hook.'),
     ),
     quiz('check', 'origami.q.m04-lucky-knot', 'origami.q.m04-star-polygon'),

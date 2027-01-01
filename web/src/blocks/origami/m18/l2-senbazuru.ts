@@ -10,14 +10,14 @@ const T = new LessonText();
 const M = 'media/origami/history/';
 
 export const SENBAZURU_QUIZ: QuizItem[] = [
-  mcq('origami.q.m18-senbazuru-what',
-    bi('Чем книга «Хидэн сэмбадзуру ориката» 1797 года отличается от правил ориката, о которых шла речь в прошлом уроке?', 'How does the 1797 book “Hiden Senbazuru Orikata” differ from the orikata rules of the previous lesson?'),
-    bi('Она учит складывать для удовольствия, а не для обряда', 'It teaches folding for pleasure, not for ceremony'),
+  mcq('origami.q.m18-crane-age',
+    bi('Самая старая сохранившаяся книга о складывании для развлечения вышла в 1797 году, а бумажные журавли нарисованы уже в книге 1747 года. Что из этого можно заключить о возрасте журавля?', 'The oldest surviving book on folding for pleasure came out in 1797, while paper cranes are already drawn in a book of 1747. What can be concluded about the age of the crane?'),
+    bi('Журавль старше 1747 года или ровесник этой книги, а точная дата его появления неизвестна', 'The crane is at least as old as 1747, and the exact date of its appearance is unknown'),
     [
-      [bi('В ней впервые появились значки долины и горы на схемах', 'It introduced the valley and mountain symbols of diagrams'), bi('Систему значков ввёл Акира Ёсидзава в 1954 году, больше чем через полтора века.', 'The system of symbols was introduced by Akira Yoshizawa in 1954, more than a century and a half later.')],
-      [bi('Её модели складывают без надрезов', 'Its models are folded without cuts'), bi('Наоборот, связанные журавли складывают из листа с надрезами: так несколько журавлей остаются соединены.', 'On the contrary, the linked cranes are folded from a sheet with cuts, which keeps several cranes joined.')],
+      [bi('Журавля придумали в 1797 году, вместе с книгой', 'The crane was invented in 1797, together with the book'), bi('Рисунок 1747 года показывает, что журавля складывали уже за полвека до книги.', 'The drawing of 1747 shows that the crane was folded half a century before the book.')],
+      [bi('Журавля придумали в 1747 году, когда его нарисовали', 'The crane was invented in 1747, when it was drawn'), bi('Рисунок показывает, что журавль уже был известен художнику, но не доказывает, что его придумали в тот же год: модель могла существовать и раньше.', 'The drawing shows that the artist already knew the crane, but it does not prove the crane was invented that year: the model may have existed earlier.')],
     ],
-    bi('Книгу считают одной из самых старых известных книг о складывании для удовольствия: её 49 моделей — игра, а не обряд.', 'The book is thought to be one of the oldest known books about folding for pleasure: its 49 models are play, not ceremony.'),
+    bi('Ранняя запись ограничивает возраст модели снизу: модель не моложе записи. Сколько ей лет на самом деле, запись не говорит, и новая находка может сдвинуть дату ещё дальше в прошлое.', 'An early record limits a model’s age from below: the model is not younger than the record. How old it really is the record does not say, and a new find can move the date further into the past.'),
     ['origami.senbazuru']),
   mcq('origami.q.m18-imoseyama',
     bi('Из какого листа складывают «Имосеяму», два журавля с общим крылом?', 'From what sheet is Imoseyama, two cranes sharing a wing, folded?'),

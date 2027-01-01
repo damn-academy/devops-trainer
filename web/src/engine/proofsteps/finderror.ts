@@ -37,7 +37,8 @@ const words = (s: string) => s.toLowerCase().replace(/ё/g, 'е').split(/[^a-zа
 
 /** Whether a written reason matches one of the key's variants (every stem starts some word). */
 export function matchesKey(text: string, variants: string[][]): boolean {
-  const ws = words(text);
+  // A programmer's notation counts as words: 2**x and 2^x name a power, 2*x names a product.
+  const ws = words(text.replace(/\*\*|\^/g, ' степень power ').replace(/\*/g, ' умножить multiply '));
   return variants.some((v) => v.length > 0 && v.every((stem) => ws.some((w) => w.startsWith(stem.toLowerCase().replace(/ё/g, 'е')))));
 }
 

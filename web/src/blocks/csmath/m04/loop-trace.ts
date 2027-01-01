@@ -84,6 +84,8 @@ export function traceRun(p: Params, broken: Set<string>): Frame<TraceState>[] {
 }
 
 export const loopTraceScene: Scene<TraceState> = {
+  // Show first, act later: the walk plays by itself when the model comes into view (UX round of 31.12.2026).
+  autoplay: true,
   id: 'csmath.m04.loop-trace',
   title: bi('Трассировщик инварианта', 'The invariant tracer'),
   summary: bi(

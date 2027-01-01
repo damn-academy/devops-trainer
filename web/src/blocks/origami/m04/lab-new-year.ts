@@ -19,7 +19,7 @@ import { howto, model, summary, text, widget } from './shared';
 function practice(slug: string, intro: Bi, after: Bi): Section[] {
   return [
     { id: `${slug}-intro`, kind: 'text', step: 'look', body: intro },
-    { id: slug, kind: 'widget', step: 'practice', widget: 'fold.player', props: model(slug) },
+    { id: slug, kind: 'widget', step: 'practice', widget: 'fold.player', props: model(slug, { mode: 'learn' }) },
     { id: `${slug}-after`, kind: 'text', step: 'explain', body: after },
   ];
 }
@@ -29,8 +29,8 @@ export const labNewYear: Lesson = {
   block: 'origami',
   title: bi('Практика: украшаем ёлку', 'Practice: dressing the tree'),
   summary: bi(
-    'Практика модуля украшает одну ёлку и комнату вокруг неё моделями каталога «Новый год»: звезда на макушку, игрушки на ветки, шар из тридцати модулей Сонобе, снежинки на окна, персонажи под ёлкой, подарок и гирлянда. Каждая модель открывается схемой с «Смотреть сборку» и самопроверкой, а в конце готовую звезду можно сверить с образцом через камеру телефона.',
-    'The module practice dresses one tree and the room around it with models of the «New Year» catalogue: a star for the top, decorations for the branches, the ball of thirty Sonobe units, snowflakes for the windows, characters under the tree, a gift and a garland. Each model opens as a diagram with «Смотреть сборку» and the self-check, and at the end you can compare the finished star with the reference through your phone camera.',
+    'Практика модуля украшает одну ёлку и комнату вокруг неё моделями каталога «Новый год»: звезда на макушку, игрушки на ветки, шар из тридцати модулей Сонобе, снежинки на окна, персонажи под ёлкой, подарок и гирлянда. Каждая модель открывается сборкой по шагам с самопроверкой после каждого шага, а в конце готовую звезду можно сверить с образцом через камеру телефона.',
+    'The module practice dresses one tree and the room around it with models of the «New Year» catalogue: a star for the top, decorations for the branches, the ball of thirty Sonobe units, snowflakes for the windows, characters under the tree, a gift and a garland. Each model opens as a step-by-step fold with a self-check after every step, and at the end you can compare the finished star with the reference through your phone camera.',
   ),
   introduces: [],
   uses: ['origami.hexagon-from-square', 'origami.strip-folding', 'origami.lock', 'origami.garland', 'origami.fold-and-cut-practice', 'origami.sonobe-unit', 'origami.colouring-rule'],
@@ -46,8 +46,8 @@ export const labNewYear: Lesson = {
     ),
     howto(
       'how',
-      'Каждая модель открывается схемой. Прокрутите схему до непонятного шага и нажмите «Смотреть сборку», чтобы увидеть его в трёхмерной модели; «Дальше» и «Назад» переходят между шагами. После каждого шага ответьте на вопрос «Ваша модель выглядит так?»: ответ «Нет, иначе» откроет типичные ошибки этого шага. Модель считается сложенной, когда вы подтвердили последний шаг.',
-      'Each model opens as a diagram. Scroll the diagram to the unclear step and press «Смотреть сборку» to see it in the 3D model; «Next» and «Back» move between steps. After each step answer the question «Does yours look like this?»: the answer «No, different» opens the typical mistakes of that step. A model counts as folded when you have confirmed its last step.',
+      '«Дальше» складывает следующий шаг, «Назад» его отменяет, а рядом со сценой нарисован этот шаг на схеме. После каждого шага ответьте, похожа ли ваша модель на эталон: ответ «Нет, иначе» покажет частые ошибки этого шага.',
+      '“Next” folds the next step, “Back” undoes it, and the step is drawn beside the stage as the diagram shows it. After each step, answer whether your model looks like the reference: the answer “No, different” shows the common mistakes of that step.',
     ),
     ...practice('star-six',
       bi('Звезду на макушку складывают из шестиугольника первого урока, золотой стороной наружу. Когда все шесть углов сложены внутрь, в середине между золотыми треугольниками проступает белая шестилучевая звезда в золотой рамке. Её ставят на макушку ёлки или вешают на нитку.', 'The star for the top is folded from the hexagon of the first lesson, gold side out. Once all six corners are folded in, a white six-point star in a gold frame shows in the middle between the gold triangles. It goes on the top of the tree or hangs on a thread.'),
@@ -111,7 +111,7 @@ export const labNewYear: Lesson = {
       'fold.photo',
       model('star-six'),
       bi('Когда звезда на макушку готова, сверьте её с образцом. Камера телефона показывает вашу звезду, а поверх неё — контур образца; так видно, какой луч вышел короче.', 'When the star for the top is ready, compare it with the reference. The phone camera shows your star with the outline of the reference on top; that way you can see which point came out shorter.'),
-      bi('Нажмите «Включить камеру» и наведите её на звезду, лежащую на столе. Перетащите контур так, чтобы он совпал с вашей моделью, и меняйте его размер и поворот ручками по углам. Фотография никуда не отправляется. Если вы подключили свою нейросеть, кнопка «Попросить разбор у вашей нейросети» отправит ей снимок и образец и покажет ответ; на прогресс разбор не влияет.', 'Press «Turn on the camera» and point it at the star lying on the table. Drag the outline to match your model, and change its size and rotation with the handles at the corners. The photo is not sent anywhere. If you have connected your own AI, the button «Ask your AI for a review» sends it the photo and the reference and shows the answer; the review does not affect progress.'),
+      bi('Нажмите «Открыть камеру» и наведите её на звезду, лежащую на столе. Перетащите белый контур так, чтобы он совпал с вашей моделью, а ползунки «Размер контура» и «Поворот контура» подгонят его. Фотография никуда не отправляется. Если вы подключили свою нейросеть, кнопка «Попросить разбор у вашей нейросети» отправит ей снимок и образец и покажет ответ; на прогресс разбор не влияет.', 'Press “Open the camera” and point it at the star lying on the table. Drag the white outline until it matches your model, and the “Outline size” and “Outline rotation” sliders adjust it. The photo goes nowhere. If you have connected your own AI, the “Ask your AI for a review” button sends it the picture and the reference and shows the answer; the review does not affect your progress.'),
       bi('Звезда, у которой один луч заметно короче, выдаёт неточный шестиугольник: проверьте его углы так, как это делали в первом уроке, и сложите звезду из нового листа.', 'A star with one point visibly shorter betrays an inexact hexagon: check its angles as you did in the first lesson and fold the star from a new sheet.'),
       'practice',
     ),

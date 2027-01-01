@@ -309,6 +309,8 @@ function draggable(dot: SVGGElement, i: number, m0: Mask, G: Geo, sets: 2 | 3): 
 }
 
 export const vennScene: Scene<VS> = {
+  // Show first, act later: the walk plays by itself when the model comes into view (UX round of 31.12.2026).
+  autoplay: true,
   id: 'csmath.m03.venn',
   title: bi('Диаграмма Венна, которая считает', 'A Venn diagram that counts'),
   summary: bi(

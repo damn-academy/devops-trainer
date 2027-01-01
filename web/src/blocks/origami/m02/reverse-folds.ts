@@ -5,31 +5,11 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { BLOCK, howto, learn, mcq, options, quiz, task, text } from '../m01/kit';
+import { BLOCK, howto, learn, task, text } from '../m01/kit';
+import { after, dia, no, pick, yes } from '../pick-kit';
 import { S1, src } from '../m01/sources';
 
-export const REVERSE_QUIZ: QuizItem[] = [
-  mcq(
-    'origami.q.inside-vs-outside',
-    bi('Чем внутренняя обратная складка отличается от внешней?', 'How does an inside reverse fold differ from an outside one?'),
-    options(
-      [bi('При внутренней кончик клапана уходит внутрь, между слоями, а при внешней слои клапана выворачиваются наружу и охватывают его.', 'In an inside reverse fold the tip of the flap goes inside, between the layers; in an outside one the layers of the flap turn outwards and wrap round it.'), bi('Обе меняют направление клапана, но внутренняя прячет кончик между слоями, а внешняя надевает слои поверх, как капюшон.', 'Both change the direction of the flap, but the inside fold hides the tip between the layers, while the outside one pulls the layers over it like a hood.')],
-      [bi('Внутреннюю складывают долиной, а внешнюю горой.', 'The inside one is a valley fold, the outside one a mountain fold.'), bi('Каждая обратная складка — пара линий, гора и долина, на разных слоях. Различаются они тем, куда уходит кончик клапана.', 'Every reverse fold is a pair of lines, a mountain and a valley, on different layers. They differ in where the tip of the flap goes.')],
-      [bi('Внутреннюю делают на одном слое, внешнюю на всех.', 'The inside one is made on one layer, the outside one on all.'), bi('Обе делают на всех слоях клапана сразу: в этом их отличие от простой складки одного слоя.', 'Both are made on all layers of the flap at once: that is how they differ from a simple fold of one layer.')],
-    ),
-    ['origami.inside-reverse', 'origami.outside-reverse'],
-  ),
-  mcq(
-    'origami.q.reverse-mistake',
-    bi('Вы хотели сделать внутреннюю обратную складку шеи лебедя, а сложили её долиной через все слои. Как это заметить?', 'You meant to inside-reverse fold the swan’s neck, but folded it as a valley through all layers. How can you tell?'),
-    options(
-      [bi('Шея лежит сверху на теле, а не стоит между его слоями, и с обратной стороны её не видно.', 'The neck lies on top of the body instead of standing between its layers, and it cannot be seen from the other side.'), bi('При обратной складке клапан симметрично раздвигает слои и виден с обеих сторон модели. Долина кладёт его на одну сторону.', 'A reverse fold spreads the layers symmetrically and the flap shows on both sides of the model. A valley lays it on one side.')],
-      [bi('Никак: результат одинаковый, потому что и долина, и обратная складка поднимают шею вверх на один и тот же угол.', 'There is no way: the result is the same, because both a valley and a reverse fold raise the neck up by exactly the same angle.'), bi('Контур похож, но модель несимметрична: шея прилегает к одной стороне тела, а с другой её нет.', 'The outline is similar, but the model is lopsided: the neck lies against one side of the body and is missing from the other.')],
-      [bi('Бумага порвётся на сгибе шеи, потому что долина через все слои растягивает внешний слой сильнее обратной складки.', 'The paper will tear at the neck, because a valley through all the layers stretches the outer layer more than a reverse fold.'), bi('Складка долиной ничего не рвёт. Ошибка видна по тому, где оказалась шея.', 'A valley fold tears nothing. The mistake shows in where the neck ended up.')],
-    ),
-    ['origami.inside-reverse'],
-  ),
-];
+export const REVERSE_QUIZ: QuizItem[] = [];
 
 export const reverseFolds: Lesson = {
   id: 'origami.reverse-folds',
@@ -69,14 +49,14 @@ export const reverseFolds: Lesson = {
     ),
     howto(
       'look-howto',
-      'Кнопка «Просвет» или клавиша X делает бумагу полупрозрачной. «Дальше» и «Назад» проигрывают шаг, ползунок под сценой останавливает движение посередине. Перетаскивание сцены поворачивает модель.',
-      'The “X-ray” button or the X key makes the paper translucent. “Next” and “Back” play the step, and the slider under the stage stops the motion halfway. Dragging the stage turns the model.',
+      '«Дальше» складывает шаг, «Назад» его отменяет. Кнопка «Просвет» лежит в меню «Ещё» под сценой, а модель поворачивается, если потянуть её мышью или пальцем.',
+      '“Next” folds the step and “Back” undoes it. The “X-ray” button is in the “More” menu under the stage, and the model turns when you drag it with the mouse or a finger.',
     ),
     learn('look-swan', 'origami.model.swan', 5),
     text(
       'try-intro',
-      'Теперь сделайте обратную складку сами. На виртуальном листе лебедь уже сложен до шага с головой. Опустите голову внутренней обратной складкой так, чтобы она смотрела вперёд и вниз. Если вместо обратной складки сделать долину, проверка покажет, чем ваш результат отличается от эталона: шея ляжет на одну сторону.',
-      'Now make a reverse fold yourself. On the virtual sheet the swan is already folded up to the head step. Bring the head down with an inside reverse fold so that it points forward and down. If you make a valley instead of a reverse fold, the check shows how your result differs from the reference: the neck will lie on one side.',
+      'Теперь сделайте обратную складку сами. На виртуальном листе лебедь уже сложен до шага с головой. Опустите голову внутренней обратной складкой так, чтобы она смотрела вперёд и вниз, а потом повторите то же на своём лебеде.',
+      'Now make a reverse fold yourself. On the virtual sheet the swan is already folded up to the head step. Bring the head down with an inside reverse fold so that it points forward and down, then do the same on your own swan.',
       'try',
     ),
     task('try-swan-head', {
@@ -85,7 +65,7 @@ export const reverseFolds: Lesson = {
       prompt: bi('Сделайте голову лебедя внутренней обратной складкой.', 'Make the swan’s head with an inside reverse fold.'),
       hints: [
         bi('Линия складки отсекает верхний кончик шеи. Сначала сложите кончик туда и обратно, чтобы был след.', 'The fold line cuts off the top tip of the neck. First fold the tip back and forth to make a crease.'),
-        bi('Выберите «Внутренняя обратная», а не «Долина»: кончик должен уйти между двумя половинами шеи.', 'Choose “Inside reverse”, not “Valley”: the tip must go between the two halves of the neck.'),
+        bi('Кончик должен уйти между двумя половинами шеи, а не лечь поверх одной из них.', 'The tip must go between the two halves of the neck, not lie on top of one of them.'),
       ],
     }),
     text(
@@ -94,6 +74,22 @@ export const reverseFolds: Lesson = {
       'Reverse folds change the direction of a flap but create no new flaps. To get flaps you fold a base, and the next lesson gives the two most important ones: the preliminary base and the waterbomb base, which fold along the same creases.',
       'exit',
     ),
-    quiz('exit-quiz', 'origami.q.inside-vs-outside', 'origami.q.reverse-mistake'),
+    pick('exit-pick-reverse-sign', {
+      prompt: bi('На каком из этих шагов схемы лебедя нарисована внутренняя обратная складка?', 'Which of these steps of the swan’s diagram shows an inside reverse fold?'),
+      options: [
+        yes({ pic: dia('origami.model.swan', 6) }, bi('Здесь шею поднимают внутренней обратной складкой: линия сгиба проходит поперёк узкой части, а стрелка вталкивает её между половинами тела.', 'Here the neck is raised with an inside reverse fold: the fold line crosses the narrow part, and the arrow pushes it between the halves of the body.')),
+        no({ pic: dia('origami.model.swan', 5) }, bi('Здесь модель складывают пополам горой: половина уходит назад, но ни один клапан не выворачивается между слоями.', 'Here the model is mountain-folded in half: one half goes behind, but no flap turns between the layers.')),
+        no({ pic: dia('origami.model.swan', 4) }, bi('Здесь длинные края кладут на среднюю линию простыми складками долиной, по одному слою.', 'Here the long edges are laid on the middle line with plain valley folds, one layer each.')),
+      ],
+    }),
+    pick('exit-pick-head', {
+      prompt: bi('Это шаг с головой лебедя, который вы только что сложили. Какой станет модель после него?', 'This is the swan’s head step, which you have just folded. What will the model look like after it?'),
+      figure: dia('origami.model.swan', 7),
+      options: [
+        yes({ pic: after('origami.model.swan', 7) }, bi('Кончик шеи вывернут вниз между её половинами, и голова смотрит вперёд и вниз.', 'The tip of the neck is turned down between its halves, and the head points forward and down.')),
+        no({ pic: after('origami.model.swan', 6) }, bi('Это лебедь до шага: шея поднята, но её кончик ещё прямой.', 'This is the swan before the step: the neck is raised, but its tip is still straight.')),
+        no({ pic: after('origami.model.swan', 5) }, bi('Здесь не поднята даже шея: модель только сложена пополам, это два шага назад.', 'Here even the neck is not raised: the model is only folded in half, two steps back.')),
+      ],
+    }),
   ],
 };

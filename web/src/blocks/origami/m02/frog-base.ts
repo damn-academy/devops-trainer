@@ -4,31 +4,11 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { BLOCK, mcq, options, player, quiz, text } from '../m01/kit';
+import { BLOCK, learn, player, text } from '../m01/kit';
+import { after, dia, no, pick, yes } from '../pick-kit';
 import { S1, src } from '../m01/sources';
 
-export const FROG_QUIZ: QuizItem[] = [
-  mcq(
-    'origami.q.frog-base',
-    bi('Чем базовая форма «лягушка» отличается от «птицы», если обе складывают из предварительной формы?', 'How does the frog base differ from the bird base if both are folded from the preliminary base?'),
-    options(
-      [bi('В «лягушке» каждый из четырёх клапанов сначала расплющивают, а потом делают лепестком; в «птице» лепесток делают сразу на двух клапанах.', 'In the frog base each of the four flaps is first squashed and then petal-folded; in the bird base the petal fold is made straight away on two flaps.'), bi('Расплющивание четырёх клапанов даёт больше слоёв, и после четырёх лепестков у «лягушки» четыре длинных узких клапана вместо двух.', 'Squashing four flaps gives more layers, and after four petal folds the frog base has four long narrow flaps instead of two.')],
-      [bi('«Лягушку» складывают не из предварительной формы, а из бомбочки, поэтому у неё четыре длинных клапана, а у «птицы» только два, и лепестки на них делают по-разному.', 'The frog base is folded not from the preliminary base but from the waterbomb base, which is why it has four long flaps while the bird base has two, and the petals are made differently.'), bi('Обе базы начинаются с предварительной формы. Из бомбочки складывают надувную бомбочку и другие модели.', 'Both bases start from the preliminary base. The waterbomb base gives the inflatable waterbomb and other models.')],
-      [bi('Ничем, кроме названия.', 'In nothing but the name.'), bi('У «лягушки» больше клапанов и другая форма: она длиннее и уже, чем «птица».', 'The frog base has more flaps and another shape: it is longer and narrower than the bird base.')],
-    ),
-    ['origami.frog-base', 'origami.squash', 'origami.petal-fold'],
-  ),
-  mcq(
-    'origami.q.lily-source',
-    bi('Где впервые описана лилия, которую складывают из базовой формы «лягушка»?', 'Where was the lily folded from the frog base first described?'),
-    options(
-      [bi('В японской рукописи «Кан-но мадо» середины XIX века.', 'In the Japanese manuscript Kan no Mado of the mid-nineteenth century.'), bi('Исследователи истории складывания находят лилию в собрании «Кан-но мадо», которое относят примерно к 1845 году.', 'Historians of paperfolding find the lily in the collection Kan no Mado, dated to about 1845.')],
-      [bi('В книге Акиры Ёсидзавы 1954 года, где схемы нарисованы его собственными значками.', 'In Akira Yoshizawa’s book of 1954, where the diagrams are drawn in his own symbols.'), bi('Лилия гораздо старше: она известна по японскому собранию середины XIX века.', 'The lily is far older: it is known from a Japanese collection of the mid-nineteenth century.')],
-      [bi('В книге Сэмюэла Рэндлетта 1961 года, одной из первых книг по оригами на английском языке.', 'In Samuel Randlett’s book of 1961, one of the first origami books in English.'), bi('Рэндлетт описал систему знаков, а лилия известна более чем на сто лет раньше.', 'Randlett described the system of symbols, while the lily was known more than a hundred years earlier.')],
-    ),
-    ['origami.frog-base'],
-  ),
-];
+export const FROG_QUIZ: QuizItem[] = [];
 
 export const frogBase: Lesson = {
   id: 'origami.frog-base',
@@ -56,6 +36,13 @@ export const frogBase: Lesson = {
       'Start with the preliminary base, open end towards you. Raise one of the flaps upright and squash it so that its spine lies on the middle line: the flap becomes a small diamond. Repeat with the second flap in front, then turn the model over and do the same with the two flaps behind. The model now has four diamonds, and on each of them you make a petal fold, as in the bird base: the lower edges to the middle, the top triangle down, unfold, lift the bottom corner. After four petal folds you have the [[origami.frog-base|frog base]]: narrow, elongated, with four long flaps below and four short ones above.\n\nDiagrams of the frog base consist almost entirely of repeat symbols, because each movement is made four times. So it is enough to work out the movement on the first flap and repeat it yourself on the other three.',
     ),
     text(
+      'frog-base-look',
+      'Ниже плеер показывает базовую форму «лягушка» по шагам. Кнопка «Дальше» складывает следующий шаг, а рядом со сценой нарисован этот шаг так, как его показывает схема. Складывайте вместе с плеером настоящий квадрат: на каждом шаге сверяйте свою модель с картинкой.',
+      'The player below shows the frog base step by step. The “Next” button folds the next step, and the step is drawn beside the stage the way a diagram shows it. Fold a real square along with the player and compare your model with the picture at every step.',
+      'practice',
+    ),
+    learn('frog-base-learn', 'origami.base.frog'),
+    text(
       'frog',
       'Традиционная лягушка складывается из этой базы так. Нижнюю часть каждой грани сужают, кладя её края на среднюю линию, и между гранями перекладывают слои, как страницы книги. Четыре узких клапана внизу становятся лапами: передние выводят в стороны внутренними обратными складками, задние выводят в стороны и вниз, а потом внешними обратными складками сгибают передние лапы в коленях и делают на задних ступни. В конце верх модели загибают назад, и получается голова. Плеер ниже показывает все шаги лягушки, начиная с готовой базы.',
       'The traditional frog is folded from this base as follows. The lower part of each face is narrowed by laying its edges on the middle line, and between the faces the layers are turned like the pages of a book. The four narrow flaps at the bottom become the legs: the front ones are brought out to the sides with inside reverse folds, the back ones out to the sides and down, and then outside reverse folds bend the front legs at the knees and give the back legs their feet. Finally the top of the model is folded behind, and it becomes the head. The player below shows every step of the frog, starting from the finished base.',
@@ -74,6 +61,23 @@ export const frogBase: Lesson = {
       'You have covered the theory of the module: you know six bases, the reverse folds, the squash fold and the petal fold. The practice lessons come next, where you will fold the models of the module on real paper, from the swan to the frog and the iris, followed by the final quiz and the exam.',
       'exit',
     ),
-    quiz('exit-quiz', 'origami.q.frog-base', 'origami.q.lily-source'),
+    pick('exit-pick-squash', {
+      prompt: bi('Это шаг из базовой формы «лягушка»: клапан поднимают, раскрывают и прижимают. Какой станет модель после него?', 'This is a step of the frog base: the flap is raised, opened and pressed down. What will the model look like after it?'),
+      figure: dia('origami.base.frog', 7),
+      options: [
+        yes({ pic: after('origami.base.frog', 7) }, bi('Клапан расплющен: его корешок лёг на среднюю линию, и из клапана получился маленький ромб.', 'The flap is squashed: its spine lies on the middle line, and the flap has become a small diamond.')),
+        no({ pic: after('origami.base.frog', 6) }, bi('Это модель до шага: клапан ещё не поднят и не раскрыт.', 'This is the model before the step: the flap has not been raised or opened yet.')),
+        no({ pic: after('origami.base.bird', 9) }, bi('Это лепесток: нижний угол поднят вверх, и модель вытянулась в длинный ромб. Расплющивание кладёт клапан плоско, не поднимая угол.', 'This is a petal fold: the bottom corner is lifted, and the model has stretched into a long diamond. A squash fold lays the flap flat without lifting a corner.')),
+      ],
+    }),
+    pick('exit-pick-frog-next', {
+      prompt: bi('Все четыре клапана предварительной формы расплющены в ромбы. Какой шаг делают с каждым ромбом дальше?', 'All four flaps of the preliminary base are squashed into diamonds. Which step is made on each diamond next?'),
+      figure: after('origami.base.frog', 16),
+      options: [
+        yes({ pic: dia('origami.base.frog', 17) }, bi('Нижние края гладкой грани кладут на среднюю линию и разворачивают: так намечают складки для лепестка, как в «птице».', 'The lower edges of the smooth face are laid on the middle line and unfolded: this marks the creases for a petal fold, as in the bird base.')),
+        no({ pic: dia('origami.base.frog', 7) }, bi('Это расплющивание. Все четыре клапана уже расплющены, второй раз их не расплющивают.', 'This is the squash fold. All four flaps are already squashed, and they are not squashed a second time.')),
+        no({ pic: dia('origami.base.frog', 18) }, bi('Лепесток без намеченных складок не ляжет ровно: бокам не по чему сложиться к середине. Сначала нужны складки.', 'A petal fold without creases does not lie flat: the sides have nothing to fold along to the middle. The creases come first.')),
+      ],
+    }),
   ],
 };

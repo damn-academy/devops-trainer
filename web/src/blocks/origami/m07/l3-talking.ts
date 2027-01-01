@@ -8,20 +8,11 @@ import type { Lesson, QuizItem } from '../../../core/types';
 import { foldUnfold, valley } from '../../../engine/fold/ops';
 import { O1, O2 } from '../../../engine/fold/axioms';
 import { P } from '../../../engine/fold/refs';
-import { callout, foldTask, mcq, options, player, quiz, text } from '../m05/shared';
+import { callout, foldTask, player, quiz, text } from '../m05/shared';
 import { src7 } from './shared-extra';
+import { after, dia, no, pick, yes } from '../pick-kit';
 
 export const TALKING_QUIZ: QuizItem[] = [
-  mcq(
-    'origami.q.m07-teller-base',
-    bi('Из какой базовой формы складывают гадалку?', 'Which base is the fortune teller folded from?'),
-    options(
-      [bi('Из «блинчика», сложенного дважды: углы к центру, переворот и снова углы к центру.', 'From the blintz base folded twice: corners to the centre, turn over, and corners to the centre again.'), bi('Второй «блинчик» на обороте первого даёт четыре кармана для пальцев и восемь треугольников внутри.', 'The second blintz on the back of the first gives four pockets for the fingers and eight triangles inside.')],
-      [bi('Из «водяной бомбочки».', 'From the waterbomb base.'), bi('В бомбочке нет карманов для пальцев: она складывается треугольником с клапанами по бокам.', 'A waterbomb base has no pockets for fingers: it folds into a triangle with flaps at the sides.')],
-      [bi('Из «птицы».', 'From the bird base.'), bi('«Птица» даёт длинные клапаны для крыльев и шеи, а гадалке нужны четыре одинаковых кармана.', 'The bird base gives long flaps for wings and necks, while the fortune teller needs four equal pockets.')],
-    ),
-    ['origami.blintz-base', 'origami.action-model'],
-  ),
   {
     id: 'origami.q.m07-teller-order',
     kind: 'order',
@@ -34,16 +25,6 @@ export const TALKING_QUIZ: QuizItem[] = [
     ],
     concepts: ['origami.blintz-base'],
   },
-  mcq(
-    'origami.q.m07-crow-mouth',
-    bi('Как устроен клюв говорящей вороны?', 'How is the beak of the talking crow made?'),
-    options(
-      [bi('Два клапана соединены складкой-шарниром, и сжатие боков модели раскрывает их.', 'Two flaps are joined by a hinge fold, and squeezing the sides of the model opens them.'), bi('Бока модели работают рычагами: их сближают, и шарнир между половинами клюва раскрывается.', 'The sides of the model work as levers: you bring them together, and the hinge between the halves of the beak opens.')],
-      [bi('Клюв вырезают ножницами.', 'The beak is cut with scissors.'), bi('В модели нет ни одного разреза: клюв сложен из клапанов.', 'The model has no cuts at all: the beak is folded from flaps.')],
-      [bi('Клюв — одна плотно проглаженная складка.', 'The beak is one tightly pressed fold.'), bi('Плотно проглаженная складка не раскрывается много раз, а клюву нужно открываться и закрываться.', 'A tightly pressed fold does not open many times, and the beak has to open and close.')],
-    ),
-    ['origami.mechanism-hinge'],
-  ),
 ];
 
 export const talking: Lesson = {
@@ -113,7 +94,23 @@ export const talking: Lesson = {
       'Besides the names above, in English the fortune teller is also called a pepper pot, a bugcatcher and a whirlybird, and in Japanese paku-paku, a word for gobbling. You probably remember how the game goes: a player picks a colour or a number, the fortune teller is opened as many times as there are letters in the word, and the fortune is read under the chosen flap.',
       bi('Имена гадалки', 'Names of the fortune teller'),
     ),
-    quiz('quiz-talking', 'origami.q.m07-teller-base', 'origami.q.m07-teller-order', 'origami.q.m07-crow-mouth'),
+    quiz('quiz-talking', 'origami.q.m07-teller-order'),
+    pick('exit-crow-beak', {
+      prompt: bi('Какой шаг схемы говорящей вороны делает голову и клюв?', 'Which step of the talking crow’s diagram makes the head and the beak?'),
+      options: [
+        yes({ pic: dia('origami.model.talking-crow', 7) }, bi('Это последний шаг: кончик шеи вгибают второй обратной складкой внутрь, и он смотрит вперёд. Две половины этого кончика и становятся клювом на шарнире.', 'This is the last step: the tip of the neck is turned in with a second reverse fold so that it points forwards. The two halves of that tip become the beak on its hinge.')),
+        no({ pic: dia('origami.model.talking-crow', 6) }, bi('Этот шаг делает шею: узкий конец змея поднимают обратной складкой над спиной. Голова появится на следующем шаге, на конце шеи.', 'This step makes the neck: the narrow end of the kite is lifted above the back with a reverse fold. The head comes in the next step, at the end of the neck.')),
+        no({ pic: dia('origami.model.talking-crow', 5) }, bi('Здесь змея складывают пополам горой по диагонали. Это подготовка тела: ни шеи, ни клюва ещё нет.', 'Here the kite is folded in half with a mountain fold along the diagonal. This prepares the body: there is no neck or beak yet.')),
+      ],
+    }),
+    pick('exit-teller-second', {
+      prompt: bi('Первый «блинчик» готов, и лист перевернули. Какая картинка показывает бумагу после того, как к центру снова загнули четыре угла?', 'The first blintz is done and the sheet has been turned over. Which picture shows the paper after the four corners are folded to the centre once more?'),
+      options: [
+        yes({ pic: after('origami.model.fortune-teller', 6) }, bi('Это второй «блинчик»: квадрат стал вдвое меньше по площади, и к центру сходятся четыре новых угла. Под ними лежат карманы для пальцев.', 'This is the second blintz: the square has half the area, and four new corners meet at the centre. The pockets for the fingers lie under them.')),
+        no({ pic: after('origami.model.fortune-teller', 5) }, bi('Это лист сразу после переворота: углы второй раз ещё не загнуты, и карманов пока нет.', 'This is the sheet right after turning over: the corners have not been folded a second time yet, and there are no pockets.')),
+        no({ pic: after('origami.model.fortune-teller', 2) }, bi('Здесь загнуты только два угла первого «блинчика»: до второго «блинчика» ещё два шага.', 'Only two corners of the first blintz are folded here: the second blintz is still two steps away.')),
+      ],
+    }),
     {
       id: 'summary',
       kind: 'callout',

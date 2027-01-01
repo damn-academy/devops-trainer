@@ -22,11 +22,15 @@ import { bi, type Bi } from '../../../core/i18n';
 import type { ConceptId, Exam, ExamTask, Facts } from '../../../core/types';
 import { EXAM_ASSIGN, EXAM_COMPLETE, type M10CpTask } from './cp';
 import { NB, mcq, model, options } from './kit';
+import { dia, pickTask, yes, no } from '../pick-kit';
 
 export const BOARD_WIDGET = 'origami.exam-board';
 
 /** What the learner works on, in the shape of P14's FoldItem for the widgets this exam uses. */
-export type M10FoldItem = { widget: 'fold.cp'; task: M10CpTask } | { widget: 'fold.predict'; model: string; step: number; count: 1 | 3 };
+export type M10FoldItem =
+  | { widget: 'fold.cp'; task: M10CpTask }
+  | { widget: 'fold.predict'; model: string; step: number; count: 1 | 3 }
+  | { widget: 'fold.widget'; mount: 'fold.pick'; props: Record<string, unknown> };
 
 export interface M10FoldTask {
   id: string;
@@ -75,6 +79,20 @@ export const M10_EXAM_FOLD_TASKS: M10FoldTask[] = [
     concepts: ['origami.tessellation', 'origami.square-twist'],
     fold: { widget: 'fold.predict', model: model('square-twist-2x2'), step: 4, count: 1 },
   },
+  pickTask('m10-pick-miura', {
+    weight: 10,
+    pool: 'q-miura',
+    title: bi('Какой узор размечен на листе', 'Which pattern the sheet is marked for'),
+    goal: bi('Узор на листе узнан верно.', 'The pattern on the sheet is recognised.'),
+    concepts: ['origami.miura-ori'],
+    prompt: bi('Перед вами размеченный лист, ещё не сложенный. Что из него получится, если сложить его по этим складкам?', 'Here is a marked sheet, not folded yet. What will it become when folded along these creases?'),
+    figure: dia(model('miura-map'), 3),
+    options: [
+      yes({ text: bi('Складка Миуры: лист сложится в пачку и раскроется одним движением, если потянуть за противоположные углы.', 'A Miura fold: the sheet folds into a pack and opens in one motion when you pull opposite corners.') }, bi('Складки одного направления прямые, а другого идут зигзагом и делят лист на одинаковые параллелограммы. Так размечают складку Миуры.', 'The creases of one direction are straight and those of the other zig-zag, dividing the sheet into identical parallelograms. That is how a Miura fold is marked.')),
+      no({ text: bi('Сетка квадратных поворотов, которая ляжет плоско.', 'A grid of square twists that lies flat.') }, bi('Для поворотов лист делят на квадратные клетки и добавляют короткие складки вокруг центральных квадратов, а здесь клетки — параллелограммы.', 'For twists the sheet is divided into square cells with short creases round the central squares, while the cells here are parallelograms.')),
+      no({ text: bi('Бомбочковая тесселяция с выпуклыми клетками.', 'A waterbomb tessellation with raised cells.') }, bi('В разметке бомбочки у каждой клетки есть диагонали под 45°, а здесь вторая система складок идёт зигзагом.', 'In a waterbomb marking every cell has 45° diagonals, while here the second set of creases zig-zags.')),
+    ],
+  }) as M10FoldTask,
 ];
 
 /** The paper's facts as the exam page passes them to a goal without `on`: `{ machines: { paper } }` (the same reading as P14's adapter). */
@@ -139,23 +157,6 @@ const QUIZ_TASKS: ExamTask[] = [
       ),
       ['origami.grid', 'origami.haga-thirds'],
       bi('Сетки, не равные степени двойки, начинают с третей Хаги, а дальше делят пополам.', 'Grids that are not powers of two start from Haga thirds and are then halved.'),
-    ),
-  },
-  {
-    id: 'm10-q-miura-a',
-    weight: 10,
-    pool: 'q-miura',
-    kind: 'quiz',
-    item: mcq(
-      'origami.q.m10-exam-miura-a',
-      bi('Какое свойство складки Миуры сделало её полезной для солнечных батарей спутников?', 'Which property of the Miura fold made it useful for the solar arrays of satellites?'),
-      options(
-        [bi('Лист раскрывается целиком одним движением, а каждая грань остаётся плоской.', 'The sheet opens fully in one motion while every face stays flat.'), bi('Плоские грани можно сделать жёсткими панелями, а одно движение требует меньше моторов.', 'Flat faces can be rigid panels, and one motion needs fewer motors.')],
-        [bi('Сложенный лист ложится плоско, и его слои сцеплены.', 'The folded sheet lies flat with interlocking layers.'), bi('Так устроены плоские тесселяции из поворотов; складка Миуры объёмная и раскрывается.', 'That describes flat twist tessellations; the Miura fold is three-dimensional and opens.')],
-        [bi('Узор состоит из квадратных поворотов, которые вращают панели к солнцу.', 'The pattern consists of square twists that turn the panels towards the sun.'), bi('Поворотов в складке Миуры нет, она состоит из параллелограммов.', 'The Miura fold has no twists; it consists of parallelograms.')],
-      ),
-      ['origami.miura-ori'],
-      bi('Раскрывающейся конструкции нужно, чтобы одно движение раскрывало её целиком, а грани не гнулись, и складка Миуры даёт и то и другое.', 'An opening structure needs one motion to open it fully and faces that do not bend, and the Miura fold gives both.'),
     ),
   },
   {

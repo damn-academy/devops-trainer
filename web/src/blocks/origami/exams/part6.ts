@@ -1,8 +1,9 @@
 // Exam of part 6 «Оригами в мире» (modules 17–18): engineering and history.
 // The critical task matches engineering applications with the folding
-// mechanism each relies on; then the order of the history, Lang's engineering
-// work, Yoshizawa, and a task beyond the course in the FOLD specification. Two
-// «explain» questions close the exam.
+// mechanism each relies on; then a chain of events in which each rests on the
+// one before, the packing step of an airbag simulation, the size of a wound
+// film bundle, reading a diagram step by its symbols alone, and a task beyond
+// the course in the FOLD specification. Two «explain» questions close the exam.
 //
 // Sources: Miura fold, https://en.wikipedia.org/wiki/Miura_fold («The 1996
 // Space Flyer Unit deployed the 2D Array from a Miura folded configuration»);
@@ -21,6 +22,7 @@
 
 import { bi } from '../../../core/i18n';
 import type { ExamExplain, MatchItem, OrderItem } from '../../../core/types';
+import { dia, no, pickTask, yes } from '../pick-kit';
 import { mcq } from './shared';
 import type { OrigamiExamDef } from './types';
 
@@ -37,18 +39,17 @@ export const engineering: MatchItem = {
   ],
 };
 
-export const history: OrderItem = {
-  id: 'origami.exam.part6.history',
+export const chain: OrderItem = {
+  id: 'origami.exam.part6.chain',
   kind: 'order',
-  prompt: bi('Расставьте события истории оригами по порядку, от самого раннего к самому позднему.', 'Put these events of origami history in order, from the earliest to the latest.'),
-  concepts: ['origami.senbazuru', 'origami.yoshizawa-randlett', 'origami.design-revolution', 'origami.np-hard-flat-folding', 'origami.dna-origami'],
+  prompt: bi('Расставьте события так, чтобы каждое следующее опиралось на предыдущее.', 'Put the events in an order in which each one rests on the one before it.'),
+  concepts: ['origami.froebel-gifts', 'origami.yoshizawa-randlett', 'origami.design-revolution', 'origami.molecule', 'origami.deployable-structure'],
   steps: [
-    { id: 'senbazuru', text: bi('в Киото выходит «Хидэн сэмбадзуру ориката», книга о связанных журавлях', 'Hiden Senbazuru Orikata, a book of connected cranes, is published in Kyoto'), why: bi('Книга вышла в 1797 году и считается старейшей известной книгой о складывании ради развлечения.', 'The book appeared in 1797 and is the oldest known book of recreational folding.') },
-    { id: 'yoshizawa', text: bi('Акира Ёсидзава публикует первую книгу со своими моделями и значками схем', 'Akira Yoshizawa publishes his first book with his models and diagram symbols'), why: bi('Монография «Новое искусство оригами» вышла в 1954 году.', 'The monograph «New Origami Art» appeared in 1954.') },
-    { id: 'randlett', text: bi('Сэмюэл Рэндлетт выпускает «The Art of Origami» и закрепляет значки Ёсидзавы на Западе', 'Samuel Randlett publishes The Art of Origami and establishes Yoshizawa’s symbols in the West'), why: bi('Книга Рэндлетта вышла в 1961 году.', 'Randlett’s book appeared in 1961.') },
-    { id: 'np', text: bi('Берн и Хейз доказывают, что решить, сложится ли узор плоско, NP-трудно', 'Bern and Hayes prove that deciding whether a pattern folds flat is NP-hard'), why: bi('Статья «The complexity of flat origami» вышла в 1996 году.', 'The paper «The complexity of flat origami» appeared in 1996.') },
-    { id: 'dna', text: bi('Пол Ротемунд складывает из ДНК фигуры размером в сотню нанометров', 'Paul Rothemund folds DNA into shapes a hundred nanometres across'), why: bi('Статья в Nature вышла в 2006 году.', 'The paper in Nature appeared in 2006.') },
-    { id: 'robot', text: bi('Фелтон и соавторы показывают робота, который сам складывается из плоского листа и уходит', 'Felton and colleagues show a robot that folds itself from a flat sheet and walks away'), why: bi('Статья в Science вышла в 2014 году.', 'The paper in Science appeared in 2014.') },
+    { id: 'school', text: bi('в Токио открывается детский сад по методу Фрёбеля, и складывание входит в японские школы', 'a kindergarten following Fröbel’s method opens in Tokyo, and folding enters Japanese schools'), why: bi('Это 1876 год. Без массового складывания в школах не выросло бы поколение, для которого придумывать модели стало делом жизни.', 'This is 1876. Without folding in schools there would be no generation for whom designing models became a life’s work.') },
+    { id: 'symbols', text: bi('Ёсидзава вводит значки, и схему можно прочитать без автора', 'Yoshizawa introduces his symbols, and a diagram can be read without its author'), why: bi('Это 1954 год. Значки появились раньше, чем их узнал Запад.', 'This is 1954. The symbols appeared before the West learnt of them.') },
+    { id: 'randlett', text: bi('Рэндлетт описывает значки по-английски, и общества оригами обмениваются схемами', 'Randlett describes the symbols in English, and origami societies exchange diagrams'), why: bi('Это 1961 год. Описать по-английски можно только систему, которая уже существует.', 'This is 1961. Only a system that already exists can be described in English.') },
+    { id: 'treemaker', text: bi('Ланг пишет TreeMaker, и узор базы рассчитывают по дереву модели', 'Lang writes TreeMaker, and the pattern of a base is computed from the model’s tree'), why: bi('Это 1990 год. Метод вырос в сообществе авторов, которое собрал обмен схемами.', 'This is 1990. The method grew in the community of designers that the exchange of diagrams brought together.') },
+    { id: 'airbag', text: bi('алгоритм универсальной молекулы укладывает подушку безопасности плоско для расчёта EASi', 'the universal molecule algorithm folds an airbag flat for EASi’s simulation'), why: bi('Алгоритм взят из теории деревьев, на которой стоит TreeMaker, поэтому он не мог появиться раньше неё.', 'The algorithm comes from the tree theory TreeMaker rests on, so it could not have come before it.') },
   ],
 };
 
@@ -89,21 +90,21 @@ export const PART6: OrigamiExamDef = {
   explain: [explainEngineering, explainHistory],
   tasks: [
     { id: 'p6-engineering', weight: 25, critical: true, kind: 'quiz', item: engineering },
-    { id: 'p6-history', weight: 25, kind: 'quiz', item: history },
+    { id: 'p6-history', weight: 25, kind: 'quiz', item: chain },
     {
       id: 'p6-lang',
       weight: 10,
       kind: 'quiz',
       item: mcq(
-        'origami.exam.part6.lang',
-        bi('Роберт Ланг, физик и автор моделей оригами, помогал немецкой компании EASi Engineering. Какую задачу решал для неё его алгоритм плоского складывания?', 'Robert Lang, a physicist and origami designer, helped the German company EASi Engineering. What problem did his flat-folding algorithm solve for it?'),
-        [bi('Как уложить подушку безопасности плоско, чтобы программа могла смоделировать её раскрытие.', 'How to fold an airbag flat so that the software could simulate it inflating.'), bi('EASi писала программу для моделирования подушек безопасности, и ей нужен был способ сложить подушку плоско в модели; Ланг дал алгоритм плоского складывания.', 'EASi was writing software to simulate airbags and needed a way to fold the bag flat in the model; Lang supplied a flat-folding algorithm.')],
+        'origami.exam.part6.airbag',
+        bi('Инженер предлагает упростить расчёт подушки безопасности: пропустить укладку и сразу начать с надутой подушки. Почему так нельзя?', 'An engineer suggests simplifying the airbag simulation: skip the packing and start right away with the inflated bag. Why does that not work?'),
+        [bi('Расчёт должен показать, как подушка раскрывается из пакета, а у надутой подушки раскрытие уже закончилось.', 'The simulation has to show how the bag opens from its packet, and in an inflated bag the opening is already over.'), bi('Поэтому EASi сначала укладывает многогранник подушки плоско и складывает пакет, и только потом газ наполняет его в расчёте.', 'That is why EASi first lays the bag’s polyhedron flat and folds the packet, and only then gas fills it in the simulation.')],
         [
-          [bi('Как сложить солнечную батарею спутника.', 'How to fold a satellite’s solar array.'), bi('Солнечные батареи складывают складкой Миуры; работа Ланга с EASi касалась подушек безопасности.', 'Solar arrays are folded in a Miura fold; Lang’s work with EASi was about airbags.')],
-          [bi('Как упаковать картонные коробки для перевозки.', 'How to pack cardboard boxes for shipping.'), bi('Об упаковке коробок в этой работе речи не было: моделировали подушку безопасности.', 'Packing boxes was not part of that work: an airbag was simulated.')],
-          [bi('Как сложить стент для сосуда.', 'How to fold a stent for a blood vessel.'), bi('Складной стент разработали Курибаяси и соавторы; с EASi Ланг работал над подушками безопасности.', 'The folding stent came from Kuribayashi and colleagues; with EASi Lang worked on airbags.')],
+          [bi('Надутую подушку нельзя описать многогранником.', 'An inflated bag cannot be described as a polyhedron.'), bi('Её как раз описывают жёстким многогранником, а трудность в том, чтобы найти складки, по которым он ляжет плоско.', 'It is described exactly as a rigid polyhedron; the difficulty is to find the creases along which it lies flat.')],
+          [bi('Расчёт с надутой подушки идёт слишком долго.', 'A simulation from the inflated bag takes too long.'), bi('Дело не во времени: начав с надутой подушки, расчёт не увидит самого раскрытия, ради которого его делают.', 'Time is not the point: starting from the inflated bag, the simulation never sees the opening it is run for.')],
+          [bi('Так можно, если подушка сшита из двух плоских панелей.', 'It works if the bag is sewn from two flat panels.'), bi('Плоскую подушку не нужно уплощать, но её всё равно складывают в пакет, и раскрытие считают из пакета.', 'A flat bag needs no flattening, but it is still folded into a packet, and the opening is computed from the packet.')],
         ],
-        ['origami.deployable-structure', 'origami.design-revolution'],
+        ['origami.deployable-structure', 'origami.molecule'],
       ),
     },
     {
@@ -111,33 +112,30 @@ export const PART6: OrigamiExamDef = {
       weight: 10,
       kind: 'quiz',
       item: mcq(
-        'origami.exam.part6.eyeglass',
-        bi('В проекте космического телескопа Eyeglass Ливерморской национальной лаборатории Роберт Ланг предложил, как сложить главную деталь. Что нужно было сложить?', 'In the Eyeglass space telescope project of the Lawrence Livermore National Laboratory, Robert Lang proposed how to fold the main part. What had to be folded?'),
-        [bi('Тонкую плёночную линзу шириной сто метров, чтобы она поместилась под обтекатель ракеты; по его проекту построили пятиметровый образец.', 'A thin-film lens a hundred metres wide, to fit under a rocket fairing; a five-metre prototype was built to his design.'), bi('Задача была в том, чтобы огромная линза сложилась в ракету и раскрылась в космосе.', 'The task was to fold a huge lens into a rocket and open it in space.')],
+        'origami.exam.part6.bundle',
+        bi('Двадцать плёночных лепестков длиной 10\u00a0м с пакетом толщиной 2\u00a0мм наматывают на корпус диаметром 1\u00a0м. Какого диаметра получится свёрток?', 'Twenty film petals 10\u00a0m long, each pack 2\u00a0mm thick, are wound round a body 1\u00a0m across. How wide will the bundle be?'),
+        [bi('Около 1,23\u00a0м', 'About 1.23\u00a0m'), bi('Витки занимают кольцо, площадь которого равна суммарному сечению лепестков: 20 × 10 × 0,002 = 0,4\u00a0м². Круг корпуса и кольцо вместе дают π·D²/4 = 0,785 + 0,4, откуда D ≈ 1,23\u00a0м.', 'The turns fill a ring whose area equals the total cross-section of the petals: 20 × 10 × 0.002 = 0.4\u00a0m². The body’s circle and the ring together give π·D²/4 = 0.785 + 0.4, so D ≈ 1.23\u00a0m.')],
         [
-          [bi('Зеркало телескопа из стеклянных сегментов.', 'A telescope mirror made of glass segments.'), bi('Стекло не складывают; в Eyeglass складывали тонкую плёночную линзу.', 'Glass is not folded; Eyeglass folded a thin-film lens.')],
-          [bi('Солнечный парус для разгона аппарата.', 'A solar sail to propel the craft.'), bi('Парус — другая развёртываемая конструкция; Eyeglass — телескоп с линзой.', 'A sail is another deployable structure; Eyeglass is a telescope with a lens.')],
-          [bi('Антенну связи на Луне.', 'A communication antenna on the Moon.'), bi('Проект Eyeglass задумывали как космический телескоп, а не лунную антенну.', 'Eyeglass was conceived as a space telescope, not a lunar antenna.')],
+          [bi('Около 1,4\u00a0м', 'About 1.4\u00a0m'), bi('Площадь 0,4\u00a0м² прибавили к диаметру, как будто это длина. Прибавлять её нужно к площади круга корпуса.', 'The area of 0.4\u00a0m² was added to the diameter as if it were a length. It must be added to the area of the body’s circle.')],
+          [bi('Около 1,51\u00a0м', 'About 1.51\u00a0m'), bi('Это D², а не D: из 1,51 нужно ещё извлечь корень.', 'That is D², not D: the square root of 1.51 is still to be taken.')],
+          [bi('Около 1,004\u00a0м', 'About 1.004\u00a0m'), bi('Так выйдет, если учесть один виток толщиной 2\u00a0мм. Каждый лепесток длиной 10\u00a0м делает много витков, и каждый добавляет толщину.', 'That comes from counting a single 2\u00a0mm turn. Each 10\u00a0m petal makes many turns, and every turn adds thickness.')],
         ],
         ['origami.deployable-structure'],
       ),
     },
-    {
-      id: 'p6-yoshizawa',
+    pickTask('p6-yoshizawa', {
       weight: 10,
-      kind: 'quiz',
-      item: mcq(
-        'origami.exam.part6.yoshizawa',
-        bi('Почему Акиру Ёсидзаву считают одним из тех, кто изменил оригами в XX веке?', 'Why is Akira Yoshizawa counted among those who changed origami in the 20th century?'),
-        [bi('Он придумывал собственные модели вместо повторения традиционных, ввёл значки, которыми рисуют схемы до сих пор, и развил мокрое складывание.', 'He designed his own models instead of repeating traditional ones, introduced the symbols diagrams use to this day, and developed wet folding.'), bi('Творческое оригами, нотация Ёсидзавы — Рэндлетта и мокрое складывание связаны с его именем.', 'Creative origami, the Yoshizawa–Randlett notation and wet folding are tied to his name.')],
-        [
-          [bi('Он первым напечатал книгу о связанных журавлях.', 'He was the first to print a book of connected cranes.'), bi('«Хидэн сэмбадзуру ориката» вышла в 1797 году, задолго до Ёсидзавы.', 'Hiden Senbazuru Orikata appeared in 1797, long before Yoshizawa.')],
-          [bi('Он доказал теоремы о плоской складываемости.', 'He proved theorems on flat foldability.'), bi('Теоремы носят имена Маэкавы и Кавасаки; Ёсидзава был художником, а не математиком.', 'The theorems bear the names of Maekawa and Kawasaki; Yoshizawa was an artist, not a mathematician.')],
-          [bi('Он придумал модуль Сонобе.', 'He invented the Sonobe unit.'), bi('Модуль придумал Мицунобу Сонобе в 1960-х годах.', 'The unit was invented by Mitsunobu Sonobe in the 1960s.')],
-        ],
-        ['origami.creative-origami', 'origami.yoshizawa-randlett', 'origami.wet-folding'],
-      ),
-    },
+      title: bi('Схема без слов', 'A diagram without words'),
+      goal: bi('Шаг схемы прочитан по значкам', 'The diagram step is read from its symbols'),
+      concepts: ['origami.yoshizawa-randlett', 'origami.notation'],
+      prompt: bi('Подпись под этим шагом схемы японского шлема закрыта, остались только значки Ёсидзавы — Рэндлетта. Что просит сделать шаг?', 'The caption under this step of the Japanese helmet diagram is covered, and only the Yoshizawa–Randlett symbols remain. What does the step ask you to do?'),
+      figure: dia('origami.model.kabuto', 9),
+      options: [
+        yes({ text: bi('Сложить оставшийся нижний угол назад, горой', 'Fold the remaining bottom corner back, as a mountain') }, bi('Линия сгиба нарисована точками и чёрточками, а так значки Ёсидзавы обозначают складку горой: бумага уходит за модель.', 'The fold line is drawn with dots and dashes, and that is how Yoshizawa’s symbols mark a mountain fold: the paper goes behind the model.')),
+        no({ text: bi('Сложить нижний угол вперёд, долиной', 'Fold the bottom corner forward, as a valley') }, bi('Долину рисуют пунктиром из одних чёрточек, а здесь между чёрточками стоят точки.', 'A valley is drawn as a dashed line of dashes only, while here there are dots between the dashes.')),
+        no({ text: bi('Перевернуть модель', 'Turn the model over') }, bi('Переворот обозначают петлёй со стрелкой, и линии сгиба на таком шаге нет.', 'Turning over is marked by a looped arrow, and such a step has no fold line.')),
+      ],
+    }),
     {
       id: 'p6-beyond-order',
       weight: 20,

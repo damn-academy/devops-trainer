@@ -3,7 +3,7 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { match, mcq, multi, options, order, src, text } from './kit';
+import { match, mcq, multi, options, src, text } from './kit';
 import { M17_SOURCES as S } from './sources';
 
 export const FINAL_QUIZ: QuizItem[] = [
@@ -29,16 +29,18 @@ export const FINAL_QUIZ: QuizItem[] = [
     ],
     ['origami.deployable-structure', 'origami.dna-origami'],
   ),
-  order(
-    'origami.q.m17-robot-order',
-    bi('Расставьте шаги самосборки робота Фелтона по порядку.', 'Put the steps of Felton’s robot folding itself in order.'),
-    [
-      ['legs', bi('Складываются ноги и рычаги передачи.', 'The legs and linkages fold.')],
-      ['motors', bi('Моторы поворачиваются на 180°.', 'The motors turn by 180°.')],
-      ['body', bi('Складывается корпус, защёлки фиксируют стенки.', 'The body folds, and locking tabs fix the walls.')],
-      ['stand', bi('Робот встаёт на ноги.', 'The robot stands up.')],
-      ['middle', bi('Складываются средние ноги.', 'The middle legs fold.')],
-    ],
+  mcq(
+    'origami.q.m17-hinge-flat',
+    bi(
+      'Шарнир самоскладывающегося листа должен согнуться на 90°, и зазор в бумаге вырезан шириной 2t, как требует формула. Плата грела этот шарнир столько же, сколько соседние, и соседние согнулись, а этот остался почти плоским. Что, скорее всего, забыли сделать при вырезании листа?',
+      'A hinge of a self-folding sheet has to bend by 90°, and the paper gap is cut 2t wide, as the formula requires. The circuit heated this hinge as long as its neighbours, and the neighbours bent, but this one stayed almost flat. What was most likely forgotten when the sheet was cut?',
+    ),
+    options(
+      [bi('Прорезать полистирол на выпуклой стороне шарнира.', 'Cut the polystyrene on the convex side of the hinge.'), bi('Целый внешний слой сжимался вместе с внутренним и тянул панели в обратную сторону, поэтому шарнир почти не сдвинулся.', 'The uncut outer layer shrank together with the inner one and pulled the panels the other way, so the hinge barely moved.')],
+      [bi('Сделать зазор шире.', 'Make the gap wider.'), bi('Зазор 2t по формуле даёт 90°: края бумаги упираются друг в друга только на этом угле, а до него шарнир сгибается свободно.', 'By the formula a 2t gap gives 90°: the paper edges meet only at that angle, and up to it the hinge bends freely.')],
+      [bi('Нагревать шарнир дольше.', 'Heat the hinge longer.'), bi('Соседние шарниры согнулись за то же время, значит, нагрева хватало, и мешало что-то в устройстве самого шарнира.', 'The neighbouring hinges bent in the same time, so the heating was enough, and something in the hinge itself was in the way.')],
+      [bi('Взять бумагу толще.', 'Use thicker paper.'), bi('Толщина бумаги стоит в формуле рядом с шириной зазора и меняет только конечный угол, а не то, начнёт ли шарнир сгибаться.', 'The paper thickness sits in the formula next to the gap width and changes only the final angle, not whether the hinge starts to bend.')],
+    ),
     ['origami.self-folding'],
   ),
   mcq(

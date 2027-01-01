@@ -57,7 +57,7 @@ export interface Candidate {
   why: Bi;
 }
 
-/** What a state looks like from above, sampled on a grid: the visible side and the layer count at each point. */
+/** What a state looks like from above, sampled on a grid: whether there is paper at each point and which side shows. */
 export function lookSignature(s: FlatState, frame: [Vec2, Vec2], n = 28): string {
   const [[x0, y0], [x1, y1]] = frame;
   const polys = s.FV.map((_, f) => foldedPoly(s, f));
@@ -72,7 +72,9 @@ export function lookSignature(s: FlatState, frame: [Vec2, Vec2], n = 28): string
         count++;
         if (top < 0 || s.z[f] > s.z[top]) top = f;
       });
-      out += top < 0 ? '.' : `${s.up[top] === s.colourUp ? 'c' : 'w'}${Math.min(count, 9)}`;
+      // The layer count cannot be seen in a flat drawing, so only whether paper is there and which side shows count.
+      out += top < 0 ? '.' : s.up[top] === s.colourUp ? 'c' : 'w';
+      void count;
     }
   return out;
 }
@@ -320,4 +322,5 @@ export const predictWidget: WidgetReg = {
     });
   },
 };
+
 

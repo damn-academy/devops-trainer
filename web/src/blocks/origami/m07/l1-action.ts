@@ -6,6 +6,7 @@ import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
 import { callout, foldPredict, mcq, options, player, quiz, text } from '../m05/shared';
 import { src7 } from './shared-extra';
+import { after, no, pick, yes } from '../pick-kit';
 
 export const ACTION_QUIZ: QuizItem[] = [
   mcq(
@@ -17,16 +18,6 @@ export const ACTION_QUIZ: QuizItem[] = [
       [bi('Проглаженная складка не даст модели стоять.', 'A pressed fold will not let the model stand.'), bi('Машущая птица и не должна стоять: её держат в руке за шею.', 'The flapping bird is not meant to stand: you hold it by the neck.')],
     ),
     ['origami.mechanism-hinge'],
-  ),
-  mcq(
-    'origami.q.m07-lever',
-    bi('Вы держите машущую птицу за основание шеи и тянете хвост. Что работает рычагом?', 'You hold the flapping bird at the base of the neck and pull the tail. What works as the lever?'),
-    options(
-      [bi('Хвост: он поворачивает тело, а тело тянет за собой основания крыльев.', 'The tail: it turns the body, and the body pulls the bases of the wings along.'), bi('Хвост и тело соединены складкой, поэтому движение хвоста передаётся через тело к шарнирам крыльев.', 'The tail and the body are joined by a fold, so the movement of the tail passes through the body to the hinges of the wings.')],
-      [bi('Кончики крыльев.', 'The wing tips.'), bi('Кончики крыльев двигаются сильнее всего, но сами ничего не двигают: они на другом конце цепочки.', 'The wing tips move the most, but they move nothing themselves: they are at the far end of the chain.')],
-      [bi('Голова.', 'The head.'), bi('Голова сложена обратной складкой на конце шеи и в движении не участвует.', 'The head is a reverse fold at the end of the neck and takes no part in the movement.')],
-    ),
-    ['origami.action-model', 'origami.mechanism-hinge'],
   ),
 ];
 
@@ -82,7 +73,16 @@ export const action: Lesson = {
       'Take the folded bird in both hands: hold the base of the neck, where it leaves the body, with one hand and the tail with the other. Pull the tail down and back and let go. If the wings hardly move, check two things. First, the wings must not be pressed tight against the body: curve them outwards a little. Second, hold the base of the neck, not its tip: the tip bends by itself and takes the movement for itself.',
       'practice',
     ),
-    quiz('quiz-action', 'origami.q.m07-hinge-crease', 'origami.q.m07-lever'),
+    quiz('quiz-action', 'origami.q.m07-hinge-crease'),
+    pick('exit-bird-base', {
+      prompt: bi('Перед вами готовая машущая птица. Из какой базовой формы её складывают?', 'Here is the finished flapping bird. Which base is it folded from?'),
+      figure: after('origami.model.flapping-bird', 'last'),
+      options: [
+        yes({ pic: after('origami.model.flapping-bird', 14) }, bi('Это базовая форма «птица»: у неё два длинных клапана сверху, которые становятся крыльями, и две узкие ножки снизу, из которых получаются шея и хвост.', 'This is the bird base: it has two long flaps on top that become the wings, and two narrow points at the bottom that become the neck and the tail.')),
+        no({ pic: after('origami.model.fortune-teller', 4) }, bi('Это «блинчик»: четыре угла загнуты к центру, и длинных клапанов для крыльев и шеи у него нет. Из «блинчика» складывают гадалку.', 'This is the blintz base: four corners are folded to the centre, and it has no long flaps for wings and a neck. The fortune teller is folded from it.')),
+        no({ pic: after('origami.model.talking-crow', 4) }, bi('Это «воздушный змей»: у него один острый угол и нет отдельных клапанов для крыльев. Из змея складывают говорящую ворону.', 'This is the kite base: it has one sharp corner and no separate flaps for the wings. The talking crow is folded from it.')),
+      ],
+    }),
     {
       id: 'summary',
       kind: 'callout',

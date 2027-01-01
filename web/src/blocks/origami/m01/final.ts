@@ -1,60 +1,29 @@
 // Lesson 5 of module 1, the final lesson (plan §7, module 1, lesson 5): the
-// module quiz (symbol → movement, the order of the cup's steps, the step
-// where diagram and model part ways) and the way to the module exam.
+// module review with engine pictures (a step and the paper it gives, the
+// next step of the cup, a step of the cat face with its usual mistake) and
+// the way to the module exam.
 
 import { bi } from '../../../core/i18n';
-import type { Lesson, QuizItem } from '../../../core/types';
-import { BLOCK, mcq, options, order, quiz, text } from './kit';
+import type { Lesson, QuizItem, WidgetSection } from '../../../core/types';
+import { foldUnfold, mountain, valley } from '../../../engine/fold/ops';
+import { L, P } from '../../../engine/fold/refs';
+import { BLOCK, text } from './kit';
 import { S1, src } from './sources';
 
-export const M01_FINAL_QUIZ: QuizItem[] = [
-  mcq(
-    'origami.q.m01-symbol-motion',
-    bi(
-      'На шаге схемы нарисован пунктир с точками от левого верхнего угла к правому нижнему и стрелка с полым наконечником, которая уходит за модель. Что нужно сделать?',
-      'A diagram step shows a dash-dot line from the top left corner to the bottom right one and an arrow with a hollow head passing behind the model. What do you do?',
-    ),
-    options(
-      [bi('Сложить лист горой по диагонали: правая верхняя половина уходит назад, за левую нижнюю.', 'Mountain fold the sheet along the diagonal: the top right half goes back, behind the bottom left one.'), bi('Пунктир с точками и полый наконечник оба говорят о горе, а линия идёт по диагонали.', 'The dash-dot line and the hollow head both say mountain, and the line runs along the diagonal.')],
-      [bi('Сложить лист долиной по диагонали.', 'Valley fold the sheet along the diagonal.'), bi('Долину рисуют пунктиром без точек и стрелкой с залитым наконечником перед моделью.', 'A valley is drawn as a dashed line without dots and an arrow with a filled head in front of the model.')],
-      [bi('Перевернуть лист на другую сторону, а потом сделать предварительную складку по диагонали и сразу развернуть её обратно.', 'Turn the sheet over to its other side, then make a precrease along the diagonal and unfold it straight away.'), bi('Переворот рисуют петлёй, а предварительную складку — стрелкой, которая возвращается назад. Ни того, ни другого на шаге нет.', 'Turning over is drawn as a loop and a precrease as an arrow that comes back. Neither is in this step.')],
-    ),
-    ['origami.mountain', 'origami.arrow-mountain', 'origami.notation'],
-  ),
-  order(
-    'origami.q.m01-cup-order',
-    bi('Расставьте шаги стаканчика по порядку.', 'Put the steps of the cup in order.'),
-    [
-      bi('Сложить квадрат пополам по диагонали в треугольник, вершиной вверх.', 'Fold the square in half along the diagonal into a triangle, point up.'),
-      bi('Перенести правый угол треугольника на левую сторону.', 'Carry the right corner of the triangle across to the left side.'),
-      bi('Перенести левый угол на правую сторону поверх первого.', 'Carry the left corner across to the right side over the first one.'),
-      bi('Опустить верхний передний клапан вниз, к себе.', 'Fold the top front flap down towards you.'),
-      bi('Перевернуть и опустить второй клапан с другой стороны.', 'Turn over and fold the second flap down on the other side.'),
-    ],
-    ['origami.diagram-step'],
-  ),
-  mcq(
-    'origami.q.m01-where-wrong',
-    bi(
-      'Вы складываете мордочку кошки. На шаге 3 нужно поднять оба нижних угла треугольника вверх, чтобы получились уши, а на рисунке шага 4 уши торчат выше верхнего края. У вас уши смотрят вниз и не выходят за край. Где ошибка?',
-      'You are folding the cat face. Step 3 asks you to raise both bottom corners of the triangle, making the ears, and the drawing of step 4 shows the ears sticking up above the top edge. Your ears point down and stay inside the edge. Where is the mistake?',
-    ),
-    options(
-      [bi('На шаге 3: углы согнули вниз, а нужно было вверх, так что вышла собака, а не кошка.', 'In step 3: the corners were bent down instead of up, which makes the dog, not the cat.'), bi('Результат шага 3 нарисован на шаге 4, и расхождение видно сразу после него. Ошибка почти всегда в только что сделанном шаге.', 'The result of step 3 is drawn in step 4, and the difference appears right after it. The mistake is almost always in the step just made.')],
-      [bi('На шаге 1: квадрат сложили не по той диагонали, поэтому треугольник смотрит вершиной вбок и уши выходят неровными.', 'In step 1: the square was folded along the wrong diagonal, so the triangle points sideways and the ears come out uneven.'), bi('Квадрат симметричен, и любая диагональ даёт одинаковый треугольник. Ошибка появилась там, где модель впервые разошлась с рисунком.', 'The square is symmetrical, and either diagonal gives the same triangle. The mistake appeared where the model first differed from the drawing.')],
-      [bi('Ошибки нет: уши у мордочек можно сложить как угодно, и любая из этих форм всё равно будет считаться кошкой.', 'There is no mistake: the ears of the faces can go either way, and any of these shapes still counts as the cat.'), bi('Направление ушей и отличает кошку от собаки, поэтому схема задаёт его точно.', 'The direction of the ears is exactly what tells the cat from the dog, so the diagram sets it precisely.')],
-    ),
-    ['origami.diagram-step'],
-  ),
-];
+/** The module review asks with engine pictures (fold.pick, fold.predict). */
+export const M01_FINAL_QUIZ: QuizItem[] = [];
+
+const CUP = 'origami.model.cup';
+const DIAG = L.through(P.paper(0, 1), P.paper(1, 0));
+const w = (id: string, widget: string, props: unknown, step: WidgetSection['step']): WidgetSection => ({ id, kind: 'widget', widget, step, props });
 
 export const m01Final: Lesson = {
   id: 'origami.diagrams-final',
   block: BLOCK,
   title: bi('Итог модуля: читаем схему без подсказок', 'Module review: reading a diagram without help'),
   summary: bi(
-    'Короткий квиз по всему модулю: связать значок с движением, расставить шаги по порядку и найти шаг, на котором модель разошлась со схемой. После него — экзамен модуля.',
-    'A short quiz on the whole module: connect a symbol with its movement, put steps in order and find the step where the model parted from the diagram. The module exam comes after it.',
+    'Короткая проверка по всему модулю на рисунках: прочитать шаг, выбрать следующий шаг стаканчика и предсказать шаг мордочки кошки. После него — экзамен модуля.',
+    'A short picture check on the whole module: read a step, choose the next step of the cup and predict a step of the cat face. The module exam comes after it.',
   ),
   introduces: [],
   uses: ['origami.notation', 'origami.valley', 'origami.mountain', 'origami.arrow-mountain', 'origami.diagram-step'],
@@ -64,11 +33,41 @@ export const m01Final: Lesson = {
   sections: [
     text(
       'hook',
-      'За модуль вы прошли путь от первой складки до пяти моделей на настоящей бумаге. Теперь проверьте, держится ли в голове то, что вы делали руками: в вопросах ниже нет плеера и нет бумаги, только описание шага, и ответ нужно найти, представив движение.',
-      'Over this module you went from the first fold to five models on real paper. Now check whether what your hands did has stayed in your head: the questions below have no player and no paper, only a description of a step, and you find the answer by picturing the movement.',
+      'За модуль вы прошли путь от первого сгиба до семи моделей на настоящей бумаге. Теперь проверьте, читаете ли вы схему без подсказок: в каждом вопросе ниже нарисован шаг или модель, и нужно выбрать рисунок, который получится, если сложить по схеме.',
+      'Over this module you went from the first fold to seven models on real paper. Now check that you read a diagram without guidance: each question below shows a step or a model, and you pick the picture you get by folding as the diagram says.',
       'hook',
     ),
-    quiz('final-quiz', 'origami.q.m01-symbol-motion', 'origami.q.m01-cup-order', 'origami.q.m01-where-wrong'),
+    w(
+      'pick-symbol-result',
+      'fold.pick',
+      {
+        id: 'origami.q.m01f-symbol-result',
+        prompt: bi('Квадрат лежит белой стороной вверх. Какой станет бумага после этого шага?', 'A square lies white side up. What does the paper look like after this step?'),
+        figure: { ops: [mountain({ line: DIAG, moving: P.corner('tr') })], as: 'diagram' },
+        options: [
+          { pic: { ops: [mountain({ line: DIAG, moving: P.corner('tr') })], as: 'state' }, correct: true, why: bi('Штрих с двумя точками и полый наконечник: правый верхний угол ушёл назад, сверху остался белый треугольник.', 'A dash and two dots and a hollow head: the top right corner went behind, leaving a white triangle on top.') },
+          { pic: { ops: [valley({ line: DIAG, moving: P.corner('tr') })], as: 'state' }, why: bi('Цветной треугольник получается при сгибе долиной, когда угол ложится сверху.', 'A coloured triangle comes from a valley fold, when the corner comes over the top.') },
+          { pic: { ops: [foldUnfold({ line: DIAG, moving: P.corner('tr') })], as: 'state' }, why: bi('Развёрнутый лист с линией сгиба получается, когда стрелка просит сложить и развернуть.', 'An opened sheet with a crease comes when the arrow asks you to fold and unfold.') },
+        ],
+      },
+      'exit',
+    ),
+    w(
+      'pick-cup-next',
+      'fold.pick',
+      {
+        id: 'origami.q.m01f-cup-next',
+        prompt: bi('Так выглядит стаканчик после третьего шага. Какой шаг схемы делают следующим?', 'This is the cup after step 3. Which diagram step comes next?'),
+        figure: { model: CUP, step: 3, as: 'state' },
+        options: [
+          { pic: { model: CUP, step: 4, as: 'diagram' }, correct: true, why: bi('Правый угол уже лежит на левой стороне, теперь так же переносят левый угол.', 'The right corner already lies on the left side; now the left corner is carried across in the same way.') },
+          { pic: { model: CUP, step: 5, as: 'diagram' }, why: bi('Клапан опускают, когда перенесены оба угла, а левый угол ещё на месте.', 'The flap is folded down once both corners are across, and the left corner is still in place.') },
+          { pic: { model: CUP, step: 3, as: 'diagram' }, why: bi('Этот шаг уже сделан: правый угол лежит на левой стороне.', 'This step is done already: the right corner lies on the left side.') },
+        ],
+      },
+      'exit',
+    ),
+    w('predict-cat', 'fold.predict', { id: 'origami.q.m01f-predict-cat', model: 'origami.model.cat-face', step: 2, prompt: bi('Вот третий шаг мордочки кошки. Какой станет модель после него?', 'Here is the third step of the cat face. What will the model look like after it?') }, 'exit'),
     {
       id: 'to-exam',
       kind: 'callout',
@@ -76,8 +75,8 @@ export const m01Final: Lesson = {
       step: 'exit',
       title: bi('Экзамен модуля', 'The module exam'),
       body: bi(
-        'Экзамен состоит из пяти заданий без бумаги: сложить квадрат по описанию на виртуальном листе, прочитать шаг, предсказать результат и по схеме из трёх шагов получить заданное состояние. Чтобы сдать его, нужно набрать 70\u00a0% и решить последнее задание. Если не получится, через сутки можно пересдать с другими вариантами заданий.',
-        'The exam has five tasks without paper: fold a square from a description on the virtual sheet, read a step, predict a result, and reach a given state from a three-step diagram. To pass it you need 70\u00a0% and the last task solved. If it does not work out, you can retake it a day later with other variants of the tasks.',
+        'Экзамен состоит из четырёх заданий: прочитать шаг и выбрать, какой станет бумага, найти шаг с нужным движением, предсказать шаг модели и сложить первые шаги модели на виртуальном листе без подсказок. Чтобы сдать его, нужно набрать 70\u00a0% и выполнить последнее задание. Если не получится, через сутки можно пересдать с другими вариантами заданий.',
+        'The exam has four tasks: read a step and pick what the paper becomes, find the step with a given movement, predict a step of a model and fold the first steps of a model on the virtual sheet without guidance. To pass it you need 70\u00a0% and the last task done. If it does not work out, you can retake it a day later with other variants of the tasks.',
       ),
       action: { label: bi('Перейти к экзамену', 'Go to the exam'), href: '#/exam/origami.exam.m01' },
     },

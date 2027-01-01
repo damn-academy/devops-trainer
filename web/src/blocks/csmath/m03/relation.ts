@@ -171,6 +171,8 @@ function bad(st: RS): { pairs: Pair[]; points: number[] } {
 }
 
 export const relationScene: Scene<RS> = {
+  // Show first, act later: the walk plays by itself when the model comes into view (UX round of 31.12.2026).
+  autoplay: true,
   id: 'csmath.m03.relation',
   title: bi('Стрелки и матрица', 'Arrows and a matrix'),
   summary: bi(
