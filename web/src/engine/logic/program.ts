@@ -14,11 +14,42 @@
 
 import { portWidth, type ChipModel } from './chip';
 import type { Netlist } from './flatten';
-import { Op, PRIMS } from './primitives';
+import { PRIMS } from './primitives';
 import { LogicError } from './types';
 import { maskOf } from './values';
 
 export const HDR = 6;
+
+// Opcodes as local numeric constants: the hot loops compare against
+// literals, which is several times faster than reading an imported object
+// (measured in tests/logic-perf.test.ts). They equal `Op` in primitives.ts,
+// and a test checks that.
+const K_NOT = 1;
+const K_BUF = 2;
+const K_AND = 3;
+const K_OR = 4;
+const K_NAND = 5;
+const K_NOR = 6;
+const K_XOR = 7;
+const K_XNOR = 8;
+const K_TRI = 9;
+const K_MUX = 10;
+const K_DEC = 11;
+const K_SPLIT = 12;
+const K_MERGE = 13;
+const K_DLATCH = 14;
+const K_DFF = 15;
+const K_ROM = 16;
+const K_RAM = 17;
+const K_CELEM = 18;
+const K_TOFF = 19;
+const K_FRED = 20;
+const K_CNOT = 21;
+const K_KBD = 22;
+const K_FB = 23;
+const K_BEHAV = 24;
+const K_RESOLVE = 25;
+export const OPCODES: Record<string, number> = { NOT: K_NOT, BUF: K_BUF, AND: K_AND, OR: K_OR, NAND: K_NAND, NOR: K_NOR, XOR: K_XOR, XNOR: K_XNOR, TRI: K_TRI, MUX: K_MUX, DEC: K_DEC, SPLIT: K_SPLIT, MERGE: K_MERGE, DLATCH: K_DLATCH, DFF: K_DFF, ROM: K_ROM, RAM: K_RAM, CELEM: K_CELEM, TOFF: K_TOFF, FRED: K_FRED, CNOT: K_CNOT, KBD: K_KBD, FB: K_FB, BEHAV: K_BEHAV, RESOLVE: K_RESOLVE };
 
 export interface BehavRec {
   model: ChipModel;
@@ -123,13 +154,13 @@ export function compile(nl: Netlist, opts: CompileOptions = {}): Program {
       if (p.dir === 'out') outs.push(driverSlot(c.nets[k]));
       else ins.push(c.nets[k]);
     });
-    let op: Op | undefined = info?.op;
+    let op: number | undefined = info?.op;
     let a1 = 0;
     let a2 = 0;
     const width = c.ports.find((p) => p.dir === 'out')?.width ?? c.ports[0]?.width ?? 1;
     const params = c.part.params ?? {};
     if (c.model) {
-      op = Op.BEHAV;
+      op = K_BEHAV;
       const m = c.model;
       const inW = m.inputs.map(portWidth);
       const outW = m.outputs.map(portWidth);
@@ -149,11 +180,11 @@ export function compile(nl: Netlist, opts: CompileOptions = {}): Program {
       return;
     }
     switch (op) {
-      case Op.DFF: case Op.DLATCH: case Op.CELEM:
+      case K_DFF: case K_DLATCH: case K_CELEM:
         a1 = stateWords; stateWords += 2;
         a2 = (params.en === true ? 1 : 0) | (params.rst === true ? 2 : 0);
         break;
-      case Op.RAM: case Op.ROM: {
+      case K_RAM: case K_ROM: {
         const aw = typeof params.addr === 'number' ? params.addr : 4;
         a1 = stateWords; stateWords += 2;
         a2 = memWords;
@@ -162,14 +193,14 @@ export function compile(nl: Netlist, opts: CompileOptions = {}): Program {
         memWords += 1 << aw;
         break;
       }
-      case Op.DEC:
+      case K_DEC:
         a2 = params.en === true ? 1 : 0;
         break;
-      case Op.KBD:
+      case K_KBD:
         a1 = stateWords; stateWords += 2;
         a2 = kbd.length; kbd.push([]); kbdCell.push(ci);
         break;
-      case Op.FB: {
+      case K_FB: {
         a1 = stateWords; stateWords += 2;
         a2 = fb.length;
         const xb = typeof params.xbits === 'number' ? params.xbits : 6;
@@ -198,7 +229,7 @@ export function compile(nl: Netlist, opts: CompileOptions = {}): Program {
     opAt.push(code.length);
     opCell.push(-1);
     resolveNet.push(net);
-    code.push(Op.RESOLVE, widths[net], ds.length, 1, nRes++, 0, ...ds, net);
+    code.push(K_RESOLVE, widths[net], ds.length, 1, nRes++, 0, ...ds, net);
   });
 
   const nSlots = widths.length;
@@ -209,6 +240,8 @@ export function compile(nl: Netlist, opts: CompileOptions = {}): Program {
   // Everything starts unknown except nets nobody drives (Z).
   for (let s = 0; s < nSlots; s++) V[s] = maskOf(widths[s]);
   drivers.forEach((ds, net) => { if (ds.length === 0) V[net] = 0; });
+  // Inputs of the circuit start at 0, as switches that are off.
+  for (const s of inputSlot) { V[s] = 0; D[s] = -1; }
   const memV = new Int32Array(memWords);
   const memD = new Int32Array(memWords).fill(-1);
   for (const m of mems) m.data.forEach((x, i) => { memV[m.off + i] = x | 0; });
@@ -227,7 +260,7 @@ export function compile(nl: Netlist, opts: CompileOptions = {}): Program {
     if (op >= 0) {
       const at = opAt[op];
       const kind = code[at];
-      if (kind === Op.DFF || kind === Op.DLATCH || kind === Op.CELEM) {
+      if (kind === K_DFF || kind === K_DLATCH || kind === K_CELEM) {
         const s = code[at + 4];
         const init = params.init;
         if (init === 'x') { SV[s] = -1; SD[s] = 0; } else SV[s] = Number(init ?? 0) | 0;
@@ -282,56 +315,56 @@ export function exec(P: Program, at: number, ev: boolean): void {
   const o0 = i0 + nIn;
   const m = w >= 32 ? -1 : (1 << w) - 1;
   switch (op) {
-    case Op.AND: case Op.NAND: {
+    case K_AND: case K_NAND: {
       let zero = 0;
       let one = -1;
       for (let k = 0; k < nIn; k++) { const s = c[i0 + k]; const v = V[s]; const d = D[s]; zero |= d & ~v; one &= d & v; }
       const dd = (zero | one) & m;
       const o = c[o0];
       D[o] = dd;
-      V[o] = ((op === Op.AND ? one : zero) | ~dd) & m;
+      V[o] = ((op === K_AND ? one : zero) | ~dd) & m;
       return;
     }
-    case Op.OR: case Op.NOR: {
+    case K_OR: case K_NOR: {
       let one = 0;
       let zero = -1;
       for (let k = 0; k < nIn; k++) { const s = c[i0 + k]; const v = V[s]; const d = D[s]; one |= d & v; zero &= d & ~v; }
       const dd = (zero | one) & m;
       const o = c[o0];
       D[o] = dd;
-      V[o] = ((op === Op.OR ? one : zero) | ~dd) & m;
+      V[o] = ((op === K_OR ? one : zero) | ~dd) & m;
       return;
     }
-    case Op.XOR: case Op.XNOR: {
+    case K_XOR: case K_XNOR: {
       let x = 0;
       let dd = -1;
       for (let k = 0; k < nIn; k++) { const s = c[i0 + k]; x ^= V[s]; dd &= D[s]; }
-      if (op === Op.XNOR) x = ~x;
+      if (op === K_XNOR) x = ~x;
       const o = c[o0];
       D[o] = dd & m;
       V[o] = ((x & dd) | ~dd) & m;
       return;
     }
-    case Op.NOT: {
+    case K_NOT: {
       const s = c[i0]; const d = D[s]; const o = c[o0];
       D[o] = d & m;
       V[o] = ((~V[s] & d) | ~d) & m;
       return;
     }
-    case Op.BUF: {
+    case K_BUF: {
       const s = c[i0]; const d = D[s]; const o = c[o0];
       D[o] = d & m;
       V[o] = (V[s] | ~d) & m;
       return;
     }
-    case Op.TRI: {
+    case K_TRI: {
       const a = c[i0]; const e = c[i0 + 1]; const o = c[o0];
       if (D[e] & 1) {
         if (V[e] & 1) { D[o] = D[a] & m; V[o] = (V[a] | ~D[a]) & m; } else { D[o] = 0; V[o] = 0; }
       } else { D[o] = 0; V[o] = m; }
       return;
     }
-    case Op.MUX: {
+    case K_MUX: {
       const k = nIn - 1;
       const ss = c[i0 + k];
       const sw = P.slotWidth[ss];
@@ -351,7 +384,7 @@ export function exec(P: Program, at: number, ev: boolean): void {
       }
       return;
     }
-    case Op.DEC: {
+    case K_DEC: {
       const ss = c[i0];
       const sw = P.slotWidth[ss];
       const sm = (1 << sw) - 1;
@@ -368,7 +401,7 @@ export function exec(P: Program, at: number, ev: boolean): void {
       }
       return;
     }
-    case Op.SPLIT: {
+    case K_SPLIT: {
       const s = c[i0];
       const nOut = c[at + 3];
       let off = 0;
@@ -382,7 +415,7 @@ export function exec(P: Program, at: number, ev: boolean): void {
       }
       return;
     }
-    case Op.MERGE: {
+    case K_MERGE: {
       let v = 0;
       let d = 0;
       let off = 0;
@@ -399,7 +432,7 @@ export function exec(P: Program, at: number, ev: boolean): void {
       D[o] = d & m;
       return;
     }
-    case Op.DLATCH: {
+    case K_DLATCH: {
       const s = c[at + 4];
       const dn = c[i0]; const e = c[i0 + 1];
       if (D[e] & 1) {
@@ -414,7 +447,7 @@ export function exec(P: Program, at: number, ev: boolean): void {
       D[o] = P.SD[s] & m;
       return;
     }
-    case Op.CELEM: {
+    case K_CELEM: {
       const s = c[at + 4];
       const a = c[i0]; const b = c[i0 + 1];
       const eq = D[a] & D[b] & ~(V[a] ^ V[b]);
@@ -425,7 +458,7 @@ export function exec(P: Program, at: number, ev: boolean): void {
       D[o] = P.SD[s] & m;
       return;
     }
-    case Op.DFF: {
+    case K_DFF: {
       const s = c[at + 4];
       if (ev && rising(P, c[i0 + 1], s + 1)) latchOp(P, at);
       const o = c[o0];
@@ -433,8 +466,8 @@ export function exec(P: Program, at: number, ev: boolean): void {
       D[o] = P.SD[s] & m;
       return;
     }
-    case Op.ROM: case Op.RAM: {
-      if (op === Op.RAM && ev && rising(P, c[i0 + 3], c[at + 4])) latchOp(P, at);
+    case K_ROM: case K_RAM: {
+      if (op === K_RAM && ev && rising(P, c[i0 + 3], c[at + 4])) latchOp(P, at);
       const a = c[i0];
       const aw = P.slotWidth[a];
       const am = aw >= 32 ? -1 : (1 << aw) - 1;
@@ -446,7 +479,7 @@ export function exec(P: Program, at: number, ev: boolean): void {
       } else { V[o] = m; D[o] = 0; }
       return;
     }
-    case Op.TOFF: {
+    case K_TOFF: {
       const a = c[i0]; const b = c[i0 + 1]; const cc = c[i0 + 2];
       and2(V[a], D[a], V[b], D[b]);
       xor2(RV, RD, V[cc], D[cc]);
@@ -456,7 +489,7 @@ export function exec(P: Program, at: number, ev: boolean): void {
       V[oc] = RV & 1; D[oc] = RD & 1;
       return;
     }
-    case Op.FRED: {
+    case K_FRED: {
       const cc = c[i0]; const a = c[i0 + 1]; const b = c[i0 + 2];
       const oc = c[o0]; const oa = c[o0 + 1]; const ob = c[o0 + 2];
       V[oc] = (V[cc] | ~D[cc]) & 1; D[oc] = D[cc] & 1;
@@ -472,7 +505,7 @@ export function exec(P: Program, at: number, ev: boolean): void {
       }
       return;
     }
-    case Op.CNOT: {
+    case K_CNOT: {
       const a = c[i0]; const b = c[i0 + 1];
       xor2(V[a], D[a], V[b], D[b]);
       const oa = c[o0]; const ob = c[o0 + 1];
@@ -480,7 +513,7 @@ export function exec(P: Program, at: number, ev: boolean): void {
       V[ob] = RV & 1; D[ob] = RD & 1;
       return;
     }
-    case Op.KBD: {
+    case K_KBD: {
       if (ev && rising(P, c[i0 + 1], c[at + 4])) latchOp(P, at);
       const q = P.kbd[c[at + 5]];
       const od = c[o0]; const oa = c[o0 + 1];
@@ -488,11 +521,11 @@ export function exec(P: Program, at: number, ev: boolean): void {
       V[oa] = q.length ? 1 : 0; D[oa] = 1;
       return;
     }
-    case Op.FB: {
+    case K_FB: {
       if (ev && rising(P, c[i0 + 4], c[at + 4])) latchOp(P, at);
       return;
     }
-    case Op.BEHAV: {
+    case K_BEHAV: {
       const b = P.behav[c[at + 5]];
       const s = c[at + 4];
       if (ev && b.clk >= 0 && rising(P, c[i0 + b.clk], s)) latchOp(P, at);
@@ -512,7 +545,7 @@ export function exec(P: Program, at: number, ev: boolean): void {
       }
       return;
     }
-    case Op.RESOLVE: {
+    case K_RESOLVE: {
       let any0 = 0; let any1 = 0; let anyX = 0;
       for (let k = 0; k < nIn; k++) { const s = c[i0 + k]; const v = V[s]; const d = D[s]; any0 |= d & ~v; any1 |= d & v; anyX |= ~d & v; }
       const conflict = any0 & any1 & m;
@@ -536,7 +569,7 @@ export function latchOp(P: Program, at: number): void {
   const w = c[at + 1];
   const m = w >= 32 ? -1 : (1 << w) - 1;
   switch (op) {
-    case Op.DFF: {
+    case K_DFF: {
       const s = c[at + 4];
       const flags = c[at + 5];
       const dn = c[i0];
@@ -557,7 +590,7 @@ export function latchOp(P: Program, at: number): void {
       }
       return;
     }
-    case Op.RAM: {
+    case K_RAM: {
       const a = c[i0]; const din = c[i0 + 1]; const we = c[i0 + 2];
       const aw = P.slotWidth[a];
       const am = aw >= 32 ? -1 : (1 << aw) - 1;
@@ -568,12 +601,12 @@ export function latchOp(P: Program, at: number): void {
       P.memD[k] = D[din] & m;
       return;
     }
-    case Op.KBD: {
+    case K_KBD: {
       const rd = c[i0];
       if (D[rd] & V[rd] & 1) P.kbd[c[at + 5]].shift();
       return;
     }
-    case Op.FB: {
+    case K_FB: {
       const x = c[i0]; const y = c[i0 + 1]; const col = c[i0 + 2]; const we = c[i0 + 3];
       if (!(D[we] & V[we] & 1)) return;
       const f = P.fb[c[at + 5]];
@@ -583,7 +616,7 @@ export function latchOp(P: Program, at: number): void {
       if (X < f.w && Y < f.h) f.px[Y * f.w + X] = V[col] & cm;
       return;
     }
-    case Op.BEHAV: {
+    case K_BEHAV: {
       const b = P.behav[c[at + 5]];
       const s = c[at + 4];
       if (!b.model.tick) return;
@@ -610,9 +643,9 @@ export function opInputs(P: Program, op: number): { all: number[]; comb: number[
   const nIn = c[at + 2];
   const all = Array.from(c.subarray(at + HDR, at + HDR + nIn));
   switch (c[at]) {
-    case Op.DFF: case Op.KBD: case Op.FB: return { all, comb: [] };
-    case Op.RAM: return { all, comb: [all[0]] };
-    case Op.BEHAV: {
+    case K_DFF: case K_KBD: case K_FB: return { all, comb: [] };
+    case K_RAM: return { all, comb: [all[0]] };
+    case K_BEHAV: {
       const b = P.behav[c[at + 5]];
       return { all, comb: all.filter((_, k) => b.through[k]) };
     }
@@ -627,4 +660,59 @@ export function opOutputs(P: Program, op: number): number[] {
   return Array.from(c.subarray(at + HDR + nIn, at + HDR + nIn + c[at + 3]));
 }
 
-export const isSeqOp = (op: number): boolean => op === Op.DFF || op === Op.RAM || op === Op.KBD || op === Op.FB || op === Op.BEHAV;
+export const isSeqOp = (op: number): boolean => op === K_DFF || op === K_RAM || op === K_KBD || op === K_FB || op === K_BEHAV;
+
+/**
+ * Runs op records in the given order: the cycle mode's hot loop. Two-input
+ * gates and inverters, most of a gate-level processor, are computed inline;
+ * everything else goes through `exec`, so the results are the same.
+ */
+export function runOrder(P: Program, order: Int32Array): void {
+  const c = P.code;
+  const V = P.V;
+  const D = P.D;
+  const n = order.length;
+  for (let k = 0; k < n; k++) {
+    const at = order[k];
+    const op = c[at];
+    if (op <= K_XNOR && c[at + 2] <= 2) {
+      const w = c[at + 1];
+      const m = w >= 32 ? -1 : (1 << w) - 1;
+      const s1 = c[at + HDR];
+      const v1 = V[s1];
+      const d1 = D[s1];
+      if (op === K_NOT) { const o = c[at + HDR + 1]; D[o] = d1 & m; V[o] = ((~v1 & d1) | ~d1) & m; continue; }
+      if (op === K_BUF) { const o = c[at + HDR + 1]; D[o] = d1 & m; V[o] = (v1 | ~d1) & m; continue; }
+      const s2 = c[at + HDR + 1];
+      const v2 = V[s2];
+      const d2 = D[s2];
+      const o = c[at + HDR + 2];
+      let dd: number;
+      let one: number;
+      switch (op) {
+        case K_AND: case K_NAND: {
+          const zero = (d1 & ~v1) | (d2 & ~v2);
+          one = d1 & v1 & d2 & v2;
+          dd = (zero | one) & m;
+          V[o] = ((op === K_AND ? one : zero) | ~dd) & m;
+          break;
+        }
+        case K_OR: case K_NOR: {
+          one = (d1 & v1) | (d2 & v2);
+          const zero = d1 & ~v1 & d2 & ~v2;
+          dd = (zero | one) & m;
+          V[o] = ((op === K_OR ? one : zero) | ~dd) & m;
+          break;
+        }
+        default: {
+          dd = d1 & d2 & m;
+          const x = op === K_XOR ? v1 ^ v2 : ~(v1 ^ v2);
+          V[o] = ((x & dd) | ~dd) & m;
+        }
+      }
+      D[o] = dd;
+      continue;
+    }
+    exec(P, at, false);
+  }
+}

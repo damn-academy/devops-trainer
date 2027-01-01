@@ -7,8 +7,8 @@
 // keeps changing.
 
 import { flatten, type FlattenOptions, type Netlist } from './flatten';
-import { Op } from './primitives';
-import { compile, exec, HDR, type Program } from './program';
+
+import { compile, exec, HDR } from './program';
 import { bi, DEFAULT_CLOCKS, SimBase, type Conflict, type Oscillation, type SettleResult, type Simulator } from './sim';
 import type { CircuitFile, Val } from './types';
 
@@ -308,5 +308,3 @@ export function eventSim(file: CircuitFile, opts: EventOptions = {}): EventSim {
   return new EventSim(flatten(file, opts), opts);
 }
 
-export { Op };
-export type { Program };

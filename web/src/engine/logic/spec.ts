@@ -135,7 +135,7 @@ export function vectors(spec: ChipSpec, seed = 'spec'): Inputs[] {
       const edges = ins.map((p) => EDGE(clampW(p)));
       const n = Math.max(...edges.map((e) => e.length));
       for (let k = 0; k < n; k++) out.push(Object.fromEntries(ins.map((p, i) => [p.name, edges[i][k % edges[i].length]])));
-      ins.forEach((p, i) => edges[i].forEach((e) => out.push(Object.fromEntries(ins.map((q, j) => [q.name, j === i ? e : rand(rng, clampW(q))])))));
+      ins.forEach((_p, i) => edges[i].forEach((e) => out.push(Object.fromEntries(ins.map((q, j) => [q.name, j === i ? e : rand(rng, clampW(q))])))));
     }
     for (let k = 0; k < (plan.random ?? 64); k++) {
       out.push(Object.fromEntries(ins.map((p) => [p.name, rng.random() < 0.2 ? rng.choice(EDGE(clampW(p))) : rand(rng, clampW(p))])));
@@ -197,7 +197,12 @@ function fmtGot(g: Val, w: number): Bi {
   if ((g.d & m) === m) return bi(`равен ${fmt(g.v & m, w)}`, `is ${fmt(g.v & m, w)}`);
   if ((g.d & m) === 0 && (g.v & m) === 0) return bi('ни к чему не подключён, и сигнала на нём нет', 'is not driven by anything and carries no signal');
   if (w === 1 || (g.d & m) === 0) return bi('не определён: схема не даёт на нём ни 0, ни 1', 'is undefined: the circuit gives it neither 0 nor 1');
-  return bi(`определён не полностью: биты ${toBits(g, w)}, где X — неизвестное значение, а Z — бит без сигнала`, `is only partly defined: bits ${toBits(g, w)}, where X is an unknown value and Z a bit with no signal`);
+  const b = toBits(g, w);
+  const z = b.includes('Z');
+  return bi(
+    `определён не полностью: его биты ${b}, где X — неизвестное значение${z ? ', а Z — бит без сигнала' : ''}`,
+    `is only partly defined: its bits are ${b}, where X is an unknown value${z ? ' and Z a bit with no signal' : ''}`,
+  );
 }
 
 /** The sentence for the first mismatch. */
@@ -303,7 +308,8 @@ export function checkChip(file: CircuitFile, chip: string, spec: ChipSpec, opts:
   };
   const apply = (v: Inputs) => { for (const p of dataInputs(spec)) if (v[p.name] !== undefined) sim.set(p.name, v[p.name]); };
   const note = (r: ReturnType<Simulator['settle']>) => {
-    if (r.conflicts.length) res.conflicts.push(...r.conflicts);
+    const cs = r.conflicts.length ? r.conflicts : sim.activeConflicts();
+    if (cs.length && res.conflicts.length < 8) res.conflicts.push(...cs);
     if (r.oscillation && !res.oscillation) res.oscillation = r.oscillation;
   };
   if (!spec.clock && !spec.tick) {

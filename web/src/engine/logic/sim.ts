@@ -51,6 +51,8 @@ export interface Simulator {
   /** Reads a memory word of a ROM or RAM part. */
   peek(part: string, addr: number): Val;
   poke(part: string, addr: number, value: number): void;
+  /** Bus conflicts present at this moment. */
+  activeConflicts(): Conflict[];
 }
 
 export type DeviceState =
@@ -160,6 +162,10 @@ export class SimBase {
     return out;
   }
 
+  activeConflicts(): Conflict[] {
+    return this.currentConflicts(0);
+  }
+
   /** Bus conflicts present now. */
   currentConflicts(time: number): Conflict[] {
     const out: Conflict[] = [];
@@ -217,5 +223,5 @@ export function frameHash(px: Uint8Array): string {
   return hash32(s).toString(16).padStart(8, '0');
 }
 
-export const SEQ_CLOCK_INPUT: Partial<Record<Op, number>> = { [Op.DFF]: 1, [Op.RAM]: 3, [Op.KBD]: 1, [Op.FB]: 4 };
+export const SEQ_CLOCK_INPUT: Partial<Record<number, number>> = { [Op.DFF]: 1, [Op.RAM]: 3, [Op.KBD]: 1, [Op.FB]: 4 };
 export const DEFAULT_CLOCKS = ['clk', 'clock', 'CLK'];

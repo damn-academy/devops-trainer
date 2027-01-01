@@ -73,7 +73,7 @@ function lanes(ports: PortDecl[], s: NonNullable<ChipSpec['slice']>): PortDecl[]
  * carry ripples from slice 0 upwards, other outputs come from the top slice.
  * Returns the new chip and its own spec.
  */
-export function replicate(file: CircuitFile, id: string, spec: ChipSpec, width: number): { def: ChipDef; spec: ChipSpec } {
+export function replicate(id: string, spec: ChipSpec, width: number): { def: ChipDef; spec: ChipSpec } {
   const s = spec.slice;
   if (!s) throw new LogicError({ code: 'no-slice', message: bi(`Спецификация ${spec.id} не разрешает размножать микросхему.`, `Spec ${spec.id} does not allow replicating the chip.`) });
   if (width % s.bits !== 0 || width > 32 || (s.widths && !s.widths.includes(width))) {
@@ -116,11 +116,16 @@ export function replicateSpec(spec: ChipSpec, width: number, id = `${spec.id}${w
   const outIdx = spec.outputs.map((p) => p.name);
   const ci = inIdx.indexOf(s.carryIn);
   const co = outIdx.indexOf(s.carryOut);
-  const si = new Uint32Array(spec.inputs.length);
-  const so = new Uint32Array(spec.outputs.length);
+  const nIn = spec.inputs.length;
+  const nOut = spec.outputs.length;
+  const si = new Uint32Array(nIn);
+  const so = new Uint32Array(nOut);
   const st = new Uint32Array(1);
   const bm = maskOf(s.bits);
+  const isLaneIn = Uint8Array.from(spec.inputs, (p) => (laneIn.includes(p) ? 1 : 0));
+  const isLaneOut = Uint8Array.from(spec.outputs, (p) => (laneOut.includes(p) ? 1 : 0));
   const widen = (p: PortDecl): PortDecl => (laneIn.includes(p) || laneOut.includes(p) ? { name: p.name, width } : { ...p });
+  const inner = spec.comb;
   return {
     id,
     name: spec.name,
@@ -128,16 +133,17 @@ export function replicateSpec(spec: ChipSpec, width: number, id = `${spec.id}${w
     outputs: spec.outputs.map(widen),
     transistors: spec.transistors !== undefined ? spec.transistors * k : undefined,
     comb(i, o) {
-      o.fill(0);
+      for (let n = 0; n < nOut; n++) o[n] = 0;
       let carry = i[ci];
       for (let j = 0; j < k; j++) {
-        spec.inputs.forEach((p, n) => { si[n] = laneIn.includes(p) ? (i[n] >>> (j * s.bits)) & bm : i[n]; });
+        const sh = j * s.bits;
+        for (let n = 0; n < nIn; n++) si[n] = isLaneIn[n] ? (i[n] >>> sh) & bm : i[n];
         si[ci] = carry;
-        spec.comb(si, so, st);
-        spec.outputs.forEach((p, n) => {
-          if (laneOut.includes(p)) o[n] = (o[n] | ((so[n] & bm) << (j * s.bits))) >>> 0;
+        inner(si, so, st);
+        for (let n = 0; n < nOut; n++) {
+          if (isLaneOut[n]) o[n] = (o[n] | ((so[n] & bm) << sh)) >>> 0;
           else if (n !== co) o[n] = so[n];
-        });
+        }
         carry = so[co];
       }
       o[co] = carry;

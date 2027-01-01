@@ -12,17 +12,15 @@ export interface PortSpec {
   dir: Dir;
 }
 
-export const enum Op {
-  NOT = 1, BUF, AND, OR, NAND, NOR, XOR, XNOR, TRI, MUX, DEC, SPLIT, MERGE,
-  DLATCH, DFF, ROM, RAM, CELEM, TOFF, FRED, CNOT, KBD, FB, BEHAV, RESOLVE,
-}
+export const Op = { NOT: 1, BUF: 2, AND: 3, OR: 4, NAND: 5, NOR: 6, XOR: 7, XNOR: 8, TRI: 9, MUX: 10, DEC: 11, SPLIT: 12, MERGE: 13, DLATCH: 14, DFF: 15, ROM: 16, RAM: 17, CELEM: 18, TOFF: 19, FRED: 20, CNOT: 21, KBD: 22, FB: 23, BEHAV: 24, RESOLVE: 25 } as const;
+export type OpCode = (typeof Op)[keyof typeof Op];
 
 export type Family = 'gate' | 'wiring' | 'seq' | 'memory' | 'source' | 'sink' | 'switch' | 'reversible' | 'async' | 'chip';
 
 export interface PrimInfo {
   name: Bi;
   family: Family;
-  op?: Op;
+  op?: OpCode;
   /** Default delay in event mode. */
   delay: number;
   ports(p: Part): PortSpec[];
@@ -42,7 +40,7 @@ export function pieces(p: Part): number[] {
   return Array.from({ length: w(p) }, () => 1);
 }
 
-const gate = (ru: string, en: string, op: Op): PrimInfo => ({
+const gate = (ru: string, en: string, op: OpCode): PrimInfo => ({
   name: { ru, en },
   family: 'gate',
   op,

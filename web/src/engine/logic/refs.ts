@@ -71,6 +71,22 @@ export const alu1 = chipDef(
    maj.y cg.a; sp.y1 cg.b; cg.y cout`,
 );
 
+/** The 32-bit ALU written directly (as a course spec would be), the same function as 32 ripple slices. */
+export const alu32Spec: ChipSpec = {
+  id: 'alu32',
+  name: { ru: '32-разрядное АЛУ', en: '32-bit ALU' },
+  inputs: [{ name: 'a', width: 32 }, { name: 'b', width: 32 }, { name: 'cin' }, { name: 'op', width: 2 }],
+  outputs: [{ name: 'y', width: 32 }, { name: 'cout' }],
+  comb(i, o) {
+    const a = i[0]; const op = i[3]; const b = op === 3 ? ~i[1] >>> 0 : i[1];
+    if (op === 0) { o[0] = (a & b) >>> 0; o[1] = 0; return; }
+    if (op === 1) { o[0] = (a | b) >>> 0; o[1] = 0; return; }
+    const t = a + b + i[2];
+    o[0] = t >>> 0;
+    o[1] = t > 0xffffffff ? 1 : 0;
+  },
+};
+
 /** Four 8-bit registers, two read ports, one write port on the clock edge. */
 export const regfileSpec: ChipSpec = {
   id: 'regfile4x8',
@@ -146,20 +162,20 @@ export const dLatchGates = chipDef(
 export const cmosNot = chipDef(
   'cmos-not', ['a'], ['y'],
   [part('vdd', 'power'), part('gnd', 'ground'), part('p', 'pmos'), part('n', 'nmos')],
-  'a p.g; a n.g; vdd p.a; p.b y; y n.a; n.b gnd',
+  'a p.g; a n.g; vdd.y p.a; p.b y; y n.a; n.b gnd.y',
 );
 
 export const cmosNand = chipDef(
   'cmos-nand', ['a', 'b'], ['y'],
   [part('vdd', 'power'), part('gnd', 'ground'), part('p1', 'pmos'), part('p2', 'pmos'), part('n1', 'nmos'), part('n2', 'nmos')],
-  'a p1.g; b p2.g; a n1.g; b n2.g; vdd p1.a; vdd p2.a; p1.b y; p2.b y; y n1.a; n1.b n2.a; n2.b gnd',
+  'a p1.g; b p2.g; a n1.g; b n2.g; vdd.y p1.a; vdd.y p2.a; p1.b y; p2.b y; y n1.a; n1.b n2.a; n2.b gnd.y',
 );
 
 /** A wrong NAND: the nMOS transistors are in parallel, so a = 1, b = 0 shorts power to ground. */
 export const cmosNandBroken = chipDef(
   'cmos-nand', ['a', 'b'], ['y'],
   [part('vdd', 'power'), part('gnd', 'ground'), part('p1', 'pmos'), part('p2', 'pmos'), part('n1', 'nmos'), part('n2', 'nmos')],
-  'a p1.g; b p2.g; a n1.g; b n2.g; vdd p1.a; vdd p2.a; p1.b y; p2.b y; y n1.a; n1.b gnd; y n2.a; n2.b gnd',
+  'a p1.g; b p2.g; a n1.g; b n2.g; vdd.y p1.a; vdd.y p2.a; p1.b y; p2.b y; y n1.a; n1.b gnd.y; y n2.a; n2.b gnd.y',
 );
 
 /** Six-transistor SRAM cell: two cross-coupled inverters, two strong access transistors on the word line. */
@@ -170,8 +186,8 @@ export const sram6t = chipDef(
     part('p1', 'pmos'), part('n1', 'nmos'), part('p2', 'pmos'), part('n2', 'nmos'),
     part('ax1', 'nmos', { params: { strength: 'strong' } }), part('ax2', 'nmos', { params: { strength: 'strong' } }),
   ],
-  `qb p1.g; qb n1.g; vdd p1.a; p1.b q; q n1.a; n1.b gnd
-   q p2.g; q n2.g; vdd p2.a; p2.b qb; qb n2.a; n2.b gnd
+  `qb p1.g; qb n1.g; vdd.y p1.a; p1.b q; q n1.a; n1.b gnd.y
+   q p2.g; q n2.g; vdd.y p2.a; p2.b qb; qb n2.a; n2.b gnd.y
    wl ax1.g; bl ax1.a; ax1.b q; wl ax2.g; blb ax2.a; ax2.b qb`,
 );
 
@@ -208,7 +224,7 @@ export const regfile32Spec: ChipSpec = {
   tick(i, s) { if (i[4] && i[2]) s[i[2]] = i[3]; },
 };
 
-export const REFERENCE_SPECS: ChipSpec[] = [halfAdderSpec, fullAdderSpec, alu1Spec, regfileSpec, srLatchSpec, dLatchSpec, regfile32Spec];
+export const REFERENCE_SPECS: ChipSpec[] = [halfAdderSpec, fullAdderSpec, alu1Spec, alu32Spec, regfileSpec, srLatchSpec, dLatchSpec, regfile32Spec];
 
 /** A file with the adder family, the ALU slice and the register file. */
 export function referenceFile(main = 'full-adder'): CircuitFile {

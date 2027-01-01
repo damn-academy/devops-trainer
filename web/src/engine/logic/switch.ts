@@ -146,14 +146,16 @@ export class SwitchSim implements Simulator {
 
   settle(): SettleResult {
     const n = this.value.length;
+    for (let i = 0; i < n; i++) if (this.src[i] >= 0) this.value[i] = this.srcVal[this.src[i]];
     const prev = Uint8Array.from(this.value);
     const prevStrength = Uint8Array.from(this.strength);
-    let shorts: ShortCircuit[] = [];
+    const shorts = new Map<string, ShortCircuit>();
     for (let it = 0; it < this.maxIter; it++) {
       const states = this.tr.map((t) => this.trState(t));
       const lo = this.regions(states, false, prev, prevStrength);
       const hi = this.regions(states, true, prev, prevStrength);
-      shorts = lo.shorts;
+      // A fight seen on the way to rest counts too: the current flowed while it lasted.
+      for (const sc of lo.shorts) shorts.set(sc.nodes.join(','), sc);
       let changed = false;
       for (let i = 0; i < n; i++) {
         const v = lo.value[i] === hi.value[i] ? lo.value[i] : X;
@@ -169,11 +171,11 @@ export class SwitchSim implements Simulator {
             if (this.age[i] >= this.decayAfter) this.value[i] = X;
           } else this.age[i] = 0;
         }
-        this.shorts = shorts;
+        this.shorts = [...shorts.values()];
         return { stable: true, time: 0, events: it, conflicts: [] };
       }
     }
-    this.shorts = shorts;
+    this.shorts = [...shorts.values()];
     const ring = this.tr.filter((t) => this.value[t.g] === X).map((t) => t.path).slice(0, 8);
     return {
       stable: false, time: 0, events: this.maxIter, conflicts: [],
@@ -287,6 +289,7 @@ export class SwitchSim implements Simulator {
   }
 
   type() {}
+  activeConflicts() { return []; }
   devices() {
     return this.nl.cells.filter((c) => c.type === 'led').map((c) => ({ part: c.path, type: 'led' as const, on: this.value[c.nets[0]] === 1 ? true : this.value[c.nets[0]] === 0 ? false : null }));
   }

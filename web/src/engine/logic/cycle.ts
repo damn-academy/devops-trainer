@@ -7,7 +7,7 @@
 
 import { flatten, type FlattenOptions, type Netlist } from './flatten';
 import { Op } from './primitives';
-import { compile, exec, HDR, isSeqOp, latchOp, opInputs, opOutputs } from './program';
+import { compile, HDR, isSeqOp, latchOp, opInputs, opOutputs, runOrder } from './program';
 import { findCycle } from './event';
 import { bi, DEFAULT_CLOCKS, SEQ_CLOCK_INPUT, SimBase, type SettleResult, type Simulator } from './sim';
 import { LogicError, type CircuitFile, type Val } from './types';
@@ -68,7 +68,7 @@ export class CycleSim extends SimBase implements Simulator {
       const at = P.opAt[op];
       const kind = P.code[at];
       if (!isSeqOp(kind)) continue;
-      let clkIdx = SEQ_CLOCK_INPUT[kind as Op];
+      let clkIdx = SEQ_CLOCK_INPUT[kind];
       if (kind === Op.BEHAV) {
         const b = P.behav[P.code[at + 5]];
         if (b.clk < 0) continue;
@@ -96,9 +96,7 @@ export class CycleSim extends SimBase implements Simulator {
 
   /** One pass over the combinational ops. */
   comb() {
-    const P = this.P;
-    const order = this.order;
-    for (let k = 0; k < order.length; k++) exec(P, order[k], false);
+    runOrder(this.P, this.order);
     this.dirty = false;
   }
 
@@ -138,7 +136,7 @@ export class CycleSim extends SimBase implements Simulator {
     if (this.dirty) this.comb();
     for (let k = 0; k < n; k++) {
       for (let j = 0; j < seq.length; j++) latchOp(P, seq[j]);
-      for (let j = 0; j < order.length; j++) exec(P, order[j], false);
+      runOrder(P, order);
     }
     this.cycles += n;
   }
