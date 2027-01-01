@@ -176,3 +176,18 @@ it('wraps long lines of the code editor on a phone and keeps them on one line on
   }
   window.matchMedia = mm;
 });
+
+it('explains indentation errors and a variable read before it got a value in words of indents', () => {
+  const ru = (type: string, message: string) => explain({ type, message, line: 5 } as never, 'python').ru;
+  expect(ru('IndentationError', "expected an indented block after 'if' statement on line 4")).toContain('отступ');
+  expect(ru('IndentationError', 'unexpected indent')).toContain('Shift+Tab');
+  expect(ru('UnboundLocalError', "cannot access local variable 'x' where it is not associated with a value")).toContain('`x`');
+});
+
+it('counts a number written as in a report and says how Python writes it', async () => {
+  const { sameNumbers } = await import('../src/engine/quiz/grade');
+  expect(sameNumbers('86 400', '86400')).toBe(true);
+  expect(sameNumbers('24,0', '24.0')).toBe(true);
+  expect(sameNumbers('24 200', '24.0 200')).toBe(true);
+  expect(sameNumbers('86 401', '86400')).toBe(false);
+});

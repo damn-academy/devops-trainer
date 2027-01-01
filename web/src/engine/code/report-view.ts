@@ -60,6 +60,7 @@ const NODE: Record<string, Bi> = {
   Global: bi('слово `global`', 'the word `global`'),
   Return: bi('возврат значения `return`', 'returning a value with `return`'),
   Lambda: bi('функция без имени `lambda`', 'a nameless function with `lambda`'),
+  Expr: bi('строка, которая вычисляет значение и никуда его не записывает', 'a line that computes a value and stores it nowhere'),
   keyword: bi('именованный аргумент при вызове', 'a named argument in a call'),
 };
 

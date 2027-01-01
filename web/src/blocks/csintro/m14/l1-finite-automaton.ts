@@ -118,6 +118,10 @@ export const L1: Lesson = {
         'A set of strings accepted by some finite automaton is called a **regular language**. The same sets are described by regular expressions, which programmers know from searching text: in 1956 Stephen Kleene proved that expressions and automata describe the same languages. The Python module `re` turns a pattern into a machine that reads the string, and for simple patterns this machine is an automaton. Modern patterns can do more, for example refer back to a group already found, and such patterns go beyond regular languages.'),
       code('re', RE_PLAY),
     ),
+    text('limit-short',
+      'У конечного автомата нет памяти, кроме текущего состояния, и этим он ограничен. Попробуйте проверить автоматом, что скобки `(` и `)` в строке сбалансированы, как в `(()())`. Человек считает открытые скобки, а автомату с k состояниями счётчик хранить негде: после k + 1 открывающих скобок он хотя бы дважды побывает в одном состоянии и дальше уже не отличит одно число скобок от другого. Подробный довод есть в разделе «Подробнее» выше.',
+      'A finite automaton has no memory except its current state, and that limits it. Try to check with an automaton that the brackets `(` and `)` in a string are balanced, as in `(()())`. A person counts the open brackets, but an automaton with k states has nowhere to keep a counter: after k + 1 opening brackets it visits some state at least twice and from then on cannot tell one number of brackets from another. The full argument is under «More detail» above.',
+      'explain'),
     quiz('exit', L1_QUIZ.filter((q) => q.id !== PPP_ID).map((q) => q.id)),
   ],
 };

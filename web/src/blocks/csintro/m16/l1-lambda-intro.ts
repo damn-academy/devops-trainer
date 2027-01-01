@@ -8,7 +8,7 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { code, history, mcq, more, options, quiz, text } from '../shared';
+import { code, history, mcq, options, quiz, text } from '../shared';
 import { R } from '../m14/refs';
 import { lam } from '../m14/tm';
 import { uses } from '../m14/uses';
@@ -56,11 +56,10 @@ export const L1: Lesson = {
       'Terms are usually written without brackets, and the tree of a term helps to see how it reads. In the model below, type the term `f x y` into the field and press «Enter the term». The tree shows that `f` is applied to `x` first and the result is then applied to `y`, so in Python this would be the call `f(x)(y)`. Then type `λx.f x y`: everything after the dot becomes the body of the function.',
       'look'),
     lam('tree', { title: bi('Дерево терма', 'The tree of a term'), term: 'f x y', view: 'tree' }),
-    ...more(
-      text('free',
-        'Переменная в терме бывает связанной и свободной. Вхождение `x` **связано**, если оно стоит в теле какой-нибудь `λx`: тогда это параметр той функции. Если ни одна λ над ним не вводит `x`, вхождение **свободно**, как имя, которое функция берёт снаружи. В терме `λx.x y` переменная `x` связана, а `y` свободна. Одна и та же буква может встречаться в обеих ролях: в терме `y (λy.y)` первое `y` свободно, а второе связано. Различие понадобится в следующем уроке, когда мы начнём подставлять аргументы вместо параметров.',
-        'A variable in a term is either bound or free. An occurrence of `x` is **bound** if it stands in the body of some `λx`: then it is the parameter of that function. If no λ above it introduces `x`, the occurrence is **free**, like a name the function takes from outside. In the term `λx.x y` the variable `x` is bound and `y` is free. The same letter can occur both ways: in the term `y (λy.y)` the first `y` is free and the second is bound. The distinction will be needed in the next lesson, when we start substituting arguments for parameters.',
-        'explain')),
+    text('free',
+      'Переменная в терме бывает связанной и свободной. Вхождение `x` **связано**, если оно стоит в теле какой-нибудь `λx`: тогда это параметр той функции. Если ни одна λ над ним не вводит `x`, вхождение **свободно**, как имя, которое функция берёт снаружи. В терме `λx.x y` переменная `x` связана, а `y` свободна. Одна и та же буква может встречаться в обеих ролях: в терме `y (λy.y)` первое `y` свободно, а второе связано. Различие понадобится в следующем уроке, когда мы начнём подставлять аргументы вместо параметров.',
+      'A variable in a term is either bound or free. An occurrence of `x` is **bound** if it stands in the body of some `λx`: then it is the parameter of that function. If no λ above it introduces `x`, the occurrence is **free**, like a name the function takes from outside. In the term `λx.x y` the variable `x` is bound and `y` is free. The same letter can occur both ways: in the term `y (λy.y)` the first `y` is free and the second is bound. The distinction will be needed in the next lesson, when we start substituting arguments for parameters.',
+      'explain'),
     ...history('history',
       bi('Откуда взялось лямбда-исчисление', 'Where the lambda calculus came from'),
       bi(
