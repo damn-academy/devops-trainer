@@ -68,3 +68,15 @@ describe('the learner\'s chip library', () => {
     expect(r.ok && (r.result as { pass: boolean }).pass).toBe(true);
   });
 });
+
+describe('the fan-in limit', () => {
+  it('rejects a gate with more inputs than the task allows and names it', () => {
+    const spec: ChipSpec = { id: 'test.and3', inputs: [{ name: 'a' }, { name: 'b' }, { name: 'c' }], outputs: [{ name: 'y' }], comb: (i, o) => { o[0] = i[0] & i[1] & i[2]; }, constraints: { maxFanIn: 2 } };
+    const wide = circuit('t', chipDef('t', ['a', 'b', 'c'], ['y'], [part('g1', 'and', { inputs: 3 })], 'a g1.a; b g1.b; c g1.c; g1.y y'));
+    const r = checkChip(wide, 't', spec);
+    expect(r.pass).toBe(false);
+    expect(r.violations[0].message.ru).toBe('У вентиля g1 3 входа, а по условию у вентиля может быть не больше 2.');
+    const two = circuit('t', chipDef('t', ['a', 'b', 'c'], ['y'], [part('g1', 'and'), part('g2', 'and')], 'a g1.a; b g1.b; g1.y g2.a; c g2.b; g2.y y'));
+    expect(checkChip(two, 't', spec).pass).toBe(true);
+  });
+});

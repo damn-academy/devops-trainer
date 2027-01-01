@@ -47,6 +47,8 @@ export interface Constraints {
   maxDepth?: number;
   maxDelay?: number;
   maxTransistors?: number;
+  /** The most inputs of one gate (AND, OR, NAND, NOR, XOR, XNOR): a task of two-input gates, as in a real gate package. */
+  maxFanIn?: number;
   /** Fail on any bus conflict during the tests (default true). */
   noBusConflicts?: boolean;
   /** Switch mode: fail when any input combination joins power to ground through conducting transistors (default true). */
@@ -281,6 +283,10 @@ function constraintProblems(file: CircuitFile, chip: string, c: Constraints, sta
       const namesEn = bad.map((p) => (PRIMS[p.type] ? `${p.id} (${PRIMS[p.type].name.en})` : p.type.startsWith('chip:') ? `${p.id} (chip ${p.type.slice(5)})` : p.id));
       out.push({ code: 'palette', parts: bad.map((p) => p.id), message: bi(`В этом задании нельзя использовать ${names.join(', ')}: соберите схему из разрешённых элементов.`, `This task does not allow ${namesEn.join(', ')}: build the circuit from the allowed parts.`) });
     }
+  }
+  if (c.maxFanIn !== undefined && def) {
+    const wide = def.parts.filter((p) => ['and', 'or', 'nand', 'nor', 'xor', 'xnor'].includes(p.type) && (p.inputs ?? 2) > c.maxFanIn!);
+    for (const p of wide) out.push({ code: 'max-fan-in', parts: [p.id], message: bi(`У вентиля ${p.id} ${p.inputs} ${(p.inputs ?? 2) < 5 ? 'входа' : 'входов'}, а по условию у вентиля может быть не больше ${c.maxFanIn}.`, `Gate ${p.id} has ${p.inputs} inputs, and the task allows at most ${c.maxFanIn} per gate.`) });
   }
   if (c.maxParts !== undefined && stats.parts > c.maxParts) out.push({ code: 'max-parts', message: bi(`В схеме ${stats.parts} элементов, а по условию можно не больше ${c.maxParts}.`, `The circuit has ${stats.parts} parts, and the task allows at most ${c.maxParts}.`) });
   if (c.maxTransistors !== undefined && stats.transistors > c.maxTransistors) out.push({ code: 'max-transistors', message: bi(`Схема стоит ${stats.transistors} транзисторов, а по условию можно не больше ${c.maxTransistors}.`, `The circuit costs ${stats.transistors} transistors, and the task allows at most ${c.maxTransistors}.`) });
