@@ -19,6 +19,11 @@
 .sc-svg .am-arm { stroke: var(--ink-2); stroke-width: 3; stroke-linecap: round; }
 .sc-svg .am-arm-on { stroke: var(--c-ok); }
 .sc-svg .am-dot { fill: var(--ink-2); }
+.sc-svg .am-armature { stroke: var(--ink-2); stroke-width: 4; stroke-linecap: round; }
+.sc-svg .am-armature-on { stroke: var(--c-ok); }
+.sc-svg .am-rod { stroke: var(--ink-2); stroke-width: 2; stroke-dasharray: 3 2; }
+.sc-svg .am-spring { fill: none; stroke: var(--ink-2); stroke-width: 1.2; }
+.sc-svg .am-field { fill: none; stroke: var(--c-ok); stroke-width: 1.2; stroke-dasharray: 2 3; }
 .sc-svg .am-plate { stroke: var(--ink); stroke-width: 3; }
 .sc-svg .am-plate-thin { stroke: var(--ink); stroke-width: 1.5; }
 .sc-svg .am-band-0 { fill: color-mix(in oklch, var(--c-l2) 18%, var(--surface)); stroke: var(--c-l2); stroke-width: 1; }

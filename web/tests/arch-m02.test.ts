@@ -18,7 +18,8 @@ import { EXAM_DIVIDERS, EXAM_M02 } from '../src/blocks/arch/m02/exam';
 import { M02_CONCEPTS, M02_EXPLAINERS, M02_LESSONS, M02_MODULE, M02_QUIZ } from '../src/blocks/arch/m02';
 import { electronsRun, electronsScene, wirePhysics } from '../src/blocks/arch/m02/models/electrons';
 import { charge, fillRun, fillScene } from '../src/blocks/arch/m02/models/fill';
-import { chipPower, joulesRun, joulesScene } from '../src/blocks/arch/m02/models/joules';
+import { chipPower, joulesRun, joulesScene, NODE_CAPS } from '../src/blocks/arch/m02/models/joules';
+import { CHIPS } from '../src/blocks/arch/data/chips';
 import { longWireRun, wireRun, wireScene } from '../src/blocks/arch/m02/models/wire';
 import { POWER_FINAL, POWER_L3 } from '../src/blocks/arch/m02/quiz';
 import type { MathItem } from '../src/core/types';
@@ -64,6 +65,22 @@ describe('arch module 2: models', () => {
     expect(f[0].state.v).toBeCloseTo(0, 6);
     expect(f.find((x) => x.focus === 'gate')!.state.v).toBeGreaterThanOrEqual(0.49);
     expect(predict(fillScene, 'r', '4000')).toEqual({ asked: 'double-r', right: 'twice' });
+  });
+
+  it('joules: the capacitance choices come from the cited 65 nm example, which gives 6.1 W', () => {
+    const h = CHIPS.find((c) => c.id === 'harris-65nm-soc')!.facts as Record<string, number>;
+    const perUm = (h.gateCapFFPerUm + h.diffCapFFPerUm) * 1e-15;
+    const logic = h.logicTransistors * h.logicWidthLambda * h.lambdaUm * perUm;
+    const memory = h.memoryTransistors * h.memoryWidthLambda * h.lambdaUm * perUm;
+    expect(logic / 1e-9).toBeCloseTo(h.logicCapNF, 0);
+    expect(memory / 1e-9).toBeCloseTo(h.memoryCapNF, 0);
+    expect((h.logicActivity * logic + h.memoryActivity * memory) * h.vddV ** 2 * h.clockGHz * 1e9).toBeCloseTo(h.dynamicW, 1);
+    expect(NODE_CAPS.logic / 1e-15).toBeCloseTo(1.08, 9);
+    expect(NODE_CAPS.memory / 1e-15).toBeCloseTo(0.36, 9);
+    expect(NODE_CAPS.wired / 1e-15).toBeCloseTo(2.08, 9);
+    const def = joulesRun({}).at(-1)!.state;
+    expect(def.power).toBeGreaterThan(50);
+    expect(def.power).toBeLessThan(150);
   });
 
   it('joules: CV² per cycle, half of it heat on each edge, and the chip’s power', () => {

@@ -237,4 +237,17 @@ export const CHIPS: ChipFact[] = [
     },
     checked: '2027-01-01',
   },
+  {
+    id: 'harris-65nm-soc',
+    name: 'A 1-billion-transistor system-on-chip in a 65 nm process (textbook example)',
+    vendor: 'Harvey Mudd College (D. Harris, CMOS VLSI Design, 4th ed.)',
+    year: 2010,
+    facts: { processNm: 65, vddV: 1.0, lambdaUm: 0.025, gateCapFFPerUm: 1, diffCapFFPerUm: 0.8, logicTransistors: 50e6, logicWidthLambda: 12, logicActivity: 0.1, memoryTransistors: 950e6, memoryWidthLambda: 4, memoryActivity: 0.02, clockGHz: 1, logicCapNF: 27, memoryCapNF: 171, dynamicW: 6.1 },
+    source: {
+      title: 'Harris D. CMOS VLSI Design, 4th ed., Lecture 7: Power, slides 10–11 «Dynamic Power Example» (Harvey Mudd College)',
+      url: 'https://pages.hmc.edu/harris/cmosvlsi/4e/lect/lect7.pdf',
+      quote: '1 billion transistor chip – 50M logic transistors • Average width: 12 λ • Activity factor = 0.1 – 950M memory transistors • Average width: 4 λ • Activity factor = 0.02 – 1.0 V 65 nm process – C = 1 fF/μm (gate) + 0.8 fF/μm (diffusion) Estimate dynamic power consumption @ 1 GHz. Neglect wire capacitance and short-circuit current. … Clogic = (50 × 10⁶)(12λ)(0.025 μm/λ)(1.8 fF/μm) = 27 nF Cmem = (950 × 10⁶)(4λ)(0.025 μm/λ)(1.8 fF/μm) = 171 nF Pdynamic = [0.1Clogic + 0.02Cmem](1.0)²(1.0 GHz) = 6.1 W',
+    },
+    checked: '2027-01-01',
+  },
 ];

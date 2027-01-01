@@ -92,6 +92,7 @@ const T = {
   noConv: bi('Решатель не нашёл установившегося режима для этой схемы. Проверьте, не соединены ли два источника встречно.', 'The solver found no steady state for this circuit. Check that two sources are not connected against each other.'),
   burnt: bi('{p}: ток {i} больше допустимого, и светодиод перегорел. В настоящей схеме ток ограничивают резистором.', '{p}: a current of {i} is above the limit, and the LED burnt out. In a real circuit a resistor limits the current.'),
   phone: bi('На телефоне можно смотреть напряжения и токи и менять номиналы, а собирать новую схему удобнее на широком экране.', 'On a phone you can look at voltages and currents and change values; building a new circuit is easier on a wider screen.'),
+  scroll: bi('Плата шире экрана: прокрутите её вбок пальцем, чтобы увидеть правые ветви.', 'The board is wider than the screen: swipe it sideways to see the branches on the right.'),
   touchPoint: bi('Нажмите на точку', 'Tap the point'),
   touchPart: bi('Теперь нажмите на деталь', 'Now tap the part'),
   chart: bi('Напряжение от времени', 'Voltage over time'),
@@ -110,6 +111,14 @@ const GAP = 120;
 const PAD = 50;
 /** Room on the right for the labels of the last column's parts and pins. */
 const RIGHT = 120;
+/**
+ * The smallest scale of the board: on a narrow screen a wide board (five or
+ * six columns) would shrink its 12 px labels below 6 px, so the board keeps
+ * at least this share of its natural size and the stage scrolls sideways.
+ */
+export const MIN_SCALE = 0.6;
+/** The narrowest the drawing of a board with `cols` columns may get, in CSS pixels. */
+export const minBoardWidth = (cols: number): number => Math.round((PAD * 2 + RIGHT + (cols - 1) * GAP) * MIN_SCALE);
 
 const fill = (b: Bi, vars: Record<string, string>): string => Object.entries(vars).reduce((s, [k, v]) => s.split(`{${k}}`).join(v), t(b));
 const unitOf = (k: BoardKind): Bi => (k === 'resistor' ? UNIT.Ohm : k === 'capacitor' ? UNIT.F : UNIT.V);
@@ -147,6 +156,7 @@ export function mountBreadboard(el: HTMLElement, props: BreadboardProps, ctx: Wi
   const goalsBox = h('div.sb-goals', { 'aria-live': 'polite' });
   root.append(head, stage, live, info, chartBox, goalsBox, tools);
   const phone = h('p.sb-phone.muted.small', {}, t(T.phone));
+  const scrollHint = h('p.sb-scroll.muted.small', {}, t(T.scroll));
 
   const save = () => {
     if (!key) return;
@@ -250,7 +260,7 @@ export function mountBreadboard(el: HTMLElement, props: BreadboardProps, ctx: Wi
 
   const draw = () => {
     const l = L();
-    const sv = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'sb-svg', role: 'group', 'aria-label': t(T.pointsLabel) });
+    const sv = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'sb-svg', style: `min-width: ${minBoardWidth(layout.cols)}px`, role: 'group', 'aria-label': t(T.pointsLabel) });
     sv.append(svg('rect', { x: 6, y: 6, width: W - 12, height: H - 12, rx: 14, class: 'sb-plate-bg' }));
     const maxI = Math.max(1e-9, ...parts.map((p) => Math.abs(run.s.i[p.id] ?? 0)));
     for (const p of parts) {
@@ -492,6 +502,9 @@ export function mountBreadboard(el: HTMLElement, props: BreadboardProps, ctx: Wi
     const narrow = el.clientWidth > 0 && el.clientWidth < 560 && props.palette.length > 0;
     if (narrow && !phone.isConnected) root.insertBefore(phone, tools);
     if (!narrow && phone.isConnected) phone.remove();
+    const scrolls = stage.scrollWidth > stage.clientWidth + 1;
+    if (scrolls && !scrollHint.isConnected) root.insertBefore(scrollHint, stage);
+    if (!scrolls && scrollHint.isConnected) scrollHint.remove();
   }) : null;
   ro?.observe(el);
 

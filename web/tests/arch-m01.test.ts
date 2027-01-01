@@ -87,6 +87,17 @@ describe('the facts of the models', () => {
     expect(relayScene.asks![0].resolve(relayRun({ button: true }, new Set(['long'])), { button: true })).toBe('no');
   });
 
+  it('the relay drawing links the armature to the contact with a rod of constant length', () => {
+    const rodOf = (state: 'on' | 'off') => {
+      const els = KINDS['arch-relay'].draw({ key: 'r', kind: 'arch-relay', x: 0, y: 0, w: 110, h: 90, state, props: { armature: 'armature' } } as never, {} as never).filter(Boolean) as SVGElement[];
+      const rod = els.find((e) => e.getAttribute('class') === 'am-rod')!;
+      expect(rod, state).toBeTruthy();
+      expect(els.some((e) => (e.getAttribute('class') ?? '').startsWith('am-armature')), state).toBe(true);
+      return Number(rod.getAttribute('y1')) - Number(rod.getAttribute('y2'));
+    };
+    expect(rodOf('on')).toBeCloseTo(rodOf('off'), 6);
+  });
+
   it('the levels model goes down all seven steps, and the knob jumps to each', () => {
     const f = levelsRun();
     expect([...new Set(f.map((x) => x.state.level))]).toEqual(['l5', 'l4', 'l3', 'l2', 'l1', 'l0', 'dev']);

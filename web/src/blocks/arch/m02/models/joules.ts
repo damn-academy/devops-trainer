@@ -11,10 +11,34 @@
 import { bi, pluralRu, t, type Bi } from '../../../../core/i18n';
 import '../../../deep/explainers/explainers.css';
 import { el, line, mover, rect, text, type Frame, type Params, type Pt, type Scene } from '../../../deep/explainers/kit';
+import { CHIPS } from '../../data/chips';
 import './models.css';
+import { C_PER_UM } from './wire';
 
-/** Nodes of the model chip that can switch. */
+/**
+ * Nodes of the model chip that can switch. A round model number: the same
+ * order as the billion transistors of the textbook chip below, whose
+ * switching power Harris works out in Lecture 7.
+ */
 export const NODES = 1e9;
+
+// The capacitance choices come from the 65 nm textbook chip in data/chips.ts
+// (Harris, Lecture 7): a transistor carries 1 fF/µm of gate and 0.8 fF/µm of
+// diffusion per micrometre of width; a logic transistor is 12 λ = 0.3 µm wide,
+// a memory transistor 4 λ = 0.1 µm. A node between two inverters joins the
+// drains of one nMOS and one pMOS with the gates of the next nMOS and pMOS,
+// which is the gate and the diffusion of two transistors: 2 · W · 1.8 fF/µm.
+const H = CHIPS.find((c) => c.id === 'harris-65nm-soc')!.facts as Record<string, number>;
+const perUm = (H.gateCapFFPerUm + H.diffCapFFPerUm) * 1e-15;
+const nodeOf = (widthLambda: number): number => 2 * widthLambda * H.lambdaUm * perUm;
+/** A node between two inverters of memory-sized transistors, of logic-sized ones, and the logic node with 5 µm of wire (Lecture 14: 0.2 fF/µm). */
+export const NODE_CAPS = {
+  memory: nodeOf(H.memoryWidthLambda),
+  logic: nodeOf(H.logicWidthLambda),
+  wired: nodeOf(H.logicWidthLambda) + 5 * C_PER_UM,
+};
+const capId = (c: number): string => String(Number(c.toPrecision(3)));
+const capLabel = (c: number, l: 'ru' | 'en'): string => { const x = String(Number((c * 1e15).toPrecision(3))); return `${l === 'ru' ? x.replace('.', ',') : x} ${l === 'ru' ? 'фФ' : 'fF'}`; };
 
 export interface JouleState {
   v: number;
@@ -52,8 +76,8 @@ const Wt = bi('Вт', 'W');
 
 export function joulesRun(p: Params): Frame<JouleState>[] {
   const v = Number(p.v ?? 1);
-  const c = Number(p.c ?? 5e-16);
-  const f = Number(p.f ?? 3e9);
+  const c = Number(p.c ?? capId(NODE_CAPS.logic));
+  const f = Number(p.f ?? 2e9);
   const alpha = Number(p.alpha ?? 0.05);
   const perCycle = c * v * v;
   const power = chipPower(v, c, f, alpha);
@@ -115,9 +139,9 @@ export const joulesScene: Scene<JouleState> = {
   ],
   knobs: [
     { id: 'v', label: bi('Напряжение питания', 'Supply voltage'), kind: 'choice', default: '1', group: bi('Один узел', 'One node'), options: [0.5, 0.75, 1, 1.2].map((v) => ({ id: String(v), label: bi(vLabel(v, 'ru'), vLabel(v, 'en')) })) },
-    { id: 'c', label: bi('Ёмкость узла вместе с проводами', 'Capacitance of the node with its wires'), kind: 'choice', default: '5e-16', group: bi('Один узел', 'One node'),
-      options: ([[2e-16, '0,2', '0.2'], [5e-16, '0,5', '0.5'], [1e-15, '1', '1']] as const).map(([c, r, e]) => ({ id: String(c), label: bi(`${r} фФ`, `${e} fF`) })) },
-    { id: 'f', label: bi('Частота переключений', 'Switching frequency'), kind: 'choice', default: '3000000000', group: bi('Весь кристалл', 'The whole chip'),
+    { id: 'c', label: bi('Ёмкость узла вместе с проводами', 'Capacitance of the node with its wires'), kind: 'choice', default: capId(NODE_CAPS.logic), group: bi('Один узел', 'One node'),
+      options: [NODE_CAPS.memory, NODE_CAPS.logic, NODE_CAPS.wired].map((c) => ({ id: capId(c), label: bi(capLabel(c, 'ru'), capLabel(c, 'en')) })) },
+    { id: 'f', label: bi('Частота переключений', 'Switching frequency'), kind: 'choice', default: '2000000000', group: bi('Весь кристалл', 'The whole chip'),
       options: [1e9, 2e9, 3e9, 4e9].map((f) => ({ id: String(f), label: bi(`${f / 1e9} ГГц`, `${f / 1e9} GHz`) })) },
     { id: 'alpha', label: bi('Доля узлов, которые переключаются в каждом цикле', 'Share of nodes that switch in each cycle'), kind: 'choice', default: '0.05', group: bi('Весь кристалл', 'The whole chip'),
       options: [0.02, 0.05, 0.1].map((a) => ({ id: String(a), label: bi(`${Math.round(a * 100)} %`, `${Math.round(a * 100)} %`) })) },
@@ -137,7 +161,7 @@ export const joulesScene: Scene<JouleState> = {
   }],
   cards: {
     supply: { title: bi('Питание', 'The supply'), what: bi('Источник напряжения V, от которого работает кристалл. При каждом переключении узла на 1 питание отдаёт заряд Q = CV и энергию Q · V = CV².', 'The voltage source V that powers the chip. Each time a node switches to 1, the supply gives the charge Q = CV and the energy Q · V = CV².'), who: bi('Ручка «Напряжение питания».', 'The “Supply voltage” knob.'), whoLabel: bi('Что его меняет', 'What changes it') },
-    node: { title: bi('Узел вентиля', 'The gate’s node'), what: bi('Выход вентиля вместе с проводами и входами, которые к нему подключены. Всё это вместе ведёт себя как конденсатор ёмкостью C, и чтобы поднять на нём напряжение до V, нужно принести заряд CV.', 'A gate’s output together with the wires and inputs connected to it. All of this acts as a capacitor of capacitance C, and raising its voltage to V takes a charge of CV.'), who: bi('Ручка «Ёмкость узла вместе с проводами».', 'The “Capacitance of the node with its wires” knob.'), whoLabel: bi('Что её меняет', 'What changes it') },
+    node: { title: bi('Узел вентиля', 'The gate’s node'), what: bi('Выход вентиля вместе с проводами и входами, которые к нему подключены. Всё это вместе ведёт себя как конденсатор ёмкостью C, и чтобы поднять на нём напряжение до V, нужно принести заряд CV. Три значения ёмкости на ручке взяты из учебного примера Харриса для процесса 65 нм при 1 В: каждый микрометр ширины транзистора даёт 1 фФ ёмкости затвора и 0,8 фФ у стока и истока. Узел между двумя инверторами соединяет стоки двух транзисторов со входами двух следующих, поэтому у логических транзисторов шириной 0,3 мкм он выходит 1,08 фФ, у транзисторов размера ячейки памяти шириной 0,1 мкм — 0,36 фФ, а если к логическому узлу добавить 5 мкм провода по 0,2 фФ на микрометр, получится 2,08 фФ.', 'A gate’s output together with the wires and inputs connected to it. All of this acts as a capacitor of capacitance C, and raising its voltage to V takes a charge of CV. The three capacitance values on the knob come from Harris’s textbook example for a 65 nm process at 1 V: each micrometre of a transistor’s width gives 1 fF of gate capacitance and 0.8 fF at its drain and source. A node between two inverters joins the drains of two transistors to the inputs of the next two, so with logic transistors 0.3 µm wide it comes to 1.08 fF, with memory-cell-sized transistors 0.1 µm wide to 0.36 fF, and adding 5 µm of wire at 0.2 fF per micrometre to the logic node gives 2.08 fF.'), who: bi('Ручка «Ёмкость узла вместе с проводами».', 'The “Capacitance of the node with its wires” knob.'), whoLabel: bi('Что её меняет', 'What changes it') },
     ground: { title: bi('Земля', 'The ground'), what: bi('Провод с нулевым напряжением. При переключении на 0 заряд из ёмкости уходит в землю, а энергия, которая в ней хранилась, превращается в тепло.', 'The wire at zero voltage. When the node switches to 0, the charge in the capacitance runs to ground, and the energy stored in it turns into heat.'), who: bi('Всё, что ушло в землю, уже стало теплом.', 'Everything that reaches ground has already become heat.'), whoLabel: bi('Куда уходит энергия', 'Where the energy goes') },
     counter: { title: bi('Счётчик энергии', 'The energy counter'), what: bi('Сколько энергии питание отдало одному узлу с начала прогона и сколько её уже стало теплом. За полный цикл, подъём и спуск, обе цифры растут на CV².', 'How much energy the supply has given one node since the start of the run and how much of it has already become heat. Over a full cycle, up and down, both numbers grow by CV².'), who: bi('Растёт на каждом фронте.', 'Grows on every edge.'), whoLabel: bi('Когда меняется', 'When it changes') },
     thermo: { title: bi('Термометр кристалла', 'The chip’s thermometer'), what: bi('Мощность всего кристалла: миллиард узлов, умноженный на долю тех, что переключаются, на энергию цикла CV² и на частоту. Столько джоулей тепла кристалл отдаёт каждую секунду, и их нужно отвести радиатором.', 'The power of the whole chip: a billion nodes times the share that switches, times the cycle energy CV², times the frequency. That many joules of heat leave the chip every second, and a heat sink has to carry them away.'), who: bi('Ручки «Частота переключений» и «Доля узлов».', 'The “Switching frequency” and “Share of nodes” knobs.'), whoLabel: bi('Что его меняет', 'What changes it') },
