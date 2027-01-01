@@ -76,8 +76,8 @@ export const masuDivider: ModelDef = {
         foldUnfold({ line: O1(D(0, 0.5), D(1, 0.5)), moving: D(0.5, 1), as: 'mountain', name: 'd-mid-h' }),
       ],
       say: bi(
-        'Не переворачивая квадрат, согните его пополам горой, то есть от себя, сначала в одну сторону, потом в другую, и каждый раз разверните.',
-        'Without turning the square over, fold it in half both ways as a mountain, that is backwards, and unfold it each time.',
+        'Не переворачивая квадрат, согните его пополам горой, то есть отводя половину назад, сначала в одну сторону, потом в другую, и каждый раз разверните.',
+        'Without turning the square over, fold it in half both ways as a mountain, taking each half behind, and unfold it each time.',
       ),
       check: bi('Диагональные сгибы прогнуты внутрь, как долины, а средние линии выступают гребнями, как горы.', 'The diagonals are troughs, and the middle lines stand up as ridges.'),
     },

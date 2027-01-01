@@ -25,14 +25,14 @@ export const HAGA_QUIZ: QuizItem[] = [
   ),
   mcq(
     'origami.q.haga-rule',
-    bi('Сложены диагональ из левого верхнего угла в правый нижний и складка из левого нижнего угла в точку на правом крае на высоте 1/6. На какой высоте они пересекаются?', 'The diagonal from the top left corner to the bottom right one and the fold from the bottom left corner to the point on the right edge at height 1/6 are made. At what height do they cross?'),
+    bi('Сложены диагональ из левого верхнего угла в правый нижний и сгиб из левого нижнего угла в точку на правом крае на высоте 1/6. На какой высоте они пересекаются?', 'The diagonal from the top left corner to the bottom right one and the fold from the bottom left corner to the point on the right edge at height 1/6 are made. At what height do they cross?'),
     opts(
       bi('1/7', '1/7'),
       [bi('1/12', '1/12'), bi('Половину от 1/6 даёт деление пополам, а пересечение с диагональю работает по правилу 1/n → 1/(n + 1).', 'Halving gives half of 1/6, while the crossing with the diagonal follows the rule 1/n → 1/(n + 1).')],
       [bi('1/5', '1/5'), bi('Правило увеличивает знаменатель на единицу, а не уменьшает: из 1/6 получается 1/7.', 'The rule raises the denominator by one, it does not lower it: 1/6 gives 1/7.')],
     ),
     ['origami.haga-theorems'],
-    bi('Складка y = x/6 встречает диагональ y = 1 − x при x = 6/7, на высоте 1/7. Так седьмые доли получаются из шестых, а шестые — из третей делением пополам.', 'The fold y = x/6 meets the diagonal y = 1 − x at x = 6/7, at height 1/7. So sevenths come from sixths, and sixths from thirds by halving.'),
+    bi('Сгиб y = x/6 встречает диагональ y = 1 − x при x = 6/7, на высоте 1/7. Так седьмые доли получаются из шестых, а шестые — из третей делением пополам.', 'The fold y = x/6 meets the diagonal y = 1 − x at x = 6/7, at height 1/7. So sevenths come from sixths, and sixths from thirds by halving.'),
   ),
 ];
 
@@ -41,7 +41,7 @@ export const haga: Lesson = {
   block: 'origami',
   title: bi('Теоремы Хаги: как разделить сторону на любое число частей', 'Haga’s theorems: how to divide a side into any number of parts'),
   summary: bi(
-    'Складка Хаги делит сторону на трети без линейки, и урок доказывает, почему. Затем пересечения складок с диагональю дают правило, по которому сторону делят на пять, шесть, семь и любое другое число частей.',
+    'Складка Хаги делит сторону на трети без линейки, и урок доказывает, почему. Затем пересечения сгибов с диагональю дают правило, по которому сторону делят на пять, шесть, семь и любое другое число частей.',
     'Haga’s fold divides a side into thirds without a ruler, and the lesson proves why. Then crossings of folds with the diagonal give the rule by which a side is divided into five, six, seven or any other number of parts.',
   ),
   introduces: ['origami.haga-theorems'],
@@ -52,13 +52,13 @@ export const haga: Lesson = {
   sections: [
     txt(
       'hook',
-      'Чтобы сложить коробку с тремя отделениями или сетку для тесселяции, сторону квадрата нужно разделить на три равные части. Линейка тут плохой помощник: на листе со стороной 15 сантиметров треть равна 5 сантиметрам, а на листе со стороной 17,5 сантиметра уже 5,833 сантиметра, и ошибка в миллиметр через десять складок превращается в перекошенную модель. В модуле 5 вы делили сторону на трети приёмом: правый нижний угол кладут на середину верхнего края, и сложенный нижний край отмечает на левом крае нужную точку. Теперь пора понять, почему приём работает и как разделить сторону на пять или семь частей.',
+      'Чтобы сложить коробку с тремя отделениями или сетку для тесселяции, сторону квадрата нужно разделить на три равные части. Линейка тут плохой помощник: на листе со стороной 15 сантиметров треть равна 5 сантиметрам, а на листе со стороной 17,5 сантиметра уже 5,833 сантиметра, и ошибка в миллиметр через десять сгибов превращается в перекошенную модель. В модуле 5 вы делили сторону на трети приёмом: правый нижний угол кладут на середину верхнего края, и сложенный нижний край отмечает на левом крае нужную точку. Теперь пора понять, почему приём работает и как разделить сторону на пять или семь частей.',
       'To fold a box with three compartments or a grid for a tessellation, the side of the square has to be divided into three equal parts. A ruler is a poor helper here: on a sheet with a 15-centimetre side a third is 5 centimetres, on a 17.5-centimetre sheet it is already 5.833 centimetres, and a millimetre of error turns into a skewed model ten folds later. In module 5 you divided a side into thirds with a trick: the bottom right corner is laid on the middle of the top edge, and the folded bottom edge marks the point on the left edge. Now it is time to understand why the trick works and how to divide a side into five or seven parts.',
       'hook',
     ),
     txt(
       'look-intro',
-      'Японский исследователь Кадзуо Хага описал несколько складок, которые делят сторону квадрата на рациональные доли; в 1999 году они вошли в литературу как [[origami.haga-theorems|теоремы Хаги]]. Схема ниже показывает первую из них. Квадратный лист лежит перед вами, на верхнем крае отмечена точка P, а правый нижний угол C складывают так, чтобы он лёг на P. Линия сгиба нарисована оранжевым пунктиром, перевёрнутый клапан закрашен бледно-оранжевым, а сложенный нижний край идёт синей линией от P к левому краю и отмечает там точку Q.',
+      'Японский исследователь Кадзуо Хага описал несколько сгибов, которые делят сторону квадрата на рациональные доли; в 1999 году они вошли в литературу как [[origami.haga-theorems|теоремы Хаги]]. Схема ниже показывает первую из них. Квадратный лист лежит перед вами, на верхнем крае отмечена точка P, а правый нижний угол C складывают так, чтобы он лёг на P. Линия сгиба нарисована оранжевым пунктиром, перевёрнутый клапан закрашен бледно-оранжевым, а сложенный нижний край идёт синей линией от P к левому краю и отмечает там точку Q.',
       'The Japanese researcher Kazuo Haga described several folds that divide the side of a square into rational fractions; in 1999 they entered the literature as [[origami.haga-theorems|Haga’s theorems]]. The diagram below shows the first of them. A square sheet lies in front of you, a point P is marked on the top edge, and the bottom right corner C is folded so that it lands on P. The fold line is drawn as an orange dashed line, the turned-over flap is pale orange, and the folded bottom edge runs as a blue line from P to the left edge and marks the point Q there.',
       'look',
     ),
@@ -83,20 +83,20 @@ export const haga: Lesson = {
     ),
     txt(
       'creases',
-      'Складка Хаги отмечает точку там, где сложенный край пересекает другой край, то есть щипком на изгибе, а не складкой. В построениях этого модуля можно только складывать и разворачивать, поэтому нужен способ, который даёт те же доли пересечениями складок. Он опирается на диагональ.\n\nСложите диагональ из левого верхнего угла в правый нижний, её уравнение y = 1 − x. Пусть на правом крае уже есть отметка на высоте k/n. Складка из левого нижнего угла в эту отметку — прямая y = kx/n. Две прямые пересекаются, когда 1 − x = kx/n, то есть при x = n/(n + k), на высоте k/(n + k). Горизонтальная складка через точку пересечения переносит эту высоту на оба края. При k = 1 правило звучит проще всего: из отметки 1/n получается 1/(n + 1). Из середины выходит треть, из трети четверть, из четверти пятая, а вместе с делением пополам эти шаги дают любую рациональную долю.',
+      'Складка Хаги отмечает точку там, где сложенный край пересекает другой край, то есть щипком на изгибе, а не сгибом. В построениях этого модуля можно только складывать и разворачивать, поэтому нужен способ, который даёт те же доли пересечениями сгибов. Он опирается на диагональ.\n\nСложите диагональ из левого верхнего угла в правый нижний, её уравнение y = 1 − x. Пусть на правом крае уже есть отметка на высоте k/n. Сгиб из левого нижнего угла в эту отметку — прямая y = kx/n. Две прямые пересекаются, когда 1 − x = kx/n, то есть при x = n/(n + k), на высоте k/(n + k). Горизонтальный сгиб через точку пересечения переносит эту высоту на оба края. При k = 1 правило звучит проще всего: из отметки 1/n получается 1/(n + 1). Из середины выходит треть, из трети четверть, из четверти пятая, а вместе с делением пополам эти шаги дают любую рациональную долю.',
       'Haga’s fold marks a point where a folded edge crosses another edge, that is, with a pinch at the bend, not with a fold. In the constructions of this module you may only fold and unfold, so you need a way to get the same fractions as crossings of folds. It rests on the diagonal.\n\nFold the diagonal from the top left corner to the bottom right one; its equation is y = 1 − x. Let the right edge already have a mark at height k/n. The fold from the bottom left corner to that mark is the line y = kx/n. The two lines cross where 1 − x = kx/n, that is at x = n/(n + k), at height k/(n + k). A horizontal fold through the crossing carries that height to both edges. For k = 1 the rule is very simple: the mark 1/n gives 1/(n + 1). The middle gives a third, the third gives a quarter, the quarter a fifth, and together with halving these steps give any rational fraction.',
       'explain',
       bi('Доли из пересечений с диагональю', 'Fractions from crossings with the diagonal'),
     ),
     more(
       'haga-other',
-      'Кроме первой теоремы, Хага описал и другие складки того же рода, которые дают новые доли стороны. Они собраны в его книге «Оригамика» и в книге Томаса Халла «Оригаметрия». В этом модуле достаточно одной формулы и одного правила с диагональю: вместе они делят сторону на любое число частей.',
+      'Кроме первой теоремы, Хага описал и другие сгибы того же рода, которые дают новые доли стороны. Они собраны в его книге «Оригамика» и в книге Томаса Халла «Оригаметрия». В этом модуле достаточно одной формулы и одного правила с диагональю: вместе они делят сторону на любое число частей.',
       'Besides the first theorem, Haga described other folds of the same kind that give new fractions of a side. They are collected in his book «Origamics» and in Thomas Hull’s «Origametry». In this module one formula and one diagonal rule are enough: together they divide a side into any number of parts.',
       bi('Другие складки Хаги', 'Haga’s other folds'),
     ),
     howto(
       'howto-tasks',
-      'Восемь задач идут от простых к сложным. Цель каждой — точка или несколько точек на краю листа, они показаны бледными кольцами. Засчитывается любая последовательность складок, которая приводит к цели. Подсказки открываются кнопкой «Подсказка» по одной.',
+      'Восемь задач идут от простых к сложным. Цель каждой — точка или несколько точек на краю листа, они показаны бледными кольцами. Засчитывается любая последовательность сгибов, которая приводит к цели. Подсказки открываются кнопкой «Подсказка» по одной.',
       'The eight tasks go from easy to hard. The goal of each is a point or several points on the edge of the sheet, shown as pale rings. Any sequence of folds that reaches the goal counts. Hints open one at a time with the «Hint» button.',
     ),
     construct('tasks', HAGA_TASKS),

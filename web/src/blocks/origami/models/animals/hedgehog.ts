@@ -60,7 +60,7 @@ export const hedgehog: ModelDef = {
     },
     {
       do: [nearFold(SNOUT[0], SNOUT[1], SNOUT[2])],
-      say: bi('Отогните к себе левый угол переднего слоя по наклонной линии, идущей от конца разреза вверх: угол перевернётся светлой стороной наружу.', 'Fold the left corner of the front layer towards you along a slanted line up from the end of the cut: the corner turns over and shows its pale side.'),
+      say: bi('Отогните вперёд, поверх модели, левый угол переднего слоя по наклонной линии, идущей от конца разреза вверх: угол перевернётся светлой стороной наружу.', 'Fold the left corner of the front layer over the top along a slanted line up from the end of the cut: the corner turns over and shows its pale side.'),
       check: bi('Спереди у ежа светлый треугольный нос.', 'A pale triangular snout shows at the front of the hedgehog.'),
     },
     {

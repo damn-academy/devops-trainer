@@ -83,9 +83,9 @@ const swapOp = (op: Op): Op =>
   op.op === 'valley' ? { ...op, op: 'mountain' } : op.op === 'mountain' ? { ...op, op: 'valley' } : op.op === 'insideReverse' ? { ...op, op: 'outsideReverse' } : op.op === 'outsideReverse' ? { ...op, op: 'insideReverse' } : op;
 
 const WHY = {
-  mirror: bi('Это зеркальное отражение верного результата: складку сделали на другой стороне модели.', 'This is the mirror image of the right result: the fold was made on the other side of the model.'),
+  mirror: bi('Это зеркальное отражение верного результата: сгиб сделали на другой стороне модели.', 'This is the mirror image of the right result: the fold was made on the other side of the model.'),
   swap: bi('Здесь сложили наоборот: горой вместо долины или долиной вместо горы, поэтому бумага ушла не на ту сторону.', 'Here the fold went the other way, a mountain for a valley or a valley for a mountain, so the paper went to the wrong side.'),
-  skip: bi('Так модель выглядит до шага: складка ещё не сделана.', 'This is the model before the step: the fold has not been made yet.'),
+  skip: bi('Так модель выглядит до шага: сгиб ещё не сделан.', 'This is the model before the step: the fold has not been made yet.'),
   cutLeft: bi('Такой лист получится, если пропустить один из резов: на развёртке нет узора, который он даёт.', 'This is the sheet you get if one of the cuts is left out: the unfolded sheet lacks the pattern that cut makes.'),
   right: bi('Верно: так модель выглядит после шага.', 'Right: this is how the model looks after the step.'),
 };

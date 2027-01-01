@@ -88,8 +88,8 @@ export const riversLesson: Lesson = {
         'Legs in the corners is the first thing that comes to mind, but the river of the body runs across the sheet here, and the scale is only 0.33. Think whether the animal could be turned so that the river runs along a diagonal, where there is more paper.',
       ),
       bi(
-        'Перетаскивайте центры кругов. Задание засчитывается при масштабе не меньше 0,34 без перекрытий. Если застряли, сдвиньте пару передних ног вдоль нижнего края навстречу друг другу, а пару задних вдоль верхнего.',
-        'Drag the circle centres. The task counts at a scale of at least 0.34 with no overlaps. If you are stuck, slide the pair of front legs towards each other along the bottom edge, and the pair of hind legs along the top edge.',
+        'Перетаскивайте центры кругов. Задача решена, когда масштаб не меньше 0,34 и круги не перекрываются. Если застряли, сдвиньте пару передних ног вдоль нижнего края навстречу друг другу, а пару задних вдоль верхнего.',
+        'Drag the circle centres. The task is solved when the scale is at least 0.34 and no circles overlap. If you are stuck, slide the pair of front legs towards each other along the bottom edge, and the pair of hind legs along the top edge.',
       ),
       'try',
     ),

@@ -38,7 +38,7 @@ export const examSailboat: ModelDef = {
       mistakes: [
         {
           do: [mountain({ line: O2(P.corner('tl'), P.corner('br')), moving: P.corner('tl') })],
-          why: bi('Половина листа согнута назад горой, и сверху осталась белая сторона. Сложите лист к себе, чтобы сверху оказалась цветная сторона.', 'The half is mountain-folded behind, leaving the white side on top. Fold it towards you so that the coloured side is on top.'),
+          why: bi('Половина листа согнута назад горой, и сверху осталась белая сторона. Сложите половину листа долиной, поверх другой половины, чтобы сверху оказалась цветная сторона.', 'The half is mountain-folded behind, leaving the white side on top. Valley-fold it over the top so that the coloured side is on top.'),
         },
         {
           do: [valley({ line: O3(L.edge('top'), L.edge('bottom')), moving: P.corner('tl') })],
@@ -60,7 +60,7 @@ export const examSailboat: ModelDef = {
         },
         {
           do: [mountain({ line: O4(P.frac('right', 1, 4), L.edge('right')), moving: P.corner('br'), layers: 'all' })],
-          why: bi('Полоса согнута назад, и спереди корпуса не видно. Сложите её к себе.', 'The strip is folded behind, so the hull is not visible at the front. Fold it towards you.'),
+          why: bi('Полоса согнута назад, и спереди корпуса не видно. Сложите её вперёд, поверх листа.', 'The strip is folded behind, so the hull is not visible at the front. Fold it over the top.'),
         },
       ],
     },

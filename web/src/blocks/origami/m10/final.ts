@@ -1,11 +1,10 @@
 // The closing lesson of module 10: the module quiz (5 items, three kinds, two
-// application items) and the way to the module exam origami.exam.m10
-// (./exam.ts). The items mix the lessons: the grid, the twist, the mosaic,
-// the Miura fold and the two kinds of tessellation.
+// application items) and what comes next in the course. The items mix the
+// lessons: the grid, the twist, the mosaic, the Miura fold and the two kinds of tessellation.
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { BLOCK, NB, callout, match, mcq, options, order, text } from './kit';
+import { BLOCK, callout, match, mcq, options, order, text } from './kit';
 import { M10S, src } from './sources';
 
 export const FINAL_QUIZ: QuizItem[] = [
@@ -17,12 +16,12 @@ export const FINAL_QUIZ: QuizItem[] = [
     ),
     options(
       [
-        bi('Разделить лист на трети способом Хаги, дальше делить пополам и складывать каждый уровень от готовых складок.', 'Divide the sheet into thirds by the Haga method, then halve, folding each level from finished creases.'),
-        bi('Так каждая складка опирается на две готовые, и ошибки не копятся к дальнему краю, а без ровной сетки ступеньки соседних поворотов не совпадут.', 'This way every crease rests on two finished ones and errors do not pile up towards the far edge, and without an even grid the pleats of neighbouring twists will not meet.'),
+        bi('Разделить лист на трети способом Хаги, дальше делить пополам и складывать каждый уровень от готовых сгибов.', 'Divide the sheet into thirds by the Haga method, then halve, folding each level from finished creases.'),
+        bi('Так каждый сгиб опирается на два готовых, и ошибки не копятся к дальнему краю, а без ровной сетки ступеньки соседних поворотов не совпадут.', 'This way every crease rests on two finished ones and errors do not pile up towards the far edge, and without an even grid the pleats of neighbouring twists will not meet.'),
       ],
       [
-        bi('Отмерить линейкой одну клетку и откладывать каждую следующую складку от предыдущей, сверяя каждую с линейкой ещё раз.', 'Measure one cell with a ruler and lay off every next crease from the previous one, checking each against the ruler again.'),
-        bi('Ошибка каждой складки перейдёт на все следующие, и последняя полоса заметно разойдётся с остальными.', 'The error of each crease will pass on to all the next ones, and the last strip will noticeably differ from the rest.'),
+        bi('Отмерить линейкой одну клетку и откладывать каждый следующий сгиб от предыдущего, сверяя каждый с линейкой ещё раз.', 'Measure one cell with a ruler and lay off every next crease from the previous one, checking each against the ruler again.'),
+        bi('Ошибка каждого сгиба перейдёт на все следующие, и последняя полоса заметно разойдётся с остальными.', 'The error of each crease will pass on to all the next ones, and the last strip will noticeably differ from the rest.'),
       ],
       [
         bi('Сразу складывать первый поворот в углу, а сетку дорисовать по нему.', 'Fold the first twist in the corner straight away and add the grid round it.'),
@@ -66,7 +65,7 @@ export const FINAL_QUIZ: QuizItem[] = [
     bi('Сопоставьте узор с тем, что в нём главное', 'Match each pattern with what matters most in it'),
     [
       [bi('квадратный поворот', 'the square twist'), bi('наклонные ступеньки поворачивают центр на удвоенный угол наклона', 'slanted pleats turn the centre by twice their slant')],
-      [bi('складка Миуры', 'the Miura fold'), bi('зигзаг сцепляет складки, и лист раскрывается одним движением', 'the zigzag links the creases, and the sheet opens in one motion')],
+      [bi('складка Миуры', 'the Miura fold'), bi('зигзаг сцепляет сгибы, и лист раскрывается одним движением', 'the zigzag links the creases, and the sheet opens in one motion')],
       [bi('бомбочковая тесселяция', 'the waterbomb tessellation'), bi('каждая клетка складывается как маленькая бомбочка, и лист становится упругим', 'every cell folds as a small waterbomb, and the sheet becomes springy')],
       [bi('сетка', 'the grid'), bi('деление пополам не даёт ошибкам копиться', 'halving keeps errors from piling up')],
     ],
@@ -85,7 +84,7 @@ export const FINAL_QUIZ: QuizItem[] = [
     options(
       [
         bi('Складка Миуры.', 'The Miura fold.'),
-        bi('Объёмная тесселяция, которая раскрывается по своим складкам одним движением, — это то, что нужно абажуру.', 'A 3D tessellation that opens along its creases in one motion is what a lampshade needs.'),
+        bi('Объёмная тесселяция, которая раскрывается по своим сгибам одним движением, — это то, что нужно абажуру.', 'A 3D tessellation that opens along its creases in one motion is what a lampshade needs.'),
       ],
       [
         bi('Сетка квадратных поворотов.', 'A grid of square twists.'),
@@ -106,14 +105,14 @@ export const FINAL_QUIZ: QuizItem[] = [
     'origami.q.m10-final-order',
     bi('Расставьте этапы складывания любой тесселяции из этого модуля по порядку', 'Put the stages of folding any tessellation of this module in order'),
     [
-      bi('Сложить сетку предварительными складками.', 'Fold the grid as precreases.'),
-      bi('Добавить складки, которых нет в сетке: стороны центральных ромбов, диагонали или зигзаги.', 'Add the creases the grid lacks: the sides of the centre diamonds, diagonals or zigzags.'),
-      bi('Дать каждой складке её направление: гора или долина.', 'Give every crease its direction: mountain or valley.'),
-      bi('Сложить лист по заготовленным складкам, часть за частью или весь сразу.', 'Collapse the sheet along the prepared creases, part by part or all at once.'),
+      bi('Сложить сетку намеченными сгибами.', 'Fold the grid as precreases.'),
+      bi('Добавить сгибы, которых нет в сетке: стороны центральных ромбов, диагонали или зигзаги.', 'Add the creases the grid lacks: the sides of the centre diamonds, diagonals or zigzags.'),
+      bi('Дать каждому сгибу его направление: гора или долина.', 'Give every crease its direction: mountain or valley.'),
+      bi('Сложить лист по заготовленным сгибам, часть за частью или весь сразу.', 'Collapse the sheet along the prepared creases, part by part or all at once.'),
     ],
     ['origami.tessellation', 'origami.grid', 'origami.collapse'],
     bi(
-      'Тесселяции складывают по заготовленным складкам: сначала все линии, потом направления, потом складывание. Поэтому ошибку сетки или направления видно ещё до того, как лист начал складываться.',
+      'Тесселяции складывают по заготовленным сгибам: сначала все линии, потом направления, потом складывание. Поэтому ошибку сетки или направления видно ещё до того, как лист начал складываться.',
       'Tessellations are collapsed along prepared creases: first all the lines, then the directions, then the folding. That is why a mistake in the grid or a direction shows before the sheet starts to fold.',
     ),
   ),
@@ -122,10 +121,10 @@ export const FINAL_QUIZ: QuizItem[] = [
 export const finalM10: Lesson = {
   id: 'origami.m10.final',
   block: BLOCK,
-  title: bi('Итоги модуля 10: проверка и экзамен', 'Module 10 wrap-up: quiz and exam'),
+  title: bi('Итоги модуля 10: повторение и что дальше', 'Module 10 wrap-up: review and what comes next'),
   summary: bi(
-    'Проверка по модулю связывает сетку, поворот, мозаику из поворотов, складку Миуры и два рода тесселяций, а экзамен показывает, умеете ли вы продолжить тесселяцию и расставить горы и долины поворота.',
-    'The module quiz ties together the grid, the twist, the mosaic of twists, the Miura fold and the two kinds of tessellation, and the exam checks that you can continue a tessellation and assign the mountains and valleys of a twist.',
+    'Повторение по модулю связывает сетку, поворот, мозаику из поворотов, складку Миуры и два рода тесселяций, а в конце урока рассказано, чем займётся следующий модуль.',
+    'The module review ties together the grid, the twist, the mosaic of twists, the Miura fold and the two kinds of tessellation, and the end of the lesson tells you what the next module is about.',
   ),
   introduces: [],
   uses: ['origami.grid', 'origami.square-twist', 'origami.tessellation', 'origami.miura-ori', 'origami.waterbomb-tessellation', 'origami.flat-vs-3d-tessellation', 'origami.collapse', 'origami.haga-thirds'],
@@ -139,19 +138,16 @@ export const finalM10: Lesson = {
       'Проверка ниже состоит из пяти заданий и занимает около десяти минут. Она охватывает не отдельный урок, а то, как части модуля работают вместе: как начать большую мозаику, куда закручен поворот через одного, какое свойство у каждого узора главное, какой узор выбрать для вещи, которую складывают и раскрывают, и в каком порядке складывают любую тесселяцию.',
       'The quiz below has five items and takes about ten minutes. It checks not a single lesson but how the parts of the module work together: how to start a large mosaic, which way the next-but-one twist turns, what the key property of each pattern is, which pattern to choose for a thing that is folded and opened, and in what order any tessellation is folded.',
     ),
-    { id: 'quiz', kind: 'quiz', step: 'exit', title: bi('Проверка по модулю', 'Module quiz'), items: FINAL_QUIZ.map((q) => q.id) },
-    {
-      ...callout(
-        'exam',
-        'note',
-        bi('Экзамен модуля', 'The module exam'),
-        bi(
-          'На экзамене модуля вы работаете с бумагой на экране. Главное задание — продолжить сетку квадратных поворотов, дочертив недостающие складки у одного угла, и без него экзамен не засчитывается. Кроме него, нужно расставить горы и долины квадратного поворота, предсказать, что получится на шаге сборки сетки из четырёх поворотов, и ответить на два вопроса о сетке и складке Миуры. Экзамен засчитан, если набрано 70 баллов из 100 и решено главное задание; подсказок нет, а пересдача с другим вариантом открывается через сутки. На экзамен отведено около 30' + NB + 'минут, но время только записывается в протокол.',
-          'In the module exam you work with paper on the screen. The main task is to continue a grid of square twists by drawing the missing creases at one corner, and the exam does not pass without it. Besides it, you assign the mountains and valleys of a square twist, predict what comes out of a step in folding the grid of four twists, and answer two questions about the grid and the Miura fold. The exam passes with 70 points of 100 and the main task solved; there are no hints, and a retake with another variant opens after a day. The exam takes about 30' + NB + 'minutes, but the time only goes into the record.',
-        ),
-        'review',
+    { id: 'quiz', kind: 'quiz', step: 'exit', title: bi('Вопросы по модулю', 'Questions on the module'), items: FINAL_QUIZ.map((q) => q.id) },
+    callout(
+      'next',
+      'note',
+      bi('Что дальше', 'What comes next'),
+      bi(
+        'Если какой-то вопрос поставил вас в тупик, вернитесь к уроку о сетке или о квадратном повороте и сложите ещё одну мозаику из четырёх поворотов: на бумаге сразу видно, где ступеньки соседних поворотов не сходятся. В одиннадцатом модуле линии сгиба перестают быть прямыми, и вы сложите седловидную поверхность из концентрических квадратов и модели, в которых бумага изгибается вдоль дуги.',
+        'If a question left you stuck, go back to the lesson on the grid or on the square twist and fold one more mosaic of four twists: on paper you see at once where the pleats of neighbouring twists fail to meet. In the eleventh module the creases stop being straight, and you will fold a saddle surface from concentric squares and models in which the paper bends along an arc.',
       ),
-      action: { label: bi('Перейти к экзамену', 'Go to the exam'), href: '#/exam/origami.exam.m10' },
-    },
+      'review',
+    ),
   ],
 };

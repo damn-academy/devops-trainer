@@ -23,7 +23,7 @@ export const labLizard: Lesson = {
   sections: [
     text(
       'intro',
-      'Эта практика проходит путь проектировщика целиком. Сначала вы получите ящерицу на бумаге в виде дерева и упаковки, затем [[origami.crease-pattern|узор складок]] из молекул, а в конце сложите из квадрата ящерицу курса и сравните её базу со своей. Для складывания возьмите тонкую бумагу, лучше всего кальку или тонкую упаковочную, квадрат со стороной от 25\u00a0см: в базе с восемью клапанами много слоёв, и на толстой бумаге они не лягут.',
+      'Эта практика проходит путь проектировщика целиком. Сначала вы получите ящерицу на бумаге в виде дерева и упаковки, затем [[origami.crease-pattern|схему сгибов]], или развёртку, из молекул, а в конце сложите из квадрата ящерицу курса и сравните её базу со своей. Для складывания возьмите тонкую бумагу, лучше всего кальку или тонкую упаковочную, квадрат со стороной от 25\u00a0см: в базе с восемью клапанами много слоёв, и на толстой бумаге они не лягут.',
       'This practice walks the designer’s whole path. First you get the lizard on paper as a tree and a packing, then a [[origami.crease-pattern|crease pattern]] of molecules, and at the end you fold the course’s lizard from a square and compare its base with yours. For folding take thin paper, ideally tracing paper or thin wrapping paper, a square with a side of 25\u00a0cm or more: a base with eight flaps has many layers, and on thick paper they will not lie flat.',
       'hook',
     ),
@@ -45,8 +45,8 @@ export const labLizard: Lesson = {
         'The lizard has six flaps of equal length: the head and front legs grow from the shoulders, the hind legs and the tail from the hips, and between shoulders and hips lies a body of the same length. Think which flaps go into corners and which onto edges before you move the circles: the thin tail wants a corner.',
       ),
       bi(
-        'Перетаскивайте центры кругов; река туловища рисуется сама. Задание засчитывается при масштабе не меньше 0,25. «Подобрать» можно нажать после того, как попробуете сами, и сравнить результат со своим.',
-        'Drag the circle centres; the river of the body draws itself. The task counts at a scale of at least 0.25. Press “Fit” after you have tried yourself and compare its result with yours.',
+        'Перетаскивайте центры кругов; река туловища рисуется сама. Задача решена, когда масштаб достигает 0,25. «Подобрать» можно нажать после того, как попробуете сами, и сравнить результат со своим.',
+        'Drag the circle centres; the river of the body draws itself. The task is solved when the scale reaches 0.25. Press “Fit” after you have tried yourself and compare its result with yours.',
       ),
       'practice',
     ),
@@ -54,7 +54,7 @@ export const labLizard: Lesson = {
       'cp',
       { mode: 'molecule', preset: 'lizard' },
       bi(
-        'Теперь постройте из упаковки узор складок. Найдите активные пути, многоугольники и молекулы, а затем включите «Сложить» и проверьте, что тень сложенной базы повторяет дерево ящерицы.',
+        'Теперь постройте из упаковки схему сгибов. Найдите активные пути, многоугольники и молекулы, а затем включите «Сложить» и проверьте, что тень сложенной базы повторяет дерево ящерицы.',
         'Now build a crease pattern from the packing. Find the active paths, polygons and molecules, then switch on “Fold” and check that the shadow of the folded base repeats the lizard tree.',
       ),
       bi(

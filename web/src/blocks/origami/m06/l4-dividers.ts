@@ -64,13 +64,13 @@ export const dividers: Lesson = {
     quiz('quiz-sheet', 'origami.q.divider-sheet'),
     text(
       'task-intro',
-      'Самый важный шаг перегородки — сборка «водяной бомбочки» по готовым складкам. На виртуальном листе уже проложены две диагонали-долины и две средние линии-горы. Сведите середины двух противоположных сторон вниз, друг к другу, и лист сложится в треугольник.',
+      'Самый важный шаг перегородки — сборка «водяной бомбочки» по готовым сгибам. На виртуальном листе уже проложены две диагонали-долины и две средние линии-горы. Сведите середины двух противоположных сторон вниз, друг к другу, и лист сложится в треугольник.',
       'The key step of the divider is collapsing the waterbomb base along the existing creases. The virtual sheet already has two valley diagonals and two mountain middle lines. Bring the midpoints of two opposite sides down towards each other, and the sheet folds into a triangle.',
     ),
     foldTask('task-collapse', {
       id: 'origami.t.divider-collapse',
       prompt: bi(
-        'Сложите из листа с готовыми складками базовую форму «водяная бомбочка»: треугольник, у которого центр листа на вершине, а углы листа в нижних углах.',
+        'Сложите из листа с готовыми сгибами базовую форму «водяная бомбочка»: треугольник, у которого центр листа на вершине, а углы листа в нижних углах.',
         'Collapse the precreased sheet into the waterbomb base: a triangle with the centre of the sheet at the apex and the corners of the sheet at the bottom corners.',
       ),
       paper: { shape: 'square', front: 'paper.gold', back: 'paper.white' },

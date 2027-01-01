@@ -11,17 +11,17 @@ import { bi, fmt, onLangChange, t, type Bi } from '../../../core/i18n';
 import type { Mounted, WidgetCtx, WidgetReg } from '../../../core/types';
 
 const T = {
-  title: bi('Как ошибка первой складки переходит в следующие', 'How the error of the first fold travels into the next ones'),
-  shift: bi('Смещение первой складки: {e}\u00a0мм', 'Shift of the first fold: {e}\u00a0mm'),
-  shiftLabel: bi('На сколько миллиметров рука сместила первую складку', 'How many millimetres the hand shifted the first fold'),
+  title: bi('Как ошибка первого сгиба переходит в следующие', 'How the error of the first fold travels into the next ones'),
+  shift: bi('Смещение первого сгиба: {e}\u00a0мм', 'Shift of the first fold: {e}\u00a0mm'),
+  shiftLabel: bi('На сколько миллиметров рука сместила первый сгиб', 'How many millimetres the hand shifted the first fold'),
   parts: bi('На сколько равных частей делим полоску', 'How many equal parts the strip is divided into'),
-  chain: bi('Цепочкой: каждую следующую складку кладут на предыдущую', 'By chain: each new fold is laid onto the previous one'),
-  halves: bi('Пополам: каждую новую складку кладут посередине между двумя готовыми', 'By halving: each new fold goes halfway between two finished ones'),
-  ideal: bi('серые риски — где складки должны быть', 'grey ticks show where the folds should be'),
-  chainRes: bi('При делении цепочкой последняя складка ушла от своего места на {last}\u00a0мм, а последняя часть полоски вышла на {end}\u00a0мм короче остальных.', 'In the chain, the last fold is {last}\u00a0mm away from its place, and the last part of the strip is {end}\u00a0mm shorter than the others.'),
+  chain: bi('Цепочкой: каждый следующий сгиб кладут на предыдущий', 'By chain: each new fold is laid onto the previous one'),
+  halves: bi('Пополам: каждый новый сгиб кладут посередине между двумя готовыми', 'By halving: each new fold goes halfway between two finished ones'),
+  ideal: bi('серые риски — где сгибы должны быть', 'grey ticks show where the folds should be'),
+  chainRes: bi('При делении цепочкой последний сгиб ушёл от своего места на {last}\u00a0мм, а последняя часть полоски вышла на {end}\u00a0мм короче остальных.', 'In the chain, the last fold is {last}\u00a0mm away from its place, and the last part of the strip is {end}\u00a0mm shorter than the others.'),
   chainBad: bi('При делении цепочкой полоски не хватило: частей вышло меньше, чем нужно, потому что каждая часть оказалась на {e}\u00a0мм шире.', 'In the chain, the strip ran out: there are fewer parts than needed, because each part came out {e}\u00a0mm too wide.'),
-  halvesRes: bi('При делении пополам самая неточная складка смещена на {max}\u00a0мм, то есть не больше, чем первая.', 'By halving, the least accurate fold is off by {max}\u00a0mm, that is no more than the first one.'),
-  zero: bi('Смещения нет, и оба способа дают одинаково точные складки. Сдвиньте ползунок, чтобы увидеть разницу.', 'There is no shift, and both ways give equally accurate folds. Move the slider to see the difference.'),
+  halvesRes: bi('При делении пополам самый неточный сгиб смещён на {max}\u00a0мм, то есть не больше, чем первый.', 'By halving, the least accurate fold is off by {max}\u00a0mm, that is no more than the first one.'),
+  zero: bi('Смещения нет, и оба способа дают одинаково точные сгибы. Сдвиньте ползунок, чтобы увидеть разницу.', 'There is no shift, and both ways give equally accurate folds. Move the slider to see the difference.'),
 };
 
 const L_MM = 150; // the strip: the side of a 15 cm square

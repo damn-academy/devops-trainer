@@ -1,6 +1,6 @@
 // The final lesson of module 3, origami.m03.final: the module quiz (4–6
-// items of at least two kinds, one of them an application) and the link to
-// the module exam (exam.ts).
+// items of at least two kinds, one of them an application) and what comes
+// next in the course.
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
@@ -70,10 +70,10 @@ export const FINAL_QUIZ: QuizItem[] = [
 export const final: Lesson = {
   id: 'origami.m03.final',
   block: 'origami',
-  title: bi('Итоги модуля 3: проверка и экзамен', 'Module 3 wrap-up: quiz and exam'),
+  title: bi('Итоги модуля 3: повторение и что дальше', 'Module 3 wrap-up: review and what comes next'),
   summary: bi(
-    'Проверка из пяти вопросов занимает около десяти минут и повторяет главное в модуле: шаги модуля Сонобе, счёт модулей по граням и рёбрам многогранника, раскраску поясами и причину, по которой модуль может не держаться. После проверки урок ведёт к экзамену модуля.',
-    'A five-question quiz of about ten minutes that goes over the main points of the module: the steps of the Sonobe unit, counting units by the polyhedron’s faces and edges, colouring by belts and the reason why a unit may fail to hold. After the quiz the lesson leads to the module exam.',
+    'Проверка из пяти вопросов занимает около десяти минут и повторяет главное в модуле: шаги модуля Сонобе, счёт модулей по граням и рёбрам многогранника, раскраску поясами и причину, по которой модуль может не держаться. В конце урока рассказано, чем займётся следующий модуль.',
+    'A five-question quiz of about ten minutes that goes over the main points of the module: the steps of the Sonobe unit, counting units by the polyhedron’s faces and edges, colouring by belts and the reason why a unit may fail to hold. The end of the lesson tells you what the next module is about.',
   ),
   introduces: [],
   uses: ['origami.sonobe-unit', 'origami.tab-pocket', 'origami.polyhedron-edge-vertex-face', 'origami.assembly-map', 'origami.colouring-rule', 'origami.kusudama'],
@@ -83,9 +83,9 @@ export const final: Lesson = {
   sections: [
     { id: 'quiz', kind: 'quiz', step: 'exit', items: FINAL_QUIZ.map((q) => q.id) },
     text(
-      'exam',
-      'Когда проверка пройдена, переходите к [экзамену модуля](#/exam/origami.exam.m03). Экзамен рассчитан на 30 минут и состоит из пяти заданий: сборочная карта, раскраска, чтение шага модуля и виртуальная сборка куба. Виртуальная сборка куба обязательна, а весь экзамен засчитан, если она выполнена и набрано не меньше 70 процентов. Пересдать экзамен можно через сутки, и вариант будет другим.',
-      'Once the quiz is passed, go on to the [module exam](#/exam/origami.exam.m03). The exam takes 30 minutes and has five tasks: an assembly map, a colouring, reading a step of the unit and the virtual assembly of a cube. The virtual cube is mandatory, and the exam is passed when it is done and the total reaches 70 percent. The exam can be retaken after a day, with another variant.',
+      'next',
+      'Если вопрос о счёте модулей поставил вас в тупик, возьмите собранную звезду и пересчитайте её модули по рёбрам октаэдра: каждый модуль лежит на одном ребре, поэтому модулей столько же, сколько рёбер. В четвёртом модуле, «Новогодней мастерской», вы сложите звёзды из пятиугольника и шестиугольника, вырезанные снежинки, конверт с замком и гирлянду, а модули Сонобе пригодятся для ёлочного шара.',
+      'If the question on counting units left you stuck, take the star you assembled and count its units along the octahedron’s edges: each unit lies on one edge, so there are as many units as edges. In the fourth module, the New Year workshop, you will fold stars from a pentagon and a hexagon, cut snowflakes, an envelope with a lock and a garland, and the Sonobe units will come in handy for a tree ball.',
       'review',
     ),
   ],

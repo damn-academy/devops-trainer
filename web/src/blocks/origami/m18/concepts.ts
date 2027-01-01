@@ -64,7 +64,7 @@ export const M18_CONCEPTS: Concept[] = [
     id: 'origami.design-revolution',
     term: bi('революция проектирования', 'design revolution'),
     short: bi(
-      'Революцией проектирования называют переход конца XX века, после которого модели стали не искать перебором, а проектировать: автор задаёт число и длину клапанов, а узор складок вычисляет по методу упаковки кругов.',
+      'Революцией проектирования называют переход конца XX века, после которого модели стали не искать перебором, а проектировать: автор задаёт число и длину клапанов, а схему сгибов вычисляет по методу упаковки кругов.',
       'The design revolution is the transition of the late 20th century after which models stopped being found by trial and began to be designed: the author sets the number and length of flaps and computes the crease pattern by the circle-packing method.',
     ),
     introducedIn: 'origami.math-revolution',

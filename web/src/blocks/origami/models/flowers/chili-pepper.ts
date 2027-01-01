@@ -57,7 +57,7 @@ export const chiliPepper: ModelDef = {
       'Fold the very tip of the green corner behind: the cap of the pepper becomes blunt.',
     ), check: bi('Зелёный угол срезан ровной линией поперёк оси.', 'The green corner is cut off by a straight line across the axis.') },
     { do: [pleat({ lineA: L.now([0.1719, 0.5948], [0.6281, 0.2052]), lineB: L.now([0.2452, 0.6681], [0.6348, 0.2119]), moving: P.corner('bl'), layers: 'all' })], say: bi(
-      'Заложите поперёк оси, чуть ближе к острому кончику, косую складку-молнию через все слои: согните долиной, к себе, и сразу за этим сгибом горой, от себя, так чтобы с одного края сгибы расходились шире, чем с другого. Кончик стручка изогнётся.',
+      'Заложите поперёк оси, чуть ближе к острому кончику, косую складку-молнию через все слои: согните долиной, поверх листа, и сразу за этим сгибом горой, назад, под лист, так чтобы с одного края сгибы расходились шире, чем с другого. Кончик стручка изогнётся.',
       'Make a slanting pleat through all the layers across the axis, a little closer to the sharp point: a valley with a mountain right after it, wider apart at one edge than at the other. The point bends.',
     ), check: bi('Кончик стручка отклонился от оси.', 'The point of the pod turns away from the axis.') },
     { do: [mountain({ line: L.now([0.45, 0.2], [1, 0.75]), moving: P.now(0.99, 0.66), layers: 'all' })], say: bi(

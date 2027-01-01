@@ -1,4 +1,4 @@
-// Model «Одна кривая складка» (Single curved crease), category `geometric`, package P8.
+// Model «Один кривой сгиб» (Single curved crease), category `geometric`, package P8.
 // A curved-crease model: the creases are scored, not folded flat (R-P8-3), and
 // the final shape comes from the solver (`final.shaping` kind `sim`, R-P8-4).
 // The flat state the fold test compares is the scored sheet itself.
@@ -13,9 +13,9 @@ const F = squareFrame();
 
 export const curvedArc: ModelDef = cpModel({
   slug: 'curved-arc',
-  title: bi("Одна кривая складка", "Single curved crease"),
+  title: bi("Один кривой сгиб", "Single curved crease"),
   blurb: bi("На квадрате продавливают одну дугу и сгибают её долиной, и тогда обе половины листа сами выгибаются в разные стороны.", "One arc is scored on a square and bent as a valley, and then both halves of the sheet curve by themselves in opposite directions."),
-  origin: { kind: 'mathematical', note: bi("Форму модели задаёт геометрия кривой складки: лист, согнутый по дуге, не может остаться плоским по обе стороны от неё и изгибается вдоль прямых линий. Это свойство разбирают Кошиц и Демейны в обзоре кривых складок.", "A curved crease is fixed by geometry: a sheet bent along an arc cannot stay flat on either side and curves along straight lines. Koschitz and the Demaines discuss this property in their survey of curved creases."), sources: ["curved-crease-2008"] },
+  origin: { kind: 'mathematical', note: bi("Форму модели задаёт геометрия кривого сгиба: лист, согнутый по дуге, не может остаться плоским по обе стороны от неё и изгибается вдоль прямых линий. Это свойство разбирают Кошиц и Демейны в обзоре кривых сгибов.", "A curved crease is fixed by geometry: a sheet bent along an arc cannot stay flat on either side and curves along straight lines. Koschitz and the Demaines discuss this property in their survey of curved creases."), sources: ["curved-crease-2008"] },
   catalog: { category: 'geometric', tags: ["curved", "beginner"], occasions: ['table'], sheets: 1, bases: [], techniques: ['origami.curved-crease'] },
   paper: { shape: 'square', sizeCm: [15, 25], front: PAPER.crimson, back: PAPER.white, kinds: ['kami'] } as ModelDef['paper'],
   difficulty: 1,

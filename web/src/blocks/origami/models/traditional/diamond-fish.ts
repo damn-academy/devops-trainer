@@ -52,7 +52,7 @@ export const diamondFish: ModelDef = {
       [tag('tail', { flapAt: P.now(1.19, 0.501) }), insideReverse({ flap: 'tail', line: TAIL, moving: P.now(1.19, 0.501) })],
       ['Поднимите правый острый конец внутренней обратной складкой, чтобы получился хвост.', 'Raise the sharp right end with an inside reverse fold to make the tail.'],
       ['Хвост поднят вверх и вправо и стоит между половинами тела.', 'The tail points up and to the right and stands between the halves of the body.'],
-      [[[tag('tail', { flapAt: P.now(1.19, 0.501) }), insideReverse({ flap: 'tail', line: L.now([0.85, 0.5], [1.78969, 0.84202]), moving: P.now(1.19, 0.501) })], 'Складка прошла слишком близко к кончику, и хвост вышел маленьким и почти не поднялся над спиной. Линия складки должна начинаться ближе к середине брюшка.', 'The fold went too close to the point, and the tail came out small and barely rises above the back. The fold line should start nearer the middle of the belly.']],
+      [[[tag('tail', { flapAt: P.now(1.19, 0.501) }), insideReverse({ flap: 'tail', line: L.now([0.85, 0.5], [1.78969, 0.84202]), moving: P.now(1.19, 0.501) })], 'Сгиб прошёл слишком близко к кончику, и хвост вышел маленьким и почти не поднялся над спиной. Линия сгиба должна начинаться ближе к середине брюшка.', 'The fold went too close to the point, and the tail came out small and barely rises above the back. The fold line should start nearer the middle of the belly.']],
     ),
   ],
   final: { view: { yaw: 20, pitch: 10 } },

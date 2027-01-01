@@ -354,7 +354,7 @@ export const FORTUNE_TELLER: HistoryCard = {
     ), src: ['en-fortune'] },
   ],
   result: { text: bi(
-    'Одна и та же складка служила солонкой, игрушкой и гадалкой, и каждое новое назначение давало модели новое имя.',
+    'Одна и та же фигура служила солонкой, игрушкой и гадалкой, и каждое новое назначение давало модели новое имя.',
     'One and the same fold served as a salt cellar, a toy and a fortune teller, and each new use gave the model a new name.',
   ), src: ['en-fortune'] },
 };

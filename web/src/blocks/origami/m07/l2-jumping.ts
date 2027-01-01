@@ -34,7 +34,7 @@ export const JUMPING_QUIZ: QuizItem[] = [
 export const jumping: Lesson = {
   id: 'origami.jumping',
   block: 'origami',
-  title: bi('Прыгающая лягушка: пружина из складки', 'The jumping frog: a spring made of a fold'),
+  title: bi('Прыгающая лягушка: пружина из сгиба', 'The jumping frog: a spring made of a fold'),
   summary: bi(
     'Ступенька под спиной лягушки работает пружиной: палец сжимает её, а распрямляясь, она подбрасывает лягушку. Высота прыжка зависит от плотности бумаги и глубины ступеньки.',
     'The pleat under the frog’s back works as a spring: a finger presses it, and as it straightens it throws the frog up. How high the frog jumps depends on the stiffness of the paper and the depth of the pleat.',
@@ -47,13 +47,13 @@ export const jumping: Lesson = {
   sections: [
     text(
       'hook',
-      'Лягушка из бумаги сидит на краю стола. Вы нажимаете пальцем ей на спину, палец соскальзывает, и лягушка взлетает на полметра и переворачивается в воздухе. Ни резинки, ни пружины внутри нет: прыжок делает одна складка под спиной лягушки. В этом уроке вы разберётесь, как складка превращается в пружину, и подберёте бумагу, на которой лягушка прыгает дальше всего.',
+      'Лягушка из бумаги сидит на краю стола. Вы нажимаете пальцем ей на спину, палец соскальзывает, и лягушка взлетает на полметра и переворачивается в воздухе. Ни резинки, ни пружины внутри нет: прыжок делает один сгиб под спиной лягушки. В этом уроке вы разберётесь, как сгиб превращается в пружину, и подберёте бумагу, на которой лягушка прыгает дальше всего.',
       'A paper frog sits at the edge of the table. You press its back with a finger, the finger slides off, and the frog flies half a metre up and turns over in the air. There is no rubber band and no spring inside: one fold under the frog’s back makes the jump. In this lesson you will see how a fold turns into a spring and choose the paper on which the frog jumps farthest.',
       'hook',
     ),
     text(
       'spring',
-      'В пятом модуле вы складывали ступеньку: долину и гору рядом друг с другом, так что полоса бумаги ложится зигзагом. У прыгающей лягушки такая ступенька сложена под спиной, между передней частью с лапами и задней частью. Когда вы нажимаете на спину, ступенька сжимается и слои бумаги в ней изгибаются. Бумага сопротивляется изгибу и стремится распрямиться, поэтому, когда палец соскальзывает, ступенька резко раскрывается, отталкивается от стола и подбрасывает лягушку.\n\nСтупенька здесь работает так же, как шарнир машущей птицы, только движение делает не рука, а сама бумага. Поэтому складки ступеньки сгибают чётко, но не проглаживают до плоского залома: залом не пружинит.\n\nСила такой пружины зависит от двух вещей. Чем плотнее бумага, тем сильнее она сопротивляется изгибу и тем сильнее толкает. Чем глубже ступенька, тем дальше её можно сжать. Но у обеих есть предел: тяжёлая лягушка из картона поднимается невысоко, хотя толкает сильно, а мягкая бумага в слишком глубокой ступеньке не пружинит, а заламывается.',
+      'В пятом модуле вы складывали ступеньку: долину и гору рядом друг с другом, так что полоса бумаги ложится зигзагом. У прыгающей лягушки такая ступенька сложена под спиной, между передней частью с лапами и задней частью. Когда вы нажимаете на спину, ступенька сжимается и слои бумаги в ней изгибаются. Бумага сопротивляется изгибу и стремится распрямиться, поэтому, когда палец соскальзывает, ступенька резко раскрывается, отталкивается от стола и подбрасывает лягушку.\n\nСтупенька здесь работает так же, как шарнир машущей птицы, только движение делает не рука, а сама бумага. Поэтому сгибы ступеньки сгибают чётко, но не проглаживают до плоского залома: залом не пружинит.\n\nСила такой пружины зависит от двух вещей. Чем плотнее бумага, тем сильнее она сопротивляется изгибу и тем сильнее толкает. Чем глубже ступенька, тем дальше её можно сжать. Но у обеих есть предел: тяжёлая лягушка из картона поднимается невысоко, хотя толкает сильно, а мягкая бумага в слишком глубокой ступеньке не пружинит, а заламывается.',
       'In module 5 you folded a pleat: a valley and a mountain next to each other, so that a band of paper lies in a zig-zag. A jumping frog has such a pleat under its back, between the front part with the legs and the back part. When you press the back, the pleat squeezes together and the layers of paper in it bend. Paper resists bending and tries to straighten, so when the finger slides off, the pleat opens sharply, pushes against the table and throws the frog up.\n\nThe pleat works here like the hinge of the flapping bird, except that the paper itself makes the movement instead of your hand. That is why the folds of the pleat are made cleanly but not pressed into a flat kink: a kink does not spring.\n\nThe strength of such a spring depends on two things. The stiffer the paper, the more it resists bending and the harder it pushes. The deeper the pleat, the farther it can be pressed. Both have a limit, though: a heavy cardboard frog rises only a little although it pushes hard, and soft paper in a pleat that is too deep kinks instead of springing.',
     ),
     howto(
@@ -64,7 +64,7 @@ export const jumping: Lesson = {
     live('frog-spring', 'origami.m07.frog-spring', bi('Меняйте глубину ступеньки и бумагу и нажимайте «Нажать и отпустить».', 'Change the pleat depth and the paper and press «Press and release».')),
     text(
       'try-pleat-intro',
-      'Теперь сложите пружину сами на виртуальном листе. Перед вами полоска, вдвое длиннее своей ширины. Задача — сложить на её левом конце ступеньку глубиной в восьмую часть длины. Засчитывается любой порядок складок, который даёт такую ступеньку.',
+      'Теперь сложите пружину сами на виртуальном листе. Перед вами полоска, вдвое длиннее своей ширины. Задача — сложить на её левом конце ступеньку глубиной в восьмую часть длины. Засчитывается любой порядок сгибов, который даёт такую ступеньку.',
       'Now fold the spring yourself on a virtual sheet. You have a strip twice as long as it is wide. The task is to fold a pleat at its left end one eighth of the length deep. Any order of folds that gives this pleat is accepted.',
       'try',
     ),
@@ -82,8 +82,8 @@ export const jumping: Lesson = {
         ],
       },
       hints: [
-        bi('Первая складка проходит через точки на четверти длины верхнего и нижнего краёв.', 'The first fold passes through the points a quarter of the way along the top and bottom edges.'),
-        bi('Вторую складку делайте только на верхнем слое: загнутая полоса возвращается назад, а основной лист остаётся на месте.', 'Make the second fold on the top layer only: the folded band goes back, and the main sheet stays in place.'),
+        bi('Первый сгиб проходит через точки на четверти длины верхнего и нижнего краёв.', 'The first fold passes through the points a quarter of the way along the top and bottom edges.'),
+        bi('Второй сгиб делайте только на верхнем слое: загнутая полоса возвращается назад, а основной лист остаётся на месте.', 'Make the second fold on the top layer only: the folded band goes back, and the main sheet stays in place.'),
       ],
     }),
     text(

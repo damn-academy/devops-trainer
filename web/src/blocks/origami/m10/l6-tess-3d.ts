@@ -31,21 +31,21 @@ export const TESS3D_QUIZ: QuizItem[] = [
     ),
     options(
       [
-        bi('Слои поворотов сцеплены: чтобы их разнять, бумагу приходится сгибать вне складок.', 'The layers of the twists interlock: to separate them, the paper has to be bent away from the creases.'),
-        bi('Плоская тесселяция заперта: из сложенного вида её нельзя развернуть, не согнув бумагу там, где складок нет.', 'A flat tessellation is locked: from the folded form it cannot be opened without bending the paper where there are no creases.'),
+        bi('Слои поворотов сцеплены: чтобы их разнять, бумагу приходится гнуть вне сгибов.', 'The layers of the twists interlock: to separate them, the paper has to be bent away from the creases.'),
+        bi('Плоская тесселяция заперта: из сложенного вида её нельзя развернуть, не согнув бумагу там, где сгибов нет.', 'A flat tessellation is locked: from the folded form it cannot be opened without bending the paper where there are no creases.'),
       ],
       [
         bi('Ничего: тянуть за края, и лист раскроется, как складка Миуры.', 'Nothing: pull the edges, and the sheet opens like the Miura fold.'),
         bi('Так раскрываются объёмные узоры вроде Миуры, а у плоской сетки поворотов слои сцеплены друг с другом.', 'That is how 3D patterns like the Miura fold open, while the layers of a flat grid of twists interlock.'),
       ],
       [
-        bi('Бумага слиплась от того, что складки сильно проглажены.', 'The paper has stuck together because the creases are pressed hard.'),
-        bi('Проглаженная складка делает слои плотнее, но не склеивает их; мешает то, как слои лежат друг в друге.', 'A pressed crease makes the layers tighter but does not glue them; what stands in the way is how the layers lie inside each other.'),
+        bi('Бумага слиплась от того, что сгибы сильно проглажены.', 'The paper has stuck together because the creases are pressed hard.'),
+        bi('Проглаженный сгиб делает слои плотнее, но не склеивает их; мешает то, как слои лежат друг в друге.', 'A pressed crease makes the layers tighter but does not glue them; what stands in the way is how the layers lie inside each other.'),
       ],
     ),
     ['origami.flat-vs-3d-tessellation'],
     bi(
-      'Тесселяции Фудзимото обычно складываются плоско и заперты, а большинство тесселяций Хаффмана объёмные и раскрываются по своим складкам, не сгибая бумагу между ними.',
+      'Тесселяции Фудзимото обычно складываются плоско и заперты, а большинство тесселяций Хаффмана объёмные и раскрываются по своим сгибам, не сгибая бумагу между ними.',
       'Fujimoto’s tessellations usually fold flat and are locked, while most of Huffman’s are three-dimensional and open along their creases without bending the paper between them.',
     ),
   ),
@@ -58,10 +58,10 @@ export const TESS3D_QUIZ: QuizItem[] = [
     options(
       [
         bi('Описать работу словами и дать ссылку на книгу или сайт автора.', 'Describe the work in words and link to the author’s book or site.'),
-        bi('Права на модель и на её чертёж принадлежат автору, поэтому чужие схемы и чертежи складок не перерисовывают, а отсылают к оригиналу.', 'The rights to a model and its drawing belong to its author, so other people’s diagrams and crease drawings are not redrawn but referred to in the original.'),
+        bi('Права на модель и на её чертёж принадлежат автору, поэтому чужие схемы и чертежи сгибов не перерисовывают, а отсылают к оригиналу.', 'The rights to a model and its drawing belong to its author, so other people’s diagrams and crease drawings are not redrawn but referred to in the original.'),
       ],
       [
-        bi('Перерисовать чертёж складок своими линиями: тогда это ваша работа.', 'Redraw the crease drawing in your own lines: then it is your work.'),
+        bi('Перерисовать чертёж сгибов своими линиями: тогда это ваша работа.', 'Redraw the crease drawing in your own lines: then it is your work.'),
         bi('Перерисованный чертёж — производная работа, и права на неё остаются у автора модели.', 'A redrawn drawing is a derivative work, and the rights to it stay with the author of the model.'),
       ],
       [
@@ -100,7 +100,7 @@ export const tess3dLesson: Lesson = {
     text(
       'two-kinds',
       'explain',
-      'Плоская тесселяция после складывания ложится в плоскость. Её ступеньки и повороты укладываются слоями друг на друга и друг в друга, и слои оказываются сцеплены: из сложенного вида такой лист не расправить обратно в квадрат, не согнув бумагу там, где складок нет. Так устроены сетки поворотов, которые вы складывали в этом модуле, и так обычно устроены тесселяции Сюдзо Фудзимото.\n\nОбъёмная тесселяция остаётся рельефом: её грани стоят под углом друг к другу, и сложенный лист занимает объём, а не лежит плоско. Многие такие узоры, как складка Миуры, раскрываются по своим складкам одним движением, и бумагу между складками при этом не приходится гнуть. Вместе это два рода узоров, [[origami.flat-vs-3d-tessellation|плоские и объёмные тесселяции]], и по одному чертежу обычно сразу видно, к какому роду относится узор: если в нём есть повороты со ступеньками, сложенными до конца, он ляжет плоско, а если складки повторяют одну вершину без поворотов и лист складывают не до конца, он останется рельефом.',
+      'Плоская тесселяция после складывания ложится в плоскость. Её ступеньки и повороты укладываются слоями друг на друга и друг в друга, и слои оказываются сцеплены: из сложенного вида такой лист не расправить обратно в квадрат, не согнув бумагу там, где сгибов нет. Так устроены сетки поворотов, которые вы складывали в этом модуле, и так обычно устроены тесселяции Сюдзо Фудзимото.\n\nОбъёмная тесселяция остаётся рельефом: её грани стоят под углом друг к другу, и сложенный лист занимает объём, а не лежит плоско. Многие такие узоры, как складка Миуры, раскрываются по своим сгибам одним движением, и бумагу между сгибами при этом не приходится гнуть. Вместе это два рода узоров, [[origami.flat-vs-3d-tessellation|плоские и объёмные тесселяции]], и по одному чертежу обычно сразу видно, к какому роду относится узор: если в нём есть повороты со ступеньками, сложенными до конца, он ляжет плоско, а если сгибы повторяют одну вершину без поворотов и лист складывают не до конца, он останется рельефом.',
       'A flat tessellation lies in a plane once folded. Its pleats and twists settle in layers on and into each other, and the layers end up interlocked: from the folded form such a sheet cannot be spread back into a square without bending the paper where there are no creases. The grids of twists you folded in this module are built this way, and so, as a rule, are Shuzo Fujimoto’s tessellations.\n\nA 3D tessellation stays a relief: its faces stand at angles to each other, and the folded sheet takes up volume instead of lying flat. Many such patterns, like the Miura fold, open along their creases in one motion, without the paper between the creases having to bend. Together these are the two kinds of pattern, [[origami.flat-vs-3d-tessellation|flat and 3D tessellations]], and one drawing usually tells at once which kind a pattern is: if it has twists whose pleats are folded all the way, it will lie flat, and if its creases repeat one vertex without twists and the sheet is not folded all the way, it will stay a relief.',
     ),
     text(
@@ -112,13 +112,13 @@ export const tess3dLesson: Lesson = {
     text(
       'huffman',
       'explain',
-      'Дэвид Хаффман (1925–1999) известен прежде всего работами по теории информации, но он же придумал и сложил больше сотни тесселяций с прямыми складками. В отличие от плоских тесселяций Фудзимото, большинство тесселяций Хаффмана объёмные, ничем не заперты и складываются так, что бумага гнётся только по складкам. В 1968 году Хаффман познакомился с Решем, а в 1973 году они подробнее говорили в Университете Юты; документов о том, повлияли ли эти разговоры на обоих, нет. Работы Хаффмана восстановлены по его моделям и описаны в статье Эрика и Мартина Демейнов и Дукса Кошица, ссылка на неё — в источниках урока. А в следующем модуле вы увидите, что Хаффман складывал бумагу не только по прямым линиям.',
+      'Дэвид Хаффман (1925–1999) известен прежде всего работами по теории информации, но он же придумал и сложил больше сотни тесселяций с прямыми сгибами. В отличие от плоских тесселяций Фудзимото, большинство тесселяций Хаффмана объёмные, ничем не заперты и складываются так, что бумага гнётся только по сгибам. В 1968 году Хаффман познакомился с Решем, а в 1973 году они подробнее говорили в Университете Юты; документов о том, повлияли ли эти разговоры на обоих, нет. Работы Хаффмана восстановлены по его моделям и описаны в статье Эрика и Мартина Демейнов и Дукса Кошица, ссылка на неё — в источниках урока. А в следующем модуле вы увидите, что Хаффман складывал бумагу не только по прямым линиям.',
       'David Huffman (1925–1999) is best known for his work in information theory, but he also designed and folded over a hundred tessellations with straight creases. Unlike Fujimoto’s flat tessellations, most of Huffman’s are three-dimensional, not locked at all, and fold so that the paper bends only along the creases. Huffman met Resch in 1968, and they talked at more length at the University of Utah in 1973; there is no record of whether these talks influenced either of them. Huffman’s works have been reconstructed from his models and described in a paper by Erik and Martin Demaine and Duks Koschitz, linked in the lesson’s sources. In the next module you will see that Huffman folded paper along more than straight lines.',
     ),
     text(
       'palmer',
       'explain',
-      'Художник Крис Палмер подробно исследует тесселяции и складывает их не только из бумаги, но и из шёлка. Его вдохновили узоры зелиджа, мозаики из глазурованной плитки в Альгамбре, и его мозаики из складок продолжают геометрию этих узоров. Палмер издал книгу Shadowfolds о геометрических узорах, сложенных из ткани, а его работы собраны на сайте shadowfolds.com.',
+      'Художник Крис Палмер подробно исследует тесселяции и складывает их не только из бумаги, но и из шёлка. Его вдохновили узоры зелиджа, мозаики из глазурованной плитки в Альгамбре, и его мозаики из сгибов продолжают геометрию этих узоров. Палмер издал книгу Shadowfolds о геометрических узорах, сложенных из ткани, а его работы собраны на сайте shadowfolds.com.',
       'The artist Chris Palmer has explored tessellations in depth and folds them not only from paper but also from silk. He was inspired by the zellij of the Alhambra, its mosaics of glazed tiles, and his folded mosaics carry on the geometry of those patterns. Palmer published Shadowfolds, a book on geometric designs folded from fabric, and his works are gathered on the site shadowfolds.com.',
     ),
     callout(

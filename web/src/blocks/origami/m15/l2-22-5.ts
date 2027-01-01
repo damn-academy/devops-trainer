@@ -12,7 +12,7 @@ export const T225_QUIZ: QuizItem[] = [
   multi(
     'origami.q.m15-225-angles',
     bi(
-      'Какие из этих углов между складками могут встретиться в проекте системы 22,5°?',
+      'Какие из этих углов между сгибами могут встретиться в проекте системы 22,5°?',
       'Which of these angles between creases can occur in a design of the 22.5° system?',
     ),
     [
@@ -27,13 +27,13 @@ export const T225_QUIZ: QuizItem[] = [
   mcq(
     'origami.q.m15-225-bisector',
     bi(
-      'В проекте 22,5° нужна складка из левого нижнего угла под углом 22,5° к нижнему краю. Как получить её точно?',
+      'В проекте 22,5° нужен сгиб из левого нижнего угла под углом 22,5° к нижнему краю. Как получить её точно?',
       'A 22.5° design needs a crease from the bottom left corner at 22.5° to the bottom edge. How do you get it exactly?',
     ),
     options(
-      [bi('Сложить диагональ из левого нижнего угла, а затем положить нижний край на эту диагональ.', 'Fold the diagonal from the bottom left corner, then lay the bottom edge on that diagonal.'), bi('Диагональ стоит под 45°, и складка, которая кладёт на неё нижний край, делит этот угол пополам. Так работает вся система 22,5°: её линии и опорные точки дают биссектрисы.', 'The diagonal runs at 45°, and the fold that lays the bottom edge on it halves that angle. The whole 22.5° system works this way: its lines and reference points come from bisectors.')],
-      [bi('Разделить правый край на 16 частей и провести складку из угла в ближайшую к 0,41 отметку.', 'Divide the right edge into 16 parts and fold from the corner to the mark nearest 0.41.'), bi('Складка под 22,5° приходит на правый край в точку √2 − 1 ≈ 0,414, а это иррациональная доля стороны. Деление на равные части даёт к ней только приближение, например 7/16 = 0,4375.', 'A 22.5° crease meets the right edge at √2 − 1 ≈ 0.414, an irrational fraction of the side. Dividing into equal parts only approximates it, for example 7/16 = 0.4375.')],
-      [bi('Отложить угол транспортиром и прогладить по линейке.', 'Measure the angle with a protractor and crease along a ruler.'), bi('Так складка выйдет только приблизительной. В оригами все линии проекта 22,5° строят складками, без измерений.', 'That gives only an approximate crease. In origami every line of a 22.5° design is built by folding, without measuring.')],
+      [bi('Сложить диагональ из левого нижнего угла, а затем положить нижний край на эту диагональ.', 'Fold the diagonal from the bottom left corner, then lay the bottom edge on that diagonal.'), bi('Диагональ стоит под 45°, и сгиб, который кладёт на неё нижний край, делит этот угол пополам. Так работает вся система 22,5°: её линии и опорные точки дают биссектрисы.', 'The diagonal runs at 45°, and the fold that lays the bottom edge on it halves that angle. The whole 22.5° system works this way: its lines and reference points come from bisectors.')],
+      [bi('Разделить правый край на 16 частей и провести сгиб из угла в ближайшую к 0,41 отметку.', 'Divide the right edge into 16 parts and fold from the corner to the mark nearest 0.41.'), bi('Сгиб под 22,5° приходит на правый край в точку √2 − 1 ≈ 0,414, а это иррациональная доля стороны. Деление на равные части даёт к ней только приближение, например 7/16 = 0,4375.', 'A 22.5° crease meets the right edge at √2 − 1 ≈ 0.414, an irrational fraction of the side. Dividing into equal parts only approximates it, for example 7/16 = 0.4375.')],
+      [bi('Отложить угол транспортиром и прогладить по линейке.', 'Measure the angle with a protractor and crease along a ruler.'), bi('Так сгиб выйдет только приблизительным. В оригами все линии проекта 22,5° строят сгибами, без измерений.', 'That gives only an approximate crease. In origami every line of a 22.5° design is built by folding, without measuring.')],
     ),
     ['origami.22-5-grid'],
   ),
@@ -44,7 +44,7 @@ export const t225Lesson: Lesson = {
   block: 'origami',
   title: bi('22,5° и смешанные сетки', '22.5° and mixed grids'),
   summary: bi(
-    'Вторая регулярная система проектирования разрешает складкам углы, кратные 22,5°. К ней принадлежат птичья база и журавль. Опорные точки в ней строятся биссектрисами, проекты получаются экономными, а сетку 45° и молекулы 22,5° можно сочетать в одном узоре.',
+    'Вторая регулярная система проектирования разрешает сгибам углы, кратные 22,5°. К ней принадлежат птичья база и журавль. Опорные точки в ней строятся биссектрисами, проекты получаются экономными, а сетку 45° и молекулы 22,5° можно сочетать в одном узоре.',
     'The second regular design system allows crease angles that are multiples of 22.5°. The bird base and the crane belong to it. Its reference points are built with bisectors, its designs are economical, and the 45° grid and 22.5° molecules can be combined in one pattern.',
   ),
   introduces: ['origami.22-5-grid'],
@@ -55,13 +55,13 @@ export const t225Lesson: Lesson = {
   sections: [
     text(
       'hook',
-      'Разверните журавля, которого вы сложили во втором модуле, и посмотрите на [[origami.crease-pattern|узор складок]]. Линии в нём идут не только под 45° и 90°: многие из них наклонены на 22,5° и 67,5°. Журавль не помещается на квадратную сетку, и всё же его узор регулярен, а все точки строятся одним приёмом. Это вторая большая система проектирования, и полезно знать, когда она выгоднее сетки.',
+      'Разверните журавля, которого вы сложили во втором модуле, и посмотрите на [[origami.crease-pattern|схему сгибов]], или развёртку. Линии в ней идут не только под 45° и 90°: многие из них наклонены на 22,5° и 67,5°. Журавль не помещается на квадратную сетку, и всё же его узор регулярен, а все точки строятся одним приёмом. Это вторая большая система проектирования, и полезно знать, когда она выгоднее сетки.',
       'Unfold the crane you folded in module 2 and look at its [[origami.crease-pattern|crease pattern]]. Its lines run not only at 45° and 90°: many of them lean at 22.5° and 67.5°. The crane does not fit a square grid, and yet its pattern is regular and all its points are built by one technique. This is the second large design system, and it pays to know when it beats the grid.',
       'hook',
     ),
     text(
       'idea',
-      'В [[origami.22-5-grid|системе 22,5°]] складки могут идти под любыми углами, кратными 22,5°, то есть шестнадцатой части полного оборота. Сетка 45° — частный случай этой системы, поэтому всё, что можно сложить на сетке, можно записать и здесь, но не наоборот. Опорные точки находятся не делением стороны, а складыванием биссектрис: биссектриса прямого угла даёт линию под 45°, биссектриса угла 45° — линию под 22,5°, и там, где такие линии пересекают края листа и друг друга, лежат точки проекта. Многие из этих точек в долях стороны иррациональны, например 0,4142, то есть √2 − 1, поэтому их не найти делением на равные части, зато они строятся точно.\n\nПроекты 22,5° часто экономнее сеточных. Молекула из прошлого модуля, у которой стороны многоугольника встречаются под такими углами, укладывает клапаны плотнее квадратов, и база выходит крупнее. Цена в том, что узор не повторяется: каждая молекула складывается немного по-своему, и такой проект труднее придумать и сложить без схемы.',
+      'В [[origami.22-5-grid|системе 22,5°]] сгибы могут идти под любыми углами, кратными 22,5°, то есть шестнадцатой части полного оборота. Сетка 45° — частный случай этой системы, поэтому всё, что можно сложить на сетке, можно записать и здесь, но не наоборот. Опорные точки находятся не делением стороны, а складыванием биссектрис: биссектриса прямого угла даёт линию под 45°, биссектриса угла 45° — линию под 22,5°, и там, где такие линии пересекают края листа и друг друга, лежат точки проекта. Многие из этих точек в долях стороны иррациональны, например 0,4142, то есть √2 − 1, поэтому их не найти делением на равные части, зато они строятся точно.\n\nПроекты 22,5° часто экономнее сеточных. Молекула из прошлого модуля, у которой стороны многоугольника встречаются под такими углами, укладывает клапаны плотнее квадратов, и база выходит крупнее. Цена в том, что узор не повторяется: каждая молекула складывается немного по-своему, и такой проект труднее придумать и сложить без схемы.',
       'In [[origami.22-5-grid|the 22.5° system]] creases may run at any multiple of 22.5°, a sixteenth of a full turn. The 45° grid is a special case of this system, so everything that folds on the grid can be written here too, but not the other way round. Reference points are found not by dividing the edge but by folding bisectors: the bisector of a right angle gives a line at 45°, the bisector of a 45° angle a line at 22.5°, and where such lines cross the edges of the sheet and each other lie the points of the design. Many of those points are irrational fractions of the side, 0.4142 for example, which is √2 − 1, so no division into equal parts finds them, but they can be built exactly.\n\n22.5° designs are often more economical than grid designs. A molecule of the previous module whose polygon sides meet at such angles packs flaps more tightly than squares do, and the base comes out larger. The price is that the pattern does not repeat: each molecule folds slightly differently, and such a design is harder to invent and to fold without a diagram.',
     ),
     text(
@@ -84,7 +84,7 @@ export const t225Lesson: Lesson = {
     quiz('quiz', 'origami.q.m15-225-angles', 'origami.q.m15-225-bisector'),
     note(
       'summary',
-      'В системе 22,5° складки идут под углами, кратными шестнадцатой части оборота, и к ней принадлежат птичья база и журавль. Опорные точки строятся биссектрисами и бывают иррациональными в долях стороны. Такие проекты экономнее сеточных, но труднее, поэтому на практике сетку 45° и молекулы 22,5° часто сочетают в одном узоре.',
+      'В системе 22,5° сгибы идут под углами, кратными шестнадцатой части оборота, и к ней принадлежат птичья база и журавль. Опорные точки строятся биссектрисами и бывают иррациональными в долях стороны. Такие проекты экономнее сеточных, но труднее, поэтому на практике сетку 45° и молекулы 22,5° часто сочетают в одном узоре.',
       'In the 22.5° system creases run at multiples of a sixteenth of a turn, and the bird base and the crane belong to it. Reference points are built with bisectors and can be irrational fractions of the side. Such designs are more economical than grid designs but harder, so in practice the 45° grid and 22.5° molecules are often combined in one pattern.',
     ),
   ],

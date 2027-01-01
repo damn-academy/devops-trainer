@@ -68,7 +68,7 @@ const POLY_RU: Record<number, [string, string, string]> = {
 };
 
 const FACE_DESIGN: Bi = bi(
-  'Модуль придуман для курса. Грань — правильный многоугольник, у которого по каждой стороне заранее намечена полоса шириной в четверть расстояния от стороны до центра: середину стороны кладут на центр, а потом сторону — на получившуюся складку. При сборке полосы двух соседних граней отгибаются наружу на половину двугранного угла и встают спиной к спине, а скрепка держит их вместе. Грани с полосами и отдельные соединители встречаются в разных системах модульного оригами, и наша система — один из вариантов этой общей идеи.',
+  'Модуль придуман для курса. Грань — правильный многоугольник, у которого по каждой стороне заранее намечена полоса шириной в четверть расстояния от стороны до центра: середину стороны кладут на центр, а потом сторону — на получившийся сгиб. При сборке полосы двух соседних граней отгибаются наружу на половину двугранного угла и встают спиной к спине, а скрепка держит их вместе. Грани с полосами и отдельные соединители встречаются в разных системах модульного оригами, и наша система — один из вариантов этой общей идеи.',
   'The unit was designed for the course. A face is a regular polygon with a strip precreased along each side, a quarter of the distance from the side to the centre wide: the midpoint of the side is laid on the centre, then the side on the resulting crease. In assembly the strips of two neighbouring faces are bent outwards by half the dihedral angle and stand back to back, and a clip holds them together. Faces with border strips and separate connectors occur in several systems of modular origami, and ours is one variant of that common idea.',
 );
 
@@ -97,14 +97,14 @@ export function faceUnit(n: 3 | 4 | 5 | 6): ModelDef {
           `Lay the midpoint of one side of the ${en} on its centre, crease and unfold. Repeat with every side.`,
         ),
         check: bi(
-          'Складки образуют внутри меньший многоугольник того же вида, повёрнутый так же; каждая лежит на полпути от стороны к центру.',
+          'Сгибы образуют внутри меньший многоугольник того же вида, повёрнутый так же; каждая лежит на полпути от стороны к центру.',
           'The creases form a smaller polygon of the same kind inside, turned the same way; each lies halfway from its side to the centre.',
         ),
       },
       {
         do: sides.map((i) => foldUnfold({ line: O3(g.side(i), L.crease(`half-${i}`)), moving: g.mid(i), name: `rim-${i}` })),
         say: bi(
-          'Сложите каждую сторону к складке, которая идёт вдоль неё, прогладьте и разверните: по краю наметится узкая полоса.',
+          'Сложите каждую сторону к сгибу, который идёт вдоль неё, прогладьте и разверните: по краю наметится узкая полоса.',
           'Fold each side to the crease that runs along it, crease and unfold: a narrow strip is marked along the edge.',
         ),
         check: bi(
@@ -115,7 +115,7 @@ export function faceUnit(n: 3 | 4 | 5 | 6): ModelDef {
           {
             do: [valley({ line: O3(g.side(0), L.crease('half-1'), 0), moving: g.centre })],
             why: bi(
-              'Сторону сложили к складке соседней стороны, а не к той, что идёт вдоль неё: полоса вышла клином, и плавник в сборке не встанет ровно. Наметьте полосу заново по параллельной складке.',
+              'Сторону сложили к сгибу соседней стороны, а не к той, что идёт вдоль неё: полоса вышла клином, и плавник в сборке не встанет ровно. Наметьте полосу заново по параллельному сгибу.',
               'The side was folded to the crease of the neighbouring side, not to the one that runs along it: the strip is a wedge, and the fin will not stand straight in assembly. Mark the strip again from the parallel crease.',
             ),
           },
@@ -148,10 +148,10 @@ export const clipUnit: ModelDef = {
     {
       do: [valley({ line: O2(P.corner('bl'), P.corner('br')), moving: P.corner('bl'), layers: 'all', name: 'hinge' })],
       say: bi(
-        'Сложите прямоугольник ещё раз пополам, левый край к правому, и чуть раскройте: эта складка станет корешком скрепки.',
+        'Сложите прямоугольник ещё раз пополам, левый край к правому, и чуть раскройте: этот сгиб станет корешком скрепки.',
         'Fold the rectangle in half again, left edge to right edge, and open it slightly: this fold becomes the spine of the clip.',
       ),
-      check: bi('Скрепка — маленький квадрат в четыре слоя, который раскрывается буквой V по последней складке.', 'The clip is a small four-layer square that opens into a V along the last fold.'),
+      check: bi('Скрепка — маленький квадрат в четыре слоя, который раскрывается буквой V по последнему сгибу.', 'The clip is a small four-layer square that opens into a V along the last fold.'),
     },
   ],
   expect: { flat: { silhouette: [[0, 0], [0.5, 0], [0.5, 0.5], [0, 0.5]], tol: 0.01 } },

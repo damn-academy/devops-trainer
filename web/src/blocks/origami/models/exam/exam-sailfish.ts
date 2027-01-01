@@ -110,7 +110,7 @@ export const examSailfish: ModelDef = {
       mistakes: [
         {
           do: [crimp({ moving: P.corner('bl'), lineA: L.now([0.30, 0.30], [0.02, 0.62]), lineB: L.now([0.37, 0.37], [0.02, 0.62]) })],
-          why: bi('Линии двойной обратной складки сходятся, и нос загнулся вниз, как клюв. Если вести обе складки параллельно, нос останется прямым.', 'The crimp lines meet, so the bill bends down like a beak. Keep the two folds of the crimp parallel, and the bill stays straight.'),
+          why: bi('Линии двойной обратной складки сходятся, и нос загнулся вниз, как клюв. Если вести оба сгиба параллельно, нос останется прямым.', 'The crimp lines meet, so the bill bends down like a beak. Keep the two folds of the crimp parallel, and the bill stays straight.'),
         },
       ],
     },

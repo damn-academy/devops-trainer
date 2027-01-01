@@ -1,4 +1,4 @@
-// Hidden course «Оригами: от первой складки до собственных моделей» (plan:
+// Hidden course «Оригами: от первого сгиба до собственных моделей» (plan:
 // arts/origami/COURSE-PLAN.ru.md, engine contract FOLD-ENGINE.md). Not in
 // the catalog yet (hidden: true); reachable by /ru/course/origami and
 // /en/course/origami, its model catalogue by /ru/origami/models.
@@ -53,12 +53,15 @@ const byId = <T extends { id: string }>(xs: T[]): T[] => [...new Map(xs.map((x) 
 
 const modules: CourseModule[] = files.flatMap((f) =>
   Object.entries(parts[f]).flatMap(([name, value]) => (/^M\d\d_MODULE$/.test(name) && value && typeof value === 'object' ? [value as CourseModule] : [])),
-);
+).map(({ exam: _exam, ...m }) => m);
 
 const pageText = Object.values(parts['./exams/course-page.ts'] ?? {}).find(
   (v): v is { summary?: Bi; levels?: Record<Level, Bi>; hours?: Record<Level, number> } => !!v && typeof v === 'object' && ('levels' in v || 'summary' in v),
 );
-const placement = (parts['./exams/index.ts']?.ORIGAMI_PLACEMENT as PlacementTask[] | undefined) ?? [];
+// The course is taken for fun (owner's decision 31.12.2026): no level check, no exams, no progress.
+// The exam and placement files stay, with their tests, but nothing on the learner's route leads to them.
+void (parts['./exams/index.ts']?.ORIGAMI_PLACEMENT as PlacementTask[] | undefined);
+const placement: PlacementTask[] = [];
 
 const LESSONS = byId(exportsEnding<Lesson>('_LESSONS'));
 const EXAMS = byId(exportsEnding<Exam>('_EXAMS'));
@@ -67,11 +70,12 @@ const block: Block = {
   id: 'origami',
   order: 1100,
   hidden: true,
-  title: bi('Оригами: от первой складки до собственных моделей', 'Origami: from the first fold to your own models'),
+  casual: true,
+  title: bi('Оригами: от первого сгиба до собственных моделей', 'Origami: from the first fold to your own models'),
   summary:
     pageText?.summary ??
     bi(
-      'Курс ведёт от первой складки долиной до моделей, которые вы придумаете и начертите сами. Сначала вы научитесь читать схемы и сложите девять базовых форм, затем освоите модули, коробки, модели с действием, тесселяции и криволинейные складки, а потом узнаете, почему узор складок складывается или не складывается, и как проектируют модели. Каждую схему можно посмотреть на объёмной модели шаг за шагом, а каталог моделей открыт с первого дня.',
+      'Курс ведёт от первого сгиба долиной до моделей, которые вы придумаете и начертите сами. Сначала вы научитесь читать схемы и сложите девять базовых форм, затем освоите модули, коробки, модели с действием, тесселяции и кривые сгибы, а потом узнаете, почему схема сгибов складывается или не складывается, и как проектируют модели. Каждую схему можно посмотреть на объёмной модели шаг за шагом, а каталог моделей открыт с первого дня.',
       'The course leads from the first valley fold to models you design and draw yourself. First you learn to read diagrams and fold the nine bases, then modular models, boxes, action models, tessellations and curved creases, and then why a crease pattern folds flat or does not, and how models are designed. Every diagram can be watched folding on a 3D model step by step, and the model catalogue is open from day one.',
     ),
   checklistStep: null,

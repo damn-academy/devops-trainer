@@ -55,7 +55,7 @@ export const flexagon: Lesson = {
     live('flexagon', 'origami.m07.flexagon', bi('Нажимайте «Сжать и раскрыть» и «Перевернуть».', 'Press «Pinch and open» and «Turn over».')),
     text(
       'fold-it',
-      'Теперь сложите настоящий флексагон. Схема ниже начинается с чистой полоски и сначала размечает её складками на треугольники под углом 60 градусов, а потом складывает шестиугольник. Удобнее всего плотная бумага: каждая складка флексагона будет раскрываться много раз, поэтому сгибайте её чётко, но не проглаживайте ногтем до залома.',
+      'Теперь сложите настоящий флексагон. Схема ниже начинается с чистой полоски и сначала размечает её сгибами на треугольники под углом 60 градусов, а потом складывает шестиугольник. Удобнее всего плотная бумага: каждый сгиб флексагона будет раскрываться много раз, поэтому сгибайте его чётко, но не проглаживайте ногтем до залома.',
       'Now fold a real flexagon. The diagram below starts from a plain strip, first marks it into triangles with creases at 60 degrees and then folds the hexagon. Stiff paper works best: every fold of a flexagon will open many times, so fold it cleanly but do not press it into a kink with your fingernail.',
       'practice',
     ),
@@ -77,7 +77,7 @@ export const flexagon: Lesson = {
       prompt: bi('Какая картинка показывает полоску после этого шага схемы?', 'Which picture shows the strip after this step of the diagram?'),
       figure: dia('origami.model.hexaflexagon', 5),
       options: [
-        yes({ pic: after('origami.model.hexaflexagon', 5) }, bi('Полоску согнули долиной по складке между третьим и четвёртым треугольниками, и правая часть ушла вниз и влево. Из этого изгиба начинается шестиугольник.', 'The strip has been valley-folded along the crease between the third and fourth triangles, and the right part has gone down and to the left. The hexagon starts from this bend.')),
+        yes({ pic: after('origami.model.hexaflexagon', 5) }, bi('Полоску согнули долиной по сгибу между третьим и четвёртым треугольниками, и правая часть ушла вниз и влево. Из этого изгиба начинается шестиугольник.', 'The strip has been valley-folded along the crease between the third and fourth triangles, and the right part has gone down and to the left. The hexagon starts from this bend.')),
         no({ pic: after('origami.model.hexaflexagon', 4) }, bi('Это полоска до шага: загнуты только половинки треугольников на концах, а сама полоска ещё прямая.', 'This is the strip before the step: only the half triangles at the ends are folded back, and the strip itself is still straight.')),
         no({ pic: after('origami.model.hexaflexagon', 6) }, bi('Здесь сделан и следующий сгиб, между шестым и седьмым треугольниками. Схема просит пока только один сгиб.', 'Here the next fold, between the sixth and seventh triangles, is made as well. The diagram asks for only one fold so far.')),
       ],

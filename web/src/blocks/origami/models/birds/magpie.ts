@@ -29,7 +29,7 @@ export const magpie: ModelDef = {
       mistakes: [
         {
           do: [valley({ line: O1(P.corner('bl'), P.corner('tr')), moving: P.on(L.through(P.corner('tl'), P.corner('tr')), 0.7), layers: 'all' })],
-          why: bi("Если сложить змея долиной, то есть к себе, цветные клапаны окажутся внутри, и спинка птицы выйдет белой. Разверните лист и сложите его горой.", "If the kite is folded as a valley, towards you, the coloured flaps end up inside and the bird's back comes out white. Unfold it and fold it as a mountain."),
+          why: bi("Если сложить змея долиной, то есть одну половину поверх другой, цветные клапаны окажутся внутри, и спинка птицы выйдет белой. Разверните лист и сложите его горой.", "If the kite is valley-folded, one half over the top of the other, the coloured flaps end up inside and the bird's back comes out white. Unfold it and fold it as a mountain."),
         },
       ],
     },

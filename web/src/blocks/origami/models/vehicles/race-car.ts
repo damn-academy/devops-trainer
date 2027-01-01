@@ -18,7 +18,7 @@ export const raceCar: ModelDef = {
   ),
   origin: courseOrigin,
   designNote: designNote(
-    'Корпус машины складывают из квадрата: его сгибают пополам вдоль, спрятав подгибки внутрь, и получается узкая палатка. Нос и корму срезают внутренними обратными складками через все слои. Линии этих складок пологие, поэтому отражённые углы крыши выходят под корпусом и становятся колёсами, а чёрная изнанка делает их тёмными.',
+    'Корпус машины складывают из квадрата: его сгибают пополам вдоль, спрятав подгибки внутрь, и получается узкая палатка. Нос и корму срезают внутренними обратными складками через все слои. Линии этих сгибов пологие, поэтому отражённые углы крыши выходят под корпусом и становятся колёсами, а чёрная изнанка делает их тёмными.',
     'The body is a square folded in half lengthwise with the hems inside, like a narrow tent. Inside reverse folds through all the layers cut off the nose and the tail; the lines are shallow, so the reflected corners of the roof come out below the body and become the wheels, and the black inside colours them dark.',
   ),
   catalog: {

@@ -30,7 +30,7 @@ export const preliminary: ModelDef = {
         'Белой стороной вверх сложите квадрат пополам слева направо и разверните, затем снизу вверх и снова разверните.',
         'White side up, fold the square in half from left to right and unfold, then from bottom to top and unfold again.',
       ),
-      check: bi('Две складки делят лист на четыре равных квадрата и пересекаются в центре.', 'Two creases divide the sheet into four equal squares and cross at the centre.'),
+      check: bi('Два сгиба делят лист на четыре равных квадрата и пересекаются в центре.', 'Two creases divide the sheet into four equal squares and cross at the centre.'),
     },
     {
       do: [turnOver()],
@@ -42,7 +42,7 @@ export const preliminary: ModelDef = {
         foldUnfold({ line: L.diag('b'), moving: P.corner('bl'), name: 'diag-b' }),
       ],
       say: bi('Сложите лист по обеим диагоналям, каждый раз разворачивая его обратно.', 'Fold the sheet along both diagonals, unfolding it each time.'),
-      check: bi('На этой стороне диагонали прогнуты впадиной, а складки пополам выступают гребнями.', 'On this side the diagonals are troughs, and the midline creases stand up as ridges.'),
+      check: bi('На этой стороне диагонали прогнуты впадиной, а сгибы пополам выступают гребнями.', 'On this side the diagonals are troughs, and the midline creases stand up as ridges.'),
     },
     {
       do: [turnOver()],
@@ -51,7 +51,7 @@ export const preliminary: ModelDef = {
     {
       do: [collapse({ creases: [{ line: L.crease('mid-v') }, { line: L.crease('mid-h') }, { line: L.crease('diag-a') }] })],
       say: bi(
-        'Сведите три угла к нижнему по готовым складкам: середины сторон уходят внутрь, и лист складывается в маленький квадрат.',
+        'Сведите три угла к нижнему по готовым сгибам: середины сторон уходят внутрь, и лист складывается в маленький квадрат.',
         'Bring three corners down to the fourth along the existing creases: the middles of the sides go inside, and the sheet collapses into a small square.',
       ),
       check: bi('Получился квадрат в четверть листа, по два клапана с каждой стороны.', 'The result is a square a quarter of the sheet, with two flaps on each side.'),
@@ -71,7 +71,7 @@ export const preliminary: ModelDef = {
         'The same base folded step by step: the triangle is folded in half once more, and then both of its flaps are squashed into squares.',
       ),
       note: bi(
-        'Предварительных складок здесь нет, зато дважды нужно расплющить клапан: это первое знакомство с приёмом, который понадобится в лягушке и лилии.',
+        'Намеченных сгибов здесь нет, зато дважды нужно расплющить клапан: это первое знакомство с приёмом, который понадобится в лягушке и лилии.',
         'There are no precreases here, but a flap has to be squashed twice: this is a first meeting with the move that the frog and the lily need.',
       ),
       difficulty: 2,

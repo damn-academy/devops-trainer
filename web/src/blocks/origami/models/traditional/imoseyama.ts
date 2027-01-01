@@ -74,8 +74,8 @@ export const imoseyama: ModelDef = {
     st(turnOver(), ['Переверните лист белой стороной вверх.', 'Turn the sheet white side up.']),
     st(
       collapseStage(1, BOTH, FIX, SLITS, J),
-      ['Сложите из каждого квадрата предварительную форму, как в начале журавля, и перегните перемычку долиной: правая форма ляжет на левую.', 'Collapse each square into the preliminary base, as at the start of the crane, and valley fold the bridge: the right base comes to lie on the left one.'],
-      ['Две предварительные формы лежат одна на другой, и перемычка стала сгибом по их общему краю.', 'Two preliminary bases lie one on the other, and the bridge has become a fold along their common edge.'],
+      ['Сложите из каждого квадрата предварительную базовую форму, как в начале журавля, и перегните перемычку долиной: правая форма ляжет на левую.', 'Collapse each square into the preliminary base, as at the start of the crane, and valley fold the bridge: the right base comes to lie on the left one.'],
+      ['Две предварительные базовые формы лежат одна на другой, и перемычка стала сгибом по их общему краю.', 'Two preliminary bases lie one on the other, and the bridge has become a fold along their common edge.'],
     ),
     st(
       collapseStage(2, BOTH, FIX, SLITS),

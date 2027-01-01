@@ -20,7 +20,7 @@ export const M04_CONCEPTS: Concept[] = [
     'A regular pentagon is made from a square by folding: the sheet is folded in half and the straight angle of 180° at the middle of the fold is divided into five angles of 36°, after which the excess is cut away with one straight cut or folded under. The exact 36° angle is built from the golden ratio, which is folded from the diagonal of a 1 × 2 rectangle.',
   ], { ru: ['пятиугольника из квадрата', 'пятиугольник из квадрата'], en: ['pentagons from a square'] }),
   c('origami.hexagon-from-square', 'origami.polygons', ['шестиугольник из квадрата', 'hexagon from a square'], [
-    'Правильный шестиугольник получают из квадрата, построив угол в 60°: угол квадрата кладут на среднюю линию так, чтобы складка прошла через соседний угол. Шесть углов по 60° вокруг центра дают шестиугольник и все шестилучевые модели: снежинки и звёзды.',
+    'Правильный шестиугольник получают из квадрата, построив угол в 60°: угол квадрата кладут на среднюю линию так, чтобы сгиб прошёл через соседний угол. Шесть углов по 60° вокруг центра дают шестиугольник и все шестилучевые модели: снежинки и звёзды.',
     'A regular hexagon is made from a square by building a 60° angle: a corner of the square is laid on the centre crease so that the fold passes through the neighbouring corner. Six 60° angles around the centre give the hexagon and every six-pointed model: snowflakes and stars.',
   ], { ru: ['шестиугольника из квадрата'], en: ['hexagons from a square'] }),
   c('origami.strip-folding', 'origami.stars', ['складывание полоски', 'strip folding'], [
@@ -28,7 +28,7 @@ export const M04_CONCEPTS: Concept[] = [
     'Strip folding is working with a long narrow sheet whose length is many times its width. A strip is not divided into flaps like a square: it is knotted, wrapped round the part already folded or bent at an angle; this is how the lucky star is folded, and the candy cane, whose square is first folded into a narrow strip.',
   ], { ru: ['полоски', 'полоску', 'полосок'], en: ['strips', 'strip'] }),
   c('origami.lock', 'origami.decorations', ['замок модели', 'lock'], [
-    'Замок — складка, которая держит модель собранной без клея: угол заправлен под клапан, клапан вставлен в карман, конец полоски заведён под слой. Замок держится трением бумаги о бумагу, поэтому он надёжен, только когда складки острые и клапан входит в карман на всю глубину.',
+    'Замок — сгиб, который держит модель собранной без клея: угол заправлен под клапан, клапан вставлен в карман, конец полоски заведён под слой. Замок держится трением бумаги о бумагу, поэтому он надёжен, только когда сгибы острые и клапан входит в карман на всю глубину.',
     'A lock is a fold that keeps a model together without glue: a corner tucked under a flap, a flap pushed into a pocket, the end of a strip slipped under a layer. A lock holds by the friction of paper on paper, so it is reliable only when the creases are sharp and the flap goes all the way into its pocket.',
   ], { ru: ['замка', 'замком', 'замки', 'замков'], en: ['locks'] }),
   c('origami.fold-and-cut-practice', 'origami.snowflakes', ['складывание с одним разрезом', 'fold and cut'], [

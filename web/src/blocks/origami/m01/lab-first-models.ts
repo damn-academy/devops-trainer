@@ -65,8 +65,8 @@ export const labFirstModels: Lesson = {
     photo('cat-photo', 'origami.model.cat-face'),
     text(
       'exit',
-      'Вы сложили семь моделей по схеме и после каждого шага сверялись с эталоном. Последний урок модуля проверит, как вы читаете схемы без бумаги в руках: значок нужно связать с движением, шаги стаканчика поставить по порядку и найти шаг, на котором схема разошлась с моделью. После него идёт экзамен модуля.',
-      'You have folded seven models from the diagram and checked yourself against the reference after every step. The last lesson of the module checks how you read diagrams without paper in your hands: connect a symbol with its movement, put the steps of the cup in order and find the step where the diagram and the model parted ways. The module exam follows it.',
+      'Вы сложили семь моделей по схеме и после каждого шага сверялись с эталоном. В последнем уроке модуля вы потренируетесь читать схемы без бумаги в руках: свяжете значок с движением, поставите шаги стаканчика по порядку и найдёте шаг, на котором схема разошлась с моделью.',
+      'You have folded seven models from the diagram and checked yourself against the reference after every step. In the last lesson of the module you practise reading diagrams without paper in your hands: you connect a symbol with its movement, put the steps of the cup in order and find the step where the diagram and the model parted ways.',
       'exit',
     ),
   ],

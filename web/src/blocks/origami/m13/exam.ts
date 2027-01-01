@@ -33,7 +33,7 @@ const minimal = (taskId: string, label: Bi): RealGoal => {
     on: 'fold',
     check: {
       when: (f) => { const s = foldFact(f, taskId); return !!s && s.solved && (s.folds ?? Infinity) <= limit; },
-      fail: [{ if: (f) => { const s = foldFact(f, taskId); return !!s && s.solved && (s.folds ?? Infinity) > limit; }, say: bi(`Точка построена, но складок больше, чем нужно: эталонное решение обходится ${limit} складками.`, `The point is built, but with more folds than needed: the reference solution takes ${limit} folds.`), concept: 'origami.huzita-justin' }],
+      fail: [{ if: (f) => { const s = foldFact(f, taskId); return !!s && s.solved && (s.folds ?? Infinity) > limit; }, say: bi(`Точка построена, но сгибов больше, чем нужно: эталонное решение обходится ${limit} сгибами.`, `The point is built, but with more folds than needed: the reference solution takes ${limit} folds.`), concept: 'origami.huzita-justin' }],
     },
   };
 };
@@ -47,14 +47,14 @@ const real = (id: string, weight: number, taskId: string, goals: RealGoal[], ext
   return { id, weight, kind: 'real', real: { prompt: t.prompt, concepts: t.concepts, goals }, ...extra } as ExamTask;
 };
 
-const POINT_GOAL = bi('точка построена', 'the point is built');
-const MIN_GOAL = bi('складок не больше, чем в эталонном решении', 'no more folds than in the reference solution');
+const POINT_GOAL = bi('точка построен', 'the point is built');
+const MIN_GOAL = bi('сгибов не больше, чем в эталонном решении', 'no more folds than in the reference solution');
 
 export const M13_EXAM_TASKS: ExamTask[] = [
   real('quarter-a', 3, 'origami.c.exam-quarter-a', [solved('origami.c.exam-quarter-a', POINT_GOAL), minimal('origami.c.exam-quarter-a', MIN_GOAL)], { critical: true, pool: 'quarter' }),
   real('quarter-b', 3, 'origami.c.exam-quarter-b', [solved('origami.c.exam-quarter-b', POINT_GOAL), minimal('origami.c.exam-quarter-b', MIN_GOAL)], { critical: true, pool: 'quarter' }),
-  real('abe-66', 3, 'origami.c.exam-abe-66', [solved('origami.c.exam-abe-66', bi('складка под углом 22° построена', 'the fold at 22° is built'))], { pool: 'abe' }),
-  real('abe-48', 3, 'origami.c.exam-abe-48', [solved('origami.c.exam-abe-48', bi('складка под углом 16° построена', 'the fold at 16° is built'))], { pool: 'abe' }),
+  real('abe-66', 3, 'origami.c.exam-abe-66', [solved('origami.c.exam-abe-66', bi('сгиб под углом 22° построен', 'the fold at 22° is built'))], { pool: 'abe' }),
+  real('abe-48', 3, 'origami.c.exam-abe-48', [solved('origami.c.exam-abe-48', bi('сгиб под углом 16° построен', 'the fold at 16° is built'))], { pool: 'abe' }),
   real('fifth', 2, 'origami.c.exam-fifth', [solved('origami.c.exam-fifth', bi('точка 1/5 на нижнем крае построена', 'the 1/5 point on the bottom edge is built'))]),
   real('messer', 2, 'origami.c.exam-messer', [solved('origami.c.exam-messer', bi('точка ∛2 : 1 на левом крае построена', 'the ∛2 : 1 point on the left edge is built'))]),
 ];
@@ -75,7 +75,7 @@ export const M13_EXAM_EXPLAIN: ExamExplain[] = [
     pool: 'why-o6',
     prompt: bi('Объясните, почему у операции О6 бывает до трёх решений и как это связано с тем, что она сильнее циркуля.', 'Explain why operation O6 can have up to three solutions and how this relates to it being stronger than the compass.'),
     keyPoints: [
-      bi('Складки, которые кладут точку на линию, касаются параболы с этой точкой в фокусе и линией в директрисе.', 'The folds that lay a point on a line are tangent to the parabola with that point as focus and that line as directrix.'),
+      bi('Сгибы, которые кладут точку на линию, касаются параболы с этой точкой в фокусе и линией в директрисе.', 'The folds that lay a point on a line are tangent to the parabola with that point as focus and that line as directrix.'),
       bi('О6 ищет общую касательную двух парабол, а таких касательных до трёх: это корни кубического уравнения.', 'O6 looks for a common tangent of two parabolas, and there are up to three: these are the roots of a cubic equation.'),
       bi('Циркуль даёт пересечение окружности с прямой, то есть квадратное уравнение с двумя корнями, и кубические корни ему недоступны.', 'The compass gives a circle meeting a line, a quadratic with two roots, and cube roots are beyond it.'),
     ],
@@ -84,7 +84,7 @@ export const M13_EXAM_EXPLAIN: ExamExplain[] = [
     id: 'cube-vs-circle',
     prompt: bi('Удвоение куба бумага решает, а квадратуру круга нет. Объясните разницу.', 'Paper solves doubling the cube but not squaring the circle. Explain the difference.'),
     keyPoints: [
-      bi('Ребро удвоенного куба — корень уравнения x³ − 2 = 0, а кубические уравнения решает складка О6.', 'The edge of the doubled cube is a root of x³ − 2 = 0, and the O6 fold solves cubics.'),
+      bi('Ребро удвоенного куба — корень уравнения x³ − 2 = 0, а кубические уравнения решает сгиб О6.', 'The edge of the doubled cube is a root of x³ − 2 = 0, and the O6 fold solves cubics.'),
       bi('Число π не служит корнем ни одного многочлена с рациональными коэффициентами, и ни одна из семи операций его не строит.', 'π is not a root of any polynomial with rational coefficients, and none of the seven operations constructs it.'),
     ],
   },
@@ -95,7 +95,7 @@ export const M13_EXAM: Exam = {
   block: 'origami',
   title: bi('Экзамен модуля 13: построения складыванием', 'Module 13 exam: constructions by folding'),
   intro: bi(
-    'Четыре задачи на виртуальном листе в этой вкладке. У каждой задачи свой лист и своя цель; засчитывается построенная цель, а в первой задаче ещё и число складок, которое не должно превышать эталонное. Подсказок на экзамене нет, и задачи решаются только складками на листе. Экзамен засчитан, если набрано 70 баллов из 100 и решена первая задача за минимальное число складок. В конце три вопроса «объясните», они не влияют на оценку и показывают, сможете ли вы объяснить это другому человеку.',
+    'Четыре задачи на виртуальном листе в этой вкладке. У каждой задачи свой лист и своя цель; засчитывается построенная цель, а в первой задаче ещё и число сгибов, которое не должно превышать эталонное. Подсказок на экзамене нет, и задачи решаются только сгибами на листе. Экзамен засчитан, если набрано 70 баллов из 100 и решена первая задача за минимальное число сгибов. В конце три вопроса «объясните», они не влияют на оценку и показывают, сможете ли вы объяснить это другому человеку.',
     'Four tasks on a virtual sheet in this tab. Each task has its own sheet and its own goal; the goal built counts, and in the first task so does the fold count, which must not exceed the reference. The exam gives no hints, and the tasks are solved only by folding on the sheet. The exam passes with 70 points of 100 and the first task solved in the minimal number of folds. At the end come three «explain» questions; they do not affect the mark and show whether you could explain it to someone else.',
   ),
   minutes: 30,
@@ -108,7 +108,7 @@ export const M13_EXAM: Exam = {
     props: { construct: EXAM_TASKS, taskOf: TASK_OF },
     how: [
       bi('Задачи открываются над этим списком по одной, у каждой свой лист, и к следующей ведёт кнопка «Следующая задача».', 'The tasks open above this list one at a time, each on its own sheet, and the “Next task” button leads to the next one.'),
-      bi('Складывайте, как в уроках: выберите операцию и щёлкните точки и линии. Кнопка «Отменить» убирает последнюю складку, и в задаче на минимальное решение считаются складки, которые остались на листе.', 'Fold as in the lessons: choose an operation and click points and lines. «Undo» removes the last fold, and the minimal-solution task counts the folds left on the sheet.'),
+      bi('Складывайте, как в уроках: выберите операцию и щёлкните точки и линии. Кнопка «Отменить» убирает последний сгиб, и в задаче на минимальное решение считаются сгибы, которые остались на листе.', 'Fold as in the lessons: choose an operation and click points and lines. «Undo» removes the last fold, and the minimal-solution task counts the folds left on the sheet.'),
       bi('Задача засчитывается, как только цель появилась на листе, а кнопка «Сдать практику» внизу фиксирует результат.', 'A task counts as soon as its goal appears on the sheet, and the “Submit the practice” button at the bottom records the result.'),
     ],
   },

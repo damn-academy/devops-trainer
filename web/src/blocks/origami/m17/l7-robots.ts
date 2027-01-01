@@ -18,7 +18,7 @@ export const ROBOT_QUIZ: QuizItem[] = [
     options(
       [bi('2t, то есть вдвое шире толщины бумаги.', '2t, twice the paper thickness.'), bi('По формуле θ = 2·arctg(w / 2t) угол 90° получается, когда arctg(w / 2t) = 45°, то есть w / 2t = 1 и w = 2t.', 'By θ = 2·arctan(w / 2t), the angle is 90° when arctan(w / 2t) = 45°, that is, w / 2t = 1 and w = 2t.')],
       [bi('t, равным толщине бумаги.', 't, equal to the paper thickness.'), bi('При w = t угол равен 2·arctg(0,5), около 53°. Края бумаги сойдутся раньше, чем панели встанут под прямым углом.', 'With w = t the angle is 2·arctan(0.5), about 53°. The paper edges meet before the panels reach a right angle.')],
-      [bi('Зазор не важен, потому что угол задаёт время нагрева.', 'The gap does not matter: the heating time sets the angle.'), bi('Нагрев запускает сжатие полистирола, а останавливает складку упор краёв бумаги, поэтому угол задаёт ширина зазора.', 'Heating starts the polystyrene shrinking, but what stops the fold is the paper edges meeting, so the gap width sets the angle.')],
+      [bi('Зазор не важен, потому что угол задаёт время нагрева.', 'The gap does not matter: the heating time sets the angle.'), bi('Нагрев запускает сжатие полистирола, а останавливает сгиб упор краёв бумаги, поэтому угол задаёт ширина зазора.', 'Heating starts the polystyrene shrinking, but what stops the fold is the paper edges meeting, so the gap width sets the angle.')],
     ),
     ['origami.self-folding'],
   ),
@@ -63,7 +63,7 @@ export const robotsLesson: Lesson = {
     ),
     text(
       'after-model',
-      'Робот Фелтона складывался по шагам, как модель по схеме. Через 10 секунд после включения питания начинали нагреваться первые шарниры. К 75-й секунде сложились ноги и рычаги передачи, на 85-й моторы повернулись на 180°, к 182-й сложился корпус и защёлки зафиксировали его стенки, на 212-й робот встал, а к 260-й сложились средние ноги. Между шагами шарниры остывали, чтобы полистирол затвердел. После этого робот пошёл со скоростью 5,4\u00a0см/с. Порядок шагов задан тем, какие дорожки платы и когда получают ток, то есть, как и в бумажной схеме, последовательность складок продумывает проектировщик.',
+      'Робот Фелтона складывался по шагам, как модель по схеме. Через 10 секунд после включения питания начинали нагреваться первые шарниры. К 75-й секунде сложились ноги и рычаги передачи, на 85-й моторы повернулись на 180°, к 182-й сложился корпус и защёлки зафиксировали его стенки, на 212-й робот встал, а к 260-й сложились средние ноги. Между шагами шарниры остывали, чтобы полистирол затвердел. После этого робот пошёл со скоростью 5,4\u00a0см/с. Порядок шагов задан тем, какие дорожки платы и когда получают ток, то есть, как и в бумажной схеме, последовательность сгибов продумывает проектировщик.',
       'Felton’s robot folded in steps, like a model from a diagram. Ten seconds after the power was switched on the first hinges began to heat. By 75 seconds the legs and the linkages had folded, at 85 seconds the motors turned by 180°, by 182 seconds the body had folded and locking tabs fixed its walls, at 212 seconds the robot stood up, and by 260 seconds the middle legs had folded. Between the steps the hinges cooled so the polystyrene hardened. Then the robot walked at 5.4\u00a0cm/s. The order of the steps is set by which circuit traces get current and when, so, as in a paper diagram, the designer plans the sequence of folds.',
     ),
     quiz('quiz-1', 'origami.q.m17-robot-gap'),

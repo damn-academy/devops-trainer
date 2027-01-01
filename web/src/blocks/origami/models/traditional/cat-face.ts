@@ -17,7 +17,7 @@ import { st, traditional } from './_kit';
 export const catFace: ModelDef = {
   id: 'origami.model.cat-face',
   title: bi('Морда кошки', 'Cat face'),
-  blurb: bi('Серая кошачья морда с острыми ушами и белым носом: те же складки, что у собаки, только уши поднимаются вверх, а подбородок становится широким.', 'A grey cat face with pointed ears and a white nose: the same folds as the dog, only the ears go up and the chin becomes broad.'),
+  blurb: bi('Серая кошачья морда с острыми ушами и белым носом: те же сгибы, что у собаки, только уши поднимаются вверх, а подбородок становится широким.', 'A grey cat face with pointed ears and a white nose: the same folds as the dog, only the ears go up and the chin becomes broad.'),
   origin: traditional('Традиционная модель без известного автора.', 'A traditional model with no known author.', []),
   catalog: { category: 'traditional', tags: ['cat', 'animal', 'face', 'first'], occasions: ['children'], sheets: 1, techniques: ['origami.valley'] },
   paper: { shape: 'square', sizeCm: [10, 20], front: 'paper.grey', back: 'paper.white', kinds: ['kami'] },

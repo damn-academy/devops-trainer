@@ -21,16 +21,16 @@ export const cupboard: ModelDef = {
     {
       do: [foldUnfold({ line: O2(P.corner('bl'), P.corner('br')), moving: P.corner('br'), name: 'mid-v' })],
       say: bi('Белой стороной вверх сложите лист пополам слева направо и разверните.', 'White side up, fold the sheet in half from left to right and unfold it.'),
-      check: bi('Вертикальная складка делит лист на две равные половины.', 'A vertical crease divides the sheet into two equal halves.'),
+      check: bi('Вертикальный сгиб делит лист на две равные половины.', 'A vertical crease divides the sheet into two equal halves.'),
     },
     {
       do: [valley({ line: O3(L.edge('left'), L.crease('mid-v')), moving: P.corner('bl'), name: 'door-l' })],
-      say: bi('Положите левый край на среднюю складку.', 'Lay the left edge on the middle crease.'),
-      check: bi('Левый край лежит ровно вдоль средней складки.', 'The left edge lies exactly along the middle crease.'),
+      say: bi('Положите левый край на средний сгиб.', 'Lay the left edge on the middle crease.'),
+      check: bi('Левый край лежит ровно вдоль среднего сгиба.', 'The left edge lies exactly along the middle crease.'),
     },
     {
       do: [valley({ line: O3(L.edge('right'), L.crease('mid-v')), moving: P.corner('br'), name: 'door-r' })],
-      say: bi('Так же положите на среднюю складку правый край.', 'Lay the right edge on the middle crease in the same way.'),
+      say: bi('Так же положите на средний сгиб правый край.', 'Lay the right edge on the middle crease in the same way.'),
       check: bi('Края встретились на середине без щели и без нахлёста.', 'The edges meet in the middle, with no gap and no overlap.'),
     },
     {

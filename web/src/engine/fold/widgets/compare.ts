@@ -30,15 +30,15 @@ export interface CompareSpec {
 const DEFAULT_PAPER: PaperDef = { shape: 'square', sizeCm: [15, 15], front: 'paper.crimson', back: 'paper.white' };
 
 const T = {
-  error: bi('Ошибка первой складки', 'Error of the first fold'),
-  reference: bi('Образец: все складки точные', 'Reference: every fold is exact'),
-  copy: (d: number): Bi => bi(`Копия: первая складка сбита на ${d}°`, `Copy: the first fold is ${d}° off`),
+  error: bi('Ошибка первого сгиба', 'Error of the first fold'),
+  reference: bi('Образец: все сгибы точные', 'Reference: every fold is exact'),
+  copy: (d: number): Bi => bi(`Копия: первый сгиб сбит на ${d}°`, `Copy: the first fold is ${d}° off`),
   next: bi('Дальше', 'Next'),
   prev: bi('Назад', 'Back'),
   play: bi('Проиграть', 'Play'),
   start: bi('Сначала', 'From the start'),
-  step: (i: number, n: number): Bi => bi(`Складка ${i} из ${n}`, `Fold ${i} of ${n}`),
-  begin: bi('Перед вами два одинаковых листа. Нажимайте «Дальше», и они сложатся по одним и тем же складкам.', 'Here are two identical sheets. Press «Next» and both fold through the same folds.'),
+  step: (i: number, n: number): Bi => bi(`Сгиб ${i} из ${n}`, `Fold ${i} of ${n}`),
+  begin: bi('Перед вами два одинаковых листа. Нажимайте «Дальше», и они сложатся по одним и тем же сгибам.', 'Here are two identical sheets. Press «Next» and both fold through the same folds.'),
   open: bi(
     'Оба листа развёрнуты. Под каждым подписаны длины сторон, а сторона, которая сильнее всего отличается от остальных, выделена красным.',
     'Both sheets are unfolded. The side lengths are written under each, and the side that differs most from the others is marked in red.',

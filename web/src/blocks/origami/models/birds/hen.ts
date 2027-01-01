@@ -50,7 +50,7 @@ export const hen: ModelDef = {
         {
           do: [valley({ line: L.diag('a'), moving: P.paper(0.2, 0.6), layers: 'all' })],
           why: bi(
-            'Если сложить змея долиной, то есть к себе, белая сторона окажется внутри, и курица выйдет красной. Разверните змея и сложите его горой.',
+            'Если сложить змея долиной, то есть одну половину поверх другой, белая сторона окажется внутри, и курица выйдет красной. Разверните змея и сложите его горой.',
             'Folded as a valley, the kite hides the white side inside and the hen comes out red. Unfold it and fold it as a mountain.',
           ),
         },

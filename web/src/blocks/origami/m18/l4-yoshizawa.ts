@@ -36,7 +36,7 @@ const sections = [
     T.f('Его считают великим мастером оригами, и ему приписывают превращение оригами из ремесла в живое искусство.', 'He is considered the grandmaster of origami and is credited with raising origami from a craft to a living art.', 'en-yoshizawa'),
     T.p('Этого человека звали Акира Ёсидзава, и из урока вы узнаете, что он изменил в складывании и почему каждая схема этого курса нарисована на придуманном им языке.', 'This is Akira Yoshizawa. In this lesson you will learn what he changed in folding and why every diagram of this course is drawn in the language he invented.'),
   ),
-  T.text('life', bi('Чертёжник, который учил геометрии на складках', 'A draughtsman who taught geometry by folding'), 'explain',
+  T.text('life', bi('Чертёжник, который учил геометрии на сгибах', 'A draughtsman who taught geometry by folding'), 'explain',
     T.f('Акира Ёсидзава родился 14 марта 1911 года и в тринадцать лет пошёл работать на завод в Токио.', 'Akira Yoshizawa was born on 14 March 1911 and went to work in a factory in Tokyo at thirteen.', 'en-yoshizawa', 'ru-yoshizawa'),
     T.f('Позже, уже чертёжником, он учил молодых рабочих геометрии и объяснял её на сложенной бумаге.', 'Later, as a draughtsman, he taught junior employees geometry and explained it with folded paper.', 'en-yoshizawa'),
     null,
@@ -59,7 +59,7 @@ const sections = [
     T.f('Кунихико Касахара, родившийся в 1941 году, написал множество книг, придумал больше сотни моделей, а самая известная его книга на английском — «Origami Omnibus».', 'Kunihiko Kasahara, born in 1941, wrote many books and created more than a hundred models, and his best-known book in English is “Origami Omnibus”.', 'en-kasahara'),
   ),
   T.text('practice', bi('Схема на языке Ёсидзавы', 'A diagram in Yoshizawa’s language'), 'practice',
-    T.p('Откройте в каталоге любую модель, которую уже складывали, и посмотрите на её схему. Пунктир на ней означает складку долиной, линия из точек и чёрточек — складку горой, а стрелки показывают, куда двигается бумага. Эти значки ввёл Ёсидзава в книге 1954 года. Следующий урок рассказывает, как его система стала мировым стандартом.', 'Open any model you have already folded in the catalogue and look at its diagram. A dashed line on it means a valley fold, a line of dots and dashes means a mountain fold, and arrows show where the paper moves. Yoshizawa introduced these symbols in his 1954 book. The next lesson tells how his system became the world standard.'),
+    T.p('Откройте в каталоге любую модель, которую уже складывали, и посмотрите на её схему. Пунктир на ней означает сгиб долиной, линия из точек и чёрточек означает сгиб горой, а стрелки показывают, куда двигается бумага. Эти значки ввёл Ёсидзава в книге 1954 года. Следующий урок рассказывает, как его система стала мировым стандартом.', 'Open any model you have already folded in the catalogue and look at its diagram. A dashed line on it means a valley fold, a line of dots and dashes means a mountain fold, and arrows show where the paper moves. Yoshizawa introduced these symbols in his 1954 book. The next lesson tells how his system became the world standard.'),
   ),
   { kind: 'quiz' as const, id: 'quiz', step: 'exit' as const, items: YOSHIZAWA_QUIZ.map((q) => q.id) },
 ];

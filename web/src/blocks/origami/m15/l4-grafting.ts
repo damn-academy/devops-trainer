@@ -29,7 +29,7 @@ export const graftingLesson: Lesson = {
   block: 'origami',
   title: bi('Прививка', 'Grafting'),
   summary: bi(
-    'Прививка вставляет в готовый узор складок полосу бумаги вдоль линии сетки. Обе половины узора сдвигаются без изменений, а полоса складывается в лишнюю ступеньку. Так на модели появляются чешуя, пальцы и узоры, а также запас бумаги для смены цвета, и проект для этого не нужно придумывать заново.',
+    'Прививка вставляет в готовую схему сгибов полосу бумаги вдоль линии сетки. Обе половины схемы сдвигаются без изменений, а полоса складывается в лишнюю ступеньку. Так на модели появляются чешуя, пальцы и узоры, а также запас бумаги для смены цвета, и проект для этого не нужно придумывать заново.',
     'Grafting inserts a strip of paper into a finished crease pattern along a grid line. Both halves of the pattern shift unchanged, and the strip folds into an extra pleat. That is how scales, toes and textures appear on a model, as well as spare paper for a colour change, without inventing the design anew.',
   ),
   introduces: ['origami.grafting'],
@@ -46,7 +46,7 @@ export const graftingLesson: Lesson = {
     ),
     text(
       'idea',
-      'Представьте, что [[origami.crease-pattern|узор складок]] нарисован на листе, и вы разрезали лист по одной линии сетки, раздвинули половины и вклеили между ними полосу новой бумаги. Узор слева и справа остался прежним, а на полосе нужно провести складки так, чтобы она сложилась в ступеньку и спряталась в базе. Если полоса пересекает [[origami.flap|клапан]], клапан получает лишнюю пару слоёв, из которой потом складывают палец или шип; если полоса проходит вдоль спины, [[origami.pleat|ступенька]] выходит наружу рядом с другими и превращается в чешую.\n\nНастоящую бумагу при этом, конечно, не режут: [[origami.grafting|прививку]] делают на чертеже, а складывают уже увеличенный лист с новым узором. Роберт Ланг описывает этот приём в «Origami Design Secrets» как способ добавлять в базу детали поверхности. Сетка здесь особенно удобна: полоса шириной в целое число клеток сохраняет все остальные складки на линиях сетки.',
+      'Представьте, что [[origami.crease-pattern|схема сгибов]], или развёртка, нарисована на листе, и вы разрезали лист по одной линии сетки, раздвинули половины и вклеили между ними полосу новой бумаги. Узор слева и справа остался прежним, а на полосе нужно провести сгибы так, чтобы она сложилась в ступеньку и спряталась в базе. Если полоса пересекает [[origami.flap|клапан]], клапан получает лишнюю пару слоёв, из которой потом складывают палец или шип; если полоса проходит вдоль спины, [[origami.pleat|ступенька]] выходит наружу рядом с другими и превращается в чешую.\n\nНастоящую бумагу при этом, конечно, не режут: [[origami.grafting|прививку]] делают на чертеже, а складывают уже увеличенный лист с новым узором. Роберт Ланг описывает этот приём в «Origami Design Secrets» как способ добавлять в базу детали поверхности. Сетка здесь особенно удобна: полоса шириной в целое число клеток сохраняет все остальные сгибы на линиях сетки.',
       'Imagine the [[origami.crease-pattern|crease pattern]] drawn on a sheet: you cut the sheet along one grid line, move the halves apart and glue a strip of new paper between them. The pattern on the left and on the right stays as it was, and on the strip you draw creases so that it folds into a [[origami.pleat|pleat]] and hides in the base. If the strip crosses a flap, the flap gains an extra pair of layers from which a toe or a spike is folded later; if the strip runs along the back, the pleat comes out beside the others and becomes a scale.\n\nReal paper is not cut, of course: [[origami.grafting|grafting]] is done on the drawing, and the enlarged sheet with the new pattern is what gets folded. Robert Lang describes the technique in “Origami Design Secrets” as a way to add surface detail to a base. The grid is especially convenient here: a strip a whole number of cells wide keeps every other crease on the grid lines.',
     ),
     text(
@@ -73,7 +73,7 @@ export const graftingLesson: Lesson = {
         'Below is the crease pattern of the lizard’s grid base. Insert two strips one cell wide across the back and watch how the pattern shifts and where new pleats appear in the folded base. Compare the size of the sheet before and after grafting.',
       ),
       bi(
-        'Щёлкните по линии сетки, чтобы вставить по ней полосу; ширина полосы задаётся ползунком. Новые складки полосы подсвечены. Справа показана сложенная база, и в ней выделены ступеньки, которые дала каждая полоса. Повторный щелчок по полосе убирает её.',
+        'Щёлкните по линии сетки, чтобы вставить по ней полосу; ширина полосы задаётся ползунком. Новые сгибы полосы подсвечены. Справа показана сложенная база, и в ней выделены ступеньки, которые дала каждая полоса. Повторный щелчок по полосе убирает её.',
         'Click a grid line to insert a strip along it; the slider sets the strip width. The strip’s new creases are highlighted. The folded base is shown on the right, with the pleats each strip produced marked. Clicking a strip again removes it.',
       ),
       'try',

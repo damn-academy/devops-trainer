@@ -130,9 +130,9 @@ export function scoreCurve(points: Vec2[]): { score: number; why: Bi } {
   }
   for (let i = 0; i + 1 < points.length; i++)
     for (let j = i + 2; j + 1 < points.length; j++) if (segCross(points[i], points[i + 1], points[j], points[j + 1]))
-      return { score: 0.3, why: bi('Кривая пересекает саму себя: по такой складке лист не согнуть.', 'The curve crosses itself: the sheet cannot bend along such a crease.') };
+      return { score: 0.3, why: bi('Кривая пересекает саму себя: по такому сгибу лист не согнуть.', 'The curve crosses itself: the sheet cannot bend along such a crease.') };
   if (maxTurn > Math.PI / 5)
-    return { score: 0.6, why: bi('На кривой есть резкий излом. Изогнутая складка работает, когда линия плавная.', 'The curve has a sharp kink. A curved crease works when the line is smooth.') };
+    return { score: 0.6, why: bi('На кривой есть резкий излом. Изогнутый сгиб работает, когда линия плавная.', 'The curve has a sharp kink. A curved crease works when the line is smooth.') };
   return { score: 1, why: bi('Плавная кривая от края до края: бумага сгибается по ней и сама выгибается в объём.', 'A smooth curve from edge to edge: the paper bends along it and curves into a 3D shape on its own.') };
 }
 
@@ -347,14 +347,14 @@ function mount(el: HTMLElement, raw: unknown, ctx: WidgetCtx): Mounted {
         const strain = sim.strain();
         parts.push(
           strain > 0.02
-            ? t(bi(`Бумага растянута на ${(strain * 100).toFixed(1)} %: эти складки не складываются, не растягивая лист.`, `The paper is stretched by ${(strain * 100).toFixed(1)} %: these creases cannot fold without stretching the sheet.`))
+            ? t(bi(`Бумага растянута на ${(strain * 100).toFixed(1)} %: эти сгибы не складываются, не растягивая лист.`, `The paper is stretched by ${(strain * 100).toFixed(1)} %: these creases cannot fold without stretching the sheet.`))
             : t(bi('Бумага складывается, не растягиваясь.', 'The paper folds without stretching.')),
         );
       }
       if (cp && props.readout?.length && (props.edit || props.readout.includes('maekawa') || props.readout.includes('kawasaki'))) {
         const r = vertexReadout(cp, centreVertex(cp));
         if (props.readout.includes('maekawa'))
-          parts.push(t(bi(`Горных складок ${r.m}, долинных ${r.v}, разность ${Math.abs(r.m - r.v)}: ${r.maekawa ? 'теорема Маекавы выполняется' : 'по теореме Маекавы разность должна быть равна двум'}.`, `${r.m} mountain and ${r.v} valley creases, difference ${Math.abs(r.m - r.v)}: ${r.maekawa ? 'Maekawa’s theorem holds' : 'Maekawa’s theorem needs a difference of two'}.`)));
+          parts.push(t(bi(`Горных сгибов ${r.m}, долинных ${r.v}, разность ${Math.abs(r.m - r.v)}: ${r.maekawa ? 'теорема Маекавы выполняется' : 'по теореме Маекавы разность должна быть равна двум'}.`, `${r.m} mountain and ${r.v} valley creases, difference ${Math.abs(r.m - r.v)}: ${r.maekawa ? 'Maekawa’s theorem holds' : 'Maekawa’s theorem needs a difference of two'}.`)));
         if (props.readout.includes('kawasaki'))
           parts.push(t(bi(`Суммы углов через один: ${r.sums[0].toFixed(1)}° и ${r.sums[1].toFixed(1)}°; ${r.kawasaki ? 'обе равны 180°, теорема Кавасаки выполняется' : 'по теореме Кавасаки каждая должна быть равна 180°'}.`, `Alternate angle sums: ${r.sums[0].toFixed(1)}° and ${r.sums[1].toFixed(1)}°; ${r.kawasaki ? 'both are 180°, Kawasaki’s theorem holds' : 'Kawasaki’s theorem needs 180° for each'}.`)));
       }
@@ -367,7 +367,7 @@ function mount(el: HTMLElement, raw: unknown, ctx: WidgetCtx): Mounted {
     const layerVerdict = (g: CPLike): string => {
       if (verdictCache?.g === g) return verdictCache.text;
       let text: string;
-      if (g.EA.some((a) => a === 'U')) text = t(bi('Не у всех складок выбран тип, поэтому порядок слоёв ещё не проверить.', 'Not every crease has a type yet, so the layer order cannot be checked.'));
+      if (g.EA.some((a) => a === 'U')) text = t(bi('Не у всех сгибов выбран тип, поэтому порядок слоёв ещё не проверить.', 'Not every crease has a type yet, so the layer order cannot be checked.'));
       else
         try {
           const ff = S.layerCheck(g);
@@ -386,7 +386,7 @@ function mount(el: HTMLElement, raw: unknown, ctx: WidgetCtx): Mounted {
     svg.style.width = '100%';
     svg.style.maxWidth = '360px';
     svg.style.touchAction = 'none';
-    svg.setAttribute('aria-label', t(bi('Узор складок на развёрнутом листе.', 'The crease pattern on the unfolded sheet.')));
+    svg.setAttribute('aria-label', t(bi('Схема сгибов на развёрнутом листе.', 'The crease pattern on the unfolded sheet.')));
     const toSheet = (e: PointerEvent): Vec2 => {
       const r = svg.getBoundingClientRect();
       const x = ((e.clientX - r.left) / r.width) * 1.1 - 0.05;
@@ -403,7 +403,7 @@ function mount(el: HTMLElement, raw: unknown, ctx: WidgetCtx): Mounted {
         const ln = svgEl('line', { x1: a[0], y1: 1 - a[1], x2: b[0], y2: 1 - b[1], stroke: colour, 'stroke-width': as === 'F' ? 0.004 : 0.012, 'stroke-dasharray': as === 'V' ? '0.04 0.02' : as === 'M' ? '0.05 0.015 0.01 0.015' : '' });
         if (cp && (props.edit === 'mv' || props.edit === 'both') && (as === 'M' || as === 'V' || as === 'U')) {
           const hit = svgEl('line', { x1: a[0], y1: 1 - a[1], x2: b[0], y2: 1 - b[1], stroke: 'transparent', 'stroke-width': 0.06, tabindex: 0, role: 'button' });
-          hit.setAttribute('aria-label', t(bi(`Складка ${i + 1}, ${as === 'V' ? 'долина' : as === 'M' ? 'гора' : 'тип не выбран'}. Нажмите, чтобы поменять.`, `Crease ${i + 1}, ${as === 'V' ? 'valley' : as === 'M' ? 'mountain' : 'no type yet'}. Press to change it.`)));
+          hit.setAttribute('aria-label', t(bi(`Сгиб ${i + 1}, ${as === 'V' ? 'долина' : as === 'M' ? 'гора' : 'тип не выбран'}. Нажмите, чтобы поменять.`, `Crease ${i + 1}, ${as === 'V' ? 'valley' : as === 'M' ? 'mountain' : 'no type yet'}. Press to change it.`)));
           const flip = () => {
             cp!.creases[i][2] = as === 'M' ? 'V' : 'M';
             touch();
@@ -426,7 +426,7 @@ function mount(el: HTMLElement, raw: unknown, ctx: WidgetCtx): Mounted {
           const end = a === c ? b : a;
           const p = cp!.vertices[end];
           const knob = svgEl('circle', { cx: p[0], cy: 1 - p[1], r: 0.03, fill: '#fff', stroke: '#333', 'stroke-width': 0.006, tabindex: 0, role: 'slider' });
-          knob.setAttribute('aria-label', t(bi('Конец складки: перетащите вдоль края листа, чтобы изменить угол.', 'End of a crease: drag it along the edge of the sheet to change the angle.')));
+          knob.setAttribute('aria-label', t(bi('Конец сгиба: перетащите вдоль края листа, чтобы изменить угол.', 'End of a crease: drag it along the edge of the sheet to change the angle.')));
           knob.addEventListener('pointerdown', (e) => {
             const pe = e as PointerEvent;
             (knob as Element).setPointerCapture?.(pe.pointerId);

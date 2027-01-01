@@ -31,7 +31,7 @@ export const metamaterialsLesson: Lesson = {
   block: 'origami',
   title: bi('Метаматериалы и Креслинг', 'Metamaterials and the Kresling pattern'),
   summary: bi(
-    'Если свойства материала задаёт узор складок, а не вещество, такой материал называют механическим метаматериалом. Урок показывает лист Миуры, который при растяжении расширяется в обе стороны, и башенку Креслинга, у которой два устойчивых состояния, а в практике вы сложите такую башенку из бумаги.',
+    'Если свойства материала задаёт узор сгибов, а не вещество, такой материал называют механическим метаматериалом. Урок показывает лист Миуры, который при растяжении расширяется в обе стороны, и башенку Креслинга, у которой два устойчивых состояния, а в практике вы сложите такую башенку из бумаги.',
     'When a material’s properties are set by its crease pattern rather than its substance, it is called a mechanical metamaterial. The lesson shows a Miura sheet that expands both ways when pulled and a Kresling tower with two stable states, and in the practice you fold such a tower from paper.',
   ),
   introduces: ['origami.metamaterial', 'origami.kresling'],
@@ -42,7 +42,7 @@ export const metamaterialsLesson: Lesson = {
   sections: [
     text(
       'hook',
-      'Обычно свойства материала задаёт то, из чего он сделан, поэтому сталь жёсткая, а резина мягкая. Но лист бумаги, сложенный по узору, ведёт себя совсем не так, как плоский: он пружинит, сжимается в неожиданную сторону, а иногда защёлкивается. В этом последнем уроке модуля вы увидите, как узоры складок превращаются в материалы с заданными свойствами.',
+      'Обычно свойства материала задаёт то, из чего он сделан, поэтому сталь жёсткая, а резина мягкая. Но лист бумаги, сложенный по узору, ведёт себя совсем не так, как плоский: он пружинит, сжимается в неожиданную сторону, а иногда защёлкивается. В этом последнем уроке модуля вы увидите, как узоры сгибов превращаются в материалы с заданными свойствами.',
       'Usually a material’s properties are set by what it is made of: steel is stiff, rubber is soft. But a sheet of paper folded on a pattern behaves quite differently from a flat one: it springs, contracts in an unexpected direction and sometimes snaps. In this last lesson of the module you will see how crease patterns become materials with chosen properties.',
       'hook',
     ),
@@ -60,7 +60,7 @@ export const metamaterialsLesson: Lesson = {
       'kresling-model',
       'origami.x.eng-kresling',
       bi(
-        'На модели слева башенка Креслинга, справа кривая энергии деформации с шариком. Пройдите шаги: сначала башенку нажимают и отпускают, не дойдя до барьера, потом нажимают сильнее. Следите, куда скатывается шарик и что показывают счётчики высоты и деформации складки.',
+        'На модели слева башенка Креслинга, справа кривая энергии деформации с шариком. Пройдите шаги: сначала башенку нажимают и отпускают, не дойдя до барьера, потом нажимают сильнее. Следите, куда скатывается шарик и что показывают счётчики высоты и деформации сгиба.',
         'The model shows a Kresling tower on the left and a strain-energy curve with a ball on the right. Step through: first the tower is pressed and released before the barrier, then pressed harder. Watch where the ball rolls and what the counters of height and crease strain show.',
       ),
       bi(
@@ -70,7 +70,7 @@ export const metamaterialsLesson: Lesson = {
     ),
     text(
       'after-model',
-      'Модель показывает, откуда берутся два устойчивых состояния. Пока грани плоские, складкам не нужно менять длину, и энергия равна нулю; так бывает только раскрытой и сложенной башенке. Между ними грани деформируются, энергия растёт, и до вершины барьера башенка стремится вернуться назад, а после неё защёлкивается вперёд. Если бы грани были абсолютно жёсткими, башенка не сложилась бы вовсе. Кауфманн и Ли в 2020 году собрали из таких ячеек мягкую руку робота: ячейка в одном состоянии работает как гибкий сустав, в другом как жёсткое звено, и для этого не нужно постоянно подавать энергию.',
+      'Модель показывает, откуда берутся два устойчивых состояния. Пока грани плоские, сгибам не нужно менять длину, и энергия равна нулю; так бывает только раскрытой и сложенной башенке. Между ними грани деформируются, энергия растёт, и до вершины барьера башенка стремится вернуться назад, а после неё защёлкивается вперёд. Если бы грани были абсолютно жёсткими, башенка не сложилась бы вовсе. Кауфманн и Ли в 2020 году собрали из таких ячеек мягкую руку робота: ячейка в одном состоянии работает как гибкий сустав, в другом как жёсткое звено, и для этого не нужно постоянно подавать энергию.',
       'The model shows where the two stable states come from. While the facets are flat, the creases need not change length, and the energy is zero; this happens only for the open and the folded tower. Between them the facets deform, the energy grows, and before the top of the barrier the tower tends to go back, while past it the tower snaps forward. If the facets were perfectly rigid, the tower would not fold at all. Kaufmann and Li in 2020 built a soft robotic arm from such cells: in one state a cell works as a flexible joint, in the other as a stiff link, and this needs no continuous power supply.',
     ),
     quiz('quiz-1', 'origami.q.m17-kresling-stack'),

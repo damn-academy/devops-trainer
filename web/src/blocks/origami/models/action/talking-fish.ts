@@ -52,8 +52,8 @@ export const talkingFish: ModelDef = {
     {
       do: [valley({ line: O1(P.paper(0.7666, 0.9588), P.paper(0.9588, 0.7666)), moving: P.corner('tr'), layers: 'all' }), tag('mouth', { flapAt: P.corner('tr') })],
       say: bi(
-        'Загните правый угол головы к себе, на голову, по линии поперёк оси, так чтобы кончик угла почти дошёл до точки, где на оси сходятся уголки боковых клапанов. Цветной треугольник на белой голове изображает открытый рот рыбы. Чтобы рыба заговорила, поднимайте и опускайте этот уголок.',
-        'Fold the right corner of the head towards you, onto the head, along a line across the axis, so that the tip of the corner almost reaches the point where the corners of the side flaps meet on the axis. The coloured triangle on the white head is the fish’s open mouth. To make the fish talk, lift and lower this corner.',
+        'Загните правый угол головы сверху на голову, по линии поперёк оси, так чтобы кончик угла почти дошёл до точки, где на оси сходятся уголки боковых клапанов. Цветной треугольник на белой голове изображает открытый рот рыбы. Чтобы рыба заговорила, поднимайте и опускайте этот уголок.',
+        'Fold the right corner of the head over the top, onto the head, along a line across the axis, so that the tip of the corner almost reaches the point where the corners of the side flaps meet on the axis. The coloured triangle on the white head is the fish’s open mouth. To make the fish talk, lift and lower this corner.',
       ),
       check: bi('Голова спереди стала прямой, а на ней лежит цветной треугольник рта, остриём к хвосту.', 'The front of the head has become straight, and the coloured triangle of the mouth lies on it, pointing towards the tail.'),
       mistakes: [

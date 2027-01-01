@@ -286,7 +286,7 @@ export function packingMode(c: ModeCtx, kind: 'circles' | 'rivers' | 'molecule')
         el.addEventListener('click', (e) => {
           e.stopPropagation();
           cd.show(bi(`Активный многоугольник из ${pg.leaves.length} вершин`, `Active polygon with ${pg.leaves.length} corners`), [
-            pg.supported ? bi('Стороны этого многоугольника служат активными путями. Внутри него строится своя молекула складок, независимо от соседних многоугольников.', 'Its sides are active paths. A molecule of creases is built inside it, independently of the neighbouring polygons.') : bi('Этот многоугольник не выпуклый, и программа не строит для него молекулу. Подвиньте кончики клапанов, чтобы активные пути разбили его на выпуклые части.', 'This polygon is not convex, and the model builds no molecule for it. Move the flap tips so that the active paths split it into convex parts.'),
+            pg.supported ? bi('Стороны этого многоугольника служат активными путями. Внутри него строится своя молекула, независимо от соседних многоугольников.', 'Its sides are active paths. A molecule of creases is built inside it, independently of the neighbouring polygons.') : bi('Этот многоугольник не выпуклый, и программа не строит для него молекулу. Подвиньте кончики клапанов, чтобы активные пути разбили его на выпуклые части.', 'This polygon is not convex, and the model builds no molecule for it. Move the flap tips so that the active paths split it into convex parts.'),
           ]);
         });
         gMain.append(el);

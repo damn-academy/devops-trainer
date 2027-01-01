@@ -34,7 +34,7 @@ export const boar: ModelDef = {
   difficulty: 3,
   minutes: 20,
   designNote: designNote2(
-    'Кабан стоит в профиль, и его узнают по трём признакам: покатому лбу с рылом внизу, белому клыку у пасти и щетинистому гребню на спине. Клык получается, когда уголок над разрезом пасти отгибают на себя, так что он показывает белую изнанку, а гребень вырезан на спине короткими надрезами, уголки которых отогнуты зубцами.',
+    'Кабан стоит в профиль, и его узнают по трём признакам: покатому лбу с рылом внизу, белому клыку у пасти и щетинистому гребню на спине. Клык получается, когда уголок над разрезом пасти отгибают вперёд, поверх модели, так что он показывает белую изнанку, а гребень вырезан на спине короткими надрезами, уголки которых отогнуты зубцами.',
     'The boar stands in profile and is known by three features: a sloping forehead with the snout below it, a white tusk at the mouth and a bristly ridge along the back. The tusk appears when the corner above the mouth slit is folded over and shows the white back of the paper, and the ridge is cut into the back with short slits whose corners are folded into teeth.',
   ),
   steps: [
@@ -76,7 +76,7 @@ export const boar: ModelDef = {
     },
     {
       do: [nearFold([TA, MY], [-0.001, MY + TD], [0.004, MY + 0.004])],
-      say: bi('Отогните на себя уголок переднего слоя над пастью по наклонной линии: он перевернётся и ляжет на морду белым клыком.', 'Fold the corner of the front layer above the mouth towards you along a slanted line: it turns over and lies on the face as a white tusk.'),
+      say: bi('Отогните вперёд, поверх модели, уголок переднего слоя над пастью по наклонной линии: он перевернётся и ляжет на морду белым клыком.', 'Fold the corner of the front layer above the mouth over the top along a slanted line: it turns over and lies on the face as a white tusk.'),
       check: bi('У пасти белеет треугольный клык.', 'A white triangular tusk shows at the mouth.'),
     },
     {

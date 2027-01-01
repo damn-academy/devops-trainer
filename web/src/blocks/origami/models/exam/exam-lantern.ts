@@ -113,7 +113,7 @@ export const examLantern: ModelDef = {
         pleat({ lineA: L.now([0.5 + RIB, 0], [0.5 + RIB, 1]), lineB: L.now([0.5 + RIB + PLEAT, 0], [0.5 + RIB + PLEAT, 1]), moving: P.now(0.64, 0.25), layers: 'all' }),
       ],
       say: bi(
-        'По обе стороны от середины сложите через все слои по узкой вертикальной складке-молнии, направив бока к середине. Эти складки станут рёбрами фонарика, а над корпусом и под ним выступят узкие крышка и донце.',
+        'По обе стороны от середины сложите через все слои по узкой вертикальной складке-молнии, направив бока к середине. Эти сгибы станут рёбрами фонарика, а над корпусом и под ним выступят узкие крышка и донце.',
         'On both sides of the middle, make a narrow vertical pleat through all the layers, sides towards the middle. The pleats become the ribs of the lantern, and the narrow lid and base stick out above and below the body.',
       ),
       check: bi(

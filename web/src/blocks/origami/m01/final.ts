@@ -22,8 +22,8 @@ export const m01Final: Lesson = {
   block: BLOCK,
   title: bi('Итог модуля: читаем схему без подсказок', 'Module review: reading a diagram without help'),
   summary: bi(
-    'Короткая проверка по всему модулю на рисунках: прочитать шаг, выбрать следующий шаг стаканчика и предсказать шаг мордочки кошки. После него — экзамен модуля.',
-    'A short picture check on the whole module: read a step, choose the next step of the cup and predict a step of the cat face. The module exam comes after it.',
+    'Короткое повторение всего модуля на рисунках: прочитать шаг, выбрать следующий шаг стаканчика и предсказать шаг мордочки кошки. В конце урока рассказано, чем займётся следующий модуль.',
+    'A short picture review of the whole module: read a step, choose the next step of the cup and predict a step of the cat face. The end of the lesson tells you what the next module is about.',
   ),
   introduces: [],
   uses: ['origami.notation', 'origami.valley', 'origami.mountain', 'origami.arrow-mountain', 'origami.diagram-step'],
@@ -69,16 +69,15 @@ export const m01Final: Lesson = {
     ),
     w('predict-cat', 'fold.predict', { id: 'origami.q.m01f-predict-cat', model: 'origami.model.cat-face', step: 2, prompt: bi('Вот третий шаг мордочки кошки. Какой станет модель после него?', 'Here is the third step of the cat face. What will the model look like after it?') }, 'exit'),
     {
-      id: 'to-exam',
+      id: 'next',
       kind: 'callout',
       tone: 'note',
       step: 'exit',
-      title: bi('Экзамен модуля', 'The module exam'),
+      title: bi('Что дальше', 'What comes next'),
       body: bi(
-        'Экзамен состоит из четырёх заданий: прочитать шаг и выбрать, какой станет бумага, найти шаг с нужным движением, предсказать шаг модели и сложить первые шаги модели на виртуальном листе без подсказок. Чтобы сдать его, нужно набрать 70\u00a0% и выполнить последнее задание. Если не получится, через сутки можно пересдать с другими вариантами заданий.',
-        'The exam has four tasks: read a step and pick what the paper becomes, find the step with a given movement, predict a step of a model and fold the first steps of a model on the virtual sheet without guidance. To pass it you need 70\u00a0% and the last task done. If it does not work out, you can retake it a day later with other variants of the tasks.',
+        'Если какой-то рисунок поставил вас в тупик, сложите этот шаг на листе бумаги: по линии сгиба и по тому, какая сторона оказалась сверху, ошибка видна сразу. Во втором модуле из тех же сгибов долиной и горой вырастают базовые формы, а из птичьей базовой формы вы сложите журавля.',
+        'If a picture left you stuck, fold that step on a sheet of paper: the crease and the side that ends up on top show the mistake at once. In the second module the same valley and mountain folds grow into bases, and from the bird base you will fold a crane.',
       ),
-      action: { label: bi('Перейти к экзамену', 'Go to the exam'), href: '#/exam/origami.exam.m01' },
     },
   ],
 };

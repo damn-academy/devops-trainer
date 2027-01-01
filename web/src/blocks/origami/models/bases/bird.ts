@@ -25,12 +25,12 @@ export function petalSteps(c: Corner, e1: EdgeName, e2: EdgeName, k: string, aga
         foldUnfold({ line: O1(B, X2), moving: P.on(L.through(B, A2), 0.6), name: `${k}-kite-2` }),
       ],
       say: again
-        ? bi('Так же наметьте на этой стороне две складки «воздушного змея».', 'In the same way, crease the two kite folds on this side.')
+        ? bi('Так же наметьте на этой стороне два сгиба «воздушного змея».', 'In the same way, crease the two kite folds on this side.')
         : bi(
-            'Положите нижние края верхнего слоя на среднюю линию, прогладьте и разверните: на слое останутся складки «воздушного змея».',
+            'Положите нижние края верхнего слоя на среднюю линию, прогладьте и разверните: на слое останутся сгибы «воздушного змея».',
             'Lay the lower edges of the top layer on the middle line, crease and unfold: the layer keeps the creases of a kite.',
           ),
-      check: bi('Две складки сходятся в нижнем углу и делят слой на три части.', 'Two creases meet at the bottom corner and divide the layer into three parts.'),
+      check: bi('Два сгиба сходятся в нижнем углу и делят слой на три части.', 'Two creases meet at the bottom corner and divide the layer into three parts.'),
     },
     {
       do: [
@@ -41,15 +41,15 @@ export function petalSteps(c: Corner, e1: EdgeName, e2: EdgeName, k: string, aga
         }),
       ],
       say: bi(
-        'Сложите верхний треугольник вниз по линии, соединяющей концы этих складок, и разверните его.',
+        'Сложите верхний треугольник вниз по линии, соединяющей концы этих сгибов, и разверните его.',
         'Fold the top triangle down along the line joining the ends of those creases, then unfold it.',
       ),
-      check: bi('Горизонтальная складка проходит ровно через концы складок «воздушного змея».', 'The horizontal crease passes exactly through the ends of the kite creases.'),
+      check: bi('Горизонтальный сгиб проходит ровно через концы сгибов «воздушного змея».', 'The horizontal crease passes exactly through the ends of the kite creases.'),
     },
     {
       do: [petal({ moving: P.on(L.through(B, T), 0.05), line: L.crease(`${k}-top`), sides: [L.crease(`${k}-kite-1`), L.crease(`${k}-kite-2`)] })],
       say: bi(
-        'Поднимите нижний угол верхнего слоя вверх по горизонтальной складке, и бока сами лягут к середине по складкам «воздушного змея».',
+        'Поднимите нижний угол верхнего слоя вверх по горизонтальному сгибу, и бока сами лягут к середине по сгибам «воздушного змея».',
         'Lift the bottom corner of the top layer up along the horizontal crease, and the sides fold in to the middle along the kite creases.',
       ),
       check: bi('Получился длинный ромб, а боковые края встретились на средней линии.', 'The layer becomes a long diamond, and its side edges meet on the middle line.'),

@@ -29,7 +29,7 @@ export const sparrow: ModelDef = {
       mistakes: [
         {
           do: [valley({ line: O1(P.corner('bl'), P.corner('tr')), moving: P.on(L.through(P.corner('tl'), P.corner('tr')), 0.7), layers: 'all' })],
-          why: bi("Если сложить змея долиной, то есть к себе, цветные клапаны окажутся внутри, и спинка воробья выйдет белой. Разверните лист и сложите его горой.", "Folded as a valley, the kite hides its coloured flaps inside and the sparrow's back comes out white. Unfold it and fold it as a mountain."),
+          why: bi("Если сложить змея долиной, то есть одну половину поверх другой, цветные клапаны окажутся внутри, и спинка воробья выйдет белой. Разверните лист и сложите его горой.", "Folded as a valley, the kite hides its coloured flaps inside and the sparrow's back comes out white. Unfold it and fold it as a mountain."),
         },
       ],
     },

@@ -71,7 +71,7 @@ export const dnaLesson: Lesson = {
     ...more(
       text(
         'why-origami',
-        'Почему этот способ называют оригами, если бумаги нет? Как и в оригами, фигура получается из одного длинного куска материала без разрезов, а проект задаёт, какие участки должны сойтись друг с другом. Разница в том, что в бумажном оригами складки делают руки, а в ДНК-оригами участки находят друг друга сами, потому что их последовательности комплементарны.',
+        'Почему этот способ называют оригами, если бумаги нет? Как и в оригами, фигура получается из одного длинного куска материала без разрезов, а проект задаёт, какие участки должны сойтись друг с другом. Разница в том, что в бумажном оригами сгибы делают руки, а в ДНК-оригами участки находят друг друга сами, потому что их последовательности комплементарны.',
         'Why is this method called origami if there is no paper? As in origami, the shape comes from one long piece of material without cuts, and the design sets which parts must meet each other. The difference is that in paper origami hands make the folds, while in DNA origami the parts find each other by themselves, because their sequences are complementary.',
       ),
     ),

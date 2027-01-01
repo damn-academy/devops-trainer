@@ -106,8 +106,8 @@ export const designWaterStrider: ModelDef = {
         mountain({ line: L.now([0.1369, 0.032], [0.0403, 0.0061]), moving: P.corner('tl'), layers: 'flap' }),
       ],
       say: bi(
-        'Отогните кончик каждой лапы наружу так, чтобы он лёг горизонтально: на эти ступни водомерка опирается о воду. Кончики передних лап отогните назад, за модель, а кончики задних к себе.',
-        'Fold the end of each leg outwards so that it lies horizontally: these are the feet the water strider rests on the water with. Fold the ends of the front legs behind the model and the ends of the hind legs towards you.',
+        'Отогните кончик каждой лапы наружу так, чтобы он лёг горизонтально: на эти ступни водомерка опирается о воду. Кончики передних лап отогните назад, за модель, а кончики задних лап отогните вперёд, поверх модели.',
+        'Fold the end of each leg outwards so that it lies horizontally: these are the feet the water strider rests on the water with. Fold the ends of the front legs behind the model and the ends of the hind legs over the top.',
       ),
       check: bi('Водомерка стоит на четырёх длинных согнутых лапах, их ступни лежат горизонтально, а спина прямая.', 'The water strider stands on four long bent legs, their feet lie horizontally, and its back is straight.'),
     },

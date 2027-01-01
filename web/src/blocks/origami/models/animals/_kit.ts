@@ -43,7 +43,7 @@ export const KITE: StepDef[] = [
 export const KITE_HALF: StepDef = {
   do: [mountain({ line: O1(P.corner('bl'), P.corner('tr')), moving: P.mid('top'), layers: 'all' }), rotate({ deg: -45 })],
   say: bi(
-    'Согните змея пополам горой по оси, отводя верхнюю половину назад, от себя, и поверните модель так, чтобы ось легла горизонтально, а острый угол смотрел влево. Клапаны остаются снаружи, а ось становится спиной будущего животного.',
+    'Согните змея пополам горой по оси, отводя верхнюю половину назад, за нижнюю половину, и поверните модель так, чтобы ось легла горизонтально, а острый угол смотрел влево. Клапаны остаются снаружи, а ось становится спиной будущего животного.',
     'Mountain-fold the kite in half along its axis, taking the upper half behind, and turn it so that the axis lies horizontally with the sharp point on the left. The flaps stay outside, and the axis becomes the back of the animal.',
   ),
   check: bi('Половины совпали, и от острого угла до широкого конца тянется ровная линия спины.', 'The halves match, and a straight line of the back runs from the sharp point to the wide end.'),

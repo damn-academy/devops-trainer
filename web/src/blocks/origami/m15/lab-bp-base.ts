@@ -12,7 +12,7 @@ export const labBpBase: Lesson = {
   block: 'origami',
   title: bi('Практика: сеточная база жука', 'Practice: the beetle’s grid base'),
   summary: bi(
-    'Вы раскладываете клапаны жука на сетке 16 × 16, сверяете свою раскладку с проектом курса и складываете по нему настоящую модель: сначала сетку предварительных складок, затем всю базу целиком, а потом сужаете лапы и усики.',
+    'Вы раскладываете клапаны жука на сетке 16 × 16, сверяете свою раскладку с проектом курса и складываете по нему настоящую модель: сначала сетку намеченных сгибов, затем всю базу целиком, а потом сужаете лапы и усики.',
     'You lay out the beetle’s flaps on a 16 × 16 grid, compare your layout with the course design and fold the real model from it: first the grid of precreases, then the whole base at once, and then you narrow the legs and antennae.',
   ),
   introduces: [],
@@ -46,8 +46,8 @@ export const labBpBase: Lesson = {
         'Start with the design. The beetle’s tree is already drawn: a body with three pairs of legs, a head with two antennae and an abdomen. Decide which flaps go into the corners and which onto the edges, and lay out all nine so that no red overlap is left. Note the scale you get.',
       ),
       bi(
-        'Узлы перетаскиваются и прилипают к пересечениям сетки. Красным выделены наложения; масштаб базы выводится справа. Задание засчитывается, когда наложений нет.',
-        'Nodes are dragged and snap to grid intersections. Overlaps are red; the scale of the base is shown on the right. The goal counts when there are no overlaps.',
+        'Узлы перетаскиваются и прилипают к пересечениям сетки. Красным выделены наложения; масштаб базы выводится справа. Задача решена, когда наложений не осталось.',
+        'Nodes are dragged and snap to grid intersections. Overlaps are red; the scale of the base is shown on the right. The goal is reached when no overlaps are left.',
       ),
       'try',
     ),
@@ -58,7 +58,7 @@ export const labBpBase: Lesson = {
     ),
     text(
       'fold-intro',
-      'Ниже схема модели. Первые шаги размечают сетку 4 × 4 предварительными складками: лист складывают пополам в обе стороны, затем каждый край к средней линии. Следующий шаг добавляет диагонали и ромб через середины сторон, после чего база складывается целиком по уже намеченным складкам. Кнопка «Дальше ›» складывает модель на один шаг, и рядом с объёмной бумагой стоит схема этого шага; после каждого шага сверьтесь с эталоном.',
+      'Ниже схема модели. Первые шаги размечают сетку 4 × 4 намеченными сгибами: лист складывают пополам в обе стороны, затем каждый край к средней линии. Следующий шаг добавляет диагонали и ромб через середины сторон, после чего база складывается целиком по уже намеченным сгибам. Кнопка «Дальше ›» складывает модель на один шаг, и рядом с объёмной бумагой стоит схема этого шага; после каждого шага сверьтесь с эталоном.',
       'Below is the model’s diagram. The first steps mark out the 4 × 4 grid with precreases: the sheet is folded in half both ways, then each edge to the midline. The next step adds the diagonals and the diamond through the side middles, after which the base is collapsed as a whole along the creases already in place. “Next ›” folds the model one step, with the diagram of that step beside the 3D paper; after every step compare with the reference.',
       'practice',
     ),
@@ -66,7 +66,7 @@ export const labBpBase: Lesson = {
     selfcheck('check', 'origami.model.design-bp-beetle'),
     note(
       'summary',
-      'Сеточная база складывается в три приёма: разметить сетку предварительными складками, добавить диагонали и сложить базу целиком, а затем сузить клапаны. Если лапы вышли разной толщины, вернитесь к раскладке: чаще всего толстый клапан стоит в середине края, а не в углу.',
+      'Сеточная база складывается в три приёма: разметить сетку намеченными сгибами, добавить диагонали и сложить базу целиком, а затем сузить клапаны. Если лапы вышли разной толщины, вернитесь к раскладке: чаще всего толстый клапан стоит в середине края, а не в углу.',
       'A grid base folds in three stages: mark out the grid with precreases, add the diagonals and collapse the base as a whole, then narrow the flaps. If the legs came out of different thickness, go back to the layout: most often the thick flap stands in the middle of an edge rather than in a corner.',
       'practice',
     ),

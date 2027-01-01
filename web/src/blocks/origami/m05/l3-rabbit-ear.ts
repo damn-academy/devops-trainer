@@ -13,13 +13,13 @@ export const RABBIT_QUIZ: QuizItem[] = [
   mcq(
     'origami.q.m05-rabbit-why',
     bi(
-      'Почему у заячьего уха три складки-долины сходятся в одной точке, а не образуют маленький треугольник?',
+      'Почему у заячьего уха три сгиба-долины сходятся в одной точке, а не образуют маленький треугольник?',
       'Why do the three valley folds of a rabbit ear meet in one point instead of forming a small triangle?',
     ),
     options(
-      [bi('Это биссектрисы углов треугольника, а три биссектрисы любого треугольника пересекаются в одной точке.', 'They are the bisectors of the triangle’s angles, and the three bisectors of any triangle cross at one point.'), bi('Каждая складка кладёт одну сторону угла на другую, поэтому проходит по биссектрисе, а биссектрисы встречаются в центре вписанной окружности.', 'Each fold lays one side of an angle on the other, so it runs along the bisector, and the bisectors meet at the centre of the inscribed circle.')],
+      [bi('Это биссектрисы углов треугольника, а три биссектрисы любого треугольника пересекаются в одной точке.', 'They are the bisectors of the triangle’s angles, and the three bisectors of any triangle cross at one point.'), bi('Каждый сгиб кладёт одну сторону угла на другую, поэтому проходит по биссектрисе, а биссектрисы встречаются в центре вписанной окружности.', 'Each fold lays one side of an angle on the other, so it runs along the bisector, and the bisectors meet at the centre of the inscribed circle.')],
       [bi('Так получается только у прямоугольного треугольника.', 'This only works for a right triangle.'), bi('Биссектрисы пересекаются в одной точке у любого треугольника, поэтому заячье ухо складывают и на остроугольных клапанах.', 'Bisectors meet at one point in any triangle, so rabbit ears are folded on acute flaps too.')],
-      [bi('Складки сводят в одну точку на глаз, и при аккуратной работе зазор между ними так мал, что его не видно.', 'The folds are brought together by eye, and with careful work the gap between them is so small that nobody can see it.'), bi('Глаз здесь не нужен: каждая складка построена от сторон угла, и точка пересечения следует из геометрии.', 'The eye is not needed: each fold is built from the sides of an angle, and the crossing point follows from geometry.')],
+      [bi('Сгибы сводят в одну точку на глаз, и при аккуратной работе зазор между ними так мал, что его не видно.', 'The folds are brought together by eye, and with careful work the gap between them is so small that nobody can see it.'), bi('Глаз здесь не нужен: каждый сгиб построен от сторон угла, и точка пересечения следует из геометрии.', 'The eye is not needed: each fold is built from the sides of an angle, and the crossing point follows from geometry.')],
     ),
     ['origami.rabbit-ear'],
   ),
@@ -53,19 +53,19 @@ export const rabbitEarLesson: Lesson = {
   sections: [
     text(
       'hook',
-      'Чтобы у бумажной рыбы появились плавники, а у зверя — четыре лапы, из гладкого треугольника нужно вытянуть узкий острый клапан. Для этого есть приём с забавным названием «заячье ухо»: три складки сходятся в одной точке, и клапан встаёт из треугольника, как ухо из головы зайца. В этом уроке вы поймёте, почему складки сходятся в точку, разметите его складки на отдельном треугольнике, а потом найдёте весь приём внутри базовой формы «рыба».',
+      'Чтобы у бумажной рыбы появились плавники, а у зверя — четыре лапы, из гладкого треугольника нужно вытянуть узкий острый клапан. Для этого есть приём с забавным названием «заячье ухо»: три сгиба сходятся в одной точке, и клапан встаёт из треугольника, как ухо из головы зайца. В этом уроке вы поймёте, почему сгибы сходятся в точку, разметите его сгибы на отдельном треугольнике, а потом найдёте весь приём внутри базовой формы «рыба».',
       'To give a paper fish its fins or an animal its four legs, a narrow sharp flap has to be drawn out of a plain triangle. There is a move with a funny name for this, the rabbit ear: three folds meet at one point, and the flap stands up from the triangle like an ear from a rabbit’s head. In this lesson you will see why the folds meet at a point, mark out its folds on a separate triangle, and then find the whole move inside the fish base.',
       'hook',
     ),
     text(
       'geometry',
-      'Возьмите треугольник и сложите одну его сторону на соседнюю так, чтобы они легли друг на друга. Складка пройдёт через вершину угла и разделит этот угол пополам, то есть ляжет по биссектрисе. Сделайте то же с другим углом. Две складки пересекутся внутри треугольника, и третья биссектриса пройдёт через ту же точку: это теорема школьной геометрии, и поэтому заячье ухо всегда сходится, если каждая складка точно кладёт сторону на сторону.\n\nТеперь сведите обе стороны треугольника к биссектрисам одновременно. Бумага между ними поднимется узким клапаном, основание которого лежит на третьей биссектрисе. Положите клапан набок, и [[origami.rabbit-ear|заячье ухо]] готово: на месте гладкого треугольника лежит треугольник поменьше с острым клапаном, который можно превратить в лапу, плавник или ухо.',
+      'Возьмите треугольник и сложите одну его сторону на соседнюю так, чтобы они легли друг на друга. Сгиб пройдёт через вершину угла и разделит этот угол пополам, то есть ляжет по биссектрисе. Сделайте то же с другим углом. Два сгиба пересекутся внутри треугольника, и третья биссектриса пройдёт через ту же точку: это теорема школьной геометрии, и поэтому заячье ухо всегда сходится, если каждый сгиб точно кладёт сторону на сторону.\n\nТеперь сведите обе стороны треугольника к биссектрисам одновременно. Бумага между ними поднимется узким клапаном, основание которого лежит на третьей биссектрисе. Положите клапан набок, и [[origami.rabbit-ear|заячье ухо]] готово: на месте гладкого треугольника лежит треугольник поменьше с острым клапаном, который можно превратить в лапу, плавник или ухо.',
       'Take a triangle and fold one of its sides onto the neighbouring side so that they lie on each other. The crease passes through the corner and divides that angle in half, that is, it runs along the bisector. Do the same with another angle. The two creases cross inside the triangle, and the third bisector passes through the same point: this is a theorem of school geometry, and that is why a rabbit ear always meets at a point if each fold lays side on side exactly.\n\nNow bring both sides of the triangle to the bisectors at once. The paper between them rises as a narrow flap whose base lies on the third bisector. Lay the flap to one side, and the [[origami.rabbit-ear|rabbit ear]] is done: instead of a plain triangle there is a smaller triangle with a sharp flap that can become a leg, a fin or an ear.',
     ),
     foldTask('task-rabbit', {
       id: 'origami.task.m05-rabbit-ear',
       prompt: bi(
-        'Квадрат уже сложен пополам по диагонали. Сделайте предварительные складки по биссектрисам двух острых углов треугольника: это первые две складки заячьего уха, и третья пройдёт через точку, где они пересекутся.',
+        'Квадрат уже сложен пополам по диагонали. Наметьте сгибы по биссектрисам двух острых углов треугольника: это первые два сгиба заячьего уха, и третий сгиб пройдёт через точку, где они пересекутся.',
         'The square is already folded in half along a diagonal. Precrease the bisectors of the triangle’s two acute angles: these are the first two folds of the rabbit ear, and the third will pass through the point where they cross.',
       ),
       paper: { shape: 'square', front: 'paper.green', back: 'paper.white' },
@@ -83,14 +83,14 @@ export const rabbitEarLesson: Lesson = {
     }),
     text(
       'fish',
-      'В базовой форме «рыба» из второго модуля вы уже складывали два заячьих уха, не называя их так. Сначала лист складывают [[origami.kite-base|воздушным змеем]] с одной стороны, затем с другой, и на каждой половине получается треугольник, из которого поднимают клапан. Посмотрите сборку рыбы ещё раз и найдите в ней три сходящиеся складки каждого уха.',
+      'В базовой форме «рыба» из второго модуля вы уже складывали два заячьих уха, не называя их так. Сначала лист складывают [[origami.kite-base|воздушным змеем]] с одной стороны, затем с другой, и на каждой половине получается треугольник, из которого поднимают клапан. Посмотрите сборку рыбы ещё раз и найдите в ней три сходящихся сгиба каждого уха.',
       'In the fish base of the second module you have already folded two rabbit ears without calling them that. First the sheet is folded into a [[origami.kite-base|kite]] on one side, then on the other, and each half gives a triangle out of which a flap is raised. Watch the fish fold once more and find the three meeting folds of each ear.',
     ),
     player('player-fish', 'origami.base.fish', { mode: 'build' }),
     callout(
       'summary',
       'note',
-      'Заячье ухо складывает треугольник по трём биссектрисам его углов. Каждая биссектриса получается, когда одну сторону угла кладут на другую, и три биссектрисы любого треугольника пересекаются в одной точке. В этой точке поднимается узкий клапан, который кладут набок по третьей складке. Два заячьих уха на воздушном змее дают базовую форму «рыба».',
+      'Заячье ухо складывает треугольник по трём биссектрисам его углов. Каждая биссектриса получается, когда одну сторону угла кладут на другую, и три биссектрисы любого треугольника пересекаются в одной точке. В этой точке поднимается узкий клапан, который кладут набок по третьему сгибу. Два заячьих уха на воздушном змее дают базовую форму «рыба».',
       'The rabbit ear folds a triangle along the three bisectors of its angles. Each bisector appears when one side of an angle is laid on the other, and the three bisectors of any triangle cross at one point. A narrow flap rises at that point and is laid to one side along the third fold. Two rabbit ears on a kite base give the fish base.',
       undefined,
       'review',

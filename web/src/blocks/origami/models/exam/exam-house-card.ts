@@ -51,7 +51,7 @@ export const examHouseCard: ModelDef = {
       mistakes: [
         {
           do: [mountain({ line: L.through(P.mid('top'), P.paper(0, 0.5)), moving: P.corner('tl') })],
-          why: bi('Угол согнут назад, и левый скат остался белым. Сложите угол к себе, долиной.', 'The corner is folded behind, and the left slope stayed white. Valley-fold the corner towards you.'),
+          why: bi('Угол согнут назад, и левый скат остался белым. Сложите угол долиной, поверх листа.', 'The corner is folded behind, and the left slope stayed white. Valley-fold the corner over the top.'),
         },
         {
           do: [valley({ line: O2(P.mid('top'), P.center()), moving: P.mid('top') })],
@@ -69,7 +69,7 @@ export const examHouseCard: ModelDef = {
       mistakes: [
         {
           do: [mountain({ line: L.through(P.mid('top'), P.paper(1, 0.5)), moving: P.corner('tr') })],
-          why: bi('Правый угол согнут назад, и правый скат остался белым. Сложите его к себе, как левый.', 'The right corner is folded behind, and the right slope stayed white. Fold it towards you like the left one.'),
+          why: bi('Правый угол согнут назад, и правый скат остался белым. Сложите его поверх листа, как левый угол.', 'The right corner is folded behind, and the right slope stayed white. Fold it over the top like the left one.'),
         },
         {
           do: [valley({ line: O2(P.corner('tr'), P.mid('top')), moving: P.corner('tr') })],
