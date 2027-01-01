@@ -65,6 +65,8 @@ export function diagonalRun(p: Params): Frame<DS>[] {
 }
 
 export const diagonalScene: Scene<DS> = {
+  // Show first, act later: the walk plays by itself when the model comes into view (UX round of 31.12.2026).
+  autoplay: true,
   id: 'csmath.m03.diagonal',
   title: bi('Диагональ Кантора', 'Cantor’s diagonal'),
   summary: bi(
