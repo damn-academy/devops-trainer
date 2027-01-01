@@ -93,6 +93,7 @@ export function encoderRun(p: Params): Frame<ES>[] {
   const bw = pluralRu(bytes.length, ['байт', 'байта', 'байтов']), bwe = bytes.length === 1 ? 'byte' : 'bytes';
   if (lost && !bytes.length) caption = fmt(bi('Ни одного знака этого текста нет в таблице {e}, поэтому машина не записала ни одного байта, и получателю нечего читать.', 'None of the characters of this text is in the {e} table, so the machine wrote no bytes at all, and the reader has nothing to read.'), { e: ENC_SHORT[enc] });
   else if (lost) caption = fmt(bi('Машина передала получателю {n} {bw}, но знаки, которых нет в {e}, записать не удалось, поэтому текст дошёл неполным: «{r}».', 'The machine handed the reader {n} {bwe}, but the characters that {e} lacks could not be written, so the text arrived incomplete: “{r}”.'), { n: bytes.length, bw, bwe, e: ENC_SHORT[enc], r: read });
+  else if (same && reader !== enc) caption = fmt(bi('Получатель принял {n} {bw} и читает их как {e2}, хотя записаны они в {e}. Все знаки этого текста стоят в обеих таблицах под одними и теми же номерами, поэтому текст «{r}» дошёл без изменений. Разница между таблицами видна только на буквах, которых нет в ASCII, например на слове «Привет».', 'The reader got {n} {bwe} and reads them as {e2}, although they were written in {e}. Every character of this text has the same number in both tables, so the text “{r}” arrived unchanged. The tables differ only on letters that ASCII lacks, for example in the word «Привет».'), { n: bytes.length, bw, bwe, e: ENC_SHORT[enc], e2: ENC_SHORT[reader], r: read });
   else if (same) caption = fmt(bi('Получатель принял {n} {bw} и читает их в той же кодировке {e}: каждый байт он понимает так же, как его записали, и текст «{r}» вернулся без потерь.', 'The reader got {n} {bwe} and reads them in the same {e} encoding: it understands each byte the way it was written, and the text “{r}” came back without loss.'), { n: bytes.length, bw, bwe, e: ENC_SHORT[reader], r: read });
   else caption = fmt(bi('Получатель принял те же {n} {bw}, но читает их как {e2}, хотя записаны они в {e}. Каждый байт он сверяет со своей таблицей, и вместо исходного текста получается «{r}». Байты не испортились: испортилась договорённость о том, что они значат.', 'The reader got the same {n} {bwe} but reads them as {e2}, although they were written in {e}. It looks each byte up in its own table, and instead of the original text it gets “{r}”. The bytes are not damaged: what broke is the agreement on what they mean.'), { n: bytes.length, bw, bwe, e: ENC_SHORT[enc], e2: ENC_SHORT[reader], r: read });
   frames.push({ id: 'read', focus: 'reader', caption, state: { rows, done: rows.length, read } });
@@ -138,7 +139,7 @@ export const encoderScene: Scene<ES> = {
         { id: 'garbled', text: bi('Другие знаки вместо исходного текста', 'Other characters instead of the original text') },
         { id: 'lost', text: bi('Ничего: машина не сможет записать текст', 'Nothing: the machine cannot write the text') },
       ],
-      trigger: (c, p) => c.kind === 'param' && (c.id === 'readAs' || c.id === 'read8') && c.value !== 'same' && c.value !== encOf(p),
+      trigger: (c, p) => c.kind === 'param' && (c.id === 'readAs' || c.id === 'read8') && c.value !== 'same' && c.value !== encOf(p) && /[^\x00-\x7f]/.test(String(p.text ?? '')),
       resolve: (f) => mojibake(f),
       why: bi('Сам по себе байт означает только число. Какой знак за ним стоит, решает таблица получателя, и у разных кодировок таблицы разные.', 'A byte on its own is only a number. Which character it stands for is decided by the reader’s table, and different encodings have different tables.'),
     },
@@ -232,12 +233,16 @@ export const encoderScene: Scene<ES> = {
     if (c.kind === 'param' && (c.id === 'enc' || c.id === 'enc8')) {
       const a = next[next.length - 1].state.rows.reduce((s, r) => s + (r.bytes?.length ?? 0), 0);
       const lost = next[next.length - 1].state.rows.filter((r) => !r.bytes).length;
+      const was = prev[prev.length - 1].state.rows.map((r) => (r.bytes ?? []).join(',')).join(' ');
+      const now = next[next.length - 1].state.rows.map((r) => (r.bytes ?? []).join(',')).join(' ');
+      if (!lost && was === now) return bi('Все знаки этого текста стоят в новой таблице под теми же номерами, что и в прежней, поэтому байты не изменились.', 'Every character of this text has the same number in the new table as in the old one, so the bytes have not changed.');
       return lost
         ? fmt(bi('В новой кодировке не нашлось места для части знаков текста ({l}), и эти знаки покраснели.', 'The new encoding has no place for some of the characters ({l}), and they turned red.'), { l: lost })
         : fmt(bi('Те же знаки с теми же номерами теперь записаны другими байтами, и всего их {a} {w}.', 'The same characters with the same numbers are now written with other bytes, {a} {we} in all.'), { a, w: pluralRu(a, ['байт', 'байта', 'байтов']), we: a === 1 ? 'byte' : 'bytes' });
     }
     if (c.kind === 'param' && (c.id === 'readAs' || c.id === 'read8')) {
       const m = mojibake(next);
+      if (m === 'same' && c.value !== 'same') return bi('Получатель читает по другой таблице, но все знаки этого текста стоят в обеих таблицах под теми же номерами, поэтому текст не изменился.', 'The reader uses another table, but every character of this text has the same number in both tables, so the text has not changed.');
       return m === 'same' ? bi('Получатель читает в той кодировке, в которой писали, и текст вернулся без потерь.', 'The reader reads in the encoding used for writing, and the text came back without loss.') : bi('Получатель читает те же байты по другой таблице и видит другие знаки.', 'The reader reads the same bytes by another table and sees other characters.');
     }
     void prev;

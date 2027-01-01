@@ -21,10 +21,11 @@ const L = ['csintro'];
 
 export const ORD_CHR: CsTask = {
   id: 'csintro.m03.ord-chr',
+  trace: false,
   title: bi('Номера знаков трёх письменностей', 'The numbers of characters of three scripts'),
   prompt: bi(
-    'Запись `ord` возвращает номер знака в общей таблице, а `chr` делает обратное: по номеру возвращает знак. Допишите программу так, чтобы она печатала по одному в строке номера кириллической буквы `Ж`, немецкой буквы `ß` и китайского иероглифа `語`, а последней строкой — знак с номером 8364.',
-    '`ord` gives a character’s number in the common table, and `chr` does the opposite: from a number it gives the character. Finish the program so that it prints, one per line, the numbers of the Cyrillic letter `Ж`, the German letter `ß` and the Chinese character `語`, and as its last line the character with the number 8364.'),
+    'Запись `ord` возвращает номер знака в общей таблице, а `chr` делает обратное: по номеру возвращает знак. В редакторе две строки-примера: `ord(\'A\')` печатает 65, а `chr(66)` печатает букву B. Запустите их, а потом замените обе строки своими, чтобы программа печатала по одному в строке номера кириллической буквы `Ж`, немецкой буквы `ß` и китайского иероглифа `語`, а последней строкой — знак с номером 8364. Строк с примерами в решении остаться не должно, иначе вывод начнётся с лишних 65 и B.',
+    '`ord` gives a character’s number in the common table, and `chr` does the opposite: from a number it gives the character. The editor holds two example lines: `ord(\'A\')` prints 65, and `chr(66)` prints the letter B. Run them, then replace both lines with your own so that the program prints, one per line, the numbers of the Cyrillic letter `Ж`, the German letter `ß` and the Chinese character `語`, and as its last line the character with the number 8364. The example lines must not stay in the solution, or the output starts with an extra 65 and B.'),
   starter: "print(ord('A'))\nprint(chr(66))\n",
   tests: [
     out('chars', { any: ['1046\n223\n35486\n€'] }),
@@ -37,10 +38,11 @@ export const ORD_CHR: CsTask = {
 
 export const ENCODE_RUN: CsTask = {
   id: 'csintro.m03.encode-run',
+  trace: false,
   title: bi('Байты одного слова', 'The bytes of one word'),
   prompt: bi(
-    'Запись `текст.encode(кодировка)` просит Python записать текст байтами, а `.hex(\' \')` печатает эти байты шестнадцатеричными парами через пробел. Запустите программу, потом впишите своё слово и сравните, сколько байтов оно занимает в разных кодировках.',
-    'Writing `text.encode(encoding)` asks Python to write the text as bytes, and `.hex(\' \')` prints those bytes as hexadecimal pairs separated by spaces. Run the program, then put in a word of your own and compare how many bytes it takes in different encodings.'),
+    'Запись `текст.encode(кодировка)` просит Python записать текст байтами, а `.hex(\' \')` печатает эти байты шестнадцатеричными парами через пробел. Программа записывает слово `Grüße` тремя кодировками. Кодировка `cp1252` — это Windows-1252 со схемы урока, так её называет Python. Кодировка `utf-16-le` записывает номер каждого знака двумя байтами, а буквы `le` в её имени означают, что младший байт номера идёт первым. Кодировка `utf-8` записывает разные знаки разным числом байтов, и подробно её разберёт следующий урок. Запустите программу, потом впишите своё слово и сравните, сколько байтов оно занимает в разных кодировках.',
+    'Writing `text.encode(encoding)` asks Python to write the text as bytes, and `.hex(\' \')` prints those bytes as hexadecimal pairs separated by spaces. The program writes the word `Grüße` in three encodings. The `cp1252` encoding is the Windows-1252 of the lesson’s diagram; that is Python’s name for it. The `utf-16-le` encoding writes the number of each character as two bytes, and the letters `le` in its name mean that the low byte of the number comes first. The `utf-8` encoding writes different characters with different numbers of bytes, and the next lesson covers it in detail. Run the program, then put in a word of your own and compare how many bytes it takes in different encodings.'),
   starter: "word = 'Grüße'\nprint(word.encode('utf-8').hex(' '))\nprint(word.encode('utf-16-le').hex(' '))\nprint(word.encode('cp1252').hex(' '))\n",
 };
 
@@ -52,6 +54,7 @@ const UTF8_GEN = 'def gen(rng, i):\n    lo, hi = rng.choice([(0, 0x7F), (0x80, 0
 
 export const UTF8_TASK: CsTask = {
   id: 'csintro.m03.utf8',
+  trace: false,
   title: bi('Кодировщик UTF-8', 'A UTF-8 encoder'),
   prompt: bi(
     'Допишите кодировщик одного знака в UTF-8. Строки с `def` образуют готовую заготовку функции, а сами функции курс разберёт в модуле 6. Заготовка получает номер знака `cp` и возвращает список его байтов. Первые два случая уже написаны как образец: `cp // 64` отбрасывает шесть младших битов номера, а `cp % 64` оставляет только их. Впишите вместо подчёркиваний байты для номеров до 0xFFFF (три байта, первый начинается с 1110) и для остальных (четыре байта, первый начинается с 11110). Проверка сравнит ответ с настоящим UTF-8 Python на 200 случайных номерах, включая границы диапазонов.',
@@ -77,6 +80,7 @@ export const UTF8_TASK: CsTask = {
 const IMG_REF = 'width = 1920\nheight = 1080\nprint(width * height * 3)\n';
 export const IMAGE_SIZE: CsTask = {
   id: 'csintro.m03.image-size',
+  trace: false,
   title: bi('Сколько весит кадр', 'How big a frame is'),
   prompt: bi(
     'Камера в читальном зале снимает кадры `width` на `height` пикселей, по три байта на пиксель. Допишите программу так, чтобы она печатала размер одного кадра без сжатия в байтах. Число должно вычисляться из первых двух строк: проверка подставит в них другие размеры.',
@@ -91,6 +95,7 @@ export const IMAGE_SIZE: CsTask = {
 const SND_REF = 'minutes = 3\nrate = 44100\nbits = 16\nprint(minutes * 60 * rate * bits // 8)\n';
 export const SOUND_SIZE: CsTask = {
   id: 'csintro.m03.sound-size',
+  trace: false,
   title: bi('Сколько весит запись голоса', 'How big a voice recording is'),
   prompt: bi(
     'Библиотека записывает голоса старожилов: `minutes` минут, `rate` отсчётов в секунду, `bits` бит на отсчёт, один канал. Допишите программу так, чтобы она печатала размер записи без сжатия в байтах. Биты превращайте в байты делением на 8 знаком `//`, чтобы вышло целое число.',
@@ -106,6 +111,7 @@ export const SOUND_SIZE: CsTask = {
 
 export const FLOAT_RUN: CsTask = {
   id: 'csintro.m03.float-run',
+  trace: false,
   title: bi('Ноль целых три десятых', 'Zero point three'),
   prompt: bi('Запустите программу и посмотрите на обе строки вывода.', 'Run the program and look at both lines of the output.'),
   starter: 'print(0.1 + 0.2)\nprint(0.1 + 0.2 == 0.3)\n',
@@ -114,6 +120,7 @@ export const FLOAT_RUN: CsTask = {
 const EPS_STARTER = 'k = 10\nprint(1.0 + 2 ** -k != 1.0)\nprint(1.0 + 2 ** -(k + 1) != 1.0)\n';
 export const EPSILON: CsTask = {
   id: 'csintro.m03.epsilon',
+  trace: false,
   title: bi('Самая маленькая прибавка к единице', 'The smallest addition to one'),
   prompt: bi(
     'Первая строка печатает `True`, если прибавка 2⁻ᵏ ещё меняет единицу, а вторая проверяет то же для прибавки вдвое меньше. Меняйте число k в первой строке, пока программа не напечатает `True`, а под ним `False`: так вы найдёте самую маленькую степень двойки, которую можно прибавить к 1.0 и что-то изменить.',
@@ -129,6 +136,7 @@ export const EPSILON: CsTask = {
 
 export const RLE_PLAY: CsTask = {
   id: 'csintro.m03.rle',
+  trace: false,
   title: bi('Серии одинаковых пикселей', 'Runs of equal pixels'),
   prompt: bi(
     'Готовая функция `rle` печатает строку пикселей как пары «сколько раз — какой цвет»; как она устроена внутри, станет понятно в модулях 5 и 6. Каждая буква обозначает один пиксель: S означает небо, R означает красный борт, а W означает белую фару. Запустите программу, а потом впишите свои строки: однотонную, полосатую и такую, где соседние буквы всегда разные.',
@@ -143,6 +151,7 @@ const allWords = (): number[][] => Array.from({ length: 16 }, (_, w) => [3, 2, 1
 
 export const HAMMING_ENCODE: CsTask = {
   id: 'csintro.m03.hamming-encode',
+  trace: false,
   title: bi('Кодировщик Хэмминга (7,4)', 'A Hamming (7,4) encoder'),
   prompt: bi(
     'Заготовка получает четыре бита данных и возвращает семь битов слова в порядке p1, p2, d1, p3, d2, d3, d4. Бит p1 уже посчитан: это бит чётности своего круга, то есть остаток от деления на 2 суммы битов d1, d2 и d4. Допишите p2, который следит за d1, d3 и d4, и p3, который следит за d2, d3 и d4. Проверка переберёт все 16 слов данных.',
@@ -157,6 +166,7 @@ export const HAMMING_ENCODE: CsTask = {
 
 export const ENTROPY_PLAY: CsTask = {
   id: 'csintro.m03.entropy',
+  trace: false,
   title: bi('Энтропия двух текстов', 'The entropy of two texts'),
   prompt: bi(
     'Готовая функция `entropy` печатает, сколько бит в среднем приходится на один знак текста, если знаки встречаются с теми частотами, что в нём. Запустите программу, а потом впишите свои тексты: однообразный, обычную фразу и набор случайных знаков.',
@@ -178,6 +188,7 @@ const fillGuess = (a: string, b: string) => GUESS_SKELETON.replace('if ___:', `i
 
 export const LAB_ENCODING: CsTask = {
   id: 'csintro.m03.lab-encoding',
+  trace: false,
   title: bi('Часть 1. Какой кодировкой записан файл', 'Part 1. Which encoding a file is in'),
   prompt: bi(
     'В архиве файлы трёх видов: UTF-8, UTF-16 и Windows-1251, и подписей у них нет. Заготовка получает байты файла шестнадцатеричной строкой и возвращает имя кодировки. Готовая функция `count(data, lo, hi)` считает, сколько байтов файла лежат в диапазоне от `lo` до `hi`. Впишите вместо подчёркиваний две проверки «если … то»: первая узнаёт UTF-16, вторая узнаёт UTF-8, а всё остальное считается записанным в Windows-1251. Уроки подсказывают два признака. В UTF-16 у латиницы и кириллицы каждый второй байт равен 0 или 4, а таких байтов в обычном тексте 8-битных кодировок не бывает. В UTF-8 за каждым байтом начала знака из нескольких байтов идёт хотя бы один байт-продолжение от 128 до 191, а в Windows-1251 русские буквы занимают байты от 192 до 255. Проверка подаст вашей программе 10 файлов.',
@@ -194,6 +205,7 @@ const HUFF_GEN = "def gen(rng, i):\n    letters = rng.choice(['ab', 'abc', 'abcd
 
 export const LAB_HUFFMAN: CsTask = {
   id: 'csintro.m03.lab-huffman',
+  trace: false,
   title: bi('Часть 2. Сжатие кодом Хаффмана', 'Part 2. Compression with a Huffman code'),
   prompt: bi(
     'Программа сжимает тексты архива кодом Хаффмана: функция `build` строит дерево, `codes` читает по нему коды, `encode` и `decode` сжимают и разжимают. Тексты возвращаются без потерь, но выходят длиннее, чем могли бы: одна пара строк в `build` выбирает не те карточки. Строка `cards.sort(...)` раскладывает карточки от лёгкой к тяжёлой, `cards.pop()` снимает последнюю карточку, а `cards.pop(0)` снимает первую. Исправьте выбор пары. Проверка сожмёт 20 случайных текстов: каждый должен вернуться без потерь, а длина кода должна быть не больше, чем у оптимального дерева.',
@@ -243,6 +255,7 @@ const POS_GOOD = POS_SKELETON.replace('s2 = ___', 's2 = (r2 + r3 + r6 + r7) % 2'
 
 export const LAB_HAMMING: CsTask = {
   id: 'csintro.m03.lab-hamming',
+  trace: false,
   title: bi('Часть 3. Защита кодом Хэмминга', 'Part 3. Protection with the Hamming code'),
   prompt: bi(
     'Архив хранит каждый блок из четырёх битов как слово Хэмминга (7,4), и при копировании в некоторых блоках перевернулось по одному биту. Функция `position` получает семь битов слова и должна вернуть номер испорченного бита от 1 до 7 или 0, если всё в порядке. Проверка круга p1 уже написана: s1 равно чётности битов в позициях 1, 3, 5 и 7. Допишите s2 для круга p2 (позиции 2, 3, 6, 7) и s3 для круга p3 (позиции 4, 5, 6, 7). Готовый код ниже по этому номеру исправляет все блоки и печатает восстановленное сообщение.',
