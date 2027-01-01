@@ -3,7 +3,7 @@
 .rv-title { margin: 0; font-size: 1.05rem; }
 .rv-lead { margin: 0; padding: 8px 10px; background: var(--bg-2); border-radius: var(--r); min-height: 2.6em; }
 .rv-now { margin: 0; font-family: var(--font-mono); color: var(--ink-2); overflow-wrap: anywhere; }
-.rv-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; position: sticky; top: 0; z-index: 2; background: var(--surface); padding: 4px 0; }
+.rv-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; position: sticky; top: var(--top-h, 54px); z-index: 3; background: var(--surface); padding: 4px 0; }
 .rv-bar [data-touch] { box-shadow: 0 0 0 3px var(--focus); animation: rv-pulse 1.4s ease-in-out infinite; }
 .rv-touch { font-size: 0.85rem; font-weight: 600; color: var(--ink); }
 @keyframes rv-pulse { 50% { box-shadow: 0 0 0 7px transparent; } }
@@ -13,7 +13,7 @@
 .rv-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-areas: 'code regs' 'mem uart'; gap: 10px; }
 .rv-pane { min-width: 0; border: 1px solid var(--line); border-radius: var(--r); padding: 8px; background: var(--surface); }
 .rv-pane-code { grid-area: code; }
-.rv-pane-regs { grid-area: regs; }
+.rv-pane-regs { grid-area: regs; container-type: inline-size; }
 .rv-pane-mem { grid-area: mem; }
 .rv-pane-uart { grid-area: uart; }
 @container (max-width: 700px) {
@@ -41,7 +41,7 @@
 .rv-errors p { margin: 6px 0 0; }
 
 .rv-regs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; font: 12px/1.6 var(--font-mono); }
-@container (max-width: 420px) { .rv-regs { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 560px) { .rv-regs { grid-template-columns: minmax(0, 1fr); } }
 .rv-reg { display: grid; grid-template-columns: 3.2em 2.6em 6.4em minmax(0, 1fr); gap: 4px; padding: 0 4px; border-radius: 4px; white-space: nowrap; }
 .rv-rn { font-weight: 600; }
 .rv-rx { color: var(--muted); }
@@ -63,14 +63,14 @@
 .rv-uartrow input { font: inherit; flex: 1; min-width: 8em; }
 
 /* The program task. */
-.rv-task { margin: 12px 0; }
+.rv-task { margin: 12px 0; min-width: 0; max-width: 100%; }
 .rv-task-text { margin: 0 0 8px; }
 .rv-task-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
 .rv-result { margin: 6px 0; padding: 8px 10px; border-radius: var(--r); }
 .rv-result.ok { background: var(--c-ok-bg); }
 .rv-result.bad { background: var(--c-err-bg); }
-.rv-order { display: grid; gap: 8px; }
-.rv-order-built, .rv-order-pool { display: flex; flex-direction: column; gap: 4px; padding: 6px; border: 1px dashed var(--line); border-radius: var(--r); min-height: 3em; }
-.rv-order-pool button, .rv-order-built .rv-oline { font: 13px/1.4 var(--font-mono); text-align: left; white-space: pre; overflow-x: auto; }
+.rv-order { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.rv-order-built, .rv-order-pool { display: flex; flex-direction: column; gap: 4px; padding: 6px; border: 1px dashed var(--line); border-radius: var(--r); min-height: 3em; min-width: 0; }
+.rv-order-pool button, .rv-order-built .rv-oline { font: 13px/1.4 var(--font-mono); text-align: left; white-space: pre; overflow-x: auto; max-width: 100%; min-width: 0; }
 .rv-oline { padding: 2px 6px; background: var(--bg-2); border-radius: 4px; }
 .rv-mode { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }

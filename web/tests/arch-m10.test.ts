@@ -185,7 +185,7 @@ describe('the compiler output', () => {
     expect(m.peek(img.symbols.result)).toBe(14);
     for (const l of parseObjdump(OBJDUMP_O2)) {
       const w = l.bytes.reduce((a, b, i) => a | (b << (8 * i)), 0) >>> 0;
-      expect(m.peek(l.addr) >>> 0, l.addr.toString(16)).toBe(w);
+      expect((m.peek(l.addr) ?? -1) >>> 0, l.addr.toString(16)).toBe(w);
     }
     expect(parseObjdump(OBJDUMP_O0).length).toBeGreaterThan(parseObjdump(OBJDUMP_O2).length);
     expect(XXD_TEXT).toMatch(/3386 c600/);
