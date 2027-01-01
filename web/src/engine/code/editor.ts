@@ -12,6 +12,8 @@ import { Compartment, EditorState, StateEffect, StateField, type Extension } fro
 import { Decoration, EditorView, drawSelection, highlightActiveLine, keymap, lineNumbers, type DecorationSet } from '@codemirror/view';
 import type { LangId } from './types';
 
+const narrowScreen = (): boolean => typeof matchMedia === 'function' && matchMedia('(max-width: 600px)').matches;
+
 function langExt(lang: LangId): Extension {
   if (lang === 'python') return [python(), indentUnit.of('    ')];
   if (lang === 'typescript') return [javascript({ typescript: true }), indentUnit.of('  ')];
@@ -113,6 +115,9 @@ export function createEditor(host: HTMLElement, opts: { doc: string; lang: LangI
         syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
         run,
         dedentAfterExit,
+        // On a phone the editor is about 30 characters wide: long lines and starter comments wrap instead of
+        // running off the right edge, where a beginner did not see the end of the hint (csintro persona round, 01.01.2027).
+        narrowScreen() ? EditorView.lineWrapping : [],
         keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
         language.of(langExt(opts.lang)),
         markField,

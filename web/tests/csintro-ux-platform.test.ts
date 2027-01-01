@@ -163,3 +163,16 @@ it('folds a «where it came from» story on every level, the beginner one includ
   expect(body(parts.find((s) => s.detail))).toBe('Длинно.');
   expect(parts.every((s) => !s.levels)).toBe(true);
 });
+
+it('wraps long lines of the code editor on a phone and keeps them on one line on a wide screen', async () => {
+  const { createEditor } = await import('../src/engine/code/editor');
+  const mm = window.matchMedia;
+  for (const [narrow, wraps] of [[true, true], [false, false]] as const) {
+    window.matchMedia = ((q: string) => ({ matches: narrow && q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} })) as never;
+    const host = document.createElement('div');
+    const ed = createEditor(host, { doc: '# a long comment', lang: 'python', label: 'code' } as never);
+    expect(host.querySelector('.cm-lineWrapping') !== null).toBe(wraps);
+    ed.view.destroy();
+  }
+  window.matchMedia = mm;
+});
