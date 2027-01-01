@@ -263,4 +263,30 @@ export const CHIPS: ChipFact[] = [
     },
     checked: '2027-01-01',
   },
+  {
+    id: 'ti-sn74hc00',
+    name: 'Texas Instruments SN74HC00',
+    vendor: 'Texas Instruments',
+    year: 1982,
+    facts: { gates: 4, inputsPerGate: 2, tpdTypNsAt4V5: 9, tpdMaxNsAt4V5: 18, fanoutLsttl: 10 },
+    source: {
+      title: 'Texas Instruments: SNx4HC00 Quadruple 2-Input NAND Gates, data sheet SCLS181H (December 1982, revised August 2021)',
+      url: 'https://www.ti.com/lit/ds/symlink/sn74hc00.pdf',
+      quote: 'This device contains four independent 2-input NAND Gates. … Supports fanout up to 10 LSTTL loads … tpd Propagation delay A or B Y 4.5 V 9 18 ns',
+    },
+    checked: '2027-01-01',
+  },
+  {
+    id: 'ti-sn74hc125',
+    name: 'Texas Instruments SN74HC125',
+    vendor: 'Texas Instruments',
+    year: 1984,
+    facts: { buffers: 4, fanoutLsttl: 10 },
+    source: {
+      title: 'Texas Instruments: SNx4HC125 Quadruple Buffers with 3-State Outputs, data sheet SCLS104F (August 1984, revised April 2021)',
+      url: 'https://www.ti.com/lit/ds/symlink/sn74hc125.pdf',
+      quote: 'This device contains four independent buffers with 3-state outputs. … Supports fanout up to 10 LSTTL loads … 3-State outputs can be placed into a high-impedance state. In this state, the output will neither source nor sink current',
+    },
+    checked: '2027-01-01',
+  },
 ];
