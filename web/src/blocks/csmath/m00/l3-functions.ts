@@ -67,7 +67,7 @@ export const FUNCTION_MACHINE: Lesson = {
         'csmath.function-machine.why-bracket',
         bi('В разобранном примере ответ записан как [3, +∞) с квадратной скобкой у тройки. Почему тройка входит в область определения?', 'In the worked example the answer is written as [3, +∞) with a square bracket at 3. Why is 3 in the domain?'),
         options(
-          [bi('√0 = 0 существует', '√0 = 0 exists'), bi('При x = 3 под корнем стоит 0, а $\\sqrt{0} = 0$ существует.', 'At x = 3 the number under the root is 0, and $\\sqrt{0} = 0$ exists.')],
+          [bi('√0 = 0 существует', '√0 = 0 exists'), bi('При x = 3 под корнем стоит 0, а √0 = 0 существует.', 'At x = 3 the number under the root is 0, and √0 = 0 exists.')],
           [bi('Потому что 3 — целое число', 'Because 3 is an integer'), bi('Целое оно или нет, неважно: решает только, можно ли извлечь корень из x − 3.', 'Whether it is an integer does not matter: all that decides is whether the root of x − 3 can be taken.')],
           [bi('Границы промежутка всегда входят', 'The ends of an interval are always included'), bi('Границы входят не всегда: у функции 1/(x − 3) число 3 в область определения не входит, потому что при нём пришлось бы делить на ноль.', 'Not always: for 1/(x − 3) the 3 is exactly what is left out, because there one would divide by zero.')],
         ),

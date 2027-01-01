@@ -19,7 +19,7 @@ export const OP_SIGN = { union: '∪', inter: '∩', diff: '\\' } as const;
 /**
  * Reads an expression over A, B and C: ∪ (also `|`, `+`, `u` between
  * letters), ∩ (also `&`, `*`, `n`), \ (also `-`), the complement A′ (also
- * `A'`), brackets. Union and intersection bind equally and group from the
+ * `A'`, or a prefix `!`, `~`, `¬` as in the logic lessons), brackets. Union and intersection bind equally and group from the
  * left, as in most textbooks the learner may meet, so the model asks for
  * brackets in mixed expressions instead of guessing.
  */
@@ -39,6 +39,12 @@ export function parseSetExpr(src: string, sets: 2 | 3): { ok: true; e: SetExpr }
     const c = s[i];
     if (c === undefined) return { ok: false, at: i, why: 'end' };
     let r: R;
+    // A prefix «не» from the logic lessons: !A, ~A and ¬A mean the complement A′ (persona rerun, 01.01.2027).
+    if (c === '!' || c === '~' || c === '¬') {
+      i++;
+      const inner = atom();
+      return inner.ok ? { ok: true, e: { k: 'not', a: inner.e } } : inner;
+    }
     if (c === '(') {
       i++;
       r = expr();
