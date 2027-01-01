@@ -16,6 +16,9 @@ import { happened } from '../src/engine/code/widget';
 import { ruleText } from '../src/engine/code/report-view';
 import { explain } from '../src/engine/code/errors';
 import type { TraceStep } from '../src/engine/code/types';
+import { whyOutput } from '../src/blocks/csintro/layer';
+import { lampsScene } from '../src/blocks/csintro/m02/models/lamps';
+import { switchesScene } from '../src/blocks/csintro/m04/models/switches';
 
 vi.mock('../src/engine/terminal/widget', () => ({
   mountTerminal: async () => ({ dispose() {}, type() {}, run: async () => {}, reset() {}, focus() {} }),
@@ -98,4 +101,39 @@ it('names syntax-tree rules and typographic quotes in the learner’s words', ()
   const e = explain({ type: 'SyntaxError', message: "invalid character '«' (U+00AB)", line: 1 }, 'python');
   expect(e.ru).toContain('типографская кавычка «');
   expect(e.ru).toContain('строке 1');
+});
+
+it('flips a drawn lamp and a drawn switch on a tap instead of opening their card', () => {
+  for (const [scene, target, before, after] of [
+    [lampsScene, '[data-tap="lamp-0"]', 'Лампа 1', 'Лампа 1'],
+    [switchesScene, '[data-card="switchA"]', 'A = 0', 'A = 1'],
+  ] as const) {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const m = mountScene(scene as Scene<unknown>, host, { record: () => {}, onComplete: () => {}, level: 'beginner' } as never);
+    try {
+      expect(host.textContent).toContain(before);
+      const pressed = () => host.querySelector('.cs-switch[aria-pressed="true"]');
+      const lampBefore = pressed();
+      host.querySelector(target)!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      expect(host.querySelector('.dx-card')).toBeNull();
+      if (scene === lampsScene) { expect(lampBefore).toBeNull(); expect(pressed()).not.toBeNull(); }
+      // The first flip of A asks for a prediction before it shows the lamp: the tap reached the model either way.
+      else expect(!!host.querySelector('.dx-ask') || host.textContent!.includes(after)).toBe(true);
+    } finally { m.dispose?.(); }
+  }
+});
+
+it('tells why the output differs: a fraction for a whole number, a wrong number, extra lines, a different line', () => {
+  expect(whyOutput('24.0\n4.0', '24.0\n4').ru).toContain('дробное число 4.0, а нужно целое 4');
+  expect(whyOutput('24.0\n4', '24.0\n5').ru).toContain('получилось 4, а нужно 5');
+  expect(whyOutput('65\nA\nB', 'B').ru).toContain('нужно «B», а программа напечатала «65»');
+  expect(whyOutput('B\n65', 'B').ru).toContain('лишние строки: «65»');
+  expect(whyOutput('B', 'B\nC').ru).toContain('Первой не хватает строки «C»');
+});
+
+it('explains a TypeError of values without functions and one of a call with them', () => {
+  const plain = explain({ type: 'TypeError', message: "unsupported operand type(s) for +: 'int' and 'str'", line: 3 } as never, 'python').ru;
+  expect(plain).not.toMatch(/функци|аргумент/);
+  expect(explain({ type: 'TypeError', message: 'fare() takes 1 positional argument but 2 were given', line: 5 } as never, 'python').ru).toContain('`def`');
 });

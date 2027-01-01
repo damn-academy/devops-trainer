@@ -503,12 +503,15 @@ export function mountCode(el: HTMLElement, props: CodeWidgetProps, ctx: WidgetCt
     const modeBtn = h('button.btn.code-mode', { type: 'button', onclick: () => { traceMode = traceMode === 'full' ? 'simple' : 'full'; modeBtn.textContent = t(traceMode === 'full' ? T.modeSimple : T.modeFull); showTraceStep(); } }, t(traceMode === 'full' ? T.modeSimple : T.modeFull));
     slider.max = String(trace.steps.length - 1);
     slider.oninput = () => go(Number(slider.value));
-    const controls = h('div.code-trace-controls', {}, tbtn(T.first, '⏮', () => go(0)), tbtn(T.prev, '◀', () => go(traceAt - 1)), slider, tbtn(T.next, '▶', () => go(traceAt + 1)), tbtn(T.last, '⏭', () => go(trace!.steps.length - 1)), modeBtn);
+    // The switch between values in the frame and objects with arrows matters only for a program that makes lists or
+    // dictionaries: on a first program of numbers and strings it named objects and references nobody had met yet (teen persona, module 1, 01.01.2027).
+    const objects = trace.steps.some((st) => Object.keys(st.heap ?? {}).length > 0);
+    const controls = h('div.code-trace-controls', {}, tbtn(T.first, '⏮', () => go(0)), tbtn(T.prev, '◀', () => go(traceAt - 1)), slider, tbtn(T.next, '▶', () => go(traceAt + 1)), tbtn(T.last, '⏭', () => go(trace!.steps.length - 1)), objects ? modeBtn : null);
     const table = h('details.code-trace-table', {}, h('summary', {}, t(T.table)), traceTable(trace.steps, lang));
     const counts = h('details.code-trace-counts', trace.truncated ? { open: true } : {}, h('summary', {}, t(T.counts)), runsTable(trace.steps));
     const unreached = unreachedLines(editor.get(), trace.steps, trace.truncated);
     editor.dim(unreached);
-    const legend = h('p.code-trace-legend.muted.small', {}, t(T.legend), ' ', fmt(t(T.modeHint), { full: t(T.modeFull), simple: t(T.modeSimple) }));
+    const legend = h('p.code-trace-legend.muted.small', {}, t(T.legend), ...(objects ? [' ', fmt(t(T.modeHint), { full: t(T.modeFull), simple: t(T.modeSimple) })] : []));
     traceBox.replaceChildren(h('h4', {}, t(T.trace)), legend, controls, caption, stage, ...(trace.truncated ? [h('p.muted.small', {}, fmt(t(T.truncated), { n: trace.steps.length }))] : []), ...(unreached.length ? [h('p.muted.small', {}, t(T.dimmed))] : []), counts, table);
     traceBox.hidden = false;
     traceBox.onkeydown = (e: KeyboardEvent) => {

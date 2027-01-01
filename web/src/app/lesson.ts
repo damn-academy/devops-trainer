@@ -219,9 +219,10 @@ export function lessonPage(id: string, focusSection?: string): Page {
   const leftNote = h('p.lesson-left', { role: 'status', hidden: true }, t(hasFolds
     ? bi('Урок засчитывается, когда пройдены все его разделы, кроме свёрнутых под «Подробнее». Осталось пройти: ', 'A lesson counts once all its sections are done, except those folded under “More detail”. Still to do: ')
     : bi('Урок засчитывается, когда пройдены все его разделы. Осталось пройти: ', 'A lesson counts once all its sections are done. Still to do: ')), leftList);
+  const isHowto = (s: Section) => s.kind === 'text' && s.role === 'howto';
   const updateLeft = () => {
     // A lesson credited by a module check but taken again still lists what is left, so the learner can finish it.
-    const left = finished() || (lessonComplete(lesson) && !creditedByModuleCheck(lesson.id)) ? [] : sections.filter((s) => !doneSet.has(s.id));
+    const left = finished() || (lessonComplete(lesson) && !creditedByModuleCheck(lesson.id)) ? [] : sections.filter((s) => !doneSet.has(s.id) && !isHowto(s));
     leftNote.hidden = casual || !left.length || doneSet.size === 0;
     clear(leftList);
     leftItems(left.map((s) => sectionName(s, sections.indexOf(s) + 1))).forEach(({ name, first }, i) => {
@@ -252,6 +253,9 @@ export function lessonPage(id: string, focusSection?: string): Page {
     const at = sections.findIndex((s) => s.id === sid);
     if (at >= 0 && !readByView(sections[at])) sections.slice(0, at).filter(readByView).forEach((s) => record(s.id));
     record(sid);
+    // A «Как пользоваться» panel is an instruction, not a part of the lesson to pass: the first thing the learner
+    // completes counts it, and it never stands in «Осталось пройти» (designer persona, lab of module 1, 01.01.2027).
+    sections.filter(isHowto).forEach((s) => record(s.id));
     // In a language course the model shows the rule the exercises train: a learner who has done every exercise of the
     // lesson has shown the rule, so the model counts too and does not keep the lesson open (persona Natalya, round of module 8).
     if (cefr && sections.every((s) => s.kind === 'explainer' || doneSet.has(s.id))) sections.filter((s) => s.kind === 'explainer').forEach((s) => record(s.id));

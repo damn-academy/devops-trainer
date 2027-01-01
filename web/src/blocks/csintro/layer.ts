@@ -155,6 +155,7 @@ async function inputs(test: LayerTest, api: LayerApi): Promise<TestReport> {
   const t = test as InputsTest;
   const h = await api.define({ lang: 'python', src: INPUTS });
   const cases: CaseReport[] = [];
+  const printed: { got: string; want: string; skip: boolean; c: CaseReport }[] = [];
   for (const set of t.sets) {
     const args = t.names.map((n, i) => `${n} = ${JSON.stringify(set[i])}`).join(', ');
     const r = await api.call(h, '__inputs_case', [fromPlain(api.src), fromPlain(t.ref), fromPlain(t.names), fromPlain(set), fromPlain(!!t.numbers)]);
@@ -169,8 +170,15 @@ async function inputs(test: LayerTest, api: LayerApi): Promise<TestReport> {
         ? bi(`С числами ${args} программа завершилась ошибкой ${err}.`, `With the numbers ${args} the program ended with the error ${err}.`)
         : pass
           ? undefined
-          : bi(`С числами ${args} программа напечатала не то, что нужно. Возможно, ответ в ней записан готовым числом, а не вычислен из этих строк.`, `With the numbers ${args} the program printed something else. Perhaps the answer is written in it as a ready number rather than computed from these lines.`);
+          : (() => { const why = whyOutput(String(got ?? ''), String(want ?? '')); const low = (x: string) => x.charAt(0).toLowerCase() + x.slice(1); return bi(`С числами ${args} ${low(why.ru)}`, `With the numbers ${args}, ${low(why.en)}`); })();
     cases.push({ pass, args, ...(api.exam || pass ? {} : { got, expect: want }), ...(say ? { say } : {}) });
+    printed.push({ got, want, skip: pass || !!err || missing.length > 0, c: cases[cases.length - 1] });
+  }
+  // The same output for different numbers, where different output is expected, means the program does not compute from
+  // these lines: then, and only then, the check says the answer may be written in as a ready number.
+  const wrong = printed.filter((x) => !x.skip);
+  if (wrong.length >= 2 && new Set(wrong.map((x) => x.got)).size === 1 && new Set(wrong.map((x) => x.want)).size > 1) {
+    wrong.forEach(({ c }) => { c.say = bi(`С числами ${c.args} программа напечатала то же, что и с другими числами. Похоже, ответ записан в ней готовым числом, а не вычислен из этих строк.`, `With the numbers ${c.args} the program printed the same as with other numbers. It looks as if the answer is written in it as a ready number rather than computed from these lines.`); });
   }
   const passed = cases.filter((c) => c.pass).length;
   return { id: t.id, kind: t.kind, title: t.title ?? bi('Те же строки с другими числами', 'The same lines with other numbers'), pass: passed === cases.length && cases.length > 0, total: cases.length, passed, cases, ms: 0 };
@@ -203,6 +211,32 @@ def __output_of(src):
 
 const norm = (x: string) => x.trim().split('\n').map((l) => l.trimEnd()).join('\n');
 
+/**
+ * Why the printed output differs from the expected one, in words: the first line that differs and what kind of
+ * difference it is. «Ожидалось 4, получено 4.0» with «возможно, ответ записан готовым числом» sent learners
+ * who had computed everything to look for a number they never wrote (persona round of 01.01.2027).
+ */
+export function whyOutput(got: string, want: string): Bi {
+  const g = norm(got).split('\n'), w = norm(want).split('\n');
+  const num = (x: string) => (/^-?\d+(\.\d+)?$/.test(x.trim()) ? Number(x) : null);
+  const at = w.findIndex((line, i) => g[i] !== line);
+  if (at < 0) {
+    const extra = g.slice(w.length).join(' / ');
+    return bi(`Программа напечатала всё нужное, а после этого ещё лишние строки: «${extra}». Уберите из программы строки, которые их печатают, например примеры из заготовки.`,
+      `The program printed everything needed and then extra lines: “${extra}”. Remove the lines of the program that print them, such as the examples from the starter.`);
+  }
+  if (at >= g.length) return bi(`Программа напечатала ${g.length} ${pluralRu(g.length, ['строку', 'строки', 'строк'])}, а нужно ${w.length}. Первой не хватает строки «${w[at]}».`,
+    `The program printed ${g.length} ${g.length === 1 ? 'line' : 'lines'}, but ${w.length} are needed. The first missing line is “${w[at]}”.`);
+  const a = num(g[at]), b = num(w[at]);
+  const n = at + 1;
+  if (a !== null && b !== null && a === b) return bi(`В строке ${n} вывода получилось дробное число ${g[at]}, а нужно целое ${w[at]}. Деление \`/\` всегда даёт дробь. Целое получится, если округлить результат так, как просит задание.`,
+    `Line ${n} of the output is the fraction ${g[at]}, while the whole number ${w[at]} is needed. Division \`/\` always gives a fraction. You get a whole number by rounding the result the way the task asks.`);
+  if (a !== null && b !== null) return bi(`В строке ${n} вывода получилось ${g[at]}, а нужно ${w[at]}. Проверьте, как программа вычисляет это число: формулу и то, как она округляет результат.`,
+    `Line ${n} of the output is ${g[at]}, while ${w[at]} is needed. Check how the program computes this number: the formula and how it rounds the result.`);
+  return bi(`Строка ${n} вывода отличается: нужно «${w[at]}», а программа напечатала «${g[at]}». Сравните их знак за знаком: пробелы, заглавные буквы и знаки препинания тоже учитываются.`,
+    `Line ${n} of the output differs: “${w[at]}” is needed, but the program printed “${g[at]}”. Compare them character by character: spaces, capital letters and punctuation count too.`);
+}
+
 async function output(test: LayerTest, api: LayerApi): Promise<TestReport> {
   const t = test as OutputTest;
   const h = await api.define({ lang: 'python', src: OUTPUT });
@@ -223,7 +257,7 @@ async function output(test: LayerTest, api: LayerApi): Promise<TestReport> {
         : !okLines
           ? bi(`Программа должна напечатать ${t.lines} ${pluralRu(t.lines ?? 0, ['строку', 'строки', 'строк'])}, а напечатала ${lines}.`, `The program should print ${t.lines} ${t.lines === 1 ? 'line' : 'lines'}, but it printed ${lines}.`)
           : !okAny
-            ? bi('Вывод не совпадает с тем, что просит задание.', 'The output does not match what the task asks for.')
+            ? (t.any && got !== null ? whyOutput(got, t.any[0]) : bi('Вывод не совпадает с тем, что просит задание.', 'The output does not match what the task asks for.'))
             : undefined;
     c = { pass, ...(api.exam || pass ? {} : { got: got ?? '', ...(t.any ? { expect: t.any[0] } : {}) }), ...(say ? { say } : {}) };
   }

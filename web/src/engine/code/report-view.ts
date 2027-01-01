@@ -77,7 +77,7 @@ export const L = {
   need: bi('нужно', 'required'),
   forbid: bi('нельзя', 'not allowed'),
   line: bi('строка {n}', 'line {n}'),
-  growth: bi('При удвоении размера входа число операций растёт как n в степени {e}, а допустимо не больше {limit} (класс {max}).', 'When the input size doubles, the operation count grows as n to the power {e}, while at most {limit} is allowed (class {max}).'),
+  growth: bi('Проверка несколько раз удвоила размер входа n и посчитала шаги программы. Число шагов растёт примерно как n в степени {e}, а задача разрешает рост не быстрее, чем n в степени {limit} (это класс {max}).', 'The check doubled the input size n several times and counted the steps of the program. The step count grows roughly as n to the power {e}, while the task allows growth no faster than n to the power {limit} (the class {max}).'),
   size: bi('размер входа', 'input size'),
   ops: bi('операции', 'operations'),
   mutants: bi('Ваши тесты поймали {k} неверных версий из {n}.', 'Your tests caught {k} of {n} wrong versions.'),

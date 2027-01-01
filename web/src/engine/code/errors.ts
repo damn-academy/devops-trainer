@@ -81,8 +81,8 @@ py(
 );
 py(
   'TypeError',
-  'Операция в строке {line} получила значение не того типа: например, программа складывает число со строкой или вызывает функцию с неверным числом аргументов. Последняя строка сообщения называет типы, которые встретились, а узнать тип значения можно функцией `type()`.',
-  'The operation on line {line} got a value of the wrong type: for example, the program adds a number to a string or calls a function with the wrong number of arguments. The last line of the message names the types it met, and `type()` tells the type of a value.',
+  'Операция в строке {line} получила значение такого типа, с которым она не работает: например, программа складывает число с текстом в кавычках. Сообщение Python называет типы, которые встретились: `int` означает целое число, `float` дробное число, а `str` текст.',
+  'The operation on line {line} got a value of a type it cannot work with: for example, the program adds a number to text in quotes. The message from Python names the types it met: `int` is a whole number, `float` a fraction, and `str` text.',
 );
 py(
   'ValueError',
@@ -201,9 +201,19 @@ const PY_SYNTAX: [RegExp, Bi][] = [
 ];
 
 /** The explanation of an error in both languages, placeholders filled. */
+// A TypeError about a call names functions and arguments; every other one is explained in words of values and
+// types, because the first TypeError of the course comes in module 5, before functions (accountant persona, 01.01.2027).
+const PY_TYPE: [RegExp, Bi][] = [
+  [/positional argument|takes \d+ |missing \d+ required|unexpected keyword argument/, bi(
+    'Функцию в строке {line} вызвали с другим числом значений в скобках, чем она принимает. Сравните вызов с заголовком `def`: сколько имён стоит в скобках заголовка, столько значений нужно передать при вызове.',
+    'The function on line {line} was called with a different number of values in the brackets than it takes. Compare the call with the `def` header: pass as many values as there are names in the brackets of the header.',
+  )],
+];
+
 export function explain(e: ErrInfo, lang: LangId): Bi {
   const l = lang === 'typescript' ? 'javascript' : lang;
-  const syntax = l === 'python' && e.type === 'SyntaxError' ? PY_SYNTAX.find(([re]) => re.test(e.message)) : undefined;
+  const syntax = l === 'python' && e.type === 'SyntaxError' ? PY_SYNTAX.find(([re]) => re.test(e.message))
+    : l === 'python' && e.type === 'TypeError' ? PY_TYPE.find(([re]) => re.test(e.message)) : undefined;
   if (syntax) {
     const char = e.message.match(syntax[0])?.[1] ?? '';
     const fillS = (x: string) => x.replace(/\{line\}/g, e.line ? String(e.line) : '?').replace(/\{char\}/g, char);

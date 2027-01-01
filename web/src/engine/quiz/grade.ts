@@ -318,8 +318,11 @@ export function sameNumbers(answer: string, actual: string): boolean {
 }
 
 function numberFormNote(actual: string): Bi {
-  const exact = normalizeOutput(actual);
-  return /\d\.\d|\.\d|e[-+]?\d/i.test(exact)
-    ? { ru: `Ответ засчитан: число то же самое. Python напечатает его в точности так: ${exact}. Точка и цифры после неё показывают, что это дробное число. Такое число даёт, например, деление \`/\`: в Python его результат всегда дробный, даже когда одно число делится на другое нацело.`, en: `Answer accepted: the number is the same. Python prints it exactly like this: ${exact}. The point and the digits after it show that this is a fractional number. Division with \`/\` gives one, for example: in Python its result is always fractional, even when one number divides the other evenly.` }
+  const raw = normalizeOutput(actual);
+  // The output goes into inline code on one line: a several-line output ending in «200» followed by «. Точка…»
+  // became a numbered list «200. Точка…» in the explanation (teen persona, module 1, 01.01.2027).
+  const exact = `\`${raw.split('\n').join(' / ')}\``;
+  return /\d\.\d|\.\d|e[-+]?\d/i.test(raw)
+    ? { ru: `Ответ засчитан: число то же самое. Python напечатает его в точности так: ${exact}. Дробное число Python печатает с точкой и цифрами после неё. Такое число даёт, например, деление \`/\`: в Python его результат всегда дробный, даже когда одно число делится на другое нацело.`, en: `Answer accepted: the number is the same. Python prints it exactly like this: ${exact}. Python prints a fractional number with a point and digits after it. Division with \`/\` gives one, for example: in Python its result is always fractional, even when one number divides the other evenly.` }
     : { ru: `Ответ засчитан: число то же самое. Python напечатает его в точности так: ${exact}, без дробной части, потому что это целое число.`, en: `Answer accepted: the number is the same. Python prints it exactly like this: ${exact}, without a fractional part, because it is a whole number.` };
 }
