@@ -12,6 +12,7 @@ import { countParts, countTransistors, criticalPath } from './analysis';
 import { portWidth, type ChipModel, type Library } from './chip';
 import { CycleSim } from './cycle';
 import { EventSim } from './event';
+import { SwitchSim } from './switch';
 import { findChip, flatten, type FlattenOptions, type Netlist } from './flatten';
 import { partTitle, PRIMS } from './primitives';
 import { bi, type Conflict, type Oscillation, type Simulator } from './sim';
@@ -67,8 +68,8 @@ export interface ChipSpec extends ChipModel {
   tests?: TestPlan;
   constraints?: Constraints;
   slice?: SliceDecl;
-  /** Mode of the check: event (default, allows loops such as latches of gates) or cycle. */
-  mode?: 'event' | 'cycle';
+  /** Mode of the check: event (default, allows loops such as latches of gates), cycle, or switch (transistors and relay keys, combinational specs only). */
+  mode?: 'event' | 'cycle' | 'switch';
   /** CMOS transistors of a library chip, for the counter. */
   transistors?: number;
 }
@@ -107,7 +108,7 @@ export interface CheckResult {
 export interface CheckOptions extends FlattenOptions {
   /** Seed of the attempt: learner × task × attempt. */
   seed?: string;
-  mode?: 'event' | 'cycle';
+  mode?: 'event' | 'cycle' | 'switch';
 }
 
 const clampW = portWidth;
@@ -250,7 +251,8 @@ function portProblems(file: CircuitFile, chip: string, spec: ChipModel, lib?: Li
 export function statsOf(file: CircuitFile, chip: string, opts: FlattenOptions): CheckStats {
   const def = findChip(file, chip, opts.library)?.def;
   const gates = flatten(file, { ...opts, behavioural: undefined }, chip);
-  const cp = criticalPath(gates);
+  // Transistor circuits (switch mode) have no gate levels: their path is not measured.
+  const cp = gates.cells.some((c) => PRIMS[c.type]?.family === 'switch') ? { depth: 0, delay: 0 } : criticalPath(gates);
   return { parts: def ? countParts(def) : 0, transistors: countTransistors(gates), depth: cp.depth, delay: cp.delay };
 }
 
@@ -285,7 +287,7 @@ export function checkChip(file: CircuitFile, chip: string, spec: ChipSpec, opts:
     nl = flatten(file, opts, chip);
     const mode = opts.mode ?? spec.mode ?? 'event';
     const clocks = spec.clock ? [spec.clock] : [];
-    sim = mode === 'cycle' ? new CycleSim(nl, { ...opts, clocks }) : new EventSim(nl, { ...opts, clocks });
+    sim = mode === 'switch' ? new SwitchSim(nl) : mode === 'cycle' ? new CycleSim(nl, { ...opts, clocks }) : new EventSim(nl, { ...opts, clocks });
     res.stats = statsOf(file, chip, opts);
   } catch (e) {
     if (e instanceof LogicError) return { ...res, error: e.info };
@@ -329,7 +331,7 @@ export function checkChip(file: CircuitFile, chip: string, spec: ChipSpec, opts:
     outer: for (let k = 0; k < seqs.length; k++) {
       // Each sequence starts from the same state: a fresh reference and a fresh circuit.
       if (k > 0) {
-        sim = sim.mode === 'cycle' ? new CycleSim(nl, { ...opts, clocks: spec.clock ? [spec.clock] : [] }) : new EventSim(nl, { ...opts, clocks: spec.clock ? [spec.clock] : [] });
+        sim = sim.mode === 'switch' ? new SwitchSim(nl) : sim.mode === 'cycle' ? new CycleSim(nl, { ...opts, clocks: spec.clock ? [spec.clock] : [] }) : new EventSim(nl, { ...opts, clocks: spec.clock ? [spec.clock] : [] });
         ref = new Reference(spec);
       }
       let ticks = 0;

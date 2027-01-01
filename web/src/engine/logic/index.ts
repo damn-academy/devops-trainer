@@ -20,3 +20,4 @@ export { cosim, Memory, CPU_INTERFACE, CPU_PORTS, type Rv32Reference, type Rv32R
 export { logicFacts, logicScope, FACTS_SCHEMA, type LogicState } from './facts';
 export { exportCircuit, importCircuit, emptyCircuit, saveCircuit, loadCircuit, circuitKey, type ImportResult } from './storage';
 export { chipDef, circuit, part, ports } from './build';
+export { VgaMonitor, VGA_MODES, runVga, total as vgaTotal, type VgaMode, type VgaReport, type VgaStatus, type Timing } from './vga';

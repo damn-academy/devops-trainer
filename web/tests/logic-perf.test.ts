@@ -125,4 +125,18 @@ describe('size budget', () => {
     console.log(`[logic size] core: ${code.length} bytes minified, ${gz} bytes gzip`);
     expect(gz).toBeLessThanOrEqual(60 * 1024);
   });
+
+  it('the circuit editor with the engine and its styles is at most 90 KB after gzip', async () => {
+    const out = await build({
+      configFile: false, logLevel: 'silent',
+      build: { write: false, minify: true, cssCodeSplit: false, lib: { entry: 'src/engine/logic/editor/widget.ts', formats: ['es'], fileName: 'editor' }, rollupOptions: { external: ['idb'] } },
+    });
+    const first = (Array.isArray(out) ? out[0] : out) as { output: { type: string; code?: string; source?: string | Uint8Array; fileName: string }[] };
+    // The editor's own chunk plus its stylesheet; the worker is a separate file loaded on demand.
+    const parts = first.output.filter((o) => (o.type === 'chunk' ? true : o.fileName.endsWith('.css')));
+    const code = Buffer.concat(parts.map((o) => Buffer.from(o.type === 'chunk' ? o.code! : (o.source as string))));
+    const gz = gzipSync(code, { level: 9 }).length;
+    console.log(`[logic size] editor: ${code.length} bytes minified, ${gz} bytes gzip`);
+    expect(gz).toBeLessThanOrEqual(90 * 1024);
+  });
 });

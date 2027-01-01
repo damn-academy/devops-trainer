@@ -1,0 +1,110 @@
+/* The circuit editor (logic.editor). Values are shown by colour and, always, by a label (ДОС-7). */
+.le-host { container-type: inline-size; }
+.le { display: flex; flex-direction: column; gap: 8px; font-family: var(--font-ui); }
+.le-cap { position: sticky; top: 0; z-index: 2; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 10px 12px; }
+.le-step { display: block; font-size: 12px; color: var(--muted); min-height: 1em; }
+.le-caption { margin: 4px 0 8px; font-size: 15px; line-height: 1.45; min-height: 2.9em; }
+.le-caption.err { color: var(--c-err); }
+.le-capbtns { display: flex; flex-wrap: wrap; gap: 8px; }
+.le-first[data-touch="1"] { box-shadow: 0 0 0 3px var(--focus); animation: le-pulse 1.4s ease-in-out infinite; }
+@keyframes le-pulse { 50% { box-shadow: 0 0 0 7px transparent; } }
+@media (prefers-reduced-motion: reduce) { .le-first[data-touch="1"], .le-touch { animation: none !important; } }
+.le-main { display: grid; grid-template-columns: 150px minmax(0, 1fr) 280px; gap: 8px; align-items: start; }
+.le[data-phase="demo"] .le-main { grid-template-columns: minmax(0, 1fr); }
+.le-pal, .le-side { border: 1px solid var(--line); border-radius: var(--r-lg); padding: 8px; background: var(--surface); }
+.le-pal[hidden], .le-side[hidden] { display: none; }
+.le-h { font-size: 14px; margin: 0 0 6px; }
+.le-search { width: 100%; box-sizing: border-box; margin-bottom: 6px; font: inherit; font-size: 13px; padding: 4px 6px; }
+.le-pal-list { display: flex; flex-direction: column; gap: 4px; max-height: 480px; overflow: auto; }
+.le-pal-item { text-align: left; font: inherit; font-size: 13px; padding: 4px 6px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); cursor: pointer; }
+.le-pal-item:hover, .le-pal-item:focus-visible { border-color: var(--ink); }
+.le-stage { overflow: auto; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-2); }
+.le-svg { display: block; width: 100%; height: auto; touch-action: manipulation; }
+.le[data-phase="demo"] .le-svg { max-width: 860px; margin: 0 auto; }
+.le-svg text { font-family: var(--font-ui); user-select: none; }
+.le-t { font-size: 12px; fill: var(--ink); }
+.le-name { font-size: 10px; fill: var(--muted); }
+.le-v { font-size: 10px; fill: var(--ink); }
+.le-digit { font-size: 30px; fill: var(--c-ok); font-family: var(--font-mono); text-anchor: middle; }
+.le-body { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+.le-line { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.le-line.on { stroke: var(--c-ok); }
+.le-bar { fill: var(--ink); }
+.le-disp { fill: #15191f; }
+.le-sw.on, .le-push.on, .le-inport.on { fill: var(--c-ok-bg); stroke: var(--c-ok); }
+.le-knob { fill: var(--ink); }
+.le-lamp.lit { fill: #ffd54a; stroke: #b98a00; filter: drop-shadow(0 0 6px #ffd54a); }
+.le-lamp.unk { fill: var(--c-err-bg); stroke: var(--c-err); }
+.le-seg { stroke: #2b323b; stroke-width: 6; stroke-linecap: round; }
+.le-seg.lit { stroke: #ff5a4a; }
+.le-bat { fill: var(--c-warn-bg); }
+.le-coil.on { fill: var(--c-ok-bg); stroke: var(--c-ok); }
+.le-contact { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; transition: all .2s; }
+.le-contact.on { stroke: var(--c-ok); }
+.le-dot { fill: var(--ink); }
+.le-outport.v1 { fill: var(--c-ok-bg); stroke: var(--c-ok); }
+.le-outport.vX { fill: var(--c-err-bg); stroke: var(--c-err); }
+.le-port { cursor: pointer; }
+.le-port.out { cursor: default; }
+.le-port:focus-visible, .le-part:focus-visible { outline: none; }
+.le-port:focus-visible .le-body, .le-part:focus-visible .le-body { stroke: var(--focus); stroke-width: 3; }
+.le-part { cursor: grab; }
+.le-part.sel .le-body { stroke: var(--link); stroke-width: 3; }
+.le-part.crit .le-body { stroke: var(--c-warn); stroke-width: 3.5; }
+.le-part.err .le-body, .le-port.err .le-body { stroke: var(--c-err); stroke-width: 3.5; }
+.le-pin { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; cursor: crosshair; }
+.le-pin:hover, .le-pin:focus-visible { fill: var(--focus); outline: none; }
+.le-pin.from { fill: var(--link); r: 7; }
+.le-pin.cand { fill: var(--c-ok-bg); stroke: var(--c-ok); stroke-width: 2.5; }
+.le-wire { fill: none; stroke-width: 2.5; stroke-linejoin: round; }
+.le-wire.w0 { stroke: #48525e; }
+.le-wire.w1 { stroke: #2fbf71; }
+.le-wire.wX { stroke: var(--c-err); }
+.le-wire.wZ { stroke: #8a94a0; stroke-dasharray: 5 4; }
+.le-wire.wB { stroke: #3f7fd9; }
+.le-wire.bus { stroke-width: 5; }
+.le-wire.hot { filter: drop-shadow(0 0 4px var(--c-warn)); }
+.le-wire.sel { stroke-width: 4.5; }
+.le-wire-hit { fill: none; stroke: transparent; stroke-width: 12; cursor: pointer; }
+.le-wlabel { font-size: 10px; font-family: var(--font-mono); fill: var(--ink-2); paint-order: stroke; stroke: var(--bg-2); stroke-width: 3px; }
+.le-wlabel.wX { fill: var(--c-err); }
+.le-touch { fill: none; stroke: var(--focus); stroke-width: 3; animation: le-ring 1.4s ease-in-out infinite; }
+.le-touch-t { font-size: 12px; font-weight: 600; fill: var(--ink); paint-order: stroke; stroke: var(--bg-2); stroke-width: 4px; }
+@keyframes le-ring { 50% { stroke-opacity: .25; } }
+.le-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.le-tab { font: inherit; font-size: 12px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); cursor: pointer; }
+.le-tab[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.le-panel { font-size: 13px; line-height: 1.45; }
+.le-task { font-size: 14px; }
+.le-result.ok { color: var(--c-ok); }
+.le-result.bad { color: var(--c-err); }
+.le-note { background: var(--c-warn-bg); padding: 6px 8px; border-radius: var(--r); }
+.le-tools { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
+.le-tools .btn { font-size: 12px; padding: 3px 8px; }
+.le-field, .le-check-row, .le-stopwhen { display: block; margin: 6px 0; }
+.le-field input { width: 5em; }
+.le-cands { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; max-height: 260px; overflow: auto; }
+.le-cand, .le-wire-btn { text-align: left; font: inherit; font-size: 12px; }
+.le-cand { padding: 4px 6px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); cursor: pointer; }
+.le-cand:focus-visible, .le-cand:hover { border-color: var(--c-ok); }
+.le-text { white-space: pre-wrap; font-size: 12px; max-height: 360px; overflow: auto; }
+.le-table-scroll { overflow: auto; max-height: 360px; }
+.le-table { border-collapse: collapse; font-family: var(--font-mono); font-size: 12px; }
+.le-table th, .le-table td { border: 1px solid var(--line); padding: 2px 8px; text-align: center; }
+.le-table th.want, .le-table td.want { color: var(--muted); }
+.le-table tr.cur td { background: var(--c-ok-bg); }
+.le-table td.bad { color: var(--c-err); font-weight: 700; }
+.le-cell { font: inherit; min-width: 2em; }
+.le-wave { width: 100%; height: auto; cursor: crosshair; }
+.le-wave-line { fill: none; stroke: #2fbf71; stroke-width: 1.8; }
+.le-wave-x { fill: var(--c-err-bg); }
+.le-wave-bus { fill: var(--surface); stroke: #3f7fd9; }
+.le-cursor { stroke-width: 1.5; stroke-dasharray: 3 3; }
+.le-cursor.a { stroke: var(--link); }
+.le-cursor.b { stroke: var(--c-warn); }
+.le-vga { border: 6px solid #15191f; border-radius: 6px; background: #000; display: block; }
+.le-legend { margin: 0; }
+.le-exam-task { margin-bottom: 16px; }
+.le.narrow .le-main, .le[data-phase="build"].narrow .le-main { grid-template-columns: minmax(0, 1fr); }
+@container (max-width: 900px) { .le-main { grid-template-columns: 130px minmax(0, 1fr); } .le-side { grid-column: 1 / -1; } }
+@container (max-width: 767px) { .le-main { grid-template-columns: minmax(0, 1fr); } .le-pal { display: none; } }

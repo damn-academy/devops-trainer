@@ -56,7 +56,7 @@ export interface Simulator {
 }
 
 export type DeviceState =
-  | { part: string; type: 'led'; on: boolean | null }
+  | { part: string; type: 'led' | 'lamp'; on: boolean | null }
   | { part: string; type: 'seg7'; segments: (boolean | null)[] }
   | { part: string; type: 'hex'; digit: string | null }
   | { part: string; type: 'framebuffer'; hash: string };
@@ -152,7 +152,7 @@ export class SimBase {
     const out: DeviceState[] = [];
     const bit = (net: number): boolean | null => (this.P.D[net] & 1 ? (this.P.V[net] & 1) === 1 : null);
     this.nl.cells.forEach((c) => {
-      if (c.type === 'led') out.push({ part: c.path, type: 'led', on: bit(c.nets[0]) });
+      if (c.type === 'led' || c.type === 'lamp') out.push({ part: c.path, type: c.type, on: bit(c.nets[0]) });
       else if (c.type === 'seg7') out.push({ part: c.path, type: 'seg7', segments: c.nets.map(bit) });
       else if (c.type === 'hex') {
         const n = c.nets[0];

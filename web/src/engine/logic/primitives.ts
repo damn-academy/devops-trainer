@@ -98,6 +98,14 @@ export const PRIMS: Record<string, PrimInfo> = {
   button: { name: { ru: 'кнопка', en: 'button' }, family: 'source', delay: 0, ports: () => [P('y', 1, 'out')] },
   clock: { name: { ru: 'генератор такта', en: 'clock' }, family: 'source', delay: 0, ports: () => [P('y', 1, 'out')] },
   led: { name: { ru: 'светодиод', en: 'LED' }, family: 'sink', delay: 0, ports: () => [P('a', 1)] },
+  // A lamp between its wire and ground: an indicator like the LED, and in switch mode a load that pulls its
+  // node weakly to 0, so a lamp with no path to power is dark rather than holding charge.
+  lamp: { name: { ru: 'лампа', en: 'lamp' }, family: 'sink', delay: 0, ports: () => [P('a', 1)] },
+  // The virtual VGA monitor: sync and colour wires sampled on every pixel clock (vga.ts rebuilds the picture).
+  vga: {
+    name: { ru: 'монитор VGA', en: 'VGA monitor' }, family: 'sink', delay: 0,
+    ports: (p) => [P('hs', 1), P('vs', 1), P('c', numParam(p, 'bpp', 1))],
+  },
   seg7: { name: { ru: 'семисегментный индикатор', en: 'seven-segment display' }, family: 'sink', delay: 0, ports: () => [...'abcdefg'].map((c) => P(c, 1)).concat([P('dp', 1)]) },
   hex: { name: { ru: 'шестнадцатеричный индикатор', en: 'hex display' }, family: 'sink', delay: 0, ports: () => [P('a', 4)] },
   keyboard: { name: { ru: 'порт клавиатуры', en: 'keyboard port' }, family: 'memory', op: Op.KBD, delay: 1, ports: () => [P('rd', 1), P('clk', 1), P('d', 8, 'out'), P('av', 1, 'out')] },
