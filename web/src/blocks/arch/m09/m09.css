@@ -1,0 +1,45 @@
+/* The living models of module 9 of the course arch (kinds.ts). Colours come
+   from tokens.css, so both themes work; a wire or an output at 1 is green and
+   labelled 1, at 0 grey and labelled 0; a selected gate, line or block has the
+   flow colour; a used lookup table is filled, a free one is pale. */
+
+.sc-svg .sc-t-micro { font-size: 8.5px; }
+.dx-narrow .sc-svg .sc-t-micro { font-size: 9.5px; }
+.sc-svg .m9-gate { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.6; cursor: pointer; }
+.sc-svg .m9-gate-1 { fill: var(--c-ok-bg); stroke: var(--c-ok); stroke-width: 2; }
+.sc-svg .m9-gate-line { fill: none; stroke: var(--ink-2); stroke-width: 1.6; }
+.sc-svg .m9-sel { stroke: var(--c-flow) !important; stroke-width: 3 !important; }
+.sc-svg .m9-v-1 { fill: var(--c-ok); font-weight: 700; }
+.sc-svg .m9-v-0 { fill: var(--ink-2); }
+.sc-svg .m9-wire { fill: none; stroke: var(--ink-3, var(--ink-2)); stroke-width: 1.6; }
+.sc-svg .m9-wire-1 { stroke: var(--c-ok); stroke-width: 2.2; }
+.sc-svg .m9-wire-hot { stroke: var(--c-flow); stroke-width: 3; }
+.sc-svg .m9-wire-dim { opacity: 0.35; }
+.sc-svg .m9-code-bg { fill: var(--surface-2, var(--surface)); stroke: var(--line-2); stroke-width: 1; }
+.sc-svg .m9-code-row { fill: transparent; cursor: pointer; }
+.sc-svg .m9-code-hl { fill: color-mix(in oklch, var(--c-flow) 18%, var(--surface)); stroke: var(--c-flow); stroke-width: 1; cursor: pointer; }
+.sc-svg .m9-code-on { font-weight: 700; }
+.sc-svg .m9-clb { fill: var(--surface); stroke: var(--line-2); stroke-width: 1; stroke-dasharray: 3 3; }
+.sc-svg .m9-clb-used { fill: color-mix(in oklch, var(--c-flow) 8%, var(--surface)); stroke: var(--ink-2); stroke-width: 1.4; stroke-dasharray: none; }
+.sc-svg .m9-clb-target { stroke: var(--c-flow); stroke-dasharray: 2 2; }
+.sc-svg .m9-clb-t { font-weight: 650; }
+.sc-svg .m9-row-1 { fill: var(--c-ok-bg); stroke: var(--c-ok); stroke-width: 0.6; }
+.sc-svg .m9-row-0 { fill: var(--surface); stroke: var(--line-2); stroke-width: 0.6; }
+.sc-svg .m9-sw { fill: var(--surface); stroke: var(--line-2); stroke-width: 1; }
+.sc-svg .m9-sw-on { fill: color-mix(in oklch, var(--c-flow) 25%, var(--surface)); stroke: var(--c-flow); stroke-width: 1.4; }
+.sc-svg .m9-sw-x { stroke: var(--c-flow); stroke-width: 1.4; }
+.sc-svg .m9-pad { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.2; }
+.sc-svg .m9-stage { stroke-width: 1.4; cursor: pointer; }
+.sc-svg .m9-stage-done { fill: var(--c-ok-bg); stroke: var(--c-ok); }
+.sc-svg .m9-stage-now { fill: color-mix(in oklch, var(--c-flow) 22%, var(--surface)); stroke: var(--c-flow); stroke-width: 2.4; }
+.sc-svg .m9-stage-next { fill: var(--surface); stroke: var(--line-2); }
+.sc-svg .m9-stage-t-now { font-weight: 700; }
+.sc-svg .m9-cell { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.2; }
+.sc-svg .m9-cell-hot { fill: var(--c-warn-bg, var(--c-err-bg)); stroke: var(--c-warn, var(--c-err)); stroke-width: 2; }
+.sc-svg .m9-bar-bg { fill: var(--surface); stroke: var(--line-2); stroke-width: 1; }
+.sc-svg .m9-bar { fill: var(--c-ok-bg); stroke: var(--c-ok); stroke-width: 1; }
+.sc-svg .m9-bar-over { fill: var(--c-err-bg); stroke: var(--c-err); }
+.sc-svg .m9-bar-lim { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 4 2; }
+.sc-svg .m9-mask { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.2; }
+.sc-svg .m9-mask-s { fill: var(--ink-2); opacity: 0.55; }
+.sc-svg .m9-row { stroke: var(--line-2); stroke-width: 1; stroke-dasharray: 4 3; }
