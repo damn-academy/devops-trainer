@@ -15,8 +15,8 @@ export const INSERTION_BUG: BugfindItem = {
   code: 'def insertion_sort(xs):\n    for i in range(1, len(xs)):\n        x = xs[i]\n        j = i - 1\n        while j > 0 and x < xs[j]:\n            xs[j + 1] = xs[j]\n            j = j - 1\n        xs[j + 1] = x',
   bug: [5],
   why: {
-    5: bi('Условие `j > 0` не даёт сравнить элемент с самым первым элементом списка, на месте 0, поэтому ничто не может встать в начало. Нужно `j >= 0`.', 'The condition `j > 0` never lets the element be compared with the very first element of the list, in place 0, so nothing can get to the front. It must be `j >= 0`.'),
-    2: bi('Эта строка верна: элемент на месте 0 сам по себе образует упорядоченную часть, поэтому вставлять начинают со второго элемента.', 'This line is correct: the element in place 0 is a sorted part by itself, and inserting starts from the second element.'),
+    5: bi('Условие `j > 0` не даёт сравнить элемент с самым первым элементом списка, у которого индекс 0, поэтому ничто не может встать в начало. Нужно `j >= 0`.', 'The condition `j > 0` never lets the element be compared with the very first element of the list, the one with index 0, so nothing can get to the front. It must be `j >= 0`.'),
+    2: bi('Эта строка верна: элемент с индексом 0 сам по себе образует упорядоченную часть, поэтому вставлять начинают со второго элемента.', 'This line is correct: the element with index 0 is a sorted part by itself, and inserting starts from the second element.'),
     8: bi('Эта строка верна: элемент встаёт сразу за последним элементом, который не больше него.', 'This line is correct: the element goes right after the last element that is not greater than it.'),
   },
   concepts: ['csintro.insertion-sort'],

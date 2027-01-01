@@ -57,7 +57,7 @@ test('the ruler and the boxes draw and step', async ({ page }) => {
   await expect(page.getByText('What will it give?').first()).toBeVisible();
   await skipAsk(page);
   await ruler.getByRole('button', { name: 'Step forward' }).click({ timeout: 2000 }).catch(() => undefined);
-  await expect(ruler.locator('svg.dx-svg')).toContainText("'2400-GRB'");
+  await expect(ruler.locator('svg.dx-svg')).toContainText("'K-2400-GRB'");
   await shot(page, 'ruler-desktop', ruler.locator('svg.dx-svg'));
 
   await page.goto('./en/lesson/csintro.references');

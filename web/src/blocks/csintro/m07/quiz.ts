@@ -28,11 +28,11 @@ export const ORDER_PREDICT = predict(
 
 export const BASE_MCQ = mcq(
   L('base-mcq'),
-  bi('В функции `def total(n): if n == 0: return 0; return n + total(n - 1)` какая часть служит базовым случаем?', 'In the function `def total(n): if n == 0: return 0; return n + total(n - 1)`, which part is the base case?'),
+  bi('Какая часть этой программы служит базовым случаем?\n\n```python\ndef total(n):\n    if n == 0:\n        return 0\n    return n + total(n - 1)\n\nprint(total(10))\n```', 'Which part of this program is the base case?\n\n```python\ndef total(n):\n    if n == 0:\n        return 0\n    return n + total(n - 1)\n\nprint(total(10))\n```'),
   options(
-    bi('`if n == 0: return 0`, где функция отвечает, не вызывая себя', '`if n == 0: return 0`, where the function answers without calling itself'),
-    [bi('`return n + total(n - 1)`', '`return n + total(n - 1)`'), bi('Строка `return n + total(n - 1)` служит рекурсивным шагом: в ней функция сводит задачу к меньшей и вызывает себя.', 'The line `return n + total(n - 1)` is the recursive case: the function reduces the task to a smaller one and calls itself.')],
-    [bi('Первый вызов `total(10)` из программы', 'The first call `total(10)` from the program'), bi('Первый вызов только начинает рекурсию, а базовый случай находится там, где рекурсия заканчивается.', 'The first call only starts the recursion, and the base case is where the recursion ends.')],
+    bi('Строки `if n == 0:` и `return 0`: в них функция отвечает, не вызывая себя', 'The lines `if n == 0:` and `return 0`: there the function answers without calling itself'),
+    [bi('Строка `return n + total(n - 1)`', 'The line `return n + total(n - 1)`'), bi('Строка `return n + total(n - 1)` служит рекурсивным шагом: в ней функция сводит задачу к меньшей и вызывает себя.', 'The line `return n + total(n - 1)` is the recursive case: there the function reduces the task to a smaller one and calls itself.')],
+    [bi('Вызов `total(10)` в последней строке', 'The call `total(10)` in the last line'), bi('Этот вызов только начинает рекурсию, а базовый случай находится там, где рекурсия заканчивается.', 'This call only starts the recursion, and the base case is where the recursion ends.')],
   ),
   { concepts: ['csintro.base-case', 'csintro.recursive-case'] },
 );

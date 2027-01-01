@@ -39,8 +39,8 @@ export const DOLLS: CsTask = {
     'The function `dolls(n)` counts dolls the same way as the diagram above: `n` is how many dolls the set has, counting the outer one. The base case is already written: the smallest doll answers “one”. Write the recursive case in place of `...`: a doll asks the one inside how many dolls a set of n − 1 has, and adds one for itself to the answer. Run the program: it must print 4.',
   ),
   starter: {
-    ru: 'def dolls(n):\n    # Базовый случай: самая маленькая матрёшка не открывается и отвечает «одна»\n    if n == 1:\n        return 1\n    # Рекурсивный шаг: спросите dolls для набора из n - 1 и прибавьте единицу за себя\n    return ...\n\n\nprint(dolls(4))\n',
-    en: 'def dolls(n):\n    # Base case: the smallest doll does not open and answers “one”\n    if n == 1:\n        return 1\n    # Recursive case: ask dolls for a set of n - 1 and add one for yourself\n    return ...\n\n\nprint(dolls(4))\n',
+    ru: 'def dolls(n):\n    # Базовый случай: самая\n    # маленькая отвечает «одна»\n    if n == 1:\n        return 1\n    # Рекурсивный шаг: ответ\n    # dolls(n - 1) плюс один\n    return ...\n\n\nprint(dolls(4))\n',
+    en: 'def dolls(n):\n    # Base case: the smallest\n    # doll answers “one”\n    if n == 1:\n        return 1\n    # Recursive case: the\n    # answer of dolls(n - 1)\n    # plus one\n    return ...\n\n\nprint(dolls(4))\n',
   },
   tests: [
     { kind: 'values', id: 'cases', fn: 'dolls', cases: [{ args: [4], expect: 4 }, { args: [1], expect: 1 }, { args: [2], expect: 2 }, { args: [9], expect: 9, hidden: true }] },
@@ -60,8 +60,8 @@ export const SUM_DIGITS: CsTask = {
     'Complete the recursive function `sum_digits(n)` that returns the sum of the digits of a non-negative whole number `n`: for 2026 it is 2 + 0 + 2 + 6 = 10. Hint: the last digit of a number is `n % 10`, and the number without its last digit is `n // 10`. The steps are already written in the starter as comments. A loop will not do here: the check requires the function to call itself.',
   ),
   starter: {
-    ru: 'def sum_digits(n):\n    # 1. Базовый случай: у однозначного числа сумма цифр равна самому числу\n    if n < 10:\n        return ...\n    # 2. Рекурсивный шаг: последняя цифра n % 10 плюс сумма цифр числа n // 10\n    return ...\n\n\nprint(sum_digits(2026))\n',
-    en: 'def sum_digits(n):\n    # 1. Base case: the digit sum of a one-digit number is the number itself\n    if n < 10:\n        return ...\n    # 2. Recursive case: the last digit n % 10 plus the digit sum of n // 10\n    return ...\n\n\nprint(sum_digits(2026))\n',
+    ru: 'def sum_digits(n):\n    # 1. Однозначное число:\n    #    сумма равна числу\n    if n < 10:\n        return ...\n    # 2. Цифра n % 10 плюс\n    #    сумма цифр n // 10\n    return ...\n\n\nprint(sum_digits(2026))\n',
+    en: 'def sum_digits(n):\n    # 1. One digit: the sum\n    #    is the number itself\n    if n < 10:\n        return ...\n    # 2. The digit n % 10 plus\n    #    digit sum of n // 10\n    return ...\n\n\nprint(sum_digits(2026))\n',
   },
   tests: [
     { kind: 'values', id: 'cases', fn: 'sum_digits', cases: [{ args: [2026], expect: 10 }, { args: [7], expect: 7 }, { args: [0], expect: 0 }, { args: [10], expect: 1 }, { args: [99999], expect: 45, hidden: true }] },
@@ -89,8 +89,8 @@ export const POWER: CsTask = {
     'Complete the recursive function `power(x, n)` that returns `x` to the power `n` for a whole `n` from 0 up, without the operator `**`. Rely on two facts: any number to the power zero is 1, and xⁿ = x · xⁿ⁻¹.',
   ),
   starter: {
-    ru: 'def power(x, n):\n    # 1. Базовый случай: при n == 0 ответ известен сразу\n    ...\n    # 2. Рекурсивный шаг: x в степени n равно x, умноженному на x в степени n - 1\n    ...\n\n\nprint(power(2, 10))\n',
-    en: 'def power(x, n):\n    # 1. Base case: for n == 0 the answer is known at once\n    ...\n    # 2. Recursive case: x to the power n is x times x to the power n - 1\n    ...\n\n\nprint(power(2, 10))\n',
+    ru: 'def power(x, n):\n    # 1. При n == 0 ответ\n    #    известен сразу\n    ...\n    # 2. x ** n равно\n    #    x * (x ** (n - 1))\n    ...\n\n\nprint(power(2, 10))\n',
+    en: 'def power(x, n):\n    # 1. For n == 0 the answer\n    #    is known at once\n    ...\n    # 2. x ** n equals\n    #    x * (x ** (n - 1))\n    ...\n\n\nprint(power(2, 10))\n',
   },
   tests: [
     { kind: 'values', id: 'cases', fn: 'power', cases: [{ args: [2, 10], expect: 1024 }, { args: [5, 0], expect: 1 }, { args: [3, 1], expect: 3 }, { args: [-2, 3], expect: -8 }, { args: [7, 5], expect: 16807, hidden: true }] },
@@ -216,8 +216,8 @@ export const MOVES_COUNT: CsTask = {
     'Complete the recursive function `moves(n)` that returns how many moves the recursive solution of the towers of Hanoi makes for `n` discs. Rely on how the solution works: move n − 1 discs, make one move with the big disc, and move n − 1 discs again. Zero discs take zero moves.',
   ),
   starter: {
-    ru: 'def moves(n):\n    # 1. Базовый случай: чтобы перенести ноль дисков, ходов не нужно\n    ...\n    # 2. Рекурсивный шаг: ходы на n - 1 дисков, один ход большого диска и снова ходы на n - 1 дисков\n    ...\n\n\nprint(moves(3))\n',
-    en: 'def moves(n):\n    # 1. Base case: moving zero discs takes no moves\n    ...\n    # 2. Recursive case: the moves for n - 1 discs, one move of the big disc and the moves for n - 1 discs again\n    ...\n\n\nprint(moves(3))\n',
+    ru: 'def moves(n):\n    # 1. Ноль дисков:\n    #    ходов не нужно\n    ...\n    # 2. Ходы для n - 1 дисков,\n    #    ход большого диска\n    #    и снова ходы для n - 1\n    ...\n\n\nprint(moves(3))\n',
+    en: 'def moves(n):\n    # 1. Zero discs:\n    #    no moves needed\n    ...\n    # 2. Moves for n - 1 discs,\n    #    one move of the big\n    #    disc, then n - 1 again\n    ...\n\n\nprint(moves(3))\n',
   },
   tests: [
     { kind: 'values', id: 'cases', fn: 'moves', cases: [{ args: [0], expect: 0 }, { args: [1], expect: 1 }, { args: [3], expect: 7 }, { args: [10], expect: 1023 }, { args: [20], expect: 1048575, hidden: true }] },
@@ -294,8 +294,8 @@ export const DEPTH: CsTask = {
     'Complete the recursive function `depth(section)` that returns the number of levels of a section: a section with no nested sections has one level, a section holding a section with no nested ones has two, and so on. The depth of a section is one more than the depth of the deepest section nested in it.',
   ),
   starter: {
-    ru: 'def depth(section):\n    deepest = 0   # глубина самого глубокого вложенного раздела\n    for item in section:\n        if type(item) == list:\n            # узнайте глубину вложенного раздела вызовом depth и, если она больше deepest, запомните её\n            ...\n    # раздел на один уровень глубже своего самого глубокого вложенного раздела\n    return ...\n\n\nscience = [12, [4, [7, 3], 1], [9]]\nprint(depth(science))\n',
-    en: 'def depth(section):\n    deepest = 0   # the depth of the deepest nested section\n    for item in section:\n        if type(item) == list:\n            # find the depth of the nested section by calling depth and, if it is greater than deepest, remember it\n            ...\n    # a section is one level deeper than its deepest nested section\n    return ...\n\n\nscience = [12, [4, [7, 3], 1], [9]]\nprint(depth(science))\n',
+    ru: 'def depth(section):\n    # самый глубокий подраздел\n    deepest = 0\n    for item in section:\n        if type(item) == list:\n            # depth(item); если\n            # больше deepest,\n            # запомните её\n            ...\n    # на уровень глубже,\n    # чем deepest\n    return ...\n\n\nscience = [12, [4, [7, 3], 1], [9]]\nprint(depth(science))\n',
+    en: 'def depth(section):\n    # the deepest subsection\n    deepest = 0\n    for item in section:\n        if type(item) == list:\n            # depth(item); if it\n            # beats deepest,\n            # remember it\n            ...\n    # one level deeper\n    # than deepest\n    return ...\n\n\nscience = [12, [4, [7, 3], 1], [9]]\nprint(depth(science))\n',
   },
   tests: [
     { kind: 'values', id: 'cases', fn: 'depth', cases: [{ args: [[12, [4, [7, 3], 1], [9]]], expect: 3 }, { args: [[]], expect: 1 }, { args: [[5, 6]], expect: 1 }, { args: [[[[[[2]]]]]], expect: 5 }, { args: [[[1], [[2]], 3]], expect: 3, hidden: true }] },

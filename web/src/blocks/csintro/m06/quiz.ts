@@ -12,16 +12,16 @@ const L = (id: string) => `csintro.m06.${id}`;
 
 export const FARE_PREDICT = predict(
   L('fare-predict'),
-  bi('Что напечатает эта программа? Подумайте, какое число вернёт каждый вызов `fare`.', 'What will this program print? Think about which number each call of `fare` returns.'),
-  'def fare(age):\n    if age < 7:\n        return 0\n    if age >= 65:\n        return 15\n    return 30\n\nprint(fare(5))\nprint(fare(40))\nprint(fare(70) + fare(30))\n',
+  bi('Функция `fare` та же, что в программе выше, а вызовы другие. Что напечатает эта программа?', 'The function `fare` is the same as in the program above, but the calls are different. What will this program print?'),
+  'def fare(age):\n    if age < 7:\n        return 0\n    if age >= 65:\n        return 15\n    return 30\n\nprint(fare(66))\nprint(fare(6) + fare(7))\n',
   {
     options: options(
-      '0\n30\n45',
-      ['30\n30\n60', bi('Строка `def` только создаёт функцию, а при каждом вызове Python заново проверяет условия для нового возраста: для пятилетнего пассажира первое условие верно, и функция сразу возвращает 0.', 'The `def` line only creates the function, and at every call Python checks the conditions again for the new age: for a five-year-old the first condition holds, and the function returns 0 at once.')],
-      ['0\n30\n15\n30', bi('Вызовы `fare(70)` и `fare(30)` стоят в одном выражении: сначала каждый заменяется своим значением, 15 и 30, а затем `print` печатает их сумму одной строкой.', 'The calls `fare(70)` and `fare(30)` are in one expression: first each is replaced by its value, 15 and 30, and then `print` prints their sum on one line.')],
-      ['Ничего: функцию определили, но не напечатали', bi('Само определение функции ничего не печатает, но три строки с `print` внизу вызывают её и печатают результаты.', 'Defining the function indeed prints nothing, but the three `print` lines at the bottom call it and print the results.')],
+      '15\n30',
+      ['30\n30', bi('Для возраста 66 первое условие ложно, а второе, `age >= 65`, верно, поэтому функция возвращает 15 и до последней строки не доходит.', 'For the age 66 the first condition is false and the second, `age >= 65`, is true, so the function returns 15 and never reaches the last line.')],
+      ['15\n0\n30', bi('Вызовы `fare(6)` и `fare(7)` стоят в одном выражении: сначала каждый заменяется своим значением, 0 и 30, а затем `print` печатает их сумму одной строкой.', 'The calls `fare(6)` and `fare(7)` are in one expression: first each is replaced by its value, 0 and 30, and then `print` prints their sum on one line.')],
+      ['15\n60', bi('Для шестилетнего пассажира условие `age < 7` верно, и функция возвращает 0. Семилетнему оно уже не подходит, и он платит 30.', 'For a six-year-old the condition `age < 7` holds, and the function returns 0. A seven-year-old no longer fits it and pays 30.')],
     ),
-    explain: bi('Каждый вызов `fare(...)` выполняет тело функции с новым значением `age`, и инструкция `return` подставляет результат на место вызова. Поэтому `fare(70) + fare(30)` превращается в `15 + 30`.', 'Each call `fare(...)` runs the body of the function with a new value of `age`, and the `return` statement puts the result in place of the call. So `fare(70) + fare(30)` becomes `15 + 30`.'),
+    explain: bi('Каждый вызов `fare(...)` выполняет тело функции с новым значением `age`, и инструкция `return` подставляет результат на место вызова. Поэтому `fare(6) + fare(7)` превращается в `0 + 30`.', 'Each call `fare(...)` runs the body of the function with a new value of `age`, and the `return` statement puts the result in place of the call. So `fare(6) + fare(7)` becomes `0 + 30`.'),
     concepts: ['csintro.function', 'csintro.return-value'],
   },
 );
