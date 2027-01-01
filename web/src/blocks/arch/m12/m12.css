@@ -1,0 +1,89 @@
+/* Module 12 of the course arch: the microprogram editor (widget.ts) and the
+   things of the living models (kinds.ts). Colours come from tokens.css, so
+   both themes work. Who writes the bus and who reads it is always said by a
+   word next to the colour: the bus line names them, and a lit register keeps
+   its name and value (plan §11: never colour alone). */
+
+.m12 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; margin: 0.8rem 0; min-width: 0; max-width: 100%; }
+.m12 > * { min-width: 0; }
+.m12-head { margin: 0; font-size: 1rem; }
+.m12-task { margin: 0; }
+.m12-status { margin: 0; min-height: 3.2em; padding: 0.5rem 0.7rem; border-left: 3px solid var(--focus); background: var(--bg-2); border-radius: 4px; }
+
+.m12-machine { display: grid; gap: 0.5rem; }
+.m12-regs { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.35rem; }
+.m12-reg { display: grid; justify-items: center; padding: 0.3rem 0.2rem; border: 1.5px solid var(--line-2); border-radius: 6px; background: var(--surface); min-width: 0; }
+.m12-reg-n { font-size: 0.75rem; color: var(--muted); }
+.m12-reg-v { font-family: var(--mono, monospace); font-size: 1.05rem; font-weight: 600; }
+.m12-reg-s { font-size: 0.7rem; color: var(--ink-2); font-family: var(--mono, monospace); white-space: nowrap; }
+.m12-reg.m12-w, .m12-cell.m12-w { border-color: var(--c-warn); background: var(--c-warn-bg); }
+.m12-reg.m12-r, .m12-cell.m12-r { border-color: var(--c-ok); background: var(--c-ok-bg); }
+.m12-reg.m12-w.m12-r { background: linear-gradient(90deg, var(--c-warn-bg) 50%, var(--c-ok-bg) 50%); }
+
+.m12-bus { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.8rem; padding: 0.35rem 0.7rem; border: 2px solid var(--ink-2); border-radius: 6px; background: var(--surface); }
+.m12-bus-n { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.m12-bus-v { font-family: var(--mono, monospace); font-size: 1.9rem; font-weight: 700; line-height: 1.1; }
+.m12-bus-who { font-size: 0.9rem; color: var(--ink-2); }
+.m12-bus-x { border-color: var(--c-err); background: var(--c-err-bg); }
+.m12-bus-x .m12-bus-v { color: var(--c-err); }
+
+.m12-mem { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 2px; }
+.m12-cell { display: grid; justify-items: center; font-family: var(--mono, monospace); font-size: 0.8rem; padding: 1px 0; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); min-width: 0; }
+.m12-cell small { font-size: 0.6rem; color: var(--muted); }
+.m12-cell.m12-mar { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+.m12-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; min-width: 0; }
+.m12-btns { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.m12-prog-l { font-size: 0.9rem; }
+.m12-prog { width: 100%; max-width: 100%; min-width: 0; text-overflow: ellipsis; }
+.m12-touch { font-size: 0.85rem; font-weight: 600; color: var(--focus); }
+.m12-first[data-touch="1"] { box-shadow: 0 0 0 3px var(--focus); animation: m12-pulse 1.4s ease-in-out infinite; }
+@keyframes m12-pulse { 50% { box-shadow: 0 0 0 6px color-mix(in oklch, var(--focus) 30%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .m12-first[data-touch="1"] { animation: none; } }
+
+.m12-matrix-box { overflow-x: auto; max-width: 100%; border: 1px solid var(--line); border-radius: 6px; }
+.m12-matrix { border-collapse: collapse; font-size: 0.75rem; }
+.m12-matrix th, .m12-matrix td { padding: 0; text-align: center; border: 1px solid var(--line); }
+.m12-matrix .m12-g { padding: 2px 4px; font-weight: 600; white-space: nowrap; }
+.m12-matrix .m12-h { padding: 2px 1px; min-width: 28px; font-family: var(--mono, monospace); font-weight: 500; white-space: nowrap; }
+.m12-matrix .m12-h.m12-on { background: var(--highlight); }
+.m12-matrix .m12-rh { padding: 2px 6px; text-align: left; white-space: nowrap; font-weight: 500; position: sticky; left: 0; background: var(--surface); z-index: 1; }
+.m12-g-out { background: color-mix(in oklch, var(--c-warn) 10%, var(--surface)); }
+.m12-g-in { background: color-mix(in oklch, var(--c-ok) 10%, var(--surface)); }
+.m12-g-alu { background: color-mix(in oklch, var(--c-cp) 8%, var(--surface)); }
+.m12-g-seq { background: color-mix(in oklch, var(--c-store) 9%, var(--surface)); }
+.m12-dot { display: block; width: 28px; height: 28px; margin: 0; padding: 0; border: 0; font-size: 1.05rem; line-height: 28px; color: var(--ink); cursor: pointer; }
+.m12-lock .m12-dot { cursor: default; opacity: 0.75; }
+.m12-dot:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.m12-dot-on { font-weight: 700; }
+.m12-cur th, .m12-cur .m12-dot { box-shadow: inset 0 2px 0 var(--focus), inset 0 -2px 0 var(--focus); }
+.m12-cur .m12-rh { color: var(--focus); }
+.m12-edit .m12-rh { font-weight: 700; }
+
+.m12-result p { margin: 0; padding: 0.5rem 0.7rem; border-radius: 4px; }
+.m12-ok { background: var(--c-ok-bg); border-left: 3px solid var(--c-ok); }
+.m12-bad { background: var(--c-err-bg); border-left: 3px solid var(--c-err); }
+.m12-exam-task { border-top: 1px solid var(--line); padding-top: 0.6rem; }
+
+@media (max-width: 767px) {
+  .m12-regs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .m12-mem { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .m12-bus-v { font-size: 1.6rem; }
+}
+
+/* The living models (kinds.ts). */
+.sc-svg .m12-box { fill: var(--surface); stroke: var(--line-2); stroke-width: 1.5; }
+.sc-svg .m12-box-w { fill: var(--c-warn-bg); stroke: var(--c-warn); stroke-width: 2.5; }
+.sc-svg .m12-box-r { fill: var(--c-ok-bg); stroke: var(--c-ok); stroke-width: 2.5; }
+.sc-svg .m12-box-x { fill: var(--c-err-bg); stroke: var(--c-err); stroke-width: 2.5; }
+.sc-svg .m12-busline { stroke: var(--ink-2); stroke-width: 6; stroke-linecap: round; }
+.sc-svg .m12-busline-x { stroke: var(--c-err); }
+.sc-svg .m12-stub { stroke: var(--line-2); stroke-width: 2; }
+.sc-svg .m12-stub-w { stroke: var(--c-warn); stroke-width: 4; }
+.sc-svg .m12-stub-r { stroke: var(--c-ok); stroke-width: 4; }
+.sc-svg .m12-stub-x { stroke: var(--c-err); stroke-width: 4; }
+.sc-svg .m12-dotc { fill: var(--surface); stroke: var(--line-2); stroke-width: 1; }
+.sc-svg .m12-dotc-on { fill: var(--ink); stroke: var(--ink); }
+.sc-svg .m12-dotc-cur { stroke: var(--focus); stroke-width: 2; }
+.sc-svg .m12-dotc-x { fill: var(--c-err); stroke: var(--c-err); }
+.sc-svg .m12-rowbar { fill: color-mix(in oklch, var(--focus) 14%, transparent); stroke: var(--focus); stroke-width: 1.5; }
