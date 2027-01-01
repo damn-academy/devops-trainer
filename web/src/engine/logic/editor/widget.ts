@@ -27,11 +27,11 @@ import { bi, fmt, lang, onLangChange, t, type Bi } from '../../../core/i18n';
 import type { Mounted, WidgetCtx } from '../../../core/types';
 import { DemoPlayer, type Demo } from '../demos';
 import { logicFacts } from '../facts';
-import { PRIMS } from '../primitives';
+import { pieces, PRIMS } from '../primitives';
 import { REFERENCE_SPECS } from '../refs';
 import type { DeviceState, SettleResult } from '../sim';
-import type { CheckResult, ChipSpec } from '../spec';
-import { libraryFile, mergeLibrary } from '../library';
+import type { CheckResult, ChipSpec, Inputs } from '../spec';
+import { libraryFile, mergeLibrary, replicaLibraryFile, replicaSpecs } from '../library';
 import { circuitKey, exportCircuit, importCircuit, loadCircuit, loadLibrary, saveCircuit, saveLibraryChip } from '../storage';
 import type { CircuitFile, EngineError as EngineInfo, Mode, Val } from '../types';
 import { toNumber } from '../values';
@@ -66,6 +66,8 @@ export interface LogicEditorProps {
   firstTouch?: string;
   /** On a narrow screen the task is to fill in the truth table of the spec. */
   phoneTask?: 'table';
+  /** The rows of the phone table (default: the spec's test vectors, at most 256): a short list for a chip with wide inputs. */
+  phoneRows?: Inputs[];
   /** Default delays by primitive kind (event mode). */
   delays?: Record<string, number>;
   /** The mode of the virtual monitor. */
@@ -185,6 +187,7 @@ const readMs = (text: string) => Math.max(3000, Math.min(14000, text.length * 45
 const SPECS = new Map<string, ChipSpec>([...REFERENCE_SPECS, ...COURSE_SPECS].map((x) => [x.id, x]));
 // A library chip answers to its library name too (worker.ts registers the same alias).
 for (const x of COURSE_SPECS) if (x.library) SPECS.set(x.library.chip, { ...x, id: x.library.chip });
+for (const x of COURSE_SPECS) for (const r of replicaSpecs(x)) SPECS.set(r.id, r);
 
 export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx: WidgetCtx): Mounted {
   const look: Look = props.look ?? 'gates';
@@ -437,7 +440,9 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
         if (fp) { const x = fmt(T.fpgaOk, { n: fp.luts, m: fp.maxLuts }); result = { ok: true, text: bi(`${result.text.ru} ${x.ru}`, `${result.text.en} ${x.en}`) }; }
         if (spec.library && !ctx.exam) {
           try {
-            await saveLibraryChip(course, libraryFile(model.file, model.file.main, spec.library.chip, spec.library.label));
+            const saved = libraryFile(model.file, model.file.main, spec.library.chip, spec.library.label);
+            await saveLibraryChip(course, saved);
+            for (const w of spec.library.replicate ?? []) await saveLibraryChip(course, replicaLibraryFile(saved, spec, w));
             result = { ok: true, text: bi(`${result.text.ru} ${fmt(T.saved, { c: spec.library.chip, l: spec.library.label.ru }).ru}`, `${result.text.en} ${fmt(T.saved, { c: spec.library.chip, l: spec.library.label.en }).en}`) };
           } catch { /* the library is a convenience: a failed save does not fail the check */ }
         }
@@ -795,7 +800,7 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
     if (views$) { void views$.update?.(); return; }
     clear(panel);
     if (tab === 'task') taskPanel();
-    else if (tab === 'table') { views$ = mountTable(panel, { engine, spec, def: def$, current: () => inputVals, fill: narrow && props.phoneTask === 'table', onFilled: () => { result = { ok: true, text: bi('Таблица заполнена верно.', 'The table is filled in correctly.') }; complete(); } }); void views$.update?.(); }
+    else if (tab === 'table') { views$ = mountTable(panel, { engine, spec, def: def$, current: () => inputVals, fill: narrow && props.phoneTask === 'table', rows: narrow && props.phoneTask === 'table' ? props.phoneRows : undefined, onFilled: () => { result = { ok: true, text: bi('Таблица заполнена верно.', 'The table is filled in correctly.') }; complete(); } }); void views$.update?.(); }
     else if (tab === 'wave') { views$ = mountWave(panel, { engine, def: def$ }); void views$.update?.(); }
     else if (tab === 'vga') {
       const part = def$.parts.find((p) => p.type === 'vga')?.id;
@@ -876,6 +881,17 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
     if (fam === 'gate' && !['not', 'buf', 'tri', 'mux', 'decoder'].includes(p.type)) num(T.inputsN, p.inputs ?? 2, 2, 8, (n) => { model.setParam(p.id, { inputs: n }); void edited(); });
     if (['gate', 'seq', 'source'].includes(fam ?? '') && p.type !== 'button' && p.type !== 'clock' && p.type !== 'decoder') num(T.widthN, p.width ?? 1, 1, 32, (n) => { model.setParam(p.id, { width: n }); void edited(); });
     if (p.type === 'const') num(T.valueN, Number(p.params?.value ?? 0), 0, 2 ** 31 - 1, (n) => { model.setParam(p.id, { params: { ...p.params, value: n } }); void edited(); });
+    if (p.type === 'split' || p.type === 'merge') {
+      // The widths of the pieces, low bits first («16, 16» cuts a 32-bit bus in halves).
+      const inp = h('input', { type: 'text', inputmode: 'numeric', value: pieces(p).join(', '), size: 12 }) as HTMLInputElement;
+      inp.addEventListener('change', () => {
+        const ps = inp.value.split(/[\s,;]+/).filter(Boolean).map(Number);
+        if (!ps.length || ps.some((x) => !Number.isInteger(x) || x < 1) || ps.reduce((x, y) => x + y, 0) > 32) { inp.value = pieces(p).join(', '); return; }
+        model.setParam(p.id, { params: { ...p.params, parts: ps } });
+        void edited();
+      });
+      panel.append(h('label.le-field', {}, t(bi('Ширины частей, от младших разрядов', 'Widths of the pieces, low bits first')), ' ', inp));
+    }
     // The part's wires, each removable from the keyboard.
     d.wires.forEach(([a, b], i) => {
       if (!a.startsWith(`${p.id}.`) && !b.startsWith(`${p.id}.`)) return;

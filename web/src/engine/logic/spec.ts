@@ -82,9 +82,12 @@ export interface ChipSpec extends ChipModel {
    * The learner's library: a chip that passes this spec is saved under the
    * name `chip` (for example `XOR`) and offered as a part in later tasks,
    * with `label` in the palette. The spec is also known under that name, so
-   * the saved chip runs as its model once verified.
+   * the saved chip runs as its model once verified. A slice (`slice`) may
+   * list `replicate` widths: the engine then also saves the slice replicated
+   * to each width as `<chip>x<width>` (see `replicaId`), so a later task can
+   * place the 32-bit chip built from the learner's verified slice.
    */
-  library?: { chip: string; label: Bi };
+  library?: { chip: string; label: Bi; replicate?: number[] };
   /**
    * The FPGA check of module 9 (fpga.ts): after the circuit passes, it is
    * mapped onto tables of `k` inputs (4 by default), the mapped netlist must

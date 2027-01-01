@@ -12,7 +12,7 @@ import { countParts, countTransistors, criticalPath } from './analysis';
 import { Reference, vectors, type Inputs } from './spec';
 import { runVga, VgaMonitor } from './vga';
 import { flatten } from './flatten';
-import { behaviouralResolver, promote, refreshMarks } from './library';
+import { behaviouralResolver, promote, refreshMarks, replicaSpecs } from './library';
 import { REFERENCE_SPECS } from './refs';
 import type { Simulator, SettleResult } from './sim';
 import { checkChip, type ChipSpec } from './spec';
@@ -56,6 +56,7 @@ export function registerSpecs(list: (ChipSpec & { builtin?: boolean })[]) {
     specs.set(s.id, s);
     // A chip of the learner's library is saved under its library name: the spec answers to that name too.
     if (s.library) specs.set(s.library.chip, { ...s, id: s.library.chip });
+    for (const r of replicaSpecs(s)) specs.set(r.id, r);
     if (s.builtin) library.add({ id: s.id, name: s.name, model: s, builtin: true } as LibEntry);
   }
 }
