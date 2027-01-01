@@ -5,10 +5,10 @@
 // table beside the row doubles with each lamp added, and before the eighth
 // lamp the model asks how many combinations eight lamps give.
 
-import { h } from '../../../../core/dom';
+import { h, s as svgEl } from '../../../../core/dom';
 import { bi, pluralRu, t, type Bi } from '../../../../core/i18n';
 import '../../../deep/explainers/explainers.css';
-import { el, rect, text, type Frame, type Params, type Scene } from '../../../deep/explainers/kit';
+import { el, rect, text, type Frame, type Params, type Scene, type SceneApi } from '../../../deep/explainers/kit';
 import { bitsOf, fb, lamp } from './draw';
 import './models.css';
 
@@ -66,6 +66,12 @@ const ROW = (narrow: boolean, n: number) => {
   return { perRow, gap, x0: 34, y0: 70, rows: Math.ceil(n / perRow) };
 };
 
+const flipLamp = (st: LS, p: Params, api: SceneApi, i: number): void => {
+  const bits = st.bits ^ (1 << i);
+  const seen = [...new Set([...seenOf(p), `${st.n}:${st.bits}`, `${st.n}:${bits}`])].slice(-400).join(',');
+  api.change({ kind: 'param', id: 'bits', value: bits }, { seen });
+};
+
 export const lampsScene: Scene<LS> = {
   id: 'csintro.lamps',
   title: bi('Лампы', 'Lamps'),
@@ -114,7 +120,10 @@ export const lampsScene: Scene<LS> = {
     digits.forEach((d, i) => {
       const x = R.x0 + (i % R.perRow) * R.gap;
       const y = R.y0 + Math.floor(i / R.perRow) * 80;
-      row.append(...lamp(x, y, d === 1), text(x, y + 36, String(d), 'dx-big dx-mono', 0, 'middle'), text(x, y - 22, String(st.n - i), 'dx-small dx-muted', 0, 'middle'));
+      // The lamp answers a tap: a transparent disc around it makes a finger-sized target.
+      const bulb = svgEl('g', { 'data-tap': `lamp-${st.n - 1 - i}`, class: 'cs-tap' });
+      bulb.append(svgEl('circle', { cx: x, cy: y, r: 22, class: 'cs-hit' }), ...lamp(x, y, d === 1));
+      row.append(bulb, text(x, y + 36, String(d), 'dx-big dx-mono', 0, 'middle'), text(x, y - 22, String(st.n - i), 'dx-small dx-muted', 0, 'middle'));
     });
     g.append(row);
     const cy = R.y0 + R.rows * 80 + 10;
@@ -139,13 +148,16 @@ export const lampsScene: Scene<LS> = {
     });
     g.append(table);
   },
+  // A tap on a drawn lamp flips it, like its button under the drawing.
+  tap(id, p, api, f) {
+    const m = /^lamp-(\d+)$/.exec(id);
+    if (!m || !api || !f) return null;
+    flipLamp(f.state, p, api, Number(m[1]));
+    return true;
+  },
   below(f, p, api) {
     const st = f.state;
-    const flip = (i: number) => {
-      const bits = st.bits ^ (1 << i);
-      const seen = [...new Set([...seenOf(p), `${st.n}:${st.bits}`, `${st.n}:${bits}`])].slice(-400).join(',');
-      api.change({ kind: 'param', id: 'bits', value: bits }, { seen });
-    };
+    const flip = (i: number) => flipLamp(st, p, api, i);
     return h('div.dx-below', {},
       h('h5', {}, t(bi('Выключатели', 'Switches'))),
       h('div.cs-switches', {}, ...Array.from({ length: st.n }, (_, k) => st.n - 1 - k).map((i) =>

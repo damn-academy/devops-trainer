@@ -139,6 +139,8 @@ export const switchesScene: Scene<SW> = {
     lamp: { title: bi('Лампа', 'The lamp'), what: bi('Лампа горит (1), когда от батареи к ней есть замкнутый путь, и не горит (0), когда пути нет.', 'The lamp is lit (1) when there is a closed path to it from the battery and dark (0) when there is none.'), who: bi('Состояние лампы показывает, как цепь отвечает на положение выключателей.', 'Its state is the circuit’s answer to the position of the switches.'), whoLabel: bi('Что она показывает', 'What it shows') },
     table: { title: bi('Таблица истинности', 'The truth table'), what: bi('В таблице по строке на каждое сочетание выключателей, а в последнем столбце записано состояние лампы. Строка заполняется, когда вы попробовали это сочетание; знак «?» значит, что его ещё не пробовали.', 'One row for each combination of switches, and the state of the lamp in the last column. A row is filled in when you have tried that combination; “?” means it has not been tried yet.'), who: bi('Таблица заполняется сама, пока вы щёлкаете выключателями.', 'It fills itself in while you flip the switches.'), whoLabel: bi('Кто заполняет', 'Who fills it in') },
   },
+  // A tap on a drawn switch or the button flips it, like the buttons under the drawing.
+  tap: (id) => ({ switchA: 'act:flip-a', switchB: 'act:flip-b', button: 'act:press' } as Record<string, string>)[id] ?? null,
   size: (n) => (n ? { w: 380, h: 540 } : { w: 860, h: 330 }),
   run: (p) => switchesRun(p),
   draw(g, f, v) {

@@ -14,3 +14,7 @@
 .cs-switch { min-width: 44px; min-height: 44px; padding: 4px 10px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); font: 0.85rem/1.2 var(--font-ui); color: var(--ink); cursor: pointer; }
 .cs-switch[aria-pressed="true"] { background: oklch(0.9 0.12 90); border-color: oklch(0.58 0.13 75); }
 .cs-switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* A drawn lamp flips on a tap: the disc around it is the finger-sized target. */
+.cs-tap { cursor: pointer; }
+.cs-hit { fill: transparent; }

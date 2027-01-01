@@ -235,6 +235,13 @@ export interface TextSection extends SectionBase {
   body: Bi;
   /** 'howto' renders the text as an instruction panel (how to use a widget or run a test), not as theory prose. */
   role?: 'theory' | 'howto';
+  /**
+   * A practice text that only states the task of the element after it (a quiz, an editor, a machine):
+   * it is not a written task, so a standalone course does not attach the self-review document to it.
+   * A practice text right before an element that checks itself by facts (an editor, a machine, a model)
+   * is treated so without the flag.
+   */
+  lead?: boolean;
 }
 
 /** A process explainer registered by id (see ExplainerReg). */

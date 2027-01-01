@@ -39,11 +39,13 @@
   .topbar { flex-wrap: wrap; row-gap: 2px; padding-bottom: 6px; }
   .topnav { order: 3; flex: 1 0 100%; margin-left: -8px; }
 }
-/* The labelled row of six links needs about 620 px of window in English and 660 px in Russian; below 680 px the links keep only their icons, spread over the row; the words stay for screen readers. */
+/* The labelled row of six links needs about 620 px of window in English and 660 px in Russian; below 680 px each word
+   moves under its icon in a smaller size, so a phone shows what every icon opens (persona round of 31.12.2026: a row of
+   bare icons told the learner nothing). */
 @media (max-width: 679px) {
-  .topnav { margin-left: 0; justify-content: space-between; }
-  .nav-link { padding: 8px 10px; }
-  .nav-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .topnav { margin-left: 0; justify-content: space-between; flex-wrap: nowrap; }
+  .nav-link { flex: 0 1 auto; min-width: 0; flex-direction: column; gap: 2px; padding: 6px 0; font-size: 0.64rem; line-height: 1.1; letter-spacing: -0.01em; }
+  .nav-link span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 @media (max-width: 640px) {
   .progress-tools > .icon-btn { display: none; }

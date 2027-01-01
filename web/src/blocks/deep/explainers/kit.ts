@@ -144,8 +144,10 @@ export interface Scene<S> {
   idleRate?: number;
   /** Knob values the current frame shows (a story that moves the quantity a knob controls). */
   knobsFor?(f: Frame<S>, p: Params): Params;
-  /** A tap on element `id` of the drawing: the control it stands for (as in `drop`), or null to open its card. */
-  tap?(id: string, p: Params): string | null;
+  /** A tap on element `id` of the drawing (or on the part of it marked `data-tap`): the control it stands for (as in
+   * `drop`), true when the scene has worked the model itself through `api` (one lamp of a row flipped), or null to open
+   * its card. A learner who taps a drawn lamp expects it to light up, not an explanation (csintro persona round, 01.01.2027). */
+  tap?(id: string, p: Params, api?: SceneApi, f?: Frame<S>): string | true | null;
   /** A drag of `key` ended on `target`: the control it stands for, `act:<id>` or `knob:<id>=<value>`. */
   drop?(key: string, target: string, p: Params): string | null;
   /** Extra HTML under the drawing: counters, tcpdump, command output. */
@@ -223,7 +225,7 @@ export const L = {
   hint: bi('Нажмите на любой элемент схемы, и появится карточка с его объяснением.', 'Tap or click any element of the diagram to open a card that explains it.'),
   hintTap: bi('Нажмите на элемент схемы: переключатели на ней срабатывают от нажатия, а остальные элементы открывают карточку с объяснением.', 'Tap an element of the diagram: the switches on it work when tapped, and the other elements open a card that explains them.'),
   wide: bi('Схема шире экрана: листайте её вбок. Она открывается на том месте, где идёт текущий шаг.', 'The diagram is wider than the screen: swipe it sideways. It opens at the place of the current step.'),
-  done: bi('Просмотр завершён. Можно продолжить сравнивать параметры.', 'Walkthrough complete. You can continue comparing parameters.'),
+  done: bi('Вы прошли все шаги. Измените настройку схемы, чтобы посмотреть другой прогон.', 'You have gone through all the steps. Change a setting of the diagram to watch another run.'),
   /** The completion line of a run that stopped: the scene's own `done` may describe the run that went through. */
   doneStopped: (step: number): Bi => bi(
     `Просмотр завершён, но этот прогон закончился не так, как задумано: что пошло не так, объясняет шаг ${step}. Выключите поломку или верните параметры, чтобы увидеть прогон без сбоя.`,
@@ -439,7 +441,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
   const stage = scene.objects ? new Stage({
     cardLabel: (id) => { const c = scene.cards[id]; return c ? t(c.title) : id; },
     onPick: (id) => openCard(id),
-    onDrop: (key, target) => { const alt = scene.drop?.(key, target, { ...p }); if (alt) control(alt)?.run(); },
+    onDrop: (key, target) => { if (pending) return; const alt = scene.drop?.(key, target, { ...p }); if (alt) control(alt)?.run(); },
     altLabel: (alt) => control(alt)?.label,
     timeLabel: scene.timeLabel,
     clockCard: scene.clockCard,
@@ -490,7 +492,11 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     run.add(index);
     if (runKey() === firstRun) { try { sessionStorage.setItem(stepKey, JSON.stringify({ index, seen: [...run], load: PAGE_LOAD })); } catch { /* storage may be off */ } }
     ctx.record({ kind: 'explainer.step', explainer: scene.id, step: index, total: frames.length });
-    if (!complete && frames.every((_, i) => run.has(i))) {
+    checkComplete();
+  };
+  /** The model counts once every step of one run was shown. */
+  const checkComplete = () => {
+    if (!complete && frames.every((_, i) => runSeen().has(i))) {
       complete = true;
       ctx.record({ kind: 'explainer.done', explainer: scene.id });
       ctx.onComplete();
@@ -614,6 +620,10 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     }
     seen.add(index);
     runSeen().add(index);
+    // A run of one step is shown whole as soon as a change lands on it: a model of one frame
+    // (the lamps of module 2) counted only after «Проиграть», which did nothing at «Шаг 1 из 1»
+    // (persona round of 31.12.2026).
+    checkComplete();
   };
 
   const api: SceneApi = {
@@ -634,6 +644,13 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
         }
         pending = { ask, apply: () => { applyChange(c, patch); render(); }, change: c };
         render();
+        // A question asked by a control under the drawing appears above it: on a phone it was off
+        // the screen, so the page brings it into view (persona round of 31.12.2026).
+        const askEl = wrapEl.querySelector<HTMLElement>('.dx-ask');
+        if (askEl && typeof askEl.getBoundingClientRect === 'function') {
+          const r = askEl.getBoundingClientRect();
+          if (r.top < 0 || r.bottom > window.innerHeight) askEl.scrollIntoView?.({ block: 'center', behavior: calm() ? 'auto' : 'smooth' });
+        }
         return;
       }
       applyChange(c, patch);
@@ -758,7 +775,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     for (const [g, els] of groups) panel.append(h('div.dx-group', {}, h('p.dx-group-title', {}, g), ...els));
     const acts = (scene.actions ?? []).filter((a) => !a.when || a.when(p));
     if (acts.length) panel.append(h('div.dx-group', {}, h('p.dx-group-title', {}, t(L.actions)),
-      ...acts.map((a) => h('button.btn.small', { type: 'button', 'data-dx-key': `act-${a.id}`, onclick: () => act(a) }, t(a.label)))));
+      ...acts.map((a) => h('button.btn.small', { type: 'button', 'data-dx-key': `act-${a.id}`, disabled: !!pending, title: pending ? t(L.answerBelow) : undefined, onclick: () => act(a) }, t(a.label)))));
     const brks = (scene.breaks ?? []).filter((b) => !b.when || b.when(p));
     if (scene.breaksAfter && !breaksOpen) {
       const at = frames.findIndex((x) => x.id === scene.breaksAfter);
@@ -793,8 +810,11 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     if (deltaText && !pending) wrapEl.append(h('p.dx-delta', { role: 'status' }, h('strong', {}, `${t(L.changed)}. `), ...inline(t(deltaText))));
 
     // Step bar: sticky above the drawing, with the caption of the frame.
-    const btn = (label: Bi, icon: string, on: () => void, dis: boolean, key: string) =>
-      h('button.btn.small', { type: 'button', 'aria-label': t(label), title: t(label), disabled: dis || !!pending, 'data-dx-key': key, onclick: on }, icon);
+    // «Шаг назад» and «Шаг вперёд» carry their words next to the arrow, so a text that names the button
+    // finds it on screen (persona round of 31.12.2026); a narrow screen keeps the arrows only.
+    const btn = (label: Bi, icon: string, on: () => void, dis: boolean, key: string, worded = false) =>
+      h('button.btn.small', { type: 'button', 'aria-label': t(label), title: t(label), disabled: dis || !!pending, 'data-dx-key': key, onclick: on },
+        worded && key === 'fwd' ? h('span.dx-btn-word', {}, `${t(label)} `) : null, icon, worded && key === 'back' ? h('span.dx-btn-word', {}, ` ${t(label)}`) : null);
     // On a phone the caption sticks with the buttons, folded to a few lines, so the learner sees the caption and the change on the drawing together.
     if (capStep !== index) { capStep = index; capOpen = false; }
     const capText = t(f.caption);
@@ -805,12 +825,14 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     const capBtn = foldable
       ? h('button.btn.ghost.small.dx-cap-more', { type: 'button', 'aria-expanded': String(capOpen), 'aria-controls': `${scene.id}-cap`, 'data-dx-key': 'cap-more', onclick: () => { capOpen = !capOpen; render(); } }, t(capOpen ? L.capLess : L.capMore))
       : null;
-    const bar = h(`div.dx-bar${compact ? '.dx-bar-compact' : ''}`, {},
-      h('div.dx-bar-btns', {},
+    // A run of one step has nothing to step through or play: the bar keeps only its caption.
+    const single = frames.length === 1 && !(stage?.hasTime && scene.time);
+    const bar = h(`div.dx-bar${compact ? '.dx-bar-compact' : ''}${single ? '.dx-bar-single' : ''}`, {},
+      single ? null : h('div.dx-bar-btns', {},
         btn(L.first, '⏮', () => { stopPlay(); go(0); }, index === 0, 'first'),
-        btn(L.back, '◀', () => { stopPlay(); go(index - 1); }, index === 0, 'back'),
+        btn(L.back, '◀', () => { stopPlay(); go(index - 1); }, index === 0, 'back', !narrow),
         h('button.btn.small.primary', { type: 'button', disabled: !!pending, title: pending ? t(L.answerBelow) : undefined, 'data-dx-key': 'play', onclick: () => (playing ? (stopPlay(), render()) : (index >= frames.length - 1 ? (go(0), schedule()) : schedule())) }, t(playing ? L.pause : L.play)),
-        btn(L.fwd, '▶', () => { stopPlay(); go(index + 1, true); }, index >= frames.length - 1, 'fwd'),
+        btn(L.fwd, '▶', () => { stopPlay(); go(index + 1, true); }, index >= frames.length - 1, 'fwd', !narrow),
         stage?.hasTime && scene.time ? (stage.relabel(), stage.controls) : null,
         h('span.dx-count', {}, `${t(L.step)} ${index + 1} ${t(L.of)} ${frames.length}`)),
       caption, capBtn);
@@ -824,7 +846,12 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       wrapEl.append(h('div.dx-ask', { role: 'group', 'aria-label': t(L.predict) },
         h('p.dx-ask-title', {}, t(L.predict)),
         h('p', {}, ...inline(t(a.prompt))),
-        h('div.dx-ask-opts', {}, ...a.options.map((o) => h('button.btn.option', { type: 'button', 'data-dx-key': `ask-${o.id}`, onclick: () => answer(o.id) }, ...inline(t(o.text))))),
+        h('div.dx-ask-opts', {}, ...a.options.map((o) => h('button.btn.option', { type: 'button', 'data-dx-key': `ask-${o.id}`, onclick: (e: MouseEvent) => {
+          // The prediction opens under the pointer of a learner pressing «Шаг вперёд» again and again: a press that
+          // continues that series (the browser counts it as the second click in a row) is not an answer (teen persona, module 11, 01.01.2027).
+          if (e.detail > 1) return;
+          answer(o.id);
+        } }, ...inline(t(o.text))))),
         h('button.btn.ghost.small', { type: 'button', onclick: () => { const ap = pending!.apply; pending = null; ap(); render(); resumeAfterAsk(); } }, t(L.skip))));
     } else if (verdict) {
       const { ask, choice, right } = verdict;
@@ -864,8 +891,17 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       if (id === f.focus) node.classList.add('dx-focus');
       if (id === card) node.classList.add('dx-picked');
       node.setAttribute('data-dx-key', `el-${id}`);
-      const press = () => { const alt = scene.tap?.(id, { ...p }); const c = alt ? control(alt) : null; if (c) c.run(); else openCard(id); };
-      node.addEventListener('click', (e) => { e.stopPropagation(); press(); });
+      // A tap works the model when the scene says which control the element stands for; the mark `data-tap` under
+      // the pointer names a part of a larger element (one lamp of the row). While a prediction is open the model waits
+      // for the answer: a change made then would be undone by the answer.
+      const press = (e?: Event) => {
+        const mark = (e?.target as Element | null)?.closest?.('[data-tap]')?.getAttribute('data-tap') ?? id;
+        const alt = pending ? null : scene.tap?.(mark, { ...p }, api, f);
+        if (alt === true) return;
+        const c = typeof alt === 'string' ? control(alt) : null;
+        if (c) c.run(); else openCard(id);
+      };
+      node.addEventListener('click', (e) => { e.stopPropagation(); press(e); });
       node.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(); } });
     }
     // The drawing scrolls sideways only when shrinking it would make its text too small: on a 390 px

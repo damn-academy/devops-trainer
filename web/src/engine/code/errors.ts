@@ -81,8 +81,8 @@ py(
 );
 py(
   'TypeError',
-  'Операция в строке {line} получила значение не того типа: например, программа складывает число со строкой или вызывает функцию с неверным числом аргументов. Последняя строка сообщения называет типы, которые встретились, а узнать тип значения можно функцией `type()`.',
-  'The operation on line {line} got a value of the wrong type: for example, the program adds a number to a string or calls a function with the wrong number of arguments. The last line of the message names the types it met, and `type()` tells the type of a value.',
+  'Операция в строке {line} получила значение такого типа, с которым она не работает: например, программа складывает число с текстом в кавычках. Сообщение Python называет типы, которые встретились: `int` означает целое число, `float` дробное число, а `str` текст.',
+  'The operation on line {line} got a value of a type it cannot work with: for example, the program adds a number to text in quotes. The message from Python names the types it met: `int` is a whole number, `float` a fraction, and `str` text.',
 );
 py(
   'ValueError',
@@ -177,9 +177,56 @@ const GENERAL = bi(
   'An error message is read from the bottom up. The last line names the type of the error and explains it briefly, and the lines above show the calls through which the program got there. The line number says where the error was noticed; its cause may be higher up.',
 );
 
+/**
+ * Python's syntax errors told apart by their message: «invalid character '«'» from typographic
+ * quotes typed by a beginner got only the general text about colons and brackets, under an English
+ * message nobody translated (persona round of 31.12.2026). {char} is the character Python named.
+ */
+const PY_SYNTAX: [RegExp, Bi][] = [
+  [/invalid character '([«»“”„‘’])'/, bi(
+    'В строке {line} стоит типографская кавычка {char}, а Python понимает только прямые кавычки `"` и `\'`. Такие кавычки подставляет текстовый редактор или клавиатура телефона. Сотрите кавычку и наберите прямую: на клавиатуре это клавиша с двумя короткими чёрточками, а на телефоне её можно поставить кнопкой `"` в ряду символов под редактором.',
+    'Line {line} has the typographic quote {char}, while Python understands only the straight quotes `"` and `\'`. Word processors and phone keyboards put such quotes in. Delete it and type a straight quote: on a phone, use the `"` key in the row of symbols under the editor.')],
+  [/invalid character '(.)'/, bi(
+    'В строке {line} стоит символ {char}, которого не может быть в коде на Python вне кавычек. Чаще всего он попадает в программу вместе со скопированным текстом. Удалите его или возьмите текст в кавычки, если это часть строки.',
+    'Line {line} has the character {char}, which cannot appear in Python code outside quotes. Most often it comes in with copied text. Delete it, or put the text in quotes if it is part of a string.')],
+  [/unterminated string literal|EOL while scanning string literal/, bi(
+    'В строке {line} кавычка открыта, но не закрыта: Python дошёл до конца строки и не нашёл второй кавычки. Поставьте такую же кавычку в конце текста.',
+    'In line {line} a quote is opened but not closed: Python reached the end of the line without finding the second quote. Put the same quote at the end of the text.')],
+  [/'\(' was never closed|'\[' was never closed|'\{' was never closed/, bi(
+    'В строке {line} скобка открыта, но не закрыта. Посчитайте открывающие и закрывающие скобки в этой строке: их должно быть поровну.',
+    'In line {line} a bracket is opened but never closed. Count the opening and closing brackets on that line: there must be as many of each.')],
+  [/expected ':'/, bi(
+    'В конце строки {line} не хватает двоеточия. После `if`, `else`, `for`, `while` и `def` Python ждёт двоеточие, а следующие строки блока пишутся с отступом.',
+    'Line {line} is missing a colon at its end. After `if`, `else`, `for`, `while` and `def` Python expects a colon, and the lines of the block below are indented.')],
+];
+
 /** The explanation of an error in both languages, placeholders filled. */
+// An AttributeError that names the type and the method gets an explanation about that pair: «у списка нет push»
+// said nothing to a learner who called append on a set (teen persona, lesson 15.1, 01.01.2027).
+const PY_ATTR: [RegExp, Bi][] = [
+  [/'set' object has no attribute 'append'/, bi('Множество в строке {line} не умеет `append`: у множества нет порядка, поэтому элемент в него добавляют методом `add`, например `seen.add(x)`.', 'The set on line {line} has no `append`: a set has no order, so an element is added to it with `add`, for example `seen.add(x)`.')],
+  [/'list' object has no attribute 'add'/, bi('Список в строке {line} не умеет `add`: в конец списка элемент добавляют методом `append`, например `items.append(x)`.', 'The list on line {line} has no `add`: an element is added to the end of a list with `append`, for example `items.append(x)`.')],
+];
+
+// A TypeError about a call names functions and arguments; every other one is explained in words of values and
+// types, because the first TypeError of the course comes in module 5, before functions (accountant persona, 01.01.2027).
+const PY_TYPE: [RegExp, Bi][] = [
+  [/positional argument|takes \d+ |missing \d+ required|unexpected keyword argument/, bi(
+    'Функцию в строке {line} вызвали с другим числом значений в скобках, чем она принимает. Сравните вызов с заголовком `def`: сколько имён стоит в скобках заголовка, столько значений нужно передать при вызове.',
+    'The function on line {line} was called with a different number of values in the brackets than it takes. Compare the call with the `def` header: pass as many values as there are names in the brackets of the header.',
+  )],
+];
+
 export function explain(e: ErrInfo, lang: LangId): Bi {
   const l = lang === 'typescript' ? 'javascript' : lang;
+  const syntax = l === 'python' && e.type === 'SyntaxError' ? PY_SYNTAX.find(([re]) => re.test(e.message))
+    : l === 'python' && e.type === 'TypeError' ? PY_TYPE.find(([re]) => re.test(e.message))
+    : l === 'python' && e.type === 'AttributeError' ? PY_ATTR.find(([re]) => re.test(e.message)) : undefined;
+  if (syntax) {
+    const char = e.message.match(syntax[0])?.[1] ?? '';
+    const fillS = (x: string) => x.replace(/\{line\}/g, e.line ? String(e.line) : '?').replace(/\{char\}/g, char);
+    return { ru: fillS(syntax[1].ru), en: fillS(syntax[1].en) };
+  }
   const text = table.get(`${l}:${e.type}`) ?? table.get(`*:${e.type}`) ?? GENERAL;
   const fill = (s: string) =>
     s
