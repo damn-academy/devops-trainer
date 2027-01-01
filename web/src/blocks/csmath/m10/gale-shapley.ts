@@ -110,6 +110,9 @@ export function gsRun(p: Params, broken: Set<string>): Frame<GsState>[] {
 
 const GX = 170, HX = 470;
 const gy = (i: number) => 80 + i * 95;
+/** On a phone the columns move closer and the lists lose their spaces, so the text keeps its size (round of 01.01.2027). */
+const NGX = 96, NHX = 264;
+const ngy = (i: number) => 70 + i * 96;
 
 export const gsScene: Scene<GsState> = {
   id: 'csmath.m10.gale-shapley',
@@ -149,33 +152,35 @@ export const gsScene: Scene<GsState> = {
   autoplay: true,
   firstTouch: 'act-improve',
   firstTouchLabel: bi('Попробуйте улучшить', 'Try to improve'),
-  size: () => ({ w: 640, h: 440 }),
+  size: (n) => (n ? { w: 360, h: 400 } : { w: 640, h: 440 }),
   run: gsRun,
   draw(g, f, v) {
     const s = f.state;
-    const P = (i: number): Pt => [GX, gy(i)];
-    const Q = (j: number): Pt => [HX, gy(j)];
+    const gx = v.narrow ? NGX : GX, hx = v.narrow ? NHX : HX, y = v.narrow ? ngy : gy;
+    const sep = v.narrow ? '>' : ' > ';
+    const P = (i: number): Pt => [gx, y(i)];
+    const Q = (j: number): Pt => [hx, y(j)];
     const pairs = el('pairs', gsScene, f.focus === 'pairs' ? 'dx-focus' : '');
     s.match.forEach((j, i) => { if (j >= 0) pairs.append(line(P(i), Q(j), s.swapped && s.swapped.includes(i) ? 'm10-e m10-e-hot' : 'm10-e m10-e-ok')); });
     for (const [i, j] of s.blocking) pairs.append(line(P(i), Q(j), 'm10-e m10-e-err'));
     s.offers.forEach(([i, j]) => {
       const from = s.hospitals ? Q(j) : P(i), to = s.hospitals ? P(i) : Q(j);
-      const at: Pt = [to[0] + (s.hospitals ? 52 : -52), to[1] - 22];
+      const at: Pt = [to[0] + (s.hospitals ? 46 : -46), to[1] - 22];
       const refused = s.rejected.some(([a, b]) => a === i && b === j);
       pairs.append(mover(from, at, v, envelope([s.hospitals ? Hn(j) : G(i)], refused ? 'm10-env-no' : '', 34)));
     });
     for (let k = 0; k < 4; k++) {
-      pairs.append(text(GX, gy(k) + 5, G(k), 'dx-big', 0, 'middle'));
-      pairs.append(text(HX, gy(k) + 5, Hn(k), 'dx-big', 0, 'middle'));
+      pairs.append(text(gx, y(k) + 5, G(k), 'dx-big', 0, 'middle'));
+      pairs.append(text(hx, y(k) + 5, Hn(k), 'dx-big', 0, 'middle'));
     }
     g.append(pairs);
     const lists = el('lists', gsScene, f.focus === 'lists' ? 'dx-focus' : '');
     for (let k = 0; k < 4; k++) {
-      lists.append(text(GX - 30, gy(k) + 5, GRAD_PREFS[k].map(Hn).join(' > '), 'dx-small dx-mono', 0, 'end'));
-      lists.append(text(HX + 30, gy(k) + 5, HOSP_PREFS[k].map(G).join(' > '), 'dx-small dx-mono', 0, 'start'));
+      lists.append(text(gx - 18, y(k) + 5, GRAD_PREFS[k].map(Hn).join(sep), 'dx-small dx-mono m10-pref', 0, 'end'));
+      lists.append(text(hx + 18, y(k) + 5, HOSP_PREFS[k].map(G).join(sep), 'dx-small dx-mono m10-pref', 0, 'start'));
     }
-    lists.append(text(GX, 30, t(bi('выпускники', 'graduates')), 'dx-small dx-muted', 0, 'middle'));
-    lists.append(text(HX, 30, t(bi('больницы', 'hospitals')), 'dx-small dx-muted', 0, 'middle'));
+    lists.append(text(gx, 24, t(bi('выпускники', 'graduates')), 'dx-small dx-muted', 0, 'middle'));
+    lists.append(text(hx, 24, t(bi('больницы', 'hospitals')), 'dx-small dx-muted', 0, 'middle'));
     g.append(lists);
   },
   delta(_prev, next, c) {

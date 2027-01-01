@@ -146,26 +146,29 @@ export const unScene: Scene<UnState> = {
   autoplay: true,
   firstTouch: 'v-B',
   firstTouchLabel: bi('Выберите вершину, потом вторую', 'Pick a vertex, then another'),
-  size: () => ({ w: 640, h: 440 }),
+  size: (n) => (n ? { w: 360, h: 390 } : { w: 640, h: 440 }),
   run: unRun,
-  draw(g, f) {
+  draw(g, f, v) {
     const s = f.state;
+    // On a phone the same placement is drawn scaled into a narrower box, so letters keep their size; a uniform scale keeps every crossing.
+    const pos: Pt[] = v.narrow ? s.pos.map(([x, y]) => [Math.round(30 + (x - 120) * 0.75), Math.round(86 + (y - 50) * 0.75)]) : s.pos;
     const hot = new Set(s.cross.flat());
     const graph = el('graph', unScene, f.focus === 'graph' ? 'dx-focus' : '');
-    drawGraph(graph, s.pos, s.edges, {
+    drawGraph(graph, pos, s.edges, {
       label: NAME,
       edge: (i) => (hot.has(i) ? 'm10-e-err' : ''),
       vertex: (i) => (i === s.sel ? 'm10-v-odd' : s.kind === 'k33' ? (i < 3 ? 'm10-c0' : 'm10-c1') : ''),
-      r: 16,
+      r: v.narrow ? 15 : 16,
     });
     g.append(graph);
     const box = el('check', unScene, f.focus === 'check' ? 'dx-focus' : '');
-    box.append(text(600, 40, t(bi('пересечений', 'crossings')), 'dx-small dx-muted', 0, 'end'));
-    box.append(text(600, 72, String(s.cross.length), s.cross.length ? 'dx-big dx-mono dx-errt' : 'dx-big dx-mono', 0, 'end'));
+    const cx = v.narrow ? 350 : 600;
+    box.append(text(cx, v.narrow ? 22 : 40, t(bi('пересечений', 'crossings')), 'dx-small dx-muted', 0, 'end'));
+    box.append(text(cx, v.narrow ? 50 : 72, String(s.cross.length), s.cross.length ? 'dx-big dx-mono dx-errt' : 'dx-big dx-mono', 0, 'end'));
     if (s.stage === 'check' && s.kind !== 'cube') {
       const V = s.pos.length, E = s.edges.length;
       const bound = s.kind === 'k5' || s.weak ? 3 * V - 6 : 2 * V - 4;
-      box.append(text(600, 400, `E = ${E} ${E > bound ? '>' : '≤'} ${s.kind === 'k5' || s.weak ? '3V − 6' : '2V − 4'} = ${bound}`, s.weak ? 'dx-small dx-mono dx-errt' : 'dx-small dx-mono', 0, 'end'));
+      box.append(text(cx, v.narrow ? 382 : 400, `E = ${E} ${E > bound ? '>' : '≤'} ${s.kind === 'k5' || s.weak ? '3V − 6' : '2V − 4'} = ${bound}`, s.weak ? 'dx-small dx-mono dx-errt' : 'dx-small dx-mono', 0, 'end'));
     }
     g.append(box);
   },
