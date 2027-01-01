@@ -12,7 +12,7 @@ import { junctionModel, solution } from '../src/blocks/arch/m03/models/junction'
 import type { PlaneModel } from '../src/engine/plane/model';
 import type { Params } from '../src/blocks/deep/explainers/kit';
 import { boardFacts, runBoard, type BoardPart } from '../src/engine/semi/board';
-import type { BreadboardProps } from '../src/engine/semi/breadboard';
+import { MIN_SCALE, minBoardWidth, type BreadboardProps } from '../src/engine/semi/breadboard';
 import { evaluateCheck } from '../src/core/check';
 import { DIODE_BOARD, LAB_BOARD, LAB_POINTS, LED_BOARD } from '../src/blocks/arch/m03/boards';
 import { EXAM_BOARD, EXAM_M03 } from '../src/blocks/arch/m03/exam';
@@ -211,6 +211,17 @@ describe('breadboards of module 3: goals read the solver current', () => {
     const goals = task.kind === 'real' ? task.real.goals! : [];
     expect(Object.values(boardGoals(EXAM_BOARD, EXAM_BOARD.start, goals))).toEqual([false]);
     expect(Object.values(boardGoals(EXAM_BOARD, withPart(EXAM_BOARD.start, 'r1', { value: 190 }), goals))).toEqual([true]);
+  });
+});
+
+describe('breadboards on a phone', () => {
+  // A 390 px phone leaves about 358 px for the widget. The four-column boards
+  // fit; the six-column lab keeps 60 % of its natural size and scrolls
+  // sideways instead of shrinking its labels to 5 px.
+  it('keeps wide boards readable and lets narrow ones fit', () => {
+    expect(minBoardWidth(DIODE_BOARD.layout.cols)).toBeLessThanOrEqual(358);
+    expect(minBoardWidth(LAB_BOARD.layout.cols)).toBeGreaterThan(358);
+    expect(12 * MIN_SCALE).toBeGreaterThanOrEqual(7);
   });
 });
 

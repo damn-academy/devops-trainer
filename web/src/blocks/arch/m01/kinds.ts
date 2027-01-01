@@ -73,6 +73,24 @@ defineKind('arch-relay', {
       on ? ln(26, 18, o.w - 26, 18, 'am-arm am-arm-on') : ln(26, 18, o.w - 34, 2, 'am-arm'),
       txt(o.w / 2, cy + 4, on ? '⚡' : '', 'sc-t sc-t-small', 'middle'),
     ];
+    // The armature: an iron plate hinged at the left above the coil. A spring
+    // holds it up; the magnetised coil pulls it down flat. An insulating rod
+    // from its middle pushes the moving contact, so the learner sees what
+    // links the coil to the contact. The rod keeps its length in both states.
+    const hx = 18, hy = cy - 22, ex = o.w - 18, mx = o.w / 2;
+    const armY = (x: number) => (on ? 18 : 18 - ((x - 26) * 16) / (o.w - 60));
+    const rod = cy - 20 - 18; // the rod's length when the armature lies on the coil
+    const midY = armY(mx) + rod;
+    const endY = hy + ((midY - hy) * (ex - hx)) / (mx - hx);
+    out.push(
+      s('circle', { cx: hx, cy: hy, r: 2.5, class: 'am-dot' }),
+      ln(hx, hy, ex, endY, on ? 'am-armature am-armature-on' : 'am-armature'),
+      ln(mx, midY - 2, mx, armY(mx) + 2, 'am-rod'),
+      s('path', { d: `M${ex} ${endY - 2}l-4 -3l8 -3l-8 -3l8 -3l-4 -2`, class: 'am-spring' }),
+    );
+    if (on) out.push(s('path', { d: `M${hx + 10} ${cy - 16}q${(ex - hx - 20) / 2} -10 ${ex - hx - 20} 0`, class: 'am-field' }));
+    const armLabel = P<string>(o, 'armature', '');
+    if (armLabel) out.push(txt(ex + 3, endY + 2, armLabel, 'sc-t sc-t-small sc-t-muted', 'start'));
     if (o.label) out.push(txt(o.w / 2, o.h + 12, o.label, 'sc-t sc-t-small', 'middle'));
     return out;
   },
