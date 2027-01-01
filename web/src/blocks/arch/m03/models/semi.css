@@ -1,0 +1,45 @@
+/* The semiconductor models of module 3 (kinds.ts). Electrons are blue, holes
+   pink, donors (phosphorus) and their ions warm, acceptors (boron) violet;
+   both themes through color-mix with the surface. */
+.sc-svg { --si-e: oklch(0.58 0.17 252); --si-h: oklch(0.64 0.21 350); --si-p: oklch(0.66 0.15 55); --si-b: oklch(0.58 0.16 300); }
+.sc-svg .si-bond { stroke: var(--line-2); stroke-width: 1.6; stroke-linecap: round; }
+.sc-svg .si-bond-broken { stroke: var(--si-h); stroke-dasharray: 2 3; stroke-width: 1.2; }
+.sc-svg .si-core { fill: color-mix(in oklch, var(--ink) 8%, var(--surface)); stroke: var(--ink-2); stroke-width: 1.2; }
+.sc-svg .si-core-P { fill: color-mix(in oklch, var(--si-p) 30%, var(--surface)); stroke: var(--si-p); stroke-width: 1.6; }
+.sc-svg .si-core-B { fill: color-mix(in oklch, var(--si-b) 26%, var(--surface)); stroke: var(--si-b); stroke-width: 1.6; }
+.sc-svg .si-el { font-weight: 700; }
+.sc-svg .si-ion { font-weight: 800; }
+.sc-svg .si-tint-P { fill: var(--si-p); }
+.sc-svg .si-tint-B { fill: var(--si-b); }
+.sc-svg .si-sel { fill: none; stroke: var(--focus); stroke-width: 2; stroke-dasharray: 6 3; }
+.sc-svg .si-e { fill: var(--si-e); stroke: color-mix(in oklch, var(--si-e) 60%, black); stroke-width: 1; }
+.sc-svg .si-h { fill: var(--surface); stroke: var(--si-h); stroke-width: 2.2; }
+.sc-svg .si-faint { opacity: 0.35; }
+.sc-svg .si-sign { font: 700 9px var(--font-ui); fill: white; pointer-events: none; }
+.sc-svg .si-sign-h { fill: var(--si-h); }
+.sc-svg .si-sign-ion { fill: var(--ink); font-size: 10px; }
+.sc-svg .si-ionbox-P { fill: color-mix(in oklch, var(--si-p) 22%, var(--surface)); stroke: var(--si-p); stroke-width: 1; }
+.sc-svg .si-ionbox-B { fill: color-mix(in oklch, var(--si-b) 20%, var(--surface)); stroke: var(--si-b); stroke-width: 1; }
+.sc-svg .si-bare { stroke-width: 2; }
+.sc-svg .si-region { stroke: var(--line-2); stroke-width: 1.2; }
+.sc-svg .si-region-n { fill: color-mix(in oklch, var(--si-p) 7%, var(--surface)); }
+.sc-svg .si-region-p { fill: color-mix(in oklch, var(--si-b) 7%, var(--surface)); }
+.sc-svg .si-region-dep { fill: color-mix(in oklch, var(--c-warn-bg, #fff4d6) 70%, var(--surface)); stroke: oklch(0.62 0.13 80); stroke-dasharray: 5 3; }
+.sc-svg .si-region-label { fill: var(--ink-2); font-weight: 650; }
+.sc-svg .si-plate { fill: color-mix(in oklch, var(--ink) 18%, var(--surface)); stroke: var(--ink-2); }
+.sc-svg .si-plate-plus { fill: color-mix(in oklch, var(--c-err) 22%, var(--surface)); }
+.sc-svg .si-plate-minus { fill: color-mix(in oklch, var(--si-e) 22%, var(--surface)); }
+.sc-svg .si-band { stroke: var(--line-2); stroke-width: 1; }
+.sc-svg .si-band-c { fill: color-mix(in oklch, var(--si-e) 9%, var(--surface)); }
+.sc-svg .si-band-v { fill: color-mix(in oklch, var(--ink) 16%, var(--surface)); }
+.sc-svg .si-gap { fill: color-mix(in oklch, var(--c-warn-bg, #fff4d6) 35%, var(--surface)); stroke: none; }
+
+/* Atoms tremble with temperature: amplitude by class, none with reduced motion or the site's calm mode. */
+.sc-svg .si-atom { transform-box: fill-box; transform-origin: center; }
+.sc-svg .si-jit-1 { animation: si-jit 0.9s ease-in-out infinite alternate; --si-a: 0.6px; }
+.sc-svg .si-jit-2 { animation: si-jit 0.55s ease-in-out infinite alternate; --si-a: 1.2px; }
+.sc-svg .si-jit-3 { animation: si-jit 0.35s ease-in-out infinite alternate; --si-a: 2px; }
+.sc-svg .si-odd { animation-direction: alternate-reverse; animation-delay: -0.2s; }
+@keyframes si-jit { from { transform: translate(calc(-1 * var(--si-a)), var(--si-a)); } to { transform: translate(var(--si-a), calc(-1 * var(--si-a))); } }
+@media (prefers-reduced-motion: reduce) { .sc-svg .si-atom { animation: none !important; } }
+html[data-calm] .sc-svg .si-atom { animation: none !important; }
