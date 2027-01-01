@@ -27,7 +27,11 @@ import { bi, type Bi } from '../../core/i18n';
 import type { Exam, ExamTask, ExplainerReg, ExplainerSection, Level, MathItem, QuizItem, QuizOption, Section, TextSection } from '../../core/types';
 import type { MathGenerator } from '../../engine/mathcheck/gen';
 import type { MathSpec } from '../../engine/mathcheck/spec';
-import type { FormulaProps, MathcheckProps } from '../../engine/mathcheck/widget';
+import type { MathcheckProps } from '../../engine/mathcheck/widget';
+// A `math` quiz item draws the formula field of engine/mathcheck, whose styles come with the
+// mathcheck widget; in a lesson without a mathcheck task the field had no styles and collapsed
+// to a small square (persona rerun, 01.01.2027), so every csmath lesson loads them.
+import '../../engine/mathcheck/mathcheck.css';
 import type { BlocksProblem } from '../../engine/proofsteps/blocks';
 import type { FindErrorAnswer, FindErrorProblem } from '../../engine/proofsteps/finderror';
 import type { FitchLine, FitchProblem } from '../../engine/proofsteps/fitch';
@@ -81,9 +85,15 @@ export function task(props: MathcheckProps, o: { step?: Section['step']; levels?
   return { id: props.id, kind: 'widget', step: o.step ?? 'practice', widget: 'mathcheck', props, ...(o.levels ? { levels: o.levels } : {}) };
 }
 
-/** A displayed formula. */
-export function formula(id: string, tex: string, caption?: Bi): Section {
-  return { id, kind: 'widget', widget: 'formula', props: { tex, ...(caption ? { caption } : {}) } satisfies FormulaProps };
+/**
+ * A displayed formula, written as a text section with $$…$$: a text section counts once it is
+ * seen, while the `formula` widget never reported itself done, so a lesson with a formula stayed
+ * open with «Осталось пройти: задание» after every task (persona rerun, 01.01.2027).
+ */
+export function formula(id: string, tex: string, caption?: Bi): TextSection {
+  // The caption comes first: the list «Осталось пройти» names a section by its first words, and raw TeX told nothing.
+  const body = (c?: string) => `${c ? `${c}.\n\n` : ''}$$${tex}$$`;
+  return { id, kind: 'text', step: 'explain', body: caption ? { ru: body(caption.ru), en: body(caption.en) } : bi(body(), body()) };
 }
 
 // ── proofs ──

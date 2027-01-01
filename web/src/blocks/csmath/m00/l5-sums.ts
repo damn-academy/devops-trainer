@@ -45,7 +45,7 @@ export const SUMS_PRODUCTS: Lesson = {
     check('read', [
       mcq(
         'csmath.sums-products.read-aloud',
-        bi('Как прочитать запись $\\sum_{k=0}^{3} 2^k$ и чему она равна?', 'How is $\\sum_{k=0}^{3} 2^k$ read, and what does it equal?'),
+        bi('Как прочитать запись Σ 2ᵏ (k от 0 до 3) и чему она равна?', 'How is Σ 2ᵏ (k from 0 to 3) read, and what does it equal?'),
         options(
           bi('Сумма двух в степени k по k от 0 до 3: 1 + 2 + 4 + 8 = 15', 'The sum of two to the power k for k from 0 to 3: 1 + 2 + 4 + 8 = 15'),
           [bi('Сумма по k от 0 до 3: 2 + 4 + 8 = 14', 'The sum for k from 0 to 3: 2 + 4 + 8 = 14'), bi('Слагаемое при k = 0 тоже входит в сумму, и оно равно 2⁰ = 1.', 'The term at k = 0 is included too: 2⁰ = 1.')],
@@ -62,10 +62,10 @@ export const SUMS_PRODUCTS: Lesson = {
     check('why-ones', [
       mcq(
         'csmath.sums-products.why-five',
-        bi('В разобранном примере $\\sum_{i=1}^{5} 1 = 5$. Почему не 1?', 'In the worked example $\\sum_{i=1}^{5} 1 = 5$. Why not 1?'),
+        bi('В разобранном примере Σ 1 (i от 1 до 5) = 5. Почему не 1?', 'In the worked example Σ 1 (i from 1 to 5) = 5. Why not 1?'),
         options(
           [bi('1 повторяется пять раз', '1 is repeated five times'), bi('Слагаемое 1 повторяется при каждом i от 1 до 5, то есть пять раз.', 'The term 1 repeats for each i from 1 to 5, that is five times.')],
-          [bi('Потому что индекс заканчивается на 5', 'Because the index ends at 5'), bi('Это совпадение: в сумме $\\sum_{i=3}^{5} 1$ индекс тоже заканчивается на 5, а сумма равна 3.', 'A coincidence: in $\\sum_{i=3}^{5} 1$ the index also ends at 5, but the sum is 3.')],
+          [bi('Потому что индекс заканчивается на 5', 'Because the index ends at 5'), bi('Это совпадение: в сумме Σ 1 (i от 3 до 5) индекс тоже заканчивается на 5, а сумма равна 3.', 'A coincidence: in Σ 1 (i from 3 to 5) the index also ends at 5, but the sum is 3.')],
           [bi('Потому что 1 + 1 = 5 в такой записи', 'Because 1 + 1 = 5 in such notation'), bi('Знак суммы не меняет арифметику: он только перечисляет слагаемые.', 'The summation sign does not change arithmetic: it only lists the terms.')],
         ),
         { concepts: ['csmath.sum-notation'] },
@@ -121,7 +121,7 @@ export const SUMS_PRODUCTS: Lesson = {
       ),
       mcq(
         'csmath.sums-products.exit-next',
-        bi('В следующем уроке Python посчитает сумму $\\sum_{i=1}^{100} i$ сам. Что в программе будет соответствовать индексу i?', 'In the next lesson Python computes $\\sum_{i=1}^{100} i$ by itself. What in the program will correspond to the index i?'),
+        bi('В следующем уроке Python посчитает сумму Σ i (i от 1 до 100) сам. Что в программе будет соответствовать индексу i?', 'In the next lesson Python computes Σ i (i from 1 to 100) by itself. What in the program will correspond to the index i?'),
         options(
           bi('Переменная, которая по очереди принимает значения от 1 до 100', 'A variable that takes the values from 1 to 100 in turn'),
           [bi('Готовый ответ 5050', 'The ready answer 5050'), bi('5050 — результат суммы, а индекс пробегает значения, из которых она складывается.', '5050 is the result of the sum, while the index runs over the values it is made of.')],
