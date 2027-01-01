@@ -44,9 +44,9 @@ export interface GridProps {
 defineKind('mos-grid', {
   size: [200, 200],
   draw(o) {
-    const pr = o.props as unknown as GridProps;
+    const pr = { xs: [], ys: [], a: [], b: [], type: 'n', ...o.props } as GridProps;
     const out: SVGElement[] = [];
-    const nx = pr.xs.length - 1, ny = pr.ys.length - 1;
+    const nx = Math.max(0, pr.xs.length - 1), ny = Math.max(0, pr.ys.length - 1);
     for (let j = 0; j < ny; j++)
       for (let i = 0; i < nx; i++) {
         const a = pr.a[j * nx + i], b = pr.b[j * nx + i];
@@ -98,7 +98,7 @@ export interface FlowProps {
 defineKind('mos-flow', {
   size: [200, 20],
   draw(o) {
-    const pr = o.props as unknown as FlowProps;
+    const pr = { x0: 0, x1: o.w, y: 0, n: 0, spread: 0, dur: 0, kp: [0, 1], kt: [0, 1], type: 'n', ...o.props } as FlowProps;
     const out: SVGElement[] = [];
     const still = pr.dur <= 0 || calm() || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
     const at = (u: number) => {
@@ -150,13 +150,13 @@ defineKind('inv-fet', {
 defineKind('inv-wire', {
   size: [0, 0],
   absolute: true,
-  bbox(o) { const pts = P<[number, number][]>(o, 'pts', [[0, 0]]); const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]); return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(1, Math.max(...xs) - Math.min(...xs)), h: Math.max(1, Math.max(...ys) - Math.min(...ys)) }; },
+  bbox(o) { const pts0 = P<[number, number][]>(o, 'pts', []); const pts = pts0.length ? pts0 : [[0, 0] as [number, number]]; const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]); return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(1, Math.max(...xs) - Math.min(...xs)), h: Math.max(1, Math.max(...ys) - Math.min(...ys)) }; },
   draw(o) {
     const pts = P<[number, number][]>(o, 'pts', []);
     const flow = P<number>(o, 'flow', 0);
     const d = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x},${y}`).join(' ');
     const out: (SVGElement | null)[] = [s('path', { d, class: `inv-wire${flow > 0.02 ? ' flow' : ''}${o.state === 'short' ? ' short' : ''}` })];
-    if (o.label) out.push(s('text', { x: pts[0][0] + 6, y: pts[0][1] - 5, class: 'sc-t sc-t-tiny' }, o.label));
+    if (o.label && pts.length) out.push(s('text', { x: pts[0][0] + 6, y: pts[0][1] - 5, class: 'sc-t sc-t-tiny' }, o.label));
     return out;
   },
 });
