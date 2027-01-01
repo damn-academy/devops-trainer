@@ -1,4 +1,4 @@
-// The level check of part 3 «Дискретная математика», built so far from
+// The level check of part 3 «Счёт и связи», built so far from
 // modules 8 and 9 (module 10 adds its tasks when it is built): the product
 // rule, arrangements, combinations, a binomial coefficient, stars and bars,
 // the pigeonhole principle, inclusion–exclusion, a geometric sum and a linear

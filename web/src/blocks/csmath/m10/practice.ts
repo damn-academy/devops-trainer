@@ -3,8 +3,8 @@
 // proof workshop (csmath.m10.proofs), the lab «Графы в коде»
 // (csmath.m10.lab-graphs) and the final lesson, where the working problem,
 // an order of the course's concepts, is gathered in one place. The last
-// section of the final lesson is the module exam callout: the part 3 exam is
-// linked after it by the other track.
+// section of the final lesson is the module exam callout, followed by the
+// callout of the part 3 exam.
 
 import { bi, type Bi } from '../../../core/i18n';
 import type { Lesson, Section } from '../../../core/types';
@@ -218,5 +218,16 @@ export const FINAL_LESSON: Lesson = {
       ),
     ]),
     toExam('to-exam', 'csmath.exam.m10', 'В экзамене модуля пять заданий: порядок по стрелкам в новом графе, доказательство о деревьях шагами, вес минимального остовного дерева, число рёбер для эйлерова цикла и задание за пределами уроков — доказательство о турнирах. Первые два задания критические. Справочник курса открыт всё время экзамена.', 'The module exam has five tasks: an order by the arrows in a new graph, a proof about trees in steps, the weight of a minimum spanning tree, the number of edges for an Euler cycle and a task beyond the lessons, a proof about tournaments. The first two tasks are critical. The course handbook is open for the whole exam.'),
+    {
+      id: 'to-part-exam',
+      kind: 'callout',
+      tone: 'note',
+      title: bi('Экзамен части 3', 'The part 3 exam'),
+      body: bi(
+        'Модуль 10 завершает часть 3 «Счёт и связи». Экзамен части проверяет модули 8–10 вместе: в каждом его задании соединяются навыки нескольких модулей, например число маршрутов в полном графе, которое находят через рекуррентное соотношение, или число сравнений при сортировке всех рёбер перед алгоритмом Краскала.',
+        'Module 10 completes part 3, “Counting and connections”. The part exam checks modules 8–10 together: each of its tasks joins skills of several modules, for example the number of walks in a complete graph, found through a recurrence, or the number of comparisons when all edges are sorted before Kruskal’s algorithm.',
+      ),
+      action: { label: bi('Перейти к экзамену части', 'Go to the part exam'), href: '#/exam/csmath.exam.part3' },
+    },
   ],
 };
