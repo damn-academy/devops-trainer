@@ -1,0 +1,41 @@
+/* Module 10 models: vertices, edges and their states, the colours of
+   components, days and modules, price tags, the edge buttons under the
+   sandbox and the untangle model, and the adjacency tables. */
+.dx-svg .m10-v { fill: var(--surface); stroke: var(--ink); stroke-width: 1.6; }
+.dx-svg .m10-vl { font-weight: 650; }
+.dx-svg .m10-note { fill: var(--ink-2); }
+.dx-svg .m10-v-odd { fill: color-mix(in oklch, var(--c-warn) 55%, var(--surface)); }
+.dx-svg .m10-v-err { fill: color-mix(in oklch, var(--c-err) 45%, var(--surface)); stroke: var(--c-err); stroke-width: 2.4; }
+.dx-svg .m10-v-now { stroke-width: 3.2; }
+.dx-svg .m10-v-wait { opacity: 0.55; }
+.dx-svg .m10-e { stroke: var(--ink-2); stroke-width: 2; fill: none; }
+.dx-svg .m10-e-thin { stroke-width: 1.2; opacity: 0.7; }
+.dx-svg .m10-e-dim { opacity: 0.35; }
+.dx-svg .m10-e-ok { stroke: var(--c-ok); stroke-width: 3.4; opacity: 1; }
+.dx-svg .m10-e-hot { stroke: var(--c-warn); stroke-width: 3.4; opacity: 1; }
+.dx-svg .m10-e-new { stroke: var(--c-process); stroke-width: 2.6; }
+.dx-svg .m10-e-skip { stroke: var(--c-warn); stroke-width: 2.6; stroke-dasharray: 6 4; }
+.dx-svg .m10-e-err { stroke: var(--c-err); stroke-width: 3; stroke-dasharray: 6 4; opacity: 1; }
+.dx-svg .m10-arc { stroke: var(--ink-2); stroke-width: 0.6; opacity: 0.25; }
+.dx-svg .m10-arc.m10-arc-done { opacity: 0.12; }
+.dx-svg .m10-arc.m10-e-hot, .dx-svg .m10-arc.m10-e-err { stroke-width: 1.8; opacity: 0.9; }
+.dx-svg .m10-tag { fill: var(--surface); stroke: var(--line-2); stroke-width: 1; }
+.dx-svg .m10-c0 { fill: color-mix(in oklch, var(--c-process) 35%, var(--surface)); }
+.dx-svg .m10-c1 { fill: color-mix(in oklch, var(--c-ok) 40%, var(--surface)); }
+.dx-svg .m10-c2 { fill: color-mix(in oklch, var(--c-warn) 45%, var(--surface)); }
+.dx-svg .m10-c3 { fill: color-mix(in oklch, var(--c-err) 35%, var(--surface)); }
+.dx-svg .m10-c4 { fill: color-mix(in oklch, var(--ink-2) 30%, var(--surface)); }
+.dx-svg .m10-c5 { fill: color-mix(in oklch, var(--c-process) 70%, var(--surface)); }
+.dx-svg .m10-env-no .dx-env-body { stroke: var(--c-err); stroke-dasharray: 4 3; }
+.dx-sw.m10-sw-v { background: var(--surface); border: 1.6px solid var(--ink); border-radius: 50%; }
+.dx-sw.m10-sw-c { background: linear-gradient(90deg, color-mix(in oklch, var(--c-process) 35%, var(--surface)) 33%, color-mix(in oklch, var(--c-ok) 40%, var(--surface)) 33% 66%, color-mix(in oklch, var(--c-warn) 45%, var(--surface)) 66%); border-radius: 50%; }
+.m10-note { margin: 0; font: 0.9rem/1.4 var(--font-ui); color: var(--ink-2); }
+.m10-pairs { display: flex; flex-wrap: wrap; gap: 6px; }
+.m10-pairs button { min-width: 3.2rem; min-height: 2.4rem; font-family: var(--font-mono); font-size: 0.95rem; border: 1px solid var(--line-2); border-radius: 6px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.m10-pairs button[aria-pressed='true'] { background: color-mix(in oklch, var(--c-process) 22%, var(--surface)); font-weight: 700; border-color: var(--ink-2); }
+.m10-pairs button:focus-visible { outline: 3px solid var(--focus); }
+.m10-tables { display: flex; flex-wrap: wrap; gap: 16px; }
+.m10-matrix { border-collapse: collapse; font-family: var(--font-mono); }
+.m10-matrix th, .m10-matrix td { padding: 0.15rem 0.45rem; text-align: center; border: 1px solid var(--line-2); }
+.m10-matrix th { font-weight: 600; background: color-mix(in oklch, var(--ink-2) 8%, var(--surface)); }
+.m10-matrix td.m10-hit { background: color-mix(in oklch, var(--c-warn) 40%, var(--surface)); font-weight: 700; }

@@ -49,5 +49,18 @@ export const M08_PLACEMENT: PlacementTask[] = [
     id: P('recurrence'), kind: 'quiz', level: 'experienced', key: true, concepts: ['csmath.linear-recurrence'],
     item: math(P('recurrence-q'), bi('Последовательность задана так: a₀ = 1, a₁ = 4 и aₙ = 4aₙ₋₁ − 4aₙ₋₂ при n ≥ 2. Найдите формулу для aₙ. Степень можно записать знаком «^», например 2^n.', 'A sequence is given by a₀ = 1, a₁ = 4 and aₙ = 4aₙ₋₁ − 4aₙ₋₂ for n ≥ 2. Find a formula for aₙ. A power may be written with the sign ^, for example 2^n.'), { type: 'expr', value: '(n + 1)*2^n', vars: { n: { min: 0, max: 12, int: true } }, mistakes: [{ id: 'pow', answer: '2^n', why: bi('2ⁿ даёт a₁ = 2, а a₁ = 4. Корень характеристического уравнения r² = 4r − 4 двойной, r = 2, поэтому решение ищут в виде (A + B·n)·2ⁿ: A = 1, B = 1.', '2ⁿ gives a₁ = 2, but a₁ = 4. The characteristic equation r² = 4r − 4 has the double root r = 2, so the solution is sought as (A + B·n)·2ⁿ: A = 1, B = 1.') }, { id: 'four', answer: '4^n', why: bi('4ⁿ даёт a₂ = 16, а по правилу a₂ = 4·4 − 4·1 = 12.', '4ⁿ gives a₂ = 16, but the rule gives a₂ = 4·4 − 4·1 = 12.') }] }, { concepts: ['csmath.linear-recurrence'] }),
   },
+  {
+    id: P('handshake'), kind: 'quiz', level: 'intermediate', key: true, concepts: ['csmath.handshake-lemma'],
+    item: {
+      id: P('handshake-q'), kind: 'order', key: true, concepts: ['csmath.handshake-lemma'],
+      prompt: bi('Расставьте шаги доказательства того, что в любом графе вершин нечётной степени чётное число.', 'Put in order the steps of the proof that every graph has an even number of vertices of odd degree.'),
+      steps: [
+        { id: 's1', text: bi('Посчитаем пары «вершина и ребро, у которого она конец».', 'Count the pairs “a vertex and an edge it is an end of”.') },
+        { id: 's2', text: bi('Посчитаем их по вершинам: у вершины v ровно deg(v) таких пар, и всего пар столько, сколько сумма степеней.', 'Count them by vertices: a vertex v has exactly deg(v) such pairs, and the total is the sum of the degrees.') },
+        { id: 's3', text: bi('Посчитаем те же пары по рёбрам: у каждого ребра два конца, поэтому их 2E.', 'Count the same pairs by edges: every edge has two ends, so there are 2E of them.') },
+        { id: 's4', text: bi('Значит, сумма степеней равна 2E и чётна.', 'So the sum of the degrees equals 2E and is even.') },
+        { id: 's5', text: bi('Если бы нечётных слагаемых было нечётное число, сумма была бы нечётной, поэтому вершин нечётной степени чётное число.', 'If there were an odd number of odd terms, the sum would be odd, so the number of vertices of odd degree is even.') },
+      ],
+    },
+  },
 ];
-
