@@ -610,6 +610,21 @@ export function findColouring(map: AssemblyMap, rule: ColouringRule, k: number):
   return go(0) ? col : null;
 }
 
+/**
+ * The colour of each unit in an assembly picture. Colours given per slot win;
+ * otherwise, when a rule is asked for (the widget's `colouring`, else the
+ * spec's), the units get a colouring that follows it, with three colours for
+ * 'three-colour' and the palette's size for the other rules; without a rule,
+ * or when the rule cannot be met, the palette cycles in slot order.
+ */
+export function assemblyColours(map: AssemblyMap, spec: AssemblySpec, paletteSize: number, rule?: ColouringRule): number[] {
+  const cycle = map.slots.map((_, i) => i % paletteSize);
+  if (map.slots.every((_, i) => spec.slots?.[i]?.colour !== undefined)) return map.slots.map((_, i) => spec.slots![i].colour!);
+  const r = rule ?? spec.colouring;
+  const found = r && r !== 'none' ? findColouring(map, r, r === 'three-colour' ? Math.min(3, paletteSize) : paletteSize) : null;
+  return map.slots.map((_, i) => spec.slots?.[i]?.colour ?? found?.[i] ?? cycle[i]);
+}
+
 /** Pairs of units whose bodies pass through each other (touching at shared edges and corners is allowed). */
 export function unitCollisions(map: AssemblyMap): [number, number][] {
   const out: [number, number][] = [];

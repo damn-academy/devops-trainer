@@ -47,7 +47,7 @@ export const preliminaryWaterbomb: Lesson = {
   introduces: ['origami.preliminary-base', 'origami.waterbomb-base', 'origami.repeat-symbol', 'origami.inflate'],
   uses: ['origami.precrease', 'origami.valley', 'origami.mountain', 'origami.turn-over', 'origami.flap', 'origami.base'],
   tier: 'core',
-  minutes: 25,
+  minutes: 30,
   sources: src([S1.yrSystem, S1.maekawa, S1.giladTraditional, S1.pphpWaterbomb], [S1.ruOrigami, S1.yrSystem, S1.pphpWaterbomb]),
   sections: [
     text(
@@ -76,6 +76,13 @@ export const preliminaryWaterbomb: Lesson = {
         bi('Выберите «Собрать по следам» и сведите вниз два противоположных угла листа.', 'Choose “Collapse along creases” and bring two opposite corners of the sheet down.'),
       ],
     }),
+    text(
+      'by-hand',
+      'Сборка разом по готовым следам получается не с первого раза: лист пружинит, и складки норовят лечь не туда. Поэтому у обеих баз есть второй способ, ручной, при котором лист ничего не собирает сам. Для предварительной формы квадрат складывают пополам по диагонали, получившийся треугольник ещё раз пополам, а потом поднимают верхний клапан, раскрывают его кармашек и прижимают так, чтобы клапан лёг квадратом. То же делают со вторым клапаном, перевернув модель. Бомбочку складывают так же, только лист сначала дважды складывают пополам по средним линиям, а клапаны прижимают не квадратами, а треугольниками. Такое движение называется расплющиванием, и подробно оно разобрано в следующем уроке.\n\nОба способа приводят к одной и той же базе. В плеерах ниже ручной способ показан шаг за шагом: сравните его со сборкой, которую вы только что сделали, и выберите тот, который удобнее вашим рукам.',
+      'Collapsing the sheet along the creases all at once rarely works the first time: the paper springs back, and the folds tend to go the wrong way. That is why both bases have a second method, by hand, in which the sheet collapses nothing by itself. For the preliminary base the square is folded in half along the diagonal, the triangle is folded in half again, and then the top flap is lifted, its pocket opened and the flap pressed down so that it lies flat as a square. The same is done with the second flap after turning the model over. The waterbomb base is folded in the same way, except that the sheet is first folded in half twice along the middle lines, and the flaps are pressed down as triangles rather than squares. This movement is called the squash fold, and the next lesson takes it apart in detail.\n\nBoth methods lead to one and the same base. The players below show the hand method step by step: compare it with the collapse you have just made, and pick the one that suits your hands better.',
+    ),
+    ...player('prelim-hand-player', 'origami.base.preliminary', { alternative: 'origami.base.preliminary.by-hand' }),
+    ...player('waterbomb-hand-player', 'origami.base.waterbomb', { alternative: 'origami.base.waterbomb.by-hand' }),
     text(
       'repeat',
       'Шаги многих моделей нужно сделать дважды: с левым клапаном и с правым, спереди и сзади. Чтобы не рисовать одно и то же два раза, схема ставит [[origami.repeat-symbol|знак повторения]]: короткие чёрточки поперёк стрелки, по одной на каждый повтор. Если стрелка со знаком повторения нарисована пунктиром, повторить шаг нужно сзади, перевернув модель. Плеер «Смотреть сборку» проигрывает повтор отдельным шагом, так что вы видите оба движения.',

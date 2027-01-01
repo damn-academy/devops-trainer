@@ -22,6 +22,17 @@ const WINDMILL = [
   seg([0, 0.5], [0.25, 0.25]), seg([0, 0.5], [0.25, 0.75]), seg([1, 0.5], [0.75, 0.25]), seg([1, 0.5], [0.75, 0.75]),
 ];
 
+// The hands pull the four corners of the top and bottom strips out to the sides.
+// The boats show this with open arrows (collapse.pull, as in the paper boat);
+// the arrows only explain the move, the creases decide the result. Points of
+// the flat sheet before the collapse.
+export const WINDMILL_PULL = [
+  { from: P.now(0.15, 0.85), to: P.now(0.02, 0.56) },
+  { from: P.now(0.85, 0.85), to: P.now(0.98, 0.56) },
+  { from: P.now(0.15, 0.15), to: P.now(0.02, 0.44) },
+  { from: P.now(0.85, 0.15), to: P.now(0.98, 0.44) },
+];
+
 // Result: the middle square [0.25, 0.75]² with the top and bottom strips folded onto
 // it, and four triangular flaps (the corner squares folded along their diagonals): two
 // point left from the middle of the left side and two point right. Flaps 'flap.tl',
@@ -101,3 +112,6 @@ export const windmill: ModelDef = {
   // at (0, 0.5) and (1, 0.5). The outline is a hexagon of area 0.25 + 4 × 0.03125.
   expect: { flat: { silhouette: [[0.25, 0.25], [0.75, 0.25], [1, 0.5], [0.75, 0.75], [0.25, 0.75], [0, 0.5]], tol: 0.01 } },
 };
+
+/** The windmill base without its naming step, its collapse drawn as the hands pulling the corners out. */
+export const windmillPulledSteps = windmill.steps.slice(0, 4).map((st, i) => (i === 3 ? { ...st, do: [collapse({ creases: WINDMILL, fixed: P.center(), pull: WINDMILL_PULL })] } : st));

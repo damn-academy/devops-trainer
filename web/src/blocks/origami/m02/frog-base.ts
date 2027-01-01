@@ -4,7 +4,7 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { BLOCK, mcq, options, quiz, text } from '../m01/kit';
+import { BLOCK, mcq, options, player, quiz, text } from '../m01/kit';
 import { S1, src } from '../m01/sources';
 
 export const FROG_QUIZ: QuizItem[] = [
@@ -39,7 +39,7 @@ export const frogBase: Lesson = {
     'The frog base comes from the preliminary base when each of its four flaps is squashed and petal-folded. It has four long narrow flaps: they become the legs of the traditional frog and the petals of the lily.',
   ),
   introduces: ['origami.frog-base'],
-  uses: ['origami.preliminary-base', 'origami.squash', 'origami.petal-fold', 'origami.inside-reverse', 'origami.repeat-symbol', 'origami.flap'],
+  uses: ['origami.preliminary-base', 'origami.squash', 'origami.petal-fold', 'origami.inside-reverse', 'origami.outside-reverse', 'origami.repeat-symbol', 'origami.flap'],
   tier: 'core',
   minutes: 30,
   sources: src([S1.pphpLily, S1.giladTraditional, S1.yrSystem], [S1.pphpLily, S1.giladTraditional, S1.ruOrigami]),
@@ -57,20 +57,21 @@ export const frogBase: Lesson = {
     ),
     text(
       'frog',
-      'Традиционная лягушка складывается из этой базы так: длинные клапаны сужают, кладя края на середину, два из них поднимают внутренними обратными складками и сгибают ещё раз, чтобы получились передние лапы с коленями, а два других опускают и сгибают назад, и получаются задние лапы. В конце лягушку надувают через отверстие снизу, как бомбочку, и спинка становится объёмной.',
-      'The traditional frog is folded from this base as follows: the long flaps are narrowed by laying their edges on the middle, two of them are raised with inside reverse folds and bent once more to make front legs with knees, and the other two are lowered and bent back to make hind legs. At the end the frog is inflated through the hole underneath, like the waterbomb, and its back becomes rounded.',
+      'Традиционная лягушка складывается из этой базы так. Нижнюю часть каждой грани сужают, кладя её края на среднюю линию, и между гранями перекладывают слои, как страницы книги. Четыре узких клапана внизу становятся лапами: передние выводят в стороны внутренними обратными складками, задние выводят в стороны и вниз, а потом внешними обратными складками сгибают передние лапы в коленях и делают на задних ступни. В конце верх модели загибают назад, и получается голова. Плеер ниже показывает все шаги лягушки, начиная с готовой базы.',
+      'The traditional frog is folded from this base as follows. The lower part of each face is narrowed by laying its edges on the middle line, and between the faces the layers are turned like the pages of a book. The four narrow flaps at the bottom become the legs: the front ones are brought out to the sides with inside reverse folds, the back ones out to the sides and down, and then outside reverse folds bend the front legs at the knees and give the back legs their feet. Finally the top of the model is folded behind, and it becomes the head. The player below shows every step of the frog, starting from the finished base.',
       'practice',
     ),
+    ...player('frog-player', 'origami.model.frog-traditional'),
     text(
       'lily',
-      'Лилию складывают из той же базы иначе. Короткие клапаны сверху перекладывают так, чтобы наружу вышли гладкие грани, затем нижние края каждой грани кладут на середину, и база становится ещё уже. Четыре длинных лепестка в конце отгибают вниз и скручивают, наматывая на карандаш, и цветок раскрывается. Если не скручивать лепестки, а сложить их вниз пополам, получится цветок, который в западных книгах обычно называют ирисом, и его вы тоже найдёте в практическом уроке.',
-      'The lily is folded from the same base in another way. The short flaps at the top are swung so that smooth faces come to the front, then the lower edges of each face are laid on the middle, and the base becomes narrower still. At the end the four long petals are bent down and curled round a pencil, and the flower opens. If the petals are not curled but folded down in half, you get the flower Western books usually call the iris, which you will also find in the practice lesson.',
+      'Лилию складывают из той же базы иначе. Короткие клапаны сверху перекладывают так, чтобы наружу вышли гладкие грани, затем нижние края каждой грани кладут на середину, и база становится ещё уже. Четыре длинных лепестка в конце отгибают вниз и скручивают, наматывая на карандаш, и цветок раскрывается. Если не скручивать лепестки, а резко отогнуть их назад от трети длины, получится цветок, который в западных книгах обычно называют ирисом, и его вы тоже найдёте в практическом уроке.',
+      'The lily is folded from the same base in another way. The short flaps at the top are swung so that smooth faces come to the front, then the lower edges of each face are laid on the middle, and the base becomes narrower still. At the end the four long petals are bent down and curled round a pencil, and the flower opens. If the petals are not curled but bent back sharply from a third of their length, you get the flower Western books usually call the iris, which you will also find in the practice lesson.',
       'practice',
     ),
     text(
       'exit-intro',
-      'Теорию модуля вы прошли и теперь знаете шесть базовых форм, обратные складки, расплющивание и лепесток. Дальше идут практические уроки, где вы сложите пять моделей модуля на настоящей бумаге, а после них итоговый квиз и экзамен.',
-      'You have covered the theory of the module: you know six bases, the reverse folds, the squash fold and the petal fold. The practice lessons come next, where you will fold the five models of the module on real paper, followed by the final quiz and the exam.',
+      'Теорию модуля вы прошли и теперь знаете шесть базовых форм, обратные складки, расплющивание и лепесток. Дальше идут практические уроки, где вы сложите модели модуля на настоящей бумаге, от лебедя до лягушки и ириса, а после них итоговый квиз и экзамен.',
+      'You have covered the theory of the module: you know six bases, the reverse folds, the squash fold and the petal fold. The practice lessons come next, where you will fold the models of the module on real paper, from the swan to the frog and the iris, followed by the final quiz and the exam.',
       'exit',
     ),
     quiz('exit-quiz', 'origami.q.frog-base', 'origami.q.lily-source'),

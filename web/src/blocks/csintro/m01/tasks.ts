@@ -95,27 +95,37 @@ export const GLUE: CsTask = {
 
 // ── Lab 1.L ──
 
-const LAB_REF = 'orders = 1200\nspeed = 50\nhours = orders / speed\nprint(hours)\nprint(hours / 6)\n';
+const LAB_REF = 'from math import ceil\norders = 1200\nspeed = 50\nhours = orders / speed\nprint(hours)\nprint(ceil(hours / 6))\n';
+const LAB_HEAD = 'from math import ceil\norders = 1200\nspeed = 50\n';
 
 export const LAB: CsTask = {
   id: 'csintro.m01.lab',
   title: bi('Калькулятор склада', 'The warehouse calculator'),
   prompt: bi(
-    'Первые две строки уже готовы: за ночь пришло 1200 заказов, а один сборщик собирает 50 заказов в час. Допишите программу так, чтобы она печатала две строки: сколько часов займёт вся работа у одного сборщика и сколько сборщиков нужно, чтобы уложиться в смену из шести часов. Программа должна вычислять эти числа из значений в первых двух строках, потому что проверка подставит в эти строки другие числа.',
-    'The first two lines are ready: 1200 orders came in overnight, and one picker picks 50 orders an hour. Finish the program so that it prints two lines: how many hours the whole job takes one picker, and how many pickers are needed to finish within a six-hour shift. The program must compute these numbers from the values in the first two lines, because the check will put other numbers into those lines.',
+    'Первые строки уже готовы: за ночь пришло 1200 заказов, а один сборщик собирает 50 заказов в час. Допишите программу так, чтобы она печатала две строки: сколько часов займёт вся работа у одного сборщика и сколько сборщиков нужно вызвать, чтобы уложиться в смену из шести часов. Людей бывает только целое число, поэтому второе число округляйте вверх: если по расчёту выходит 4.5 сборщика, вызвать нужно пятерых. Округляет вверх `ceil`, который подключает первая строка программы: `ceil(4.5)` даёт 5, а `ceil(4.0)` даёт 4. Программа должна вычислять оба числа из значений `orders` и `speed`, потому что проверка подставит в эти строки другие числа.',
+    'The first lines are ready: 1200 orders came in overnight, and one picker picks 50 orders an hour. Finish the program so that it prints two lines: how many hours the whole job takes one picker, and how many pickers to call in to finish within a six-hour shift. People come only in whole numbers, so round the second number up: if the calculation gives 4.5 pickers, you need to call in five. Rounding up is done by `ceil`, which the first line of the program brings in: `ceil(4.5)` gives 5, and `ceil(4.0)` gives 4. The program must compute both numbers from the values of `orders` and `speed`, because the check will put other numbers into those lines.',
   ),
-  starter: bi('orders = 1200\nspeed = 50\n# часов у одного сборщика:\n\n# сборщиков на смену в 6 часов:\n\n', 'orders = 1200\nspeed = 50\n# hours for one picker:\n\n# pickers for a 6-hour shift:\n\n'),
+  starter: bi(`${LAB_HEAD}# часов у одного сборщика:\n\n# сборщиков на смену в 6 часов, округлено вверх:\n\n`, `${LAB_HEAD}# hours for one picker:\n\n# pickers for a 6-hour shift, rounded up:\n\n`),
   goals: [
     { id: 'given', label: bi('Вывод для 1200 заказов и скорости 50 верен', 'The output for 1200 orders at speed 50 is right'), check: { when: 'code.tasks[id="csintro.m01.lab"].tests[id=given].pass = true' } },
-    { id: 'other', label: bi('Вывод верен и для трёх других наборов чисел в первых строках', 'The output is also right for three other sets of numbers in the first lines'), check: { when: 'code.tasks[id="csintro.m01.lab"].tests[id=other].pass = true' } },
+    { id: 'other', label: bi('Вывод верен и для четырёх других наборов чисел, в том числе с дробным числом сборщиков', 'The output is also right for four other sets of numbers, including one with a fractional number of pickers'), check: { when: 'code.tasks[id="csintro.m01.lab"].tests[id=other].pass = true' } },
   ],
   tests: [
-    inputs('given', ['orders', 'speed'], [[1200, 50]], LAB_REF),
-    inputs('other', ['orders', 'speed'], [[900, 30], [1500, 25], [480, 40]], LAB_REF),
+    { ...inputs('given', ['orders', 'speed'], [[1200, 50]], LAB_REF), title: bi('Числа из задания: 1200 заказов, 50 в час', 'The numbers of the task: 1200 orders, 50 an hour') },
+    { ...inputs('other', ['orders', 'speed'], [[900, 30], [1000, 40], [1500, 25], [480, 40]], LAB_REF), title: bi('Другие числа в строках orders и speed', 'Other numbers in the lines orders and speed') },
   ],
   layers: L,
-  pass: [LAB_REF, 'orders = 1200\nspeed = 50\nprint(orders / speed)\nprint(orders / speed / 6)\n', 'orders = 1200\nspeed = 50\nh = orders / speed\nprint(h)\nprint(orders / (speed * 6))\n'],
-  fail: ['orders = 1200\nspeed = 50\nprint(24.0)\nprint(4.0)\n', 'orders = 1200\nspeed = 50\nprint(orders / speed)\nprint(orders / 6)\n', 'orders = 1200\nspeed = 50\nprint(speed / orders)\nprint(speed / orders / 6)\n'],
+  pass: [
+    LAB_REF,
+    `${LAB_HEAD}print(orders / speed)\nprint(ceil(orders / speed / 6))\n`,
+    `${LAB_HEAD}h = orders / speed\nprint(h)\nprint(ceil(orders / (speed * 6)))\n`,
+  ],
+  fail: [
+    `${LAB_HEAD}print(24.0)\nprint(4)\n`,
+    `${LAB_HEAD}print(orders / speed)\nprint(orders / speed / 6)\n`,
+    `${LAB_HEAD}print(orders / speed)\nprint(round(orders / speed / 6))\n`,
+    `${LAB_HEAD}print(orders / speed)\nprint(ceil(orders / 6))\n`,
+  ],
 };
 
 // ── Exam: fix a program (critical) ──

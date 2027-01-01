@@ -154,7 +154,7 @@ export const floatScene: Scene<F32> = {
   asks: [
     {
       id: 'big',
-      prompt: bi('Ось переходит к числам около 2²⁴ = 16 777 216. Каким станет шаг между соседними представимыми числами?', 'The line moves to numbers around 2²⁴ = 16,777,216. What will the step between neighbouring representable numbers be?'),
+      prompt: bi('Ось переходит к числам около 2²⁴ = 16 777 216. Каким станет шаг между соседними представимыми числами?', 'The line moves to numbers around 2²⁴ = 16,777,216. What will the step between neighbouring representable numbers be?'),
       options: [{ id: '2', text: bi('2: нечётные числа там уже не представимы', '2: odd numbers are no longer representable there') }, { id: 'tiny', text: bi('Такой же крошечный, как у 0,1', 'As tiny as near 0.1') }, { id: '1', text: bi('Ровно 1', 'Exactly 1') }],
       trigger: (c) => c.kind === 'param' && c.id === 'e' && Number(c.value) === 24,
       resolve: () => (gapAt(24) === 2 ? '2' : '1'),

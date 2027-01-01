@@ -161,7 +161,7 @@ const FINAL: QuizItem[] = [
       1: bi('Эта строка связывает имя boxes с числом 9, и ошибки в ней нет.', 'This line binds the name boxes to the number 9, and it has no error.'),
       2: bi('Эта строка связывает имя per_box с числом 40, и ошибки в ней нет.', 'This line binds the name per_box to the number 40, and it has no error.'),
       3: bi('Умножение двух чисел даёт число 360, и это правильно.', 'Multiplying two numbers gives the number 360, which is right.'),
-      4: bi('Текст нельзя сложить с числом знаком +. Нужно передать print два значения через запятую или превратить число в текст функцией str.', 'Text cannot be added to a number with +. Pass print two values separated by a comma, or turn the number into text with str.'),
+      4: bi('Текст нельзя сложить с числом знаком +. Нужно передать print два значения через запятую или превратить число в текст записью str(total).', 'Text cannot be added to a number with +. Pass print two values separated by a comma, or turn the number into text with str(total).'),
     },
     concepts: ['csintro.error-message'],
   },
