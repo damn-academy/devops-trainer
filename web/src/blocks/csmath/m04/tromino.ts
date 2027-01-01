@@ -41,7 +41,7 @@ export function trominoRun(p: Params): Frame<TrominoState>[] {
     const q = 2 ** (n - level);
     const first = level === 1;
     const placed = pieces.filter((x) => x.depth < level).length;
-    const opening = fmt(bi('Из доски {s} × {s} вырезана одна клетка, тёмная в красной рамке, а остальные {c} клеток нужно без наложений покрыть уголками из трёх клеток.', 'One cell of the {s} × {s} board is cut out, the dark one in a red frame, and the other {c} cells must be covered by L-shaped pieces of three cells without overlaps.'), { s: String(size), c: String(size * size - 1) });
+    const opening = fmt(bi('Из доски {s} × {s} вырезана одна клетка, тёмная в красной рамке, а все остальные клетки (их {c}) нужно без наложений покрыть уголками из трёх клеток.', 'One cell of the {s} × {s} board is cut out, the dark one in a red frame, and the other {c} cells must be covered by L-shaped pieces of three cells without overlaps.'), { s: String(size), c: String(size * size - 1) });
     frames.push({
       id: level === n ? 'done' : `level-${level}`,
       caption:
@@ -122,7 +122,11 @@ export const trominoScene: Scene<TrominoState> = {
     const edges: SVGElement[] = [];
     for (const p of s.pieces) {
       if (p.depth >= s.level) continue;
-      const cls = TILE_CLASSES[Math.min(p.depth, TILE_CLASSES.length - 1)];
+      // The pieces of the last level each fill a 2 × 2 block and touch one another, so every other
+      // block is a lighter shade of the level colour, like a chessboard (persona rerun, 01.01.2027).
+      const [r0, c0] = p.cells.reduce(([a, b], [r, c]) => [Math.min(a, r), Math.min(b, c)], [side, side]);
+      const alt = p.depth === s.n - 1 && s.n > 1 && (Math.floor(r0 / 2) + Math.floor(c0 / 2)) % 2 === 1;
+      const cls = `${TILE_CLASSES[Math.min(p.depth, TILE_CLASSES.length - 1)]}${alt ? ' m4-tile-alt' : ''}`;
       const grp = el(p.depth === s.level - 1 && s.level < s.n ? 'centre' : 'board', trominoScene, '');
       for (const [r, c] of p.cells) grp.append(rect(x0 + c * cell, y0 + r * cell, cell, cell, cls, 0));
       // The outline of the whole L: an edge of a cell is drawn where the neighbour is not part of the same piece,

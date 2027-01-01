@@ -15,6 +15,9 @@
 // - #18: the worked proof writes its chain one transformation per line.
 // - #22: learner-facing texts of modules 3 and 4 name lessons by title, not
 //   by internal numbers such as «уроке 4.5».
+// - Persona rerun of 01.01.2027: every csmath section can be completed (a
+//   displayed formula is a text section, which counts once seen), and the
+//   set task names the elements a learner who forgot the frame U left out.
 
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -26,6 +29,8 @@ import { parseSetExpr } from '../src/blocks/csmath/m03/logic';
 import { presetsOf, vennRun, vennScene } from '../src/blocks/csmath/m03/venn';
 import { dominoesScene, dominoRun, N_DOMINOES } from '../src/blocks/csmath/m04/dominoes';
 import { TILE_CLASSES, trominoRun, trominoScene } from '../src/blocks/csmath/m04/tromino';
+import { checkAnswer } from '../src/engine/mathcheck/check';
+import type { MathSpec } from '../src/engine/mathcheck/spec';
 
 const lessons = [...registry.lessons.values()].filter((l) => l.block === 'csmath');
 const early = lessons.filter((l) => {
@@ -194,5 +199,23 @@ describe('lesson numbers in modules 3 and 4 (#22)', () => {
       }
     }
     expect(bad).toEqual([]);
+  });
+});
+
+describe('completion and set feedback (persona rerun 01.01.2027)', () => {
+  it('no csmath lesson holds a widget that never reports itself done', () => {
+    // The `formula` widget never called complete() and kept the lesson open with «Осталось пройти: задание».
+    const stuck = lessons.flatMap((l) => l.sections.filter((s) => s.kind === 'widget' && s.widget === 'formula').map((s) => `${l.id}/${s.id}`));
+    expect(stuck).toEqual([]);
+  });
+
+  it('the complement task names the numbers outside A and B that a forgotten frame leaves out', async () => {
+    const sets = lessons.find((l) => l.id === 'csmath.sets')!;
+    const task = sets.sections.find((s) => s.id === 'csmath.m03.t.two-ops');
+    expect(task?.kind).toBe('widget');
+    const spec = ((task as Extract<Section, { kind: 'widget' }>).props as { spec: MathSpec }).spec;
+    const r = await checkAnswer(spec, '{1, 2, 3, 6, 7}');
+    expect(r.pass).toBe(false);
+    expect(JSON.stringify(r)).toContain('8, 9 и 10');
   });
 });

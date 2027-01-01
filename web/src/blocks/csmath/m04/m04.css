@@ -22,6 +22,7 @@
 .dx-svg .m4-tile-2 { fill: var(--focus); stroke: none; }
 .dx-svg .m4-tile-3 { fill: var(--c-ns); stroke: none; }
 .dx-svg .m4-tile-4 { fill: var(--c-cp); stroke: none; }
+.dx-svg .m4-tile-alt { fill-opacity: 0.55; }
 .dx-svg .m4-tile-edge { pointer-events: none; fill: none; stroke: var(--surface); stroke-width: 3; stroke-linecap: square; }
 .dx-svg .m4-hole { fill: var(--ink); stroke: var(--c-err); stroke-width: 3; }
 .dx-sw.sw-m4-hole { background: var(--ink); border: 2px solid var(--c-err); }

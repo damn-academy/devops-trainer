@@ -85,7 +85,7 @@ export const L33b: Lesson = {
       'explain',
       bi('Композиция функций', 'Composition of functions'),
     ),
-    formula('comp', '(g \\circ f)(x) = g(f(x)), \\qquad (f^{-1} \\circ f)(x) = x, \\qquad (f \\circ f^{-1})(y) = y', bi('Композиция выполняется справа налево; обратная функция отменяет f с обеих сторон', 'A composition runs from right to left; the inverse undoes f from both sides')),
+    formula('comp', '\\begin{gathered} (g \\circ f)(x) = g(f(x)) \\\\ (f^{-1} \\circ f)(x) = x, \\quad (f \\circ f^{-1})(y) = y \\end{gathered}', bi('Композиция выполняется справа налево; обратная функция отменяет f с обеих сторон', 'A composition runs from right to left; the inverse undoes f from both sides')),
     ...only(
       ['beginner'],
       text(

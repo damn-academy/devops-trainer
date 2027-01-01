@@ -122,7 +122,7 @@ export const dominoesScene: Scene<DominoState> = {
     },
     {
       id: 'no-base',
-      prompt: bi('Шаг по-прежнему доказан для всех k, а базу вы сейчас убираете. Сколько костяшек упадёт?', 'The step is still proved for every k, and you are now taking the base away. How many dominoes fall?'),
+      prompt: bi('Вы убираете базу, а шаг оставляете включённым. Сколько костяшек упадёт теперь?', 'You take the base away and leave the step on. How many dominoes fall now?'),
       options: [
         { id: '0', text: bi('Ни одной', 'None') },
         { id: '1', text: bi('Одна', 'One') },
@@ -145,9 +145,10 @@ export const dominoesScene: Scene<DominoState> = {
   draw(g, f, v) {
     const n = v.narrow, s = f.state;
     const perRow = n ? 15 : 30;
-    const dx = n ? 22 : 25, w = 8;
+    // On a phone the last domino of a row, fallen and shifted by the gap, still ends inside the 380 wide drawing.
+    const dx = n ? 19 : 25, w = 8;
     const h = s.step ? 44 : 16;
-    const x0 = n ? 48 : 64;
+    const x0 = n ? 40 : 64;
     const base0 = n ? 120 : 150;
     const pos = (i: number) => {
       const r = Math.floor(i / perRow), c = i % perRow;
@@ -174,9 +175,12 @@ export const dominoesScene: Scene<DominoState> = {
     }
     g.append(row);
     const label = s.step ? bi('каждая костяшка достаёт до следующей: из P(k) следует P(k + 1)', 'each domino reaches the next: P(k) implies P(k + 1)') : bi('костяшки низкие: шаг не доказан', 'the dominoes are short: the step is not proved');
-    g.append(el('spacing', dominoesScene, f.focus === 'spacing' ? 'dx-focus' : '', text(x0, base0 - 66, t(label), s.step ? 'dx-small' : 'dx-small dx-errt', n ? 320 : 0)));
+    // On a phone the long label goes on two lines at its colon, so it is not cut at the right edge.
+    const cls = s.step ? 'dx-small' : 'dx-small dx-errt';
+    const [l1, l2] = n ? t(label).split(/(?<=:) /) : [t(label)];
+    g.append(el('spacing', dominoesScene, f.focus === 'spacing' ? 'dx-focus' : '', text(x0, base0 - 68, l1, cls), ...(l2 ? [text(x0, base0 - 54, l2, cls)] : [])));
     const p0 = pos(0);
-    g.append(el('hand', dominoesScene, f.focus === 'hand' ? 'dx-focus' : '', rect(p0.x - 30, p0.y - h / 2 - 8, 22, 16, s.base ? 'box box-ok' : 'box box-warn', 4), text(p0.x - 19, p0.y + 16, t(s.base ? bi('база', 'base') : bi('нет базы', 'no base')), s.base ? 'dx-small' : 'dx-small dx-errt', 0, 'end')));
+    g.append(el('hand', dominoesScene, f.focus === 'hand' ? 'dx-focus' : '', rect(p0.x - 30, p0.y - h / 2 - 8, 22, 16, s.base ? 'box box-ok' : 'box box-warn', 4), text(p0.x - 30, p0.y + 34, t(s.base ? bi('база', 'base') : bi('нет базы', 'no base')), s.base ? 'dx-small' : 'dx-small dx-errt', 0, 'start')));
     if (s.gap) {
       const a = pos(GAP - 1), b = pos(GAP);
       const gx = a.y === b.y ? (a.x + w + b.x) / 2 : b.x - 6;

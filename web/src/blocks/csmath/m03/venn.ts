@@ -59,7 +59,7 @@ export interface VS {
   error?: Bi;
 }
 
-const SERVICES: Record<'A' | 'B' | 'C', Bi> = { A: bi('почтой', 'mail'), B: bi('календарём', 'the calendar'), C: bi('диском', 'the drive') };
+const SERVICES: Record<'A' | 'B' | 'C', Bi> = { A: bi('почта', 'mail'), B: bi('календарь', 'calendar'), C: bi('диск', 'drive') };
 
 /** The name of a region in words. */
 export function regionName(m: Mask, sets: 2 | 3): Bi {
@@ -138,16 +138,14 @@ export function vennRun(p: Params): Frame<VS>[] {
     : bi('Точки изображают двенадцать пользователей компании, круг A собирает пользователей почты, а круг B собирает пользователей календаря.', 'The dots are the twelve users of the company; circle A gathers the mail users and circle B the calendar users.');
   const parsed = parseSetExpr(expr, sets);
   if (!parsed.ok) {
-    return [
-      { id: 'start', caption: who, focus: 'u', state: base },
-      {
-        id: 'error',
-        caption: ERR[parsed.why],
-        focus: 'expr',
-        state: { ...base, error: ERR[parsed.why] },
-        stop: { tool: t(bi('диаграмма Венна', 'the Venn diagram')), note: fmt(bi('Не удалось прочитать выражение «{e}» с позиции {i}.', 'Could not read the expression “{e}” from position {i}.'), { e: expr, i: parsed.at + 1 }) },
-      },
-    ];
+    // One frame: the dots stay on screen and the caption names the place of the error, instead of
+    // the red «Остановилось» plate that replaced the drawing (persona rerun, 01.01.2027).
+    const rest = expr.replace(/\s+/g, '').slice(parsed.at);
+    const at = rest
+      ? fmt(bi('Модель не прочитала выражение «{e}», начиная с «{r}». ', 'The model could not read the expression “{e}” from “{r}” on. '), { e: expr, r: rest })
+      : fmt(bi('Модель не прочитала выражение «{e}». ', 'The model could not read the expression “{e}”. '), { e: expr });
+    const caption = { ru: at.ru + ERR[parsed.why].ru, en: at.en + ERR[parsed.why].en };
+    return [{ id: 'error', caption, focus: 'expr', state: { ...base, error: caption } }];
   }
   const whole = parsed.e;
   const shownOf = (e: SetExpr) => ({ label: showSetExpr(e), regions: regionsOf(e, sets) });
@@ -229,6 +227,27 @@ function withMove(p: Params, i: number, m: Mask): string {
 }
 
 /** The region of a point of the drawing: a bit for every circle that contains it. */
+/**
+ * Runs a change and scrolls the page back by as much as the control moved: a new caption, the delta
+ * line or an opened prediction changes the height of the step bar above the drawing, the buttons
+ * below jumped, and the next tap on a phone missed (persona rerun, 01.01.2027). The control is found
+ * again by its text, because the change renders the panel anew.
+ */
+function keepInPlace(btn: HTMLElement, run: () => void): void {
+  const host = btn.closest('.lsec') ?? document.body;
+  const label = btn.textContent;
+  const before = btn.getBoundingClientRect().top;
+  run();
+  const settle = () => {
+    const again = [...host.querySelectorAll<HTMLElement>('.m3-ctl .btn')].find((b) => b.textContent === label);
+    const moved = again ? again.getBoundingClientRect().top - before : 0;
+    if (Math.abs(moved) > 1) window.scrollBy({ top: moved, behavior: 'instant' as ScrollBehavior });
+  };
+  // Once after the new panel is drawn and once more after the caption and the delta line settle.
+  requestAnimationFrame(settle);
+  setTimeout(settle, 200);
+}
+
 export function regionAt(x: number, y: number, centre: Geo['centre'], r: number, sets: 2 | 3): Mask {
   return (['A', 'B', 'C'] as const).slice(0, sets).reduce((m, nm, i) => (Math.hypot(x - centre[nm][0], y - centre[nm][1]) < r ? m | (1 << i) : m), 0);
 }
@@ -452,7 +471,7 @@ export const vennScene: Scene<VS> = {
       'div.dx-below',
       {},
       h('div.m3-ctl', {}, t(bi('Готовые выражения:', 'Ready expressions:')), ...presetList(p).map(([x, words]) =>
-        h('button.btn', { type: 'button', 'aria-pressed': String(String(p.expr) === x), onclick: () => api.change({ kind: 'param', id: 'expr', value: x }) }, x, words ? h('span.m3-words', {}, ` · ${t(words)}`) : null))),
+        h('button.btn', { type: 'button', 'aria-pressed': String(String(p.expr) === x), onclick: (e: Event) => keepInPlace(e.currentTarget as HTMLElement, () => api.change({ kind: 'param', id: 'expr', value: x })) }, x, words ? h('span.m3-words', {}, ` · ${t(words)}`) : null))),
       free ? h('div.m3-ctl', {}, h('label', {}, t(bi('Выражение', 'Expression')), ' ', input), h('button.btn.primary', { type: 'button', onclick: go }, t(bi('Вычислить', 'Compute')))) : null,
       free ? h('p.m3-note', {}, t(bi('Знаки можно набирать и с обычной клавиатуры: | вместо ∪, & вместо ∩, - вместо \\ и апостроф вместо штриха.', 'You can type the signs on an ordinary keyboard too: | for ∪, & for ∩, - for \\ and an apostrophe for the prime.'))) : null,
       h('div.m3-ctl', {}, t(bi('Перенести', 'Move')), ' ', who, ' ', where, h('button.btn', { type: 'button', onclick: move }, t(bi('Перенести точку', 'Move the dot')))),
@@ -488,7 +507,7 @@ export const vennScene: Scene<VS> = {
         return ex.ok && ey.ok ? showSetExpr(ex.e) === showSetExpr(ey.e) : String(x.expr) === String(y.expr);
       };
       if (same(p0, p1)) return null;
-      if (b === null) return bi('Модель не прочитала новое выражение, и вычисление остановилось на первом шаге.', 'The model could not read the new expression, and the computation stopped at the first step.');
+      if (b === null) return bi('Модель не прочитала новое выражение, поэтому точки остались на месте без закраски, а подпись шага показывает, где в выражении ошибка.', 'The model could not read the new expression, so the dots stay unshaded and the step caption shows where the expression goes wrong.');
       return fmt(bi('Выражение сменилось с {x} на {y}. Теперь в результате точек: {b}{was}.', 'The expression changed from {x} to {y}. The result now has {b} dots{was}.'), { x: String(p0.expr), y: String(p1.expr), b, was: a === null ? '' : t(fmt(bi(', а было {a}', ' where it had {a}'), { a })) });
     }
     if (c.kind === 'param' && c.id === 'moves') return Number(p1.sets) === 3
