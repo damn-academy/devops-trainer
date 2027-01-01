@@ -7,7 +7,7 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { code, howto, mcq, options, quiz, text } from '../shared';
+import { code, mcq, more, options, quiz, text } from '../shared';
 import { S } from '../sources';
 import { uses } from '../m09/uses';
 import { BRUTE_COINS, GREEDY, LARGEST_FIT } from './tasks';
@@ -51,20 +51,9 @@ export const L1: Lesson = {
       'A cashier gives change and wants to use the fewest coins. A simple rule says to take, each time, the largest coin that fits into the remainder. An algorithm that at each step takes what looks best right now and never reconsiders its choice is called a **greedy algorithm**. Make up the amount in the model yourself, then go through this rule step by step and compare the numbers of coins. Then choose the broken coin set 1, 3 and 4 and the amount 6.',
       'hook'),
     { id: 'change', kind: 'widget', step: 'try', widget: 'csintro.change', props: {} },
-    howto('change-howto',
-      'Кнопки с монетами кладут монету в вашу руку, а кнопка «Шаг жадного алгоритма» показывает, какую монету правило берёт следующей.',
-      'The coin buttons put a coin into your hand, and the button “Greedy algorithm step” shows which coin the rule takes next.'),
     text('model-meaning',
       'С монетами 1, 2, 5 и 10 жадный алгоритм для любой суммы берёт наименьшее число монет. С монетами 1, 3 и 4 для суммы 6 он берёт 4, а потом вынужден добрать остаток 2 двумя единицами. В итоге выходит три монеты, хотя хватило бы двух: 3 + 3. Самая крупная монета выглядела лучшим выбором, но лишила алгоритм лучшего продолжения. Поэтому жадному алгоритму можно доверять только тогда, когда для задачи доказано, что он не ошибается: для набора 1, 2, 5, 10 такое доказательство есть, а для произвольного набора монет его нет.',
       'With the coins 1, 2, 5 and 10 the greedy algorithm takes the fewest coins for any amount. With the coins 1, 3 and 4 for the amount 6 it takes 4 and then has to make up the remainder 2 with two ones. It ends up with three coins, although two would do: 3 + 3. The largest coin looked like the best choice, but it took away the best continuation. So a greedy algorithm can be trusted only when it has been proved for the problem that it makes no mistakes: for the set 1, 2, 5, 10 there is such a proof, and for an arbitrary set of coins there is none.',
-      'explain'),
-    text('courier',
-      'Курьер склада «Северная пристань» каждое утро объезжает 12 адресов и возвращается на склад. Диспетчер хочет самый короткий маршрут и предлагает простое решение: перебрать все маршруты и выбрать кратчайший. Но маршрутов через 12 адресов почти 20 миллионов, а каждый новый адрес умножает их число ещё раз. Почему для одних задач есть быстрый алгоритм, а для других его никто не нашёл, и что делают на практике, объясняет этот модуль.',
-      'A courier of the North Pier warehouse visits 12 addresses every morning and returns to the warehouse. The dispatcher wants the shortest route and proposes a simple solution: try every route and pick the shortest. But there are almost 20 million routes through 12 addresses, and each new address multiplies their number once more. Why some problems have a fast algorithm while for others nobody has found one, and what people do in practice, is what this module explains.',
-      'explain'),
-    text('brute',
-      'Диспетчер предлагает стратегию, которую называют **полным перебором**: перечислить все возможные решения задачи, оценить каждое и выбрать лучшее. Перебор надёжен, потому что лучший вариант он не пропустит, и его просто запрограммировать, часто рекурсией из модуля 7. Беда перебора в том, что вариантов слишком много. Число порядков растёт как факториал, число подмножеств растёт как 2ⁿ, и уже при нескольких десятках элементов перебор не закончится за время жизни Вселенной.\n\nПротивоположная стратегия — это жадный алгоритм, который вы видели на размене. Он строит решение по шагам и на каждом шаге берёт то, что выглядит лучшим сейчас, а сделанный выбор больше не пересматривает. Курьер, который всегда едет к ближайшему ещё не посещённому адресу, рассуждает жадно. Жадный алгоритм быстрый, но выбор, лучший сейчас, может испортить продолжение, и тогда ответ выходит хуже лучшего.',
-      'The dispatcher proposes a strategy called **brute force**: list all possible solutions of a problem, evaluate each and pick the best. Brute force is reliable, because it will not miss the best option, and it is simple to program, often with the recursion of module 7. Its trouble is that there are far too many options. The number of orders grows like a factorial, the number of subsets like 2ⁿ, and with just a few dozen elements brute force will not finish within the lifetime of the Universe.\n\nThe opposite strategy is the greedy algorithm you saw on making change. It builds a solution in steps and at each step takes what looks best right now, and it never reconsiders a choice once made. A courier who always drives to the nearest address not yet visited reasons greedily. A greedy algorithm is fast, but a choice that is best now may spoil what follows, and then the answer comes out worse than the best.',
       'explain'),
     text('largest-intro',
       'Жадный размен начинается с одного вопроса: какая самая крупная монета ещё помещается в остаток. В первом редакторе функция почти готова, и в ней не хватает одного условия.',
@@ -76,11 +65,20 @@ export const L1: Lesson = {
       'Now put greedy change together. The coins may come in any order, so the starter already goes through them from the largest to the smallest, and you only have to take each coin while it fits into the remainder.',
       'practice'),
     code('greedy', GREEDY, { step: 'practice' }),
+    text('brute',
+      'Надёжный способ найти лучший ответ называют **полным перебором**: перечислить все возможные решения задачи, оценить каждое и выбрать лучшее. Перебор никогда не пропустит лучший вариант, и его просто запрограммировать, часто рекурсией из модуля 7. Беда перебора в том, что вариантов бывает слишком много: уже при нескольких десятках элементов он не закончится за разумное время.',
+      'A reliable way to find the best answer is called **brute force**: list all possible solutions of a problem, evaluate each and pick the best. Brute force never misses the best option, and it is simple to program, often with the recursion of module 7. The trouble with brute force is that there may be too many options: with just a few dozen elements it will not finish in a reasonable time.',
+      'explain'),
     text('brute-intro',
       'Теперь найдите наименьшее число монет перебором. Рекурсия здесь естественна: чтобы набрать сумму, нужно выбрать первую монету и наилучшим образом набрать остаток, а это та же задача, только меньше.',
       'Now find the fewest coins by brute force. Recursion is natural here: to make up an amount, one has to choose the first coin and make up the remainder in the best way, and that is the same problem, only smaller.',
       'practice'),
     code('brute-coins', BRUTE_COINS, { step: 'practice' }),
+    ...more(
+      text('courier',
+      'Курьер склада «Северная пристань» каждое утро объезжает 12 адресов и возвращается на склад. Диспетчер хочет самый короткий маршрут и предлагает простое решение: перебрать все маршруты и выбрать кратчайший. Но маршрутов через 12 адресов почти 20 миллионов, а каждый новый адрес умножает их число ещё раз. Почему для одних задач есть быстрый алгоритм, а для других его никто не нашёл, и что делают на практике, объясняет этот модуль.',
+      'A courier of the North Pier warehouse visits 12 addresses every morning and returns to the warehouse. The dispatcher wants the shortest route and proposes a simple solution: try every route and pick the shortest. But there are almost 20 million routes through 12 addresses, and each new address multiplies their number once more. Why some problems have a fast algorithm while for others nobody has found one, and what people do in practice, is what this module explains.',
+      'explain')),
     quiz('exit', L1_QUIZ.map((q) => q.id)),
   ],
 };

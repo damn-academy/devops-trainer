@@ -43,6 +43,8 @@ export interface TmCaseReport {
   tape: string;
   head: number;
   why?: Bi;
+  /** For an automaton: where it got stuck (no rule for this state and symbol) or where it ended. */
+  dfa?: { state: string; stuck?: string };
 }
 
 export interface TmReport {
@@ -58,6 +60,17 @@ export function tmCases(task: TmTask, seed: string): TmCase[] {
   const out = [...task.cases];
   if (task.gen) for (let k = 0; k < (task.genCount ?? 8); k++) out.push(task.gen(rngFor(seed, `${task.id}/${k}`), k));
   return out;
+}
+
+/** Walks an automaton over the input: the state it ended in, or the state and symbol it had no rule for. */
+export function dfaTrace(spec: TMSpec, input: string): { state: string; stuck?: string } {
+  let q = spec.start;
+  for (const ch of input) {
+    const rule = spec.table[q]?.[ch];
+    if (!rule) return { state: q, stuck: ch };
+    q = rule.next;
+  }
+  return { state: q };
 }
 
 function runCase(spec: TMSpec, input: string, limit: number): { outcome: Outcome; steps: number; tape: string; head: number } {
@@ -97,6 +110,7 @@ export function checkMachine(task: TmTask, source: string | TMSpec, seed = 'seed
     const r = runCase(spec, cs.input, task.limit);
     const base = { input: cs.input, ...r };
     if (r.outcome === 'limit') return { ...base, pass: false, why: bi(`Машина сделала предельное число шагов (${task.limit}) и не остановилась.`, `The machine did not halt within ${task.limit} steps.`) };
+    if (cs.accept !== undefined && (r.outcome === 'accept') !== cs.accept && spec.mode === 'dfa') return { ...base, pass: false, dfa: dfaTrace(spec, cs.input), why: cs.accept ? bi('Эту строку нужно принять, а автомат её отверг.', 'This string must be accepted, but the automaton rejected it.') : bi('Эту строку нужно отвергнуть, а автомат её принял.', 'This string must be rejected, but the automaton accepted it.') };
     if (cs.accept !== undefined && (r.outcome === 'accept') !== cs.accept) return { ...base, pass: false, why: cs.accept ? bi('Эту строку нужно принять, а машина её отвергла.', 'This string must be accepted, but the machine rejected it.') : bi('Эту строку нужно отвергнуть, а машина её приняла.', 'This string must be rejected, but the machine accepted it.') };
     if (cs.halt && r.outcome !== 'halt') return { ...base, pass: false, why: bi('Машина остановилась, не дойдя до конечного состояния: для того, что она прочитала, в таблице нет правила.', 'The machine stopped before reaching a final state: the table has no rule for what it read.') };
     if (cs.tape !== undefined && r.tape !== cs.tape) return { ...base, pass: false, why: bi(`После остановки на ленте «${r.tape}», а должно быть «${cs.tape}».`, `After the halt the tape holds “${r.tape}”, but it must hold “${cs.tape}”.`) };

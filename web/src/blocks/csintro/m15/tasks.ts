@@ -23,8 +23,8 @@ export const DECIDE: CsTask = {
     'Write a function `has_repeat(xs)` that answers `True` if some value occurs in the list `xs` more than once and `False` otherwise. This is a problem with a yes-or-no answer, and your function must halt with an answer on every list, the empty one included.',
   ),
   starter: {
-    ru: 'def has_repeat(xs):\n    seen = set()  # значения, которые уже встречались\n    for x in xs:\n        # 1. если x уже есть в seen, значение повторилось: верните True\n        # 2. иначе добавьте x в seen\n        ...\n    return False\n\n\nprint(has_repeat([3, 1, 4, 1, 5]), has_repeat([2, 7, 1, 8]))\n',
-    en: 'def has_repeat(xs):\n    seen = set()  # the values met so far\n    for x in xs:\n        # 1. if x is already in seen, the value has repeated: return True\n        # 2. otherwise add x to seen\n        ...\n    return False\n\n\nprint(has_repeat([3, 1, 4, 1, 5]), has_repeat([2, 7, 1, 8]))\n',
+    ru: 'def has_repeat(xs):\n    seen = []  # значения, которые уже встречались\n    for x in xs:\n        # 1. если x in seen, значение\n        #    повторилось: верните True\n        # 2. иначе добавьте x: seen.append(x)\n        ...\n    return False\n\n\nprint(has_repeat([3, 1, 4, 1, 5]), has_repeat([2, 7, 1, 8]))\n',
+    en: 'def has_repeat(xs):\n    seen = []  # the values met so far\n    for x in xs:\n        # 1. if x in seen, the value\n        #    has repeated: return True\n        # 2. otherwise add x: seen.append(x)\n        ...\n    return False\n\n\nprint(has_repeat([3, 1, 4, 1, 5]), has_repeat([2, 7, 1, 8]))\n',
   },
   tests: [
     { kind: 'values', id: 'cases', fn: 'has_repeat', cases: [{ args: [[3, 1, 4, 1, 5]], expect: true }, { args: [[2, 7, 1, 8]], expect: false }, { args: [[]], expect: false }, { args: [[5, 5]], expect: true, hidden: true }] },

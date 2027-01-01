@@ -186,7 +186,9 @@ export const streetScene: Scene<StreetState> = {
       listG.append(text(x + lw / 2, top + 16, nd.v, 'dx-mono dx-big', 0, 'middle'));
       listG.append(text(x + lw / 2, top + 31, nd.next === null ? '—' : String(LIST_BASE + nd.next), 'dx-mono m11-addr', 0, 'middle'));
     }
-    const links = s.nodes.filter((nd) => nd.next !== null).map((nd) => {
+    // Only the note being read or rewritten now is drawn as an arrow: with all eight arrows at once the
+    // chain could not be followed (persona round 3), and every house shows its note's address anyway.
+    const links = s.nodes.filter((nd) => nd.next !== null && s.listHi.includes(nd.lot)).map((nd) => {
       const a = lotX(nd.lot) + lw / 2 - lw * 0.18;
       const b = lotX(nd.next!) + lw / 2 + lw * 0.18;
       return { nd, a, b, lo: Math.min(a, b), hi: Math.max(a, b) };
@@ -198,7 +200,7 @@ export const streetScene: Scene<StreetState> = {
       while (lanes[k]?.some((o) => ln.lo < o.hi + 4 && o.lo < ln.hi + 4)) k++;
       (lanes[k] ??= []).push(ln);
       const y = bottom + 10 + k * gap;
-      const cls = s.listHi.includes(ln.nd.lot) && s.phase === 'list' ? 'beam' : 'wire';
+      const cls = 'beam';
       listG.append(path(`M${ln.a} ${bottom} V${y} H${ln.b} V${bottom + 6}`, cls));
       listG.append(path(`M${ln.b - 4} ${bottom + 7} L${ln.b} ${bottom + 1} L${ln.b + 4} ${bottom + 7} Z`, 'm11-head'));
     }

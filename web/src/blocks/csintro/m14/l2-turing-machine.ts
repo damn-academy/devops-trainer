@@ -7,7 +7,7 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { history, howto, mcq, options, quiz, text } from '../shared';
+import { history, mcq, options, quiz, text } from '../shared';
 import { DOUBLE, ERASE } from './machines';
 import { R } from './refs';
 import { tm, tmTask } from './tm';
@@ -67,9 +67,6 @@ export const L2: Lesson = {
       'Начнём с первой машины из статьи 1936 года. Тьюринг записал её таблицу из четырёх строк с состояниями b, c, e и f; у нас готические буквы заменены латинскими, а таблица та же. Предскажите, что машина напишет на пустой ленте, а потом пройдите десять шагов.',
       'Let us start with the first machine of the 1936 paper. Turing wrote down its table of four rows with the states b, c, e and f; here the gothic letters are replaced with Latin ones, and the table is the same. Predict what the machine will write on a blank tape, then go through ten steps.',
       'look'),
-    howto('machine-howto',
-      'Кнопка «Шаг» выполняет одно правило, а подпись над лентой пересказывает его. Кнопка «Назад» отменяет шаг, а кнопка «До остановки» прогоняет машину до конца.',
-      'The Step button carries out one rule, and the caption above the tape retells it. The Back button undoes a step, and Run to halt runs the machine to the end.'),
     tm('turing', { machine: 'turing-1936', edit: false, title: bi('Первая машина Тьюринга, 1936 год', 'Turing’s first machine, 1936') }),
     text('turing-meaning',
       'Машина печатает 0 и 1 через клетку и никогда не останавливается: у каждого её состояния есть правило для пустой клетки, а других клеток она не встречает. Тьюринг и хотел такую машину, потому что в его статье машина вычисляет бесконечную двоичную дробь, цифру за цифрой, и в этом случае получается дробь 0,010101… Для нас важнее другое: таблица из четырёх строк уже полностью определяет, что будет происходить, и никакого понимания от машины не требуется.',
