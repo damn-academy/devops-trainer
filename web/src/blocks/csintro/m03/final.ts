@@ -65,8 +65,8 @@ export const FINAL_QUIZ: QuizItem[] = [
     { concepts: ['csintro.hamming-code'], key: true }),
   mcq('csintro.m03.f-image', bi('Сколько байтов займёт без сжатия картинка 200 на 100 пикселей, если на каждый канал RGB отведено по одному байту?', 'How many bytes will a picture of 200 by 100 pixels take without compression if each RGB channel gets one byte?'),
     options('60000',
-      ['20000', bi('20 000 — это число пикселей, а у каждого пикселя три канала, по байту на каждый.', 'That is the number of pixels. Each pixel has three channels, one byte each.')],
-      ['480000', bi('480 000 — это число битов, а спрашивают байты: 60 000 × 8 = 480 000.', 'That is the number of bits, but the question asks for bytes: 60,000 × 8 = 480,000.')]),
+      ['20000', bi('20 000 — это число пикселей, а у каждого пикселя три канала, по байту на каждый.', 'That is the number of pixels. Each pixel has three channels, one byte each.')],
+      ['480000', bi('480 000 — это число битов, а спрашивают байты: 60 000 × 8 = 480 000.', 'That is the number of bits, but the question asks for bytes: 60,000 × 8 = 480,000.')]),
     { concepts: ['csintro.image-size', 'csintro.rgb'] }),
 ];
 

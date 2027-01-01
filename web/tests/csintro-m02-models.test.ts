@@ -14,6 +14,10 @@ describe('csintro module 2 models', () => {
     for (let n = 1; n <= 16; n++) expect(lampsRun({ n })[0].state.total).toBe(2 ** n);
     expect(lampsRun({ n: 2, bits: 3, seen: '2:0,2:1,2:1,3:5' })[0].state.found).toBe(3);
     expect(lampsRun({ n: 2, bits: 2, seen: '2:0,2:1,2:3' })[0].caption.en).toContain('all 4 combinations');
+    // The doubling table shows a row only once its combinations were found (or, past four lamps, once reached).
+    expect(lampsRun({ n: 1, bits: 0 })[0].state.known).toEqual([]);
+    expect(lampsRun({ n: 2, bits: 2, seen: '1:0,1:1,2:0,2:1,2:3' })[0].state.known).toEqual([1, 2]);
+    expect(lampsRun({ n: 6, bits: 0 })[0].state.known).toEqual([5, 6]);
   });
 
   it('odometer: digits and notation agree with Python for every base and value', () => {
