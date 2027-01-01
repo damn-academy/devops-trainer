@@ -4,7 +4,7 @@
 // the way the lesson page judges them, the CMOS specs of the switch mode
 // checked with reference and broken circuits, and the exam structure.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { planeFacts, type PlaneModel } from '../src/engine/plane/model';
 import type { Params } from '../src/blocks/deep/explainers/kit';
 import {
@@ -21,6 +21,9 @@ import { EXAM_EDITORS, EXAM_M04 } from '../src/blocks/arch/m04/exam';
 import { M04_LESSONS, M04_MODULE, M04_QUIZ } from '../src/blocks/arch/m04';
 import { FINAL_QUIZ } from '../src/blocks/arch/m04/final';
 import { COURSE_SPECS } from '../src/engine/logic/editor/course';
+
+// The solver and the switch-mode checks run many simulations; CI runners are slower than the pod.
+vi.setConfig({ testTimeout: 60_000 });
 
 const defaults = (m: PlaneModel<unknown>): Params => Object.fromEntries(m.knobs.map((k) => [k.id, k.default])) as Params;
 const facts = (m: PlaneModel<unknown>, p: Params) => (planeFacts(m, p) as unknown as { plane: { values: Record<string, number | boolean | string>; tasks: { id: string; pass: boolean }[] } }).plane;
@@ -84,11 +87,12 @@ describe('semi mosfet: the two-dimensional MOSFET against the textbook', () => {
     expect(Math.abs(p.Id) / solveMosfet(s, 1.2, 1.5).Id).toBeCloseTo(mosfetParams(MOSFET_P).mu / mosfetParams(s).mu, 6);
     expect(JSON.stringify(solveMosfet(s, 1, 1))).toBe(JSON.stringify(solveMosfet(s, 1, 1)));
   });
+  // About 2 ms per cross-section in the pod; the bound leaves room for slower CI runners.
   it('solves a cross-section in a few milliseconds', () => {
     const t0 = performance.now();
     for (let k = 0; k < 20; k++) solveMosfet(s, 0.5 + k * 0.07, 1);
-    expect((performance.now() - t0) / 20).toBeLessThan(20);
-  });
+    expect((performance.now() - t0) / 20).toBeLessThan(60);
+  }, 30_000);
 });
 
 describe('model «Поток электронов в транзисторе»: the gate', () => {
