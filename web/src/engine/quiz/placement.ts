@@ -91,7 +91,7 @@ export interface PlacementScore {
   gaps: ConceptId[];
 }
 
-export function scorePlacement(tasks: readonly PlacementTask[], answers: readonly PlacementAnswer[]): PlacementScore {
+export function scorePlacement(tasks: readonly PlacementTask[], answers: readonly PlacementAnswer[], opts: { keysPerModule?: boolean } = {}): PlacementScore {
   const byId = new Map(answers.map((a) => [a.id, a]));
   const counts = (t: PlacementTask) => {
     const a = byId.get(t.id);
@@ -101,7 +101,8 @@ export function scorePlacement(tasks: readonly PlacementTask[], answers: readonl
   const countedTasks = tasks.filter(counts);
   const failedTasks = tasks.filter((t) => !counts(t));
   const needed = Math.ceil(total * PASS_SHARE);
-  const keysOk = tasks.every((t) => !t.key || counts(t));
+  // With keys per module a failed key task only opens the lessons of its concepts (its gaps), it does not fail the check.
+  const keysOk = opts.keysPerModule || tasks.every((t) => !t.key || counts(t));
   const passed = total > 0 && countedTasks.length >= needed && keysOk;
   const concepts = [...new Set(tasks.flatMap((t) => t.concepts))];
   const gaps = [...new Set(failedTasks.flatMap((t) => t.concepts))];

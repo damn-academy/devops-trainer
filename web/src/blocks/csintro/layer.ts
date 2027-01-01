@@ -93,6 +93,8 @@ export interface InputsTest extends LayerTest {
   ref: string;
   /** The name of the check in the report, when a task has more than one such check. */
   title?: Bi;
+  /** Numbers in the output are compared by value, so `7500.0` and `7500` are the same answer. */
+  numbers?: boolean;
 }
 
 const INPUTS = `
@@ -123,7 +125,21 @@ def __inputs_out(src):
         err = type(e).__name__ + ': ' + str(e)
     return ''.join(out), err
 
-def __inputs_case(src, ref, names, values):
+def __inputs_num(a, b):
+    ta, tb = a.split(), b.split()
+    if len(ta) != len(tb):
+        return False
+    for x, y in zip(ta, tb):
+        if x == y:
+            continue
+        try:
+            if abs(float(x) - float(y)) > 1e-9 * max(1.0, abs(float(y))):
+                return False
+        except ValueError:
+            return False
+    return True
+
+def __inputs_case(src, ref, names, values, numbers=False):
     mine, missing = __inputs_sub(src, names, values)
     if missing:
         return [False, missing, '', '', None]
@@ -131,7 +147,8 @@ def __inputs_case(src, ref, names, values):
     got, err = __inputs_out(mine)
     want, _ = __inputs_out(theirs)
     norm = lambda t: '\\n'.join(l.rstrip() for l in t.strip().split('\\n'))
-    return [err is None and norm(got) == norm(want), [], got[-600:], want[-600:], err]
+    same = __inputs_num(got, want) if numbers else norm(got) == norm(want)
+    return [err is None and same, [], got[-600:], want[-600:], err]
 `;
 
 async function inputs(test: LayerTest, api: LayerApi): Promise<TestReport> {
@@ -140,7 +157,7 @@ async function inputs(test: LayerTest, api: LayerApi): Promise<TestReport> {
   const cases: CaseReport[] = [];
   for (const set of t.sets) {
     const args = t.names.map((n, i) => `${n} = ${JSON.stringify(set[i])}`).join(', ');
-    const r = await api.call(h, '__inputs_case', [fromPlain(api.src), fromPlain(t.ref), fromPlain(t.names), fromPlain(set)]);
+    const r = await api.call(h, '__inputs_case', [fromPlain(api.src), fromPlain(t.ref), fromPlain(t.names), fromPlain(set), fromPlain(!!t.numbers)]);
     if (!r.ok) {
       cases.push({ pass: false, args, ...(r.error ? { error: r.error } : {}) });
       continue;

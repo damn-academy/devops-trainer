@@ -256,7 +256,9 @@ export function lintRegistry(reg: Registry): LintIssue[] {
       if (p.kind === 'quiz') lintQuizItem(p.item, `block ${b.id}.placement.${p.id}`, issues);
       else if (p.kind === 'task') lintTask(p.task, `block ${b.id}.placement.${p.id}`, issues);
       else if (!reg.widgets.has(p.widget)) issues.push({ level: 'error', where: `block ${b.id}.placement.${p.id}`, msg: `unknown widget ${p.widget}` });
+      if (p.part && !b.placementParts?.some((x) => x.id === p.part)) issues.push({ level: 'error', where: `block ${b.id}.placement.${p.id}`, msg: `unknown placement part "${p.part}"` });
     }
+    for (const x of b.placementParts ?? []) for (const id of x.lessons) if (!b.lessons.includes(id)) issues.push({ level: 'error', where: `block ${b.id}.placementParts.${x.id}`, msg: `lesson ${id} is not in the block` });
     if (b.exam && !reg.exams.has(b.exam)) issues.push({ level: 'error', where: `block ${b.id}`, msg: `unknown exam "${b.exam}"` });
   }
   for (const l of reg.lessons.values()) if (!owner.has(l.id)) issues.push({ level: 'error', where: `lesson ${l.id}`, msg: 'is not listed in any block' });

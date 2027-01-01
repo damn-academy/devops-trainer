@@ -10,9 +10,10 @@ import { normalize, recognize } from '../src/engine/lambda/reduce';
 import { parse, show } from '../src/engine/lambda/term';
 import { M16_LAMBDA_SETS } from '../src/blocks/csintro/m16/defs';
 import { P4_LAMBDA_SETS } from '../src/blocks/csintro/exams/part4-tasks';
+import { FINAL_LAMBDA_SETS } from '../src/blocks/csintro/exams/final-tasks';
 
 describe('module 16 lambda tasks', () => {
-  for (const set of [...M16_LAMBDA_SETS, ...P4_LAMBDA_SETS])
+  for (const set of [...M16_LAMBDA_SETS, ...P4_LAMBDA_SETS, ...FINAL_LAMBDA_SETS])
     it(`${set.task.id}: references pass, wrong definitions and the starter fail`, () => {
       for (const [i, src] of set.pass.entries()) {
         const r = checkDefinitions(set.task, src);

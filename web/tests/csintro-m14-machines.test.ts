@@ -14,12 +14,13 @@ import { decode, encode, universalMachine } from '../src/engine/tm/utm';
 import { M14_TM_SETS, PALINDROME, PALINDROME_TASK } from '../src/blocks/csintro/m14/machines';
 import { M15_TM_SETS } from '../src/blocks/csintro/m15/machines';
 import { P4_TM_SETS } from '../src/blocks/csintro/exams/part4-tasks';
+import { FINAL_TM_SETS } from '../src/blocks/csintro/exams/final-tasks';
 import { caStep } from '../src/blocks/csintro/m14/models/cellular';
 
 const SEEDS = ['a', 'b', 'c', 'learner-7', 'csintro'];
 
 describe('module 14 machines', () => {
-  for (const set of [...M14_TM_SETS, ...M15_TM_SETS, ...P4_TM_SETS])
+  for (const set of [...M14_TM_SETS, ...M15_TM_SETS, ...P4_TM_SETS, ...FINAL_TM_SETS])
     it(`${set.task.id}: references pass, wrong machines and the starter fail`, () => {
       for (const [i, src] of set.pass.entries())
         for (const seed of SEEDS) {

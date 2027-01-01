@@ -18,4 +18,5 @@ import '../../../blocks/csintro/m15/layer'; // csintro.halting: the tiny languag
 import '../../../blocks/csintro/m16/layer'; // csintro.noself: a function built without its own name (layer:csintro.noself)
 import '../../../blocks/csintro/m20/toycpu-layer'; // csintro.toycpu: compiled programs run on the toy computer of module 17 (layer:csintro.toycpu.compile)
 import '../../../blocks/csintro/m21/learn-layer'; // csintro.learn: the perceptron's accuracy on hidden points (layer:csintro.learn.accuracy)
+import '../../../blocks/csintro/m24/project-layer'; // csintro.project: the goals of the four final projects (layer:csintro.project.*)
 export {};
