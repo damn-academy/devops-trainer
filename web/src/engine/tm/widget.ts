@@ -192,6 +192,7 @@ export function mountTm(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mou
   const bBack = btn(T.back, () => doBack());
   const bRun = btn(T.run, () => toggleRun());
   const bHalt = btn(T.toHalt, () => runToHalt());
+  bHalt.classList.add('tm-halt');
   const bReset = btn(T.reset, () => reset(inputNow));
   const bSim = mode === 'utm' ? btn(T.simStep, () => utmCycle()) : null;
   const bCheck = props.task ? btn(T.check, () => doCheck()) : null;
@@ -210,7 +211,7 @@ export function mountTm(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mou
 
   const inputBox = h('input.tm-input', { type: 'text', 'aria-label': t(T.input), value: mode === 'utm' ? '' : spec.input, spellcheck: 'false' }) as HTMLInputElement;
   const inputRow = mode === 'tm' || mode === 'dfa'
-    ? h('div.tm-inputrow', {}, h('label', {}, t(T.input), ' ', inputBox), btn(T.put, () => reset(inputBox.value)),
+    ? h('div.tm-inputrow', {}, h('label', {}, t(T.input), ' ', inputBox), btn(T.put, () => { inputBox.value = latinTwins(inputBox.value); reset(inputBox.value); }),
         ...(props.inputs ?? []).map((w) => h('button.btn.small', { type: 'button', onclick: () => { inputBox.value = w; reset(w); } }, w === '' ? `«${t(T.blank)}»` : w)))
     : null;
 
@@ -248,10 +249,11 @@ export function mountTm(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mou
     h('div.tm', { 'data-mode': mode },
       props.title ? h('h3.tm-title', {}, t(props.title)) : null,
       props.prompt ? h('div.tm-prompt') : null,
-      simPick, bbPick, inputRow, toolbar, live, simTape, tapesBox,
+      // The check report stands right under the buttons, so the result appears next to «Check».
+      simPick, bbPick, inputRow, toolbar, reportBox, live, simTape, tapesBox,
       h('div.tm-statusrow', {}, lamp, counters), statsBox,
       h('div.tm-grid', {}, tableSec, mode === 'utm' ? null : h('section.tm-sec', {}, h('h4', {}, t(T.diagram)), diagramBox)),
-      textDetails, reportBox, goalsBox),
+      textDetails, goalsBox),
   );
   if (props.prompt) (el.querySelector('.tm-prompt') as HTMLElement).replaceChildren(renderMd(t(props.prompt)));
 
@@ -576,51 +578,19 @@ export function mountTm(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mou
       hold(p.x, p.y, R + (q === spec.start ? 28 : 4), R + 20);
       const isNow = m.state === q;
       const accept = spec.accept.includes(q) || (spec.mode === 'tm' && !spec.accept.length && finals.has(q));
-      const g = mk('g', { class: `tm-node${isNow ? ' now' : ''}${accept ? ' final' : ''}`, tabindex: 0, role: 'button', 'aria-label': `${t(T.state)} ${lab(q)}${isNow ? ` (${t(bi('текущее', 'current'))})` : ''}`, transform: `translate(${p.x},${p.y})` });
+      const g = mk('g', { class: `tm-node${isNow ? ' now' : ''}${accept ? ' final' : ''}`, role: 'img', 'aria-label': `${t(T.state)} ${lab(q)}${isNow ? ` (${t(bi('текущее', 'current'))})` : ''}`, transform: `translate(${p.x},${p.y})` });
       g.append(mk('circle', { r: R }));
       if (accept) g.append(mk('circle', { r: R - 5, class: 'inner' }));
       g.append(mk('text', { 'text-anchor': 'middle', dy: 5 }, shown(q)));
       if (isNow) g.append(mk('circle', { r: 6, cy: R + 10, class: 'token' }));
       if (q === spec.start) g.append(mk('path', { d: `M${-R - 22},0 L${-R - 2},0`, 'marker-end': `url(#tm-arrow-${props.id})`, class: 'start' }));
-      // Drag with the pointer; the arrow keys move a focused node as well.
-      g.addEventListener('pointerdown', (ev) => {
-        const pe = ev as PointerEvent;
-        (g as SVGGElement).setPointerCapture(pe.pointerId);
-        const pt = svg.createSVGPoint ? svg.createSVGPoint() : null;
-        const move = (mv: Event) => {
-          const me = mv as PointerEvent;
-          if (!pt) return;
-          pt.x = me.clientX;
-          pt.y = me.clientY;
-          const ctm = svg.getScreenCTM();
-          if (!ctm) return;
-          const loc = pt.matrixTransform(ctm.inverse());
-          positions.set(q, { x: Math.max(R, Math.min(W - R, loc.x)), y: Math.max(R, Math.min(H - R, loc.y)) });
-          g.setAttribute('transform', `translate(${positions.get(q)!.x},${positions.get(q)!.y})`);
-        };
-        const up = () => {
-          g.removeEventListener('pointermove', move);
-          g.removeEventListener('pointerup', up);
-          renderDiagram();
-        };
-        g.addEventListener('pointermove', move);
-        g.addEventListener('pointerup', up);
-      });
-      g.addEventListener('keydown', (ev) => {
-        const k = (ev as KeyboardEvent).key;
-        const d: Record<string, [number, number]> = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] };
-        if (!d[k]) return;
-        ev.preventDefault();
-        const cur = positions.get(q)!;
-        positions.set(q, { x: Math.max(R, Math.min(W - R, cur.x + d[k][0])), y: Math.max(R, Math.min(H - R, cur.y + d[k][1])) });
-        renderDiagram();
-        (diagramBox.querySelector(`[aria-label^="${t(T.state)} ${lab(q)}"]`) as SVGElement | null)?.focus();
-      });
       svg.append(g);
     }
     const pad = 10;
     svg.setAttribute('viewBox', `${Math.floor(box.x0 - pad)} ${Math.floor(box.y0 - pad)} ${Math.ceil(box.x1 - box.x0 + 2 * pad)} ${Math.ceil(box.y1 - box.y0 + 2 * pad)}`);
-    diagramBox.replaceChildren(svg, h('p.tm-hint.muted', {}, t(bi('Кружки можно перетаскивать.', 'The circles can be dragged.'))));
+    // The nodes stay where the layout put them: moving one used to change the drawing's size and push
+    // the Step button off a phone screen.
+    diagramBox.replaceChildren(svg);
   }
 
   // ── render ──
@@ -792,6 +762,13 @@ export function mountTm(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mou
     if (mode === 'beaver') bbStats = fmt(T.bbStats, { s: nf(r.steps), o: nf(r.marks), c: nf(r.bounds[1] - r.bounds[0] + 1), ms: Math.round(r.ms) });
     renderAll();
     afterChange();
+  }
+
+  // On a Russian keyboard the letters с, р, а, о, е, х look the same as the Latin c, p, a, o, e, x. When the
+  // machine has no rule for the Cyrillic letter but mentions its Latin twin, the input takes the Latin one.
+  function latinTwins(input: string): string {
+    const twins: Record<string, string> = { с: 'c', р: 'p', а: 'a', о: 'o', е: 'e', х: 'x', С: 'C', Р: 'P', А: 'A', О: 'O', Е: 'E', Х: 'X' };
+    return [...input].map((ch) => (twins[ch] && !text.includes(ch) && text.includes(twins[ch]) ? twins[ch] : ch)).join('');
   }
 
   function reset(input: string): void {

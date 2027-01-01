@@ -78,13 +78,19 @@ export function streetRun(p: Params): Frame<StreetState>[] {
   s.phase = 'list';
   s.arrHi = [];
   let at = s.head;
-  s.walked = 1;
-  s.listHi = [at];
-  for (let i = 1; i < k; i++) {
-    at = s.nodes.find((x) => x.lot === at)!.next!;
-    s.walked++;
+  // The walk is shown one house per frame, so the learner can follow the notes from A onwards.
+  for (let i = 0; i < k; i++) {
+    if (i > 0) at = s.nodes.find((x) => x.lot === at)!.next!;
+    s.walked = i + 1;
     s.listHi = [at];
+    if (i < k - 1) {
+      const nd = s.nodes.find((x) => x.lot === at)!;
+      frames.push({ id: `walk-${i}`, focus: 'list', state: copy(s),
+        caption: fmt(bi('Список стоит в доме {a} с товаром {v} и читает его записку: следующий дом стоит на участке {b}. Пройдено домов: {w}.', 'The list stands at house {a} with product {v} and reads its note: the next house stands on lot {b}. Houses visited: {w}.'), { a: LIST_BASE + at, v: nd.v, b: LIST_BASE + nd.next!, w: s.walked }) });
+      s = copy(s);
+    }
   }
+  if (k === 0) s.listHi = [];
   frames.push({ id: 'walk', focus: 'list', state: copy(s),
     caption: k === 0
       ? bi('Новый товар встанет первым, поэтому идти по запискам не нужно, а достаточно узнать адрес первого дома.', 'The new product goes first, so there is no need to follow the notes: only the address of the first house is needed.')
@@ -117,6 +123,8 @@ export function streetRun(p: Params): Frame<StreetState>[] {
     caption: fmt(bi('Вставка на место {k} закончена: массив перевёз {m} {tr}, а список прошёл {w} {wr} и переписал {nt} {nr}. Зато прочитать товар на месте {k} массив может за один шаг, а списку снова придётся идти от начала. Какая из двух структур лучше, зависит от того, каких операций больше.', 'The insertion into place {k} is done: the array moved {m} {te}, while the list visited {w} {we} and rewrote {nt} {ne}. On the other hand, the array can read the product in place {k} in one step, while the list will again have to walk from the start. Which of the two structures is better depends on which operations are more frequent.'), { k, m: c.arrayMoves, w: Math.max(c.listWalk, 0), nt: c.listNotes, ...houses(Math.max(c.listWalk, 0)), tr: pluralRu(c.arrayMoves, ['товар', 'товара', 'товаров']), te: c.arrayMoves === 1 ? 'product' : 'products', nr: pluralRu(c.listNotes, ['записку', 'записки', 'записок']), ne: c.listNotes === 1 ? 'note' : 'notes' }) });
   return frames;
 }
+
+const DONE = bi('Попробуйте вставить товар в начало и перед последним: массиву дороже всего обходится вставка в начало, а списку дороже вставка перед последним, потому что до этого места нужно дойти по запискам.', 'Try inserting the product at the start and before the last one: for the array an insertion at the start is the most expensive, and for the list the insertion before the last one, because that place has to be reached along the notes.');
 
 export const streetScene: Scene<StreetState> = {
   id: 'csintro.street',
@@ -162,8 +170,9 @@ export const streetScene: Scene<StreetState> = {
     // The list street: the address of each lot above it, the houses, and under them one arrow per note.
     // Arrows run in lanes below the houses: shorter links take the lanes nearest to the houses, so the
     // lines do not pile up, and every arrow ends with a head pointing up into the house it leads to.
-    const ly = v.narrow ? 150 : 140;
-    const lw = v.narrow ? 29 : 52;
+    if (v.narrow) { drawNarrowList(g, s); drawCounters(g, s, v.narrow); return; }
+    const ly = 140;
+    const lw = 52;
     const lx0 = v.narrow ? 16 : 150;
     const listG = el('list', streetScene, '');
     listG.append(text(14, v.narrow ? ly - 34 : ly + 30, t(bi('Связный список', 'Linked list')), 'dx-big'));
@@ -196,11 +205,61 @@ export const streetScene: Scene<StreetState> = {
     const hx = lotX(s.head) + lw / 2;
     listG.append(text(hx, ly - 12, t(bi('начало ↓', 'start ↓')), 'm11-addr', 0, 'middle'));
     g.append(listG);
-    const cy = v.narrow ? 330 : 318;
-    const l1 = t(fmt(bi('массив: переездов {m}', 'array: moves {m}'), { m: s.moved }));
-    const l2 = t(fmt(bi('список: пройдено домов {w}, переписано записок {n}', 'list: houses visited {w}, notes rewritten {n}'), { w: s.walked, n: s.notes }));
-    g.append(el('count', streetScene, '', ...(v.narrow ? [text(14, cy, l1, 'dx-big'), text(14, cy + 24, l2, 'm11-addr')] : [text(14, cy, `${l1}; ${l2}`, 'dx-big')])));
+    drawCounters(g, s, v.narrow);
   },
   delta: (_a, _b, c) => (c.kind === 'param' ? bi('Место вставки изменилось, и подсчёт начался заново.', 'The place of insertion changed, and the count started again.') : null),
-  done: bi('Попробуйте вставить товар в начало и перед последним: массиву дороже всего обходится вставка в начало, а списку дороже вставка перед последним, потому что до этого места нужно дойти по запискам.', 'Try inserting the product at the start and before the last one: for the array an insertion at the start is the most expensive, and for the list the insertion before the last one, because that place has to be reached along the notes.'),
+  done: DONE,
 };
+
+function drawCounters(g: SVGGElement, s: StreetState, narrow: boolean): void {
+    const cy = narrow ? 388 : 318;
+    const l1 = t(fmt(bi('массив: переездов {m}', 'array: moves {m}'), { m: s.moved }));
+    const l2 = t(fmt(bi('список: пройдено домов {w}, переписано записок {n}', 'list: houses visited {w}, notes rewritten {n}'), { w: s.walked, n: s.notes }));
+    g.append(el('count', streetScene, '', ...(narrow ? [text(14, cy - 6, l1, 'dx-big'), text(14, cy + 16, l2, 'm11-addr')] : [text(14, cy, `${l1}; ${l2}`, 'dx-big')])));
+}
+
+/**
+ * The list street on a phone: twelve lots in two rows of six, so every house is wide enough to read.
+ * Only the note being read now is drawn as an arrow; with all eight arrows at once the chain could not
+ * be followed at this width, and the note address written in each house carries the same information.
+ */
+function drawNarrowList(g: SVGGElement, s: StreetState): void {
+  const lw = 58, lx0 = 14, hh = 44;
+  const listG = el('list', streetScene, '');
+  listG.append(text(14, 128, t(bi('Связный список', 'Linked list')), 'dx-big'));
+  const pos = (lot: number) => ({ x: lx0 + (lot % 6) * lw, y: 166 + Math.floor(lot / 6) * 104 });
+  for (let lot = 0; lot < 12; lot++) { const p = pos(lot); listG.append(text(p.x + lw / 2, p.y - 6, String(LIST_BASE + lot), 'dx-mono m11-addr dx-muted', 0, 'middle')); }
+  for (const nd of s.nodes) {
+    const p = pos(nd.lot);
+    const cls = nd.v === 'X' ? 'box-ok' : s.listHi.includes(nd.lot) ? 'box-warn' : 'box';
+    listG.append(rect(p.x + 3, p.y, lw - 6, hh, cls, 3));
+    listG.append(text(p.x + lw / 2, p.y + 19, nd.v, 'dx-mono dx-big', 0, 'middle'));
+    listG.append(text(p.x + lw / 2, p.y + 36, nd.next === null ? '—' : String(LIST_BASE + nd.next), 'dx-mono m11-addr', 0, 'middle'));
+  }
+  for (const lot of s.listHi) {
+    const nd = s.nodes.find((x) => x.lot === lot);
+    if (!nd || nd.next === null) continue;
+    const a = pos(nd.lot), b = pos(nd.next);
+    const ax = a.x + lw / 2, bx = b.x + lw / 2;
+    let d: string, ex: number, ey: number, dx: number, dy: number;
+    if (a.y === b.y) {
+      // Same row: the arrow dips under the row and comes up into the next house.
+      const yb = a.y + hh, dip = yb + 26;
+      d = `M${ax} ${yb} C${ax} ${dip} ${bx} ${dip} ${bx} ${yb + 2}`;
+      ex = bx; ey = yb + 2; dx = 0; dy = -1;
+    } else {
+      const down = b.y > a.y;
+      const sy = down ? a.y + hh : a.y, ty = down ? b.y - 14 : b.y + hh;
+      d = `M${ax} ${sy} L${bx} ${ty}`;
+      const len = Math.hypot(bx - ax, ty - sy);
+      ex = bx; ey = ty; dx = (bx - ax) / len; dy = (ty - sy) / len;
+    }
+    listG.append(path(d, 'beam'));
+    const px = -dy, py = dx;
+    listG.append(path(`M${ex} ${ey} L${ex - dx * 9 + px * 5} ${ey - dy * 9 + py * 5} L${ex - dx * 9 - px * 5} ${ey - dy * 9 - py * 5} Z`, 'm11-head'));
+  }
+  const h = pos(s.head);
+  listG.append(text(h.x + lw / 2, h.y - 22, t(bi('начало ↓', 'start ↓')), 'm11-addr', 0, 'middle'));
+  g.append(listG);
+}
+

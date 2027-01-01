@@ -57,8 +57,9 @@ function mountBridges(el: HTMLElement, ctx: WidgetCtx): Mounted {
   const bridgeBtns = h('div.m12-bridge-btns', { role: 'group', 'aria-label': t(bi('Мосты', 'Bridges')) });
   const extraBox = h('input', { type: 'checkbox', onchange: (e: Event) => { extra = (e.target as HTMLInputElement).checked; reset(); } }) as HTMLInputElement;
   el.append(h('div.m12-w', {},
-    h('label.m12-knob', { style: 'flex-direction:row;gap:6px;align-items:center' }, extraBox, t(bi('Построить восьмой мост, между берегами B и C', 'Build an eighth bridge, between the banks B and C'))),
-    h('div.m12-map', {}, svg), startBtns, bridgeBtns, route, status));
+    // The counter and the message stand right under the map, so a phone shows them together with the bridges.
+    h('div.m12-map', {}, svg), route, status, startBtns, bridgeBtns,
+    h('label.m12-extra', {}, extraBox, t(bi('Построить восьмой мост, между берегами B и C', 'Build an eighth bridge, between the banks B and C')))));
 
   const all = () => (extra ? [...BRIDGES, EXTRA] : BRIDGES);
   const degree = (l: Land) => all().filter((b) => b.a === l || b.b === l).length;

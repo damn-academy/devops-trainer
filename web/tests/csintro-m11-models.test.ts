@@ -1,7 +1,7 @@
 // Module 11 of csintro: the counts the street, hash cabinet, tree and heap
 // models show, checked on their logic without the DOM.
 import { describe, expect, it } from 'vitest';
-import { insertCost } from '../src/blocks/csintro/m11/models/street';
+import { insertCost, streetRun } from '../src/blocks/csintro/m11/models/street';
 import { articleCodes, avgProbes, find, hashOf, loadFactor, makeTable, put } from '../src/blocks/csintro/m11/models/hash-core';
 import { BST_KEYS, bstHeight } from '../src/blocks/csintro/m11/models/bst';
 import { HEAP_IN, heapPop, heapPush } from '../src/blocks/csintro/m11/models/heap';
@@ -43,5 +43,17 @@ describe('csintro m11 models', () => {
     for (const x of HEAP_IN) heapPush(h, x);
     expect(h[0]).toBe(1);
     expect([heapPop(h), heapPop(h), heapPop(h)]).toEqual([1, 2, 3]);
+  });
+});
+
+describe('the walk of the memory street', () => {
+  it('shows one frame per house visited, and the counter agrees with the caption', () => {
+    for (const k of [0, 3, 7]) {
+      const frames = streetRun({ at: String(k) });
+      const walk = frames.filter((f) => f.id.startsWith('walk'));
+      expect(walk.length).toBe(Math.max(k, 1));
+      expect(walk.map((f) => f.state.walked)).toEqual(k === 0 ? [0] : Array.from({ length: k }, (_, i) => i + 1));
+      expect(frames.at(-1)!.state.walked).toBe(insertCost(8, k).listWalk);
+    }
   });
 });

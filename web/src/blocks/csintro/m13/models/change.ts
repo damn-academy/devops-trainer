@@ -55,7 +55,7 @@ function mountChange(el: HTMLElement, p: ChangeProps, ctx: WidgetCtx): Mounted {
     hand = [];
     greedyShown = 0;
     draw();
-    status.textContent = t(fmt(bi('Наберите сумму {a} из монет, нажимая на монеты над рукой. Жадный алгоритм справа каждый раз берёт самую крупную монету, которая ещё помещается.', 'Make up the amount {a} from coins by pressing the coins above the hand. The greedy algorithm on the right always takes the largest coin that still fits.'), { a: amount }));
+    status.textContent = t(fmt(bi('Наберите сумму {a} из монет, нажимая на монеты над рукой. Жадный алгоритм в соседней панели «Жадный алгоритм» каждый раз берёт самую крупную монету, которая ещё помещается.', 'Make up the amount {a} from coins by pressing the coins above the hand. The greedy algorithm in the neighbouring panel «The greedy algorithm» always takes the largest coin that still fits.'), { a: amount }));
   }
 
   function greedyStep() {

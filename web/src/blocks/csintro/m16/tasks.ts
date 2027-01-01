@@ -17,7 +17,7 @@ export const PY_LAMBDA: CsTask = {
     'Запустите программу. Выражение `lambda x: x * 2` создаёт функцию, не давая ей имени: её можно сразу применить к аргументу, передать другой функции или вернуть из функции. Попробуйте изменить ключ сортировки так, чтобы станции шли по длине названия.',
     'Run the program. The expression `lambda x: x * 2` makes a function without giving it a name: it can be applied to an argument at once, passed to another function or returned from a function. Try changing the sort key so that the stations go by the length of their names.',
   ),
-  starter: 'print((lambda x: x * 2)(21))\n\nstops = ["Hafen", "Seebühne", "Bahnhof", "Ost"]\nprint(sorted(stops, key=lambda s: s[-1]))\n\n\ndef twice(f):\n    return lambda x: f(f(x))\n\n\nadd3 = lambda x: x + 3\nprint(twice(add3)(10))\n',
+  starter: 'print((lambda x: x * 2)(21))\n\nstops = ["Hafen", "Seebühne",\n         "Bahnhof", "Ost"]\nprint(sorted(\n    stops, key=lambda s: s[-1]))\n\n\ndef twice(f):\n    return lambda x: f(f(x))\n\n\nadd3 = lambda x: x + 3\nprint(twice(add3)(10))\n',
 };
 
 // ── 16.3 ──

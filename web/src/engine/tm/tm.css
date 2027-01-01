@@ -93,3 +93,6 @@
 .tm-texthelp p { margin: 0; }
 .tm-check { min-height: 44px; }
 .tm-check input { width: 20px; height: 20px; }
+/* An automaton reads each symbol once, so on a phone «Run» and «To the halt» do the same and the speed is
+   secondary: hide both there to bring the diagram closer to the Step button. */
+@media (max-width: 640px) { .tm[data-mode='dfa'] .tm-speedbox, .tm[data-mode='dfa'] .tm-halt { display: none; } }
