@@ -36,6 +36,7 @@ function asLabMachine(m: V86Machine): LabMachine {
 export function browserProfile(m: LabSpecMachine): ProfileId {
   if (m.os === 'installer') return 'lab-installer';
   if (m.needs?.kubelet) return m.needs.controlPlane ? 'lab-kube-api' : 'lab-kube';
+  if (m.needs?.toolchain) return 'lab-asm';
   return m.needs?.containers ? 'lab-deep' : 'lab-node';
 }
 
@@ -44,6 +45,7 @@ export const browserProvider: LabProvider = {
   async supports(spec: LabSpec) {
     if (spec.cluster) return 'a Kubernetes cluster of machines does not fit in a tab';
     if (spec.machines.some((m) => m.os === 'ubuntu')) return 'the tab runs Alpine machines, not Ubuntu';
+    if (spec.machines.some((m) => m.arch === 'riscv64')) return 'the v86 lab runs x86 machines; riscv64 machines run in the rv64 engine';
     return true;
   },
   async start(spec, o) {

@@ -1,0 +1,74 @@
+name: lab machines of the course arch
+
+# The machines of the course «Архитектура компьютера» (plan §9.8):
+#   lab-asm  the v86 profile with NASM, GCC, binutils, GDB and strace, booted
+#            in the real emulator (tests/arch-lab-v86.test.ts);
+#   lab-rv   the rv64 image, built from the pinned Alpine riscv64 minirootfs
+#            and the locked packages (web/scripts/lab-rv/build.sh), its
+#            toolchain checked in a chroot of its own riscv64 userland through
+#            qemu-user with binfmt, so clang's driver starts ld.lld itself
+#            (web/scripts/lab-rv/check.sh).
+#
+# Runs on a branch that changes the machines (push), or by hand:
+#   gh workflow run lab-arch.yml -R damn-academy/devops-trainer --ref <branch>
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - .github/workflows/lab-arch.yml
+      - web/scripts/lab-rv/**
+      - web/scripts/build-lab-image.mjs
+      - web/tests/arch-lab-v86.test.ts
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lab-arch-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lab-asm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: tools/terraform-provider-lab/go.mod
+          cache-dependency-path: tools/terraform-provider-lab/go.sum
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/fetch-v86.mjs
+      - run: npm run build:lab-image
+      - run: ARCH_LAB=1 npx vitest run tests/arch-lab-v86.test.ts --silent=false
+
+  lab-rv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y qemu-user-static binfmt-support
+      - run: scripts/lab-rv/build.sh "$RUNNER_TEMP/lab-rv"
+      - run: sudo scripts/lab-rv/check.sh "$RUNNER_TEMP/lab-rv/rootfs"
+      - name: summary
+        if: always()
+        run: |
+          {
+            echo '### lab-rv'
+            echo '```'
+            cat "$RUNNER_TEMP/lab-rv/lab-rv.json" 2>/dev/null | head -20 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -589,6 +589,22 @@ export const PRODUCTS: Product[] = [
       'Every minor version of Kubernetes from v0.2 (2014) to v1.38 (2026) on one timeline. Each version’s page links its documentation and release notes, and its sandbox runs that version’s real kube-apiserver with its scheduler, controllers and the command-line tool of its time.',
     ),
   },
+  {
+    kind: 'course',
+    id: 'arch',
+    category: 'science',
+    hidden: true,
+    title: bi('Архитектура компьютера', 'Computer architecture'),
+    card: bi(
+      'От электрона в кремнии через транзистор, вентиль и сумматор к процессору, который вы соберёте сами, а дальше к кэшам, видеокартам и ускорителям нейросетей. Всё можно потрогать на живых моделях, в симуляторе схем и в настоящем Linux во вкладке.',
+      'From an electron in silicon through the transistor, the gate and the adder to a processor you build yourself, and on to caches, graphics cards and neural network accelerators. You can touch everything on living models, in a circuit simulator and in real Linux in a browser tab.',
+    ),
+    summary: bi(
+      'Курс поднимается по лестнице машин, из которых состоит компьютер. Он начинается с того, как разность потенциалов в кристалле кремния становится единицей, затем учит собирать из транзисторов вентили, из вентилей сумматоры и триггеры, а из них процессор подмножества RISC-V, который исполняет ваши программы. Дальше курс объясняет, как процессор выполняет несколько команд за такт, как устроены кэши, виртуальная память и шины, как биты становятся картинкой и звуком, как видеокарта и ускорители нейросетей умножают матрицы и какие другие способы считать люди уже пробовали. История вычислительной техники проходит через все модули как цепочка причин и следствий.',
+      'The course climbs the ladder of machines a computer is made of. It starts with how a voltage in a silicon crystal becomes a one, then teaches you to build gates from transistors, adders and flip-flops from gates, and from those a processor for a subset of RISC-V that runs your programs. Then it explains how a processor runs several instructions per cycle, how caches, virtual memory and buses work, how bits become a picture and sound, how graphics cards and neural network accelerators multiply matrices, and which other ways of computing people have already tried. The history of computing runs through every module as a chain of causes and consequences.',
+    ),
+    subtitle: bi('Для тех, кто пишет программы или чинит серверы и хочет понимать, что происходит под ними, и для любого взрослого, которому интересно, как устроен компьютер: программировать и помнить физику заранее не нужно.', 'For those who write programs or run servers and want to understand what happens underneath, and for any adult curious about how a computer works: you do not need to program or remember physics beforehand.'),
+  },
 ];
 
 export const visibleProducts = (kind: Product['kind']): Product[] => PRODUCTS.filter((p) => p.kind === kind && !p.hidden);

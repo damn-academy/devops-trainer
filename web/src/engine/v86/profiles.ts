@@ -20,6 +20,9 @@
 //                  module 2): containerd with crun, the kubelet with
 //                  staticPodPath, crictl, the CNI bridge, local images, and
 //                  `lab-api up` for etcd and kube-apiserver (scripts/lab-kube)
+//   lab-asm        lab-node's toolbox plus NASM, GCC, binutils, the musl
+//                  headers, GDB and xxd (course «Архитектура компьютера»,
+//                  modules 13 and 26)
 //   lab-kube-api   the same node with etcd and kube-apiserver started at boot
 //                  (`lab-api plane`), so its boot snapshot holds a ready API
 //                  server and `lab-api up` only attaches the kubelet
@@ -28,7 +31,7 @@
 
 import { bi, type Bi } from '../../core/i18n';
 
-export type ProfileId = 'buildroot' | 'lab-node' | 'lab-installer' | 'lab-editors' | 'lab-deep' | 'lab-kube' | 'lab-kube-api';
+export type ProfileId = 'buildroot' | 'lab-node' | 'lab-installer' | 'lab-editors' | 'lab-deep' | 'lab-kube' | 'lab-kube-api' | 'lab-asm';
 
 export interface DiskSpec {
   /** IDE slot: hda is /dev/sda in the guest, hdb is /dev/sdb. */
@@ -130,6 +133,18 @@ export const PROFILES: Record<ProfileId, MachineProfile> = {
     nic: 'virtio',
     disks: [],
     hostname: 'node-1',
+    sshd: false,
+    version: 1,
+  },
+  'lab-asm': {
+    id: 'lab-asm',
+    title: bi('Alpine Linux: ассемблер, компилятор и отладчик', 'Alpine Linux: an assembler, a compiler and a debugger'),
+    image: 'alpine',
+    // gcc and gdb need more room than lab-node's 128 MB.
+    memoryMB: 256,
+    nic: 'virtio',
+    disks: [],
+    hostname: 'asm',
     sshd: false,
     version: 1,
   },

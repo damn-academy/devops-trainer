@@ -299,3 +299,13 @@ func TestServedChartHosts(t *testing.T) {
 		t.Fatalf("offline: %v", got)
 	}
 }
+
+func TestSpecRejectsRiscv64(t *testing.T) {
+	sp := LabSpec{Machines: []SpecMachine{{Name: "rv", OS: "alpine", Arch: "riscv64"}}}
+	if err := sp.check(4); err == nil || !strings.Contains(err.Error(), "x86") {
+		t.Fatalf("riscv64 machine: %v", err)
+	}
+	if err := (&LabSpec{Machines: []SpecMachine{{Name: "asm", OS: "alpine", Arch: "x86"}}}).check(4); err != nil {
+		t.Fatalf("x86 machine: %v", err)
+	}
+}

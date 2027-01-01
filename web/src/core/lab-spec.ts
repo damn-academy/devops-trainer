@@ -41,8 +41,18 @@ export interface LabSpecMachine {
    * `kubelet`: a single Kubernetes node (containerd with crun, the kubelet with
    * staticPodPath, crictl, CNI bridge, local images, and `lab-api up` for etcd
    * and kube-apiserver on the same machine; the v86 lab-kube image).
+   * `toolchain`: the kit for building and inspecting machine code (an
+   * assembler, a C compiler with binutils and the libc headers, gdb, strace,
+   * file and xxd; the v86 lab-asm image, or lab-rv on riscv64).
    */
-  needs?: { kernel?: boolean; disks?: { sizeMB: number }[]; nested?: boolean; containers?: boolean; kubelet?: boolean; controlPlane?: boolean };
+  needs?: { kernel?: boolean; disks?: { sizeMB: number }[]; nested?: boolean; containers?: boolean; kubelet?: boolean; controlPlane?: boolean; toolchain?: boolean };
+  /**
+   * The processor architecture the machine runs; default `x86` (what every
+   * environment gives). `riscv64` runs in the rv64 engine (the lab-rv image:
+   * Alpine riscv64 with clang, lld, binutils, gdb and strace), not in the v86
+   * lab, so the browser provider declines it.
+   */
+  arch?: 'x86' | 'riscv64';
   cpus?: number;
   memoryMB?: number;
   nics?: LabNic[];

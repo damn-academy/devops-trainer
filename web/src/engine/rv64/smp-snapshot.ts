@@ -2,14 +2,24 @@ import { createSharedCompiler } from './shared-compiler';
 import { sharedTable, atomicModule, HartMailboxes, granuleTableBytes } from './smp';
 const host = globalThis as typeof globalThis & { rv64Result?: unknown };
 const output = document.querySelector('#console')!;
-const HARTS = 2;
+// URL parameters (all optional; the defaults are the original measurement):
+//   initrd=/rv64/lab-rv.cpio.gz  another initramfs, such as a course profile
+//   memory=1536                  guest RAM in MiB (default 256)
+//   harts=1                      number of harts (default 2)
+//   probe=<shell line>           run in the booted guest before the snapshot;
+//                                it must print PROBE_DONE when it ends
+const params = new URLSearchParams(location.search);
+const HARTS = Number(params.get('harts')) || 2;
+const MEMORY_MB = Number(params.get('memory')) || 256;
+const INITRD = params.get('initrd') ?? '/rv64/alpine.cpio';
+const PROBE = params.get('probe');
 const cleanup: Worker[] = [];
 type SnapMessage = { type: string; hart?: number; blob?: Uint8Array; deviceBlob?: Uint8Array; bytes?: Uint8Array; error?: string };
 try {
-  const [kernel, initrd] = await Promise.all(['/rv64/vmlinuz.efi', '/rv64/alpine.cpio'].map(async u => {
+  const [kernel, initrd] = await Promise.all(['/rv64/vmlinuz.efi', INITRD].map(async u => {
     const r = await fetch(u); if (!r.ok) throw Error(`${u}: ${r.status}`); return new Uint8Array(await r.arrayBuffer());
   }));
-  const bytes = 256 * 1024 * 1024, pages = bytes / 65536 + 1;
+  const bytes = MEMORY_MB * 1024 * 1024, pages = bytes / 65536 + 1;
   const memory = new WebAssembly.Memory({ initial: pages, maximum: pages, shared: true });
   const module = atomicModule(pages), mail = new HartMailboxes(HARTS).words.buffer;
   const generations = sharedTable(bytes / 4096 * 4), epoch = performance.timeOrigin + performance.now();
@@ -44,6 +54,15 @@ try {
   const started = performance.now();
   while (!shellReady && !error && performance.now() - started < 480000) await new Promise(r => setTimeout(r, 250));
   if (!shellReady) throw Error(error ?? 'shell did not come up');
+  const bootMs = performance.now() - started;
+  let probeMs: number | undefined, probeOutput: string | undefined;
+  if (PROBE) {
+    const from = text.length, probeBegin = performance.now();
+    workers[0]!.postMessage({ input: new TextEncoder().encode(PROBE + '\n') });
+    // The terminal echoes the typed line, which also holds the word; the marker is a line of its own.
+    while (!text.slice(from).split('\n').some((l) => l.trim() === 'PROBE_DONE') && !error && performance.now() - probeBegin < 900000) await new Promise(r => setTimeout(r, 250));
+    probeMs = performance.now() - probeBegin; probeOutput = text.slice(from);
+  }
   const snapBegin = performance.now();
   Atomics.store(sv, 0, 1);
   for (const w of workers) w.postMessage({ snapshot: 1 });
@@ -70,8 +89,9 @@ try {
     if (!restored && resumed.size === HARTS) workers[0]!.postMessage({ input: new TextEncoder().encode('echo RESTORED_OK_$((40+2))\n') });
     if (text.includes('RESTORED_OK_42')) restored = true;
   }
+  const resumeMs = performance.now() - resumeBegin;
   const result = { type: 'smp-snapshot', pass: restored && !error, error, imagePages: image.size, imageBytes: [...image.values()].reduce((n, p) => n + p.length, 0),
-    snapWaitMs: performance.now() - snapBegin, restored, consoleTail: text.slice(-4000) };
+    snapWaitMs: resumeBegin - snapBegin, bootMs, resumeMs, probeMs, probeOutput, harts: HARTS, memoryMB: MEMORY_MB, initrd: INITRD, initrdBytes: initrd.length, restored, consoleTail: text.slice(-4000) };
   host.rv64Result = result;
   Atomics.store(ctl, 15, 1);
 } catch (e) { host.rv64Result = { type: 'smp-snapshot', pass: false, error: String(e), console: output.textContent }; }

@@ -252,6 +252,14 @@ function kubeOverlay(put) {
 }
 
 /**
+ * The assembly machine (course «Архитектура компьютера», modules 13 and 26,
+ * plan §9.8): lab-node's toolbox (strace and file included) plus NASM, GCC
+ * with binutils and the musl headers it links against, GDB and xxd, so a
+ * lesson assembles, links, disassembles and steps through x86 programs.
+ */
+const ASM_WORLD = [...NODE_WORLD, 'nasm', 'gcc', 'binutils', 'musl-dev', 'gdb', 'xxd'];
+
+/**
  * Profiles that boot one of the lab's own kernels instead of Alpine's
  * linux-virt: profile → kernel id in scripts/lab-kernels.lock.json (built and
  * published by the workflow "lab kernel", scripts/lab-kernel/). The profile's
@@ -294,6 +302,8 @@ const PROFILES = {
   'lab-kube': { world: KUBE_WORLD, hostname: 'node-1', motd: '', sshd: false, repo: false, overlay: kubeOverlay, services: { default: ['lab-kube'] } },
   // The same node with etcd and kube-apiserver started at boot: its boot snapshot holds a ready API server.
   'lab-kube-api': { world: KUBE_WORLD, hostname: 'node-1', motd: '', sshd: false, repo: false, overlay: kubeOverlay, services: { default: ['lab-kube', 'lab-kube-api'] } },
+  // The assembly machine of the course arch: repo: false keeps its packages out of the other profiles' images.
+  'lab-asm': { world: ASM_WORLD, hostname: 'asm', motd: '', sshd: false, repo: false },
 };
 
 // ── downloads ─────────────────────────────────────────────────────────────

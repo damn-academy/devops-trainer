@@ -27,6 +27,9 @@ type SpecMachine struct {
 	CPUs     int       `json:"cpus,omitempty"`
 	MemoryMB int       `json:"memoryMB,omitempty"`
 	NICs     []SpecNIC `json:"nics,omitempty"`
+	// Arch is the processor architecture; empty means x86. A riscv64
+	// machine runs in the browser's rv64 engine, not in this lab.
+	Arch string `json:"arch,omitempty"`
 }
 
 // SpecDisk is one extra disk of a machine.
@@ -123,6 +126,9 @@ func (sp *LabSpec) check(maxMachines int) error {
 		case "alpine", "ubuntu", "installer":
 		default:
 			return fmt.Errorf("%s: unknown OS class %q", m.Name, m.OS)
+		}
+		if m.Arch != "" && m.Arch != "x86" {
+			return fmt.Errorf("%s: the server lab runs x86 machines, not %s", m.Name, m.Arch)
 		}
 		if m.Needs.Kubelet && m.OS != "alpine" {
 			return fmt.Errorf("%s: the Kubernetes node kit runs on Alpine", m.Name)
