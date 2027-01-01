@@ -12,6 +12,8 @@ This engine solves the analog circuits of the computer architecture course (`arc
 | `facts.ts` | Facts `dt.facts/v1` with the scope `semi` (`semi.facts/v1`) |
 | `board.ts` | The breadboard model: points `A1`…, board parts, value parsing with SI prefixes, runs and facts of a board |
 | `breadboard.ts` | The widget `semi.breadboard`: SVG board, probing, the part card, the palette, the charging chart, goals |
+| `lattice.ts` | Silicon data (Ioffe NSM): the band gap and intrinsic concentration against temperature, lattice and Caughey–Thomas mobilities, conductivity, drift velocity; a seeded particle model of the lattice with thermal pairs, recombination and drift (module 3) |
+| `junction.ts` | A one-dimensional drift-diffusion solver of a silicon p-n junction (Poisson and continuity equations, Scharfetter–Gummel scheme, Gummel iterations, continuation in voltage), the full-depletion approximation and the Shockley equation to check it (module 3) |
 | `breadboard.css` | Styles of the widget |
 | `index.ts` | Exports and `SEMI_WIDGETS`, the lazy widget registration a module folder re-exports |
 
@@ -54,6 +56,10 @@ A goal reads the solver's numbers, not the drawing, so any circuit that gives th
 `semi.breadboard` takes `BreadboardProps`: the layout, the circuit the board opens with (it always works), the kinds of parts the learner may add, goals, a transient window and the first touch. The board is drawn in SVG; moving dashes show where current flows. Tapping a point shows its voltage and the currents that enter and leave it (Kirchhoff's current law at a glance); tapping a part shows the current through it with an arrow and opens its card, where a value can be typed. Everything works from the keyboard: points and parts take focus and react to Enter and Space, and a form under the board places a part by choosing its kind and two points from lists. On a phone the board can be viewed and probed, and the widget says once that building is easier on a wider screen.
 
 When all goals hold, the widget completes the section. In an exam (`ctx.exam`) it hides the goals, reports its facts through `ctx.reportFacts` under the machine id from the props, and calls `ctx.ready()` once it is drawn.
+
+## The semiconductor models
+
+`lattice.ts` and `junction.ts` serve the models of module 3 and do not depend on the circuit solver. The particle lattice is deterministic for a given seed: it draws the logarithm of the real carrier concentration (one pair for every threefold rise), because at room temperature a picture of real scale would hold no free carrier at all. The junction solver takes the doping on both sides and a voltage and returns the profiles of potential, field and carriers, the width of the depletion region and the current density. Tests check it against the full-depletion approximation (within 3 % with the 2Vt correction), the built-in voltage Vt·ln(NaNd/nᵢ²) and the Shockley equation (within 5 % from 0.35 to 0.55 V, ideality 1.00). They are exported as the namespaces `lattice` and `junction`.
 
 ## License
 
