@@ -3,7 +3,7 @@
 // Unprivileged specification (formats, immediates, the misaligned jump,
 // byte order), the psABI calling convention, von Neumann's First Draft in
 // the Internet Archive scan, the University of Manchester pages on the Baby,
-// and the Berkeley report on the origin of RISC-V. The figures of machines
+// the Berkeley report on the origin of RISC-V and Backus’s Turing lecture. The figures of machines
 // are in data/chips.ts with their quotes.
 
 import type { SourceLink, Sources } from '../../../core/types';
@@ -20,6 +20,7 @@ export const M10 = {
   digital60: s('The University of Manchester, School of Computer Science. Digital 60: The Baby (the first program, the highest factor of 2¹⁸)', 'https://curation.cs.manchester.ac.uk/digital60/www.digital60.org/birth/thebaby/index.html'),
   nature: s('Williams F. C., Kilburn T. Electronic Digital Computers. Nature 162, 487 (1948)', 'https://doi.org/10.1038/162487a0'),
   berkeley: s('Asanović K., Patterson D. Instruction Sets Should Be Free: The Case For RISC-V. Technical Report UCB/EECS-2014-146, University of California, Berkeley, 2014', 'https://www2.eecs.berkeley.edu/Pubs/TechRpts/2014/EECS-2014-146.html'),
+  backus: s('Backus J. Can Programming Be Liberated from the von Neumann Style? A Functional Style and Its Algebra of Programs. 1977 ACM Turing Award Lecture. Communications of the ACM 21(8), 1978 («I propose to call this tube the von Neumann bottleneck»)', 'https://doi.org/10.1145/359576.359579'),
   objdump: s('LLVM Project. llvm-objdump — LLVM’s object file dumper (command guide)', 'https://llvm.org/docs/CommandGuide/llvm-objdump.html'),
 };
 
