@@ -89,8 +89,8 @@ export const POWER: CsTask = {
     'Complete the recursive function `power(x, n)` that returns `x` to the power `n` for a whole `n` from 0 up, without the operator `**`. Rely on two facts: any number to the power zero is 1, and xⁿ = x · xⁿ⁻¹.',
   ),
   starter: {
-    ru: 'def power(x, n):\n    # 1. При n == 0 ответ\n    #    известен сразу\n    ...\n    # 2. x ** n равно\n    #    x * (x ** (n - 1))\n    ...\n\n\nprint(power(2, 10))\n',
-    en: 'def power(x, n):\n    # 1. For n == 0 the answer\n    #    is known at once\n    ...\n    # 2. x ** n equals\n    #    x * (x ** (n - 1))\n    ...\n\n\nprint(power(2, 10))\n',
+    ru: 'def power(x, n):\n    # 1. При n == 0 ответ\n    #    известен сразу\n    ...\n    # 2. x умножить на\n    #    power(x, n - 1)\n    ...\n\n\nprint(power(2, 10))\n',
+    en: 'def power(x, n):\n    # 1. For n == 0 the answer\n    #    is known at once\n    ...\n    # 2. x times\n    #    power(x, n - 1)\n    ...\n\n\nprint(power(2, 10))\n',
   },
   tests: [
     { kind: 'values', id: 'cases', fn: 'power', cases: [{ args: [2, 10], expect: 1024 }, { args: [5, 0], expect: 1 }, { args: [3, 1], expect: 3 }, { args: [-2, 3], expect: -8 }, { args: [7, 5], expect: 16807, hidden: true }] },

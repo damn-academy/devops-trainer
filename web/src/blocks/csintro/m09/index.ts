@@ -10,7 +10,7 @@ import { scene, type CsTask } from '../shared';
 import { BISECT_DOC } from './docs';
 import { EXAM_M09, EXAM_QUIZ } from './exam';
 import { FINAL, FINAL_QUIZ, M09_PLACEMENT, PLACEMENT_QUIZ } from './final';
-import { L1, L1_QUIZ } from './l1-step-count';
+import { L1, L1_QUIZ, MEASURE_WHY, STEPS_WHY } from './l1-step-count';
 import { L2, L2_QUIZ } from './l2-big-o';
 import { L3, L3_QUIZ } from './l3-binary-search';
 import { L4, L4_QUIZ } from './l4-benchmark';
@@ -28,7 +28,7 @@ export const M09_MODULE: CourseModule = {
   exam: 'csintro.exam.m09',
 };
 
-export const M09_QUIZ: QuizItem[] = [...L1_QUIZ, ...L2_QUIZ, ...L3_QUIZ, ...L4_QUIZ, ...FINAL_QUIZ, ...PLACEMENT_QUIZ, ...EXAM_QUIZ];
+export const M09_QUIZ: QuizItem[] = [...L1_QUIZ, STEPS_WHY, MEASURE_WHY, ...L2_QUIZ, ...L3_QUIZ, ...L4_QUIZ, ...FINAL_QUIZ, ...PLACEMENT_QUIZ, ...EXAM_QUIZ];
 
 export const M09_EXAMS: Exam[] = [EXAM_M09];
 

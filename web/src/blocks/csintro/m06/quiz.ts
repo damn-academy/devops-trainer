@@ -28,11 +28,11 @@ export const FARE_PREDICT = predict(
 
 export const PARAM_ARG = mcq(
   L('param-arg'),
-  bi('В программе есть строки `def fare(age):` и `print(fare(40))`. Как называются `age` и `40`?', 'The program has the lines `def fare(age):` and `print(fare(40))`. What are `age` and `40` called?'),
+  bi('Программа вызывает `fare(40)` и затем `fare(70)`. Что происходит с именем `age` в заголовке `def fare(age):`?', 'The program calls `fare(40)` and then `fare(70)`. What happens to the name `age` in the header `def fare(age):`?'),
   options(
-    bi('`age` — параметр, `40` — аргумент', '`age` is a parameter, `40` is an argument'),
-    [bi('`age` — аргумент, `40` — параметр', '`age` is an argument, `40` is a parameter'), bi('Наоборот: параметр — это имя в заголовке функции, а аргумент — значение, которое передают при вызове.', 'The other way round: a parameter is the name in the function’s header, and an argument is the value passed in the call.')],
-    [bi('Оба — переменные программы, и разницы между ними нет', 'Both are variables of the program, and there is no difference between them'), bi('Разница есть: `40` — значение, а `age` — имя, которое существует только во время вызова и связывается с этим значением.', 'There is a difference: `40` is a value, and `age` is a name that exists only during the call and gets bound to that value.')],
+    bi('При каждом вызове появляется новый кадр, и в нём `age` связано со своим числом: сначала с 40, потом с 70. После вызова кадр исчезает вместе с `age`.', 'Each call gets a new frame in which `age` is bound to its own number: first 40, then 70. After the call the frame disappears together with `age`.'),
+    [bi('`age` один раз получает значение 40 и остаётся в глобальном кадре, поэтому второй вызов тоже считает для 40', '`age` gets the value 40 once and stays in the global frame, so the second call also computes for 40'), bi('Параметр живёт в кадре вызова, а не в глобальном кадре. Второй вызов заводит новый кадр, где `age` равно 70.', 'A parameter lives in the frame of the call, not in the global frame. The second call sets up a new frame where `age` is 70.')],
+    [bi('`age` не получает значения: число из скобок попадает прямо в `return`', '`age` gets no value: the number in the brackets goes straight into `return`'), bi('Число из скобок вызова связывается с параметром `age`, и тело функции работает уже с `age`.', 'The number in the brackets of the call is bound to the parameter `age`, and the body of the function works with `age`.')],
   ),
   { concepts: ['csintro.parameter', 'csintro.argument'] },
 );

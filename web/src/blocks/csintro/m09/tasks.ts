@@ -26,8 +26,8 @@ export const STEPS_RUN: CsTask = {
   id: 'csintro-m09-steps-run',
   title: bi('Сколько шагов делает поиск', 'How many steps the search takes'),
   prompt: bi(
-    'Функция `steps_to_find` ищет код на полке, просматривая коробки по очереди с начала, и возвращает, сколько коробок она открыла. Предскажите, что напечатают три строки внизу, затем запустите программу и пройдите её кнопкой «По шагам».',
-    'The function `steps_to_find` looks for a code on a shelf by going through the boxes one by one from the start and returns how many boxes it opened. Predict what the three lines at the bottom print, then run the program and walk through it with Step by step.'),
+    'Функция `steps_to_find` ищет код на полке, просматривая коробки по очереди с начала, и возвращает, сколько коробок она открыла. Запустите программу и посмотрите, сколько коробок понадобилось для каждого из трёх кодов.',
+    'The function `steps_to_find` looks for a code on a shelf by going through the boxes one by one from the start and returns how many boxes it opened. Run the program and see how many boxes each of the three codes needed.'),
   starter: 'def steps_to_find(shelf, code):\n    steps = 0\n    for box in shelf:\n        steps = steps + 1\n        if box == code:\n            return steps\n    return steps\n\n\nshelf = [42, 17, 8, 99, 23, 4, 15, 16]\nprint(steps_to_find(shelf, 42))\nprint(steps_to_find(shelf, 16))\nprint(steps_to_find(shelf, 7))\n',
 };
 

@@ -7,7 +7,7 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { howto, mcq, options, quiz, text } from '../shared';
+import { mcq, more, options, quiz, text } from '../shared';
 import { uses } from '../m09/uses';
 import { race } from './models/race';
 import { R } from './refs';
@@ -37,9 +37,9 @@ export const LAB: Lesson = {
       'Сортировочный центр переходит на новую систему, и вам поручили сортировку заказов. Заказ сравнивается с другими по времени доставки, у многих заказов время совпадает, и диспетчеры требуют, чтобы такие заказы оставались в порядке поступления: так проще разбирать жалобы. Каждый день приходит несколько тысяч заказов, часть дня они поступают уже упорядоченными, а часть — вперемешку.\n\nВам нужно сделать четыре вещи: написать устойчивую сортировку слиянием, которая укладывается в n·log₂ n сравнений; написать быструю сортировку, которая не замедляется резко на упорядоченных заказах; прогнать все сортировки модуля в гонке на разных начальных порядках; и по итогам гонки выбрать, чем сортировать заказы по утрам.',
       'The sorting centre is moving to a new system, and you have been put in charge of sorting the orders. An order is compared with others by delivery time, many orders share the same time, and the dispatchers require such orders to stay in the order in which they arrived: this makes complaints easier to sort out. Several thousand orders arrive every day; for part of the day they come in already sorted, and for part of it all mixed up.\n\nYou need to do four things: write a stable merge sort that stays within n·log₂ n comparisons; write a quicksort that does not slow down badly on sorted orders; run all the sorts of the module in the race on different starting orders; and, from the results of the race, choose what to sort the orders with in the morning.',
       'hook'),
-    howto('howto-goals',
+    ...more(text('howto-goals',
       'В лабораторной четыре цели. Первая засчитывается, когда сортировка слиянием верно упорядочивает 500 случайных списков с повторами, среди которых есть пустой список, и сохраняет порядок равных элементов. Вторая засчитывается, когда на 4096 заказах в случайном порядке она делает не больше 49 152 сравнений. Третья засчитывается, когда быстрая сортировка на 2000 уже упорядоченных заказах делает меньше 60 000 сравнений. Четвёртая цель засчитывается за верный ответ на вопрос после гонки. Встроенными `sorted` и `sort` в первых трёх целях пользоваться нельзя.',
-      'The lab has four goals. The first counts when the merge sort correctly orders 500 random lists with repeats, the empty one among them, and keeps the order of equal elements. The second counts when it makes at most 49,152 comparisons on 4096 orders in random order. The third counts when the quicksort makes fewer than 60,000 comparisons on 2000 already sorted orders. The fourth counts for the right answer to a question after the race. The built-in `sorted` and `sort` may not be used in the first three goals.'),
+      'The lab has four goals. The first counts when the merge sort correctly orders 500 random lists with repeats, the empty one among them, and keeps the order of equal elements. The second counts when it makes at most 49,152 comparisons on 4096 orders in random order. The third counts when the quicksort makes fewer than 60,000 comparisons on 2000 already sorted orders. The fourth counts for the right answer to a question after the race. The built-in `sorted` and `sort` may not be used in the first three goals.')),
     raced('merge', LAB_MERGE, { fn: 'merge_sort', lanes: ['insertion', 'merge'], size: 2000, order: 'random' }),
     text('quick-intro',
       'Теперь напишите быструю сортировку. Вспомните модель из урока 10.3: какой опорный элемент превращает упорядоченный вход в худший случай, а какой не превращает.',
