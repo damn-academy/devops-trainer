@@ -217,11 +217,35 @@ const PY_TYPE: [RegExp, Bi][] = [
   )],
 ];
 
+// Indentation is the commonest beginner error after a colon, and the general SyntaxError text sent the accountant
+// persona looking for a colon, a bracket or a quote she had not touched (lesson 6.1, 01.01.2027).
+const PY_INDENT: [RegExp, Bi][] = [
+  [/expected an indented block/, bi(
+    'После строки с двоеточием перед строкой {line} Python ждёт строки с отступом, а следующая строка начинается с того же уровня. Сдвиньте строки, которые входят в блок после `if`, `for` или `def`, на четыре пробела вправо, клавишей Tab.',
+    'After the line with a colon before line {line}, Python expects indented lines, but the next line starts at the same level. Move the lines that belong to the block after `if`, `for` or `def` four spaces to the right with the Tab key.')],
+  [/unexpected indent/, bi(
+    'Строка {line} сдвинута вправо, хотя над ней нет строки с двоеточием, которая открывает блок. Уберите у неё лишний отступ клавишами Shift+Tab, чтобы она начиналась на одном уровне с соседними строками.',
+    'Line {line} is indented although no line with a colon above it opens a block. Remove the extra indent with Shift+Tab so that it starts at the same level as the lines around it.')],
+  [/unindent does not match/, bi(
+    'Отступ строки {line} не совпадает ни с одним уровнем выше: строка сдвинута не на четыре пробела, а на другое число. Выровняйте её по строкам того блока, к которому она относится.',
+    'The indent of line {line} matches no level above: it is shifted by some number of spaces other than four. Line it up with the lines of the block it belongs to.')],
+];
+
+// Reading a variable before it got a value inside a function: most often the line that sets it stands inside a loop
+// or an `if` that did not run, because of its indent (teen persona, lesson 15.1, 01.01.2027).
+const PY_UNBOUND: [RegExp, Bi][] = [
+  [/local variable '([^']+)'/, bi(
+    'В строке {line} функция читает переменную `{char}`, которой ещё не присвоено значение. Чаще всего строка, которая её задаёт, стоит внутри цикла или `if` и в этом прогоне не выполнилась, например из-за пустого списка. Проверьте отступы: строка, которая работает с `{char}`, должна стоять внутри того блока, где `{char}` получает значение.',
+    'On line {line} the function reads the variable `{char}`, which has no value yet. Most often the line that sets it stands inside a loop or an `if` that did not run this time, for example because the list was empty. Check the indents: the line that uses `{char}` must stand inside the block where `{char}` gets its value.')],
+];
+
 export function explain(e: ErrInfo, lang: LangId): Bi {
   const l = lang === 'typescript' ? 'javascript' : lang;
-  const syntax = l === 'python' && e.type === 'SyntaxError' ? PY_SYNTAX.find(([re]) => re.test(e.message))
+  const syntax = l === 'python' && e.type === 'SyntaxError' ? PY_SYNTAX.find(([re]) => re.test(e.message)) ?? PY_INDENT.find(([re]) => re.test(e.message))
     : l === 'python' && e.type === 'TypeError' ? PY_TYPE.find(([re]) => re.test(e.message))
-    : l === 'python' && e.type === 'AttributeError' ? PY_ATTR.find(([re]) => re.test(e.message)) : undefined;
+    : l === 'python' && e.type === 'AttributeError' ? PY_ATTR.find(([re]) => re.test(e.message))
+    : l === 'python' && e.type === 'IndentationError' ? PY_INDENT.find(([re]) => re.test(e.message))
+    : l === 'python' && e.type === 'UnboundLocalError' ? PY_UNBOUND.find(([re]) => re.test(e.message)) : undefined;
   if (syntax) {
     const char = e.message.match(syntax[0])?.[1] ?? '';
     const fillS = (x: string) => x.replace(/\{line\}/g, e.line ? String(e.line) : '?').replace(/\{char\}/g, char);

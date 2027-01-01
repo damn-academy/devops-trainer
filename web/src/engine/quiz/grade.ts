@@ -293,7 +293,7 @@ export async function gradePredict(item: PredictOutputItem, answer: string): Pro
   }
   const correct = normalizeOutput(answer) === normalizeOutput(actual);
   if (!correct && item.program && sameNumbers(answer, actual)) {
-    return { correct: true, score: 1, feedback: withExplain(item, [numberFormNote(actual)]), actual };
+    return { correct: true, score: 1, feedback: withExplain(item, reportForm(answer, actual) ? [numberFormNote(actual), REPORT_NOTE] : [numberFormNote(actual)]), actual };
   }
   return { correct, score: correct ? 1 : 0, feedback: withExplain(item, []), actual };
 }
@@ -310,12 +310,31 @@ export function sameNumbers(answer: string, actual: string): boolean {
   const a = normalizeOutput(answer).split('\n');
   const b = normalizeOutput(actual).split('\n');
   if (a.length !== b.length) return false;
-  return a.every((x, i) => {
-    if (x === b[i]) return true;
-    const xs = x.split(' '), ys = b[i].split(' ');
+  const same = (x: string, y: string) => {
+    const xs = x.split(' '), ys = y.split(' ');
     return xs.length === ys.length && xs.every((w, j) => w === ys[j] || (NUM.test(w) && NUM.test(ys[j]) && Number(w) === Number(ys[j])));
-  });
+  };
+  return a.every((x, i) => x === b[i] || same(x, b[i]) || same(bookkeeping(x), b[i]));
 }
+
+/**
+ * A number written as in a report: digit groups split by spaces («86 400») and a decimal comma («24,0»).
+ * The accountant persona wrote «86 400» and got «Не совсем» with no word about the space (01.01.2027).
+ */
+function bookkeeping(line: string): string {
+  return line.replace(/(\d)[ \u00a0\u202f](?=\d{3}(?!\d))/g, '$1').replace(/(\d),(\d)/g, '$1.$2');
+}
+
+/** The answer wrote its numbers as in a report, with spaces between digit groups or a decimal comma. */
+function reportForm(answer: string, actual: string): boolean {
+  const a = normalizeOutput(answer).split('\n'), b = normalizeOutput(actual).split('\n');
+  return a.some((x, i) => x !== b[i] && bookkeeping(x) !== x);
+}
+
+const REPORT_NOTE: Bi = {
+  ru: 'Python не разделяет разряды пробелами и отделяет дробную часть точкой, а не запятой: 86 400 он печатает как `86400`, а 24,5 как `24.5`.',
+  en: 'Python does not split digit groups with spaces or commas and writes the fractional part after a point: it prints 86,400 as `86400`.',
+};
 
 function numberFormNote(actual: string): Bi {
   const raw = normalizeOutput(actual);

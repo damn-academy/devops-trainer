@@ -44,7 +44,7 @@ accept states: [even]
 table:
   even:
     0: even
-    1: even
+    1: odd
   odd:
 `,
   pass: [`mode: dfa
