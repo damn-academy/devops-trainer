@@ -42,6 +42,7 @@ export const LESSON_PLAN: Record<number, string[]> = {
   21: ['ai-search', 'machine-learning', 'neural-networks', 'language-models', 'm21.final'],
   22: ['databases', 'crypto-hash', 'public-key', 'm22.final'],
   23: ['idea-map', 'now-and-next', 'm23.final'],
+  24: ['project', 'project-router', 'project-archive', 'project-turing', 'project-search'],
 };
 
 /** Every planned lesson id in course order. */

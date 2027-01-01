@@ -24,7 +24,7 @@ import { predictOutput, setPredictRunner } from '../src/engine/code/predict';
 import { lintExam, pickTasks } from '../src/engine/quiz/exam';
 import { normalizeOutput } from '../src/engine/quiz/grade';
 
-const parts = import.meta.glob<Record<string, unknown>>('../src/blocks/csintro/m[0-9][0-9]/index.ts', { eager: true });
+const parts = import.meta.glob<Record<string, unknown>>(['../src/blocks/csintro/m[0-9][0-9]/index.ts', '../src/blocks/csintro/exams/index.ts'], { eager: true });
 const exported = <T>(suffix: string): T[] => Object.values(parts).flatMap((m) => Object.entries(m).flatMap(([n, v]) => (n.endsWith(suffix) && Array.isArray(v) ? (v as T[]) : [])));
 const TASKS = exported<CsTask>('_TASKS');
 const LESSONS = [...registry.lessons.values()].filter((l) => l.block === 'csintro');
@@ -51,9 +51,11 @@ describe('course wiring', () => {
       expect(n, ids[0]).toBeGreaterThan(0);
       const planned = LESSON_PLAN[n].map((s) => `csintro.${s}`);
       expect(ids, m.title.en).toEqual(planned.filter((x) => ids.includes(x)));
-      expect(m.title.ru.startsWith(`Модуль ${n}. `)).toBe(true);
-      expect(m.title.en.startsWith(`Module ${n}. `)).toBe(true);
-      expect(m.exam).toBe(`csintro.exam.m${String(n).padStart(2, '0')}`);
+      // The last group is the final project, closed by the final exam of the course (plan §7).
+      const last = n === 24;
+      expect(last ? m.title.ru === 'Итоговый проект и итоговый экзамен' : m.title.ru.startsWith(`Модуль ${n}. `), m.title.ru).toBe(true);
+      expect(last ? m.title.en === 'Final project and final exam' : m.title.en.startsWith(`Module ${n}. `), m.title.en).toBe(true);
+      expect(m.exam).toBe(last ? 'csintro.exam.final' : `csintro.exam.m${String(n).padStart(2, '0')}`);
       expect(registry.exams.has(m.exam!), m.exam).toBe(true);
     }
   });
