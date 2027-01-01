@@ -38,7 +38,7 @@ export function plural(n: number, one: string, few: string, many: string): strin
 
 export const enPl = (n: number, one: string, many: string): string => (n === 1 ? one : many);
 
-/** A current with its unit: «1,6 мА», "1.6 mA". */
+/** A current with its unit: «1,6 мА», "1.6 mA". */
 export function amps(I: number, lg: 'ru' | 'en'): string {
   const a = Math.abs(I);
   const [k, u] = a >= 1 ? [1, lg === 'ru' ? 'А' : 'A'] : a >= 1e-3 ? [1e3, lg === 'ru' ? 'мА' : 'mA'] : a >= 1e-6 ? [1e6, lg === 'ru' ? 'мкА' : 'μA'] : a >= 1e-9 ? [1e9, lg === 'ru' ? 'нА' : 'nA'] : [1e12, lg === 'ru' ? 'пА' : 'pA'];

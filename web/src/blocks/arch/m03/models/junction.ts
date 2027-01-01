@@ -1,6 +1,6 @@
 // «Переход» (arch.m03.junction). An n region on the left (phosphorus ions
 // «+» with free electrons) and a p region on the right (boron ions «−» with
-// holes), drawn over a window of 2.4 μm around the border. The run shows the
+// holes), drawn over a window of 2.4 μm around the border. The run shows the
 // moment of contact: the two pieces touch, electrons near the border rush
 // into the p side and holes into the n side, they meet and vanish in pairs,
 // and bare ions are left behind in a band without carriers, the depletion
@@ -8,7 +8,7 @@
 // built-in field along the same axis; both come from the one-dimensional
 // Poisson and drift-diffusion solver (engine/semi/junction.ts), and the
 // carriers are drawn over its concentrations for clarity. The bias knob goes
-// from −3 to +1 V; the learner records points, and the current–voltage
+// from −3 to +1 V; the learner records points, and the current–voltage
 // characteristic is built from them on the right.
 
 import { bi, lang, t, type Bi } from '../../../../core/i18n';
@@ -60,10 +60,10 @@ export function junctionRun(p: Params): Frame<JunctionState>[] {
     mk('contact', bi('Куски соприкоснулись. Справа электронов почти нет, слева почти нет дырок, поэтому электроны у границы бросаются вправо, а дырки влево, как при диффузии в прошлом уроке.', 'The pieces have touched. There are almost no electrons on the right and almost no holes on the left, so the electrons near the border rush to the right and the holes to the left, as in the diffusion of the previous lesson.'), 'border'),
     mk('meet', bi('Электроны и дырки встретились у границы и исчезли парами: каждый электрон заполнил дырку. На их месте остались неподвижные ионы: «+» слева и «−» справа. Полоса без носителей — это обеднённая область.', 'The electrons and holes have met near the border and vanished in pairs: each electron has filled a hole. The fixed ions are left in their place, «+» on the left and «−» on the right. The band without carriers is the depletion region.'), 'dep'),
     mk('now', V === 0
-      ? bi(`Ионы создают встроенное поле, и оно толкает электроны обратно влево, а дырки вправо. Поток через границу остановился: по графику видно, что электрону нужно подняться на барьер ${num(d.Vbi, 2, 'ru')} эВ. Ширина обеднённой области ${w} мкм.`, `The ions create a built-in field, and it pushes the electrons back to the left and the holes to the right. The flow across the border has stopped: the plot shows that an electron must climb a barrier of ${num(d.Vbi, 2, 'en')} eV. The depletion region is ${we} μm wide.`)
+      ? bi(`Ионы создают встроенное поле, и оно толкает электроны обратно влево, а дырки вправо. Поток через границу остановился: по графику видно, что электрону нужно подняться на барьер ${num(d.Vbi, 2, 'ru')} эВ. Ширина обеднённой области ${w} мкм.`, `The ions create a built-in field, and it pushes the electrons back to the left and the holes to the right. The flow across the border has stopped: the plot shows that an electron must climb a barrier of ${num(d.Vbi, 2, 'en')} eV. The depletion region is ${we} μm wide.`)
       : V > 0
-        ? bi(`Прямое смещение ${num(V, 2, 'ru')} В: плюс на p-области, минус на n-области. Барьер понизился до ${num(sol.drop, 2, 'ru')} эВ, обеднённая область сузилась до ${w} мкм, и через переход течёт ток ${amps(sol.I, 'ru')}.`, `Forward bias of ${num(V, 2, 'en')} V: plus on the p region, minus on the n region. The barrier has dropped to ${num(sol.drop, 2, 'en')} eV, the depletion region has narrowed to ${we} μm, and a current of ${amps(sol.I, 'en')} flows through the junction.`)
-        : bi(`Обратное смещение ${num(V, 2, 'ru')} В: минус на p-области, плюс на n-области. Барьер вырос до ${num(sol.drop, 2, 'ru')} эВ, обеднённая область расширилась до ${w} мкм, и ток почти исчез: ${amps(sol.I, 'ru')}.`, `Reverse bias of ${num(V, 2, 'en')} V: minus on the p region, plus on the n region. The barrier has grown to ${num(sol.drop, 2, 'en')} eV, the depletion region has widened to ${we} μm, and the current has almost vanished: ${amps(sol.I, 'en')}.`),
+        ? bi(`Прямое смещение ${num(V, 2, 'ru')} В: плюс на p-области, минус на n-области. Барьер понизился до ${num(sol.drop, 2, 'ru')} эВ, обеднённая область сузилась до ${w} мкм, и через переход течёт ток ${amps(sol.I, 'ru')}.`, `Forward bias of ${num(V, 2, 'en')} V: plus on the p region, minus on the n region. The barrier has dropped to ${num(sol.drop, 2, 'en')} eV, the depletion region has narrowed to ${we} μm, and a current of ${amps(sol.I, 'en')} flows through the junction.`)
+        : bi(`Обратное смещение ${num(V, 2, 'ru')} В: минус на p-области, плюс на n-области. Барьер вырос до ${num(sol.drop, 2, 'ru')} эВ, обеднённая область расширилась до ${w} мкм, и ток почти исчез: ${amps(sol.I, 'ru')}.`, `Reverse bias of ${num(V, 2, 'en')} V: minus on the p region, plus on the n region. The barrier has grown to ${num(sol.drop, 2, 'en')} eV, the depletion region has widened to ${we} μm, and the current has almost vanished: ${amps(sol.I, 'en')}.`),
     'barrier'),
   ];
 }
@@ -102,7 +102,7 @@ function stripObjs(st: JunctionState, narrow: boolean): Obj[] {
   objs.push({ key: 'border', kind: 'text', x: px(0) - 40, y: L.y - (narrow ? 34 : 20), w: 80, h: 16, card: 'border', label: t(bi('граница ↓', 'border ↓')), props: { size: 'small' } });
   if (dep) {
     const a = px(-sol.xn * 1e4), b = px(sol.xp * 1e4);
-    objs.push({ key: 'dep', kind: 'si-region', x: a, y: L.y, w: Math.max(4, b - a), h: L.h, label: t(bi(`обеднённая область, ${num(sol.W * 1e4, 2, 'ru')} мкм`, `depletion region, ${num(sol.W * 1e4, 2, 'en')} μm`)), props: { k: 'dep' }, card: 'dep' });
+    objs.push({ key: 'dep', kind: 'si-region', x: a, y: L.y, w: Math.max(4, b - a), h: L.h, label: t(bi(`обеднённая область, ${num(sol.W * 1e4, 2, 'ru')} мкм`, `depletion region, ${num(sol.W * 1e4, 2, 'en')} μm`)), props: { k: 'dep' }, card: 'dep' });
   }
   // Carriers that cross the border at the moment of contact: those of the sites inside the equilibrium depletion region.
   const inEqDep = (x: number) => x < 0 ? at(st.eq, st.eq.n, x) < SPEC.Nd / 2 : at(st.eq, st.eq.p, x) < SPEC.Na / 2;
@@ -157,11 +157,11 @@ function plots(st: JunctionState, narrow: boolean): Obj[] {
   const efY: [number, number] = [0, 80];
   const ec: PlaneProps = {
     x: [-HALF, HALF], y: ecY, grid: false, xLabel: t(bi('x, мкм', 'x, μm')), yLabel: t(bi('энергия электрона, эВ', 'electron energy, eV')),
-    items: [...edges(ecY), { t: 'fn', f: interp(sol, sol.Ec, 1), a: -HALF, b: HALF, fam: 'model', sig: `ec${st.V}` }, { t: 'label', at: [0.15, Math.min(3.9, sol.drop + 0.35)], text: t(bi(`барьер ${num(sol.drop, 2, 'ru')} эВ`, `barrier ${num(sol.drop, 2, 'en')} eV`)), fam: 'model' }],
+    items: [...edges(ecY), { t: 'fn', f: interp(sol, sol.Ec, 1), a: -HALF, b: HALF, fam: 'model', sig: `ec${st.V}` }, { t: 'label', at: [0.15, Math.min(3.9, sol.drop + 0.35)], text: t(bi(`барьер ${num(sol.drop, 2, 'ru')} эВ`, `barrier ${num(sol.drop, 2, 'en')} eV`)), fam: 'model' }],
   };
   const ef: PlaneProps = {
     x: [-HALF, HALF], y: efY, grid: false, numbers: false, xLabel: t(bi('x, мкм', 'x, μm')), yLabel: t(bi('поле, кВ/см', 'field, kV/cm')),
-    items: [...tickLabels([-HALF, HALF], efY, [-1, -0.5, 0.5, 1], [], 1), ...tickLabels([-HALF, HALF], efY, [], [20, 40, 60]), ...edges(efY), { t: 'region', f: interp(sol, sol.E, 1e-3), a: -HALF, b: HALF, fam: 'error', sig: `ef${st.V}` }, { t: 'label', at: [0.15, Math.min(74, sol.Emax * 1e-3 + 6)], text: t(bi(`до ${num(sol.Emax * 1e-3, 0, 'ru')} кВ/см`, `up to ${num(sol.Emax * 1e-3, 0, 'en')} kV/cm`)), fam: 'error' }],
+    items: [...tickLabels([-HALF, HALF], efY, [-1, -0.5, 0.5, 1], [], 1), ...tickLabels([-HALF, HALF], efY, [], [20, 40, 60]), ...edges(efY), { t: 'region', f: interp(sol, sol.E, 1e-3), a: -HALF, b: HALF, fam: 'error', sig: `ef${st.V}` }, { t: 'label', at: [0.15, Math.min(74, sol.Emax * 1e-3 + 6)], text: t(bi(`до ${num(sol.Emax * 1e-3, 0, 'ru')} кВ/см`, `up to ${num(sol.Emax * 1e-3, 0, 'en')} kV/cm`)), fam: 'error' }],
   };
   return [
     { key: 'pl-ec', kind: 'plane', ...Lo.ec, props: ec as Record<string, unknown> },
@@ -180,7 +180,7 @@ function extra(f: Frame<JunctionState>, narrow: boolean): Obj[] {
   const out = [...stripObjs(st, narrow), ...plots(st, narrow)];
   out.push({
     key: 'meter', kind: 'box', ...Lo.meter, card: 'meter', props: { fam: st.stage === 'now' && st.V > 0 ? 'node' : 'neutral' },
-    label: st.stage === 'now' ? t(bi(`Смещение ${num(st.V, 2, 'ru')} В, ток ${amps(st.sol.I, 'ru')}`, `Bias ${num(st.V, 2, 'en')} V, current ${amps(st.sol.I, 'en')}`)) : t(bi('Переход ещё складывается', 'The junction is still forming')),
+    label: st.stage === 'now' ? t(bi(`Смещение ${num(st.V, 2, 'ru')} В, ток ${amps(st.sol.I, 'ru')}`, `Bias ${num(st.V, 2, 'en')} V, current ${amps(st.sol.I, 'en')}`)) : t(bi('Переход ещё складывается', 'The junction is still forming')),
     sub: st.stage === 'now' ? (lg === 'ru' ? `точек в характеристике: ${st.pts.length}` : `points in the characteristic: ${st.pts.length}`) : (lg === 'ru' ? 'смотрите на полосу над графиками' : 'watch the strip above the plots'),
   });
   out.push({ key: 'tag-iv', kind: 'text', x: Lo.iv.x + 10, y: Lo.iv.y + 4, w: 120, h: 16, card: 'iv', label: t(bi('Ваши точки', 'Your points')), props: { size: 'small' } });
@@ -196,10 +196,10 @@ const cards: PlaneModel<JunctionState>['cards'] = {
   electron: { title: bi('Свободный электрон', 'A free electron'), what: bi('Основной носитель n-области. Точки нарисованы по концентрации, которую посчитал решатель: там, где электронов меньше половины от числа ионов, точки нет.', 'The majority carrier of the n region. The dots are drawn from the concentration the solver computed: where there are fewer electrons than half the number of ions, there is no dot.'), who: bi('Их число задаёт решатель уравнений дрейфа и диффузии.', 'The solver of the drift and diffusion equations sets their number.'), whoLabel: bi('Кто считает', 'Who computes it') },
   hole: { title: bi('Дырка', 'A hole'), what: bi('Основной носитель p-области, нарисованный по концентрации из решателя.', 'The majority carrier of the p region, drawn from the concentration the solver computed.'), who: bi('Их число задаёт решатель.', 'The solver sets their number.'), whoLabel: bi('Кто считает', 'Who computes it') },
   dep: { title: bi('Обеднённая область', 'The depletion region'), what: bi('Полоса у границы, где свободных носителей почти нет и остались только неподвижные ионы: «+» слева и «−» справа. Она плохо проводит ток, а её ширина зависит от внешнего напряжения.', 'A band at the border where there are almost no free carriers and only the fixed ions are left, «+» on the left and «−» on the right. It conducts poorly, and its width depends on the external voltage.'), who: bi('Ручка «Напряжение на p-области» сужает её плюсом и расширяет минусом.', 'The knob Voltage on the p region narrows it with a plus and widens it with a minus.'), whoLabel: bi('Как изменить', 'How to change it') },
-  barrier: { title: bi('Потенциальный барьер', 'The potential barrier'), what: bi('Энергия электрона вдоль кристалла. В p-области она выше на высоту барьера: 0,71 эВ без внешнего напряжения. Электрон из n-области переходит вправо, только если у него хватает энергии подняться на барьер.', 'The energy of an electron along the crystal. In the p region it is higher by the height of the barrier: 0.71 eV with no external voltage. An electron from the n region crosses to the right only if it has enough energy to climb the barrier.'), who: bi('Прямое напряжение понижает барьер, обратное повышает.', 'A forward voltage lowers the barrier, a reverse one raises it.'), whoLabel: bi('Как изменить', 'How to change it') },
+  barrier: { title: bi('Потенциальный барьер', 'The potential barrier'), what: bi('Энергия электрона вдоль кристалла. В p-области она выше на высоту барьера: 0,71 эВ без внешнего напряжения. Электрон из n-области переходит вправо, только если у него хватает энергии подняться на барьер.', 'The energy of an electron along the crystal. In the p region it is higher by the height of the barrier: 0.71 eV with no external voltage. An electron from the n region crosses to the right only if it has enough energy to climb the barrier.'), who: bi('Прямое напряжение понижает барьер, обратное повышает.', 'A forward voltage lowers the barrier, a reverse one raises it.'), whoLabel: bi('Как изменить', 'How to change it') },
   field: { title: bi('Встроенное поле', 'The built-in field'), what: bi('Поле между открытыми ионами: от «+» к «−», то есть слева направо. Оно есть только в обеднённой области, сильнее всего у самой границы, и толкает электроны обратно в n-область, а дырки в p-область.', 'The field between the bare ions: from «+» to «−», that is, from left to right. It exists only in the depletion region, is strongest right at the border, and pushes the electrons back into the n region and the holes into the p region.'), who: bi('Его создают ионы; площадь под графиком поля равна высоте барьера.', 'The ions create it; the area under the field plot equals the height of the barrier.'), whoLabel: bi('Откуда берётся', 'Where it comes from') },
-  iv: { title: bi('Вольт-амперная характеристика', 'The current–voltage characteristic'), what: bi('Зависимость тока через переход от напряжения на нём, собранная из точек, которые вы записали. При обратном напряжении точки лежат на нуле, а при прямом ток растёт по экспоненте после 0,5–0,6 В.', 'The dependence of the current through the junction on the voltage across it, built from the points you recorded. At a reverse voltage the points lie at zero, and at a forward one the current grows exponentially beyond 0.5–0.6 V.'), who: bi('Кнопка «Записать точку» добавляет точку при текущем напряжении.', 'The button Record a point adds a point at the current voltage.'), whoLabel: bi('Как добавить точку', 'How to add a point') },
-  meter: { title: bi('Амперметр', 'The ammeter'), what: bi('Ток через переход площадью 100 × 100 мкм при текущем напряжении, по расчёту решателя.', 'The current through a junction 100 × 100 μm in area at the current voltage, as the solver computes it.'), who: bi('Ручка «Напряжение на p-области».', 'The knob Voltage on the p region.'), whoLabel: bi('Как изменить', 'How to change it') },
+  iv: { title: bi('Вольт-амперная характеристика', 'The current–voltage characteristic'), what: bi('Зависимость тока через переход от напряжения на нём, собранная из точек, которые вы записали. При обратном напряжении точки лежат на нуле, а при прямом ток растёт по экспоненте после 0,5–0,6 В.', 'The dependence of the current through the junction on the voltage across it, built from the points you recorded. At a reverse voltage the points lie at zero, and at a forward one the current grows exponentially beyond 0.5–0.6 V.'), who: bi('Кнопка «Записать точку» добавляет точку при текущем напряжении.', 'The button Record a point adds a point at the current voltage.'), whoLabel: bi('Как добавить точку', 'How to add a point') },
+  meter: { title: bi('Амперметр', 'The ammeter'), what: bi('Ток через переход площадью 100 × 100 мкм при текущем напряжении, по расчёту решателя.', 'The current through a junction 100 × 100 μm in area at the current voltage, as the solver computes it.'), who: bi('Ручка «Напряжение на p-области».', 'The knob Voltage on the p region.'), whoLabel: bi('Как изменить', 'How to change it') },
   plate: { title: bi('Контакты источника', 'The contacts of the source'), what: bi('Источник напряжения подключён к краям кристалла. Плюс на p-области — прямое смещение, минус на p-области — обратное.', 'The voltage source is connected to the ends of the crystal. Plus on the p region is forward bias, minus on the p region is reverse bias.'), who: bi('Ручка «Напряжение на p-области».', 'The knob Voltage on the p region.'), whoLabel: bi('Как изменить', 'How to change it') },
 };
 
@@ -235,15 +235,15 @@ export const junctionModel: PlaneModel<JunctionState> = {
     },
     {
       id: 'forward',
-      prompt: bi('Прямое напряжение растёт и проходит 0,55 В. Во сколько раз вырастает ток, когда к напряжению прибавляется 0,1 В?', 'The forward voltage grows past 0.55 V. By how many times does the current grow when 0.1 V is added to the voltage?'),
+      prompt: bi('Прямое напряжение растёт и проходит 0,55 В. Во сколько раз вырастает ток, когда к напряжению прибавляется 0,1 В?', 'The forward voltage grows past 0.55 V. By how many times does the current grow when 0.1 V is added to the voltage?'),
       options: [
         { id: 'x50', text: bi('Примерно в 50 раз', 'About 50 times') },
-        { id: 'x1', text: bi('Примерно на 20 %, как напряжение', 'By about 20 %, like the voltage') },
+        { id: 'x1', text: bi('Примерно на 20 %, как напряжение', 'By about 20 %, like the voltage') },
         { id: 'x2', text: bi('Примерно вдвое', 'About twice') },
       ],
       trigger: (c, p) => c.kind === 'param' && c.id === 'V' && Number(p.V) < 0.55 && Number(c.value) >= 0.55 && Number(c.value) <= 0.8,
       resolve: (f) => { const V = f[f.length - 1].state.V; const k = solution(V).I / solution(Math.round((V - 0.1) * 100) / 100).I; return k > 20 ? 'x50' : k > 1.6 ? 'x2' : 'x1'; },
-      why: bi('Число электронов, которые могут подняться на барьер, растёт как exp(qV/kT). При kT/q = 0,026 В прибавка 0,1 В даёт exp(3,9), то есть примерно в 50 раз больше тока. Поэтому кремниевый p-n-переход почти не проводит до 0,5 В и резко открывается около 0,6–0,7 В.', 'The number of electrons able to climb the barrier grows as exp(qV/kT). With kT/q = 0.026 V, an extra 0.1 V gives exp(3.9), about 50 times more current. That is why a silicon p-n junction hardly conducts below 0.5 V and opens sharply around 0.6–0.7 V.'),
+      why: bi('Число электронов, которые могут подняться на барьер, растёт как exp(qV/kT). При kT/q = 0,026 В прибавка 0,1 В даёт exp(3,9), то есть примерно в 50 раз больше тока. Поэтому кремниевый p-n-переход почти не проводит до 0,5 В и резко открывается около 0,6–0,7 В.', 'The number of electrons able to climb the barrier grows as exp(qV/kT). With kT/q = 0.026 V, an extra 0.1 V gives exp(3.9), about 50 times more current. That is why a silicon p-n junction hardly conducts below 0.5 V and opens sharply around 0.6–0.7 V.'),
     },
   ],
   autoplay: true,
@@ -274,23 +274,23 @@ export const junctionModel: PlaneModel<JunctionState> = {
     const st = f.state;
     if (st.stage !== 'now') return bi('Переход складывается: смотрите, как носители пересекают границу и исчезают парами.', 'The junction is forming: watch the carriers cross the border and vanish in pairs.');
     return bi(
-      `Напряжение на p-области ${num(st.V, 2, 'ru')} В. Обеднённая область ${num(st.sol.W * 1e4, 2, 'ru')} мкм, барьер ${num(st.sol.drop, 2, 'ru')} эВ, поле у границы ${num(st.sol.Emax * 1e-3, 0, 'ru')} кВ/см, ток ${amps(st.sol.I, 'ru')}. Записано точек: ${st.pts.length}.`,
-      `Voltage on the p region ${num(st.V, 2, 'en')} V. The depletion region is ${num(st.sol.W * 1e4, 2, 'en')} μm, the barrier ${num(st.sol.drop, 2, 'en')} eV, the field at the border ${num(st.sol.Emax * 1e-3, 0, 'en')} kV/cm, the current ${amps(st.sol.I, 'en')}. Points recorded: ${st.pts.length}.`);
+      `Напряжение на p-области ${num(st.V, 2, 'ru')} В. Обеднённая область ${num(st.sol.W * 1e4, 2, 'ru')} мкм, барьер ${num(st.sol.drop, 2, 'ru')} эВ, поле у границы ${num(st.sol.Emax * 1e-3, 0, 'ru')} кВ/см, ток ${amps(st.sol.I, 'ru')}. Записано точек: ${st.pts.length}.`,
+      `Voltage on the p region ${num(st.V, 2, 'en')} V. The depletion region is ${num(st.sol.W * 1e4, 2, 'en')} μm, the barrier ${num(st.sol.drop, 2, 'en')} eV, the field at the border ${num(st.sol.Emax * 1e-3, 0, 'en')} kV/cm, the current ${amps(st.sol.I, 'en')}. Points recorded: ${st.pts.length}.`);
   },
   delta: (prev, next, c, p0, p1) => {
     const a = prev[prev.length - 1]?.state, b = next[next.length - 1]?.state;
     if (!a || !b) return null;
     if (c.kind === 'param' && c.id === 'V') return bi(
-      `Напряжение изменилось с ${num(Number(p0.V), 2, 'ru')} до ${num(Number(p1.V), 2, 'ru')} В. Обеднённая область ${b.sol.W > a.sol.W ? 'расширилась' : 'сузилась'} с ${num(a.sol.W * 1e4, 2, 'ru')} до ${num(b.sol.W * 1e4, 2, 'ru')} мкм, а ток стал ${amps(b.sol.I, 'ru')}.`,
-      `The voltage changed from ${num(Number(p0.V), 2, 'en')} to ${num(Number(p1.V), 2, 'en')} V. The depletion region ${b.sol.W > a.sol.W ? 'widened' : 'narrowed'} from ${num(a.sol.W * 1e4, 2, 'en')} to ${num(b.sol.W * 1e4, 2, 'en')} μm, and the current is now ${amps(b.sol.I, 'en')}.`);
-    if (c.kind === 'action' && c.id === 'rec') return bi(`Записана точка: ${num(b.V, 2, 'ru')} В и ${amps(b.sol.I, 'ru')}. Всего точек ${b.pts.length}.`, `A point is recorded: ${num(b.V, 2, 'en')} V and ${amps(b.sol.I, 'en')}. ${b.pts.length} points in all.`);
+      `Напряжение изменилось с ${num(Number(p0.V), 2, 'ru')} до ${num(Number(p1.V), 2, 'ru')} В. Обеднённая область ${b.sol.W > a.sol.W ? 'расширилась' : 'сузилась'} с ${num(a.sol.W * 1e4, 2, 'ru')} до ${num(b.sol.W * 1e4, 2, 'ru')} мкм, а ток стал ${amps(b.sol.I, 'ru')}.`,
+      `The voltage changed from ${num(Number(p0.V), 2, 'en')} to ${num(Number(p1.V), 2, 'en')} V. The depletion region ${b.sol.W > a.sol.W ? 'widened' : 'narrowed'} from ${num(a.sol.W * 1e4, 2, 'en')} to ${num(b.sol.W * 1e4, 2, 'en')} μm, and the current is now ${amps(b.sol.I, 'en')}.`);
+    if (c.kind === 'action' && c.id === 'rec') return bi(`Записана точка: ${num(b.V, 2, 'ru')} В и ${amps(b.sol.I, 'ru')}. Всего точек ${b.pts.length}.`, `A point is recorded: ${num(b.V, 2, 'en')} V and ${amps(b.sol.I, 'en')}. ${b.pts.length} points in all.`);
     if (c.kind === 'action' && c.id === 'wipe') return bi('Точки стёрты, характеристику можно собрать заново.', 'The points are cleared; the characteristic can be built again.');
     return null;
   },
   tasks: [
-    { id: 'forward', label: bi('Подайте прямое напряжение и запишите точку, где ток больше 1 мА.', 'Apply a forward voltage and record a point where the current is above 1 mA.'), check: { when: 'plane.values.maxI >= 0.001' }, hint: bi('Передвиньте ручку напряжения к +0,65 В и нажмите «Записать точку».', 'Move the voltage knob to +0.65 V and press Record a point.') },
-    { id: 'reverse', label: bi('Запишите точку при обратном напряжении −2 В или ниже.', 'Record a point at a reverse voltage of −2 V or below.'), check: { when: 'plane.values.minV <= -2' }, hint: bi('Передвиньте ручку напряжения влево и нажмите «Записать точку».', 'Move the voltage knob to the left and press Record a point.') },
-    { id: 'five', label: bi('Соберите характеристику не меньше чем из пяти точек.', 'Build the characteristic from at least five points.'), check: { when: 'plane.values.npts >= 5' }, hint: bi('Записывайте точки при разных напряжениях, больше всего их нужно между 0,4 и 0,7 В.', 'Record points at different voltages; most are needed between 0.4 and 0.7 V.') },
+    { id: 'forward', label: bi('Подайте прямое напряжение и запишите точку, где ток больше 1 мА.', 'Apply a forward voltage and record a point where the current is above 1 mA.'), check: { when: 'plane.values.maxI >= 0.001' }, hint: bi('Передвиньте ручку напряжения к +0,65 В и нажмите «Записать точку».', 'Move the voltage knob to +0.65 V and press Record a point.') },
+    { id: 'reverse', label: bi('Запишите точку при обратном напряжении −2 В или ниже.', 'Record a point at a reverse voltage of −2 V or below.'), check: { when: 'plane.values.minV <= -2' }, hint: bi('Передвиньте ручку напряжения влево и нажмите «Записать точку».', 'Move the voltage knob to the left and press Record a point.') },
+    { id: 'five', label: bi('Соберите характеристику не меньше чем из пяти точек.', 'Build the characteristic from at least five points.'), check: { when: 'plane.values.npts >= 5' }, hint: bi('Записывайте точки при разных напряжениях, больше всего их нужно между 0,4 и 0,7 В.', 'Record points at different voltages; most are needed between 0.4 and 0.7 V.') },
   ],
-  done: bi('Посмотрите на точки справа: слева от нуля ток лежит на оси, а после 0,6 В взлетает. Так выглядит вольт-амперная характеристика p-n-перехода, и в следующем уроке этот переход станет деталью цепи.', 'Look at the points on the right: to the left of zero the current lies on the axis, and beyond 0.6 V it shoots up. This is what the current–voltage characteristic of a p-n junction looks like, and in the next lesson the junction becomes a part of a circuit.'),
+  done: bi('Посмотрите на точки справа: слева от нуля ток лежит на оси, а после 0,6 В взлетает. Так выглядит вольт-амперная характеристика p-n-перехода, и в следующем уроке этот переход станет деталью цепи.', 'Look at the points on the right: to the left of zero the current lies on the axis, and beyond 0.6 V it shoots up. This is what the current–voltage characteristic of a p-n junction looks like, and in the next lesson the junction becomes a part of a circuit.'),
 };
