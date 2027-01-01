@@ -92,6 +92,10 @@ mkdir -p "$root/etc/dt" "$root/root/examples"
 printf '{"profile":"lab-rv","engine":"rv64","release":"v%s","arch":"riscv64"}\n' "$ALPINE" >"$root/etc/dt/image"
 echo lab-rv >"$root/etc/hostname"
 cp "$here/examples/"* "$root/root/examples/"
+# clang links ordinary programs with the GNU toolchain's -lgcc_s; the shared
+# library comes with libgcc, the link-time name with the gcc package, which
+# the machine does not need otherwise.
+ln -sfn libgcc_s.so.1 "$root/usr/lib/libgcc_s.so"
 chmod 0755 "$root/root/examples/build-rv32.sh"
 cat >"$root/etc/profile.d/lab-rv.sh" <<'EOF'
 export PS1='\w # ' TERM=xterm-256color

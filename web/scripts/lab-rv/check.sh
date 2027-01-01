@@ -28,6 +28,11 @@ if [ -z "${QEMU:-}" ]; then
   run uname -m
   run clang --version
   run clang $flags -fuse-ld=lld -Wl,-T,link-rv32.ld hello-rv32.c -o hello-rv32.elf
+  # An ordinary C program for the machine itself, linked by the driver and run.
+  cp "$root/root/examples/hello.c" "$root$work/"
+  run clang -O2 hello.c -o hello
+  run ./hello | tee "$root$work/hello.txt"
+  grep -q 'sum 1..10 = 55' "$root$work/hello.txt"
 else
   run() { echo "\$ $*"; (cd "$root$work" && PATH="$root/usr/bin:$root/bin:$PATH" "$QEMU" -L "$root" "$root/usr/bin/$1" "${@:2}"); }
   echo '$ uname -m'; "$QEMU" -L "$root" "$root/bin/busybox" uname -m
