@@ -22,6 +22,11 @@ cp "$root/root/examples/hello-rv32.c" "$root/root/examples/link-rv32.ld" "$root$
 flags='--target=riscv32 -march=rv32i -mabi=ilp32 -ffreestanding -nostdlib -O2'
 
 if [ -z "${QEMU:-}" ]; then
+  # Without the F flag the kernel looks for the interpreter inside the chroot.
+  interp=$(sed -n 's/^interpreter //p' /proc/sys/fs/binfmt_misc/qemu-riscv64)
+  if [ -n "$interp" ] && ! grep -q '^flags:.*F' /proc/sys/fs/binfmt_misc/qemu-riscv64; then
+    mkdir -p "$root$(dirname "$interp")" && cp "$interp" "$root$interp"
+  fi
   mount --bind /dev "$root/dev" && mount -t proc proc "$root/proc"
   trap 'umount "$root/proc" "$root/dev"' EXIT
   run() { echo "\$ $*"; chroot "$root" /bin/sh -c "cd $work && $*"; }
