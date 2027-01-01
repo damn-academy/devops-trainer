@@ -1,0 +1,240 @@
+// Facts about chips that the lessons of the course quote (plan §3 rule 8,
+// «Часть 8. Сегодня», criterion ФАК-3). Every number lives here once, with
+// the primary source it was read from, the quote that holds it and the date
+// it was checked; lessons take the number from this file, and a test checks
+// that every entry has a source. Facts are not protected by copyright; the
+// table and its wording are ours (plan §10).
+//
+// Only what was read on a primary source (the vendor's own page or press
+// release, a standards body, a peer-reviewed paper) goes in. A figure known
+// only from a secondary site (for example «2-ahead» for Zen 5, a Chips and
+// Cheese term) stays out. Re-check the file every six months.
+
+export interface ChipSource {
+  title: string;
+  url: string;
+  /** Publication date of the source, when it states one (YYYY-MM-DD). */
+  published?: string;
+  /** The words on the source that hold the numbers, verbatim. */
+  quote: string;
+}
+
+export interface ChipFact {
+  id: string;
+  name: string;
+  vendor: string;
+  /** Year the chip or system was announced. */
+  year: number;
+  /** Numbers by name, each in the unit the name says (transistorsBillion, tops, hbmGB…). */
+  facts: Record<string, number | string>;
+  source: ChipSource;
+  /** When the figures were checked against the source (YYYY-MM-DD). */
+  checked: string;
+}
+
+export const CHIPS: ChipFact[] = [
+  {
+    id: 'intel-4004',
+    name: 'Intel 4004',
+    vendor: 'Intel',
+    year: 1971,
+    facts: { transistors: 2300, package: '16-pin', process: 'silicon-gate MOS' },
+    source: {
+      title: 'Computer History Museum, The Silicon Engine: 1971 — Microprocessor Integrates CPU Function onto a Single Chip',
+      url: 'https://www.computerhistory.org/siliconengine/microprocessor-integrates-cpu-function-onto-a-single-chip/',
+      quote: 'In 1971, Federico Faggin, assisted by Masatoshi Shima, applied his experience in silicon-gate MOS technology (1968 Milestone) to squeeze the 2300 transistors of the 4004 into a low-cost 16-pin package.',
+    },
+    checked: '2027-01-01',
+  },
+  {
+    id: 'tpu-v1',
+    name: 'Google TPU v1',
+    vendor: 'Google',
+    year: 2017,
+    facts: { macs: 65536, matrix: '256×256', macBits: 8, peakTops: 92, clockMHz: 700, onChipMiB: 28, memoryGBs: 34, typicalW: 40, inServiceSince: 2015, dieBuffersPct: 37, dieComputePct: 30 },
+    source: {
+      title: 'Jouppi N. et al. In-Datacenter Performance Analysis of a Tensor Processing Unit. ISCA 2017 (arXiv:1704.04760)',
+      url: 'https://arxiv.org/abs/1704.04760',
+      published: '2017-04-16',
+      quote: 'deployed in datacenters since 2015… a 65,536 8-bit MAC matrix multiply unit that offers a peak throughput of 92 TeraOps/second (TOPS) and a large (28 MiB) software-managed on-chip memory. … It contains 256x256 MACs … The TPU has a 700 MHz clock, 65,536 8-bit MACs, 28 MiB, 34 GB/s, and typically uses 40 Watts. … data buffers are 37% of the die… compute is 30%',
+    },
+    checked: '2027-01-01',
+  },
+  {
+    id: 'apple-m4',
+    name: 'Apple M4',
+    vendor: 'Apple',
+    year: 2024,
+    facts: { transistorsBillion: 28, process: 'second-generation 3 nm', cpuCores: 10, performanceCores: 4, efficiencyCores: 6, neuralEngineTops: 38 },
+    source: {
+      title: 'Apple Newsroom: Apple introduces M4 chip',
+      url: 'https://www.apple.com/newsroom/2024/05/apple-introduces-m4-chip/',
+      published: '2024-05-07',
+      quote: 'M4 consists of 28 billion transistors built using a second-generation 3-nanometer technology … up-to-10-core CPU consisting of up to four performance cores and now six efficiency cores … capable of 38 trillion operations per second',
+    },
+    checked: '2027-01-01',
+  },
+  {
+    id: 'apple-m5',
+    name: 'Apple M5',
+    vendor: 'Apple',
+    year: 2025,
+    facts: { process: 'third-generation 3 nm', cpuCores: 10, performanceCores: 4, efficiencyCores: 6, gpuCores: 10, neuralEngineCores: 16, memoryGBs: 153 },
+    source: {
+      title: 'Apple Newsroom: Apple unleashes M5, the next big leap in AI performance for Apple silicon',
+      url: 'https://www.apple.com/newsroom/2025/10/apple-unleashes-m5-the-next-big-leap-in-ai-performance-for-apple-silicon/',
+      published: '2025-10-15',
+      quote: 'Built using third-generation 3-nanometer technology, M5 introduces a next-generation 10-core GPU architecture with a Neural Accelerator in each core … up to a 10-core CPU made up of six efficiency cores and up to four performance cores … unified memory bandwidth to 153GB/s … 16-core Neural Engine',
+    },
+    checked: '2027-01-01',
+  },
+  {
+    id: 'amd-zen5',
+    name: 'AMD Zen 5 core',
+    vendor: 'AMD',
+    year: 2024,
+    facts: { decodePipes: 2, instructionsPerDecodePipe: 4, dispatchWidth: 8, integerAlus: 6, takenBranchesPerCycle: 2 },
+    source: {
+      title: 'Cohen B., Subramony M. AMD next generation “Zen 5” core. Hot Chips 2024 (slides)',
+      url: 'https://www.hc2024.hotchips.org/assets/program/conference/day2/24_HC2024.AMD.Cohen.Subramony.final.pdf',
+      published: '2024-08',
+      quote: 'Dual I-Fetch/decode pipes, 4 inst/pipe … 8-wide dispatch, 6 ALU … 2 taken predictions/cycle',
+    },
+    checked: '2027-01-01',
+  },
+  {
+    id: 'amd-ryzen7-9800x3d',
+    name: 'AMD Ryzen 7 9800X3D',
+    vendor: 'AMD',
+    year: 2024,
+    facts: { l3MB: 96, stackedCacheMB: 64, cacheDie: 'below the core complex die', vcacheGeneration: 2 },
+    source: {
+      title: 'AMD press release: The gaming legend continues — AMD introduces next-generation AMD Ryzen 7 9800X3D processor',
+      url: 'https://ir.amd.com/news-events/press-releases/detail/1225/the-gaming-legend-continues-amd-introduces-next-generation-amd-ryzen-7-9800x3d-processor',
+      published: '2024-10-31',
+      quote: '2nd Gen AMD 3D V-Cache technology. The 64MB cache memory has been relocated below the processor, which puts the core complex die (CCD) closer to the cooling solution',
+    },
+    checked: '2027-01-01',
+  },
+  {
+    id: 'nvidia-blackwell',
+    name: 'NVIDIA Blackwell GPU',
+    vendor: 'NVIDIA',
+    year: 2024,
+    facts: { transistorsBillion: 208, dies: 2, chipToChipTBs: 10, process: 'TSMC 4NP', nvlinkTBs: 1.8, newFormat: 'FP4' },
+    source: {
+      title: 'NVIDIA Newsroom: NVIDIA Blackwell Platform Arrives to Power a New Era of Computing',
+      url: 'https://nvidianews.nvidia.com/news/nvidia-blackwell-platform-arrives-to-power-a-new-era-of-computing',
+      published: '2024-03-18',
+      quote: 'Packed with 208 billion transistors, Blackwell-architecture GPUs are manufactured using a custom-built 4NP TSMC process with two-reticle limit GPU dies connected by 10 TB/second chip-to-chip link into a single, unified GPU. … new 4-bit floating point AI inference capabilities … 1.8TB/s bidirectional throughput per GPU',
+    },
+    checked: '2027-01-01',
+  },
+  {
+    id: 'amd-mi355x',
+    name: 'AMD Instinct MI355X',
+    vendor: 'AMD',
+    year: 2025,
+    facts: { hbm3eGB: 288, memoryTBs: 8, peakMxfp4Pflops: 10.1, peakFp8Pflops: 5, peakBf16Pflops: 2.5, peakFp64Tflops: 78.6, boardPowerW: 1400 },
+    source: {
+      title: 'AMD Instinct MI355X GPU (product page)',
+      url: 'https://www.amd.com/en/products/accelerators/instinct/mi350/mi355x.html',
+      quote: '288GB HBM3E memory, 8TB/s bandwidth, and expanded MXFP6 and MXFP4 datatype support … Peak MXFP4 10.1 PFLOPs … OCP-FP8 5 PFLOPs … FP16/BF16 2.5 PFLOPs … FP64 78.6 TFLOPs … TBP 1400W',
+    },
+    checked: '2027-01-01',
+  },
+  {
+    id: 'tpu-v6e',
+    name: 'Google TPU Trillium (v6e)',
+    vendor: 'Google',
+    year: 2024,
+    facts: { peakBf16Tflops: 918, peakInt8Tops: 1836, hbmGB: 32, hbmGBs: 1638 },
+    source: {
+      title: 'Google Cloud documentation: TPU v6e',
+      url: 'https://docs.cloud.google.com/tpu/docs/v6e',
+      quote: 'Peak compute per chip (bf16) 918 TFLOPs … (Int8) 1836 TOPs … HBM capacity per chip 32 GB, HBM bandwidth per chip 1638 GBps',
+    },
+    checked: '2027-01-01',
+  },
+  {
+    id: 'tpu-7x',
+    name: 'Google TPU Ironwood (TPU7x)',
+    vendor: 'Google',
+    year: 2025,
+    facts: { peakBf16Tflops: 2307, peakFp8Tflops: 4614, hbmGiB: 192, hbmGBs: 7380, podChips: 9216 },
+    source: {
+      title: 'Google Cloud documentation: TPU7x (Ironwood)',
+      url: 'https://docs.cloud.google.com/tpu/docs/tpu7x',
+      quote: 'Peak compute per chip (BF16) (TFLOPs) 459 918 2307; (FP8) 459 918 4614; HBM capacity per chip (GiB) 95 32 192; HBM bandwidth per chip (GBps) 2765 1638 7380 [columns v5p, v6e, TPU7x]',
+    },
+    checked: '2027-01-01',
+  },
+  {
+    id: 'cerebras-wse3',
+    name: 'Cerebras WSE-3',
+    vendor: 'Cerebras',
+    year: 2024,
+    facts: { transistorsTrillion: 4, cores: 900000, peakAiPflops: 125, sramGB: 44, process: 'TSMC 5 nm' },
+    source: {
+      title: 'Cerebras press release: Cerebras Systems Unveils World’s Fastest AI Chip with Whopping 4 Trillion Transistors',
+      url: 'https://www.cerebras.ai/press-release/cerebras-announces-third-generation-wafer-scale-engine',
+      published: '2024-03-13',
+      quote: '4 trillion transistors, 900,000 AI cores, 125 petaflops of peak AI performance, 44GB on-chip SRAM, 5nm TSMC process',
+    },
+    checked: '2027-01-01',
+  },
+  {
+    id: 'sk-hynix-hbm4',
+    name: 'SK hynix HBM4',
+    vendor: 'SK hynix',
+    year: 2025,
+    facts: { ioCount: 2048, pinGbps: '>10', jedecPinGbps: 8 },
+    source: {
+      title: 'SK hynix Newsroom: SK hynix completes world-first HBM4 development and readies mass production',
+      url: 'https://news.skhynix.com/sk-hynix-completes-worlds-first-hbm4-development-and-readies-mass-production/',
+      published: '2025-09-12',
+      quote: 'bandwidth doubled through adoption of 2,048 I/O terminals, double from the previous generation … exceeded the JEDEC standard operating speed(8Gbps) by implementing over 10Gbps',
+    },
+    checked: '2027-01-01',
+  },
+  {
+    id: 'ucie-3',
+    name: 'UCIe 3.0 specification',
+    vendor: 'UCIe Consortium',
+    year: 2025,
+    facts: { dataRatesGTs: '48, 64', previousMaxGTs: 32 },
+    source: {
+      title: 'UCIe Consortium press release: UCIe Consortium introduces 3.0 specification',
+      url: 'https://www.uciexpress.org/_files/ugd/8dc731_ae67289d0ec646cdba5c1aee245538b3.pdf',
+      published: '2025-08-05',
+      quote: 'today announced the release of the UCIe 3.0 specification… most notably support for 48 GT/s and 64 GT/s data rates',
+    },
+    checked: '2027-01-01',
+  },
+  {
+    id: 'asml-exe5200b',
+    name: 'ASML TWINSCAN EXE:5200B',
+    vendor: 'ASML',
+    year: 2025,
+    facts: { wavelengthNm: 13.5, na: 0.55, resolutionNm: 8, wafersPerHour: '≥175 at 50 mJ/cm²' },
+    source: {
+      title: 'ASML: TWINSCAN EXE:5200B (product page)',
+      url: 'https://www.asml.com/en/products/euv-lithography-systems/twinscan-exe-5200b',
+      quote: 'the second 0.55 NA, or "High NA", EUV lithography system… With 40% more imaging contrast than NXE systems and 8 nm resolution [specifications: wavelength 13.5 nm, resolution 8 nm, 0.55 NA, ≥175 wafers per hour at 50 mJ/cm²]',
+    },
+    checked: '2027-01-01',
+  },
+  {
+    id: 'asml-nxe3800e',
+    name: 'ASML TWINSCAN NXE:3800E',
+    vendor: 'ASML',
+    year: 2024,
+    facts: { wavelengthNm: 13.5, na: 0.33, resolutionNm: 13, wafersPerHour: '≥220 at 30 mJ/cm²' },
+    source: {
+      title: 'ASML: TWINSCAN NXE:3800E (product page)',
+      url: 'https://www.asml.com/en/products/euv-lithography-systems/twinscan-nxe-3800e',
+      quote: '[specifications: wavelength 13.5 nm, resolution 13 nm, 0.33 NA, ≥220 wafers per hour at 30 mJ/cm²] … 2 nm Logic nodes',
+    },
+    checked: '2027-01-01',
+  },
+];

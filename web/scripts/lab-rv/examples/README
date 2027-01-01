@@ -1,0 +1,8 @@
+Examples of the course «Computer architecture» (damn.academy).
+
+  hello-rv32.c, link-rv32.ld, build-rv32.sh
+      A freestanding RV32I program, built with clang and lld into a 32-bit
+      ELF for the course's processor and the rvlab emulator: ./build-rv32.sh
+  hello.c
+      An ordinary C program for this riscv64 machine:
+      clang -O2 hello.c -o hello && ./hello
