@@ -264,7 +264,9 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
     try {
       await engine.call<SettleResult>({ type: 'load', file: model.file, mode, trace: mode === 'event' && views.includes('wave'), ...(props.delays ? { delays: props.delays } : {}) });
       loadError = null;
-      for (const [k, v] of Object.entries(inputVals)) if (def().inputs.some((p) => p.name === k)) await engine.call({ type: 'set', values: { [k]: v } });
+      // Every input gets the value its switch shows (0 until toggled). In switch mode an input that is never
+      // set floats, and the wires behind it were drawn red with X after a file was loaded or a check passed.
+      for (const p of def().inputs) await engine.call({ type: 'set', values: { [p.name]: inputVals[p.name] ?? 0 } });
       await read();
       views$?.reset?.();
     } catch (e) {
