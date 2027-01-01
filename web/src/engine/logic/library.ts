@@ -152,3 +152,68 @@ export function replicateSpec(spec: ChipSpec, width: number, id = `${spec.id}${w
     constraints: spec.constraints ? { noBusConflicts: spec.constraints.noBusConflicts } : undefined,
   };
 }
+
+// ── the learner's chip library ──
+//
+// A chip that passed a spec with `library` is kept as a small circuit file of
+// its own: the chip renamed to its library name (`XOR`), every chip it uses,
+// and the verified marks. A later editor merges these files into its circuit,
+// so the learner's chip is a part like any other; its mark still holds only
+// while its structure is the one that passed.
+
+/** Ids of the chips a chip uses, directly or through other chips of the file. */
+function usedChips(file: CircuitFile, id: string, seen = new Set<string>()): Set<string> {
+  const def = file.chips.find((c) => c.id === id);
+  for (const p of def?.parts ?? []) {
+    if (!p.type.startsWith('chip:')) continue;
+    const sub = p.type.slice(5);
+    if (seen.has(sub)) continue;
+    seen.add(sub);
+    usedChips(file, sub, seen);
+  }
+  return seen;
+}
+
+/**
+ * The library file of chip `id` of `file` that has just passed: the chip
+ * renamed to `name` (and titled `label`), the chips it uses, and verified
+ * marks for the chip and for those of its chips that were verified.
+ */
+export function libraryFile(file: CircuitFile, id: string, name: string, label?: ChipDef['name'], lib?: Library): CircuitFile {
+  const main = file.chips.find((c) => c.id === id);
+  if (!main) throw new LogicError({ code: 'no-chip', message: bi(`Микросхемы ${id} нет в файле.`, `Chip ${id} is not in the file.`) });
+  const deps = [...usedChips(file, id)].filter((d) => d !== name).map((d) => file.chips.find((c) => c.id === d)).filter((c): c is ChipDef => !!c);
+  const out: CircuitFile = { schema: file.schema, main: name, chips: [{ ...structuredClone(main), id: name, ...(label ? { name: label } : {}) }, ...structuredClone(deps)] };
+  const verified: Record<string, string> = {};
+  for (const d of deps) if (isVerified(file, d.id, lib)) verified[d.id] = file.verified![d.id];
+  verified[name] = structuralHash(out, name, lib);
+  out.verified = verified;
+  return out;
+}
+
+/**
+ * The circuit with the chips of the learner's library merged in: every chip
+ * a library file holds, except the circuit's own main chip, with its verified
+ * mark. A chip that is the main chip of its own library file wins over the
+ * copy another file carries, so a rebuilt chip replaces the old one.
+ */
+export function mergeLibrary(file: CircuitFile, libs: CircuitFile[]): CircuitFile {
+  const out = structuredClone(file);
+  const own = new Map(libs.map((l) => [l.main, l]));
+  const pick = new Map<string, { def: ChipDef; mark?: string }>();
+  for (const l of libs) {
+    for (const c of l.chips) {
+      if (c.id === out.main) continue;
+      const home = own.get(c.id);
+      if (home && home !== l) continue;
+      if (!home && pick.has(c.id)) continue;
+      pick.set(c.id, { def: c, mark: l.verified?.[c.id] });
+    }
+  }
+  for (const [id, { def, mark }] of pick) {
+    out.chips = [...out.chips.filter((c) => c.id !== id), structuredClone(def)];
+    if (mark) out.verified = { ...(out.verified ?? {}), [id]: mark };
+  }
+  refreshMarks(out);
+  return out;
+}

@@ -15,9 +15,9 @@ export { checkReversible, REVERSIBLE_PALETTE, type ReversibleReport } from './re
 export type { Simulator, SettleResult, Conflict, Oscillation, DeviceState } from './sim';
 export { checkChip, vectors, sequences, Reference, mismatchMessage, statsOf, selfCheck, type ChipSpec, type CheckResult, type CheckOptions, type TestPlan, type Constraints, type SliceDecl, type Mismatch, type SeqStep, type Inputs } from './spec';
 export { countParts, countTransistors, criticalPath, type PathInfo } from './analysis';
-export { structuralHash, isVerified, refreshMarks, promote, behaviouralResolver, replicate, replicateSpec } from './library';
+export { structuralHash, isVerified, refreshMarks, promote, behaviouralResolver, replicate, replicateSpec, libraryFile, mergeLibrary } from './library';
 export { cosim, Memory, CPU_INTERFACE, CPU_PORTS, type Rv32Reference, type Rv32Retire, type CosimOptions, type CosimResult, type CosimDiff } from './cosim';
 export { logicFacts, logicScope, FACTS_SCHEMA, type LogicState } from './facts';
-export { exportCircuit, importCircuit, emptyCircuit, saveCircuit, loadCircuit, circuitKey, type ImportResult } from './storage';
+export { exportCircuit, importCircuit, emptyCircuit, saveCircuit, loadCircuit, circuitKey, saveLibraryChip, loadLibrary, libraryNames, type ImportResult } from './storage';
 export { chipDef, circuit, part, ports } from './build';
 export { VgaMonitor, VGA_MODES, runVga, total as vgaTotal, type VgaMode, type VgaReport, type VgaStatus, type Timing } from './vga';

@@ -76,6 +76,13 @@ export interface ChipSpec extends ChipModel {
   mode?: 'event' | 'cycle' | 'switch';
   /** CMOS transistors of a library chip, for the counter. */
   transistors?: number;
+  /**
+   * The learner's library: a chip that passes this spec is saved under the
+   * name `chip` (for example `XOR`) and offered as a part in later tasks,
+   * with `label` in the palette. The spec is also known under that name, so
+   * the saved chip runs as its model once verified.
+   */
+  library?: { chip: string; label: Bi };
 }
 
 export interface Mismatch {
@@ -270,8 +277,8 @@ function constraintProblems(file: CircuitFile, chip: string, c: Constraints, sta
   if (c.palette && def) {
     const bad = def.parts.filter((p) => !c.palette!.includes(p.type) && !(p.type.startsWith('chip:') && c.palette!.includes('chip:*')));
     if (bad.length) {
-      const names = bad.map((p) => (PRIMS[p.type] ? `${p.id} (${PRIMS[p.type].name.ru})` : p.id));
-      const namesEn = bad.map((p) => (PRIMS[p.type] ? `${p.id} (${PRIMS[p.type].name.en})` : p.id));
+      const names = bad.map((p) => (PRIMS[p.type] ? `${p.id} (${PRIMS[p.type].name.ru})` : p.type.startsWith('chip:') ? `${p.id} (микросхему ${p.type.slice(5)})` : p.id));
+      const namesEn = bad.map((p) => (PRIMS[p.type] ? `${p.id} (${PRIMS[p.type].name.en})` : p.type.startsWith('chip:') ? `${p.id} (chip ${p.type.slice(5)})` : p.id));
       out.push({ code: 'palette', parts: bad.map((p) => p.id), message: bi(`В этом задании нельзя использовать ${names.join(', ')}: соберите схему из разрешённых элементов.`, `This task does not allow ${namesEn.join(', ')}: build the circuit from the allowed parts.`) });
     }
   }

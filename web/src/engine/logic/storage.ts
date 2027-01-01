@@ -93,3 +93,50 @@ export async function loadCircuit(key: string): Promise<CircuitFile | undefined>
   const r = importCircuit(text);
   return r.ok ? r.file : undefined;
 }
+
+// ── the learner's chip library ──
+// Each chip of the library is a circuit file of its own under
+// `<course>/library/<chip>`, and `<course>/library` keeps the list of names.
+
+const libIndex = (course: string) => `${course}/library`;
+
+async function getText(key: string): Promise<string | undefined> {
+  let text = memory.get(key);
+  if (hasIdb()) {
+    try { text = ((await (await open()).get('circuits', key)) as string | undefined) ?? text; } catch { /* fall back to memory */ }
+  }
+  return text;
+}
+
+async function putText(key: string, text: string): Promise<void> {
+  memory.set(key, text);
+  if (!hasIdb()) return;
+  try { await (await open()).put('circuits', text, key); } catch { /* no IndexedDB: this tab only */ }
+}
+
+/** The names of the chips in the learner's library of a course. */
+export async function libraryNames(course: string): Promise<string[]> {
+  try {
+    const list = JSON.parse((await getText(libIndex(course))) ?? '[]');
+    return Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Saves a library file (libraryFile in library.ts) under its main chip's name. */
+export async function saveLibraryChip(course: string, file: CircuitFile): Promise<void> {
+  await saveCircuit(`${libIndex(course)}/${file.main}`, file);
+  const names = await libraryNames(course);
+  if (!names.includes(file.main)) await putText(libIndex(course), JSON.stringify([...names, file.main]));
+}
+
+/** Every library file of a course. */
+export async function loadLibrary(course: string): Promise<CircuitFile[]> {
+  const out: CircuitFile[] = [];
+  for (const n of await libraryNames(course)) {
+    const f = await loadCircuit(`${libIndex(course)}/${n}`);
+    if (f) out.push(f);
+  }
+  return out;
+}

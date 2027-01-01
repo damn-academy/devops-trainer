@@ -31,7 +31,8 @@ import { PRIMS } from '../primitives';
 import { REFERENCE_SPECS } from '../refs';
 import type { DeviceState, SettleResult } from '../sim';
 import type { CheckResult, ChipSpec } from '../spec';
-import { circuitKey, exportCircuit, importCircuit, loadCircuit, saveCircuit } from '../storage';
+import { libraryFile, mergeLibrary } from '../library';
+import { circuitKey, exportCircuit, importCircuit, loadCircuit, loadLibrary, saveCircuit, saveLibraryChip } from '../storage';
 import type { CircuitFile, EngineError as EngineInfo, Mode, Val } from '../types';
 import { toNumber } from '../values';
 import { openEngine, type Engine } from './client';
@@ -72,6 +73,12 @@ export interface LogicEditorProps {
   frameHash?: string;
   /** Start in the build phase without the demo (exams). */
   noDemo?: boolean;
+  /**
+   * Chips of the learner's library offered in the palette (true: all of them;
+   * a list: these names). A chip enters the library when it passes a spec
+   * that declares `library`.
+   */
+  library?: boolean | string[];
 }
 
 const T = {
@@ -93,6 +100,7 @@ const T = {
   check: bi('Проверить схему', 'Check the circuit'),
   checking: bi('Проверяю…', 'Checking…'),
   passed: bi('Схема прошла проверку. Тест перебрал комбинации входов и для каждой сравнил выходы с условием; совпали все, их было {n}.', 'The circuit passed the check. The test went through the input combinations and compared the outputs with the specification for each; all {n} matched.'),
+  saved: bi('Микросхема {c} («{l}») сохранена в вашей библиотеке: в следующих заданиях она будет в палитре как готовая деталь.', 'Chip {c} (“{l}”) is saved in your library: in later tasks it is in the palette as a ready part.'),
   undo: bi('Отменить', 'Undo'),
   redo: bi('Вернуть', 'Redo'),
   reset: bi('Начать заново', 'Start over'),
@@ -171,6 +179,8 @@ interface ShortInfo { nodes: string[]; transistors: string[]; message: Bi }
 const readMs = (text: string) => Math.max(3000, Math.min(14000, text.length * 45));
 
 const SPECS = new Map<string, ChipSpec>([...REFERENCE_SPECS, ...COURSE_SPECS].map((x) => [x.id, x]));
+// A library chip answers to its library name too (worker.ts registers the same alias).
+for (const x of COURSE_SPECS) if (x.library) SPECS.set(x.library.chip, { ...x, id: x.library.chip });
 
 export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx: WidgetCtx): Mounted {
   const look: Look = props.look ?? 'gates';
@@ -220,6 +230,8 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
   let runTimer: ReturnType<typeof setTimeout> | undefined;
   let stopNet = '';
   let stopVal = '1';
+  let libs: CircuitFile[] = [];
+  const withLibrary = (f: CircuitFile): CircuitFile => (libs.length ? mergeLibrary(f, libs) : f);
 
   // ── DOM ──
   root.classList.add('le-host');
@@ -381,6 +393,10 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
     inputVals = {};
     const saved = await loadCircuit(key).catch(() => undefined);
     if (saved && saved.main === model.file.main) model.file = saved;
+    if (props.library) {
+      libs = await loadLibrary(course).catch(() => []);
+      model.file = withLibrary(model.file);
+    }
     caption = props.task ?? bi('Соберите схему и нажмите «Проверить схему».', 'Build the circuit and press “Check the circuit”.');
     await load();
     render();
@@ -411,6 +427,12 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
         const ok = fmt(T.passed, { n: r.total });
         const c = mode === 'switch' && ref && mine !== undefined ? fmt(mine === ref ? T.countSame : mine > ref ? T.countMore : T.countLess, { m: mine, r: ref }) : null;
         result = { ok: true, text: c ? bi(`${ok.ru} ${c.ru}`, `${ok.en} ${c.en}`) : ok };
+        if (spec.library && !ctx.exam) {
+          try {
+            await saveLibraryChip(course, libraryFile(model.file, model.file.main, spec.library.chip, spec.library.label));
+            result = { ok: true, text: bi(`${result.text.ru} ${fmt(T.saved, { c: spec.library.chip, l: spec.library.label.ru }).ru}`, `${result.text.en} ${fmt(T.saved, { c: spec.library.chip, l: spec.library.label.en }).en}`) };
+          } catch { /* the library is a convenience: a failed save does not fail the check */ }
+        }
         complete(r);
       } else {
         const why = r.error?.message ?? r.oscillation?.message ?? r.mismatch?.message ?? r.violations[0]?.message ?? bi('Схема не прошла проверку.', 'The circuit did not pass the check.');
@@ -502,10 +524,19 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
   }
 
   function paletteTypes(): string[] {
-    return props.palette ?? DEFAULT_PALETTE[look === 'keys' ? 'keys' : mode === 'switch' ? 'switch' : 'gates'];
+    const base = props.palette ?? DEFAULT_PALETTE[look === 'keys' ? 'keys' : mode === 'switch' ? 'switch' : 'gates'];
+    const lib = libs.map((l) => l.main).filter((n) => props.library === true || (Array.isArray(props.library) && props.library.includes(n)));
+    return [...base, ...lib.map((n) => `chip:${n}`).filter((x) => !base.includes(x))];
   }
 
-  const typeName = (type: string): Bi => (look === 'keys' && type === 'nmos' ? bi('ключ', 'key') : look === 'keys' && type === 'power' ? bi('батарея', 'battery') : PRIMS[type]?.name ?? bi(type.replace('chip:', ''), type.replace('chip:', '')));
+  const typeName = (type: string): Bi => {
+    if (look === 'keys' && type === 'nmos') return bi('ключ', 'key');
+    if (look === 'keys' && type === 'power') return bi('батарея', 'battery');
+    if (PRIMS[type]) return PRIMS[type].name;
+    const id = type.replace('chip:', '');
+    const label = model.file.chips.find((c) => c.id === id)?.name;
+    return label ? bi(`${id}: ${label.ru}`, `${id}: ${label.en}`) : bi(id, id);
+  };
 
   let searchText = '';
   function renderPalette() {
@@ -774,7 +805,7 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
       tools.append(
         h('button.btn.ghost', { type: 'button', onclick: () => { if (model.undo()) void edited(T.undo); } }, t(T.undo)),
         h('button.btn.ghost', { type: 'button', onclick: () => { if (model.redo()) void edited(T.redo); } }, t(T.redo)),
-        h('button.btn.ghost', { type: 'button', onclick: () => { model.file = startFile(); void edited(T.reset); } }, t(T.reset)),
+        h('button.btn.ghost', { type: 'button', onclick: () => { model.file = withLibrary(startFile()); void edited(T.reset); } }, t(T.reset)),
         h('button.btn.ghost', { type: 'button', onclick: exportFile }, t(T.exportJ)),
         h('button.btn.ghost', { type: 'button', onclick: importFile }, t(T.importJ)),
       );
