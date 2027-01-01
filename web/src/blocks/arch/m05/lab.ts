@@ -25,7 +25,7 @@ export const LAB: Lesson = {
     'На модели разреза пластины вы сами проводите транзистор через все шаги фабрики: от первых двух плёнок до затвора, истока и стока, а затем до металлических контактов в окнах толстого окисла. Проверка сравнивает ваш разрез с эталоном слой за слоем и засчитывает любой порядок шагов, который даёт тот же разрез.',
     'On the model of a wafer cross-section you take a transistor through every step of the fab yourself: from the first two films to the gate, the source and the drain, and then to metal contacts in windows of thick oxide. The check compares your section with the reference layer by layer and accepts any order of steps that gives the same section.'),
   introduces: [],
-  uses: ['arch.photolithography', 'arch.photoresist', 'arch.photomask', 'arch.etching', 'arch.ion-implantation', 'arch.deposition', 'arch.cmp', 'arch.interconnect', 'arch.wafer'],
+  uses: ['arch.nmos', 'arch.photolithography', 'arch.photoresist', 'arch.photomask', 'arch.etching', 'arch.ion-implantation', 'arch.deposition', 'arch.cmp', 'arch.interconnect', 'arch.wafer'],
   tier: 'core',
   minutes: 30,
   sources: { ru: [R.asmlSteps, R.asmlHowMade], en: [R.asmlSteps, R.asmlHowMade] },
