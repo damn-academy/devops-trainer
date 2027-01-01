@@ -137,6 +137,28 @@ test('the guided first touch of every model leads to its prediction', async ({ p
   expect(errors.filter((e) => !ignorable(e))).toEqual([]);
 });
 
+test('the preference lists and the vertex letters stay readable on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  // At 390 px both models switch to a narrow drawing; their smallest text must render at least as tall as a 10 px line.
+  const tallest = async (host: Locator, sel: string) => Math.min(...(await host.locator(sel).evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))));
+  let host = await open(page, 'csmath.matchings');
+  await expect(host.locator('text.m10-pref')).toHaveCount(8);
+  expect(await tallest(host, 'text.m10-pref')).toBeGreaterThanOrEqual(10);
+  const lists = await host.locator('text.m10-pref').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
+  const box = (await host.locator('svg').first().boundingBox())!;
+  for (const r of lists) expect(r.left >= box.x - 1 && r.right <= box.x + box.width + 1, 'a preference list fits the drawing').toBe(true);
+  host = await open(page, 'csmath.planar');
+  await expect(host.locator('text.m10-vl')).toHaveCount(8);
+  expect(await tallest(host, 'text.m10-vl')).toBeGreaterThanOrEqual(10);
+  if (shots) {
+    await page.waitForTimeout(8_000);
+    await shot(host, 'untangle-narrow-390');
+    host = await open(page, 'csmath.matchings');
+    await page.waitForTimeout(12_000);
+    await shot(host, 'gale-shapley-narrow-390');
+  }
+});
+
 test('the module exam opens with its editors', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('./en/exam/csmath.exam.m10');
