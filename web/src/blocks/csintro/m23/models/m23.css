@@ -1,0 +1,18 @@
+/* Module 23 of csintro: the lanes of the idea map. Each line of ideas has its own colour; the swatches of the legend repeat them. */
+.dx-svg .m23-dot { stroke-width: 2; }
+.dx-svg .m23-off { fill: var(--bg-2); stroke: var(--muted); stroke-dasharray: 3 2; stroke-width: 1.2; }
+.dx-svg .m23-info { fill: color-mix(in oklch, oklch(0.58 0.15 300) 45%, var(--surface)); stroke: oklch(0.58 0.15 300); }
+.dx-svg .m23-comp { fill: color-mix(in oklch, oklch(0.58 0.15 25) 45%, var(--surface)); stroke: oklch(0.58 0.15 25); }
+.dx-svg .m23-mach { fill: color-mix(in oklch, oklch(0.58 0.15 250) 45%, var(--surface)); stroke: oklch(0.58 0.15 250); }
+.dx-svg .m23-alg { fill: color-mix(in oklch, oklch(0.58 0.15 150) 45%, var(--surface)); stroke: oklch(0.58 0.15 150); }
+.dx-svg .m23-lang { fill: color-mix(in oklch, oklch(0.72 0.15 75) 45%, var(--surface)); stroke: oklch(0.72 0.15 75); }
+.dx-svg .m23-now { fill: none; stroke: var(--focus); stroke-width: 2.4; }
+.dx-svg .m23-arrow { fill: var(--ink-2); }
+.dx-svg .m23-arrow-new { fill: var(--focus); }
+.dx-svg .m23-tick { stroke: var(--line-2); stroke-width: 1; }
+.dx-sw.sw-m23-info { background: color-mix(in oklch, oklch(0.58 0.15 300) 45%, var(--surface)); border-color: oklch(0.58 0.15 300); }
+.dx-sw.sw-m23-comp { background: color-mix(in oklch, oklch(0.58 0.15 25) 45%, var(--surface)); border-color: oklch(0.58 0.15 25); }
+.dx-sw.sw-m23-mach { background: color-mix(in oklch, oklch(0.58 0.15 250) 45%, var(--surface)); border-color: oklch(0.58 0.15 250); }
+.dx-sw.sw-m23-alg { background: color-mix(in oklch, oklch(0.58 0.15 150) 45%, var(--surface)); border-color: oklch(0.58 0.15 150); }
+.dx-sw.sw-m23-lang { background: color-mix(in oklch, oklch(0.72 0.15 75) 45%, var(--surface)); border-color: oklch(0.72 0.15 75); }
+.dx-svg .m23-note { fill: var(--focus); font-weight: 600; }

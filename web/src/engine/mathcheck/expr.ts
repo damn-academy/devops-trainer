@@ -79,6 +79,8 @@ type Tok =
   | { k: 'word'; s: string; pos: number }
   | { k: 'op'; s: string; pos: number };
 
+const RU_WORDS: Record<string, string> = { пи: 'pi', корень: 'sqrt', бесконечность: 'inf' };
+
 function normalize(src: string): string {
   let s = src;
   s = s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, (m) => `^(${[...m].map((c) => SUPERSCRIPTS[c]).join('')})`);
@@ -92,6 +94,8 @@ function normalize(src: string): string {
     .replace(/√/g, 'sqrt')
     .replace(/\*\*/g, '^')
     .replace(/[\u00a0\u2009\u202f]/g, ' ');
+  // Russian names of the constants and the root, as a learner types them: 5пи/4, корень(2), бесконечность.
+  s = s.replace(/(^|[^а-яё])(пи|корень|бесконечность)(?![а-яё])/gi, (_m, pre: string, w: string) => pre + RU_WORDS[w.toLowerCase()]);
   return s;
 }
 

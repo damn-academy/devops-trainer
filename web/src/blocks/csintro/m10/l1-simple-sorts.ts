@@ -8,11 +8,11 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { howto, mcq, options, predict, quiz, text } from '../shared';
+import { code, howto, mcq, options, predict, quiz, text } from '../shared';
 import { uses } from '../m09/uses';
 import { race } from './models/race';
 import { R } from './refs';
-import { INSERTION, INSERTION_RACE, raced } from './tasks';
+import { INSERT_AT, INSERTION, INSERTION_RACE, raced } from './tasks';
 
 export const L1_QUIZ: QuizItem[] = [
   predict('csintro.m10.q1-selection', bi('Программа делает два первых прохода сортировки выбором и печатает список. Что она напечатает?', 'The program makes the first two passes of selection sort and prints the list. What will it print?'),
@@ -57,13 +57,13 @@ export const L1: Lesson = {
       'In module 9 binary search found a code among a million in twenty comparisons, but on one condition: the shelf had to be ordered beforehand. In this module you work at the sorting centre of a delivery service. Tens of thousands of orders arrive there in a day, and the couriers need a list ordered by delivery time to search it and hand out routes. Arranging elements in ascending order is such a frequent task that it has a name of its own: **sorting**. Sorting costs steps too, and different ways cost very different amounts.',
       'hook'),
     text('hand-intro',
-      'Начните с сортировки руками. Ниже восемь коробок, веса которых не видны, и весы: за одно взвешивание весы говорят, какая из двух коробок тяжелее. Расставьте коробки от лёгкой к тяжёлой и следите за счётчиком взвешиваний. Взвешивание здесь играет роль сравнения в программе, потому что сортировка тоже узнаёт порядок, только сравнивая элементы попарно.',
-      'Start by sorting by hand. Below are eight boxes whose weights are hidden, and a balance: one weighing tells which of two boxes is heavier. Arrange the boxes from the lightest to the heaviest and watch the weighing counter. A weighing here plays the part of a comparison in a program: a sort also learns the order only by comparing two elements.',
+      'Начните с сортировки руками. Ниже на полке стоят восемь коробок, веса которых не видны. Каждая коробка подписана своей буквой, а под полкой подписаны номера мест. Весы за одно взвешивание показывают, какая из двух коробок тяжелее. Расставьте коробки от лёгкой к тяжёлой так, чтобы самая лёгкая стояла на месте 1, и постарайтесь обойтись меньшим числом взвешиваний. Взвешивание здесь играет роль сравнения в программе, потому что сортировка тоже узнаёт порядок, только сравнивая элементы попарно.',
+      'Start by sorting by hand. Below, eight boxes whose weights are hidden stand on a shelf. Each box carries its own letter, and the place numbers are written under the shelf. One weighing on the balance shows which of two boxes is heavier. Arrange the boxes from the lightest to the heaviest, so that the lightest stands in place 1, and try to get by with fewer weighings. A weighing here plays the part of a comparison in a program: a sort also learns the order only by comparing two elements.',
       'try'),
     { id: 'hand', kind: 'widget', step: 'try', widget: 'csintro.handsort', props: {} },
     howto('hand-howto',
-      'Нажмите на две коробки, чтобы выбрать их, а затем нажмите «Взвесить», и более тяжёлая коробка получит метку. Кнопка «Поменять местами» переставляет две выбранные коробки. Когда решите, что коробки стоят по порядку, нажмите «Готово»: если порядок верный, веса откроются и вы увидите, сколько взвешиваний понадобилось бы двум сортировкам этого урока. Кнопка «Новые коробки» перемешивает веса.',
-      'Press two boxes to choose them, then Weigh: the heavier box gets a mark. Swap exchanges the two chosen boxes. When you decide the boxes stand in order, press Done: if the order is right, the weights open and you see how many weighings the two sorts of this lesson would have needed. New boxes shuffles the weights.'),
+      'Когда все коробки, по-вашему, стоят по порядку, нажмите «Готово»: веса откроются, и модель сравнит ваше число взвешиваний с двумя сортировками этого урока.',
+      'When you think all the boxes stand in order, press Done: the weights open, and the model compares your number of weighings with the two sorts of this lesson.'),
     text('selection',
       'Многие, сортируя руками, ищут самую лёгкую коробку и ставят её первой, потом ищут самую лёгкую среди остальных и ставят второй. Это **сортировка выбором**. На первом проходе она сравнивает первый элемент со всеми остальными, то есть делает n − 1 сравнение, на втором n − 2 и так далее до одного. Всего выходит (n − 1) + (n − 2) + … + 1 = n(n − 1)/2 сравнений: для восьми коробок это 28 сравнений, а для тысячи заказов 499 500. Число сравнений растёт как n², причём на любом входе: даже на упорядоченном списке сортировка выбором не может узнать, что он уже упорядочен, не просмотрев все оставшиеся элементы.',
       'Many people sorting by hand look for the lightest box and put it first, then look for the lightest among the rest and put it second. This is **selection sort**. On the first pass it compares the first element with all the others, that is, it makes n − 1 comparisons, on the second n − 2, and so on down to one. In all this makes (n − 1) + (n − 2) + … + 1 = n(n − 1)/2 comparisons: 28 for eight boxes and 499,500 for a thousand orders. This grows as n², and, importantly, on any input: even on a sorted list selection sort cannot learn that it is already sorted without looking at all the remaining elements.',
@@ -78,20 +78,26 @@ export const L1: Lesson = {
       'look'),
     race('race', { lanes: ['selection', 'insertion'], size: 100, order: 'nearly', offer: ['selection', 'insertion'] }),
     howto('race-howto',
-      'Над дорожками вы выбираете число элементов, начальный порядок, сортировку для каждой дорожки и скорость. Перед стартом отметьте, какая дорожка, по-вашему, придёт первой: без ответа «Старт» не запускает гонку. «Шаг» выполняет одну операцию на каждой дорожке и подписывает, что произошло. Пока элементов не больше 100, каждый из них нарисован столбиком, высота которого равна значению. При 500 и 2000 элементах каждый элемент нарисован точкой, и упорядоченный ряд выглядит как прямая линия из нижнего левого угла в верхний правый. Под каждой дорожкой показано, сколько сравнений и перемещений сделала её сортировка.',
-      'Above the lanes you choose the number of elements, the starting order, the sort of each lane and the speed. Before the start mark which lane you think will finish first: without an answer Start does not run the race. Step performs one operation on every lane and says what happened. Up to 100 elements each element is a bar whose height equals its value; with 500 and 2000 elements each element is a dot, and a sorted row looks like a straight line from bottom left to top right. Under each lane are its comparisons and moves.'),
+      'Отметьте, какая дорожка, по-вашему, придёт первой, и нажмите «Старт». Кнопка «Шаг» выполняет одну операцию на каждой дорожке и подписывает, что произошло.',
+      'Mark which lane you think will finish first and press Start. Step performs one operation on every lane and says what happened.'),
     text('race-meaning',
       'На почти упорядоченном ряду из 100 элементов сортировка вставками финиширует, сделав чуть больше сотни сравнений, а сортировка выбором делает все 4950. На обратном порядке сортировка вставками утрачивает преимущество: каждый элемент сдвигается в начало списка, сравнений у обеих сортировок становится одинаково много, а перемещений сортировка вставками делает даже больше. Порядок роста в худшем случае у них один и тот же, n², но на входах, которые встречаются на практике, они ведут себя по-разному. Сортировку вставками не зря выбирают для коротких и почти упорядоченных списков; в уроке 10.4 вы увидите, что ею пользуется и встроенная сортировка Python.',
       'On a nearly sorted row of 100 elements insertion sort finishes after a little more than a hundred comparisons, while selection sort makes all 4950. On the reversed order insertion sort loses its advantage: each element travels to the front, both make equally many comparisons, and insertion sort even makes more moves. Their growth rate in the worst case is the same, n², but on the inputs met in practice they behave differently. Insertion sort is chosen for short and nearly sorted lists for good reason; in lesson 10.4 you will see that the built-in sort of Python uses it too.',
       'explain'),
+    text('insert-intro',
+      'Прежде чем писать всю сортировку, запишите одно её действие: вставку одного элемента среди уже упорядоченных. В функции ниже готово всё, кроме одной строки.',
+      'Before writing the whole sort, write down one of its actions: inserting one element among those already sorted. Everything in the function below is ready except one line.',
+      'practice'),
+    code('insert-at', INSERT_AT, { step: 'practice' }),
     text('task-intro',
-      'Напишите сортировку вставками сами. Проверка не ограничится примером: она прогонит функцию на 300 случайных списках, среди которых есть пустой список, список из одного элемента и списки с повторами, а потом посчитает сравнения на почти упорядоченном списке. Когда проверка пройдёт, нажмите под редактором кнопку «Выпустить мою сортировку», и ваша функция выйдет на третью дорожку гонки.',
-      'Write insertion sort yourself. The check will not stop at an example: it runs the function on 300 random lists, among them the empty one, a list of one element and lists with repeats, and then counts the comparisons on a nearly sorted list. When the check passes, press Release my sort under the editor: your function goes out onto the third lane of the race.',
+      'Теперь соберите из этого действия всю сортировку вставками. Шаги уже подписаны в заготовке комментариями. Проверка не ограничится примером: она прогонит функцию на 300 случайных списках, среди которых есть пустой список, список из одного элемента и списки с повторами, а потом посчитает сравнения на почти упорядоченном списке. Когда проверка пройдёт, нажмите под редактором кнопку «Выпустить мою сортировку», и ваша функция выйдет на третью дорожку гонки.',
+      'Now build the whole insertion sort from this action. The steps are already written in the starter as comments. The check will not stop at an example: it runs the function on 300 random lists, among them the empty one, a list of one element and lists with repeats, and then counts the comparisons on a nearly sorted list. When the check passes, press Release my sort under the editor: your function goes out onto the third lane of the race.',
       'practice'),
     raced('insertion-task', INSERTION, INSERTION_RACE),
-    howto('insertion-howto',
-      'Сравнением проверка считает каждое применение операторов `<`, `<=`, `>`, `>=` или `==` к двум элементам списка. Гонка под редактором запускает вашу функцию на том же ряду, что и остальные дорожки, и записывает каждое её сравнение и каждую запись в список; если операций больше 200 000, журнал обрезается, а счётчики показывают полные числа.',
-      'The check counts as a comparison every use of the operators `<`, `<=`, `>`, `>=` or `==` on two elements of the list. The race under the editor runs your function on the same row as the other lanes and records each of its comparisons and each write into the list; if there are more than 200,000 operations, the log is cut, while the counters show the full numbers.'),
+    text('insertion-count',
+      'Сравнением проверка считает каждое применение операторов `<`, `<=`, `>`, `>=` или `==` к двум элементам списка. Гонка под редактором запускает вашу функцию на том же ряду, что и остальные дорожки, и показывает каждое её сравнение и каждую запись в список.',
+      'The check counts as a comparison every use of the operators `<`, `<=`, `>`, `>=` or `==` on two elements of the list. The race under the editor runs your function on the same row as the other lanes and shows each of its comparisons and each write into the list.',
+      'explain'),
     quiz('exit', L1_QUIZ.map((q) => q.id)),
   ],
 };

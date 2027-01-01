@@ -10,7 +10,8 @@ import { h } from '../../core/dom';
 import { bi, t, type Bi } from '../../core/i18n';
 import { parse, ParseError, toTex } from './expr';
 import { latexToText } from './latex';
-import type { KeyboardLayout, MathType } from './spec';
+import type { KeyboardLayout, MathSpec, MathType } from './spec';
+import { parseErrorWhy } from './check';
 import { notice } from './licences';
 import { renderTex } from './tex';
 
@@ -21,6 +22,17 @@ export interface MathInputOptions {
   vars?: string[];
   keyboard?: KeyboardLayout[];
   label?: Bi;
+  /** The line under the field about how to type the answer, when the type's default does not fit the task. */
+  format?: Bi;
+  /** A binary number: the preview reads 0b101 as 101, as the check does. */
+  binary?: boolean;
+}
+
+const BINARY = bi('Двоичная запись: только цифры 0 и 1, например 101101; приставку 0b можно не писать.', 'Binary notation: only the digits 0 and 1, for example 101101; the 0b prefix may be left out.');
+
+/** The format line a task needs instead of its type's default (a binary number is not typed like a fraction). */
+export function formatFor(spec: MathSpec): Bi | undefined {
+  return spec.type === 'number' && spec.binary ? BINARY : undefined;
 }
 
 export interface MathInput {
@@ -48,16 +60,16 @@ const T = {
 
 /** How each answer type is typed, shown under the field. */
 const FORMAT: Partial<Record<MathType, Bi>> = {
-  number: bi('Число: целое, дробь 3/4, десятичная дробь с запятой или точкой, корень sqrt(2), бесконечность inf.', 'A number: an integer, a fraction 3/4, a decimal with a point or comma, a root sqrt(2), infinity inf.'),
+  number: bi('Число: целое, дробь 3/4, десятичная дробь с запятой или точкой; корень пишется как √2 или корень(2), число π как пи или pi, бесконечность как ∞.', 'A number: an integer, a fraction 3/4, a decimal with a point or comma; a root is written √2 or sqrt(2), the number π as pi, infinity as ∞ or inf.'),
   expr: bi('Выражение: умножение можно не писать (2x sin x), степень ^, корень sqrt( ), логарифм ln( ).', 'An expression: multiplication may be left out (2x sin x), power ^, root sqrt( ), logarithm ln( ).'),
   equation: bi('Уравнение или неравенство со знаком =, <, >, <= или >=.', 'An equation or inequality with =, <, >, <= or >=.'),
-  set: bi('Множество в фигурных скобках через запятую: {1, 2, 3}; с десятичными запятыми — через точку с запятой.', 'A set in braces, separated by commas: {1, 2, 3}.'),
+  set: bi('Множество в фигурных скобках через запятую: {1, 2, 3}.', 'A set in braces, separated by commas: {1, 2, 3}.'),
   tuple: bi('Набор в круглых скобках по порядку: (1, 2).', 'A tuple in round brackets, in order: (1, 2).'),
   vector: bi('Вектор в круглых скобках: (1, −2, 3).', 'A vector in round brackets: (1, −2, 3).'),
   matrix: bi('Матрица по строкам: [[1, 2], [3, 4]] или [1 2; 3 4].', 'A matrix by rows: [[1, 2], [3, 4]] or [1 2; 3 4].'),
   interval: bi('Промежуток: [1; 3), (−inf; 2] ∪ (5; inf); квадратная скобка включает конец.', 'An interval: [1, 3), (−inf, 2] ∪ (5, inf); a square bracket includes the end.'),
   system: bi('Уравнения через точку с запятой: x + y = 3; x − y = 1.', 'Equations separated by semicolons: x + y = 3; x − y = 1.'),
-  sequence: bi('Первые члены через запятую: 1, 1, 2, 3, 5.', 'The first terms separated by commas: 1, 1, 2, 3, 5.'),
+  sequence: bi('Значения по порядку, через запятую или пробел: 1, 0, 0, 1.', 'The values in order, separated by commas or spaces: 1, 0, 0, 1.'),
   antiderivative: bi('Первообразная; постоянную можно дописать как + C.', 'An antiderivative; the constant may be added as + C.'),
   'kernel-basis': bi('Векторы базиса через запятую: (1, −2, 1), (0, 1, 3).', 'Basis vectors separated by commas: (1, −2, 1), (0, 1, 3).'),
   eigenvector: bi('Вектор в круглых скобках: (1, 2).', 'A vector in round brackets: (1, 2).'),
@@ -149,7 +161,7 @@ interface MathfieldLike extends HTMLElement {
   disabled?: boolean;
   readOnly?: boolean;
 }
-type MathLiveModule = { MathfieldElement: { new (): MathfieldLike; fontsDirectory: string | null; soundsDirectory: string | null } };
+type MathLiveModule = { MathfieldElement: { new (): MathfieldLike; fontsDirectory: string | null; soundsDirectory: string | null; locale: string; strings: Record<string, Record<string, string>> } };
 
 let mathlive: Promise<MathLiveModule> | null = null;
 /** Load MathLive once; fonts come from KaTeX's stylesheet (same families), sounds are off. */
@@ -159,6 +171,17 @@ export function loadMathLive(): Promise<MathLiveModule> {
     const mod = m as unknown as MathLiveModule;
     mod.MathfieldElement.fontsDirectory = null;
     mod.MathfieldElement.soundsDirectory = null;
+    // The buttons of the field speak the page's language: «Toggle Virtual Keyboard» on a Russian page
+    // puzzled a learner on a phone (persona round of csmath, 31.12.2026).
+    mod.MathfieldElement.strings = {
+      ru: {
+        'tooltip.toggle virtual keyboard': 'Показать или скрыть экранную клавиатуру',
+        'tooltip.menu': 'Меню',
+        'tooltip.undo': 'Отменить',
+        'tooltip.redo': 'Повторить',
+      },
+    };
+    mod.MathfieldElement.locale = document.documentElement.lang === 'en' ? 'en' : 'ru';
     return mod;
   });
   return mathlive;
@@ -178,7 +201,7 @@ export function createMathInput(opts: MathInputOptions): MathInput {
   const visualBox = h('div.mc-visual', { 'aria-label': t(T.visual) }, h('p.muted.small', {}, t(T.loading)));
   const text = h('input.mc-text', { id: textId, type: 'text', spellcheck: 'false', autocomplete: 'off', autocapitalize: 'off', 'aria-label': t(T.textAria) }) as HTMLInputElement;
   const preview = h('div.mc-preview', { 'aria-live': 'polite', 'aria-label': t(T.preview) });
-  const format = FORMAT[opts.type];
+  const format = opts.format ?? FORMAT[opts.type];
   const hint = h('p.mc-format.small.muted', {}, format ? t(format) : '', opts.vars?.length ? ` ${t(T.vars).replace('{v}', opts.vars.join(', '))}` : '');
   const el = h('div.mc-input', {}, h('div.mc-label', {}, t(opts.label ?? T.answer)), visualBox, h('label.mc-textrow', { for: textId }, h('span.small', {}, t(T.text)), text), preview, hint);
 
@@ -193,6 +216,7 @@ export function createMathInput(opts: MathInputOptions): MathInput {
     const seq = ++previewSeq;
     preview.replaceChildren();
     if (!value.trim()) return;
+    if (opts.binary) value = value.trim().replace(/^0b/i, '');
     if (structured) {
       // A structure is shown as typed; KaTeX renders each formula inside it.
       preview.append(h('span.mc-preview-raw', {}, value));
@@ -201,7 +225,7 @@ export function createMathInput(opts: MathInputOptions): MathInput {
     const tex = texOf(value, opts.vars);
     if (tex === null) {
       let msg = '';
-      try { parse(value, { vars: opts.vars, relations: true }); } catch (e) { msg = e instanceof ParseError ? e.message : ''; }
+      try { parse(value, { vars: opts.vars, relations: true }); } catch (e) { msg = e instanceof ParseError ? t(parseErrorWhy(e, opts.type === 'number')) : ''; }
       preview.append(h('span.mc-preview-err.small', {}, t(T.unread), msg));
       return;
     }
@@ -215,13 +239,17 @@ export function createMathInput(opts: MathInputOptions): MathInput {
       const tex = structured ? null : texOf(value, opts.vars);
       mf.setValue(tex ?? '', { silenceNotifications: true });
     }
-    showPreview(value);
+    // The formula field draws the answer itself; the preview reads back only what was typed as text.
+    if (from === 'text') showPreview(value);
+    else { previewSeq++; preview.replaceChildren(); }
     for (const fn of listeners) fn(value);
   };
   text.addEventListener('input', () => changed(text.value, 'text'));
   text.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); for (const fn of submits) fn(); } });
 
-  void loadMathLive().then(({ MathfieldElement }) => {
+  // MathLive needs ResizeObserver; where it is missing (old browsers, jsdom in tests) the text field stays alone.
+  if (typeof ResizeObserver === 'undefined') visualBox.replaceChildren();
+  else void loadMathLive().then(({ MathfieldElement }) => {
     const field = new MathfieldElement();
     field.classList.add('mc-field');
     field.setAttribute('aria-label', t(T.visual));
@@ -233,6 +261,7 @@ export function createMathInput(opts: MathInputOptions): MathInput {
     // Enter in the field checks the answer, as in the text field (MathLive's own change event also fires on blur).
     field.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') { e.preventDefault(); for (const fn of submits) fn(); } });
     field.addEventListener('focusin', () => {
+      (MathfieldElement as unknown as { locale: string }).locale = lang();
       const kbd = (window as unknown as { mathVirtualKeyboard?: { layouts: unknown } }).mathVirtualKeyboard;
       const ids = opts.keyboard ?? defaultKeyboard(opts.type);
       if (kbd) kbd.layouts = ids.length ? [...ids.map((k) => LAYOUTS[k](lang())), 'alphabetic'] : ['alphabetic'];

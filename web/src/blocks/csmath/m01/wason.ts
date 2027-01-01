@@ -109,6 +109,8 @@ export function wasonRun(p: Params): Frame<WState>[] {
 }
 
 export const wasonScene: Scene<WState> = {
+  // Show first, act later: the walk plays by itself when the model comes into view (UX round of 31.12.2026).
+  autoplay: true,
   id: 'csmath.m01.wason',
   title: bi('Карточки Уэйсона', 'Wason’s cards'),
   summary: bi(

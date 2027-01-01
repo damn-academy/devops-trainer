@@ -28,16 +28,41 @@ export const FACT_RUN: CsTask = {
   starter: 'def factorial(n):\n    if n == 1:\n        return 1\n    return n * factorial(n - 1)\n\n\nprint(factorial(4))\n',
 };
 
+const DOLLS_REF = 'def dolls(n):\n    if n == 1:\n        return 1\n    return 1 + dolls(n - 1)\n';
+
+/** The first rung of lesson 7.1: the matryoshka count with only the recursive line missing. */
+export const DOLLS: CsTask = {
+  id: 'csintro-m07-dolls',
+  title: bi('Матрёшки в коде', 'The dolls in code'),
+  prompt: bi(
+    'Функция `dolls(n)` считает матрёшек так же, как схема выше: `n` — сколько матрёшек в наборе, считая внешнюю. Базовый случай уже написан: самая маленькая матрёшка отвечает «одна». Допишите вместо `...` рекурсивный шаг: матрёшка спрашивает ту, что внутри, сколько матрёшек в наборе из n − 1, и прибавляет к ответу единицу за себя. Запустите программу: она должна напечатать 4.',
+    'The function `dolls(n)` counts dolls the same way as the diagram above: `n` is how many dolls the set has, counting the outer one. The base case is already written: the smallest doll answers “one”. Write the recursive case in place of `...`: a doll asks the one inside how many dolls a set of n − 1 has, and adds one for itself to the answer. Run the program: it must print 4.',
+  ),
+  starter: {
+    ru: 'def dolls(n):\n    # Базовый случай: самая маленькая матрёшка не открывается и отвечает «одна»\n    if n == 1:\n        return 1\n    # Рекурсивный шаг: спросите dolls для набора из n - 1 и прибавьте единицу за себя\n    return ...\n\n\nprint(dolls(4))\n',
+    en: 'def dolls(n):\n    # Base case: the smallest doll does not open and answers “one”\n    if n == 1:\n        return 1\n    # Recursive case: ask dolls for a set of n - 1 and add one for yourself\n    return ...\n\n\nprint(dolls(4))\n',
+  },
+  tests: [
+    { kind: 'values', id: 'cases', fn: 'dolls', cases: [{ args: [4], expect: 4 }, { args: [1], expect: 1 }, { args: [2], expect: 2 }, { args: [9], expect: 9, hidden: true }] },
+    rec('dolls', 'Функция `dolls` должна вызывать саму себя для набора из n − 1 матрёшек.', 'The function `dolls` must call itself for a set of n − 1 dolls.'),
+  ],
+  pass: [`${DOLLS_REF}\nprint(dolls(4))\n`, 'def dolls(n):\n    if n == 1:\n        return 1\n    return dolls(n - 1) + 1\n'],
+  fail: ['def dolls(n):\n    if n == 1:\n        return 1\n    return dolls(n - 1)\n', 'def dolls(n):\n    return n\n', 'def dolls(n):\n    if n == 1:\n        return 1\n    return 1 + dolls(n - 2)\n'],
+};
+
 const SUM_DIGITS_REF = 'def sum_digits(n):\n    if n < 10:\n        return n\n    return n % 10 + sum_digits(n // 10)\n';
 
 export const SUM_DIGITS: CsTask = {
   id: 'csintro-m07-sum-digits',
   title: bi('Сумма цифр', 'The sum of digits'),
   prompt: bi(
-    'Напишите рекурсивную функцию `sum_digits(n)`, которая возвращает сумму цифр неотрицательного целого числа `n`: для 2026 это 2 + 0 + 2 + 6 = 10. Подсказка: последнюю цифру числа даёт выражение `n % 10`, а число без последней цифры даёт выражение `n // 10`. Подумайте, для каких чисел ответ известен сразу: это и будет базовый случай. Цикл здесь не годится: проверка требует, чтобы функция вызывала саму себя.',
-    'Write a recursive function `sum_digits(n)` that returns the sum of the digits of a non-negative whole number `n`: for 2026 it is 2 + 0 + 2 + 6 = 10. Hint: the last digit of a number is `n % 10`, and the number without its last digit is `n // 10`. Think about which numbers have an answer known at once: that is the base case. A loop will not do here: the check requires the function to call itself.',
+    'Допишите рекурсивную функцию `sum_digits(n)`, которая возвращает сумму цифр неотрицательного целого числа `n`: для 2026 это 2 + 0 + 2 + 6 = 10. Подсказка: последнюю цифру числа даёт выражение `n % 10`, а число без последней цифры даёт выражение `n // 10`. Шаги уже подписаны в заготовке комментариями. Цикл здесь не годится: проверка требует, чтобы функция вызывала саму себя.',
+    'Complete the recursive function `sum_digits(n)` that returns the sum of the digits of a non-negative whole number `n`: for 2026 it is 2 + 0 + 2 + 6 = 10. Hint: the last digit of a number is `n % 10`, and the number without its last digit is `n // 10`. The steps are already written in the starter as comments. A loop will not do here: the check requires the function to call itself.',
   ),
-  starter: 'def sum_digits(n):\n    ...\n\n\nprint(sum_digits(2026))\n',
+  starter: {
+    ru: 'def sum_digits(n):\n    # 1. Базовый случай: у однозначного числа сумма цифр равна самому числу\n    if n < 10:\n        return ...\n    # 2. Рекурсивный шаг: последняя цифра n % 10 плюс сумма цифр числа n // 10\n    return ...\n\n\nprint(sum_digits(2026))\n',
+    en: 'def sum_digits(n):\n    # 1. Base case: the digit sum of a one-digit number is the number itself\n    if n < 10:\n        return ...\n    # 2. Recursive case: the last digit n % 10 plus the digit sum of n // 10\n    return ...\n\n\nprint(sum_digits(2026))\n',
+  },
   tests: [
     { kind: 'values', id: 'cases', fn: 'sum_digits', cases: [{ args: [2026], expect: 10 }, { args: [7], expect: 7 }, { args: [0], expect: 0 }, { args: [10], expect: 1 }, { args: [99999], expect: 45, hidden: true }] },
     { kind: 'property', id: 'random', fn: 'sum_digits', ref: SUM_DIGITS_REF, gen: 'def gen(rng, i):\n    return [rng.randint(0, 10 ** rng.randint(1, 12))]\n', count: 40 },
@@ -60,10 +85,13 @@ export const POWER: CsTask = {
   id: 'csintro-m07-power',
   title: bi('Степень без звёздочек', 'A power without stars'),
   prompt: bi(
-    'Напишите рекурсивную функцию `power(x, n)`, которая возвращает `x` в степени `n` для целого `n` от 0 и больше, не пользуясь оператором `**`. Опирайтесь на два факта: любое число в нулевой степени равно 1, а xⁿ = x · xⁿ⁻¹.',
-    'Write a recursive function `power(x, n)` that returns `x` to the power `n` for a whole `n` from 0 up, without the operator `**`. Rely on two facts: any number to the power zero is 1, and xⁿ = x · xⁿ⁻¹.',
+    'Допишите рекурсивную функцию `power(x, n)`, которая возвращает `x` в степени `n` для целого `n` от 0 и больше, не пользуясь оператором `**`. Опирайтесь на два факта: любое число в нулевой степени равно 1, а xⁿ = x · xⁿ⁻¹.',
+    'Complete the recursive function `power(x, n)` that returns `x` to the power `n` for a whole `n` from 0 up, without the operator `**`. Rely on two facts: any number to the power zero is 1, and xⁿ = x · xⁿ⁻¹.',
   ),
-  starter: 'def power(x, n):\n    ...\n\n\nprint(power(2, 10))\n',
+  starter: {
+    ru: 'def power(x, n):\n    # 1. Базовый случай: при n == 0 ответ известен сразу\n    ...\n    # 2. Рекурсивный шаг: x в степени n равно x, умноженному на x в степени n - 1\n    ...\n\n\nprint(power(2, 10))\n',
+    en: 'def power(x, n):\n    # 1. Base case: for n == 0 the answer is known at once\n    ...\n    # 2. Recursive case: x to the power n is x times x to the power n - 1\n    ...\n\n\nprint(power(2, 10))\n',
+  },
   tests: [
     { kind: 'values', id: 'cases', fn: 'power', cases: [{ args: [2, 10], expect: 1024 }, { args: [5, 0], expect: 1 }, { args: [3, 1], expect: 3 }, { args: [-2, 3], expect: -8 }, { args: [7, 5], expect: 16807, hidden: true }] },
     { kind: 'property', id: 'random', fn: 'power', ref: POWER_REF, gen: 'def gen(rng, i):\n    return [rng.randint(-9, 9), rng.randint(0, 30)]\n', count: 40 },
@@ -88,10 +116,13 @@ export const REVERSE: CsTask = {
   id: 'csintro-m07-reverse',
   title: bi('Строка задом наперёд', 'A string backwards'),
   prompt: bi(
-    'Напишите рекурсивную функцию `reverse(s)`, которая возвращает строку `s`, записанную задом наперёд: из `"трамвай"` получается `"йавмарт"`. В заготовке уже есть две готовые функции: `first(s)` возвращает первый символ строки, а `rest(s)` возвращает строку без первого символа. Как они устроены внутри, курс объяснит в модуле 8. Базовым случаем служит пустая строка `""`: записанная задом наперёд, она остаётся пустой.',
-    'Write a recursive function `reverse(s)` that returns the string `s` written backwards: `"tramway"` becomes `"yawmart"`. The template already has two ready functions: `first(s)` returns the first character of a string, and `rest(s)` returns the string without its first character; module 8 explains how they work inside. The base case is the empty string `""`: reversed, it is empty too.',
+    'Допишите рекурсивную функцию `reverse(s)`, которая возвращает строку `s`, записанную задом наперёд: из `"трамвай"` получается `"йавмарт"`. В заготовке уже есть две готовые функции: `first(s)` возвращает первый символ строки, а `rest(s)` возвращает строку без первого символа. Как они устроены внутри, курс объяснит в модуле 8. Базовым случаем служит пустая строка `""`: записанная задом наперёд, она остаётся пустой.',
+    'Complete the recursive function `reverse(s)` that returns the string `s` written backwards: `"tramway"` becomes `"yawmart"`. The template already has two ready functions: `first(s)` returns the first character of a string, and `rest(s)` returns the string without its first character; module 8 explains how they work inside. The base case is the empty string `""`: reversed, it is empty too.',
   ),
-  starter: { ru: `${HELPERS.ru}\n\ndef reverse(s):\n    ...\n\n\nprint(reverse("трамвай"))\n`, en: `${HELPERS.en}\n\ndef reverse(s):\n    ...\n\n\nprint(reverse("tramway"))\n` },
+  starter: {
+    ru: `${HELPERS.ru}\n\ndef reverse(s):\n    # 1. Базовый случай: пустая строка задом наперёд остаётся пустой\n    if s == "":\n        return ...\n    # 2. Рекурсивный шаг: переверните rest(s), а первый символ first(s) поставьте в конец\n    return ...\n\n\nprint(reverse("трамвай"))\n`,
+    en: `${HELPERS.en}\n\ndef reverse(s):\n    # 1. Base case: the empty string backwards is still empty\n    if s == "":\n        return ...\n    # 2. Recursive case: reverse rest(s) and put the first character first(s) at the end\n    return ...\n\n\nprint(reverse("tramway"))\n`,
+  },
   tests: [
     { kind: 'values', id: 'cases', fn: 'reverse', cases: [{ args: ['tramway'], expect: 'yawmart' }, { args: [''], expect: '' }, { args: ['a'], expect: 'a' }, { args: ['трамвай'], expect: 'йавмарт' }, { args: ['level 7'], expect: '7 level', hidden: true }] },
     { kind: 'property', id: 'random', fn: 'reverse', ref: `${HELPERS.en}\n${REVERSE_REF}`, gen: 'def gen(rng, i):\n    return ["".join(rng.choice("abcxyz 019") for _ in range(rng.randint(0, 30)))]\n', count: 40 },
@@ -181,10 +212,13 @@ export const MOVES_COUNT: CsTask = {
   id: 'csintro-m07-moves',
   title: bi('Число ходов', 'The number of moves'),
   prompt: bi(
-    'Напишите рекурсивную функцию `moves(n)`, которая возвращает, сколько ходов делает рекурсивное решение ханойских башен для `n` дисков. Опирайтесь на устройство решения: перенести n − 1 дисков, сделать один ход большим диском и снова перенести n − 1 дисков. Чтобы перенести ноль дисков, ходов не нужно.',
-    'Write a recursive function `moves(n)` that returns how many moves the recursive solution of the towers of Hanoi makes for `n` discs. Rely on how the solution works: move n − 1 discs, make one move with the big disc, and move n − 1 discs again. Zero discs take zero moves.',
+    'Допишите рекурсивную функцию `moves(n)`, которая возвращает, сколько ходов делает рекурсивное решение ханойских башен для `n` дисков. Опирайтесь на устройство решения: перенести n − 1 дисков, сделать один ход большим диском и снова перенести n − 1 дисков. Чтобы перенести ноль дисков, ходов не нужно.',
+    'Complete the recursive function `moves(n)` that returns how many moves the recursive solution of the towers of Hanoi makes for `n` discs. Rely on how the solution works: move n − 1 discs, make one move with the big disc, and move n − 1 discs again. Zero discs take zero moves.',
   ),
-  starter: 'def moves(n):\n    ...\n\n\nprint(moves(3))\n',
+  starter: {
+    ru: 'def moves(n):\n    # 1. Базовый случай: чтобы перенести ноль дисков, ходов не нужно\n    ...\n    # 2. Рекурсивный шаг: ходы на n - 1 дисков, один ход большого диска и снова ходы на n - 1 дисков\n    ...\n\n\nprint(moves(3))\n',
+    en: 'def moves(n):\n    # 1. Base case: moving zero discs takes no moves\n    ...\n    # 2. Recursive case: the moves for n - 1 discs, one move of the big disc and the moves for n - 1 discs again\n    ...\n\n\nprint(moves(3))\n',
+  },
   tests: [
     { kind: 'values', id: 'cases', fn: 'moves', cases: [{ args: [0], expect: 0 }, { args: [1], expect: 1 }, { args: [3], expect: 7 }, { args: [10], expect: 1023 }, { args: [20], expect: 1048575, hidden: true }] },
     rec('moves', 'Функция `moves` должна вызывать саму себя для n − 1 дисков: формулу 2ⁿ − 1 здесь нужно не вспомнить, а получить.', 'The function `moves` must call itself for n − 1 discs: here the formula 2ⁿ − 1 is to be derived, not recalled.'),
@@ -256,10 +290,13 @@ export const DEPTH: CsTask = {
   id: 'csintro-m07-depth',
   title: bi('Сколько уровней в каталоге', 'How many levels the catalogue has'),
   prompt: bi(
-    'Напишите рекурсивную функцию `depth(section)`, которая возвращает число уровней раздела: раздел без вложенных разделов имеет один уровень, раздел, в который вложен раздел без вложенных разделов, имеет два уровня, и так далее. Глубина раздела на единицу больше, чем глубина самого глубокого из вложенных в него разделов.',
-    'Write a recursive function `depth(section)` that returns the number of levels of a section: a section with no nested sections has one level, a section holding a section with no nested ones has two, and so on. The depth of a section is one more than the depth of the deepest section nested in it.',
+    'Допишите рекурсивную функцию `depth(section)`, которая возвращает число уровней раздела: раздел без вложенных разделов имеет один уровень, раздел, в который вложен раздел без вложенных разделов, имеет два уровня, и так далее. Глубина раздела на единицу больше, чем глубина самого глубокого из вложенных в него разделов.',
+    'Complete the recursive function `depth(section)` that returns the number of levels of a section: a section with no nested sections has one level, a section holding a section with no nested ones has two, and so on. The depth of a section is one more than the depth of the deepest section nested in it.',
   ),
-  starter: 'def depth(section):\n    ...\n\n\nscience = [12, [4, [7, 3], 1], [9]]\nprint(depth(science))\n',
+  starter: {
+    ru: 'def depth(section):\n    deepest = 0   # глубина самого глубокого вложенного раздела\n    for item in section:\n        if type(item) == list:\n            # узнайте глубину вложенного раздела вызовом depth и, если она больше deepest, запомните её\n            ...\n    # раздел на один уровень глубже своего самого глубокого вложенного раздела\n    return ...\n\n\nscience = [12, [4, [7, 3], 1], [9]]\nprint(depth(science))\n',
+    en: 'def depth(section):\n    deepest = 0   # the depth of the deepest nested section\n    for item in section:\n        if type(item) == list:\n            # find the depth of the nested section by calling depth and, if it is greater than deepest, remember it\n            ...\n    # a section is one level deeper than its deepest nested section\n    return ...\n\n\nscience = [12, [4, [7, 3], 1], [9]]\nprint(depth(science))\n',
+  },
   tests: [
     { kind: 'values', id: 'cases', fn: 'depth', cases: [{ args: [[12, [4, [7, 3], 1], [9]]], expect: 3 }, { args: [[]], expect: 1 }, { args: [[5, 6]], expect: 1 }, { args: [[[[[[2]]]]]], expect: 5 }, { args: [[[1], [[2]], 3]], expect: 3, hidden: true }] },
     { kind: 'property', id: 'random', fn: 'depth', ref: DEPTH_REF, gen: NEST_GEN, count: 40 },
@@ -557,4 +594,4 @@ export const EXAM_CACHE: CsTask[] = [
   },
 ];
 
-export const M07_TASK_LIST: CsTask[] = [FACT_RUN, SUM_DIGITS, POWER, REVERSE, FIX_BASE, SKIP_BASE, LIMIT_PLAY, FIB_COUNT, MEMO_RUN, MOVES_COUNT, HANOI_PRINT, COUNT_BOOKS, DEPTH, KOCH, PYTHAGORAS, STACK_RUN, LAB, ...EXAM_REC, ...EXAM_CACHE];
+export const M07_TASK_LIST: CsTask[] = [FACT_RUN, DOLLS, SUM_DIGITS, POWER, REVERSE, FIX_BASE, SKIP_BASE, LIMIT_PLAY, FIB_COUNT, MEMO_RUN, MOVES_COUNT, HANOI_PRINT, COUNT_BOOKS, DEPTH, KOCH, PYTHAGORAS, STACK_RUN, LAB, ...EXAM_REC, ...EXAM_CACHE];

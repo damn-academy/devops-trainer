@@ -24,6 +24,21 @@ export const TT2: Template[] = [
   { f: 'A ↔ ¬B', py: 'Equivalent(A, ~B)' },
 ];
 
+/**
+ * Two variables with only «не», «и», «или»: the first lesson of the module
+ * teaches these three, and «если…, то» comes in the next lesson. A ∧ ¬B is left
+ * out because the lesson asks for it right before.
+ */
+export const TT2_BASIC: Template[] = [
+  { f: '¬A ∨ B', py: '~A | B' },
+  { f: '¬(A ∧ B)', py: '~(A & B)' },
+  { f: '¬(A ∨ B)', py: '~(A | B)' },
+  { f: '¬A ∧ ¬B', py: '~A & ~B' },
+  { f: '¬A ∧ B', py: '~A & B' },
+  { f: 'A ∨ ¬B', py: 'A | ~B' },
+  { f: '(A ∨ B) ∧ ¬B', py: '(A | B) & ~B' },
+];
+
 /** Three variables, two connectives each. */
 export const TT3: Template[] = [
   { f: '(A ∧ B) ∨ C', py: '(A & B) | C' },
@@ -34,6 +49,16 @@ export const TT3: Template[] = [
   { f: 'A ∨ (B → C)', py: 'A | Implies(B, C)' },
   { f: '(A ∧ B) → C', py: 'Implies(A & B, C)' },
   { f: 'A ∧ (B → C)', py: 'A & Implies(B, C)' },
+];
+
+/** Three variables with only «не», «и», «или», for the first lesson. */
+export const TT3_BASIC: Template[] = [
+  { f: '(A ∧ B) ∨ C', py: '(A & B) | C' },
+  { f: 'A ∧ (B ∨ C)', py: 'A & (B | C)' },
+  { f: '¬A ∧ (B ∨ C)', py: '~A & (B | C)' },
+  { f: '(A ∨ B) ∧ ¬C', py: '(A | B) & ~C' },
+  { f: 'A ∨ (B ∧ ¬C)', py: 'A | (B & ~C)' },
+  { f: '¬(A ∧ B) ∨ C', py: '~(A & B) | C' },
 ];
 
 const VARS2 = ['A', 'B'];
@@ -74,6 +99,8 @@ const columnGen = (id: string, templates: Template[], vars: string[]): MathGener
 });
 
 export const ttColumn2 = columnGen('csmath.m01.tt-column-2', TT2, VARS2);
+export const ttColumn2Basic = columnGen('csmath.m01.tt-column-2-basic', TT2_BASIC, VARS2);
+export const ttColumn3Basic = columnGen('csmath.m01.tt-column-3-basic', TT3_BASIC, VARS3);
 export const ttColumn3 = columnGen('csmath.m01.tt-column-3', TT3, VARS3);
 
 /** On how many rows of its table a three-variable formula is true. */
@@ -100,4 +127,4 @@ def verify(p, ref):
 `,
 };
 
-export const generators: MathGenerator[] = [ttColumn2, ttColumn3, trueRows];
+export const generators: MathGenerator[] = [ttColumn2, ttColumn2Basic, ttColumn3, ttColumn3Basic, trueRows];

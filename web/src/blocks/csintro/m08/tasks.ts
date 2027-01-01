@@ -31,10 +31,13 @@ export const CODE_PARTS: CsTask = {
   id: 'csintro-m08-code-parts',
   title: bi('Разобрать код товара', 'Take an item code apart'),
   prompt: bi(
-    'Каждый код товара на складе записан строкой из десяти символов, например `"BRG-0042-K"`: три буквы категории, дефис, четыре цифры номера, дефис и буква полки. Напишите три функции. `category(code)` возвращает три буквы категории, `number(code)` возвращает номер как целое число (для примера 42), `shelf(code)` возвращает букву полки.',
-    'Each item code in the warehouse is a string of ten characters, such as `"BRG-0042-K"`: three letters of the category, a hyphen, four digits of the number, a hyphen and the letter of the shelf. Write three functions. `category(code)` returns the three letters of the category, `number(code)` returns the number as a whole number (42 for the example), `shelf(code)` returns the letter of the shelf.',
+    'Каждый код товара на складе записан строкой из десяти символов, например `"BRG-0042-K"`: три буквы категории, дефис, четыре цифры номера, дефис и буква полки. Нужны три функции. Функция `category(code)` возвращает три буквы категории, и она уже написана как пример. Допишите функцию `number(code)`, которая возвращает номер как целое число (для примера 42), и функцию `shelf(code)`, которая возвращает букву полки.',
+    'Each item code in the warehouse is a string of ten characters, such as `"BRG-0042-K"`: three letters of the category, a hyphen, four digits of the number, a hyphen and the letter of the shelf. Three functions are needed. The function `category(code)` returns the three letters of the category, and it is already written as an example. Complete the function `number(code)`, which returns the number as a whole number (42 for the example), and the function `shelf(code)`, which returns the letter of the shelf.',
   ),
-  starter: 'def category(code):\n    return ""\n\n\ndef number(code):\n    return 0\n\n\ndef shelf(code):\n    return ""\n\n\nprint(category("BRG-0042-K"), number("BRG-0042-K"), shelf("BRG-0042-K"))\n',
+  starter: {
+    ru: 'def category(code):\n    # Готовый пример: три буквы категории стоят между метками 0 и 3\n    return code[0:3]\n\n\ndef number(code):\n    # 1. Возьмите срезом четыре цифры номера: найдите их метки на линейке\n    # 2. Превратите строку цифр в число вызовом int(...) и верните его\n    return 0\n\n\ndef shelf(code):\n    # Буква полки стоит последней: подойдёт отрицательный индекс\n    return ""\n\n\nprint(category("BRG-0042-K"), number("BRG-0042-K"), shelf("BRG-0042-K"))\n',
+    en: 'def category(code):\n    # A ready example: the three letters of the category stand between marks 0 and 3\n    return code[0:3]\n\n\ndef number(code):\n    # 1. Take the four digits of the number with a slice: find their marks on the ruler\n    # 2. Turn the string of digits into a number with int(...) and return it\n    return 0\n\n\ndef shelf(code):\n    # The shelf letter stands last: a negative index will do\n    return ""\n\n\nprint(category("BRG-0042-K"), number("BRG-0042-K"), shelf("BRG-0042-K"))\n',
+  },
   tests: [
     { kind: 'values', id: 'category', fn: 'category', cases: [{ args: ['BRG-0042-K'], expect: 'BRG' }, { args: ['TXL-1900-A'], expect: 'TXL', hidden: true }] },
     { kind: 'values', id: 'number', fn: 'number', cases: [{ args: ['BRG-0042-K'], expect: 42 }, { args: ['TXL-1900-A'], expect: 1900 }, { args: ['ABC-0000-Z'], expect: 0, hidden: true }] },
@@ -59,7 +62,10 @@ export const MIRROR: CsTask = {
     'Напишите функцию `is_mirror(s)`, которая возвращает `True`, если строка читается одинаково слева направо и справа налево, как `"ABBA"` или `"7-0-7"`, и `False` иначе. Пустая строка и строка из одного символа читаются одинаково в обе стороны.',
     'Write a function `is_mirror(s)` that returns `True` if the string reads the same left to right and right to left, like `"ABBA"` or `"7-0-7"`, and `False` otherwise. An empty string and a string of one character read the same both ways.',
   ),
-  starter: 'def is_mirror(s):\n    return False\n\n\nprint(is_mirror("ABBA"), is_mirror("BRG-0042"))\n',
+  starter: {
+    ru: 'def is_mirror(s):\n    # 1. Получите строку s задом наперёд: срез с шагом −1\n    backwards = ...\n    # 2. Верните True, если s совпадает с backwards, и False иначе\n    return ...\n\n\nprint(is_mirror("ABBA"), is_mirror("BRG-0042"))\n',
+    en: 'def is_mirror(s):\n    # 1. Get the string s backwards: a slice with a step of −1\n    backwards = ...\n    # 2. Return True if s equals backwards, and False otherwise\n    return ...\n\n\nprint(is_mirror("ABBA"), is_mirror("BRG-0042"))\n',
+  },
   tests: [
     { kind: 'values', id: 'cases', fn: 'is_mirror', cases: [{ args: ['ABBA'], expect: true }, { args: ['BRG-0042'], expect: false }, { args: [''], expect: true }, { args: ['x'], expect: true }, { args: ['ab'], expect: false, hidden: true }] },
     { kind: 'property', id: 'random', fn: 'is_mirror', ref: MIRROR_REF, gen: 'def gen(rng, i):\n    half = "".join(rng.choice("AB0-") for _ in range(rng.randint(0, 5)))\n    if i % 2 == 0:\n        return [half + rng.choice(["", "K"]) + half[::-1]]\n    return [half + "".join(rng.choice("AB0-") for _ in range(rng.randint(1, 4)))]\n', count: 40 },
@@ -78,7 +84,10 @@ export const COUNT_DIGITS: CsTask = {
     'Напишите функцию `count_digits(s)`, которая возвращает, сколько цифр в строке `s`: в `"BRG-0042-K"` их четыре. Цикл `for ch in s:` проходит по символам строки один за другим, а проверка `ch in "0123456789"` истинна, когда символ — одна из цифр.',
     'Write a function `count_digits(s)` that returns how many digits the string `s` has: `"BRG-0042-K"` has four. The loop `for ch in s:` goes through the characters of a string one by one, and the test `ch in "0123456789"` is true when the character is one of the digits.',
   ),
-  starter: 'def count_digits(s):\n    total = 0\n    return total\n\n\nprint(count_digits("BRG-0042-K"))\n',
+  starter: {
+    ru: 'def count_digits(s):\n    total = 0\n    for ch in s:\n        # если символ ch — цифра, прибавьте к total единицу\n        ...\n    return total\n\n\nprint(count_digits("BRG-0042-K"))\n',
+    en: 'def count_digits(s):\n    total = 0\n    for ch in s:\n        # if the character ch is a digit, add one to total\n        ...\n    return total\n\n\nprint(count_digits("BRG-0042-K"))\n',
+  },
   tests: [
     { kind: 'values', id: 'cases', fn: 'count_digits', cases: [{ args: ['BRG-0042-K'], expect: 4 }, { args: [''], expect: 0 }, { args: ['no digits'], expect: 0 }, { args: ['2026-12-31'], expect: 8, hidden: true }] },
     { kind: 'property', id: 'random', fn: 'count_digits', ref: DIGITS_REF, gen: 'def gen(rng, i):\n    return ["".join(rng.choice("AB-09 x5") for _ in range(rng.randint(0, 20)))]\n', count: 40 },
@@ -94,8 +103,8 @@ export const LIST_RUN: CsTask = {
   id: 'csintro-m08-list-run',
   title: bi('Список остатков по шагам', 'The stock list step by step'),
   prompt: bi(
-    'Нажмите «По шагам» и пройдите программу до конца. С этого урока трассировщик рисует каждый список отдельным объектом справа, а от имени к нему ведёт стрелка. Следите, как `append`, присваивание `counts[1] = 38` и `pop` меняют один и тот же объект, а стрелка `counts` при этом остаётся на месте.',
-    'Press Step by step and walk through the program to the end. From this lesson on the tracer draws each list as an object of its own on the right, with an arrow from the name to it. Watch how `append`, the assignment `counts[1] = 38` and `pop` change the same object while the arrow of `counts` stays where it is.',
+    'Нажмите «По шагам» и пройдите программу до конца. С этого урока трассировщик рисует каждый список отдельным объектом в колонке «Объекты», а от имени к нему ведёт стрелка. Следите, как `append`, присваивание `counts[1] = 38` и `pop` меняют один и тот же объект, а стрелка `counts` при этом остаётся на месте.',
+    'Press Step by step and walk through the program to the end. From this lesson on the tracer draws each list as an object of its own in the Objects column, with an arrow from the name to it. Watch how `append`, the assignment `counts[1] = 38` and `pop` change the same object while the arrow of `counts` stays where it is.',
   ),
   starter: 'counts = [120, 40, 7]\ncounts.append(15)\ncounts[1] = 38\nlast = counts.pop()\nprint(counts, last, len(counts))\n',
   trace: 'full',

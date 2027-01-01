@@ -148,7 +148,7 @@ test.describe('phone', () => {
     const w = page.locator('#s-pythagoras');
     await setCode(page, w, PYTHAGORAS.pass![0]);
     await w.getByRole('button', { name: 'Запустить' }).click();
-    await expect(w.locator('.cs-canvas-note')).toContainText('Черепаха нарисовала отрезков', { timeout: 120_000 });
+    await expect(w.locator('.cs-canvas-note')).toContainText('Число отрезков, которые нарисовала черепаха', { timeout: 120_000 });
     await shot(page, 'pythagoras-phone', w.locator('.cs-canvas'));
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(1);

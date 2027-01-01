@@ -47,7 +47,7 @@ export const SUMS_PRODUCTS: Lesson = {
         'csmath.sums-products.read-aloud',
         bi('Как прочитать запись Σ 2ᵏ (k от 0 до 3) и чему она равна?', 'How is Σ 2ᵏ (k from 0 to 3) read, and what does it equal?'),
         options(
-          bi('Сумма двух в степени k по k от 0 до 3: 1 + 2 + 4 + 8 = 15', 'The sum of two to the power k for k from 0 to 3: 1 + 2 + 4 + 8 = 15'),
+          [bi('Сумма двух в степени k по k от 0 до 3: 1 + 2 + 4 + 8 = 15', 'The sum of two to the power k for k from 0 to 3: 1 + 2 + 4 + 8 = 15'), bi('Верно: индекс k принимает значения 0, 1, 2 и 3, каждое значение даёт слагаемое 2ᵏ, и четыре слагаемых в сумме дают 15.', 'Right: the index k takes the values 0, 1, 2 and 3, each value gives a term 2ᵏ, and the four terms add up to 15.')],
           [bi('Сумма по k от 0 до 3: 2 + 4 + 8 = 14', 'The sum for k from 0 to 3: 2 + 4 + 8 = 14'), bi('Слагаемое при k = 0 тоже входит в сумму, и оно равно 2⁰ = 1.', 'The term at k = 0 is included too: 2⁰ = 1.')],
           [bi('Два в степени суммы чисел от 0 до 3: 2⁶ = 64', 'Two to the power of the sum of 0 to 3: 2⁶ = 64'), bi('Знак суммы складывает слагаемые 2ᵏ, а не показатели.', 'The summation sign adds the terms 2ᵏ, not the exponents.')],
         ),
@@ -123,7 +123,7 @@ export const SUMS_PRODUCTS: Lesson = {
         'csmath.sums-products.exit-next',
         bi('В следующем уроке Python посчитает сумму Σ i (i от 1 до 100) сам. Что в программе будет соответствовать индексу i?', 'In the next lesson Python computes Σ i (i from 1 to 100) by itself. What in the program will correspond to the index i?'),
         options(
-          bi('Переменная, которая по очереди принимает значения от 1 до 100', 'A variable that takes the values from 1 to 100 in turn'),
+          [bi('Переменная, которая по очереди принимает значения от 1 до 100', 'A variable that takes the values from 1 to 100 in turn'), bi('Верно: индекс суммы пробегает значения по очереди, и в программе так же ведёт себя переменная цикла.', 'Right: the index of a sum runs over its values in turn, and a loop variable in a program behaves the same way.')],
           [bi('Готовый ответ 5050', 'The ready answer 5050'), bi('5050 — результат суммы, а индекс пробегает значения, из которых она складывается.', '5050 is the result of the sum, while the index runs over the values it is made of.')],
           [bi('Число 100', 'The number 100'), bi('Число 100 — только конечное значение индекса, а сам индекс пробегает все значения от 1 до 100.', '100 is only the end value of the index, while the index itself runs over all the values from 1 to 100.')],
         ),
