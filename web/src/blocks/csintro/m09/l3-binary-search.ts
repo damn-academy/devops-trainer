@@ -7,7 +7,7 @@
 
 import { bi } from '../../../core/i18n';
 import type { BugfindItem, Lesson, QuizItem } from '../../../core/types';
-import { code, howto, mcq, more, options, predict, quiz, text } from '../shared';
+import { code, mcq, more, options, predict, quiz, text } from '../shared';
 import { R } from './refs';
 import { BINARY_SEARCH } from './tasks';
 import { uses } from './uses';
@@ -83,7 +83,7 @@ export const L3: Lesson = {
       'The model below shows binary search on a shelf of 16 boxes. Watch the pointers under the boxes and how the halves thrown away go pale, then turn on the break: the shelf gets shuffled, while the search rule stays the same.',
       'look'),
     { id: 'shelf', kind: 'explainer', step: 'look', explainer: 'csintro.shelf',
-      howto: bi('Ручка «Сколько коробок на полке» выбирает 8, 16 или 32 коробки, а ручка «Какой код ищем» — коробку, чей код будет искомым. Переключатель «Искомого кода на полке нет» ищет код, который лежал бы между выбранной коробкой и следующей. Кнопка «Шаг вперёд» открывает очередную середину. Жёлтым выделена середина, открытая сейчас, зелёным — найденная коробка, бледные коробки отброшены; под коробками стоят их номера и указатели lo и hi. Поломка «Полку перемешали» ставит коды не по порядку.', 'The knob “How many boxes are on the shelf” picks 8, 16 or 32 boxes, and the knob “Which code we look for” picks the box whose code is wanted. The switch “The wanted code is not on the shelf” looks for a code that would lie between the chosen box and the next. The “Step forward” button opens the next middle. Yellow marks the middle opened now, green the box found, and pale boxes are thrown away; under the boxes are their positions and the pointers lo and hi. The break “The shelf was shuffled” puts the codes out of order.') },
+      howto: bi('Нажимайте ▶, чтобы открыть очередную середину. Щелчок по коробке открывает карточку с объяснением.', 'Press ▶ to open the next middle. A click on a box opens a card that explains it.') },
     text('shelf-meaning',
       'На упорядоченной полке поиск приходит к коду за четыре-пять открытых коробок, а если кода нет, указатель lo обгоняет hi, и отрезок становится пустым. На перемешанной полке правило «меньше середины — значит левее» больше не верно, и поиск отбрасывает половину вместе с искомым кодом. Такое условие, без которого алгоритм не работает, называют предусловием: двоичный поиск требует упорядоченных данных, и проверять это должен тот, кто его вызывает.',
       'On an ordered shelf the search reaches the code after opening four or five boxes, and if the code is missing, the pointer lo passes hi and the range becomes empty. On a shuffled shelf the rule “less than the middle means further left” no longer holds, and the search throws away a half together with the wanted code. Such a condition, without which an algorithm does not work, is called a precondition: binary search requires ordered data, and checking this is up to whoever calls it.',
@@ -98,9 +98,10 @@ export const L3: Lesson = {
       'Now write binary search yourself. It is easy to be off by one in it, so the check does not stop at examples: it runs the function on 500 random ordered shelves, including the empty one and a shelf of one box, and on each counts how many boxes the function opened.',
       'practice'),
     code('binary-search', BINARY_SEARCH, { step: 'practice' }),
-    howto('binary-search-howto',
-      'Открытой коробкой проверка считает каждое сравнение функции с элементом полки, у которого номер отличается от предыдущего: если вы сравниваете середину с искомым дважды, это одна коробка. Если функция ошиблась, отчёт покажет вызов, на котором это случилось, что она вернула и что нужно было вернуть. Если ответ верный, но коробок открыто слишком много, отчёт назовёт их число и предел для этой полки.',
-      'The check counts as an opened box every comparison of the function with a shelf element whose position differs from the previous one: if you compare the middle with the wanted code twice, that is one box. If the function is wrong, the report shows the call on which this happened, what it returned and what it should have returned. If the answer is right but too many boxes were opened, the report gives their number and the limit for that shelf.'),
+    text('binary-search-check',
+      'Открытой коробкой проверка считает каждое сравнение с элементом полки, номер которого отличается от номера предыдущего: если вы сравниваете середину с искомым кодом дважды, коробка всё равно считается одна. Если функция ошиблась, отчёт покажет вызов, на котором это случилось, что она вернула и что нужно было вернуть.',
+      'The check counts as an opened box every comparison with a shelf element whose position differs from the previous one: if you compare the middle with the wanted code twice, it still counts as one box. If the function is wrong, the report shows the call on which this happened, what it returned and what it should have returned.',
+      'explain'),
     quiz('exit', L3_QUIZ.map((q) => q.id)),
   ],
 };

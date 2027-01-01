@@ -8,7 +8,7 @@
 
 import { bi } from '../../../core/i18n';
 import type { BugfindItem, Lesson, QuizItem } from '../../../core/types';
-import { history, howto, mcq, options, quiz, text } from '../shared';
+import { history, mcq, options, quiz, text } from '../shared';
 import { uses } from '../m09/uses';
 import { race } from './models/race';
 import { R } from './refs';
@@ -71,7 +71,7 @@ export const L3: Lesson = {
       'The model below shows each partition as one step: the pivot is raised above its piece, smaller numbers go left, the rest go right. Go through the sort with the middle pivot, then turn on the break in which the row is already sorted and the pivot is the first element of the piece, and watch the counter.',
       'look'),
     { id: 'pivot', kind: 'explainer', step: 'look', explainer: 'csintro.pivot',
-      howto: bi('Ручкой «Сколько чисел в ряду» вы выбираете 8 или 16 чисел. Кнопка «Шаг вперёд» выполняет одно разбиение. Рамкой выделен кусок, который разбивается сейчас, жёлтым цветом — опорный элемент, а зелёным — числа, которые уже стоят на окончательных местах. Под числами куска стоят знаки «<» и «≥», показывающие, в какую часть число попало. Поломка «Ряд уже упорядочен, а опорным берётся первый элемент куска» включает худший случай.', 'The knob “How many numbers in the row” picks 8 or 16 numbers. The “Step forward” button performs one partition. A frame marks the piece being partitioned now, yellow the pivot, green the numbers in their final places; under the numbers of the piece the signs “<” and “≥” show which part each number went to. The break “The row is already sorted, and the pivot is the first element of the piece” turns on the worst case.') },
+      howto: bi('Нажимайте ▶, чтобы выполнить одно разбиение. Знаки «<» и «≥» под числами показывают, в какую часть попало каждое число.', 'Press ▶ to perform one partition. The signs “<” and “≥” under the numbers show which part each number went to.') },
     text('pivot-meaning',
       'С опорным элементом из середины каждое разбиение делит кусок примерно пополам, уровней получается около log₂ n, и на каждом уровне сравнений меньше n. Отсюда в среднем число сравнений растёт как n log n, как у сортировки слиянием. Но гарантии здесь нет: всё зависит от того, насколько удачно выбран опорный. Если опорным всегда берётся первый элемент, а ряд уже упорядочен, первый элемент каждого куска оказывается наименьшим, и разбиение отделяет только его. Куски уменьшаются на один элемент за шаг, и сравнений становится (n − 1) + (n − 2) + … + 1 = n(n − 1)/2: для 16 чисел 120, а для 2000 почти два миллиона. Такое число растёт как n², как у простых сортировок, причём на самом безобидном входе, ведь упорядоченные данные встречаются постоянно.\n\nВ коде из урока такой случай опасен ещё и глубиной рекурсии. Каждое разбиение вызывает сортировку для куска, который короче всего на один элемент, поэтому на 2000 упорядоченных элементах глубина дошла бы до 2000, а Python по умолчанию разрешает около тысячи вложенных вызовов. Отсюда правило: опорный выбирают так, чтобы упорядоченный вход не был худшим, например из середины куска или случайно.',
       'With the middle pivot each partition splits the piece roughly in half, there are about log₂ n levels, and each level takes fewer than n comparisons. Hence on average the growth is n log n, as with merging. But there is no guarantee here: everything depends on how well the pivot is chosen. If the pivot is always the first element and the row is already sorted, the first element of each piece turns out to be the smallest, and the partition splits off only that element. The pieces shrink by one element per step, and the comparisons come to (n − 1) + (n − 2) + … + 1 = n(n − 1)/2: 120 for 16 numbers and almost two million for 2000. This grows as n², like the simple sorts, and on the most harmless-looking input at that, since sorted data turns up all the time.\n\nIn the code of the lesson this case is dangerous because of the recursion depth as well. Each partition calls the sort for a piece just one element shorter, so on 2000 sorted elements the depth would reach 2000, while Python allows about a thousand nested calls by default. Hence the rule: the pivot is chosen so that a sorted input is not the worst one, for example from the middle of the piece or at random.',
@@ -98,9 +98,10 @@ export const L3: Lesson = {
       'Now to the task. The function in the editor is written correctly, but it takes the first element as the pivot, and on sorted data the check stops it. Choose the pivot differently, so that a sorted input stops being the worst case.',
       'practice'),
     raced('quick', QUICK, { fn: 'quick_sort', lanes: ['quick-first', 'quick'], size: 500, order: 'nearly' }),
-    howto('quick-howto',
-      'Проверка считает сравнения так же, как в предыдущих уроках, то есть учитывает каждое сравнение двух элементов списка, в том числе внутри выражений-списков. Если предел превышен, проверка останавливает функцию, не дожидаясь, пока Python упрётся в предел глубины рекурсии.',
-      'Comparisons are counted as in the previous lessons: every comparison of two elements of the list, including those inside list comprehensions. If the limit is exceeded, the check stops the function without waiting for Python to hit the recursion depth limit.'),
+    text('quick-check',
+      'Проверка считает сравнения так же, как в предыдущих уроках: каждое сравнение двух элементов списка, в том числе внутри выражений-списков. Если предел превышен, проверка останавливает функцию, не дожидаясь, пока Python упрётся в предел глубины рекурсии.',
+      'Comparisons are counted as in the previous lessons: every comparison of two elements of the list, including those inside list comprehensions. If the limit is exceeded, the check stops the function without waiting for Python to hit the recursion depth limit.',
+      'explain'),
     quiz('exit', L3_QUIZ.map((q) => q.id)),
   ],
 };

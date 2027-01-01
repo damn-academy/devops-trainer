@@ -52,11 +52,17 @@ const functions: Lesson = {
       'look',
     ),
     inQuiz('predict', [FARE_PREDICT.id]),
+    text(
+      'frames-intro',
+      'Когда вы нажмёте под редактором «По шагам», появится схема «Кадры». **Кадр** — это табличка, в которой записаны имена программы и их значения на текущем шаге. Нижний кадр подписан «глобальный кадр»: он принадлежит всей программе, и в нём лежат имена, созданные вне функций. Пока программа не создала ни одного имени, в кадре написано «пока нет имён». На время вызова функции над глобальным кадром появляется кадр этой функции с её собственными именами. Кнопку «Объекты и ссылки» рядом с кнопками ▶ и ◀ пока не трогайте: она показывает, как устроены списки, и пригодится в модуле 8.',
+      'When you press Step by step under the editor, a Frames picture appears. A **frame** is a small table that holds the program’s names and their values at the current step. The bottom frame is labelled “global frame”: it belongs to the whole program and holds the names made outside functions. While the program has made no names yet, the frame says “no names yet”. For the time of a function call, the frame of that function with its own names appears above the global frame. Leave the button Objects and references next to the ▶ and ◀ buttons alone for now: it shows how lists are built and will come in handy in module 8.',
+      'look',
+    ),
     code('run', FARE_RUN, { step: 'try' }),
     howto(
       'run-howto',
-      '«Запустить» выполняет программу и показывает вывод под редактором. «По шагам» записывает выполнение, а стрелки «вперёд» и «назад» проходят его по одной строке. Справа видны кадры: внизу кадр всей программы с её именами, а над ним на время вызова появляется кадр функции с её собственными именами. Эта схема упрощена: что на самом деле хранят имена, курс покажет в модуле 8.',
-      'Run runs the program and shows the output under the editor. Step by step records the run, and the forward and back arrows walk through it one line at a time. On the right you see frames: at the bottom the frame of the whole program with its names, and above it, for the time of a call, the frame of the function with its own names appears. This picture is simplified: what names really hold, the course shows in module 8.',
+      '«Запустить» выполняет программу и показывает вывод под редактором. «По шагам» записывает выполнение, а кнопки ▶ и ◀ проходят его по одной строке.',
+      'Run runs the program and shows the output under the editor. Step by step records the run, and the ▶ and ◀ buttons walk through it one line at a time.',
     ),
     text(
       'what-happened',
@@ -112,8 +118,8 @@ const callStack: Lesson = {
     code('model', STACK_MODEL, { step: 'look' }),
     howto(
       'model-howto',
-      'Нажмите «По шагам», а затем идите стрелкой «вперёд». В колонке «Кадры» нижний кадр принадлежит всей программе. Когда выполняется строка `cost = trip(40, 3)`, сверху появляется кадр `trip`, а когда `trip` вызывает `fare`, над ним появляется кадр `fare`. Подсвечен тот кадр, чья строка выполняется сейчас. Дойдите до `return price` и сделайте ещё один шаг: верхний кадр исчезнет, а число 30 появится в кадре `trip` под именем `one`.',
-      'Press Step by step and then move with the forward arrow. In the Frames column the bottom frame belongs to the whole program. When the line `cost = trip(40, 3)` runs, the frame of `trip` appears on top, and when `trip` calls `fare`, the frame of `fare` appears above it. The highlighted frame is the one whose line is running now. Go as far as `return price` and take one more step: the top frame disappears, and the number 30 appears in the frame of `trip` under the name `one`.',
+      'Нажмите «По шагам» и идите кнопкой ▶. Дойдите до строки `return price` и сделайте ещё один шаг: верхний кадр исчезнет, а число 30 появится в кадре `trip` под именем `one`.',
+      'Press Step by step and move with the ▶ button. Go as far as the line `return price` and take one more step: the top frame disappears, and the number 30 appears in the frame of `trip` under the name `one`.',
     ),
     text(
       'frames',

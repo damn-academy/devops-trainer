@@ -109,7 +109,7 @@ export const depthScene: Scene<DState> = {
       if (st.depth <= 7) for (let d = 1; d <= st.depth; d++) rows.push({ label: lab(d), cls: d === st.depth ? 'box-warn' : 'box-proc' });
       else {
         for (let d = 1; d <= 2; d++) rows.push({ label: lab(d), cls: 'box-proc' });
-        rows.push({ label: t(fmt(bi('… ещё {k} кадров …', '… {k} more frames …'), { k: st.depth - 5 })), cls: 'box-zombie' });
+        rows.push({ label: t(fmt(bi('… ещё кадров: {k} …', '… {k} more frames …'), { k: st.depth - 5 })), cls: 'box-zombie' });
         for (let d = st.depth - 2; d <= st.depth; d++) rows.push({ label: lab(d), cls: d === st.depth ? (st.phase === 'stop' ? 'box-err' : 'box-warn') : 'box-proc' });
       }
     }

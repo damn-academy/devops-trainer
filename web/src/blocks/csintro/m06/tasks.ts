@@ -24,8 +24,8 @@ export const FARE_RUN: CsTask = {
   id: 'csintro-m06-fare-run',
   title: bi('Функция fare', 'The function fare'),
   prompt: bi(
-    'Запустите программу и сравните её вывод со своим предсказанием. Затем нажмите «По шагам» и пройдите выполнение: посмотрите, на какой строке Python оказывается после строки с вызовом `fare(5)` и что появляется на схеме справа.',
-    'Run the program and compare its output with your prediction. Then press Step by step and walk through the run: see which line Python goes to after the line with the call `fare(5)` and what appears in the picture on the right.',
+    'Запустите программу и сравните её вывод со своим предсказанием. Затем нажмите «По шагам» и пройдите выполнение: посмотрите, на какой строке Python оказывается после строки с вызовом `fare(5)` и что появляется на схеме «Кадры».',
+    'Run the program and compare its output with your prediction. Then press Step by step and walk through the run: see which line Python goes to after the line with the call `fare(5)` and what appears in the Frames picture.',
   ),
   starter: `${FARE}\nprint(fare(5))\nprint(fare(40))\nprint(fare(70) + fare(30))\n`,
 };
