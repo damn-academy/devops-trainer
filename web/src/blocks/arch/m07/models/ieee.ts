@@ -182,7 +182,7 @@ export const ieeeScene: Scene<IState> = (() => {
       out.push({ key: 'frac', kind: 'text', x: 200, y: 12, w: 300, label: t(bi('дробь, 23 разряда', 'fraction, 23 bits')), props: { size: 'small' }, card: 'frac' });
       out.push({ key: 'hex', kind: 'text', x: 10, y: 96, w: 300, label: `0x${(s.b >>> 0).toString(16).toUpperCase().padStart(8, '0')}`, props: { size: 'small', mono: true }, card: 'hex' });
       const formula = s.f.kind === 'normal'
-        ? `(−1)^${s.f.sign} × 1.${(s.f.frac >>> 0).toString(2).padStart(23, '0').replace(/0+$/, '') || '0'}₂ × 2^${s.f.exp - 127}`
+        ? `(−1)^${s.f.sign} × 1.${(s.f.frac >>> 0).toString(2).padStart(23, '0').replace(/0+$/, '') || '0'}₂ × 2^${String(s.f.exp - 127).replace('-', '−')}`
         : s.f.kind === 'subnormal' ? `(−1)^${s.f.sign} × 0.${s.f.frac.toString(2).padStart(23, '0').replace(/0+$/, '')}₂ × 2^−126` : s.f.kind === 'zero' ? (s.f.sign ? '−0' : '+0') : s.f.kind === 'inf' ? (s.f.sign ? '−∞' : '+∞') : 'NaN';
       out.push({ key: 'formula', kind: 'text', x: 10, y: 124, w: 620, label: formula, props: { size: 'small', mono: true }, state: s.k === 3 ? 'ok' : 'muted', card: 'value' });
       out.push({ key: 'value', kind: 'text', x: 10, y: 156, w: 620, label: `= ${exactDecimal(s.b)}`, props: { size: 'big', mono: true }, state: s.k === 3 ? undefined : 'muted', card: 'value' });
