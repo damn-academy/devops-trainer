@@ -8,7 +8,7 @@ import { P, L } from '../../../../engine/fold/refs';
 export const dove: ModelDef = {
   id: 'origami.model.dove',
   title: bi("Голубь мира", "Dove of peace"),
-  blurb: bi("Летящий голубь с поднятыми крыльями: символ мира и праздничное украшение.", "A flying dove with raised wings: a symbol of peace and a festive decoration."),
+  blurb: bi("Летящий голубь с поднятыми крыльями. Голубь служит символом мира, и модель подойдёт как праздничное украшение.", "A flying dove with raised wings: a symbol of peace and a festive decoration."),
   origin: { kind: 'course', note: bi("Модель придумана для курса.", "Designed for the course."), sources: [] },
   catalog: {
     category: 'birds', tags: ["bird", "flying", "peace"], occasions: ["wedding", "new-year"],
@@ -17,7 +17,7 @@ export const dove: ModelDef = {
   paper: { shape: 'square', sizeCm: [15, 25], front: 'paper.white', back: 'paper.white', kinds: ["kami"] },
   difficulty: 2,
   minutes: 12,
-  designNote: bi("Модель придумана для курса и складывается из базовой формы «птица»: нижние клапаны сужаются и обратными складками становятся шеей и хвостом, а голова получается ещё одной обратной складкой, как у журавля, но с другими углами. Углы и места складок подбирались на эталонном симуляторе курса, пока силуэт не стал узнаваемым, а все шаги не сложились без разрывов. 31 декабря 2026 года мы сверили модель с базой оригами Гилада Ахарони. В ней 135 моделей со словом «dove» в названии, из них 9 традиционных. База хранит названия, авторов и книги, но не схемы, поэтому сверка показывает, сколько моделей на эту тему уже придумано, и не может доказать, что ни одна из них не складывается так же.", "Designed for the course and folded from the bird base: the lower flaps are narrowed and reverse-folded into the neck and the tail, and the head is one more reverse fold, as in the crane but at other angles. The angles and positions of the folds were tuned on the course's reference simulator until the silhouette was recognisable and every step folded without tearing. On 31 December 2026 we checked the model against Gilad Aharoni's origami database. It lists 135 models with \"dove\" in the title, 9 of them traditional. The database lists titles, designers and books but not diagrams, so the check shows how many models on this subject already exist and cannot prove that none of them folds the same way."),
+  designNote: bi("Модель придумана для курса и складывается из базовой формы «птица». Два нижних клапана сужают и вгибают внутренними обратными складками, и из них получаются шея и хвост, а голову делают ещё одной обратной складкой, как у журавля, но под другими углами. Перед публикацией модель сверили с базой моделей Гилада Аарони (giladorigami.com). В базе 135 моделей со словом «dove» в названии, из них 9 традиционных.", "Designed for the course and folded from the bird base. The two lower flaps are narrowed and inside-reverse folded into the neck and the tail, and the head is one more reverse fold, as in the crane but at different angles. Before publication the model was checked against Gilad Aharoni's origami database (giladorigami.com). The database lists 135 models with \"dove\" in the title, 9 of them traditional."),
   steps: [
     use('origami.base.bird'),
     {
@@ -30,7 +30,7 @@ export const dove: ModelDef = {
       mistakes: [
         {
           do: [valley({ line: O2(P.on(L.through(P.mid('top'), P.center()), Math.SQRT2 - 1), P.on(L.through(P.corner('tr'), P.center()), Math.sqrt(2 - Math.SQRT2))), moving: P.on(L.through(P.mid('top'), P.center()), Math.SQRT2 - 1), layers: 'all' })],
-          why: bi("Вместе с передним слоем сложились и задние, и сзади края уже не сложить отдельно. Разверните и захватите только два передних слоя.", "The back layers have been folded together with the front one, so the back edges can no longer be folded on their own. Unfold and take only the two front layers."),
+          why: bi("Вместе с передними слоями согнулись и задние, и теперь края на обороте модели не согнуть отдельно. Разверните модель и захватите только два передних слоя.", "The back layers have been folded together with the front ones, so the edges on the back of the model can no longer be folded on their own. Unfold the model and take only the two front layers."),
         },
       ],
     },
@@ -45,8 +45,8 @@ export const dove: ModelDef = {
         valley({ line: O2(P.on(L.through(P.mid('right'), P.center()), Math.SQRT2 - 1), P.on(L.through(P.corner('tr'), P.center()), Math.sqrt(2 - Math.SQRT2))), moving: P.on(L.through(P.on(L.through(P.corner('tr'), P.on(L.through(P.mid('right'), P.center()), Math.SQRT2 - 1)), 0.6), P.on(L.through(P.corner('tr'), P.center()), 0.3)), 0.2) }),
         valley({ line: O2(P.on(L.through(P.mid('bottom'), P.center()), Math.SQRT2 - 1), P.on(L.through(P.corner('bl'), P.center()), Math.sqrt(2 - Math.SQRT2))), moving: P.on(L.through(P.on(L.through(P.corner('bl'), P.on(L.through(P.mid('bottom'), P.center()), Math.SQRT2 - 1)), 0.6), P.on(L.through(P.corner('bl'), P.center()), 0.3)), 0.2) }),
       ],
-      say: bi("Сложите так же нижние края слоёв этой стороны к средней линии.", "Fold the lower edges of the layers on this side to the centre line in the same way."),
-      check: bi("Нижняя половина стала узкой с обеих сторон, а модель похожа на воздушного змея с ромбом наверху.", "The lower half is narrow on both sides, and the model looks like a kite with a diamond on top."),
+      say: bi("Так же сложите к средней линии нижние края слоёв на этой стороне.", "Fold the lower edges of the layers on this side to the centre line in the same way."),
+      check: bi("Нижняя половина модели стала узкой с обеих сторон, и модель похожа на воздушного змея с ромбом наверху.", "The lower half is narrow on both sides, and the model looks like a kite with a diamond on top."),
     },
     {
       do: [
@@ -58,21 +58,21 @@ export const dove: ModelDef = {
       do: [
         insideReverse({ line: O1(P.on(L.through(P.corner('tr'), P.center()), 0.5), P.on(L.through(P.corner('tr'), P.on(L.through(P.on(L.through(P.mid('right'), P.center()), Math.SQRT2 - 1), P.corner('br')), 0.3511533024)), 0.454036)), moving: P.corner('tr') }),
       ],
-      say: bi("Выверните правый узкий клапан обратной складкой внутрь, чтобы он смотрел вправо: из него выйдет шея.", "Inside-reverse fold the right narrow flap so it points to the right: it will become the neck."),
-      check: bi("Клапан раскрылся между слоями тела и смотрит вправо; складка у его основания одинакова спереди и сзади.", "The flap has opened between the layers of the body and points to the right; the crease at its base is the same at the front and at the back."),
+      say: bi("Вогните правый узкий клапан внутрь обратной складкой, чтобы он смотрел вправо. Из этого клапана получится шея.", "Inside-reverse fold the right narrow flap so it points to the right. This flap becomes the neck."),
+      check: bi("Клапан оказался между слоями тела и смотрит вправо, а линия сгиба у его основания одинакова спереди и сзади.", "The flap now lies between the layers of the body and points to the right, and the crease at its base is the same at the front and at the back."),
     },
     {
       do: [
         insideReverse({ line: O1(P.on(L.through(P.corner('bl'), P.center()), 0.55), P.on(L.through(P.corner('bl'), P.on(L.through(P.on(L.through(P.mid('left'), P.center()), Math.SQRT2 - 1), P.corner('tl')), 0.3511533024)), 0.465355)), moving: P.corner('bl') }),
       ],
-      say: bi("Выверните левый узкий клапан обратной складкой внутрь, чтобы он смотрел влево: из него выйдет хвост.", "Inside-reverse fold the left narrow flap so it points to the left: it will become the tail."),
-      check: bi("Клапан раскрылся между слоями тела и смотрит влево; складка у его основания одинакова спереди и сзади.", "The flap has opened between the layers of the body and points to the left; the crease at its base is the same at the front and at the back."),
+      say: bi("Вогните левый узкий клапан внутрь обратной складкой, чтобы он смотрел влево. Из этого клапана получится хвост.", "Inside-reverse fold the left narrow flap so it points to the left. This flap becomes the tail."),
+      check: bi("Клапан оказался между слоями тела и смотрит влево, а линия сгиба у его основания одинакова спереди и сзади.", "The flap now lies between the layers of the body and points to the left, and the crease at its base is the same at the front and at the back."),
     },
     {
       do: [
         insideReverse({ line: O1(P.on(L.through(P.corner('tr'), P.center()), 0.16), P.on(L.through(P.corner('tr'), P.on(L.through(P.mid('top'), P.center()), Math.tan((3 * Math.PI) / 16))), 0.138793)), moving: P.corner('tr') }),
       ],
-      say: bi("Выверните кончик шеи обратной складкой внутрь, чтобы голова наклонилась вниз.", "Inside-reverse fold the tip of the neck so the head tilts down."),
+      say: bi("Вогните кончик шеи внутрь обратной складкой, чтобы голова наклонилась вниз.", "Inside-reverse fold the tip of the neck so the head tilts down."),
       check: bi("Голова опущена вперёд, как у птицы в полёте.", "The head is tilted forward, like a bird in flight."),
     },
   ],

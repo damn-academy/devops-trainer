@@ -24,8 +24,8 @@ const compares = (id: string, fn: string, n: number, order: ComparesTest['order'
 const noBuiltin = (id = 'own'): TestSpec => ({
   kind: 'structure', id,
   rules: [
-    { rule: { call: 'sorted' }, must: false, say: bi('Задание — написать сортировку самому, поэтому встроенная `sorted` здесь не годится.', 'The task is to write the sort yourself, so the built-in `sorted` will not do here.') },
-    { rule: { call: '.sort' }, must: false, say: bi('Задание — написать сортировку самому, поэтому метод `sort` здесь не годится.', 'The task is to write the sort yourself, so the method `sort` will not do here.') },
+    { rule: { call: 'sorted' }, must: false, say: bi('В этом задании нужно написать сортировку самому, поэтому встроенная функция `sorted` здесь не годится.', 'The task is to write the sort yourself, so the built-in `sorted` will not do here.') },
+    { rule: { call: '.sort' }, must: false, say: bi('В этом задании нужно написать сортировку самому, поэтому метод `sort` здесь не годится.', 'The task is to write the sort yourself, so the method `sort` will not do here.') },
   ],
 });
 
@@ -38,7 +38,7 @@ export const INSERTION: CsTask = {
   id: 'csintro-m10-insertion',
   title: bi('Сортировка вставками', 'Insertion sort'),
   prompt: bi(
-    'Допишите функцию `insertion_sort(xs)`: она упорядочивает список `xs` по возрастанию на месте, ничего не создавая взамен. Берите элементы по одному слева направо и сдвигайте каждый влево, пока слева от него не окажется элемент не больше него. Проверка прогонит функцию на 300 случайных списках с повторами и посчитает сравнения на 1000 почти упорядоченных элементах: их должно быть не больше 3000. Когда проверка пройдёт, выпустите сортировку на дорожку гонки под редактором.',
+    'Допишите функцию `insertion_sort(xs)`: она упорядочивает список `xs` по возрастанию на месте, не создавая нового списка. Берите элементы по одному слева направо и сдвигайте каждый влево, пока слева от него не окажется элемент не больше него. Проверка прогонит функцию на 300 случайных списках с повторами и посчитает сравнения на 1000 почти упорядоченных элементах: их должно быть не больше 3000. Когда проверка пройдёт, выпустите сортировку на дорожку гонки под редактором.',
     'Complete the function `insertion_sort(xs)`: it sorts the list `xs` in ascending order in place, without creating a new one. Take the elements one by one from left to right and shift each to the left until the element to its left is not greater than it. The check runs the function on 300 random lists with repeats and counts the comparisons on 1000 nearly sorted elements: there must be at most 3000. When the check passes, release the sort onto a lane of the race under the editor.'),
   starter: {
     ru: 'def insertion_sort(xs):\n    for i in range(1, len(xs)):\n        x = xs[i]\n        j = i - 1\n        # сдвигайте xs[j] вправо, пока x меньше него\n        ...\n\n\nnumbers = [5, 2, 8, 1, 9, 3]\ninsertion_sort(numbers)\nprint(numbers)\n',
@@ -91,7 +91,7 @@ export const MERGE_SORT: CsTask = {
   id: 'csintro-m10-merge-sort',
   title: bi('Сортировка слиянием', 'Merge sort'),
   prompt: bi(
-    'Допишите функцию `merge_sort(xs)`: она возвращает новый упорядоченный список. Список из одного элемента или пустой уже упорядочен; иначе разделите его пополам, отсортируйте половины этой же функцией и слейте их функцией `merge`. Проверка прогонит функцию на 300 случайных списках и посчитает сравнения на 1024 элементах в случайном порядке: их должно быть не больше n·log₂ n = 10 240. Когда проверка пройдёт, выпустите сортировку на дорожку гонки рядом со вставками на 2000 элементах.',
+    'Допишите функцию `merge_sort(xs)`: она возвращает новый упорядоченный список. Список из одного элемента или пустой уже упорядочен; иначе разделите его пополам, отсортируйте половины этой же функцией и слейте их функцией `merge`. Проверка прогонит функцию на 300 случайных списках и посчитает сравнения на 1024 элементах в случайном порядке: их должно быть не больше n·log₂ n = 10 240. Когда проверка пройдёт, выпустите сортировку на дорожку гонки рядом с сортировкой вставками на 2000 элементах.',
     'Complete the function `merge_sort(xs)`: it returns a new sorted list. A list of one element or an empty one is already sorted; otherwise split it in half, sort the halves with this same function and merge them with `merge`. The check runs the function on 300 random lists and counts the comparisons on 1024 elements in random order: there must be at most n·log₂ n = 10,240. When the check passes, release the sort onto a lane of the race next to insertion sort on 2000 elements.'),
   starter: `${MERGE_REF}\n\ndef merge_sort(xs):\n    if len(xs) <= 1:\n        return xs\n    ...\n\n\nprint(merge_sort([5, 2, 8, 1, 9, 3]))\n`,
   tests: [sorts('random', 'merge_sort'), compares('count', 'merge_sort', 1024, 'random', 10240), noBuiltin()],
@@ -114,7 +114,7 @@ export const QUICK: CsTask = {
   id: 'csintro-m10-quick',
   title: bi('Быстрая сортировка', 'Quicksort'),
   prompt: bi(
-    'Сейчас функция `quick_sort` берёт опорным первый элемент. На случайном списке она работает быстро, но проверка подаёт ей 2000 уже упорядоченных элементов и разрешает меньше 60 000 сравнений. Выберите опорный элемент по-другому, чтобы уложиться в предел, и не потеряйте правильность на 300 случайных списках с повторами.',
+    'Сейчас функция `quick_sort` берёт опорным первый элемент. На случайном списке она работает быстро, но проверка подаёт ей 2000 уже упорядоченных элементов и разрешает меньше 60 000 сравнений. Выберите опорный элемент по-другому, чтобы уложиться в предел, и проследите, чтобы функция по-прежнему верно упорядочивала 300 случайных списков с повторами.',
     'Now the function `quick_sort` takes the first element as the pivot. On a random list it is fast, but the check gives it 2000 already sorted elements and allows fewer than 60,000 comparisons. Choose the pivot differently to stay within the limit, and keep it correct on 300 random lists with repeats.'),
   starter: `${QUICK_FIRST}\n\nprint(quick_sort([5, 2, 8, 1, 9, 3]))\n`,
   tests: [sorts('random', 'quick_sort'), compares('sorted', 'quick_sort', 2000, 'sorted', 59999), noBuiltin()],
@@ -137,8 +137,8 @@ export const COUNTING: CsTask = {
   id: 'csintro-m10-counting',
   title: bi('Сортировка подсчётом', 'Counting sort'),
   prompt: bi(
-    'Оценки на экзамене — целые числа от 0 до 5. Напишите функцию `counting_sort(marks)`, которая возвращает новый список оценок по возрастанию, ни разу не сравнивая оценки между собой: посчитайте, сколько раз встречается каждая оценка, и выпишите их по порядку. Проверка сравнит ответы с эталоном и замерит операции на 1000, 2000, 4000 и 8000 оценках: при удвоении их должно становиться не больше чем в 2,3 раза больше.',
-    'Exam marks are whole numbers from 0 to 5. Write a function `counting_sort(marks)` that returns a new list of the marks in ascending order without ever comparing marks with each other: count how many times each mark occurs and write them out in order. The check compares the answers with a reference and measures the operations on 1000, 2000, 4000 and 8000 marks: with each doubling they must grow at most 2.3 times.'),
+    'Оценки на экзамене выставляются целыми числами от 0 до 5. Напишите функцию `counting_sort(marks)`, которая возвращает новый список оценок по возрастанию, ни разу не сравнивая оценки между собой: посчитайте, сколько раз встречается каждая оценка, и выпишите их по порядку. Проверка сравнит ответы с эталоном и замерит число операций на 1000, 2000, 4000 и 8000 оценках: при каждом удвоении числа оценок число операций должно расти не больше чем в 2,3 раза.',
+    'Exam marks are whole numbers from 0 to 5. Write a function `counting_sort(marks)` that returns a new list of the marks in ascending order without ever comparing marks with each other: count how many times each mark occurs and write them out in order. The check compares the answers with a reference and measures the number of operations on 1000, 2000, 4000 and 8000 marks: each time the number of marks doubles, the operations must grow at most 2.3 times.'),
   starter: 'def counting_sort(marks):\n    count = [0] * 6\n    ...\n\n\nprint(counting_sort([3, 5, 0, 3, 2, 5, 1]))\n',
   tests: [
     { kind: 'property', id: 'same', fn: 'counting_sort', ref: COUNTING_REF, gen: 'def gen(rng, i):\n    return [[rng.randint(0, 5) for _ in range(rng.randint(0, 30))]]\n', count: 60, edge: [[[]], [[5]], [[0, 0, 0]]] },
@@ -167,8 +167,8 @@ export const LAB_MERGE: CsTask = {
   tests: [sorts('correct', 'merge_sort', true, 500, 60), compares('compares', 'merge_sort', 4096, 'random', 49152), noBuiltin()],
   layers: COST,
   goals: [
-    { id: 'correct', label: bi('Цель 1: сортировка верна на 500 случайных списках с повторами и пустом списке и устойчива', 'Goal 1: the sort is correct on 500 random lists with repeats and on the empty list, and it is stable'), check: { when: 'code.tasks[id=csintro-m10-lab-merge].tests[id=correct].pass == true' } },
-    { id: 'compares', label: bi('Цель 2: на 4096 заказах не больше n·log₂ n = 49 152 сравнений', 'Goal 2: at most n·log₂ n = 49,152 comparisons on 4096 orders'), check: { when: 'code.tasks[id=csintro-m10-lab-merge].tests[id=compares].pass == true' } },
+    { id: 'correct', label: bi('Цель 1: сортировка верно упорядочивает 500 случайных списков с повторами и пустой список и при этом устойчива', 'Goal 1: the sort is correct on 500 random lists with repeats and on the empty list, and it is stable'), check: { when: 'code.tasks[id=csintro-m10-lab-merge].tests[id=correct].pass = true' } },
+    { id: 'compares', label: bi('Цель 2: на 4096 заказах сортировка делает не больше n·log₂ n = 49 152 сравнений', 'Goal 2: the sort makes at most n·log₂ n = 49,152 comparisons on 4096 orders'), check: { when: 'code.tasks[id=csintro-m10-lab-merge].tests[id=compares].pass = true' } },
   ],
   pass: [`${STABLE_MERGE}\n\nprint(merge_sort([30, 10, 20, 10]))\n`],
   fail: [
@@ -182,12 +182,12 @@ export const LAB_QUICK: CsTask = {
   id: 'csintro-m10-lab-quick',
   title: bi('Быстрая сортировка на упорядоченных заказах', 'Quicksort on sorted orders'),
   prompt: bi(
-    'Напишите функцию `quick_sort(orders)`, которая возвращает новый упорядоченный список. Стратегию выбора опорного элемента выберите сами, но помните: часто заказы приходят уже почти упорядоченными, и проверка подаст функции 2000 упорядоченных заказов, разрешив меньше 60 000 сравнений.',
-    'Write a function `quick_sort(orders)` that returns a new sorted list. Choose the strategy for picking the pivot yourself, but remember: orders often arrive already nearly sorted, and the check gives the function 2000 sorted orders, allowing fewer than 60,000 comparisons.'),
+    'Напишите функцию `quick_sort(orders)`, которая возвращает новый упорядоченный список. Правило выбора опорного элемента придумайте сами, но помните, что заказы часто приходят уже почти упорядоченными: проверка подаст функции 2000 упорядоченных заказов и разрешит меньше 60 000 сравнений.',
+    'Write a function `quick_sort(orders)` that returns a new sorted list. Choose the rule for picking the pivot yourself, but remember that orders often arrive already nearly sorted: the check gives the function 2000 sorted orders, allowing fewer than 60,000 comparisons.'),
   starter: 'def quick_sort(orders):\n    ...\n\n\nprint(quick_sort([30, 10, 20, 10]))\n',
   tests: [sorts('correct', 'quick_sort'), compares('sorted', 'quick_sort', 2000, 'sorted', 59999), noBuiltin()],
   layers: COST,
-  goals: [{ id: 'sorted', label: bi('Цель 3: на 2000 упорядоченных заказах меньше 60 000 сравнений', 'Goal 3: fewer than 60,000 comparisons on 2000 sorted orders'), check: { when: 'code.tasks[id=csintro-m10-lab-quick].tests[id=sorted].pass == true' } }],
+  goals: [{ id: 'sorted', label: bi('Цель 3: на 2000 упорядоченных заказах быстрая сортировка делает меньше 60 000 сравнений', 'Goal 3: the quicksort makes fewer than 60,000 comparisons on 2000 sorted orders'), check: { when: 'code.tasks[id=csintro-m10-lab-quick].tests[id=sorted].pass = true' } }],
   pass: [QUICK_REF.replace(/xs/g, 'orders').replace(/quick_sort\(orders\)/g, 'quick_sort(orders)')],
   fail: [QUICK_FIRST.replace(/xs/g, 'orders')],
 };
@@ -222,14 +222,14 @@ export const EXAM_SORT_B: CsTask = {
   fail: [MERGE_SORT_REF.replace(/merge_sort/g, 'sort_parcels').replace('if b[j] < a[i]:', 'if b[j] <= a[i]:'), `${INSERTION_REF}\n\ndef sort_parcels(parcels):\n    xs = list(parcels)\n    insertion_sort(xs)\n    return xs\n`],
 };
 
-const keyRule: TestSpec = { kind: 'structure', id: 'key', rules: [{ rule: { node: 'keyword' }, say: bi('Задание — разобраться с параметрами `key` и `reverse` по документации, поэтому решение должно передавать именованный аргумент.', 'The task is to learn the parameters `key` and `reverse` from the documentation, so the solution has to pass a keyword argument.') }] };
+const keyRule: TestSpec = { kind: 'structure', id: 'key', rules: [{ rule: { node: 'keyword' }, say: bi('В этом задании нужно разобраться с параметрами `key` и `reverse` по документации, поэтому решение должно передавать именованный аргумент.', 'The task is to learn the parameters `key` and `reverse` from the documentation, so the solution has to pass a keyword argument.') }] };
 const LATEST_REF = 'def latest_first(orders):\n    orders.sort(key=lambda o: o[1], reverse=True)\n    return orders\n';
 
 export const EXAM_KEY_A: CsTask = {
   id: 'csintro.exam.m10.key-a',
   title: bi('Сначала поздние заказы', 'Latest orders first'),
   prompt: bi(
-    'Заказ — пара `[номер, время]`. Метод списка `sort` умеет сортировать по части элемента и в обратном порядке; этого в курсе не было. Найдите в документации Python параметры `key` и `reverse` метода `list.sort` и напишите `latest_first(orders)`: упорядочьте список `orders` на месте по убыванию времени и верните его. Заказы с одинаковым временем должны остаться в исходном порядке.',
+    'Каждый заказ записан парой `[номер, время]`. Метод списка `sort` умеет сортировать по части элемента и в обратном порядке, но в курсе об этом не рассказывалось. Найдите в документации Python параметры `key` и `reverse` метода `list.sort` и напишите `latest_first(orders)`: упорядочьте список `orders` на месте по убыванию времени и верните его. Заказы с одинаковым временем должны остаться в исходном порядке.',
     'An order is a pair `[number, time]`. The list method `sort` can sort by part of an element and in reverse; the course has not covered this. Find the parameters `key` and `reverse` of the method `list.sort` in the Python documentation and write `latest_first(orders)`: sort the list `orders` in place by descending time and return it. Orders with the same time must stay in their original order.'),
   starter: 'def latest_first(orders):\n    ...\n',
   tests: [
@@ -246,8 +246,8 @@ export const EXAM_KEY_B: CsTask = {
   id: 'csintro.exam.m10.key-b',
   title: bi('Заказы по районам', 'Orders by district'),
   prompt: bi(
-    'Заказ — тройка `[номер, район, время]`. Метод списка `sort` умеет сортировать по части элемента; этого в курсе не было. Найдите в документации Python параметр `key` метода `list.sort` и что документация говорит об устойчивости, и напишите `by_district(orders)`: упорядочьте `orders` на месте по району, а внутри района по времени, и верните список.',
-    'An order is a triple `[number, district, time]`. The list method `sort` can sort by part of an element; the course has not covered this. Find the parameter `key` of the method `list.sort` in the Python documentation and what the documentation says about stability, and write `by_district(orders)`: sort `orders` in place by district and, within a district, by time, and return the list.'),
+    'Каждый заказ записан тройкой `[номер, район, время]`. Метод списка `sort` умеет сортировать по части элемента, но в курсе об этом не рассказывалось. Найдите в документации Python описание параметра `key` метода `list.sort` и то, что документация говорит об устойчивости, а затем напишите `by_district(orders)`: упорядочьте `orders` на месте по району, а внутри района по времени, и верните список.',
+    'An order is a triple `[number, district, time]`. The list method `sort` can sort by part of an element; the course has not covered this. Find the description of the parameter `key` of the method `list.sort` in the Python documentation and what the documentation says about stability, and write `by_district(orders)`: sort `orders` in place by district and, within a district, by time, and return the list.'),
   starter: 'def by_district(orders):\n    ...\n',
   tests: [
     { kind: 'property', id: 'same', fn: 'by_district', ref: DISTRICT_REF, gen: "def gen(rng, i):\n    return [[[k, rng.choice(['north', 'south', 'east']), rng.randint(1, 9)] for k in range(rng.randint(0, 15))]]\n", count: 60, edge: [[[]]] },

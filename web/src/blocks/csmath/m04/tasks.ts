@@ -67,7 +67,7 @@ const LAB_TESTS: TestSpec[] = [
       { rule: 'loop', fn: 'binary_search', say: bi('Поиск должен идти циклом: инвариант охраняет итерации цикла.', 'The search must run as a loop: the invariant guards the loop’s iterations.') },
       { rule: { call: 'invariant' }, fn: 'binary_search', say: bi('Функция `binary_search` должна вызывать `invariant` на каждой итерации.', 'The function `binary_search` must call `invariant` on every iteration.') },
       { rule: { node: 'Assert' }, fn: 'binary_search', say: bi('Вызов `invariant` нужно обернуть в `assert`, иначе нарушение никто не заметит.', 'Wrap the call of `invariant` in `assert`, or a violation goes unnoticed.') },
-      { rule: { call: 'index' }, must: false, fn: 'binary_search', say: bi('Метод `index` просматривает массив подряд; нужен двоичный поиск.', 'The method `index` scans the array in a row; binary search is needed.') },
+      { rule: { call: 'index' }, must: false, fn: 'binary_search', say: bi('Метод `index` просматривает массив элемент за элементом, а задача требует двоичного поиска.', 'The method `index` scans the array in a row; binary search is needed.') },
     ],
   },
   {
@@ -99,7 +99,7 @@ const LAB_TESTS: TestSpec[] = [
 ];
 
 const LAB_PROMPT = bi(
-  'Напишите три функции. `invariant(a, x, lo, hi)` возвращает True, когда 0 ≤ lo ≤ hi ≤ len(a) и при этом x есть в срезе a[lo:hi] в точности тогда, когда x есть в a; иначе False. `binary_search(a, x)` ищет x в отсортированном списке a по отрезку [lo, hi), на каждой итерации проверяет `assert invariant(a, x, lo, hi)` и возвращает индекс, где стоит x, или −1. `test_search(f)` проверяет переданную функцию поиска строками `assert`: проверка запустит её на верном поиске, а затем на пяти неверных, и каждый неверный ваши тесты должны поймать. Поиск проверяется на 1000 случайных массивов.',
+  'Напишите три функции. `invariant(a, x, lo, hi)` возвращает True, когда 0 ≤ lo ≤ hi ≤ len(a) и при этом x есть в срезе a[lo:hi] в точности тогда, когда x есть в a; иначе False. `binary_search(a, x)` ищет x в отсортированном списке a по отрезку [lo, hi), на каждой итерации проверяет `assert invariant(a, x, lo, hi)` и возвращает индекс, где стоит x, или −1. `test_search(f)` проверяет переданную ей функцию поиска строками `assert`. Проверка вызовет `test_search`, передав сначала верный поиск, а затем пять неверных, и каждый неверный поиск ваши тесты должны поймать. Функцию `binary_search` проверка запустит на 1000 случайных массивах.',
   'Write three functions. `invariant(a, x, lo, hi)` returns True when 0 ≤ lo ≤ hi ≤ len(a) and, moreover, x is in the slice a[lo:hi] exactly when x is in a; otherwise False. `binary_search(a, x)` looks for x in the sorted list a over the range [lo, hi), checks `assert invariant(a, x, lo, hi)` on every iteration and returns an index where x stands, or −1. `test_search(f)` checks the search function it is given with `assert` lines: the check runs it on a correct search and then on five wrong ones, and your tests must catch each wrong one. The search is checked on 1000 random arrays.',
 );
 
@@ -151,7 +151,7 @@ export const EXAM_LOWER: CsTask = {
   ),
   starter: 'def first_at_least(a, x):\n    pass\n',
   tests: [
-    { kind: 'structure', id: 'rules', rules: [{ rule: { call: 'bisect_left' }, must: false, say: bi('Модуль `bisect` решает задачу за вас.', 'The `bisect` module solves the task for you.') }, { rule: { call: 'bisect' }, must: false }] },
+    { kind: 'structure', id: 'rules', rules: [{ rule: { call: 'bisect_left' }, must: false, say: bi('Модуль `bisect` решает задачу за вас, поэтому в этом задании его использовать нельзя.', 'The `bisect` module solves the task for you.') }, { rule: { call: 'bisect' }, must: false }] },
     { kind: 'values', id: 'examples', fn: 'first_at_least', cases: [{ args: [[1, 3, 3, 8], 3], expect: 1 }, { args: [[1, 3, 3, 8], 9], expect: 4 }, { args: [[1, 3, 3, 8], 0], expect: 0 }, { args: [[], 5], expect: 0 }, { args: [[2, 2, 2], 2], expect: 0, hidden: true }] },
     { kind: 'property', id: 'random', fn: 'first_at_least', ref: LOWER_REF, gen: SORTED_GEN, count: 400 },
     { kind: 'growth', id: 'growth', fn: 'first_at_least', max: 'log n', sizes: [1000, 4000, 16000, 64000], gen: 'def gen(rng, n):\n    return [list(range(n)), n - 1]\n' },

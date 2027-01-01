@@ -1,0 +1,36 @@
+/* Module 11 of csintro: the stack and the belt, the hash cabinet. */
+.m11-w { display: flex; flex-direction: column; gap: 10px; font: 14px var(--font-ui); }
+.m11-knobs { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: flex-end; }
+.m11-knob { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--ink-2); min-width: 0; }
+.m11-knob select, .m11-knob input { font: inherit; color: var(--ink); max-width: 100%; }
+.m11-check { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--ink-2); }
+.m11-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.m11-status { margin: 0; min-height: 2.6em; }
+.m11-count { margin: 0; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.m11-legend { margin: 0; color: var(--muted); font-size: 13px; }
+
+.m11-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 560px) { .m11-pair { grid-template-columns: 1fr; } }
+.m11-panel { border: 1px solid var(--line-2); border-radius: var(--r, 6px); padding: 8px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.m11-panel h4 { margin: 0; font-size: 14px; }
+.m11-pile { display: flex; flex-direction: column-reverse; align-items: center; gap: 3px; min-height: 180px; justify-content: flex-start; border-bottom: 3px solid var(--line-2); padding-bottom: 4px; }
+.m11-belt { display: flex; align-items: center; gap: 4px; min-height: 56px; overflow-x: auto; border-top: 3px solid var(--line-2); border-bottom: 3px solid var(--line-2); padding: 6px 4px; }
+.m11-item { border: 2px solid var(--line-2); border-radius: 6px; background: var(--bg-2); padding: 4px 8px; font: 600 13px var(--font-mono); white-space: nowrap; }
+.m11-pile .m11-item { width: 70%; text-align: center; }
+.m11-item.is-top { border-color: var(--c-warn); background: var(--c-warn-bg); }
+.m11-item.is-new { border-color: var(--c-ok); background: var(--c-ok-bg); }
+.m11-end { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.m11-out { margin: 0; font: 13px var(--font-mono); color: var(--ink-2); overflow-wrap: anywhere; }
+
+.m11-cab { display: flex; flex-direction: column; gap: 3px; }
+.m11-slot { display: flex; align-items: center; gap: 4px; min-height: 30px; border: 1px solid var(--line-2); border-radius: 4px; padding: 2px 4px; background: var(--surface); overflow-x: auto; }
+.m11-slot-no { flex: 0 0 2.4em; font: 12px var(--font-mono); color: var(--muted); text-align: right; padding-right: 4px; border-right: 1px solid var(--line-2); }
+.m11-slot.is-hit { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); }
+.m11-chip { border: 1px solid var(--line-2); border-radius: 4px; background: var(--bg-2); padding: 1px 6px; font: 12px var(--font-mono); white-space: nowrap; }
+.m11-chip.is-compared { border-color: var(--c-warn); background: var(--c-warn-bg); }
+.m11-chip.is-found { border-color: var(--c-ok); background: var(--c-ok-bg); font-weight: 600; }
+.m11-chip.is-new { border-color: var(--c-ok); border-style: dashed; }
+.m11-chip-arrow { color: var(--muted); font-size: 12px; }
+.m11-meter { height: 8px; border-radius: 4px; background: var(--bg-2); border: 1px solid var(--line-2); overflow: hidden; }
+.m11-meter > span { display: block; height: 100%; background: var(--c-ok); }
+.m11-meter.is-over > span { background: var(--c-warn); }

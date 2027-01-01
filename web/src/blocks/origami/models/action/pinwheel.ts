@@ -48,7 +48,7 @@ export const pinwheel: ModelDef = {
     {
       do: [collapse({ creases: PINWHEEL, fixed: P.center() }), tag('model', { region: [[-0.01, -0.01], [1.01, -0.01], [1.01, 1.01], [-0.01, 1.01]] })],
       say: bi(
-        'Сложите верхний и нижний края к середине по готовым складкам, но не прижимайте их. Возьмитесь за левый угол верхней полосы и вытяните его наружу, влево, а правый угол той же полосы вытяните вверх. Угол нижней полосы справа вытяните вправо, а её левый угол вниз. Каждый вытянутый угол ложится плоским треугольником, и квадрат в середине оказывается окружён четырьмя лопастями, которые смотрят в одну сторону по кругу.',
+        'Сложите верхний и нижний края к середине по намеченным сгибам, но не прижимайте их. Возьмитесь за левый угол верхней полосы и вытяните его наружу, влево, а правый угол той же полосы вытяните вверх. Угол нижней полосы справа вытяните вправо, а её левый угол вниз. Каждый вытянутый угол ложится плоским треугольником, и квадрат в середине оказывается окружён четырьмя лопастями, которые смотрят в одну сторону по кругу.',
         'Bring the top and bottom edges to the middle along the existing creases, but do not press them flat. Take the left corner of the top strip and pull it outwards to the left, and pull the right corner of the same strip upwards. Pull the right corner of the bottom strip to the right and its left corner downwards. Each corner you pull out lies flat as a triangle, and the square in the middle ends up surrounded by four vanes that all point the same way around it.',
       ),
       check: bi('Если повернуть вертушку на четверть оборота, она выглядит так же, как раньше.', 'If you turn the pinwheel a quarter turn, it looks the same as before.'),
@@ -56,8 +56,8 @@ export const pinwheel: ModelDef = {
         {
           do: [valley({ line: O2(P.corner('tl'), P.center()), moving: P.corner('tl') })],
           why: bi(
-            'Угол загнули внутрь, к центру, а не вытянули наружу. Лопасти не будет: разверните этот угол и тяните его от центра.',
-            'The corner was folded in towards the centre instead of being pulled out. There will be no vane: unfold this corner and pull it away from the centre.',
+            'Угол загнули внутрь, к центру, а не вытянули наружу. Тогда лопасти не получится. Разверните этот угол и тяните его от центра.',
+            'The corner was folded in towards the centre instead of being pulled out. Then there will be no vane. Unfold this corner and pull it away from the centre.',
           ),
         },
       ],

@@ -1,0 +1,71 @@
+/* Module 13 of csintro: change, the knapsack table, the courier map, colouring and its formula. */
+.m13-w { display: flex; flex-direction: column; gap: 10px; font: 14px var(--font-ui); }
+.m13-knobs { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: flex-end; }
+.m13-knob { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--ink-2); min-width: 0; max-width: 100%; }
+.m13-knob[hidden] { display: none; }
+.m13-knob select, .m13-knob input { font: inherit; color: var(--ink); max-width: 100%; }
+.m13-knob input[type="number"] { width: 6em; }
+.m13-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.m13-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (max-width: 640px) { .m13-two { grid-template-columns: 1fr; } }
+.m13-panel { border: 1px solid var(--line-2); border-radius: var(--r, 6px); padding: 8px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.m13-panel h4 { margin: 0; font-size: 13px; }
+.m13-status { margin: 0; min-height: 2.6em; }
+.m13-count { margin: 0; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.m13-legend { margin: 0; color: var(--muted); font-size: 13px; }
+.m13-muted { color: var(--muted); font-size: 13px; }
+.m13-small { font-size: 12px; padding: 2px 8px; }
+
+.m13-coins { display: flex; flex-wrap: wrap; gap: 4px; min-height: 30px; align-items: center; }
+.m13-coin { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--c-warn); background: var(--c-warn-bg); font: 600 12px var(--font-mono); }
+.m13-coin.is-greedy { border-color: var(--c-process); }
+.m13-coinbtn { min-width: 40px; border-radius: 20px; font-family: var(--font-mono); }
+
+.m13-goods { margin: 0; padding-left: 1.2em; font-size: 13px; }
+.m13-table-wrap { overflow-x: auto; }
+.m13-table { border-collapse: collapse; font: 12px var(--font-mono); }
+.m13-table th, .m13-table td { border: 1px solid var(--line-2); padding: 0; text-align: center; }
+.m13-table th { padding: 3px 6px; font-weight: 600; background: var(--bg-2); white-space: nowrap; }
+.m13-cell { width: 34px; height: 30px; border: 0; background: var(--surface); font: inherit; color: var(--ink); cursor: pointer; }
+.m13-cell.is-empty { color: var(--muted); cursor: default; }
+.m13-cell.is-take { font-weight: 700; }
+.m13-cell.is-src { background: var(--c-ok-bg); outline: 2px solid var(--c-ok); outline-offset: -2px; }
+.m13-cell.is-sel { background: var(--c-warn-bg); outline: 2px solid var(--c-warn); outline-offset: -2px; }
+@media (max-width: 480px) {
+  .m13-table { font-size: 11px; }
+  .m13-table th { padding: 2px 3px; white-space: normal; }
+  .m13-table thead th:first-child { max-width: 64px; }
+  .m13-cell { width: 27px; height: 28px; }
+}
+.m13-small-table td { padding: 3px 8px; text-align: left; font-family: var(--font-ui); }
+.m13-small-table th { text-align: left; }
+
+.m13-map { border: 1px solid var(--line-2); border-radius: var(--r, 6px); background: var(--surface); overflow: hidden; }
+.m13-svg { display: block; width: 100%; height: auto; min-width: 0; }
+.m13-svg-small { max-width: 320px; margin: 0 auto; }
+.m13-ground { fill: var(--bg-2); }
+.m13-t { fill: var(--ink); font: 4px var(--font-ui); }
+.m13-tiny { font-size: 2.6px; pointer-events: none; }
+.m13-leg { stroke: var(--ink-2); stroke-width: 0.8; }
+.m13-leg.is-brute { stroke: var(--c-ok); stroke-width: 1.2; }
+.m13-leg.is-nn { stroke: var(--c-process); stroke-width: 1; }
+.m13-leg.is-opt { stroke: var(--c-ok); stroke-width: 1; }
+.m13-leg.is-cross { stroke: var(--c-err); stroke-dasharray: 2 1; stroke-width: 1.2; }
+.m13-addr { cursor: pointer; }
+.m13-addr circle { fill: var(--surface); stroke: var(--ink); stroke-width: 0.8; }
+.m13-addr.is-on circle { fill: var(--c-ok-bg); }
+.m13-addr.is-depot rect { fill: var(--c-warn-bg); stroke: var(--c-warn); stroke-width: 0.8; }
+
+.m13-border { stroke: var(--ink-2); stroke-width: 0.8; }
+.m13-border.is-ok { stroke: var(--c-ok); }
+.m13-border.is-clash { stroke: var(--c-err); stroke-width: 2; }
+.m13-district { cursor: pointer; }
+.m13-district circle { fill: var(--surface); stroke: var(--ink); stroke-width: 0.6; }
+.m13-district.c0 circle { fill: #ef9a9a; }
+.m13-district.c1 circle { fill: #a5d6a7; }
+.m13-district.c2 circle { fill: #90caf9; }
+.m13-district.c0 text, .m13-district.c1 text, .m13-district.c2 text { fill: #111; }
+.m13-clauses { margin: 0; padding-left: 1.2em; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
+.m13-clauses ul { margin: 2px 0 0; padding-left: 1em; list-style: none; display: flex; flex-wrap: wrap; gap: 2px 14px; font: 12px var(--font-mono); }
+.m13-clauses li.is-true { color: var(--c-ok); }
+.m13-clauses li.is-false { color: var(--c-err); }

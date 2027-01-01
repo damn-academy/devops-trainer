@@ -20,26 +20,26 @@ export const bear: ModelDef = {
   difficulty: 3,
   minutes: 15,
   designNote: designNote(
-    'Вариант курса: голова из треугольника, уши сложены от макушки к боковому краю по линии, которая задаёт их наклон, а нос сделан гармошкой на переднем слое. Положение каждой линии подобрано на симуляторе курса, а форма проверена тестом складываемости.',
-    'A course variant: a head from a triangle, with the ears folded from the top of the head to the side edge along a line that sets their slant, and the nose made as a pleat on the front layer. Every line was placed on the course simulator, and the shape is checked by the fold test.',
+    'Голову складывают из треугольника. Уши отгибают по линии от макушки к боковому краю, и наклон этой линии задаёт их форму, а нос делают складкой-молнией на переднем слое.',
+    'The head is folded from a triangle. The ears are folded along a line from the top of the head to the side edge, and the slant of that line sets their shape; the nose is a pleat in the front layer.',
     true,
   ),
   steps: [
     TRIANGLE,
     {
       do: [valley({ line: O1(P.paper(0.2277, 0.1322), P.paper(0.5643, 0.0233)), moving: BL }), valley({ line: O1(P.paper(0.8678, 0.7723), P.paper(0.9767, 0.4357)), moving: TR })],
-      say: bi('Сложите левый и правый углы вверх долиной: складка идёт от макушки к боковому краю, а углы ложатся выше макушки. Так получается голова с маленькими ушами.', 'Valley-fold the left and right corners up: the crease runs from the top of the head to the side edge, and the corners land above the top of the head. This gives a head with small ears.'),
+      say: bi('Согните левый и правый углы вверх долиной по линиям, которые идут от макушки к боковым краям, так чтобы углы легли выше макушки. Так получается голова с маленькими ушами.', 'Valley-fold the left and right corners up along creases that run from the top of the head to the side edges, so that the corners land above the top of the head. This gives a head with small ears.'),
       check: bi('Оба уха одинаковые и стоят симметрично относительно середины.', 'Both ears are the same and sit symmetrically about the middle.'),
-      mistakes: [{ do: [valley({ line: O1(P.paper(0.2277, 0.1322), P.paper(0.5643, 0.0233)), moving: BL })], why: bi('Сложено только одно ухо. Сложите второй угол так же, по зеркальной линии, иначе голова получится кривой.', 'Only one ear is folded. Fold the other corner the same way along the mirrored line, or the head will come out lopsided.') }],
+      mistakes: [{ do: [valley({ line: O1(P.paper(0.2277, 0.1322), P.paper(0.5643, 0.0233)), moving: BL })], why: bi('Согнуто только одно ухо. Согните второй угол так же, по зеркальной линии, иначе голова получится кривой.', 'Only one ear is folded. Fold the other corner the same way along the mirrored line, or the head will come out lopsided.') }],
     },
     {
       do: [mountain({ line: O1(P.paper(0.9176, 0.9788), P.paper(0.9228, 0.9381)), moving: BL }), mountain({ line: O1(P.paper(0.0212, 0.0824), P.paper(0.0619, 0.0772)), moving: TR })],
-      say: bi('Отогните кончики ушей назад горой, совсем немного: острые углы уйдут за ухо, и уши станут округлыми.', 'Mountain-fold the tips of the ears behind, just a little: the sharp corners go behind the ear, and the ears become rounded.'),
-      check: bi('Кончики обоих ушей срезаны одинаково и спрятаны сзади.', 'The tips of both ears are cut off by the same amount and tucked behind.'),
+      say: bi('Отогните самые кончики ушей назад горой, чтобы острые углы ушли за уши и уши стали округлыми.', 'Mountain-fold the very tips of the ears behind, so that the sharp corners go behind the ears and the ears become rounded.'),
+      check: bi('Кончики обоих ушей отогнуты одинаково и спрятаны сзади.', 'The tips of both ears are folded behind by the same amount.'),
     },
     {
       do: [pleat({ moving: BR, lineA: O1(P.paper(0.7803, 0.0732), P.paper(0.9268, 0.2197)), lineB: O1(P.paper(0.9121, 0.0293), P.paper(0.9707, 0.0879)) })],
-      say: bi('Сложите нижний угол только переднего слоя гармошкой: по верхней линии долиной вверх, по нижней, ближе к углу, горой назад. Задний слой остаётся на месте, а гармошка делает нос.', 'Pleat the bottom corner of the front layer only: valley-fold it up along the upper line and mountain-fold it back along the lower line, nearer the corner. The back layer stays where it is, and the pleat makes the nose.'),
+      say: bi('Сложите нижний угол переднего слоя складкой-молнией: согните его вверх долиной по верхней линии, а затем отогните обратно вниз горой по нижней линии, ближе к углу. Задний слой остаётся на месте, а складка-молния образует нос.', 'Pleat the bottom corner of the front layer only: valley-fold it up along the upper line and mountain-fold it back along the lower line, nearer the corner. The back layer stays where it is, and the pleat makes the nose.'),
       check: bi('Задний слой по-прежнему заканчивается острым углом, а на переднем видна ступенька с ровным краем.', 'The back layer still ends in a sharp corner, and the front layer shows a step with a straight edge.'),
     },
   ],

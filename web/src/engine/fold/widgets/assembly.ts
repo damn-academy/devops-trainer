@@ -2,10 +2,12 @@
 // the assembly of a modular model.
 //
 // Props: { id?, mode?: 'watch' | 'task' | 'exam', model, units?: 2,
-//          task?: 'colour' | 'assemble', colours?: number, rule? }
+//          task?: 'colour' | 'assemble', colours?: number, rule?, colouring? }
 //   watch          each press of «Дальше» flies one unit into its place, with the step's sentence
 //   task colour    the learner colours the units (a click cycles the colour) and checks the rule
 //   task assemble  the learner places the units one by one; a unit must join one already placed
+//   colouring      watch mode paints the units by this rule (e.g. 'three-colour': no two
+//                  units around a face share a colour) instead of cycling the palette
 //   units: 2       the «Замок» model: two Sonobe units, the tab pushed into the pocket and pulled
 // Graded tasks report `x.fold.result` with the widget's `id`; in exam mode the
 // check names no unit, so it does not give the answer away.
@@ -15,7 +17,7 @@ import { bi, t, type Bi } from '../../../core/i18n';
 import type { Mounted, WidgetCtx, WidgetReg } from '../../../core/types';
 import type { ModelDef } from '../types';
 import { paperHex } from '../notation/symbols';
-import { assemblyMap, assemblySteps, checkColouring, type AssemblyMap, type AssemblySpec, type ColouringRule, type Vec3 } from '../polyhedra';
+import { assemblyColours, assemblyMap, assemblySteps, checkColouring, type AssemblyMap, type AssemblySpec, type ColouringRule, type Vec3 } from '../polyhedra';
 import { createStage, type Stage, type Tri } from '../solver/paint';
 
 interface AssemblyProps {
@@ -26,6 +28,7 @@ interface AssemblyProps {
   task?: 'colour' | 'assemble';
   colours?: number;
   rule?: ColouringRule;
+  colouring?: ColouringRule;
 }
 
 const PALETTE = ['paper.crimson', 'paper.gold', 'paper.teal', 'paper.navy', 'paper.white', 'paper.green'];
@@ -74,7 +77,7 @@ function mount(el: HTMLElement, raw: unknown, ctx: WidgetCtx): Mounted {
     const spec = model.units.assembly;
     const map = assemblyMap(spec);
     const palette = (model.units.colours?.length ? model.units.colours : PALETTE).map(paperHex);
-    const given = map.slots.map((_, i) => spec.slots?.[i]?.colour ?? i % palette.length);
+    const given = assemblyColours(map, spec, palette.length, props.colouring);
     const colourOf = (i: number, c: (number | undefined)[]) => (map.slots[i].role === 'clip' || map.slots[i].role === 'joint' ? CLIP : c[i] === undefined ? '#e8e5de' : palette[c[i]! % palette.length]);
 
     const box = h('div', { class: 'fold-stage' });

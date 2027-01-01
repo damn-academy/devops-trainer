@@ -1,74 +1,96 @@
 import { bi } from '../../../../core/i18n';
-import type { ModelDef, Shaping } from '../../../../engine/fold/types';
-import { P } from '../../../../engine/fold/refs';
-import { folds, MASU_STEPS } from './masu';
+import type { ModelDef, PointRef, Shaping } from '../../../../engine/fold/types';
+import { tag, valley } from '../../../../engine/fold/ops';
+import { L, P } from '../../../../engine/fold/refs';
+import { MASU_RAISED, MASU_STEPS } from './masu';
 
-// A basket with a handle from a square: the masu sequence, but the two opened
-// corners do not wrap over the end walls into the box. They stand up from the
-// top edge of the end walls and lean inwards until their tips meet over the
-// middle of the box, so the pointed corners make the arch of the handle. The
-// gussets lie against the end walls as in the masu.
+// A basket with a handle: a masu from a square of side 1 (sheet 0, the masu's
+// own steps) and a handle from a strip of the same paper (sheet 1), folded in
+// half lengthwise. The strip's ends stand inside the box against two opposite
+// walls, and its middle bends into an arch over the box.
+//
+// The masu's floor is √2/4 ≈ 0.354 wide and its walls √2/8 ≈ 0.177 high. The
+// handle's legs are as long as the walls; the arch between them is seven equal
+// pieces turned by 30° at six bends (the shaping `curl`), so it starts and ends
+// upright, and with pieces A long it spans (2 + √3)·A between the legs. With
+// A = 0.08 the legs stand 0.3 apart, about 0.03 inside the walls.
 
-/** The last masu step with the text for raising the basket. */
-const LAST: ModelDef['steps'][number] = {
-  ...(MASU_STEPS[MASU_STEPS.length - 1] as Exclude<ModelDef['steps'][number], { use: string }>),
-  say: bi(
-    'Сложите к средней линии две стороны с загнутыми углами, по уже готовым складкам. Затем поднимите стенки, как у масу: длинные стенки встают по краям дна, уголки в углах складываются пополам и прижимаются к торцам. Острые концы не заводите внутрь, а поставьте вверх над торцами и наклоните друг к другу, пока их кончики не сойдутся над серединой коробки: это ручка корзинки.',
-    'Fold the two sides with the folded corners to the middle line along the creases you already made. Then raise the walls as in the masu: the long walls stand up along the bottom, and the corner gussets fold in half and press against the end walls. Do not bring the pointed ends inside: stand them up above the end walls and lean them towards each other until their tips meet over the middle of the box. They are the handle of the basket.',
-  ),
-  check: bi('Корзинка стоит на квадратном дне, а два острых конца аркой сходятся над ней.', 'The basket stands on its square bottom, and the two pointed ends meet over it as an arch.'),
-};
+const A = 0.08;
+const LEG = Math.SQRT2 / 8;
+const ARCH = 7 * A;
+/** The strip: as long as both legs and the arch, and twice as wide as the folded handle. */
+const LEN = 2 * LEG + ARCH;
+const W = 0.1;
+/** The strip lies on the table where no line of the masu's steps crosses it (as in masu-with-divider). */
+const X0 = 2.5;
+const Y0 = -1;
+const H = (x: number, y: number): PointRef => P.sheet(1, x, y);
+/** The top of the arch above the floor: a leg, then the rise of the first three pieces (1 + sin 60° + sin 30°). */
+const TOP = LEG + A * (1 + Math.sqrt(3) / 2 + 0.5);
 
-/**
- * The masu ending (masu.ts, MASU_RAISED) with the opened corners raised as a handle: the
- * top edge of the end wall folds by 29°, so the corner leans inwards and its tip, half a
- * blintz side away, comes within a hair of the other tip over the middle (sin 29° · 1/2 ≈ 1/4).
- * Where the gusset lies doubled under that edge, the corner's side triangle stays folded
- * flat against it.
- */
 const BASKET_RAISED: Shaping[] = [
-  ...folds([0.25, 0.5], [0.5, 0.25], 90),
-  // The corner folded inside each long wall leans in by 3°, as in the masu.
-  ...folds([0.125, 0.375], [0.375, 0.125], 177),
-  ...folds([0, 0.25], [0.25, 0], 87),
-  ...folds([0.25, 0.5], [0.5, 0.75], 90),
-  ...folds([0.125, 0.625], [0.375, 0.875], 29),
-  ...folds([0, 0.5], [0.125, 0.625], -29),
-  ...folds([0, 0.5], [0.25, 0.5], -178),
-  ...folds([0.25, 0.5], [0.125, 0.625], 178),
-  ...folds([0.125, 0.625], [0, 0.75], 178),
-  ...folds([0.125, 0.375], [0.25, 0.5], 90),
-  ...folds([0, 0.25], [0.125, 0.375], -90),
-  { kind: 'stand', at: P.center() },
+  // The box rises as the masu does and stands on its floor.
+  ...MASU_RAISED.filter((x) => x.kind !== 'stand'),
+  { kind: 'stand', sheet: 0, at: P.center() },
+  // The handle's middle bends into the arch, the legs stand on the floor of the box
+  // against the middles of two opposite walls, and the top of the arch is over the centre.
+  { kind: 'curl', region: 'arch', radius: A / (Math.PI / 6) },
+  { kind: 'stand', sheet: 1, on: [H(0, 0), H(0, W / 2), H(LEN, 0)] },
+  { kind: 'place', sheet: 1, move: { from: H(LEN / 2, W / 4), to: P.center(), offset: [0, 0, TOP + 0.01] } },
 ];
 
 export const basket: ModelDef = {
   id: 'origami.model.basket',
   title: bi('Корзинка с ручкой', 'Basket with a handle'),
   blurb: bi(
-    'Квадратная корзинка из одного листа: стенки и дно складываются как у масу, а два острых конца листа поднимаются над ней и сходятся аркой ручки.',
-    'A square basket from one sheet: the walls and bottom fold as in the masu, and two pointed ends of the sheet rise over it and meet as the arch of the handle.',
+    'Квадратная корзинка состоит из масу, сложенной из одного листа, и ручки-арки из полоски той же бумаги, концы которой стоят внутри коробки у стенок.',
+    'A square basket: a masu from one sheet and an arched handle from a strip of the same paper, whose ends stand inside the box against the walls.',
   ),
-  origin: { kind: 'course', note: bi('Модель придумана для курса на основе традиционной масу.', 'Designed for the course from the traditional masu.'),
+  origin: { kind: 'course', note: bi('Модель собрана для курса из традиционной масу и полоски-ручки.', 'Put together for the course from the traditional masu and a strip handle.'),
     sources: ['gilad-masu'],
   },
   designNote: bi(
-    'Модель курса. Корзинка повторяет традиционную масу до последнего шага и меняет только концовку: острые концы, которые в масу заходят через стенку на дно, здесь остаются снаружи и становятся ручкой. Каждый конец длиной в половину стороны «блинчика» наклонён внутрь на 29°, поэтому кончики сходятся над серединой дна шириной в ту же половину. Прежний вариант из прямоугольника с запирающимися концами полосы мы заменили, потому что его ручка не встаёт без зазоров в углах. Мы проверили только то, что это вариация масу из базы Гилада Аарони; с авторскими корзинками-масу её отдельно не сравнивали.',
-    'A course model. The basket follows the traditional masu up to the last step and changes only the ending: the pointed ends, which in the masu go over the wall onto the bottom, stay outside here and become the handle. Each end, half a blintz side long, leans inwards by 29°, so the tips meet over the middle of a bottom of the same half side. We replaced the earlier rectangle design with locking strip ends, because its handle cannot rise without gaps at the corners. We checked only that this is a variation of the masu from Gilad Aharoni’s database; we did not compare it with authored masu baskets.',
+    'Коробку складывают как традиционную масу, ничего в ней не меняя, а ручкой служит полоска той же бумаги, сложенная вдоль пополам для жёсткости. Концы полоски длиной в высоту стенки вставляют внутрь коробки у середин двух противоположных стенок, а середину выгибают аркой. Ножки ручки стоят на расстоянии 0,3 стороны листа друг от друга, чуть внутри стенок, и верх арки поднимается над краем коробки примерно на высоту стенки. Корзинки из масу с ручкой-полоской складывают давно, и авторской находки в этом приёме нет. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'The box is the traditional masu, folded without changes, and the handle is a strip of the same paper folded in half lengthwise for stiffness. The ends of the strip, as long as the wall is high, go inside the box against the middles of two opposite walls, and the middle of the strip bends into an arch. The legs of the handle stand 0.3 of the sheet’s side apart, just inside the walls, and the top of the arch rises above the rim by about the height of a wall. Masu baskets with a strip handle are an old craft, and this technique is nobody’s invention. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
-  catalog: { category: 'boxes', tags: ['basket', 'gift', 'table', 'masu'], occasions: ['party', 'children', 'birthday', 'table'], sheets: 1, bases: ['origami.base.blintz'], techniques: ['origami.precrease', 'origami.blintz-base', 'origami.masu'] },
-  paper: { shape: 'square', sizeCm: [15, 30], front: 'paper.green', back: 'paper.white', kinds: ['kami', 'washi', 'kraft'] },
+  catalog: { category: 'boxes', tags: ['basket', 'gift', 'table', 'masu'], occasions: ['party', 'children', 'birthday', 'table'], sheets: 2, bases: ['origami.base.blintz'], techniques: ['origami.precrease', 'origami.blintz-base', 'origami.masu'] },
+  paper: {
+    shape: 'square',
+    sizeCm: [15, 30],
+    front: 'paper.green',
+    back: 'paper.white',
+    kinds: ['kami', 'washi', 'kraft'],
+    sheets: [{ shape: 'square' }, { shape: 'custom', polygon: [[0, 0], [LEN, 0], [LEN, W], [0, W]], at: [X0, Y0] }],
+  },
   difficulty: 2,
-  minutes: 12,
-  steps: [...MASU_STEPS.slice(0, -1), LAST],
+  minutes: 15,
+  steps: [
+    ...MASU_STEPS,
+    {
+      do: [
+        valley({ line: L.through(H(0, W / 2), H(LEN, W / 2)), moving: H(LEN / 2, W * 0.9), name: 'handle' }),
+        tag('arch', { region: [[X0 + LEG, Y0 - 0.01], [X0 + LEG + ARCH, Y0 - 0.01], [X0 + LEG + ARCH, Y0 + W + 0.01], [X0 + LEG, Y0 + W + 0.01]] }),
+      ],
+      say: bi(
+        'Отрежьте от такого же листа полоску шириной в десятую часть его стороны и длиной чуть меньше стороны: для листа 15\u00a0см это 1,5 на 13,8\u00a0см. Сложите её вдоль пополам цветной стороной наружу. Отмерьте от каждого конца высоту стенки коробки, вставьте эти концы внутрь масу у середин двух противоположных стенок, а середину полоски выгните аркой над коробкой.',
+        'Cut a strip from a sheet like the first one, a tenth of its side wide and a little shorter than its side: for a 15\u00a0cm sheet that is 1.5 by 13.8\u00a0cm. Fold it in half lengthwise with the coloured side out. Measure the height of the box wall from each end, put these ends inside the masu against the middles of two opposite walls, and bend the middle of the strip into an arch over the box.',
+      ),
+      check: bi('Ножки ручки стоят на дне у стенок, а арка поднимается над серединой коробки.', 'The legs of the handle stand on the floor against the walls, and the arch rises over the middle of the box.'),
+    },
+  ],
   final: {
     shaping: BASKET_RAISED,
-    // Seen from the side, so the arch of the handle shows against the sky.
-    view: { yaw: 180, pitch: 30 },
+    // Seen from the side and a little above, so the arch of the handle shows over the open box.
+    view: { yaw: 70, pitch: 62 },
   },
   expect: {
-    // Hand check: the last flat state is the masu's (masu.ts): the opened corners at
-    // (0, 1) and (1, 0), the folded sides ending on x + y = 3/4 and x + y = 5/4.
-    flat: { silhouette: [[0, 0.75], [0, 1], [0.25, 1], [1, 0.25], [1, 0], [0.75, 0]], tol: 0.01 },
+    // Hand check: the last flat state of the box is the masu's (masu.ts): the opened corners
+    // at (0, 1) and (1, 0), the folded sides ending on x + y = 3/4 and x + y = 5/4. The strip,
+    // folded in half along its length, lies apart: [X0, X0 + LEN] × [Y0, Y0 + W/2].
+    flat: {
+      silhouette: [[0, 0.75], [0, 1], [0.25, 1], [1, 0.25], [1, 0], [0.75, 0]],
+      others: [[[X0, Y0], [X0 + LEN, Y0], [X0 + LEN, Y0 + W / 2], [X0, Y0 + W / 2]]],
+      tol: 0.01,
+    },
   },
 };

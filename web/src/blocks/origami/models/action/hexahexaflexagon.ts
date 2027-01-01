@@ -55,20 +55,20 @@ export const hexahexaflexagon: ModelDef = {
         'Возьмите полоску, длина которой примерно в 11,55 раза больше высоты: например, 2,5\u00a0см на 28,9\u00a0см, она помещается по длине листа A4. Сложите её пополам вдоль, прогладьте только у левого конца и разверните.',
         'Take a strip about 11.55 times as long as it is high: for example 2.5\u00a0cm by 28.9\u00a0cm, which fits along an A4 sheet. Fold it in half lengthwise, crease only near the left end and unfold.',
       ),
-      check: bi('У левого конца полоски посередине высоты есть короткая метка-складка.', 'Near the left end of the strip there is a short pinch mark halfway up.'),
+      check: bi('У левого конца полоски посередине высоты появилась короткая метка сгиба.', 'Near the left end of the strip there is a short pinch mark halfway up.'),
     },
     {
       do: [foldUnfold({ line: O5(P.corner('bl'), L.crease('mid'), P.corner('tl'), 1), moving: P.corner('bl'), name: 'g0' })],
       say: bi(
-        'Загните левый нижний угол вверх так, чтобы он лёг на метку середины, а линия сгиба прошла через левый верхний угол. Прогладьте и разверните: складка идёт под углом 60\u00a0градусов к нижнему краю.',
-        'Fold the bottom left corner up so that it lands on the middle mark while the fold line passes through the top left corner. Crease and unfold: the crease makes a 60-degree angle with the bottom edge.',
+        'Загните левый нижний угол вверх так, чтобы он лёг на метку середины, а линия сгиба прошла через левый верхний угол. Прогладьте и разверните. Намеченный сгиб идёт под углом 60\u00a0градусов к нижнему краю.',
+        'Fold the bottom left corner up so that it lands on the middle mark while the fold line passes through the top left corner. Crease and unfold. The crease makes a 60-degree angle with the bottom edge.',
       ),
-      check: bi('От левого верхнего угла вниз и вправо идёт наклонная складка.', 'A slanted crease runs down and to the right from the top left corner.'),
+      check: bi('От левого верхнего угла вниз и вправо идёт наклонный сгиб.', 'A slanted crease runs down and to the right from the top left corner.'),
       mistakes: [
         {
           do: [valley({ line: O1(P.corner('tl'), P.frac('bottom', 1, 16)), moving: P.corner('bl') })],
           why: bi(
-            'Угол загнули на глаз, и складка ушла слишком далеко вправо. Её угол меньше 60\u00a0градусов, и все следующие складки повторят ошибку: девятнадцать треугольников выйдут неравносторонними, и шестиугольник не сойдётся. Разгладьте складку и положите угол на саму метку.',
+            'Угол загнули на глаз, и сгиб ушёл слишком далеко вправо. Его угол меньше 60\u00a0градусов, и все следующие сгибы повторят ошибку: девятнадцать треугольников выйдут неравносторонними, и шестиугольник не сойдётся. Разгладьте сгиб и положите угол на саму метку.',
             'The corner was folded by eye and the crease went too far to the right. Its angle is less than 60 degrees, and every following crease repeats the error: the nineteen triangles come out non-equilateral and the hexagon will not close. Smooth the crease out and put the corner on the mark itself.',
           ),
         },
@@ -77,11 +77,11 @@ export const hexahexaflexagon: ModelDef = {
     {
       do: grid,
       say: bi(
-        'Разметьте всю полоску на треугольники, как для гексафлексагона. Загните полоску так, чтобы её верхний левый угол лёг на нижний край, а сгиб прошёл через нижний конец предыдущей складки, и разверните; затем положите нижний конец новой складки на верхний край, сгибая через её верхний конец, и разверните. Чередуйте эти два движения до правого конца полоски. Наметив все складки, перегните каждую в обе стороны, чтобы потом они легко складывались.',
-        'Mark the whole strip into triangles, as for the hexaflexagon. Fold the strip so that its top left corner lands on the bottom edge while the fold passes through the lower end of the previous crease, and unfold; then put the lower end of the new crease onto the top edge, folding through its upper end, and unfold. Alternate these two moves to the right end of the strip. Once all the creases are marked, fold each of them both ways so that they bend easily later.',
+        'Разметьте всю полоску на треугольники, как для гексафлексагона. Загните полоску так, чтобы её верхний левый угол лёг на нижний край, а сгиб прошёл через нижний конец предыдущего сгиба, и разверните. Затем положите нижний конец нового сгиба на верхний край, сгибая через его верхний конец, и разверните. Чередуйте эти два движения до правого конца полоски. Наметив все сгибы, перегните полоску по каждому из них в обе стороны, чтобы потом сгибы легко складывались.',
+        'Mark the whole strip into triangles, as for the hexaflexagon. Fold the strip so that its top left corner lands on the bottom edge while the fold passes through the lower end of the previous crease, and unfold. Then put the lower end of the new crease onto the top edge, folding through its upper end, and unfold. Alternate these two moves to the right end of the strip. Once all the creases are marked, fold each of them both ways so that they bend easily later.',
       ),
       check: bi(
-        'Полоска разделена на девятнадцать одинаковых равносторонних треугольников, а на концах осталось по половинке.',
+        'Полоска разделена на девятнадцать одинаковых равносторонних треугольников, а на концах осталось по половинке треугольника.',
         'The strip is divided into nineteen equal equilateral triangles, with half a triangle left at each end.',
       ),
     },
@@ -91,7 +91,7 @@ export const hexahexaflexagon: ModelDef = {
         cut({ line: C(19), keep: P.center() }),
       ],
       say: bi(
-        'Отрежьте ножницами обе половинки треугольника на концах полоски точно по крайним складкам. Пронумеруйте оставшиеся треугольники слева направо от 1 до 19.',
+        'Отрежьте ножницами обе половинки треугольника на концах полоски точно по крайним сгибам. Пронумеруйте оставшиеся треугольники слева направо от 1 до 19.',
         'Cut off both half triangles at the ends of the strip with scissors, exactly along the outermost creases. Number the remaining triangles from left to right, 1 to 19.',
       ),
       check: bi('Оба конца полоски стали косыми, и на ней осталось девятнадцать треугольников.', 'Both ends of the strip are now slanted, and nineteen triangles are left on it.'),
@@ -99,7 +99,7 @@ export const hexahexaflexagon: ModelDef = {
     {
       do: roll,
       say: bi(
-        'Сверните полоску вдвое. Согните её долиной по складке между первым и вторым треугольниками, так чтобы второй лёг на первый, затем по складке между третьим и четвёртым, так чтобы четвёртый лёг на третий, и продолжайте так по каждой второй складке до складки между семнадцатым и восемнадцатым. Полоска при этом закручивается, но остаётся прямой.',
+        'Сложите полоску вдвое. Согните её долиной по сгибу между первым и вторым треугольниками, так чтобы второй треугольник лёг на первый, затем по сгибу между третьим и четвёртым, так чтобы четвёртый треугольник лёг на третий, и продолжайте так по каждому второму сгибу до сгиба между семнадцатым и восемнадцатым треугольниками. Полоска при этом закручивается, но остаётся прямой.',
         'Roll the strip into a double layer. Valley-fold it along the crease between triangles 1 and 2 so that triangle 2 lies on triangle 1, then along the crease between triangles 3 and 4 so that triangle 4 lies on triangle 3, and continue this way along every other crease up to the one between triangles 17 and 18. The strip twists as you go but stays straight.',
       ),
       check: bi(
@@ -110,7 +110,7 @@ export const hexahexaflexagon: ModelDef = {
     {
       do: [mountain({ line: C(6), moving: nextMid(6) })],
       say: bi(
-        'Теперь работайте со сдвоенной полоской так же, как с полоской гексафлексагона. Согните её горой по складке между третьим и четвёртым видимыми треугольниками, так чтобы четвёртый треугольник ушёл назад и лёг под третий.',
+        'Теперь работайте со сдвоенной полоской так же, как с полоской гексафлексагона. Согните её горой по сгибу между третьим и четвёртым видимыми треугольниками, так чтобы четвёртый треугольник ушёл назад и лёг под третий.',
         'Now work with the doubled strip as you did with the hexaflexagon strip. Mountain-fold it along the crease between the third and the fourth visible triangle, so that the fourth triangle goes behind and lies under the third.',
       ),
       check: bi('Остаток полоски уходит вниз под углом, а третий и четвёртый треугольники совпали.', 'The rest of the strip runs downwards at an angle, and the third and fourth triangles coincide.'),
@@ -118,7 +118,7 @@ export const hexahexaflexagon: ModelDef = {
     {
       do: [valley({ line: C(12), moving: P.on(C(11), 0.5) })],
       say: bi(
-        'Согните полоску долиной по складке между шестым и седьмым видимыми треугольниками: держите хвост полоски на столе и переложите на него уже сложенную половину шестиугольника.',
+        'Согните полоску долиной по сгибу между шестым и седьмым видимыми треугольниками: держите хвост полоски на столе и переложите на него уже сложенную половину шестиугольника.',
         'Valley-fold the strip along the crease between the sixth and the seventh visible triangle: keep the tail of the strip on the table and lay the half hexagon you have already folded over onto it.',
       ),
       check: bi('Полоска сложилась в половину шестиугольника с хвостом.', 'The strip has folded into half a hexagon with a tail.'),
@@ -126,7 +126,7 @@ export const hexahexaflexagon: ModelDef = {
     {
       do: [valley({ line: G(18), moving: nextMid(18) })],
       say: bi(
-        'Согните полоску долиной по складке между девятым и десятым видимыми треугольниками. Последний треугольник ляжет на первый: приклейте его к первому клеем или двусторонним скотчем. Чтобы найти все шесть лиц, сжимайте три угла через один и раскрывайте середину, а если середина не раскрывается, переходите к соседнему углу.',
+        'Согните полоску долиной по сгибу между девятым и десятым видимыми треугольниками. Последний треугольник ляжет на первый: приклейте его к первому клеем или двусторонним скотчем. Чтобы найти все шесть лиц, сжимайте три угла через один и раскрывайте середину, а если середина не раскрывается, переходите к соседнему углу.',
         'Valley-fold the strip along the crease between the ninth and the tenth visible triangle. The last triangle lands on the first: glue it to the first with glue or double-sided tape. To find all six faces, pinch every other corner and open the middle, and if the middle does not open, move on to the next corner.',
       ),
       check: bi(

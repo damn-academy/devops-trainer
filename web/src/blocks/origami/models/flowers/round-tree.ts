@@ -17,8 +17,8 @@ export const roundTree: ModelDef = {
   difficulty: 2,
   minutes: 10,
   designNote: bi(
-    'Ствол дают два нижних угла: их загибают вверх по косым линиям из середины нижнего края, и коричневая изнанка ложится узким клином. Ступенька поперёк листа сдвигает нижнюю часть назад, поэтому под кроной появляется выемка, а ствол выходит из-под неё уже, чем крона. Боковые края отгибаются назад, и ствол сужается до ширины, которая не спорит с кроной. Углы кроны срезаются горными складками, и она становится круглой. В первом проходе крона сидела прямо на остром коричневом конце, и зритель гадал, дерево это или жёлудь; ровный ствол с плоским низом и выемка под кроной снимают этот вопрос. Базу моделей Гилада Аарони (giladorigami.com) автоматически проверить не удалось, потому что сайт отклоняет запросы программ; последовательность собрана из стандартных приёмов (смена цвета, ступенька, горные складки), и сверку по названию «Tree» нужно повторить вручную в браузере.',
-    'The trunk comes from the two bottom corners: they are folded up along slanting lines from the middle of the bottom edge, and the brown back of the paper lies as a narrow wedge. A pleat across the sheet shifts the lower part behind, so a notch appears under the crown, and the trunk comes out from under it narrower than the crown. The side edges are folded behind, and the trunk narrows to a width that does not compete with the crown. Mountain folds trim the corners of the crown, and it becomes round. In the first pass the crown sat right on a sharp brown point, and viewers wondered whether it was a tree or an acorn; a straight trunk with a flat bottom and the notch under the crown settle that question. The Gilad Aharoni database (giladorigami.com) could not be checked automatically, because the site refuses requests from programs; the sequence is built from standard moves (colour change, pleat, mountain folds), and the comparison by the title «Tree» has to be repeated by hand in a browser.',
+    'Ствол получается из двух нижних углов: их загибают вверх по косым линиям из середины нижнего края, и коричневая изнанка ложится узким клином. Складка-молния поперёк листа сдвигает нижнюю часть назад, поэтому под кроной появляется выемка, а ствол выходит из-под кроны более узким. Боковые края отгибаются назад, и ствол сужается настолько, что не спорит с кроной. Углы кроны срезаются сгибами горой, и крона становится круглой. Ровный ствол с плоским низом и выемка под кроной отличают дерево от жёлудя. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'The trunk comes from the two bottom corners: they are folded up along slanting lines from the middle of the bottom edge, and the brown back of the paper lies as a narrow wedge. A pleat across the sheet shifts the lower part behind, so a notch appears under the crown, and the trunk comes out from under the crown narrower than it. The side edges are folded behind, and the trunk narrows to a width that does not compete with the crown. Mountain folds trim the corners of the crown, and the crown becomes round. A straight trunk with a flat bottom and the notch under the crown tell the tree apart from an acorn. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   steps: [
     {
@@ -31,8 +31,8 @@ export const roundTree: ModelDef = {
     },
     {
       do: [pleat({ moving: P.now(0.5, 0.1), lineA: L.now([0, 0.4], [1, 0.4]), lineB: L.now([0, 0.62], [1, 0.62]), layers: 'all' })],
-      say: bi('Заложите поперёк листа ступеньку через все слои: сложите долиной по линии чуть ниже середины высоты, а горой по линии повыше, чтобы нижняя часть ушла за верхнюю.', 'Make a pleat across the sheet through all layers: a valley fold along a line just below half the height and a mountain fold along a line higher up, so that the lower part goes behind the upper one.'),
-      check: bi('Нижняя часть стала короче, а на месте ступеньки поперёк модели видна горизонтальная линия.', 'The lower part is now shorter, and a horizontal line runs across the model where the pleat is.'),
+      say: bi('Заложите поперёк листа складку-молнию через все слои: согните долиной, к себе, по линии чуть ниже середины высоты, а горой, от себя, по линии повыше, чтобы нижняя часть ушла за верхнюю.', 'Make a pleat across the sheet through all layers: a valley fold along a line just below half the height and a mountain fold along a line higher up, so that the lower part goes behind the upper one.'),
+      check: bi('Нижняя часть стала короче, а на месте складки-молнии поперёк модели видна горизонтальная линия.', 'The lower part is now shorter, and a horizontal line runs across the model where the pleat is.'),
     },
     {
       do: [mountain({ line: L.now([0, 0.5], [1, 0.5]), moving: P.now(0.5, 0.45), layers: 'all' })],
@@ -60,8 +60,8 @@ export const roundTree: ModelDef = {
         mountain({ line: L.now([0.15, 0.76], [0.29, 0.62]), moving: P.now(0.16, 0.63), layers: 'all' }),
         mountain({ line: L.now([0.85, 0.76], [0.71, 0.62]), moving: P.now(0.84, 0.63), layers: 'all' }),
       ],
-      say: bi('Отогните назад оба нижних угла кроны над ступенькой.', 'Mountain-fold both bottom corners of the crown above the pleat behind.'),
-      check: bi('Дерево стоит, как на картинке результата: круглая зелёная крона и коричневый ствол с плоским низом.', 'The tree stands as in the result picture: a round green crown and a brown trunk with a flat bottom.'),
+      say: bi('Отогните назад оба нижних угла кроны над складкой-молнией.', 'Mountain-fold both bottom corners of the crown above the pleat behind.'),
+      check: bi('Дерево стоит, как на рисунке готовой модели: круглая зелёная крона и коричневый ствол с плоским низом.', 'The tree stands as in the picture of the finished model: a round green crown and a brown trunk with a flat bottom.'),
     },
   ],
   final: { view: { yaw: 0, pitch: 15 } },

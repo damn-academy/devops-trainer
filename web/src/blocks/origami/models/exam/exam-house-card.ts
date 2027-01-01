@@ -1,11 +1,12 @@
 // Exam model: a house for a greeting card, four steps of valley and mountain folds.
 // Hidden from the catalogue (R-P14-1); used by the part 1 exam and the level check
-// (predict three steps; virtual folding, see roles.ts).
+// (predict three steps; virtual folding, see roles.ts). Pass 3: the roof is folded first and
+// the side strips go behind last, so the sharp ends of the roof go behind and the white walls do not read as a hat brim.
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
 import { foldUnfold, mountain, valley } from '../../../../engine/fold/ops';
-import { O1, O2, O3 } from '../../../../engine/fold/axioms';
+import { O2, O3 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
 export const examHouseCard: ModelDef = {
@@ -17,8 +18,8 @@ export const examHouseCard: ModelDef = {
   ),
   origin: { kind: 'course', note: bi('Модель придумана для экзамена курса.', 'Designed for the course exam.'), sources: [] },
   designNote: bi(
-    'Модель построена из квадрата четырьмя складками по серединам сторон и четверти высоты: нижняя полоса уходит назад и укорачивает стены, а два верхних угла дают крышу. Перед выпуском её сравнивают по названию предмета с базой моделей Гилада Аарони (https://www.giladorigami.com); автоматический доступ к базе закрыт, поэтому сверку делает рецензент прав.',
-    'Built from a square with four folds at the midpoints and the quarter height: the bottom strip goes behind to shorten the walls, and the two top corners make the roof. Before release it is compared by subject name with the Gilad Aharoni origami database (https://www.giladorigami.com); the database refuses automated access, so the rights reviewer does the comparison.',
+    'Модель построена из квадрата четырьмя шагами: вертикальный средний сгиб и два сгиба на четвертях ширины служат отметками, два верхних угла, сложенные вперёд под углом 45°, дают цветную крышу, а узкие боковые полосы уходят назад вместе с острыми концами крыши. Белые стены под цветной треугольной крышей делают силуэт сразу узнаваемым домом. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'Built from a square in four steps: a vertical middle crease and two creases at the quarters of the width serve as marks, the two top corners, folded forward at 45°, make the coloured roof, and narrow side strips go behind together with the sharp ends of the roof. White walls under a coloured triangular roof make the outline instantly recognisable as a house. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   catalog: {
     category: 'new-year', hidden: true, tags: ['exam', 'house', 'card'], occasions: ['new-year', 'children'],
@@ -29,42 +30,28 @@ export const examHouseCard: ModelDef = {
   minutes: 5,
   steps: [
     {
-      do: [foldUnfold({ line: O3(L.edge('bottom'), L.edge('top')), moving: P.corner('bl'), as: 'valley' })],
-      say: bi(
-        'Положите лист белой стороной вверх, сложите его пополам, совместив нижний край с верхним, и разверните. Средняя складка покажет, где кончаются стены и начинается крыша.',
-        'Lay the sheet white side up, fold it in half bringing the bottom edge to the top one, and unfold. The middle crease shows where the walls end and the roof begins.',
-      ),
-      check: bi('Поперёк листа посередине проходит одна горизонтальная складка-долина.', 'One horizontal valley crease runs across the middle of the sheet.'),
-    },
-    {
-      do: [mountain({ line: O2(P.corner('bl'), P.mid('left')), moving: P.corner('bl') })],
-      say: bi(
-        'Отогните нижнюю четверть листа горой назад: левый нижний угол должен лечь сзади точно на конец средней складки. Стены станут ниже, и домик не будет вытянутым.',
-        'Mountain-fold the bottom quarter of the sheet behind: the bottom left corner should land at the back exactly on the end of the middle crease. The walls get lower, and the house is not stretched.',
-      ),
-      check: bi('Нижний край ровный, а спереди по-прежнему видна только белая сторона.', 'The bottom edge is straight, and only the white side is visible at the front.'),
-      mistakes: [
-        {
-          do: [valley({ line: O2(P.corner('bl'), P.mid('left')), moving: P.corner('bl') })],
-          why: bi('Полоса сложена вперёд долиной и легла на стены цветной лентой. Разверните её и отогните назад.', 'The strip is folded forward as a valley and lies across the walls as a coloured band. Unfold it and fold it behind.'),
-        },
-        {
-          do: [mountain({ line: O3(L.edge('bottom'), L.edge('top')), moving: P.corner('bl') })],
-          why: bi('Лист сложен назад по средней линии, и для стен не осталось места. Нижний угол должен лечь на конец средней складки, а не на верхний край.', 'The sheet is folded behind along the midline, leaving no room for the walls. The bottom corner should land on the end of the middle crease, not on the top edge.'),
-        },
+      do: [
+        foldUnfold({ line: O3(L.edge('left'), L.edge('right')), moving: P.corner('bl'), as: 'valley' }),
+        foldUnfold({ line: O2(P.corner('bl'), P.mid('bottom')), moving: P.corner('bl'), as: 'valley' }),
+        foldUnfold({ line: O2(P.corner('br'), P.mid('bottom')), moving: P.corner('br'), as: 'valley' }),
       ],
+      say: bi(
+        'Положите лист белой стороной вверх. Сложите его пополам, совместив левый край с правым, и разверните. Потом сложите левый край к средней линии сгиба и разверните, а затем так же сложите и разверните правый край. Три вертикальных сгиба делят лист на четыре равные полосы: средний сгиб понадобится для крыши, а крайние сгибы понадобятся для стен.',
+        'Lay the sheet white side up. Fold it in half, bringing the left edge to the right one, and unfold. Then fold the left edge to the middle crease and unfold, and do the same with the right edge. Three vertical creases divide the sheet into four equal strips: the middle crease is needed for the roof and the outer ones for the walls.',
+      ),
+      check: bi('На белом листе видны три вертикальных сгиба на равных расстояниях, а сам лист снова лежит квадратом.', 'Three evenly spaced vertical creases show on the white sheet, and the sheet lies flat as a square again.'),
     },
     {
-      do: [valley({ line: O1(P.mid('top'), P.mid('left')), moving: P.corner('tl') })],
+      do: [valley({ line: L.through(P.mid('top'), P.paper(0, 0.5)), moving: P.corner('tl') })],
       say: bi(
-        'Сложите левый верхний угол долиной вниз по линии от середины верхнего края к концу средней складки на левом краю. Цветная изнанка угла станет левым скатом крыши.',
-        'Valley-fold the top left corner down along the line from the middle of the top edge to the end of the middle crease on the left edge. The coloured back of the corner becomes the left slope of the roof.',
+        'Сложите левый верхний угол долиной вниз по линии от середины верхнего края под углом 45°: верхний край слева ляжет точно на средний сгиб. Цветная изнанка угла станет левым скатом крыши.',
+        'Valley-fold the top left corner down along a line at 45° from the middle of the top edge: the top edge on the left lies exactly on the middle crease. The coloured back of the corner becomes the left slope of the roof.',
       ),
-      check: bi('Угол лёг кончиком на середину листа, а край ската проходит точно через середину верхнего края.', 'The corner lies with its tip on the centre of the sheet, and the edge of the slope passes exactly through the middle of the top edge.'),
+      check: bi('Слева наверху лежит цветной треугольник, его край идёт по среднему сгибу, а внизу он кончается на левом краю посередине его высоты.', 'A coloured triangle lies at the top left, its edge runs along the middle crease, and at the bottom it ends on the left edge at half its height.'),
       mistakes: [
         {
-          do: [mountain({ line: O1(P.mid('top'), P.mid('left')), moving: P.corner('tl') })],
-          why: bi('Угол ушёл назад, и левый скат остался белым. Сложите угол к себе.', 'The corner went behind, and the left slope stayed white. Fold the corner towards you.'),
+          do: [mountain({ line: L.through(P.mid('top'), P.paper(0, 0.5)), moving: P.corner('tl') })],
+          why: bi('Угол согнут назад, и левый скат остался белым. Сложите угол к себе, долиной.', 'The corner is folded behind, and the left slope stayed white. Valley-fold the corner towards you.'),
         },
         {
           do: [valley({ line: O2(P.mid('top'), P.center()), moving: P.mid('top') })],
@@ -73,26 +60,52 @@ export const examHouseCard: ModelDef = {
       ],
     },
     {
-      do: [valley({ line: O1(P.mid('top'), P.mid('right')), moving: P.corner('tr') })],
+      do: [valley({ line: L.through(P.mid('top'), P.paper(1, 0.5)), moving: P.corner('tr') })],
       say: bi(
-        'Сложите правый верхний угол так же, по линии от середины верхнего края к концу средней складки справа. Оба угла встречаются кончиками в середине, и крыша готова.',
-        'Fold the top right corner the same way, along the line from the middle of the top edge to the end of the middle crease on the right. The tips of both corners meet in the middle, and the roof is done.',
+        'Сложите правый верхний угол так же, под углом 45° от середины верхнего края, чтобы верхний край справа лёг на средний сгиб. Оба угла сходятся на среднем сгибе, и над белой нижней половиной листа стоит цветная крыша.',
+        'Fold the top right corner the same way, at 45° from the middle of the top edge, so that the top edge on the right lies on the middle crease. Both corners meet on the middle crease, and a coloured roof stands over the white lower half of the sheet.',
       ),
-      check: bi('Скаты симметричны, их кончики сходятся в центре листа, а конёк крыши — середина верхнего края.', 'The slopes are symmetric, their tips meet at the centre of the sheet, and the ridge of the roof is the middle of the top edge.'),
+      check: bi('Верхняя половина листа стала цветным треугольником крыши, а нижняя половина осталась белой, и из неё получатся стены.', 'The top half of the sheet is now the coloured triangle of the roof, and the bottom half is still white; the walls will come from it.'),
       mistakes: [
         {
-          do: [mountain({ line: O1(P.mid('top'), P.mid('right')), moving: P.corner('tr') })],
-          why: bi('Правый угол ушёл назад, и правый скат остался белым. Сложите его к себе, как левый.', 'The right corner went behind, and the right slope stayed white. Fold it towards you like the left one.'),
+          do: [mountain({ line: L.through(P.mid('top'), P.paper(1, 0.5)), moving: P.corner('tr') })],
+          why: bi('Правый угол согнут назад, и правый скат остался белым. Сложите его к себе, как левый.', 'The right corner is folded behind, and the right slope stayed white. Fold it towards you like the left one.'),
         },
         {
           do: [valley({ line: O2(P.corner('tr'), P.mid('top')), moving: P.corner('tr') })],
-          why: bi('Сложена вертикальная полоса справа, а не угол, и дом стал уже. Линия ската идёт наискось к концу средней складки.', 'A vertical strip on the right is folded instead of the corner, and the house got narrower. The slope line runs at a slant to the end of the middle crease.'),
+          why: bi('Сложена вертикальная полоса справа, а не угол, и дом стал уже. Линия ската идёт наискось, под углом 45°.', 'A vertical strip on the right is folded instead of the corner, and the house became narrower. The slope line runs at a slant, at 45°.'),
+        },
+      ],
+    },
+    {
+      do: [
+        mountain({ line: O2(P.corner('bl'), P.frac('bottom', 1, 4)), moving: P.corner('bl') }),
+        mountain({ line: O2(P.corner('br'), P.frac('bottom', 3, 4)), moving: P.corner('br') }),
+      ],
+      say: bi(
+        'Отогните левый край горой назад так, чтобы сгиб прошёл посередине между краем и ближним сгибом, а потом так же правый край. Дом станет уже и выше на вид, а острые концы крыши уйдут назад вместе с полосами.',
+        'Mountain-fold the left edge behind so that the fold runs halfway between the edge and the nearest crease, then do the same with the right edge. The house becomes narrower and looks taller, and the sharp ends of the roof go behind with the strips.',
+      ),
+      check: bi('Получился домик: белые стены, над ними цветная треугольная крыша, а по бокам за стены спрятаны две узкие полосы.', 'The result is a house: white walls with a coloured triangular roof over them, and two narrow strips hidden behind the walls at the sides.'),
+      mistakes: [
+        {
+          do: [
+            valley({ line: O2(P.corner('bl'), P.frac('bottom', 1, 4)), moving: P.corner('bl') }),
+            valley({ line: O2(P.corner('br'), P.frac('bottom', 3, 4)), moving: P.corner('br') }),
+          ],
+          why: bi('Полосы сложены вперёд долиной и легли на стены цветными лентами. Разверните их и отогните назад.', 'The strips are folded forward as valleys and lie on the walls as coloured bands. Unfold them and fold them behind.'),
+        },
+        {
+          do: [
+            mountain({ line: O2(P.corner('bl'), P.mid('bottom')), moving: P.corner('bl') }),
+            mountain({ line: O2(P.corner('br'), P.mid('bottom')), moving: P.corner('br') }),
+          ],
+          why: bi('Края отогнуты по сгибам на четвертях, и дом вышел вдвое уже, похожим на башню. Новый сгиб должен пройти посередине между краем и ближним сгибом.', 'The edges are folded along the quarter creases, and the house came out half as wide, like a tower. The fold must run halfway between the edge and the crease.'),
         },
       ],
     },
   ],
-  // Silhouette by hand: the mountain fold at y = 1/4 leaves y from 1/4 to 1 (the strip
-  // lies behind, inside); the roof lines y = x + 1/2 and y = −x + 3/2 send the top
-  // corners to (1/2, 1/2), inside, and cut the top corners off.
-  expect: { flat: { silhouette: [[0, 0.25], [1, 0.25], [1, 0.5], [0.5, 1], [0, 0.5]], tol: 0.01 } },
+  // Silhouette by hand: the roof lines y = x + 1/2 and y = −x + 3/2 send the top corners to
+  // (1/2, 1/2); the side strips then go behind at x = 1/8 and x = 7/8 and cut the roof at y = 5/8.
+  expect: { flat: { silhouette: [[0.125, 0], [0.875, 0], [0.875, 0.625], [0.5, 1], [0.125, 0.625]], tol: 0.01 } },
 };

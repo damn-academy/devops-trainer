@@ -25,18 +25,18 @@ const body = [
   {
     do: [foldUnfold({ line: diag, moving: c('br'), layers: 'all', as: 'valley' as const })],
     say: bi(
-      'Положите квадрат салатовой стороной вверх. Сложите его пополам по диагонали от левого нижнего угла к правому верхнему и разверните: эта складка станет спиной динозавра.',
+      'Положите квадрат салатовой стороной вверх. Сложите его пополам по диагонали от левого нижнего угла к правому верхнему и разверните. Намеченный сгиб станет спиной динозавра.',
       'Lay the square lime side up. Fold it in half along the diagonal from the bottom left corner to the top right corner and unfold: this crease becomes the dinosaur\'s back.',
     ),
     check: bi(
-      'Через весь лист наискосок идёт одна складка, лист снова лежит плоско.',
+      'Через весь лист наискосок идёт одна линия сгиба, а сам лист снова лежит плоско.',
       'One crease runs across the sheet from corner to corner, and the sheet lies flat again.',
     ),
   },
   {
     do: [valley({ line: O3(L.edge('bottom'), diag), moving: c('br') })],
     say: bi(
-      'Сложите нижний край к диагонали так, чтобы он лёг на складку по всей длине. Правый нижний угол уйдёт наверх.',
+      'Сложите нижний край к диагонали так, чтобы он лёг на диагональный сгиб по всей длине. Правый нижний угол уйдёт наверх.',
       'Fold the bottom edge up to the diagonal so that it lies along the crease for its whole length. The bottom right corner moves up.',
     ),
     check: bi(
@@ -91,22 +91,22 @@ const body = [
   {
     do: [mountain({ line: diag, moving: G(0.6, 0.5), layers: 'all' as const })],
     say: bi(
-      'Сложите ромб пополам вдоль диагонали складкой горой, то есть отогните одну половину назад под другую. Клапаны окажутся внутри.',
+      'Сложите ромб пополам по диагонали сгибом горой, то есть отогните одну половину назад под другую. Клапаны окажутся внутри.',
       'Fold the diamond in half along the diagonal with a mountain fold, that is, fold one half back behind the other. The flaps end up inside.',
     ),
     check: bi(
-      'Получился узкий треугольник, у которого прямой сгиб с одной стороны, а снизу выступает тупой угол.',
+      'Получился узкий треугольник, у которого с одной стороны проходит прямой сгиб, а снизу выступает тупой угол.',
       'You have a narrow triangle with a straight fold on one side and a blunt corner sticking out on the other.',
     ),
   },
   {
     do: [rotate({ deg: -135 })],
     say: bi(
-      'Поверните фигуру так, чтобы прямой сгиб лёг сверху горизонтально, а острый конец, который был в левом нижнем углу листа, смотрел влево. Сгиб станет спиной, тупой угол внизу — ногами, правый конец — хвостом.',
+      'Поверните фигуру так, чтобы прямой сгиб лёг сверху горизонтально, а острый конец, который был в левом нижнем углу листа, смотрел влево. Сгиб станет спиной, тупой угол внизу станет ногами, а правый конец превратится в хвост.',
       'Turn the shape so that the straight fold lies horizontally at the top and the sharp end that was in the bottom left corner of the sheet points left. The fold becomes the back, the blunt corner underneath becomes the legs, and the right end becomes the tail.',
     ),
     check: bi(
-      'Сгиб лежит сверху, оба острых конца смотрят в стороны, а тупой угол — вниз.',
+      'Сгиб лежит сверху, оба острых конца смотрят в стороны, а тупой угол смотрит вниз.',
       'The fold lies at the top, both sharp ends point sideways, and the blunt corner points down.',
     ),
   },
@@ -115,7 +115,7 @@ const body = [
 const neckStep = {
   do: [outsideReverse({ line: neckLine, moving: c('bl') })],
   say: bi(
-    'Поднимите шею наружным обратным сгибом. Наметьте линию от точки на спине чуть левее середины наискосок вниз и вправо, раскройте левый конец и выверните его наверх так, чтобы слои обхватили фигуру снаружи. Шея встанет почти вертикально.',
+    'Поднимите шею наружной обратной складкой. Наметьте линию от точки на спине чуть левее середины наискосок вниз и вправо, раскройте левый конец и выверните его наверх так, чтобы слои обхватили фигуру снаружи. Шея встанет почти вертикально.',
     'Raise the neck with an outside reverse fold. Mark a line from a point on the back just left of the middle running down and to the right, open the left end and turn it up so that its layers wrap around the outside of the shape. The neck stands almost upright.',
   ),
   check: bi(
@@ -127,7 +127,7 @@ const neckStep = {
 const headStep = {
   do: [insideReverse({ line: headLine, moving: c('bl') })],
   say: bi(
-    'Сделайте голову внутренним обратным сгибом. Возле самого верха шеи, на десятой части её длины от кончика, вдавите кончик внутрь между слоями так, чтобы он вышел вперёд и смотрел влево.',
+    'Сложите голову внутренней обратной складкой. Возле самого верха шеи, на десятой части её длины от кончика, вдавите кончик внутрь между слоями так, чтобы он вышел вперёд и смотрел влево.',
     'Make the head with an inside reverse fold. Near the top of the neck, a tenth of its length from the tip, push the tip in between the layers so that it comes out forwards and points left.',
   ),
   check: bi(
@@ -152,8 +152,8 @@ export const pebbleDinosaur: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Туловище — узкий ромб, сложенный пополам вдоль диагонали: сгиб становится спиной, тупой угол внизу даёт ноги, а два острых конца — шею и хвост. Шею поднимает наружный обратный сгиб, а внутренний обратный сгиб у её кончика поворачивает голову вперёд и открывает светлую изнанку. Узнаваемость держится на высокой прямой шее над низким туловищем. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
-    'The body is a narrow diamond folded in half along the diagonal: the fold becomes the back, the blunt corner underneath gives the legs, and the two sharp ends give the neck and the tail. An outside reverse fold raises the neck, and an inside reverse fold near its tip turns the head forwards and shows the pale reverse side. The character is recognised by the tall straight neck above the low body. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
+    'Туловище динозавра получается из узкого ромба, согнутого пополам по диагонали. Сгиб становится спиной, тупой угол внизу даёт ноги, а два острых конца дают шею и хвост. Шею поднимает наружная обратная складка, а внутренняя обратная складка у её кончика поворачивает голову вперёд и открывает светлую изнанку. Динозавра узнают прежде всего по высокой прямой шее над низким туловищем. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'The body is a narrow diamond folded in half along the diagonal: the fold becomes the back, the blunt corner underneath gives the legs, and the two sharp ends give the neck and the tail. An outside reverse fold raises the neck, and an inside reverse fold near its tip turns the head forwards and shows the pale reverse side. The dinosaur is recognised above all by the tall straight neck above the low body. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   catalog: {
     hidden: true,
@@ -177,8 +177,8 @@ export const pebbleDinosaur: ModelDef = {
         'The same Pebble, but the neck and head are creased in advance, and a lower jaw appears at the tip of the snout.',
       ),
       note: bi(
-        'Версия посложнее: каждый обратный сгиб сначала намечается складкой через все слои, а на самом кончике головы делается ещё один маленький обратный сгиб.',
-        'A harder version: every reverse fold is first marked with a crease through all the layers, and one more small reverse fold is made at the very tip of the head.',
+        'Этот вариант сложнее основного: место каждой обратной складки сначала намечают сгибом через все слои, а на самом кончике головы делают ещё одну маленькую обратную складку.',
+        'This version is harder: every reverse fold is first marked with a crease through all the layers, and one more small reverse fold is made at the very tip of the head.',
       ),
       difficulty: 2,
       minutes: 15,
@@ -187,11 +187,11 @@ export const pebbleDinosaur: ModelDef = {
         {
           do: [foldUnfold({ line: neckLine, moving: c('bl'), layers: 'all', as: 'valley' })],
           say: bi(
-            'Наметьте шею. Сложите левый конец вверх по линии от точки на спине чуть левее середины наискосок вниз и вправо, хорошо продавите сгиб через все слои и разверните.',
+            'Сначала наметьте сгиб для шеи. Сложите левый конец вверх по линии от точки на спине чуть левее середины наискосок вниз и вправо, хорошо продавите сгиб через все слои и разверните.',
             'Mark the neck. Fold the left end up along a line from a point on the back just left of the middle running down and to the right, crease firmly through all the layers and unfold.',
           ),
           check: bi(
-            'На туловище видна косая складка, и фигура снова лежит, как до этого шага.',
+            'На туловище видна косая линия сгиба, а фигура снова лежит так же, как до этого шага.',
             'A slanted crease shows on the body, and the shape lies as it did before this step.',
           ),
         },
@@ -199,11 +199,11 @@ export const pebbleDinosaur: ModelDef = {
         {
           do: [foldUnfold({ line: headLine, moving: c('bl'), layers: 'all', as: 'valley' })],
           say: bi(
-            'Наметьте голову. На десятой части длины шеи от кончика сложите кончик вперёд через все слои, продавите и разверните.',
+            'Теперь наметьте сгиб для головы. На десятой части длины шеи от кончика сложите кончик вперёд через все слои, продавите сгиб и разверните.',
             'Mark the head. A tenth of the neck\'s length from the tip, fold the tip forwards through all the layers, crease and unfold.',
           ),
           check: bi(
-            'Возле кончика шеи появилась короткая складка поперёк.',
+            'Возле кончика шеи поперёк неё появилась короткая линия сгиба.',
             'A short crease runs across the neck near its tip.',
           ),
         },
@@ -211,7 +211,7 @@ export const pebbleDinosaur: ModelDef = {
         {
           do: [outsideReverse({ line: jawLine, moving: c('bl') })],
           say: bi(
-            'Сделайте нижнюю челюсть маленьким наружным обратным сгибом. На самом кончике морды раскройте слои и выверните острый кончик вниз так, чтобы он обхватил морду снаружи.',
+            'Сложите нижнюю челюсть маленькой наружной обратной складкой. На самом кончике морды раскройте слои и выверните острый кончик вниз так, чтобы он обхватил морду снаружи.',
             'Make the lower jaw with a small outside reverse fold. At the very tip of the snout, open the layers and turn the sharp tip down so that it wraps around the outside of the snout.',
           ),
           check: bi(

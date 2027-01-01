@@ -22,10 +22,10 @@ export const MASU_STEPS: ModelDef['steps'] = [
       foldUnfold({ line: L.through(P.mid('left'), P.mid('right')), moving: P.corner('bl'), layers: 'all', name: 'mid-h' }),
     ],
     say: bi(
-      'Положите квадрат белой стороной вверх. Сложите его пополам по одной диагонали, прогладьте и разверните, затем так же по другой диагонали. Точка, где складки пересекаются, — центр листа. Затем сложите лист пополам край к краю, прогладьте и разверните, и повторите в другую сторону: по этим складкам потом сложатся уголки коробки.',
+      'Положите квадрат белой стороной вверх. Сложите его пополам по одной диагонали, прогладьте и разверните, затем так же по другой диагонали. Точка, где пересекаются линии сгиба, будет центром листа. Затем сложите лист пополам край к краю, прогладьте и разверните, и повторите в другую сторону: по этим линиям сгиба потом сложатся уголки коробки.',
       'Lay the square white side up. Fold it in half along one diagonal, crease and unfold, then do the same along the other diagonal. The point where the creases cross is the centre of the sheet. Then fold the sheet in half edge to edge, crease and unfold, and repeat the other way: the corners of the box will fold along these creases later.',
     ),
-    check: bi('На листе четыре складки: две диагонали и две средние линии, и все они пересекаются в центре.', 'The sheet has four creases, two diagonals and two middle lines, and all of them cross at the centre.'),
+    check: bi('На листе видны четыре линии сгиба, две диагонали и две средние линии, и все они пересекаются в центре.', 'The sheet has four creases, two diagonals and two middle lines, and all of them cross at the centre.'),
   },
   {
     do: [
@@ -67,7 +67,7 @@ export const MASU_STEPS: ModelDef['steps'] = [
       'Поверните квадрат так, чтобы одна из его сторон была вверху. Сложите верхнюю сторону к средней линии квадрата, прогладьте и разверните. Сделайте то же с противоположной стороной.',
       'Turn the square so that one of its sides is at the top. Fold the top side down to the middle line of the square, crease and unfold. Do the same with the opposite side.',
     ),
-    check: bi('На квадрате две складки, параллельные сторонам, они делят его на четыре равные полосы вместе со средней линией.', 'The square has two creases parallel to its sides; with the middle line they divide it into four equal strips.'),
+    check: bi('На квадрате появились две линии сгиба, параллельные сторонам, и вместе со средней линией они делят его на четыре равные полосы.', 'The square has two creases parallel to its sides; with the middle line they divide it into four equal strips.'),
   },
   {
     do: [
@@ -78,7 +78,7 @@ export const MASU_STEPS: ModelDef['steps'] = [
       'Повторите то же с двумя другими сторонами: каждую сложите к средней линии, прогладьте и разверните.',
       'Repeat with the two other sides: fold each to the middle line, crease and unfold.',
     ),
-    check: bi('Квадрат расчерчен складками на сетку три на три клетки разной ширины, а в середине лежит квадрат, вдвое меньший по стороне.', 'Creases divide the square into a three-by-three grid, and the middle square is half the side of the whole.'),
+    check: bi('Линии сгиба расчертили квадрат на сетку три на три клетки разной ширины, а в середине лежит квадрат, вдвое меньший по стороне.', 'Creases divide the square into a three-by-three grid, and the middle square is half the side of the whole.'),
   },
   {
     // Undo the two folds of the previous corner step, last first.
@@ -102,7 +102,7 @@ export const MASU_STEPS: ModelDef['steps'] = [
       }),
     ],
     say: bi(
-      'Сложите к средней линии две стороны с загнутыми углами, по уже готовым складкам.',
+      'Сложите к средней линии две стороны с загнутыми углами по намеченным сгибам.',
       'Fold the two sides with the folded corners to the middle line along the creases you already made.',
     ),
     check: bi('Получилась длинная фигура с острыми концами, и две полосы посередине лежат вплотную друг к другу.', 'You have a long shape with pointed ends, and the two strips in the middle lie edge to edge.'),
@@ -110,7 +110,7 @@ export const MASU_STEPS: ModelDef['steps'] = [
       {
         do: [collapse({ creases: [{ line: L.diag('b'), assign: 'V' }], fixed: P.paper(0.9, 0.9) })],
         why: bi(
-          'Сторону сложили по средней линии, а не к ней. Стенка получится вдвое выше, чем нужно, и коробка не соберётся: разверните и сложите по ближней складке.',
+          'Сторону сложили по средней линии, а не к ней. Стенка получится вдвое выше, чем нужно, и коробка не соберётся: разверните и сложите по ближней линии сгиба.',
           'The side was folded along the middle line instead of to it. The wall would be twice as high as it should be and the box will not close: unfold and fold along the nearer crease.',
         ),
       },
@@ -173,7 +173,7 @@ export const masu: ModelDef = {
   origin: {
     kind: 'traditional',
     note: bi(
-      'Масу названа по деревянной японской мере для риса. Бумажную масу передают от складывателя к складывателю как традиционную модель, и база Гилада Аарони отмечает её как традиционную.',
+      'Масу названа по деревянной японской мере для риса. Бумажную масу передают от мастера к мастеру как традиционную модель, и база Гилада Аарони отмечает её как традиционную.',
       'The masu is named after the Japanese wooden measure for rice. The paper masu is handed down from folder to folder as a traditional model, and Gilad Aharoni’s database lists it as traditional.',
     ),
     sources: ['gilad-masu', 'kasahara-omnibus-1988'],

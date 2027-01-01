@@ -18,7 +18,7 @@ export const raceCar: ModelDef = {
   ),
   origin: courseOrigin,
   designNote: designNote(
-    'Корпус — квадрат, сложенный пополам вдоль с подгибками внутри, как узкая палатка. Нос и корма срезаны внутренними обратными сгибами через все слои; линии сгибов пологие, поэтому отражённые углы крыши выходят под корпусом и становятся колёсами, а чёрная изнанка делает их тёмными.',
+    'Корпус машины складывают из квадрата: его сгибают пополам вдоль, спрятав подгибки внутрь, и получается узкая палатка. Нос и корму срезают внутренними обратными складками через все слои. Линии этих складок пологие, поэтому отражённые углы крыши выходят под корпусом и становятся колёсами, а чёрная изнанка делает их тёмными.',
     'The body is a square folded in half lengthwise with the hems inside, like a narrow tent. Inside reverse folds through all the layers cut off the nose and the tail; the lines are shallow, so the reflected corners of the roof come out below the body and become the wheels, and the black inside colours them dark.',
   ),
   catalog: {
@@ -33,22 +33,22 @@ export const raceCar: ModelDef = {
     {
       do: [insideReverse({ line: now([0, 0.27], [0.46, 0.5]), moving: P.now(0.01, 0.49) })],
       say: bi(
-        'Сделайте нос внутренним обратным сгибом. Наметьте пологую линию от точки на левом краю, поднятой на четверть его высоты над низом, до точки на крыше немного левее середины полосы, раскройте борта и вдавите левый угол крыши внутрь по этой линии.',
+        'Сделайте нос машины внутренней обратной складкой. Наметьте пологую линию от точки на левом краю, поднятой на четверть его высоты над низом, до точки на крыше немного левее середины полосы, раскройте борта и вдавите левый угол крыши внутрь по этой линии.',
         'Make the nose with an inside reverse fold. Mark a shallow line from a point on the left edge a quarter of its height above the bottom to a point on the roof a little left of the middle of the strip, open the sides and push the left corner of the roof inside along this line.',
       ),
       check: bi(
-        'Нос стал длинным клином, а кончик вдавленного угла выглядывает снизу чёрным треугольником: это переднее колесо.',
-        'The nose has become a long wedge, and the tip of the pushed-in corner peeks out below as a black triangle: this is the front wheel.',
+        'Нос стал длинным клином, а кончик вдавленного угла выглядывает снизу чёрным треугольником. Этот треугольник станет передним колесом.',
+        'The nose has become a long wedge, and the tip of the pushed-in corner peeks out below as a black triangle: this triangle becomes the front wheel.',
       ),
     },
     {
       do: [insideReverse({ line: now([1, 0.28], [0.56, 0.5]), moving: P.now(0.99, 0.49) }), FAR_SIDE],
       say: bi(
-        'Так же сделайте корму: наметьте линию от точки на правом краю на той же высоте до точки на крыше чуть правее середины и вдавите правый угол крыши внутрь.',
-        'Make the tail in the same way: mark a line from a point on the right edge at the same height to a point on the roof just right of the middle and push the right corner of the roof inside.',
+        'Так же сделайте корму. Наметьте линию от точки на правом краю на той же высоте до точки на крыше чуть правее середины, раскройте борта и вдавите правый угол крыши внутрь.',
+        'Make the tail in the same way. Mark a line from a point on the right edge at the same height to a point on the roof just right of the middle, open the sides and push the right corner of the roof inside.',
       ),
       check: bi(
-        'Снизу видны два чёрных колеса, а над ними — короткая крыша кабины.',
+        'Снизу видны два чёрных колеса, а над ними лежит короткая крыша кабины.',
         'Two black wheels show underneath, and the short roof of the cockpit sits above them.',
       ),
     },

@@ -20,21 +20,21 @@ export const bearMask: ModelDef = {
   difficulty: 1,
   minutes: 6,
   designNote: bi(
-    'Модель придумана для курса во втором проходе по маскам и складывается так же, как маска кошки, но кончики ушей отгибаются назад, и уши становятся короткими и тупыми, как у медведя. Охристая изнанка на загнутом подбородке даёт светлую медвежью морду. Положение каждой складки подобрано на движке курса и проверено тестом складываемости.',
-    'Designed for the course in the second pass over the masks and folded like the cat mask, but the tips of the ears are folded behind, so the ears become short and blunt like a bear’s. The ochre back on the folded-up chin gives the bear its light muzzle. Every fold was placed on the course engine and checked by the fold test.',
+    'Модель придумана для курса и складывается так же, как маска кошки, но кончики ушей отгибаются назад, и уши становятся короткими и тупыми, как у медведя. На загнутом вверх подбородке открывается охристая изнанка, и она становится светлой медвежьей мордочкой.',
+    'Designed for the course and folded like the cat mask, but the tips of the ears are folded behind, so the ears become short and blunt like a bear’s. The ochre back on the folded-up chin gives the bear its light muzzle.',
   ),
   steps: [
     {
       do: [valley({ line: O2(P.corner('tr'), P.corner('bl')), moving: P.corner('tr') })],
       say: bi('Сложите квадрат по диагонали, опустив правый верхний угол на левый нижний.', 'Fold the square along the diagonal, bringing the top right corner down onto the bottom left one.'),
-      check: bi('Получился треугольник, его длинная сторона проходит от левого верхнего угла к правому нижнему.', 'You have a triangle whose long side runs from the top left corner to the bottom right one.'),
+      check: bi('Получился треугольник, длинная сторона которого проходит от левого верхнего угла к правому нижнему.', 'You have a triangle whose long side runs from the top left corner to the bottom right one.'),
     },
     {
       do: [
         valley({ line: O1(P.on(L.through(P.corner('tl'), P.corner('br')), 0.12), P.on(L.through(P.corner('tl'), P.corner('bl')), 0.4)), moving: P.corner('tl') }),
         valley({ line: O1(P.on(L.through(P.corner('br'), P.corner('tl')), 0.12), P.on(L.through(P.corner('br'), P.corner('bl')), 0.4)), moving: P.corner('br') }),
       ],
-      say: bi('Поднимите оба острых угла треугольника вверх по крутым линиям, которые начинаются у самых концов длинной стороны: получатся уши.', 'Raise both sharp corners of the triangle along steep lines that start close to the ends of the long side: these are the ears.'),
+      say: bi('Согните оба острых угла треугольника вверх по крутым линиям, которые начинаются недалеко от концов длинной стороны: из этих углов получатся уши.', 'Raise both sharp corners of the triangle along steep lines that start close to the ends of the long side: these are the ears.'),
       check: bi('Оба уха поднимаются почти вертикально над длинной стороной и одинаковы по высоте.', 'Both ears rise almost vertically above the long side and are the same height.'),
     },
     {
@@ -47,13 +47,13 @@ export const bearMask: ModelDef = {
     },
     {
       do: [valley({ line: L.foldCornerTo(P.corner('tr'), P.on(L.through(P.corner('tr'), P.center()), 0.45)), moving: P.corner('tr'), layers: { top: 1 } })],
-      say: bi('Загните вверх только верхний слой прямого угла треугольника, чтобы показалась охристую изнанка.', 'Fold up only the top layer of the right-angled corner of the triangle, so that the ochre back shows.'),
-      check: bi('В нижней части морды появился светлый ромб, это мордочка.', 'A light diamond has appeared in the lower part of the face; this is the muzzle.'),
+      say: bi('Согните вверх только передний слой прямого угла треугольника, чтобы показалась охристая изнанка.', 'Fold up only the top layer of the right-angled corner of the triangle, so that the ochre back shows.'),
+      check: bi('В нижней части морды появился светлый ромб, и он станет мордочкой медведя.', 'A light diamond has appeared in the lower part of the face; this is the muzzle.'),
     },
     {
       do: [rotate({ deg: 45 })],
       say: bi('Поверните модель так, чтобы уши смотрели вверх, а подбородок вниз.', 'Rotate the model so that the ears point up and the chin points down.'),
-      check: bi('Модель стоит так, как на картинке результата.', 'The model stands as in the result picture.'),
+      check: bi('Модель повёрнута так же, как на картинке с готовой маской.', 'The model is turned as in the picture of the finished mask.'),
     },
   ],
   final: { view: { yaw: 0, pitch: 15 } },

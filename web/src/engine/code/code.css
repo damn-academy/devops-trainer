@@ -42,6 +42,8 @@
 .code.busy .code-out { outline: 1px dashed var(--line-2); }
 
 .code-error { border: 1px solid var(--c-err); background: var(--c-err-bg); border-radius: var(--r); padding: 8px 12px; display: grid; gap: 6px; }
+/* Their display rules would override the hidden attribute and leave an empty bordered box under the output. */
+.code-error[hidden], .code-trace[hidden] { display: none; }
 .code-error-h { margin: 0; }
 .code-traceback { margin: 0; font: 0.85rem/1.4 var(--font-mono); white-space: pre-wrap; word-break: break-word; color: var(--ink-2); }
 .code-explain { line-height: 1.5; }

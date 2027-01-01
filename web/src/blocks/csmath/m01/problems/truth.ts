@@ -63,7 +63,7 @@ const columnGen = (id: string, templates: Template[], vars: string[]): MathGener
       spec: {
         type: 'sequence',
         value: col,
-        mistakes: [{ id: 'flipped', answer: flipped.join(', '), why: bi('Все значения перевёрнуты: вы выписали, где формула ложна, а не где она истинна. Пишите 1 там, где формула истинна.', 'All the values are flipped: you wrote where the formula is false rather than where it is true. Write 1 where the formula is true.') }],
+        mistakes: [{ id: 'flipped', answer: flipped.join(', '), why: bi('Все значения в столбце заменены на противоположные: вы отметили строки, где формула ложна, а не строки, где она истинна. Ставьте 1 в тех строках, где формула истинна.', 'All the values in the column are flipped: you marked the rows where the formula is false rather than the rows where it is true. Put 1 in the rows where the formula is true.') }],
         hints: [bi('Сначала выпишите столбцы промежуточных частей формулы, например скобки или отрицания, а потом соедините их главной связкой.', 'First write the columns of the inner parts of the formula, such as the brackets or the negations, then combine them with the main connective.')],
       },
       sympy: { params: { t }, ref: col },
@@ -84,7 +84,7 @@ export const trueRows: MathGenerator = {
     const k = column(TT3[t].f, VARS3).reduce((s, x) => s + x, 0);
     return {
       vars: { f: TT3[t].f },
-      spec: { type: 'number', value: String(k), mistakes: [{ id: 'false-rows', answer: String(8 - k), why: bi('Это число строк, где формула ложна. Вопрос о строках, где она истинна.', 'This is the number of rows where the formula is false. The question asks about the rows where it is true.') }].filter(() => 8 - k !== k) },
+      spec: { type: 'number', value: String(k), mistakes: [{ id: 'false-rows', answer: String(8 - k), why: bi('Вы посчитали строки, в которых формула ложна, а вопрос спрашивает о строках, в которых она истинна.', 'You counted the rows where the formula is false, but the question asks about the rows where it is true.') }].filter(() => 8 - k !== k) },
       sympy: { params: { t }, ref: String(k) },
       difficulty: { steps: 2, magnitude: 8 },
     };

@@ -25,40 +25,40 @@ const kiteSteps = [
   {
     do: [rotate({ deg: 45 })],
     say: bi(
-      'Положите квадрат белой стороной вверх и поверните его так, чтобы один угол смотрел на вас, а противоположный от вас. Белая сторона станет бородой, цветная — колпаком.',
+      'Положите квадрат белой стороной вверх и поверните его так, чтобы один угол смотрел на вас, а противоположный от вас. Белая сторона станет бородой, а цветная сторона станет колпаком.',
       'Lay the square white side up and turn it so that one corner points towards you and the opposite corner away from you. The white side becomes the beard and the coloured side the hat.',
     ),
   },
   {
     do: [foldUnfold({ line: axis, moving: c('br'), layers: 'all', as: 'valley' as const })],
     say: bi(
-      'Сложите квадрат пополам по диагонали, совместив левый и правый углы, и разверните. Складка от нижнего угла к верхнему — средняя линия волшебника.',
+      'Сложите квадрат пополам по диагонали, совместив левый и правый углы, и разверните. Сгиб от нижнего угла к верхнему станет средней линией фигуры волшебника.',
       'Fold the square in half along the diagonal, bringing the left and right corners together, and unfold. The crease from the bottom corner to the top corner is the centre line of the wizard.',
     ),
     check: bi(
-      'От нижнего угла к верхнему идёт одна прямая складка, лист снова лежит плоско.',
+      'От нижнего угла к верхнему идёт прямая линия сгиба, а лист снова лежит плоско.',
       'One straight crease runs from the bottom corner to the top corner, and the sheet lies flat again.',
     ),
   },
   {
     do: [valley({ line: O3(L.through(c('tr'), c('tl')), axis), moving: c('tl') })],
     say: bi(
-      'Сложите левую верхнюю сторону квадрата к средней складке так, чтобы край лёг на неё вплотную от верхнего угла. Цветной треугольник станет левой половиной колпака.',
+      'Сложите левую верхнюю сторону квадрата к средней линии сгиба так, чтобы край лёг на неё вплотную от верхнего угла. Цветной треугольник, который при этом получится, станет левой половиной колпака.',
       'Fold the upper left side of the square to the centre crease so that the edge lies right along it from the top corner. The coloured triangle becomes the left half of the hat.',
     ),
     check: bi(
-      'Край бумаги лежит на средней складке по всей длине, а левый угол квадрата касается её.',
+      'Край бумаги лежит на средней линии сгиба по всей длине, а левый угол квадрата касается этой линии.',
       'The edge of the paper lies on the centre crease along its whole length, and the left corner of the square touches it.',
     ),
   },
   {
     do: [valley({ line: O3(L.through(c('tr'), c('br')), axis, 1), moving: c('br') })],
     say: bi(
-      'Так же сложите правую верхнюю сторону к средней складке. Получился высокий острый колпак, а ниже него осталась белая борода.',
+      'Так же сложите правую верхнюю сторону к средней линии сгиба. Получился высокий острый колпак, а ниже него осталась белая борода.',
       'Fold the upper right side to the centre crease in the same way. You now have a tall pointed hat with the white beard left below it.',
     ),
     check: bi(
-      'Две цветные половины встречаются на средней складке, а нижний край колпака идёт поперёк листа одной прямой линией.',
+      'Две цветные половины колпака встречаются на средней линии сгиба, а нижний край колпака идёт поперёк листа одной прямой линией.',
       'The two coloured halves meet on the centre crease, and the lower edge of the hat runs across the sheet in one straight line.',
     ),
   },
@@ -68,8 +68,8 @@ export const stargazerFalko: ModelDef = {
   id: 'origami.model.stargazer-falko',
   title: bi('Звездочёт Фалько: портрет', 'Falko the Stargazer: portrait'),
   blurb: bi(
-    'Старый волшебник в высоком колпаке с заломленным кончиком и с белой острой бородой: шесть шагов из одного квадрата.',
-    'An old wizard in a tall hat with a crooked tip and a white pointed beard: six steps from one square.',
+    'Старого волшебника в высоком колпаке с заломленным кончиком и с белой острой бородой складывают из одного квадрата за шесть шагов.',
+    'An old wizard in a tall hat with a crooked tip and a white pointed beard, folded from one square in six steps.',
   ),
   origin: {
     kind: 'course',
@@ -77,8 +77,8 @@ export const stargazerFalko: ModelDef = {
     sources: [],
   },
   designNote: bi(
-    'Портрет сложен из воздушного змея, повёрнутого узким концом вверх: два клапана змея дают цветной колпак, а открытый белый треугольник внизу — бороду. Заломленный кончик колпака сложен через все слои, поэтому он остаётся цветным. Узнаваемость держится на пропорции высокого острого колпака и короткой белой бороды. Сверку с базой Гилада Аарони (giladorigami.com) на совпадение проводит рецензент прав перед выпуском.',
-    'The portrait starts from a kite turned with its narrow end up: the two kite flaps make the coloured hat and the white triangle left open below makes the beard. The crooked tip is folded through all layers, so it stays coloured. The character is recognised by the proportion of the tall pointed hat to the short white beard. The rights reviewer compares the design with the Gilad Aharoni database (giladorigami.com) before release.',
+    'Портрет сложен из базовой формы «воздушный змей», повёрнутой узким концом вверх. Два клапана змея образуют цветной колпак, а белый треугольник, который остаётся открытым внизу, становится бородой. Заломленный кончик колпака сложен через все слои, поэтому он остаётся цветным. Волшебника узнают по соотношению высокого острого колпака и короткой белой бороды. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'The portrait starts from a kite turned with its narrow end up: the two kite flaps make the coloured hat and the white triangle left open below makes the beard. The crooked tip is folded through all layers, so it stays coloured. The character is recognised by the proportion of the tall pointed hat to the short white beard. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   catalog: {
     hidden: true,
@@ -108,7 +108,7 @@ export const stargazerFalko: ModelDef = {
     {
       do: [mountain({ line: O2(c('bl'), a(0.12)), moving: c('bl'), layers: 'all' })],
       say: bi(
-        'Отогните назад самый кончик бороды, примерно на пятую часть её длины. Борода станет короче и тупее, а волшебник готов.',
+        'Отогните кончик бороды назад, горой, примерно на пятую часть её длины. Борода станет короче и тупее, и волшебник готов.',
         'Fold the very tip of the beard behind, about a fifth of its length. The beard becomes shorter and blunter, and the wizard is finished.',
       ),
       check: bi(
@@ -126,8 +126,8 @@ export const stargazerFalko: ModelDef = {
         'The same wizard with a small pointed hat and a long white wedge of beard, folded from a kite turned the other way.',
       ),
       note: bi(
-        'Версия посложнее: змей складывается от нижнего угла, поэтому его длинная часть становится бородой, а колпак и борода сужаются складками назад через все слои.',
-        'A harder version: the kite is folded from the bottom corner, so its long part becomes the beard, and the hat and the beard are narrowed by folds behind through all layers.',
+        'В этой, более сложной версии змея складывают от нижнего угла, поэтому его длинная часть становится бородой, а колпак и бороду сужают, отгибая их края назад через все слои.',
+        'A harder version: the kite is folded from the bottom corner, so its long part becomes the beard, and the hat and the beard are narrowed by mountain-folding their edges behind through all layers.',
       ),
       paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.purple', back: 'paper.white', start: 'colour-up', kinds: ['kami'] },
       difficulty: 2,
@@ -136,7 +136,7 @@ export const stargazerFalko: ModelDef = {
         {
           do: [rotate({ deg: 45 })],
           say: bi(
-            'Положите квадрат цветной стороной вверх и поверните его углом к себе. На этот раз цветная сторона даст колпак, а белая — бороду.',
+            'Положите квадрат цветной стороной вверх и поверните его углом к себе. На этот раз цветная сторона даст колпак, а белая сторона даст бороду.',
             'Lay the square coloured side up and turn it so that a corner points towards you. This time the coloured side gives the hat and the white side the beard.',
           ),
         },
@@ -146,28 +146,28 @@ export const stargazerFalko: ModelDef = {
             'Сложите квадрат пополам по диагонали, совместив левый и правый углы, и разверните.',
             'Fold the square in half along the diagonal, bringing the left and right corners together, and unfold.',
           ),
-          check: bi('От нижнего угла к верхнему идёт одна складка.', 'One crease runs from the bottom corner to the top corner.'),
+          check: bi('От нижнего угла к верхнему идёт линия сгиба.', 'One crease runs from the bottom corner to the top corner.'),
         },
         {
           do: [valley({ line: O3(L.through(c('bl'), c('tl')), axis, 1), moving: c('tl') })],
           say: bi(
-            'Сложите левую нижнюю сторону квадрата к средней складке так, чтобы край лёг на неё вплотную от нижнего угла. Открылась белая изнанка: это левая половина бороды.',
-            'Fold the lower left side of the square to the centre crease so that the edge lies right along it from the bottom corner. The white back shows: this is the left half of the beard.',
+            'Сложите левую нижнюю сторону квадрата к средней линии сгиба так, чтобы край лёг на неё вплотную от нижнего угла. Откроется белая изнанка, и она станет левой половиной бороды.',
+            'Fold the lower left side of the square to the centre crease so that the edge lies right along it from the bottom corner. The white back shows, and it becomes the left half of the beard.',
           ),
-          check: bi('Край лежит на средней складке, а белый клапан сужается к нижнему углу.', 'The edge lies on the centre crease, and the white flap narrows towards the bottom corner.'),
+          check: bi('Край бумаги лежит на средней линии сгиба, а белый клапан сужается к нижнему углу.', 'The edge lies on the centre crease, and the white flap narrows towards the bottom corner.'),
         },
         {
           do: [valley({ line: O3(L.through(c('bl'), c('br')), axis), moving: c('br') })],
           say: bi(
-            'Так же сложите правую нижнюю сторону. Получился воздушный змей: внизу длинная белая борода, наверху короткий цветной треугольник.',
-            'Fold the lower right side in the same way. You now have a kite: a long white beard below and a short coloured triangle on top.',
+            'Так же сложите правую нижнюю сторону. Получилась базовая форма «воздушный змей», у которой внизу длинная белая борода, а наверху короткий цветной треугольник.',
+            'Fold the lower right side in the same way. You now have a kite base, with a long white beard below and a short coloured triangle on top.',
           ),
-          check: bi('Два белых клапана встречаются на средней складке по всей длине.', 'The two white flaps meet on the centre crease along their whole length.'),
+          check: bi('Два белых клапана встречаются на средней линии сгиба по всей длине.', 'The two white flaps meet on the centre crease along their whole length.'),
         },
         {
           do: [mountain({ line: L.through(c('tr'), hatL), moving: lowKiteL, layers: 'all' })],
           say: bi(
-            'Отогните назад левый угол змея через все слои по линии от верхнего угла к точке на горизонтальной границе цветов, примерно на трети пути от левого угла к правому. Колпак сузится слева.',
+            'Отогните назад левый угол змея через все слои по линии от верхнего угла к точке на горизонтальной границе цветов, примерно на трети пути от левого угла к правому. Так колпак сузится с левой стороны.',
             'Fold the left corner of the kite behind through all layers along a line from the top corner to a point on the horizontal colour boundary, about a third of the way from the left corner to the right. The hat becomes narrower on the left.',
           ),
           check: bi('Левая сторона колпака стала круче, а отогнутый угол спрятан сзади.', 'The left side of the hat is steeper, and the folded corner is hidden at the back.'),
@@ -186,7 +186,7 @@ export const stargazerFalko: ModelDef = {
             'Отогните назад левый край бороды по линии от левого нижнего угла колпака к нижнему кончику бороды.',
             'Fold the left edge of the beard behind along a line from the bottom left corner of the hat to the lower tip of the beard.',
           ),
-          check: bi('Левый край бороды идёт одной прямой от колпака до кончика.', 'The left edge of the beard runs in one straight line from the hat to the tip.'),
+          check: bi('Левый край бороды идёт одной прямой линией от колпака до кончика.', 'The left edge of the beard runs in one straight line from the hat to the tip.'),
         },
         {
           do: [mountain({ line: L.through(hatR, c('bl')), moving: on(c('bl'), lowKiteR, 0.6), layers: 'all' })],
@@ -229,7 +229,7 @@ export const stargazerFalko: ModelDef = {
 export const stargazerFalkoGallery = {
   slug: 'stargazer-falko',
   name: bi('Звездочёт Фалько', 'Falko the Stargazer'),
-  archetype: bi('волшебник в остроконечной шляпе', 'a wizard in a pointed hat'),
+  archetype: bi('волшебник в остроконечном колпаке', 'a wizard in a pointed hat'),
   recognisedBy: bi(
     'Волшебника узнают по высокому острому колпаку с заломленным кончиком и белой острой бороде под ним.',
     'The wizard is recognised by the tall pointed hat with a crooked tip and the white pointed beard below it.',

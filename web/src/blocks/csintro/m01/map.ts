@@ -8,7 +8,7 @@
 // modules. The texts avoid the terms of later modules, because the glossary
 // scan of the course forbids them in module 1.
 
-import { bi, fmt, t, type Bi } from '../../../core/i18n';
+import { bi, count, fmt, t, type Bi } from '../../../core/i18n';
 import '../../deep/explainers/explainers.css';
 import { el, line, rect, text, type Frame, type Params, type Scene } from '../../deep/explainers/kit';
 
@@ -30,6 +30,10 @@ export const DISTRICTS: District[] = [
   { id: 'map', name: bi('Карта информатики', 'The map of computer science'), place: bi('Трамвайная сеть', 'The tram network'), modules: '17–22', question: bi('Как устроены сам компьютер, его система, связь между машинами, языки, искусственный интеллект и защита данных?', 'How are the computer itself, its system, the links between machines, languages, artificial intelligence and data protection built?') },
   { id: 'synth', name: bi('Синтез', 'Synthesis'), place: bi('Ратуша', 'The Town Hall'), modules: '23', question: bi('Как все идеи курса выросли друг из друга, от первых счётных машин до сегодняшних?', 'How did all the ideas of the course grow out of each other, from the first calculating machines to today’s?') },
 ];
+
+/** «модули 2–4» for a range of modules, «модуль 23» for one. */
+const modulesOf = (m: string): Bi => (m.includes('–') ? bi(`модули ${m}`, `modules ${m}`) : bi(`модуль ${m}`, `module ${m}`));
+const cmp = (n: number): string => count(n, ['сравнение', 'сравнения', 'сравнений'], ['comparison', 'comparisons']);
 
 export interface CM {
   part: Part;
@@ -110,13 +114,13 @@ export function waveLevels(start: number, cut: number[] = []): number[] {
 export function mapRun(p: Params): Frame<CM>[] {
   const part = (p.part as Part) ?? 'info';
   const d = DISTRICTS.find((x) => x.id === part)!;
-  const head = fmt(bi('Район «{place}», часть «{name}», модули {m}. Главный вопрос части: {q}', 'The district “{place}”, the part “{name}”, modules {m}. The main question of the part: {q}'), { place: t(d.place), name: t(d.name), m: d.modules, q: t(d.question) });
+  const head = fmt(bi('Район «{place}» изображает часть курса «{name}» ({m}). Главный вопрос этой части звучит так: {q}', 'The district “{place}” stands for the part “{name}” of the course ({m}). The main question of this part is this: {q}'), { place: t(d.place), name: t(d.name), m: t(modulesOf(d.modules)), q: t(d.question) });
   if (part === 'info') {
     const sw = [0, 1, 2, 3].map((i) => p[`s${i}`] === true);
     const n = sw.reduce((acc, on) => acc * 2 + (on ? 1 : 0), 0);
     return [{
       id: 'info',
-      caption: fmt(bi('{h} Четыре выключателя справа стоят в положении {w}, и машина читает это положение как число {n}. Переключайте их: у четырёх выключателей 16 положений, и каждому соответствует своё число от 0 до 15. Как читать такую запись, объясняет модуль 2.', '{h} The four switches on the right are set to {w}, and the machine reads this setting as the number {n}. Flip them: four switches have 16 settings, and each matches its own number from 0 to 15. Module 2 explains how to read such a record.'), { h: t(head), w: sw.map((x) => (x ? 1 : 0)).join(''), n }),
+      caption: fmt(bi('{h} Четыре выключателя Телеграфа стоят в положении {w}, и машина читает это положение как число {n}. Переключайте их: у четырёх выключателей 16 положений, и каждому соответствует своё число от 0 до 15. Как читать такую запись, объясняет модуль 2.', '{h} The Telegraph’s four switches are set to {w}, and the machine reads this setting as the number {n}. Flip them: four switches have 16 settings, and each matches its own number from 0 to 15. Module 2 explains how to read such a record.'), { h: t(head), w: sw.map((x) => (x ? 1 : 0)).join(''), n }),
       focus: 'model',
       state: { part, switches: sw },
     }];
@@ -125,7 +129,7 @@ export function mapRun(p: Params): Frame<CM>[] {
     const L = neighbourPasses(HEIGHTS), R = joinRounds(HEIGHTS);
     const frames: Frame<CM>[] = [{
       id: 'race-0',
-      caption: fmt(bi('{h} Справа два ряда из 20 столбиков одной и той же высоты в одном и том же беспорядке. Верхний ряд выравнивают обменом соседей, нижний — слиянием уже упорядоченных кусочков. Нажмите «Шаг вперёд» и считайте сравнения.', '{h} On the right are two rows of the same 20 columns in the same disorder. The top row is put in order by swapping neighbours, the bottom one by merging pieces that are already in order. Press Step forward and count the comparisons.'), { h: t(head) }),
+      caption: fmt(bi('{h} На схеме стоят два ряда по 20 столбиков разной высоты, и в обоих рядах эти столбики перемешаны одинаково. Верхний ряд выстраивают по высоте, меняя местами соседние столбики, а нижний ряд выстраивают, сливая уже упорядоченные кусочки ряда. Нажимайте ▶ и следите за числом сравнений под каждым рядом.', '{h} The diagram has two rows of 20 columns of different heights, shuffled the same way in both rows. The top row is put in order by swapping neighbouring columns, and the bottom row by merging pieces of the row that are already in order. Press ▶ and watch the number of comparisons under each row.'), { h: t(head) }),
       focus: 'model',
       state: { part, race: { left: HEIGHTS, right: HEIGHTS, lc: 0, rc: 0, ldone: false, rdone: false } },
     }];
@@ -136,10 +140,10 @@ export function mapRun(p: Params): Frame<CM>[] {
       frames.push({
         id: `race-${i + 1}`,
         caption: rdone && !ldone
-          ? fmt(bi('Нижний ряд уже выстроен за {rc} сравнений, а верхний сделал {lc} и всё ещё не закончил. На 20 столбиках разница заметна, а на миллионе она становится разницей между секундой и неделей; почему так, объясняют модули 9 и 10.', 'The bottom row is already in order after {rc} comparisons, while the top one has made {lc} and is still not done. On 20 columns the difference is noticeable, and on a million it becomes the difference between a second and a week; modules 9 and 10 explain why.'), { rc: r.cmp, lc: l.cmp })
+          ? fmt(bi('Нижний ряд уже выстроен за {rc}, а на верхний ряд ушло {lc}, и он всё ещё не выстроен. На 20 столбиках разница заметна, а на миллионе столбиков она превращается в разницу между секундой и неделей; причину объясняют модули 9 и 10.', 'The bottom row is already in order after {rc}, while the top row has taken {lc} and is still not in order. On 20 columns the difference is noticeable, and on a million columns it becomes the difference between a second and a week; modules 9 and 10 explain why.'), { rc: cmp(r.cmp), lc: cmp(l.cmp) })
           : ldone && rdone
-            ? fmt(bi('Оба ряда выстроены. Верхнему понадобилось {lc} сравнений, нижнему {rc}.', 'Both rows are in order. The top one needed {lc} comparisons, the bottom one {rc}.'), { lc: l.cmp, rc: r.cmp })
-            : fmt(bi('После круга {k} верхний ряд сделал {lc} сравнений, нижний {rc}.', 'After round {k} the top row has made {lc} comparisons and the bottom one {rc}.'), { k: i + 1, lc: l.cmp, rc: r.cmp }),
+            ? fmt(bi('Оба ряда выстроены: на верхний ряд ушло {lc}, а на нижний {rc}.', 'Both rows are in order: the top row took {lc}, and the bottom row {rc}.'), { lc: cmp(l.cmp), rc: cmp(r.cmp) })
+            : fmt(bi('После прохода {k} на верхний ряд ушло {lc}, а на нижний {rc}.', 'After pass {k} the top row has taken {lc}, and the bottom row {rc}.'), { k: i + 1, lc: cmp(l.cmp), rc: cmp(r.cmp) }),
         focus: 'model',
         state: { part, race: { left: l.arr, right: r.arr, lc: l.cmp, rc: r.cmp, ldone, rdone } },
       });
@@ -151,7 +155,7 @@ export function mapRun(p: Params): Frame<CM>[] {
     const max = Math.max(...lv);
     const frames: Frame<CM>[] = [{
       id: 'wave-0',
-      caption: fmt(bi('{h} Справа девять остановок трамвая. Из депо в левом верхнем углу выходит волна: на каждом шаге она занимает все остановки, соседние с уже занятыми. Так сообщение расходится по связанным машинам, и так же ищут кратчайший путь.', '{h} On the right are nine tram stops. A wave leaves the depot in the top left corner: at each step it takes every stop next to the stops it already holds. This is how a message spreads over linked machines, and how the shortest way is found.'), { h: t(head) }),
+      caption: fmt(bi('{h} На схеме нарисованы девять остановок трамвая. Из депо в левом верхнем углу выходит волна: на каждом шаге она занимает все остановки, соседние с уже занятыми. Так сообщение расходится по связанным между собой машинам, и так же ищут кратчайший путь.', '{h} The diagram shows nine tram stops. A wave leaves the depot in the top left corner: at each step it takes every stop next to the stops it already holds. This is how a message spreads over linked machines, and how the shortest way is found.'), { h: t(head) }),
       focus: 'model',
       state: { part, wave: lv.map((x) => (x === 0 ? 0 : -1)) },
     }];
@@ -159,8 +163,8 @@ export function mapRun(p: Params): Frame<CM>[] {
       frames.push({
         id: `wave-${k}`,
         caption: k === max
-          ? fmt(bi('Шаг {k}: волна дошла до самой дальней остановки. Число на остановке — за сколько пересадок до неё можно доехать из депо, и меньше не получится ни по какому пути.', 'Step {k}: the wave has reached the farthest stop. The number on a stop is how many hops it takes to get there from the depot, and no route does it in fewer.'), { k })
-          : fmt(bi('Шаг {k}: волна заняла остановки, до которых {k} перегонов от депо.', 'Step {k}: the wave has taken the stops that are {k} hops from the depot.'), { k }),
+          ? fmt(bi('На шаге {k} волна дошла до самой дальней остановки. Число на каждой остановке показывает, за сколько перегонов до неё можно доехать из депо, и ни один другой путь не будет короче.', 'At step {k} the wave has reached the farthest stop. The number on each stop shows how many hops it takes to get there from the depot, and no other route is shorter.'), { k })
+          : fmt(bi('На шаге {k} волна заняла остановки, от которых до депо {n}.', 'At step {k} the wave has taken the stops that are {n} from the depot.'), { k, n: count(k, ['перегон', 'перегона', 'перегонов'], ['hop', 'hops']) }),
         focus: 'model',
         state: { part, wave: lv.map((x) => (x <= k ? x : -1)) },
       });
@@ -170,9 +174,9 @@ export function mapRun(p: Params): Frame<CM>[] {
     info: bi('', ''),
     algo: bi('', ''),
     map: bi('', ''),
-    prog: bi('Здесь вы научитесь видеть программу как цепочку состояний: условная машина покажет, какие значения лежат в памяти после каждой строки. А пока просто запомните, что все программы курса вы запускаете прямо на странице, как в уроке 1.1.', 'Here you will learn to see a program as a chain of states: a model machine will show which values sit in memory after each line. For now just remember that you run every program of the course right on the page, as in lesson 1.1.'),
-    limits: bi('Справа машина из правил урока 1.3. В модуле 14 она получит своё настоящее имя и станет первой машиной, которую вы запрограммируете сами, а в модуле 15 вы докажете, что для неё есть вопросы без ответа.', 'On the right is the rule machine of lesson 1.3. In module 14 it gets its real name and becomes the first machine you program yourself, and in module 15 you will prove that it has questions with no answer.'),
-    synth: bi('В последнем модуле все идеи курса соберутся в одну карту причин: кто от чьей работы оттолкнулся и почему идея появилась именно тогда.', 'In the last module all the ideas of the course come together into one map of causes: whose work each idea grew from and why it appeared exactly then.'),
+    prog: bi('Здесь вы научитесь видеть программу как цепочку состояний: условная машина покажет, какие значения лежат в памяти после каждой строки. А пока запомните, что все программы курса вы запускаете здесь же, на странице, как в уроке 1.1.', 'Here you will learn to see a program as a chain of states: a model machine will show which values sit in memory after each line. For now, remember that you run every program of the course right on the page, as in lesson 1.1.'),
+    limits: bi('На схеме нарисована машина из правил, знакомая по уроку 1.3. В модуле 14 она получит своё настоящее имя и станет первой машиной, которую вы запрограммируете сами, а в модуле 15 вы докажете, что для неё есть вопросы без ответа.', 'The diagram shows the rule machine of lesson 1.3. In module 14 it gets its real name and becomes the first machine you program yourself, and in module 15 you will prove that it has questions with no answer.'),
+    synth: bi('В последнем модуле все идеи курса соберутся в одну карту причин: кто от чьей работы оттолкнулся и почему каждая идея появилась в своё время.', 'In the last module all the ideas of the course come together into one map of causes: whose work each idea grew from and why it appeared when it did.'),
   };
   return [{ id: part, caption: bi(`${head.ru} ${extra[part].ru}`, `${head.en} ${extra[part].en}`), focus: 'model', state: { part } }];
 }
@@ -183,16 +187,16 @@ export const mapScene: Scene<CM> = {
   id: 'csintro.course-map',
   title: bi('Карта курса: шесть районов города', 'The course map: six districts of the city'),
   summary: bi(
-    'Шесть частей курса нарисованы как районы Брегенца-на-Лете. Выберите район, и справа появятся главный вопрос этой части и, если у части есть живая модель, сама модель, которую можно тронуть уже сейчас.',
-    'The six parts of the course are drawn as districts of Bregenz-on-Lethe. Choose a district, and the main question of that part appears on the right together with its living model, if the part has one, which you can touch right now.',
+    'Шесть частей курса нарисованы как районы Брегенца-на-Лете. Выберите район, и рядом с картой появятся главный вопрос этой части и, если у части есть живая модель, сама модель, которую можно потрогать уже сейчас.',
+    'The six parts of the course are drawn as districts of Bregenz-on-Lethe. Choose a district, and the main question of that part appears next to the map together with its living model, if the part has one, which you can try right now.',
   ),
   knobs: [
     { id: 'part', label: bi('Район', 'District'), kind: 'choice', default: 'info', options: DISTRICTS.map((d) => ({ id: d.id, label: d.place })) },
     ...[0, 1, 2, 3].map((i) => ({ id: `s${i}`, label: fmt(bi('Выключатель {k}', 'Switch {k}'), { k: i + 1 }), kind: 'toggle' as const, default: i === 0 || i === 2 || i === 3, group: bi('Выключатели Телеграфа', 'The Telegraph’s switches'), when: (p: Params) => p.part === 'info' })),
   ],
   cards: {
-    ...Object.fromEntries(DISTRICTS.map((d) => [`d-${d.id}`, { title: d.name, what: d.question, who: fmt(bi('Модули {m}.', 'Modules {m}.'), { m: d.modules }), whoLabel: bi('Где в курсе', 'Where in the course') }])),
-    model: { title: bi('Живая модель района', 'The district’s living model'), what: bi('Маленькая модель главной идеи части. Настоящая, подробная модель ждёт вас в модулях этой части.', 'A small model of the part’s main idea. The real, detailed model is waiting in the modules of that part.'), who: bi('Выберите район ручкой «Район», а модель трогайте кнопками и переключателями под схемой.', 'Choose a district with the District knob, and touch the model with the buttons and switches under the diagram.'), whoLabel: bi('Как трогать', 'How to touch it') },
+    ...Object.fromEntries(DISTRICTS.map((d) => [`d-${d.id}`, { title: d.name, what: d.question, who: fmt(bi('Часть охватывает {m}.', 'The part covers {m}.'), { m: t(modulesOf(d.modules)) }), whoLabel: bi('Где в курсе', 'Where in the course') }])),
+    model: { title: bi('Живая модель района', 'The district’s living model'), what: bi('Район показывает маленькую модель главной идеи своей части. Настоящая подробная модель ждёт вас в модулях этой части.', 'The district shows a small model of its part’s main idea. The real, detailed model is waiting in the modules of that part.'), who: bi('Выберите район ручкой «Район», а модель трогайте выключателями Телеграфа над схемой или кнопкой ▶.', 'Choose a district with the District knob, and touch the model with the Telegraph’s switches above the diagram or with the ▶ button.'), whoLabel: bi('Как трогать', 'How to touch it') },
   },
   size: (n) => (n ? { w: 380, h: 600 } : { w: 860, h: 360 }),
   run: (p) => mapRun(p),
@@ -205,7 +209,7 @@ export const mapScene: Scene<CM> = {
       const [cx, cy] = POS[d.id];
       const x = ox + cx * (dw + 8), y = oy + cy * (dh + 10);
       const on = d.id === st.part;
-      g.append(el(`d-${d.id}`, mapScene, on ? 'dx-pop' : 'pale', rect(x, y, dw, dh, on ? 'box-ok' : 'box', 14), text(x + dw / 2, y + 26, t(d.place), 'dx-small', n ? 16 : 20, 'middle'), text(x + dw / 2, y + dh - 14, t(fmt(bi('модули {m}', 'modules {m}'), { m: d.modules })), 'dx-small dx-muted', 0, 'middle')));
+      g.append(el(`d-${d.id}`, mapScene, on ? 'dx-pop' : 'pale', rect(x, y, dw, dh, on ? 'box-ok' : 'box', 14), text(x + dw / 2, y + 26, t(d.place), 'dx-small', n ? 16 : 20, 'middle'), text(x + dw / 2, y + dh - 14, t(modulesOf(d.modules)), 'dx-small dx-muted', 0, 'middle')));
     }
     // the model panel
     const mx = n ? 30 : 500, my = n ? 230 : 40;
@@ -249,7 +253,7 @@ export const mapScene: Scene<CM> = {
     }
     if (c.kind === 'param' && /^s\d$/.test(c.id)) {
       const sw = next[0].state.switches ?? [];
-      return fmt(bi('Один выключатель перевели, и число стало {n}.', 'One switch has been flipped, and the number is now {n}.'), { n: sw.reduce((a, on) => a * 2 + (on ? 1 : 0), 0) });
+      return fmt(bi('Вы перевели один выключатель, и число стало {n}.', 'You have flipped one switch, and the number is now {n}.'), { n: sw.reduce((a, on) => a * 2 + (on ? 1 : 0), 0) });
     }
     return null;
   },

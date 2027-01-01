@@ -17,12 +17,12 @@ export const firefly: ModelDef = {
   paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.black', back: 'paper.yellow', kinds: ["kami"] },
   difficulty: 1,
   minutes: 8,
-  designNote: bi("Модель придумана для курса второго прохода. Тело складывается из двух клапанов-надкрылий, которые не доходят до средней линии: между ними и над ними остаётся другая сторона листа, поэтому голова, шов и брюшко получаются другого цвета без единого надреза, а горы по краям скругляют силуэт. Каждую складку проверили настоящим движком курса: модель складывается без разрывов, и её вид спереди и в объёме смотрели глазами человека, который не знает названия. 31 декабря 2026 года мы сверили модель с базой оригами Гилада Ахарони. В ней 18 моделей со словом «firefly» в названии, традиционных среди них нет. База хранит названия, авторов и книги, но не схемы, поэтому сверка показывает, сколько моделей на эту тему уже придумано, и не может доказать, что ни одна из них не складывается так же.", "Designed for the course in its second pass. The body is two wing flaps folded short of the centre line: the other side of the sheet stays between and above them, so the head, the seam and the abdomen come out in the other colour without a single cut, and mountain folds round the outline. Every fold was checked with the course's real engine: the model folds without tearing, and its front and 3D views were looked at as by a person who does not know its name. On 31 December 2026 we checked the model against Gilad Aharoni's origami database. It lists 18 models with \\"),
+  designNote: bi("Модель придумана для курса. Тело складывается из двух клапанов-надкрылий, которые не доходят до средней линии. Между ними и над ними остаётся видна другая сторона листа, поэтому голова, шов и брюшко получаются другого цвета без единого надреза, а сгибы горой по краям скругляют силуэт. Перед публикацией модель сверили с базой моделей Гилада Аарони (giladorigami.com). В базе 18 моделей со словом «firefly» в названии, традиционных среди них нет.", "Designed for the course. The body is two wing-case flaps folded short of the centre line. The other side of the sheet shows between and above them, so the head, the seam and the abdomen come out in the other colour without a single cut, and mountain folds along the edges round the outline. Before publication the model was checked against Gilad Aharoni's origami database (giladorigami.com). The database lists 18 models with \\"),
   steps: [
     {
       do: [foldUnfold({ line: L.diag('a'), moving: P.corner('tl'), as: 'valley' }), rotate({ deg: 45 })],
-      say: bi("Положите квадрат жёлтой стороной вверх и поверните его углом к себе. Сложите лист пополам по диагонали от нижнего угла к верхнему, разверните его и оставьте лежать углом к себе: эта складка станет средней линией тела.", "Lay the square yellow side up and turn it so that a corner points towards you. Fold it in half along the diagonal from the bottom corner to the top one, unfold it and leave it corner towards you: this crease becomes the centre line of the body."),
-      check: bi("Лист стоит на углу, и через него снизу вверх проходит одна складка.", "The sheet stands on a corner, and one crease runs through it from bottom to top."),
+      say: bi("Положите квадрат жёлтой стороной вверх и поверните его углом к себе. Сложите лист пополам по диагонали от нижнего угла к верхнему, разверните его и оставьте лежать углом к себе. Этот сгиб станет средней линией тела.", "Lay the square yellow side up and turn it so that a corner points towards you. Fold it in half along the diagonal from the bottom corner to the top one, unfold it and leave it corner towards you. This crease becomes the centre line of the body."),
+      check: bi("Лист лежит углом к себе, и через него снизу вверх проходит одна линия сгиба.", "The sheet lies with a corner towards you, and one crease runs through it from bottom to top."),
     },
     {
       do: [valley({ line: L.through(P.paper(0, 0.3), P.paper(0.388, 1)), moving: P.corner('tl') })],
@@ -32,11 +32,11 @@ export const firefly: ModelDef = {
     {
       do: [valley({ line: L.through(P.paper(0.3, 0), P.paper(1, 0.388)), moving: P.corner('br') })],
       say: bi("Так же сложите правый угол, симметрично левому. Края двух клапанов сходятся у верхнего угла и расходятся книзу, и между ними остаётся жёлтая полоса, которая книзу расширяется.", "Fold the right corner in the same way, symmetrically to the left one. The edges of the two flaps meet near the top corner and part towards the bottom, leaving a yellow stripe that widens towards the bottom between them."),
-      check: bi("Оба клапана одинаковы, их края сходятся на средней линии у верхнего угла.", "Both flaps are the same, and their edges meet on the centre line near the top corner."),
+      check: bi("Оба клапана одинаковы, и их края сходятся на средней линии у верхнего угла.", "Both flaps are the same, and their edges meet on the centre line near the top corner."),
     },
     {
       do: [mountain({ line: L.now([0, -0.15], [1, -0.15]), moving: P.corner('bl'), layers: 'all' })],
-      say: bi("Отогните назад горой только самый кончик нижнего угла. Жёлтый клин между надкрыльями остаётся внизу: это светящийся фонарик на конце брюшка.", "Mountain-fold only the very tip of the bottom corner behind. The yellow wedge between the wing cases stays at the bottom: this is the glowing lantern at the end of the abdomen."),
+      say: bi("Отогните назад горой только самый кончик нижнего угла. Жёлтый клин между надкрыльями остаётся внизу и изображает светящийся фонарик на конце брюшка.", "Mountain-fold only the very tip of the bottom corner behind. The yellow wedge between the wing cases stays at the bottom and stands for the glowing lantern at the end of the abdomen."),
       check: bi("Ниже чёрных надкрылий виден жёлтый кончик брюшка.", "The yellow tip of the abdomen shows below the black wing cases."),
     },
     {

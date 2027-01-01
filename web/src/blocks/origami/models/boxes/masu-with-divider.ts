@@ -31,14 +31,14 @@ export const masuWithDivider: ModelDef = {
   origin: {
     kind: 'course',
     note: bi(
-      'Коробка — традиционная масу, а перегородку придумали для этого курса: это базовая форма «водяная бомбочка» из листа по размеру дна.',
+      'Коробка — традиционная масу, а перегородку придумали для этого курса: это базовая форма «двойной треугольник» из листа по размеру дна.',
       'The box is the traditional masu, and the divider was designed for this course: it is a waterbomb base from a sheet sized to the floor.',
     ),
     sources: ['gilad-masu', 'gilad-db'],
   },
   designNote: bi(
-    'Модель курса, собранная из двух моделей каталога: масу и перегородки-крестовины. Сторона квадрата для перегородки равна стороне дна масу, то есть √2/4, или примерно 0,354 стороны листа коробки. Тогда высота «водяной бомбочки» в центре совпадает с высотой стенки, а клапаны, разведённые под прямым углом, упираются в середины стенок.',
-    'A course model assembled from two catalogue models: the masu and the cross divider. The side of the divider square equals the side of the masu floor, √2/4, or about 0.354 of the box sheet. Then the height of the waterbomb base at the centre matches the wall height, and the flaps, spread at right angles, rest against the middles of the walls.',
+    'Модель собрана из двух моделей каталога, масу и перегородки-крестовины. Сторона квадрата для перегородки равна стороне дна масу, то есть √2/4, или примерно 0,354 стороны листа коробки. Тогда высота «двойного треугольника» в центре совпадает с высотой стенки, а клапаны, разведённые под прямым углом, упираются в середины стенок.',
+    'The model is assembled from two catalogue models, the masu and the cross divider. The side of the divider square equals the side of the masu floor, √2/4, or about 0.354 of the box sheet. Then the height of the waterbomb base at the centre matches the wall height, and the flaps, spread at right angles, rest against the middles of the walls.',
   ),
   catalog: { category: 'boxes', tags: ['box', 'masu', 'insert', 'organizer'], occasions: ['table', 'gift-wrap'], sheets: 2, bases: ['origami.base.blintz', 'origami.base.waterbomb'], techniques: ['origami.masu', 'origami.waterbomb-base', 'origami.divider'] },
   paper: {
@@ -65,7 +65,7 @@ export const masuWithDivider: ModelDef = {
         'Возьмите для перегородки квадрат со стороной, равной стороне дна масу: для коробки из листа 15\u00a0см это 5,3\u00a0см. Положите его белой стороной вверх и сложите по обеим диагоналям, каждый раз разворачивая.',
         'For the divider, take a square whose side equals the side of the masu floor: for a box from a 15\u00a0cm sheet that is 5.3\u00a0cm. Lay it white side up and fold it along both diagonals, unfolding it each time.',
       ),
-      check: bi('Две диагональные складки маленького квадрата пересекаются в его центре.', 'Two diagonal creases of the small square cross at its centre.'),
+      check: bi('Две диагональные линии сгиба маленького квадрата пересекаются в его центре.', 'Two diagonal creases of the small square cross at its centre.'),
     },
     {
       do: [
@@ -73,15 +73,15 @@ export const masuWithDivider: ModelDef = {
         foldUnfold({ line: O1(D(0, 0.5), D(1, 0.5)), moving: D(0.5, 1), as: 'mountain', name: 'd-mid-h' }),
       ],
       say: bi(
-        'Не переворачивая квадрат, сложите его пополам в обе стороны горой, то есть назад, и каждый раз разверните.',
+        'Не переворачивая квадрат, согните его пополам горой, то есть от себя, сначала в одну сторону, потом в другую, и каждый раз разверните.',
         'Without turning the square over, fold it in half both ways as a mountain, that is backwards, and unfold it each time.',
       ),
-      check: bi('Диагонали прогнуты впадиной, а средние линии выступают гребнями.', 'The diagonals are troughs, and the middle lines stand up as ridges.'),
+      check: bi('Диагональные сгибы прогнуты внутрь, как долины, а средние линии выступают гребнями, как горы.', 'The diagonals are troughs, and the middle lines stand up as ridges.'),
     },
     {
       do: [collapse({ creases: [{ line: L.crease('d-diag-a') }, { line: L.crease('d-diag-b') }, { line: L.crease('d-mid-h') }], fixed: D(0.5, 0.1) })],
       say: bi(
-        'Сведите левую и правую стороны внутрь по готовым складкам и прижмите верх: квадрат сложится в треугольник «водяной бомбочки». Разведите четыре его клапана под прямым углом друг к другу и поставьте крестовину в масу вершиной вверх, чтобы клапаны упёрлись в середины стенок.',
+        'Сведите левую и правую стороны внутрь по намеченным сгибам и прижмите верх: квадрат сложится в базовую форму «двойной треугольник». Разведите четыре его клапана под прямым углом друг к другу и поставьте крестовину в масу вершиной вверх, чтобы клапаны упёрлись в середины стенок.',
         'Push the left and right sides inward along the existing creases and press the top down: the square collapses into the waterbomb triangle. Spread its four flaps at right angles to each other and stand the cross in the masu with its point up, so that the flaps rest against the middles of the walls.',
       ),
       check: bi(

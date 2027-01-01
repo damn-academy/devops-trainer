@@ -1,5 +1,5 @@
 import { bi } from '../../../../core/i18n';
-import type { ModelDef, Shaping } from '../../../../engine/fold/types';
+import type { ModelDef } from '../../../../engine/fold/types';
 import { foldUnfold, valley } from '../../../../engine/fold/ops';
 import { O1 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
@@ -32,12 +32,12 @@ export const tatoOctagon: ModelDef = {
   ),
   origin: {
     kind: 'course',
-    note: bi('Восьмиугольный тато придуман для курса как продолжение квадратного тато: восемь клапанов запирают друг друга по кругу.', 'The octagonal tato was designed for the course as a sequel to the square tato: eight flaps lock each other in a ring.'),
+    note: bi('Восьмиугольное тато придумано для курса как продолжение квадратного тато: восемь клапанов запирают друг друга по кругу.', 'The octagonal tato was designed for the course as a sequel to the square tato: eight flaps lock each other in a ring.'),
     sources: ['tato-wiki', 'gilad-tato'],
   },
   designNote: bi(
-    'Модель курса, восьмиугольное продолжение нашего тато из квадрата. В квадрате сгиб идёт из угла к середине противоположной стороны, а в восьмиугольнике мы перебрали варианты в симуляторе и выбрали сгиб к середине третьей по счёту стороны: только при нём восемь линий вырезают правильный восьмиугольник, а все клапаны целиком ложатся внутрь него. Центральный восьмиугольник занимает треть площади листа. Соседний вариант, к середине четвёртой стороны, даёт рваный контур, потому что клапаны выходят за край. Восьмиугольные тато в базе Гилада Аарони есть у разных авторов, но устроены иначе; модели с такой разметкой мы там не нашли.',
-    'A course model, the octagonal sequel to our square tato. In the square the fold runs from a corner to the middle of the opposite side; for the octagon we tried the options in the simulator and chose the fold to the middle of the third side: only with it do the eight lines cut out a regular octagon and every flap lies wholly inside it. The central octagon takes a third of the sheet’s area. The next option, to the middle of the fourth side, gives a ragged outline because the flaps stick out past the edge. Gilad Aharoni’s database lists octagonal tato by several authors built differently; we found no model with this layout there.',
+    'Эта модель продолжает наше тато из квадрата. В квадрате линия сгиба идёт из угла к середине противоположной стороны. Для восьмиугольника мы перебрали варианты и выбрали линию к середине третьей по счёту стороны: только при ней восемь линий вырезают в середине правильный восьмиугольник, а все клапаны целиком ложатся внутрь него. Центральный восьмиугольник занимает треть площади листа. Соседний вариант, линия к середине четвёртой стороны, даёт рваный контур, потому что клапаны выходят за край. Перед публикацией модель сверили с базой моделей Гилада Аарони (giladorigami.com): восьмиугольные тато в ней есть у разных авторов, но устроены они иначе, и модели с такой разметкой не нашли.',
+    'This model continues our square tato. In the square the fold line runs from a corner to the middle of the opposite side. For the octagon we tried the options and chose the line to the middle of the third side: only with it do the eight lines cut out a regular octagon in the middle and every flap lies wholly inside it. The central octagon takes a third of the sheet’s area. The next option, a line to the middle of the fourth side, gives a ragged outline because the flaps stick out past the edge. Before publication the model was checked against Gilad Aharoni’s origami database (giladorigami.com): it lists octagonal tato by several designers, but they are built differently, and no model with this layout was found.',
   ),
   catalog: { category: 'boxes', tags: ['tato', 'purse', 'pinwheel', 'octagon', 'flower'], occasions: ['gift-wrap', 'new-year', 'birthday'], sheets: 1, bases: [], techniques: ['origami.reference-point', 'origami.landmark', 'origami.tato', 'origami.lock'] },
   paper: { shape: 'octagon', sizeCm: [18, 30], front: 'paper.green', back: 'paper.gold', kinds: ['kami', 'washi'] },
@@ -63,7 +63,7 @@ export const tatoOctagon: ModelDef = {
         {
           do: [valley({ line: L.through(V(0), Mid(3)), moving: N(1), layers: 'all' })],
           why: bi(
-            'Складка доведена до середины четвёртой стороны. Клапаны выйдут за контур, и вместо ровного восьмиугольника получится рваная звезда: ведите складку к третьей стороне.',
+            'Линия сгиба доведена до середины четвёртой стороны. Клапаны выйдут за контур, и вместо ровного восьмиугольника получится рваная звезда: ведите линию сгиба к третьей стороне.',
             'The crease runs to the middle of the fourth side. The flaps would stick out of the outline, and instead of a neat octagon you would get a ragged star: run the crease to the third side.',
           ),
         },
@@ -72,7 +72,7 @@ export const tatoOctagon: ModelDef = {
     {
       do: [blade(1), blade(2), blade(3)],
       say: bi(
-        'Сложите лист по следующей складке против часовой стрелки вместе со всеми слоями, которые под неё попадают. Повторите ещё для двух складок.',
+        'Сложите лист по следующей такой же линии против часовой стрелки вместе со всеми слоями, которые под неё попадают. Повторите это ещё для двух линий.',
         'Fold along the next crease counter-clockwise together with all the layers it catches. Repeat for two more creases.',
       ),
       check: bi('Четыре клапана лежат вертушкой, каждый следующий поверх края предыдущего.', 'Four flaps lie like a pinwheel, each one over the edge of the one before.'),
@@ -95,15 +95,15 @@ export const tatoOctagon: ModelDef = {
     },
   ],
   final: {
-    // The flaps open a little off the centre, as when the tato is pressed at its edges. They lock
-    // in a ring, so no flap lies on top of all the others, and an equal lift drives the flaps through
-    // one another (trial solves: 4 to 13 crossings for lifts of 10° to 60°). A staircase solves
-    // clean: the locking flap t7 opens most, and t0, t1, …, t6 in turn each open 3° less than the one before.
+    // The purse as it is being opened: the locking flap t7, the one tucked last, is lifted off
+    // the stack as the hand lifts it first, and the others keep their ring. A rigid turn
+    // (hinge) leaves the locked ring exactly as folded; the earlier staircase of solver lifts
+    // did not converge (angle error 0.40). Lifting t0 instead drives it through t1.
     shaping: [
-      ...[0, 1, 2, 3, 4, 5, 6, 7].map((k): Shaping => ({ kind: 'fold', crease: `t${k}`, angle: 180 - 3 * (8 - ((k + 1) % 8)) })),
+      { kind: 'hinge', crease: 't7', angle: 100 },
       { kind: 'stand', at: P.paper(0.5, 0.5) },
     ],
-    view: { yaw: 0, pitch: 30 },
+    view: { yaw: 0, pitch: 35 },
   },
   expect: {
     // Hand check: neighbouring fold lines V(k)–Mid(k+2) and V(k+1)–Mid(k+3)

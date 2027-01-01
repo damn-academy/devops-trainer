@@ -48,7 +48,7 @@ export function cutMode(c: ModeCtx): ModeApi {
     if (!closed) {
       for (let i = 0; i + 1 < pts.length; i++) g.append(line(pts[i], pts[i + 1], 'fd-cut'));
       for (const p of pts) g.append(circle(p, 0.008, 'fd-dot'));
-      st.set(pts.length ? bi('Щёлкайте, чтобы ставить вершины; щелчок по первой вершине замыкает фигуру.', 'Click to place corners; a click on the first corner closes the shape.') : bi('Щёлкните по листу, чтобы поставить первую вершину своей фигуры.', 'Click the sheet to place the first corner of your shape.'));
+      st.set(pts.length ? bi('Щёлкайте по листу, чтобы ставить вершины фигуры; щелчок по первой вершине замыкает фигуру.', 'Click to place corners; a click on the first corner closes the shape.') : bi('Щёлкните по листу, чтобы поставить первую вершину своей фигуры.', 'Click the sheet to place the first corner of your shape.'));
       task && c.report({ pass: false, score: 0, seen: 'open' });
       return;
     }
@@ -67,20 +67,20 @@ export function cutMode(c: ModeCtx): ModeApi {
     if (showPerp)
       for (const [a, b] of r.perpendiculars) {
         const el = line(a, b, showMV ? 'fd-crease fd-v' : 'fd-perp', { tabindex: 0 });
-        el.addEventListener('click', (e) => { e.stopPropagation(); cd.show(bi('Перпендикуляр', 'Perpendicular'), [bi('Эта складка опущена из вершины скелета на сторону фигуры под прямым углом. Перпендикуляры укладывают слои так, чтобы стороны фигуры при складывании легли друг на друга, а не просто на одну прямую.', 'This crease is dropped from a vertex of the skeleton onto a side of the shape at a right angle. The perpendiculars stack the layers so that the sides of the shape land on top of each other when folded, not merely on one line.')]); });
+        el.addEventListener('click', (e) => { e.stopPropagation(); cd.show(bi('Перпендикуляр', 'Perpendicular'), [bi('Эта линия сгиба опущена из вершины скелета на сторону фигуры под прямым углом. Перпендикуляры укладывают слои так, чтобы стороны фигуры при складывании легли друг на друга, а не только на одну прямую.', 'This crease is dropped from a vertex of the skeleton onto a side of the shape at a right angle. The perpendiculars stack the layers so that the sides of the shape land on top of each other when folded, not merely on one line.')]); });
         g.append(el);
       }
     if (showSk)
       for (const [a, b] of r.skeleton) {
         const el = line(a, b, showMV ? 'fd-crease fd-m' : 'fd-skel', { tabindex: 0 });
-        el.addEventListener('click', (e) => { e.stopPropagation(); cd.show(bi('Прямой скелет', 'Straight skeleton'), [bi('Эту линию прочертила вершина фигуры, пока все стороны одновременно сдвигались внутрь (а снаружи — наружу) с одной скоростью. Каждая точка скелета равноудалена от двух сторон, поэтому складка по нему кладёт одну сторону на другую.', 'This line was traced by a corner of the shape while all the sides moved inwards (and, outside, outwards) at one speed. Every point of the skeleton is equally far from two sides, so a crease along it lays one side onto the other.')]); });
+        el.addEventListener('click', (e) => { e.stopPropagation(); cd.show(bi('Прямой скелет', 'Straight skeleton'), [bi('Эту линию прочертила вершина фигуры, пока все стороны одновременно и с одной скоростью сдвигались внутрь фигуры, а снаружи от неё сдвигались наружу. Каждая точка скелета равноудалена от двух сторон, поэтому сгиб по скелету кладёт одну сторону на другую.', 'This line was traced by a corner of the shape while all the sides moved inwards (and, outside, outwards) at one speed. Every point of the skeleton is equally far from two sides, so a crease along it lays one side onto the other.')]); });
         g.append(el);
       }
     const cutEl = poly(r.polygon, 'fd-cut');
     cutEl.addEventListener('click', (e) => { e.stopPropagation(); cd.show(bi('Линия разреза', 'Cut line'), [bi('После складывания по скелету и перпендикулярам все стороны этой фигуры ложатся на одну прямую, и один прямой разрез ножницами вырезает её целиком.', 'After folding along the skeleton and the perpendiculars, all sides of this shape lie on one straight line, and a single straight cut of the scissors cuts it out whole.')]); });
     g.append(cutEl);
     const cv = convex(r.polygon);
-    st.set(bi(`Фигура из ${r.polygon.length} сторон, ${cv ? 'выпуклая' : 'невыпуклая'}. Скелет построен: ${r.skeleton.length} складок по скелету и ${r.perpendiculars.length} перпендикуляров.`, `A shape with ${r.polygon.length} sides, ${cv ? 'convex' : 'not convex'}. The skeleton is built: ${r.skeleton.length} skeleton creases and ${r.perpendiculars.length} perpendiculars.`), 'ok');
+    st.set(bi(`Сторон у фигуры ${r.polygon.length}, и она ${cv ? 'выпуклая' : 'невыпуклая'}. Скелет построен: сгибов по скелету ${r.skeleton.length}, перпендикуляров ${r.perpendiculars.length}.`, `A shape with ${r.polygon.length} sides, ${cv ? 'convex' : 'not convex'}. The skeleton is built: ${r.skeleton.length} skeleton creases and ${r.perpendiculars.length} perpendiculars.`), 'ok');
     if (task) {
       const ok = r.polygon.length >= task.minSides && (task.convex === undefined || task.convex === cv);
       c.report({ pass: ok, score: ok ? 1 : 0, seen: `${r.polygon.length} sides, convex ${cv}` });
@@ -95,7 +95,7 @@ export function cutMode(c: ModeCtx): ModeApi {
     toggle(bi('Горы и долины', 'Mountains and valleys'), false, (v) => { showMV = v; update(); }),
     toggle(bi('Сетка', 'Grid'), false, (v) => { showGrid = v; update(); }),
   );
-  c.host.append(st.el, svg, controls, h('p.fd-legend', {}, t(bi('Толстая линия — разрез, красные — прямой скелет, синие — перпендикуляры. С включёнными горами и долинами скелет показан горами, а перпендикуляры долинами: это одна из допустимых раскладок, на настоящей бумаге часть перпендикуляров меняет направление.', 'The thick line is the cut, red lines the straight skeleton, blue ones the perpendiculars. With mountains and valleys on, the skeleton shows as mountains and the perpendiculars as valleys: one possible assignment; on real paper some perpendiculars change direction.'))), cd.el);
+  c.host.append(st.el, svg, controls, h('p.fd-legend', {}, t(bi('Толстая линия показывает разрез, красные линии показывают прямой скелет, а синие показывают перпендикуляры. Если включить горы и долины, скелет будет показан сгибами горой, а перпендикуляры сгибами долиной. Это одна из допустимых расстановок, и на настоящей бумаге часть перпендикуляров меняет направление.', 'The thick line is the cut, red lines the straight skeleton, blue ones the perpendiculars. With mountains and valleys on, the skeleton shows as mountains and the perpendiculars as valleys: one possible assignment; on real paper some perpendiculars change direction.'))), cd.el);
   cd.clear();
   update();
   return { dispose() {}, describe: () => `cut: ${pts.length} corners` };

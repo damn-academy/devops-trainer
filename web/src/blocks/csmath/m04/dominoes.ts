@@ -30,7 +30,7 @@ export function dominoRun(p: Params, broken: Set<string>): Frame<DominoState>[] 
   const frames: Frame<DominoState>[] = [
     {
       id: 'stand',
-      caption: bi('Тридцать костяшек стоят в ряд. Костяшка номер n упадёт — это и есть утверждение P(n). Сейчас ни одна не упала: доказательства ещё нет.', 'Thirty dominoes stand in a row. Domino number n falls: that is the statement P(n). None has fallen yet: there is no proof so far.'),
+      caption: bi('Тридцать костяшек стоят в ряд. Утверждение P(n) означает, что костяшка номер n упадёт. Пока не упала ни одна костяшка, потому что доказательства ещё нет.', 'Thirty dominoes stand in a row. Domino number n falls: that is the statement P(n). None has fallen yet: there is no proof so far.'),
       focus: 'row',
       state: s(0),
     },
@@ -48,14 +48,14 @@ export function dominoRun(p: Params, broken: Set<string>): Frame<DominoState>[] 
   }
   frames.push({
     id: 'push',
-    caption: bi('Рука толкает первую костяшку: база проверена, P(1) верно.', 'The hand pushes the first domino: the base is checked, P(1) holds.'),
+    caption: bi('Рука толкает первую костяшку, потому что база проверена и P(1) верно.', 'The hand pushes the first domino: the base is checked, P(1) holds.'),
     focus: 'hand',
     state: s(1),
   });
   if (!step) {
     frames.push({
       id: 'end',
-      caption: bi('Первая костяшка упала, но она слишком низкая, чтобы достать до второй, и цепочка не идёт. База без шага доказывает одно P(1) и ничего не говорит о P(2).', 'The first domino has fallen, but it is too short to reach the second, and the chain does not go on. A base without a step proves P(1) alone and says nothing about P(2).'),
+      caption: bi('Первая костяшка упала, но она слишком низкая, чтобы достать до второй, и падение дальше не передаётся. База без шага доказывает только P(1) и ничего не говорит о P(2).', 'The first domino has fallen, but it is too short to reach the second, and the chain does not go on. A base without a step proves P(1) alone and says nothing about P(2).'),
       focus: 'spacing',
       state: s(1),
     });
@@ -64,7 +64,7 @@ export function dominoRun(p: Params, broken: Set<string>): Frame<DominoState>[] 
   for (let k = 6; k < total; k += 5)
     frames.push({
       id: `fall-${k}`,
-      caption: fmt(bi('Упало {k} костяшек. Каждая падает потому, что упала предыдущая и между ними верный шаг: из P(k) следует P(k + 1).', '{k} dominoes are down. Each falls because the one before fell and the step between them holds: P(k) implies P(k + 1).'), { k: String(k) }),
+      caption: fmt(bi('Число упавших костяшек дошло до {k}. Каждая из них упала потому, что упала предыдущая костяшка, а между ними работает шаг: из P(k) следует P(k + 1).', '{k} dominoes are down. Each falls because the one before fell and the step between them holds: P(k) implies P(k + 1).'), { k: String(k) }),
       focus: 'spacing',
       state: s(k),
     });
@@ -72,13 +72,13 @@ export function dominoRun(p: Params, broken: Set<string>): Frame<DominoState>[] 
     gap
       ? {
           id: 'end',
-          caption: fmt(bi('Упали первые {g} костяшек, а 18-я стоит: её отодвинули, и между 17-й и 18-й появился зазор. Шаг доказан для всех k, кроме k = {g}, и из P(17) не следует P(18). Одного сломанного шага хватает, чтобы цепочка остановилась, поэтому шаг индукции нужно доказывать для произвольного k.', 'The first {g} dominoes fell, and the 18th stands: it was moved away, and there is now a gap between the 17th and the 18th. The step is proved for every k except k = {g}, and P(17) does not imply P(18). One broken step is enough to stop the chain, which is why the inductive step has to be proved for an arbitrary k.'), { g: String(GAP) }),
+          caption: fmt(bi('Упали первые {g} костяшек, а 18-я костяшка стоит: её отодвинули, и между 17-й и 18-й появился зазор. Шаг доказан для всех k, кроме k = {g}, и из P(17) не следует P(18). Одного сломанного шага хватает, чтобы цепочка остановилась, поэтому шаг индукции нужно доказывать для произвольного k.', 'The first {g} dominoes fell, and the 18th stands: it was moved away, and there is now a gap between the 17th and the 18th. The step is proved for every k except k = {g}, and P(17) does not imply P(18). One broken step is enough to stop the chain, which is why the inductive step has to be proved for an arbitrary k.'), { g: String(GAP) }),
           focus: 'gap',
           state: s(total),
         }
       : {
           id: 'end',
-          caption: fmt(bi('Упали все {n} костяшек. База уронила первую, шаг передал падение от каждой к следующей. В доказательстве ряд бесконечен, и так же падает каждая костяшка: P(n) верно для всех n ≥ 1.', 'All {n} dominoes are down. The base knocked over the first, and the step passed the fall from each to the next. In a proof the row is infinite, and every domino falls in the same way: P(n) holds for all n ≥ 1.'), { n: String(N_DOMINOES) }),
+          caption: fmt(bi('Упали все {n} костяшек. База уронила первую костяшку, а шаг передал падение от каждой костяшки к следующей. В доказательстве ряд бесконечен, и так же падает каждая костяшка: P(n) верно для всех n ≥ 1.', 'All {n} dominoes are down. The base knocked over the first, and the step passed the fall from each to the next. In a proof the row is infinite, and every domino falls in the same way: P(n) holds for all n ≥ 1.'), { n: String(N_DOMINOES) }),
           focus: 'row',
           state: s(total),
         },
@@ -90,7 +90,7 @@ export const dominoesScene: Scene<DominoState> = {
   id: 'csmath.m04.dominoes',
   title: bi('Цепочка домино', 'A chain of dominoes'),
   summary: bi(
-    'Ряд из тридцати костяшек. Костяшка номер n падает тогда, когда верно утверждение P(n). Рука у первой костяшки — база индукции, а высота костяшек — шаг: если каждая костяшка достаёт до следующей, падение каждой роняет следующую.',
+    'В модели тридцать костяшек стоят в ряд, и костяшка номер n падает тогда, когда верно утверждение P(n). Рука у первой костяшки изображает базу индукции, а высота костяшек изображает шаг: если каждая костяшка достаёт до следующей, падение каждой роняет следующую.',
     'A row of thirty dominoes. Domino number n falls when the statement P(n) holds. The hand by the first domino is the base case, and the height of the dominoes is the inductive step: when each domino reaches the next, each falling one knocks over the next.',
   ),
   legend: [
@@ -99,7 +99,7 @@ export const dominoesScene: Scene<DominoState> = {
     { cls: 'sw-err', text: bi('зазор: здесь шаг не работает', 'a gap: the step fails here') },
   ],
   knobs: [
-    { id: 'base', label: bi('База проверена (рука толкает первую)', 'Base checked (the hand pushes the first)'), kind: 'toggle', default: false },
+    { id: 'base', label: bi('База проверена (рука толкает первую костяшку)', 'Base checked (the hand pushes the first)'), kind: 'toggle', default: false },
     { id: 'step', label: bi('Шаг доказан для всех k (каждая костяшка достаёт до следующей)', 'Step proved for every k (each domino reaches the next)'), kind: 'toggle', default: false },
   ],
   breaks: [{ id: 'gap', label: bi('Шаг не работает при k = 17: 18-я костяшка отодвинута', 'The step fails at k = 17: the 18th domino is moved away') }],
@@ -115,7 +115,7 @@ export const dominoesScene: Scene<DominoState> = {
       ],
       trigger: (c, p) => c.kind === 'break' && c.id === 'gap' && c.on && Boolean(p.base) && Boolean(p.step),
       resolve: (f) => String(f[f.length - 1].state.total),
-      why: bi('Падение доходит до 17-й костяшки, а до отодвинутой 18-й она не достаёт: из P(17) не следует P(18). Костяшки после зазора тоже стоят, хотя между ними шаг работает, потому что до них падение не дошло.', 'The fall reaches the 17th domino, and it does not reach the 18th, which was moved away: P(17) does not imply P(18). The dominoes after the gap stand too, although the step works between them, because the fall never reached them.'),
+      why: bi('Падение доходит до 17-й костяшки, а до отодвинутой 18-й костяшки 17-я не достаёт: из P(17) не следует P(18). Костяшки после зазора тоже стоят, хотя между ними шаг работает, потому что до них падение не дошло.', 'The fall reaches the 17th domino, and it does not reach the 18th, which was moved away: P(17) does not imply P(18). The dominoes after the gap stand too, although the step works between them, because the fall never reached them.'),
     },
     {
       id: 'no-base',
@@ -127,15 +127,15 @@ export const dominoesScene: Scene<DominoState> = {
       ],
       trigger: (c, p) => c.kind === 'param' && c.id === 'step' && c.value === true && !p.base,
       resolve: (f) => String(f[f.length - 1].state.total),
-      why: bi('Шаг говорит только «если упала k-я, упадёт и (k + 1)-я». Пока не упала ни одна, ему нечего передавать.', 'The step only says “if the k-th has fallen, the (k + 1)-th falls too”. While none has fallen, it has nothing to pass on.'),
+      why: bi('Шаг говорит только, что если упала k-я костяшка, то упадёт и (k + 1)-я. Пока не упала ни одна костяшка, шагу нечего передавать дальше.', 'The step only says “if the k-th has fallen, the (k + 1)-th falls too”. While none has fallen, it has nothing to pass on.'),
     },
   ],
   cards: {
-    row: { title: bi('Ряд костяшек', 'The row of dominoes'), what: bi('Костяшка номер n — утверждение P(n). Упала — значит, P(n) доказано. Ряд в модели короткий, а в доказательстве он бесконечен.', 'Domino number n is the statement P(n). Fallen means P(n) is proved. The row in the model is short, but in a proof it is infinite.'), who: bi('Вы задаёте, проверена ли база и доказан ли шаг.', 'You set whether the base is checked and whether the step is proved.'), whoLabel: bi('Что управляет', 'What controls it') },
+    row: { title: bi('Ряд костяшек', 'The row of dominoes'), what: bi('Костяшка номер n изображает утверждение P(n). Если костяшка упала, P(n) доказано. Ряд в модели короткий, а в доказательстве он бесконечен.', 'Domino number n is the statement P(n). Fallen means P(n) is proved. The row in the model is short, but in a proof it is infinite.'), who: bi('Вы задаёте, проверена ли база и доказан ли шаг.', 'You set whether the base is checked and whether the step is proved.'), whoLabel: bi('Что управляет', 'What controls it') },
     hand: { title: bi('Рука: база индукции', 'The hand: the base case'), what: bi('Рука толкает первую костяшку. В доказательстве это проверка P(1) прямым вычислением.', 'The hand pushes the first domino. In a proof this is checking P(1) by direct computation.'), who: bi('Ручка «База проверена».', 'The knob Base checked.'), whoLabel: bi('Что управляет', 'What controls it') },
     spacing: { title: bi('Высота костяшек: шаг индукции', 'The height of the dominoes: the inductive step'), what: bi('Если каждая костяшка достаёт до следующей, падение k-й роняет (k + 1)-ю. В доказательстве это вывод P(k + 1) из P(k) для произвольного k.', 'When each domino reaches the next, the k-th falling knocks over the (k + 1)-th. In a proof this is deriving P(k + 1) from P(k) for an arbitrary k.'), who: bi('Ручка «Шаг доказан для всех k».', 'The knob Step proved for every k.'), whoLabel: bi('Что управляет', 'What controls it') },
     gap: { title: bi('Зазор', 'The gap'), what: bi('Между 17-й и 18-й костяшками расстояние больше, чем нужно. Так выглядит шаг, который верен для многих k, но не для всех.', 'The distance between the 17th and the 18th dominoes is larger than it should be. This is what a step looks like that holds for many k, but not for all.'), who: bi('Режим поломки «Шаг не работает при k = 17».', 'The break The step fails at k = 17.'), whoLabel: bi('Что управляет', 'What controls it') },
-    count: { title: bi('Счётчик', 'The counter'), what: bi('Сколько костяшек упало к этому кадру.', 'How many dominoes are down by this frame.'), who: bi('Считает модель.', 'The model counts.'), whoLabel: bi('Кто считает', 'Who counts') },
+    count: { title: bi('Счётчик', 'The counter'), what: bi('Счётчик показывает, сколько костяшек упало к этому кадру.', 'How many dominoes are down by this frame.'), who: bi('Считает модель.', 'The model counts.'), whoLabel: bi('Кто считает', 'Who counts') },
   },
   size: (n) => (n ? { w: 380, h: 330 } : { w: 860, h: 230 }),
   run: (p, broken) => dominoRun(p, broken),
@@ -177,9 +177,9 @@ export const dominoesScene: Scene<DominoState> = {
     const s = next[next.length - 1]?.state;
     if (!s) return null;
     if (c.kind === 'break') return c.on ? bi('18-я костяшка отодвинута: шаг от 17 к 18 больше не работает.', 'The 18th domino has been moved away: the step from 17 to 18 no longer works.') : bi('Зазор убран: шаг снова работает для каждого k.', 'The gap is gone: the step works for every k again.');
-    if (c.kind === 'param' && c.id === 'base') return c.value ? bi('Рука теперь толкает первую костяшку: база проверена.', 'The hand now pushes the first domino: the base is checked.') : bi('Рука больше не толкает первую костяшку: без базы не падает ничего.', 'The hand no longer pushes the first domino: without the base nothing falls.');
+    if (c.kind === 'param' && c.id === 'base') return c.value ? bi('Рука теперь толкает первую костяшку: база проверена.', 'The hand now pushes the first domino: the base is checked.') : bi('Рука больше не толкает первую костяшку, а без базы не падает ни одна костяшка.', 'The hand no longer pushes the first domino: without the base nothing falls.');
     if (c.kind === 'param' && c.id === 'step') return c.value ? bi('Костяшки стали высокими: каждая достанет до следующей и уронит её.', 'The dominoes are tall now: each will reach the next and knock it over.') : bi('Костяшки стали низкими: падение одной больше не достаёт до следующей.', 'The dominoes are short now: one falling no longer reaches the next.');
     return null;
   },
-  done: bi('Включите базу и шаг, затем поломку при k = 17: цепочка остановится на 17-й костяшке. Доказательство по индукции требует обеих частей, и шаг должен работать для каждого k.', 'Turn on the base and the step, then the break at k = 17: the chain stops on the 17th domino. A proof by induction needs both parts, and the step must work for every k.'),
+  done: bi('Включите базу и шаг, а затем поломку при k = 17, и цепочка остановится на 17-й костяшке. Доказательство по индукции требует обеих частей, и шаг должен работать для каждого k.', 'Turn on the base and the step, then the break at k = 17: the chain stops on the 17th domino. A proof by induction needs both parts, and the step must work for every k.'),
 };

@@ -30,8 +30,8 @@ export const envelopeHeart: ModelDef = {
     sources: ['gilad-db'],
   },
   designNote: bi(
-    'Модель курса. Простых сердец из квадрата много, и нижний угол, поднятый к верхнему краю, встречается в них часто; мы добавили к этому приёму кармашек. Записка вкладывается под нижний клапан, а боковые сгибы, которые превращают полосу в сердце, заходят поверх кармашка и запирают её. Пропорции подобраны так, что обе лопасти выходят квадратными, а их углы сгибаются назад на одну шестую ширины лопасти. В базе Гилада Аарони мы не нашли сердца-конверта с таким кармашком.',
-    'A course model. There are many simple hearts from a square, and the bottom corner raised to the top edge is a common move in them; we added a pocket to this move. The note goes under the bottom flap, and the side folds that turn the band into a heart close over the pocket and lock it. The proportions make both lobes square, and their corners fold back by a sixth of the lobe width. We found no heart envelope with this pocket in Gilad Aharoni’s database.',
+    'Простых сердец из квадрата много, и нижний угол, поднятый к верхнему краю, встречается в них часто; мы добавили к этому приёму кармашек. Записка вкладывается под нижний клапан, а боковые сгибы, которые превращают полосу в сердце, заходят поверх кармашка и запирают её. Пропорции подобраны так, что обе лопасти выходят квадратными, а их углы сгибаются назад на одну шестую ширины лопасти. Перед публикацией модель сверили с базой моделей Гилада Аарони (giladorigami.com) и сердца-конверта с таким кармашком в ней не нашли.',
+    'There are many simple hearts from a square, and the bottom corner raised to the top edge is a common move in them; we added a pocket to this move. The note goes under the bottom flap, and the side folds that turn the band into a heart close over the pocket and lock it. The proportions make both lobes square, and their corners fold back by a sixth of the lobe width. Before publication the model was checked against Gilad Aharoni’s origami database (giladorigami.com), and no heart envelope with this pocket was found.',
   ),
   catalog: { category: 'boxes', tags: ['envelope', 'heart', 'note', 'card'], occasions: ['valentine', 'birthday'], sheets: 1, bases: [], techniques: ['origami.precrease', 'origami.valley', 'origami.mountain', 'origami.tab-pocket'] },
   paper: { shape: 'square', sizeCm: [15, 25], front: 'paper.red', back: 'paper.white', kinds: ['kami', 'printer'] },
@@ -99,7 +99,7 @@ export const envelopeHeart: ModelDef = {
         rotate({ deg: 45 }),
       ],
       say: bi(
-        'Скруглите лопасти. Два уголка у выреза лежат на одной прямой: загните их назад одним сгибом, примерно на шестую часть ширины лопасти, на листе 15\u00a0см это около 9\u00a0мм. Затем так же загните назад два внешних уголка, каждый отдельно, и поверните сердце остриём вниз.',
+        'Теперь скруглите лопасти сердца. Два уголка у выреза лежат на одной прямой: загните их назад одним сгибом, примерно на шестую часть ширины лопасти, на листе 15\u00a0см это около 9\u00a0мм. Затем так же загните назад два внешних уголка, каждый отдельно, и поверните сердце остриём вниз.',
         'Round the lobes. The two corners at the notch lie on one straight line: fold them behind with a single fold, by about a sixth of the lobe’s width, which is about 9\u00a0mm on a 15\u00a0cm sheet. Then fold the two outer corners behind in the same way, each on its own, and turn the heart point down.',
       ),
       check: bi('У сердца скруглённые лопасти и острый кончик, а записка не видна.', 'The heart has rounded lobes and a sharp point, and the note is hidden.'),

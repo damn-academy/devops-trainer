@@ -1,53 +1,80 @@
-// Badger (badger): a two-colour head from a triangle, pass 2 of the animals
-// category. The black outside of the paper gives the stripes through the eyes;
-// the white inside gives the middle stripe, the cheeks and the ear tips.
+// Badger (badger): pass 3 of the animals category. A badger's head seen from
+// the front, folded from the kite base with its sharp point down as the nose:
+// each black flap of the kite has its inner part folded back out, so the white
+// inside of the flap lies beside the white middle of the sheet as one wide
+// middle stripe, and two narrow black stripes run from the nose up along the
+// sides of the face.
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { courseOrigin, designNote2, square } from './_kit';
-import { chinToTop, flapAcross, reverseEars, triangleInside } from './_faces';
+import { mountain, rotate, valley } from '../../../../engine/fold/ops';
+import { L, P } from '../../../../engine/fold/refs';
+import { KITE, courseOrigin, designNote2, square } from './_kit';
+
+/** The nose: the sharp point of the kite after it is turned point down. */
+const NOSE: [number, number] = [0.5, -0.2071];
 
 export const badger: ModelDef = {
   id: 'origami.model.badger',
   title: bi('Барсук', 'Badger'),
   blurb: bi(
-    'Полосатая морда барсука: белая полоса посередине, чёрные полосы через глаза, белые щёки, белые кончики ушей и чёрный нос.',
-    'A striped badger face: a white stripe down the middle, black stripes through the eyes, white cheeks, white ear tips and a black nose.',
+    'Морда барсука анфас: у него длинная клиновидная голова и белый лоб, посередине морды идёт широкая белая полоса, а по бокам от неё две узкие чёрные полосы сходятся у чёрного носа.',
+    'A badger’s face seen from the front: a long wedge-shaped head, a wide white stripe down the middle, two narrow black stripes that meet at the black nose, and a white forehead.',
   ),
   origin: courseOrigin('Модель курса damn.academy.', 'A damn.academy course model.'),
-  catalog: { category: 'animals', tags: ['badger', 'face', 'forest'], occasions: ['children'], sheets: 1, techniques: ['origami.valley', 'origami.outside-reverse'] },
+  catalog: { category: 'animals', tags: ['badger', 'face', 'forest', 'stripes'], occasions: ['children'], sheets: 1, bases: ['origami.base.kite'], techniques: ['origami.valley', 'origami.mountain'] },
   paper: square('paper.black', ['kami'], [15, 25], 'paper.white'),
   difficulty: 2,
   minutes: 10,
   designNote: designNote2(
-    'Модель придумана для курса во втором проходе по категории: первая голова барсука была серой и читалась как морда собаки или мыши, потому что у неё не было полос. Теперь бумага сложена чёрной стороной наружу, и белая изнанка выходит там, где у барсука светлая шерсть: подбородок переднего слоя, поднятый к макушке, становится белой полосой посередине, задний слой под ним даёт белые щёки, наружные обратные складки ушей показывают белые кончики, а кончик заднего подбородка, поднятый вверх, становится чёрным носом. Чёрные полосы через глаза остаются от наружной стороны листа. Каждая линия проверена складыванием на движке курса.',
-    'Designed for the course in the second pass over the category: the first badger head was grey and read as a dog’s or a mouse’s face because it had no stripes. Now the paper is folded black side out, and the white back comes out where a badger has light fur: the chin of the front layer, lifted to the top of the head, becomes the white middle stripe, the back layer under it gives the white cheeks, the outside reverse folds of the ears show white tips, and the tip of the back chin, lifted up, becomes the black nose. The black stripes through the eyes are what remains of the outside of the sheet. Every line was checked by folding on the course engine.',
-    true,
+    'Голову барсука складывают из базовой формы «воздушный змей», повёрнутой острым углом вниз, потому что у барсука длинная клиновидная морда, а чёрные полосы сходятся у носа. Внутреннюю часть каждого чёрного клапана отгибают обратно наружу по линии из острого угла: белая изнанка клапана ложится рядом с белой серединой листа, и от клапана остаётся узкая чёрная полоса вдоль края морды. Верхний угол отогнут назад и даёт белый лоб, а кончик носа поднят и показывает чёрную сторону бумаги.',
+    'The head is folded from the kite base with its sharp point down, because a badger has a long wedge-shaped face and its stripes meet at the nose. The inner part of each black flap is folded back out along a line from the sharp point: the white inside of the flap lies beside the white middle of the sheet, and what remains of the flap is a narrow black stripe along the edge of the face. The top corner is folded behind and gives the white forehead, and the tip of the nose is lifted to show the black side of the paper.',
   ),
   steps: [
-    triangleInside('белой', 'white'),
-    reverseEars(
-      -0.05,
-      [0.057, 0.236],
-      'Сделайте из каждого верхнего угла маленькое ухо наружной обратной складкой: чуть раскройте слои угла, выверните его вверх по линии от верхнего края к боковому и оберните вокруг головы. Ухо встанет над макушкой белой изнанкой наружу.',
-      'Make each top corner into a small ear with an outside reverse fold: open the layers of the corner a little, turn it up along the line from the top edge to the side edge and wrap it around the head. The ear stands above the top of the head with its white inside showing.',
-      'Над макушкой стоят два одинаковых белых уха, а слои каждого уха обнимают голову спереди и сзади.',
-      'Two matching white ears stand above the top of the head, and the layers of each ear wrap around the head at the front and at the back.',
-    ),
-    chinToTop(
-      'Поднимите подбородок только переднего слоя к середине макушки. Его белая изнанка ляжет полосой посередине морды, а под ней откроются белые щёки заднего слоя; чёрными останутся только две полосы через глаза.',
-      'Lift the chin of the front layer only to the middle of the top edge. Its white inside lies as a stripe down the middle of the face, and the white cheeks of the back layer show below it; only two stripes through the eyes stay black.',
-      'Белый треугольник касается вершиной середины макушки, а по обе стороны от него от ушей вниз идут одинаковые чёрные полосы.',
-      'The white triangle touches the middle of the top edge with its point, and matching black stripes run down from the ears on either side of it.',
-    ),
-    flapAcross(
-      -0.1,
-      [0.03, 0.95],
-      'Поднимите самый кончик заднего подбородка вверх: он покажет чёрную наружную сторону и станет носом.',
-      'Lift the very tip of the back chin up: it shows the black outside and becomes the nose.',
-      'Внизу морды виден чёрный нос, а низ головы стал коротким прямым краем.',
-      'A black nose shows at the bottom of the face, and the bottom of the head is now a short straight edge.',
-    ),
+    ...KITE,
+    {
+      do: [rotate({ deg: 45 })],
+      say: bi(
+        'Поверните змея острым углом вниз: острый угол станет носом, а широкий конец наверху станет лбом.',
+        'Turn the kite with its sharp point down: the sharp point becomes the nose, and the wide end at the top becomes the forehead.',
+      ),
+      check: bi('Ось змея стоит отвесно, а два чёрных клапана сходятся на ней снизу доверху.', 'The axis of the kite stands upright, and the two black flaps meet on it from bottom to top.'),
+    },
+    {
+      do: [
+        valley({ line: L.now(NOSE, [0.373, 0.793]), moving: P.now(0.49, 0.6), layers: { top: 1 } }),
+        valley({ line: L.now(NOSE, [0.627, 0.793]), moving: P.now(0.51, 0.6), layers: { top: 1 } }),
+      ],
+      say: bi(
+        'Отогните внутреннюю часть каждого чёрного клапана обратно наружу по линии, которая идёт из нижнего угла чуть наискосок вверх. Белая изнанка клапана ляжет рядом с белой серединой листа, и посередине морды получится широкая белая полоса, а от клапанов останутся две узкие чёрные полосы вдоль краёв.',
+        'Fold the inner part of each black flap back out along a line that runs from the bottom corner slightly slanting upward. The white inside of the flap lies beside the white middle of the sheet, so that a wide white stripe forms down the middle of the face, and what remains of the flaps are two narrow black stripes along the edges.',
+      ),
+      check: bi(
+        'Две чёрные полосы одинаковой ширины начинаются в нижнем углу и расходятся вверх, а между ними лежит белая полоса.',
+        'Two black stripes of the same width start at the bottom corner and spread upward, with a white stripe between them.',
+      ),
+    },
+    {
+      do: [mountain({ line: L.now([0, 0.95], [1, 0.95]), moving: P.now(0.5, 1.2), layers: 'all' })],
+      say: bi(
+        'Отогните верхний угол назад через все слои по линии немного выше концов чёрных полос, и верх головы станет плоским белым лбом.',
+        'Fold the top corner behind through all layers along a line a little above the ends of the black stripes, so that the top of the head becomes a flat white forehead.',
+      ),
+      check: bi('Верх головы прямой, а над концами полос осталась белая кайма.', 'The top of the head is straight, and a white border is left above the ends of the stripes.'),
+    },
+    {
+      do: [
+        mountain({ line: L.now([0.33, 0.95], [0.165, 0.872]), moving: P.now(0.25, 0.94), layers: 'all' }),
+        mountain({ line: L.now([0.67, 0.95], [0.835, 0.872]), moving: P.now(0.75, 0.94), layers: 'all' }),
+      ],
+      say: bi('Отогните назад оба верхних угла лба, чтобы голова стала округлой сверху.', 'Fold both top corners of the forehead behind, so that the head becomes rounded at the top.'),
+      check: bi('Оба угла срезаны одинаково, и верх головы похож на низкую дугу.', 'Both corners are cut off by the same amount, and the top of the head looks like a low arch.'),
+    },
+    {
+      do: [valley({ line: L.now([0, -0.1], [1, -0.1]), moving: P.now(0.5, -0.2), layers: 'all' })],
+      say: bi('Согните вверх через все слои самый кончик нижнего угла: этот кончик покажет чёрную сторону бумаги и станет носом.', 'Fold the very tip of the bottom corner up through all layers: the tip shows the black side of the paper and becomes the nose.'),
+      check: bi('Внизу морды, там, где сходятся полосы, виден маленький чёрный треугольник носа.', 'At the bottom of the face, where the stripes meet, a small black triangle of the nose shows.'),
+    },
   ],
-  expect: { flat: { silhouette: [[0.9389, 0.5], [0.0611, 0.5], [0.0628, 0.6094], [-0.05, 0.5], [0.0571, 0.2358], [0.3929, -0.1], [0.6071, -0.1], [0.9429, 0.2358], [1.05, 0.5], [0.9372, 0.6094]] } },
+  expect: { flat: { silhouette: [[0.33, 0.95], [0.1648, 0.8719], [0.0858, 0.7929], [0.4556, -0.1], [0.5444, -0.1], [0.9142, 0.7929], [0.8352, 0.8719], [0.67, 0.95]] } },
 };

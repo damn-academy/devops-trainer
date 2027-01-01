@@ -53,24 +53,24 @@ export const hexaflexagon: ModelDef = {
         'Возьмите полоску, длина которой примерно в 6,35 раза больше высоты, например 4\u00a0см на 25,4\u00a0см. Сложите её пополам вдоль, верхний край к нижнему, прогладьте только у левого конца и разверните.',
         'Take a strip about 6.35 times as long as it is high, for example 4\u00a0cm by 25.4\u00a0cm. Fold it in half lengthwise, top edge to bottom edge, crease only near the left end and unfold.',
       ),
-      check: bi('У левого конца полоски посередине высоты есть короткая метка-складка.', 'Near the left end of the strip there is a short pinch mark halfway up.'),
+      check: bi('У левого конца полоски посередине высоты появилась короткая метка сгиба.', 'Near the left end of the strip there is a short pinch mark halfway up.'),
     },
     {
       do: [foldUnfold({ line: O5(P.corner('bl'), L.crease('mid'), P.corner('tl'), 1), moving: P.corner('bl'), name: 'g0' })],
       say: bi(
-        'Загните левый нижний угол вверх так, чтобы он лёг на метку середины, а линия сгиба прошла через левый верхний угол. Прогладьте и разверните: эта складка идёт под углом 60\u00a0градусов к нижнему краю.',
-        'Fold the bottom left corner up so that it lands on the middle mark while the fold line passes through the top left corner. Crease and unfold: this crease makes a 60-degree angle with the bottom edge.',
+        'Загните левый нижний угол вверх так, чтобы он лёг на метку середины, а линия сгиба прошла через левый верхний угол. Прогладьте и разверните. Намеченный сгиб идёт под углом 60\u00a0градусов к нижнему краю.',
+        'Fold the bottom left corner up so that it lands on the middle mark while the fold line passes through the top left corner. Crease and unfold. This crease makes a 60-degree angle with the bottom edge.',
       ),
       check: bi(
-        'От левого верхнего угла вниз и вправо идёт наклонная складка, и она доходит до нижнего края на расстоянии от угла, чуть большем половины высоты полоски.',
+        'От левого верхнего угла вниз и вправо идёт наклонный сгиб, и он доходит до нижнего края на расстоянии от угла, чуть большем половины высоты полоски.',
         'A slanted crease runs down and to the right from the top left corner, and it reaches the bottom edge a little more than half the strip’s height from the corner.',
       ),
       mistakes: [
         {
           do: [valley({ line: O1(P.corner('tl'), P.frac('bottom', 1, 8)), moving: P.corner('bl') })],
           why: bi(
-            'Угол загнули на глаз, и складка ушла слишком далеко вправо. Угол у такой складки меньше 60\u00a0градусов, треугольники выйдут разными, и шестиугольник не сойдётся: разгладьте складку и положите угол на саму метку.',
-            'The corner was folded by eye and the crease went too far to the right. Its angle is less than 60 degrees, the triangles come out unequal, and the hexagon will not close: smooth the crease out and put the corner on the mark itself.',
+            'Угол загнули на глаз, и сгиб ушёл слишком далеко вправо. Угол у такого сгиба меньше 60\u00a0градусов, треугольники выйдут разными, и шестиугольник не сойдётся. Разгладьте сгиб и положите угол на саму метку.',
+            'The corner was folded by eye and the crease went too far to the right. Its angle is less than 60 degrees, the triangles come out unequal, and the hexagon will not close. Smooth the crease out and put the corner on the mark itself.',
           ),
         },
       ],
@@ -78,11 +78,11 @@ export const hexaflexagon: ModelDef = {
     {
       do: triangleGrid(10),
       say: bi(
-        'Теперь разметьте всю полоску на треугольники. Загните левую часть полоски так, чтобы её верхний левый угол лёг на нижний край, а сгиб прошёл через нижний конец первой складки, и разверните. Новая складка поднимается вправо под 60\u00a0градусов. Затем так же положите нижний конец предыдущей складки на верхний край, сгибая через верхний конец новой, и разверните. Чередуйте эти два движения до правого конца полоски.',
+        'Теперь разметьте всю полоску на треугольники. Загните левую часть полоски так, чтобы её верхний левый угол лёг на нижний край, а сгиб прошёл через нижний конец первого сгиба, и разверните. Новый сгиб поднимается вправо под 60\u00a0градусов. Затем так же положите нижний конец предыдущего сгиба на верхний край, сгибая через верхний конец нового, и разверните. Чередуйте эти два движения до правого конца полоски.',
         'Now mark the whole strip into triangles. Fold the left part of the strip so that its top left corner lands on the bottom edge while the fold passes through the lower end of the first crease, and unfold. The new crease rises to the right at 60 degrees. Then, in the same way, put the lower end of the previous crease onto the top edge, folding through the upper end of the new crease, and unfold. Alternate these two moves to the right end of the strip.',
       ),
       check: bi(
-        'Полоска разделена складками на десять одинаковых равносторонних треугольников, а на концах осталось по половинке треугольника.',
+        'Полоска разделена сгибами на десять одинаковых равносторонних треугольников, а на концах осталось по половинке треугольника.',
         'Creases divide the strip into ten equal equilateral triangles, with half a triangle left at each end.',
       ),
     },
@@ -92,15 +92,15 @@ export const hexaflexagon: ModelDef = {
         mountain({ line: G(10), moving: P.corner('tr') }),
       ],
       say: bi(
-        'Загните обе половинки треугольника на концах назад, горой, по крайним складкам. Если полоска длиннее, чем нужно, лишний хвост загнётся вместе с правой половинкой.',
+        'Загните обе половинки треугольника на концах назад, горой, по крайним сгибам. Если полоска длиннее, чем нужно, лишний хвост загнётся вместе с правой половинкой.',
         'Mountain-fold both half triangles at the ends backwards along the outermost creases. If the strip is longer than needed, the extra tail folds back together with the right half triangle.',
       ),
-      check: bi('Концы полоски стали косыми и повторяют наклон складок.', 'The ends of the strip have become slanted and follow the slope of the creases.'),
+      check: bi('Концы полоски стали косыми и повторяют наклон сгибов.', 'The ends of the strip have become slanted and follow the slope of the creases.'),
     },
     {
       do: [valley({ line: G(3), moving: P.corner('br'), layers: 'all' })],
       say: bi(
-        'Пронумеруйте треугольники слева направо от 1 до 10. Согните полоску долиной по складке между третьим и четвёртым треугольниками, так чтобы правая часть легла поверх и ушла вниз и влево.',
+        'Пронумеруйте треугольники слева направо от 1 до 10. Согните полоску долиной по сгибу между третьим и четвёртым треугольниками, так чтобы правая часть легла поверх и ушла вниз и влево.',
         'Number the triangles from left to right, 1 to 10. Valley-fold the strip along the crease between the third and the fourth triangle so that the right part lies on top and runs down and to the left.',
       ),
       check: bi('Четвёртый треугольник лёг точно на третий, а остаток полоски уходит вниз под углом.', 'Triangle 4 lies exactly on triangle 3, and the rest of the strip runs downwards at an angle.'),
@@ -108,7 +108,7 @@ export const hexaflexagon: ModelDef = {
     {
       do: [valley({ line: G(6), moving: P.corner('br'), layers: 'all' })],
       say: bi(
-        'Согните полоску долиной по складке между шестым и седьмым треугольниками, так чтобы седьмой треугольник лёг на шестой.',
+        'Согните полоску долиной по сгибу между шестым и седьмым треугольниками, так чтобы седьмой треугольник лёг на шестой.',
         'Valley-fold the strip along the crease between the sixth and the seventh triangle so that triangle 7 lies on triangle 6.',
       ),
       check: bi('Полоска сложилась в форму, похожую на половину шестиугольника с хвостом.', 'The strip has folded into something like half a hexagon with a tail.'),
@@ -116,7 +116,7 @@ export const hexaflexagon: ModelDef = {
     {
       do: [valley({ line: G(9), moving: P.corner('br'), layers: 'all' }), tag('model', { region: [[-0.01, -0.01], [0.3736, -0.01], [0.3736, 0.3249], [-0.01, 0.3249]] })],
       say: bi(
-        'Согните полоску долиной по складке между девятым и десятым треугольниками. Десятый треугольник ляжет на первый: намажьте его клеем или проложите двусторонним скотчем и прижмите к первому. Получился шестиугольник. Чтобы перевернуть его на новое лицо, сожмите три угла через один, вершиной вниз, так чтобы середина раскрылась как цветок, и разверните её наружу.',
+        'Согните полоску долиной по сгибу между девятым и десятым треугольниками. Десятый треугольник ляжет на первый: намажьте его клеем или проложите двусторонним скотчем и прижмите к первому, и полоска замкнётся в шестиугольник. Чтобы перевернуть шестиугольник на новое лицо, сожмите три угла через один, вершиной вниз, так чтобы середина раскрылась как цветок, и разверните её наружу.',
         'Valley-fold the strip along the crease between the ninth and the tenth triangle. Triangle 10 lands on triangle 1: put glue or double-sided tape on it and press it to triangle 1. You now have a hexagon. To flex it to a new face, pinch every other corner downwards so that the middle opens like a flower, and turn it outwards.',
       ),
       check: bi(
@@ -127,8 +127,8 @@ export const hexaflexagon: ModelDef = {
         {
           do: [mountain({ line: G(9), moving: P.corner('br'), layers: 'all' })],
           why: bi(
-            'Последнюю складку сделали горой, и десятый треугольник ушёл под низ, а не лёг на первый. Склеить его с первым так нельзя, и флексагон не замкнётся в кольцо: согните эту складку в другую сторону.',
-            'The last crease was folded as a mountain, so triangle 10 went underneath instead of lying on triangle 1. It cannot be glued to triangle 1 that way, and the flexagon will not close into a loop: fold this crease the other way.',
+            'Последний сгиб сделали горой, и десятый треугольник ушёл под низ, а не лёг на первый. Склеить его с первым так нельзя, и флексагон не замкнётся в кольцо. Согните полоску по этой линии в другую сторону.',
+            'The last crease was folded as a mountain, so triangle 10 went underneath instead of lying on triangle 1. It cannot be glued to triangle 1 that way, and the flexagon will not close into a loop. Fold this crease the other way.',
           ),
         },
       ],

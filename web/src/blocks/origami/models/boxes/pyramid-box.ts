@@ -1,108 +1,122 @@
 import { bi } from '../../../../core/i18n';
-import type { ModelDef } from '../../../../engine/fold/types';
-import { collapse, foldUnfold, mountain, rotate, tag, use, valley } from '../../../../engine/fold/ops';
+import type { ModelDef, PointRef, Shaping } from '../../../../engine/fold/types';
+import { foldUnfold, mountain } from '../../../../engine/fold/ops';
+import { O3 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
 
-// A pyramid box (a pyramid-shaped cover for a small gift) from the
-// preliminary base. The engine's preliminary base ends as a diamond with the
-// closed point (the centre of the sheet) at the top, (0.25, 0.6036), the open
-// point (the four corners) at the bottom, (0.25, −0.1036), and the side
-// corners (the middles of the edges) at (−0.1036, 0.25) and (0.6036, 0.25).
-// The fold line joins the side corners, where the middles of the bottom and
-// the right edge of the sheet lie. The open point of the front flap folds up to the
-// closed point, and the back flap repeats the fold behind with a mountain
-// fold along the same line, so no turn-over is needed. Opened, the four faces of the base form a pyramid,
-// and the corners folded up onto the faces turn its bottom edge into a fold.
+// A square pyramid that covers a small gift, from one square, gold side out.
+// The square is creased along both diagonals and both middle lines, and then
+// along four lines through the centre that halve the angles between the
+// diagonals and the middle lines (at 22.5°, 67.5°, 112.5° and 157.5°). Each
+// corner folds behind along the line joining the points where its two
+// neighbouring lines meet the edges, so the sheet becomes a regular octagon.
+// Raised, the four triangles between those lines (centre and a side of the
+// octagon on an edge of the square) are the faces of the pyramid, each with an
+// apex angle of 45°, and the four triangles around the diagonals fold in half
+// inside as gussets; each gusset lies flat against the inside of its
+// clockwise neighbour, so the pyramid holds its shape without glue.
+
+const T = Math.tan(Math.PI / 8) / 2; // 0.2071: where the 22.5° lines meet the edges, from the middle
+const LO = 0.5 - T;
+const HI = 0.5 + T;
+const G1 = L.crease('g1'); // 22.5°: (0, LO) to (1, HI)
+const G2 = L.crease('g2'); // 67.5°: (LO, 0) to (HI, 1)
+const G3 = L.crease('g3'); // 112.5°: (HI, 0) to (LO, 1)
+const G4 = L.crease('g4'); // 157.5°: (0, HI) to (1, LO)
+const C = P.center();
+/** The folding of one half of a gusset line, from the centre to the edge. */
+const half = (x: number, y: number, angle: number): Shaping => ({ kind: 'fold', crease: { from: C, to: P.paper(x, y) }, angle, sense: 'viewer' });
+// Each gusset (corner) lies flat against the face on its clockwise side: that line folds flat,
+// and the other line of the gusset opens to the angle between two neighbouring faces (99.9°).
+const FLAT = -176;
+const DIHEDRAL = -80;
+const base: [PointRef, PointRef, PointRef] = [P.paper(HI, 0), P.paper(LO, 0), P.paper(HI, 1)];
 
 export const pyramidBox: ModelDef = {
   id: 'origami.model.pyramid-box',
   title: bi('Коробка-пирамида', 'Pyramid box'),
   blurb: bi(
-    'Четырёхгранная пирамидка из одного квадрата, которой накрывают маленький подарок: углы листа загнуты к вершине, и поэтому нижний край у неё сложен вдвое и жёсткий.',
-    'A four-sided pyramid from one square that covers a small gift: the corners of the sheet are folded up towards the tip, so the bottom edge is doubled and stiff.',
+    'Четырёхгранная пирамидка из одного квадрата, которой накрывают маленький подарок: лишняя бумага уходит внутрь клиньями, и пирамидка держится без клея.',
+    'A four-sided pyramid from one square that covers a small gift: the spare paper goes inside as gussets, and the pyramid holds together without glue.',
   ),
-  origin: { kind: 'course', note: bi('Модель придумана для курса на основе базовой формы «квадрат».', 'Designed for the course on the preliminary base.'),
+  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.'),
     sources: ['gilad-db'],
   },
   designNote: bi(
-    'Базовая форма «квадрат» уже содержит пирамиду: если раскрыть её и поставить на открытый конец, четыре грани сходятся в центре листа. Мешают ей стоять свободные углы листа, которые расходятся внизу. Поэтому открытый конец каждой половины загибается вверх, к закрытой вершине: углы листа ложатся на грани снаружи, нижний край становится сгибом, а не свободными краями, и пирамидка держит форму без клея. Высота пирамидки из квадрата 20\u00a0см около 5\u00a0см. Поиск по сети и по записям базы Гилада Аарони показал авторские пирамиды, например Томо Огавы, но их схем мы не видели; той же последовательности из базовой формы «квадрат» среди найденных описаний нет.',
-    'The preliminary base already contains a pyramid: opened and stood on its open end, it has four faces that meet at the centre of the sheet. What stops it from standing are the loose corners of the sheet spreading at the bottom. So the open end of each half folds up to the closed point: the corners lie on the faces from outside, the bottom edge becomes a fold instead of loose edges, and the pyramid keeps its shape without glue. A 20\u00a0cm square gives a pyramid about 5\u00a0cm high. A search of the web and of Gilad Aharoni’s database entries showed authored pyramids, for example by Tomo Ogawa, but we have not seen their diagrams; none of the descriptions found uses the same sequence from the preliminary base.',
+    'Пирамида собрана из восьми равных секторов квадрата по 45°, которые разделены линиями, делящими пополам углы между диагоналями и средними линиями. Четыре сектора вокруг средних линий становятся гранями, а четыре сектора вокруг диагоналей складываются пополам и уходят внутрь клиньями. Углы квадрата заранее загнуты назад, чтобы нижний край каждого клина был сгибом и не выходил ниже граней. Каждый клин прилегает изнутри к соседней грани, поэтому форма держится сама. Из квадрата 20\u00a0см получается пирамидка высотой около 9\u00a0см с основанием 8\u00a0см. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'The pyramid is made of eight equal 45° sectors of the square, divided by the lines that halve the angles between the diagonals and the middle lines. The four sectors around the middle lines become the faces, and the four sectors around the diagonals fold in half and go inside as gussets. The corners of the square are folded behind first, so that the bottom edge of each gusset is a fold and does not stick out below the faces. Each gusset lies against the inside of the neighbouring face, so the shape holds by itself. A 20\u00a0cm square gives a pyramid about 9\u00a0cm high on an 8\u00a0cm base. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
-  catalog: { category: 'boxes', tags: ['box', 'gift', 'pyramid'], occasions: ['gift-wrap', 'new-year', 'birthday'], sheets: 1, bases: ['origami.base.preliminary'], techniques: ['origami.valley', 'origami.mountain'] },
-  paper: { shape: 'square', sizeCm: [15, 25], front: 'paper.gold', back: 'paper.white', kinds: ['kami', 'foil'] },
+  catalog: { category: 'boxes', tags: ['box', 'gift', 'pyramid'], occasions: ['gift-wrap', 'new-year', 'birthday'], sheets: 1, bases: [], techniques: ['origami.valley', 'origami.mountain', 'origami.precrease'] },
+  paper: { shape: 'square', sizeCm: [15, 25], front: 'paper.gold', back: 'paper.white', kinds: ['kami', 'foil'], start: 'colour-up' },
   difficulty: 3,
-  minutes: 10,
+  minutes: 12,
   steps: [
-    use('origami.base.preliminary', 4),
     {
       do: [
-        tag('half', { region: [[-0.01, -0.01], [1.01, -0.01], [1.01, 1.01]] }),
-        collapse({ creases: [{ line: L.crease('mid-v') }, { line: L.crease('mid-h') }, { line: L.crease('diag-a') }] }),
+        foldUnfold({ line: L.diag('a'), moving: P.corner('br'), layers: 'all', name: 'diag-a' }),
+        foldUnfold({ line: L.diag('b'), moving: P.corner('bl'), layers: 'all', name: 'diag-b' }),
+        foldUnfold({ line: L.through(P.mid('bottom'), P.mid('top')), moving: P.corner('bl'), layers: 'all', name: 'mid-v' }),
+        foldUnfold({ line: L.through(P.mid('left'), P.mid('right')), moving: P.corner('bl'), layers: 'all', name: 'mid-h' }),
       ],
       say: bi(
-        'Сведите три угла к нижнему по готовым складкам: середины сторон уходят внутрь, и лист складывается в маленький квадрат.',
-        'Bring three corners down to the fourth along the existing creases: the middles of the sides go inside, and the sheet collapses into a small square.',
+        'Положите квадрат золотой стороной вверх. Сложите его пополам по обеим диагоналям и по обеим средним линиям, каждый раз хорошо прогладьте сгиб и разверните.',
+        'Lay the square gold side up. Fold it in half along both diagonals and along both middle lines, creasing each fold well and unfolding it again.',
       ),
-      check: bi('Получился квадрат в четверть листа, по два клапана с каждой стороны.', 'The result is a square a quarter of the sheet, with two flaps on each side.'),
-    },
-    {
-      do: [rotate({ deg: 45 })],
-      say: bi('Поверните квадрат так, чтобы открытый конец смотрел вниз.', 'Rotate the square so that the open end points down.'),
+      check: bi('Восемь линий сгиба расходятся из центра квадрата, как спицы колеса.', 'Eight creases run out from the centre of the square like the spokes of a wheel.'),
     },
     {
       do: [
-        foldUnfold({ line: L.through(P.mid('bottom'), P.mid('right')), moving: P.now(0.25, -0.05), layers: 'all', name: 'rim-line' }),
-        tag('body', { region: [[-0.2, 0.26], [0.7, 0.26], [0.25, 0.7]] }),
+        foldUnfold({ line: O3(L.crease('diag-a'), L.crease('mid-h'), 0), moving: P.corner('br'), layers: 'all', as: 'mountain', name: 'g1' }),
+        foldUnfold({ line: O3(L.crease('diag-a'), L.crease('mid-h'), 1), moving: P.corner('br'), layers: 'all', as: 'mountain', name: 'g3' }),
+        foldUnfold({ line: O3(L.crease('diag-b'), L.crease('mid-h'), 0), moving: P.corner('bl'), layers: 'all', as: 'mountain', name: 'g2' }),
+        foldUnfold({ line: O3(L.crease('diag-b'), L.crease('mid-h'), 1), moving: P.corner('bl'), layers: 'all', as: 'mountain', name: 'g4' }),
       ],
       say: bi(
-        'Сложите все слои базовой формы по линии между боковыми углами, так чтобы открытый конец лёг на закрытую вершину, хорошо прогладьте и разверните. Эта складка станет нижним краем пирамиды.',
-        'Fold all layers of the base along the line between the side corners, so that the open point lies on the closed point, crease well and unfold. This crease will become the bottom edge of the pyramid.',
+        'Теперь разделите пополам каждый угол между диагональю и средней линией. Сложите лист так, чтобы диагональ легла точно на среднюю линию, прогладьте и разверните, и повторите это для всех четырёх таких пар. Эти сгибы сделайте горой: на золотой стороне они должны выступать гребнями.',
+        'Now halve each angle between a diagonal and a middle line. Fold the sheet so that a diagonal lies exactly on a middle line, crease and unfold, and repeat this for all four such pairs. Make these creases mountains: on the gold side they should stand up as ridges.',
       ),
-      check: bi('Поперёк ромба между боковыми углами видна чёткая складка через все слои.', 'A sharp crease through all layers runs across the diamond between the side corners.'),
+      check: bi('Из центра под равными углами расходятся шестнадцать линий сгиба, и новые сгибы выступают гребнями.', 'Sixteen creases run out from the centre at equal angles, and the new ones stand up as ridges.'),
     },
     {
       do: [
-        valley({ line: L.through(P.mid('bottom'), P.mid('right')), moving: P.now(0.25, -0.05), layers: { top: 2 }, name: 'rim-front' }),
+        mountain({ line: L.through(P.intersect(G3, L.edge('bottom')), P.intersect(G4, L.edge('right'))), moving: P.corner('br') }),
+        mountain({ line: L.through(P.intersect(G1, L.edge('right')), P.intersect(G2, L.edge('top'))), moving: P.corner('tr') }),
+        mountain({ line: L.through(P.intersect(G3, L.edge('top')), P.intersect(G4, L.edge('left'))), moving: P.corner('tl') }),
+        mountain({ line: L.through(P.intersect(G1, L.edge('left')), P.intersect(G2, L.edge('bottom'))), moving: P.corner('bl') }),
       ],
       say: bi(
-        'Положите базовую форму «квадрат» открытым концом к себе. Поднимите открытый конец верхнего слоя к закрытой вершине: складка пройдёт через два боковых угла. Прогладьте её.',
-        'Lay the preliminary base with its open end towards you. Lift the open end of the top layer up to the closed point: the fold runs through the two side corners. Crease it.',
+        'Загните каждый угол назад по линии, которая соединяет точки, где два новых сгиба рядом с этим углом выходят на края листа. Угол ложится на белую сторону, а лист становится правильным восьмиугольником.',
+        'Fold each corner behind along the line that joins the points where the two new creases next to that corner reach the edges of the sheet. The corner lies on the white side, and the sheet becomes a regular octagon.',
       ),
-      check: bi('Передняя половина стала треугольником, и загнутый конец лежит точно на закрытой вершине.', 'The front half has become a triangle, and the folded end lies exactly on the closed point.'),
+      check: bi('Перед вами золотой восьмиугольник, все стороны которого равны.', 'You see a gold octagon with all its sides equal.'),
       mistakes: [
         {
-          do: [valley({ line: L.through(P.mid('bottom'), P.mid('right')), moving: P.now(0.25, -0.05), layers: 'all' })],
+          do: [mountain({ line: L.through(P.mid('bottom'), P.mid('right')), moving: P.corner('br') })],
           why: bi(
-            'Загнули сразу все слои, и задняя половина ушла вместе с передней. Пирамидка не раскроется: разверните и поднимите только два передних слоя.',
-            'All the layers were folded together, and the back half went with the front one. The pyramid will not open: unfold and lift only the two front layers.',
+            'Угол загнут до середин сторон, и клин окажется короче граней: под пирамидкой останется щель. Загибайте угол только до точек, где на края выходят новые сгибы.',
+            'The corner is folded to the middles of the sides, so the gusset will be shorter than the faces and leave a gap under the pyramid. Fold the corner only as far as the points where the new creases reach the edges.',
           ),
         },
       ],
     },
-    {
-      do: [mountain({ line: L.through(P.mid('bottom'), P.mid('right')), moving: P.now(0.25, -0.05), layers: 'all', name: 'rim-back' })],
-      say: bi(
-        'Повторите складку сзади: отогните открытый конец заднего слоя назад и вверх к закрытой вершине по той же линии. Затем разведите четыре грани, поставьте форму на нижний край и поправьте рёбра пирамиды пальцами.',
-        'Repeat the fold behind: fold the open end of the back layer backwards and up to the closed point along the same line. Then spread the four faces, stand the form on its bottom edge and shape the edges of the pyramid with your fingers.',
-      ),
-      check: bi(
-        'Сложенная форма стала треугольником вдвое меньше, а раскрытая пирамидка стоит на столе ровно, и её четыре грани одинаковы.',
-        'The folded form has become a triangle half the size, and the opened pyramid stands level on the table with four equal faces.',
-      ),
-    },
   ],
   final: {
+    // The faces rise towards the viewer (gold out); the gussets fold in half along the
+    // diagonals (valleys seen from the gold side) and lie against the clockwise face.
     shaping: [
-      { kind: 'open', region: 'body', angle: 90 },
-      { kind: 'spread', region: 'half', angle: 0 },
+      { kind: 'fold', crease: 'diag-a', angle: 176, sense: 'viewer' },
+      { kind: 'fold', crease: 'diag-b', angle: 176, sense: 'viewer' },
+      half(HI, 0, FLAT), half(1, LO, DIHEDRAL), // corner br onto the bottom face
+      half(1, HI, FLAT), half(HI, 1, DIHEDRAL), // corner tr onto the right face
+      half(LO, 1, FLAT), half(0, HI, DIHEDRAL), // corner tl onto the top face
+      half(0, LO, FLAT), half(LO, 0, DIHEDRAL), // corner bl onto the left face
+      { kind: 'stand', on: base },
     ],
-    view: { yaw: 30, pitch: 20 },
+    view: { yaw: 25, pitch: 62 },
   },
   expect: {
-    // Hand check: both halves fold along the horizontal diagonal through the
-    // side corners, which leaves the right triangle under the closed point:
-    // (−0.1036, 0.25), (0.6036, 0.25), (0.25, 0.6036); the folded ends reach
-    // up from y = −0.1036 to exactly the closed point at y = 0.6036.
-    flat: { silhouette: [[-0.1036, 0.25], [0.6036, 0.25], [0.25, 0.6036]], tol: 0.01 },
+    // Hand check: the four corners fold behind along lines joining (0.5 ± 0.2071, 0)
+    // and the like, so the outline is the regular octagon with those points.
+    flat: { silhouette: [[LO, 0], [HI, 0], [1, LO], [1, HI], [HI, 1], [LO, 1], [0, HI], [0, LO]], tol: 0.01 },
   },
 };

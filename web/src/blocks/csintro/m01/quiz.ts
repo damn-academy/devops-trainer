@@ -15,8 +15,8 @@ const Q11: QuizItem[] = [
     bi('Что из этого точнее всего описывает программу?', 'Which of these describes a program most accurately?'),
     options(
       [bi('Текст, написанный по строгим правилам языка, который машина выполняет шаг за шагом', 'A text written by the strict rules of a language, which a machine carries out step by step'), bi('Да: программа — это текст, и у Python есть правила, по которым он этот текст читает и выполняет.', 'Yes: a program is a text, and Python has rules by which it reads and carries out that text.')],
-      [bi('Окно с кнопками, которое открывается на экране', 'A window with buttons that opens on the screen'), bi('Окно — лишь то, что некоторые программы показывают. Программа из урока окон не открывала, а печатала строки в панель вывода.', 'A window is only what some programs show. The program of this lesson opened no windows; it printed lines into the output panel.')],
-      [bi('Устройство внутри компьютера, которое умеет считать', 'A device inside the computer that can count'), bi('Устройство — это то, на чём программа работает. Саму программу вы видели в редакторе: это несколько строк текста.', 'A device is what a program runs on. You saw the program itself in the editor: it is a few lines of text.')],
+      [bi('Окно с кнопками, которое открывается на экране', 'A window with buttons that opens on the screen'), bi('Окно с кнопками — лишь то, что показывают на экране некоторые программы. Программа из урока не открывала окон, а печатала строки в панель вывода.', 'A window is only what some programs show. The program of this lesson opened no windows; it printed lines into the output panel.')],
+      [bi('Устройство внутри компьютера, которое умеет считать', 'A device inside the computer that can count'), bi('Устройство — это то, на чём программа работает. Саму программу вы видели в редакторе, и она состояла из нескольких строк текста.', 'A device is what a program runs on. You saw the program itself in the editor: it is a few lines of text.')],
     ),
     { concepts: ['csintro.program'] },
   ),
@@ -60,8 +60,8 @@ const Q12: QuizItem[] = [
     bi('Что из этого верно об истории с мотыльком в журнале машины Mark II?', 'Which of these is true about the story of the moth in the Mark II log book?'),
     options(
       [bi('Слово «bug» для неисправности инженеры употребляли и до 1947 года, поэтому запись в журнале — шутка', 'Engineers used the word “bug” for a fault before 1947 too, which is why the log entry is a joke'), bi('Да: Эдисон называл этим словом неполадки своих изобретений ещё в 1878 году, а операторы Mark II обыграли знакомое слово, найдя настоящее насекомое.', 'Yes: Edison used the word for the faults of his inventions back in 1878, and the Mark II operators played on a familiar word when they found a real insect.')],
-      [bi('Слово «баг» придумали в 1947 году, когда нашли мотылька', 'The word “bug” was invented in 1947, when the moth was found'), bi('Подпись «First actual case of bug being found», то есть «первый настоящий случай, когда нашли жука», смешна именно потому, что слово уже было в ходу.', 'The note “First actual case of bug being found” is funny precisely because the word was already in use.')],
-      [bi('Мотылька нашла и вклеила в журнал сама Грейс Хоппер', 'Grace Hopper herself found the moth and taped it into the log book'), bi('Запись сделал кто-то из команды. Хоппер работала в этой команде и потом много раз рассказывала эту историю на лекциях, отчего её и стали считать находчицей.', 'Someone on the team made the entry. Hopper worked in that team and later told the story many times in her lectures, which is why people came to credit her with the find.')],
+      [bi('Слово «баг» придумали в 1947 году, когда нашли мотылька', 'The word “bug” was invented in 1947, when the moth was found'), bi('Подпись «First actual case of bug being found», то есть «первый настоящий случай, когда нашли жука», смешна как раз потому, что слово уже было в ходу.', 'The note “First actual case of bug being found” is funny because the word was already in use.')],
+      [bi('Мотылька нашла и вклеила в журнал сама Грейс Хоппер', 'Grace Hopper herself found the moth and taped it into the log book'), bi('Запись в журнале сделала не Хоппер, а другой член команды. Хоппер работала в этой команде и потом много раз рассказывала эту историю на лекциях, поэтому находку и стали приписывать ей.', 'Another member of the team, not Hopper, made the entry. Hopper worked in that team and later told the story many times in her lectures, which is why people came to credit her with the find.')],
     ),
     { concepts: ['csintro.bug'] },
   ),
@@ -75,7 +75,7 @@ const Q12: QuizItem[] = [
     why: {
       1: bi('Эта строка связывает имя boxes с числом 40, и с ней всё в порядке.', 'This line binds the name boxes to the number 40, and it is fine.'),
       2: bi('Эта строка связывает имя pallets с числом 3. Посмотрите внимательно, как это имя написано здесь и в следующей строке.', 'This line binds the name pallets to the number 3. Look carefully at how the name is spelled here and in the next line.'),
-      3: bi('Здесь написано palets с одной буквой l, а такого имени в программе нет, поэтому Python сообщает NameError.', 'Here it says palets with one letter l, and the program has no such name, so Python reports a NameError.'),
+      3: bi('В этой строке написано palets с одной буквой l, а такого имени в программе нет, поэтому Python сообщает NameError.', 'Here it says palets with one letter l, and the program has no such name, so Python reports a NameError.'),
     },
     concepts: ['csintro.error-message'],
   },
@@ -104,7 +104,7 @@ export const AMBIGUOUS: QuizItem = mcq(
     [bi('Положите в коробку немного упаковочной бумаги', 'Put a little packing paper into the box'), bi('«Немного» каждый понимает по-своему: один положит лист, другой полкоробки. Однозначной инструкцию сделает точная мера, например два листа.', '“A little” means something different to everyone: one person puts in a sheet, another half a box. An exact measure such as two sheets would make the instruction unambiguous.')],
     [bi('Возьмите со стеллажа 14 коробку с самым маленьким номером заказа, отнесите её к воротам 2 и положите на ленту этикеткой вверх', 'Take the box with the smallest order number from rack 14, carry it to loading dock 2 and put it on the belt label up'), bi('Инструкция длинная, но каждый её шаг понятен одинаково любому исполнителю. Длина не делает инструкцию неоднозначной.', 'The instruction is long, but every step of it means the same to anyone. Length does not make an instruction ambiguous.')],
     [bi('Отнесите коробку к воротам 3', 'Carry the box to loading dock 3'), bi('Короткая инструкция тоже может быть однозначной: ворота 3 одни, и ошибиться тут негде.', 'A short instruction can be unambiguous too: there is only one loading dock 3, and nothing here can be misread.')],
-    [bi('Если на этикетке написано «хрупкое», положите коробку на верхнюю полку тележки, иначе на нижнюю', 'If the label says “fragile”, put the box on the top shelf of the trolley, otherwise on the bottom one'), bi('Условие проверяется одинаково: надпись либо есть, либо её нет, и для обоих случаев сказано, что делать.', 'The condition is checked the same way by everyone: the word is either there or not, and both cases say what to do.')],
+    [bi('Если на этикетке написано «хрупкое», положите коробку на верхнюю полку тележки, иначе на нижнюю', 'If the label says “fragile”, put the box on the top shelf of the trolley, otherwise on the bottom one'), bi('Любой исполнитель проверит это условие одинаково: надпись либо есть, либо её нет, и для обоих случаев сказано, что делать.', 'The condition is checked the same way by everyone: the word is either there or not, and both cases say what to do.')],
   ),
   { concepts: ['csintro.algorithm'] },
 );
@@ -127,8 +127,8 @@ const Q13: QuizItem[] = [
     options: [
       { id: 'a', text: bi('Правила машины, которая прибавляет единицу к числу на ленте', 'The rules of the machine that adds one to the number on the tape'), correct: true, why: bi('Каждая строка таблицы однозначна, и для чисел на ленте машина всегда останавливается.', 'Every row of the table is unambiguous, and for the numbers on the tape the machine always stops.') },
       { id: 'b', text: bi('Раскладка заказов: взять заказ, найти район в таблице, положить в ящик, повторять, пока стопка не опустеет', 'Dividing orders among routes: take an order, find the district in the table, put it in a box, repeat until the pile is empty'), correct: true, why: bi('Каждый шаг выполняется одинаково, а стопка конечна, поэтому работа закончится.', 'Every step is carried out the same way, and the pile is finite, so the work will end.') },
-      { id: 'c', text: bi('Рецепт борща со словами «посолить по вкусу»', 'A borscht recipe with the words “salt to taste”'), why: bi('«По вкусу» требует решения человека, и два повара посолят по-разному. Это хороший рецепт, но не алгоритм в строгом смысле.', '“To taste” calls for a person’s judgement, and two cooks will salt differently. It is a good recipe, but not an algorithm in the strict sense.') },
-      { id: 'd', text: bi('Совет «разберитесь с заказами как можно быстрее»', 'The advice “deal with the orders as fast as you can”'), why: bi('Здесь нет шагов вовсе: совет говорит, чего хотят, но не говорит, что делать.', 'There are no steps here at all: the advice says what is wanted but not what to do.') },
+      { id: 'c', text: bi('Рецепт борща со словами «посолить по вкусу»', 'A borscht recipe with the words “salt to taste”'), why: bi('«По вкусу» требует решения человека, и два повара посолят по-разному. Для человека такой рецепт хорош, но алгоритмом в строгом смысле его назвать нельзя.', '“To taste” calls for a person’s judgement, and two cooks will salt differently. The recipe is good for a person, but not an algorithm in the strict sense.') },
+      { id: 'd', text: bi('Совет «разберитесь с заказами как можно быстрее»', 'The advice “deal with the orders as fast as you can”'), why: bi('В этом совете нет ни одного шага: он говорит, чего хотят добиться, но не говорит, что делать.', 'The advice contains no steps at all: it says what is wanted but not what to do.') },
     ],
     concepts: ['csintro.algorithm'],
   },
@@ -144,7 +144,7 @@ const FINAL: QuizItem[] = [
     {
       options: [
         { id: 'a', text: '12 3.0', correct: true, why: bi('print печатает свои значения через пробел, а деление знаком / даёт число с дробной частью.', 'print shows its values separated by a space, and division with / gives a number with a fractional part.') },
-        { id: 'b', text: '6 * 2 12 / 4', why: bi('Записи 6 * 2 и 12 / 4 стоят вне кавычек, поэтому Python их считает и печатает результаты.', 'The pieces 6 * 2 and 12 / 4 are outside quotation marks, so Python works them out and prints the results.') },
+        { id: 'b', text: '6 * 2 12 / 4', why: bi('Записи 6 * 2 и 12 / 4 стоят вне кавычек, поэтому Python вычисляет их и печатает результаты.', 'The pieces 6 * 2 and 12 / 4 are outside quotation marks, so Python works them out and prints the results.') },
         { id: 'c', text: '12 3', why: bi('Результат деления знаком / всегда печатается с дробной частью, даже когда она нулевая: 3.0.', 'The result of division with / always prints with a fractional part, even when it is zero: 3.0.') },
       ],
       concepts: ['csintro.print'],
@@ -158,10 +158,10 @@ const FINAL: QuizItem[] = [
     lang: 'python',
     bug: [4],
     why: {
-      1: bi('Строка связывает имя boxes с числом 9, ошибки здесь нет.', 'The line binds the name boxes to the number 9; there is no error here.'),
-      2: bi('Строка связывает имя per_box с числом 40, ошибки здесь нет.', 'The line binds the name per_box to the number 40; there is no error here.'),
+      1: bi('Эта строка связывает имя boxes с числом 9, и ошибки в ней нет.', 'This line binds the name boxes to the number 9, and it has no error.'),
+      2: bi('Эта строка связывает имя per_box с числом 40, и ошибки в ней нет.', 'This line binds the name per_box to the number 40, and it has no error.'),
       3: bi('Умножение двух чисел даёт число 360, и это правильно.', 'Multiplying two numbers gives the number 360, which is right.'),
-      4: bi('Текст нельзя сложить с числом знаком +. Нужно передать print два значения через запятую или превратить число в текст функцией str.', 'Text cannot be added to a number with +. Pass print two values separated by a comma, or turn the number into text with str.'),
+      4: bi('Текст нельзя сложить с числом знаком +. Нужно передать print два значения через запятую или превратить число в текст записью str(total).', 'Text cannot be added to a number with +. Pass print two values separated by a comma, or turn the number into text with str(total).'),
     },
     concepts: ['csintro.error-message'],
   },
@@ -171,7 +171,7 @@ const FINAL: QuizItem[] = [
     options(
       [bi('Алгоритм определяют однозначность и конечность шагов, а не скорость', 'An algorithm is defined by unambiguous, finite steps, not by speed'), bi('Да: медленный, но однозначный и конечный набор шагов тоже алгоритм, а быстрая программа с шагом «по вкусу» алгоритмом не была бы.', 'Yes: a slow but unambiguous and finite set of steps is still an algorithm, and a fast program with a “to taste” step would not be one.')],
       [bi('Алгоритмом может быть только программа на Python', 'Only a Python program can be an algorithm'), bi('Раскладка заказов по таблице — алгоритм, хотя её выполняет человек, а не Python.', 'Dividing orders among routes with a table is an algorithm, although a person carries it out rather than Python.')],
-      [bi('Алгоритм обязан работать медленно, чтобы человек мог за ним уследить', 'An algorithm must run slowly so that a person can follow it'), bi('Скорость не входит в определение ни в одну сторону.', 'Speed is not part of the definition in either direction.')],
+      [bi('Алгоритм обязан работать медленно, чтобы человек мог за ним уследить', 'An algorithm must run slowly so that a person can follow it'), bi('Скорость не входит в определение алгоритма: набор шагов не становится алгоритмом ни оттого, что выполняется быстро, ни оттого, что выполняется медленно.', 'Speed is not part of the definition of an algorithm: a set of steps does not become an algorithm by running either fast or slowly.')],
     ),
     { concepts: ['csintro.algorithm'] },
   ),

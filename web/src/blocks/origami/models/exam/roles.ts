@@ -25,7 +25,7 @@ export const EXAM_ROLES: Record<string, ExamRole> = {
   'origami.model.exam-hare': {
     technique: [
       { op: 'petal', start: 7, goal: 8 },
-      { op: 'insideReverse', start: 13, goal: 14 },
+      { op: 'insideReverse', start: 19, goal: 20 },
     ],
   },
   'origami.model.exam-house-card': { predict3: 1, task: [{ start: 1, goal: 2 }, { start: 2, goal: 4 }] },

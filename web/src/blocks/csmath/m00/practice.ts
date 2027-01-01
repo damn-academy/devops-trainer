@@ -17,8 +17,8 @@ import { LAB_FORMULA_BEGINNER, LAB_FORMULA_EXPERIENCED, LAB_LOOP_BEGINNER, LAB_L
 
 const reasonsLog = [
   { id: 'sum', text: bi('Логарифм суммы заменён суммой логарифмов, а такого правила нет', 'The logarithm of a sum was replaced by a sum of logarithms, and there is no such rule'), correct: true },
-  { id: 'base', text: bi('Перепутано основание логарифма', 'The base of the logarithm was mixed up'), why: bi('Основание везде одно и то же, 10.', 'The base is the same everywhere, 10.') },
-  { id: 'arith', text: bi('Ошибка в сложении 2 + 3', 'A mistake in adding 2 + 3'), why: bi('2 + 3 = 5 верно; ошибка раньше.', '2 + 3 = 5 is right; the mistake is earlier.') },
+  { id: 'base', text: bi('Перепутано основание логарифма', 'The base of the logarithm was mixed up'), why: bi('Основание везде одно и то же и равно 10.', 'The base is the same everywhere, 10.') },
+  { id: 'arith', text: bi('Ошибка в сложении 2 + 3', 'A mistake in adding 2 + 3'), why: bi('Сложение 2 + 3 = 5 выполнено верно, а ошибка сделана раньше.', '2 + 3 = 5 is right; the mistake is earlier.') },
 ];
 
 export const FIND_LOG: ProofCase = {
@@ -35,7 +35,7 @@ export const FIND_LOG: ProofCase = {
     wrong: 1,
     reasons: reasonsLog,
     keys: { ru: [['сумм', 'логарифм']], en: [['sum', 'log']] },
-    explain: bi('Правило складывает логарифмы произведения: log(xy) = log x + log y. Для суммы правила нет: 1100 лежит между 10³ и 10⁴, поэтому log₁₀ 1100 ≈ 3,04, а 5 было бы у 100·1000 = 10⁵.', 'The rule adds the logarithms of a product: log(xy) = log x + log y. There is no rule for a sum: 1100 lies between 10³ and 10⁴, so log₁₀ 1100 ≈ 3.04, while 5 would belong to 100·1000 = 10⁵.'),
+    explain: bi('Правило о сумме логарифмов относится к произведению: log(xy) = log x + log y. Для суммы такого правила нет: 1100 лежит между 10³ и 10⁴, поэтому log₁₀ 1100 ≈ 3,04, а значение 5 получилось бы у произведения 100·1000 = 10⁵.', 'The sum-of-logarithms rule applies to a product: log(xy) = log x + log y. There is no rule for a sum: 1100 lies between 10³ and 10⁴, so log₁₀ 1100 ≈ 3.04, while 5 would belong to 100·1000 = 10⁵.'),
   },
   right: [{ step: 1, reason: 'sum' }, { step: 1, text: 'логарифм суммы не равен сумме логарифмов' }],
   wrong: [{ step: 3, reason: 'arith' }, { step: 1, reason: 'base' }, { step: 0, reason: 'sum' }],
@@ -53,12 +53,12 @@ export const FIND_EXP: ProofCase = {
     ],
     wrong: 1,
     reasons: [
-      { id: 'divide', text: bi('2ˣ — это не 2 умноженное на x, поэтому деление на 2 не освобождает x', '2ˣ is not 2 times x, so dividing by 2 does not free x'), correct: true },
+      { id: 'divide', text: bi('2ˣ не равно 2, умноженному на x, поэтому деление на 2 не отделяет x', '2ˣ is not 2 times x, so dividing by 2 does not free x'), correct: true },
       { id: 'sign', text: bi('Потерян знак при делении', 'A sign was lost in dividing'), why: bi('Все числа здесь положительные, знак ни при чём.', 'All the numbers here are positive; the sign has nothing to do with it.') },
-      { id: 'arith', text: bi('32 / 2 посчитано неверно', '32 / 2 was computed wrongly'), why: bi('32 / 2 = 16 верно, неверен сам шаг.', '32 / 2 = 16 is right; the step itself is wrong.') },
+      { id: 'arith', text: bi('32 / 2 посчитано неверно', '32 / 2 was computed wrongly'), why: bi('Деление 32 / 2 = 16 выполнено верно, а неверен сам шаг.', '32 / 2 = 16 is right; the step itself is wrong.') },
     ],
     keys: { ru: [['степен', 'умнож'], ['показател']], en: [['power', 'multipl'], ['exponent']] },
-    explain: bi('Икс стоит в показателе, а не множителем: 2ˣ — это x двоек, перемноженных друг с другом. Показатель освобождает логарифм: x = log₂ 32 = 5. Проверка: 2⁵ = 32, а 2¹⁶ = 65 536.', 'The x is in the exponent, not a factor: 2ˣ is x twos multiplied together. A logarithm frees the exponent: x = log₂ 32 = 5. Check: 2⁵ = 32, while 2¹⁶ = 65,536.'),
+    explain: bi('Неизвестное x стоит в показателе степени, а не множителем: 2ˣ — это произведение x двоек. Чтобы найти показатель, берут логарифм: x = log₂ 32 = 5. Проверка: 2⁵ = 32, а 2¹⁶ = 65 536.', 'The x is in the exponent, not a factor: 2ˣ is x twos multiplied together. To find the exponent, take a logarithm: x = log₂ 32 = 5. Check: 2⁵ = 32, while 2¹⁶ = 65,536.'),
   },
   right: [{ step: 1, reason: 'divide' }, { step: 1, text: 'x стоит в показателе степени' }],
   wrong: [{ step: 2, reason: 'arith' }, { step: 1, reason: 'sign' }],
@@ -78,11 +78,11 @@ export const FIND_DOMAIN: ProofCase = {
     wrong: 2,
     reasons: [
       { id: 'flip', text: bi('При делении неравенства на отрицательное число знак неравенства должен поменяться', 'Dividing an inequality by a negative number must flip the inequality'), correct: true },
-      { id: 'move', text: bi('6 перенесено вправо с неверным знаком', '6 was moved to the right with the wrong sign'), why: bi('6 − 2x ≥ 0 даёт −2x ≥ −6, это верно.', '6 − 2x ≥ 0 gives −2x ≥ −6, which is right.') },
-      { id: 'zero', text: bi('Под корнем может стоять и отрицательное число', 'A negative number may also stand under the root'), why: bi('Среди вещественных чисел корня из отрицательного нет, первый шаг верен.', 'Among the reals there is no root of a negative number; the first step is right.') },
+      { id: 'move', text: bi('6 перенесено вправо с неверным знаком', '6 was moved to the right with the wrong sign'), why: bi('Из 6 − 2x ≥ 0 следует −2x ≥ −6, и этот шаг верен.', '6 − 2x ≥ 0 gives −2x ≥ −6, which is right.') },
+      { id: 'zero', text: bi('Под корнем может стоять и отрицательное число', 'A negative number may also stand under the root'), why: bi('Среди вещественных чисел квадратного корня из отрицательного числа нет, поэтому первый шаг верен.', 'Among the reals there is no root of a negative number; the first step is right.') },
     ],
     keys: { ru: [['отрицат', 'знак']], en: [['negative', 'flip'], ['negative', 'sign']] },
-    explain: bi('Деление на −2 меняет знак неравенства: x ≤ 3, и ответ (−∞, 3]. Проверка: при x = 4 под корнем −2, и корень не извлекается.', 'Dividing by −2 flips the inequality: x ≤ 3, and the answer is (−∞, 3]. Check: at x = 4 the number under the root is −2, and there is no root.'),
+    explain: bi('Деление на −2 меняет знак неравенства: x ≤ 3, и ответ (−∞, 3]. Проверим: при x = 4 под корнем стоит −2, и корень извлечь нельзя.', 'Dividing by −2 flips the inequality: x ≤ 3, and the answer is (−∞, 3]. Check: at x = 4 the number under the root is −2, and there is no root.'),
   },
   right: [{ step: 2, reason: 'flip' }],
   wrong: [{ step: 3, reason: 'flip' }, { step: 1, reason: 'move' }],
@@ -115,7 +115,7 @@ export const PROBLEMS_LESSON: Lesson = {
   id: 'csmath.m00.problems',
   block: 'csmath',
   title: bi('Задачник модуля 0', 'Problems of module 0'),
-  summary: bi('Шестнадцать задач на весь модуль вперемешку, от простых к составным, и три чужих решения, в которых нужно найти ошибку. Числа в задачах у каждого ученика свои.', 'Sixteen problems on the whole module, mixed together, from simple to compound, and three solutions by someone else in which you find the mistake. Every learner gets their own numbers.'),
+  summary: bi('В задачнике шестнадцать задач по всему модулю, перемешанных между собой и упорядоченных от простых к составным, и три чужих решения, в которых нужно найти ошибку. Числа в задачах у каждого ученика свои.', 'Sixteen problems on the whole module, mixed together, from simple to compound, and three solutions by someone else in which you find the mistake. Every learner gets their own numbers.'),
   introduces: [],
   uses: ['csmath.power', 'csmath.root', 'csmath.logarithm', 'csmath.natural-log', 'csmath.domain', 'csmath.sum-notation', 'csmath.product-notation', 'csmath.binary', 'csmath.division-remainder', 'csmath.linear-function', 'csmath.quadratic', 'csmath.angle-radian'],
   tier: 'core',
@@ -125,14 +125,14 @@ export const PROBLEMS_LESSON: Lesson = {
   sections: [
     text(
       'intro',
-      'Задачи идут не по урокам, а вперемешку: так тренируется главное умение — по виду задачи понять, какой приём нужен. Первые задачи в один шаг, последние составные, а в конце три чужих решения, где нужно найти первый неверный шаг и назвать причину. Если задача не выходит, кнопка «Другой вариант» даст те же действия с другими числами, а подсказки появляются после неверной попытки.',
+      'Задачи идут не по урокам, а вперемешку: так тренируется главное умение — по виду задачи понять, какой приём нужен. Первые задачи решаются в один шаг, последние составные, а в конце три чужих решения, где нужно найти первый неверный шаг и назвать причину. Если задача не выходит, кнопка «Другой вариант» даст те же действия с другими числами, а подсказки появляются после неверной попытки.',
       'The problems do not follow the lessons but are mixed together: this trains the main skill, seeing from the look of a problem which method it needs. The first problems take one step, the last ones are compound, and at the end there are three solutions by someone else in which you find the first wrong step and name the reason. If a problem does not work out, the Another variant button gives the same steps with other numbers, and hints appear after a wrong attempt.',
       'try',
     ),
     ...PROBLEMS,
     text(
       'find-intro',
-      'Последние три задачи — чужие решения. В каждом выберите первый неверный шаг и причину, по которой он неверен: из списка или своими словами.',
+      'Последние три задачи содержат чужие решения. В каждом из них выберите первый неверный шаг и причину, по которой он неверен: из списка или своими словами.',
       'The last three problems are someone else’s solutions. In each, choose the first wrong step and the reason it is wrong: from the list or in your own words.',
       'explain',
     ),
@@ -157,20 +157,20 @@ export const LAB_LESSON: Lesson = {
   sections: [
     text(
       'task',
-      'Сервис хранит фотографии, объём каждый месяц умножается на 1 + rate, сейчас занято used терабайт из total. В уроке 0.4а вы нашли ответ для used = 1,2, total = 10 и rate = 0,08: 28 месяцев. Теперь сделайте из этого функцию, которую можно вызвать для любого хранилища. Сначала напишите медленную, но очевидно верную версию с циклом, потом быструю версию одной формулой; проверка сравнит обе с эталоном.',
+      'Сервис хранит фотографии, их объём каждый месяц умножается на 1 + rate, и сейчас занято used терабайт из total. В уроке 0.4а вы нашли ответ для used = 1,2, total = 10 и rate = 0,08: 28 месяцев. Теперь сделайте из этого функцию, которую можно вызвать для любого хранилища. Сначала напишите медленную, но очевидно верную версию с циклом, потом быструю версию одной формулой; проверка сравнит обе с эталоном.',
       'A service stores photos, the volume is multiplied by 1 + rate every month, and used terabytes of total are taken now. In lesson 0.4a you found the answer for used = 1.2, total = 10 and rate = 0.08: 28 months. Now turn this into a function that can be called for any storage. First write a slow but obviously correct version with a loop, then a fast version with one formula; the check compares both with a reference.',
       'try',
     ),
     howto(
       'editor-howto',
-      'Кнопка «Запустить» выполняет код, «Проверить» запускает функцию на примерах, на скрытых случаях и на 50 случайных входах и показывает первый, на котором ответ разошёлся с эталоном. У второй версии проверка ещё разбирает синтаксическое дерево и не примет решение с циклом или рекурсией.',
+      'Кнопка «Запустить» выполняет код, а кнопка «Проверить» запускает функцию на примерах, на скрытых случаях и на 50 случайных входах и показывает первый вход, на котором ответ разошёлся с эталоном. Вторую версию проверка ещё и разбирает как синтаксическое дерево программы и не примет решение с циклом или рекурсией.',
       'The Run button runs the code, and Check runs the function on the examples, on hidden cases and on 50 random inputs and shows the first one on which the answer differs from the reference. For the second version the check also parses the syntax tree and does not accept a solution with a loop or recursion.',
     ),
     code('loop-b', LAB_LOOP_BEGINNER, { levels: ['beginner'] }),
     code('loop-x', LAB_LOOP_EXPERIENCED, { levels: ['intermediate', 'experienced'] }),
     text(
       'formula',
-      'Цикл делает столько шагов, сколько месяцев ответ, и для медленного роста их может быть тысячи. Формула считает сразу: из used·(1 + rate)ⁿ ≥ total получаем n ≥ ln(total/used) / ln(1 + rate), а наименьшее целое n, удовлетворяющее этому, даёт округление вверх. Есть одна тонкость: когда частное логарифмов оказывается целым числом, ошибка округления может сдвинуть его на волосок вверх или вниз. Проверка это учитывает и в таком случае принимает оба соседних ответа.',
+      'Цикл делает столько шагов, сколько месяцев в ответе, и при медленном росте их могут быть тысячи. Формула даёт ответ сразу: из used·(1 + rate)ⁿ ≥ total получаем n ≥ ln(total/used) / ln(1 + rate), а наименьшее целое n, удовлетворяющее этому, даёт округление вверх. Есть одна тонкость: когда частное логарифмов оказывается целым числом, ошибка округления может сдвинуть его на волосок вверх или вниз. Проверка это учитывает и в таком случае принимает оба соседних ответа.',
       'The loop takes as many steps as the answer has months, and for slow growth there can be thousands. The formula computes at once: from used·(1 + rate)ⁿ ≥ total we get n ≥ ln(total/used) / ln(1 + rate), and rounding up gives the smallest whole n that satisfies it. There is one subtlety: when the quotient of logarithms is a whole number, rounding error may shift it a hair up or down. The check allows for this and in that case accepts both neighbouring answers.',
       'explain',
     ),
@@ -185,7 +185,7 @@ export const FINAL_LESSON: Lesson = {
   id: 'csmath.m00.final',
   block: 'csmath',
   title: bi('Итог модуля 0', 'Module 0 summary'),
-  summary: bi('Пять вопросов на весь модуль и переход к экзамену.', 'Five questions on the whole module and the way to the exam.'),
+  summary: bi('В уроке пять вопросов по всему модулю и переход к экзамену.', 'Five questions on the whole module and the way to the exam.'),
   introduces: [],
   uses: ['csmath.logarithm', 'csmath.domain', 'csmath.sum-notation', 'csmath.floating-point', 'csmath.sine-cosine', 'csmath.exponent-growth'],
   tier: 'core',
@@ -195,7 +195,7 @@ export const FINAL_LESSON: Lesson = {
   sections: [
     text(
       'recap',
-      'Модуль начался с вопроса, через сколько месяцев заполнится хранилище, и теперь вы отвечаете на него одной строкой: n = ⌈ln(total/used) / ln(1 + rate)⌉. По дороге появились числа, степени, функции и их графики, логарифм и число e, знаки ∑ и ∏, Python и то, как компьютер хранит числа. Пять вопросов ниже проверяют, что из этого осталось в памяти; затем экзамен модуля.',
+      'Модуль начался с вопроса, через сколько месяцев заполнится хранилище, и теперь вы отвечаете на него одной строкой: n = ⌈ln(total/used) / ln(1 + rate)⌉. По дороге появились числа, степени, функции и их графики, логарифм и число e, знаки ∑ и ∏, Python и то, как компьютер хранит числа. Пять вопросов ниже проверяют, что из этого осталось в памяти, а после них вас ждёт экзамен модуля.',
       'The module began with the question of how many months it takes the storage to fill up, and now you answer it with one line: n = ⌈ln(total/used) / ln(1 + rate)⌉. Along the way came numbers, powers, functions and their graphs, the logarithm and the number e, the ∑ and ∏ signs, Python and the way a computer stores numbers. The five questions below check what has stayed in memory; then comes the module exam.',
       'review',
     ),
@@ -233,8 +233,8 @@ export const FINAL_LESSON: Lesson = {
         bi('Точка окружности радиуса 1 повёрнута на угол 2π/3. Какой знак у её координат?', 'A point of the circle of radius 1 is turned by the angle 2π/3. What signs do its coordinates have?'),
         options(
           bi('Косинус отрицателен, синус положителен', 'The cosine is negative and the sine positive'),
-          [bi('Оба положительны', 'Both are positive'), bi('2π/3 = 120° больше прямого угла, точка левее вертикальной оси.', '2π/3 = 120° is more than a right angle; the point is left of the vertical axis.')],
-          [bi('Оба отрицательны', 'Both are negative'), bi('Оба отрицательны при углах от 180° до 270°, а 120° выше горизонтальной оси.', 'Both are negative for angles from 180° to 270°, while 120° is above the horizontal axis.')],
+          [bi('Оба положительны', 'Both are positive'), bi('Угол 2π/3 = 120° больше прямого, поэтому точка лежит левее вертикальной оси и косинус отрицателен.', '2π/3 = 120° is more than a right angle; the point is left of the vertical axis.')],
+          [bi('Оба отрицательны', 'Both are negative'), bi('Оба отрицательны при углах от 180° до 270°, а точка на 120° лежит выше горизонтальной оси.', 'Both are negative for angles from 180° to 270°, while 120° is above the horizontal axis.')],
         ),
         { concepts: ['csmath.sine-cosine'] },
       ),

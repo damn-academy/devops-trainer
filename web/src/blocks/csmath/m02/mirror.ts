@@ -53,7 +53,7 @@ export function mirrorRun(p: Params): Frame<MirrorState>[] {
     const o = forbids('original', pic.rain, pic.wet);
     frames.push({
       id: `pic-${pic.id}`,
-      caption: fmt(bi('Картинка «{n}»: утверждение её {v}. Исходное утверждение её {o}.', 'The picture “{n}”: the statement {v} it. The original statement {o} it.'), { n: t(pic.name), v: t(f ? bi('запрещает', 'forbids') : bi('допускает', 'allows')), o: t(o ? bi('тоже запрещает', 'also forbids') : bi('допускает', 'allows')) }),
+      caption: fmt(bi('Утверждение на табличках {v} картинку «{n}». Исходное утверждение эту картинку {o}.', 'The statement on the plates {v} the picture “{n}”. The original statement {o} this picture.'), { n: t(pic.name), v: t(f ? bi('запрещает', 'forbids') : bi('допускает', 'allows')), o: t(o ? bi('запрещает', 'forbids') : bi('допускает', 'allows')) }),
       focus: `pic-${pic.id}`,
       state: { form, checked: i + 1 },
     });
@@ -62,10 +62,10 @@ export function mirrorRun(p: Params): Frame<MirrorState>[] {
   frames.push({
     id: 'verdict',
     caption: form === 'original'
-      ? bi('Исходное утверждение запрещает одну картинку: дождь идёт, а асфальт сухой. Переверните таблички и сравните.', 'The original statement forbids one picture: it rains and the asphalt is dry. Turn the plates and compare.')
+      ? bi('Исходное утверждение запрещает одну картинку: дождь идёт, а асфальт сухой. Поменяйте таблички местами или припишите к ним «не» и сравните, какую картинку запретит новое утверждение.', 'The original statement forbids one picture: it rains and the asphalt is dry. Swap the plates or add a “not” to them, and compare which picture the new statement forbids.')
       : same
-        ? fmt(bi('{name} запрещает ту же самую картинку, что и исходное, и допускает те же три. Значит, оно равносильно исходному: это одно и то же утверждение, записанное по-другому.', '{name} forbids the same picture as the original and allows the same three. So it is equivalent to the original: the same statement written differently.'), { name: t(FORM_TEXT[form].name) })
-        : fmt(bi('{name} запрещает другую картинку: дождя нет, а асфальт мокрый. Исходное утверждение эту картинку допускает, поэтому они не равносильны, и из одного нельзя вывести другое.', '{name} forbids a different picture: no rain, yet the asphalt is wet. The original allows that picture, so they are not equivalent, and one cannot be derived from the other.'), { name: t(FORM_TEXT[form].name) }),
+        ? fmt(bi('Утверждение на табличках, {name}, запрещает ту же картинку, что и исходное утверждение, и допускает те же три картинки. Значит, оно равносильно исходному утверждению: это то же самое утверждение, записанное по-другому.', 'The statement on the plates, {name}, forbids the same picture as the original statement and allows the same three pictures. So it is equivalent to the original: it is the same statement written differently.'), { name: t(FORM_TEXT[form].name) })
+        : fmt(bi('Утверждение на табличках, {name}, запрещает другую картинку: дождя нет, а асфальт мокрый. Исходное утверждение эту картинку допускает, поэтому два утверждения не равносильны, и из одного нельзя вывести другое.', 'The statement on the plates, {name}, forbids a different picture: there is no rain, yet the asphalt is wet. The original statement allows that picture, so the two statements are not equivalent, and neither can be derived from the other.'), { name: t(FORM_TEXT[form].name) }),
     focus: 'pictures',
     state: { form, checked: 4 },
   });
@@ -77,7 +77,7 @@ export const mirrorScene: Scene<MirrorState> = {
   title: bi('Зеркало импликации', 'The mirror of an implication'),
   summary: bi(
     'Импликация «если идёт дождь, то асфальт мокрый» записана на двух табличках. Таблички можно поменять местами, можно приписать к обеим «не», а можно сделать и то и другое. Под табличками четыре картинки погоды, и модель показывает, какую из них запрещает получившееся утверждение. Равносильно исходному только то утверждение, которое запрещает ту же картинку.',
-    'The implication “if it rains, the asphalt is wet” is written on two plates. The plates can be swapped, both can be given a “not”, or both can be done. Under the plates are four weather pictures, and the model shows which of them the resulting statement forbids. Only a statement that forbids the same picture is equivalent to the original.',
+    'The implication “if it rains, the asphalt is wet” is written on two plates. You can swap the plates, add a “not” to both, or do both. Under the plates are four weather pictures, and the model shows which of them the resulting statement forbids. Only a statement that forbids the same picture is equivalent to the original.',
   ),
   legend: [
     { cls: 'sw-err', text: bi('картинка, которую утверждение запрещает', 'a picture the statement forbids') },
@@ -98,9 +98,9 @@ export const mirrorScene: Scene<MirrorState> = {
     },
   ],
   cards: {
-    plates: { title: bi('Таблички P и Q', 'The plates P and Q'), what: bi('Левая табличка — посылка импликации, правая — заключение. Утверждение запрещает только картинку, где посылка истинна, а заключение ложно.', 'The left plate is the premise of the implication, the right one the conclusion. The statement forbids only the picture where the premise is true and the conclusion false.'), who: bi('Таблички переворачиваете вы переключателями.', 'You turn the plates with the toggles.'), whoLabel: bi('Кто меняет', 'Who changes them') },
-    pictures: { title: bi('Четыре картинки погоды', 'Four weather pictures'), what: bi('Все четыре сочетания: есть дождь или нет и мокрый асфальт или сухой. Это четыре строки таблицы истинности для P и Q.', 'All four combinations: rain or not, and wet or dry asphalt. These are the four rows of the truth table for P and Q.'), who: bi('Их проверяет модель.', 'The model checks them.'), whoLabel: bi('Кто проверяет', 'Who checks them') },
-    ...Object.fromEntries(PICTURES.map((pic) => [`pic-${pic.id}`, { title: pic.name, what: bi(`Дождь: ${pic.rain ? 'да' : 'нет'}, асфальт: ${pic.wet ? 'мокрый' : 'сухой'}.`, `Rain: ${pic.rain ? 'yes' : 'no'}, asphalt: ${pic.wet ? 'wet' : 'dry'}.`), who: bi('Модель проверяет, запрещает ли её утверждение на табличках.', 'The model checks whether the statement on the plates forbids it.'), whoLabel: bi('Кто проверяет', 'Who checks it') }])),
+    plates: { title: bi('Таблички P и Q', 'The plates P and Q'), what: bi('На левой табличке записана посылка импликации, а на правой табличке её заключение. Утверждение запрещает только ту картинку, на которой посылка истинна, а заключение ложно.', 'The left plate holds the premise of the implication, and the right plate holds its conclusion. The statement forbids only the picture in which the premise is true and the conclusion is false.'), who: bi('Таблички меняете вы переключателями «Поменять таблички местами» и «Приписать „не“ к обеим табличкам».', 'You change the plates with the toggles Swap the plates and Add “not” to both plates.'), whoLabel: bi('Кто меняет', 'Who changes them') },
+    pictures: { title: bi('Четыре картинки погоды', 'Four weather pictures'), what: bi('Картинки перебирают все четыре сочетания погоды: дождь идёт или нет, асфальт мокрый или сухой. Эти сочетания соответствуют четырём строкам таблицы истинности для P и Q.', 'The pictures go through all four combinations of weather: it rains or not, and the asphalt is wet or dry. These combinations match the four rows of the truth table for P and Q.'), who: bi('Картинки проверяет модель.', 'The model checks the pictures.'), whoLabel: bi('Кто проверяет', 'Who checks them') },
+    ...Object.fromEntries(PICTURES.map((pic) => [`pic-${pic.id}`, { title: pic.name, what: bi(`На этой картинке ${pic.rain ? 'идёт дождь' : 'дождя нет'}, а асфальт ${pic.wet ? 'мокрый' : 'сухой'}.`, `In this picture ${pic.rain ? 'it rains' : 'it does not rain'}, and the asphalt is ${pic.wet ? 'wet' : 'dry'}.`), who: bi('Модель проверяет, запрещает ли утверждение на табличках эту картинку.', 'The model checks whether the statement on the plates forbids this picture.'), whoLabel: bi('Кто проверяет', 'Who checks it') }])),
   },
   size: (n) => (n ? { w: 380, h: 520 } : { w: 860, h: 300 }),
   run: (p) => mirrorRun(p),
@@ -144,5 +144,5 @@ export const mirrorScene: Scene<MirrorState> = {
   delta(_prev, next) {
     return fmt(bi('На табличках теперь {name}.', 'The plates now hold {name}.'), { name: t(FORM_TEXT[next[0].state.form].name) });
   },
-  done: bi('Переберите все четыре положения табличек. Исходное утверждение и контрапозиция запрещают одну картинку, обратное и противоположное — другую, поэтому обратное и противоположное равносильны друг другу, но не исходному.', 'Try all four positions of the plates. The original and the contrapositive forbid one picture, the converse and the inverse another, so the converse and the inverse are equivalent to each other but not to the original.'),
+  done: bi('Переберите все четыре положения табличек. Исходное утверждение и контрапозиция запрещают одну картинку, а обратное и противоположное утверждения запрещают другую. Поэтому обратное и противоположное утверждения равносильны друг другу, но не исходному утверждению.', 'Try all four positions of the plates. The original and the contrapositive forbid one picture, while the converse and the inverse forbid another, so the converse and the inverse are equivalent to each other but not to the original.'),
 };

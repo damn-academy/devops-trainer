@@ -24,13 +24,13 @@ export const examDiamondSink: ModelDef = {
   id: 'origami.model.exam-diamond-sink',
   title: bi('Кристалл с утопленной вершиной', 'Sunk-point crystal'),
   blurb: bi(
-    'Плоский кристалл из предварительной базовой формы: закрытая вершина утоплена внутрь, и квадрат превращается в пятиугольник.',
-    'A flat crystal from the preliminary base: the closed point is sunk inside, and the square becomes a pentagon.',
+    'Плоский кристалл складывается из базовой формы «двойной квадрат»: закрытую вершину вдавливают внутрь, и квадрат превращается в пятиугольник.',
+    'A flat crystal folded from the preliminary base: the closed point is sunk inside, and the square becomes a pentagon.',
   ),
   origin: { kind: 'course', note: bi('Модель придумана для экзамена курса.', 'Designed for the course exam.'), sources: [] },
   designNote: bi(
-    'Модель построена на одном утапливании: в предварительной базовой форме закрытая вершина вдавлена внутрь по горизонтали на четверти высоты, и все четыре слоя вершины меняют направление разом. Перед выпуском её сравнивают по названию предмета с базой моделей Гилада Аарони (https://www.giladorigami.com); автоматический доступ к базе закрыт, поэтому сверку делает рецензент прав.',
-    'Built on a single sink: in the preliminary base the closed point is pushed inside along the horizontal a quarter of the height down, and all four layers of the point change direction at once. Before release it is compared by subject name with the Gilad Aharoni origami database (https://www.giladorigami.com); the database refuses automated access, so the rights reviewer does the comparison.',
+    'Модель построена на одном приёме: в базовой форме «двойной квадрат» закрытую вершину вдавливают внутрь по горизонтальной линии на четверти высоты, и все четыре слоя вершины разом меняют направление. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'Built on a single sink: in the preliminary base the closed point is pushed inside along the horizontal a quarter of the height down, and all four layers of the point change direction at once. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   catalog: {
     category: 'geometric', hidden: true, tags: ['exam', 'crystal', 'sink'], occasions: [],
@@ -44,14 +44,14 @@ export const examDiamondSink: ModelDef = {
     {
       do: [sink({ moving: P.center(), line: SINK_LINE, mode: 'open' }), rotate({ deg: 45 })],
       say: bi(
-        'Положите базовую форму открытым концом к себе. Наметьте горизонтальную складку на четверти высоты от закрытой вершины, сгибая вершину вперёд и назад. Раскройте модель, вдавите вершину по намеченному квадрату внутрь, чтобы горы вокруг неё стали долинами, и снова сложите модель.',
-        'Lay the base with its open end towards you. Crease a horizontal fold a quarter of the height below the closed point, bending the point forward and back. Open the model, push the point in along the creased square so that the mountains round it become valleys, and close the model again.',
+        'Положите базовую форму открытым концом к себе. Наметьте горизонтальный сгиб на четверти высоты от закрытой вершины: согните вершину вперёд и разогните, затем согните её назад и снова разогните. Немного раскройте модель и вдавите вершину внутрь по намеченному квадрату, так чтобы сгибы горой вокруг неё стали сгибами долиной, а потом снова сложите модель.',
+        'Lay the base with its open end towards you. Crease a horizontal line a quarter of the height below the closed point by folding the point forward and unfolding, then folding it back and unfolding. Open the model slightly, push the point in along the creased square so that the mountain folds round it become valley folds, and close the model again.',
       ),
-      check: bi('Вершины больше нет, сверху прямой край, а внутри модели под ним лежит перевёрнутый кончик всех четырёх слоёв. Силуэт модели похож на гранёный кристалл: прямой верх, скошенные плечи и острый низ.', 'The point is gone, the top is a straight edge, and inside the model below it lies the inverted tip of all four layers. The outline looks like a cut gem: a straight top, sloping shoulders and a sharp point below.'),
+      check: bi('Закрытой вершины больше нет: сверху у модели прямой край, а под ним внутри модели лежит перевёрнутый кончик всех четырёх слоёв. Силуэт модели похож на гранёный кристалл: прямой верх, скошенные плечи и острый низ.', 'The point is gone, the top is a straight edge, and inside the model below it lies the inverted tip of all four layers. The outline looks like a cut gem: a straight top, sloping shoulders and a sharp point below.'),
       mistakes: [
         {
           do: [sink({ moving: P.center(), line: O2(P.center(), P.on(L.through(P.center(), P.corner('bl')), 0.25)), mode: 'open' })],
-          why: bi('Складка намечена на одной восьмой высоты вместо четверти, и вершина утоплена слишком мелко. Отмерьте четверть высоты от закрытой вершины.', 'The crease is an eighth of the height down instead of a quarter, so the point is sunk too shallow. Measure a quarter of the height from the closed point.'),
+          why: bi('Сгиб намечен на одной восьмой высоты вместо четверти, и вершина вдавлена слишком мелко. Отмерьте от закрытой вершины четверть высоты.', 'The crease is an eighth of the height down instead of a quarter, so the point is sunk too shallow. Measure a quarter of the height from the closed point.'),
         },
       ],
     },

@@ -562,13 +562,13 @@ export function checkColouring(map: AssemblyMap, colours: (number | undefined)[]
   const message = missing
     ? bi('Не у всех модулей выбран цвет.', 'Not every unit has a colour yet.')
     : tooMany
-      ? bi(`Использовано цветов: ${used}, а разрешено ${rule === 'three-colour' ? 3 : maxColours}.`, `${used} colours are used, but only ${rule === 'three-colour' ? 3 : maxColours} are allowed.`)
+      ? bi(`Правило разрешает не больше ${rule === 'three-colour' ? 3 : maxColours} цветов, а в раскраске их ${used}.`, `${used} colours are used, but only ${rule === 'three-colour' ? 3 : maxColours} are allowed.`)
       : clashes.length
         ? bi(
             `Модули ${clashes[0][0] + 1} и ${clashes[0][1] + 1} одного цвета, хотя правило требует, чтобы они различались.`,
             `Units ${clashes[0][0] + 1} and ${clashes[0][1] + 1} have the same colour, but the rule needs them to differ.`,
           )
-        : bi('Раскраска подчиняется правилу.', 'The colouring follows the rule.');
+        : bi('Раскраска соответствует правилу.', 'The colouring follows the rule.');
   return { ok, clashes, message };
 }
 
@@ -608,6 +608,21 @@ export function findColouring(map: AssemblyMap, rule: ColouringRule, k: number):
     return false;
   };
   return go(0) ? col : null;
+}
+
+/**
+ * The colour of each unit in an assembly picture. Colours given per slot win;
+ * otherwise, when a rule is asked for (the widget's `colouring`, else the
+ * spec's), the units get a colouring that follows it, with three colours for
+ * 'three-colour' and the palette's size for the other rules; without a rule,
+ * or when the rule cannot be met, the palette cycles in slot order.
+ */
+export function assemblyColours(map: AssemblyMap, spec: AssemblySpec, paletteSize: number, rule?: ColouringRule): number[] {
+  const cycle = map.slots.map((_, i) => i % paletteSize);
+  if (map.slots.every((_, i) => spec.slots?.[i]?.colour !== undefined)) return map.slots.map((_, i) => spec.slots![i].colour!);
+  const r = rule ?? spec.colouring;
+  const found = r && r !== 'none' ? findColouring(map, r, r === 'three-colour' ? Math.min(3, paletteSize) : paletteSize) : null;
+  return map.slots.map((_, i) => spec.slots?.[i]?.colour ?? found?.[i] ?? cycle[i]);
 }
 
 /** Pairs of units whose bodies pass through each other (touching at shared edges and corners is allowed). */
@@ -686,7 +701,7 @@ export function assemblySteps(map: AssemblyMap): AssemblyStep[] {
           say:
             role === 'clip'
               ? bi(`Наденьте скрепку ${v + 1} на ребро, где сошлись полосы граней, рядом с модулем ${u + 1}.`, `Slide clip ${v + 1} over the fin where the strips of two faces meet, next to unit ${u + 1}.`)
-              : bi(`Вставьте клапан модуля ${v + 1} в карман модуля ${u + 1}.`, `Insert the tab of unit ${v + 1} into the pocket of unit ${u + 1}.`),
+              : bi(`Вставьте клапан модуля ${v + 1} в кармашек модуля ${u + 1}.`, `Insert the tab of unit ${v + 1} into the pocket of unit ${u + 1}.`),
         });
       }
     }

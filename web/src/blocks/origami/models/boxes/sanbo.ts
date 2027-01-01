@@ -1,5 +1,5 @@
 import { bi } from '../../../../core/i18n';
-import type { CollapseStack, ModelDef, Vec2 } from '../../../../engine/fold/types';
+import type { CollapseStack, ModelDef, Shaping, Vec2 } from '../../../../engine/fold/types';
 import { collapse, foldUnfold, turnOver, use, valley } from '../../../../engine/fold/ops';
 import { O1 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
@@ -77,7 +77,7 @@ export const sanbo: ModelDef = {
         'Не переворачивайте квадрат: уголки по-прежнему лежат сверху. Сложите его пополам по диагонали, из угла в угол, хорошо прогладьте и разверните.',
         'Do not turn the square over: the corners still lie on top. Fold it in half along a diagonal, from corner to corner, crease well and unfold.',
       ),
-      check: bi('Через квадрат из угла в угол проходит новая складка, и она пересекает две средние линии в центре.', 'A new crease runs across the square from corner to corner, and it crosses the two middle lines at the centre.'),
+      check: bi('Через квадрат из угла в угол проходит новая линия сгиба, и она пересекает две средние линии в центре.', 'A new crease runs across the square from corner to corner, and it crosses the two middle lines at the centre.'),
     },
     {
       do: [collapse({
@@ -85,15 +85,15 @@ export const sanbo: ModelDef = {
         stack: FLAPS_AGAINST_FACES,
       })],
       say: bi(
-        'Сложите базовую форму «квадрат». Обе средние линии квадрата, оставшиеся от «блинчика», продавите горами, а новую диагональ согните долиной. Сведите вместе две половины диагонали, и лист сам ляжет двойным квадратом. Уголки «блинчика» окажутся снаружи, по два на передней и на задней грани, и каждый уголок должен лежать на своей грани, а не обхватывать остальные слои.',
+        'Сложите базовую форму «двойной квадрат». Обе средние линии квадрата, оставшиеся от «блинчика», продавите горой, а новую диагональ согните долиной. Сведите вместе две половины диагонали, и лист сам ляжет двойным квадратом. Уголки «блинчика» окажутся снаружи, по два на передней и на задней грани, и каждый уголок должен лежать на своей грани, а не обхватывать остальные слои.',
         'Fold a square base. Push both middle lines of the square, left from the blintz, into mountain folds and bend the new diagonal into a valley. Bring the two halves of the diagonal together, and the sheet lies down as a double square by itself. The corners of the blintz end up outside, two on the front face and two on the back, and every corner lies on its own face rather than wrapping round the other layers.',
       ),
-      check: bi('Получился ромб вчетверо меньше листа с одним закрытым углом, где сходятся все складки, и открытым концом напротив. На передней грани края двух уголков сходятся на центральной складке.', 'You have a diamond a quarter the size of the sheet with one closed corner, where all the creases meet, and an open end opposite. On the front face the edges of two corners meet on the centre crease.'),
+      check: bi('Получился ромб вчетверо меньше листа с одним закрытым углом, где сходятся все линии сгиба, и открытым концом напротив. На передней грани края двух уголков сходятся на центральной линии сгиба.', 'You have a diamond a quarter the size of the sheet with one closed corner, where all the creases meet, and an open end opposite. On the front face the edges of two corners meet on the centre crease.'),
     },
     {
       do: [collapse({ cp: { creases: pockets((x) => x) }, fixed: P.now(0.4, 0.5) })],
       say: bi(
-        'Подденьте пальцем края двух уголков на передней грани там, где они сходятся на центральной складке, и раскройте кармашки под ними. Опустите открытый конец передней грани к закрытому углу, а уголки при этом разведите в стороны и расплющьте.',
+        'Подденьте пальцем края двух уголков на передней грани там, где они сходятся на центральной линии сгиба, и раскройте кармашки под ними. Опустите открытый конец передней грани к закрытому углу, а уголки при этом разведите в стороны и расплющьте.',
         'Lift the edges of the two corners on the front face where they meet on the centre crease and open the pockets under them. Bring the open end of the front face down to the closed corner, spreading the corners to the sides and flattening them.',
       ),
       check: bi('Передняя сторона стала «домиком»: у закрытого угла лежит прямоугольник, а к открытому концу смотрит треугольная крыша.', 'The front has become a house: a rectangle lies at the closed corner, and a triangular roof points to the open end.'),
@@ -110,16 +110,16 @@ export const sanbo: ModelDef = {
     {
       do: [valley({ line: O1(P.now(0, 0.5), P.now(1, 0.5)), moving: P.now(0.12, 0.4), layers: 'page' })],
       say: bi(
-        'Переложите одну половину домика через центральную складку на другую сторону, как страницу книги.',
+        'Переложите одну половину домика через центральную линию сгиба на другую сторону, как страницу книги.',
         'Turn one half of the house over the centre crease to the other side, like the page of a book.',
       ),
-      check: bi('Сверху открылась гладкая грань с прорезью вдоль центральной складки, а контур модели не изменился.', 'A smooth face with a slit along the centre crease is now on top, and the outline of the model has not changed.'),
+      check: bi('Сверху открылась гладкая грань с прорезью вдоль центральной линии сгиба, а контур модели не изменился.', 'A smooth face with a slit along the centre crease is now on top, and the outline of the model has not changed.'),
     },
     { do: [turnOver()], say: bi('Переверните модель.', 'Turn the model over.') },
     {
       do: [valley({ line: O1(P.now(0, 0.5), P.now(1, 0.5)), moving: P.now(0.38, 0.6), layers: 'page' })],
       say: bi(
-        'На этой стороне тоже переложите страницу, но в обратную сторону, чтобы слоёв справа и слева от центральной складки стало поровну.',
+        'На этой стороне тоже переложите страницу, но в обратную сторону, чтобы слоёв справа и слева от центральной линии сгиба стало поровну.',
         'Turn a page on this side too, but in the opposite direction, so that the layers on either side of the centre crease are equal.',
       ),
       check: bi('С обеих сторон сверху лежат гладкие грани с прорезью посередине.', 'Smooth faces with a slit down the middle lie on top on both sides.'),
@@ -130,10 +130,10 @@ export const sanbo: ModelDef = {
         valley({ line: O1(P.now(0, 0.625), P.now(1, 0.625)), moving: P.now(0.4, 0.7), layers: 'flap', name: 'side-2' }),
       ],
       say: bi(
-        'Загните верхний слой каждой длинной стороны домика к центральной складке, так чтобы края встретились на ней. Крыша при этом тоже сужается.',
+        'Загните верхний слой каждой длинной стороны домика к центральной линии сгиба, так чтобы края встретились на ней. Крыша при этом тоже сужается.',
         'Fold the top layer of each long side of the house to the centre crease so that the edges meet on it. The roof narrows as well.',
       ),
-      check: bi('Края сошлись встык на центральной складке, и модель стала похожа на стрелку.', 'The edges meet edge to edge on the centre crease, and the model looks like an arrow.'),
+      check: bi('Края сошлись встык на центральной линии сгиба, и модель стала похожа на стрелку.', 'The edges meet edge to edge on the centre crease, and the model looks like an arrow.'),
     },
     {
       do: [valley({ line: O1(P.now(0.25, 0), P.now(0.25, 1)), moving: P.now(0.1, 0.5), layers: 'flap', name: 'roof-1' })],
@@ -150,7 +150,7 @@ export const sanbo: ModelDef = {
         valley({ line: O1(P.now(0, 0.625), P.now(1, 0.625)), moving: P.now(0.1, 0.7), layers: 'flap', name: 'side-4' }),
       ],
       say: bi(
-        'На этой стороне тоже загните обе длинные стороны домика к центральной складке.',
+        'На этой стороне тоже загните обе длинные стороны домика к центральной линии сгиба.',
         'On this side too, fold both long sides of the house to the centre crease.',
       ),
       check: bi('С обеих сторон модели одинаковая стрелка.', 'The model shows the same arrow on both sides.'),
@@ -166,11 +166,22 @@ export const sanbo: ModelDef = {
     {
       do: [],
       say: bi(
-        'Раскройте коробочку изнутри, вставив пальцы в прорезь, расправьте дно и продавите складки по углам, чтобы стенки стояли. По бокам коробочки окажутся два острых клапана: их можно оставить, подогнуть горой под дно или приклеить.',
+        'Раскройте коробочку изнутри, вставив пальцы в прорезь, расправьте дно и продавите сгибы по углам, чтобы стенки стояли. По бокам коробочки окажутся два острых клапана: их можно оставить, подогнуть горой под дно или приклеить.',
         'Open the box from the inside by putting your fingers into the slit, flatten the bottom and press the creases at the corners so the walls stand. Two pointed flaps end up on the sides of the box: you can leave them, tuck them under the bottom with a mountain fold, or glue them down.',
       ),
       check: bi('Получилась открытая коробочка на приподнятом дне с двумя широкими клапанами по бокам.', 'You have an open box on a raised bottom with two wide flaps on its sides.'),
     },
   ],
+  final: {
+    // The opened sanbo as a rigid pose: the four side flaps turn square to the compact stack.
+    // Those of the upper layers rise and make two walls of the tray, and those of the lower layers
+    // turn down and make the legs of the raised stand under it, so the box reads as a tray on a
+    // stand from the side. The roofs stay flat on the tray: turned upright they stand as tall
+    // triangles over it. A solver opening of the stack (inflate) does not converge (angle error
+    // 1.49), because the real opening also bends the layers of the slit; the rigid turn leaves
+    // every layer as folded.
+    shaping: [...['side-1', 'side-2', 'side-3', 'side-4'].map((c): Shaping => ({ kind: 'hinge', crease: c, angle: 90 }))],
+    view: { yaw: 60, pitch: 55 },
+  },
   expect: { flat: { silhouette: [[0, 0.375], [0.25, 0.375], [0.25, 0.625], [0, 0.625]], tol: 0.01 } },
 };

@@ -9,7 +9,7 @@
 // circuit's table with the formula's table row by row.
 
 import { h } from '../../../core/dom';
-import { bi, fmt, t, type Bi } from '../../../core/i18n';
+import { bi, fmt, pluralRu, t, type Bi } from '../../../core/i18n';
 import '../../deep/explainers/explainers.css';
 import '../csmath.css';
 import { parseFormula, show, type Formula } from '../../../engine/proofsteps/logic';
@@ -84,7 +84,7 @@ export function gatesRun(p: Params, broken: Set<string>): Frame<GState>[] {
     const vals: (number | undefined)[] = gates.map((g) => (g.kind === 'in' ? all[g.id] : undefined));
     const frames: Frame<GState>[] = [{
       id: 'inputs',
-      caption: fmt(bi('На входы поданы {row}. Каждый вентиль ждёт, пока на его входы придут значения, и только потом выдаёт своё.', 'The inputs receive {row}. Each gate waits until values arrive at its inputs, and only then gives its own.'), { row: rowName(vars, a) }),
+      caption: fmt(bi('На входы поданы {row}. Каждый вентиль ждёт, пока на его входы придут значения, и только потом выдаёт своё значение.', 'The inputs receive {row}. Each gate waits until values arrive at its inputs, and only then gives its own value.'), { row: rowName(vars, a) }),
       focus: 'inputs',
       state: { ...base, vals: [...vals], tried: [] },
     }];
@@ -92,7 +92,7 @@ export function gatesRun(p: Params, broken: Set<string>): Frame<GState>[] {
       if (g.kind === 'in') continue;
       vals[g.id] = all[g.id];
       const ins = g.kids.map((k) => all[k]).join(t(bi(' и ', ' and ')));
-      const rule: Bi = g.kind === 'and' ? bi('И выдаёт 1, только если на обоих входах 1', 'AND gives 1 only if both inputs are 1') : g.kind === 'or' ? bi('ИЛИ выдаёт 1, если хотя бы на одном входе 1', 'OR gives 1 if at least one input is 1') : bi('НЕ переворачивает значение', 'NOT flips the value');
+      const rule: Bi = g.kind === 'and' ? bi('И выдаёт 1, только если на обоих входах 1', 'AND gives 1 only if both inputs are 1') : g.kind === 'or' ? bi('ИЛИ выдаёт 1, если хотя бы на одном входе 1', 'OR gives 1 if at least one input is 1') : bi('НЕ меняет значение на противоположное', 'NOT flips the value');
       frames.push({
         id: `gate-${g.id}`,
         caption: fmt(bi('Вентиль {k} получил {ins} и выдал {out}: {rule}.', 'The {k} gate received {ins} and gave {out}: {rule}.'), { k: t(KIND[g.kind]), ins, out: all[g.id], rule: t(rule) }),
@@ -129,12 +129,13 @@ export function gatesRun(p: Params, broken: Set<string>): Frame<GState>[] {
   frames.push({
     id: 'found',
     caption: fmt(
-      bi('Перебор закончен: проверено {n} строк, единицу схема выдаёт в {k} из них. {sat} {cmp}', 'The search is over: {n} rows were checked, and the circuit gives 1 in {k} of them. {sat} {cmp}'),
+      bi('Перебор закончен: модель проверила {n} {rw}, и единицу схема выдаёт в {k} из них. {sat} {cmp}', 'The search is over: {n} rows were checked, and the circuit gives 1 in {k} of them. {sat} {cmp}'),
       {
         n: tried.length,
+        rw: pluralRu(tried.length, ['строку', 'строки', 'строк']),
         k: hits.length,
-        sat: t(hits.length ? bi('Значит, входы, при которых схема даёт 1, существуют.', 'So inputs on which the circuit gives 1 exist.') : bi('Значит, таких входов нет вовсе, и чтобы в этом убедиться, пришлось проверить все строки.', 'So there are no such inputs at all, and to be sure of that every row had to be checked.')),
-        cmp: t(bad.length ? fmt(bi('Таблица схемы расходится с таблицей формулы в {b} строках: схема собрана неверно.', 'The circuit’s table differs from the formula’s table in {b} rows: the circuit is wired wrongly.'), { b: bad.length }) : bi('Таблица схемы совпала с таблицей формулы во всех строках.', 'The circuit’s table matched the formula’s table in every row.')),
+        sat: t(hits.length ? bi('Значит, входы, при которых схема даёт 1, существуют.', 'So there are inputs on which the circuit gives 1.') : bi('Значит, таких входов нет вовсе, и чтобы в этом убедиться, пришлось проверить все строки.', 'So there are no such inputs at all, and to be sure of that every row had to be checked.')),
+        cmp: t(bad.length ? fmt(bi('Таблица схемы расходится с таблицей формулы в {b} {rw}, значит, схема собрана неверно.', 'The circuit’s table differs from the formula’s table in {b} rows, so the circuit is wired wrongly.'), { b: bad.length, rw: pluralRu(bad.length, ['строке', 'строках', 'строках']) }) : bi('Таблица схемы совпала с таблицей формулы во всех строках.', 'The circuit’s table matched the formula’s table in every row.')),
       },
     ),
     focus: 'table',
@@ -147,7 +148,7 @@ export const gatesScene: Scene<GState> = {
   id: 'csmath.m01.gates',
   title: bi('Схема из вентилей', 'A circuit of gates'),
   summary: bi(
-    'Формула нарисована как схема: входы слева, вентили И, ИЛИ и НЕ слоями, выход справа. По проводам бегут нули и единицы, и каждый вентиль на своём шаге показывает, что получил и что выдал. В режиме перебора модель пробует все строки входов подряд, собирает те, где на выходе 1, и сверяет таблицу схемы с таблицей формулы.',
+    'Формула нарисована как схема: входы стоят слева, вентили И, ИЛИ и НЕ идут слоями, а выход находится справа. По проводам бегут нули и единицы, и каждый вентиль на своём шаге показывает, что получил и что выдал. В режиме перебора модель пробует все строки входов подряд, собирает те, где на выходе 1, и сверяет таблицу схемы с таблицей формулы.',
     'A formula is drawn as a circuit: inputs on the left, AND, OR and NOT gates in layers, the output on the right. Zeros and ones run along the wires, and each gate shows at its step what it received and what it gave. In search mode the model tries every row of inputs in turn, collects those where the output is 1, and compares the circuit’s table with the formula’s table.',
   ),
   legend: [
@@ -167,18 +168,18 @@ export const gatesScene: Scene<GState> = {
   asks: [
     {
       id: 'unsat',
-      prompt: bi('Формула (A ∨ B) ∧ (¬A ∧ ¬B). Сколько строк перебора дадут на выходе 1?', 'The formula (A ∨ B) ∧ (¬A ∧ ¬B). How many rows of the search will give 1 at the output?'),
+      prompt: bi('Выбрана формула (A ∨ B) ∧ (¬A ∧ ¬B). Сколько строк перебора дадут на выходе 1?', 'The formula (A ∨ B) ∧ (¬A ∧ ¬B) is chosen. How many rows of the search will give 1 at the output?'),
       options: [{ id: '0', text: bi('Ни одной', 'None') }, { id: '1', text: bi('Одна', 'One') }, { id: '2', text: bi('Две', 'Two') }],
       trigger: (c, p, broken) => ((c.kind === 'param' && c.id === 'mode' && c.value === 'search' && p.formula === 'g4') || (c.kind === 'param' && c.id === 'formula' && c.value === 'g4' && p.mode === 'search')) && !broken?.has('swap'),
       resolve: (f) => String(f[f.length - 1].state.tried.filter((x: { out: number }) => x.out === 1).length),
-      why: bi('Левая скобка требует, чтобы хотя бы одна из переменных была 1, а правая — чтобы обе были 0. Одновременно это невозможно, поэтому схема никогда не даёт 1. Чтобы в этом убедиться перебором, пришлось проверить все четыре строки.', 'The left bracket requires at least one of the variables to be 1, and the right one requires both to be 0. Both cannot hold at once, so the circuit never gives 1. To be sure of that by brute force, all four rows had to be checked.'),
+      why: bi('Левая скобка требует, чтобы хотя бы одна из переменных была 1, а правая скобка требует, чтобы обе переменные были равны 0. Одновременно это невозможно, поэтому схема никогда не даёт 1. Чтобы в этом убедиться перебором, пришлось проверить все четыре строки.', 'The left bracket requires at least one of the variables to be 1, and the right one requires both to be 0. Both cannot hold at once, so the circuit never gives 1. To be sure of that by brute force, all four rows had to be checked.'),
     },
   ],
   cards: {
-    inputs: { title: bi('Входы', 'Inputs'), what: bi('Переменные формулы. Одна и та же переменная может входить в формулу несколько раз, и тогда у неё несколько входов с одинаковым значением.', 'The variables of the formula. One variable may occur in the formula several times, and then it has several inputs with the same value.'), who: bi('Значения задаёте вы переключателями «Вход A = 1» и другими.', 'You set the values with the Input A = 1 toggles and the others.'), whoLabel: bi('Кто задаёт', 'Who sets them') },
-    output: { title: bi('Выход', 'Output'), what: bi('Значение последнего вентиля, то есть значение всей формулы на этой строке.', 'The value of the last gate, that is, the value of the whole formula on this row.'), who: bi('Его вычисляет схема.', 'The circuit computes it.'), whoLabel: bi('Кто вычисляет', 'Who computes it') },
-    table: { title: bi('Перебор строк', 'The search over rows'), what: bi('Каждая строка — одно сочетание входов. При n входах строк 2ⁿ: при 3 входах их 8, при 30 больше миллиарда, поэтому перебор годится только для маленьких схем.', 'Each row is one combination of inputs. With n inputs there are 2ⁿ rows: 8 with 3 inputs and over a billion with 30, so brute force works only for small circuits.'), who: bi('Строки перебирает модель в режиме «Перебирает все строки».', 'The model goes through the rows in the Tries every row mode.'), whoLabel: bi('Кто перебирает', 'Who goes through them') },
-    ...Object.fromEntries(Array.from({ length: 16 }, (_, i) => [`gate-${i}`, { title: bi(`Вентиль ${i + 1}`, `Gate ${i + 1}`), what: bi('Устройство с одним или двумя входами и одним выходом. И выдаёт 1, когда оба входа 1; ИЛИ — когда хотя бы один вход 1; НЕ переворачивает значение.', 'A device with one or two inputs and one output. AND gives 1 when both inputs are 1; OR when at least one input is 1; NOT flips the value.'), who: bi('Схему строит модель по формуле, а вентиль срабатывает, когда на все его входы пришли значения.', 'The model builds the circuit from the formula, and a gate fires when values have arrived at all its inputs.'), whoLabel: bi('Когда срабатывает', 'When it fires') }])),
+    inputs: { title: bi('Входы', 'Inputs'), what: bi('Входы соответствуют переменным формулы. Одна и та же переменная может входить в формулу несколько раз, и тогда у неё несколько входов с одинаковым значением.', 'The inputs stand for the variables of the formula. One variable may occur in the formula several times, and then it has several inputs with the same value.'), who: bi('Значения задаёте вы переключателями «Вход A = 1» и другими.', 'You set the values with the Input A = 1 toggles and the others.'), whoLabel: bi('Кто задаёт', 'Who sets them') },
+    output: { title: bi('Выход', 'Output'), what: bi('На выходе стоит значение последнего вентиля, то есть значение всей формулы на этой строке.', 'The output carries the value of the last gate, that is, the value of the whole formula on this row.'), who: bi('Значение на выходе вычисляет схема.', 'The circuit computes the output value.'), whoLabel: bi('Кто вычисляет', 'Who computes it') },
+    table: { title: bi('Перебор строк', 'The search over rows'), what: bi('Каждая строка задаёт одно сочетание значений на входах. При n входах строк 2ⁿ: при 3 входах их 8, при 30 больше миллиарда, поэтому перебор годится только для маленьких схем.', 'Each row sets one combination of input values. With n inputs there are 2ⁿ rows: 8 with 3 inputs and over a billion with 30, so brute force works only for small circuits.'), who: bi('Строки перебирает модель в режиме «Перебирает все строки».', 'The model goes through the rows in the Tries every row mode.'), whoLabel: bi('Кто перебирает', 'Who goes through them') },
+    ...Object.fromEntries(Array.from({ length: 16 }, (_, i) => [`gate-${i}`, { title: bi(`Вентиль ${i + 1}`, `Gate ${i + 1}`), what: bi('Вентиль — это устройство с одним или двумя входами и одним выходом. Вентиль И выдаёт 1, когда на обоих входах 1, вентиль ИЛИ выдаёт 1, когда хотя бы на одном входе 1, а вентиль НЕ меняет значение на противоположное.', 'A gate is a device with one or two inputs and one output. An AND gate gives 1 when both inputs are 1, an OR gate gives 1 when at least one input is 1, and a NOT gate flips the value.'), who: bi('Схему строит модель по формуле, а вентиль срабатывает, когда на все его входы пришли значения.', 'The model builds the circuit from the formula, and a gate fires when values have arrived at all its inputs.'), whoLabel: bi('Когда срабатывает', 'When it fires') }])),
   },
   size: (n) => (n ? { w: 380, h: 560 } : { w: 860, h: 340 }),
   run: gatesRun,
@@ -227,10 +228,10 @@ export const gatesScene: Scene<GState> = {
   below(_f, p) {
     const src = GATE_FORMULAS.find((x) => x.id === p.formula)?.f ?? GATE_FORMULAS[0].f;
     const k = letters(parseFormula(src)).length;
-    return h('p.small', {}, t(fmt(bi('У этой формулы {k} переменных, и перебор проверяет {r} строк. Каждая новая переменная удваивает число строк: при 10 переменных их 1024, при 20 больше миллиона, при 30 больше миллиарда.', 'This formula has {k} variables, and the search checks {r} rows. Each new variable doubles the number of rows: 1024 with 10 variables, over a million with 20, over a billion with 30.'), { k, r: 2 ** k })));
+    return h('p.small', {}, t(fmt(bi('У этой формулы {k} {vw}, и перебор проверяет {r} {rw}. Каждая новая переменная удваивает число строк: при 10 переменных их 1024, при 20 больше миллиона, при 30 больше миллиарда.', 'This formula has {k} variables, and the search checks {r} rows. Each new variable doubles the number of rows: 1024 with 10 variables, over a million with 20, over a billion with 30.'), { k, vw: pluralRu(k, ['переменная', 'переменные', 'переменных']), r: 2 ** k, rw: pluralRu(2 ** k, ['строку', 'строки', 'строк']) })));
   },
   delta(_prev, next, c) {
-    if (c.kind === 'break') return c.on ? bi('Ближайший к выходу вентиль И или ИЛИ заменён вентилем другого вида. Переключитесь на перебор и посмотрите, в каких строках схема разошлась с формулой.', 'The AND or OR gate nearest the output is replaced by a gate of the other kind. Switch to the search and see in which rows the circuit differs from the formula.') : bi('Схема снова собрана по формуле.', 'The circuit is again wired by the formula.');
+    if (c.kind === 'break') return c.on ? bi('Ближайший к выходу вентиль И или ИЛИ заменён вентилем другого вида. Переключитесь на перебор и посмотрите, в каких строках схема разошлась с формулой.', 'The AND or OR gate nearest the output is replaced by a gate of the other kind. Switch to the search and see in which rows the circuit differs from the formula.') : bi('Схема снова собрана по формуле.', 'The circuit is wired according to the formula again.');
     if (c.kind === 'param' && c.id === 'formula') return fmt(bi('Схема перестроена по формуле {f}.', 'The circuit is rebuilt from the formula {f}.'), { f: show(parseFormula(next[0].state.formula)) });
     return null;
   },

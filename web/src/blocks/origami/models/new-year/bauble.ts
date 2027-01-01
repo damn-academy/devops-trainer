@@ -1,6 +1,7 @@
 // Christmas bauble, a course design. Pass 2 redesign: the flat red octagon read as an
 // apple, so the ball now carries a gold cap that stands above it, made by a colour
-// change and a step fold.
+// change and a step fold. Pass 3: steeper shoulders and larger bottom corners make the ball
+// rounder and the cap narrower.
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
@@ -32,8 +33,8 @@ export const bauble: ModelDef = {
   difficulty: 2,
   minutes: 8,
   designNote: bi(
-    'Шар сложен из квадрата без базовой формы. Верхний край складывается вниз узкой полосой, и золотая изнанка даёт колпачок. Бока уходят назад на восьмую часть стороны, а косые складки срезают верхние углы так, что колпачок выходит уже шара. Ступенька из двух складок прячет полосу бумаги под колпачком и поднимает его над шаром, поэтому у шара появляются плечи, а колпачок стоит на нём отдельной деталью. В конце нижние углы отгибаются назад, и шар округляется. Опорные линии — средняя линия, четверти и восьмые доли стороны. Перед выпуском проверена база моделей Гилада Аарони (giladorigami.com): в ней много ёлочных игрушек, но это модульные и объёмные шары, например шар Паоло Баскетты из тридцати модулей. База даёт названия и источники, а не схемы, поэтому совпадение сверялось по названиям, авторам и материалу; плоский шар с колпачком из ступеньки придуман для курса.',
-    'The ball is folded from a square without a base. The top edge is folded down as a narrow band, and the gold back of the sheet gives the cap. The sides go behind by an eighth of the side, and slanted folds cut off the top corners so that the cap comes out narrower than the ball. A step of two folds hides a strip of paper under the cap and lifts the cap above the ball, so the ball gets shoulders and the cap sits on it as a separate part. At the end the bottom corners are folded behind, and the ball becomes rounder. The reference lines are the centre line, the quarters and the eighths of the side. Before release the Gilad Aharoni database (giladorigami.com) was checked: it lists many Christmas ornaments, but they are modular or three-dimensional balls, such as the thirty-unit ball by Paolo Bascetta. The database gives titles and sources rather than diagrams, so the comparison was made by title, designer and paper; the flat ball with a cap lifted by a step fold was designed for the course.',
+    'Шар сложен из квадрата без базовой формы. Верхний край складывается вниз узкой полосой, и золотая изнанка даёт колпачок. Бока уходят назад на восьмую часть стороны, а косые сгибы срезают верхние углы так, что колпачок выходит уже шара. Ступенька из двух сгибов прячет полосу бумаги под колпачком и поднимает его над шаром, поэтому у шара появляются плечи, а колпачок стоит на нём отдельной деталью. В конце нижние углы отгибаются назад, и шар округляется. Опорными линиями служат средняя линия сгиба и линии четвертей и восьмых долей стороны. Перед публикацией модель сверили с базой моделей Гилада Аарони (giladorigami.com): в ней много ёлочных игрушек, но это модульные и объёмные шары, например шар Паоло Баскетты из тридцати модулей. Плоский шар с колпачком из ступеньки придуман для курса.',
+    'The ball is folded from a square without a base. The top edge is folded down as a narrow band, and the gold back of the sheet gives the cap. The sides go behind by an eighth of the side, and slanted folds cut off the top corners so that the cap comes out narrower than the ball. A step of two folds hides a strip of paper under the cap and lifts the cap above the ball, so the ball gets shoulders and the cap sits on it as a separate part. At the end the bottom corners are folded behind, and the ball becomes rounder. The reference lines are the centre line, the quarters and the eighths of the side. Before publication the model was checked against Gilad Aharoni’s origami database (giladorigami.com): it lists many Christmas ornaments, but they are modular or three-dimensional balls, such as the thirty-unit ball by Paolo Bascetta. The flat ball with a cap lifted by a step fold was designed for the course.',
   ),
   steps: [
     {
@@ -49,21 +50,21 @@ export const bauble: ModelDef = {
         'Lay the square red side up. Fold it in half from bottom to top, pinch the fold only at the left edge so that a short mark remains, and unfold. Mark the line a quarter of the way down from the top at the left edge in the same way. Then fold the square in half from left to right, and then the left and right edges to the middle, each time pinching the fold only at the bottom edge.',
       ),
       check: bi(
-        'У левого края видны две короткие отметки, середины и четверти от верха, а у нижнего края три отметки делят его на четыре равные части.',
+        'У левого края видны две короткие отметки, на середине высоты и на четверти от верха, а у нижнего края три отметки делят его на четыре равные части.',
         'Two short marks show at the left edge, the middle and a quarter from the top, and three marks divide the bottom edge into four equal parts.',
       ),
     },
     {
       do: [valley({ line: L.now([0, 0.875], [1, 0.875]), moving: P.mid('top') })],
       say: bi(
-        'Сложите верхний край вниз до отметки на четверти от верха. Вдоль верха ляжет узкая золотая полоса: из неё выйдет колпачок.',
+        'Сложите верхний край вниз до отметки на четверти от верха. Вдоль верха ляжет узкая золотая полоса, из которой потом получится колпачок.',
         'Fold the top edge down to the mark a quarter of the way down. A narrow gold band lies along the top: the cap will come from it.',
       ),
       check: bi('Золотая полоса занимает восьмую часть высоты листа и лежит под верхним сгибом.', 'The gold band takes an eighth of the height of the sheet and lies below the top fold.'),
       mistakes: [
         {
           do: [mountain({ line: L.now([0, 0.875], [1, 0.875]), moving: P.mid('top') })],
-          why: bi('Полоса отогнута назад, и золота спереди не видно. Разверните её и сложите вперёд.', 'The band was folded behind, so no gold shows at the front. Unfold it and fold it to the front.'),
+          why: bi('Полосу отогнули назад, поэтому спереди золота не видно. Разверните полосу и сложите её вперёд.', 'The band was folded behind, so no gold shows at the front. Unfold it and fold it to the front.'),
         },
       ],
     },
@@ -80,16 +81,16 @@ export const bauble: ModelDef = {
     },
     {
       do: [
-        mountain({ line: L.now([0.125, 0.375], [0.375, 0.875]), moving: P.now(0.15, 0.84), layers: 'all' }),
-        mountain({ line: L.now([0.875, 0.375], [0.625, 0.875]), moving: P.now(0.85, 0.84), layers: 'all' }),
+        mountain({ line: L.now([0.125, 0.4375], [0.375, 0.8125]), moving: P.now(0.15, 0.84), layers: 'all' }),
+        mountain({ line: L.now([0.875, 0.4375], [0.625, 0.8125]), moving: P.now(0.85, 0.84), layers: 'all' }),
       ],
       say: bi(
-        'Отогните назад верхние углы. Каждая линия сгиба идёт от точки на верхнем крае, которая стоит прямо над отметкой четверти, вниз к боковому краю, чуть ниже середины его высоты.',
-        'Fold the top corners behind. Each fold line runs from the point on the top edge straight above the quarter mark down to the side edge, a little below the middle of its height.',
+        'Отогните назад верхние углы. Каждая линия сгиба идёт от середины золотой полосы по высоте, точно над отметкой четверти, вниз к боковому краю, чуть ниже середины его высоты.',
+        'Fold the top corners behind. Each fold line runs from the middle of the gold band’s height, straight above the quarter mark, down to the side edge, a little below the middle of its height.',
       ),
       check: bi(
-        'Верх заготовки сузился до половины ширины, а золотая полоса стала трапецией.',
-        'The top of the piece has narrowed to half its width, and the gold band has become a trapezoid.',
+        'Бока заготовки сходятся наверху косыми плечами, а от золотой полосы осталась узкая трапеция посередине.',
+        'The sides of the piece now meet at the top in slanted shoulders, and only a narrow trapezoid of the gold band is left in the middle.',
       ),
     },
     {
@@ -103,7 +104,7 @@ export const bauble: ModelDef = {
     {
       do: [mountain({ line: L.now([0, 0.5625], [1, 0.5625]), moving: P.now(0.5, 0.45), layers: { bottom: 2 } })],
       say: bi(
-        'Сзади поднимите отогнутую часть обратно вверх, но не до конца: сгиб сделайте чуть ниже верха шара, так чтобы над шаром вышла только золотая полоса. Между шаром и колпачком останется спрятанная ступенька.',
+        'Отогнутую назад часть поднимите обратно вверх, но не до конца: новый сгиб сделайте чуть ниже верха шара, так чтобы над шаром вышла только золотая полоса. Между шаром и колпачком останется спрятанная ступенька.',
         'At the back bring the folded part back up, but not all the way: make the fold a little below the top of the ball, so that only the gold band comes out above the ball. A hidden step is left between the ball and the cap.',
       ),
       check: bi(
@@ -114,7 +115,7 @@ export const bauble: ModelDef = {
         {
           do: [mountain({ line: L.now([0, 0.6], [1, 0.6]), moving: P.now(0.5, 0.45), layers: { bottom: 2 } })],
           why: bi(
-            'Сгиб сделан у самого верха шара, и под колпачком показалась красная полоса, так что колпачок висит на шее. Опустите сгиб, чтобы колпачок сел прямо на шар.',
+            'Сгиб сделан у самого верха шара, и под колпачком показалась красная полоса, так что колпачок оказался на шейке. Опустите сгиб, чтобы колпачок сел на шар без промежутка.',
             'The fold was made right at the top of the ball, so a red strip shows under the cap and the cap hangs on a neck. Lower the fold so that the cap sits right on the ball.',
           ),
         },
@@ -122,12 +123,12 @@ export const bauble: ModelDef = {
     },
     {
       do: [
-        mountain({ line: L.now([0.125, 0.2], [0.325, 0]), moving: P.now(0.14, 0.02), layers: 'all' }),
-        mountain({ line: L.now([0.875, 0.2], [0.675, 0]), moving: P.now(0.86, 0.02), layers: 'all' }),
+        mountain({ line: L.now([0.125, 0.25], [0.3125, 0]), moving: P.now(0.14, 0.02), layers: 'all' }),
+        mountain({ line: L.now([0.875, 0.25], [0.6875, 0]), moving: P.now(0.86, 0.02), layers: 'all' }),
       ],
       say: bi(
-        'Отогните назад нижние углы шара, примерно на пятую часть его ширины с каждой стороны. Шар станет круглее.',
-        'Fold the bottom corners of the ball behind, by about a fifth of its width on each side. The ball becomes rounder.',
+        'Отогните назад нижние углы шара, примерно на четверть его ширины с каждой стороны. Шар станет круглее.',
+        'Fold the bottom corners of the ball behind, by about a quarter of its width on each side. The ball becomes rounder.',
       ),
       check: bi(
         'Шар готов: красный восьмиугольник с плечами и золотой колпачок наверху.',
@@ -135,5 +136,5 @@ export const bauble: ModelDef = {
       ),
     },
   ],
-  expect: { flat: { silhouette: [[0.25, 0.625], [0.3125, 0.625], [0.375, 0.75], [0.625, 0.75], [0.6875, 0.625], [0.75, 0.625], [0.875, 0.375], [0.875, 0.2], [0.675, 0.0], [0.325, 0.0], [0.125, 0.2], [0.125, 0.375]], tol: 0.01 } },
+  expect: { flat: { silhouette: [[0.3125, 0], [0.6875, 0], [0.875, 0.25], [0.875, 0.4375], [0.75, 0.625], [0.6667, 0.625], [0.5833, 0.75], [0.4167, 0.75], [0.3333, 0.625], [0.25, 0.625], [0.125, 0.4375], [0.125, 0.25]], tol: 0.01 } },
 };

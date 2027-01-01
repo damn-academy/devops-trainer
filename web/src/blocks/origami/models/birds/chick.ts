@@ -1,121 +1,52 @@
-// Chick seen from the front: a pleat across the diamond lowers its top corner
-// behind the body, so a narrower head stands on a wider body with shoulders
-// between them. The top corner folded down shows the orange side as a beak, and
-// the bottom corner folded up and back down shows it again as two feet.
+// Chick (chick): pass 3 of the birds category. A chick seen from the front. The
+// square is folded in half along the middle line, both layers are cut and
+// folded together (the near layer forward, the far layer back, so both end up
+// behind), and the sheet is opened again; the beak is a chevron cut in the head
+// folded down, the feet are strips with their ends folded up.
 import { bi } from '../../../../core/i18n';
-import type { ModelDef } from '../../../../engine/fold/types';
-import { mountain, pleat, rotate, valley } from '../../../../engine/fold/ops';
-import { P, L } from '../../../../engine/fold/refs';
+import type { ModelDef, Op } from '../../../../engine/fold/types';
+import { mountain, valley } from '../../../../engine/fold/ops';
+import { L, P } from '../../../../engine/fold/refs';
+import { slit } from '../animals/_profile';
+import { O1 } from '../../../../engine/fold/axioms';
+import { courseOrigin, designNote2, square } from '../animals/_kit';
+
+/** Each cut-off of the folded half, as a line a–b and a point m of the part that moves. */
+type Cut3 = [[number, number], [number, number], [number, number]];
+/** The near layer folded forward and the far layer back along the same line: after the sheet is opened both end up behind. */
+const hide = ([a, b, m]: Cut3): Op[] => [
+  valley({ line: L.now(a, b), moving: P.now(m[0], m[1]), layers: { top: 1 } }),
+  mountain({ line: L.now(a, b), moving: P.now(m[0], m[1]), layers: { bottom: 1 } }),
+];
+/** The waist slit runs from the outer edge to x = WX at y = WY; the head is narrowed to x = HX. */
+const WY = 0.58;
+const WX = 0.14;
+/** The bottom band below y = FB; the foot strip runs from x = 0.3 to 0.38. */
+const FB = 0.1;
 
 export const chick: ModelDef = {
   id: 'origami.model.chick',
   title: bi('Цыплёнок', 'Chick'),
-  blurb: bi(
-    'Жёлтый цыплёнок смотрит на вас: у него круглая голова с оранжевым клювиком, широкое тело и две оранжевые лапки.',
-    'A yellow chick looks at you: it has a round head with a little orange beak, a wide body and two orange feet.',
-  ),
-  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.'), sources: [] },
-  designNote: bi(
-    'Модель придумана для курса во второй проход по каталогу. Первый цыплёнок читался как жёлтый треугольник, а второй, восьмиугольник с клювом, — как конверт, потому что у него не было отдельной головы. В третьей версии голову отделяет складка-ступенька поперёк ромба: верхний угол уходит за тело и опускается, и там, где голова встречается с телом, его края уже не совпадают с краями тела, поэтому по бокам появляются плечи. Верхний угол головы, сложенный вниз, показывает оранжевую сторону листа клювом, а нижний угол, поднятый и снова опущенный кончиком, показывает её двумя лапками с выемкой между ними. Складки горой скругляют голову и срезают боковые углы тела. Все шаги сложены движком курса без разрывов, а вид спереди и объёмный вид мы сверили на отрисовке. 31 декабря 2026 года мы сверили модель с базой оригами Гилада Ахарони. В ней 180 моделей со словом «chick» в названии, из них 3 традиционные. База хранит названия, авторов и книги, но не схемы, поэтому сверка показывает, сколько моделей на эту тему уже придумано, и не может доказать, что ни одна из них не складывается так же.',
-    'Designed for the course in the second pass over the catalogue. The first chick was read as a yellow triangle and the second, an octagon with a beak, as an envelope, because it had no separate head. In the third version a pleat across the diamond separates the head: the top corner goes behind the body and moves down, and where the head meets the body its edges no longer line up with the edges of the body, so shoulders appear at the sides. The top corner of the head folded down shows the orange side of the sheet as a beak, and the bottom corner, folded up and then folded back down at its tip, shows it as two feet with a notch between them. Mountain folds round the head and cut off the side corners of the body. Every step was folded by the course engine without tearing, and we checked the front view and the 3D view on the render. On 31 December 2026 we checked the model against Gilad Aharoni\'s origami database. It lists 180 models with "chick" in the title, 3 of them traditional. The database lists titles, designers and books but not diagrams, so the check shows how many models on this subject already exist and cannot prove that none of them folds the same way.',
-  ),
-  catalog: {
-    category: 'birds', tags: ['bird', 'spring', 'simple'], occasions: ['children'],
-    sheets: 1, bases: [], techniques: ['origami.rotate', 'origami.pleat', 'origami.valley', 'origami.mountain', 'origami.colour-change'],
-  },
-  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.yellow', back: 'paper.orange', kinds: ['kami'], start: 'colour-up' },
+  blurb: bi('Жёлтый цыплёнок смотрит на зрителя: у него круглая голова с оранжевым клювом, круглое тельце и две оранжевые лапки.', 'A yellow chick seen from the front: a round head with an orange beak above a round body, and two orange feet.'),
+  origin: courseOrigin('Модель придумана для курса damn.academy.', 'A damn.academy course model.'),
+  catalog: { category: 'birds', tags: ['bird', 'spring', 'farm'], occasions: ['children'], sheets: 1, techniques: ['origami.valley', 'origami.mountain', 'origami.kirigami'] },
+  paper: { ...square('paper.orange', ['kami'], [15, 20], 'paper.yellow'), cuts: true },
   difficulty: 2,
-  minutes: 8,
+  minutes: 15,
+  designNote: designNote2(
+    'Модель придумана для курса. Цыплёнок смотрит на зрителя, и его узнают по трём признакам: голова отделена от тельца перехватом, клюв смотрит вниз, а снизу стоят две лапки. Квадрат складывают пополам по средней линии, оба слоя надрезают и подгибают вместе, ближний слой вперёд, а дальний назад, и затем лист раскрывают обратно, так что обе половины выходят одинаковыми. Клюв получается из треугольника, который вырезан галочкой посередине головы и отогнут вниз оранжевой изнанкой наружу, а лапки получаются из двух полосок с отогнутыми концами.',
+    'Designed for the course. The chick faces the viewer and is recognised by three features: a waist separates the head from the body, the beak points down, and two feet stand below. The square is folded in half along the middle line, both layers are cut and folded together, the near layer forward and the far layer back, and then the sheet is opened again, so both halves come out the same. The beak is a triangle cut as a chevron in the middle of the head and folded down to show its orange back, and the feet are two strips with their ends folded up.',
+  ),
   steps: [
-    {
-      do: [rotate({ deg: 45 })],
-      say: bi(
-        'Положите лист жёлтой стороной вверх и поверните его ромбом, одним углом к себе.',
-        'Lay the sheet yellow side up and turn it into a diamond, with one corner pointing towards you.',
-      ),
-      check: bi('Перед вами жёлтый ромб, один угол смотрит вверх, другой вниз.', 'You have a yellow diamond with one corner pointing up and one pointing down.'),
-    },
-    {
-      do: [pleat({ moving: P.now(0.5, 1.15), lineA: L.now([0, 0.74], [1, 0.74]), lineB: L.now([0, 0.62], [1, 0.62]) })],
-      say: bi(
-        'Сделайте поперёк ромба складку-ступеньку. Отогните верхнюю часть назад по горизонтальной линии чуть выше середины, а затем снова поднимите её вверх по линии, которая проходит выше первой на десятую часть высоты ромба. За телом спрячется узкая полоска, и верхний угол опустится.',
-        'Make a pleat across the diamond. Fold the upper part back along a horizontal line a little above the middle, then bring it up again along a line that runs above the first one by a tenth of the height of the diamond. A narrow strip hides behind the body, and the top corner moves down.',
-      ),
-      check: bi(
-        'Над широким телом поднимается более узкий треугольник головы, а по бокам, где голова встречается с телом, видны ступеньки плеч.',
-        'A narrower triangle of the head rises above the wide body, and at the sides, where the head meets the body, you can see the steps of the shoulders.',
-      ),
-      mistakes: [
-        {
-          do: [pleat({ moving: P.now(0.5, 1.15), lineA: L.now([0, 0.62], [1, 0.62]), lineB: L.now([0, 0.74], [1, 0.74]) })],
-          why: bi(
-            'Если сложить ступеньку вперёд, полоска ляжет поверх тела и покажет оранжевые уголки у плеч. Разверните её и отогните верхнюю часть назад.',
-            'If the pleat is folded forwards, the strip lies on top of the body and shows orange corners at the shoulders. Unfold it and fold the upper part back.',
-          ),
-        },
-      ],
-    },
-    {
-      do: [valley({ line: L.now([0, 0.85], [1, 0.85]), moving: P.now(0.5, 0.95), layers: { top: 1 } })],
-      say: bi(
-        'Сложите вниз самый кончик верхнего угла головы, примерно на восьмую часть её высоты. Оранжевая сторона листа покажется клювиком.',
-        'Fold the very tip of the top corner of the head down, by about an eighth of its height. The orange side of the sheet shows as a little beak.',
-      ),
-      check: bi('Вверху головы появился маленький оранжевый треугольник, направленный вниз.', 'A small orange triangle pointing down has appeared at the top of the head.'),
-    },
-    {
-      do: [mountain({ line: L.now([0.31, 0.777], [0.46, 0.85]), moving: P.now(0.38, 0.84), layers: 'all' })],
-      say: bi(
-        'Скруглите голову: отогните назад левый верхний уголок головы рядом с клювом.',
-        'Round the head: fold back the top left corner of the head next to the beak.',
-      ),
-      check: bi('Левый верх головы стал покатым.', 'The top left of the head now slopes.'),
-    },
-    {
-      do: [mountain({ line: L.now([0.69, 0.777], [0.54, 0.85]), moving: P.now(0.62, 0.84), layers: 'all' })],
-      say: bi('Так же отогните назад правый верхний уголок головы.', 'Fold back the top right corner of the head in the same way.'),
-      check: bi('Голова стала круглой сверху, а клювик остался посередине.', 'The head is now round on top, and the beak stays in the middle.'),
-    },
-    {
-      do: [valley({ line: L.now([0, -0.02], [1, -0.02]), moving: P.now(0.5, -0.15), layers: 'all' })],
-      say: bi(
-        'Поднимите нижний угол тела вверх, примерно на седьмую часть высоты тела. Он тоже станет оранжевым.',
-        'Fold the bottom corner of the body up, by about a seventh of the height of the body. It turns orange as well.',
-      ),
-      check: bi('Внизу тела появился оранжевый треугольник, направленный вверх.', 'An orange triangle pointing up has appeared at the bottom of the body.'),
-    },
-    {
-      do: [valley({ line: L.now([0, 0.1], [1, 0.1]), moving: P.now(0.5, 0.16), layers: { top: 1 } })],
-      say: bi(
-        'Сложите кончик оранжевого треугольника обратно вниз, так чтобы он лёг на сам треугольник.',
-        'Fold the tip of the orange triangle back down so that it lies on the triangle itself.',
-      ),
-      check: bi(
-        'Оранжевый треугольник превратился в две лапки с жёлтой выемкой между ними.',
-        'The orange triangle has turned into two feet with a yellow notch between them.',
-      ),
-    },
-    {
-      do: [mountain({ line: L.now([0, 0.3], [0, 0.7]), moving: P.now(-0.15, 0.5), layers: 'all' })],
-      say: bi(
-        'Отогните назад левый угол тела по вертикальной линии, чтобы бок стал прямым.',
-        'Fold the left corner of the body back along a vertical line so that the side becomes straight.',
-      ),
-      check: bi('Левый бок тела прямой и стоит вертикально.', 'The left side of the body is straight and upright.'),
-    },
-    {
-      do: [mountain({ line: L.now([1, 0.3], [1, 0.7]), moving: P.now(1.15, 0.5), layers: 'all' })],
-      say: bi('Так же отогните назад правый угол тела.', 'Fold back the right corner of the body in the same way.'),
-      check: bi(
-        'Под круглой головой с клювиком стоит широкое тело на двух оранжевых лапках. Цыплёнок готов.',
-        'A wide body on two orange feet stands below the round head with its beak. The chick is finished.',
-      ),
-    },
+    { do: [valley({ line: O1(P.paper(0.5, 0), P.paper(0.5, 1)), moving: P.corner('br'), layers: 'all' })], say: bi('Положите квадрат жёлтой стороной вверх и сложите его пополам справа налево. Сгиб справа станет средней линией цыплёнка.', 'Lay the square yellow side up and fold it in half from right to left. The fold on the right becomes the chick’s middle line.'), check: bi('Получился вертикальный прямоугольник со сгибом по правому краю.', 'The result is an upright rectangle with the fold along its right edge.') },
+    { do: [slit([-0.05, WY], [WX, WY]), slit([0.3, -0.05], [0.3, FB]), slit([0.38, -0.05], [0.38, FB]), slit([0.56, 0.84], [0.41, 0.74])], say: bi('Сделайте через оба слоя четыре разреза: от левого края до трети ширины немного выше середины высоты, два коротких разреза снизу вверх для лапки и наклонный разрез от сгиба вниз и влево в верхней части.', 'Make four cuts through both layers: one from the left edge to a third of the width a little above half the height, two short cuts up from the bottom edge for the foot, and a slanted cut from the fold down and to the left in the upper part.'), check: bi('Модель разрезана в четырёх местах, но держится одним куском.', 'The model is cut in four places but holds together in one piece.') },
+    { do: hide([[WX, 0], [WX, 1], [0.05, 0.8]]), say: bi('Над перехватом подогните левую полосу, причём передний слой отогните вперёд, а задний назад. Голова станет уже тельца.', 'Above the waist, fold the left band over: the front layer forward and the back layer backwards. The head becomes narrower than the body.'), check: bi('Над разрезом слева модель стала уже, чем под ним.', 'Above the cut on the left the model is now narrower than below it.') },
+    { do: [...hide([[0, FB], [1, FB], [0.1, 0.03]])], say: bi('Так же подогните нижнюю полосу слева от лапки, передний слой вперёд, а задний назад.', 'In the same way, fold over the bottom band to the left of the foot: the front layer forward and the back layer backwards.'), check: bi('Внизу слева осталась только полоска лапки.', 'On the left at the bottom only the foot strip remains.') },
+    { do: [...hide([[WX, 0.82], [0.32, 1], [WX + 0.01, 0.99]]), ...hide([[0, 0.34], [0.2, FB], [0.01, FB + 0.01]]), ...hide([[0, 0.48], [WX, WY], [0.01, WY - 0.01]])], say: bi('Подогните так же три угла: верхний угол головы, нижний угол тельца и угол тельца под перехватом.', 'Fold over three corners in the same way: the top corner of the head, the bottom corner of the body and the corner of the body under the waist.'), check: bi('Голова и тельце стали округлыми.', 'The head and the body are now rounded.') },
+    { do: [mountain({ line: L.now([0, FB / 2], [1, FB / 2]), moving: P.now(0.34, 0.01), layers: { top: 1 } }), valley({ line: L.now([0, FB / 2], [1, FB / 2]), moving: P.now(0.34, 0.01), layers: { bottom: 1 } })], say: bi('Отогните нижнюю половину лапки вверх, передний слой назад, а задний вперёд, чтобы конец лапки показал оранжевую изнанку.', 'Fold the lower half of the foot up: the front layer backwards and the back layer forward, so that the end of the foot shows its orange back.'), check: bi('Лапка стала короче, и её конец стал оранжевым.', 'The foot is now shorter, and its end is orange.') },
+    { do: [valley({ line: L.now([0.5, 0], [0.5, 1]), moving: P.now(0.3, 0.4), layers: { top: 1 } })], say: bi('Раскройте модель, отведя передний слой вправо по средней линии.', 'Open the model: swing the front layer to the right along the middle line.'), check: bi('Лист раскрыт, и обе половины цыплёнка одинаковые.', 'The sheet is open, and both halves of the chick are the same.') },
+    { do: [mountain({ line: L.now([0, FB], [1, FB]), moving: P.now(0.5, 0.03), layers: 'stack' })], say: bi('Отогните назад горой полоску между лапками.', 'Mountain-fold the strip between the feet backwards.'), check: bi('Под тельцем стоят две отдельные лапки.', 'Two separate feet stand under the body.') },
+    { do: [valley({ line: L.now([0, 0.74], [1, 0.74]), moving: P.now(0.5, 0.77), layers: 'stack' })], say: bi('Отогните вниз треугольник, вырезанный галочкой посередине головы, по линии через концы разреза.', 'Fold down the triangle cut as a chevron in the middle of the head, along the line through the ends of the cut.'), check: bi('Посередине головы смотрит вниз оранжевый клюв. Цыплёнок готов.', 'An orange beak points down in the middle of the head. The chick is finished.') },
   ],
-  final: {
-    view: { yaw: 0, pitch: 0 },
-  },
-  expect: {
-    flat: { silhouette: [[0.6871, -0.02], [1, 0.2929], [1, 0.62], [0.8471, 0.62], [0.6902, 0.7769], [0.54, 0.85], [0.46, 0.85], [0.3098, 0.7769], [0.1529, 0.62], [0, 0.62], [0, 0.2929], [0.3129, -0.02]], tol: 0.01 },
-  },
+  expect: { flat: { silhouette: [[0.8, 0.1], [1, 0.34], [1, 0.48], [0.8607, 0.5795], [0.86, 0.5795], [0.86, 0.82], [0.68, 1], [0.32, 1], [0.14, 0.82], [0.14, 0.5795], [0.1393, 0.5795], [0, 0.48], [0, 0.34], [0.2, 0.1], [0.3005, 0.1], [0.3005, 0.05], [0.3795, 0.05], [0.3795, 0.1], [0.6205, 0.1], [0.6205, 0.05], [0.6995, 0.05], [0.6995, 0.1]], holes: [[[0.4097, 0.7404], [0.5, 0.8006], [0.5903, 0.7404], [0.5897, 0.7396], [0.5891, 0.74], [0.4109, 0.74], [0.4103, 0.7396]]] } },
 };

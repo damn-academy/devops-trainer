@@ -43,16 +43,16 @@ export const craneGlider: ModelDef = {
     {
       do: [valley({ line: O2(P.corner('bl'), P.center()), moving: P.corner('bl'), layers: 'all', name: 'nose' })],
       say: bi(
-        'Загните узкий угол назад по змею так, чтобы его кончик лёг точно в центр листа, то есть в точку на диагонали, где встретились подогнутые края. Линия сгиба пройдёт поперёк змея под прямым углом к диагонали.',
-        'Fold the narrow corner back along the kite so that its tip lands exactly on the centre of the sheet, the point on the diagonal where the folded-in edges meet. The fold line runs across the kite at a right angle to the diagonal.',
+        'Загните узкий угол «воздушного змея» на переднюю сторону модели через все слои так, чтобы его кончик лёг точно в центр листа, то есть в точку на диагонали, где встретились подогнутые края. Линия сгиба пройдёт поперёк модели под прямым углом к диагонали.',
+        'Fold the narrow corner of the kite over onto the front of the model, through all layers, so that its tip lands exactly on the centre of the sheet, the point on the diagonal where the folded-in edges meet. The fold line runs across the kite at a right angle to the diagonal.',
       ),
       check: bi('Нос стал тупым, и у него два одинаковых угла по сторонам от диагонали.', 'The nose is blunt now, with two equal corners on either side of the diagonal.'),
       mistakes: [
         {
           do: [valley({ line: O2(P.corner('bl'), P.corner('tr')), moving: P.corner('bl'), layers: 'all' })],
           why: bi(
-            'Кончик загнули до противоположного угла, и змей сложился пополам поперёк. Носа не осталось: разверните и положите кончик в центр листа.',
-            'The tip was folded all the way to the opposite corner, and the kite is folded in half crosswise. No nose is left: unfold and put the tip on the centre of the sheet.',
+            'Кончик загнули до противоположного угла, и «воздушный змей» сложился пополам поперёк. Носа не осталось. Разверните модель и положите кончик в центр листа.',
+            'The tip was folded all the way to the opposite corner, and the kite is folded in half crosswise. No nose is left. Unfold the model and put the tip on the centre of the sheet.',
           ),
         },
       ],
@@ -60,7 +60,7 @@ export const craneGlider: ModelDef = {
     {
       do: [mountain({ line: keel, moving: P.now(0.9, 0.5), layers: 'all' })],
       say: bi('Сложите модель пополам горой по диагонали, так чтобы загнутый нос и подогнутые края оказались снаружи.', 'Mountain-fold the model in half along the diagonal so that the folded nose and the folded-in edges end up outside.'),
-      check: bi('Получился длинный треугольник с тупым носом, сгиб по диагонали стал килем.', 'You have a long triangle with a blunt nose, and the diagonal fold has become the keel.'),
+      check: bi('Получился длинный треугольник с тупым носом, а сгиб по диагонали стал килем.', 'You have a long triangle with a blunt nose, and the diagonal fold has become the keel.'),
     },
     {
       do: [
@@ -73,21 +73,22 @@ export const craneGlider: ModelDef = {
         'Отогните переднее крыло по линии, которая начинается в углу тупого носа и идёт параллельно килю до заднего края. Затем так же отогните назад второе крыло, выровняв его по первому.',
         'Fold the front wing along the line that starts at the corner of the blunt nose and runs parallel to the keel to the back edge. Then fold the second wing back in the same way, lining it up with the first.',
       ),
-      check: bi('Крылья треугольные: у носа они начинаются острием, у хвоста шире всего, и оба лежат точно одно на другом.', 'The wings are triangles: they start in a point at the nose, are widest at the tail, and lie exactly on top of each other.'),
+      check: bi('Крылья стали треугольными: у носа они начинаются остриём, у хвоста они шире всего, и оба крыла лежат точно одно на другом.', 'The wings are triangles: they start in a point at the nose, are widest at the tail, and lie exactly on top of each other.'),
       mistakes: [
         {
           do: [valley({ line: L.through(X, P.now(0.8, 0.8)), moving: P.now(0.4, 0.8), layers: { top: 2 } })],
           why: bi(
-            'Линия корня крыла сходится с килем к хвосту. Корпус у хвоста стал слишком узким, и второе крыло не совпадёт с первым: проведите линию параллельно килю.',
-            'The wing-root line converges with the keel towards the tail. The body has become too narrow at the tail, and the second wing will not match the first: draw the line parallel to the keel.',
+            'Линия корня крыла сходится с килем к хвосту. Корпус у хвоста стал слишком узким, и второе крыло не совпадёт с первым. Разверните крыло и проведите линию параллельно килю.',
+            'The wing-root line converges with the keel towards the tail. The body has become too narrow at the tail, and the second wing will not match the first. Unfold the wing and draw the line parallel to the keel.',
           ),
         },
       ],
     },
   ],
   final: {
-    shaping: [{ kind: 'spread', region: 'wings', angle: 80 }],
-    view: { yaw: -35, pitch: 20 },
+    // The wings turn out about their roots until they stand level, as the glider leaves the hand.
+    shaping: [{ kind: 'hinge', crease: 'wing-front', angle: 95 }, { kind: 'hinge', crease: 'wing-back', angle: 95 }, { kind: 'stand', up: { from: P.paper(0.55, 0.55), to: P.paper(0.446, 0.654) } }],
+    view: { yaw: 150, pitch: 65 },
     action: { kind: 'fly', frames: [[{ kind: 'spread', region: 'wings', angle: 80 }]] },
   },
   expect: {

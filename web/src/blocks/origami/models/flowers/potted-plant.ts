@@ -1,54 +1,79 @@
-// Potted plant, a course design (second pass of the flower catalogue).
+// Potted plant, a course design (third pass of the flower catalogue).
 import { bi } from '../../../../core/i18n';
-import type { ModelDef } from '../../../../engine/fold/types';
-import { mountain, valley } from '../../../../engine/fold/ops';
+import type { ModelDef, Vec2 } from '../../../../engine/fold/types';
+import { mountain, valley, weave } from '../../../../engine/fold/ops';
 import { L, P } from '../../../../engine/fold/refs';
 
-const POT_L = P.frac('left', 1, 5);
-const POT_R = P.frac('right', 1, 5);
-const through = (a: [number, number], b: [number, number]) => L.through(P.paper(...a), P.paper(...b));
+// Two sheets: the pot and the plant. The pot is an orange square: its bottom
+// third folded behind, its top edge folded forward as a brown rim, and its
+// lower corners folded behind so that it narrows towards the bottom. The
+// plant is a green square folded in half along a diagonal, with both base
+// corners folded up beside the middle point, so three pointed leaves fan out;
+// it is tucked behind the rim.
+
+const G = 1.05;
+const PLANT: Vec2[] = [[0, 0], [G, 0], [G, G], [0, G]];
+const gp = (x: number, y: number) => P.sheet(1, x, y);
 
 export const pottedPlant: ModelDef = {
   id: 'origami.model.potted-plant',
   title: bi('Растение в горшке', 'Potted plant'),
-  blurb: bi('Зелёный куст в оранжевом горшке, сложенный из двустороннего квадрата за четыре шага.', 'A green bush in an orange pot, folded from a square that is green on one side and orange on the other in four steps.'),
+  blurb: bi(
+    'Оранжевый цветочный горшок с коричневым ободком, из которого поднимаются три острых зелёных листа.',
+    'An orange flowerpot with a brown rim and three pointed green leaves rising from it.',
+  ),
   origin: { kind: 'course', note: bi('Модель придумана для курса damn.academy.', 'Designed for the damn.academy course.'), sources: [] },
   catalog: {
     category: 'flowers', tags: ['plant', 'pot', 'house'], occasions: ['children', 'table'],
-    sheets: 1, bases: [], techniques: ['origami.valley', 'origami.mountain', 'origami.colour-change'],
+    sheets: 2, bases: [], techniques: ['origami.valley', 'origami.mountain', 'origami.colour-change'],
   },
-  paper: { shape: 'square', sizeCm: [7.5, 15], front: 'paper.green', back: 'paper.orange', kinds: ['kami'], start: 'colour-up' },
+  paper: {
+    shape: 'square', sizeCm: [15, 15], front: 'paper.orange', back: 'paper.brown', kinds: ['kami'], start: 'colour-up',
+    sheets: [
+      { shape: 'square' },
+      { shape: 'custom', polygon: PLANT, front: 'paper.green', back: 'paper.green', at: [-3, 4] },
+    ],
+  },
   difficulty: 1,
-  minutes: 5,
+  minutes: 7,
   designNote: bi(
-    'Горшок получается сменой цвета: нижняя полоса листа загибается вверх и показывает оранжевую изнанку. Нижние углы горшка уходят назад, и он сужается книзу, как настоящий цветочный горшок, а углы зелёной части уходят назад так, что куст становится округлым и отделяется от горшка выемками. В первом проходе на этом месте стоял лист кувшинки, которого на просмотре без подписи не узнали. Сверка с базой Гилада Аарони (giladorigami.com) не проведена: сайт отказывает автоматическим запросам, поэтому её нужно сделать вручную перед выпуском.',
-    'The pot comes from a colour change: the bottom strip of the sheet is folded up and shows the orange reverse side. The lower corners of the pot go behind, so it narrows towards the bottom like a real flowerpot, and the corners of the green part go behind so that the bush becomes rounded and is set off from the pot by notches. In the first pass this slot held a lily pad, which viewers did not recognise without a caption. The Gilad Aharoni database (giladorigami.com) has not been checked: the site refuses automated requests, so the check must be made by hand before release.',
+    'Модель сложена из двух листов, горшка и растения. Горшок складывают из оранжевого квадрата: нижнюю треть отгибают назад, верхний край отгибают вперёд коричневым ободком, а нижние углы отгибают назад, поэтому горшок сужается книзу. Растение складывают из зелёного квадрата: его сгибают пополам по диагонали и поднимают оба угла основания к среднему углу, поэтому три острых листа расходятся веером. Растение заправляют за ободок горшка. Ободок, сужающийся книзу горшок и острые листья дают узнаваемый силуэт растения в горшке. Модели других авторов на ту же тему можно найти в базе Гилада Аарони (giladorigami.com).',
+    'The model is made of two sheets, the pot and the plant. The pot is folded from an orange square: its bottom third is folded behind, its top edge is folded forward as a brown rim, and its lower corners are folded behind, so the pot narrows towards the bottom. The plant is folded from a green square: it is folded in half along a diagonal, and both base corners are raised beside the middle corner, so three pointed leaves fan out. The plant is tucked behind the rim of the pot. The rim, the narrowing pot and the pointed leaves give the recognisable silhouette of a potted plant. Models of the same subject by other designers are listed in Gilad Aharoni’s origami database (giladorigami.com).',
   ),
   steps: [
-    {
-      do: [valley({ line: L.through(POT_L, POT_R), moving: P.corner('bl'), name: 'pot' })],
-      say: bi('Положите квадрат зелёной стороной вверх. Загните нижний край вверх полосой в пятую часть высоты листа: появится оранжевая полоса, из которой выйдет горшок.', 'Lay the square green side up. Fold the bottom edge up as a strip one fifth of the height of the sheet: an orange strip appears, and it will become the pot.'),
-      check: bi('Внизу лежит оранжевая полоса во всю ширину листа, а выше всё зелёное.', 'An orange strip runs across the whole width at the bottom, and everything above it is green.'),
-      mistakes: [{ do: [mountain({ line: L.through(POT_L, POT_R), moving: P.corner('bl') })], why: bi('Полоса загнута назад, и спереди не видно оранжевого. Разверните её и загните вперёд, на зелёную сторону.', 'The strip was folded behind, so no orange shows on the front. Unfold it and fold it forward, onto the green side.') }],
-    },
-    {
-      do: [mountain({ line: through([0.2, 0.2], [0.05, 0.4]), moving: P.now(0.02, 0.25), layers: 'all' }), mountain({ line: through([0.8, 0.2], [0.95, 0.4]), moving: P.now(0.98, 0.25), layers: 'all' })],
-      say: bi('Отогните назад оба нижних угла горшка по наклонным линиям. Каждая линия начинается на нижнем крае в пятой части ширины от угла и поднимается к верхнему краю оранжевой полосы почти у самого бока. Горшок сузится книзу.', 'Fold both lower corners of the pot behind along slanted lines. Each line starts on the bottom edge one fifth of the width from the corner and rises to the top of the orange strip almost at the side. The pot becomes narrower at the bottom.'),
-      check: bi('Оранжевый горшок стал трапецией: вверху он широкий, внизу узкий.', 'The orange pot is now a trapezoid: wide at the top and narrow at the bottom.'),
-    },
-    {
-      do: [mountain({ line: through([0, 0.7], [0.3, 1]), moving: P.now(0.05, 0.95), layers: 'all' }), mountain({ line: through([1, 0.7], [0.7, 1]), moving: P.now(0.95, 0.95), layers: 'all' })],
-      say: bi('Отогните назад оба верхних угла зелёной части. Каждая линия идёт от точки на боку, на трёх десятых ниже верхнего края, к точке на верхнем крае, на трёх десятых от угла. Верх куста станет округлым.', 'Fold both top corners of the green part behind. Each line runs from a point on the side three tenths below the top edge to a point on the top edge three tenths from the corner. The top of the bush becomes rounded.'),
-      check: bi('Верхние углы срезаны и ушли назад, и спереди их не видно.', 'The top corners are cut off and have gone behind, so they cannot be seen from the front.'),
-    },
-    {
-      do: [mountain({ line: through([0, 0.55], [0.1, 0.4]), moving: P.now(0.01, 0.42), layers: 'all' }), mountain({ line: through([1, 0.55], [0.9, 0.4]), moving: P.now(0.99, 0.42), layers: 'all' })],
-      say: bi('Отогните назад маленькие уголки там, где зелёная часть встречается с горшком, по коротким наклонным линиям. Куст отделится от горшка выемками.', 'Fold behind the small corners where the green part meets the pot, along short slanted lines. Notches now separate the bush from the pot.'),
-      check: bi('Растение готово: зелёный округлый куст стоит в оранжевом горшке, который сужается книзу.', 'The plant is finished: a rounded green bush stands in an orange pot that narrows towards the bottom.'),
-    },
+    { do: [mountain({ line: L.now([0, 0.35], [1, 0.35]), moving: P.paper(0.5, 0.01) })], say: bi(
+      'Положите оранжевый квадрат оранжевой стороной вверх и отогните назад нижнюю треть листа.',
+      'Lay the orange square orange side up and fold the bottom third of the sheet behind.',
+    ), check: bi('Лист стал на треть ниже, и его нижний край теперь образует ровный сгиб.', 'The sheet is a third lower, and its bottom edge is a straight fold.') },
+    { do: [valley({ line: L.now([0, 0.86], [1, 0.86]), moving: P.paper(0.5, 0.99) })], say: bi(
+      'Отогните верхний край вперёд узкой полосой: коричневая изнанка станет ободком горшка.',
+      'Fold the top edge forward in a narrow strip: the brown back becomes the rim of the pot.',
+    ), check: bi('Вдоль верха лежит ровная коричневая полоса.', 'An even brown strip lies along the top.') },
+    { do: [mountain({ line: L.now([0.17, 0.35], [0.03, 0.72]), moving: P.now(0.01, 0.37), layers: { top: 2 } })], say: bi(
+      'Отогните назад левый нижний угол по косой линии от низа до ободка: горшок сузится книзу.',
+      'Fold the bottom left corner behind along a slanting line from the bottom to the rim: the pot narrows towards the bottom.',
+    ), check: bi('Левая стенка горшка наклонена, а ободок остался широким.', 'The left wall of the pot slopes, and the rim stays wide.') },
+    { do: [mountain({ line: L.now([0.83, 0.35], [0.97, 0.72]), moving: P.now(0.99, 0.37), layers: { top: 2 } })], say: bi(
+      'Так же отогните назад правый нижний угол.',
+      'Fold the bottom right corner behind in the same way.',
+    ), check: bi('Горшок одинаково сужается с обеих сторон.', 'The pot narrows equally on both sides.') },
+    { do: [valley({ line: L.through(gp(0, G), gp(G, 0)), moving: gp(G - 0.01, G - 0.01) })], say: bi(
+      'Сложите зелёный квадрат пополам по диагонали.',
+      'Fold the green square in half along a diagonal.',
+    ), check: bi('Получился зелёный треугольник в два слоя.', 'You have a green triangle two layers thick.') },
+    { do: [valley({ line: L.through(gp(G / 2, G / 2), gp(0.56 * G, 0)), moving: gp(G - 0.01, 0.002), layers: 'all' })], say: bi(
+      'Положите треугольник длинной стороной к себе и поднимите правый угол основания вверх по линии от середины основания, так чтобы он встал рядом с верхним углом.',
+      'Lay the triangle with its long side towards you and raise the right base corner along a fold from the middle of the base, so that it stands next to the top corner.',
+    ), check: bi('Справа поднялся острый лист.', 'A pointed leaf rises on the right.') },
+    { do: [valley({ line: L.through(gp(G / 2, G / 2), gp(0, 0.56 * G)), moving: gp(0.002, G - 0.01), layers: 'all' })], say: bi(
+      'Так же поднимите левый угол: три листа разойдутся веером.',
+      'Raise the left corner in the same way: three leaves fan out.',
+    ), check: bi('Три острых листа расходятся из одной точки.', 'Three pointed leaves spread from one point.') },
+    { do: [weave({ piece: gp(G / 2 - 0.06, G / 2 - 0.06), to: P.now(0.5, 0.78), rotate: -135, under: true })], say: bi(
+      'Подложите растение под ободок горшка так, чтобы точка, из которой расходятся листья, спряталась за горшком. Растение можно приклеить.',
+      'Slide the plant under the rim of the pot so that the point the leaves spread from hides behind the pot. You can glue the plant in place.',
+    ), check: bi('Из горшка поднимаются три листа.', 'Three leaves rise from the pot.') },
   ],
   final: { view: { yaw: 0, pitch: 15 } },
-  expect: {
-    flat: { silhouette: [[0, 0.55], [0, 0.7], [0.3, 1], [0.7, 1], [1, 0.7], [1, 0.55], [0.7667, 0.2], [0.2333, 0.2]], tol: 0.01 },
-  },
+  expect: { flat: { silhouette: [[0.17, 0.35], [0.83, 0.35], [0.97, 0.72], [1, 0.72], [1, 0.86], [0.7098, 0.86], [0.9158, 1.0218], [0.6757, 1.4165], [0.6454, 1.2922], [0.5, 1.4376], [0.3546, 1.2922], [0.3243, 1.4165], [0.0842, 1.0218], [0.2902, 0.86], [0, 0.86], [0, 0.72], [0.03, 0.72]], tol: 0.01 } },
 };

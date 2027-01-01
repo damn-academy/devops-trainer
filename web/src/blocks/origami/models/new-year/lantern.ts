@@ -1,54 +1,76 @@
-// Paper lantern, a course design (accordion ribs instead of slits; slits cannot be modelled by a whole-model cut).
-// The last move (roll into a tube, glue, add the handle) is the curl in final.shaping. Package P2. Checked by the P2 reference simulator.
+// Paper lantern, the children's lantern with slits, as a course model: the sheet is folded in half,
+// slit from the fold through both layers, unfolded, rolled into a tube and glued. The final shaping
+// bends the uncut rims at the seams of the slits into a nine-sided ring and folds the strips out at
+// the middle crease, so the 3D picture shows the tube with bulging ribs. Package P2, pass 3.
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { cut, foldUnfold, tag, valley } from '../../../../engine/fold/ops';
-import { O1, O2 } from '../../../../engine/fold/axioms';
+import { cut, tag, valley } from '../../../../engine/fold/ops';
+import { O1 } from '../../../../engine/fold/axioms';
 import { P } from '../../../../engine/fold/refs';
+
+/** The slits, cut from the middle fold through both layers, a tenth of the length apart. */
+const SLITS = [1, 2, 3, 4, 5, 6, 7, 8].map((k) => k / 10);
+/** Half the width of a slit's kerf: the two sides of a slit run on as seams through the uncut rims. */
+const KERF = 0.0005;
+const TOP = 1 / 1.6667;
+/**
+ * The tube: the rims above and below the slits bend at both seams of every slit. Nine sides need
+ * 20° at each seam; the solve of the thin seam faces stops at about half the target, so the
+ * shaping asks for 40°, which closes the ring (checked on the gate render, 31.12.2026).
+ */
+const RING = SLITS.flatMap((x) =>
+  [x - KERF, x + KERF].flatMap((u) => [
+    { kind: 'fold' as const, crease: { from: P.paper(u, 0), to: P.paper(u, 0.1) }, angle: -40 },
+    { kind: 'fold' as const, crease: { from: P.paper(u, 0.5), to: P.paper(u, TOP) }, angle: -40 },
+  ]),
+);
 
 export const lantern: ModelDef = {
   id: 'origami.model.lantern',
   title: bi('Фонарик', 'Paper lantern'),
-  blurb: bi('Бумажный фонарик с гранями: прямоугольник собирают в гармошку и сворачивают в трубку с ручкой из отрезанной полоски.', 'A ribbed paper lantern: a rectangle is creased into an accordion and rolled into a tube, with a handle from the strip cut off it.'),
-  origin: { kind: 'course', note: bi('Модель придумана для курса.', 'Designed for the course.'), sources: [] },
+  blurb: bi('Красный бумажный фонарик с прорезями: полоски между прорезями выгибаются наружу, как рёбра настоящего фонаря.', 'A red paper lantern with slits: the strips between the slits bow outwards like the ribs of a real lantern.'),
+  origin: { kind: 'course', note: bi('Модель придумана для курса по мотивам детского фонарика с прорезями, который складывают к Новому году.', 'A course model after the children’s slit lantern made for New Year.'), sources: [] },
   catalog: {
     category: 'new-year',
     tags: ['lantern', 'decoration', 'garland'],
     occasions: ['new-year', 'children', 'party'],
     sheets: 1,
     bases: [],
-    techniques: ['origami.precrease', 'origami.pleat', 'origami.shaping'],
+    techniques: ['origami.valley', 'origami.shaping'],
   },
-  paper: { shape: 'rect', ratio: 1.6667, sizeCm: [20, 12], front: 'paper.red', back: 'paper.white', kinds: ['kami', 'printer'], cuts: true },
+  paper: { shape: 'rect', ratio: 1.6667, sizeCm: [20, 12], front: 'paper.red', back: 'paper.white', kinds: ['kami', 'printer'], cuts: true, start: 'colour-up' },
   difficulty: 1,
   minutes: 8,
-  designNote: bi('Фонарик сложен из прямоугольника: от него отрезается полоска для ручки, лист делится на восемь граней складками, которые чередуются горой и долиной, а в конце сворачивается в трубку, края склеиваются, и сверху приклеивается ручка. Классический фонарик с надрезами от сгиба курс не показывает в сборке, потому что надрез, не доходящий до края, тренажёр не изображает; гармошка даёт такие же грани. Перед выпуском проверена база моделей Гилада Аарони (giladorigami.com): в ней есть фонарик Йенса-Хельге Дамена. База даёт названия и источники, а не схемы, поэтому совпадение сверялось по названиям, авторам и материалу.', 'The lantern is folded from a rectangle: a strip is cut off for the handle, the sheet is divided into eight panels with creases that alternate mountain and valley, and at the end it is rolled into a tube, the edges are glued, and the handle is glued on top. The course does not show the classic lantern with slits from the fold in the assembly view, because the trainer cannot draw a cut that stops short of the edge; the accordion gives the same ribs. Before release the Gilad Aharoni database (giladorigami.com) was checked: it lists a lantern by Jens-Helge Dahmen. The database gives titles and sources rather than diagrams, so the comparison was made by title, designer and paper.'),
+  designNote: bi('Фонарик сложен из прямоугольника: от него отрезается полоска для ручки, лист складывается пополам вдоль, от сгиба через оба слоя делаются восемь прорезей, не доходящих до краёв, и лист разворачивается. Потом его сворачивают в трубку красной стороной наружу, склеивают края и слегка сжимают сверху, чтобы полоски выгнулись наружу. Так делают детский фонарик с надрезами; этот способ общеизвестен и встречается во многих сборниках поделок. Перед публикацией модель сверили с базой моделей Гилада Аарони (giladorigami.com): в ней есть фонарик Йенса-Хельге Дамена, сложенный без надрезов, так что совпадения с ним нет.', 'The lantern is folded from a rectangle: a strip is cut off for the handle, the sheet is folded in half lengthwise, eight slits that stop short of the edges are cut from the fold through both layers, and the sheet is unfolded. Then it is rolled into a tube with the red side out, the edges are glued, and the tube is pressed gently from the top so that the strips bow outwards. This is the children’s slit lantern; the method is common and appears in many craft books. Before publication the model was checked against Gilad Aharoni’s origami database (giladorigami.com): it lists a lantern by Jens-Helge Dahmen folded without slits, so there is no match with it.'),
   steps: [
     {
       do: [cut({ line: O1(P.paper(0.9, 0), P.paper(0.9, 0.3)), keep: P.paper(0.4, 0.3) })],
-      say: bi('Положите прямоугольник длинной стороной к себе, белой стороной вверх. Отрежьте от правого края узкую полоску шириной в десятую часть длины: она станет ручкой фонарика.', 'Lay the rectangle with a long side towards you, white side up. Cut a narrow strip off the right edge, a tenth of the length wide: it becomes the handle of the lantern.'),
+      say: bi('Положите прямоугольник длинной стороной к себе, красной стороной вверх. Отрежьте от правого края узкую полоску шириной в десятую часть длины: она станет ручкой фонарика.', 'Lay the rectangle with a long side towards you, red side up. Cut a narrow strip off the right edge, a tenth of the length wide: it becomes the handle of the lantern.'),
       check: bi('Прямоугольник стал чуть короче, а полоска для ручки лежит отдельно.', 'The rectangle is slightly shorter, and the strip for the handle lies apart.'),
     },
     {
-      do: [foldUnfold({ line: O2(P.paper(0, 0), P.paper(0.9, 0)), moving: P.paper(0.05, 0.3), as: 'valley' })],
-      say: bi('Сложите прямоугольник пополам, совместив левый край с правым, и разверните.', 'Fold the rectangle in half, bringing the left edge to the right edge, and unfold it.'),
-      check: bi('Посередине листа осталась вертикальная складка.', 'A vertical crease is left down the middle of the sheet.'),
+      do: [valley({ line: O1(P.paper(0, 0.3), P.paper(0.9, 0.3)), moving: P.paper(0.4, 0), layers: 'all' })],
+      say: bi('Сложите лист пополам вдоль, подняв нижний край к верхнему.', 'Fold the sheet in half lengthwise, bringing the bottom edge up to the top one.'),
+      check: bi('Получилась длинная полоска в два слоя, у которой сгиб внизу, а оба края листа сверху.', 'The result is a long strip of two layers: the fold is at the bottom and both edges of the sheet are at the top.'),
     },
     {
-      do: [foldUnfold({ line: O2(P.paper(0, 0), P.paper(0.45, 0)), moving: P.paper(0.05, 0.3), as: 'valley' }), foldUnfold({ line: O2(P.paper(0.45, 0), P.paper(0.9, 0)), moving: P.paper(0.85, 0.3), as: 'valley' })],
-      say: bi('Сложите левый край к средней складке и разверните, потом так же правый край. Лист разделён на четыре равные полосы.', 'Fold the left edge to the centre crease and unfold it, then do the same with the right edge. The sheet is divided into four equal strips.'),
-      check: bi('Три вертикальные складки делят лист на четыре равные полосы.', 'Three vertical creases divide the sheet into four equal strips.'),
-      mistakes: [{ do: [valley({ line: O2(P.paper(0, 0), P.paper(0.45, 0)), moving: P.paper(0.05, 0.3) }), foldUnfold({ line: O2(P.paper(0.45, 0), P.paper(0.9, 0)), moving: P.paper(0.85, 0.3), as: 'valley' })], why: bi('Левый край сложен, но не развёрнут, и лист не ляжет ровно, когда вы будете делать следующие складки. Разверните его.', 'The left edge was folded but not unfolded, so the sheet will not lie flat for the next creases. Unfold it.') }],
+      do: SLITS.map((x) => cut({ from: P.now(x, 0.25), to: P.now(x, 0.5) })),
+      say: bi('Разрежьте оба слоя от сгиба вверх восемью прорезями через каждую десятую часть длины. Не доводите прорези до верхних краёв: оставьте сверху полосу шириной в треть высоты сложенной полоски.', 'Cut through both layers from the fold upwards with eight slits, one every tenth of the length. Do not take the slits up to the top edges: leave a band a third of the height of the folded strip uncut at the top.'),
+      check: bi('От сгиба поднимаются восемь ровных прорезей, а верхняя полоса осталась целой и держит всю заготовку.', 'Eight even slits rise from the fold, and the top band is still whole and holds the piece together.'),
     },
     {
-      do: [foldUnfold({ line: O2(P.paper(0, 0), P.paper(0.225, 0)), moving: P.paper(0.01, 0.3), as: 'mountain' }), foldUnfold({ line: O2(P.paper(0.225, 0), P.paper(0.45, 0)), moving: P.paper(0.235, 0.3), as: 'mountain' }), foldUnfold({ line: O2(P.paper(0.45, 0), P.paper(0.675, 0)), moving: P.paper(0.46, 0.3), as: 'mountain' }), foldUnfold({ line: O2(P.paper(0.675, 0), P.paper(0.9, 0)), moving: P.paper(0.685, 0.3), as: 'mountain' }), tag('sheet', { flapAt: P.paper(0.4, 0.3) })],
-      say: bi('Теперь разделите пополам каждую из четырёх полос, но складывайте назад, от себя: край полосы ложится на её соседнюю складку, и сгиб разворачивается. Новые складки получатся горами, старые остались долинами, и лист соберётся в гармошку из восьми граней. Потом сверните лист в трубку гранями наружу, склейте короткие края внахлёст и приклейте отрезанную полоску ручкой к верхнему краю.', 'Now divide each of the four strips in half, but fold backwards, away from you: the edge of the strip goes onto its neighbouring crease, and the fold is opened again. The new creases are mountains, the old ones stay valleys, and the sheet gathers into an accordion of eight panels. Then roll the sheet into a tube with the panels outside, glue the short edges with an overlap and glue the strip you cut off to the top edge as a handle.'),
-      check: bi('Складки чередуются: гора, долина, гора, и лист сам собирается в гармошку.', 'The creases alternate mountain, valley, mountain, and the sheet gathers into an accordion by itself.'),
+      do: [valley({ line: O1(P.paper(0, 0.3), P.paper(0.9, 0.3)), moving: P.paper(0.45, 0.02) }), tag('sheet', { flapAt: P.paper(0.45, 0.55) })],
+      say: bi('Разверните лист. Сверните его в трубку красной стороной наружу так, чтобы прорези шли сверху вниз, склейте короткие края и слегка сожмите трубку сверху: полоски между прорезями выгнутся наружу. Ручку из отрезанной полоски приклейте к верхнему краю.', 'Unfold the sheet. Roll it into a tube with the red side out so that the slits run from top to bottom, glue the short edges together, and press the tube gently from the top: the strips between the slits bow outwards. Glue the handle cut from the strip to the top edge.'),
+      check: bi('Лист снова лежит прямоугольником, по его середине идёт сгиб, а поперёк сгиба видны восемь прорезей; свёрнутый в трубку, он становится фонариком с выпуклыми рёбрами.', 'The sheet lies flat as a rectangle again with the fold along its middle and eight slits across the fold; rolled into a tube, it becomes a lantern with bulging ribs.'),
     },
   ],
-  final: { shaping: [{ kind: 'curl', region: 'sheet', angle: 330 }], view: { yaw: 20, pitch: 15 } },
+  final: { shaping: [...RING, { kind: 'fold', crease: { from: P.paper(0, 0.3), to: P.paper(0.9, 0.3) }, angle: -35 }, { kind: 'stand', up: { from: P.paper(0.45, 0), to: P.paper(0.45, TOP) } }], view: { yaw: 20, pitch: 70 } },
   expect: {
-    flat: { silhouette: [[0, 0.6], [0.9, 0.6], [0.9, 0], [0, 0]], tol: 0.01 },
+    flat: {
+      silhouette: [[0, 0.6], [0.9, 0.6], [0.9, 0], [0, 0]],
+      holes: SLITS.map((x) => [[x - KERF, 0.1], [x - KERF, 0.5], [x + KERF, 0.5], [x + KERF, 0.1]]),
+      tol: 0.01,
+    },
   },
 };

@@ -23,8 +23,8 @@ export const labLizard: Lesson = {
   sections: [
     text(
       'intro',
-      'Эта практика проходит путь проектировщика целиком. Сначала вы получите ящерицу на бумаге в виде дерева и упаковки, затем [[origami.crease-pattern|узор складок]] из молекул, а в конце сложите из квадрата модель, которую курс спроектировал тем же методом, и сравните её базу со своей. Для складывания возьмите тонкую бумагу, лучше всего кальку или тонкую упаковочную, квадрат со стороной от 25\u00a0см: в базе с шестью клапанами много слоёв, и на толстой бумаге они не лягут.',
-      'This practice walks the designer’s whole path. First you get the lizard on paper as a tree and a packing, then a [[origami.crease-pattern|crease pattern]] of molecules, and at the end you fold from a square a model the course designed with the same method and compare its base with yours. For folding take thin paper, ideally tracing paper or thin wrapping paper, a square with a side of 25\u00a0cm or more: a base with six flaps has many layers, and on thick paper they will not lie flat.',
+      'Эта практика проходит путь проектировщика целиком. Сначала вы получите ящерицу на бумаге в виде дерева и упаковки, затем [[origami.crease-pattern|узор складок]] из молекул, а в конце сложите из квадрата ящерицу курса и сравните её базу со своей. Для складывания возьмите тонкую бумагу, лучше всего кальку или тонкую упаковочную, квадрат со стороной от 25\u00a0см: в базе с восемью клапанами много слоёв, и на толстой бумаге они не лягут.',
+      'This practice walks the designer’s whole path. First you get the lizard on paper as a tree and a packing, then a [[origami.crease-pattern|crease pattern]] of molecules, and at the end you fold the course’s lizard from a square and compare its base with yours. For folding take thin paper, ideally tracing paper or thin wrapping paper, a square with a side of 25\u00a0cm or more: a base with eight flaps has many layers, and on thick paper they will not lie flat.',
       'hook',
     ),
     ...design(
@@ -65,16 +65,16 @@ export const labLizard: Lesson = {
     ),
     text(
       'fold-intro',
-      'Ящерица курса спроектирована тем же методом, но по более простому дереву: у неё нет туловища, все шесть клапанов растут из одной точки и имеют разную длину. Хвост длиной 0,8 стороны стоит в углу напротив короткой головы, задние лапы в двух других углах, а передние на краях рядом с головой. Каждая сторона четырёх треугольников упаковки — активный путь, поэтому треугольники складываются заячьими ушами, и такую базу легко сложить руками. Складывайте по схеме и сверяйтесь с эталоном после каждого шага.',
-      'The course’s lizard is designed by the same method but from a simpler tree: it has no body, all six flaps grow from one point and have different lengths. The tail, 0.8 of the side long, stands in the corner opposite the short head, the hind legs in the other two corners and the front legs on the edges next to the head. Every side of the four triangles of the packing is an active path, so the triangles fold as rabbit ears, and such a base is easy to fold by hand. Fold by the diagram and compare with the reference after every step.',
+      'Ящерица курса устроена проще: у её дерева нет туловища, и все клапаны растут из одной точки. Такое звёздное дерево с восемью клапанами уже сложено в классической базовой форме «лягушка»: четыре клапана растут из середин сторон листа, четыре из углов. Ящерице нужны шесть частей, поэтому два клапана из середин сторон становятся передними лапами, два других вместе образуют голову, два угловых клапана становятся задними лапами, а два других вместе с серединой листа сужаются в хвост. Складывайте по схеме и сверяйтесь с эталоном после каждого шага.',
+      'The course’s lizard is simpler: its tree has no body, and all the flaps grow from one point. Such a star tree with eight flaps is already folded in the classic frog base: four flaps grow from the middles of the sides of the sheet and four from the corners. The lizard needs six parts, so two edge flaps become the front legs, the other two together form the head, two corner flaps become the hind legs, and the other two narrow into the tail together with the middle of the sheet. Fold by the diagram and compare with the reference after every step.',
       'practice',
     ),
     player('fold', 'origami.model.design-lizard'),
     selfcheck('check', 'origami.model.design-lizard'),
     note(
       'summary',
-      'Вы прошли путь проектировщика: дерево, упаковка кругов с рекой туловища, активные пути и молекулы, тень базы и складывание. Сравните свою упаковку с упаковкой ящерицы курса: река туловища стоит бумаги, и поэтому ваша ящерица с туловищем выходит из того же листа мельче, зато похожа на настоящую.',
-      'You have walked the designer’s path: the tree, the packing of circles with the river of the body, active paths and molecules, the shadow of the base and the folding. Compare your packing with the course lizard’s: the river of the body costs paper, so your lizard with a body comes out smaller from the same sheet but looks like a real one.',
+      'Вы прошли путь проектировщика: дерево, упаковка кругов с рекой туловища, активные пути и молекулы, тень базы и складывание. Сравните свою упаковку с базой ящерицы курса: река туловища стоит бумаги, и поэтому ваша ящерица с туловищем выходит из того же листа мельче, зато похожа на настоящую.',
+      'You have walked the designer’s path: the tree, the packing of circles with the river of the body, active paths and molecules, the shadow of the base and the folding. Compare your packing with the course lizard’s base: the river of the body costs paper, so your lizard with a body comes out smaller from the same sheet but looks like a real one.',
     ),
   ],
 };

@@ -15,20 +15,20 @@ export const jumpingFrogSquare: ModelDef = {
   id: 'origami.model.jumping-frog-square',
   title: bi('Прыгающая лягушка из квадрата', 'Jumping frog from a square'),
   blurb: bi(
-    'Коренастая лягушка из квадрата на базовой форме «водяная бомбочка»: лапки торчат в стороны, а пружина из многих слоёв подбрасывает её высоко.',
+    'Коренастая лягушка из квадрата на базовой форме «двойной треугольник»: лапки торчат в стороны, а пружина из многих слоёв подбрасывает её высоко.',
     'A stocky frog from a square on the waterbomb base: its feet stick out sideways, and a spring many layers thick throws it high.',
   ),
   origin: {
     kind: 'course',
     note: bi(
-      'Лягушка из квадрата придумана для курса как пара к прыгающей лягушке из прямоугольника: голова и лапки складываются из базовой формы «водяная бомбочка», а пружиной служит нижняя полоса треугольника.',
+      'Лягушка из квадрата придумана для курса как пара к прыгающей лягушке из прямоугольника: голова и лапки складываются из базовой формы «двойной треугольник», а пружиной служит нижняя полоса треугольника.',
       'The frog from a square was designed for the course as a companion to the jumping frog from a rectangle: the head and feet come from the waterbomb base, and the bottom band of the triangle serves as the spring.',
     ),
     sources: ['action-origami-wiki'],
   },
   designNote: bi(
-    'Модель придумана для курса как пара к прыгающей лягушке из прямоугольника: здесь «водяная бомбочка» занимает весь квадрат, передние лапки выворачиваются наружу из клапанов ромба, чтобы лягушка узнавалась по силуэту, а пружиной служит нижняя полоса треугольника, сложенная гармошкой. Полоса узкая, поэтому голова и лапки остаются на виду, а все слои базовой формы делают пружину жёсткой. В базе Гилада Аарони есть прыгающие лягушки из квадрата, например у Ника Робинсона; наша складывается проще, потому что после базовой формы в ней всего три приёма: лапки, их выворот и пружина.',
-    'The model was designed for the course as a companion to the jumping frog from a rectangle: here the waterbomb takes up the whole square, the front feet are turned out of the flaps of the diamond so that the frog reads by its outline, and the bottom band of the triangle, folded into a zigzag, serves as the spring. The band is narrow, so the head and feet stay in view, and all the layers of the base make the spring stiff. Gilad Aharoni’s database lists jumping frogs from a square, for example by Nick Robinson; ours is simpler, because after the base it takes only three techniques: the feet, turning them out and the spring.',
+    'Модель придумана для курса как пара к прыгающей лягушке из прямоугольника: здесь базовая форма «двойной треугольник» занимает весь квадрат, передние лапки выворачиваются наружу из клапанов ромба, чтобы лягушка узнавалась по силуэту, а пружиной служит нижняя полоса треугольника, сложенная гармошкой. Полоса узкая, поэтому голова и лапки остаются на виду, а все слои базовой формы делают пружину жёсткой. Перед публикацией модель сверили с базой моделей Гилада Аарони (giladorigami.com). В ней есть прыгающие лягушки из квадрата, например у Ника Робинсона, но наша складывается проще: после базовой формы в ней всего три приёма, то есть нужно загнуть лапки, вывернуть их и сложить пружину.',
+    'The model was designed for the course as a companion to the jumping frog from a rectangle: here the waterbomb takes up the whole square, the front feet are turned out of the flaps of the diamond so that the frog reads by its outline, and the bottom band of the triangle, folded into a zigzag, serves as the spring. The band is narrow, so the head and feet stay in view, and all the layers of the base make the spring stiff. Before publication the model was checked against Gilad Aharoni’s origami database (giladorigami.com). It lists jumping frogs from a square, for example by Nick Robinson, but ours is simpler: after the base it takes only three techniques, namely folding the feet, turning them out and folding the spring.',
   ),
   catalog: { category: 'action', tags: ['frog', 'animal', 'jumping', 'toy'], occasions: ['children', 'party'], sheets: 1, bases: ['origami.base.waterbomb'], techniques: ['origami.valley', 'origami.turn-over', 'origami.pleat', 'origami.action-model'] },
   paper: { shape: 'square', sizeCm: [15, 15], front: 'paper.green', back: 'paper.white', kinds: ['kami', 'printer'] },
@@ -50,8 +50,8 @@ export const jumpingFrogSquare: ModelDef = {
         {
           do: [valley({ line: O2(P.corner('br'), head), moving: P.corner('br'), layers: 'all' })],
           why: bi(
-            'Угол загнули вместе со всеми слоями, и для задних лапок и пружины не осталось бумаги. Разверните и загибайте только верхний клапан.',
-            'The corner was folded with all the layers, so no paper is left for the back legs and the spring. Unfold and fold only the top flap.',
+            'Угол загнули вместе со всеми слоями, и для задних лапок и пружины не осталось бумаги. Разверните угол и загибайте только верхний клапан.',
+            'The corner was folded with all the layers, so no paper is left for the back legs and the spring. Unfold the corner and fold only the top flap.',
           ),
         },
       ],
@@ -79,7 +79,7 @@ export const jumpingFrogSquare: ModelDef = {
     {
       do: [turnOver({ axis: 'vertical' })],
       say: bi('Переверните лягушку на спину.', 'Turn the frog onto its back.'),
-      check: bi('Сверху гладкий треугольник, а лапки торчат из-под него по бокам.', 'A smooth triangle faces up, with the feet sticking out from under it at the sides.'),
+      check: bi('Сверху лежит гладкий треугольник, а лапки торчат из-под него по бокам.', 'A smooth triangle faces up, with the feet sticking out from under it at the sides.'),
     },
     {
       do: [
@@ -95,7 +95,7 @@ export const jumpingFrogSquare: ModelDef = {
     {
       do: [turnOver({ axis: 'vertical' })],
       say: bi('Переверните лягушку лапками вверх. Нажмите пальцем на край гармошки и отпустите.', 'Turn the frog feet up. Press the edge of the zigzag with your finger and let go.'),
-      check: bi('Лягушка стоит на пружине, а при нажатии на зад подпрыгивает.', 'The frog stands on its spring and jumps when you press its back end.'),
+      check: bi('Лягушка стоит на пружине и подпрыгивает, когда нажимают на её заднюю часть.', 'The frog stands on its spring and jumps when you press its back end.'),
     },
   ],
   final: {

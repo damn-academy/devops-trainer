@@ -6,11 +6,11 @@ export const archimedeanRhombicuboctahedron = modularModel({
   slug: 'archimedean-rhombicuboctahedron',
   title: bi('Ромбокубооктаэдр', 'Rhombicuboctahedron'),
   blurb: bi(
-    'Восемь треугольников и восемнадцать квадратов на сорока восьми скрепках.',
-    'Eight triangles and eighteen squares on forty-eight clips.',
+    'Многогранник из восьми треугольников и восемнадцати квадратов собирают на сорока восьми скрепках.',
+    'A solid of eight triangles and eighteen squares, assembled with forty-eight clips.',
   ),
   note: bi(
-    'Его поясом служат восемь квадратов, а сверху и снизу — по шапке из квадратов и треугольников. Квадраты пояса соседствуют друг с другом, поэтому одного цвета на все квадраты не хватит, но двух цветов достаточно: квадраты пояса чередуются, а треугольники берут цвет, которого нет у их соседей.',
+    'Пояс этого многогранника составляют восемь квадратов, а сверху и снизу его закрывают шапки из квадратов и треугольников. Квадраты пояса соседствуют друг с другом, поэтому одного цвета на все квадраты не хватит, но двух цветов достаточно: квадраты пояса чередуются, а треугольники берут цвет, которого нет у их соседей.',
     'Its belt is eight squares, with a cap of squares and triangles above and below. The squares of the belt touch each other, so one colour cannot cover all the squares, but two colours are enough: the belt squares alternate, and each triangle takes the colour its neighbours lack.',
   ),
   polyhedron: POLY.rhombicuboctahedron(),

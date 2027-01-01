@@ -87,7 +87,7 @@ describe('layer:csintro.output', () => {
     const own: CodeTask = { id: 'own', lang: 'python', tests: [{ kind: 'layer:csintro.output', id: 'o', lines: 2, not: ['a\nb'] } as OutputTest] };
     expect((await R.check(own, 'print("a")\nprint("c")\n', 's')).pass).toBe(true);
     expect((await R.check(own, 'print("a")\nprint("b")\n', 's')).pass).toBe(false);
-    expect((await R.check(own, 'print("a")\n', 's')).tests[0].cases[0].say?.en).toMatch(/Lines of output needed: 2/);
+    expect((await R.check(own, 'print("a")\n', 's')).tests[0].cases[0].say?.en).toMatch(/should print 2 lines/);
   });
   it('lets the exam beyond tasks rely on the built-in help', async () => {
     const r = await R.run({ lang: 'python', src: 'help(abs)\n', stdin: [] });

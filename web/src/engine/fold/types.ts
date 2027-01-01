@@ -283,6 +283,8 @@ export interface Shaping {
    * corners stay, so a pentagon becomes a puffy five-pointed star.
    */
   dent?: number;
+  /** kind 'puff': how far the lower half sinks, as a share of the upper half's rise (default 1; 0 keeps a flat underside, as a turtle's belly). */
+  under?: number;
 }
 
 /** How the picture of a model's 3D ending is taken (catalogue and model page). */
@@ -483,6 +485,8 @@ export interface Crease {
   /** Index of the step that made it (-1: the sheet's boundary). */
   step: number;
   tag?: string;
+  /** Older tags of the same edge: a later fold along it (a back wing creased through the front one) keeps them. */
+  tags?: string[];
   /** For a precrease (as 'F'): the assignment it was creased with, used by collapse('all-existing'). */
   pre?: 'M' | 'V';
   /** A flat seam no one creased (weave): it only splits faces where woven sheets cross, and is not drawn. */

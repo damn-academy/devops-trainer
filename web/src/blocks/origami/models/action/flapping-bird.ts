@@ -50,7 +50,7 @@ export const flappingBird: ModelDef = {
         insideReverse({ flap: 'neck', line: neckLine, moving: P.corner('tr') }),
       ],
       say: bi(
-        'Сделайте шею: вогните одну узкую ножку обратным сгибом внутрь, между крыльями, так чтобы она вышла в сторону и поднялась под углом 45° к горизонтали. Сгиб начинается там, где ножка соединяется с крыльями.',
+        'Сделайте шею: вогните одну узкую ножку внутренней обратной складкой между крыльями, так чтобы она вышла в сторону и поднялась под углом 45° к горизонтали. Линия сгиба начинается там, где ножка соединяется с крыльями.',
         'Make the neck: push one narrow leg inside with an inside reverse fold, between the wings, so that it comes out to the side and rises at 45° to the horizontal. The fold starts where the leg joins the wings.',
       ),
       check: bi('Одна ножка торчит вбок и вверх между крыльями, вторая пока смотрит вниз.', 'One leg sticks out sideways and upwards between the wings, and the other still points down.'),
@@ -58,8 +58,8 @@ export const flappingBird: ModelDef = {
         {
           do: [tag('neck', { flapAt: P.corner('tr') }), insideReverse({ flap: 'neck', line: O3(axis, width, 1), moving: P.corner('tr') })],
           why: bi(
-            'Ножку отогнули горизонтально. У такой птицы шея и хвост не будут тянуть крылья, и они перестанут махать: сделайте сгиб круче, чтобы ножка поднялась.',
-            'The leg was folded out horizontally. On such a bird the neck and tail cannot pull the wings, so they will not flap: make the fold steeper so that the leg rises.',
+            'Ножку отогнули горизонтально. У такой птицы шея и хвост не будут тянуть крылья, и крылья не будут махать. Разверните ножку и сделайте сгиб круче, чтобы она поднялась.',
+            'The leg was folded out horizontally. On such a bird the neck and tail cannot pull the wings, so they will not flap. Unfold the leg and make the fold steeper so that the leg rises.',
           ),
         },
       ],
@@ -69,7 +69,7 @@ export const flappingBird: ModelDef = {
         tag('tail', { flapAt: P.corner('bl') }),
         insideReverse({ flap: 'tail', line: tailLine, moving: P.corner('bl') }),
       ],
-      say: bi('Так же вогните вторую ножку в другую сторону: это хвост.', 'Push the second leg out to the other side in the same way: this is the tail.'),
+      say: bi('Так же вогните вторую ножку в другую сторону: она станет хвостом.', 'Push the second leg out to the other side in the same way: it becomes the tail.'),
       check: bi('Шея и хвост расходятся в стороны симметрично, как буква V.', 'The neck and the tail spread out to the sides symmetrically, like the letter V.'),
     },
     {
@@ -78,7 +78,7 @@ export const flappingBird: ModelDef = {
         insideReverse({ flap: 'head', line: headLine, moving: P.corner('tr') }),
       ],
       say: bi(
-        'Сделайте голову: вогните кончик шеи обратным сгибом внутрь, так чтобы он смотрел вниз. Отступите от кончика примерно на пятую часть длины шеи.',
+        'Сделайте голову: вогните кончик шеи внутренней обратной складкой, так чтобы он смотрел вниз. Отступите от кончика примерно на пятую часть длины шеи.',
         'Make the head: push the tip of the neck inside with an inside reverse fold so that it points down. Measure about a fifth of the neck’s length from the tip.',
       ),
       check: bi('На конце шеи появилась маленькая голова, повёрнутая клювом вниз.', 'A small head has appeared at the end of the neck, its beak pointing down.'),

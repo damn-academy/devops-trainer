@@ -95,9 +95,11 @@ export function poseTargets(src: FlatState | CPLike, opt: PoseOptions): (e: numb
   const usePre = opt.usePre ?? !src.EA.some((a) => a === 'M' || a === 'V');
   return (e) => {
     const c = creases?.[e] ?? null;
-    if (tags && !(c?.tag && tags.has(c.tag))) return 0;
+    const named = c ? [...(c.tags ?? []), ...(c.tag ? [c.tag] : [])] : [];
+    if (tags && !named.some((t) => tags.has(t))) return 0;
     let a: Assign | undefined = src.EA[e];
-    if (c?.tag && over.has(c.tag)) a = over.get(c.tag);
+    const set = [...named].reverse().find((t) => over.has(t));
+    if (set) a = over.get(set);
     else if (usePre && (a === 'F' || a === 'U') && c?.pre) a = c.pre;
     return angleOf(a, Math.min(scale, 0.98));
   };

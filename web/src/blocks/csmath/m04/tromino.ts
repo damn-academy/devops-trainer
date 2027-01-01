@@ -36,7 +36,7 @@ export function trominoRun(p: Params): Frame<TrominoState>[] {
   const frames: Frame<TrominoState>[] = [
     {
       id: 'start',
-      caption: fmt(bi('Доска {s} × {s}, одна клетка вырезана. Нужно покрыть остальные {c} клеток уголками из трёх клеток без наложений. {c} делится на 3, но это ещё не значит, что покрыть можно.', 'A {s} × {s} board with one cell cut out. The other {c} cells must be covered by L-shaped pieces of three cells without overlaps. {c} is divisible by 3, but that alone does not mean the board can be covered.'), { s: String(size), c: String(size * size - 1) }),
+      caption: fmt(bi('Перед вами доска {s} × {s}, из которой вырезана одна клетка. Все остальные клетки нужно без наложений покрыть уголками из трёх клеток. Число этих клеток {c} делится на 3, но из этого ещё не следует, что доску можно покрыть.', 'A {s} × {s} board with one cell cut out. The other {c} cells must be covered by L-shaped pieces of three cells without overlaps. {c} is divisible by 3, but that alone does not mean the board can be covered.'), { s: String(size), c: String(size * size - 1) }),
       focus: 'hole',
       state: at(0),
     },
@@ -48,10 +48,10 @@ export function trominoRun(p: Params): Frame<TrominoState>[] {
       id: level === n ? 'done' : `level-${level}`,
       caption:
         level === n
-          ? fmt(bi('Четверти дошли до размера 2 × 2 с одной занятой клеткой, и каждую закрывает один уголок. Доска покрыта {t} уголками. Каждый уровень сводил задачу размера 2ᵏ к четырём задачам размера 2ᵏ⁻¹, а задача 1 × 1 решена сразу: это и есть индукция по n.', 'The quarters have shrunk to 2 × 2 with one cell taken, and one piece closes each of them. The board is covered by {t} pieces. Every level reduced a problem of size 2ᵏ to four problems of size 2ᵏ⁻¹, and the 1 × 1 problem is solved at once: this is induction on n.'), { t: String(total) })
+          ? fmt(bi('Четверти дошли до размера 2 × 2 с одной занятой клеткой, и каждую закрывает один уголок. Доска покрыта полностью, и число уголков равно {t}. Каждый уровень сводил задачу размера 2ᵏ к четырём задачам размера 2ᵏ⁻¹, а задача 1 × 1 решена сразу: это и есть индукция по n.', 'The quarters have shrunk to 2 × 2 with one cell taken, and one piece closes each of them. The board is covered by {t} pieces. Every level reduced a problem of size 2ᵏ to four problems of size 2ᵏ⁻¹, and the 1 × 1 problem is solved at once: this is induction on n.'), { t: String(total) })
           : first
-            ? fmt(bi('Доска делится на четыре четверти {q} × {q}. Вырезанная клетка лежит в одной из них, а в центр кладётся уголок, который занимает по клетке в трёх остальных. Теперь в каждой четверти ровно одна занятая клетка: это та же задача меньшего размера.', 'The board splits into four {q} × {q} quarters. The cut-out cell lies in one of them, and a piece goes in the centre taking one cell in each of the other three. Now each quarter has exactly one cell taken: it is the same problem at a smaller size.'), { q: String(q) })
-            : fmt(bi('Каждая четверть делится так же: на четыре части {q} × {q} и уголок в центре. Уголков уже {p}.', 'Each quarter splits the same way: into four {q} × {q} parts and a piece in the centre. There are {p} pieces now.'), { q: String(q), p: String(pieces.filter((x) => x.depth < level).length) }),
+            ? fmt(bi('Доска делится на четыре четверти {q} × {q}. Вырезанная клетка лежит в одной из них, а в центр кладётся уголок, который занимает по клетке в трёх остальных. Теперь в каждой четверти ровно одна занятая клетка, так что каждая четверть представляет ту же задачу меньшего размера.', 'The board splits into four {q} × {q} quarters. The cut-out cell lies in one of them, and a piece goes in the centre taking one cell in each of the other three. Now each quarter has exactly one cell taken: it is the same problem at a smaller size.'), { q: String(q) })
+            : fmt(bi('Каждая четверть делится так же: на четыре части {q} × {q}, а в её центр кладётся уголок. Число положенных уголков дошло до {p}.', 'Each quarter splits the same way: into four {q} × {q} parts and a piece in the centre. There are {p} pieces now.'), { q: String(q), p: String(pieces.filter((x) => x.depth < level).length) }),
       focus: level === n ? 'board' : 'centre',
       state: at(level),
     });
@@ -65,7 +65,7 @@ export const trominoScene: Scene<TrominoState> = {
   id: 'csmath.m04.tromino',
   title: bi('Плитки уголками', 'Tiling with L-shaped pieces'),
   summary: bi(
-    'Квадратная доска со стороной 2ⁿ, одна клетка вырезана (она обведена красным). Уголок — фигура из трёх клеток в форме буквы Г. Модель кладёт уголки уровень за уровнем: цвет уголка показывает уровень, на котором его положили, а тонкие линии делят доску на четверти текущего уровня.',
+    'На квадратной доске со стороной 2ⁿ вырезана одна клетка, она обведена красным. Уголком называется фигура из трёх клеток в форме буквы Г. Модель кладёт уголки уровень за уровнем: цвет уголка показывает уровень, на котором его положили, а тонкие линии делят доску на четверти текущего уровня.',
     'A square board with side 2ⁿ and one cell cut out (outlined in red). A piece is an L-shaped figure of three cells. The model places pieces level by level: the colour of a piece shows the level at which it was placed, and thin lines split the board into the quarters of the current level.',
   ),
   legend: [
@@ -98,14 +98,14 @@ export const trominoScene: Scene<TrominoState> = {
       ],
       trigger: (c, p) => c.kind === 'frame' && c.id === 'level-1' && String(p.n) === '3',
       resolve: (f) => String(f[f.length - 1].state.total),
-      why: bi('Клеток остаётся 64 − 1 = 63, а уголок закрывает три, поэтому уголков 63 / 3 = 21. Модель кладёт их так: 1 в центре и по 5 в каждой четверти 4 × 4.', '64 − 1 = 63 cells remain, and a piece covers three, so there are 63 / 3 = 21 pieces. The model places them as 1 in the centre and 5 in each 4 × 4 quarter.'),
+      why: bi('Клеток остаётся 64 − 1 = 63, а уголок закрывает три, поэтому уголков 63 / 3 = 21. Модель кладёт один уголок в центр и по пять уголков в каждую четверть 4 × 4.', '64 − 1 = 63 cells remain, and a piece covers three, so there are 63 / 3 = 21 pieces. The model places them as 1 in the centre and 5 in each 4 × 4 quarter.'),
     },
   ],
   cards: {
-    board: { title: bi('Доска', 'The board'), what: bi('Квадрат со стороной 2ⁿ. Утверждение P(n): такую доску с любой одной вырезанной клеткой можно покрыть уголками.', 'A square with side 2ⁿ. The statement P(n): such a board with any one cell cut out can be covered by pieces.'), who: bi('Размер задаёт ручка «Показатель n».', 'The knob Exponent n sets the size.'), whoLabel: bi('Что управляет', 'What controls it') },
-    hole: { title: bi('Вырезанная клетка', 'The cut-out cell'), what: bi('Клетка, которую не нужно покрывать. Доказательство работает для любого её места, поэтому в четвертях она может оказаться где угодно.', 'The cell that need not be covered. The proof works for any place of it, so in the quarters it may end up anywhere.'), who: bi('Ручка «Где вырезана клетка».', 'The knob Where the cell is cut out.'), whoLabel: bi('Что управляет', 'What controls it') },
-    centre: { title: bi('Уголок в центре', 'The piece in the centre'), what: bi('Он занимает по одной клетке в трёх четвертях без вырезанной. После него в каждой четверти ровно одна клетка занята, и к каждой применимо P(n − 1).', 'It takes one cell in each of the three quarters without the cut-out cell. After it every quarter has exactly one cell taken, and P(n − 1) applies to each.'), who: bi('Кладёт модель на каждом уровне.', 'The model places one at each level.'), whoLabel: bi('Кто кладёт', 'Who places it') },
-    count: { title: bi('Счётчик уголков', 'The piece counter'), what: bi('Сколько уголков уже положено и сколько нужно всего: (4ⁿ − 1)/3.', 'How many pieces are placed and how many are needed in all: (4ⁿ − 1)/3.'), who: bi('Считает модель.', 'The model counts.'), whoLabel: bi('Кто считает', 'Who counts') },
+    board: { title: bi('Доска', 'The board'), what: bi('Доска представляет собой квадрат со стороной 2ⁿ. Утверждение P(n): такую доску с любой одной вырезанной клеткой можно покрыть уголками.', 'A square with side 2ⁿ. The statement P(n): such a board with any one cell cut out can be covered by pieces.'), who: bi('Размер задаёт ручка «Показатель n».', 'The knob Exponent n sets the size.'), whoLabel: bi('Что управляет', 'What controls it') },
+    hole: { title: bi('Вырезанная клетка', 'The cut-out cell'), what: bi('Эту клетку покрывать не нужно. Доказательство работает для любого её места, поэтому в четвертях она может оказаться где угодно.', 'The cell that need not be covered. The proof works for any place of it, so in the quarters it may end up anywhere.'), who: bi('Ручка «Где вырезана клетка».', 'The knob Where the cell is cut out.'), whoLabel: bi('Что управляет', 'What controls it') },
+    centre: { title: bi('Уголок в центре', 'The piece in the centre'), what: bi('Уголок в центре занимает по одной клетке в трёх четвертях, где нет вырезанной клетки. После него в каждой четверти ровно одна клетка занята, и к каждой применимо P(n − 1).', 'It takes one cell in each of the three quarters without the cut-out cell. After it every quarter has exactly one cell taken, and P(n − 1) applies to each.'), who: bi('Модель кладёт такой уголок на каждом уровне.', 'The model places one at each level.'), whoLabel: bi('Кто кладёт', 'Who places it') },
+    count: { title: bi('Счётчик уголков', 'The piece counter'), what: bi('Счётчик показывает, сколько уголков уже положено и сколько нужно всего: (4ⁿ − 1)/3.', 'How many pieces are placed and how many are needed in all: (4ⁿ − 1)/3.'), who: bi('Считает модель.', 'The model counts.'), whoLabel: bi('Кто считает', 'Who counts') },
   },
   size: (n) => (n ? { w: 380, h: 420 } : { w: 760, h: 380 }),
   run: (p) => trominoRun(p),
@@ -141,7 +141,7 @@ export const trominoScene: Scene<TrominoState> = {
   },
   delta(prev, next, c) {
     const a = prev[prev.length - 1]?.state, b = next[next.length - 1]?.state;
-    if (c.kind === 'param' && b) return fmt(bi('Доска теперь {s} × {s}: уголков понадобится {t}.', 'The board is now {s} × {s}: it needs {t} pieces.'), { s: String(2 ** b.n), t: String(b.total) });
+    if (c.kind === 'param' && b) return fmt(bi('Теперь доска имеет размер {s} × {s}, и уголков понадобится {t}.', 'The board is now {s} × {s}: it needs {t} pieces.'), { s: String(2 ** b.n), t: String(b.total) });
     void a;
     return null;
   },

@@ -31,8 +31,8 @@ export const bell: ModelDef = {
   difficulty: 2,
   minutes: 8,
   designNote: bi(
-    'Колокольчик сложен из квадрата, поставленного на угол. Нижний угол поднимают по линии через середины двух сторон, и белая изнанка даёт ободок; кончик этого угла отгибают обратно вниз так, чтобы он вышел из-под ободка: это язычок. Бока уходят назад по линиям от середин сторон к отметкам четвертей, поэтому колокольчик вверху вдвое уже, чем внизу. Верхний угол отгибают назад к центру листа, а кончик его снова выводят над верхом, и получается петля. Опорные точки — середины и четверти сторон и центр; на глаз делаются только язычок и петля. Перед выпуском проверена база моделей Гилада Аарони (giladorigami.com): в ней есть колокольчики Таико Нивы, Норико Нагаты и Янни ван Схёйленбург. База даёт названия и источники, а не схемы, поэтому совпадение сверялось по названиям и описаниям; язычок из угла ободка и петля из верхнего угла придуманы для курса.',
-    'The bell is folded from a square standing on a corner. The bottom corner is lifted along the line through the midpoints of two sides, and the white back gives the rim; the tip of this corner is turned back down so that it comes out below the rim, and this is the clapper. The sides go behind along lines from the midpoints of the sides to the quarter marks, so the bell is half as wide at the top as at the bottom. The top corner is folded behind to the centre of the sheet, and its tip is brought out above the top again, which makes the loop. The landmarks are the midpoints and quarter points of the sides and the centre; only the clapper and the loop are judged by eye. Before release the Gilad Aharoni database (giladorigami.com) was checked: it lists bells by Niwa Taiko, Nagata Noriko and Jannie van Schuylenburg. The database gives titles and sources rather than diagrams, so the comparison was made by title and description; the clapper from the corner of the rim and the loop from the top corner were designed for the course.',
+    'Колокольчик сложен из квадрата, поставленного на угол. Нижний угол поднимают по линии через середины двух сторон, и белая изнанка даёт ободок; кончик этого угла отгибают обратно вниз так, чтобы он вышел из-под ободка и стал язычком. Бока уходят назад по линиям от середин сторон к отметкам четвертей, поэтому колокольчик вверху вдвое уже, чем внизу. Верхний угол отгибают назад к центру листа, а кончик его снова выводят над верхом, и получается петля. Опорными точками служат середины и четверти сторон и центр квадрата, а на глаз складываются только язычок и петля. Перед публикацией модель сверили с базой моделей Гилада Аарони (giladorigami.com): в ней есть колокольчики Таико Нивы, Норико Нагаты и Янни ван Схёйленбург. Язычок из угла ободка и петля из верхнего угла придуманы для курса.',
+    'The bell is folded from a square standing on a corner. The bottom corner is lifted along the line through the midpoints of two sides, and the white back gives the rim; the tip of this corner is turned back down so that it comes out below the rim, and this is the clapper. The sides go behind along lines from the midpoints of the sides to the quarter marks, so the bell is half as wide at the top as at the bottom. The top corner is folded behind to the centre of the sheet, and its tip is brought out above the top again, which makes the loop. The landmarks are the midpoints and quarter points of the sides and the centre; only the clapper and the loop are judged by eye. Before publication the model was checked against Gilad Aharoni’s origami database (giladorigami.com): it lists bells by Niwa Taiko, Nagata Noriko and Jannie van Schuylenburg. The clapper from the corner of the rim and the loop from the top corner were designed for the course.',
   ),
   steps: [
     {
@@ -41,7 +41,7 @@ export const bell: ModelDef = {
         'Положите квадрат золотой стороной вверх. Сложите его по диагонали от левого нижнего угла к правому верхнему и разверните: диагональ станет средней линией колокольчика.',
         'Lay the square gold side up. Fold it along the diagonal from the lower left corner to the upper right corner and unfold: the diagonal becomes the centre line of the bell.',
       ),
-      check: bi('Через квадрат от угла к углу проходит одна складка.', 'One crease runs across the square from corner to corner.'),
+      check: bi('Через квадрат от угла к углу проходит диагональная линия сгиба.', 'One crease runs across the square from corner to corner.'),
     },
     {
       do: [valley({ line: O1(P.mid('left'), P.mid('bottom')), moving: P.corner('bl') })],
@@ -71,7 +71,7 @@ export const bell: ModelDef = {
         {
           do: [valley({ line: L.now([0, 0.85], [0.85, 0]), moving: P.corner('bl'), layers: 'top' })],
           why: bi(
-            'Вершина отогнута слишком низко, и язычок вышел длинным, как хвост. Он закроет весь ободок. Поднимите вершину и выпустите из-под сгиба только маленький кончик.',
+            'Вершина отогнута слишком низко, и язычок вышел длинным, как хвост, так что он закроет весь ободок. Поднимите вершину и выпустите из-под сгиба только маленький кончик.',
             'The tip was folded too far down, so the clapper came out long like a tail and will cover the whole rim. Lift the tip and let only a small point come out below the fold.',
           ),
         },
@@ -129,7 +129,7 @@ export const bell: ModelDef = {
     {
       do: [mountain({ line: L.now([0, 0.73], [1, 0.73]), moving: P.now(0.5, 0.55), layers: { bottom: 1 } })],
       say: bi(
-        'Сзади найдите угол, отогнутый к центру, и поднимите его кончик обратно вверх, чтобы он выглянул над верхом колокольчика. Этот треугольник — петля, за которую колокольчик вешают на ёлку.',
+        'Сзади найдите угол, отогнутый к центру, и поднимите его кончик обратно вверх, чтобы он выглянул над верхом колокольчика. Получившийся треугольник станет петлёй, за которую колокольчик вешают на ёлку.',
         'At the back find the corner folded to the centre and bring its tip back up so that it shows above the top of the bell. This triangle is the loop by which the bell hangs on the tree.',
       ),
       check: bi('Над серединой верха торчит небольшой золотой треугольник.', 'A small gold triangle sticks up above the middle of the top.'),

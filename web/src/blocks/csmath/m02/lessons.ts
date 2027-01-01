@@ -30,8 +30,8 @@ const STEPS_HOWTO = howto(
 );
 const MATH_HOWTO = howto(
   'math-howto',
-  'Ответ вписывается в поле под задачей в виде n = 7 или просто числом, а кнопка «Проверить» подставляет его в утверждение и сообщает, опровергает ли он утверждение. «Другой вариант» даёт другое выражение.',
-  'The answer goes into the field under the task as n = 7 or just a number, and the Check button substitutes it into the claim and says whether it refutes the claim. Another variant gives another expression.',
+  'Ответ вписывается в поле под задачей в виде n = 7 или одним числом, а кнопка «Проверить» подставляет его в утверждение и сообщает, опровергает ли он утверждение. Кнопка «Другой вариант» выдаёт задачу с другим выражением.',
+  'The answer goes into the field under the task as n = 7 or as a bare number, and the Check button substitutes it into the claim and says whether it refutes the claim. The Another variant button gives a task with another expression.',
 );
 
 // ── 2.1 ──
@@ -87,7 +87,7 @@ const L21: Lesson = {
         [bi('Теоремой, раз исключений не нашлось на миллиарде проверок', 'A theorem, since a billion checks found no exception'), bi('Теоремой утверждение становится только после доказательства.', 'A claim becomes a theorem only after a proof.')],
       ), { concepts: ['csmath.theorem'], key: true }),
     ]),
-    text('next', 'Прямой путь от P к Q находится не всегда. Следующий урок даёт два обходных: доказать утверждение, перевёрнутое в зеркале, или допустить, что оно ложно, и прийти к нелепости.', 'A direct route from P to Q cannot always be found. The next lesson gives two detours: prove the statement turned in a mirror, or suppose it false and arrive at an absurdity.', 'exit'),
+    text('next', 'Прямой путь от P к Q находится не всегда. Следующий урок показывает два обходных пути: можно доказать вместо утверждения равносильное ему, в котором посылка и заключение переставлены и взяты с отрицанием, а можно допустить, что утверждение ложно, и прийти к противоречию.', 'A direct route from P to Q cannot always be found. The next lesson shows two detours: you can prove an equivalent statement in which the premise and the conclusion are swapped and negated, or you can suppose the statement false and arrive at a contradiction.', 'exit'),
   ],
 };
 
@@ -97,7 +97,7 @@ const L22: Lesson = {
   id: L('contrapositive-contradiction'),
   block: 'csmath',
   title: bi('Контрапозиция и доказательство от противного', 'The contrapositive and proof by contradiction'),
-  summary: bi('Вы узнаёте, какое из перевёрнутых утверждений равносильно исходному, доказываете от противного, что √2 нельзя записать дробью, и видите это доказательство на модели из квадратов.', 'You learn which turned statement is equivalent to the original, prove by contradiction that √2 cannot be written as a fraction, and see the proof on a model of squares.'),
+  summary: bi('Вы узнаёте, какое из утверждений, составленных из импликации перестановкой и отрицанием её частей, равносильно исходному, доказываете от противного, что √2 нельзя записать дробью, и видите это доказательство на модели из квадратов.', 'You learn which of the statements built from an implication by swapping and negating its parts is equivalent to the original, prove by contradiction that √2 cannot be written as a fraction, and see the proof on a model of squares.'),
   introduces: ['csmath.contrapositive', 'csmath.contradiction-proof'],
   uses: ['csmath.implication', 'csmath.logical-equivalence', 'csmath.direct-proof', 'csmath.theorem'],
   tier: 'core',
@@ -116,15 +116,15 @@ const L22: Lesson = {
     )),
     text(
       'contrapositive',
-      'Для импликации P → Q есть три перевёрнутых утверждения. Обратное утверждение Q → P меняет посылку и заключение местами. Противоположное утверждение ¬P → ¬Q отрицает обе части. [[csmath.contrapositive|Контрапозиция]] ¬Q → ¬P делает и то и другое. Модель показала, что равносильна исходному только контрапозиция: она запрещает ту же картинку «посылка истинна, а заключение ложно». Обратное утверждение не следует из исходного: асфальт бывает мокрым и без дождя.\n\nПоэтому вместо «если n² чётно, то n чётно» можно доказать контрапозицию «если n нечётно, то n² нечётно», а она доказывается прямо: n = 2k + 1, и n² = 4k² + 4k + 1 = 2(2k² + 2k) + 1.',
-      'An implication P → Q has three turned statements. The converse Q → P swaps the premise and the conclusion. The inverse ¬P → ¬Q negates both parts. The [[csmath.contrapositive|contrapositive]] ¬Q → ¬P does both. The model showed that only the contrapositive is equivalent to the original: it forbids the same picture, “the premise is true and the conclusion false”. The converse does not follow from the original: the asphalt can be wet without rain.\n\nSo instead of “if n² is even, then n is even” one can prove the contrapositive “if n is odd, then n² is odd”, and that one is proved directly: n = 2k + 1, and n² = 4k² + 4k + 1 = 2(2k² + 2k) + 1.',
+      'Из импликации P → Q можно составить три связанных с ней утверждения. Обратное утверждение Q → P меняет посылку и заключение местами. Противоположное утверждение ¬P → ¬Q отрицает обе части. [[csmath.contrapositive|Контрапозиция]] ¬Q → ¬P делает и то и другое. Модель показала, что равносильна исходному только контрапозиция: она запрещает ту же картинку «посылка истинна, а заключение ложно». Обратное утверждение не следует из исходного: асфальт бывает мокрым и без дождя.\n\nПоэтому вместо «если n² чётно, то n чётно» можно доказать контрапозицию «если n нечётно, то n² нечётно», а она доказывается прямо: n = 2k + 1, и n² = 4k² + 4k + 1 = 2(2k² + 2k) + 1.',
+      'Three statements can be built from an implication P → Q. The converse Q → P swaps the premise and the conclusion. The inverse ¬P → ¬Q negates both parts. The [[csmath.contrapositive|contrapositive]] ¬Q → ¬P does both. The model showed that only the contrapositive is equivalent to the original: it forbids the same picture, “the premise is true and the conclusion false”. The converse does not follow from the original: the asphalt can be wet without rain.\n\nSo instead of “if n² is even, then n is even” one can prove the contrapositive “if n is odd, then n² is odd”, and that one is proved directly: n = 2k + 1, and n² = 4k² + 4k + 1 = 2(2k² + 2k) + 1.',
     ),
     BLOCKS_HOWTO,
     proof('p-even-square', EVEN_SQ.blocks, bi('Через контрапозицию', 'Through the contrapositive'), bi('Соберите доказательство того, что из чётности n² следует чётность n. Одна строка доказывает не то утверждение.', 'Assemble the proof that n² even implies n even. One line proves the wrong statement.')),
     text(
       'contradiction',
-      'Второй обходной путь — [[csmath.contradiction-proof|доказательство от противного]]. Чтобы доказать утверждение S, допускают, что верно ¬S, и выводят из этого противоречие: утверждение и его отрицание одновременно. Раз из допущения следует ложь, допущение ложно, и верно S. Это правило ¬I из урока 1.5, только записанное словами.\n\nКлассический пример — √2. Допустим, что √2 = p/q, где p и q целые и дробь несократима. Тогда p² = 2q², значит, p² чётно, и по только что доказанному p чётно: p = 2r. Подставим: 4r² = 2q², то есть q² = 2r², и q тоже чётно. Но тогда p и q оба делятся на 2, и дробь p/q можно сократить, а мы выбрали её несократимой. Противоречие показывает, что допущение ложно и √2 нельзя записать дробью.',
-      'The second detour is [[csmath.contradiction-proof|proof by contradiction]]. To prove a claim S, one assumes ¬S and derives a contradiction from it: a statement and its negation at once. Since the assumption leads to a falsehood, the assumption is false, and S holds. This is the rule ¬I of lesson 1.5 written in words.\n\nThe classic example is √2. Suppose √2 = p/q, where p and q are integers and the fraction is in lowest terms. Then p² = 2q², so p² is even, and by what we just proved p is even: p = 2r. Substitute: 4r² = 2q², that is, q² = 2r², and q is even too. But then p and q are both divisible by 2, and the fraction p/q can be reduced, while we chose it in lowest terms. The contradiction shows that the assumption is false and √2 cannot be written as a fraction.',
+      'Второй обходной путь — [[csmath.contradiction-proof|доказательство от противного]]. Чтобы доказать утверждение S, допускают, что верно ¬S, и выводят из этого противоречие, то есть получают какое-то утверждение вместе с его отрицанием. Раз из допущения следует ложь, допущение ложно, и верно S. Это правило ¬I из урока 1.5, только записанное словами.\n\nКлассический пример такого доказательства касается числа √2. Допустим, что √2 = p/q, где p и q целые и дробь несократима. Тогда p² = 2q², значит, p² чётно, и по только что доказанному p чётно: p = 2r. Подставим: 4r² = 2q², то есть q² = 2r², и q тоже чётно. Но тогда p и q оба делятся на 2, и дробь p/q можно сократить, а мы выбрали её несократимой. Противоречие показывает, что допущение ложно и √2 нельзя записать дробью.',
+      'The second detour is [[csmath.contradiction-proof|proof by contradiction]]. To prove a claim S, one assumes ¬S and derives a contradiction from it, that is, obtains some statement together with its negation. Since the assumption leads to a falsehood, the assumption is false, and S holds. This is the rule ¬I of lesson 1.5 written in words.\n\nThe classic example of such a proof concerns the number √2. Suppose √2 = p/q, where p and q are integers and the fraction is in lowest terms. Then p² = 2q², so p² is even, and by what we just proved p is even: p = 2r. Substitute: 4r² = 2q², that is, q² = 2r², and q is even too. But then p and q are both divisible by 2, and the fraction p/q can be reduced, while we chose it in lowest terms. The contradiction shows that the assumption is false and √2 cannot be written as a fraction.',
       'explain',
     ),
     text(
@@ -134,15 +134,15 @@ const L22: Lesson = {
       'look',
     ),
     model('descent', 'csmath.m02.descent', bi(
-      '«Шаг вперёд» кладёт два маленьких квадрата в углы большого, выделяет перекрытие и пустые углы и делает из них новую пару. Ручка «С чего начать» переключает между допущением о целых сторонах и почти-решением 17 и 12, где площади отличаются на одну клетку. Прежде чем модель построит перекрытие, она спросит, какой у него будет сторона.',
-      'Step forward lays the two small squares into the corners of the big one, highlights the overlap and the empty corners and makes a new pair of them. The knob Where to start switches between the assumption of whole sides and the near miss 17 and 12, where the areas differ by one cell. Before the model builds the overlap it asks what its side will be.',
+      '«Шаг вперёд» кладёт два маленьких квадрата в углы большого, выделяет их перекрытие и пустые углы и складывает из них новую пару квадратов. Ручка «С чего начать» переключает модель между допущением о целых сторонах и почти точным решением со сторонами 17 и 12, при котором площади отличаются на одну клетку. Прежде чем построить перекрытие, модель спросит, какой будет его сторона.',
+      'Step forward lays the two small squares into the corners of the big one, highlights their overlap and the empty corners and makes a new pair of squares from them. The Where to start knob switches the model between the assumption of whole sides and the near miss with sides 17 and 12, where the areas differ by one cell. Before building the overlap, the model asks what its side will be.',
     )),
     STEPS_HOWTO,
     proof('p-sqrt2', SQRT2.steps, bi('√2 иррационально', '√2 is irrational'), bi('Запишите доказательство от противного пронумерованными шагами. У каждого шага укажите обоснование и шаги, на которые он опирается.', 'Write the proof by contradiction in numbered steps. Give each step its justification and the steps it rests on.')),
     quiz('exit', [
       mcq(id('q-converse'), bi('Доказано: «если сервис прошёл нагрузочный тест, то он выдерживает 1000 запросов в секунду». Что из этого следует?', 'Proved: “if a service passed the load test, it handles 1000 requests per second”. What follows?'), options(
         [bi('Если сервис не выдерживает 1000 запросов в секунду, то он не прошёл тест', 'If a service does not handle 1000 requests per second, it did not pass the test'), bi('Да, это контрапозиция, и она равносильна доказанному.', 'Yes, this is the contrapositive, and it is equivalent to what was proved.')],
-        [bi('Если сервис выдерживает 1000 запросов в секунду, то он прошёл тест', 'If a service handles 1000 requests per second, it passed the test'), bi('Это обратное утверждение, оно не следует: сервис мог вообще не проходить тест.', 'This is the converse, and it does not follow: the service may never have taken the test.')],
+        [bi('Если сервис выдерживает 1000 запросов в секунду, то он прошёл тест', 'If a service handles 1000 requests per second, it passed the test'), bi('Это обратное утверждение, оно не следует из доказанного: сервис мог выдерживать такую нагрузку и ни разу не проходить тест.', 'This is the converse, and it does not follow: the service may never have taken the test.')],
         [bi('Если сервис не прошёл тест, то он не выдерживает 1000 запросов в секунду', 'If a service did not pass the test, it does not handle 1000 requests per second'), bi('Это противоположное утверждение, оно тоже не следует.', 'This is the inverse, and it does not follow either.')],
       ), { concepts: ['csmath.contrapositive'], key: true }),
     ]),
@@ -165,18 +165,18 @@ const L23: Lesson = {
   sections: [
     text(
       'hook',
-      'Вернёмся к Вере и её выражению n² + n + 41. Чтобы доказать её утверждение, нужно рассуждение для всех n сразу. Чтобы опровергнуть его, хватит одного n, на котором число окажется составным: по правилу отрицания кванторов из урока 1.3 отрицание «для каждого n» — это «существует n, для которого не так». Модель ниже ищет такое n перебором.',
-      'Back to Vera and her expression n² + n + 41. To prove her claim one needs an argument for all n at once. To refute it, one n on which the number turns out composite is enough: by the rule of negating quantifiers of lesson 1.3, the negation of “for every n” is “there exists an n for which it fails”. The model below looks for such an n by brute force.',
+      'Вернёмся к Вере и её выражению n² + n + 41. Чтобы доказать её утверждение, нужно рассуждение для всех n сразу. Чтобы опровергнуть его, хватит одного n, на котором число окажется составным: по правилу отрицания кванторов из урока 1.3 отрицание «для каждого n» звучит как «существует n, для которого утверждение неверно». Модель ниже ищет такое n перебором.',
+      'Back to Vera and her expression n² + n + 41. To prove her claim one needs an argument for all n at once. To refute it, one n on which the number turns out composite is enough: by the rule of negating quantifiers of lesson 1.3, the negation of “for every n” is “there exists an n for which the claim fails”. The model below looks for such an n by brute force.',
       'hook',
     ),
     model('hunter', 'csmath.m02.hunter', bi(
-      'Ручка «Утверждение» выбирает одно из трёх утверждений, а ручка «Проверить до N» — сколько случаев проверить. Модель ставит по точке на каждый случай: тёмную, если утверждение на нём верно, и красную, если нет. Начните с первого утверждения и N = 39, затем поднимите N на единицу. Под моделью две задачи: найти первый контрпример к первому и ко второму утверждениям.',
-      'The Claim knob chooses one of three claims, and the knob Check up to N how many cases to check. The model puts a dot for each case: dark if the claim holds on it and red if not. Start with the first claim and N = 39, then raise N by one. Under the model are two tasks: find the first counterexample to the first and to the second claim.',
+      'Ручка «Утверждение» выбирает одно из трёх утверждений, а ручка «Проверить до N» задаёт, сколько случаев проверить. Модель ставит по точке на каждый случай: тёмную, если утверждение на нём верно, и красную, если нет. Начните с первого утверждения и N = 39, затем увеличьте N на единицу. Под моделью две задачи: найти первый контрпример к первому и ко второму утверждениям.',
+      'The Claim knob chooses one of three claims, and the Check up to N knob sets how many cases to check. The model puts a dot for each case: dark if the claim holds on it and red if not. Start with the first claim and N = 39, then raise N by one. Under the model are two tasks: find the first counterexample to the first and to the second claim.',
     )),
     text(
       'counterexample',
-      'Красная точка на n = 40 — это [[csmath.counterexample|контрпример]]: один предмет, на котором утверждение «для каждого» ложно. При n = 40 получается 40² + 40 + 41 = 40·41 + 41 = 41², а 41² составное. Одного контрпримера хватает, чтобы опровергнуть утверждение целиком, и никакое число подтверждений этого не отменит. Третье утверждение модели, гипотеза Гольдбаха, остаётся тёмным, сколько бы вы ни проверяли, но и оно не доказано: тёмные точки доказывают только то, что проверены.',
-      'The red dot at n = 40 is a [[csmath.counterexample|counterexample]]: one object on which a “for every” claim fails. At n = 40 we get 40² + 40 + 41 = 40·41 + 41 = 41², and 41² is composite. One counterexample is enough to refute the whole claim, and no number of confirmations cancels it. The third claim of the model, Goldbach’s conjecture, stays dark however far you check, but it is not proved either: dark dots prove only what was checked.',
+      'Красная точка на n = 40 — это [[csmath.counterexample|контрпример]]: один предмет, на котором утверждение «для каждого» ложно. При n = 40 получается 40² + 40 + 41 = 40·41 + 41 = 41², а 41² составное. Одного контрпримера хватает, чтобы опровергнуть утверждение целиком, и никакое число подтверждений этого не отменит. У третьего утверждения модели, гипотезы Гольдбаха, все точки остаются тёмными, сколько бы случаев вы ни проверили, но и эта гипотеза не доказана: тёмные точки говорят лишь о том, что в проверенных случаях утверждение верно.',
+      'The red dot at n = 40 is a [[csmath.counterexample|counterexample]]: one object on which a “for every” claim fails. At n = 40 we get 40² + 40 + 41 = 40·41 + 41 = 41², and 41² is composite. One counterexample is enough to refute the whole claim, and no number of confirmations cancels it. The third claim of the model, Goldbach’s conjecture, keeps all its dots dark however far you check, but it is not proved either: dark dots only say that the claim holds in the cases checked.',
     ),
     MATH_HOWTO,
     task({ id: id('t-counter'), title: bi('Найдите контрпример', 'Find a counterexample'), prompt: bi('Утверждение: «для каждого натурального n число {f} простое». Найдите n ≥ 1, при котором оно ложно.', 'Claim: “for every natural n the number {f} is prime”. Find an n ≥ 1 for which it fails.'), gen: primeCounter }),
@@ -190,17 +190,17 @@ const L23: Lesson = {
     proof('p-square-plus', SQ_PLUS.blocks, bi('Разбор двух случаев', 'Two cases'), bi('Соберите доказательство того, что n² + n чётно для каждого целого n.', 'Assemble the proof that n² + n is even for every integer n.')),
     text(
       'existence',
-      'Утверждение «существует x, такой что…» доказывают [[csmath.existence-proof|доказательством существования]]. Конструктивное доказательство предъявляет такой x. Неконструктивное доказывает, что x есть, но не говорит, какой. Пример из учебника MCS: существуют ли иррациональные a и b, для которых aᵇ рационально?\n\nРассмотрим число √2^√2. Если оно рационально, подходят a = b = √2. Если оно иррационально, возьмём a = √2^√2 и b = √2: тогда aᵇ = √2^(√2·√2) = √2² = 2, а это рациональное число. В обоих случаях нужная пара есть, хотя доказательство так и не сказало, какой из случаев верен. Это разбор случаев, который служит доказательству существования.',
-      'A claim “there exists an x such that…” is proved by an [[csmath.existence-proof|existence proof]]. A constructive proof exhibits such an x. A non-constructive one proves that x exists without saying which it is. An example from the MCS textbook: are there irrational a and b such that aᵇ is rational?\n\nConsider the number √2^√2. If it is rational, a = b = √2 fit. If it is irrational, take a = √2^√2 and b = √2: then aᵇ = √2^(√2·√2) = √2² = 2, a rational number. In both cases the required pair exists, although the proof never said which case holds. This is a proof by cases serving an existence proof.',
+      'Утверждение «существует x, такой что…» доказывают [[csmath.existence-proof|доказательством существования]]. Конструктивное доказательство предъявляет такой x. Неконструктивное доказательство устанавливает, что x есть, но не говорит, какой он. Пример из учебника MCS: существуют ли иррациональные a и b, для которых aᵇ рационально?\n\nРассмотрим число √2^√2. Если оно рационально, подходят a = b = √2. Если оно иррационально, возьмём a = √2^√2 и b = √2: тогда aᵇ = √2^(√2·√2) = √2² = 2, а это рациональное число. В обоих случаях нужная пара есть, хотя доказательство так и не сказало, какой из случаев верен. Здесь разбор случаев служит доказательству существования.',
+      'A claim “there exists an x such that…” is proved by an [[csmath.existence-proof|existence proof]]. A constructive proof exhibits such an x. A non-constructive one proves that x exists without saying which it is. An example from the MCS textbook: are there irrational a and b such that aᵇ is rational?\n\nConsider the number √2^√2. If it is rational, a = b = √2 fit. If it is irrational, take a = √2^√2 and b = √2: then aᵇ = √2^(√2·√2) = √2² = 2, a rational number. In both cases the required pair exists, although the proof never said which case holds. Here a proof by cases serves an existence proof.',
     ),
     quiz('exit', [
       mcq(id('q-refute'), bi('Утверждение: «каждое число вида 2ⁿ + 1 при натуральном n простое». Что его опровергает?', 'Claim: “every number of the form 2ⁿ + 1 with natural n is prime”. What refutes it?'), options(
         [bi('n = 3: 2³ + 1 = 9 = 3·3', 'n = 3: 2³ + 1 = 9 = 3·3'), bi('Да: одного контрпримера достаточно.', 'Yes: one counterexample is enough.')],
-        [bi('n = 1, 2, 4 дают 3, 5 и 17 — простые', 'n = 1, 2, 4 give 3, 5 and 17, which are prime'), bi('Подтверждения ничего не опровергают и не доказывают.', 'Confirmations neither refute nor prove anything.')],
+        [bi('При n = 1, 2, 4 получаются простые числа 3, 5 и 17', 'n = 1, 2, 4 give 3, 5 and 17, which are prime'), bi('Подтверждающие примеры утверждение не опровергают, но и не доказывают.', 'Confirmations neither refute nor prove anything.')],
         [bi('Утверждение нельзя опровергнуть, не проверив все n', 'The claim cannot be refuted without checking every n'), bi('Для опровержения «для каждого» хватает одного случая.', 'One case is enough to refute a “for every” claim.')],
       ), { concepts: ['csmath.counterexample'], key: true }),
     ]),
-    text('next', 'Следующий урок даёт ещё один приём, который понадобится в модуле 4: если у утверждения есть контрпримеры, среди них есть наименьший, и с ним можно спорить.', 'The next lesson gives one more method, needed in module 4: if a claim has counterexamples, there is a least one among them, and one can argue with it.', 'exit'),
+    text('next', 'Следующий урок даёт ещё один приём, который понадобится в модуле 4: если у утверждения есть контрпримеры, среди них есть наименьший, и доказательство можно строить вокруг него.', 'The next lesson gives one more method, needed in module 4: if a claim has counterexamples, there is a least one among them, and the proof can be built around it.', 'exit'),
   ],
 };
 
@@ -210,7 +210,7 @@ const L24: Lesson = {
   id: L('least-element'),
   block: 'csmath',
   title: bi('Принцип наименьшего элемента', 'The well-ordering principle'),
-  summary: bi('Вы узнаёте, почему у любого непустого множества натуральных чисел есть наименьшее, и доказываете с его помощью, что каждое число больше 1 раскладывается в произведение простых.', 'You learn why every non-empty set of natural numbers has a least element, and use it to prove that every number greater than 1 is a product of primes.'),
+  summary: bi('Вы узнаёте, почему у любого непустого множества натуральных чисел есть наименьший элемент, и доказываете с помощью этого принципа, что каждое число больше 1 раскладывается в произведение простых чисел.', 'You learn why every non-empty set of natural numbers has a least element, and use it to prove that every number greater than 1 is a product of primes.'),
   introduces: ['csmath.well-ordering'],
   uses: ['csmath.contradiction-proof', 'csmath.counterexample', 'csmath.prime', 'csmath.theorem'],
   tier: 'core',
@@ -219,7 +219,7 @@ const L24: Lesson = {
   sections: [
     text(
       'hook',
-      'Возьмите любой набор натуральных чисел: номера свободных портов, размеры файлов в байтах, номера версий. Среди них всегда есть наименьшее. С отрицательными числами так не выйдет: среди −1, −2, −3, … наименьшего нет. С дробями тоже: среди положительных дробей нет наименьшей, потому что половина любой из них ещё меньше. Это различие кажется мелким, но на нём держится целый способ доказательства.',
+      'Возьмите любой набор натуральных чисел: номера свободных портов, размеры файлов в байтах, номера версий. Среди них всегда есть наименьшее. С отрицательными числами так не выйдет: среди −1, −2, −3, … наименьшего нет. С положительными дробями тоже не выйдет: среди них нет наименьшей, потому что половина любой из них ещё меньше. Это различие кажется мелким, но на нём держится целый способ доказательства.',
       'Take any collection of natural numbers: numbers of free ports, file sizes in bytes, version numbers. There is always a least one among them. This does not work with negative numbers: among −1, −2, −3, … there is no least. Nor with fractions: there is no least positive fraction, because half of any of them is smaller still. The difference looks small, but a whole method of proof rests on it.',
       'hook',
     ),
@@ -231,25 +231,25 @@ const L24: Lesson = {
     ),
     text(
       'factor',
-      'Так доказывают, что каждое целое число больше 1 можно записать произведением простых чисел; одно простое число считается произведением из одного множителя. Допустим, что есть числа, для которых это неверно, и пусть m — наименьшее из них. Число m не простое, иначе оно само было бы таким произведением. Значит, m = a·b, где a и b больше 1 и меньше m. Так как они меньше наименьшего контрпримера, сами они не контрпримеры и раскладываются в произведения простых. Перемножив эти разложения, получим разложение m, а m было контрпримером. Противоречие показывает, что контрпримеров нет.',
+      'Так доказывают, что каждое целое число больше 1 можно записать произведением простых чисел; одно простое число считается произведением из одного множителя. Допустим, что есть числа, для которых это неверно, и пусть m — наименьшее из них. Число m не простое, иначе оно само было бы таким произведением. Значит, m = a·b, где a и b больше 1 и меньше m. Так как они меньше наименьшего контрпримера, сами они не контрпримеры и раскладываются в произведения простых чисел. Перемножив эти разложения, получим разложение m, а m было контрпримером. Противоречие показывает, что контрпримеров нет.',
       'This is how one proves that every integer greater than 1 can be written as a product of primes; a single prime counts as a product of one factor. Suppose there are numbers for which this fails, and let m be the least of them. The number m is not prime, otherwise it would itself be such a product. So m = a·b, where a and b are greater than 1 and less than m. Since they are less than the least counterexample, they are not counterexamples themselves and are products of primes. Multiplying these products gives a product for m, while m was a counterexample. The contradiction shows that there are no counterexamples.',
     ),
     BLOCKS_HOWTO,
     proof('p-factor', FACTOR.blocks, bi('Разложение на простые', 'Factoring into primes'), bi('Соберите доказательство через наименьший контрпример. Одна строка опирается на принцип, которого нет.', 'Assemble the proof through the least counterexample. One line relies on a principle that does not exist.')),
     quiz('q-where', [
       mcq(id('q-rational'), bi('Почему такое доказательство не сработало бы для положительных дробей?', 'Why would such a proof not work for positive fractions?'), options(
-        [bi('У дробей нет наименьшей', 'Fractions may lack a least one'), bi('Да: принцип верен для натуральных чисел, а для дробей нет.', 'Yes: the principle holds for natural numbers but not for fractions.')],
+        [bi('У множества положительных дробей может не быть наименьшего элемента', 'A set of positive fractions may have no least element'), bi('Да: принцип верен для натуральных чисел, а для дробей нет.', 'Yes: the principle holds for natural numbers but not for fractions.')],
         [bi('Дроби нельзя перемножать', 'Fractions cannot be multiplied'), bi('Перемножать дроби можно; не хватает наименьшего элемента.', 'Fractions can be multiplied; what is missing is a least element.')],
       ), { concepts: ['csmath.well-ordering'] }),
     ]),
-    task({ id: id('t-least'), title: bi('Наименьший элемент', 'The least element'), prompt: bi('Множество C состоит из натуральных n ≥ 1, для которых n² + n + 41 составное. Чему равен наименьший элемент C?', 'The set C consists of the natural numbers n ≥ 1 for which n² + n + 41 is composite. What is the least element of C?'), spec: { type: 'number', value: '40', hints: [bi('Вспомните модель «Охотник за контрпримерами».', 'Recall the Counterexample hunter model.')] } }),
+    task({ id: id('t-least'), title: bi('Наименьший элемент', 'The least element'), prompt: bi('Множество C состоит из натуральных n ≥ 1, для которых n² + n + 41 составное. Чему равен наименьший элемент C?', 'The set C consists of the natural numbers n ≥ 1 for which n² + n + 41 is composite. What is the least element of C?'), spec: { type: 'number', value: '40', hints: [bi('Вспомните, на каком n модель «Охотник за контрпримерами» поставила первую красную точку для этого выражения.', 'Recall at which n the Counterexample hunter model put the first red dot for this expression.')] } }),
     quiz('exit', [
       mcq(id('q-least-step'), bi('В доказательстве через наименьший контрпример m получено число k < m, для которого утверждение тоже ложно. Что из этого следует?', 'In a proof through the least counterexample m, a number k < m was found for which the claim also fails. What follows?'), options(
         [bi('Противоречие с выбором m', 'A contradiction with the choice of m'), bi('Да, и значит, контрпримеров нет вовсе.', 'Yes, and so there are no counterexamples at all.')],
         [bi('Нужно перейти к k и повторить', 'One should move to k and repeat'), bi('Повторять не нужно: противоречие уже получено.', 'No need to repeat: the contradiction is already there.')],
       ), { concepts: ['csmath.well-ordering'], key: true }),
     ]),
-    text('next', 'Вы знаете уже пять способов доказательства. Последний урок модуля учит записывать доказательство так, чтобы его можно было проверить по шагам, и находить ошибки в чужих.', 'You now know five methods of proof. The last lesson of the module teaches how to write a proof so that it can be checked step by step, and how to find mistakes in other people’s proofs.', 'exit'),
+    text('next', 'Вы знаете уже пять способов доказательства. Последний урок модуля учит записывать доказательство так, чтобы его можно было проверить по шагам, и находить ошибки в чужих доказательствах.', 'You now know five methods of proof. The last lesson of the module teaches how to write a proof so that it can be checked step by step, and how to find mistakes in other people’s proofs.', 'exit'),
   ],
 };
 
@@ -280,8 +280,8 @@ const L25: Lesson = {
     ),
     text(
       'lamport',
-      'Информатик Лесли Лэмпорт в статье «How to Write a 21st Century Proof» предложил [[csmath.proof-writing|структурное доказательство]]: каждый шаг пронумерован, у каждого шага указано обоснование, то есть номера предыдущих шагов, определение или известный факт, на которые он опирается. Такую запись читатель проверяет шаг за шагом, как программу. Именно так устроен режим «шаги с обоснованиями» в доказательствах этого модуля.\n\nПроверяя своё или чужое доказательство, задайте четыре вопроса. Что именно доказывается: посылка и заключение, не перепутанные местами? Какие допущения сделаны и сняты ли они в конце? На что опирается каждый шаг, и названо ли это явно? Использовано ли каждое допущение, и не делится ли где-нибудь что-то на ноль?',
-      'The computer scientist Leslie Lamport proposed in his paper “How to Write a 21st Century Proof” the [[csmath.proof-writing|structured proof]]: every step is numbered, and every step states its justification, that is, the numbers of earlier steps, the definition or the known fact it rests on. The reader checks such a proof step by step, like a program. This is how the “steps with justifications” mode of this module’s proofs works.\n\nWhen checking a proof, your own or someone else’s, ask four questions. What exactly is being proved: are the premise and conclusion not swapped? What assumptions are made, and are they discharged at the end? What does every step rest on, and is it named explicitly? Is every assumption used, and is nothing divided by zero anywhere?',
+      'Информатик Лесли Лэмпорт в статье «How to Write a 21st Century Proof» предложил [[csmath.proof-writing|структурное доказательство]]: каждый шаг пронумерован, у каждого шага указано обоснование, то есть номера предыдущих шагов, определение или известный факт, на которые он опирается. Такую запись читатель проверяет шаг за шагом, как программу. Так же устроен режим «шаги с обоснованиями» в доказательствах этого модуля.\n\nПроверяя своё или чужое доказательство, задайте четыре вопроса. Что доказывается и не перепутаны ли местами посылка и заключение? Какие допущения сделаны и сняты ли они в конце? На что опирается каждый шаг, и названо ли это явно? Использовано ли каждое допущение, и не делится ли где-нибудь что-то на ноль?',
+      'The computer scientist Leslie Lamport proposed in his paper “How to Write a 21st Century Proof” the [[csmath.proof-writing|structured proof]]: every step is numbered, and every step states its justification, that is, the numbers of earlier steps, the definition or the known fact it rests on. The reader checks such a proof step by step, like a program. The “steps with justifications” mode of this module’s proofs works the same way.\n\nWhen checking a proof, your own or someone else’s, ask four questions. What is being proved, and are the premise and the conclusion swapped? What assumptions are made, and are they discharged at the end? What does every step rest on, and is it named explicitly? Is every assumption used, and is nothing divided by zero anywhere?',
       'explain',
     ),
     FE_HOWTO,
@@ -290,7 +290,7 @@ const L25: Lesson = {
     proof('fe-cases', FE_CASES, bi('Ошибка 3. Делимость на 6', 'Mistake 3. Divisibility by 6'), bi('Найдите шаг, где доказательство ломается, и назовите причину.', 'Find the step where the proof breaks and name the reason.')),
     quiz('exit', [
       mcq(id('q-check'), bi('Шаг доказательства звучит так: «очевидно, что n(n − 1) делится на 3». Какой вопрос из списка проверки здесь нужен?', 'A step of a proof reads: “obviously n(n − 1) is divisible by 3”. Which question of the checklist is needed here?'), options(
-        [bi('Обоснование шага', 'Its justification'), bi('Да: «очевидно» не называет обоснования, а здесь оно и не существует.', 'Yes: “obviously” names no justification, and here none exists.')],
+        [bi('Обоснование шага', 'Its justification'), bi('Да: слово «очевидно» не называет обоснования, а здесь обоснования и нет, потому что при n = 2 произведение n(n − 1) = 2 на 3 не делится.', 'Yes: “obviously” names no justification, and here there is none, because at n = 2 the product n(n − 1) = 2 is not divisible by 3.')],
         [bi('Сняты ли допущения', 'Whether the assumptions are discharged'), bi('Допущений этот шаг не вводит; вопрос в его обосновании.', 'This step introduces no assumptions; the question is its justification.')],
       ), { concepts: ['csmath.proof-writing'], key: true }),
     ]),
@@ -315,14 +315,14 @@ const PROOFS: Lesson = {
   id: L('m02.proofs'),
   block: 'csmath',
   title: bi('Мастерская доказательств модуля 2', 'Proof workshop of module 2'),
-  summary: bi('Восемь доказательств, каждое в двух режимах: сначала его нужно собрать из блоков с лишними строками, затем записать пронумерованными шагами с обоснованиями.', 'Eight proofs, each in two modes: first assemble it from blocks with extra lines, then write it in numbered steps with justifications.'),
+  summary: bi('В мастерской восемь доказательств, и каждое проходится в двух режимах: сначала его нужно собрать из блоков с лишними строками, затем записать пронумерованными шагами с обоснованиями.', 'The workshop has eight proofs, and each one goes through two modes: first you assemble it from blocks with extra lines, then you write it in numbered steps with justifications.'),
   introduces: [],
   uses: ['csmath.direct-proof', 'csmath.contrapositive', 'csmath.contradiction-proof', 'csmath.cases-proof', 'csmath.existence-proof', 'csmath.well-ordering', 'csmath.proof-writing'],
   tier: 'core',
   minutes: 70,
   sources: both(S.mcs, S.proofBlocks, S.lamport),
   sections: [
-    text('intro', 'Доказательства идут по методам: два прямых, контрапозиция, два от противного, разбор случаев, существование и наименьший контрпример. В каждом сначала соберите доказательство из блоков: так видна его структура. Затем запишите его шагами, выбирая обоснования сами: так проверяется, что вы понимаете, на что опирается каждый шаг.', 'The proofs go by method: two direct ones, a contrapositive, two by contradiction, a proof by cases, an existence proof and a least counterexample. In each, first assemble the proof from blocks: this shows its structure. Then write it in steps, choosing the justifications yourself: this checks that you understand what each step rests on.', 'explain'),
+    text('intro', 'Доказательства разложены по способам: сначала идут два прямых доказательства, затем доказательство через контрапозицию, два доказательства от противного, разбор случаев, доказательство существования и доказательство через наименьший контрпример. В каждом из них сначала соберите доказательство из блоков: так видна его структура. Затем запишите его шагами, выбирая обоснования сами: так проверяется, что вы понимаете, на что опирается каждый шаг.', 'The proofs are grouped by method: two direct proofs come first, then a proof by the contrapositive, two proofs by contradiction, a proof by cases, an existence proof and a proof through the least counterexample. In each, first assemble the proof from blocks: this shows its structure. Then write it in steps, choosing the justifications yourself: this checks that you understand what each step rests on.', 'explain'),
     BLOCKS_HOWTO,
     STEPS_HOWTO,
     ...WORKSHOP.flatMap((w, i) => [
@@ -348,7 +348,7 @@ const PROBLEMS: Lesson = {
   id: L('m02.problems'),
   block: 'csmath',
   title: bi('Задачник модуля 2', 'Problems of module 2'),
-  summary: bi('Контрпримеры с проверкой подстановкой и задачи на выбор способа доказательства.', 'Counterexamples checked by substitution and problems on choosing a method of proof.'),
+  summary: bi('В задачнике вы ищете контрпримеры, которые проверка подставляет в утверждение, и выбираете, каким способом доказывать или опровергать утверждение.', 'In the problems you look for counterexamples, which the check substitutes into the claim, and choose the method by which a claim should be proved or refuted.'),
   introduces: [],
   uses: ['csmath.counterexample', 'csmath.direct-proof', 'csmath.contrapositive', 'csmath.contradiction-proof', 'csmath.cases-proof'],
   tier: 'core',
@@ -360,11 +360,11 @@ const PROBLEMS: Lesson = {
     ...[1, 2, 3, 4].map((k) => task({ id: id(`pb-counter-${k}`), title: bi(`Контрпример ${k}`, `Counterexample ${k}`), prompt: bi('Утверждение: «для каждого натурального n число {f} простое». Найдите n ≥ 1, при котором оно ложно.', 'Claim: “for every natural n the number {f} is prime”. Find an n ≥ 1 for which it fails.'), gen: primeCounter })),
     quiz('pb-methods', [
       method(1, bi('√7 иррационально', '√7 is irrational'), [M_CONTRA, bi('Да: допускают √7 = p/q и приходят к противоречию с несократимостью.', 'Yes: assume √7 = p/q and reach a contradiction with lowest terms.')], [M_COUNTER, bi('Утверждение верно, контрпримера у него нет.', 'The claim is true; it has no counterexample.')], [M_CHECK, bi('Проверка конечного числа знаков ничего не доказывает.', 'Checking finitely many digits proves nothing.')]),
-      method(2, bi('n³ − n делится на 2 для каждого целого n', 'n³ − n is divisible by 2 for every integer n'), [M_CASES, bi('Да: случаи «n чётно» и «n нечётно».', 'Yes: the cases “n even” and “n odd”.')], [M_COUNTER, bi('Утверждение верно.', 'The claim is true.')], [M_CONTRA, bi('Можно, но разбор двух случаев короче и прямее.', 'One could, but two cases are shorter and more direct.')]),
-      method(3, bi('каждое нечётное число больше 1 простое', 'every odd number greater than 1 is prime'), [M_COUNTER, bi('Да: 9 = 3·3.', 'Yes: 9 = 3·3.')], [M_DIRECT, bi('Утверждение ложно, доказать его нельзя.', 'The claim is false, it cannot be proved.')]),
-      method(4, bi('если n² нечётно, то n нечётно', 'if n² is odd, then n is odd'), [M_CONTRAPOS, bi('Да: «если n чётно, то n² чётно» доказывается прямо.', 'Yes: “if n is even, then n² is even” is proved directly.')], [M_COUNTER, bi('Утверждение верно.', 'The claim is true.')], [M_CHECK, bi('Проверка конечного числа случаев не доказывает утверждение о всех n.', 'Checking finitely many cases does not prove a claim about all n.')]),
+      method(2, bi('n³ − n делится на 2 для каждого целого n', 'n³ − n is divisible by 2 for every integer n'), [M_CASES, bi('Да: достаточно разобрать случаи «n чётно» и «n нечётно».', 'Yes: it is enough to consider the cases “n even” and “n odd”.')], [M_COUNTER, bi('Утверждение верно, поэтому контрпримера у него нет.', 'The claim is true, so it has no counterexample.')], [M_CONTRA, bi('Можно, но разбор двух случаев короче и прямее.', 'One could, but two cases are shorter and more direct.')]),
+      method(3, bi('каждое нечётное число больше 1 простое', 'every odd number greater than 1 is prime'), [M_COUNTER, bi('Да: число 9 нечётное, но 9 = 3·3.', 'Yes: 9 is odd, but 9 = 3·3.')], [M_DIRECT, bi('Утверждение ложно, доказать его нельзя.', 'The claim is false, it cannot be proved.')]),
+      method(4, bi('если n² нечётно, то n нечётно', 'if n² is odd, then n is odd'), [M_CONTRAPOS, bi('Да: «если n чётно, то n² чётно» доказывается прямо.', 'Yes: “if n is even, then n² is even” is proved directly.')], [M_COUNTER, bi('Утверждение верно, поэтому контрпримера у него нет.', 'The claim is true, so it has no counterexample.')], [M_CHECK, bi('Проверка конечного числа случаев не доказывает утверждение о всех n.', 'Checking finitely many cases does not prove a claim about all n.')]),
       method(5, bi('произведение двух чётных чисел чётно', 'the product of two even numbers is even'), [M_DIRECT, bi('Да: 2a·2b = 2(2ab).', 'Yes: 2a·2b = 2(2ab).')], [M_CONTRA, bi('Можно, но прямой путь короче.', 'One could, but the direct route is shorter.')]),
-      method(6, bi('a² + b² ≥ 2ab для любых вещественных a и b', 'a² + b² ≥ 2ab for all real a and b'), [M_DIRECT, bi('Да: a² + b² − 2ab = (a − b)² ≥ 0.', 'Yes: a² + b² − 2ab = (a − b)² ≥ 0.')], [M_COUNTER, bi('Утверждение верно.', 'The claim is true.')], [M_CONTRA, bi('Можно, но прямая выкладка в одну строку проще.', 'One could, but a one-line direct computation is simpler.')]),
+      method(6, bi('a² + b² ≥ 2ab для любых вещественных a и b', 'a² + b² ≥ 2ab for all real a and b'), [M_DIRECT, bi('Да: a² + b² − 2ab = (a − b)² ≥ 0.', 'Yes: a² + b² − 2ab = (a − b)² ≥ 0.')], [M_COUNTER, bi('Утверждение верно, поэтому контрпримера у него нет.', 'The claim is true, so it has no counterexample.')], [M_CONTRA, bi('Можно, но прямая выкладка в одну строку проще.', 'One could, but a one-line direct computation is simpler.')]),
     ]),
   ],
 };
@@ -388,11 +388,11 @@ const FINAL: Lesson = {
       'Vera claimed that n² + n + 41 is prime for every natural n and checked it up to n = 39. Now you can answer her. At n = 40 we get 40² + 40 + 41 = 40·41 + 41 = 41·41 = 1681, a composite number. The claim is false, and one counterexample was enough to refute it. Thirty-nine successful checks proved nothing, because the claim spoke about every natural n, and only finitely many were checked. Had Vera wanted to prove her claim, she would have needed an argument for all n at once, as in the proofs of this module.',
       'hook',
     ),
-    text('summary', 'В этом модуле вы узнали, чем теорема отличается от гипотезы, и освоили шесть способов: прямое доказательство, контрапозицию, доказательство от противного, разбор случаев, доказательство существования и наименьший контрпример. Вы научились записывать доказательство шагами с обоснованиями и находить ошибки в чужих. Вопросы ниже проверяют всё это вместе.', 'In this module you learned how a theorem differs from a conjecture and mastered six methods: the direct proof, the contrapositive, proof by contradiction, proof by cases, the existence proof and the least counterexample. You learned to write a proof in steps with justifications and to find mistakes in other people’s proofs. The questions below check all of this together.'),
+    text('summary', 'В этом модуле вы узнали, чем теорема отличается от гипотезы, и освоили шесть способов: прямое доказательство, контрапозицию, доказательство от противного, разбор случаев, доказательство существования и наименьший контрпример. Вы научились записывать доказательство шагами с обоснованиями и находить ошибки в чужих доказательствах. Вопросы ниже проверяют всё это вместе.', 'In this module you learned how a theorem differs from a conjecture and mastered six methods: the direct proof, the contrapositive, proof by contradiction, proof by cases, the existence proof and the least counterexample. You learned to write a proof in steps with justifications and to find mistakes in other people’s proofs. The questions below check all of this together.'),
     quiz('final-quiz', [
       math(id('fq-counter'), bi('Утверждение: «для каждого натурального n число n² − n + 41 простое». Найдите n ≥ 1, при котором оно ложно.', 'Claim: “for every natural n the number n² − n + 41 is prime”. Find an n ≥ 1 for which it fails.'), { type: 'counterexample', claim: 'isprime(n^2 - n + 41)', vars: ['n'], where: ['n >= 1'], int: true }, { concepts: ['csmath.counterexample'] }),
       mcq(id('fq-vera'), bi('Почему проверка до n = 39 не доказывала утверждение Веры?', 'Why did checking up to n = 39 not prove Vera’s claim?'), options(
-        [bi('Проверено конечное число случаев', 'Only finitely many cases were checked'), bi('Да.', 'Yes.')],
+        [bi('Проверено конечное число случаев', 'Only finitely many cases were checked'), bi('Да: утверждение говорит о бесконечно многих n, а проверка охватила только тридцать девять из них.', 'Yes: the claim speaks about infinitely many n, and the check covered only thirty-nine of them.')],
         [bi('Нужно было проверить до n = 100', 'One should have checked up to n = 100'), bi('Любой конечный предел оставляет бесконечно много случаев непроверенными.', 'Any finite limit leaves infinitely many cases unchecked.')],
       ), { concepts: ['csmath.theorem'] }),
       mcq(id('fq-equiv'), bi('Какое утверждение равносильно «если тесты зелёные, то сборка прошла»?', 'Which statement is equivalent to “if the tests are green, the build passed”?'), options(
@@ -404,7 +404,7 @@ const FINAL: Lesson = {
         [bi('Допустим, что √11 иррационально', 'Suppose √11 is irrational'), bi('Это допущение того, что нужно доказать, а не его отрицания.', 'This assumes what must be proved rather than its negation.')],
       ), { concepts: ['csmath.contradiction-proof'] }),
       mcq(id('fq-cases'), bi('Доказательство разбирает случаи «n делится на 3» и «n даёт остаток 1 при делении на 3». Чего не хватает?', 'A proof considers the cases “n is divisible by 3” and “n leaves remainder 1 when divided by 3”. What is missing?'), options(
-        [bi('Случая «остаток 2»', 'The case “remainder 2”'), bi('Да.', 'Yes.')],
+        [bi('Случая «остаток 2»', 'The case “remainder 2”'), bi('Да: при делении на 3 бывают остатки 0, 1 и 2, и случай с остатком 2 пропущен.', 'Yes: division by 3 leaves remainder 0, 1 or 2, and the case of remainder 2 is missing.')],
         [bi('Ничего', 'Nothing'), bi('Число 5 не попадает ни в один из двух случаев.', 'The number 5 falls into neither of the two cases.')],
       ), { concepts: ['csmath.cases-proof'] }),
     ]),

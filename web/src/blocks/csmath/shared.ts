@@ -198,9 +198,9 @@ export function examTab(works: ExamWork[]): NonNullable<Exam['inTab']> | undefin
     widget: 'csmath.exam',
     props: { editors: Object.fromEntries(works.map((w) => w.editor)) } satisfies CsmathExamProps,
     how: [
-      bi('Числовые ответы и формулы вписываются прямо в карточки заданий; поле формулы и обычное текстовое поле дают один ответ.', 'Numeric answers and formulas go straight into the task cards; the formula field and the plain text field give one answer.'),
-      bi('Доказательства и программы решаются в редакторах над списком заданий. Нажмите «Проверить», когда решение готово: проверка скажет только, принято ли оно, а разбор появится в итогах попытки.', 'Proofs and programs are solved in the editors above the list of tasks. Press Check when a solution is ready: the check says only whether it is accepted, and the review appears in the results of the attempt.'),
-      bi('Справочник курса открыт на всё время экзамена: в нём определения и теоремы пройденных модулей.', 'The course handbook is open for the whole exam: it holds the definitions and theorems of the modules you have passed.'),
+      bi('Числовые ответы и формулы вы вписываете в карточки заданий. Поле формулы и обычное текстовое поле служат для одного и того же ответа, поэтому заполните любое из них.', 'Type numeric answers and formulas into the task cards. The formula field and the plain text field hold the same answer, so fill in either of them.'),
+      bi('Доказательства и программы вы пишете в редакторах над списком заданий. Нажмите «Проверить», когда решение готово: проверка сообщит только, принято ли решение, а подробный разбор появится в итогах попытки.', 'Write proofs and programs in the editors above the list of tasks. Press Check when a solution is ready: the check says only whether it is accepted, and the full review appears in the results of the attempt.'),
+      bi('Справочник курса открыт на всё время экзамена: в нём собраны определения и теоремы пройденных модулей.', 'The course handbook is open for the whole exam: it holds the definitions and theorems of the modules you have passed.'),
     ],
   };
 }

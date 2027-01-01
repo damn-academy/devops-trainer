@@ -33,6 +33,25 @@ export interface FrameLayer {
   /** 3D position of a folded point q of face f. */
   point(f: number, q: Vec2): Vec3;
   alpha: number;
+  /**
+   * A finer surface than the faces, when a shaped pose curves them (a `puff` swells its faces
+   * into many small triangles): the renderer draws these triangles in place of the face
+   * corners, and samples the face edges along the surface.
+   */
+  mesh?: LayerMesh;
+}
+
+export interface LayerMesh {
+  /** Paper position of every mesh vertex. */
+  paper: Vec2[];
+  /** Three vertex indices per triangle. */
+  tris: ArrayLike<number>;
+  /** The face of the state each triangle belongs to. */
+  faceOf: ArrayLike<number>;
+  /** 3D position of vertex i as part of face f (a vertex shared by stacked faces may stand apart while the pose forms). */
+  vertex(f: number, i: number): Vec3;
+  /** Into how many pieces the drawn edges are cut, so they follow the surface. */
+  edgeSplit: number;
 }
 
 export interface Frame {

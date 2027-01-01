@@ -77,10 +77,10 @@ export const giftBag: ModelDef = {
     {
       do: [foldUnfold({ line: O1(P.mid('bottom'), P.mid('top')), moving: P.corner('tl'), name: 'v' })],
       say: bi(
-        'Положите лист горизонтально. Сложите его пополам, совместив левый край с правым, и разверните: вертикальная складка отмечает середину.',
+        'Положите лист горизонтально. Сложите его пополам, совместив левый край с правым, и разверните: вертикальная линия сгиба отметит середину листа.',
         'Lay the sheet landscape. Fold it in half, bringing the left edge onto the right edge, and unfold: the vertical crease marks the middle.',
       ),
-      check: bi('Вертикальная складка делит лист на две равные половины.', 'The vertical crease divides the sheet into two equal halves.'),
+      check: bi('Вертикальная линия сгиба делит лист на две равные половины.', 'The vertical crease divides the sheet into two equal halves.'),
     },
     {
       do: [valley({ line: O1(P.paper(0, RIM), P.paper(1, RIM)), moving: P.mid('top'), name: 'rim' })],
@@ -96,15 +96,15 @@ export const giftBag: ModelDef = {
         valley({ line: O2(P.mid('left'), P.center()), moving: P.mid('left'), name: 'side-l' }),
       ],
       say: bi(
-        'Загните правый край к средней складке, затем левый край туда же, вместе с кромкой. Края встречаются встык: соедините их по всей высоте полоской клея-карандаша или скотча. Получилась плоская трубка.',
+        'Загните правый край к средней линии сгиба, затем левый край туда же, вместе с кромкой. Края встречаются встык: соедините их по всей высоте полоской клея-карандаша или скотча. Получилась плоская трубка.',
         'Fold the right edge to the centre crease, then the left edge to the same place, rim and all. The edges meet end to end: join them along the whole height with a strip of glue stick or tape. You now have a flat tube.',
       ),
-      check: bi('Края листа сходятся на средней складке, и трубка вдвое уже листа.', 'The edges of the sheet meet on the centre crease, and the tube is half as wide as the sheet.'),
+      check: bi('Края листа сходятся на средней линии сгиба, и трубка вдвое уже листа.', 'The edges of the sheet meet on the centre crease, and the tube is half as wide as the sheet.'),
       mistakes: [
         {
           do: [valley({ line: O2(P.mid('right'), P.frac('bottom', 3, 8)), moving: P.mid('right') })],
           why: bi(
-            'Правый край завели далеко за середину. Трубка выйдет кривой и узкой, а боковые складки не совпадут с краями: разверните край и остановите его на средней складке.',
+            'Правый край завели далеко за середину. Трубка выйдет кривой и узкой, а боковые складки не совпадут с краями: разверните край и остановите его на средней линии сгиба.',
             'The right edge went far past the middle. The tube comes out crooked and narrow, and the side gussets will not match the edges: unfold the edge and stop it at the centre crease.',
           ),
         },
@@ -116,7 +116,7 @@ export const giftBag: ModelDef = {
         'Поднимите нижний край трубки вверх на четверть её ширины, хорошо прогладьте через все слои и разверните. Эта полоса станет дном.',
         'Fold the bottom edge of the tube up by a quarter of its width, crease well through all the layers and unfold. This strip will become the bottom.',
       ),
-      check: bi('Поперёк трубки внизу идёт складка, и полоса под ней вчетверо уже трубки.', 'A crease runs across the bottom of the tube, and the strip below it is a quarter as tall as the tube is wide.'),
+      check: bi('Поперёк трубки внизу проходит линия сгиба, и полоса под ней вчетверо уже трубки.', 'A crease runs across the bottom of the tube, and the strip below it is a quarter as tall as the tube is wide.'),
     },
     {
       do: [
@@ -124,10 +124,10 @@ export const giftBag: ModelDef = {
         foldUnfold({ line: O2(P.frac('bottom', 3, 4), P.mid('bottom')), moving: P.frac('bottom', 3, 4), layers: 'all', name: 'gusset-r' }),
       ],
       say: bi(
-        'Сложите левый сгиб трубки к шву посередине и разверните, затем так же правый сгиб. Эти складки станут рёбрами пакета, а сгибы трубки окажутся посередине его боковых стенок.',
+        'Сложите левый сгиб трубки к шву посередине и разверните, затем так же правый сгиб. Эти линии сгиба станут рёбрами пакета, а сгибы трубки окажутся посередине его боковых стенок.',
         'Fold the left edge of the tube to the seam in the middle and unfold, then do the same with the right edge. These creases become the corners of the bag, and the edges of the tube end up in the middle of its side walls.',
       ),
-      check: bi('Каждая половина трубки разделена продольной складкой пополам.', 'Each half of the tube is divided in two by a lengthwise crease.'),
+      check: bi('Каждая половина трубки разделена продольной линией сгиба пополам.', 'Each half of the tube is divided in two by a lengthwise crease.'),
     },
     {
       do: [
@@ -135,7 +135,7 @@ export const giftBag: ModelDef = {
         foldUnfold({ line: O1(P.now(0.75, 0), P.now(0.625, BOT)), moving: P.now(0.63, 0.02), layers: 'all', from: P.now(0.75, 0), to: P.now(0.625, BOT), name: 'tuck-r' }),
       ],
       say: bi(
-        'Наметьте уголки дна: сложите полосу дна по линии от нижнего угла трубки к точке, где складка дна пересекает ближнюю продольную складку, прогладьте через все слои и разверните; то же сделайте с другим углом. Теперь раскройте пакет, вдавив его сгибы внутрь, чтобы получились четыре стенки. Заправьте внутрь полосы боковых стенок: каждая ложится треугольником с вершиной в середине дна, а маленькие треугольники по бокам от него ложатся на переднюю и заднюю полосы. Прижмите переднюю и заднюю полосы ко дну поверх треугольников, они встретятся посередине, и закрепите их клеем.',
+        'Наметьте уголки дна: сложите полосу дна по линии от нижнего угла трубки к точке, где линия сгиба дна пересекает ближнюю продольную линию сгиба, прогладьте через все слои и разверните; то же сделайте с другим углом. Теперь раскройте пакет, вдавив его сгибы внутрь, чтобы получились четыре стенки. Заправьте внутрь полосы боковых стенок: каждая ложится треугольником с вершиной в середине дна, а маленькие треугольники по бокам от него ложатся на переднюю и заднюю полосы. Прижмите переднюю и заднюю полосы ко дну поверх треугольников, они встретятся посередине, и закрепите их клеем.',
         'Mark the corners of the bottom: fold the bottom strip along the line from the bottom corner of the tube to the point where the bottom crease meets the nearer lengthwise crease, crease through all the layers and unfold; do the same at the other corner. Now open the bag out, pushing its edges inwards so that it has four walls. Tuck in the strips of the side walls: each lies as a triangle with its tip at the middle of the bottom, and the small triangles beside it fold flat onto the front and back strips. Press the front and back strips onto the bottom over the triangles, where they meet in the middle, and glue them.',
       ),
       check: bi(

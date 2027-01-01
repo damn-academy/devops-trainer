@@ -7,7 +7,7 @@
 // order) would have needed.
 
 import { h } from '../../../../core/dom';
-import { bi, fmt, t } from '../../../../core/i18n';
+import { bi, count, fmt, t } from '../../../../core/i18n';
 import type { Mounted, WidgetCtx, WidgetReg } from '../../../../core/types';
 import { rng, totals } from './race-core';
 import './m10.css';
@@ -18,12 +18,12 @@ const T = {
   swap: bi('Поменять местами', 'Swap'),
   done: bi('Готово', 'Done'),
   again: bi('Новые коробки', 'New boxes'),
-  heavier: bi('Весы: коробка {a} тяжелее коробки {b}.', 'The balance: box {a} is heavier than box {b}.'),
+  heavier: bi('Весы показывают, что коробка {a} тяжелее коробки {b}.', 'The balance shows that box {a} is heavier than box {b}.'),
   count: bi('Взвешиваний: {n}', 'Weighings: {n}'),
   needTwo: bi('Для этого нужно выбрать ровно две коробки.', 'For this you need to choose exactly two boxes.'),
   swapped: bi('Коробки {a} и {b} поменялись местами.', 'Boxes {a} and {b} have swapped places.'),
-  notYet: bi('Пока не по порядку: на местах {i} и {j} более тяжёлая коробка стоит левее. Продолжайте взвешивать.', 'Not in order yet: in places {i} and {j} the heavier box stands further left. Keep weighing.'),
-  solved: bi('Коробки стоят от лёгкой к тяжёлой. Вы сделали {n} взвешиваний. Сортировке выбором на восьми коробках всегда нужно 28 сравнений, а сортировке вставками на этом начальном порядке понадобилось бы {ins}.', 'The boxes stand from the lightest to the heaviest. You made {n} weighings. Selection sort always needs 28 comparisons on eight boxes, and insertion sort would have needed {ins} on this starting order.'),
+  notYet: bi('Коробки пока стоят не по порядку: из двух коробок на местах {i} и {j} более тяжёлая стоит левее. Продолжайте взвешивать.', 'The boxes are not in order yet: of the two boxes in places {i} and {j}, the heavier one stands further left. Keep weighing.'),
+  solved: bi('Коробки стоят от лёгкой к тяжёлой. Вы сделали {n}. Сортировке выбором на восьми коробках всегда нужно 28 сравнений, а сортировке вставками на этом начальном порядке понадобилось бы {ins}.', 'The boxes stand from the lightest to the heaviest. You made {n}. Selection sort always needs 28 comparisons on eight boxes, and insertion sort would have needed {ins} on this starting order.'),
   weight: bi('вес {w}', 'weight {w}'),
 };
 
@@ -113,7 +113,7 @@ function mountHand(el: HTMLElement, ctx: WidgetCtx): Mounted {
     }
     solved = true;
     picked = [];
-    scale.textContent = t(fmt(T.solved, { n: weighings, ins: insertionCount }));
+    scale.textContent = t(fmt(T.solved, { n: count(weighings, ['взвешивание', 'взвешивания', 'взвешиваний'], ['weighing', 'weighings']), ins: count(insertionCount, ['сравнение', 'сравнения', 'сравнений'], ['comparison', 'comparisons']) }));
     draw();
     ctx.record({ kind: 'x.csintro.handsort.solved', weighings } as never);
     ctx.complete();

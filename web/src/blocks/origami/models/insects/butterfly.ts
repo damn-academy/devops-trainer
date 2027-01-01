@@ -1,52 +1,53 @@
+// Butterfly (butterfly): pass 3 of the insects category. A butterfly seen from
+// above. The square is folded in half along the body, both layers are shaped
+// together (each layer folded on its own, the near one forward, the far one
+// back), and the sheet is opened again, so both wings come out the same.
 import { bi } from '../../../../core/i18n';
-import type { ModelDef } from '../../../../engine/fold/types';
-import { rotate, use, valley } from '../../../../engine/fold/ops';
-import { O2 } from '../../../../engine/fold/axioms';
-import { P, L } from '../../../../engine/fold/refs';
+import type { ModelDef, Op } from '../../../../engine/fold/types';
+import { cut, mountain, valley } from '../../../../engine/fold/ops';
+import { O1 } from '../../../../engine/fold/axioms';
+import { L, P } from '../../../../engine/fold/refs';
+import { courseOrigin, designNote2 } from '../animals/_kit';
+
+/** One corner of the folded half cut off along a–b: the near layer forward, the far layer back. */
+const near = (a: [number, number], b: [number, number], m: [number, number]): Op => valley({ line: L.now(a, b), moving: P.now(m[0], m[1]), layers: { top: 1 } });
+const far = (a: [number, number], b: [number, number], m: [number, number]): Op => mountain({ line: L.now(a, b), moving: P.now(m[0], m[1]), layers: { bottom: 1 } });
+const CORNERS: [[number, number], [number, number], [number, number]][] = [
+  [[0, 0.6], [0.24, 0.44], [0.01, 0.45]],
+  [[0, 0.34], [0.24, 0.44], [0.01, 0.43]],
+  [[0, 0.22], [0.22, 0], [0.01, 0.01]],
+];
 
 export const butterfly: ModelDef = {
   id: 'origami.model.butterfly',
-  title: bi("Бабочка", "Butterfly"),
-  blurb: bi("Оранжевая бабочка с раскрытыми крыльями: широкие передние и заострённые задние.", "An orange butterfly with open wings: wide forewings and pointed hindwings."),
-  origin: { kind: 'course', note: bi("Модель придумана для курса.", "Designed for the course."), sources: [] },
-  catalog: {
-    category: 'insects', tags: ["insect", "simple", "spring"], occasions: ["children"],
-    sheets: 1, bases: ['origami.base.waterbomb'], techniques: ["origami.valley"],
-  },
-  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.orange', back: 'paper.white', kinds: ["kami"] },
-  difficulty: 1,
-  minutes: 8,
-  designNote: bi("Модель придумана для курса второго прохода и складывается из базовой формы «водяная бомбочка». Передние клапаны поднимаются к вершине и разворачиваются наружу вокруг середины нижнего края, а углы самой базовой формы остаются передними крыльями; перевёрнутая вершина становится брюшком. Угол разворота задних крыльев (60°) подбирали на настоящем движке курса, пока силуэт спереди не стал похож на бабочку с раскрытыми крыльями; модель складывается без разрывов. Традиционная бабочка из той же базовой формы складывается иначе: в ней вершину загибают за нижний край и складывают фигуру пополам. 31 декабря 2026 года мы сверили модель с базой оригами Гилада Ахарони. В ней 956 моделей со словом «butterfly» в названии, из них 51 традиционная. База хранит названия, авторов и книги, но не схемы, поэтому сверка показывает, сколько моделей на эту тему уже придумано, и не может доказать, что ни одна из них не складывается так же.", "Designed for the course in its second pass and folded from the waterbomb base. The front flaps go up to the top point and swing outwards about the middle of the bottom edge, while the corners of the base itself stay as the forewings; the turned-over top point becomes the abdomen. The swing of the hindwings (60°) was tuned on the course's real engine until the front view looked like a butterfly with open wings; the model folds without tearing. The traditional butterfly from the same base folds differently: its top point is folded over the bottom edge and the figure is folded in half. On 31 December 2026 we checked the model against Gilad Aharoni's origami database. It lists 956 models with \\"),
+  title: bi('Бабочка', 'Butterfly'),
+  blurb: bi('Оранжевая бабочка, вид сверху. У неё широкие передние крылья с чёрными кончиками, задние крылья поменьше и вырез между ними.', 'An orange butterfly seen from above: wide forewings with black tips, smaller hindwings and a notch between them.'),
+  origin: courseOrigin('Модель придумана для курса damn.academy.', 'A damn.academy course model.'),
+  catalog: { category: 'insects', tags: ['insect', 'summer', 'garden'], occasions: [], sheets: 1, techniques: ['origami.valley', 'origami.mountain', 'origami.kirigami'] },
+  paper: { shape: 'square', sizeCm: [15, 20], front: 'paper.black', back: 'paper.orange', kinds: ['kami'], cuts: true },
+  difficulty: 2,
+  minutes: 10,
+  designNote: designNote2(
+    'Модель придумана для курса. Бабочку узнают по вырезу, который отделяет большое переднее крыло от меньшего заднего, и модель построена вокруг этого выреза. Бабочка складывается из квадрата, сложенного пополам по линии тела. Разрез от внешнего края намечает вырез между крыльями, оба слоя подгибают вместе, ближний слой вперёд, а дальний назад, и затем лист раскрывают обратно, так что оба крыла выходят одинаковыми. Короткие разрезы по средней линии отделяют голову и хвостик, а кончики передних крыльев отгибают, и они показывают чёрную изнанку.',
+    'Designed for the course. A butterfly is recognised by the notch that separates the large forewing from the smaller hindwing, and the model is built around this notch. The butterfly is folded from a square doubled along the line of the body. A cut from the outer edge marks the notch between the wings, both layers are folded together, the near layer forward and the far layer back, and then the sheet is opened again, so both wings come out the same. Short cuts along the middle line set off the head and the tail end, and the tips of the forewings are folded over to show the black back.',
+  ),
   steps: [
-    use('origami.base.waterbomb'),
-    {
-      do: [
-        valley({ line: O2(P.corner('br'), P.center()), moving: P.corner('br') }),
-        valley({ line: O2(P.corner('bl'), P.center()), moving: P.corner('bl') }),
-      ],
-      say: bi("Положите базовую форму вершиной вверх. Поднимите нижние углы верхнего слоя, левый и правый, к вершине.", "Lay the base with its point at the top. Fold the bottom corners of the top layer, left and right, up to the point."),
-      check: bi("На треугольнике лежит ромб из двух клапанов, а нижние углы задних слоёв остались на месте.", "A diamond of two flaps lies on the triangle, and the bottom corners of the back layers have stayed where they were."),
-    },
-    {
-      do: [valley({ line: L.now([0.25, 0.25], [0.5, 0.683]), moving: P.corner('bl') })],
-      say: bi("Разверните правый клапан ромба наружу: сложите его по линии из середины нижнего края вверх и вправо так, чтобы его кончик повернулся на 60 градусов и вышел за правую сторону треугольника. Это заднее крыло.", "Swing the right flap of the diamond outwards: fold it along a line from the middle of the bottom edge up and to the right, so that its tip turns through 60 degrees and comes out past the right side of the triangle. This is a hindwing."),
-      check: bi("Кончик правого клапана выступает за правую сторону треугольника.", "The tip of the right flap sticks out past the right side of the triangle."),
-    },
-    {
-      do: [valley({ line: L.now([0.25, 0.25], [0.0, 0.683]), moving: P.corner('br') })],
-      say: bi("Так же разверните левый клапан, симметрично правому.", "Swing the left flap out in the same way, symmetrically to the right one."),
-      check: bi("Оба задних крыла выступают по бокам одинаково.", "Both hindwings stick out at the sides by the same amount."),
-    },
-    {
-      do: [rotate({ deg: 180 })],
-      say: bi("Поверните фигуру вершиной вниз. Углы базовой формы стали широкими передними крыльями, развёрнутые клапаны стали задними крыльями, а вершина стала брюшком. Бабочка готова.", "Turn the figure point down. The corners of the base have become the wide forewings, the swung flaps the hindwings, and the point the abdomen. The butterfly is finished."),
-      check: bi("Широкие передние крылья наверху, задние крылья расходятся вниз, а между ними посередине острый кончик брюшка.", "The wide forewings are at the top, the hindwings spread downwards, and the sharp tip of the abdomen sits between them in the middle."),
-    },
+    { do: [valley({ line: O1(P.paper(0.5, 0), P.paper(0.5, 1)), moving: P.corner('br'), layers: 'all' })], say: bi('Положите квадрат оранжевой стороной вверх и сложите его пополам справа налево. Сгиб справа станет телом бабочки.', 'Lay the square orange side up and fold it in half from right to left. The fold on the right becomes the butterfly’s body.'), check: bi('Получился вертикальный прямоугольник со сгибом по правому краю.', 'The result is an upright rectangle with the fold along its right edge.') },
+    { do: [cut({ from: P.now(-0.05, 0.44), to: P.now(0.24, 0.44) })], say: bi('Сделайте через оба слоя разрез от левого края немного ниже середины высоты, примерно на половину ширины.', 'Make a cut through both layers from the left edge a little below half the height, about half the width long.'), check: bi('Левый край разделился на верхнюю часть, переднее крыло, и нижнюю, заднее крыло.', 'The left edge is divided into an upper part, the forewing, and a lower part, the hindwing.') },
+    { do: CORNERS.map(([a, b, m]) => near(a, b, m)), say: bi('Сложите вперёд только передний слой по трём наклонным линиям: нижний угол переднего крыла у разреза, верхний угол заднего крыла у разреза и нижний внешний угол заднего крыла.', 'Fold only the front layer forward along three slanted lines: the lower corner of the forewing by the cut, the upper corner of the hindwing by the cut and the lower outer corner of the hindwing.'), check: bi('У разреза на переднем слое появился вырез галочкой, а заднее крыло стало меньше.', 'A chevron notch has appeared by the cut on the front layer, and the hindwing has become smaller.') },
+    { do: CORNERS.map(([a, b, m]) => far(a, b, m)), say: bi('Отогните назад задний слой по тем же трём линиям.', 'Fold the back layer backwards along the same three lines.'), check: bi('У обоих слоёв теперь одинаковый вырез и одинаково срезанные углы.', 'Both layers have the same notch and the same cut-off corners.') },
+    { do: [valley({ line: L.now([0.5, 0], [0.5, 1]), moving: P.now(0.3, 0.7), layers: { top: 1 } })], say: bi('Раскройте модель, отведя передний слой вправо по линии тела.', 'Open the model: swing the front layer to the right along the line of the body.'), check: bi('Лист раскрыт, и оба крыла одинаковые.', 'The sheet is open, and both wings are the same.') },
+    { do: [cut({ from: P.now(0.5, 1.05), to: P.now(0.5, 0.88) }), cut({ from: P.now(0.5, -0.05), to: P.now(0.5, 0.1) })], say: bi('Сделайте два коротких разреза по средней линии: сверху у головы и снизу у хвостика.', 'Make two short cuts along the middle line: at the top by the head and at the bottom by the tail end.'), check: bi('Сверху и снизу посередине появились короткие разрезы.', 'Short cuts have appeared in the middle at the top and at the bottom.') },
+    { do: [
+      mountain({ line: L.now([0.4, 1], [0.5, 0.88]), moving: P.now(0.49, 0.99), layers: 'stack' }),
+      mountain({ line: L.now([0.6, 1], [0.5, 0.88]), moving: P.now(0.51, 0.99), layers: 'stack' }),
+      mountain({ line: L.now([0.42, 0], [0.5, 0.1]), moving: P.now(0.49, 0.01), layers: 'stack' }),
+      mountain({ line: L.now([0.58, 0], [0.5, 0.1]), moving: P.now(0.51, 0.01), layers: 'stack' }),
+    ], say: bi('Отогните назад горой маленькие углы по обе стороны каждого разреза.', 'Mountain-fold the small corners on both sides of each cut backwards.'), check: bi('Между крыльями сверху и снизу появились вырезы, и крылья разошлись от тела.', 'Notches have appeared between the wings at the top and at the bottom, and the wings now spread from the body.') },
+    { do: [
+      valley({ line: L.now([0, 0.84], [0.16, 1]), moving: P.now(0.01, 0.99), layers: 'stack' }),
+      valley({ line: L.now([1, 0.84], [0.84, 1]), moving: P.now(0.99, 0.99), layers: 'stack' }),
+    ], say: bi('Отогните вперёд верхние внешние кончики передних крыльев.', 'Fold the upper outer tips of the forewings forward.'), check: bi('Кончики передних крыльев стали чёрными. Бабочка готова.', 'The tips of the forewings are now black. The butterfly is finished.') },
   ],
-  final: {
-    view: { yaw: 0, pitch: 0 },
-  },
-  expect: {
-    flat: { silhouette: [[0.25, 0.25], [0.433, 0.433], [0.683, 0.5], [0.567, 0.567], [0.75, 0.75], [-0.25, 0.75], [-0.067, 0.567], [-0.183, 0.5], [0.067, 0.433]], tol: 0.01 },
-  },
+  expect: { flat: { silhouette: [[0.2392, 0.4405], [0.24, 0.4405], [0.24, 0.4395], [0.2388, 0.4395], [0, 0.34], [0, 0.22], [0.22, 0], [0.42, 0], [0.4995, 0.0994], [0.4995, 0.1], [0.5005, 0.1], [0.5005, 0.0994], [0.58, 0], [0.78, 0], [1, 0.22], [1, 0.34], [0.7612, 0.4395], [0.76, 0.4395], [0.76, 0.4405], [0.7608, 0.4405], [1, 0.6], [1, 0.84], [0.84, 1], [0.6, 1], [0.5005, 0.8806], [0.5005, 0.88], [0.4995, 0.88], [0.4995, 0.8806], [0.4, 1], [0.16, 1], [0, 0.84], [0, 0.6]] } },
 };

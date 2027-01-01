@@ -20,8 +20,8 @@ export const antelope: ModelDef = {
   difficulty: 3,
   minutes: 15,
   designNote: designNote2(
-    'Модель придумана для курса во втором проходе и заменила косулю: голову косули из треугольника зритель принимал за лисью или кошачью мордочку, а ветвистые рога из одного узкого клапана не складываются, и голова с прямыми рогами читалась как антилопа. Поэтому модель стала антилопой. Голова складывается из базовой формы «птица», как головы лошади и быка: узкие клапаны выворачиваются вверх обратными складками и становятся длинными рогами, которые показывают тёмную сторону бумаги, а широкие клапаны дают длинную узкую морду. Положение каждой складки подобрано на движке курса и проверено тестом складываемости.',
-    'Designed for the course in the second pass to replace the roe deer: viewers took the roe deer’s head from a triangle for a fox’s or a cat’s face, branched antlers cannot be folded from one narrow flap, and a head with straight horns read as an antelope. So the model became an antelope. The head folds from the bird base, like the horse’s and the bull’s heads: the narrow flaps are reverse-folded upward into long horns that show the dark side of the paper, and the wide flaps give a long narrow face. Every fold was placed on the course engine and checked by the fold test.',
+    'Антилопу узнают по двум прямым рогам, которые расходятся вверх, и по длинной узкой морде. Голову складывают из базовой формы «птица», как головы лошади и быка: узкие клапаны выворачивают вверх обратными складками, и они становятся длинными рогами тёмного цвета, а широкие клапаны образуют морду.',
+    'An antelope is recognised by its two straight horns spreading upward and by its long narrow face. The head is folded from the bird base, like the horse’s and the bull’s heads: the narrow flaps are reverse-folded upward into long dark horns, and the wide flaps form the face.',
   ),
   steps: [
     use('origami.base.bird'),
@@ -29,7 +29,7 @@ export const antelope: ModelDef = {
     hornsStep(
       0.5,
       0.75,
-      bi('Выверните оба узких клапана наружу и вверх обратной складкой внутрь: раскройте клапан, продавите его по линии между слоями и снова сложите. Клапаны встанут косо вверх и покажут тёмную сторону бумаги, это будущие рога.', 'Inside-reverse fold both narrow flaps outwards and up: open each flap, push it between its layers along the line and close it again. The flaps stand slanting upward and show the dark side of the paper; they will be the horns.'),
+      bi('Отведите оба узких клапана в стороны и вверх внутренней обратной складкой: раскройте клапан, вдавите его по линии сгиба между слоями и снова прижмите слои друг к другу. Клапаны встанут косо вверх и покажут тёмную сторону бумаги, а потом станут рогами.', 'Inside-reverse fold both narrow flaps outwards and up: open each flap, push it in between its layers along the crease and close it again. The flaps stand slanting upward, show the dark side of the paper and will become the horns.'),
       bi('Оба рога одинаковой длины и расходятся под одним углом.', 'Both horns are the same length and spread at the same angle.'),
     ),
     {

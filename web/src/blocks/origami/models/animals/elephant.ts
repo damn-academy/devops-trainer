@@ -1,37 +1,87 @@
-// Elephant (elephant): a head from a triangle, package P5. Geometry placed on the
-// course simulator; P.paper points are where each fold line meets the paper.
+// Elephant (elephant): pass 3 of the animals category. An elephant seen from
+// the side, folded from a square doubled with the grey outside (moves in
+// _profile.ts). Slits from the belly free two thick legs and a narrow strip at
+// the front edge, which hangs down from the head as the trunk and curls
+// forward at its tip; a slit from the front edge frees the top of the head,
+// which swings up and back as the big ear.
 
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { valley } from '../../../../engine/fold/ops';
-import { O1 } from '../../../../engine/fold/axioms';
-import { P } from '../../../../engine/fold/refs';
-import { TRIANGLE, courseOrigin, designNote, square } from './_kit';
+import { H, bellySlits, halfFold, reverse, slit, swing, tuckFar, tuckNear } from './_profile';
+import { courseOrigin, designNote2, square } from './_kit';
 
-const BL = P.corner('bl'), TR = P.corner('tr');
+/** Height of the legs, the slits that free them and the strips tucked between them. */
+const LEG = 0.1;
+const LEG_SLITS = [0.45, 0.76, 0.91];
+const TUCKED = [0.6, 0.96];
+/** The trunk is the strip 0–0.07 below the head; the strip behind it, up to the front leg, is tucked up to HY. */
+const TRUNK = 0.07;
+const HY = 0.2;
+/** The ear: the top of the head above EY, cut free from the front edge back to EX and swung up about the line EX–EB. */
+const EY = 0.28;
+const EX = 0.3;
+const EB: [number, number] = [0.168, H];
 
 export const elephant: ModelDef = {
   id: 'origami.model.elephant',
   title: bi('Слон', 'Elephant'),
-  blurb: bi('Голова слона: огромные уши закрывают щёки, а подбородок вытягивается в хобот.', 'An elephant’s head: huge ears cover the cheeks, and the chin stretches into a trunk.'),
+  blurb: bi('Серый слон в профиль: большое ухо, хобот с завитком на конце и толстые ноги.', 'A grey elephant in profile: a big ear, a trunk curled at the tip and thick legs.'),
   origin: courseOrigin('Модель курса damn.academy.', 'A damn.academy course model.'),
-  catalog: { category: 'animals', tags: ['elephant', 'face'], occasions: ['children'], sheets: 1, techniques: ['origami.valley', 'origami.mountain'] },
-  paper: square('paper.grey', ['kami'], [15, 25], 'paper.white'),
+  catalog: { category: 'animals', tags: ['elephant', 'savanna', 'trunk'], occasions: ['children'], sheets: 1, techniques: ['origami.valley', 'origami.mountain', 'origami.inside-reverse', 'origami.kirigami'] },
+  paper: { ...square('paper.grey', ['kami'], [15, 25], 'paper.white'), cuts: true },
   difficulty: 2,
-  minutes: 6,
-  designNote: designNote(
-    'Вариант курса: голова из треугольника, уши сложены от макушки к боковому краю по линии, которая задаёт их наклон, а подбородок оставлен острым. Положение каждой линии подобрано на симуляторе курса, а форма проверена тестом складываемости.',
-    'A course variant: a head from a triangle, with the ears folded from the top of the head to the side edge along a line that sets their slant, and the chin left pointed. Every line was placed on the course simulator, and the shape is checked by the fold test.',
-    true,
+  minutes: 15,
+  designNote: designNote2(
+    'Слона узнают по хоботу и большому уху, поэтому он стоит в профиль, и оба признака получаются из того же сложенного листа. Хоботом становится узкая полоска у переднего края, которая свисает от головы до земли и загибается на конце, а ухом становится верх головы, отделённый надрезом и поднятый над спиной.',
+    'An elephant is known by its trunk and its big ear, so it stands in profile, and both marks are cut from the same folded sheet: the trunk is a narrow strip at the front edge that hangs from the head to the ground and curls at its tip, and the ear is the top of the head, freed by a slit and raised above the back.',
   ),
   steps: [
-    TRIANGLE,
     {
-      do: [valley({ line: O1(P.paper(0.3536, 0.3005), P.paper(0.3536, 0.053)), moving: BL }), valley({ line: O1(P.paper(0.6995, 0.6464), P.paper(0.947, 0.6464)), moving: TR })],
-      say: bi('Сложите левый и правый углы вниз долиной: складка идёт от макушки к боковому краю, а углы ложатся на мордочку. Так получается голова с огромными ушами.', 'Valley-fold the left and right corners down: the crease runs from the top of the head to the side edge, and the corners land on the face. This gives a head with huge ears.'),
-      check: bi('Оба уха одинаковые и стоят симметрично относительно середины.', 'Both ears are the same and sit symmetrically about the middle.'),
-      mistakes: [{ do: [valley({ line: O1(P.paper(0.3536, 0.3005), P.paper(0.3536, 0.053)), moving: BL })], why: bi('Сложено только одно ухо. Сложите второй угол так же, по зеркальной линии, иначе голова получится кривой.', 'Only one ear is folded. Fold the other corner the same way along the mirrored line, or the head will come out lopsided.') }],
+      do: [halfFold()],
+      say: bi(
+        'Положите квадрат белой стороной вверх и согните его пополам сверху вниз. Сгиб наверху станет спиной слона, а голова будет слева.',
+        'Lay the square white side up and fold it in half from top to bottom. The fold at the top becomes the elephant’s back, and the head will be on the left.',
+      ),
+      check: bi('Получился серый прямоугольник со сгибом по верхнему краю.', 'The result is a grey rectangle with the fold along its top edge.'),
+    },
+    {
+      do: [...bellySlits([TRUNK, EX], HY), ...bellySlits(LEG_SLITS, LEG)],
+      say: bi(
+        'Надрежьте оба слоя снизу вверх. У переднего края сделайте узкий разрез до двух пятых высоты, а второй такой же разрез на трёх десятых длины: между ними выйдет полоска под головой, а узкая полоска у самого края станет хоботом. Ещё три коротких разреза, около половины длины и около трёх четвертей длины, отделят ноги.',
+        'Slit both layers from the bottom edge upward. Near the front edge make a cut up to two fifths of the height, and a second such cut at three tenths of the length: between them is the strip under the head, and the narrow strip right at the edge becomes the trunk. Three more short cuts, near half the length and near three quarters, free the legs.',
+      ),
+      check: bi('Внизу висят узкая полоска у переднего края, полоска под головой и две широкие полоски ног.', 'A narrow strip at the front edge, the strip under the head and the two wide strips of the legs hang at the bottom.'),
+    },
+    {
+      do: [...tuckNear([0.18], HY), ...tuckNear(TUCKED, LEG)],
+      say: bi('Загните вверх, внутрь модели, передний слой полоски под головой, а также полосок между ногами и под крупом. Хобот и ноги не трогайте.', 'Fold the front layer of the strip under the head, and of the strips between the legs and under the rump, up inside. Leave the trunk and the legs as they are.'),
+      check: bi('Передние слои этих полосок спрятаны между слоями тела.', 'The front layers of these strips are hidden between the layers of the body.'),
+    },
+    {
+      do: [...tuckFar([0.18], HY), ...tuckFar(TUCKED, LEG)],
+      say: bi('Так же загните внутрь задний слой тех же полосок.', 'Fold the back layer of the same strips inside in the same way.'),
+      check: bi('От головы до земли свисает хобот, а под телом стоят две толстые ноги.', 'The trunk hangs from the head to the ground, and two thick legs stand below the body.'),
+    },
+    {
+      do: [swing([0, 0.05], [TRUNK, 0.12], [0.035, 0.01])],
+      say: bi('Отогните конец хобота вперёд через оба слоя по линии под углом сорок пять градусов, и хобот загнётся на конце.', 'Fold the end of the trunk forward through both layers along a line at forty-five degrees, so that the trunk curls at its tip.'),
+      check: bi('Загнутый конец хобота смотрит вперёд.', 'The tip of the trunk points forward.'),
+    },
+    {
+      do: [slit([-0.05, EY], [EX, EY])],
+      say: bi('Надрежьте оба слоя от переднего края вглубь на три десятых длины, чуть выше середины высоты. Отделённый верх головы станет ухом.', 'Slit both layers from the front edge inward for three tenths of the length, a little above half the height. The freed top of the head becomes the ear.'),
+      check: bi('Верх головы теперь соединён с телом только сзади.', 'The top of the head is held only at the back.'),
+    },
+    {
+      do: [swing([EX, EY], EB, [0.01, EY + 0.02])],
+      say: bi('Отогните верх головы вверх и назад по наклонной линии от конца разреза к спине, и над головой встанет большое ухо.', 'Fold the top of the head up and back along a slanted line from the end of the slit to the back, and a big ear stands up above the head.'),
+      check: bi('За головой поднято большое серое ухо.', 'A big grey ear is raised behind the head.'),
+    },
+    {
+      do: [reverse([0.85, H], [1, H - 0.15], [0.99, H - 0.01])],
+      say: bi('Вогните верхний задний угол внутренней обратной складкой, чтобы круп стал покатым.', 'Inside-reverse fold the top rear corner so that the rump becomes rounded.'),
+      check: bi('Спина плавно переходит в круп, и слон стоит на четырёх толстых ногах.', 'The back slopes down into the rump, and the elephant stands on its thick legs.'),
     },
   ],
-  expect: { flat: { silhouette: [[0.9571, 0.2500], [0.7070, 0.5000], [0.2930, 0.5000], [0.0429, 0.2500], [0.5000, -0.2071]] } },
+  expect: { flat: { silhouette: [[0.4168, 0.5], [0.4407, 0.5449], [0.2471, 0.6482], [0.168, 0.5], [0.2997, 0.2805], [0.3, 0.2805], [0.3, 0.2795], [0, 0.2795], [0, 0.1195], [-0.05, 0.1195], [-0.05, 0.05], [0, 0.05], [0.0695, 0.1195], [0.0695, 0.2], [0.3005, 0.2], [0.3005, 0], [0.4495, 0], [0.4495, 0.1], [0.7605, 0.1], [0.7605, 0], [0.9095, 0], [0.9095, 0.1], [1, 0.1], [1, 0.35], [0.85, 0.5]] } },
 };

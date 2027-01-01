@@ -46,7 +46,7 @@ export function arrowsRun(p: Params, broken: Set<string>): Frame<AS>[] {
   const frames: Frame<AS>[] = [
     {
       id: 'start',
-      caption: fmt(bi('Слева четыре учётные записи первого сервиса, справа {m} учётных записей второго. Стрелка из u в k означает, что сопоставление переводит запись u в запись k. Функцией из A в B такая картина будет, если из каждой точки слева выходит ровно одна стрелка.', 'On the left are four accounts of the first service, on the right {m} accounts of the second. An arrow from u to k means the mapping sends account u to account k. The picture is a function from A to B if exactly one arrow leaves every point on the left.'), { m }),
+      caption: fmt(bi('Слева стоят четыре учётные записи первого сервиса, а справа стоят записи второго сервиса, всего {m}. Стрелка из u в k означает, что сопоставление переводит запись u в запись k. Такая картина задаёт функцию из A в B, если из каждой точки слева выходит ровно одна стрелка.', 'On the left are four accounts of the first service, on the right {m} accounts of the second. An arrow from u to k means the mapping sends account u to account k. The picture is a function from A to B if exactly one arrow leaves every point on the left.'), { m }),
       focus: 'a',
       state: base,
     },
@@ -55,15 +55,15 @@ export function arrowsRun(p: Params, broken: Set<string>): Frame<AS>[] {
     frames.push({
       id: 'not-function',
       caption: kind.noArrow !== undefined
-        ? fmt(bi('Из точки {a} не выходит ни одной стрелки: сопоставление потеряло этого пользователя. Функция обязана дать выход каждому входу, поэтому это не функция, и спрашивать об инъекции и сюръекции бессмысленно.', 'No arrow leaves the point {a}: the mapping has lost this user. A function must give an output for every input, so this is not a function, and asking about injection and surjection makes no sense.'), { a: LEFT[kind.noArrow] })
-        : fmt(bi('Из точки {a} выходят две стрелки: одному пользователю сопоставлены две учётные записи. У функции выход для каждого входа один, поэтому это отношение, но не функция.', 'Two arrows leave the point {a}: one user is mapped to two accounts. A function has one output for each input, so this is a relation but not a function.'), { a: LEFT[kind.twoArrows!] }),
+        ? fmt(bi('Из точки {a} не выходит ни одной стрелки: сопоставление потеряло этого пользователя. Функция обязана дать выход каждому входу, поэтому такая картина не задаёт функцию, и спрашивать об инъекции и сюръекции бессмысленно.', 'No arrow leaves the point {a}: the mapping has lost this user. A function must give an output for every input, so this picture is not a function, and asking about injection and surjection makes no sense.'), { a: LEFT[kind.noArrow] })
+        : fmt(bi('Из точки {a} выходят две стрелки: одному пользователю сопоставлены две учётные записи. У функции выход для каждого входа один, поэтому такая картина задаёт отношение, но не функцию.', 'Two arrows leave the point {a}: one user is mapped to two accounts. A function has one output for each input, so this is a relation but not a function.'), { a: LEFT[kind.twoArrows!] }),
       focus: 'a',
       state: { ...base, checked: 1 },
-      stop: { tool: t(bi('проверка функции', 'the function check')), note: kind.noArrow !== undefined ? fmt(bi('У {a} нет стрелки.', '{a} has no arrow.'), { a: LEFT[kind.noArrow] }) : fmt(bi('У {a} две стрелки.', '{a} has two arrows.'), { a: LEFT[kind.twoArrows!] }) },
+      stop: { tool: t(bi('проверка функции', 'the function check')), note: kind.noArrow !== undefined ? fmt(bi('У записи {a} нет стрелки.', 'Account {a} has no arrow.'), { a: LEFT[kind.noArrow] }) : fmt(bi('У записи {a} две стрелки.', 'Account {a} has two arrows.'), { a: LEFT[kind.twoArrows!] }) },
     });
     return frames;
   }
-  frames.push({ id: 'function', caption: bi('Из каждой точки слева выходит ровно одна стрелка, значит, сопоставление — функция из A в B. Теперь можно спрашивать, склеивает ли она людей и теряет ли кого-то справа.', 'Exactly one arrow leaves every point on the left, so the mapping is a function from A to B. Now we can ask whether it glues people together and whether it misses anyone on the right.'), focus: 'arrows', state: { ...base, checked: 1 } });
+  frames.push({ id: 'function', caption: bi('Из каждой точки слева выходит ровно одна стрелка, значит, сопоставление задаёт функцию из A в B. Теперь можно спрашивать, склеивает ли эта функция людей и оставляет ли записи справа без хозяина.', 'Exactly one arrow leaves every point on the left, so the mapping is a function from A to B. Now we can ask whether the function glues people together and whether it leaves any account on the right without an owner.'), focus: 'arrows', state: { ...base, checked: 1 } });
   frames.push({
     id: 'inj',
     caption: kind.injective
@@ -75,7 +75,7 @@ export function arrowsRun(p: Params, broken: Set<string>): Frame<AS>[] {
   frames.push({
     id: 'surj',
     caption: kind.surjective
-      ? bi('Лампа «сюръекция» горит: в каждую точку справа входит хотя бы одна стрелка, никакая запись второго сервиса не осталась без хозяина.', 'The surjection lamp is lit: at least one arrow enters each point on the right; no account of the second service is left without an owner.')
+      ? bi('Лампа «сюръекция» горит: в каждую точку справа входит хотя бы одна стрелка, поэтому никакая запись второго сервиса не осталась без хозяина.', 'The surjection lamp is lit: at least one arrow enters each point on the right; no account of the second service is left without an owner.')
       : fmt(bi('Лампа «сюръекция» погасла: в точку {y} не входит ни одна стрелка. Запись второго сервиса осталась без хозяина.', 'The surjection lamp is off: no arrow enters the point {y}. An account of the second service is left without an owner.'), { y: RIGHT[kind.missed!] }),
     focus: 'lamp-s',
     state: { ...base, checked: 3 },
@@ -83,7 +83,7 @@ export function arrowsRun(p: Params, broken: Set<string>): Frame<AS>[] {
   frames.push({
     id: 'verdict',
     caption: kind.bijective
-      ? bi('Горят обе лампы, поэтому горит и третья: функция — биекция. Каждой записи слева соответствует своя запись справа, и каждая запись справа досталась ровно одной записи слева.', 'Both lamps are lit, so the third one is lit too: the function is a bijection. Each account on the left has its own account on the right, and each account on the right went to exactly one account on the left.')
+      ? bi('Горят обе лампы, поэтому горит и третья: функция оказалась биекцией. Каждой записи слева соответствует своя запись справа, и каждая запись справа досталась ровно одной записи слева.', 'Both lamps are lit, so the third one is lit too: the function is a bijection. Each account on the left has its own account on the right, and each account on the right went to exactly one account on the left.')
       : bi('Хотя бы одна из двух ламп не горит, поэтому лампа «биекция» тоже погашена. Нажмите «Обратить», чтобы увидеть, что из этого следует для обратного сопоставления.', 'At least one of the two lamps is off, so the bijection lamp is off too. Press Turn round to see what this means for the reverse mapping.'),
     focus: 'lamp-b',
     state: { ...base, checked: 4 },
@@ -94,10 +94,10 @@ export function arrowsRun(p: Params, broken: Set<string>): Frame<AS>[] {
     frames.push({
       id: 'reversed',
       caption: bk.isFunction
-        ? bi('Стрелки развёрнуты: теперь они идут справа налево, и из каждой точки справа выходит ровно одна стрелка. Развёрнутая картина — тоже функция, она возвращает каждой записи второго сервиса её владельца. Это и есть обратная функция.', 'The arrows are turned round: they now go from right to left, and exactly one arrow leaves every point on the right. The reversed picture is a function too: it returns each account of the second service to its owner. This is the inverse function.')
+        ? bi('Стрелки развёрнуты: теперь они идут справа налево, и из каждой точки справа выходит ровно одна стрелка. Развёрнутая картина тоже задаёт функцию: она возвращает каждой записи второго сервиса её владельца. Такую функцию называют обратной.', 'The arrows are turned round: they now go from right to left, and exactly one arrow leaves every point on the right. The reversed picture is a function too: it returns each account of the second service to its owner. This is the inverse function.')
         : bk.twoArrows !== undefined
-          ? fmt(bi('Стрелки развёрнуты, и из точки {y} теперь выходят две стрелки: у записи два возможных владельца. Развёрнутая картина не функция, потому что исходная функция не была инъекцией.', 'The arrows are turned round, and two arrows now leave the point {y}: the account has two possible owners. The reversed picture is not a function, because the original function was not an injection.'), { y: RIGHT[bk.twoArrows] })
-          : fmt(bi('Стрелки развёрнуты, и из точки {y} не выходит ни одной стрелки: этой записи вернуть некого. Развёрнутая картина не функция, потому что исходная функция не была сюръекцией.', 'The arrows are turned round, and no arrow leaves the point {y}: there is no one to return this account to. The reversed picture is not a function, because the original function was not a surjection.'), { y: RIGHT[bk.noArrow!] }),
+          ? fmt(bi('Стрелки развёрнуты, и из точки {y} теперь выходят две стрелки: у записи два возможных владельца. Развёрнутая картина не задаёт функцию, потому что исходная функция не была инъекцией.', 'The arrows are turned round, and two arrows now leave the point {y}: the account has two possible owners. The reversed picture is not a function, because the original function was not an injection.'), { y: RIGHT[bk.twoArrows] })
+          : fmt(bi('Стрелки развёрнуты, и из точки {y} не выходит ни одной стрелки: этой записи вернуть некого. Развёрнутая картина не задаёт функцию, потому что исходная функция не была сюръекцией.', 'The arrows are turned round, and no arrow leaves the point {y}: there is no one to return this account to. The reversed picture is not a function, because the original function was not a surjection.'), { y: RIGHT[bk.noArrow!] }),
       focus: 'arrows',
       state: { ...base, checked: 4, reversed: true, back },
     });
@@ -112,8 +112,8 @@ export const arrowsScene: Scene<AS> = {
   id: 'csmath.m03.arrows',
   title: bi('Стрелки из множества в множество', 'Arrows from one set to another'),
   summary: bi(
-    'Слева столбик A — учётные записи первого сервиса, справа столбик B — записи второго, стрелки — сопоставление записей. Три лампы показывают, инъекция ли это, сюръекция ли и биекция ли; у погасшей лампы красным выделена причина: две стрелки в одну точку или точка, в которую не входит ни одна стрелка. Кнопка «Обратить» разворачивает стрелки.',
-    'On the left is column A, the accounts of the first service; on the right is column B, the accounts of the second; the arrows are the mapping of accounts. Three lamps show whether it is an injection, a surjection and a bijection; for an unlit lamp the reason is in red: two arrows into one point, or a point no arrow enters. The Turn round button reverses the arrows.',
+    'Слева в столбике A стоят учётные записи первого сервиса, справа в столбике B стоят записи второго сервиса, а стрелки показывают сопоставление записей. Три лампы показывают, инъекция ли это, сюръекция ли и биекция ли; у погасшей лампы красным выделена причина: две стрелки в одну точку или точка, в которую не входит ни одна стрелка. Кнопка «Обратить» разворачивает стрелки.',
+    'Column A on the left holds the accounts of the first service, column B on the right holds the accounts of the second, and the arrows show the mapping of accounts. Three lamps show whether it is an injection, a surjection and a bijection; for an unlit lamp the reason is in red: two arrows into one point, or a point no arrow enters. The Turn round button reverses the arrows.',
   ),
   legend: [
     { cls: 'sw-m3-lamp', text: bi('лампа горит: свойство выполнено', 'a lit lamp: the property holds') },
@@ -139,7 +139,7 @@ export const arrowsScene: Scene<AS> = {
     { id: 'back', label: bi('Вернуть стрелки', 'Turn the arrows back'), when: (p) => !!p.rev, apply: (p) => ({ ...p, rev: false }) },
   ],
   breaks: [
-    { id: 'lost', label: bi('При выгрузке потерялся пользователь u3: у него нет пары', 'User u3 was lost in the export: he has no counterpart') },
+    { id: 'lost', label: bi('При выгрузке потерялся пользователь u3: у него нет пары', 'User u3 was lost in the export and has no counterpart') },
     { id: 'two', label: bi('Пользователю u2 выдали две учётные записи', 'User u2 was given two accounts') },
   ],
   breakTitle: bi('Сломать: сопоставление перестаёт быть функцией', 'Break it: the mapping stops being a function'),
@@ -168,12 +168,12 @@ export const arrowsScene: Scene<AS> = {
     },
   ],
   cards: {
-    a: { title: bi('Множество A', 'The set A'), what: bi('Учётные записи первого сервиса. Это область определения сопоставления: для каждой записи из A функция обязана указать запись из B.', 'The accounts of the first service. This is the domain of the mapping: for every account in A the function must name an account in B.'), who: bi('Записи берутся из выгрузки первого сервиса.', 'The accounts come from the export of the first service.') },
-    b: { title: bi('Множество B', 'The set B'), what: bi('Учётные записи второго сервиса, куда ведут стрелки. Его размер меняет ручка «Сколько записей во втором сервисе».', 'The accounts of the second service, where the arrows lead. The knob “How many accounts the second service has” changes its size.'), who: bi('Записи берутся из выгрузки второго сервиса.', 'The accounts come from the export of the second service.') },
-    arrows: { title: bi('Стрелки сопоставления', 'Arrows of the mapping'), what: bi('Каждая стрелка — пара (u, k) отношения из A в B. Функция — это отношение, в котором у каждого u ровно одна пара.', 'Each arrow is a pair (u, k) of a relation from A to B. A function is a relation in which each u has exactly one pair.'), who: bi('Стрелки выбираете вы в полях под схемой; переключатели «Сломать» убирают или добавляют стрелку.', 'You choose the arrows in the fields under the diagram; the Break it switches remove or add an arrow.') },
-    'lamp-i': { title: bi('Инъекция', 'Injection'), what: bi('Разные входы дают разные выходы: в каждую точку B входит не больше одной стрелки.', 'Different inputs give different outputs: at most one arrow enters each point of B.'), who: bi('Гасит лампу любая точка B, в которую входят две стрелки.', 'Any point of B with two arrows coming in turns the lamp off.') },
-    'lamp-s': { title: bi('Сюръекция', 'Surjection'), what: bi('Каждая точка B — выход хотя бы для одного входа: в неё входит хотя бы одна стрелка.', 'Every point of B is the output of at least one input: at least one arrow enters it.'), who: bi('Гасит лампу точка B без входящих стрелок.', 'A point of B with no arrows coming in turns the lamp off.') },
-    'lamp-b': { title: bi('Биекция', 'Bijection'), what: bi('Инъекция и сюръекция сразу: в каждую точку B входит ровно одна стрелка.', 'Injection and surjection at once: exactly one arrow enters each point of B.'), who: bi('Горит, только когда горят две другие лампы.', 'It is lit only when the other two lamps are.') },
+    a: { title: bi('Множество A', 'The set A'), what: bi('В множестве A собраны учётные записи первого сервиса. Оно служит областью определения сопоставления: для каждой записи из A функция обязана указать запись из B.', 'The accounts of the first service. This is the domain of the mapping: for every account in A the function must name an account in B.'), who: bi('Записи берутся из выгрузки первого сервиса.', 'The accounts come from the export of the first service.') },
+    b: { title: bi('Множество B', 'The set B'), what: bi('В множестве B собраны учётные записи второго сервиса, в которые ведут стрелки. Размер этого множества меняет ручка «Сколько записей во втором сервисе».', 'The accounts of the second service, where the arrows lead. The knob “How many accounts the second service has” changes its size.'), who: bi('Записи берутся из выгрузки второго сервиса.', 'The accounts come from the export of the second service.') },
+    arrows: { title: bi('Стрелки сопоставления', 'Arrows of the mapping'), what: bi('Каждая стрелка изображает пару (u, k) отношения из A в B, а функцией называют отношение, в котором у каждого u ровно одна пара.', 'Each arrow is a pair (u, k) of a relation from A to B. A function is a relation in which each u has exactly one pair.'), who: bi('Стрелки выбираете вы в полях под схемой; переключатели «Сломать» убирают или добавляют стрелку.', 'You choose the arrows in the fields under the diagram; the Break it switches remove or add an arrow.') },
+    'lamp-i': { title: bi('Инъекция', 'Injection'), what: bi('Инъекция переводит разные входы в разные выходы, поэтому в каждую точку B входит не больше одной стрелки.', 'Different inputs give different outputs: at most one arrow enters each point of B.'), who: bi('Гасит лампу любая точка B, в которую входят две стрелки.', 'Any point of B with two arrows coming in turns the lamp off.') },
+    'lamp-s': { title: bi('Сюръекция', 'Surjection'), what: bi('У сюръекции каждая точка B служит выходом хотя бы для одного входа, то есть в неё входит хотя бы одна стрелка.', 'Every point of B is the output of at least one input: at least one arrow enters it.'), who: bi('Гасит лампу точка B без входящих стрелок.', 'A point of B with no arrows coming in turns the lamp off.') },
+    'lamp-b': { title: bi('Биекция', 'Bijection'), what: bi('Биекция одновременно инъективна и сюръективна, поэтому в каждую точку B входит ровно одна стрелка.', 'Injection and surjection at once: exactly one arrow enters each point of B.'), who: bi('Лампа «биекция» горит, только когда горят две другие лампы.', 'It is lit only when the other two lamps are.') },
   },
   size: (n) => (n ? { w: 380, h: 420 } : { w: 860, h: 380 }),
   run: (p, broken) => arrowsRun(p, broken),
@@ -239,7 +239,7 @@ export const arrowsScene: Scene<AS> = {
       const word = b.bijective ? bi('биекция', 'a bijection') : b.injective ? bi('инъекция, но не сюръекция', 'an injection but not a surjection') : b.surjective ? bi('сюръекция, но не инъекция', 'a surjection but not an injection') : bi('ни инъекция, ни сюръекция', 'neither an injection nor a surjection');
       return fmt(bi('Стрелка переехала, и лампы переключились. Теперь функция — {w}.', 'An arrow moved, and the lamps switched. The function is now {w}.'), { w: t(word) });
     }
-    if (c.kind === 'break') return c.on ? bi('Сопоставление перестало быть функцией: проверка остановилась на первом вопросе, и лампы не загораются.', 'The mapping is no longer a function: the check stopped at the first question, and the lamps do not light.') : bi('Сопоставление снова функция.', 'The mapping is a function again.');
+    if (c.kind === 'break') return c.on ? bi('Сопоставление перестало быть функцией: проверка остановилась на первом вопросе, и лампы не загораются.', 'The mapping is no longer a function: the check stopped at the first question, and the lamps do not light.') : bi('Сопоставление снова стало функцией.', 'The mapping is a function again.');
     if (c.kind === 'param' && c.id === 'size') return fmt(bi('Во втором сервисе теперь {m} записей. Стрелки, которые вели в исчезнувшие записи, переехали в последнюю.', 'The second service now has {m} accounts. Arrows that led to vanished accounts moved to the last one.'), { m: next[0].state.m });
     return null;
   },

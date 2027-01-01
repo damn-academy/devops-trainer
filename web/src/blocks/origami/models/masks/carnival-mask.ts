@@ -20,14 +20,14 @@ export const carnivalMask: ModelDef = {
   difficulty: 2,
   minutes: 8,
   designNote: bi(
-    'Модель придумана для курса во втором проходе по маскам. Полоса складывается «шкафом», глаза получаются сменой цвета: уголки клапанов у центральной линии отгибаются наружу и открывают чёрную изнанку в форме миндаля. Складка-гармошка посередине делает переносицу, а горными складками маска получает верхний и нижний край и приподнятые скулы. Положение каждой складки подобрано на движке курса и проверено тестом складываемости.',
-    'Designed for the course in the second pass over the masks. The band is a cupboard fold, and the eyes come from a colour change: the corners of the flaps at the centre line are folded outwards and show the black back in an almond shape. A pleat in the middle makes the nose bridge, and mountain folds give the mask its upper and lower edges and raised cheekbones. Every fold was placed on the course engine and checked by the fold test.',
+    'Модель придумана для этого курса. Лист складывают «шкафом» в полосу, а глаза получаются за счёт смены цвета: уголки клапанов у средней линии отгибают наружу, и под ними открывается чёрная изнанка в форме миндаля. Складка-молния посередине образует переносицу, а сгибы горой задают верхний и нижний края маски и приподнятые скулы.',
+    'Designed for the course. The band is a cupboard fold, and the eyes come from a colour change: the corners of the flaps at the centre line are folded outwards and show the black back in an almond shape. A pleat in the middle makes the nose bridge, and mountain folds give the mask its upper and lower edges and raised cheekbones.',
   ),
   steps: [
     {
       do: [valley({ line: L.through(P.paper(0, 0.75), P.paper(1, 0.75)), moving: P.corner('tl') }), valley({ line: L.through(P.paper(0, 0.25), P.paper(1, 0.25)), moving: P.corner('bl') })],
-      say: bi('Положите листок золотой стороной вниз и сложите верхний и нижний края к средней линии, как дверцы шкафа.', 'Lay the sheet gold side down and fold the top and bottom edges to the middle line, like the doors of a cupboard.'),
-      check: bi('Получилась полоса вдвое ниже листа, края клапанов встречаются на средней линии.', 'You have a band half the height of the sheet, and the edges of the flaps meet on the middle line.'),
+      say: bi('Положите лист золотой стороной вниз и сложите верхний и нижний края к средней линии, как дверцы шкафа.', 'Lay the sheet gold side down and fold the top and bottom edges to the middle line, like the doors of a cupboard.'),
+      check: bi('Получилась полоса вдвое ниже листа, и края клапанов встречаются на средней линии.', 'You have a band half the height of the sheet, and the edges of the flaps meet on the middle line.'),
     },
     {
       do: [
@@ -55,7 +55,7 @@ export const carnivalMask: ModelDef = {
     },
     {
       do: [pleat({ moving: P.paper(0.8, 0.5), lineA: L.through(P.paper(0.475, 0.3), P.paper(0.475, 0.7)), lineB: L.through(P.paper(0.525, 0.3), P.paper(0.525, 0.7)), layers: 'all' })],
-      say: bi('Сложите посередине маски узкую складку-гармошку: она станет переносицей и сблизит глаза.', 'Fold a narrow pleat in the middle of the mask: it becomes the nose bridge and brings the eyes closer together.'),
+      say: bi('Сложите посередине маски узкую складку-молнию, которая станет переносицей и сблизит глаза.', 'Fold a narrow pleat in the middle of the mask: it becomes the nose bridge and brings the eyes closer together.'),
       check: bi('Посередине маски видна вертикальная ступенька, и глаза стали ближе друг к другу.', 'A vertical step runs down the middle of the mask, and the eyes are closer together.'),
     },
     {

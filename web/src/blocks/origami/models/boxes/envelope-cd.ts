@@ -26,8 +26,8 @@ export const envelopeCd: ModelDef = {
     sources: ['gilad-envelope'],
   },
   designNote: bi(
-    'Модель курса. Пропорции листа 1 : 2 подобраны так, чтобы корпус после сгибов к средней линии и кармана получился квадратным, а свисающая часть верхней половины оказалась такой высоты, чтобы обхватить нижний край и лечь на обороте во всю высоту конверта. Похожие конверты для дисков в базе Гилада Аарони складывают из квадрата или A4 с заправкой клапана; модели с таким обхватом мы там не нашли.',
-    'A course model. The 1 : 2 proportions are chosen so that the body, after folding the long edges to the centre line and making the pocket, comes out square, and the part of the top half that hangs down is exactly high enough to wrap round the bottom edge and lie on the back over the whole height of the sleeve. Similar disc sleeves in Gilad Aharoni’s database are folded from a square or A4 with a tucked flap; we found no model with this wrap there.',
+    'Пропорции листа 1 : 2 подобраны так, чтобы корпус после сгибов к средней линии и кармана получился квадратным, а свисающая часть верхней половины оказалась такой высоты, чтобы обхватить нижний край и лечь на обороте во всю высоту конверта. Перед публикацией модель сверили с базой моделей Гилада Аарони (giladorigami.com): похожие конверты для дисков в ней складывают из квадрата или листа A4 и заправляют клапан, а модели с таким обхватом в ней не нашли.',
+    'The 1 : 2 proportions are chosen so that the body, after the long edges are folded to the centre line and the pocket is made, comes out square, and the part of the top half that hangs down is high enough to wrap round the bottom edge and lie on the back over the whole height of the sleeve. Before publication the model was checked against Gilad Aharoni’s origami database (giladorigami.com): similar disc sleeves there are folded from a square or an A4 sheet with a tucked flap, and no model with this wrap was found.',
   ),
   catalog: { category: 'boxes', tags: ['envelope', 'disc', 'sleeve', 'card'], occasions: ['gift-wrap', 'birthday'], sheets: 1, bases: ['origami.base.cupboard'], techniques: ['origami.precrease', 'origami.cupboard-base', 'origami.mountain', 'origami.lock'] },
   paper: { shape: 'custom', polygon: [[0, 0], [0.5, 0], [0.5, 1], [0, 1]], sizeCm: [25, 30], front: 'paper.kraft', back: 'paper.white', kinds: ['kraft', 'printer'] },
@@ -40,7 +40,7 @@ export const envelopeCd: ModelDef = {
         'Возьмите лист, длина которого вдвое больше ширины, например 25 на 50\u00a0см. Положите его вертикально белой стороной вверх, сложите пополам вдоль, совместив длинные края, и разверните.',
         'Take a sheet twice as long as it is wide, for example 25 by 50\u00a0cm. Lay it upright white side up, fold it in half lengthwise, bringing the long edges together, and unfold.',
       ),
-      check: bi('По середине листа сверху вниз идёт складка.', 'A crease runs down the middle of the sheet from top to bottom.'),
+      check: bi('Посередине листа сверху вниз проходит линия сгиба.', 'A crease runs down the middle of the sheet from top to bottom.'),
     },
     {
       do: [
@@ -48,10 +48,10 @@ export const envelopeCd: ModelDef = {
         valley({ line: O3(L.edge('right'), L.crease('axis')), moving: P.corner('br') }),
       ],
       say: bi(
-        'Сложите левый длинный край к средней складке, затем правый. Края встретятся посередине: это базовая форма «шкаф».',
+        'Сложите левый длинный край к средней линии сгиба, затем правый край. Края встретятся посередине, и получится базовая форма «шкаф».',
         'Fold the left long edge to the centre crease, then the right one. The edges meet in the middle: this is the cupboard base.',
       ),
-      check: bi('Края сошлись на средней складке встык, без зазора и без нахлёста.', 'The edges meet on the centre crease edge to edge, with no gap and no overlap.'),
+      check: bi('Края сошлись на средней линии сгиба встык, без зазора и без нахлёста.', 'The edges meet on the centre crease edge to edge, with no gap and no overlap.'),
     },
     {
       do: [valley({ line: O3(L.through(P.frac('bottom', 1, 4), P.frac('bottom', 3, 4)), middle()), moving: P.mid('bottom'), layers: 'all', name: 'pocket' })],

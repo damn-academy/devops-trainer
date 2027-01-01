@@ -1,95 +1,50 @@
-// Generated from the P6 reference description; the 2D diagram and the 3D fold come from these steps.
+// Hummingbird (hummingbird): pass 3 of the birds category. A hummingbird seen
+// from the side, folded from a square doubled with the green outside (moves in
+// ../animals/_profile.ts).
 import { bi } from '../../../../core/i18n';
-import type { ModelDef } from '../../../../engine/fold/types';
-import { insideReverse, outsideReverse, rotate, turnOver, use, valley } from '../../../../engine/fold/ops';
-import { O1, O2 } from '../../../../engine/fold/axioms';
-import { P, L } from '../../../../engine/fold/refs';
+import type { ModelDef, Op } from '../../../../engine/fold/types';
+import { mountain, valley } from '../../../../engine/fold/ops';
+import { L, P } from '../../../../engine/fold/refs';
+import { H, allFold, halfFold, reverse, slit, swing } from '../animals/_profile';
+import { courseOrigin, designNote2, square } from '../animals/_kit';
+
+/** The beak strip along the back and the wing strip under it, both cut from the front edge to x = X0. */
+const X0 = 0.42;
+const BW = 0.03;
+const WL = 0.24;
+/** The rear of the body and the tail strips cut from the rear edge to x = X1. */
+const X1 = 0.74;
+const T1 = 0.32;
+const T2 = 0.18;
+const near = (x: number, m: [number, number]): Op => mountain({ line: L.now([x, 0], [x, 1]), moving: P.now(m[0], m[1]), layers: { top: 1 } });
+const far = (x: number, m: [number, number]): Op => valley({ line: L.now([x, 0], [x, 1]), moving: P.now(m[0], m[1]), layers: { bottom: 1 } });
 
 export const hummingbird: ModelDef = {
   id: 'origami.model.hummingbird',
-  title: bi("Колибри", "Hummingbird"),
-  blurb: bi("Колибри зависла в воздухе: крылья подняты, длинный тонкий клюв тянется к цветку.", "A hummingbird hovers with raised wings, reaching for a flower with its long thin beak."),
-  origin: { kind: 'course', note: bi("Модель придумана для курса.", "Designed for the course."), sources: [] },
-  catalog: {
-    category: 'birds', tags: ["bird", "tropical", "flying"], occasions: [],
-    sheets: 1, bases: ["origami.base.bird"], techniques: ["origami.inside-reverse", "origami.outside-reverse", "origami.valley", "origami.mountain", "origami.rotate"],
-  },
-  paper: { shape: 'square', sizeCm: [15, 25], front: 'paper.green', back: 'paper.white', kinds: ["kami"] },
+  title: bi('Колибри', 'Hummingbird'),
+  blurb: bi('Зелёная колибри в профиль с очень длинным тонким клювом, крылом, поднятым над спиной, и раздвоенным хвостом.', 'A green hummingbird in profile: a very long thin beak, a wing raised over its back and a forked tail.'),
+  origin: courseOrigin('Модель придумана для курса damn.academy.', 'A damn.academy course model.'),
+  catalog: { category: 'birds', tags: ['bird', 'flower', 'summer'], occasions: [], sheets: 1, techniques: ['origami.valley', 'origami.mountain', 'origami.kirigami'] },
+  paper: { ...square('paper.green', ['kami'], [15, 25], 'paper.white'), cuts: true },
   difficulty: 3,
   minutes: 15,
-  designNote: bi("Модель придумана для курса и складывается из базовой формы «птица». Во второй проход по каталогу мы поменяли роли клапанов, потому что прежняя колибри на слепой проверке читалась как ящерица: длинный нижний клапан теперь стал головой с тонким клювом, который отделяет наружная обратная складка, короткий клапан стал хвостом с изломом, а последний поворот наклоняет птицу так, что клюв смотрит вперёд, а крылья поднимаются назад, как у колибри, которая зависла у цветка. Все шаги сложены движком курса без разрывов и проверкой сторон обратных складок. 31 декабря 2026 года мы сверили модель с базой оригами Гилада Ахарони. В ней 137 моделей со словом «hummingbird» в названии, традиционных среди них нет. База хранит названия, авторов и книги, но не схемы, поэтому сверка показывает, сколько моделей на эту тему уже придумано, и не может доказать, что ни одна из них не складывается так же.", "Designed for the course and folded from the bird base. In the second pass over the catalogue we swapped the roles of the flaps, because the earlier hummingbird was read as a lizard in the blind check: the long lower flap is now the head with a thin beak, separated by an outside reverse fold, the short flap is the tail with a kink, and the last turn tilts the bird so that the beak points forward and the wings rise up and back, like a hummingbird hovering at a flower. Every step was folded by the course engine without tearing and with the side check of the reverse folds. On 31 December 2026 we checked the model against Gilad Aharoni's origami database. It lists 137 models with \"hummingbird\" in the title, none of them traditional. The database lists titles, designers and books but not diagrams, so the check shows how many models on this subject already exist and cannot prove that none of them folds the same way."),
+  designNote: designNote2(
+    'Модель придумана для курса. Колибри узнают по короткому телу с очень длинным прямым клювом, и модель построена вокруг этого признака. Колибри складывается в профиль тем же приёмом, что и тигр курса: квадрат складывают пополам зелёной стороной наружу, и разрезы через оба слоя отделяют части, которые сгибают отдельно. Самая узкая полоска вдоль спины остаётся прямым клювом, полоска под ней поднимается крылом, а сзади разрезы отделяют хвост и надрезают его посередине, чтобы хвост стал раздвоенным.',
+    'Designed for the course. A hummingbird is recognised by its short body with a very long straight beak, and the model is built around this feature. The hummingbird is folded in profile with the same technique as the course’s tiger: the square is folded in half with the green outside, and slits through both layers free the parts that are folded separately. The narrowest strip along the back stays as the straight beak, the strip below it is raised as the wing, and at the rear the slits free the tail and cut it in the middle so that it becomes forked.',
+  ),
   steps: [
-    use('origami.base.bird'),
-    {
-      do: [
-        valley({ line: O2(P.on(L.through(P.mid('top'), P.center()), Math.SQRT2 - 1), P.on(L.through(P.corner('tr'), P.center()), Math.sqrt(2 - Math.SQRT2))), moving: P.on(L.through(P.on(L.through(P.corner('tr'), P.on(L.through(P.mid('top'), P.center()), Math.SQRT2 - 1)), 0.6), P.on(L.through(P.corner('tr'), P.center()), 0.3)), 0.2) }),
-        valley({ line: O2(P.on(L.through(P.mid('left'), P.center()), Math.SQRT2 - 1), P.on(L.through(P.corner('bl'), P.center()), Math.sqrt(2 - Math.SQRT2))), moving: P.on(L.through(P.on(L.through(P.corner('bl'), P.on(L.through(P.mid('left'), P.center()), Math.SQRT2 - 1)), 0.6), P.on(L.through(P.corner('bl'), P.center()), 0.3)), 0.2) }),
-      ],
-      say: bi("Сложите нижние края двух передних слоёв к средней линии: сначала правый край, затем левый.", "Fold the lower edges of the two front layers to the centre line, first the right edge, then the left."),
-      check: bi("Нижняя половина модели спереди стала вдвое уже, а верхний ромб остался прежним.", "The lower half is now half as wide at the front, and the upper diamond has not changed."),
-      mistakes: [
-        {
-          do: [valley({ line: O2(P.on(L.through(P.mid('top'), P.center()), Math.SQRT2 - 1), P.on(L.through(P.corner('tr'), P.center()), Math.sqrt(2 - Math.SQRT2))), moving: P.on(L.through(P.mid('top'), P.center()), Math.SQRT2 - 1), layers: 'all' })],
-          why: bi("Вместе с передним слоем сложились и задние, и сзади края уже не сложить отдельно. Разверните и захватите только два передних слоя.", "The back layers have been folded together with the front one, so the back edges can no longer be folded on their own. Unfold and take only the two front layers."),
-        },
-      ],
-    },
-    {
-      do: [
-        turnOver({ axis: 'vertical' }),
-      ],
-      say: bi("Переверните модель.", "Turn the model over."),
-    },
-    {
-      do: [
-        valley({ line: O2(P.on(L.through(P.mid('right'), P.center()), Math.SQRT2 - 1), P.on(L.through(P.corner('tr'), P.center()), Math.sqrt(2 - Math.SQRT2))), moving: P.on(L.through(P.on(L.through(P.corner('tr'), P.on(L.through(P.mid('right'), P.center()), Math.SQRT2 - 1)), 0.6), P.on(L.through(P.corner('tr'), P.center()), 0.3)), 0.2) }),
-        valley({ line: O2(P.on(L.through(P.mid('bottom'), P.center()), Math.SQRT2 - 1), P.on(L.through(P.corner('bl'), P.center()), Math.sqrt(2 - Math.SQRT2))), moving: P.on(L.through(P.on(L.through(P.corner('bl'), P.on(L.through(P.mid('bottom'), P.center()), Math.SQRT2 - 1)), 0.6), P.on(L.through(P.corner('bl'), P.center()), 0.3)), 0.2) }),
-      ],
-      say: bi("Сложите так же нижние края слоёв этой стороны к средней линии.", "Fold the lower edges of the layers on this side to the centre line in the same way."),
-      check: bi("Нижняя половина стала узкой с обеих сторон, а модель похожа на воздушного змея с ромбом наверху.", "The lower half is narrow on both sides, and the model looks like a kite with a diamond on top."),
-    },
-    {
-      do: [
-        turnOver({ axis: 'vertical' }),
-      ],
-      say: bi("Переверните модель обратно.", "Turn the model back over."),
-    },
-    {
-      do: [
-        insideReverse({ line: L.now([0.15, 0.2614], [0.35, 0.1786]), moving: P.corner('tr') }),
-      ],
-      say: bi("Выверните правый узкий клапан внутренней обратной складкой по линии, которая идёт чуть наискосок у основания клапана, чтобы он смотрел вправо и вверх: из него выйдет хвост.", "Inside-reverse fold the right narrow flap along a line that runs at a slight slant near its base, so that it points up and to the right: it will become the tail."),
-      check: bi("Клапан раскрылся между слоями тела и торчит вправо и вверх за край крыльев; складка у его основания одинакова спереди и сзади.", "The flap has opened between the layers of the body and sticks out up and to the right beyond the edge of the wings; the crease at its base is the same at the front and at the back."),
-    },
-    {
-      do: [
-        insideReverse({ line: O1(P.on(L.through(P.corner('bl'), P.center()), 0.6), P.on(L.through(P.corner('bl'), P.on(L.through(P.on(L.through(P.mid('left'), P.center()), Math.SQRT2 - 1), P.corner('tl')), 0.3511533024)), 0.360434)), moving: P.corner('bl') }),
-      ],
-      say: bi("Выверните левый узкий клапан внутренней обратной складкой, чтобы он смотрел влево и вниз: из него выйдут голова и длинный клюв.", "Inside-reverse fold the left narrow flap so that it points down and to the left: it will become the head and the long beak."),
-      check: bi("Клапан раскрылся между слоями тела и смотрит влево и вниз; складка у его основания одинакова спереди и сзади.", "The flap has opened between the layers of the body and points down and to the left; the crease at its base is the same at the front and at the back."),
-    },
-    {
-      do: [
-        insideReverse({ line: L.now([0.3, 0.276], [0.42, 0.3245]), moving: P.corner('tr') }),
-      ],
-      say: bi("Загните конец хвоста внутренней обратной складкой, чтобы он смотрел вправо: хвост получит излом, как у птицы, которая зависла в воздухе.", "Bend the end of the tail with an inside reverse fold so that it points to the right: the tail gets a kink, like that of a bird hovering in the air."),
-      check: bi("Конец хвоста вытянут вправо почти горизонтально.", "The end of the tail stretches to the right almost horizontally."),
-    },
-    {
-      do: [outsideReverse({ line: L.now([0.12, 0.0986], [0.2, 0.1814]), moving: P.corner('bl') })],
-      say: bi("Отделите клюв от головы наружной обратной складкой. Недалеко от основания левого клапана раскройте слои и выверните его конец чуть вверх, чтобы он обхватил клапан снаружи.", "Separate the beak from the head with an outside reverse fold. Not far from the base of the left flap, open the layers and turn its end slightly upwards so that it wraps around the outside of the flap."),
-      check: bi("У основания клапана появился излом: короткая голова и длинный тонкий клюв, который смотрит влево.", "A kink has appeared near the base of the flap: a short head and a long thin beak pointing left."),
-    },
-    {
-      do: [rotate({ deg: -40 })],
-      say: bi("Поверните колибри по часовой стрелке так, чтобы клюв смотрел вперёд почти горизонтально, крылья поднимались назад и вверх, а хвост опустился.", "Turn the hummingbird clockwise so that the beak points forward almost horizontally, the wings rise up and back, and the tail drops."),
-      check: bi("Колибри зависла в воздухе: крылья подняты, длинный клюв тянется вперёд, к цветку. Модель готова.", "The hummingbird hovers in the air: the wings are raised and the long beak reaches forward to a flower. The model is finished."),
-    },
+    { do: [halfFold()], say: bi('Положите квадрат белой стороной вверх и сложите его пополам сверху вниз. Сгиб наверху станет спиной колибри, клюв будет смотреть влево.', 'Lay the square white side up and fold it in half from top to bottom. The fold at the top becomes the hummingbird’s back, and the beak will point left.'), check: bi('Получился прямоугольник, зелёный с обеих сторон, со сгибом по верхнему краю.', 'The result is a rectangle, green on both sides, with the fold along its top edge.') },
+    { do: [slit([-0.05, H - BW], [X0, H - BW]), slit([-0.05, WL], [X0, WL])], say: bi('Сделайте два разреза через оба слоя от левого края почти до середины длины: первый у самого сгиба, второй немного ниже середины высоты.', 'Make two cuts through both layers from the left edge almost to the middle of the length: the first very close to the fold, the second a little below half the height.'), check: bi('Слева отделились узкая полоска у сгиба, широкая полоска под ней и нижний прямоугольник.', 'On the left a narrow strip by the fold, a wide strip below it and a lower rectangle have come free.') },
+    { do: [near(X0 / 2, [0.1, 0.15]), mountain({ line: L.now([X0, 0], [X0, 1]), moving: P.now(X0 - 0.05, 0.15), layers: { top: 2 } })], say: bi('Сложите передний слой нижнего прямоугольника вдвое внутрь горой, а затем загните его внутрь ещё раз по вертикальной линии через концы разрезов.', 'Fold the front layer of the lower rectangle in half inside with a mountain fold, then fold it inside once more along the vertical line through the ends of the cuts.'), check: bi('Передний слой нижнего прямоугольника спрятан между слоями тела.', 'The front layer of the lower rectangle is hidden between the layers of the body.') },
+    { do: [far(X0 / 2, [0.1, 0.15]), valley({ line: L.now([X0, 0], [X0, 1]), moving: P.now(X0 - 0.05, 0.15), layers: { bottom: 2 } })], say: bi('Так же дважды загните внутрь задний слой нижнего прямоугольника.', 'In the same way, fold the back layer of the lower rectangle inside twice.'), check: bi('Слева от тела остались только две полоски.', 'Only the two strips remain to the left of the body.') },
+    { do: [swing([X0, WL], [X0 - 0.574 * 0.2, WL + 0.819 * 0.2], [0.1, (WL + H - BW) / 2])], say: bi('Отогните широкую полоску вверх и чуть назад по наклонной линии от конца нижнего разреза, чтобы она встала над спиной крылом.', 'Fold the wide strip up and slightly back along a slanted line from the end of the lower cut: it stands over the back as the wing.'), check: bi('Над спиной почти вертикально стоит крыло, а узкая полоска осталась прямым длинным клювом.', 'The wing stands almost upright over the back, and the narrow strip has stayed as a long straight beak.') },
+    { do: [slit([1.05, T1], [X1, T1]), slit([1.05, T2], [X1, T2])], say: bi('Сделайте два разреза через оба слоя от правого края на четверть длины: один немного ниже середины высоты, другой ближе к нижнему краю.', 'Make two cuts through both layers from the right edge, one quarter of the length long: one a little below half the height, the other closer to the bottom edge.'), check: bi('Справа отделились верхний кусок, узкая средняя полоска и нижний кусок.', 'On the right an upper piece, a narrow middle strip and a lower piece have come free.') },
+    { do: [reverse([X1, H], [X1, T1], [0.9, 0.45])], say: bi('Вогните верхний правый кусок внутрь обратной складкой по вертикальной линии через концы разрезов.', 'Push the upper right piece inside with an inside reverse fold along the vertical line through the ends of the cuts.'), check: bi('Верхний кусок спрятан внутри, спина над хвостом закончилась прямым краем.', 'The upper piece is hidden inside, and the back ends in a straight edge above the tail.') },
+    { do: [near(X1, [0.9, 0.08])], say: bi('Загните передний слой нижнего правого куска внутрь горой по той же вертикальной линии.', 'Mountain-fold the front layer of the lower right piece inside along the same vertical line.'), check: bi('Передний слой нижнего куска спрятан внутрь.', 'The front layer of the lower piece is hidden.') },
+    { do: [far(X1, [0.9, 0.08])], say: bi('Так же загните внутрь задний слой нижнего правого куска.', 'Fold the back layer of the lower right piece inside in the same way.'), check: bi('Сзади из тела торчит только узкая полоска хвоста.', 'Only the narrow tail strip sticks out of the body at the rear.') },
+    { do: [allFold([X0, 0.2], [X0 + 0.333, 0], [X0 + 0.02, 0.02])], say: bi('Отогните назад горой нижнюю часть тела через все слои по наклонной линии от передней части живота к хвосту.', 'Mountain-fold the lower part of the body back through all the layers along a slanted line from the front of the belly to the tail.'), check: bi('Тело сужается от грудки к хвосту.', 'The body narrows from the breast to the tail.') },
+    { do: [slit([1.05, (T1 + T2) / 2], [0.88, (T1 + T2) / 2])], say: bi('Надрежьте хвост посередине от конца почти до половины его длины.', 'Slit the tail in the middle from its end almost to half its length.'), check: bi('Хвост разделился на две узкие половинки.', 'The tail is split into two narrow halves.') },
+    { do: [swing([0.88, (T1 + T2) / 2], [0.88 + Math.cos(Math.PI / 6), (T1 + T2) / 2 - Math.sin(Math.PI / 6)], [0.98, (T1 + T2) / 2 - 0.01]), swing([0.88, (T1 + T2) / 2], [0.88 + Math.cos(Math.PI / 6), (T1 + T2) / 2 + Math.sin(Math.PI / 6)], [0.98, (T1 + T2) / 2 + 0.01])], say: bi('Отогните нижнюю половинку хвоста вниз, а верхнюю вверх, каждую по наклонной линии от конца разреза.', 'Fold the lower half of the tail down and the upper half up, each along a slanted line from the end of the slit.'), check: bi('Хвост раздвоен вилкой. Колибри готова.', 'The tail is forked. The hummingbird is finished.') },
   ],
-  final: {
-    view: { yaw: 0, pitch: 0 },
-  },
-  expect: {
-    flat: { silhouette: [[0.5375, 0.8014], [0.226, 0.6392], [0.0494, 0.3174], [0.0209, 0.307], [0.0079, 0.3125], [-0.24, 0.2986], [-0.0687, 0.2744], [0.0647, 0.2884], [0.1674, 0.3603], [0.1027, 0.2832], [0.1324, 0.2261], [0.229, 0.2543], [0.3673, 0.134], [0.2659, 0.2651], [0.2054, 0.2847], [0.4319, 0.4665]], tol: 0.01 },
-  },
+  expect: { flat: { silhouette: [[0.5138, 0.5], [0.5628, 0.635], [0.3476, 0.7131], [0.2702, 0.5], [0, 0.5], [0, 0.4705], [0.2595, 0.4705], [0.2592, 0.4695], [0.4196, 0.2405], [0.42, 0.2405], [0.42, 0.2], [0.74, 0.0078], [0.7469, 0.0115], [0.74, 0.0244], [0.74, 0.1805], [0.9207, 0.1805], [0.9404, 0.1463], [0.9996, 0.1805], [1, 0.1805], [1, 0.1807], [0.8809, 0.2495], [0.88, 0.2495], [0.88, 0.2505], [0.8809, 0.2505], [1, 0.3193], [1, 0.3195], [0.9996, 0.3195], [0.9404, 0.3537], [0.9207, 0.3195], [0.74, 0.3195], [0.74, 0.5]] } },
 };

@@ -25,7 +25,7 @@ export const M00_EXAM: Exam = {
   block: 'csmath',
   title: bi('Экзамен модуля 0', 'Module 0 exam'),
   intro: bi(
-    'В экзамене шесть заданий. Решить показательное уравнение логарифмом и посчитать сумму по знаку ∑ обязательно: без них экзамен не засчитывается даже при высоком балле. Остальные задания — область определения, значение логарифма или степени, короткая функция на Python в редакторе над списком заданий и число в шестнадцатеричной записи, которой в уроках не было: позиции в ней весят степени шестнадцати, а цифры после 9 обозначают буквами A–F (A = 10, …, F = 15). Справочник курса открыт всё время экзамена.',
+    'В экзамене шесть заданий. Решить показательное уравнение логарифмом и посчитать сумму по знаку ∑ обязательно: без них экзамен не засчитывается даже при высоком балле. Остальные задания просят найти область определения, вычислить значение логарифма или степени, написать короткую функцию на Python в редакторе над списком заданий и перевести в десятичную запись число из шестнадцатеричной записи, которой в уроках не было: позиции в ней весят степени шестнадцати, а цифры после 9 обозначают буквами A–F (A = 10, …, F = 15). Справочник курса открыт всё время экзамена.',
     'The exam has six tasks. Solving an exponential equation with a logarithm and computing a sum by the ∑ sign are required: without them the exam does not count even with a high score. The other tasks are a domain, a value of a logarithm or a power, a short Python function in the editor above the list of tasks, and a number in hexadecimal notation, which the lessons did not cover: its positions weigh powers of sixteen, and the digits after 9 are written as the letters A–F (A = 10, …, F = 15). The course handbook is open for the whole exam.',
   ),
   minutes: 45,
@@ -59,7 +59,7 @@ export const M00_EXAM: Exam = {
       prompt: bi('Объясните, почему в Python 0.1 + 0.2 не равно 0.3 и как правильно сравнивать такие числа.', 'Explain why 0.1 + 0.2 is not equal to 0.3 in Python and how such numbers should be compared.'),
       keyPoints: [
         bi('1/10 не записывается конечной двоичной дробью, поэтому 0,1 и 0,2 хранятся с округлением.', '1/10 has no finite binary expansion, so 0.1 and 0.2 are stored rounded.'),
-        bi('Ошибки округления складываются, и сумма попадает на другое представимое число, чем 0,3.', 'The rounding errors add up, and the sum lands on a different representable number than 0.3.'),
+        bi('Ошибки округления складываются, и сумма попадает не на то представимое число, на которое попадает 0,3.', 'The rounding errors add up, and the sum lands on a different representable number than 0.3.'),
         bi('Числа с плавающей точкой сравнивают с допуском: abs(a − b) < ε.', 'Floating-point numbers are compared with a tolerance: abs(a − b) < ε.'),
       ],
     },

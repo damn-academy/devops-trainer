@@ -104,6 +104,15 @@ export const tato: Lesson = {
     quiz('quiz-ring', 'origami.q.tato-ring'),
     photo('photo-tato', 'origami.model.tato'),
     { ...player('player-octagon', 'origami.model.tato-octagon', { mode: 'diagram' }), detail: true },
+    {
+      ...text(
+        'letter',
+        'Замок держит и конверт для письма. Лист A4 с самим письмом складывают в длинный конверт, острый клапан которого складывается как нос бумажного самолёта и заправляется под соседние слои, так что конверт держится закрытым без клея и наклейки. Здесь замок уже не по кругу, и держит его один клапан, заправленный глубоко под слои.',
+        'A lock also holds the letter envelope. An A4 sheet with the letter on it is folded into a long envelope whose pointed flap is folded like the nose of a paper plane and tucked under the neighbouring layers, so the envelope stays shut without glue or a sticker. Here the lock is no longer a ring: one flap tucked deep under the layers holds it.',
+      ),
+      detail: true,
+    },
+    { ...player('player-letter', 'origami.model.envelope-letter', { mode: 'diagram' }), detail: true },
     { ...text('octagon', 'Тот же замок работает с любым числом клапанов. Восьмиугольное тато складывают из правильного восьмиугольника, и у него восемь клапанов вместо четырёх: узор сверху получается мельче, а замок по кругу держит так же.', 'The same lock works with any number of flaps. The octagonal tato is folded from a regular octagon and has eight flaps instead of four: the pattern on top is finer, and the lock in a ring holds in the same way.'), detail: true },
     callout(
       'summary',

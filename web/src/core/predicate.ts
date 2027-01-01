@@ -175,6 +175,8 @@ class Parser {
     for (const o of ['<=', '>=', '!=', '=~', '=', '<', '>', '~'] as const) {
       if (this.src.startsWith(o, this.i)) {
         this.i += o.length;
+        // `==` would read as `=` with the value "=x" and never match: refuse it.
+        if (o !== '=~' && o !== '~' && this.src[this.i] === '=') this.fail(`unknown operator '${o}=', comparison is written '${o}'`);
         return o;
       }
     }

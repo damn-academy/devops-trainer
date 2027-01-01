@@ -264,7 +264,7 @@ export function origamiCatalogPage(): Page {
           : null,
         h('label.oc-field', {}, h('span', {}, t(bi('Порядок', 'Order'))), sort),
       ),
-      h('label.oc-can', {}, can, ' ', t(bi('Только то, что я уже могу сложить: пройдены уроки всех нужных базовых форм и приёмов', 'Only what I can fold now: the lessons of every base and technique it needs are done'))),
+      h('label.oc-can', {}, can, ' ', t(bi('Только то, что я уже могу сложить, то есть модели, для которых пройдены уроки всех нужных базовых форм и приёмов', 'Only what I can fold now, that is, models whose bases and techniques I have already learned in the course'))),
     );
 
     clear(body);
@@ -414,13 +414,13 @@ export function origamiModelPage(slug: string): Page {
       playerMount?.dispose();
       clear(player);
       const before = mounts.length;
-      mountWidget(player, 'fold.player', { model: m.id, mode: 'diagram', ...(alternative ? { alternative } : {}) }, bi('Схема появится здесь, когда загрузится движок складывания.', 'The diagram appears here once the folding engine loads.'), mounts);
+      mountWidget(player, 'fold.player', { model: m.id, mode: 'diagram', ...(alternative ? { alternative } : {}) }, bi('Схема загружается и скоро появится здесь.', 'The diagram is loading and will appear here shortly.'), mounts);
       playerMount = mounts.length > before ? mounts.pop() : undefined;
     };
     const tabs = alts.length
       ? h(
           'div.oc-tabs',
-          { role: 'tablist', 'aria-label': t(bi('Способы сложить', 'Ways to fold')) },
+          { role: 'tablist', 'aria-label': t(bi('Способы сложить модель', 'Ways to fold the model')) },
           ...[{ id: '', title: bi('Основной способ', 'Main way'), difficulty: m.difficulty }, ...alts].map((a, i) => {
             const b = h('button', { type: 'button', role: 'tab', 'aria-selected': i === 0 ? 'true' : 'false' }, t(a.title), ' ', dots(a.difficulty));
             b.addEventListener('click', () => {
@@ -437,15 +437,15 @@ export function origamiModelPage(slug: string): Page {
     mountWidget(finalView, 'fold.thumb', { model: m.id, rotatable: true }, bi('', ''), mounts);
 
     const tools = h('div.oc-tools');
-    mountWidget(tools, 'fold.print', { model: m.id }, bi('Печать схемы станет доступна вместе с движком складывания.', 'Printing the diagram becomes available with the folding engine.'), mounts);
-    mountWidget(tools, 'fold.photo', { model: m.id }, bi('Сверка по фотографии станет доступна вместе с движком складывания.', 'The photo check becomes available with the folding engine.'), mounts);
+    mountWidget(tools, 'fold.print', { model: m.id }, bi('Печать схемы станет доступна, когда схема загрузится.', 'Printing becomes available once the diagram has loaded.'), mounts);
+    mountWidget(tools, 'fold.photo', { model: m.id }, bi('Сверка модели по фотографии станет доступна, когда схема загрузится.', 'The photo check becomes available once the diagram has loaded.'), mounts);
 
     const expected = outline(m);
     const check = h(
       'details.oc-check',
       {},
       h('summary', {}, t(bi('Как проверена эта схема', 'How this diagram was checked'))),
-      h('p', {}, t(bi('Прежде чем модель попала в каталог, движок сложил её из плоского листа шаг за шагом, проверил, что бумага нигде не рвётся и не проходит сквозь себя, и сравнил результат с ожидаемым контуром, который автор схемы задал заранее. Этот контур показан ниже.', 'Before the model entered the catalogue, the engine folded it from the flat sheet step by step, checked that the paper never tears or passes through itself, and compared the result with the expected outline the author set in advance. That outline is shown below.'))),
+      h('p', {}, t(bi('Прежде чем модель попала в каталог, программа сложила её из плоского листа шаг за шагом, проверила, что бумага нигде не рвётся и не проходит сквозь саму себя, и сравнила результат с ожидаемым контуром, который автор схемы задал заранее. Этот контур показан ниже.', 'Before the model entered the catalogue, a program folded it from the flat sheet step by step, checked that the paper never tears or passes through itself, and compared the result with the expected outline the author set in advance. That outline is shown below.'))),
       expected,
     );
 

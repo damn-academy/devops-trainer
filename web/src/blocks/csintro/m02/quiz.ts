@@ -14,21 +14,21 @@ const why = (ru: string, en: string): Bi => bi(ru, en);
 export const Q21: QuizItem[] = [
   mcq(id('bits-26'), bi('Сколько битов нужно, чтобы у каждой из 26 букв латинского алфавита был свой код?', 'How many bits are needed so that each of the 26 letters of the Latin alphabet has its own code?'),
     options(['5', why('Четыре бита дают 16 комбинаций, этого мало, а пять дают 32, и 26 букв помещаются.', 'Four bits give 16 combinations, which is too few, and five give 32, so 26 letters fit.')],
-      ['26', why('Один бит на букву — слишком щедро: биты кодируют комбинации, а не отдельные буквы.', 'One bit per letter is far too generous: bits encode combinations, not separate letters.')],
-      ['4', why('Четыре бита дают только 2⁴ = 16 комбинаций, и десяти буквам кода не хватит.', 'Four bits give only 2⁴ = 16 combinations, and ten letters would get no code.')],
+      ['26', why('Если отвести каждой букве свой бит, битов уйдёт слишком много: биты кодируют комбинации, а не отдельные буквы.', 'Giving each letter a bit of its own uses far too many bits: bits encode combinations, not separate letters.')],
+      ['4', why('Четыре бита дают только 2⁴ = 16 комбинаций, и десяти буквам из 26 кода не хватит.', 'Four bits give only 2⁴ = 16 combinations, and ten of the 26 letters would get no code.')],
       ['13', why('Делить пополам здесь нечего: каждый бит удваивает число комбинаций, поэтому считают степени двойки.', 'There is nothing to halve here: each bit doubles the number of combinations, so you count powers of two.')]),
     { concepts: ['csintro.bit'] }),
-  mcq(id('bits-1000'), bi('На складе 1 000 разных товаров. Сколько битов нужно на номер товара?', 'A warehouse has 1,000 different goods. How many bits does the number of a good need?'),
-    options(['10', why('2⁹ = 512 мало, а 2¹⁰ = 1 024 хватает на все 1 000 товаров.', '2⁹ = 512 is too few, and 2¹⁰ = 1,024 is enough for all 1,000 goods.')],
+  mcq(id('bits-1000'), bi('На складе 1 000 разных товаров. Сколько битов нужно на номер товара?', 'A warehouse has 1,000 different goods. How many bits does the number of a good need?'),
+    options(['10', why('2⁹ = 512 мало, а 2¹⁰ = 1 024 хватает на все 1 000 товаров.', '2⁹ = 512 is too few, and 2¹⁰ = 1,024 is enough for all 1,000 goods.')],
       ['9', why('Девять битов дают 512 номеров, и почти половине товаров номера не хватит.', 'Nine bits give 512 numbers, and almost half of the goods would get none.')],
       ['1000', why('Тысяча битов дала бы невообразимо много комбинаций: каждый бит удваивает их число.', 'A thousand bits would give an unimaginable number of combinations: each bit doubles their number.')],
-      ['3', why('Три десятичные цифры записывают 1 000 номеров, но двоичный разряд различает только два состояния, поэтому битов нужно больше.', 'Three decimal digits write 1,000 numbers, but a binary place tells only two states apart, so more bits are needed.')]),
+      ['3', why('Три десятичные цифры записывают 1 000 номеров, но двоичный разряд различает только два состояния, поэтому битов нужно больше.', 'Three decimal digits write 1,000 numbers, but a binary place tells only two states apart, so more bits are needed.')]),
     { concepts: ['csintro.bit'] }),
   mcq(id('byte-values'), bi('Сколько разных значений может хранить один байт?', 'How many different values can one byte hold?'),
     options(['256', why('Байт — восемь битов, а восемь ламп дают 2⁸ = 256 комбинаций.', 'A byte is eight bits, and eight lamps give 2⁸ = 256 combinations.')],
       ['8', why('Восемь — это число битов в байте, а не число его значений.', 'Eight is the number of bits in a byte, not the number of its values.')],
       ['255', why('255 — наибольшее значение, если начинать с нуля, а всего значений на одно больше.', '255 is the largest value when counting from zero, and there is one more value in all.')],
-      ['16', why('16 комбинаций дают четыре бита, половина байта.', 'Sixteen combinations come from four bits, half a byte.')]),
+      ['16', why('16 комбинаций дают четыре бита, то есть половина байта, а в байте восемь битов.', 'Sixteen combinations come from four bits, which is half a byte, and a byte has eight bits.')]),
     { concepts: ['csintro.byte'] }),
 ];
 
@@ -40,12 +40,12 @@ export const Q22: QuizItem[] = [
     options(['100101', why('37 = 32 + 4 + 1, поэтому единицы стоят в разрядах весов 32, 4 и 1.', '37 = 32 + 4 + 1, so the ones stand in the places of weights 32, 4 and 1.')],
       ['101001', why('Это 32 + 8 + 1 = 41: цифры записаны в обратном порядке. Остатки от деления на два дают цифры от младшей к старшей, и их читают снизу вверх.', 'That is 32 + 8 + 1 = 41: the digits are in reverse order. The remainders of division by two give the digits from the lowest to the highest, and they are read from the bottom up.')],
       ['110111', why('Это 55. Похоже, здесь записаны десятичные цифры 3 и 7 по отдельности.', 'That is 55. It looks as if the decimal digits 3 and 7 were written separately.')],
-      ['10011', why('Это 19, примерно половина 37: потерялся младший разряд.', 'That is 19, about half of 37: the lowest place has been lost.')]),
+      ['10011', why('Это 19, примерно половина 37: пропал младший разряд.', 'That is 19, about half of 37: the lowest place has been lost.')]),
     { concepts: ['csintro.binary'] }),
   mcq(id('range-6'), bi('Какие числа без знака помещаются в шесть битов?', 'Which numbers without a sign fit into six bits?'),
     options([bi('От 0 до 63', 'From 0 to 63'), why('Шесть битов дают 2⁶ = 64 комбинации, а если начинать с нуля, последнее число 63.', 'Six bits give 2⁶ = 64 combinations, and starting from zero the last number is 63.')],
       [bi('От 0 до 64', 'From 0 to 64'), why('Это 65 чисел, а комбинаций у шести битов только 64.', 'That is 65 numbers, and six bits have only 64 combinations.')],
-      [bi('От 1 до 64', 'From 1 to 64'), why('Комбинация из одних нулей тоже число, ноль, поэтому начинают с 0.', 'The combination of all zeros is a number too, zero, so the range starts at 0.')],
+      [bi('От 1 до 64', 'From 1 to 64'), why('Комбинация из одних нулей тоже обозначает число, а это число — ноль, поэтому диапазон начинается с 0.', 'The combination of all zeros is a number too, zero, so the range starts at 0.')],
       [bi('От 0 до 111111', 'From 0 to 111111'), why('111111 — это запись наибольшего числа в двоичной системе, а в десятичной это 63.', '111111 is how the largest number is written in binary, and in decimal it is 63.')]),
     { concepts: ['csintro.unsigned-range'] }),
 ];
@@ -54,19 +54,19 @@ export const Q22: QuizItem[] = [
 
 export const Q23: QuizItem[] = [
   predict(id('hex-200'), ask, 'print(hex(200))\n', {
-    options: options('0xc8', ['0x200', why('`hex` переводит число, а не дописывает приставку к его десятичной записи: 200 = 12 · 16 + 8.', '`hex` converts the number rather than adding a prefix to its decimal form: 200 = 12 · 16 + 8.')], ['0x8c', why('Цифры переставлены: старшая цифра — сколько раз 16 помещается в 200, то есть 12, буква c.', 'The digits are swapped: the high digit is how many times 16 goes into 200, which is 12, the letter c.')], ['0b11001000', why('Это двоичная запись 200, её печатает `bin`, а не `hex`.', 'That is the binary form of 200, which `bin` prints, not `hex`.')]),
+    options: options('0xc8', ['0x200', why('`hex` переводит число, а не дописывает приставку к его десятичной записи: 200 = 12 · 16 + 8.', '`hex` converts the number rather than adding a prefix to its decimal form: 200 = 12 · 16 + 8.')], ['0x8c', why('Цифры переставлены: старшая цифра показывает, сколько раз 16 помещается в 200; это 12, то есть буква c.', 'The digits are swapped: the high digit is how many times 16 goes into 200, which is 12, the letter c.')], ['0b11001000', why('Это двоичная запись 200, её печатает `bin`, а не `hex`.', 'That is the binary form of 200, which `bin` prints, not `hex`.')]),
     concepts: ['csintro.hexadecimal'],
   }),
   mcq(id('color-green'), bi('Цвет записан как `#FF8000`. Какова яркость зелёного канала от 0 до 255?', 'A colour is written as `#FF8000`. What is the brightness of the green channel from 0 to 255?'),
-    options(['128', why('Вторая пара цифр, 80, — зелёный: 8 · 16 + 0 = 128.', 'The second pair of digits, 80, is green: 8 · 16 + 0 = 128.')],
+    options(['128', why('Вторая пара цифр, 80, хранит яркость зелёного канала: 8 · 16 + 0 = 128.', 'The second pair of digits, 80, holds the brightness of the green channel: 8 · 16 + 0 = 128.')],
       ['80', why('80 — шестнадцатеричная запись, её ещё нужно перевести: 8 · 16 = 128.', '80 is a hexadecimal notation that still has to be converted: 8 · 16 = 128.')],
-      ['255', why('255, то есть FF, — яркость красного канала, первой пары.', '255, that is FF, is the brightness of the red channel, the first pair.')],
-      ['0', why('00 — последняя пара, это синий канал.', '00 is the last pair, the blue channel.')]),
+      ['255', why('255, то есть FF, — это яркость красного канала, который записан первой парой цифр.', '255, that is FF, is the brightness of the red channel, which is written as the first pair of digits.')],
+      ['0', why('Последняя пара цифр, 00, хранит яркость синего канала, а не зелёного.', 'The last pair of digits, 00, holds the brightness of the blue channel, not the green one.')]),
     { concepts: ['csintro.hexadecimal', 'csintro.byte'] }),
   {
     id: id('hex-nibble'),
     kind: 'match',
-    prompt: bi('Каждая шестнадцатеричная цифра — это четыре бита. Сопоставьте цифры с их битами.', 'Each hexadecimal digit is exactly four bits. Match the digits with their bits.'),
+    prompt: bi('Каждая шестнадцатеричная цифра — это четыре бита. Сопоставьте цифры с их битами.', 'Each hexadecimal digit is four bits. Match the digits with their bits.'),
     pairs: [
       { id: 'a', left: 'A', right: '1010' },
       { id: 'f', left: 'F', right: '1111' },
@@ -84,17 +84,17 @@ export const Q24: QuizItem[] = [
     options(['130 + 126', why('Сумма 256 на единицу больше 255, наибольшего числа из восьми битов.', 'The sum 256 is one more than 255, the largest number of eight bits.')],
       ['127 + 128', why('Сумма 255 ещё помещается: это восемь единиц.', 'The sum 255 still fits: it is eight ones.')],
       ['200 + 50', why('250 меньше 256, переноса из старшего разряда нет.', '250 is less than 256, so there is no carry out of the highest place.')],
-      ['100 + 100', why('200 спокойно помещается в восемь битов.', '200 fits into eight bits with room to spare.')]),
+      ['100 + 100', why('Сумма 200 помещается в восемь битов с запасом.', 'The sum 200 fits into eight bits with room to spare.')]),
     { concepts: ['csintro.overflow'] }),
   predict(id('wrap-260'), bi('Восемь ламп хранят остаток от деления суммы на 256. Что напечатает программа?', 'Eight lamps hold the remainder of the sum divided by 256. What will the program print?'), 'print((250 + 10) % 256)\n', {
     options: options('4', ['260', why('260 не помещается в восемь битов: перенос из старшего разряда пропал, и осталось 260 − 256.', '260 does not fit into eight bits: the carry out of the highest place is lost, and 260 − 256 is left.')], ['255', why('Ряд ламп не останавливается на наибольшем числе: он идёт по кругу и начинает с нуля.', 'The row of lamps does not stop at the largest number: it goes round and starts again from zero.')], ['0', why('Ноль получился бы только для суммы, равной 256.', 'Zero would come only from a sum of exactly 256.')]),
     concepts: ['csintro.overflow', 'csintro.binary-addition'],
   }),
   mcq(id('carry-place'), bi('Складываются биты 1 и 1 и перенос 1 из младшего разряда. Что получится в этом разряде?', 'The bits 1 and 1 and a carry of 1 from the lower place are added. What do you get in this place?'),
-    options([bi('Бит суммы 1 и перенос 1', 'Sum bit 1 and carry 1'), why('1 + 1 + 1 = 3, двоичное 11: младшая единица остаётся в разряде, старшая уходит дальше.', '1 + 1 + 1 = 3, binary 11: the low one stays in the place, the high one moves on.')],
-      [bi('Бит суммы 0 и перенос 1', 'Sum bit 0 and carry 1'), why('Так было бы для 1 + 1 без переноса. Перенос тоже складывается.', 'That would be 1 + 1 without a carry. The carry is added too.')],
+    options([bi('Бит суммы 1 и перенос 1', 'Sum bit 1 and carry 1'), why('1 + 1 + 1 = 3, двоичное 11: младшая единица остаётся в разряде, а старшая уходит переносом в следующий разряд.', '1 + 1 + 1 = 3, binary 11: the low one stays in the place, and the high one goes on as a carry into the next place.')],
+      [bi('Бит суммы 0 и перенос 1', 'Sum bit 0 and carry 1'), why('Такой ответ получился бы для 1 + 1 без переноса, но перенос из младшего разряда тоже складывается.', 'That would be the answer for 1 + 1 without a carry, but the carry from the lower place is added too.')],
       [bi('Бит суммы 3', 'Sum bit 3'), why('В двоичном разряде может стоять только 0 или 1.', 'A binary place can hold only 0 or 1.')],
-      [bi('Бит суммы 1 без переноса', 'Sum bit 1 with no carry'), why('Три единицы — это больше одной, лишнее уходит переносом.', 'Three ones are more than one, and the excess goes on as a carry.')]),
+      [bi('Бит суммы 1 без переноса', 'Sum bit 1 with no carry'), why('Сумма трёх единиц больше единицы, и избыток уходит переносом в следующий разряд.', 'The sum of three ones is more than one, and the excess goes on as a carry into the next place.')]),
     { concepts: ['csintro.carry'] }),
 ];
 
@@ -104,20 +104,20 @@ export const Q25: QuizItem[] = [
   mcq(id('minus-one'), bi('Как записать −1 восемью битами в дополнительном коде?', 'How is −1 written in eight bits of two’s complement?'),
     options(['11111111', why('Инвертируем 00000001 и получаем 11111110, прибавляем единицу: 11111111. Прибавьте к нему 1, и все разряды обнулятся, как и должно быть для −1 + 1.', 'Invert 00000001 to get 11111110, then add one: 11111111. Add 1 to it, and every place becomes zero, as −1 + 1 should.')],
       ['10000001', why('Так записывают −1 в коде «знак и величина», где первый бит — только знак. У такой записи два нуля, и складывать её приходится особыми правилами.', 'This is −1 in sign-and-magnitude, where the first bit is only a sign. That notation has two zeros, and adding needs special rules.')],
-      ['11111110', why('Это только инвертирование. Не хватает второго шага: прибавить единицу. 11111110 — это −2.', 'This is only the inversion. The second step is missing: add one. 11111110 is −2.')],
-      ['00000001', why('Это +1.', 'That is +1.')]),
+      ['11111110', why('Здесь биты только инвертированы, и не хватает второго шага, прибавления единицы, а сам код 11111110 означает −2.', 'Here the bits are only inverted, and the second step, adding one, is missing; the code 11111110 itself means −2.')],
+      ['00000001', why('Код 00000001 означает +1, а не −1.', 'The code 00000001 means +1, not −1.')]),
     { concepts: ['csintro.twos-complement'] }),
   mcq(id('read-251'), bi('Восемь битов в дополнительном коде: `11111011`. Какое это число?', 'Eight bits in two’s complement: `11111011`. Which number is it?'),
-    options(['−5', why('Старший бит 1, значит число отрицательное: 251 − 256 = −5. Или: инвертируем, получаем 00000100 = 4, прибавляем единицу — 5, и ставим минус.', 'The highest bit is 1, so the number is negative: 251 − 256 = −5. Or: invert to get 00000100 = 4, add one to get 5, and put a minus.')],
-      ['251', why('251 — это чтение тех же битов без знака.', '251 is the reading of the same bits without a sign.')],
+    options(['−5', why('Старший бит 1, значит число отрицательное: 251 − 256 = −5. Можно посчитать и по-другому: после инверсии получится 00000100 = 4, после прибавления единицы получится 5, и остаётся поставить минус.', 'The highest bit is 1, so the number is negative: 251 − 256 = −5. Another way: inverting gives 00000100 = 4, adding one gives 5, and then you put a minus.')],
+      ['251', why('Число 251 получится, если прочитать те же биты как число без знака.', 'You get 251 if you read the same bits as a number without a sign.')],
       ['−123', why('Так читают биты в коде «знак и величина»: минус и 1111011 = 123.', 'This is how the bits read in sign-and-magnitude: a minus and 1111011 = 123.')],
-      ['−4', why('После инвертирования нужно ещё прибавить единицу.', 'After the inversion you still have to add one.')]),
+      ['−4', why('Число −4 получилось, потому что после инвертирования не прибавили единицу.', 'You get −4 if you forget to add one after the inversion.')]),
     { concepts: ['csintro.twos-complement'] }),
-  mcq(id('why-twos'), bi('Почему компьютеры хранят отрицательные числа в дополнительном коде, а не просто ставят бит знака перед величиной?', 'Why do computers keep negative numbers in two’s complement rather than just putting a sign bit before the magnitude?'),
+  mcq(id('why-twos'), bi('Почему компьютеры хранят отрицательные числа в дополнительном коде, а не ставят бит знака перед величиной?', 'Why do computers keep negative numbers in two’s complement rather than putting a sign bit before the magnitude?'),
     options([bi('Сложение отрицательных и положительных чисел идёт той же схемой, что и без знака, и ноль один', 'Adding negative and positive numbers uses the same circuit as without a sign, and there is one zero'), why('Вычитание превращается в прибавление дополнения, поэтому отдельная схема для него не нужна.', 'Subtraction becomes adding the complement, so it needs no circuit of its own.')],
       [bi('Так в байт помещается больше положительных чисел', 'More positive numbers fit into a byte that way'), why('Положительных чисел как раз меньше, чем у чтения без знака: до 127 вместо 255.', 'There are actually fewer positive numbers than without a sign: up to 127 instead of 255.')],
       [bi('Так отрицательные числа занимают меньше битов', 'Negative numbers take fewer bits that way'), why('Все числа занимают одинаковое число битов, в этом и смысл ряда ламп фиксированной длины.', 'All numbers take the same number of bits; that is the point of a row of lamps of fixed length.')],
-      [bi('Бит знака нельзя сделать из лампы', 'A sign bit cannot be made of a lamp'), why('Бит знака — такая же лампа, как остальные. Дело в том, как удобно с ним считать.', 'A sign bit is a lamp like any other. The point is how conveniently it can be computed with.')]),
+      [bi('Бит знака нельзя сделать из лампы', 'A sign bit cannot be made of a lamp'), why('Бит знака — такая же лампа, как остальные, а записи различаются тем, насколько удобно с ними считать.', 'A sign bit is a lamp like any other; the two notations differ in how convenient they are to compute with.')]),
     { concepts: ['csintro.twos-complement'] }),
 ];
 
@@ -125,11 +125,11 @@ export const Q25: QuizItem[] = [
 
 export const Q26: QuizItem[] = [
   predict(id('and-6-3'), ask, 'print(6 & 3)\n', {
-    options: options('2', ['7', why('7 — это `6 | 3`: ИЛИ оставляет бит, если он есть хотя бы в одном числе, а И — только если в обоих.', '7 is `6 | 3`: OR keeps a bit if it is in at least one number, and AND only if it is in both.')], ['9', why('`&` не складывает числа, а сравнивает их биты: 110 и 011 совпадают только в разряде веса 2.', '`&` does not add the numbers but compares their bits: 110 and 011 share only the place of weight 2.')], ['18', why('`&` не умножает.', '`&` does not multiply.')]),
+    options: options('2', ['7', why('7 — это `6 | 3`: ИЛИ оставляет бит, если он есть хотя бы в одном числе, а И — только если в обоих.', '7 is `6 | 3`: OR keeps a bit if it is in at least one number, and AND only if it is in both.')], ['9', why('`&` не складывает числа, а сравнивает их биты: 110 и 011 совпадают только в разряде веса 2.', '`&` does not add the numbers but compares their bits: 110 and 011 share only the place of weight 2.')], ['18', why('Операция `&` не умножает числа, хотя 6 · 3 = 18: она сравнивает их биты.', 'The `&` operation does not multiply the numbers, although 6 · 3 = 18: it compares their bits.')]),
     concepts: ['csintro.bitwise-ops'],
   }),
   predict(id('shift-5'), ask, 'print(5 << 1, 5 >> 1)\n', {
-    options: options('10 2', ['10 2.5', why('Сдвиг вправо отбрасывает младший бит, дробей у него не бывает.', 'A right shift drops the lowest bit; it never gives a fraction.')], ['6 4', why('Сдвиг не прибавляет и не вычитает единицу: он двигает все биты на разряд.', 'A shift does not add or subtract one: it moves all the bits by one place.')], ['50 0', why('Сдвиг на разряд в двоичной записи умножает и делит на 2, а не на 10.', 'A shift by one binary place multiplies and divides by 2, not by 10.')]),
+    options: options('10 2', ['10 2.5', why('Сдвиг вправо отбрасывает младший бит, поэтому дроби у него не получается.', 'A right shift drops the lowest bit, so it never gives a fraction.')], ['6 4', why('Сдвиг не прибавляет и не вычитает единицу: он двигает все биты на разряд.', 'A shift does not add or subtract one: it moves all the bits by one place.')], ['50 0', why('Сдвиг на разряд в двоичной записи умножает и делит на 2, а не на 10.', 'A shift by one binary place multiplies and divides by 2, not by 10.')]),
     concepts: ['csintro.shift'],
   }),
 ];
@@ -143,16 +143,16 @@ export const FINAL: QuizItem[] = [
     concepts: ['csintro.binary'],
   }),
   mcq(id('f-overflow'), bi('Восьмибитный счётчик без знака показывает 250, и к нему прибавляют 9. Что он покажет?', 'An eight-bit counter without a sign shows 250, and 9 is added to it. What will it show?'),
-    options(['3', why('259 не помещается в восемь битов: перенос из старшего разряда теряется, и остаётся 259 − 256 = 3.', '259 does not fit into eight bits: the carry out of the highest place is lost, and 259 − 256 = 3 is left.')],
+    options(['3', why('259 не помещается в восемь битов: перенос из старшего разряда пропадает, и остаётся 259 − 256 = 3.', '259 does not fit into eight bits: the carry out of the highest place is lost, and 259 − 256 = 3 is left.')],
       ['259', why('Для 259 нужен девятый бит, а его нет.', '259 needs a ninth bit, and there is none.')],
       ['255', why('Счётчик не застревает на наибольшем числе, он идёт по кругу.', 'The counter does not get stuck at the largest number; it goes round.')],
-      ['−3', why('Без знака отрицательных чисел нет.', 'Without a sign there are no negative numbers.')]),
+      ['−3', why('Счётчик без знака не хранит отрицательных чисел.', 'A counter without a sign cannot hold negative numbers.')]),
     { concepts: ['csintro.overflow'], key: true }),
   mcq(id('f-twos'), bi('Четыре бита читаются в дополнительном коде. Какой из ответов неверен?', 'Four bits are read in two’s complement. Which answer is wrong?'),
     options([bi('1000 — это 8', '1000 is 8'), why('Старший бит 1 значит отрицательное число: 1000 — это −8, а +8 в четыре бита со знаком не помещается.', 'A highest bit of 1 means a negative number: 1000 is −8, and +8 does not fit into four bits with a sign.')],
-      [bi('0111 — это 7', '0111 is 7'), why('Это верно: старший бит 0, число положительное.', 'This is right: the highest bit is 0, so the number is positive.')],
-      [bi('1111 — это −1', '1111 is −1'), why('Это верно: 1111 + 0001 даёт 0000 с переносом за край.', 'This is right: 1111 + 0001 gives 0000 with a carry past the edge.')],
-      [bi('0000 — единственный ноль', '0000 is the only zero'), why('Это верно: у дополнительного кода один ноль.', 'This is right: two’s complement has one zero.')]),
+      [bi('0111 — это 7', '0111 is 7'), why('Этот ответ верен: старший бит равен 0, поэтому число положительное.', 'This answer is right: the highest bit is 0, so the number is positive.')],
+      [bi('1111 — это −1', '1111 is −1'), why('Этот ответ верен: 1111 + 0001 даёт 0000 с переносом за край.', 'This answer is right: 1111 + 0001 gives 0000 with a carry past the edge.')],
+      [bi('0000 — единственный ноль', '0000 is the only zero'), why('Этот ответ верен: у дополнительного кода один ноль.', 'This answer is right: two’s complement has one zero.')]),
     { concepts: ['csintro.twos-complement'] }),
   {
     id: id('f-bases'),
@@ -184,10 +184,10 @@ export const EXAM_CONV: QuizItem[] = [
 const ovfQ = (k: string, a: number, b: number) => {
   const s = a + b, r = s % 256;
   return mcq(id(`e-ovf-${k}`), bi(`В восьми битах без знака складываются ${a} и ${b}. Что покажут восемь битов суммы и будет ли переполнение?`, `${a} and ${b} are added in eight bits without a sign. What will the eight bits of the sum show, and will there be an overflow?`),
-    options([bi(`${r}, переполнение есть`, `${r}, with an overflow`), why(`${s} больше 255: перенос из старшего разряда теряется, и остаётся ${s} − 256 = ${r}.`, `${s} is larger than 255: the carry out of the highest place is lost, and ${s} − 256 = ${r} is left.`)],
-      [bi(`${s}, переполнения нет`, `${s}, with no overflow`), why(`Для ${s} нужен девятый бит.`, `${s} needs a ninth bit.`)],
-      [bi('255, переполнение есть', '255, with an overflow'), why('Сумма не застревает на наибольшем числе: теряется только перенос.', 'The sum does not get stuck at the largest number: only the carry is lost.')],
-      [bi(`${r}, переполнения нет`, `${r}, with no overflow`), why(`Восемь битов действительно покажут ${r}, но это и есть переполнение: результат не равен настоящей сумме.`, `The eight bits will show ${r} indeed, but that is the overflow: the result is not the real sum.`)]),
+    options([bi(`${r}, переполнение есть`, `${r}, with an overflow`), why(`${s} больше 255: перенос из старшего разряда пропадает, и остаётся ${s} − 256 = ${r}.`, `${s} is larger than 255: the carry out of the highest place is lost, and ${s} − 256 = ${r} is left.`)],
+      [bi(`${s}, переполнения нет`, `${s}, with no overflow`), why(`Для ${s} нужен девятый бит, а у суммы только восемь битов.`, `${s} needs a ninth bit, and the sum has only eight.`)],
+      [bi('255, переполнение есть', '255, with an overflow'), why('Сумма не застревает на наибольшем числе: пропадает только перенос.', 'The sum does not get stuck at the largest number: only the carry is lost.')],
+      [bi(`${r}, переполнения нет`, `${r}, with no overflow`), why(`Восемь битов покажут ${r}, но это и есть переполнение: результат не равен настоящей сумме.`, `The eight bits will show ${r}, but that is the overflow: the result is not the real sum.`)]),
     { concepts: ['csintro.overflow', 'csintro.binary-addition'], key: true });
 };
 
@@ -199,8 +199,8 @@ const twosQ = (k: string, v: number) => {
   const mag = (128 + -v).toString(2).padStart(8, '0');
   return mcq(id(`e-twos-${k}`), bi(`Как записать число −${-v} восемью битами в дополнительном коде?`, `How is the number −${-v} written in eight bits of two’s complement?`),
     options([bits, why(`Инвертируем код числа ${-v} и прибавляем единицу; или считаем 256 − ${-v} = ${code}.`, `Invert the code of ${-v} and add one; or compute 256 − ${-v} = ${code}.`)],
-      [mag, why('Это запись «знак и величина»: старший бит знака и модуль числа. Дополнительный код так не устроен.', 'This is sign-and-magnitude: a sign bit and the size of the number. Two’s complement is not built that way.')],
-      [((255 - (-v)) % 256).toString(2).padStart(8, '0'), why('Здесь только инвертирование, без прибавления единицы.', 'Here there is only the inversion, without adding one.')],
+      [mag, why('Это запись «знак и величина»: старший бит знака и модуль числа. Дополнительный код так не устроен.', 'This is sign-and-magnitude: a sign bit and the magnitude of the number. Two’s complement is not built that way.')],
+      [((255 - (-v)) % 256).toString(2).padStart(8, '0'), why('В этом коде биты только инвертированы, а единицу к ним не прибавили.', 'In this code the bits are only inverted, and one has not been added.')],
       [(-v).toString(2).padStart(8, '0'), why(`Это код положительного числа ${-v}.`, `This is the code of the positive number ${-v}.`)]),
     { concepts: ['csintro.twos-complement'] });
 };
@@ -209,9 +209,9 @@ export const EXAM_TWOS: QuizItem[] = [twosQ('a', -6), twosQ('b', -20), twosQ('c'
 
 export const EXAM_WHY = mcq(id('e-why-255'), bi('Восьмибитный счётчик посетителей метеостанции после 255 показал 0. Почему?', 'An eight-bit visitor counter at the weather station showed 0 after 255. Why?'),
   options([bi('256 требует девятого бита: перенос прошёл через все восемь разрядов и ушёл за край, а в разрядах остались нули', '256 needs a ninth bit: the carry ran through all eight places and went past the edge, leaving zeros in the places'), why('255 — это восемь единиц, и прибавление единицы обнуляет их все, передавая перенос дальше, пока он не выйдет за край.', '255 is eight ones, and adding one turns them all to zero, passing the carry on until it leaves the row.')],
-    [bi('Счётчик сломался и сбросился', 'The counter broke and reset itself'), why('Счётчик сработал по правилам сложения, просто для результата не хватило битов.', 'The counter worked exactly by the rules of addition; there just were not enough bits for the result.')],
+    [bi('Счётчик сломался и сбросился', 'The counter broke and reset itself'), why('Счётчик сработал по правилам сложения, но для результата не хватило битов.', 'The counter worked by the rules of addition, but there were not enough bits for the result.')],
     [bi('После 255 начинаются отрицательные числа', 'Negative numbers begin after 255'), why('Так ведёт себя дополнительный код после 127. Счётчик без знака после 255 возвращается к нулю.', 'That is what two’s complement does after 127. A counter without a sign goes back to zero after 255.')],
-    [bi('Байт хранит только числа до 255, и 256 округлилось до 0', 'A byte holds numbers only up to 255, so 256 was rounded to 0'), why('Ничего не округлялось: потерялся перенос, который стоил 256.', 'Nothing was rounded: the carry, worth exactly 256, was lost.')]),
+    [bi('Байт хранит только числа до 255, и 256 округлилось до 0', 'A byte holds numbers only up to 255, so 256 was rounded to 0'), why('Ничего не округлялось: пропал перенос, который стоил 256.', 'Nothing was rounded: the carry, worth 256, was lost.')]),
   { concepts: ['csintro.overflow', 'csintro.unsigned-range'] });
 
 export const M02_QUIZ_ITEMS: QuizItem[] = [...Q21, ...Q22, ...Q23, ...Q24, ...Q25, ...Q26, ...FINAL];

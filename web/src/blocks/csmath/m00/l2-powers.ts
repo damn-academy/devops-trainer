@@ -15,8 +15,8 @@ export const POWERS: Lesson = {
   block: 'csmath',
   title: bi('Дроби, степени и корни как правила, а не фокусы', 'Fractions, powers and roots as rules, not tricks'),
   summary: bi(
-    'Почему 2⁰ = 1, а 2⁻³ = 1/8, и почему корень — это степень с дробным показателем. Все правила урока выводятся из одного: шаг вниз по лестнице степеней делит на основание.',
-    'Why 2⁰ = 1 and 2⁻³ = 1/8, and why a root is a power with a fractional exponent. Every rule of the lesson follows from one: a step down the staircase of powers divides by the base.',
+    'Урок объясняет, почему 2⁰ = 1, а 2⁻³ = 1/8, и почему корень — это степень с дробным показателем. Все правила урока выводятся из одного: шаг вниз по лестнице степеней делит на основание.',
+    'The lesson explains why 2⁰ = 1 and 2⁻³ = 1/8, and why a root is a power with a fractional exponent. Every rule of the lesson follows from one: a step down the staircase of powers divides by the base.',
   ),
   introduces: ['csmath.fraction', 'csmath.power', 'csmath.root'],
   uses: ['csmath.number-sets', 'csmath.divisibility'],
@@ -27,8 +27,8 @@ export const POWERS: Lesson = {
   sections: [
     text(
       'hook',
-      'В прошлом уроке вы записали пять двоек, перемноженных друг с другом, как 2⁵. Такая запись называется [[csmath.power|степенью]]: 2 — основание, 5 — показатель, и читается она «два в пятой степени». Пока показатель считает множители, всё понятно: 2³ = 2·2·2 = 8. Но калькулятор так же уверенно отвечает, что 2⁰ = 1 и 2⁻³ = 0,125, хотя ноль множителей и минус три множителя не перемножишь. Ответ кажется фокусом, пока не увидишь правило, из которого он следует. Попробуйте сначала угадать.',
-      'In the previous lesson you wrote five twos multiplied together as 2⁵. Such notation is called a [[csmath.power|power]]: 2 is the base, 5 is the exponent, and it is read “two to the fifth power”. While the exponent counts factors, everything is clear: 2³ = 2·2·2 = 8. But a calculator answers just as confidently that 2⁰ = 1 and 2⁻³ = 0.125, although you cannot multiply zero factors or minus three factors. The answer looks like a trick until you see the rule it follows from. Try to guess first.',
+      'В прошлом уроке вы записали пять двоек, перемноженных друг с другом, как 2⁵. Такая запись называется [[csmath.power|степенью]]: в ней 2 служит основанием, 5 служит показателем, а читается запись «два в пятой степени». Пока показатель считает множители, всё понятно: 2³ = 2·2·2 = 8. Но калькулятор так же уверенно отвечает, что 2⁰ = 1 и 2⁻³ = 0,125, хотя ноль множителей и минус три множителя не перемножишь. Ответ кажется фокусом, пока не увидишь правило, из которого он следует. Прежде чем читать дальше, попробуйте угадать ответ сами.',
+      'In the previous lesson you wrote five twos multiplied together as 2⁵. Such notation is called a [[csmath.power|power]]: 2 is the base, 5 is the exponent, and it is read “two to the fifth power”. While the exponent counts factors, everything is clear: 2³ = 2·2·2 = 8. But a calculator answers just as confidently that 2⁰ = 1 and 2⁻³ = 0.125, although you cannot multiply zero factors or minus three factors. The answer looks like a trick until you see the rule it follows from. Before reading on, try to guess the answer yourself.',
       'hook',
     ),
     check('guess', [
@@ -37,7 +37,7 @@ export const POWERS: Lesson = {
         bi('2⁴ = 16, 2³ = 8, 2² = 4, 2¹ = 2. Каждый раз, когда показатель уменьшается на 1, что происходит с результатом и чему тогда должно равняться 2⁰?', '2⁴ = 16, 2³ = 8, 2² = 4, 2¹ = 2. Each time the exponent drops by 1, what happens to the result, and what must 2⁰ then be?'),
         options(
           bi('Результат делится на 2, поэтому 2⁰ = 2 : 2 = 1', 'The result is divided by 2, so 2⁰ = 2 : 2 = 1'),
-          [bi('Результат уменьшается на 2, поэтому 2⁰ = 0', 'The result drops by 2, so 2⁰ = 0'), bi('16, 8, 4, 2 уменьшаются не на одно и то же число, а в одно и то же число раз: 16 − 8 = 8, а 4 − 2 = 2.', '16, 8, 4, 2 do not drop by the same amount but by the same factor: 16 − 8 = 8, while 4 − 2 = 2.')],
+          [bi('Результат уменьшается на 2, поэтому 2⁰ = 0', 'The result drops by 2, so 2⁰ = 0'), bi('Числа 16, 8, 4, 2 уменьшаются не на одно и то же число, а в одно и то же число раз: 16 − 8 = 8, а 4 − 2 = 2.', '16, 8, 4, 2 do not drop by the same amount but by the same factor: 16 − 8 = 8, while 4 − 2 = 2.')],
           [bi('Ноль множителей дают ноль, поэтому 2⁰ = 0', 'Zero factors give zero, so 2⁰ = 0'), bi('Пустое произведение ничего не умножает, и результат остаётся тем, с чего умножение начинается, то есть единицей. Лестница ниже показывает то же.', 'An empty product multiplies nothing, and the result stays where multiplication starts, that is, at one. The staircase below shows the same.')],
         ),
         { concepts: ['csmath.power'] },
@@ -45,7 +45,7 @@ export const POWERS: Lesson = {
     ]),
     text(
       'staircase',
-      'Выпишем степени двойки лесенкой: на каждой ступени сверху вниз число делится на основание 2, а показатель уменьшается на 1. Эта лестница и есть всё правило; продолжим её ниже единицы:\n\n| показатель | 3 | 2 | 1 | 0 | −1 | −2 | −3 |\n|---|---|---|---|---|---|---|---|\n| $2^n$ | 8 | 4 | 2 | 1 | 1/2 | 1/4 | 1/8 |\n\nСтупень ниже 2¹ = 2 даёт 2 : 2 = 1, поэтому 2⁰ = 1. Следующая даёт 1 : 2 = 1/2, поэтому 2⁻¹ = 1/2, а 2⁻³ = 1/8 = 0,125. Отрицательный показатель означает дробь: $a^{-n} = 1/a^n$ для любого основания a ≠ 0. Здесь понадобились [[csmath.fraction|дроби]]: число p/q — это p частей размером 1/q, и складывают дроби, приводя их к общему знаменателю: 1/2 + 1/3 = 3/6 + 2/6 = 5/6.\n\nИз той же лестницы следуют три правила, которые дальше будут нужны постоянно. Перемножить степени с одним основанием — значит сложить показатели: $a^m \\cdot a^n = a^{m+n}$, потому что m множителей и ещё n множителей дают m + n множителей. Разделить — вычесть: $a^m / a^n = a^{m-n}$. Возвести степень в степень — перемножить: $(a^m)^n = a^{mn}$.',
+      'Выпишем степени двойки лесенкой: на каждой ступени сверху вниз число делится на основание 2, а показатель уменьшается на 1. Эта лестница и есть всё правило; продолжим её ниже единицы:\n\n| показатель | 3 | 2 | 1 | 0 | −1 | −2 | −3 |\n|---|---|---|---|---|---|---|---|\n| $2^n$ | 8 | 4 | 2 | 1 | 1/2 | 1/4 | 1/8 |\n\nСтупень ниже 2¹ = 2 даёт 2 : 2 = 1, поэтому 2⁰ = 1. Следующая даёт 1 : 2 = 1/2, поэтому 2⁻¹ = 1/2, а 2⁻³ = 1/8 = 0,125. Отрицательный показатель означает дробь: $a^{-n} = 1/a^n$ для любого основания a ≠ 0. Здесь понадобились [[csmath.fraction|дроби]]: число p/q — это p частей размером 1/q, и складывают дроби, приводя их к общему знаменателю: 1/2 + 1/3 = 3/6 + 2/6 = 5/6.\n\nИз той же лестницы следуют три правила, которые дальше будут нужны постоянно. Перемножить степени с одним основанием — значит сложить показатели: $a^m \\cdot a^n = a^{m+n}$, потому что m множителей и ещё n множителей дают m + n множителей. Разделить степени с одним основанием — значит вычесть показатели: $a^m / a^n = a^{m-n}$. Возвести степень в степень — значит перемножить показатели: $(a^m)^n = a^{mn}$.',
       'Let us write the powers of two as a staircase: at each step from top to bottom the number is divided by the base, which is 2, and the exponent drops by 1. This staircase is the whole rule; let us continue it below one:\n\n| exponent | 3 | 2 | 1 | 0 | −1 | −2 | −3 |\n|---|---|---|---|---|---|---|---|\n| $2^n$ | 8 | 4 | 2 | 1 | 1/2 | 1/4 | 1/8 |\n\nThe step below 2¹ = 2 gives 2 : 2 = 1, so 2⁰ = 1. The next one gives 1 : 2 = 1/2, so 2⁻¹ = 1/2, and 2⁻³ = 1/8 = 0.125. A negative exponent means a fraction: $a^{-n} = 1/a^n$ for any base a ≠ 0. This is where [[csmath.fraction|fractions]] came in: the number p/q is p parts of size 1/q, and fractions are added over a common denominator: 1/2 + 1/3 = 3/6 + 2/6 = 5/6.\n\nThree rules that you will need all the time follow from the same staircase. Multiplying powers with one base means adding the exponents: $a^m \\cdot a^n = a^{m+n}$, because m factors and n more factors make m + n factors. Dividing means subtracting: $a^m / a^n = a^{m-n}$. Raising a power to a power means multiplying: $(a^m)^n = a^{mn}$.',
     ),
     formula('rules', 'a^m \\cdot a^n = a^{m+n} \\qquad \\frac{a^m}{a^n} = a^{m-n} \\qquad (a^m)^n = a^{mn} \\qquad a^0 = 1 \\qquad a^{-n} = \\frac{1}{a^n}', bi('Правила степеней для любого основания a ≠ 0', 'The power rules for any base a ≠ 0')),
@@ -83,7 +83,7 @@ export const POWERS: Lesson = {
     ]),
     text(
       'roots',
-      'Остаётся дробный показатель. Каким должно быть $9^{1/2}$, чтобы правило $(a^m)^n = a^{mn}$ продолжало работать? Возведём его в квадрат: $(9^{1/2})^2 = 9^1 = 9$. Значит, $9^{1/2}$ — это число, квадрат которого равен 9, то есть 3. Такое число называется [[csmath.root|квадратным корнем]] и записывается $\\sqrt{9}$. Так же $a^{1/n}$ — корень n-й степени из a, число, n-я степень которого равна a: $8^{1/3} = \\sqrt[3]{8} = 2$, потому что 2³ = 8. А $a^{m/n}$ — это корень n-й степени, возведённый в m-ю: $8^{2/3} = (8^{1/3})^2 = 2^2 = 4$.\n\nУ квадратного корня есть одно ограничение. Квадрат любого вещественного числа не меньше нуля, поэтому из отрицательного числа квадратный корень среди вещественных чисел не извлекается. В уроке 0.3а это ограничение превратится в шарик, который застревает в воронке.',
+      'Осталось разобраться с дробным показателем. Каким должно быть $9^{1/2}$, чтобы правило $(a^m)^n = a^{mn}$ продолжало работать? Возведём его в квадрат: $(9^{1/2})^2 = 9^1 = 9$. Значит, $9^{1/2}$ — это число, квадрат которого равен 9, то есть 3. Такое число называется [[csmath.root|квадратным корнем]] и записывается $\\sqrt{9}$. Так же $a^{1/n}$ — корень n-й степени из a, число, n-я степень которого равна a: $8^{1/3} = \\sqrt[3]{8} = 2$, потому что 2³ = 8. А $a^{m/n}$ — это корень n-й степени, возведённый в m-ю: $8^{2/3} = (8^{1/3})^2 = 2^2 = 4$.\n\nУ квадратного корня есть одно ограничение. Квадрат любого вещественного числа не меньше нуля, поэтому из отрицательного числа квадратный корень среди вещественных чисел не извлекается. В уроке 0.3а это ограничение превратится в шарик, который застревает в воронке.',
       'The fractional exponent remains. What must $9^{1/2}$ be for the rule $(a^m)^n = a^{mn}$ to keep working? Square it: $(9^{1/2})^2 = 9^1 = 9$. So $9^{1/2}$ is the number whose square is 9, that is 3. Such a number is called the [[csmath.root|square root]] and is written $\\sqrt{9}$. In the same way $a^{1/n}$ is the n-th root of a, the number whose n-th power is a: $8^{1/3} = \\sqrt[3]{8} = 2$, because 2³ = 8. And $a^{m/n}$ is the n-th root raised to the m-th power: $8^{2/3} = (8^{1/3})^2 = 2^2 = 4$.\n\nThe square root has one limitation. The square of any real number is at least zero, so among the real numbers there is no square root of a negative number. In lesson 0.3a this limitation will turn into a ball stuck in a funnel.',
     ),
     task({
@@ -98,7 +98,7 @@ export const POWERS: Lesson = {
           { id: 'mult', answer: 'x^13', why: bi('При умножении показатели складывают, а не перемножают: 3 + 5 = 8, а не 15.', 'When multiplying, exponents add, they do not multiply: 3 + 5 = 8, not 15.') },
           { id: 'div', answer: 'x^4', why: bi('Деление на x² вычитает 2 из суммы показателей 3 + 5 = 8, а не делит её пополам.', 'Dividing by x² subtracts 2 from the sum of exponents 3 + 5 = 8; it does not halve it.') },
         ],
-        hints: [bi('Сначала числитель: сколько множителей x в нём всего?', 'Numerator first: how many factors of x does it have in all?')],
+        hints: [bi('Начните с числителя: сколько всего множителей x в нём?', 'Numerator first: how many factors of x does it have in all?')],
       },
     }),
     task({
@@ -124,7 +124,7 @@ export const POWERS: Lesson = {
         type: 'number',
         value: '5/12',
         exact: true,
-        mistakes: [{ id: 'add-tops', answer: '2/10', why: bi('Числители и знаменатели не складывают по отдельности: сначала приводят к общему знаменателю 12, получая 3/12 + 2/12.', 'Numerators and denominators are not added separately: first bring both to the common denominator 12, getting 3/12 + 2/12.') }],
+        mistakes: [{ id: 'add-tops', answer: '2/10', why: bi('Числители и знаменатели не складывают по отдельности: сначала обе дроби приводят к общему знаменателю 12 и получают 3/12 + 2/12.', 'Numerators and denominators are not added separately: first bring both to the common denominator 12, getting 3/12 + 2/12.') }],
       },
     }),
     ...only(
@@ -144,7 +144,7 @@ export const POWERS: Lesson = {
       ),
       mcq(
         'csmath.powers.exit-next',
-        bi('В следующем уроке числа будут попадать в ящик, который делает с каждым одно и то же. Ящик извлекает квадратный корень. Какое число он не сможет обработать?', 'In the next lesson numbers will go into a box that does the same thing to each of them. The box takes the square root. Which number can it not handle?'),
+        bi('В следующем уроке числа будут попадать в ящик, который делает с каждым числом одно и то же. Ящик извлекает квадратный корень. Какое число он не сможет обработать?', 'In the next lesson numbers will go into a box that does the same thing to each of them. The box takes the square root. Which number can it not handle?'),
         options('−4', ['0', bi('$\\sqrt{0} = 0$, потому что 0² = 0.', '$\\sqrt{0} = 0$, because 0² = 0.')], ['1/4', bi('$\\sqrt{1/4} = 1/2$, потому что (1/2)² = 1/4.', '$\\sqrt{1/4} = 1/2$, because (1/2)² = 1/4.')]),
         { concepts: ['csmath.root'] },
       ),

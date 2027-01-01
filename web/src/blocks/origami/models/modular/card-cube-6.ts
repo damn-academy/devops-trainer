@@ -6,8 +6,8 @@ export const cardCube6 = modularModel({
   slug: 'card-cube-6',
   title: bi('Куб из шести визиток', 'Cube of six business cards'),
   blurb: bi(
-    'Шесть визиток, у каждой загнуты концы, сцепляются в куб без клея: модульная модель за десять минут.',
-    'Six business cards, each with its ends folded, lock into a cube without glue: a modular model in ten minutes.',
+    'Шесть визиток с загнутыми концами сцепляются в куб без клея, и такую модульную модель собирают за десять минут.',
+    'Six business cards with their ends folded lock into a cube without glue, and the modular model takes ten minutes.',
   ),
   note: bi(
     'Модули из визиток удобно складывать попарно: две визитки кладут крест-накрест и загибают концы нижней через верхнюю. Три таких пары дают куб, и клапаны оказываются снаружи.',
