@@ -51,6 +51,8 @@ const library = mapLibrary([]);
 export function registerSpecs(list: (ChipSpec & { builtin?: boolean })[]) {
   for (const s of list) {
     specs.set(s.id, s);
+    // A chip of the learner's library is saved under its library name: the spec answers to that name too.
+    if (s.library) specs.set(s.library.chip, { ...s, id: s.library.chip });
     if (s.builtin) library.add({ id: s.id, name: s.name, model: s, builtin: true } as LibEntry);
   }
 }

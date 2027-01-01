@@ -1,0 +1,42 @@
+/* The living models of module 6 of the course arch (kinds.ts). Colours come
+   from tokens.css, so both themes work; a wire or an output at 1 is green
+   and labelled 1, at 0 grey and labelled 0; a row where two formulas differ
+   is red and a group on a Karnaugh map has its own colour. */
+
+.sc-svg .m6-nc { stroke: var(--ink-2); stroke-width: 1.5; }
+.sc-svg .m6-tag { fill: var(--surface); stroke: var(--line-2); stroke-width: 1.2; }
+.sc-svg .m6-tag-on { fill: var(--c-ok-bg); stroke: var(--c-ok); }
+.sc-svg .m6-gate { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.6; }
+.sc-svg .m6-gate-1 { fill: var(--c-ok-bg); stroke: var(--c-ok); stroke-width: 2.2; }
+.sc-svg .m6-v-1 { fill: var(--c-ok); font-weight: 700; }
+.sc-svg .m6-v-0 { fill: var(--ink-2); }
+.sc-svg .m6-v-x { fill: var(--c-warn); }
+.sc-svg .m6-tbl { fill: var(--surface); stroke: var(--line-2); stroke-width: 1; }
+.sc-svg .m6-rule { stroke: var(--line-2); stroke-width: 1; }
+.sc-svg .m6-grid { stroke: var(--line-2); stroke-width: 0.5; stroke-dasharray: 2 3; }
+.sc-svg .m6-out { font-weight: 700; }
+.sc-svg .m6-row-cur { fill: color-mix(in oklch, var(--c-flow) 16%, var(--surface)); stroke: var(--c-flow); stroke-width: 1; }
+.sc-svg .m6-row-bad { fill: var(--c-err-bg); stroke: var(--c-err); stroke-width: 1; }
+.sc-svg .m6-stand { fill: var(--line-2); }
+.sc-svg .m6-post { stroke: var(--ink-2); stroke-width: 2; }
+.sc-svg .m6-beam { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+.sc-svg .m6-beam-bad { stroke: var(--c-err); }
+.sc-svg .m6-pivot { fill: var(--ink); }
+.sc-svg .m6-pan { fill: color-mix(in oklch, var(--c-neutral) 10%, var(--surface)); stroke: var(--ink-2); stroke-width: 1.5; }
+.sc-svg .m6-eq { font-size: 20px; font-weight: 700; fill: var(--c-ok); }
+.sc-svg .m6-bad-t { fill: var(--c-err); }
+.sc-svg .m6-trace { fill: none; stroke: var(--c-flow); stroke-width: 2; }
+.sc-svg .m6-cell { fill: var(--surface); stroke: var(--line-2); stroke-width: 1.2; }
+.sc-svg .m6-cell-1 { fill: var(--c-ok-bg); stroke: var(--c-ok); }
+.sc-svg .m6-cell-x { fill: color-mix(in oklch, var(--c-neutral) 8%, var(--surface)); stroke-dasharray: 3 2; }
+.sc-svg .m6-cell-sel { stroke: var(--c-flow); stroke-width: 3; }
+.sc-svg .m6-cell-hint { stroke: var(--c-flow); stroke-width: 2; stroke-dasharray: 5 3; }
+.sc-svg .m6-loop { fill: none; stroke-width: 3; }
+.sc-svg .m6-loop-0 { stroke: var(--c-l2); }
+.sc-svg .m6-loop-1 { stroke: var(--c-l4); }
+.sc-svg .m6-loop-2 { stroke: var(--c-cp); }
+.sc-svg .m6-loop-3 { stroke: var(--c-store); }
+.sc-svg .m6-seg { stroke: var(--line-2); stroke-width: 5; stroke-linecap: round; }
+.sc-svg .m6-seg-on { stroke: var(--c-warn); }
+.sc-svg .m6-seg-mark { stroke-width: 7; }
+@media (prefers-reduced-motion: reduce) { .sc-svg .m6-trace { transition: none; } }

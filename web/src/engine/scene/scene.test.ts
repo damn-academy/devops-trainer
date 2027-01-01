@@ -168,9 +168,9 @@ describe('the stage', () => {
     const pod = st.el.querySelector('[data-key="p"]')!;
     expect(pod.getAttribute('aria-label')).toContain('Move the pod');
     pod.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    expect(onPick).toHaveBeenCalledWith('pod');
+    expect(onPick).toHaveBeenCalledWith('pod', 'p');
     (st.el.querySelector('[data-key="n2"]') as SVGElement).dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    expect(onPick).toHaveBeenLastCalledWith('node');
+    expect(onPick).toHaveBeenLastCalledWith('node', 'n2');
     expect(undoubled(frameA, (a) => a === 'act:move')).toEqual([]);
     expect(undoubled(frameA, () => false)).toEqual(['p']);
     st.dispose();

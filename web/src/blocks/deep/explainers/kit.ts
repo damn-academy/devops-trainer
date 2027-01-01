@@ -440,7 +440,13 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
   };
   const stage = scene.objects ? new Stage({
     cardLabel: (id) => { const c = scene.cards[id]; return c ? t(c.title) : id; },
-    onPick: (id) => openCard(id),
+    // A tap on a living scene works the model as it does on a drawn one (`tap`), and opens the card otherwise.
+    onPick: (id, mark) => {
+      const alt = pending || !scene.tap ? null : scene.tap(mark ?? id, { ...p }, api, frames[index]);
+      if (alt === true) return;
+      const c = typeof alt === 'string' ? control(alt) : null;
+      if (c) c.run(); else openCard(id);
+    },
     onDrop: (key, target) => { if (pending) return; const alt = scene.drop?.(key, target, { ...p }); if (alt) control(alt)?.run(); },
     altLabel: (alt) => control(alt)?.label,
     timeLabel: scene.timeLabel,
