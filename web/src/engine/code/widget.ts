@@ -89,6 +89,7 @@ const T = {
   loadFailed: bi('Интерпретатор не загрузился: {msg}. Обновите страницу или проверьте соединение.', 'The interpreter did not load: {msg}. Reload the page or check the connection.'),
   output: bi('Вывод', 'Output'),
   noOutput: bi('Программа ничего не напечатала.', 'The program printed nothing.'),
+  onlyDefined: bi('Программа только объявила функцию {name} и ни разу её не вызвала, поэтому ничего не напечатала. Допишите внизу без отступа строку print({name}(...)), а в скобках укажите аргументы.', 'The program only defined the function {name} and never called it, so it printed nothing. Add a line print({name}(...)) at the bottom without an indent, with the arguments in the brackets.'),
   running: bi('Программа работает…', 'The program is running…'),
   checking: bi('Проверяю решение…', 'Checking the solution…'),
   finished: bi('Программа завершилась за {ms} мс.', 'The program finished in {ms} ms.'),
@@ -151,6 +152,22 @@ export function happened(prev: TraceStep, cur: TraceStep): string {
   const printed = cur.stdout.slice(prev.stdout.length).trim();
   if (printed) parts.push(fmt(t(T.printed), { text: printed.length > 60 ? `${printed.slice(0, 60)}…` : printed }));
   return parts.join(' ');
+}
+/**
+ * The name of the first function of a Python program whose top level only defines functions, imports
+ * and assigns: «Программа ничего не напечатала» after a run of such a program left a beginner looking
+ * for the answer (UX round of csmath, 31.12.2026). Null when some top-level line does anything else.
+ */
+export function onlyDefines(src: string): string | null {
+  const name = src.match(/^def\s+(\w+)/m)?.[1];
+  if (!name) return null;
+  const top = src.split('\n').filter((l) => /^\S/.test(l) && !/^#/.test(l));
+  return top.every((l) => /^(def|class|import|from)\b|^@|^\w+\s*=(?!=)/.test(l)) ? name : null;
+}
+/** The first line whose code (not its comment) holds the `...` gap of a starter, or null. */
+export function ellipsisLine(src: string): number | null {
+  const i = src.split('\n').findIndex((l) => l.split('#')[0].includes('...'));
+  return i < 0 ? null : i + 1;
 }
 const LEARNER_KEY = 'dt.learner.v1';
 
@@ -329,7 +346,10 @@ export function mountCode(el: HTMLElement, props: CodeWidgetProps, ctx: WidgetCt
       runner.answerInput(v);
     });
   };
-  const showError = (e: ErrInfo | undefined) => {
+  const showError = (e0: ErrInfo | undefined) => {
+    // Python names the line where the `...` gap was used, not where it stands: point at the gap itself.
+    const gap = e0 && lang === 'python' && /'ellipsis'/.test(e0.message) ? ellipsisLine(editor.get()) : null;
+    const e = e0 && gap ? { ...e0, line: gap } : e0;
     errBox.replaceChildren();
     errBox.hidden = !e;
     editor.mark(e?.line ?? null, 'error');
@@ -403,7 +423,10 @@ export function mountCode(el: HTMLElement, props: CodeWidgetProps, ctx: WidgetCt
       busy(false);
     }
     if (disposed) return;
-    if (!out.textContent && !r.error) out.append(h('span.muted', {}, t(T.noOutput)));
+    if (!out.textContent && !r.error) {
+      const name = lang === 'python' ? onlyDefines(editor.get()) : null;
+      out.append(h('span.muted', {}, name ? fmt(t(T.onlyDefined), { name }) : t(T.noOutput)));
+    }
     status.textContent = r.error ? '' : fmt(t(T.finished), { ms: Math.round(r.ms) });
     showError(r.error);
     state.runs++;
@@ -457,7 +480,8 @@ export function mountCode(el: HTMLElement, props: CodeWidgetProps, ctx: WidgetCt
       busy(false);
     }
     if (disposed) return;
-    if (!out.textContent) out.append(h('span.muted', {}, t(r.error ? T.error : T.noOutput)));
+    const only = !r.error && lang === 'python' ? onlyDefines(src) : null;
+    if (!out.textContent) out.append(h('span.muted', {}, only ? fmt(t(T.onlyDefined), { name: only }) : t(r.error ? T.error : T.noOutput)));
     out.append(h('span.code-out-note.muted', {}, '\n', t(T.checkOutput)));
   };
 

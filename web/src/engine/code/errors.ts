@@ -23,8 +23,8 @@ const all = (type: string, ru: string, en: string) => registerExplanation('*', t
 // ── the runner's own stops ──
 all(
   'TimeLimit',
-  'Программа работала дольше отведённого ей времени, и её остановили. Чаще всего так бывает с бесконечным циклом: условие цикла никогда не становится ложным, потому что переменная, от которой оно зависит, внутри цикла не меняется.',
-  'The program ran longer than the time it is given, so it was stopped. Most often this is an endless loop: the loop condition never becomes false because the variable it depends on does not change inside the loop.',
+  'Программа работала дольше отведённого ей времени, и её остановили. Похоже, цикл не кончается: проверьте, что условие цикла когда-нибудь станет ложным, то есть что переменная из условия меняется внутри цикла и движется в нужную сторону.',
+  'The program ran longer than the time it is given, so it was stopped. It looks like a loop never ends: make sure the loop condition becomes false at some point, that is, the variable in the condition changes inside the loop and moves in the right direction.',
 );
 all(
   'MemoryLimit',
@@ -200,6 +200,39 @@ const PY_SYNTAX: [RegExp, Bi][] = [
     'Line {line} is missing a colon at its end. After `if`, `else`, `for`, `while` and `def` Python expects a colon, and the lines of the block below are indented.')],
 ];
 
+/**
+ * Python errors of other types told apart by their message, for the mistakes of a beginner who writes
+ * numbers the way school taught: `months_to_fill(1,2, 10, 0,08)` got «leading zeros in decimal integer
+ * literals…» with advice about a missing colon, and the `...` gaps of a starter gave a bare TypeError
+ * (UX round of csmath, 31.12.2026). {a} and {b} are the numbers Python named.
+ */
+const PY_MESSAGE: [string, RegExp, Bi][] = [
+  ['SyntaxError', /leading zeros in decimal integer literals/, bi(
+    'В строке {line} дробное число, похоже, записано через запятую. В Python дробную часть отделяют точкой: `0.08`, а не `0,08`. Запятая в Python разделяет аргументы, поэтому `0,08` читается как два числа, 0 и 08, а число 08 с ведущим нулём Python не принимает.',
+    'On line {line} a fraction seems to be written with a comma. In Python the fractional part is separated with a point: `0.08`, not `0,08`. A comma in Python separates arguments, so `0,08` reads as two numbers, 0 and 08, and Python does not accept 08 with a leading zero.')],
+  ['TypeError', /takes (\d+) positional arguments? but (\d+) (?:were|was) given/, bi(
+    'В строке {line} функцию вызвали с другим числом аргументов, чем она принимает: она ждёт {a}, а получила {b}. Сравните вызов с заголовком `def`: сколько имён стоит в скобках заголовка, столько значений нужно передать при вызове. Если в вызове есть дробные числа, проверьте, что они записаны через точку: `1.2`, а не `1,2`. Запятая в Python разделяет аргументы, поэтому `1,2` Python читает как два аргумента, 1 и 2.',
+    'On line {line} the function was called with a different number of arguments than it takes: it expects {a} and got {b}. Compare the call with the `def` header: pass as many values as there are names in the brackets of the header. If the call has fractions, make sure they are written with a point: `1.2`, not `1,2`. A comma in Python separates arguments, so `1,2` is two arguments, 1 and 2.')],
+  ['TypeError', /'ellipsis'/, bi(
+    'В строке {line} программе встретилось многоточие `...` там, где нужно значение. Так заготовка отмечает места, которые нужно дописать. Замените каждое `...` выражением, о котором говорит комментарий рядом, и запустите программу снова.',
+    'On line {line} the program met an ellipsis `...` where a value is needed. This is how the starter marks the places you need to fill in. Replace each `...` with the expression the comment next to it describes, and run the program again.')],
+];
+
+/**
+ * Names of the module `math` a beginner writes without the module: `log(x)` copied from a formula gave
+ * a NameError about typos and quotes, which never said to write `math.log` (UX round of csmath,
+ * 31.12.2026). `ln` is the school name of `math.log`.
+ */
+const MATH_NAMES = new Set(['log', 'log2', 'log10', 'log1p', 'exp', 'sqrt', 'ceil', 'floor', 'trunc', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'pi', 'tau', 'inf', 'factorial', 'gcd', 'lcm', 'comb', 'perm', 'hypot', 'isclose', 'fsum', 'prod', 'radians', 'degrees', 'isqrt', 'dist']);
+const PY_MATH_NAME = bi(
+  'В строке {line} программа обратилась к имени `{name}`, которого Python не знает. Такая функция есть в модуле `math`, поэтому напишите `math.{name}` и проверьте, что в начале программы стоит строка `import math`: без неё модуль не подключён.',
+  'On line {line} the program used the name `{name}`, which Python does not know. The module `math` has it, so write `math.{name}` and make sure the program starts with the line `import math`: without it the module is not available.',
+);
+const PY_LN = bi(
+  'В строке {line} программа обратилась к имени `ln`, которого Python не знает. Натуральный логарифм в Python записывается как `math.log`: напишите `math.log(...)` вместо `ln(...)` и проверьте, что в начале программы стоит строка `import math`.',
+  'On line {line} the program used the name `ln`, which Python does not know. In Python the natural logarithm is written `math.log`: write `math.log(...)` instead of `ln(...)` and make sure the program starts with the line `import math`.',
+);
+
 /** The explanation of an error in both languages, placeholders filled. */
 // An AttributeError that names the type and the method gets an explanation about that pair: «у списка нет push»
 // said nothing to a learner who called append on a set (teen persona, lesson 15.1, 01.01.2027).
@@ -242,7 +275,8 @@ const PY_UNBOUND: [RegExp, Bi][] = [
 export function explain(e: ErrInfo, lang: LangId): Bi {
   const l = lang === 'typescript' ? 'javascript' : lang;
   const syntax = l === 'python' && e.type === 'SyntaxError' ? PY_SYNTAX.find(([re]) => re.test(e.message)) ?? PY_INDENT.find(([re]) => re.test(e.message))
-    : l === 'python' && e.type === 'TypeError' ? PY_TYPE.find(([re]) => re.test(e.message))
+    // A TypeError explained by its message names the expected and given counts and the decimal-comma cause, and keeps the `def` advice.
+    : l === 'python' && e.type === 'TypeError' && !PY_MESSAGE.some(([type, re]) => type === e.type && re.test(e.message)) ? PY_TYPE.find(([re]) => re.test(e.message))
     : l === 'python' && e.type === 'AttributeError' ? PY_ATTR.find(([re]) => re.test(e.message))
     : l === 'python' && e.type === 'IndentationError' ? PY_INDENT.find(([re]) => re.test(e.message))
     : l === 'python' && e.type === 'UnboundLocalError' ? PY_UNBOUND.find(([re]) => re.test(e.message)) : undefined;
@@ -251,7 +285,14 @@ export function explain(e: ErrInfo, lang: LangId): Bi {
     const fillS = (x: string) => x.replace(/\{line\}/g, e.line ? String(e.line) : '?').replace(/\{char\}/g, char);
     return { ru: fillS(syntax[1].ru), en: fillS(syntax[1].en) };
   }
-  const text = table.get(`${l}:${e.type}`) ?? table.get(`*:${e.type}`) ?? GENERAL;
+  const byMessage = l === 'python' ? PY_MESSAGE.find(([type, re]) => type === e.type && re.test(e.message)) : undefined;
+  if (byMessage) {
+    const m = e.message.match(byMessage[1]);
+    const fillM = (x: string) => x.replace(/\{line\}/g, e.line ? String(e.line) : '?').replace(/\{a\}/g, m?.[1] ?? '?').replace(/\{b\}/g, m?.[2] ?? '?');
+    return { ru: fillM(byMessage[2].ru), en: fillM(byMessage[2].en) };
+  }
+  const mathName = l === 'python' && e.type === 'NameError' && e.name ? (e.name === 'ln' ? PY_LN : MATH_NAMES.has(e.name) ? PY_MATH_NAME : undefined) : undefined;
+  const text = mathName ?? table.get(`${l}:${e.type}`) ?? table.get(`*:${e.type}`) ?? GENERAL;
   const fill = (s: string) =>
     s
       .replace(/\{line\}/g, e.line ? String(e.line) : '?')

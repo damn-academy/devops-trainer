@@ -14,6 +14,7 @@
 //
 // Tests of course layers (`layer:<id>`) go to the layer's runner.
 
+import type { Bi } from '../../core/i18n';
 import type { Arg, LangAdapter, RunCtx } from './adapter';
 import { limitsOf } from './adapter';
 import { checkRunner, layersFor, transformSource, type LayerApi } from './extensions';
@@ -71,6 +72,15 @@ export function exponentOf(sizes: number[], ops: number[]): number {
 export async function runCheck(task: CodeTask, src: string, seed: string, opts: CheckOptions): Promise<CheckReport> {
   const t0 = Date.now();
   const totalMs = task.totalMs ?? 30_000;
+  /**
+   * Set when a call of the learner's code ran out of its time: an endless loop would make every
+   * further case wait for the same limit, and the learner saw only «Проверяю решение…» for some
+   * 40 seconds (UX round of 31.12.2026). The check stops at the first such call instead.
+   */
+  let stalled = false;
+  const stall = (e?: ErrInfo) => {
+    if (e?.type === 'TimeLimit') stalled = true;
+  };
   const lang = task.lang;
   const ls = layersFor(task.layers, lang);
   const learnerSrc = transformSource(src, lang, ls);
@@ -99,7 +109,11 @@ export async function runCheck(task: CodeTask, src: string, seed: string, opts: 
     defined.push({ a, h: r.handle });
     return { a, h: r.handle };
   };
-  const learner = () => defineIn(learnerSrc);
+  const learner = async () => {
+    const d = await defineIn(learnerSrc);
+    if ('error' in d) stall(d.error);
+    return d;
+  };
 
   const generate = async (gen: Code, testId: string, count: number, sizeArg?: number[]): Promise<Val[][]> => {
     const d = await defineIn(gen);
@@ -114,18 +128,31 @@ export async function runCheck(task: CodeTask, src: string, seed: string, opts: 
     return out;
   };
 
-  /** Compares with a built-in comparator or the author's checker; a string result is the checker's note. */
-  const compare = async (cmp: Compare | undefined, args: Val[], got: Val, expect: Val | undefined): Promise<true | string | false> => {
+  /**
+   * Compares with a built-in comparator or the author's checker; a string result is the checker's note,
+   * a dict with string keys `ru` and `en` is a note in both page languages (the worker does not know
+   * the page language, so the report picks the side).
+   */
+  const compare = async (cmp: Compare | undefined, args: Val[], got: Val, expect: Val | undefined): Promise<true | string | Bi | false> => {
     if (cmp && typeof cmp === 'object' && 'checker' in cmp) {
       const d = await defineIn(cmp.checker);
       if ('error' in d) throw new AuthorError(`checker: ${d.error.type}: ${d.error.message}`);
       const r = await d.a.call(d.h, 'check', [{ t: 'list', v: args }, got, expect ?? { t: 'none' }], ctx);
       if (!r.ok) throw new AuthorError(`checker: ${r.error?.type}: ${r.error?.message}`);
       if (r.value?.t === 'str') return r.value.v;
+      if (r.value?.t === 'dict') {
+        const side = (k: string) => r.value!.t === 'dict' ? r.value!.v.find(([key, v]) => key.t === 'str' && key.v === k && v.t === 'str')?.[1] : undefined;
+        const ru = side('ru');
+        const en = side('en');
+        if (ru?.t === 'str' && en?.t === 'str') return { ru: ru.v, en: en.v };
+      }
       return r.value?.t === 'bool' ? r.value.v : !!r.value && r.value.t !== 'none';
     }
     return expect !== undefined && compareBuiltin(cmp, got, expect);
   };
+
+  /** The checker's note as a case field: a plain string is `note`, a note in both languages is `say`. */
+  const noteOf = (ok: true | string | Bi | false): { note?: string; say?: Bi } => (typeof ok === 'string' ? { note: ok } : ok && typeof ok === 'object' ? { say: ok } : {});
 
   const report = (spec: TestSpec, cases: CaseReport[], extra: Partial<TestReport> = {}): TestReport => {
     const passed = cases.filter((c) => c.pass).length;
@@ -145,11 +172,12 @@ export async function runCheck(task: CodeTask, src: string, seed: string, opts: 
       const args = c.args.map(fromPlain);
       const expect = fromPlain(c.expect);
       const r = await d.a.call(d.h, t.fn, args, ctx);
+      stall(r.error);
       const base: CaseReport = { pass: false, args: clip(reprArgs(args, lang)), expect: shown(expect) };
       if (!r.ok) cases.push(hide({ ...base, error: r.error }, c.hidden));
       else {
         const ok = await compare(t.compare, args, r.value!, expect);
-        cases.push(hide({ ...base, pass: ok === true, got: shown(r.value!), ...(typeof ok === 'string' ? { note: ok } : {}) }, c.hidden));
+        cases.push(hide({ ...base, pass: ok === true, got: shown(r.value!), ...noteOf(ok) }, c.hidden));
       }
       if (overTime()) break;
     }
@@ -160,6 +188,7 @@ export async function runCheck(task: CodeTask, src: string, seed: string, opts: 
     const cases: CaseReport[] = [];
     for (const c of t.cases) {
       const r = await adapter.run({ lang, src: learnerSrc, stdin: c.stdin, files: c.files, limits: task.limits, layers: task.layers }, { ...ctx, stdin: c.stdin });
+      stall(r.error);
       const base: CaseReport = { pass: false, stdin: clip(c.stdin.join('\n')), expect: clip(c.expect), got: clip(r.stdout) };
       const pass = r.ok && sameOutput(r.stdout, c.expect, t.mode, t.tol);
       cases.push(hide({ ...base, pass, ...(r.error ? { error: r.error } : {}) }, c.hidden));
@@ -177,19 +206,20 @@ export async function runCheck(task: CodeTask, src: string, seed: string, opts: 
     const inputs = [...(t.edge ?? []).map((a) => a.map(fromPlain)), ...(await generate(t.gen, t.id, t.count ?? 100))];
     const cases: CaseReport[] = [];
     // One judgement of an input: null when the reference itself fails (the input is outside the task).
-    const judge = async (args: Val[]): Promise<{ pass: boolean; got?: Val; expect: Val; error?: ErrInfo; note?: string } | null> => {
+    const judge = async (args: Val[]): Promise<{ pass: boolean; got?: Val; expect: Val; error?: ErrInfo; note?: string; say?: Bi } | null> => {
       const e = await ref.a.call(ref.h, refFn, args, ctx);
       if (!e.ok) return null;
       const r = await d.a.call(d.h, t.fn, args, ctx);
+      stall(r.error);
       if (!r.ok) return { pass: false, expect: e.value!, error: r.error };
       const ok = await compare(t.compare, args, r.value!, e.value!);
-      return { pass: ok === true, got: r.value, expect: e.value!, ...(typeof ok === 'string' ? { note: ok } : {}) };
+      return { pass: ok === true, got: r.value, expect: e.value!, ...noteOf(ok) };
     };
     let failing: Val[] | null = null;
     for (const args of inputs) {
       const j = await judge(args);
       if (!j) continue;
-      const c: CaseReport = { pass: j.pass, args: clip(reprArgs(args, lang)), expect: shown(j.expect), ...(j.got ? { got: shown(j.got) } : {}), ...(j.error ? { error: j.error } : {}), ...(j.note ? { note: j.note } : {}) };
+      const c: CaseReport = { pass: j.pass, args: clip(reprArgs(args, lang)), expect: shown(j.expect), ...(j.got ? { got: shown(j.got) } : {}), ...(j.error ? { error: j.error } : {}), ...(j.note ? { note: j.note } : {}), ...(j.say ? { say: j.say } : {}) };
       cases.push(forExam(c));
       if (!j.pass) {
         failing = args;
@@ -198,7 +228,7 @@ export async function runCheck(task: CodeTask, src: string, seed: string, opts: 
       if (overTime()) break;
     }
     let minimal: CaseReport | undefined;
-    if (failing && t.shrink !== false && !exam) {
+    if (failing && t.shrink !== false && !exam && !stalled) {
       const small = await shrink(failing, async (a) => {
         if (overTime()) return false;
         const j = await judge(a);
@@ -235,7 +265,8 @@ export async function runCheck(task: CodeTask, src: string, seed: string, opts: 
     const e = await ref.a.call(ref.h, t.target, args, ctx);
     if (!e.ok) valid = false;
     const b = await buggy.a.call(buggy.h, t.target, args, ctx);
-    const differs = valid && (!b.ok || !(await compare(t.compare, args, b.value!, e.value!)));
+    // A checker's note (a string or a note in both languages) means the answers differ, like `false`.
+    const differs = valid && (!b.ok || (await compare(t.compare, args, b.value!, e.value!)) !== true);
     const small = t.maxSize === undefined || size <= t.maxSize;
     const c: CaseReport = { pass: valid && differs && small, args: input, ...(e.ok ? { expect: shown(e.value!) } : {}), ...(b.ok ? { got: shown(b.value!) } : { error: b.error }) };
     return { ...report(t, [c]), counter: { input, size, differs, valid, ...(t.maxSize !== undefined ? { maxSize: t.maxSize } : {}) } };
@@ -343,7 +374,7 @@ export async function runCheck(task: CodeTask, src: string, seed: string, opts: 
     repr: (v) => repr(v, lang),
   };
 
-  const overTime = () => Date.now() - t0 > totalMs;
+  const overTime = () => stalled || Date.now() - t0 > totalMs;
   const tests: TestReport[] = [];
   let timedOut = false;
   try {
