@@ -21,8 +21,8 @@ import type { LabSpec } from '../../core/lab-spec';
 
 export type ArchMachine = 'lab-rv' | 'lab-rv-2' | 'lab-asm';
 
-/** Guest RAM of lab-rv: the initramfs unpacks into memory and clang needs room to run. */
-export const LAB_RV_MEMORY_MB = 1536;
+/** Guest RAM of lab-rv: the initramfs unpacks into memory and clang needs room to run; 1 GiB is the engine's limit. */
+export const LAB_RV_MEMORY_MB = 1024;
 
 export function archLabSpec(machine: ArchMachine, id: string = machine): LabSpec {
   if (machine === 'lab-asm') {

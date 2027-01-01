@@ -203,7 +203,7 @@ describe('lab machines', () => {
     expect(await browserProvider.supports(asm)).toMatch(/no toolchain image yet/);
     const rv = archLabSpec('lab-rv');
     expect(await browserProvider.supports(rv)).toMatch(/rv64 engine/);
-    expect(rv64Profile(rv.machines[0])).toMatchObject({ id: 'lab-rv', harts: 1, initrd: '/rv64/lab-rv.cpio.gz' });
+    expect(rv64Profile(rv.machines[0])).toMatchObject({ id: 'lab-rv', harts: 1, initrd: '/rv64/lab-rv.initrd' });
     expect(rv64Profile(archLabSpec('lab-rv-2').machines[0])).toMatchObject({ id: 'lab-rv-2', harts: 2 });
     expect(() => rv64Profile(asm.machines[0])).toThrow();
   });

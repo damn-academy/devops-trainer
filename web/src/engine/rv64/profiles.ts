@@ -5,6 +5,10 @@
 //              clang, lld, binutils, gdb, strace, file, xxd and the course
 //              examples (web/scripts/lab-rv/build.sh), one hart
 //   lab-rv-2   the same image with two harts
+// One hart boots in the single-hart machine (machine.ts); two or four harts
+// boot in the SMP workers (smp-cpu.worker.ts), which also take snapshots.
+// 1 GiB is the most guest RAM either engine gives; the image unpacks into
+// about 300 MB of it.
 
 import type { LabSpecMachine } from '../../core/lab-spec';
 
@@ -19,7 +23,7 @@ export interface Rv64Profile {
   prompt: string;
 }
 
-const base = { kernel: '/rv64/vmlinuz.efi', initrd: '/rv64/lab-rv.cpio.gz', memoryMB: 1536, cmdline: 'earlycon=sbi console=hvc0 rdinit=/init nokaslr initcall_blacklist=jent_mod_init', prompt: '~ #' };
+const base = { kernel: '/rv64/vmlinuz.efi', initrd: '/rv64/lab-rv.initrd', memoryMB: 1024, cmdline: 'earlycon=sbi console=hvc0 rdinit=/init nokaslr initcall_blacklist=jent_mod_init', prompt: '~ #' };
 
 export const RV64_PROFILES: Record<Rv64Profile['id'], Rv64Profile> = {
   'lab-rv': { id: 'lab-rv', ...base, harts: 1 },

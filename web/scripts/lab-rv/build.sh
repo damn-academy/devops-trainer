@@ -19,7 +19,9 @@
 # diff of lab-rv.lock and run check.sh again.
 #
 # Usage: scripts/lab-rv/build.sh OUT_DIR
-# Output: OUT_DIR/lab-rv.cpio.gz (the initramfs), OUT_DIR/vmlinuz.efi (the
+# Output: OUT_DIR/lab-rv.initrd (the initramfs, a gzip'd newc archive; the
+# name has no .gz so that no web server or browser unpacks it on the way:
+# the kernel unpacks it itself and frees the compressed copy), OUT_DIR/vmlinuz.efi (the
 # kernel), OUT_DIR/lab-rv.json (files, sizes, SHA-256, packages),
 # OUT_DIR/rootfs (the unpacked root, for check.sh).
 set -euo pipefail
@@ -67,6 +69,15 @@ mkdir -p "$cache/apk"
 "$apk" --root "$root" --arch riscv64 --no-scripts --no-progress --cache-dir "$cache/apk" --update-cache add "${PACKAGES[@]}" >"$out/apk.log"
 # The index and package cache are not part of the machine.
 rm -rf "$root/var/cache/apk"/* "$root/etc/apk/cache"
+# apk's own log holds the time of the run.
+: >"$root/var/log/apk.log"
+# What the course does not use and the guest would carry in RAM: static C++
+# and C libraries (programs link against the shared ones), the intrinsics
+# headers of other architectures, and Python's test suite and GUI modules
+# that gdb never loads.
+rm -f "$root"/usr/lib/libc.a "$root"/usr/lib/libstdc++*.a
+find "$root/usr/lib/llvm22/lib/clang" -path '*/include/*' -type f \( -name 'arm_*' -o -name 'hexagon*' -o -name 'hvx_*' -o -name 'amx*' -o -name 'avx512*' -o -name 'velintrin*' -o -name 'wasm_*' -o -name '__clang_cuda*' -o -name '__clang_hip*' -o -name 'opencl-c*' \) -delete
+rm -rf "$root"/usr/lib/python3.14/test "$root"/usr/lib/python3.14/idlelib "$root"/usr/lib/python3.14/tkinter "$root"/usr/lib/python3.14/turtledemo "$root"/usr/lib/python3.14/ensurepip
 
 "$apk" --root "$root" --arch riscv64 info -v 2>/dev/null | sort >"$out/installed.txt"
 if [ "${LAB_RV_UPDATE_LOCK:-}" = 1 ]; then
@@ -117,16 +128,26 @@ with dest.open('wb') as f:
         f.write(head); size += len(head)
         f.write(data); size += len(data)
         pad = b'\0' * (-size % 4); f.write(pad); size += len(pad)
-    for i, p in enumerate(sorted(root.rglob('*')), 1):
+    paths = sorted(root.rglob('*'))
+    # Hard links (ld and ld.bfd, for one) share an inode number; the data goes with the last name only.
+    links = {}
+    for p in paths:
         s = p.lstat()
+        if stat.S_ISREG(s.st_mode) and s.st_nlink > 1: links.setdefault((s.st_dev, s.st_ino), []).append(p)
+    ino_of = {}
+    for i, p in enumerate(paths, 1):
+        s = p.lstat()
+        group = links.get((s.st_dev, s.st_ino)) if stat.S_ISREG(s.st_mode) else None
+        if group: ino = ino_of.setdefault((s.st_dev, s.st_ino), i)
+        else: ino = i
         if stat.S_ISLNK(s.st_mode): data = os.readlink(p).encode()
-        elif stat.S_ISREG(s.st_mode): data = p.read_bytes()
+        elif stat.S_ISREG(s.st_mode): data = p.read_bytes() if not group or p == group[-1] else b''
         elif stat.S_ISDIR(s.st_mode): data = b''
         else: continue
-        emit(str(p.relative_to(root)), s.st_mode, data, i, 2 if stat.S_ISDIR(s.st_mode) else 1)
+        emit(str(p.relative_to(root)), s.st_mode, data, ino, len(group) if group else 2 if stat.S_ISDIR(s.st_mode) else 1)
     emit('TRAILER!!!', 0, b'', 0)
 PY
-gzip -n -6 -f "$out/lab-rv.cpio"
+gzip -n -9 -c "$out/lab-rv.cpio" >"$out/lab-rv.initrd" && rm "$out/lab-rv.cpio"
 
 python3 - "$out" "$ALPINE" "$here/lab-rv.lock" <<'PY'
 import hashlib, json, sys
@@ -138,7 +159,7 @@ def info(name):
 root = out / 'rootfs'
 unpacked = sum(p.lstat().st_size for p in root.rglob('*') if p.is_file() and not p.is_symlink())
 manifest = {'profile': 'lab-rv', 'engine': 'rv64', 'alpine': alpine, 'arch': 'riscv64', 'cmdline': 'earlycon=sbi console=hvc0 rdinit=/init nokaslr',
-            'kernel': info('vmlinuz.efi'), 'initrd': info('lab-rv.cpio.gz'), 'rootBytes': unpacked,
+            'kernel': info('vmlinuz.efi'), 'initrd': info('lab-rv.initrd'), 'rootBytes': unpacked,
             'packages': lock.read_text().split()}
 (out / 'lab-rv.json').write_text(json.dumps(manifest, indent=1) + '\n')
 print(json.dumps({k: manifest[k] for k in ('kernel', 'initrd', 'rootBytes')}))
