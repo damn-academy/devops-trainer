@@ -11,7 +11,7 @@ import type { LogicEditorProps } from '../../../engine/logic/editor/widget';
 import type { Inputs } from '../../../engine/logic/spec';
 import { mcq, options } from '../m02/kit';
 
-const PALETTE = ['not', 'and', 'or', 'xor', 'nand', 'nor', 'mux', 'split', 'merge', 'const', 'chip:ADD4', 'chip:ADDSUB4', 'chip:ALU4', 'chip:FA', 'chip:HA'];
+const PALETTE = ['not', 'and', 'or', 'xor', 'nand', 'nor', 'mux', 'split', 'merge', 'const'];
 
 const examEditor = (id: string, spec: string, task: Bi, phoneRows: Inputs[]): LogicEditorProps => ({
   id, spec, task, noDemo: true, phoneTask: 'table', phoneRows, palette: PALETTE, library: ['ADD4', 'ADDSUB4', 'ALU4', 'FA', 'HA'],

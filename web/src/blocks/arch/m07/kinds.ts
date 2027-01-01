@@ -70,7 +70,7 @@ defineKind('m7-dial', {
       const [ox, oy] = pt(k, R + 17);
       out.push(txt(ox, oy + 4, String(k), 'sc-t sc-t-tiny sc-t-mono', 'middle'));
       const [ix, iy] = pt(k, R - 20);
-      out.push(txt(ix, iy + 4, String(k >= N / 2 ? k - N : k), 'sc-t sc-t-tiny sc-t-mono m7-signed', 'middle'));
+      out.push(txt(ix, iy + 4, String(k >= N / 2 ? k - N : k).replace('-', '−'), 'sc-t sc-t-tiny sc-t-mono m7-signed', 'middle'));
     }
     const seam = (v: number, cls: string) => { const [x1, y1] = pt(v, R - 32), [x2, y2] = pt(v, R + 8); return s('line', { x1, y1, x2, y2, class: cls }); };
     out.push(seam(N / 2 - 0.5, 'm7-seam-v'), seam(-0.5, 'm7-seam-c'));

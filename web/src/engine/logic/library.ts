@@ -237,7 +237,9 @@ export function replicaLibraryFile(slice: CircuitFile, spec: ChipSpec, width: nu
   const id = replicaId(slice.main, width);
   const { def } = replicate(slice.main, spec, width, id);
   const label = spec.library?.label ?? spec.name ?? bi(id, id);
-  const named: ChipDef = { ...def, name: bi(`${label.ru}, ${width} разрядов`, `${label.en}, ${width} bits`) };
+  const n10 = width % 10, n100 = width % 100;
+  const word = n10 === 1 && n100 !== 11 ? 'разряд' : n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14) ? 'разряда' : 'разрядов';
+  const named: ChipDef = { ...def, name: bi(`${label.ru}, ${width} ${word}`, `${label.en}, ${width} bits`) };
   const out: CircuitFile = { schema: slice.schema, main: id, chips: [named, ...structuredClone(slice.chips)], verified: { ...(slice.verified ?? {}) } };
   out.verified![id] = structuralHash(out, id, lib);
   return out;

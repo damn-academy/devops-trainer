@@ -90,7 +90,8 @@ export const odometerScene: Scene<OState> = (() => {
       id: 'chain',
       prompt: bi('На двоичных колёсах сейчас число, у которого три младшие цифры равны 1. Сколько колёс повернётся после «+1»?', 'The binary drums now show a number whose three lowest digits are 1. How many drums will turn after “+1”?'),
       options: [{ id: 'one', text: bi('Только младшее колесо', 'Only the lowest drum') }, { id: 'many', text: bi('Четыре колеса или больше', 'Four drums or more') }],
-      trigger: (c, p) => c.kind === 'action' && c.id === 'inc' && String(p.base ?? '2') === '2' && (Number(p.n ?? 8) & 7) === 7,
+      // The kit passes the params after the action: three low ones before «+1» are three low zeros after it.
+      trigger: (c, p) => c.kind === 'action' && c.id === 'inc' && String(p.base ?? '2') === '2' && (Number(p.n ?? 8) & 7) === 0,
       resolve: (f) => { const s = (f[f.length - 1] as Frame<OState>).state; return turned(s.prev, s.n, s.base) > 1 ? 'many' : 'one'; },
       why: bi('Три младшие единицы переходят в нули одна за другой, и каждая толкает соседа слева, пока перенос не дойдёт до колеса с нулём. Так повернутся четыре колеса, а если и четвёртая цифра была 1, то больше.', 'The three low ones turn to zeros one after another, and each pushes its left neighbour until the carry reaches a drum showing 0. So four drums turn, or more if the fourth digit was a 1 too.'),
     }],

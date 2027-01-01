@@ -61,7 +61,7 @@ function valueLine(s: IState): Bi {
   if (f.kind === 'inf') return fmt(bi('При порядке из одних единиц и нулевой дроби число становится бесконечностью со знаком {s}. Её даёт, например, результат, слишком большой для формата.', 'An exponent of all ones and a zero fraction: this is infinity with the sign {s}. A result too large for the format gives it, for example.'), { s: sg });
   if (f.kind === 'nan') return bi('При порядке из одних единиц и ненулевой дроби записано NaN, «не число». Его дают операции без ответа, например 0/0 или ∞ − ∞, и NaN не равно даже самому себе.', 'An exponent of all ones and a nonzero fraction: this is NaN, “not a number”. Operations with no answer give it, such as 0/0 or ∞ − ∞, and NaN is not equal even to itself.');
   if (f.kind === 'subnormal') return fmt(bi('Порядок равен нулю, а дробь нет, и такое число называют субнормальным. Скрытой единицы перед запятой нет, порядок считается равным −126, и значение {v} = 0.дробь × 2^−126. Так формат плавно подходит к нулю.', 'The exponent is zero but the fraction is not: this is a subnormal number. There is no hidden one before the point, the exponent counts as −126, and the value {v} = 0.fraction × 2^−126. This is how the format approaches zero gradually.'), { v: exactDecimal(s.b, 12) });
-  return fmt(bi('Значение равно знаку, умноженному на мантиссу 1.дробь и на 2 в степени {e}: {v}.', 'The value is the sign times the mantissa 1.fraction times 2 to the power {e}: {v}.'), { e: f.exp - 127, v: exactDecimal(s.b) });
+  return fmt(bi('Значение равно знаку, умноженному на мантиссу 1.дробь и на 2 в степени {e}: {v}.', 'The value is the sign times the mantissa 1.fraction times 2 to the power {e}: {v}.'), { e: String(f.exp - 127).replace('-', '−'), v: exactDecimal(s.b) });
 }
 
 function caption(s: IState): Bi {
@@ -82,8 +82,13 @@ function caption(s: IState): Bi {
   const stored = bitsFloat(s.b);
   if (!Number.isFinite(x) || Object.is(x, stored)) return v;
   const err = stored - x;
-  const tail = fmt(bi(' Число {x} точно не записывается: формат хранит ближайшее к нему, а ошибка округления равна {e}.', ' The number {x} cannot be stored exactly: the format keeps the nearest one to it, and the rounding error is {e}.'), { x: s.src, e: err.toPrecision(3) });
-  return { ru: v.ru + tail.ru, en: v.en + tail.en };
+  // The error as a power of ten, with a true minus and superscripts: 1,49·10⁻⁹ and 1.49 × 10⁻⁹.
+  const [mant, pow] = err.toExponential(2).split('e');
+  const sup = (n: string) => n.replace(/^\+/, '').replace(/-/g, '−').replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(d)]).replace('−', '⁻');
+  const m = mant.replace('-', '−');
+  const ru = ` Число ${s.src.replace('.', ',')} точно не записывается: формат хранит ближайшее к нему, а ошибка округления равна ${m.replace('.', ',')}·10${sup(pow)}.`;
+  const en = ` The number ${s.src} cannot be stored exactly: the format keeps the nearest one to it, and the rounding error is ${m} × 10${sup(pow)}.`;
+  return { ru: v.ru + ru, en: v.en + en };
 }
 
 export const IEEE_META = {

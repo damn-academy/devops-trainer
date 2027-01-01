@@ -135,7 +135,7 @@ export function carryScene(eng: LogicEngine): Scene<CState> {
       id: 'fast',
       prompt: bi('Включаем ускоренный перенос. Во сколько раз быстрее установится сумма 0x7FFFFFFF + 1?', 'We switch on carry lookahead. How many times faster will the sum 0x7FFFFFFF + 1 settle?'),
       options: [{ id: 'few', text: bi('Меньше чем вдвое', 'Less than twice as fast') }, { id: 'many', text: bi('Больше чем вчетверо', 'More than four times as fast') }],
-      trigger: (c, p) => c.kind === 'param' && c.id === 'fast' && p.fast === true && String(p.ex ?? 'max') === 'max',
+      trigger: (c, p) => c.kind === 'param' && c.id === 'fast' && c.value === true && String(p.ex ?? 'max') === 'max',
       resolve: (f) => { const s = (f[f.length - 1] as Frame<CState>).state; return s.other.T / s.run.T > 4 ? 'many' : 'few'; },
       why: bi('Обычный сумматор тратит по две задержки вентиля на каждый из 32 разрядов. Ускоренный перенос вычисляет переносы за три уровня групп, и число уровней растёт как логарифм ширины, а не как сама ширина.', 'The ripple adder spends two gate delays on each of the 32 bits. Carry lookahead computes the carries in three levels of groups, and the number of levels grows as the logarithm of the width, not as the width itself.'),
     }],

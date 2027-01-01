@@ -385,6 +385,34 @@ describe('the editor widget with the learner’s library', () => {
   }, 60_000);
 });
 
+describe('the predictions of the models', () => {
+  // The kit calls trigger with the params after an action and with the params before a knob
+  // change (the new value is in the change), then resolves on the frames of the new params.
+  const viaActions = (s: Scene<any>, act: string, max: number) => {
+    let p = Object.fromEntries((s.knobs ?? []).map((k) => [k.id, k.default])) as Params;
+    for (let k = 0; k < max; k++) {
+      const next = s.actions!.find((a) => a.id === act)!.apply({ ...p });
+      const ask = s.asks!.find((a) => a.trigger({ kind: 'action', id: act }, next));
+      if (ask) return ask.resolve(s.run(next, new Set()), next);
+      p = next;
+    }
+    return null;
+  };
+  const viaKnob = (s: Scene<any>, id: string, value: unknown) => {
+    const p = Object.fromEntries((s.knobs ?? []).map((k) => [k.id, k.default])) as Params;
+    const ask = s.asks!.find((a) => a.trigger({ kind: 'param', id, value } as never, p));
+    const next = { ...p, [id]: value } as Params;
+    return ask ? ask.resolve(s.run(next, new Set()), next) : null;
+  };
+  it('each question appears on the learner’s path and the model then shows the right answer', () => {
+    expect(viaActions(odometerScene, 'inc', 20)).toBe('many');
+    expect(viaActions(wheelScene, 'inc', 20)).toBe('neg');
+    expect(viaKnob(carryScene(ENG), 'fast', true)).toBe('many');
+    expect(viaKnob(multiplierScene, 'fast', true)).toBe('three');
+    expect(viaKnob(ieeeScene, 'x', 'p16m')).toBe('low');
+  }, 60_000);
+});
+
 describe('the scenes', () => {
   for (const s of SCENES) {
     it(`${s.id}: opens in motion with a guided first touch, and every frame keeps unique objects with cards inside the drawing`, () => {
@@ -449,13 +477,16 @@ describe('the lessons', () => {
         if (s.kind === 'quiz') for (const i of s.items) expect(quiz.has(i as string), i as string).toBe(true);
         if (s.kind === 'widget' && s.widget === 'logic.editor') {
           editors++;
-          const p = s.props as { spec: string; demo?: string; phoneTask?: string; palette: string[]; phoneRows?: Record<string, number>[] };
+          const p = s.props as { spec: string; demo?: string; phoneTask?: string; palette: string[]; library?: string[]; phoneRows?: Record<string, number>[] };
           const spec = specs.get(p.spec)!;
           expect(spec, p.spec).toBeTruthy();
           expect(p.phoneTask, p.spec).toBe('table');
           expect(demos.has(p.demo!), p.demo).toBe(true);
           // What the editor offers, the check accepts.
           for (const x of p.palette) expect(spec.constraints!.palette!.includes(x), `${p.spec}: ${x}`).toBe(true);
+          // Learner chips are offered only once saved (the widget appends them from the library), never as a bare name.
+          expect(p.palette.filter((x) => x.startsWith('chip:')), p.spec).toEqual([]);
+          for (const c of p.library ?? []) expect(spec.constraints!.palette!.includes(`chip:${c}`), `${p.spec}: chip:${c}`).toBe(true);
           // A phone row names every input of the spec.
           for (const r of p.phoneRows ?? []) expect(Object.keys(r).sort(), p.spec).toEqual(spec.inputs.map((i) => i.name).sort());
         }

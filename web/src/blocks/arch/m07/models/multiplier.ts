@@ -94,7 +94,7 @@ export const multiplierScene: Scene<MState> = (() => {
       id: 'tree',
       prompt: bi('Включаем дерево сумматоров. Сколько сложений будет стоять в ряд, одно за другим?', 'We switch on the adder tree. How many additions will stand in a row, one after another?'),
       options: [{ id: 'three', text: bi('Три', 'Three') }, { id: 'seven', text: bi('Семь', 'Seven') }],
-      trigger: (c, p) => c.kind === 'param' && c.id === 'fast' && p.fast === true,
+      trigger: (c) => c.kind === 'param' && c.id === 'fast' && c.value === true,
       resolve: (f) => ((f[f.length - 1] as Frame<MState>).state.levels.length - 1 === 3 ? 'three' : 'seven'),
       why: bi('Восемь чисел складываются попарно в четыре, четыре в два, два в одно. Каждый уровень вдвое сокращает число слагаемых, поэтому уровней столько, сколько раз восемь делится пополам, то есть три.', 'Eight numbers add in pairs to four, four to two, two to one. Each level halves the number of addends, so there are as many levels as times eight halves, which is three.'),
     }],
@@ -123,7 +123,7 @@ export const multiplierScene: Scene<MState> = (() => {
         s.levels.slice(1).forEach((lv, L) => lv.forEach((v, j) => {
           const span = 240 / (L + 1);
           const y = 60 + (2 ** (L + 1) * j + 2 ** L - 0.5) * 30;
-          out.push({ key: `t${L}-${j}`, kind: 'text', x: 300 + L * 100, y, w: 96, label: L + 1 <= s.k ? String(v) : '…', props: { size: 'small', mono: true }, state: L + 1 <= s.k ? 'ok' : 'muted', card: 'acc' });
+          out.push({ key: `t${L}-${j}`, kind: 'text', x: 300 + L * 100, y, w: 96, label: L + 1 <= s.k ? String(v) : '?', props: { size: 'small', mono: true }, state: L + 1 <= s.k ? 'ok' : 'muted', card: 'acc' });
           void span;
         }));
       } else {

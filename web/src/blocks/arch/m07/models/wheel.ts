@@ -30,13 +30,18 @@ export interface WState {
 /** The default first example of each width: a sum that crosses the red seam. */
 export const START: Record<number, [number, number]> = { 4: [6, 3], 8: [126, 3], 16: [32766, 3] };
 
+/** A signed number with a true minus sign. */
+const num = (n: number) => String(n).replace('-', '−');
+/** «1 шаг», «3 шага», «5 шагов». */
+const stepsRu = (n: number) => { const a = n % 10, b = n % 100; return `${n} ${a === 1 && b !== 11 ? 'шаг' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'шага' : 'шагов'}`; };
+
 function caption(s: WState): Bi {
-  const u0 = s.from, s0 = signed(s.from, s.w), u1 = s.at, s1 = signed(s.at, s.w);
+  const u0 = s.from, s0 = num(signed(s.from, s.w)), u1 = s.at, s1 = num(signed(s.at, s.w));
   if (s.k === 0) {
     if (s.store) return bi('На складе 100 коробок, и счётчик хранит их в одном байте со знаком: на колесе 8 разрядов, стрелка на 100. Сейчас привезут ещё 100 коробок.', 'The warehouse holds 100 boxes, and the counter keeps them in one signed byte: the wheel has 8 bits, and the pointer is on 100. Another 100 boxes are about to arrive.');
     return fmt(bi('Стрелка на слове {b}. Снаружи кольца оно читается как число без знака {u}, внутри как число со знаком {s}. Сейчас прибавим {a}.', 'The pointer is on the word {b}. Outside the ring it reads as the unsigned number {u}, inside as the signed number {s}. Now we add {a}.'), { b: bits(u0, s.w), u: u0, s: s0, a: s.add });
   }
-  const head = fmt(bi('Стрелка прошла {a} шагов по часовой стрелке и остановилась на слове {b}: без знака это {u}, со знаком {s}.', 'The pointer has moved {a} steps clockwise and stopped on the word {b}: unsigned it is {u}, signed it is {s}.'), { a: s.add, b: bits(u1, s.w), u: u1, s: s1 });
+  const head = fmt(bi('Стрелка прошла {ar} по часовой стрелке и остановилась на слове {b}: без знака это {u}, со знаком {s}.', 'The pointer has moved {ae} clockwise and stopped on the word {b}: unsigned it is {u}, signed it is {s}.'), { ar: stepsRu(s.add), ae: s.add === 1 ? '1 step' : `${s.add} steps`, b: bits(u1, s.w), u: u1, s: s1 });
   let tail: Bi;
   if (s.store) tail = bi(' Счётчик показывает −56 коробок: 200 не помещается в байт со знаком, стрелка перешла красный шов, и процессор поднял флаг переполнения V.', ' The counter shows −56 boxes: 200 does not fit in a signed byte, the pointer has crossed the red seam, and the processor has raised the overflow flag V.');
   else if (s.f.v && s.f.c) tail = bi(' Стрелка перешла оба шва: флаг C говорит, что сумма без знака не поместилась, флаг V говорит то же о сумме со знаком.', ' The pointer has crossed both seams: flag C says the unsigned sum did not fit, and flag V says the same about the signed sum.');
@@ -89,10 +94,11 @@ export const wheelScene: Scene<WState> = (() => {
       id: 'seam',
       prompt: bi('Стрелка стоит на самом большом положительном числе. Что покажет внутреннее кольцо после «Прибавить 1»?', 'The pointer is on the largest positive number. What will the inner ring show after “Add 1”?'),
       options: [{ id: 'bigger', text: bi('Число на единицу больше', 'A number one larger') }, { id: 'neg', text: bi('Самое отрицательное число', 'The most negative number') }],
+      // The kit passes the params after the action: the pointer has just moved onto the most negative word.
       trigger: (c, p) => {
         if (c.kind !== 'action' || c.id !== 'inc') return false;
         const w = p.store === true ? 8 : Number(p.w ?? 4);
-        return next(p) === 2 ** (w - 1) - 1;
+        return next(p) === 2 ** (w - 1);
       },
       resolve: (f) => { const s = (f[f.length - 1] as Frame<WState>).state; return signed(s.at, s.w) < 0 ? 'neg' : 'bigger'; },
       why: bi('За самым большим положительным словом 0111…1 идёт слово 1000…0. Его старший разряд равен 1, а в дополнительном коде старший разряд стоит минус 2 в степени ширины без единицы, поэтому это самое отрицательное число.', 'After the largest positive word 0111…1 comes the word 1000…0. Its top bit is 1, and in two’s complement the top bit is worth minus 2 to the power of the width less one, so this is the most negative number.'),
@@ -128,7 +134,7 @@ export const wheelScene: Scene<WState> = (() => {
       out.push({ key: 'inner-t', kind: 'text', x: 330, y: 40, w: 260, label: t(bi('внутри: со знаком', 'inside: signed')), props: { size: 'small' }, state: 'muted', card: 'inner' });
       out.push({ key: 'word', kind: 'text', x: 330, y: 74, w: 260, label: bits(s.at, s.w).replace(/(.{4})(?=.)/g, '$1 '), props: { size: 'big', mono: true }, card: 'word' });
       out.push({ key: 'uns', kind: 'text', x: 330, y: 104, w: 260, label: t(fmt(bi('без знака: {u}', 'unsigned: {u}'), { u: s.at })), props: { size: 'small' }, card: 'outer' });
-      out.push({ key: 'sgn', kind: 'text', x: 330, y: 124, w: 260, label: t(fmt(bi('со знаком: {v}', 'signed: {v}'), { v: signed(s.at, s.w) })), props: { size: 'small' }, state: s.k && s.f.v ? 'err' : undefined, card: 'inner' });
+      out.push({ key: 'sgn', kind: 'text', x: 330, y: 124, w: 260, label: t(fmt(bi('со знаком: {v}', 'signed: {v}'), { v: num(signed(s.at, s.w)) })), props: { size: 'small' }, state: s.k && s.f.v ? 'err' : undefined, card: 'inner' });
       const sum = s.k ? `${s.from} + ${s.add} → ${s.at}` : `${s.from} + ${s.add} = ?`;
       out.push({ key: 'sum', kind: 'text', x: 330, y: 156, w: 260, label: sum, props: { size: 'small', mono: true }, card: 'hand' });
       const fl: [keyof Flags, string][] = [['c', 'C'], ['v', 'V'], ['n', 'N'], ['z', 'Z']];
