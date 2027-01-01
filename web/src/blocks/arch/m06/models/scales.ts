@@ -111,7 +111,7 @@ export function scalesScene(eng: LogicEngine): Scene<SState> {
     actions,
     asks: [{
       id: 'dm',
-      prompt: bi('Вы хотите заменить ¬(¬A + ¬B) на A + B, убрав оба отрицания. Что покажут весы после проверки на четырёх строках?', 'You want to replace ¬(¬A + ¬B) with A + B, just removing the negations. What will the scales show after the check on four rows?'),
+      prompt: bi('Вы хотите заменить ¬(¬A + ¬B) на A + B, убрав оба отрицания. Что покажут весы после проверки на четырёх строках?', 'You want to replace ¬(¬A + ¬B) with A + B, removing both negations. What will the scales show after the check on four rows?'),
       options: [{ id: 'level', text: bi('Останутся ровными', 'They will stay level') }, { id: 'tilt', text: bi('Перекосятся', 'They will tilt') }],
       trigger: (c) => c.kind === 'action' && c.id === 'wrong-dm',
       resolve: (f) => ((f[f.length - 1] as Frame<SState>).state.bad.length ? 'tilt' : 'level'),
