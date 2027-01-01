@@ -22,6 +22,8 @@ export interface LessonProgress {
 }
 
 export interface PlacementRecord {
+  /** The part checked (Block.placementParts); absent for a whole-block check. */
+  part?: string;
   claimed: Level;
   passed: boolean;
   score: number;
@@ -99,7 +101,7 @@ export function apply(p: Progress, e: StoreEvent): Progress {
       p.levels[e.block] = e.level;
       break;
     case 'placement.result':
-      (p.placement[e.block] ??= []).push({ claimed: e.claimed, passed: e.passed, score: e.score, at: e.t, failed: e.failed, gaps: e.gaps });
+      (p.placement[e.block] ??= []).push({ claimed: e.claimed, passed: e.passed, score: e.score, at: e.t, failed: e.failed, gaps: e.gaps, ...(e.part ? { part: e.part } : {}) });
       if (e.passed) for (const c of e.concepts) if (!e.gaps.includes(c)) raise(p, c, 'placed', e.t);
       break;
     case 'lesson.open': {

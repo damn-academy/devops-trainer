@@ -1,8 +1,9 @@
-// The csintro placement check in a real browser, modules 11-16: the key
-// practical tasks are solved in their own engine widgets (code editors with
-// hidden tests, the Turing machine, the lambda reducer), a solved widget
-// counts on the results page, and the quiz tasks of the same modules show up
-// in the run. Every other task of the run is skipped.
+// The csintro placement check in a real browser. The course is checked part
+// by part (blocks/csintro/exams/placement.ts): the learner first chooses a
+// part, then a level. The key practical tasks are solved in their own engine
+// widgets (code editors with hidden tests, the Turing machine, the lambda
+// reducer), a solved widget counts on the results page, and every other task
+// of the run is skipped. Parts 2, 3 and 4 are run here; part 2 in Russian.
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { watchErrors } from './helpers';
@@ -11,6 +12,7 @@ import { PLACE_BFS } from '../src/blocks/csintro/m12/tasks';
 import { PLACE_MIN_COINS } from '../src/blocks/csintro/m13/tasks';
 import { PL_SWAP } from '../src/blocks/csintro/m14/machines';
 import { PL_IMPLIES } from '../src/blocks/csintro/m16/defs';
+import { PL_POSTAGE, PL_STEPS } from '../src/blocks/csintro/exams/placement';
 
 test.setTimeout(600_000);
 
@@ -25,19 +27,21 @@ async function setCode(page: Page, scope: Locator, src: string): Promise<void> {
 
 type Solver = { title: string; solve: (page: Page, host: Locator) => Promise<void> };
 
-const code = (title: string, src: string): Solver => ({
+const code = (title: string, src: string, lang: 'ru' | 'en' = 'en'): Solver => ({
   title,
   solve: async (page, host) => {
     await setCode(page, host, src);
-    await host.getByRole('button', { name: 'Check', exact: true }).click();
-    await expect(host.locator('.code-verdict')).toHaveText('The solution passed the check.', { timeout: 180_000 });
+    await host.getByRole('button', { name: lang === 'ru' ? 'Проверить' : 'Check', exact: true }).click();
+    await expect(host.locator('.code-verdict')).toHaveText(lang === 'ru' ? 'Решение прошло проверку.' : 'The solution passed the check.', { timeout: 180_000 });
   },
 });
 
-const SOLVERS: Solver[] = [
+const PART3: Solver[] = [
   code(PLACE_BALANCED.title.en, PLACE_BALANCED.pass![0]),
   code(PLACE_BFS.title.en, PLACE_BFS.pass![0]),
   code(PLACE_MIN_COINS.title.en, PLACE_MIN_COINS.pass![0]),
+];
+const PART4: Solver[] = [
   {
     title: 'Swap the letters',
     solve: async (_page, host) => {
@@ -57,40 +61,79 @@ const SOLVERS: Solver[] = [
   },
 ];
 
-test('the placement check credits the practical tasks of modules 11-16', async ({ page }) => {
-  const errors = watchErrors(page);
-  await page.goto('./en/block/csintro/placement');
-  await page.locator('.level-card', { hasText: 'Intermediate' }).click();
+const UI = {
+  en: { level: 'Intermediate', next: 'Next', finish: 'Finish the check', skip: "I don't know, skip" },
+  ru: { level: 'Средний', next: 'Дальше', finish: 'Завершить проверку', skip: 'Не знаю, пропустить' },
+};
+
+/** Runs the check of one part at the intermediate level, solving the tasks of `solvers` and skipping the rest. */
+async function runPart(page: Page, lang: 'ru' | 'en', part: string, solvers: Solver[]): Promise<Locator> {
+  const ui = UI[lang];
+  await page.goto(`./${lang}/block/csintro/placement`);
+  await expect(page.locator('.level-card[data-part]')).toHaveCount(6);
+  await page.locator(`.level-card[data-part="${part}"]`).click();
+  await page.locator('.level-card', { hasText: ui.level }).click();
   const solved: string[] = [];
-  for (let guard = 0; guard < 200; guard++) {
+  let count = 0;
+  for (let guard = 0; guard < 30; guard++) {
     const host = page.locator('.pl-host');
     if (!(await host.isVisible().catch(() => false))) break;
+    count++;
     // Wait for the widget or the question to render before reading the task.
     await expect(host).not.toBeEmpty();
     // An engine widget loads lazily: read the task only once its editor is there.
     if (await host.locator('.widget-host').count()) await expect(host.locator('.widget-host').locator('.cm-content, textarea.tm-text, textarea.lm-defs').first()).toBeAttached({ timeout: 60_000 });
     const text = await host.innerText();
-    const s = SOLVERS.find((x) => !solved.includes(x.title) && text.includes(x.title));
-    const last = await page.getByRole('button', { name: 'Finish the check' }).isVisible();
+    const s = solvers.find((x) => !solved.includes(x.title) && text.includes(x.title));
+    const last = await page.getByRole('button', { name: ui.finish }).isVisible();
     if (s) {
       await s.solve(page, host);
       // A solved widget takes the skip button away: the task cannot be dropped any more.
-      await expect(page.getByRole('button', { name: "I don't know, skip" })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: ui.skip })).toHaveCount(0);
       solved.push(s.title);
-      await page.getByRole('button', { name: last ? 'Finish the check' : 'Next' }).click();
+      await page.getByRole('button', { name: last ? ui.finish : ui.next }).click();
     } else {
-      await page.getByRole('button', { name: "I don't know, skip" }).click();
+      await page.getByRole('button', { name: ui.skip }).click();
     }
     if (last) break;
   }
-  expect(solved.sort()).toEqual(SOLVERS.map((x) => x.title).sort());
+  // One attempt of a part check has 5–10 tasks.
+  expect(count).toBeGreaterThanOrEqual(5);
+  expect(count).toBeLessThanOrEqual(10);
+  expect(solved.sort()).toEqual(solvers.map((x) => x.title).sort());
   const results = page.locator('ul.placement-results');
   await expect(results).toBeAttached();
+  await expect(results.locator('li.ok')).toHaveCount(solvers.length);
+  return results;
+}
+
+test('the check of part 3 credits the practical tasks of modules 11-13', async ({ page }) => {
+  const errors = watchErrors(page);
+  const results = await runPart(page, 'en', 'part3', PART3);
   for (const p of [PLACE_BALANCED.prompt.en, PLACE_BFS.prompt.en, PLACE_MIN_COINS.prompt.en]) {
     const words = p.replace(/[`*]/g, '').slice(0, 40);
     await expect(results.locator('li.ok', { hasText: words })).toHaveCount(1);
   }
+  expect(errors.filter((e) => !ignorable(e))).toEqual([]);
+});
+
+test('the check of part 4 credits the machine and the reducer', async ({ page }) => {
+  const errors = watchErrors(page);
+  const results = await runPart(page, 'en', 'part4', PART4);
   await expect(results.locator('li.ok', { hasText: 'IMPLIES' })).toHaveCount(1);
-  await expect(results.locator('li.ok')).toHaveCount(5);
+  expect(errors.filter((e) => !ignorable(e))).toEqual([]);
+});
+
+test('the check of part 2 in Russian credits the function and the recursive function', async ({ page }) => {
+  const errors = watchErrors(page);
+  await runPart(page, 'ru', 'part2', [code(PL_POSTAGE.title.ru, PL_POSTAGE.pass![0], 'ru'), code(PL_STEPS.title.ru, PL_STEPS.pass![0], 'ru')]);
+  // A return to the page shows the last result; from there the learner goes back to the choice of parts.
+  await page.goto('./ru/block/csintro/placement');
+  await page.locator('details.pl-details summary').click();
+  await page.getByRole('button', { name: 'Выбрать новую проверку' }).click();
+  await expect(page.locator('h1')).toContainText('Часть 2');
+  await page.getByRole('button', { name: 'Выбрать другую часть' }).click();
+  await expect(page.locator('.level-card[data-part]')).toHaveCount(6);
+  await expect(page.locator('.level-card[data-part="part1"]')).toBeEnabled();
   expect(errors.filter((e) => !ignorable(e))).toEqual([]);
 });

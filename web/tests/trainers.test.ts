@@ -20,8 +20,8 @@ function setup(kind: Parameters<typeof mountTrainer>[0], props: unknown, configu
   const send = (value: string) => { const input = host.querySelector('textarea')!; input.value = value; input.dispatchEvent(new Event('input')); button(kind === 'rubric' ? 'Check here' : 'Send').click(); };
   return { host, button, send, stream, ctx };
 }
-it('parses all four trainers and both twenty-row datasets', () => {
-  expect(trainers.map(t => t.id)).toEqual(['events.cfp-review', 'sales.forwardable', 'pr.crisis-statement', 'events.booth-visitor']);
+it('parses all eight trainers and both twenty-row datasets', () => {
+  expect(trainers.map(t => t.id)).toEqual(['events.cfp-review', 'sales.forwardable', 'pr.crisis-statement', 'events.booth-visitor', 'csintro.project-router', 'csintro.project-archive', 'csintro.project-turing', 'csintro.project-search']);
   trainers.forEach(t => { expect(t.role).toBeTruthy(); expect(t.rubric).toBeTruthy(); expect(t.output).toBeTruthy(); });
   expect(datasets.map(d => [d.id, d.rows.length])).toEqual([['sales.signal-feed', 20], ['product.boundary', 20]]);
 });

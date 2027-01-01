@@ -95,6 +95,10 @@ export interface CourseModule {
   presenter?: Bi;
   /** The module exam (`Exam.id`), shown at the end of the module on the course page. */
   exam?: string;
+  /** The exam of the part of the course this module closes (`Exam.id`), shown after the module exam. */
+  partExam?: string;
+  /** The optional (`tier: 'plus'`) lessons of the module are alternatives: the learner does one of them, so the course total counts only the longest. */
+  chooseOne?: boolean;
 }
 
 export interface Block {
@@ -112,6 +116,12 @@ export interface Block {
   hours?: Record<Level, number>;
   /** The "show what you already know" check (01 §4). */
   placement: PlacementTask[];
+  /**
+   * A long course checks each of its parts apart: a task with `part` belongs
+   * to that part's check, and a passed check credits only the lessons of
+   * that part. Without parts the block has one check over all its tasks.
+   */
+  placementParts?: PlacementPart[];
   /** Lesson ids in route order. */
   lessons: LessonId[];
   sources: Sources;
@@ -912,8 +922,25 @@ export type Confidence = 1 | 2 | 3;
 
 // ── Placement (01 §4) ──────────────────────────────────────────────────────
 
+/** A part of a course with its own placement check (Block.placementParts). */
+export interface PlacementPart {
+  id: string;
+  title: Bi;
+  /** The lessons a passed check of this part credits. */
+  lessons: LessonId[];
+  /**
+   * Key tasks do not fail the whole check: a failed key task only leaves the
+   * lessons of its concepts open. For a part whose modules are independent
+   * and each has one key task that names all the module's concepts, so a
+   * module is credited only when its key task is solved.
+   */
+  keysPerModule?: boolean;
+}
+
 export type PlacementTask = {
   id: string;
+  /** The part whose check this task belongs to (Block.placementParts). */
+  part?: string;
   /** Optional real-machine evidence checked with an existing exam rubric. */
   realEvidence?: { exam: string; task: string };
   /** The claimed level this task belongs to. */
@@ -1527,7 +1554,7 @@ export type ConceptState = 'unseen' | 'placed' | 'introduced' | 'practicing' | '
  */
 export type NewEvent =
   | { kind: 'level.set'; block: BlockId; level: Level; via: 'choice' | 'placement' }
-  | { kind: 'placement.result'; block: BlockId; claimed: Level; passed: boolean; score: number; failed: string[]; concepts: ConceptId[]; gaps: ConceptId[] }
+  | { kind: 'placement.result'; block: BlockId; /** The part checked (Block.placementParts); absent for a whole-block check. */ part?: string; claimed: Level; passed: boolean; score: number; failed: string[]; concepts: ConceptId[]; gaps: ConceptId[] }
   | { kind: 'lesson.open'; lesson: LessonId }
   | { kind: 'section.done'; lesson: LessonId; section: string }
   | { kind: 'lesson.done'; lesson: LessonId; concepts: ConceptId[] }

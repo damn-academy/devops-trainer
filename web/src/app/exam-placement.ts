@@ -15,7 +15,7 @@ import { bi, count, fmt, lang, t, UI, type Bi } from '../core/i18n';
 import { registry } from '../core/registry';
 import { href, navigate } from '../core/router';
 import { store } from '../core/store';
-import { LEVELS, type Level, type Mounted, type PlacementTask } from '../core/types';
+import { LEVELS, type Level, type Mounted, type PlacementPart, type PlacementTask } from '../core/types';
 import { nextVariant, retakeState, scorePlacement, tasksOf, type PlacementAnswer } from '../engine/quiz/placement';
 import { mountQuiz } from '../engine/quiz/render';
 import { conceptLink, emptyState, prose, setTitle, type Page } from './common';
@@ -53,6 +53,9 @@ const P = {
   stay: bi('Остаться на уровне «{l}» с обязательными уроками по этим темам', 'Stay at “{l}” with the lessons on these topics required'),
   retake72: bi('Повторить проверку другим вариантом можно через 72 часа.', 'You can retake the check with another variant in 72 hours.'),
   moduleRoute: bi('Это была вторая попытка. Дальше проверка идёт по модулям: перед каждым уроком можно сдать его итоговую проверку и пропустить урок, если она сдана.', 'That was the second attempt. From here the check goes module by module: before each lesson you can take its exit check and skip the lesson if you pass.'),
+  parts: bi('Курс длинный, поэтому каждая его часть проверяется отдельно. Выберите часть, которую уже знаете: сданная проверка засчитает уроки только этой части.', 'The course is long, so each of its parts is checked on its own. Choose a part you already know: a passed check credits the lessons of that part only.'),
+  partLessons: bi('уроков в части', 'lessons in the part'),
+  otherPart: bi('Выбрать другую часть', 'Choose another part'),
   time: bi('время', 'Time'),
   variant: bi('вариант', 'variant'),
   ofN: bi('из', 'of'),
@@ -75,26 +78,52 @@ export function placementPage(id: string): Page {
   const root = h('div.placement.pl');
   const mounts: Mounted[] = [];
   const disposeAll = () => mounts.splice(0).forEach((m) => m.dispose());
-  const history = () => (store.state.placement[b.id] ?? []).map((r) => ({ claimed: r.claimed, passed: r.passed, at: r.at }));
-  const claimable = LEVELS.filter((l) => b.placement.some((p) => p.level === l));
+  // A course with parts (Block.placementParts) checks one part at a time: the tasks, the attempts and the credit are the part's own.
+  const parts = (b.placementParts ?? []).filter((x) => b.placement.some((p) => p.part === x.id));
+  let part: PlacementPart | undefined;
+  const pool = () => (part ? b.placement.filter((p) => p.part === part!.id) : b.placement);
+  const history = () => (store.state.placement[b.id] ?? []).filter((r) => (r.part ?? undefined) === part?.id).map((r) => ({ claimed: r.claimed, passed: r.passed, at: r.at }));
+  const claimable = () => LEVELS.filter((l) => pool().some((p) => p.level === l));
+  const draftKey = `placement/${b.id}`;
+  const resultKey = `placement-result/${b.id}`;
+
+  const chooseParts = () => {
+    disposeAll();
+    clear(root);
+    part = undefined;
+    put(root,
+      h('nav.crumbs', {}, crumbProfession(), ' › ', h('a', { href: href({ name: 'block', id: b.id }) }, t(b.title))),
+      h('h1', {}, t(UI.checkLevel)),
+      h('p.lede', {}, t(P.parts)),
+      h('div.level-chooser', { role: 'list' },
+        ...parts.map((x) => {
+          const mine = (store.state.placement[b.id] ?? []).filter((r) => r.part === x.id);
+          const note = mine.some((r) => r.passed) ? `✓ ${t(P.confirmed)}` : `${x.lessons.length} ${t(P.partLessons)}`;
+          return h('button.level-card', { type: 'button', role: 'listitem', 'data-part': x.id, onclick: () => { part = x; choose(); } },
+            h('span.level-name', {}, t(x.title)),
+            h('span.hours', {}, note));
+        })),
+    );
+  };
 
   const choose = () => {
+    if (parts.length && !part) return chooseParts();
     disposeAll();
     clear(root);
     const now = new Date();
     put(root, 
       h('nav.crumbs', {}, crumbProfession(), ' › ', h('a', { href: href({ name: 'block', id: b.id }) }, t(b.title))),
-      h('h1', {}, t(UI.checkLevel)),
+      h('h1', {}, part ? `${t(UI.checkLevel)}: ${t(part.title)}` : t(UI.checkLevel)),
       h('p.lede', {}, t(P.lede)),
       h('p.small.muted', {}, t(P.rules)),
-      !claimable.includes('beginner') ? h('p.small', {}, t(P.beginner)) : null,
+      !claimable().includes('beginner') ? h('p.small', {}, t(P.beginner)) : null,
       h(
         'div.level-chooser',
         { role: 'list' },
-        ...claimable.map((l) => {
+        ...claimable().map((l) => {
           const st = retakeState(history(), l, now);
-          const v = nextVariant(b.placement, l, history());
-          const n = tasksOf(b.placement, l, v).length;
+          const v = nextVariant(pool(), l, history());
+          const n = tasksOf(pool(), l, v).length;
           const note = st.confirmed ? `✓ ${t(P.confirmed)}` : st.moduleByModule ? t(P.modules) : st.opensAt ? t(fmt(P.opens, { d: fmtDate(st.opensAt) })) : count(n, ['задание', 'задания', 'заданий'], ['task', 'tasks']);
           return h(
             'button.level-card',
@@ -105,19 +134,20 @@ export function placementPage(id: string): Page {
           );
         }),
       ),
+      part ? h('p', {}, h('button.btn.ghost', { type: 'button', onclick: chooseParts }, t(P.otherPart))) : null,
     );
   };
 
   const run = (claimed: Level, variant: number) => {
     disposeAll();
-    const tasks = tasksOf(b.placement, claimed, variant);
-    const key = `placement/${b.id}`;
-    const saved = readDraft<{ claimed: Level; variant: number; started: number; index: number; answers: PlacementAnswer[] }>(key);
-    const draft = saved?.claimed === claimed && saved.variant === variant ? saved : undefined;
+    const tasks = tasksOf(pool(), claimed, variant);
+    const key = draftKey;
+    const saved = readDraft<{ part?: string; claimed: Level; variant: number; started: number; index: number; answers: PlacementAnswer[] }>(key);
+    const draft = saved?.claimed === claimed && saved.variant === variant && saved.part === part?.id ? saved : undefined;
     const answers = new Map<string, PlacementAnswer>((draft?.answers ?? []).map(a => [a.id, a]));
     const started = draft?.started ?? Date.now();
     let i = draft?.index ?? 0;
-    const save = () => writeDraft(key, { claimed, variant, started, index: i, answers: [...answers.values()] });
+    const save = () => writeDraft(key, { ...(part ? { part: part.id } : {}), claimed, variant, started, index: i, answers: [...answers.values()] });
 
     const step = () => {
       save();
@@ -198,7 +228,7 @@ export function placementPage(id: string): Page {
           {},
           h('span.pl-count', {}, `${i + 1} ${t(P.ofN)} ${tasks.length}`),
           h('div.rv-progress', {}, h('span', { style: `width:${(i / tasks.length) * 100}%` })),
-          h('span.small.muted', {}, `${t(UI.levels[claimed])} · ${t(P.variant)} ${variant}`),
+          h('span.small.muted', {}, `${part ? `${t(part.title)} · ` : ''}${t(UI.levels[claimed])} · ${t(P.variant)} ${variant}`),
         ),
         h('div.pl-tags', {}, p.key ? h('span.badge.key', {}, t(P.key)) : null, p.kind === 'widget' ? h('span.badge', {}, icon('term'), ' ', t(P.practice)) : p.kind === 'task' && !p.realEvidence ? h('span.badge', {}, icon('term'), ' ', t(P.practice)) : null),
         host,
@@ -211,7 +241,7 @@ export function placementPage(id: string): Page {
 
   const done = (claimed: Level, tasks: PlacementTask[], answers: PlacementAnswer[], ms: number, replay = false) => {
     disposeAll();
-    clearDraft(`placement/${b.id}`);
+    clearDraft(draftKey);
     if (!answers.some(a => a.right || a.guessed !== undefined)) {
       clear(root);
       put(root,
@@ -224,13 +254,14 @@ export function placementPage(id: string): Page {
       );
       return;
     }
-    const r = scorePlacement(tasks, answers);
+    const r = scorePlacement(tasks, answers, { keysPerModule: part?.keysPerModule });
     const reasons = new Map(answers.flatMap(a => (a.say && r.failed.includes(a.id) ? [[a.id, a.say] as const] : [])));
     const prior = history().filter((x) => x.claimed === claimed && !x.passed).length;
     if (!replay) {
-      store.record({ kind: 'placement.result', block: b.id, claimed, passed: r.passed, score: r.score, failed: r.failed, concepts: r.concepts, gaps: r.gaps });
-      if (r.passed) store.record({ kind: 'level.set', block: b.id, level: claimed, via: 'placement' });
-      writeDraft(`placement-result/${b.id}`, { claimed, ids: tasks.map(t => t.id), answers, ms });
+      store.record({ kind: 'placement.result', block: b.id, ...(part ? { part: part.id } : {}), claimed, passed: r.passed, score: r.score, failed: r.failed, concepts: r.concepts, gaps: r.gaps });
+      // A part check credits the lessons of its part; the level of the whole course stays the learner's choice.
+      if (r.passed && !part) store.record({ kind: 'level.set', block: b.id, level: claimed, via: 'placement' });
+      writeDraft(resultKey, { ...(part ? { part: part.id } : {}), claimed, ids: tasks.map(t => t.id), answers, ms });
     }
     clear(root);
     const lower = LEVELS[Math.max(0, LEVELS.indexOf(claimed) - 1)];
@@ -271,13 +302,16 @@ export function placementPage(id: string): Page {
     );
   };
 
-  const saved = readDraft<{ claimed: Level; variant: number }>(`placement/${b.id}`);
-  if (saved && claimable.includes(saved.claimed)) run(saved.claimed, saved.variant);
+  const partById = (id?: string) => (id ? parts.find((x) => x.id === id) : undefined);
+  const saved = readDraft<{ part?: string; claimed: Level; variant: number }>(draftKey);
+  part = partById(saved?.part);
+  if (saved && (!parts.length || part) && claimable().includes(saved.claimed)) run(saved.claimed, saved.variant);
   else {
-    const result = readDraft<{ claimed: Level; ids: string[]; answers: PlacementAnswer[]; ms: number }>(`placement-result/${b.id}`);
+    const result = readDraft<{ part?: string; claimed: Level; ids: string[]; answers: PlacementAnswer[]; ms: number }>(resultKey);
+    part = partById(result?.part);
     const tasks = result?.ids.map(id => b.placement.find(t => t.id === id));
-    if (result && tasks?.length && tasks.every((t): t is PlacementTask => !!t)) done(result.claimed, tasks, result.answers, result.ms, true);
-    else choose();
+    if (result && (!parts.length || part) && tasks?.length && tasks.every((t): t is PlacementTask => !!t)) done(result.claimed, tasks, result.answers, result.ms, true);
+    else { part = undefined; choose(); }
   }
   return { el: root, dispose: disposeAll };
 }

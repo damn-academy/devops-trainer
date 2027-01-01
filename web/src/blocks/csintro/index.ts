@@ -9,7 +9,8 @@
 //   m<NN>/index.ts   M<NN>_MODULE (CourseModule), M<NN>_LESSONS, M<NN>_QUIZ,
 //                    M<NN>_EXAMS, M<NN>_WIDGETS, M<NN>_EXPLAINERS, M<NN>_DOCS,
 //                    M<NN>_PLACEMENT (the level check of a module)
-//   exams/index.ts   part exams, the final exam and the placement checks
+//   exams/index.ts   part exams (PART_EXAM_AFTER: module number → the part exam
+//                    shown after that module), the final exam and the placement checks
 // Every export whose name ends in _LESSONS, _QUIZ, _EXAMS, _WIDGETS,
 // _EXPLAINERS, _DOCS or _PLACEMENT is registered; modules go in folder order.
 //
@@ -31,18 +32,34 @@ import type { Block, CourseModule, DocPage, Exam, ExplainerReg, Lesson, Placemen
 import { CSINTRO_CONCEPTS } from './concepts';
 import { CSINTRO_DOCS } from './docs';
 import { CSINTRO_SOURCES } from './sources';
+import { assemblePlacement } from './exams/placement';
 
 const parts = import.meta.glob<Record<string, unknown>>(['./m[0-9][0-9]/index.ts', './exams/index.ts'], { eager: true });
-const files = Object.keys(parts).sort();
+// Module folders in order, then exams/ (which sorts before them by name).
+const files = Object.keys(parts).sort((a, b) => Number(a.includes('/exams/')) - Number(b.includes('/exams/')) || a.localeCompare(b));
 
 const exportsEnding = <T>(suffix: string): T[] =>
   files.flatMap((f) => Object.entries(parts[f]).flatMap(([name, value]) => (name.endsWith(suffix) && Array.isArray(value) ? (value as T[]) : [])));
 const byId = <T extends { id: string }>(xs: T[]): T[] => [...new Map(xs.map((x) => [x.id, x])).values()];
 
+// A part exam is shown after the module exam of the module that closes the part (exams/index.ts, PART_EXAM_AFTER).
+const partAfter = (parts['./exams/index.ts']?.PART_EXAM_AFTER ?? {}) as Record<string, string>;
 const modules: CourseModule[] = files.flatMap((f) =>
-  Object.entries(parts[f]).flatMap(([name, value]) => (/^M\d\d_MODULE$/.test(name) && value && typeof value === 'object' ? [value as CourseModule] : [])),
+  Object.entries(parts[f]).flatMap(([name, value]) => {
+    if (!/^M\d\d_MODULE$/.test(name) || !value || typeof value !== 'object') return [];
+    const part = partAfter[String(Number(name.slice(1, 3)))];
+    return [part ? { ...(value as CourseModule), partExam: part } : (value as CourseModule)];
+  }),
 );
-const placement = exportsEnding<PlacementTask>('_PLACEMENT');
+// The placement check goes part by part (exams/placement.ts): the tasks of each module folder join the check of its part.
+const placementOf = (f: string): PlacementTask[] => Object.entries(parts[f]).flatMap(([name, value]) => (name.endsWith('_PLACEMENT') && Array.isArray(value) ? (value as PlacementTask[]) : []));
+const moduleNo = (f: string) => Number(/\/m(\d\d)\//.exec(f)?.[1] ?? 0);
+const moduleFiles = files.filter((f) => moduleNo(f) > 0);
+const { parts: placementParts, tasks: placement } = assemblePlacement(
+  Object.fromEntries(moduleFiles.map((f) => [moduleNo(f), placementOf(f)])),
+  Object.fromEntries(moduleFiles.flatMap((f) => Object.entries(parts[f]).filter(([name]) => /^M\d\d_MODULE$/.test(name)).map(([, m]) => [moduleNo(f), m as CourseModule]))),
+  (lesson) => CSINTRO_CONCEPTS.filter((c) => c.introducedIn === lesson).map((c) => c.id),
+);
 
 const LESSONS = byId(exportsEnding<Lesson>('_LESSONS'));
 const present = new Set(LESSONS.map((l) => l.id));
@@ -67,6 +84,8 @@ export const CSINTRO_BLOCK: Block = {
   lessons: modules.flatMap((m) => m.lessons),
   sources: CSINTRO_SOURCES,
   placement,
+  placementParts,
+  exam: 'csintro.exam.final',
 };
 
 export default defineModule({
