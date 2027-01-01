@@ -212,7 +212,7 @@ export const junctionModel: PlaneModel<JunctionState> = {
   summary: bi('Сверху полоса кремния: слева n-область (ионы «+» и электроны — синие точки), справа p-область (ионы «−» и дырки — розовые кольца), жёлтая пунктирная полоса — обеднённая область. Под ней на той же оси барьер для электрона и встроенное поле. Справа вольт-амперная характеристика из записанных вами точек.', 'At the top is a strip of silicon: the n region on the left («+» ions and electrons, blue dots), the p region on the right («−» ions and holes, pink rings), and the yellow dashed band is the depletion region. Under it, on the same axis, are the barrier for an electron and the built-in field. On the right is the current–voltage characteristic built from the points you record.'),
   concepts: ['arch.pn-junction', 'arch.depletion-region', 'arch.built-in-field', 'arch.bias', 'arch.iv-curve'],
   knobs: [
-    { id: 'V', label: bi('Напряжение на p-области относительно n-области', 'Voltage on the p region relative to the n region'), kind: 'range', default: 0, min: -3, max: 1, step: 0.05, format: (v) => (v > 0 ? `+${v.toFixed(2)}` : v.toFixed(2)), unit: bi('В', 'V'), group: bi('Источник', 'The source') },
+    { id: 'V', label: bi('Напряжение на p-области относительно n-области', 'Voltage on the p region relative to the n region'), kind: 'range', default: 0, min: -3, max: 1, step: 0.05, format: (v) => (v > 0 ? `+${num(v, 2, lang() as 'ru' | 'en')}` : num(v, 2, lang() as 'ru' | 'en').replace('-', '−')), unit: bi('В', 'V'), group: bi('Источник', 'The source') },
     { id: 'pts', label: bi('Записанные точки', 'Recorded points'), kind: 'choice', default: '', hidden: true },
   ],
   actions: [

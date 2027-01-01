@@ -92,7 +92,7 @@ export const gateModel: PlaneModel<GateState> = {
   title: bi('Поток электронов в транзисторе: затвор', 'The flow of electrons in a transistor: the gate'),
   summary: bi('Слева поперечный разрез МОП-транзистора: сверху затвор и тонкий оксид, по краям исток и сток n⁺, внизу подложка p-типа. Синие точки — электроны, розовые кольца — дырки, цвет клеток — концентрация, которую посчитал решатель. Справа концентрация электронов у поверхности в зависимости от напряжения затвора.', 'On the left is a cross-section of a MOS transistor: the gate and the thin oxide on top, the n⁺ source and drain at the sides, the p-type substrate below. Blue dots are electrons, pink rings are holes, and the colour of the cells is the concentration the solver computed. On the right is the electron concentration at the surface against the gate voltage.'),
   concepts: ['arch.mos-capacitor', 'arch.gate-oxide', 'arch.inversion-channel', 'arch.threshold-voltage'],
-  knobs: [{ id: 'Vg', label: bi('Напряжение затвора относительно истока', 'Gate voltage relative to the source'), kind: 'range', default: 1.2, min: 0, max: 2, step: 0.05, format: (v) => v.toFixed(2), unit: bi('В', 'V'), group: bi('Затвор', 'The gate') }],
+  knobs: [{ id: 'Vg', label: bi('Напряжение затвора относительно истока', 'Gate voltage relative to the source'), kind: 'range', default: 1.2, min: 0, max: 2, step: 0.05, format: (v) => num(v, 2, lang() as 'ru' | 'en'), unit: bi('В', 'V'), group: bi('Затвор', 'The gate') }],
   cards: cards as PlaneModel<GateState>['cards'],
   asks: [{
     id: 'down',
@@ -200,10 +200,10 @@ export const drainModel: PlaneModel<DrainState> = {
   concepts: ['arch.mosfet-regions', 'arch.nmos', 'arch.pmos'],
   knobs: [
     { id: 'type', label: bi('Транзистор', 'Transistor'), kind: 'choice', default: 'n', options: [{ id: 'n', label: bi('nMOS', 'nMOS') }, { id: 'p', label: bi('pMOS', 'pMOS') }], group: bi('Устройство', 'The device') },
-    { id: 'Vg', label: bi('Напряжение затвора относительно истока', 'Gate voltage relative to the source'), kind: 'range', default: 1.2, min: 0, max: 2, step: 0.05, format: (v) => v.toFixed(2), unit: bi('В', 'V'), group: bi('Затвор и сток', 'Gate and drain'), when: (p) => p.type !== 'p' },
-    { id: 'Vd', label: bi('Напряжение стока относительно истока', 'Drain voltage relative to the source'), kind: 'range', default: 1.5, min: 0, max: 2, step: 0.05, format: (v) => v.toFixed(2), unit: bi('В', 'V'), group: bi('Затвор и сток', 'Gate and drain'), when: (p) => p.type !== 'p' },
-    { id: 'Vgp', label: bi('Насколько затвор ниже истока', 'How far the gate is below the source'), kind: 'range', default: 1.2, min: 0, max: 2, step: 0.05, format: (v) => `−${v.toFixed(2)}`, unit: bi('В', 'V'), group: bi('Затвор и сток', 'Gate and drain'), when: (p) => p.type === 'p' },
-    { id: 'Vdp', label: bi('Насколько сток ниже истока', 'How far the drain is below the source'), kind: 'range', default: 1.5, min: 0, max: 2, step: 0.05, format: (v) => `−${v.toFixed(2)}`, unit: bi('В', 'V'), group: bi('Затвор и сток', 'Gate and drain'), when: (p) => p.type === 'p' },
+    { id: 'Vg', label: bi('Напряжение затвора относительно истока', 'Gate voltage relative to the source'), kind: 'range', default: 1.2, min: 0, max: 2, step: 0.05, format: (v) => num(v, 2, lang() as 'ru' | 'en'), unit: bi('В', 'V'), group: bi('Затвор и сток', 'Gate and drain'), when: (p) => p.type !== 'p' },
+    { id: 'Vd', label: bi('Напряжение стока относительно истока', 'Drain voltage relative to the source'), kind: 'range', default: 1.5, min: 0, max: 2, step: 0.05, format: (v) => num(v, 2, lang() as 'ru' | 'en'), unit: bi('В', 'V'), group: bi('Затвор и сток', 'Gate and drain'), when: (p) => p.type !== 'p' },
+    { id: 'Vgp', label: bi('Насколько затвор ниже истока', 'How far the gate is below the source'), kind: 'range', default: 1.2, min: 0, max: 2, step: 0.05, format: (v) => `−${num(v, 2, lang() as 'ru' | 'en')}`, unit: bi('В', 'V'), group: bi('Затвор и сток', 'Gate and drain'), when: (p) => p.type === 'p' },
+    { id: 'Vdp', label: bi('Насколько сток ниже истока', 'How far the drain is below the source'), kind: 'range', default: 1.5, min: 0, max: 2, step: 0.05, format: (v) => `−${num(v, 2, lang() as 'ru' | 'en')}`, unit: bi('В', 'V'), group: bi('Затвор и сток', 'Gate and drain'), when: (p) => p.type === 'p' },
     { id: 'fam', label: bi('Оставленные кривые nMOS', 'Kept nMOS curves'), kind: 'choice', default: '', hidden: true },
     { id: 'famp', label: bi('Оставленные кривые pMOS', 'Kept pMOS curves'), kind: 'choice', default: '', hidden: true },
   ],

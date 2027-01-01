@@ -85,7 +85,7 @@ export const scalingModel: PlaneModel<ScaleState> = {
   knobs: [
     { id: 'gen', label: bi('Шагов масштабирования (каждый уменьшает размеры в 1,4 раза)', 'Scaling steps (each shrinks the size 1.4 times)'), kind: 'range', default: 3, min: 0, max: 6, step: 1, group: bi('Технология', 'Technology') },
     { id: 'fixedV', label: bi('Напряжение больше не снижается (как с середины 2000-х)', 'The voltage no longer shrinks (as from the mid-2000s)'), kind: 'toggle', default: false, group: bi('Технология', 'Technology') },
-    { id: 'f', label: bi('Частота относительно исходной', 'Frequency relative to the start'), kind: 'range', default: 8, min: 0.5, max: 8, step: 0.1, format: (v) => `×${v.toFixed(1)}`, group: bi('Решения конструктора', 'The designer’s choices') },
+    { id: 'f', label: bi('Частота относительно исходной', 'Frequency relative to the start'), kind: 'range', default: 8, min: 0.5, max: 8, step: 0.1, format: (v) => `×${num(v, 1, lang() as 'ru' | 'en')}`, group: bi('Решения конструктора', 'The designer’s choices') },
     { id: 'off', label: bi('Выключенная часть кристалла', 'Part of the chip switched off'), kind: 'range', default: 0, min: 0, max: 90, step: 5, unit: bi('%', '%'), group: bi('Решения конструктора', 'The designer’s choices') },
   ],
   cards,
