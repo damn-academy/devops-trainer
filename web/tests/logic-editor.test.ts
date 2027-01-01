@@ -17,6 +17,7 @@ import { localPort, LogicClient, registerSpecs, type TableRow, type TraceResult,
 import { EditModel, describe as describeCircuit } from '../src/engine/logic/editor/model';
 import { COURSE_DEMOS, COURSE_SPECS, findDemo } from '../src/engine/logic/editor/course';
 import { andKeysSpec, orKeysSpec, M01_AND_START } from '../src/blocks/arch/m01/logic-specs';
+import { NAND3_REF } from '../src/blocks/arch/m04/logic-specs';
 import { mountLogicEditor } from '../src/engine/logic/editor/widget';
 import type { ChipSpec } from '../src/engine/logic/spec';
 import type { CircuitFile } from '../src/engine/logic/types';
@@ -243,6 +244,26 @@ describe('the editor widget', () => {
     expect(root.querySelector('.le-result')!.textContent).toMatch(/прошла проверку/);
     expect(c.complete).toHaveBeenCalledTimes(1);
     expect(m.describe!()).toMatch(/k2\.b — l1\.a|l1\.a — .*k2\.b/);
+    m.dispose();
+  });
+
+  it('drives every input of a switch-mode circuit with the 0 its switch shows, before and after a passed check', async () => {
+    // Wave 2 found the wires of a CMOS gate drawn red with X after a file was loaded and checked: the inputs
+    // nobody had toggled were floating in switch mode, while their switches showed 0.
+    setLang('ru');
+    const root = document.createElement('div');
+    document.body.append(root);
+    const m = mountLogicEditor(root, { id: 'nand3', spec: 'arch.m04.nand3', start: NAND3_REF, mode: 'switch', noDemo: true }, ctx());
+    await flush();
+    const inputsX = () => [...root.querySelectorAll('.le-port.in')].filter((g) => /=X/.test(g.textContent ?? '')).length;
+    expect(root.querySelectorAll('.le-port.in').length).toBe(3);
+    expect(inputsX()).toBe(0);
+    root.querySelector<HTMLButtonElement>('.le-check')!.click();
+    await flush();
+    expect(root.querySelector('.le-result')!.textContent).toMatch(/прошла проверку/);
+    expect(inputsX()).toBe(0);
+    // The output of a NAND with all inputs at 0 is 1 through the open pMOS transistors, not X.
+    expect(root.querySelector('.le-port.out')!.textContent).toBe('y=1');
     m.dispose();
   });
 

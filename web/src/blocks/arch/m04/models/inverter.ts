@@ -112,7 +112,7 @@ export const inverterModel: PlaneModel<InvState> = {
   summary: bi('Слева pMOS над nMOS между питанием и землёй; открытый транзистор светится зелёным, приоткрытый жёлтым. Справа от выхода ведро — ёмкость нагрузки: уровень в нём равен напряжению выхода. Справа передаточная характеристика, посчитанная по токам обоих транзисторов.', 'On the left is a pMOS above an nMOS between the supply and ground; a transistor that is on glows green, one that is partly on yellow. To the right of the output is a bucket, the load capacitance: its level equals the output voltage. On the right is the transfer characteristic computed from the currents of both transistors.'),
   concepts: ['arch.cmos-inverter', 'arch.transfer-curve'],
   knobs: [
-    { id: 'vin', label: bi('Напряжение на входе', 'Input voltage'), kind: 'range', default: 0.3, min: 0, max: VDD, step: 0.05, format: (v) => v.toFixed(2), unit: bi('В', 'V'), group: bi('Вход', 'The input') },
+    { id: 'vin', label: bi('Напряжение на входе', 'Input voltage'), kind: 'range', default: 0.3, min: 0, max: VDD, step: 0.05, format: (v) => num(v, 2, lang() as 'ru' | 'en'), unit: bi('В', 'V'), group: bi('Вход', 'The input') },
     { id: 'fast', label: bi('Быстрый вход: провести вход от 0 до 1,5 В', 'Fast input: sweep the input from 0 to 1.5 V'), kind: 'toggle', default: false, group: bi('Вход', 'The input') },
   ],
   cards,

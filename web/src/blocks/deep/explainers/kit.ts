@@ -17,10 +17,13 @@
 // learner drag (always duplicated by a button or a knob).
 
 import { clear, calm, h, s } from '../../../core/dom';
-import { bi, onLangChange, t, type Bi } from '../../../core/i18n';
+import { bi, lang, onLangChange, t, type Bi } from '../../../core/i18n';
 import type { ExplainerCtx, ExplainerReg, Mounted } from '../../../core/types';
 import { Stage, undoubled, type Obj } from '../../../engine/scene';
 import { renderInline, typeset } from '../../../core/markdown';
+
+/** A knob value in the page language, without float noise. */
+const localNum = (n: number): string => (Number.isFinite(n) ? n.toLocaleString(lang() === 'ru' ? 'ru-RU' : 'en-US', { maximumFractionDigits: 6, useGrouping: false }) : String(n));
 
 export type Val = number | boolean | string;
 export type Params = Record<string, Val>;
@@ -50,7 +53,7 @@ export interface Knob {
   hidden?: boolean;
   /** Drawn only when true (a knob that matters in one part of a model). */
   when?(p: Params): boolean;
-  /** How a range shows its value (`37` as `1.37`). */
+  /** How a range shows its value (`37` as `1.37`); without it the value is shown with the decimal mark of the page language. */
   format?(v: number): string;
 }
 
@@ -727,7 +730,8 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
             h('input', { type: 'radio', name: id, value: o.id, checked: p[k.id] === o.id, disabled: !!pending, onchange: () => api.change({ kind: 'param', id: k.id, value: o.id }) }),
             h('span', {}, ...inline(t(o.label)))))));
     }
-    const show = (v: Val) => `${k.format ? k.format(Number(v)) : v}${k.unit ? ' ' + t(k.unit) : ''}`;
+    // Without a format of its own a range shows its value by the page language: 0,45 in Russian, 0.45 in English.
+    const show = (v: Val) => `${k.format ? k.format(Number(v)) : localNum(Number(v))}${k.unit ? ' ' + t(k.unit) : ''}`;
     // The label names the slider through for/id, and the value sits outside it: an output inside
     // the label took the label for itself, and the slider had no name (review round 23.12.2026, ДОС-9/1).
     const out = h('output.dx-knob-val', { for: id }, show(p[k.id]));

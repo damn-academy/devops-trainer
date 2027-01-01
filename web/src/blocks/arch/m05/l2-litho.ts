@@ -33,7 +33,7 @@ export const L2: Lesson = {
     'Рисунок транзистора переносят на пластину так же, как фотографию печатают с негатива: светом через фотошаблон на светочувствительный слой. Урок разбирает этот процесс по шагам на живой модели разреза пластины: осаждение плёнок, фоторезист, экспонирование, проявление, травление и ионную имплантацию, а затем металлизацию и химико-механическую полировку.',
     'The pattern of a transistor is carried to the wafer the way a photograph is printed from a negative: with light through a photomask onto a light-sensitive layer. The lesson takes this process step by step on a living model of a wafer cross-section: film deposition, photoresist, exposure, development, etching and ion implantation, and then the interconnect and chemical-mechanical polishing.'),
   introduces: ['arch.photolithography', 'arch.photoresist', 'arch.photomask', 'arch.etching', 'arch.ion-implantation', 'arch.deposition', 'arch.cmp', 'arch.interconnect'],
-  uses: ['arch.wafer', 'arch.cleanroom', 'arch.doping', 'arch.n-type', 'arch.p-type'],
+  uses: ['arch.wafer', 'arch.cleanroom', 'arch.doping', 'arch.n-type', 'arch.p-type', 'arch.nmos', 'arch.gate-oxide'],
   tier: 'core',
   minutes: 35,
   sources: { ru: [R.asmlSteps, R.asmlHowMade], en: [R.asmlSteps, R.asmlHowMade] },
