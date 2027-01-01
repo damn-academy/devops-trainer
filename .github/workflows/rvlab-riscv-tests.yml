@@ -1,0 +1,46 @@
+name: rvlab riscv-tests
+
+# Builds the riscv-tests suites rv32ui, rv32um, rv32ua, rv32mi and rv32si with
+# the GNU RISC-V toolchain and runs every test on the rvlab emulator in Node.
+
+on:
+  pull_request:
+    paths:
+      - web/src/engine/rvlab/**
+      - .github/workflows/rvlab-riscv-tests.yml
+  push:
+    branches: [main]
+    paths:
+      - web/src/engine/rvlab/**
+      - .github/workflows/rvlab-riscv-tests.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rvlab-riscv-tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  riscv-tests:
+    name: rvlab / riscv-tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the RISC-V toolchain
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends gcc-riscv64-unknown-elf picolibc-riscv64-unknown-elf
+      - name: Build riscv-tests
+        run: bash web/src/engine/rvlab/riscv-tests/build.sh "$RUNNER_TEMP/riscv-tests"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: web
+      - name: Run riscv-tests on rvlab
+        working-directory: web
+        run: RVLAB_TESTS_DIR="$RUNNER_TEMP/riscv-tests" npx vitest run src/engine/rvlab/riscv-tests.test.ts

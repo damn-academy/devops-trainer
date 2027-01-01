@@ -15,6 +15,7 @@ import { DEMOS, DemoPlayer } from '../src/engine/logic/demos';
 import { handle } from '../src/engine/logic/worker';
 import { evaluate } from '../src/core/predicate';
 import { makeRng } from '../src/engine/code/rng';
+import { rv32Reference } from '../src/engine/rvlab/cosim';
 
 const specs = new Map(REFERENCE_SPECS.map((s) => [s.id, s]));
 const clean = (s: string) => expect(s).not.toMatch(/молча|против|netlist|bytecode|X-state|байт-код/i);
@@ -474,5 +475,13 @@ describe('co-simulation with a reference through cpu.rv32.v1', () => {
     expect(r.diff).toMatchObject({ index: 3, field: 'value', got: '0x0000000d', want: '0x0000000c' });
     expect(r.diff!.message.ru).toBe('На такте 3 команда номер 3 (insn 2081b3 по адресу 0x00000008) разошлась с эталоном: значение, записанное в регистр у вашего процессора 0x0000000d, а должно быть 0x0000000c.');
     clean(r.diff!.message.ru);
+  });
+  it('the rvlab emulator serves as the reference: a correct processor passes, a wrong one is caught', () => {
+    const good = cosim(dut(false), rv32Reference(), PROG, { maxInstructions: 12 });
+    expect(good.diff?.message.en).toBeUndefined();
+    expect(good).toMatchObject({ pass: true, retired: 12 });
+    const bad = cosim(dut(true), rv32Reference(), PROG, { maxInstructions: 12 });
+    expect(bad.diff).toMatchObject({ index: 3, field: 'value', got: '0x0000000d', want: '0x0000000c' });
+    expect(bad.diff!.message.en).toContain('add');
   });
 });
