@@ -316,4 +316,17 @@ export const CHIPS: ChipFact[] = [
     },
     checked: '2027-01-01',
   },
+  {
+    id: 'ti-sn74ls181',
+    name: 'Texas Instruments SN74LS181',
+    vendor: 'Texas Instruments',
+    year: 1972,
+    facts: { bits: 4, equivalentGates: 75, arithmeticOps: 16, add4TypNs: 24, add8RippleTypNs: 40, add16LookaheadTypNs: 44 },
+    source: {
+      title: 'Texas Instruments: SN54LS181, SN54S181, SN74LS181, SN74S181 Arithmetic Logic Units/Function Generators, data sheet SDLS136 (December 1972, revised March 1988)',
+      url: 'https://www.ti.com/lit/ds/symlink/sn54ls181.pdf',
+      quote: 'Full Look-Ahead for High-Speed Operations on Long Words … The \'LS181 and \'S181 are arithmetic logic units (ALU)/function generators that have a complexity of 75 equivalent gates on a monolithic chip. These circuits perform 16 binary arithmetic operations on two 4-bit words … TYPICAL ADDITION TIMES USING \'LS181 AND \'S182: 1 to 4 bits 24 ns … NONE … 5 to 8 bits 40 ns … RIPPLE … 9 to 16 bits 44 ns … FULL LOOK-AHEAD',
+    },
+    checked: '2027-01-01',
+  },
 ];
