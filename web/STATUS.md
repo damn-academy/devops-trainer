@@ -105,6 +105,25 @@ The workstation with OpenTofu needs at least 384 MB of guest memory: `tofu` and 
 
 Runs: `npm run test:e2e:v86` (browser), `V86_LAB=1`, `V86_TF=1`, `V86_CLOUDLAB=1 npx vitest run …` (Node).
 
+## The machines of the course «Computer architecture»
+
+`lab-rv` is the riscv64 machine of the course: Alpine Linux 3.24.4 riscv64 (the minirootfs the rv64 engine is verified on) with clang 22.1.3, lld, binutils 2.45.1, gdb 16.3, strace 6.19, file and xxd, and the course examples in `/root/examples`. `web/scripts/lab-rv/build.sh` builds it from pinned files and a locked package set, and two builds give the same bytes. `lab-rv-2` is the same image with two harts. It boots on the kuberoot Linux 6.18.62 kernel (release v0.3.0) with `rdinit=/init`.
+
+| What | Value |
+|---|---|
+| Kernel `vmlinuz.efi` | 22.6 MB |
+| Initramfs `lab-rv.initrd` (gzip'd newc archive) | 139.5 MB to download, 360.5 MB unpacked |
+| Guest RAM | 1024 MiB, the engine's limit; 590 MB free after boot |
+| Cold boot to the shell, two harts, in headless Chromium | 43–44 s |
+| Boot snapshot of two harts: capture / restore until the shell answers | 5.0 s / 0.5 s; 556.6 MB of nonzero pages |
+| Inside the booted machine: build `hello-rv32.c` for RV32I (clang driver with `-fuse-ld=lld`, then file, readelf, objdump) and build and run `hello.c` | 18 s |
+
+The archive has no `.gz` in its name on purpose. The first measurement served `lab-rv.cpio.gz`, the browser decoded it on the way, and the kernel had to hold the raw archive and the unpacked files in 1 GiB at once: the unpacking stopped partway, and clang could not find `libclang-cpp.so`. With the raw 360.5 MB archive the machine boots in 14 s, but the same shortage leaves files incomplete, and `ld.lld` stops with a bus error. The kernel unpacks the gzip'd archive itself and frees the compressed copy, so this variant fits. The single-hart boot (`lab-rv`, engine `machine.ts`) was not measured; the SMP path needs two or four harts.
+
+The x86 machine `lab-asm` (NASM, GCC, binutils, GDB and strace on v86) is described in `web/src/blocks/arch/lab.ts` but not built yet. gdb needs python3 and gcc needs musl-dev, and the builds that the locked v3.24 index names (python3 3.14.10-r2, musl-dev 1.2.6-r3) are gone from Alpine's mirrors, so the profile needs a renewed lab-image lock.
+
+Runs: `scripts/lab-rv/build.sh OUT && sudo scripts/lab-rv/check.sh OUT/rootfs` (workflow `lab-arch.yml`); in the engine `RV64_SNAPSHOT_QUERY='initrd=/rv64/lab-rv.initrd&memory=1024&harts=2&probe=…' node src/engine/rv64/measure.mjs --smp-snapshot`, with the kernel and the initramfs copied into `public/rv64/`.
+
 ## QA of the fourth wave
 
 **Types.** `tsc` failed on two unfinished pieces: the cloud did not know the `onLbTargets` hook through which the load balancer reports its targets' health, and the HTTP parser kept its buffer with too narrow a type. The hook is now on `Cloud`, and `GET` of a load balancer returns the `targets` field, as described in the OpenAPI file.
