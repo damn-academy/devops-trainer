@@ -1,0 +1,50 @@
+/* The living models of module 10 (kinds.ts): memory cells that hold either an
+   instruction or a number, the 32 bits of an instruction coloured by field,
+   a code listing with the current line and the stack growing down. Colours
+   come from tokens.css; every highlight also carries a label or a mark. */
+
+.sc-svg .m10-cell { fill: var(--surface); stroke: var(--line-2); stroke-width: 1.2; }
+.sc-svg .m10-cell-code { fill: color-mix(in oklch, var(--c-cp) 7%, var(--surface)); stroke: var(--c-cp); }
+.sc-svg .m10-cell-data { fill: color-mix(in oklch, var(--c-store) 9%, var(--surface)); stroke: var(--c-store); }
+.sc-svg .m10-cell-hot { stroke: var(--c-warn); stroke-width: 3; }
+.sc-svg .m10-cell-write { fill: var(--c-ok-bg); stroke: var(--c-ok); stroke-width: 3; }
+.sc-svg .m10-bit { fill: var(--surface); stroke: var(--line-2); stroke-width: 1; cursor: pointer; }
+.sc-svg .m10-bit-1 { font-weight: 700; }
+.sc-svg .m10-f-op { fill: color-mix(in oklch, var(--c-cp) 14%, var(--surface)); }
+.sc-svg .m10-f-rd { fill: color-mix(in oklch, var(--c-node) 14%, var(--surface)); }
+.sc-svg .m10-f-f3 { fill: color-mix(in oklch, var(--c-obj) 16%, var(--surface)); }
+.sc-svg .m10-f-rs1 { fill: color-mix(in oklch, var(--c-store) 16%, var(--surface)); }
+.sc-svg .m10-f-rs2 { fill: color-mix(in oklch, var(--c-flow) 14%, var(--surface)); }
+.sc-svg .m10-f-f7 { fill: color-mix(in oklch, var(--c-l2) 18%, var(--surface)); }
+.sc-svg .m10-f-imm { fill: color-mix(in oklch, var(--c-warn) 16%, var(--surface)); }
+.sc-svg .m10-f-hot { stroke: var(--c-warn); stroke-width: 2.5; }
+.sc-svg .m10-line-cur { fill: var(--c-warn-bg); stroke: var(--c-warn); stroke-width: 1; }
+.sc-svg .m10-line-bad { fill: var(--c-err-bg); stroke: var(--c-err); stroke-width: 1; }
+.sc-svg .m10-word { fill: var(--surface); stroke: var(--line-2); stroke-width: 1; }
+.sc-svg .m10-word-new { fill: var(--c-ok-bg); stroke: var(--c-ok); stroke-width: 2; }
+.sc-svg .m10-frame-0 { fill: none; stroke: var(--c-node); stroke-width: 2; }
+.sc-svg .m10-frame-1 { fill: none; stroke: var(--c-cp); stroke-width: 2; }
+.sc-svg .m10-frame-2 { fill: none; stroke: var(--c-obj); stroke-width: 2; }
+.sc-svg .m10-frame-3 { fill: none; stroke: var(--c-store); stroke-width: 2; }
+.sc-svg .m10-arrow { stroke: var(--c-warn); stroke-width: 2; fill: none; }
+.m10-enc { margin: 12px 0; }
+.m10-enc-insn { margin: 10px 0; padding: 8px; border: 1px solid var(--line); border-radius: var(--r); }
+.m10-enc-fields { display: flex; flex-wrap: wrap; gap: 6px 4px; }
+.m10-enc-field { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 3px; border-radius: 6px; }
+.m10-enc-bits { display: flex; gap: 2px; flex-wrap: wrap; justify-content: center; }
+.m10-enc-bits button { width: 26px; height: 32px; padding: 0; font: 600 14px var(--font-mono); border: 1px solid var(--line-2); border-radius: 4px; background: var(--surface); color: var(--ink); }
+.m10-enc-bits button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.m10-enc-name { font-size: 0.78rem; color: var(--ink-2); text-align: center; }
+.m10-enc-f-op { background: color-mix(in oklch, var(--c-cp) 12%, transparent); }
+.m10-enc-f-rd { background: color-mix(in oklch, var(--c-node) 12%, transparent); }
+.m10-enc-f-f3 { background: color-mix(in oklch, var(--c-obj) 14%, transparent); }
+.m10-enc-f-rs1 { background: color-mix(in oklch, var(--c-store) 14%, transparent); }
+.m10-enc-f-rs2 { background: color-mix(in oklch, var(--c-flow) 12%, transparent); }
+.m10-enc-f-f7 { background: color-mix(in oklch, var(--c-l2) 16%, transparent); }
+.m10-enc-f-imm { background: color-mix(in oklch, var(--c-warn) 14%, transparent); }
+.m10-enc-word { font-family: var(--font-mono); font-size: 0.9rem; margin: 4px 0 0; overflow-wrap: anywhere; }
+.m10-out pre { margin: 6px 0; padding: 8px; max-height: 24rem; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); font: 12px/1.45 var(--font-mono); white-space: pre; }
+.m10-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.m10-tabs button[aria-pressed="true"] { outline: 2px solid var(--focus); }
+.m10-ask { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+.m10-ask input { font: 14px var(--font-mono); width: 11em; }

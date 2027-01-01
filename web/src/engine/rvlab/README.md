@@ -22,6 +22,8 @@ rvlab is the RISC-V computer of the architecture course (`arch`). The platform's
 | `demos.ts` | Programs that a lesson starts already running |
 | `screen.ts` | The framebuffer as RGBA pixels for a canvas |
 | `font8x8.ts` | The 8×8 font ROM |
+| `ui/view.ts`, `ui/view.css`, `ui/task.ts`, `ui/lib.ts` | The learner's view (the widget `rvlab.view`), the program task, the harness and the course's print library |
+| `module.ts`, `ui/index.ts` | The lazy registration of the widget `rvlab.view` |
 | `riscv-tests/build.sh`, `riscv-tests.test.ts` | Building riscv-tests and running them on rvlab |
 | `*.test.ts` | Tests of the engine (Node, vitest) |
 
@@ -205,6 +207,16 @@ The harness of the logic simulator (`engine/logic/cosim.ts`) expects a reference
 ## Demos
 
 `DEMOS` holds programs that a lesson starts already running, following the rule that a model first shows the process and only then asks the learner to act: `hello` (text on the UART), `checker` (a checkerboard on the 64×64 screen), `text` (letters from the font ROM on the 128×96 screen), `blink` (the timer interrupt toggles the LED ten times a second), `echo` (the UART interrupt wakes the hart, which answers in capitals), `race` and `atomic` (two harts and a shared counter) and `turntable` (the stepper finds zero, turns 90° and the buzzer sounds 440 Hz). `check.test.ts` runs every demo to its expected end.
+
+## The learner's view
+
+`ui/` holds what a lesson shows the learner on top of the engine. The widget `rvlab.view` (registered in `module.ts` through `lazyWidget`, so its code loads on first mount) is a code editor with line numbers, the registers with ABI names and x-numbers in hex and decimal, memory, the UART output and a toolbar with Run/Pause, Step forward, Step back and Rebuild. A changed register is marked, the line that runs next is highlighted and the sentence above the panels names the instruction with its mnemonic and address. An assembler error is listed under the editor with its line, in the language of the page, and the line number turns red. A tap on a line number sets a breakpoint; Run stops before that line, and Step always carries out the instruction under a breakpoint. The memory panel opens at `.data`, at the stack (from `sp`, marked with `← sp`), at the code or at any label or address, and shows words as hex, decimal, ASCII or instructions through the disassembler.
+
+The view opens with the program already running: it makes a few slow steps (`pauseAfter`, default 6), pauses and marks Step and Run for the first touch; with `pauseAfter: 0` it runs to the end, with `still` it waits at the first instruction (exams). A fast run keeps the journal off and goes in chunks of 200 000 instructions on timers, so the page stays responsive; the journal (20 000 steps) is switched on whenever the learner pauses or steps, so Back can undo from there. The machine is built with `idle: 'wait'`, so a program that waits for UART input shows an input field instead of stopping. Props: `source` or `demo` (by id) or `elf` (base64: the editor shows the disassembly), `hidden` (text assembled after the learner's, a task's harness), `input`, `config`, `editable`, `pauseAfter`, `still`, `mem: { at, form }`, `rows`, `title`. Under 700 px of container width the panels stack, under 420 px the registers go into one column, and the page never scrolls sideways.
+
+`ui/task.ts` builds a program task on the view. The learner writes one function; the course harness (`ui/lib.ts`) sets `sp`, fills the stack and `s0–s11` with marks, loads the hidden input, calls the function and prints the result with the course subroutines `print_int` or `print_str`. The check runs 20 cases (the fixed ones and the rest from the seed of the learner and the task) to `ebreak` or the step limit and compares the result, the printed text, `sp` and `s0–s11` with the reference; a recursive task also checks the depth of the stack. The first mismatch is reported as a full sentence, a function that returns a fixed answer fails on the generated inputs, and a passed check reports `rvlab.passed` with the task id, which is what an exam goal reads. A task opens with a running example; under 768 px it opens as a puzzle, where the lines of a working function are given shuffled and the learner taps them in order. `mountRvlabExam` mounts the drawn tasks of an exam without examples.
+
+The view and the task are 12.3 KB after gzip on top of the engine (`ui/size.test.ts` fails above 14 KB); the engine's entry `index.ts` does not import `ui/`, so the engine's own budget does not grow. `ui/view.test.ts` checks stepping, Back, errors, breakpoints, the memory forms, a passed and a failed task and the phone puzzle.
 
 ## Fidelity: riscv-tests
 
