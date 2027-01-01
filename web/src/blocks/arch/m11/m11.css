@@ -1,0 +1,26 @@
+/* Module 11: the wires of the datapath model, the control table widget. */
+.sc-svg .sc-line-m11on { stroke: var(--c-ok); stroke-width: 2.5; }
+.sc-svg .sc-line-m11off { stroke: var(--muted); stroke-dasharray: 3 4; opacity: 0.55; }
+.m11-leg-on { border-bottom: 3px solid var(--c-ok); }
+.m11-leg-off { border-bottom: 2px dashed var(--muted); }
+.m11-ctrl { display: flex; flex-direction: column; gap: 10px; }
+.m11-ctrl-scroll { overflow-x: auto; }
+.m11-ctrl-table { border-collapse: collapse; font-size: 13px; }
+.m11-ctrl-table th, .m11-ctrl-table td { border: 1px solid var(--line); padding: 4px 6px; text-align: center; vertical-align: middle; }
+.m11-ctrl-table thead th { font-weight: 600; font-size: 12px; cursor: help; }
+.m11-ctrl-table tbody th { text-align: left; font-weight: 500; min-width: 150px; }
+.m11-ctrl-table tr.ex { background: var(--bg-2); }
+.m11-ctrl-table select { font: inherit; font-size: 13px; }
+.m11-ctrl-table select.dc { color: var(--muted); border-style: dashed; }
+.m11-ctrl-table select.bad { outline: 2px solid var(--c-err); }
+.m11-ok { color: var(--c-ok); }
+.m11-bad { color: var(--c-err); }
+.m11-rom { font-family: var(--font-mono); font-size: 12px; background: var(--bg-2); padding: 8px; border-radius: var(--r); overflow-x: auto; }
+@media (max-width: 760px) {
+  .m11-ctrl-table thead { display: none; }
+  .m11-ctrl-table, .m11-ctrl-table tbody, .m11-ctrl-table tr, .m11-ctrl-table th, .m11-ctrl-table td { display: block; width: 100%; box-sizing: border-box; }
+  .m11-ctrl-table tr { border: 1px solid var(--line); border-radius: var(--r); margin-bottom: 10px; padding: 6px; }
+  .m11-ctrl-table th, .m11-ctrl-table td { border: 0; }
+  .m11-ctrl-table td { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 3px 0; text-align: left; }
+  .m11-ctrl-table td::before { content: attr(data-label); color: var(--muted); font-size: 13px; }
+}
