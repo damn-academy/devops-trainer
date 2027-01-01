@@ -329,4 +329,17 @@ export const CHIPS: ChipFact[] = [
     },
     checked: '2027-01-01',
   },
+  {
+    id: 'ti-sn74hc74',
+    name: 'Texas Instruments SN74HC74',
+    vendor: 'Texas Instruments',
+    year: 1982,
+    facts: { flipFlops: 2, setupNsAt4V5: 20, holdNsAt4V5: 0, tpdClkQTypNsAt4V5: 20, tpdClkQMaxNsAt4V5: 35, fclockMHzAt4V5: 31 },
+    source: {
+      title: 'Texas Instruments: SNx4HC74 Dual D-Type Positive-Edge-Triggered Flip-Flops With Clear and Preset, data sheet SCLS094F (December 1982, revised June 2021)',
+      url: 'https://www.ti.com/lit/ds/symlink/sn74hc74.pdf',
+      quote: 'fclock Clock frequency 4.5 V 31 … tsu Setup time before CLK↑ Data 4.5 V 20 … th Hold time, data after CLK↑ 4.5 V 0 … tpd Propagation delay CLK Q or Q 4.5 V 20 35 … Setup time: ensure that the data has changed at least one setup time prior to the triggering event',
+    },
+    checked: '2027-01-01',
+  },
 ];

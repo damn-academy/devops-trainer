@@ -1,0 +1,18 @@
+/* The living models of module 8 of the course arch (kinds.ts). Colours come
+   from tokens.css, so both themes work; a lit state, a lit lamp and a right
+   capture are marked by a word or a sign next to the colour. */
+
+.sc-svg .m8-node { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.6; }
+.sc-svg .m8-node-on { fill: color-mix(in oklch, var(--c-flow) 18%, var(--surface)); stroke: var(--c-flow); stroke-width: 3; }
+.sc-svg .m8-case { fill: color-mix(in oklch, var(--ink) 80%, var(--surface)); stroke: var(--ink-2); }
+.sc-svg .m8-lamp { fill: color-mix(in oklch, var(--ink) 55%, var(--surface)); stroke: var(--line-2); }
+.sc-svg .m8-lamp-r.m8-lamp-on { fill: var(--c-err); }
+.sc-svg .m8-lamp-y.m8-lamp-on { fill: var(--c-warn); }
+.sc-svg .m8-lamp-g.m8-lamp-on { fill: var(--c-ok); }
+.sc-svg .m8-walk { fill: var(--surface); stroke: var(--line-2); stroke-width: 1.2; }
+.sc-svg .m8-walk-on { fill: var(--c-ok-bg); stroke: var(--c-ok); stroke-width: 2; }
+.sc-svg .m8-cell { fill: var(--surface); stroke: var(--line-2); }
+.sc-svg .m8-cell-ok { fill: var(--c-ok-bg); stroke: var(--c-ok); }
+.sc-svg .m8-cell-old { fill: color-mix(in oklch, var(--c-neutral) 10%, var(--surface)); }
+.sc-svg .m8-cell-bad { fill: var(--c-err-bg); stroke: var(--c-err); }
+.sc-svg .m8-cell-sel { stroke: var(--c-flow); stroke-width: 3; }

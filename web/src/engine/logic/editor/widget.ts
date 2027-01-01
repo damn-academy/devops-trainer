@@ -30,7 +30,7 @@ import { logicFacts } from '../facts';
 import { pieces, PRIMS } from '../primitives';
 import { REFERENCE_SPECS } from '../refs';
 import type { DeviceState, SettleResult } from '../sim';
-import type { CheckResult, ChipSpec, Inputs } from '../spec';
+import type { CheckResult, ChipSpec, Inputs, SeqStep } from '../spec';
 import { libraryFile, mergeLibrary, replicaLibraryFile, replicaSpecs } from '../library';
 import { circuitKey, exportCircuit, importCircuit, loadCircuit, loadLibrary, saveCircuit, saveLibraryChip } from '../storage';
 import type { CircuitFile, EngineError as EngineInfo, Mode, Val } from '../types';
@@ -39,6 +39,7 @@ import { openEngine, type Engine } from './client';
 import { COURSE_SPECS, findDemo } from './course';
 import { drawPart, type PartState } from './draw';
 import { autoLayout, describe, EditModel, epName, extent, nets, partBox, partName, pins, portSpots, route, startFor, type Look, type Pin } from './model';
+import { mountSeqTable } from './seq';
 import { mountTable, mountVga, mountWave, type Panel } from './views';
 import { mountFpga, mountVerilog } from './hdl-views';
 import './editor.css';
@@ -64,10 +65,15 @@ export interface LogicEditorProps {
   task?: Bi;
   /** The control marked for the first touch: `input:<name>` (default: the first input of the demo). */
   firstTouch?: string;
-  /** On a narrow screen the task is to fill in the truth table of the spec. */
-  phoneTask?: 'table';
   /** The rows of the phone table (default: the spec's test vectors, at most 256): a short list for a chip with wide inputs. */
   phoneRows?: Inputs[];
+  /**
+   * On a narrow screen the task is to fill in the truth table of the spec (`table`), or, for a circuit
+   * with memory, the outputs after each step of a clock sequence of the spec (`sequence`, tab «Такты»).
+   */
+  phoneTask?: 'table' | 'sequence';
+  /** The steps of the clock steps tab and of the phone task (default: the first sequence of the spec). */
+  phoneSteps?: SeqStep[];
   /** Default delays by primitive kind (event mode). */
   delays?: Record<string, number>;
   /** The mode of the virtual monitor. */
@@ -120,11 +126,15 @@ const T = {
   remove: bi('Удалить элемент', 'Remove the part'),
   removeWire: bi('Удалить провод {a} — {b}', 'Remove the wire {a} — {b}'),
   inputsN: bi('Число входов', 'Number of inputs'),
+  selectN: bi('Число битов выбора', 'Number of select bits'),
   widthN: bi('Ширина в битах', 'Width in bits'),
   valueN: bi('Значение', 'Value'),
   narrow: bi('На узком экране схему можно запускать, переключать входы и смотреть таблицу и осциллограмму. Собирать схему с нуля удобнее на экране шире 768 пикселей: откройте этот урок на компьютере, и ваша схема будет ждать вас там, где вы остановились.', 'On a narrow screen you can run the circuit, switch its inputs and look at the table and the waveform. Building a circuit from scratch needs a screen wider than 768 pixels: open this lesson on a computer, and your circuit will be waiting where you left it.'),
   tabTask: bi('Задание', 'Task'),
   tabTable: bi('Таблица', 'Table'),
+  tabSteps: bi('Такты', 'Clock steps'),
+  narrowSeq: bi('На телефоне задание другое: откройте вкладку «Такты» и заполните, что покажут выходы схемы после каждого шага. Шаги те же, что проверяет движок.', 'On a phone the task is different: open the tab “Clock steps” and fill in what the circuit’s outputs show after each step. The steps are the ones the engine checks.'),
+  stepsOk: bi('Все шаги заполнены верно.', 'Every step is filled in correctly.'),
   tabWave: bi('Осциллограмма', 'Waveform'),
   tabCounts: bi('Счётчики', 'Counters'),
   tabText: bi('Текстом', 'As text'),
@@ -785,6 +795,7 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
     const hasVga = def$.parts.some((p) => p.type === 'vga');
     const list: [string, Bi][] = [['task', T.tabTask]];
     if (views.includes('table')) list.push(['table', T.tabTable]);
+    if (spec?.tests?.sequences?.length) list.push(['steps', T.tabSteps]);
     if (views.includes('wave') && mode === 'event') list.push(['wave', T.tabWave]);
     if (views.includes('counts')) list.push(['counts', T.tabCounts]);
     if (views.includes('vga') || hasVga) list.push(['vga', T.tabVga]);
@@ -801,6 +812,7 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
     clear(panel);
     if (tab === 'task') taskPanel();
     else if (tab === 'table') { views$ = mountTable(panel, { engine, spec, def: def$, current: () => inputVals, fill: narrow && props.phoneTask === 'table', rows: narrow && props.phoneTask === 'table' ? props.phoneRows : undefined, onFilled: () => { result = { ok: true, text: bi('Таблица заполнена верно.', 'The table is filled in correctly.') }; complete(); } }); void views$.update?.(); }
+    else if (tab === 'steps' && spec) views$ = mountSeqTable(panel, { spec, steps: props.phoneSteps, fill: narrow && props.phoneTask === 'sequence', onFilled: () => { result = { ok: true, text: T.stepsOk }; complete(); } });
     else if (tab === 'wave') { views$ = mountWave(panel, { engine, def: def$ }); void views$.update?.(); }
     else if (tab === 'vga') {
       const part = def$.parts.find((p) => p.type === 'vga')?.id;
@@ -813,7 +825,7 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
   }
 
   function taskPanel() {
-    if (narrow && phase === 'build') panel.append(h('p.le-note', {}, t(T.narrow)));
+    if (narrow && phase === 'build') panel.append(h('p.le-note', {}, t(props.phoneTask === 'sequence' ? T.narrowSeq : T.narrow)));
     if (props.task) panel.append(h('p.le-task', {}, t(props.task)));
     if (spec) panel.append(h('button.btn.primary.le-check', { type: 'button', onclick: () => void check() }, t(T.check)));
     if (result) panel.append(h(`p.le-result${result.ok ? '.ok' : '.bad'}`, { role: 'status' }, t(result.text)));
@@ -880,6 +892,8 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
     };
     if (fam === 'gate' && !['not', 'buf', 'tri', 'mux', 'decoder'].includes(p.type)) num(T.inputsN, p.inputs ?? 2, 2, 8, (n) => { model.setParam(p.id, { inputs: n }); void edited(); });
     if (['gate', 'seq', 'source'].includes(fam ?? '') && p.type !== 'button' && p.type !== 'clock' && p.type !== 'decoder') num(T.widthN, p.width ?? 1, 1, 32, (n) => { model.setParam(p.id, { width: n }); void edited(); });
+    if (p.type === 'mux') num(T.selectN, p.inputs ?? 1, 1, 3, (n) => { model.setParam(p.id, { inputs: n }); void edited(); });
+    if (p.type === 'decoder') num(T.selectN, p.inputs ?? 2, 1, 5, (n) => { model.setParam(p.id, { inputs: n }); void edited(); });
     if (p.type === 'const') num(T.valueN, Number(p.params?.value ?? 0), 0, 2 ** 31 - 1, (n) => { model.setParam(p.id, { params: { ...p.params, value: n } }); void edited(); });
     if (p.type === 'split' || p.type === 'merge') {
       // The widths of the pieces, low bits first («16, 16» cuts a 32-bit bus in halves).

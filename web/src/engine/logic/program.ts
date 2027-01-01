@@ -536,6 +536,8 @@ export function exec(P: Program, at: number, ev: boolean): void {
         if (b.through[k] && (D[sl] & wm) !== wm) known = false;
         b.ins[k] = V[sl] & wm & D[sl];
       }
+      // A level-sensitive model (a latch: `tick` without a clock) follows its inputs at every evaluation.
+      if (known && b.clk < 0 && b.model.tick) b.model.tick(b.ins, b.state);
       if (known) b.model.comb(b.ins, b.outs, b.state);
       const nOut = c[at + 3];
       for (let k = 0; k < nOut; k++) {
