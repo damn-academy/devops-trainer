@@ -164,6 +164,7 @@ export const wireText = (x: Val | undefined, width: number) => {
   const n = toNumber(x, width);
   return n === null ? (x.d === 0 && !x.v ? 'Z' : 'X') : `0x${n.toString(16).toUpperCase()}`;
 };
+interface ShortInfo { nodes: string[]; transistors: string[]; message: Bi }
 const readMs = (text: string) => Math.max(3000, Math.min(14000, text.length * 45));
 
 const SPECS = new Map<string, ChipSpec>([...REFERENCE_SPECS, ...COURSE_SPECS].map((x) => [x.id, x]));
@@ -194,6 +195,11 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
   let prevValues = new Map<string, Val>();
   let devices: DeviceState[] = [];
   let conducts = new Map<string, 0 | 1 | 2>();
+  // Switch mode: the path of a short circuit (transistors and nets) and the outputs that only hold charge, live after every change.
+  let shortParts = new Set<string>();
+  let shortNets = new Set<string>();
+  let shortMsg: Bi | null = null;
+  let floatingOuts = new Set<string>();
   let inputVals: Record<string, number> = {};
   let selected: string | null = null;
   let selectedWire: number | null = null;
@@ -260,8 +266,10 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
     values = new Map(Object.entries(r.values));
     devices = r.devices;
     if (mode === 'switch') {
-      const sw = await engine.call<{ switches: { path: string; state: 0 | 1 | 2 }[] }>({ type: 'switches' });
+      const outs = def().outputs.map((p) => p.name);
+      const sw = await engine.call<{ switches: { path: string; state: 0 | 1 | 2 }[]; nodes: Record<string, string>; shorts: ShortInfo[] }>({ type: 'switches', nodes: outs });
       conducts = new Map(sw.switches.map((x) => [x.path, x.state]));
+      noteShorts(sw.shorts ?? [], sw.nodes ?? {});
     }
     if (showCrit || tab === 'counts') await analyze();
   }
@@ -275,8 +283,18 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
     for (const p of pins(f, d, model.width, look)) { try { m.set(p.ep, player.sim.get(p.ep)); } catch { /* not a net */ } }
     values = m;
     devices = player.sim.devices();
-    const sw = (player.sim as { switches?: () => { path: string; state: 0 | 1 | 2 }[] }).switches?.();
+    const ps = player.sim as { switches?: () => { path: string; state: 0 | 1 | 2 }[]; shorts?: ShortInfo[]; held?: (n: string) => { strength: string } };
+    const sw = ps.switches?.();
     conducts = new Map((sw ?? []).map((x) => [x.path, x.state]));
+    if (ps.held) noteShorts(ps.shorts ?? [], Object.fromEntries(d.outputs.map((p) => [p.name, ps.held!(p.name).strength])));
+  }
+
+  function noteShorts(shorts: ShortInfo[], held: Record<string, string>) {
+    shortParts = new Set(shorts.flatMap((x) => x.transistors));
+    shortNets = new Set(shorts.flatMap((x) => x.nodes));
+    shortMsg = shorts[0]?.message ?? null;
+    // The lamp of the keys look pulls its node weakly, so only a node that keeps charge or has nothing counts as floating.
+    floatingOuts = new Set(Object.entries(held).filter(([, v]) => v === 'charge' || v === 'none').map(([k]) => k));
   }
 
   let analysis: { parts: number; transistors: number; depth: number; delay: number; path: string[]; loop: boolean } | null = null;
@@ -472,7 +490,7 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
         capBtns.append(h('button.btn', { type: 'button', onclick: () => { running = !running; if (running) void runLoop(); else if (runTimer) clearTimeout(runTimer); render(); } }, t(running ? T.stop : T.run)));
       }
     }
-    const err = loadError ? t(loadError.message) : '';
+    const err = loadError ? t(loadError.message) : shortMsg ? t(shortMsg) : '';
     capText.textContent = err || t(caption);
     capText.classList.toggle('err', !!err);
   }
@@ -542,7 +560,8 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
       const wd = pa.width;
       const bit = wd === 1 ? bitOf(v) : v ? (v.d === 0 ? (v.v ? 'X' : 'Z') : 'B') : 'Z';
       const pts = route(pa, pb);
-      const cls = `le-wire w${bit}${wd > 1 ? ' bus' : ''}${hot.has(of.get(a)!) ? ' hot' : ''}${selectedWire === i ? ' sel' : ''}`;
+      const onShort = shortNets.has(a) || shortNets.has(b) || [...shortNets].some((n) => of.get(n) !== undefined && of.get(n) === of.get(a));
+      const cls = `le-wire w${bit}${wd > 1 ? ' bus' : ''}${hot.has(of.get(a)!) ? ' hot' : ''}${selectedWire === i ? ' sel' : ''}${onShort ? ' short' : ''}`;
       const g = s('g', { class: 'le-wire-g', 'data-wire': String(i) });
       const poly = s('polyline', { points: pts.map((p) => p.join(',')).join(' '), class: cls });
       const hit = s('polyline', { points: pts.map((p) => p.join(',')).join(' '), class: 'le-wire-hit' });
@@ -581,13 +600,15 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
       const { x, y } = spots.outs[i];
       const v = values.get(p.name);
       const g = s('g', { class: 'le-port out', 'aria-label': `${t(fmt(T.outputCard, { n: p.name }))} = ${wireText(v, p.width ?? 1)}`, role: 'img' });
-      g.append(s('rect', { x: x - 24, y: y - 14, width: 48, height: 28, rx: 6, class: `le-body le-outport v${bitOf(v)}` }), s('text', { x, y: y + 5, class: 'le-t', 'text-anchor': 'middle' }, `${p.name}=${wireText(v, p.width ?? 1)}`));
+      const fl = floatingOuts.has(p.name);
+      g.append(s('rect', { x: x - 24, y: y - 14, width: 48, height: 28, rx: 6, class: `le-body le-outport v${bitOf(v)}${fl ? ' floating' : ''}` }), s('text', { x, y: y + 5, class: 'le-t', 'text-anchor': 'middle' }, `${p.name}=${wireText(v, p.width ?? 1)}`));
+      if (fl) g.append(s('text', { x, y: y + 28, class: 'le-name le-float-t', 'text-anchor': 'middle' }, t(bi('висит: хранит заряд', 'floating: keeps charge'))));
       svg.append(g);
     });
     // Parts.
     for (const p of d.parts) {
       const b = partBox(f, p, look);
-      const cls = `le-part${selected === p.id ? ' sel' : ''}${showCrit && critParts.has(p.id) ? ' crit' : ''}${errorParts.has(p.id) ? ' err' : ''}`;
+      const cls = `le-part${selected === p.id ? ' sel' : ''}${showCrit && critParts.has(p.id) ? ' crit' : ''}${errorParts.has(p.id) ? ' err' : ''}${shortParts.has(p.id) ? ' short' : ''}`;
       const g = s('g', { class: cls, tabindex: phase === 'build' ? 0 : -1, role: 'button', 'data-part': p.id, 'aria-label': t(partName(p, look)) }) as SVGGElement;
       for (const e of drawPart(p, b, look, partState(p.id, p.type))) g.append(e);
       const clickable = p.type === 'switch' || p.type === 'button';

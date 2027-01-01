@@ -35,7 +35,7 @@ export type LogicRequest =
   | { id: number; type: 'table'; spec?: string; rows?: Inputs[]; outputs?: string[] }
   /** `n` clock periods fed to the virtual monitor of part `part`. */
   | { id: number; type: 'vga'; part: string; mode?: string; n: number; reset?: boolean }
-  /** Switch mode: which transistors conduct and how each watched node is held. */
+  /** Switch mode: which transistors conduct, how each watched node is held, and the short circuits of the last settle. */
   | { id: number; type: 'switches'; nodes?: string[] };
 
 export interface TraceResult { nets: { name: string; width: number }[]; ports: { name: string; width: number; net: number; dir: 'in' | 'out' }[]; log: TraceEntry[]; next: number; now: number }
@@ -145,9 +145,9 @@ export function createHandler(): (req: LogicRequest) => LogicResponse {
       }
       case 'switches': {
         const s = need();
-        if (!(s instanceof SwitchSim)) return { id: req.id, ok: true, result: { switches: [], nodes: {} } };
-        const nodes = Object.fromEntries((req.nodes ?? []).map((n) => [n, s.held(n).strength]));
-        return { id: req.id, ok: true, result: { switches: s.switches(), nodes } };
+        if (!(s instanceof SwitchSim)) return { id: req.id, ok: true, result: { switches: [], nodes: {}, shorts: [] } };
+        const nodes = Object.fromEntries((req.nodes ?? []).map((n) => { try { return [n, s.held(n).strength]; } catch { return [n, 'none']; } }));
+        return { id: req.id, ok: true, result: { switches: s.switches(), nodes, shorts: s.shorts } };
       }
     }
   } catch (e) {
