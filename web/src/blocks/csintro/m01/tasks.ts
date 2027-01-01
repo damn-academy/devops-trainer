@@ -17,6 +17,7 @@ const L = ['csintro'];
 
 export const RUN: CsTask = {
   id: 'csintro.m01.run',
+  trace: false,
   title: bi('Первая программа', 'The first program'),
   prompt: bi('Нажмите «Запустить» и посмотрите, что программа напечатает в панели вывода.', 'Press Run and see what the program prints in the output panel.'),
   starter: bi(
@@ -27,6 +28,7 @@ export const RUN: CsTask = {
 
 export const GREET: CsTask = {
   id: 'csintro.m01.greet',
+  trace: false,
   title: bi('Приветствие для Милы', 'A greeting for Mila'),
   prompt: bi('Измените первую строку так, чтобы программа печатала `Привет, Мила!`, а вторую строку оставьте как есть.', 'Change the first line so that the program prints `Hello, Mila!`, and leave the second line as it is.'),
   starter: bi('print("Привет, Северная пристань!")\nprint("Заказов за ночь: 1200")\n', 'print("Hello, North Wharf!")\nprint("Orders overnight: 1200")\n'),
@@ -38,6 +40,7 @@ export const GREET: CsTask = {
 
 export const LEAP: CsTask = {
   id: 'csintro.m01.leap',
+  trace: false,
   title: bi('Секунды високосного года', 'Seconds in a leap year'),
   prompt: bi('В високосном году 366 дней. Измените программу так, чтобы она считала и печатала, сколько секунд в таком году.', 'A leap year has 366 days. Change the program so that it computes and prints how many seconds such a year has.'),
   starter: 'print(365 * 24 * 60 * 60)\n',
@@ -49,6 +52,7 @@ export const LEAP: CsTask = {
 
 export const OWN: CsTask = {
   id: 'csintro.m01.own',
+  trace: false,
   title: bi('Своя строка', 'A line of your own'),
   prompt: bi('Допишите третью строку, которая напечатает любой текст на ваш выбор. Текст ставится в кавычки внутри скобок, как в первых двух строках.', 'Add a third line that prints any text you like. The text goes in quotation marks inside the brackets, as in the first two lines.'),
   starter: bi('print("Склад открыт")\nprint("Смена начинается в 22:00")\n', 'print("The warehouse is open")\nprint("The shift starts at 22:00")\n'),
@@ -62,6 +66,7 @@ export const OWN: CsTask = {
 
 export const QUOTE: CsTask = {
   id: 'csintro.m01.quote',
+  trace: false,
   title: bi('Потерянная кавычка', 'A lost quotation mark'),
   prompt: bi('Запустите программу, прочитайте сообщение об ошибке и исправьте строку, на которую оно указывает.', 'Run the program, read the error message and fix the line it points to.'),
   starter: bi('print("Склад открыт)\n', 'print("The warehouse is open)\n'),
@@ -73,6 +78,7 @@ export const QUOTE: CsTask = {
 
 export const NAME: CsTask = {
   id: 'csintro.m01.name',
+  trace: false,
   title: bi('Имя с опечаткой', 'A name with a typo'),
   prompt: bi('Программа должна напечатать 1200, но останавливается с ошибкой. Найдите по сообщению, какое имя Python не узнал, и исправьте опечатку.', 'The program should print 1200, but it stops with an error. Use the message to find which name Python did not recognise, and fix the typo.'),
   starter: 'orders = 1200\nprint(order)\n',
@@ -84,6 +90,7 @@ export const NAME: CsTask = {
 
 export const GLUE: CsTask = {
   id: 'csintro.m01.glue',
+  trace: false,
   title: bi('Текст и число', 'Text and a number'),
   prompt: bi('Программа должна напечатать строку с текстом и числом заказов, но Python отказывается складывать текст с числом. Исправьте строку так, чтобы напечаталось то же самое без ошибки.', 'The program should print a line with text and the number of orders, but Python refuses to add text to a number. Fix the line so that the same thing is printed without an error.'),
   starter: bi('print("Заказов: " + 1200)\n', 'print("Orders: " + 1200)\n'),
@@ -100,6 +107,7 @@ const LAB_HEAD = 'from math import ceil\norders = 1200\nspeed = 50\n';
 
 export const LAB: CsTask = {
   id: 'csintro.m01.lab',
+  trace: false,
   title: bi('Калькулятор склада', 'The warehouse calculator'),
   prompt: bi(
     'Первые строки уже готовы: за ночь пришло 1200 заказов, а один сборщик собирает 50 заказов в час. Допишите программу так, чтобы она печатала две строки: сколько часов займёт вся работа у одного сборщика и сколько сборщиков нужно вызвать, чтобы уложиться в смену из шести часов. Людей бывает только целое число, поэтому второе число округляйте вверх: если по расчёту выходит 4.5 сборщика, вызвать нужно пятерых. Округляет вверх `ceil`, который подключает первая строка программы: `ceil(4.5)` даёт 5, а `ceil(4.0)` даёт 4. Программа должна вычислять оба числа из значений `orders` и `speed`, потому что проверка подставит в эти строки другие числа.',

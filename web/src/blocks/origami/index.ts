@@ -1,7 +1,7 @@
-// Hidden course «Оригами: от первого сгиба до собственных моделей» (plan:
-// arts/origami/COURSE-PLAN.ru.md, engine contract FOLD-ENGINE.md). Not in
-// the catalog yet (hidden: true); reachable by /ru/course/origami and
-// /en/course/origami, its model catalogue by /ru/origami/models.
+// Course «Оригами: от первого сгиба до собственных моделей» (plan:
+// arts/origami/COURSE-PLAN.ru.md, engine contract FOLD-ENGINE.md). In the catalog
+// since 01.01.2027; /ru/course/origami and /en/course/origami, its model
+// catalogue by /ru/origami/models.
 //
 // The course is built by parallel packages, each in its own folders
 // (m01…m19, exams/, explainers/, history/). Instead of a hand-kept import
@@ -69,6 +69,7 @@ const EXAMS = byId(exportsEnding<Exam>('_EXAMS'));
 const block: Block = {
   id: 'origami',
   order: 1100,
+  // The block stays out of the profession route map; the course is shown by its product card.
   hidden: true,
   casual: true,
   title: bi('Оригами: от первого сгиба до собственных моделей', 'Origami: from the first fold to your own models'),
