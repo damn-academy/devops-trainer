@@ -29,10 +29,19 @@ describe('the encoding machine', () => {
   });
   it('steps one character per frame and ends with the reader', () => {
     const f = encoderRun({ text: 'Привет', enc: 'utf8', readAs: 'cp1251' });
-    expect(f).toHaveLength(8);
+    expect(f).toHaveLength(7);
+    expect(f[0].caption.ru).toContain('«П»');
     expect(mojibake(f)).toBe('garbled');
     expect(mojibake(encoderRun({ text: 'Привет', enc: 'utf8', readAs: 'same' }))).toBe('same');
     expect(mojibake(encoderRun({ text: 'Привет', enc: 'ascii', readAs: 'same' }))).toBe('lost');
+  });
+  it('in the 8-bit set of lesson 3.1 writes a byte as a decimal number and garbles Windows-1251 read as Windows-1252', () => {
+    const f = encoderRun({ text: 'Привет', set: 'eight', enc8: 'cp1251', read8: 'cp1252' });
+    expect(f[0].caption.ru).toContain('207');
+    expect(f[0].caption.ru).not.toContain('U+');
+    expect(f[f.length - 1].state.read).toBe('Ïðèâåò');
+    expect(mojibake(encoderRun({ text: 'Hello!', set: 'eight', enc8: 'ascii', read8: 'same' }))).toBe('same');
+    expect(mojibake(encoderRun({ text: 'Привет', set: 'eight', enc8: 'ascii', read8: 'same' }))).toBe('lost');
   });
 });
 

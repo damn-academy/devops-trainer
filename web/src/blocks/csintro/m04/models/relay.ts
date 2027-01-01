@@ -88,6 +88,8 @@ export const relayScene: Scene<RL> = {
     { id: 'a', label: bi('Кнопка A: подать или снять ток в катушке A', 'Button A: send or stop current in coil A'), apply: (p) => ({ ...p, a: 1 - Number(p.a ?? 0) }) },
     { id: 'b', label: bi('Кнопка B: подать или снять ток в катушке B', 'Button B: send or stop current in coil B'), when: (p) => p.arr !== 'one', apply: (p) => ({ ...p, b: 1 - Number(p.b ?? 0) }) },
   ],
+  // A click shows its result at once: the last frame (the lamp); ◀ walks back through the armature and the coil.
+  jump: (c, frames) => (c.kind === 'action' || c.kind === 'param' ? frames.length - 1 : undefined),
   asks: [
     {
       id: 'series-a',

@@ -1,6 +1,7 @@
 // Lesson origami.dividers «Перегородки и коробка-органайзер» (plan М6 п. 4):
 // the cross divider from a waterbomb base whose square equals the masu floor
-// (catalogue model origami.model.masu-divider), and the desk organiser.
+// (catalogue model origami.model.masu-with-divider: the box and the divider
+// standing in it, from two sheets), and the desk organiser.
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
@@ -81,7 +82,12 @@ export const dividers: Lesson = {
       ],
       allow: { mirror: true, rotate: true, turnOver: true },
     }),
-    player('player-divider', 'origami.model.masu-divider'),
+    text(
+      'divider-intro',
+      'Плеер ниже складывает обе части из двух листов: сначала масу из листа 15\u00a0см, потом крестовину из квадрата со стороной 5,3\u00a0см, и в конце ставит крестовину в коробку, так что видно, как клапаны упираются в стенки.',
+      'The player below folds both parts from two sheets: first the masu from a 15\u00a0cm sheet, then the cross from a square with a 5.3\u00a0cm side, and at the end it stands the cross in the box, so you can see the flaps touch the walls.',
+    ),
+    player('player-divider', 'origami.model.masu-with-divider'),
     text(
       'organiser',
       'Из масу, перегородок и стаканчиков собирают органайзер для стола. Удобно начать с одной большой масу и поставить в неё перегородку, а для карандашей сложить отдельный стаканчик из листа A4. Все размеры считаются по формуле из урока о размере коробки. Если вы хотите, чтобы четыре маленькие масу встали в большую двумя рядами по две, дно большой масу должно быть вдвое шире маленькой коробки и ещё немного на толщину стенок, а лист для неё считают по формуле S = √2 · (b + 2h) с нужной высотой.',

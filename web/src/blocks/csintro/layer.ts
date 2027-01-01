@@ -28,7 +28,7 @@
 // question limit; the test plays the author's secrets and `count` more
 // drawn from the check's seed.
 
-import { bi, pluralRu } from '../../core/i18n';
+import { bi, pluralRu, type Bi } from '../../core/i18n';
 import { registerLayer, type LayerApi } from '../../engine/code/extensions';
 import { makeRng, testSeed } from '../../engine/code/rng';
 import type { CaseReport, LayerTest, TestReport, Val } from '../../engine/code/types';
@@ -91,6 +91,8 @@ export interface InputsTest extends LayerTest {
   sets: (number | string)[][];
   /** The author's reference program with the same assignment lines. */
   ref: string;
+  /** The name of the check in the report, when a task has more than one such check. */
+  title?: Bi;
 }
 
 const INPUTS = `
@@ -154,7 +156,7 @@ async function inputs(test: LayerTest, api: LayerApi): Promise<TestReport> {
     cases.push({ pass, args, ...(api.exam || pass ? {} : { got, expect: want }), ...(say ? { say } : {}) });
   }
   const passed = cases.filter((c) => c.pass).length;
-  return { id: t.id, kind: t.kind, title: bi('Те же строки с другими числами', 'The same lines with other numbers'), pass: passed === cases.length && cases.length > 0, total: cases.length, passed, cases, ms: 0 };
+  return { id: t.id, kind: t.kind, title: t.title ?? bi('Те же строки с другими числами', 'The same lines with other numbers'), pass: passed === cases.length && cases.length > 0, total: cases.length, passed, cases, ms: 0 };
 }
 
 export interface OutputTest extends LayerTest {

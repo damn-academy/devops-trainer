@@ -150,8 +150,8 @@ export const turnstileScene: Scene<TS> = {
   id: 'csintro.turnstile',
   title: bi('Счётчик турникета', 'The turnstile counter'),
   summary: bi(
-    'Слева на схеме программа депо, а справа турникет и очередь к нему. Каждый проход цикла while пропускает через турникет одного человека, а счётчик над турникетом показывает значение имени i из программы. Перед каждым проходом Python сравнивает счётчик с n, и от этого сравнения зависит, сколько людей пройдёт.',
-    'On the left is the depot program, on the right the turnstile and the queue to it. Each pass of the while loop lets one person through the turnstile, and the counter over the turnstile is the name i from the program. Before every pass Python compares the counter with n, and this comparison decides how many people get through.'),
+    'На схеме программа депо и турникет с очередью к нему. Каждый проход цикла while пропускает через турникет одного человека, а счётчик над турникетом показывает значение имени i из программы. Перед каждым проходом Python сравнивает счётчик с n, и от этого сравнения зависит, сколько людей пройдёт.',
+    'The diagram shows the depot program and the turnstile with its queue. Each pass of the while loop lets one person through the turnstile, and the counter over the turnstile is the name i from the program. Before every pass Python compares the counter with n, and this comparison decides how many people get through.'),
   legend: [
     { cls: 'sw-run', text: bi('строка, которая выполняется сейчас', 'the line that runs now') },
     { cls: 'sw-ok', text: bi('человек, который прошёл через турникет', 'a person who has gone through the turnstile') },
