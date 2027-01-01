@@ -9,6 +9,7 @@
 // (slice.indices). The break takes a bound past the end: s[a] stops with
 // IndexError, while a slice with the same bound is cut to the string.
 
+import { s as svgEl } from '../../../../core/dom';
 import { bi, fmt, t } from '../../../../core/i18n';
 import '../../../deep/explainers/explainers.css';
 import './m08-models.css';
@@ -91,6 +92,17 @@ export const rulerScene: Scene<RState> = {
     'The cells hold the characters of an item code. Above each cell its index is written, and under the cells lies a ruler whose marks stand on the boundaries between characters: the upper row of marks counts from the start of the string, the lower row from the end. The characters the expression takes are highlighted, and the expression with its value is written under the ruler.',
   ),
   legend: [{ cls: 'cs-pick', text: bi('символ, который берёт выражение', 'a character the expression takes') }],
+  // A tap on a cell writes its index (s[i]); a tap on a boundary mark moves the nearer bound of the slice there.
+  tap: (id, p) => {
+    const cell = /^cell-(\d+)$/.exec(id), mark = /^mark-(\d+)$/.exec(id);
+    if (cell && (p.mode ?? 'index') === 'index') return `knob:a=${cell[1]}`;
+    if (mark && p.mode === 'slice') {
+      const k = Number(mark[1]), n = WORD.length;
+      const at = (v: unknown) => { const x = Number(v); return x < 0 ? x + n : x; };
+      return Math.abs(at(p.sa) - k) <= Math.abs(at(p.sb) - k) ? `knob:sa=${k}` : `knob:sb=${k}`;
+    }
+    return null;
+  },
   knobs: [
     { id: 'mode', label: bi('Что записать', 'What to write'), kind: 'choice', default: 'index', options: [{ id: 'index', label: bi('индекс s[a]', 'an index s[a]') }, { id: 'slice', label: bi('срез s[a:b]', 'a slice s[a:b]') }, { id: 'step', label: bi('срез с шагом s[::шаг]', 'a slice with a step s[::step]') }] },
     { id: 'a', label: bi('Число a', 'The number a'), kind: 'range', default: 0, min: -10, max: 9, step: 1, when: (p) => p.mode === 'index' },
@@ -136,11 +148,13 @@ export const rulerScene: Scene<RState> = {
     else rowName(y0 - 10, 'индекс', 'index');
     for (let i = 0; i < n; i++) {
       const on = st.picked.includes(i);
-      g.append(el('cell', rulerScene, '',
+      const cell = el('cell', rulerScene, '',
         text(x0 + i * cw + cw / 2, y0 - 10, String(i), on ? 'dx-mono cs-mark-num cs-mark-hot' : 'dx-mono cs-mark-num', 0, 'middle'),
         rect(x0 + i * cw, y0, cw, ch, on ? 'cs-cell cs-pick' : 'cs-cell', 3),
         text(x0 + i * cw + cw / 2, y0 + ch / 2 + 7, WORD[i], 'dx-mono cs-char', 0, 'middle'),
-      ));
+      );
+      cell.setAttribute('data-tap', `cell-${i}`);
+      g.append(cell);
     }
     const marks = st.mode === 'slice' ? [st.a, st.b].filter((m): m is number => m !== null).map((m) => (m < 0 ? m + n : m)) : [];
     if (!narrow) {
@@ -150,7 +164,10 @@ export const rulerScene: Scene<RState> = {
     for (let k = 0; k <= n; k++) {
       const x = x0 + k * cw;
       const hot = marks.includes(k);
-      ruler.append(line([x, y0 + ch], [x, y0 + ch + 16], hot ? 'cs-mark cs-mark-hot' : 'cs-mark'), text(x, y0 + ch + 32, String(k), hot ? 'dx-mono cs-mark-num cs-mark-hot' : 'dx-mono cs-mark-num', 0, 'middle'), text(x, y0 + ch + 52, k === n ? '' : String(k - n), 'dx-mono dx-small dx-muted', 0, 'middle'));
+      // Each boundary mark answers a tap; a transparent strip around it makes a finger-sized target.
+      const mark = svgEl('g', { 'data-tap': `mark-${k}` });
+      mark.append(rect(x - cw / 2, y0 + ch, cw, 56, 'cs-hit', 0), line([x, y0 + ch], [x, y0 + ch + 16], hot ? 'cs-mark cs-mark-hot' : 'cs-mark'), text(x, y0 + ch + 32, String(k), hot ? 'dx-mono cs-mark-num cs-mark-hot' : 'dx-mono cs-mark-num', 0, 'middle'), text(x, y0 + ch + 52, k === n ? '' : String(k - n), 'dx-mono dx-small dx-muted', 0, 'middle'));
+      ruler.append(mark);
     }
     if (narrow) ruler.append(text(4, y0 + ch + 70, t(bi('метки границ: сверху от начала, снизу от конца', 'boundary marks: from the start above, from the end below')), 'dx-small dx-muted'));
     g.append(ruler);

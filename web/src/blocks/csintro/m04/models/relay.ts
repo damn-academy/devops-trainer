@@ -84,6 +84,8 @@ export const relayScene: Scene<RL> = {
     { id: 'a', label: bi('A', 'A'), kind: 'range', default: 0, hidden: true },
     { id: 'b', label: bi('B', 'B'), kind: 'range', default: 0, hidden: true },
   ],
+  // A tap on a drawn coil or button works it, like the buttons under the drawing (button B exists only with two relays).
+  tap: (id) => ({ coilA: 'act:a', controlA: 'act:a', coilB: 'act:b', controlB: 'act:b' } as Record<string, string>)[id] ?? null,
   actions: [
     { id: 'a', label: bi('Кнопка A: подать или снять ток в катушке A', 'Button A: send or stop current in coil A'), apply: (p) => ({ ...p, a: 1 - Number(p.a ?? 0) }) },
     { id: 'b', label: bi('Кнопка B: подать или снять ток в катушке B', 'Button B: send or stop current in coil B'), when: (p) => p.arr !== 'one', apply: (p) => ({ ...p, b: 1 - Number(p.b ?? 0) }) },

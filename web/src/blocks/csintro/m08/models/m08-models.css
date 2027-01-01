@@ -17,3 +17,7 @@
 .dx-sw.cs-pick { background: oklch(0.9 0.12 95); border-color: oklch(0.6 0.14 80); }
 .dx-sw.cs-born { background: var(--surface); border: 2px solid var(--c-ok); }
 .dx-sw.cs-changed { background: var(--surface); border: 2px solid oklch(0.65 0.15 80); }
+
+/* A boundary mark answers a tap: the strip around it is the finger-sized target. */
+.cs-hit { fill: transparent; cursor: pointer; }
+[data-tap] { cursor: pointer; }

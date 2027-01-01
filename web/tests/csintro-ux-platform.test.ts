@@ -19,6 +19,8 @@ import type { TraceStep } from '../src/engine/code/types';
 import { whyOutput } from '../src/blocks/csintro/layer';
 import { lampsScene } from '../src/blocks/csintro/m02/models/lamps';
 import { switchesScene } from '../src/blocks/csintro/m04/models/switches';
+import { rulerScene } from '../src/blocks/csintro/m08/models/ruler';
+import { relayScene } from '../src/blocks/csintro/m04/models/relay';
 
 vi.mock('../src/engine/terminal/widget', () => ({
   mountTerminal: async () => ({ dispose() {}, type() {}, run: async () => {}, reset() {}, focus() {} }),
@@ -136,4 +138,14 @@ it('explains a TypeError of values without functions and one of a call with them
   const plain = explain({ type: 'TypeError', message: "unsupported operand type(s) for +: 'int' and 'str'", line: 3 } as never, 'python').ru;
   expect(plain).not.toMatch(/функци|аргумент/);
   expect(explain({ type: 'TypeError', message: 'fare() takes 1 positional argument but 2 were given', line: 5 } as never, 'python').ru).toContain('`def`');
+});
+
+it('maps taps on the ruler and the relay to their controls', () => {
+  expect(rulerScene.tap?.('cell-4', { mode: 'index' })).toBe('knob:a=4');
+  expect(rulerScene.tap?.('cell-4', { mode: 'slice' })).toBeNull();
+  expect(rulerScene.tap?.('mark-3', { mode: 'slice', sa: 4, sb: 8 })).toBe('knob:sa=3');
+  expect(rulerScene.tap?.('mark-9', { mode: 'slice', sa: 4, sb: 8 })).toBe('knob:sb=9');
+  expect(relayScene.tap?.('controlA', {})).toBe('act:a');
+  expect(relayScene.tap?.('coilB', {})).toBe('act:b');
+  expect(relayScene.tap?.('lamp', {})).toBeNull();
 });
