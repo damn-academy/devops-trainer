@@ -515,7 +515,7 @@ export interface Facts {
 
 // ── Machines (09 §1.5, tier A subset) ──────────────────────────────────────
 
-export type MachineKind = 'sim' | 'v86' | 'vm' | 'rv64' | 'code' | 'machine' | 'tm' | 'lambda' | 'mathcheck' | 'plane' | 'proofsteps';
+export type MachineKind = 'sim' | 'v86' | 'vm' | 'rv64' | 'code' | 'machine' | 'tm' | 'lambda' | 'mathcheck' | 'plane' | 'proofsteps' | 'logic';
 
 export type TermEffect =
   | { kind: 'clear' }
