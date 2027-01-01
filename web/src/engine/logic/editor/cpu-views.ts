@@ -70,7 +70,7 @@ const T = {
   toCtrl: bi('в блок управления', 'to the control unit'),
   check: bi('Проверить', 'Check'),
   signalsIntro: bi('Выберите для каждой команды значения сигналов управления, которые должен выдать блок управления. Серым помечены сигналы, которые команде не нужны: для них подходит любое значение.', 'For every instruction choose the values of the control signals the control unit must give out. Signals the instruction does not use are grey: any value fits them.'),
-  signalsBad: bi('Неверных ячеек: {n}. Они подсвечены; посмотрите, что делает команда, и поправьте их.', 'Wrong cells: {n}. They are highlighted; look at what the instruction does and fix them.'),
+  signalsBad: bi('Неверных или незаполненных ячеек: {n}. Они подсвечены; посмотрите, что делает команда, и поправьте их.', 'Wrong or empty cells: {n}. They are highlighted; look at what the instruction does and fix them.'),
   signalsOk: bi('Все сигналы выбраны верно.', 'Every signal is chosen correctly.'),
   traceIntro: bi('Эталонный процессор идёт по программе по одной команде. Перед каждым переходом ответьте, по какому адресу окажется следующая команда.', 'The reference processor walks the program one instruction at a time. Before every jump, answer at which address the next instruction will be.'),
   step: bi('Выполнить команду', 'Execute the instruction'),

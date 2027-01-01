@@ -105,8 +105,8 @@ const PC_HINT: Record<Kind, Bi> = {
 };
 
 const VALUE_HINT: Record<Kind, Bi> = {
-  op: bi('Проверьте, какой код операции получает АЛУ: младшие три бита — funct3, старший — бит 30 команды.', 'Check which operation code the ALU receives: the low three bits are funct3, the top bit is bit 30 of the instruction.'),
-  opimm: bi('Проверьте, что второй вход АЛУ получает непосредственное значение формата I и что бит 30 идёт в код операции только у сдвигов.', 'Check that the second ALU input receives the I-format immediate and that bit 30 goes into the operation code only for shifts.'),
+  op: bi('Проверьте, какой код операции получает АЛУ (младшие три бита — funct3, старший — бит 30 команды) и что мультиплексор результата выбирает выход АЛУ.', 'Check which operation code the ALU receives (the low three bits are funct3, the top bit is bit 30 of the instruction) and that the result multiplexer chooses the ALU output.'),
+  opimm: bi('Проверьте, что второй вход АЛУ получает константу формата I, что бит 30 идёт в код операции только у сдвигов и что мультиплексор результата выбирает выход АЛУ.', 'Check that the second ALU input receives the I-format immediate, that bit 30 goes into the operation code only for shifts, and that the result multiplexer chooses the ALU output.'),
   lui: bi('Проверьте генератор констант для формата U и то, что первый вход АЛУ получает ноль.', 'Check the immediate generator for the U format and that the first ALU input receives zero.'),
   auipc: bi('Проверьте, что первый вход АЛУ получает адрес команды, а второй — константу формата U.', 'Check that the first ALU input receives the instruction address and the second the U-format constant.'),
   load: bi('Проверьте адрес памяти данных (rs1 плюс смещение из АЛУ) и то, как мультиплексор результата расширяет байт: lb со знаком, lbu нулями, lw всё слово.', 'Check the data memory address (rs1 plus the offset from the ALU) and how the result multiplexer extends a byte: lb with the sign, lbu with zeros, lw the whole word.'),

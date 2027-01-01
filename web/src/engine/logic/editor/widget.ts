@@ -222,7 +222,8 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
   const views: ViewId[] = props.views ?? (mode === 'event' ? ['table', 'wave', 'counts', 'text'] : mode === 'switch' ? ['table', 'text'] : ['table', 'counts', 'text']);
   const narrowQ = typeof matchMedia === 'function' ? matchMedia('(max-width: 767px)') : undefined;
   let narrow = !!narrowQ?.matches;
-  const course = ctx.lessonId?.split('.')[0] ?? 'course';
+  // an exam passes no lesson id, and the editor id starts with the course, so the exam sees the learner's library and carried circuit
+  const course = ctx.lessonId?.split('.')[0] ?? (props.id.includes('.') ? props.id.split('.')[0] : 'course');
   const key = props.carry ? circuitKey(course, 'carry', props.carry) : circuitKey(course, ctx.lessonId ?? 'free', props.id);
   const cpuPhone = props.phoneTask === 'signals' || props.phoneTask === 'trace' || props.phoneTask === 'choice';
   const engine: Engine = openEngine();
@@ -924,6 +925,16 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
     if (p.type === 'mux') num(T.selectN, p.inputs ?? 1, 1, 3, (n) => { model.setParam(p.id, { inputs: n }); void edited(); });
     if (p.type === 'decoder') num(T.selectN, p.inputs ?? 2, 1, 5, (n) => { model.setParam(p.id, { inputs: n }); void edited(); });
     if (p.type === 'const') num(T.valueN, Number(p.params?.value ?? 0), 0, 2 ** 31 - 1, (n) => { model.setParam(p.id, { params: { ...p.params, value: n } }); void edited(); });
+    if (p.type === 'dff') {
+      // Optional pins of a flip-flop: a synchronous reset to zero (the program counter of module 11) and a write enable.
+      const flag = (key: 'rst' | 'en', label: Bi) => {
+        const inp = h('input', { type: 'checkbox', checked: p.params?.[key] === true }) as HTMLInputElement;
+        inp.addEventListener('change', () => { model.setParam(p.id, { params: { ...p.params, [key]: inp.checked } }); void edited(); });
+        panel.append(h('label.le-field', {}, inp, ' ', t(label)));
+      };
+      flag('rst', bi('вход сброса rst: на фронте при rst = 1 триггер записывает ноль', 'reset input rst: on an edge with rst = 1 the flip-flop stores zero'));
+      flag('en', bi('вход разрешения en: при en = 0 триггер хранит значение', 'enable input en: at en = 0 the flip-flop keeps its value'));
+    }
     if (p.type === 'split' || p.type === 'merge') {
       // The widths of the pieces, low bits first («16, 16» cuts a 32-bit bus in halves).
       const inp = h('input', { type: 'text', inputmode: 'numeric', value: pieces(p).join(', '), size: 12 }) as HTMLInputElement;
