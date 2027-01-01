@@ -76,6 +76,12 @@ const sections = [
   T.text('practice', bi('Сложите две европейские модели', 'Fold two European models'), 'practice',
     T.p(`Сложите [пахариту](${model('pajarita')}) и [звезду Фрёбеля](${model('froebel-star')}) из каталога. Пахарита складывается из квадрата на основе блинчика, а звезду сплетают из четырёх бумажных полосок. Пока складываете, подумайте, к какому роду фигур Фрёбеля относится каждая модель: пахарита изображает знакомую ребёнку птичку, а звезда — симметричный узор. Подходит ли звезда под определение формы красоты, если она объёмная, а формы красоты у Фрёбеля плоские?`, `Fold the [pajarita](${model('pajarita')}) and the [Fröbel star](${model('froebel-star')}) from the catalogue. The pajarita is folded from a square on the blintz base, and the star is woven from four paper strips. As you fold, think which of Fröbel’s kinds each model belongs to: the pajarita depicts a bird familiar to children, and the star is a symmetrical pattern. Does the star fit the definition of a form of beauty if it is three-dimensional, while Fröbel’s forms of beauty are flat?`),
   ),
+  T.text('house', bi('Домик из детского сада', 'The kindergarten house'), 'practice',
+    T.f('Плоский домик с двускатной крышей, насколько известно историкам, впервые записан во второй части «Руководства для детского сада» Марии Краус-Бёльте и Джона Крауса, которое, вероятно, вышло в Нью-Йорке в 1882 году.', 'The flat house with a gabled roof, as far as historians know, is first recorded in part two of The Kindergarten Guide by Maria Kraus-Boelte and John Kraus, probably published in New York in 1882.', 'oh-house'),
+    T.f('По словам японского историка Коси Хатори, домик пришёл в Японию вместе с системой детских садов.', 'According to the Japanese historian Koshiro Hatori, the house came to Japan together with the kindergarten system.', 'oh-house'),
+    T.f('В американском школьном пособии Эмили Уивер 1893 года из той же разметки листа сначала складывают амбар, а потом, повторив складки с другой стороны, домик.', 'In Emily Weaver’s American school handbook of 1893 the same creased sheet first becomes a barn and then, with the folds repeated on the other side, a house.', 'weaver-1893'),
+    T.p(`Сложите [домик](${model('house')}) из каталога: квадрат расчерчивают на шестнадцать клеток, и по дороге к домику у вас получится амбар с крышей на одну сторону. Это форма жизни в смысле Фрёбеля, знакомый ребёнку предмет, и хороший первый пример того, как сетка складок задаёт целую модель.`, `Fold the [house](${model('house')}) from the catalogue: the square is creased into sixteen cells, and on the way to the house you get a barn with its roof on one side. It is a form of life in Fröbel’s sense, an object familiar to a child, and a good first example of how a grid of creases sets a whole model.`),
+  ),
   { kind: 'quiz' as const, id: 'quiz', step: 'exit' as const, items: EUROPE_QUIZ.map((q) => q.id) },
 ];
 
@@ -87,7 +93,7 @@ export const europeFroebel: Lesson = {
   introduces: ['origami.froebel-gifts'],
   uses: ['origami.orikata', 'origami.senbazuru', 'origami.blintz-base'],
   tier: 'core',
-  minutes: 25,
+  minutes: 30,
   sections,
   sources: T.sources(),
 };

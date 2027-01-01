@@ -16,8 +16,8 @@ const knuthAlg = src('Knuth D. E. The Art of Computer Programming, vol. 1, §1.1
 
 const EDITOR_HOWTO = howto(
   'editor-howto',
-  'Кнопка «Запустить» выполняет программу и показывает то, что она напечатала, в панели вывода под редактором. Кнопка «Проверить» есть у заданий: она запускает программу так, как это сделает проверка, и объясняет, что не сошлось. Код сохраняется в браузере, поэтому после перезагрузки страницы он останется на месте, а кнопка «Сбросить» вернёт исходный текст. При самом первом запуске Python загружается в браузер несколько секунд, а дальше программы запускаются сразу.',
-  'The Run button runs the program and shows what it printed in the output panel under the editor. Tasks also have a Check button: it runs the program the way the check will and explains what did not match. The code is saved in the browser, so it stays in place after the page reloads, and the Reset button brings back the original text. On the very first run Python takes a few seconds to load into the browser; after that programs start at once.',
+  'Кнопка «Запустить» выполняет программу и показывает под редактором то, что она напечатала. Кнопка «Проверить» у заданий сверяет вывод с заданием и объясняет, что не сошлось.',
+  'The Run button runs the program and shows what it printed under the editor. The Check button of a task compares the output with the task and explains what did not match.',
 );
 
 // ── 1.1 ──
@@ -35,7 +35,7 @@ const L11: Lesson = {
   sections: [
     text(
       'situation',
-      'Склад «Северная пристань» в Брегенце-на-Лете получает за ночь 1 200 заказов, и кладовщица Мила каждое утро два часа раскладывает их по маршрутам вручную. Однажды её брат пишет на телефоне десять строк, которые делают ту же работу за секунду. Этот модуль объясняет, что это за строки и что в них происходит, а начнётся он с того, что вы сами запустите такие строки.',
+      'Склад «Северная пристань» в Брегенце-на-Лете получает за ночь 1 200 заказов, и кладовщица Мила каждое утро два часа раскладывает их по маршрутам вручную. Однажды её брат пишет на телефоне десять строк, которые делают ту же работу за секунду. Этот модуль объясняет, что это за строки и что в них происходит, а начнётся он с того, что вы сами запустите такие строки.',
       'The North Wharf warehouse in Bregenz-on-Lethe receives 1,200 orders overnight, and every morning the storekeeper Mila spends two hours dividing them among the routes by hand. One day her brother writes ten lines on his phone that do the same job in a second. This module explains what those lines are and what happens in them, and it starts with you running such lines yourself.',
       'hook',
     ),
@@ -58,8 +58,8 @@ const L11: Lesson = {
     code('own', OWN),
     text(
       'predict-intro',
-      'Программист почти всегда заранее знает, что напечатает его программа, а запуск лишь подтверждает это. Попробуйте так же: прочитайте каждую программу ниже, впишите, что она напечатает, и только потом запустите её в редакторе под вопросами.',
-      'A programmer almost always knows in advance what the program will print, and the run only confirms it. Try doing the same: read each program below, write down what it will print, and only then run it in the editor under the questions.',
+      'Программист почти всегда заранее знает, что напечатает его программа, а запуск лишь подтверждает это. Попробуйте так же: прочитайте каждую программу ниже, впишите, что она напечатает, и только потом запустите её в редакторе под вопросами.\n\nДля этого нужно знать одно правило Python. Деление знаком `/` всегда даёт число с дробной частью, даже если числа делятся нацело: `10 / 5` печатается как `2.0`, а не как `2`. Умножение Python выполняет раньше сложения и вычитания, как в школьной арифметике.',
+      'A programmer almost always knows in advance what the program will print, and the run only confirms it. Try doing the same: read each program below, write down what it will print, and only then run it in the editor under the questions.\n\nOne rule of Python is needed for this. Division with `/` always gives a number with a fractional part, even when the numbers divide evenly: `10 / 5` prints as `2.0`, not `2`. Python does multiplication before addition and subtraction, as in school arithmetic.',
       'try',
       bi('Предскажите вывод', 'Predict the output'),
     ),
@@ -115,8 +115,8 @@ const L12: Lesson = {
 // ── 1.3 ──
 
 const MACHINE_HOWTO = bi(
-  'Сначала нажимайте «Шаг вперёд» и следите, какая строка таблицы подсвечивается и что меняется на ленте. Ручка «Число на ленте» меняет исходное число, а ручка «Кто исполняет правила» в положении «Я вручную» отдаёт машину вам: найдите подходящую строку и нажмите кнопку с её номером. Переключатели «Сломать» убирают строку из таблицы. Щелчок по любому элементу схемы открывает карточку с объяснением.',
-  'First press Step forward and watch which row of the table lights up and what changes on the tape. The Number on the tape knob changes the starting number, and the Who carries out the rules knob set to “I do, by hand” hands the machine over to you: find the matching row and press the button with its number. The Break it switches remove a row from the table. Clicking any element of the diagram opens a card that explains it.',
+  'Нажимайте ▶: машина делает один шаг, а подсвеченная строка таблицы показывает, какое правило она выполнила. В положении «Я вручную» строку выбираете вы.',
+  'Press ▶: the machine takes one step, and the highlighted row of the table shows which rule it carried out. With “I do, by hand” you choose the row yourself.',
 );
 
 const L13: Lesson = {
@@ -163,8 +163,8 @@ const L13: Lesson = {
 // ── 1.4 ──
 
 const MAP_HOWTO = bi(
-  'Ручка «Район» переносит вас из района в район. В Телеграфе переключайте выключатели под схемой, у Северной пристани и в Трамвайной сети нажимайте «Шаг вперёд», чтобы модель ожила. Щелчок по району открывает карточку с его главным вопросом и номерами модулей.',
-  'The District knob takes you from district to district. At the Telegraph flip the switches under the diagram, and at North Wharf and in the tram network press Step forward to bring the model to life. Clicking a district opens a card with its main question and its module numbers.',
+  'Выберите район ручкой «Район». Модель района оживает от выключателей Телеграфа или от кнопки ▶.',
+  'Choose a district with the District knob. A district’s model comes to life with the Telegraph’s switches or the ▶ button.',
 );
 
 const L14: Lesson = {
@@ -209,16 +209,16 @@ const LAB_LESSON: Lesson = {
   sections: [
     text(
       'task',
-      'Мила хочет каждую ночь знать две вещи: сколько часов займёт сборка всех заказов у одного сборщика и сколько сборщиков нужно вызвать, чтобы уложиться в смену из шести часов. Для этого не нужен брат с телефоном, достаточно короткой программы.\n\nПервые две строки программы уже написаны: `orders = 1200` и `speed = 50`. Каждая из них даёт числу имя, и дальше в программе можно писать `orders` вместо 1200, а Python подставит число сам. Это объяснение пока упрощённое, а что в точности происходит при такой записи, курс разберёт в модуле 5. Вам нужно дописать расчёт, причём программа должна вычислять ответ из этих имён, а не печатать готовое число: проверка подставит в первые строки другие числа и посмотрит, верен ли вывод и для них.',
-      'Every night Mila wants to know two things: how many hours it will take one picker to pick all the orders, and how many pickers to call in to finish within a six-hour shift. This needs no brother with a phone; a short program is enough.\n\nThe first two lines of the program are already written: `orders = 1200` and `speed = 50`. Each of them gives a number a name, and further on you can write `orders` instead of 1200, and Python fills in the number itself. This explanation is simplified for now; module 5 shows exactly what happens in such a line. Your job is to write the calculation, and the program must compute the answer from these names rather than print a ready number: the check will put other numbers into the first lines and see whether the output is right for them too.',
+      'Мила хочет каждую ночь знать две вещи: сколько часов займёт сборка всех заказов у одного сборщика и сколько сборщиков нужно вызвать, чтобы уложиться в смену из шести часов. Для этого не нужен брат с телефоном, достаточно короткой программы.\n\nСтроки `orders = 1200` и `speed = 50` в программе уже написаны. Каждая из них даёт числу имя, и дальше в программе можно писать `orders` вместо 1200, а Python подставит число сам. Это объяснение пока упрощённое, а что в точности происходит при такой записи, курс разберёт в модуле 5. Вам нужно дописать расчёт, причём программа должна вычислять ответ из этих имён, а не печатать готовое число: проверка подставит в эти строки другие числа и посмотрит, верен ли вывод и для них.',
+      'Every night Mila wants to know two things: how many hours it will take one picker to pick all the orders, and how many pickers to call in to finish within a six-hour shift. This needs no brother with a phone; a short program is enough.\n\nThe lines `orders = 1200` and `speed = 50` are already written in the program. Each of them gives a number a name, and further on you can write `orders` instead of 1200, and Python fills in the number itself. This explanation is simplified for now; module 5 shows exactly what happens in such a line. Your job is to write the calculation, and the program must compute the answer from these names rather than print a ready number: the check will put other numbers into these lines and see whether the output is right for them too.',
       'practice',
     ),
     EDITOR_HOWTO,
     code('lab', LAB, { step: 'practice' }),
     text(
       'after',
-      'Для 1200 заказов программа печатает 24.0 часа и 4.0 сборщика. Обратите внимание, что во второй строке ответ может выйти дробным, например 4.5 сборщика при других исходных числах. Как округлить его до целого числа людей вверх, вы научитесь в модуле 5, когда появятся сравнения и целочисленное деление.',
-      'For 1,200 orders the program prints 24.0 hours and 4.0 pickers. Note that the answer in the second line can come out fractional, for example 4.5 pickers with other starting numbers. You will learn how to round it up to a whole number of people in module 5, when comparisons and whole-number division appear.',
+      'Для 1200 заказов программа печатает 24.0 часа и 4 сборщика. При 1000 заказах и скорости 40 работа займёт 25 часов, а 25 часов, разделённые на смены по шесть часов, дают примерно 4.17 сборщика, и `ceil` превращает это число в пятерых человек. Если бы программа округляла по обычным правилам, Мила вызвала бы четверых, и смена не успела бы собрать все заказы.',
+      'For 1,200 orders the program prints 24.0 hours and 4 pickers. With 1,000 orders and a speed of 40 the job takes 25 hours, and 25 hours divided into six-hour shifts gives about 4.17 pickers, which `ceil` turns into five people. If the program rounded by the usual rules, Mila would call in four, and the shift would not manage to pick all the orders.',
       'explain',
     ),
   ],

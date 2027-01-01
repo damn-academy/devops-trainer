@@ -8,7 +8,7 @@ import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
 import { mountain, rotate } from '../../../../engine/fold/ops';
 import { L, P } from '../../../../engine/fold/refs';
-import { windmill } from '../bases/windmill';
+import { windmillPulledSteps } from '../bases/windmill';
 import { st, traditional } from './_kit';
 
 export const doubleBoat: ModelDef = {
@@ -28,8 +28,9 @@ export const doubleBoat: ModelDef = {
   difficulty: 2,
   minutes: 8,
   steps: [
-    // The windmill base, without its closing step that only names the flaps.
-    ...windmill.steps.slice(0, 4),
+    // The windmill base, without its closing step that only names the flaps; its
+    // collapse is drawn as the hands pulling the four corners apart.
+    ...windmillPulledSteps,
     st(
       [mountain({ line: L.now([0, 0.5], [1, 0.5]), moving: P.now(0.5, 0.4), layers: 'all' }), rotate({ deg: 180 })],
       [

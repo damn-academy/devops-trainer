@@ -1,7 +1,6 @@
 /* Living models of csintro module 4: current running along closed wires. */
 .dx-svg .cs-flow { fill: none; stroke: var(--c-ok); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 2 12; animation: cs-flow 0.9s linear infinite; }
 @keyframes cs-flow { to { stroke-dashoffset: -14; } }
-.dx-still .cs-flow { animation: none; }
 @media (prefers-reduced-motion: reduce) { .dx-svg .cs-flow { animation: none; } }
 .dx-svg .cs-lamp { fill: var(--bg-2); stroke: var(--ink-2); stroke-width: 1.6; }
 .dx-svg .cs-lamp-on { fill: oklch(0.88 0.16 95); stroke: oklch(0.6 0.14 80); stroke-width: 2; }

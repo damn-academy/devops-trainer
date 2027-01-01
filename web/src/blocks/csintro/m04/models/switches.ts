@@ -62,16 +62,16 @@ export function switchesRun(p: Params): Frame<SW>[] {
   const flowCap = lit
     ? fmt(bi('Путь от батареи к лампе замкнут: ток бежит по проводу, и лампа горит. В таблице заполнилась строка {row}, и в столбце лампы в ней стоит 1.', 'The path from the battery to the lamp is closed: current runs along the wire, and the lamp is lit. The row {row} of the table is filled in, with 1 in the lamp column.'), { row })
     : fmt(bi('Пути от батареи к лампе нет: где-то провод разомкнут, ток не идёт, и лампа не горит. В таблице заполнилась строка {row}, и в столбце лампы в ней стоит 0.', 'There is no path from the battery to the lamp: the wire is open somewhere, no current flows, and the lamp is dark. The row {row} of the table is filled in, with 0 in the lamp column.'), { row });
-  return [
-    { id: `set-${circ}-${k}`, caption: setCap[circ], focus: 'switchA', state: st },
-    { id: `flow-${circ}-${k}`, caption: flowCap, focus: 'lamp', state: { ...st, phase: 'flow', tried } },
-  ];
+  // One frame: the lamp and the table show the result of a flip at once, without «Проиграть»
+  // (persona walkthrough 31.12.2026: the lamp showed «…» until the run was played).
+  return [{ id: `flow-${circ}-${k}`, caption: bi(`${setCap[circ].ru} ${flowCap.ru}`, `${setCap[circ].en} ${flowCap.en}`), focus: 'lamp', state: { ...st, phase: 'flow', tried } }];
 }
 
+/** The tried list after a flip: the combination shown before the flip counts as tried too, since its row was already filled in. */
 const add = (p: Params, circ: Circ, a: number, b: number) => {
   const list = String(p.tried ?? '').split(',').filter(Boolean);
-  const key = `${circ}:${keyOf(circ, a, b)}`;
-  return list.includes(key) ? list.join(',') : [...list, key].join(',');
+  const keys = [`${circ}:${keyOf(circ, Number(p.a ?? 0), Number(p.b ?? 0))}`, `${circ}:${keyOf(circ, a, b)}`];
+  return [...new Set([...list, ...keys])].join(',');
 };
 
 const LIT_OPTS = [
@@ -139,7 +139,7 @@ export const switchesScene: Scene<SW> = {
     lamp: { title: bi('Лампа', 'The lamp'), what: bi('Лампа горит (1), когда от батареи к ней есть замкнутый путь, и не горит (0), когда пути нет.', 'The lamp is lit (1) when there is a closed path to it from the battery and dark (0) when there is none.'), who: bi('Состояние лампы показывает, как цепь отвечает на положение выключателей.', 'Its state is the circuit’s answer to the position of the switches.'), whoLabel: bi('Что она показывает', 'What it shows') },
     table: { title: bi('Таблица истинности', 'The truth table'), what: bi('В таблице по строке на каждое сочетание выключателей, а в последнем столбце записано состояние лампы. Строка заполняется, когда вы попробовали это сочетание; знак «?» значит, что его ещё не пробовали.', 'One row for each combination of switches, and the state of the lamp in the last column. A row is filled in when you have tried that combination; “?” means it has not been tried yet.'), who: bi('Таблица заполняется сама, пока вы щёлкаете выключателями.', 'It fills itself in while you flip the switches.'), whoLabel: bi('Кто заполняет', 'Who fills it in') },
   },
-  size: (n) => (n ? { w: 380, h: 500 } : { w: 860, h: 330 }),
+  size: (n) => (n ? { w: 380, h: 540 } : { w: 860, h: 330 }),
   run: (p) => switchesRun(p),
   draw(g, f, v) {
     const st = f.state;
@@ -204,6 +204,10 @@ export const switchesScene: Scene<SW> = {
       tab.append(text(tx, y, st.circ === 'not' ? `${r}   ${val}` : `${r[0]}  ${r[1]}   ${val}`, 'dx-mono'));
     });
     g.append(tab);
+    // The legend on the canvas: what the green dots and the yellow row mean.
+    const [gx, gy] = v.narrow ? [20, 505] : [40, 300];
+    g.append(path(`M${gx},${gy} L${gx + 40},${gy}`, 'cs-flow'), text(gx + 50, gy + 5, t(bi('ток бежит по проводу', 'current runs along the wire')), 'dx-small'),
+      rect(v.narrow ? gx : gx + 260, v.narrow ? gy + 12 : gy - 10, 40, 20, 'box-warn', 4), text(v.narrow ? gx + 50 : gx + 310, v.narrow ? gy + 27 : gy + 5, t(bi('строка таблицы для нынешнего положения', 'the table row for the present position')), 'dx-small'));
   },
   delta(_prev, next, c) {
     const st = next[next.length - 1].state;

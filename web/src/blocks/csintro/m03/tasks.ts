@@ -23,12 +23,12 @@ export const ORD_CHR: CsTask = {
   id: 'csintro.m03.ord-chr',
   title: bi('Номера знаков трёх письменностей', 'The numbers of characters of three scripts'),
   prompt: bi(
-    'Функция `ord` возвращает номер знака в общей таблице, а `chr` делает обратное: по номеру возвращает знак. Допишите программу так, чтобы она печатала по одному в строке номера кириллической буквы `Ж`, немецкой буквы `ß` и китайского иероглифа `語`, а последней строкой — знак с номером 8364.',
-    'The function `ord` gives a character’s number in the common table, and `chr` does the opposite: from a number it gives the character. Finish the program so that it prints, one per line, the numbers of the Cyrillic letter `Ж`, the German letter `ß` and the Chinese character `語`, and as its last line the character with the number 8364.'),
+    'Запись `ord` возвращает номер знака в общей таблице, а `chr` делает обратное: по номеру возвращает знак. Допишите программу так, чтобы она печатала по одному в строке номера кириллической буквы `Ж`, немецкой буквы `ß` и китайского иероглифа `語`, а последней строкой — знак с номером 8364.',
+    '`ord` gives a character’s number in the common table, and `chr` does the opposite: from a number it gives the character. Finish the program so that it prints, one per line, the numbers of the Cyrillic letter `Ж`, the German letter `ß` and the Chinese character `語`, and as its last line the character with the number 8364.'),
   starter: "print(ord('A'))\nprint(chr(66))\n",
   tests: [
     out('chars', { any: ['1046\n223\n35486\n€'] }),
-    { kind: 'structure', id: 'calls', rules: [{ rule: { call: 'ord' }, say: bi('Номера нужно получить функцией `ord`, а не вписать готовыми числами.', 'The numbers have to come from the function `ord`, not be typed in as ready numbers.') }, { rule: { call: 'chr' }, say: bi('Знак по номеру даёт функция `chr`.', 'The function `chr` gives the character for a number.') }] },
+    { kind: 'structure', id: 'calls', rules: [{ rule: { call: 'ord' }, say: bi('Номера нужно получить через `ord`, а не вписать готовыми числами.', 'The numbers have to come from `ord`, not be typed in as ready numbers.') }, { rule: { call: 'chr' }, say: bi('Знак по номеру нужно получить через `chr`.', 'The character for a number has to come from `chr`.') }] },
   ],
   layers: L,
   pass: ["print(ord('Ж'))\nprint(ord('ß'))\nprint(ord('語'))\nprint(chr(8364))\n", "print(ord('Ж'), ord('ß'), ord('語'), chr(8364), sep='\\n')\n"],

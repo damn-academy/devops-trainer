@@ -11,6 +11,6 @@
 .dx-sw.sw-lamp { background: oklch(0.86 0.16 88); border-color: oklch(0.58 0.13 75); }
 .dx-sw.sw-chip { background: var(--c-warn); }
 .cs-switches { display: flex; flex-wrap: wrap; gap: 6px; }
-.cs-switch { min-width: 2.6rem; padding: 4px 8px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); font: 0.85rem/1.2 var(--font-ui); color: var(--ink); cursor: pointer; }
+.cs-switch { min-width: 44px; min-height: 44px; padding: 4px 10px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); font: 0.85rem/1.2 var(--font-ui); color: var(--ink); cursor: pointer; }
 .cs-switch[aria-pressed="true"] { background: oklch(0.9 0.12 90); border-color: oklch(0.58 0.13 75); }
 .cs-switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

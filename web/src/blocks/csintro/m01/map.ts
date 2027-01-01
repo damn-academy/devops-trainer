@@ -120,7 +120,7 @@ export function mapRun(p: Params): Frame<CM>[] {
     const n = sw.reduce((acc, on) => acc * 2 + (on ? 1 : 0), 0);
     return [{
       id: 'info',
-      caption: fmt(bi('{h} Четыре выключателя справа стоят в положении {w}, и машина читает это положение как число {n}. Переключайте их: у четырёх выключателей 16 положений, и каждому соответствует своё число от 0 до 15. Как читать такую запись, объясняет модуль 2.', '{h} The four switches on the right are set to {w}, and the machine reads this setting as the number {n}. Flip them: four switches have 16 settings, and each matches its own number from 0 to 15. Module 2 explains how to read such a record.'), { h: t(head), w: sw.map((x) => (x ? 1 : 0)).join(''), n }),
+      caption: fmt(bi('{h} Четыре выключателя Телеграфа стоят в положении {w}, и машина читает это положение как число {n}. Переключайте их: у четырёх выключателей 16 положений, и каждому соответствует своё число от 0 до 15. Как читать такую запись, объясняет модуль 2.', '{h} The Telegraph’s four switches are set to {w}, and the machine reads this setting as the number {n}. Flip them: four switches have 16 settings, and each matches its own number from 0 to 15. Module 2 explains how to read such a record.'), { h: t(head), w: sw.map((x) => (x ? 1 : 0)).join(''), n }),
       focus: 'model',
       state: { part, switches: sw },
     }];
@@ -129,7 +129,7 @@ export function mapRun(p: Params): Frame<CM>[] {
     const L = neighbourPasses(HEIGHTS), R = joinRounds(HEIGHTS);
     const frames: Frame<CM>[] = [{
       id: 'race-0',
-      caption: fmt(bi('{h} Справа стоят два ряда по 20 столбиков разной высоты, и в обоих рядах эти столбики перемешаны одинаково. Верхний ряд выстраивают по высоте, меняя местами соседние столбики, а нижний ряд выстраивают, сливая уже упорядоченные кусочки ряда. Нажмите «Шаг вперёд» и следите за числом сравнений под каждым рядом.', '{h} On the right are two rows of 20 columns of different heights, shuffled the same way in both rows. The top row is put in order by swapping neighbouring columns, and the bottom row by merging pieces of the row that are already in order. Press Step forward and watch the number of comparisons under each row.'), { h: t(head) }),
+      caption: fmt(bi('{h} На схеме стоят два ряда по 20 столбиков разной высоты, и в обоих рядах эти столбики перемешаны одинаково. Верхний ряд выстраивают по высоте, меняя местами соседние столбики, а нижний ряд выстраивают, сливая уже упорядоченные кусочки ряда. Нажимайте ▶ и следите за числом сравнений под каждым рядом.', '{h} The diagram has two rows of 20 columns of different heights, shuffled the same way in both rows. The top row is put in order by swapping neighbouring columns, and the bottom row by merging pieces of the row that are already in order. Press ▶ and watch the number of comparisons under each row.'), { h: t(head) }),
       focus: 'model',
       state: { part, race: { left: HEIGHTS, right: HEIGHTS, lc: 0, rc: 0, ldone: false, rdone: false } },
     }];
@@ -155,7 +155,7 @@ export function mapRun(p: Params): Frame<CM>[] {
     const max = Math.max(...lv);
     const frames: Frame<CM>[] = [{
       id: 'wave-0',
-      caption: fmt(bi('{h} Справа нарисованы девять остановок трамвая. Из депо в левом верхнем углу выходит волна: на каждом шаге она занимает все остановки, соседние с уже занятыми. Так сообщение расходится по связанным между собой машинам, и так же ищут кратчайший путь.', '{h} On the right are nine tram stops. A wave leaves the depot in the top left corner: at each step it takes every stop next to the stops it already holds. This is how a message spreads over linked machines, and how the shortest way is found.'), { h: t(head) }),
+      caption: fmt(bi('{h} На схеме нарисованы девять остановок трамвая. Из депо в левом верхнем углу выходит волна: на каждом шаге она занимает все остановки, соседние с уже занятыми. Так сообщение расходится по связанным между собой машинам, и так же ищут кратчайший путь.', '{h} The diagram shows nine tram stops. A wave leaves the depot in the top left corner: at each step it takes every stop next to the stops it already holds. This is how a message spreads over linked machines, and how the shortest way is found.'), { h: t(head) }),
       focus: 'model',
       state: { part, wave: lv.map((x) => (x === 0 ? 0 : -1)) },
     }];
@@ -175,7 +175,7 @@ export function mapRun(p: Params): Frame<CM>[] {
     algo: bi('', ''),
     map: bi('', ''),
     prog: bi('Здесь вы научитесь видеть программу как цепочку состояний: условная машина покажет, какие значения лежат в памяти после каждой строки. А пока запомните, что все программы курса вы запускаете здесь же, на странице, как в уроке 1.1.', 'Here you will learn to see a program as a chain of states: a model machine will show which values sit in memory after each line. For now, remember that you run every program of the course right on the page, as in lesson 1.1.'),
-    limits: bi('Справа нарисована машина из правил, знакомая по уроку 1.3. В модуле 14 она получит своё настоящее имя и станет первой машиной, которую вы запрограммируете сами, а в модуле 15 вы докажете, что для неё есть вопросы без ответа.', 'On the right is the rule machine of lesson 1.3. In module 14 it gets its real name and becomes the first machine you program yourself, and in module 15 you will prove that it has questions with no answer.'),
+    limits: bi('На схеме нарисована машина из правил, знакомая по уроку 1.3. В модуле 14 она получит своё настоящее имя и станет первой машиной, которую вы запрограммируете сами, а в модуле 15 вы докажете, что для неё есть вопросы без ответа.', 'The diagram shows the rule machine of lesson 1.3. In module 14 it gets its real name and becomes the first machine you program yourself, and in module 15 you will prove that it has questions with no answer.'),
     synth: bi('В последнем модуле все идеи курса соберутся в одну карту причин: кто от чьей работы оттолкнулся и почему каждая идея появилась в своё время.', 'In the last module all the ideas of the course come together into one map of causes: whose work each idea grew from and why it appeared when it did.'),
   };
   return [{ id: part, caption: bi(`${head.ru} ${extra[part].ru}`, `${head.en} ${extra[part].en}`), focus: 'model', state: { part } }];
@@ -187,8 +187,8 @@ export const mapScene: Scene<CM> = {
   id: 'csintro.course-map',
   title: bi('Карта курса: шесть районов города', 'The course map: six districts of the city'),
   summary: bi(
-    'Шесть частей курса нарисованы как районы Брегенца-на-Лете. Выберите район, и справа появятся главный вопрос этой части и, если у части есть живая модель, сама модель, которую можно потрогать уже сейчас.',
-    'The six parts of the course are drawn as districts of Bregenz-on-Lethe. Choose a district, and the main question of that part appears on the right together with its living model, if the part has one, which you can try right now.',
+    'Шесть частей курса нарисованы как районы Брегенца-на-Лете. Выберите район, и рядом с картой появятся главный вопрос этой части и, если у части есть живая модель, сама модель, которую можно потрогать уже сейчас.',
+    'The six parts of the course are drawn as districts of Bregenz-on-Lethe. Choose a district, and the main question of that part appears next to the map together with its living model, if the part has one, which you can try right now.',
   ),
   knobs: [
     { id: 'part', label: bi('Район', 'District'), kind: 'choice', default: 'info', options: DISTRICTS.map((d) => ({ id: d.id, label: d.place })) },
@@ -196,7 +196,7 @@ export const mapScene: Scene<CM> = {
   ],
   cards: {
     ...Object.fromEntries(DISTRICTS.map((d) => [`d-${d.id}`, { title: d.name, what: d.question, who: fmt(bi('Часть охватывает {m}.', 'The part covers {m}.'), { m: t(modulesOf(d.modules)) }), whoLabel: bi('Где в курсе', 'Where in the course') }])),
-    model: { title: bi('Живая модель района', 'The district’s living model'), what: bi('Район показывает маленькую модель главной идеи своей части. Настоящая подробная модель ждёт вас в модулях этой части.', 'The district shows a small model of its part’s main idea. The real, detailed model is waiting in the modules of that part.'), who: bi('Выберите район ручкой «Район», а модель трогайте кнопками и переключателями под схемой.', 'Choose a district with the District knob, and touch the model with the buttons and switches under the diagram.'), whoLabel: bi('Как трогать', 'How to touch it') },
+    model: { title: bi('Живая модель района', 'The district’s living model'), what: bi('Район показывает маленькую модель главной идеи своей части. Настоящая подробная модель ждёт вас в модулях этой части.', 'The district shows a small model of its part’s main idea. The real, detailed model is waiting in the modules of that part.'), who: bi('Выберите район ручкой «Район», а модель трогайте выключателями Телеграфа над схемой или кнопкой ▶.', 'Choose a district with the District knob, and touch the model with the Telegraph’s switches above the diagram or with the ▶ button.'), whoLabel: bi('Как трогать', 'How to touch it') },
   },
   size: (n) => (n ? { w: 380, h: 600 } : { w: 860, h: 360 }),
   run: (p) => mapRun(p),
