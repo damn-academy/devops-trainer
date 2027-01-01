@@ -91,8 +91,8 @@ export const fillScene: Scene<FillState> = {
   id: 'arch.m02.fill',
   title: bi('Наполнение ёмкости', 'Filling a capacitance'),
   summary: bi(
-    'Слева выход первого вентиля, который только что переключился на 1 В, посередине сопротивление пути, справа вход следующего вентиля в виде двух обкладок, на которые набегают электроны. Справа строится график напряжения на входе от времени. Красный пунктир — порог вентиля, половина питания; серый пунктир отмечает постоянную времени RC.',
-    'On the left is the output of the first gate, which has just switched to 1 V; in the middle, the resistance of the path; on the right, the input of the next gate drawn as two plates onto which electrons pile up. The graph on the right shows the voltage on the input over time. The red dashed line is the gate’s threshold, half the supply; the grey dashed line marks the time constant RC.',
+    'Слева выход первого вентиля, который только что переключился на 1 В, посередине сопротивление пути, справа вход следующего вентиля в виде двух обкладок, на которые набегают электроны. Рядом строится график напряжения на входе от времени. Красный пунктир — порог вентиля, половина питания; серый пунктир отмечает постоянную времени RC.',
+    'On the left is the output of the first gate, which has just switched to 1 V; in the middle, the resistance of the path; on the right, the input of the next gate drawn as two plates onto which electrons pile up. The graph next to it shows the voltage on the input over time. The red dashed line is the gate’s threshold, half the supply; the grey dashed line marks the time constant RC.',
   ),
   legend: [
     { cls: 'sw-m2curve', text: bi('напряжение на входе вентиля', 'the voltage on the gate input') },
@@ -132,7 +132,7 @@ export const fillScene: Scene<FillState> = {
     const lang = t(bi('ru', 'en')) as 'ru' | 'en';
     const nw = v.narrow;
     // circuit
-    const cy = 120;
+    const cy = nw ? 150 : 120;
     const dx = nw ? 10 : 20;
     g.append(el('driver', fillScene, f.focus === 'driver' ? 'dx-focus' : '', rect(dx, cy - 40, 80, 80, 'box-ok', 8), text(dx + 40, cy - 8, t(bi('выход', 'output')), 'dx-small', 0, 'middle'), text(dx + 40, cy + 14, '1 В'.replace('В', t(bi('В', 'V'))), 'dx-big dx-mono', 0, 'middle')));
     const rx = dx + 110;

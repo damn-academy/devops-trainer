@@ -130,7 +130,7 @@ export const wireScene: Scene<WireState> = {
     const on = far >= 0.5;
     g.append(el('rx', wireScene, f.focus === 'rx' ? 'dx-focus' : '', rect(x1 + 8, base - 30, nw ? 52 : 110, 50, on ? 'm2-rx-on' : 'm2-rx-off', 8), text(x1 + (nw ? 34 : 63), base - 8, t(bi('приёмник', 'receiver')), 'dx-small', 0, 'middle'), text(x1 + (nw ? 34 : 63), base + 12, on ? '1' : '0', 'dx-big dx-mono', 0, 'middle')));
     g.append(text(nw ? 10 : 20, 24, t(bi(`t = ${ps(s.t, 'ru')} пс`, `t = ${ps(s.t, 'en')} ps`)), 'dx-big dx-mono'));
-    g.append(text(nw ? 10 : 20, 46, t(bi(`задержка до приёмника: ${ps(s.run.delay, 'ru')} пс`, `delay to the receiver: ${ps(s.run.delay, 'en')} ps`)), 'dx-small'));
+    if (on) g.append(text(nw ? 10 : 20, 46, t(bi(`задержка до приёмника: ${ps(s.run.delay, 'ru')} пс`, `delay to the receiver: ${ps(s.run.delay, 'en')} ps`)), 'dx-small'));
     void l;
   },
   delta(prev, next, c) {

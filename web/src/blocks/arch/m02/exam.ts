@@ -61,8 +61,8 @@ export const EXAM_LAPTOP = mcq('arch.exam.m02.laptop', bi(
 
 const divider = (id: string, target: number, ru: string, en: string): RealTask => ({
   prompt: bi(
-    `На плате экзамена во вкладке собран делитель от батареи на 5 В. Измените его так, чтобы на выходе B4 было ${ru} В с точностью 3 %. Подойдёт любая схема, которая даёт это напряжение без короткого замыкания.`,
-    `The exam board in the tab holds a divider from a 5 V battery. Change it so that the output B4 has ${en} V within 3 %. Any circuit that gives this voltage without a short circuit will do.`,
+    `На плате экзамена над заданиями собран делитель от батареи на 5 В. Измените его так, чтобы на выходе B4 было ${ru} В с точностью 3 %. Подойдёт любая схема, которая даёт это напряжение без короткого замыкания.`,
+    `The exam board above the tasks holds a divider from a 5 V battery. Change it so that the output B4 has ${en} V within 3 %. Any circuit that gives this voltage without a short circuit will do.`,
   ),
   concepts: ['arch.voltage', 'arch.resistance', 'arch.kirchhoff'],
   goals: [{

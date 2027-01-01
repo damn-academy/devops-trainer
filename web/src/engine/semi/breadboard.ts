@@ -80,7 +80,7 @@ const T = {
   same: bi('Деталь нельзя подключить обоими концами к одной точке: выберите другую вторую точку.', 'A part cannot have both ends on the same point: choose another second point.'),
   badValue: bi('Номинал не читается. Напишите число, например 2,2к или 4.7k; запятая и точка подходят обе.', 'The value cannot be read. Write a number such as 2.2k or 4,7k; both a comma and a point work.'),
   nodeV: bi('Точка {p}: {v} относительно минуса батареи (точка {g}).', 'Point {p}: {v} relative to the minus of the battery (point {g}).'),
-  ground: bi('Точка {p} — минус батареи, и от неё отсчитываются все напряжения: здесь 0 В.', 'Point {p} is the minus of the battery, and every voltage is measured from it: 0 V here.'),
+  ground: bi('Точка {p} — минус батареи, и от неё отсчитываются все напряжения: здесь 0 В.', 'Point {p} is the minus of the battery, and every voltage is measured from it: 0 V here.'),
   kclIn: bi('Входит в точку', 'Flows into the point'),
   kclOut: bi('Выходит из точки', 'Flows out of the point'),
   kclSum: bi('Сколько тока входит в точку, столько из неё и выходит: входит {a}, выходит {b}.', 'As much current flows into the point as flows out of it: {a} in, {b} out.'),
@@ -97,8 +97,8 @@ const T = {
   chart: bi('Напряжение от времени', 'Voltage over time'),
   chartTau: bi('τ', 'τ'),
   chartHalf: bi('половина питания', 'half the supply'),
-  chartNote: bi('Отсчёт времени начинается в момент, когда схема собрана: конденсатор в этот момент разряжен, переключатели стоят как на плате. Пунктир τ отмечает момент, когда напряжение прошло 63 % пути до конечного значения.', 'Time starts when the circuit is put together: the capacitor is empty at that moment and the switches are as on the board. The dashed line τ marks the moment the voltage has gone 63 % of the way to its final value.'),
-  chargeLine: bi('{pin}: через {w} напряжение {v}; половину питания кривая прошла за {half}, 63 % пути — за {tau}.', '{pin}: after {w} the voltage is {v}; the curve reached half the supply in {half} and 63 % of the way in {tau}.'),
+  chartNote: bi('Отсчёт времени начинается в момент, когда схема собрана: конденсатор в этот момент разряжен, переключатели стоят как на плате. Пунктир τ отмечает момент, когда напряжение прошло 63 % пути до конечного значения.', 'Time starts when the circuit is put together: the capacitor is empty at that moment and the switches are as on the board. The dashed line τ marks the moment the voltage has gone 63 % of the way to its final value.'),
+  chargeLine: bi('{pin}: через {w} напряжение {v}; половину питания кривая прошла за {half}, 63 % пути — за {tau}.', '{pin}: after {w} the voltage is {v}; the curve reached half the supply in {half} and 63 % of the way in {tau}.'),
   never: bi('не дошла', 'never'),
   pointsLabel: bi('Макетная плата: точки и детали', 'The breadboard: points and parts'),
   selectPart: bi('Деталь', 'Part'),
@@ -108,6 +108,8 @@ const T = {
 const UNIT = { V: bi('В', 'V'), A: bi('А', 'A'), Ohm: bi('Ом', 'Ω'), F: bi('Ф', 'F'), s: bi('с', 's') };
 const GAP = 120;
 const PAD = 50;
+/** Room on the right for the labels of the last column's parts and pins. */
+const RIGHT = 120;
 
 const fill = (b: Bi, vars: Record<string, string>): string => Object.entries(vars).reduce((s, [k, v]) => s.split(`{${k}}`).join(v), t(b));
 const unitOf = (k: BoardKind): Bi => (k === 'resistor' ? UNIT.Ohm : k === 'capacitor' ? UNIT.F : UNIT.V);
@@ -183,7 +185,7 @@ export function mountBreadboard(el: HTMLElement, props: BreadboardProps, ctx: Wi
 
   // ── drawing ──
 
-  const W = PAD * 2 + (layout.cols - 1) * GAP;
+  const W = PAD * 2 + RIGHT + (layout.cols - 1) * GAP;
   const H = PAD * 2 + (layout.rows - 1) * GAP;
   const xy = (pt: string): [number, number] => {
     const p = pointPos(pt) ?? { row: 0, col: 0 };

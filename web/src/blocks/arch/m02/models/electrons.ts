@@ -61,7 +61,7 @@ const mmS = (v: number, lang: 'ru' | 'en') => {
   const s = x >= 0.1 ? x.toFixed(2) : x.toPrecision(2);
   return lang === 'ru' ? s.replace('.', ',') : s;
 };
-const dec = (x: number, d: number, lang: 'ru' | 'en') => (lang === 'ru' ? x.toFixed(d).replace('.', ',') : x.toFixed(d));
+const dec = (x: number, d: number, lang: 'ru' | 'en') => { const s = String(Number(x.toFixed(d))); return lang === 'ru' ? s.replace('.', ',') : s; };
 const signalNs = () => (LENGTH_M / (SIGNAL_SHARE * C_LIGHT)) * 1e9;
 
 export function electronsRun(p: Params): Frame<WireState>[] {
@@ -142,8 +142,8 @@ export const electronsScene: Scene<WireState> = {
   id: 'arch.m02.electrons',
   title: bi('Электроны в проводе', 'Electrons in a wire'),
   summary: bi(
-    'Участок металлического провода длиной 2 мм под увеличением. Серые кружки — ионы металла, они стоят на местах. Синие точки — свободные электроны, один из них отмечен оранжевым, и за ним тянется след. Когда к проводу прикладывают напряжение, провод подсвечивается: это пробежало изменение поля. Справа амперметр и счётчик скорости дрейфа.',
-    'A 2 mm piece of metal wire under a magnifier. The grey circles are ions of the metal, and they stay in place. The blue dots are free electrons; one of them is marked orange and leaves a trail. When a voltage is put across the wire, the wire lights up: the change of the field has run along it. On the right are an ammeter and a counter of the drift speed.',
+    'Участок металлического провода длиной 2 мм под увеличением. Серые кружки — ионы металла, они стоят на местах. Синие точки — свободные электроны, один из них отмечен оранжевым, и за ним тянется след. Когда к проводу прикладывают напряжение, провод подсвечивается: это пробежало изменение поля. Рядом с проводом стоят амперметр и счётчик скорости дрейфа.',
+    'A 2 mm piece of metal wire under a magnifier. The grey circles are ions of the metal, and they stay in place. The blue dots are free electrons; one of them is marked orange and leaves a trail. When a voltage is put across the wire, the wire lights up: the change of the field has run along it. Next to the wire are an ammeter and a counter of the drift speed.',
   ),
   legend: [
     { cls: 'sw-m2e', text: bi('свободный электрон', 'a free electron') },
@@ -235,9 +235,10 @@ export const electronsScene: Scene<WireState> = {
       rect(dxx, dy, 160, 52, 'box', 8),
       text(dxx + 10, dy + 18, t(bi('скорость дрейфа', 'drift speed')), 'dx-small dx-muted'),
       text(dxx + 10, dy + 42, `${on ? mmS(s.drift, lang) : '0'} ${t(bi('мм/с', 'mm/s'))}`, 'dx-big dx-mono')));
-    const sy = v.narrow ? ry + 70 : ry + 132;
-    g.append(text(v.narrow ? rx : rx, sy, t(fmt(bi('сопротивление метра: {r} Ом', 'resistance of the metre: {r} Ω'), { r: dec(s.resistance, 4, lang) })), 'dx-small dx-muted'));
-    if (s.t >= 0) g.append(text(v.narrow ? rx : rx, sy + 18, t(fmt(bi('прошло {t} с', '{t} s passed'), { t: String(s.t) })), 'dx-small'));
+    const sy = v.narrow ? ry + 70 : geo.y0 + geo.h + 44;
+    const sx = v.narrow ? rx : geo.x0;
+    g.append(text(sx, sy, t(fmt(bi('сопротивление метра: {r} Ом', 'resistance of the metre: {r} Ω'), { r: dec(s.resistance, 4, lang) })), 'dx-small dx-muted'));
+    if (s.t >= 0) g.append(text(sx, sy + 18, t(fmt(bi('прошло {t} с', '{t} s passed'), { t: String(s.t) })), 'dx-small'));
   },
   delta(prev, next, c) {
     const a = prev[prev.length - 1].state, b = next[next.length - 1].state;

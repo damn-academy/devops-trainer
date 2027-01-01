@@ -106,8 +106,8 @@ export const joulesScene: Scene<JouleState> = {
   id: 'arch.m02.joules',
   title: bi('Счётчик джоулей', 'The joule counter'),
   summary: bi(
-    'Слева питание, посередине узел вентиля с его ёмкостью, внизу земля. Синие ведёрка — заряд, который при переключении на 1 перетекает из питания в ёмкость, а при переключении на 0 уходит в землю. Оранжевые — энергия, которая превратилась в тепло. Справа счётчик энергии и термометр кристалла.',
-    'On the left is the supply, in the middle the gate’s node with its capacitance, at the bottom the ground. The blue buckets are charge that flows from the supply into the capacitance when the output switches to 1 and runs to ground when it switches to 0. The orange ones are energy that has turned into heat. On the right are the energy counter and the chip’s thermometer.',
+    'Слева питание, посередине узел вентиля с его ёмкостью, внизу земля. Синие ведёрка — заряд, который при переключении на 1 перетекает из питания в ёмкость, а при переключении на 0 уходит в землю. Оранжевые — энергия, которая превратилась в тепло. Рядом стоят счётчик энергии и термометр кристалла.',
+    'On the left is the supply, in the middle the gate’s node with its capacitance, at the bottom the ground. The blue buckets are charge that flows from the supply into the capacitance when the output switches to 1 and runs to ground when it switches to 0. The orange ones are energy that has turned into heat. Next to them are the energy counter and the chip’s thermometer.',
   ),
   legend: [
     { cls: 'sw-m2bucket', text: bi('ведёрко заряда Q = CV', 'a bucket of charge Q = CV') },
@@ -181,6 +181,7 @@ export const joulesScene: Scene<JouleState> = {
     const share = s.edge === 'chip' ? Math.min(1, s.power / 200) : 0;
     const th = 200;
     g.append(el('thermo', joulesScene, f.focus === 'thermo' ? 'dx-focus' : '', rect(tx, ty, 26, th, 'm2-thermo', 13), rect(tx + 5, ty + 5 + (th - 10) * (1 - share), 16, (th - 10) * share, 'm2-mercury', 8),
+      text(tx + 13, ty - 10, t(bi('мощность кристалла', 'chip power')), 'dx-small dx-muted', 0, 'middle'),
       text(tx + 13, ty + th + 20, s.edge === 'chip' ? eng(s.power, Wt, l) : '—', 'dx-small dx-mono', 0, 'middle'),
       text(tx + 36, ty + 10, '200 ' + t(Wt), 'dx-small dx-muted'), text(tx + 36, ty + th, '0', 'dx-small dx-muted')));
   },
