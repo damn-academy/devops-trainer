@@ -3,7 +3,10 @@
 
 .v86-env { color: var(--c-kernel); }
 .v86-boot { font-variant-numeric: tabular-nums; }
-.v86-term { min-height: 300px; }
+/* A definite height: FitAddon fits the terminal to the box, and a box of auto
+   height grows by its padding on every refit, without end. */
+.v86-term { min-height: 300px; height: 340px; }
+.v86-term:not(:has(> .xterm)) { height: auto; }
 .v86-honest { display: flex; gap: 8px; align-items: flex-start; margin-top: 14px; }
 .v86-honest .ic { flex: none; margin-top: 2px; }
 .v86-offer { display: grid; gap: 12px; padding: 18px; color: var(--ink); background: var(--surface); border: 1px dashed var(--line-2); border-radius: var(--r-lg); }
