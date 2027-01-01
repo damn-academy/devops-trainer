@@ -73,7 +73,7 @@ function lanes(ports: PortDecl[], s: NonNullable<ChipSpec['slice']>): PortDecl[]
  * carry ripples from slice 0 upwards, other outputs come from the top slice.
  * Returns the new chip and its own spec.
  */
-export function replicate(id: string, spec: ChipSpec, width: number): { def: ChipDef; spec: ChipSpec } {
+export function replicate(id: string, spec: ChipSpec, width: number, newId = `${id}${width}`): { def: ChipDef; spec: ChipSpec } {
   const s = spec.slice;
   if (!s) throw new LogicError({ code: 'no-slice', message: bi(`Спецификация ${spec.id} не разрешает размножать микросхему.`, `Spec ${spec.id} does not allow replicating the chip.`) });
   if (width % s.bits !== 0 || width > 32 || (s.widths && !s.widths.includes(width))) {
@@ -82,7 +82,6 @@ export function replicate(id: string, spec: ChipSpec, width: number): { def: Chi
   const k = width / s.bits;
   const laneIn = lanes(spec.inputs, s);
   const laneOut = lanes(spec.outputs, s);
-  const newId = `${id}${width}`;
   const parts: Part[] = [];
   const wires: [string, string][] = [];
   const widen = (p: PortDecl): PortDecl => (laneIn.includes(p) || laneOut.includes(p) ? { name: p.name, width } : { name: p.name, width: portWidth(p) });
@@ -215,5 +214,33 @@ export function mergeLibrary(file: CircuitFile, libs: CircuitFile[]): CircuitFil
     if (mark) out.verified = { ...(out.verified ?? {}), [id]: mark };
   }
   refreshMarks(out);
+  return out;
+}
+
+/** The library name of a slice replicated to `width` bits: `ALU1` → `ALU1x32`. */
+export const replicaId = (chip: string, width: number): string => `${chip}x${width}`;
+
+/** The specs a library slice answers to under its replica names (`library.replicate`). */
+export function replicaSpecs(spec: ChipSpec): ChipSpec[] {
+  const lib = spec.library;
+  if (!lib?.replicate || !spec.slice) return [];
+  return lib.replicate.map((w) => replicateSpec(spec, w, replicaId(lib.chip, w)));
+}
+
+/**
+ * The library file of a verified slice replicated to `width` bits: the
+ * replica chip on top of the slice's own library file (the slice and the
+ * chips it uses, with their verified marks), marked verified itself, since
+ * it is only wiring around the verified slice.
+ */
+export function replicaLibraryFile(slice: CircuitFile, spec: ChipSpec, width: number, lib?: Library): CircuitFile {
+  const id = replicaId(slice.main, width);
+  const { def } = replicate(slice.main, spec, width, id);
+  const label = spec.library?.label ?? spec.name ?? bi(id, id);
+  const n10 = width % 10, n100 = width % 100;
+  const word = n10 === 1 && n100 !== 11 ? 'разряд' : n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14) ? 'разряда' : 'разрядов';
+  const named: ChipDef = { ...def, name: bi(`${label.ru}, ${width} ${word}`, `${label.en}, ${width} bits`) };
+  const out: CircuitFile = { schema: slice.schema, main: id, chips: [named, ...structuredClone(slice.chips)], verified: { ...(slice.verified ?? {}) } };
+  out.verified![id] = structuralHash(out, id, lib);
   return out;
 }

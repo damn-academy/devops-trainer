@@ -6,7 +6,7 @@
 
 import { clear, h, s } from '../../../core/dom';
 import { bi, fmt, t } from '../../../core/i18n';
-import type { ChipSpec } from '../spec';
+import type { ChipSpec, Inputs } from '../spec';
 import type { ChipDef, Val } from '../types';
 import { maskOf, toNumber } from '../values';
 import { total, VGA_MODES, type VgaReport } from '../vga';
@@ -37,6 +37,8 @@ export interface TableOpts {
   /** The learner fills in the outputs instead of reading them (the phone task). */
   fill?: boolean;
   onFilled?(): void;
+  /** The rows to show instead of the spec's test vectors (a short phone table for wide inputs). */
+  rows?: Inputs[];
 }
 
 const CLOCKS = ['clk', 'clock', 'CLK'];
@@ -68,7 +70,7 @@ export function mountTable(el: HTMLElement, o: TableOpts): Panel {
       return v;
     });
     try {
-      rows = await o.engine.call<TableRow[]>({ type: 'table', ...(o.spec ? { spec: o.spec.id } : { rows: list }), outputs: outs.map((p) => p.name) });
+      rows = await o.engine.call<TableRow[]>({ type: 'table', ...(o.spec ? { spec: o.spec.id } : { rows: list }), ...(o.rows ? { rows: o.rows } : {}), outputs: outs.map((p) => p.name) });
     } catch (e) {
       box.append(h('p.err', {}, t((e as { info?: { message?: { ru: string; en: string } } }).info?.message ?? bi('Таблицу построить не удалось: схема не запускается.', 'The table could not be built: the circuit does not run.'))));
       return;
@@ -81,10 +83,17 @@ export function mountTable(el: HTMLElement, o: TableOpts): Panel {
     rows.forEach((r, i) => {
       const isCur = ins.every((p) => (cur[p.name] ?? 0) === r.inputs[p.name]);
       const tr = h(`tr${isCur ? '.cur' : ''}`, isCur ? { 'aria-current': 'true' } : {});
-      for (const p of ins) tr.append(h('td.in', {}, String(r.inputs[p.name])));
+      for (const p of ins) tr.append(h('td.in', {}, (p.width ?? 1) > 4 ? `0x${(r.inputs[p.name] >>> 0).toString(16).toUpperCase()}` : String(r.inputs[p.name])));
       for (const p of outs) {
         const w = p.width ?? 1;
-        if (o.fill) {
+        if (o.fill && w > 1) {
+          // A wide output is typed as a number (decimal or 0x…): a 0/1 toggle cannot hold it.
+          const k = `${i}/${p.name}`;
+          const g = guesses.get(k);
+          const inp = h('input.le-cell.le-cell-num', { type: 'text', inputmode: 'text', autocomplete: 'off', size: w > 4 ? 10 : 3, value: g === undefined ? '' : w > 4 ? `0x${g.toString(16).toUpperCase()}` : String(g), placeholder: '?', 'aria-label': t(fmt(bi('Строка {r}, выход {n}: число', 'Row {r}, output {n}: a number'), { r: i + 1, n: p.name })) }) as HTMLInputElement;
+          inp.addEventListener('change', () => { const x = inp.value.trim(); const n = /^0x[0-9a-f]+$/i.test(x) ? parseInt(x.slice(2), 16) : /^-?\d+$/.test(x) ? Number(x) : NaN; if (Number.isNaN(n)) guesses.delete(k); else guesses.set(k, (n & maskOf(w)) >>> 0); });
+          tr.append(h('td.out', {}, inp));
+        } else if (o.fill) {
           const k = `${i}/${p.name}`;
           const g = guesses.get(k);
           const btn = h('button.le-cell', { type: 'button', 'aria-label': t(fmt(bi('Строка {r}, выход {n}: {v}. Нажмите, чтобы изменить.', 'Row {r}, output {n}: {v}. Press to change.'), { r: i + 1, n: p.name, v: g === undefined ? '?' : String(g) })) }, g === undefined ? '?' : String(g));
@@ -105,7 +114,7 @@ export function mountTable(el: HTMLElement, o: TableOpts): Panel {
       box.append(h('button.btn.primary', { type: 'button', onclick: () => {
         const missing = rows.some((_r, i) => outs.some((p) => !guesses.has(`${i}/${p.name}`)));
         if (missing) { res.textContent = t(bi('Заполните все клетки со знаком вопроса: для каждой строки решите, что покажет выход.', 'Fill in every cell with a question mark: for each row decide what the output shows.')); return; }
-        const wrong = rows.findIndex((r, i) => outs.some((p) => guesses.get(`${i}/${p.name}`) !== (r.want?.[p.name] ?? toNumber(r.got[p.name], 1))));
+        const wrong = rows.findIndex((r, i) => outs.some((p) => guesses.get(`${i}/${p.name}`) !== (r.want?.[p.name] ?? toNumber(r.got[p.name], p.width ?? 1))));
         if (wrong < 0) { res.className = 'le-result ok'; res.textContent = t(bi('Все строки заполнены верно.', 'Every row is right.')); o.onFilled?.(); }
         else { res.className = 'le-result bad'; res.textContent = t(fmt(bi('В строке {r} выход другой. Переключите входы схемы так же, как в этой строке, и посмотрите на выход.', 'Row {r} has a different output. Set the circuit’s inputs as in that row and look at the output.'), { r: wrong + 1 })); }
       } }, t(bi('Проверить таблицу', 'Check the table'))), res);
