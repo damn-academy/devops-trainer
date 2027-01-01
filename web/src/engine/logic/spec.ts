@@ -49,6 +49,10 @@ export interface Constraints {
   maxTransistors?: number;
   /** Fail on any bus conflict during the tests (default true). */
   noBusConflicts?: boolean;
+  /** Switch mode: fail when any input combination joins power to ground through conducting transistors (default true). */
+  noShorts?: boolean;
+  /** Switch mode: fail when an output is joined to no source for some input combination and only keeps its old charge (default true). */
+  noFloating?: boolean;
 }
 
 export interface SliceDecl {
@@ -103,6 +107,10 @@ export interface CheckResult {
   oscillation?: Oscillation;
   error?: EngineError;
   stats?: CheckStats;
+  /** Switch mode: the first input combination that joined power to ground, with the transistors and nodes of the path. */
+  short?: { inputs: Inputs; transistors: string[]; nodes: string[] };
+  /** Switch mode: the first input combination that left an output holding only charge. */
+  floating?: { inputs: Inputs; output: string };
 }
 
 export interface CheckOptions extends FlattenOptions {
@@ -314,6 +322,35 @@ export function checkChip(file: CircuitFile, chip: string, spec: ChipSpec, opts:
     if (cs.length && res.conflicts.length < 8) res.conflicts.push(...cs);
     if (r.oscillation && !res.oscillation) res.oscillation = r.oscillation;
   };
+  // Switch mode: two facts beyond the outputs, checked at every input combination (plan §9.1, module 4):
+  // no path from power to ground through conducting transistors, and no output left holding only its old charge.
+  const switchFacts = (inputs: Inputs): boolean => {
+    if (!(sim instanceof SwitchSim)) return true;
+    const when = dataInputs(spec).map((p) => `${p.name} = ${fmt(inputs[p.name] ?? 0, clampW(p))}`).join(', ');
+    if ((c.noShorts ?? true) && sim.shorts.length) {
+      const sc = sim.shorts[0];
+      res.violations.push({ code: 'short', parts: [...sc.transistors, ...sc.nodes], message: bi(`При ${when}: ${sc.message.ru}`, `With ${when}: ${sc.message.en}`) });
+      res.short = { inputs: { ...inputs }, transistors: sc.transistors, nodes: sc.nodes };
+      return false;
+    }
+    if (c.noFloating ?? true) {
+      for (const p of spec.outputs) {
+        const held = sim.held(p.name).strength;
+        if (held === 'charge' || held === 'none') {
+          res.violations.push({
+            code: 'floating', parts: [p.name],
+            message: bi(
+              `При ${when} выход ${p.name} не соединён ни с питанием, ни с землёй: все транзисторы между ними закрыты, и выход только хранит заряд, оставшийся от прошлого сочетания входов. В настоящей микросхеме этот заряд со временем стекает, и значение становится неизвестным. Добавьте транзистор, который при таком сочетании входов откроется и подключит выход к питанию или к земле.`,
+              `With ${when}, output ${p.name} is connected to neither power nor ground: every transistor between them is off, and the output only keeps the charge left from the previous input combination. In a real chip this charge leaks away, and the value becomes unknown. Add a transistor that turns on for this input combination and connects the output to power or to ground.`,
+            ),
+          });
+          res.floating = { inputs: { ...inputs }, output: p.name };
+          return false;
+        }
+      }
+    }
+    return true;
+  };
   if (!spec.clock && !spec.tick) {
     const vs = vectors(spec, seed);
     res.total = vs.length;
@@ -321,6 +358,7 @@ export function checkChip(file: CircuitFile, chip: string, spec: ChipSpec, opts:
       apply(vs[k]);
       note(sim.settle());
       if (res.oscillation) break;
+      if (!switchFacts(vs[k])) break;
       ref.set(vs[k]);
       if (!compare(vs[k], k)) break;
       res.passed++;

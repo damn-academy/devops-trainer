@@ -52,6 +52,11 @@
 .le-part.sel .le-body { stroke: var(--link); stroke-width: 3; }
 .le-part.crit .le-body { stroke: var(--c-warn); stroke-width: 3.5; }
 .le-part.err .le-body, .le-port.err .le-body { stroke: var(--c-err); stroke-width: 3.5; }
+/* Switch mode: the path of a short circuit from power to ground, and an output that only keeps charge. */
+.le-part.short .le-line, .le-part.short .le-body { stroke: var(--c-err); stroke-width: 3.5; }
+.le-wire.short { stroke: var(--c-err); stroke-width: 4; stroke-dasharray: 6 3; }
+.le-outport.floating { stroke-dasharray: 4 3; opacity: 0.7; }
+.le-float-t { fill: var(--c-err); }
 .le-pin { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; cursor: crosshair; }
 .le-pin:hover, .le-pin:focus-visible { fill: var(--focus); outline: none; }
 .le-pin.from { fill: var(--link); r: 7; }

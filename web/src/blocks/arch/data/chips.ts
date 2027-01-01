@@ -250,4 +250,17 @@ export const CHIPS: ChipFact[] = [
     },
     checked: '2027-01-01',
   },
+  {
+    id: 'intel-4004-wafer',
+    name: 'Intel 4004 (manufacturing)',
+    vendor: 'Intel',
+    year: 1971,
+    facts: { waferInch: 2, dieMm2: 12, minLineUm: 10, channel: 'p-channel silicon gate MOS' },
+    source: {
+      title: 'Computer History Museum, Revolution: Intel’s Microprocessor',
+      url: 'https://www.computerhistory.org/revolution/story/285',
+      quote: 'The 4004 chip was manufactured on 2-inch diameter, p-channel silicon gate MOS technology wafers with a die size of 12 sq mm and minimum line width of 10 microns.',
+    },
+    checked: '2027-01-01',
+  },
 ];

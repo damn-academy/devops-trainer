@@ -93,6 +93,8 @@ export interface PlaneModel<S> {
   /** A 3D model: dragging the drawing turns the camera; these knobs hold the angles (degrees). */
   rotate?: { yaw: string; pitch: string; step?: number };
   delta?: Scene<S>['delta'];
+  /** Where a change of a knob, a break or an action lands in the new run (Scene.jump; default: the frame with the same id). */
+  jump?: Scene<S>['jump'];
   /** Play the run once when the model comes into view (see Scene.autoplay). */
   autoplay?: boolean;
   /** The guided first touch of the scene kit (Scene.firstTouch): a mark on one control until it is first pressed. */
@@ -210,6 +212,7 @@ export function planeScene<S>(m: PlaneModel<S>, onState?: (f: Frame<S>, p: Param
     done: m.done,
     ...(m.firstTouch ? { firstTouch: m.firstTouch, firstTouchLabel: m.firstTouchLabel } : {}),
     delta: m.delta,
+    ...(m.jump ? { jump: m.jump } : {}),
     autoplay: m.autoplay,
     cardUnderStage: true,
     size: m.size ?? defaultSize,

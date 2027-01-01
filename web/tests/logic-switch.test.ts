@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { chipDef, circuit, part, checkReversible, flatten, SwitchSim, toBits } from '../src/engine/logic';
+import { checkChip, type ChipSpec } from '../src/engine/logic/spec';
 import { cmosNand, cmosNandBroken, cmosNot, reversibleAdder, sram6t } from '../src/engine/logic/refs';
 
 const sw = (def: Parameters<typeof circuit>[1]) => new SwitchSim(flatten(circuit(def.id, def)));
@@ -93,6 +94,44 @@ describe('switch mode', () => {
     const r = s.settle();
     expect(r.stable).toBe(false);
     expect(r.oscillation!.message.ru).toContain('кольцо из нечётного числа инверторов');
+  });
+  describe('the spec check in switch mode reads two more facts than the outputs', () => {
+    const nand: ChipSpec = { id: 't.nand', inputs: [{ name: 'a' }, { name: 'b' }], outputs: [{ name: 'y' }], mode: 'switch', comb(i, o) { o[0] = (i[0] & i[1]) ^ 1; } };
+    const not: ChipSpec = { id: 't.not', inputs: [{ name: 'a' }], outputs: [{ name: 'y' }], mode: 'switch', comb(i, o) { o[0] = i[0] ^ 1; } };
+    it('passes a correct CMOS NAND', () => {
+      const r = checkChip(circuit('cmos-nand', cmosNand), 'cmos-nand', nand);
+      expect(r.pass).toBe(true);
+      expect(r.violations).toEqual([]);
+    });
+    it('fails a short from power to ground that never reaches the output, names the inputs and the transistors of the path', () => {
+      // A correct inverter plus a stray pair that joins power to ground when a = 1; the output is right at every input.
+      const def = chipDef('inv-short', ['a'], ['y'], [part('vdd', 'power'), part('gnd', 'ground'), part('p', 'pmos'), part('n', 'nmos'), part('s1', 'nmos'), part('s2', 'nmos')],
+        'a p.g; a n.g; vdd.y p.a; p.b y; y n.a; n.b gnd.y; a s1.g; a s2.g; vdd.y s1.a; s1.b s2.a; s2.b gnd.y');
+      const r = checkChip(circuit('inv-short', def), 'inv-short', not);
+      expect(r.pass).toBe(false);
+      expect(r.mismatch).toBeUndefined();
+      expect(r.violations[0].code).toBe('short');
+      expect(r.short!.inputs).toEqual({ a: 1 });
+      expect(new Set(r.short!.transistors)).toEqual(new Set(['s1', 's2']));
+      expect(r.violations[0].message.ru).toMatch(/^При a = 1: Короткое замыкание/);
+      expect(r.violations[0].parts).toContain('s1');
+    });
+    it('fails a NAND whose output floats for one input combination, even when the stored charge happens to match', () => {
+      // Only one pMOS: at a = 1, b = 0 nothing drives y, and it keeps the 1 of the previous combination.
+      const def = chipDef('nand-float', ['a', 'b'], ['y'], [part('vdd', 'power'), part('gnd', 'ground'), part('p1', 'pmos'), part('n1', 'nmos'), part('n2', 'nmos')],
+        'a p1.g; a n1.g; b n2.g; vdd.y p1.a; p1.b y; y n1.a; n1.b n2.a; n2.b gnd.y');
+      const r = checkChip(circuit('nand-float', def), 'nand-float', nand);
+      expect(r.pass).toBe(false);
+      expect(r.mismatch).toBeUndefined();
+      expect(r.violations[0].code).toBe('floating');
+      expect(r.floating).toEqual({ inputs: { a: 1, b: 0 }, output: 'y' });
+      expect(r.violations[0].message.ru).toContain('хранит заряд');
+      expect(r.violations[0].message.ru).not.toMatch(/молча|против/);
+    });
+    it('accepts an output held by a pull-up resistor (weak, not floating)', () => {
+      const def = chipDef('nmos-not', ['a'], ['y'], [part('gnd', 'ground'), part('r', 'pullup'), part('n', 'nmos')], 'a n.g; r.y y; y n.a; n.b gnd.y');
+      expect(checkChip(circuit('nmos-not', def), 'nmos-not', not).pass).toBe(true);
+    });
   });
   it('rejects parts that are not transistors', () => {
     expect(() => sw(chipDef('g', ['a'], ['y'], [part('g', 'not')], 'a g.a; g.y y'))).toThrowError(/switch mode/);
