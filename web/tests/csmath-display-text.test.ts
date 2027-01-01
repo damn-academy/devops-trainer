@@ -13,7 +13,7 @@ import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = join(__dirname, '../src/blocks/csmath');
-const MODULES = ['m05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm13', 'm14', 'm15', 'm16'];
+const MODULES = ['m05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm13', 'm14', 'm15', 'm16', 'exams'];
 
 function files(dir: string, out: string[] = []): string[] {
   for (const f of readdirSync(dir)) {

@@ -144,3 +144,18 @@ test('the module exam opens with its editors', async ({ page }) => {
   await expect(page.locator('main#main')).not.toContainText('Unknown widget');
   expect(errors.filter((e) => !ignorable(e))).toEqual([]);
 });
+
+test('the final lesson links to the part 3 exam, and the part exam opens in both languages', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('./ru/lesson/csmath.m10.final');
+  const link = page.locator('main#main a[href*="csmath.exam.part3"]');
+  await expect(link).toBeVisible();
+  await link.click();
+  await expect(page.locator('main#main h1')).toContainText('Экзамен части 3');
+  for (const lang of ['ru', 'en'] as const) {
+    await page.goto(`./${lang}/exam/csmath.exam.part3`);
+    await expect(page.locator('main#main h1')).toBeVisible();
+    for (const bad of ['Unknown widget', 'undefined', '[object Object]', 'NaN']) await expect(page.locator('main#main')).not.toContainText(bad);
+  }
+  expect(errors.filter((e) => !ignorable(e))).toEqual([]);
+});
