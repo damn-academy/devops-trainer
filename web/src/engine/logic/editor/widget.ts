@@ -40,9 +40,10 @@ import { COURSE_SPECS, findDemo } from './course';
 import { drawPart, type PartState } from './draw';
 import { autoLayout, describe, EditModel, epName, extent, nets, partBox, partName, pins, portSpots, route, startFor, type Look, type Pin } from './model';
 import { mountTable, mountVga, mountWave, type Panel } from './views';
+import { mountFpga, mountVerilog } from './hdl-views';
 import './editor.css';
 
-export type ViewId = 'table' | 'wave' | 'path' | 'counts' | 'text' | 'vga';
+export type ViewId = 'table' | 'wave' | 'path' | 'counts' | 'text' | 'vga' | 'verilog' | 'fpga';
 
 export interface LogicEditorProps {
   /** Unique in the course: the learner's circuit is saved under it, and an exam reads its facts by this id. */
@@ -127,6 +128,9 @@ const T = {
   tabText: bi('Текстом', 'As text'),
   tabVga: bi('Монитор', 'Monitor'),
   tabPart: bi('Элемент', 'Part'),
+  tabVerilog: bi('Verilog', 'Verilog'),
+  tabFpga: bi('ПЛИС', 'FPGA'),
+  fpgaOk: bi('Разложенная по таблицам схема прошла те же тесты и заняла таблиц: {n} из {m} разрешённых.', 'The circuit laid out on tables passed the same tests and took {n} of the {m} tables allowed.'),
   crit: bi('Показать критический путь', 'Show the critical path'),
   hot: bi('Подсветить провода, которые изменились', 'Highlight the wires that changed'),
   countSame: bi('Транзисторов в схеме {m}, столько же, сколько в эталонной.', 'The circuit has {m} transistors, as many as the reference one.'),
@@ -429,6 +433,8 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
         const ok = fmt(T.passed, { n: r.total });
         const c = mode === 'switch' && ref && mine !== undefined ? fmt(mine === ref ? T.countSame : mine > ref ? T.countMore : T.countLess, { m: mine, r: ref }) : null;
         result = { ok: true, text: c ? bi(`${ok.ru} ${c.ru}`, `${ok.en} ${c.en}`) : ok };
+        const fp = (r as CheckResult & { fpga?: { luts: number; maxLuts: number } }).fpga;
+        if (fp) { const x = fmt(T.fpgaOk, { n: fp.luts, m: fp.maxLuts }); result = { ok: true, text: bi(`${result.text.ru} ${x.ru}`, `${result.text.en} ${x.en}`) }; }
         if (spec.library && !ctx.exam) {
           try {
             await saveLibraryChip(course, libraryFile(model.file, model.file.main, spec.library.chip, spec.library.label));
@@ -655,7 +661,7 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
       g.addEventListener('click', () => {
         if (clickable && (phase === 'demo' || narrow || dragMoved === false)) { void toggleSource(p.id); return; }
         if (phase !== 'build') return;
-        selected = p.id; selectedWire = null; tab = 'part'; render();
+        selected = p.id; selectedWire = null; tab = tab === 'verilog' ? 'verilog' : 'part'; render();
       });
       if (phase === 'build' && !narrow) g.addEventListener('pointerdown', (e) => startDrag(e, p.id));
       svg.append(g);
@@ -778,6 +784,8 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
     if (views.includes('counts')) list.push(['counts', T.tabCounts]);
     if (views.includes('vga') || hasVga) list.push(['vga', T.tabVga]);
     if (views.includes('text')) list.push(['text', T.tabText]);
+    if (views.includes('verilog')) list.push(['verilog', T.tabVerilog]);
+    if (views.includes('fpga')) list.push(['fpga', T.tabFpga]);
     if ((selected || selectedWire !== null || connectFrom) && !narrow) list.push(['part', T.tabPart]);
     if (!list.some(([id]) => id === tab)) tab = 'task';
     for (const [id, label] of list) {
@@ -795,6 +803,8 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
     } else if (tab === 'counts') countsPanel();
     else if (tab === 'text') panel.append(h('pre.le-text', {}, describe(model.file, look, (ep) => { const v = values.get(ep); return v ? wireText(v, 1) : undefined; })), h('p.muted.small', {}, t(T.keys)));
     else if (tab === 'part') partPanel();
+    else if (tab === 'verilog') { views$ = mountVerilog(panel, { file: () => model.file, selected: () => selected, select: (id) => { selected = id; selectedWire = null; render(); } }); void views$.update?.(); }
+    else if (tab === 'fpga') { views$ = mountFpga(panel, { engine, file: () => model.file, k: spec?.fpga?.k }); void views$.update?.(); }
   }
 
   function taskPanel() {

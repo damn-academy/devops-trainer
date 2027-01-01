@@ -16,6 +16,7 @@ import { behaviouralResolver, promote, refreshMarks } from './library';
 import { REFERENCE_SPECS } from './refs';
 import type { Simulator, SettleResult } from './sim';
 import { checkChip, type ChipSpec } from './spec';
+import { checkFpga, mapToLuts, place } from './fpga';
 import { SwitchSim } from './switch';
 import { LogicError, type CircuitFile, type Mode, type Val } from './types';
 
@@ -36,7 +37,9 @@ export type LogicRequest =
   /** `n` clock periods fed to the virtual monitor of part `part`. */
   | { id: number; type: 'vga'; part: string; mode?: string; n: number; reset?: boolean }
   /** Switch mode: which transistors conduct, how each watched node is held, and the short circuits of the last settle. */
-  | { id: number; type: 'switches'; nodes?: string[] };
+  | { id: number; type: 'switches'; nodes?: string[] }
+  /** Module 9: the circuit mapped onto FPGA tables of `k` inputs and placed on a grid. */
+  | { id: number; type: 'fpga'; file: CircuitFile; chip?: string; k?: number };
 
 export interface TraceResult { nets: { name: string; width: number }[]; ports: { name: string; width: number; net: number; dir: 'in' | 'out' }[]; log: TraceEntry[]; next: number; now: number }
 export interface AnalyzeResult { parts: number; transistors: number; depth: number; delay: number; path: string[]; loop: boolean }
@@ -103,7 +106,13 @@ export function createHandler(): (req: LogicRequest) => LogicResponse {
         const spec = specs.get(req.spec);
         if (!spec) throw new LogicError({ code: 'no-spec', message: { ru: `Условие ${req.spec} не найдено.`, en: `Specification ${req.spec} was not found.` } });
         const file = structuredClone(req.file);
-        const r = req.promote ? promote(file, req.chip, spec, specs, { library, seed: req.seed }) : checkChip(file, req.chip, spec, { library, seed: req.seed, behavioural: behaviouralResolver(file, specs, library, req.chip) });
+        let r = req.promote ? promote(file, req.chip, spec, specs, { library, seed: req.seed }) : checkChip(file, req.chip, spec, { library, seed: req.seed, behavioural: behaviouralResolver(file, specs, library, req.chip) });
+        // Module 9: a circuit that passed is mapped onto FPGA tables, and the mapped netlist is checked too.
+        if (r.pass && spec.fpga) {
+          const f = checkFpga(file, req.chip, spec, { k: spec.fpga.k, maxLuts: spec.fpga.maxLuts, seed: req.seed, library });
+          const fpga = f.mapping ? { luts: f.mapping.luts.length, depth: f.mapping.depth, maxLuts: spec.fpga.maxLuts } : undefined;
+          r = f.pass ? { ...r, fpga } as typeof r : { ...r, pass: false, fpga, violations: [...r.violations, { code: 'fpga', message: f.message!, parts: f.parts }] } as typeof r;
+        }
         return { id: req.id, ok: true, result: r, file };
       }
       case 'trace': {
@@ -144,6 +153,11 @@ export function createHandler(): (req: LogicRequest) => LogicResponse {
         if (!mon || req.reset || (req.mode && mon.mode.id !== req.mode)) { mon = new VgaMonitor(req.mode ?? 'course-32x24'); monitors.set(req.part, mon); }
         runVga(s, req.part, mon, Math.max(0, Math.min(2_000_000, req.n)));
         return { id: req.id, ok: true, result: mon.report() };
+      }
+      case 'fpga': {
+        const file = structuredClone(req.file);
+        const mapping = mapToLuts(file, req.chip ?? file.main, { k: req.k, library });
+        return { id: req.id, ok: true, result: { mapping, placement: place(mapping) } };
       }
       case 'switches': {
         const s = need();

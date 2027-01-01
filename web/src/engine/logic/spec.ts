@@ -85,6 +85,12 @@ export interface ChipSpec extends ChipModel {
    * the saved chip runs as its model once verified.
    */
   library?: { chip: string; label: Bi };
+  /**
+   * The FPGA check of module 9 (fpga.ts): after the circuit passes, it is
+   * mapped onto tables of `k` inputs (4 by default), the mapped netlist must
+   * pass the same tests, and it may take at most `maxLuts` tables.
+   */
+  fpga?: { k?: number; maxLuts: number };
 }
 
 export interface Mismatch {

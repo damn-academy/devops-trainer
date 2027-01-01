@@ -112,4 +112,15 @@
 .le-exam-task { margin-bottom: 16px; }
 .le.narrow .le-main, .le[data-phase="build"].narrow .le-main { grid-template-columns: minmax(0, 1fr); }
 @container (max-width: 900px) { .le-main { grid-template-columns: 130px minmax(0, 1fr); } .le-side { grid-column: 1 / -1; } }
-@container (max-width: 767px) { .le-main { grid-template-columns: minmax(0, 1fr); } .le-pal { display: none; } }
+/* A lesson column on a desktop screen is under 768 px wide: the palette becomes a wrapped row above the schematic
+   instead of disappearing, so parts can still be added (a phone hides it in the widget, where building is replaced by the table). */
+@container (max-width: 767px) { .le-main { grid-template-columns: minmax(0, 1fr); } .le-pal-list { flex-direction: row; flex-wrap: wrap; max-height: none; } }
+
+/* Module 9: the Verilog view (a line per part, the selected part's lines lit) and the FPGA view. */
+.le-vl { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.45; margin: 0; padding: 0.5rem; background: var(--surface-2, var(--surface)); border: 1px solid var(--line-2); border-radius: 6px; overflow-x: auto; max-height: 26rem; }
+.le-vl-line { display: block; white-space: pre; border-radius: 3px; }
+.le-vl-line.link { cursor: pointer; }
+.le-vl-line.link:hover, .le-vl-line.link:focus-visible { background: color-mix(in oklch, var(--c-flow) 10%, transparent); outline: none; }
+.le-vl-line.on { background: color-mix(in oklch, var(--c-flow) 22%, transparent); font-weight: 700; }
+.le-fpga-list { padding-left: 1.1rem; font-family: var(--font-mono); }
+.le-fpga-list li { margin: 0.2rem 0; }
