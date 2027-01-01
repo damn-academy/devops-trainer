@@ -29,6 +29,7 @@
 // drawn from the check's seed.
 
 import { bi, pluralRu, type Bi } from '../../core/i18n';
+import { explain } from '../../engine/code/errors';
 import { registerLayer, type LayerApi } from '../../engine/code/extensions';
 import { makeRng, testSeed } from '../../engine/code/rng';
 import type { CaseReport, LayerTest, TestReport, Val } from '../../engine/code/types';
@@ -151,6 +152,19 @@ def __inputs_case(src, ref, names, values, numbers=False):
     return [err is None and same, [], got[-600:], want[-600:], err]
 `;
 
+/**
+ * The error a check run ended with, explained in the learner's language: the bare «NameError: name 'Артём' is not
+ * defined» stood in English in the note of the check (teen persona, lesson 1.1, 01.01.2027). The error type stays,
+ * so the learner can find it in the message of Python.
+ */
+function errSay(err: string, ru: string, en: string): Bi {
+  const m = /^(\w+): ?(.*)$/s.exec(err.trim().split('\n').pop() ?? '');
+  const info = { type: m?.[1] ?? 'Error', message: m?.[2] ?? err, name: /name '([^']+)'/.exec(err)?.[1] };
+  const why = explain(info, 'python');
+  const noLine = (x: string) => { const y = x.replace(/[Вв] строке \?\s*/g, '').replace(/[Oo]n line \?\s*/g, '').replace(/\s{2,}/g, ' ').trim(); return y.charAt(0).toUpperCase() + y.slice(1); };
+  return bi(`${ru} завершилась ошибкой ${info.type}. ${noLine(why.ru)}`, `${en} ended with the error ${info.type}. ${noLine(why.en)}`);
+}
+
 async function inputs(test: LayerTest, api: LayerApi): Promise<TestReport> {
   const t = test as InputsTest;
   const h = await api.define({ lang: 'python', src: INPUTS });
@@ -167,7 +181,7 @@ async function inputs(test: LayerTest, api: LayerApi): Promise<TestReport> {
     const say = missing.length
       ? bi(`В программе нет строки, которая начинается с «${missing[0]} =», поэтому проверке некуда подставить другие числа. Верните эту строку в начало программы.`, `The program has no line that starts with “${missing[0]} =”, so the check has nowhere to put other numbers. Put that line back at the top of the program.`)
       : err
-        ? bi(`С числами ${args} программа завершилась ошибкой ${err}.`, `With the numbers ${args} the program ended with the error ${err}.`)
+        ? errSay(err, `С числами ${args} программа`, `With the numbers ${args} the program`)
         : pass
           ? undefined
           : (() => { const why = whyOutput(String(got ?? ''), String(want ?? '')); const low = (x: string) => x.charAt(0).toLowerCase() + x.slice(1); return bi(`С числами ${args} ${low(why.ru)}`, `With the numbers ${args}, ${low(why.en)}`); })();
@@ -251,7 +265,7 @@ async function output(test: LayerTest, api: LayerApi): Promise<TestReport> {
     const okLines = t.lines === undefined || lines === t.lines;
     const pass = !err && okAny && okNot && okLines;
     const say = err
-      ? bi(`Программа завершилась ошибкой ${err}.`, `The program ended with the error ${err}.`)
+      ? errSay(err, 'Программа', 'The program')
       : !okNot
         ? bi('Программа печатает то же, что и до ваших изменений.', 'The program prints the same as before your changes.')
         : !okLines

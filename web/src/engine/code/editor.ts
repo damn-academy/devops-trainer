@@ -81,6 +81,24 @@ export function createEditor(host: HTMLElement, opts: { doc: string; lang: LangI
       },
     },
   ]);
+  // After `return`, `pass`, `break`, `continue` or `raise` the block is over, so Enter steps one level back, as
+  // Python editors do. Kept at the same level, the next `if` of a beginner went under the `return` and never ran,
+  // and the check answered only «Получено None» (teen persona, lesson 6.1, 01.01.2027).
+  const dedentAfterExit = keymap.of([{
+    key: 'Enter',
+    run: (v) => {
+      if (opts.lang !== 'python') return false;
+      const sel = v.state.selection.main;
+      if (!sel.empty) return false;
+      const line = v.state.doc.lineAt(sel.head);
+      if (sel.head !== line.to) return false;
+      const m = /^(\s*)(return|pass|break|continue|raise)\b/.exec(line.text);
+      if (!m || m[1].length < 4) return false;
+      const indent = m[1].slice(0, m[1].length - 4);
+      v.dispatch({ changes: { from: sel.head, insert: `\n${indent}` }, selection: { anchor: sel.head + 1 + indent.length }, scrollIntoView: true, userEvent: 'input' });
+      return true;
+    },
+  }]);
   const view = new EditorView({
     parent: host,
     state: EditorState.create({
@@ -94,6 +112,7 @@ export function createEditor(host: HTMLElement, opts: { doc: string; lang: LangI
         bracketMatching(),
         syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
         run,
+        dedentAfterExit,
         keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
         language.of(langExt(opts.lang)),
         markField,

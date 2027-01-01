@@ -149,3 +149,17 @@ it('maps taps on the ruler and the relay to their controls', () => {
   expect(relayScene.tap?.('coilB', {})).toBe('act:b');
   expect(relayScene.tap?.('lamp', {})).toBeNull();
 });
+
+it('explains a set without append and a list without add by that pair', () => {
+  expect(explain({ type: 'AttributeError', message: "'set' object has no attribute 'append'", line: 4 } as never, 'python').ru).toContain('`add`');
+  expect(explain({ type: 'AttributeError', message: "'list' object has no attribute 'add'", line: 4 } as never, 'python').ru).toContain('`append`');
+});
+
+it('folds a «where it came from» story on every level, the beginner one included', async () => {
+  const { history } = await import('../src/blocks/csintro/shared');
+  const parts = history('h', { ru: 'История', en: 'Story' }, { ru: 'Коротко.', en: 'Short.' }, { ru: 'Длинно.', en: 'Long.' });
+  const body = (s: unknown) => (s as { body?: { ru: string } } | undefined)?.body?.ru;
+  expect(parts.filter((s) => !s.detail).map(body)).toEqual(['Коротко.']);
+  expect(body(parts.find((s) => s.detail))).toBe('Длинно.');
+  expect(parts.every((s) => !s.levels)).toBe(true);
+});

@@ -201,6 +201,13 @@ const PY_SYNTAX: [RegExp, Bi][] = [
 ];
 
 /** The explanation of an error in both languages, placeholders filled. */
+// An AttributeError that names the type and the method gets an explanation about that pair: «у списка нет push»
+// said nothing to a learner who called append on a set (teen persona, lesson 15.1, 01.01.2027).
+const PY_ATTR: [RegExp, Bi][] = [
+  [/'set' object has no attribute 'append'/, bi('Множество в строке {line} не умеет `append`: у множества нет порядка, поэтому элемент в него добавляют методом `add`, например `seen.add(x)`.', 'The set on line {line} has no `append`: a set has no order, so an element is added to it with `add`, for example `seen.add(x)`.')],
+  [/'list' object has no attribute 'add'/, bi('Список в строке {line} не умеет `add`: в конец списка элемент добавляют методом `append`, например `items.append(x)`.', 'The list on line {line} has no `add`: an element is added to the end of a list with `append`, for example `items.append(x)`.')],
+];
+
 // A TypeError about a call names functions and arguments; every other one is explained in words of values and
 // types, because the first TypeError of the course comes in module 5, before functions (accountant persona, 01.01.2027).
 const PY_TYPE: [RegExp, Bi][] = [
@@ -213,7 +220,8 @@ const PY_TYPE: [RegExp, Bi][] = [
 export function explain(e: ErrInfo, lang: LangId): Bi {
   const l = lang === 'typescript' ? 'javascript' : lang;
   const syntax = l === 'python' && e.type === 'SyntaxError' ? PY_SYNTAX.find(([re]) => re.test(e.message))
-    : l === 'python' && e.type === 'TypeError' ? PY_TYPE.find(([re]) => re.test(e.message)) : undefined;
+    : l === 'python' && e.type === 'TypeError' ? PY_TYPE.find(([re]) => re.test(e.message))
+    : l === 'python' && e.type === 'AttributeError' ? PY_ATTR.find(([re]) => re.test(e.message)) : undefined;
   if (syntax) {
     const char = e.message.match(syntax[0])?.[1] ?? '';
     const fillS = (x: string) => x.replace(/\{line\}/g, e.line ? String(e.line) : '?').replace(/\{char\}/g, char);

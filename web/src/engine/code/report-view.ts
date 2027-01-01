@@ -89,6 +89,7 @@ export const L = {
   invalid: bi('Вход {input} не подходит под условие задачи.', 'The input {input} does not fit the task.'),
   tooBig: bi('Вход слишком большой: размер {size}, а нужен не больше {max}.', 'The input is too large: size {size}, while at most {max} is needed.'),
   note: bi('Пояснение проверки', 'Note from the check'),
+  none: bi('Функция вернула `None`: так Python отвечает, когда выполнение функции закончилось, не дойдя до `return` с ответом. Проверьте отступы: строки под `return` в том же блоке уже не выполняются, а `if` и `return` должны стоять внутри функции на нужном уровне.', 'The function returned `None`: Python answers so when the run of the function ended without reaching a `return` with an answer. Check the indentation: lines under a `return` in the same block no longer run, and `if` and `return` must stand inside the function at the right level.'),
 };
 
 const f = (s0: string, vars: Record<string, string | number>) => s0.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
@@ -119,6 +120,9 @@ function caseBlock(c: CaseReport, lang: LangId): HTMLElement {
   const prose = (label: Bi, value: string) => rows.push(h('div.code-kv', {}, h('span.code-k', {}, t(label)), h('div.code-v.code-note', {}, ...renderInline(value))));
   if (c.note) prose(L.note, c.note);
   if (c.say) prose(L.note, t(c.say));
+  // «Получено None» alone told a beginner nothing: a Python function returns None when its run never reached a
+  // return with a value, most often because of the indentation (teen persona, lesson 6.1, 01.01.2027).
+  if (lang === 'python' && !c.note && !c.say && !c.error && c.got?.trim() === 'None' && c.expect !== undefined && c.expect.trim() !== 'None') prose(L.note, t(L.none));
   const out = h('div.code-case', {}, ...rows);
   if (c.error) out.append(h('div.code-explain', {}, ...renderInline(t(explain(c.error, lang)))));
   return out;

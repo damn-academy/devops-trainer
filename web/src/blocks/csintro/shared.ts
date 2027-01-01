@@ -32,12 +32,13 @@ export const text = (id: string, ru: string, en: string, step: TextSection['step
 /** The «how to use» panel of a model or an editor: the interface's font, not the lesson's (CLAUDE.md, explainers). */
 export const howto = (id: string, ru: string, en: string): TextSection => ({ id, kind: 'text', role: 'howto', title: bi('Как пользоваться', 'How to use it'), body: bi(ru, en) });
 
-/** A «where it came from» section (plan §3.7): open for beginners, a one-line summary plus the full text folded for the other levels. */
+/** A «where it came from» section (plan §3.7): a one-line summary in the lesson and the full story folded under «Подробнее»,
+ * on every level. Open for beginners, the story stood as two to four screens of dates and names between the model and the
+ * task, and the teen persona left lessons 3, 12 and 16 there (persona rounds of 01.01.2027). */
 export function history(id: string, title: Bi, summary: Bi, body: Bi): Section[] {
   return [
-    { id, kind: 'text', step: 'explain', title, body, levels: ['beginner'] },
-    { id: `${id}-short`, kind: 'text', step: 'explain', title, body: summary, levels: ['intermediate', 'experienced'] },
-    { id: `${id}-full`, kind: 'text', step: 'explain', title: bi('Подробнее об этой истории', 'More about this story'), body, levels: ['intermediate', 'experienced'], detail: true },
+    { id: `${id}-short`, kind: 'text', step: 'explain', title, body: summary },
+    { id: `${id}-full`, kind: 'text', step: 'explain', title: bi('Подробнее об этой истории', 'More about this story'), body, detail: true },
   ];
 }
 
