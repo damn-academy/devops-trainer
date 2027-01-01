@@ -66,6 +66,7 @@ const L11: Lesson = {
     quiz('predict', QUIZ_IDS.l11.slice(2)),
     code('predict-run', {
       id: 'csintro.m01.predict-run',
+      trace: false,
       title: bi('Проверьте свои предсказания', 'Check your predictions'),
       prompt: bi('Здесь обе программы из вопросов. Запустите их и сравните вывод со своими ответами.', 'Both programs from the questions are here. Run them and compare the output with your answers.'),
       starter: 'print(60 * 60 * 24)\nprint(1200 / 50)\nprint(1200 - 50 * 20)\n',
@@ -217,8 +218,8 @@ const LAB_LESSON: Lesson = {
     code('lab', LAB, { step: 'practice' }),
     text(
       'after',
-      'Для 1200 заказов программа печатает 24.0 часа и 4 сборщика. При 1000 заказах и скорости 40 работа займёт 25 часов, а 25 часов, разделённые на смены по шесть часов, дают примерно 4.17 сборщика, и `ceil` превращает это число в пятерых человек. Если бы программа округляла по обычным правилам, Мила вызвала бы четверых, и смена не успела бы собрать все заказы.',
-      'For 1,200 orders the program prints 24.0 hours and 4 pickers. With 1,000 orders and a speed of 40 the job takes 25 hours, and 25 hours divided into six-hour shifts gives about 4.17 pickers, which `ceil` turns into five people. If the program rounded by the usual rules, Mila would call in four, and the shift would not manage to pick all the orders.',
+      'Округлять вверх приходится потому, что неполного сборщика вызвать нельзя. Если по расчёту выходит примерно 4.17 сборщика, обычное округление дало бы четверых, и четверо не успели бы собрать за смену все заказы. Поэтому `ceil` превращает 4.17 в пятерых, а ровно 4.0 оставляет четверыми.',
+      'Rounding up is needed because you cannot call in part of a picker. If the calculation gives about 4.17 pickers, ordinary rounding would give four, and four would not manage to pick all the orders in a shift. So `ceil` turns 4.17 into five people and leaves exactly 4.0 as four.',
       'explain',
     ),
   ],

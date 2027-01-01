@@ -53,6 +53,7 @@ export function formulaTask(f: FormulaSpec): CsTask {
   const refHead = f.names.map((n) => `${n} = 0`).join('\n') + `\n${f.names.join(', ')} = ${f.names.map((n) => `${n} == 1`).join(', ')}\n`;
   return {
     id: f.id,
+    trace: false,
     title: bi(...f.title),
     prompt: bi(...f.prompt),
     starter: { ru: `${h.ru}print(${f.start})\n`, en: `${h.en}print(${f.start})\n` },
@@ -67,6 +68,7 @@ export function formulaTask(f: FormulaSpec): CsTask {
 
 export const T41_RUN: CsTask = {
   id: 'csintro.m04.run-bool',
+  trace: false,
   title: bi('Истина и ложь в Python', 'True and false in Python'),
   prompt: bi('Запустите программу и сравните каждую строку вывода с тем, что вы ожидали.', 'Run the program and compare each line of the output with what you expected.'),
   starter: 'print(3 > 2)\nprint(2 > 3)\nprint(True and False)\nprint(True or False)\nprint(not True)\n',
@@ -77,6 +79,7 @@ const tableOut = (f: (a: boolean, b: boolean) => boolean) => [false, true].flatM
 
 export const T41_OR: CsTask = {
   id: 'csintro.m04.table-or',
+  trace: false,
   title: bi('Таблица для ИЛИ', 'A table for OR'),
   prompt: bi(
     'Две первые строки программы перебирают все четыре сочетания значений `a` и `b`; как они это делают, курс объяснит в модуле 5. Третья строка печатает `a`, `b` и формулу. Сейчас программа печатает таблицу для И. Измените в третьей строке только формулу, чтобы получилась таблица для ИЛИ.',
@@ -89,6 +92,7 @@ export const T41_OR: CsTask = {
 
 export const T41_NAND: CsTask = {
   id: 'csintro.m04.table-not-and',
+  trace: false,
   title: bi('Таблица для «не оба сразу»', 'A table for “not both at once”'),
   prompt: bi(
     'В читальном зале два обогревателя на одной розетке: включать оба сразу нельзя, а включить один обогреватель или не включать ни одного можно. Напишите в третьей строке формулу, которая истинна, когда сочетание разрешено, и ложна, когда включены оба обогревателя. Подсказка: условие «оба сразу» записывается как `a and b`, а запретить его можно словом `not`.',
@@ -104,6 +108,7 @@ export const T41_NAND: CsTask = {
 const BOOLE_REF = 'x = 0\nprint(x * (1 - x))\nprint(x * x == x)\n';
 export const T42_BOOLE: CsTask = {
   id: 'csintro.m04.boole',
+  trace: false,
   title: bi('Закон Буля x² = x', 'Boole’s law x² = x'),
   prompt: bi(
     'Первая строка задаёт x, вторая печатает x(1 − x). Допишите третью строку: пусть она печатает, верно ли, что `x * x == x`. Проверка подставит в первую строку 0, 1 и 2 и сравнит вывод с эталоном: при 0 и 1 закон выполняется, а при 2 не выполняется, и поэтому Буль оставил в своей алгебре только два числа.',
