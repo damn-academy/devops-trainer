@@ -3,14 +3,19 @@
 // runner (engine/code/node.ts), which loads the sympy package from the
 // Pyodide CDN, so the check needs network access in CI.
 //
-// The generators are split into PARTS files (mathcheck-sympy.test.ts is part
-// 1, mathcheck-sympy-2…4.test.ts the others), round-robin by id, so the CI shards share the work: one file with every
+// The generators are split round-robin by id into PARTS files,
+// mathcheck-sympy-part1…4.test.ts, so the CI shards share the work: one file with every
 // generator ran about nine minutes and pushed its shard to the job limit.
+// The files are named part1…part4 because vitest assigns files to CI shards by
+// the hash of the path, and these names put two parts into each shard.
+// The parts still run one at a time on a machine (a lock directory in the
+// temporary folder): three Pyodide interpreters at once starved the other
+// tests of the shard, and a 3-second test ran past its 5-second limit.
 
-import { mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createNodeRunner } from '../src/engine/code/node';
 import { generate } from '../src/engine/mathcheck/gen';
 import { ALL_GENERATORS } from './mathcheck-generators';
@@ -37,19 +42,44 @@ for c in cases:
 print(json.dumps({'checked': sum(len(c['variants']) for c in cases), 'bad': bad[:10]}))
 `;
 
+const LOCK = join(tmpdir(), 'dt-mathcheck-sympy.lock');
+/** A lock older than this was left by a killed run. */
+const STALE_MS = 20 * 60_000;
+
+/** Waits until no other part runs its SymPy check on this machine, then takes the turn. */
+async function takeTurn(): Promise<() => void> {
+  for (;;) {
+    try {
+      mkdirSync(LOCK);
+      return () => rmSync(LOCK, { recursive: true, force: true });
+    } catch {
+      try {
+        if (Date.now() - statSync(LOCK).mtimeMs > STALE_MS) rmSync(LOCK, { recursive: true, force: true });
+      } catch { /* the other part has just released it */ }
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  }
+}
+
 /** Registers the SymPy check of part `part` (1…PARTS) of the generators. */
 export function sympyPart(part: number): void {
   const gens = [...ALL_GENERATORS].sort((a, b) => a.id.localeCompare(b.id)).filter((_, i) => i % PARTS === part - 1);
-  const runner = createNodeRunner({ packages: ['sympy'], packageCacheDir: mkdtempSync(join(tmpdir(), 'dt-sympy-')) });
-  afterAll(() => runner.close());
   describe(`generators against SymPy, part ${part} of ${PARTS}`, () => {
     it(`agree with SymPy on ${SEEDS} seeds of every generator of the part`, async () => {
       const cases = gens.map((g) => ({ id: g.id, python: g.python, variants: Array.from({ length: SEEDS }, (_, s) => generate(g, s).sympy) }));
-      const r = await runner.run({ lang: 'python', src: HARNESS, files: { 'cases.json': JSON.stringify(cases) }, limits: { timeMs: 900_000, memoryMb: 1024, outputChars: 1_000_000 } });
+      const release = await takeTurn();
+      const runner = createNodeRunner({ packages: ['sympy'], packageCacheDir: mkdtempSync(join(tmpdir(), 'dt-sympy-')) });
+      let r;
+      try {
+        r = await runner.run({ lang: 'python', src: HARNESS, files: { 'cases.json': JSON.stringify(cases) }, limits: { timeMs: 900_000, memoryMb: 1024, outputChars: 1_000_000 } });
+      } finally {
+        runner.close();
+        release();
+      }
       expect(r.error, r.stderr).toBeUndefined();
       const out = JSON.parse(r.stdout.trim().split('\n').pop()!) as { checked: number; bad: unknown[] };
       expect(out.bad).toEqual([]);
       expect(out.checked).toBe(SEEDS * gens.length);
-    }, 1_200_000);
+    }, 3_600_000);
   });
 }

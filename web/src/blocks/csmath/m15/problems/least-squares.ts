@@ -2,7 +2,7 @@
 // the lesson tasks that ask for another variant, and the exam. Each picks
 // parameters from a seed, computes the reference in TypeScript with exact
 // fractions and carries a SymPy check: tests/mathcheck-gen.test.ts runs every
-// generator on 1000 seeds and tests/mathcheck-sympy.test.ts recomputes the
+// generator on 1000 seeds and tests/mathcheck-sympy.shared.ts recomputes the
 // references.
 
 import { bi } from '../../../../core/i18n';

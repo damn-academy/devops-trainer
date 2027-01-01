@@ -1,6 +1,6 @@
 // Problem generators of module 3 «Множества, отношения и функции». Each
 // computes its reference in TypeScript and carries an independent Python
-// check (tests/mathcheck-sympy.test.ts runs it on 1000 seeds); the tests in
+// check (tests/mathcheck-sympy.shared.ts runs it on 1000 seeds); the tests in
 // tests/mathcheck-gen.test.ts check that the reference passes, the known
 // mistakes fail and the variants stay equally hard. The first eleven feed the
 // problems book, the rest feed only the module exam, so exam tasks never

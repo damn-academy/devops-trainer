@@ -3,7 +3,7 @@
 // parameters from a seed, computes the reference in TypeScript and carries a
 // SymPy check: tests/mathcheck-gen.test.ts runs every generator on 1000 seeds
 // (the reference passes, the mistakes fail, the variants are equally hard)
-// and tests/mathcheck-sympy.test.ts recomputes the references.
+// and tests/mathcheck-sympy.shared.ts recomputes the references.
 
 import { bi } from '../../../../core/i18n';
 import type { MathGenerator } from '../../../../engine/mathcheck/gen';

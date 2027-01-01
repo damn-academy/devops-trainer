@@ -4,7 +4,7 @@
 // the bound of positive definiteness, singular values and the storage of a
 // low-rank picture, the condition number and the error bound it gives. Each
 // picks parameters from a seed, computes the reference exactly and carries a
-// SymPy check (tests/mathcheck-gen.test.ts, tests/mathcheck-sympy.test.ts).
+// SymPy check (tests/mathcheck-gen.test.ts, tests/mathcheck-sympy.shared.ts).
 
 import { bi, pluralRu } from '../../../../core/i18n';
 import type { MathGenerator } from '../../../../engine/mathcheck/gen';

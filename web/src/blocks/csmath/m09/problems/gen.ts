@@ -1,7 +1,7 @@
 // Problem generators of module 9 (lesson tasks and the problems book
 // csmath.m09.problems). Each computes its reference in TypeScript and carries
 // a SymPy check in Python: tests/mathcheck-gen.test.ts runs every generator on
-// 1000 seeds and tests/mathcheck-sympy.test.ts recomputes the references.
+// 1000 seeds and tests/mathcheck-sympy.shared.ts recomputes the references.
 // Every generator stays inside its own lesson: a variant never needs a
 // concept of a later lesson.
 
