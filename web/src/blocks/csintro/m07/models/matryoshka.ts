@@ -72,7 +72,8 @@ export function matryoshkaRun(n: number, noBase: boolean): Frame<MState>[] {
       caption: k === 1
         ? fmt(bi('Самая большая матрёшка получила ответ {a}, прибавила себя и ответила вам: {v}. Стопка вопросов опустела, а ответ равен числу матрёшек в наборе.', 'The biggest doll got the answer {a}, added itself and answered you: {v}. The pile of questions is empty, and the answer is the number of dolls in the set.'), { a: got, v: got + 1 })
         : fmt(bi('Вопрос матрёшки {m} снят со стопки, потому что на него ответили: {a}. Матрёшка {k} прибавляет себя и отвечает той, что её спрашивала: {a} + 1 = {v}.', 'The question of doll {m} comes off the pile because it has been answered: {a}. Doll {k} adds itself and answers the doll that asked it: {a} + 1 = {v}.'), { m: k + 1, a: got, k, v: got + 1 }),
-      state: st({ opened: k - 1, pile: Array.from({ length: k }, (_, i) => i + 1), phase: 'ret', answer: { doll: k, value: got + 1 } }),
+      // On the last step the biggest doll has answered you, so its question leaves the pile too and the pile is empty.
+      state: st({ opened: k - 1, pile: k === 1 ? [] : Array.from({ length: k }, (_, i) => i + 1), phase: 'ret', answer: { doll: k, value: got + 1 } }),
     });
   }
   return fr;
@@ -153,6 +154,7 @@ export const matryoshkaScene: Scene<MState> = {
     const rowH = 28;
     const top = py + 12;
     const rows = shown.length;
+    if (rows === 0) pileEl.append(rect(px, top, pw, rowH - 4, 'box', 4), text(px + 10, top + 16, t(bi('Стопка пуста: все вопросы получили ответ', 'The pile is empty: every question has been answered')), 'dx-small dx-muted'));
     shown.forEach((d, i) => {
       const y = top + (rows - 1 - i) * rowH;
       if (d === -1) {

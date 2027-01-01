@@ -5,7 +5,12 @@
 .m10-knob select { font: inherit; color: var(--ink); max-width: 100%; }
 .m10-ask { border: 1px solid var(--line-2); border-radius: var(--r, 6px); padding: 6px 10px; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; }
 .m10-ask legend { padding: 0 4px; font-weight: 600; }
+/* The guess: each answer is a 44 px target, not a bare 16 px radio. */
+.m10-ask label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-right: 8px; cursor: pointer; }
+.m10-ask input[type="radio"] { width: 20px; height: 20px; margin: 0; }
+.m10-knob select { min-height: 44px; }
 .m10-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.m10-buttons .btn { min-height: 44px; }
 .m10-clock { margin: 0; font: 13px var(--font-mono); color: var(--ink-2); }
 .m10-lanes { display: flex; flex-direction: column; gap: 10px; }
 .m10-lane { border: 1px solid var(--line-2); border-radius: var(--r, 6px); padding: 6px 8px; background: var(--surface); }
