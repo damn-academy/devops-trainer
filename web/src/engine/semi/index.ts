@@ -15,6 +15,9 @@ export {
   type BoardKind, type BoardPart, type BoardLayout, type BoardPin, type BoardRun, type TransientSpec,
 } from './board';
 export type { BreadboardProps, BoardGoal } from './breadboard';
+// Module 3: silicon data and the particle lattice, and the one-dimensional p-n junction solver.
+export * as lattice from './lattice';
+export * as junction from './junction';
 
 /** The widget `semi.breadboard`, loaded on the first page that shows it. A module that uses it lists SEMI_WIDGETS in its _WIDGETS. */
 export const SEMI_WIDGETS: WidgetReg[] = [
