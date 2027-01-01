@@ -1,7 +1,7 @@
 // Problem generators of module 4 (the problems book csmath.m04.problems and
 // the exam). Each computes its reference in TypeScript and carries a SymPy
 // check in Python: tests/mathcheck-gen.test.ts runs every generator on 1000
-// seeds and tests/mathcheck-sympy.test.ts recomputes the references.
+// seeds and tests/mathcheck-sympy.shared.ts recomputes the references.
 
 import { bi } from '../../../../core/i18n';
 import type { MathGenerator } from '../../../../engine/mathcheck/gen';

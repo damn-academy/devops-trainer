@@ -48,6 +48,17 @@ export { code, editorProps, starters, taskOf, type CsTask } from '../csintro/sha
 
 // ── text ──
 
+/** Superscript characters for display text, where «^» would show as a raw caret. */
+const SUP: Record<string, string> = Object.fromEntries([...'0123456789+-−=()abcdefghijklmnoprstuvwxyzABDEGHIJKLMNOPRTUVWφ'].map((c, i) => [c, [...'⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁼⁽⁾ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻᴬᴮᴰᴱᴳᴴᴵᴶᴷᴸᴹᴺᴼᴾᴿᵀᵁⱽᵂᵠ'][i]]));
+
+/** An exponent written as a superscript: sup(12) = '¹²', sup(-3) = '⁻³', sup('2k+1') = '²ᵏ⁺¹'. Spaces are dropped. */
+export function sup(x: string | number | bigint): string {
+  const s = String(x).replace(/\s+/g, '');
+  const out = [...s].map((c) => SUP[c]);
+  if (out.some((c) => c === undefined)) throw new Error(`sup: no superscript for a character of «${s}»`);
+  return out.join('');
+}
+
 export const text = (id: string, ru: string, en: string, step: TextSection['step'] = 'explain', title?: Bi): TextSection => ({ id, kind: 'text', step, body: bi(ru, en), ...(title ? { title } : {}) });
 
 /** The «how to use» panel of a model or an editor: the interface's font, not the lesson's (CLAUDE.md, explainers). */

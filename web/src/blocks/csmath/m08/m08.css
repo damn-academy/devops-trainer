@@ -1,0 +1,19 @@
+/* Module 8 models: the new branches of the choice tree, the region tones of
+   the Venn counter (how many times a region is counted) and the swatches of
+   their legends. */
+.dx-svg .m8-new { stroke: var(--c-warn); stroke-width: 2.2; fill: none; }
+.dx-svg .m8-t0 { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.2; }
+.dx-svg .m8-t1 { fill: color-mix(in oklch, var(--c-ok) 22%, var(--surface)); stroke: var(--ink-2); stroke-width: 1.2; }
+.dx-svg .m8-t2 { fill: color-mix(in oklch, var(--c-warn) 45%, var(--surface)); stroke: var(--ink-2); stroke-width: 1.2; }
+.dx-svg .m8-t3 { fill: color-mix(in oklch, var(--c-err) 55%, var(--surface)); stroke: var(--ink-2); stroke-width: 1.2; }
+.dx-svg .m8-tneg { fill: var(--surface); stroke: var(--c-err); stroke-width: 2; stroke-dasharray: 4 3; }
+.dx-svg .m8-ball { fill: var(--ink-2); }
+.dx-svg .m8-bar { fill: var(--c-warn); stroke: var(--ink); stroke-width: 0.8; }
+.dx-svg .m8-path { stroke: var(--c-ok); stroke-width: 2; fill: none; opacity: 0.55; }
+.dx-sw.m8-t0 { background: var(--surface); border-color: var(--ink-2); }
+.dx-sw.m8-t1 { background: color-mix(in oklch, var(--c-ok) 22%, var(--surface)); border-color: var(--ink-2); }
+.dx-sw.m8-t2 { background: color-mix(in oklch, var(--c-warn) 45%, var(--surface)); border-color: var(--ink-2); }
+.dx-sw.m8-t3 { background: color-mix(in oklch, var(--c-err) 55%, var(--surface)); border-color: var(--ink-2); }
+.dx-sw.m8-ball { background: var(--ink-2); border-radius: 50%; }
+.dx-sw.m8-bar { background: var(--c-warn); border-color: var(--ink); }
+.dx-sw.m8-tneg { background: var(--surface); border: 2px dashed var(--c-err); }

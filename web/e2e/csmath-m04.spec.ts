@@ -50,8 +50,8 @@ for (const width of [1280, 390])
       await host.scrollIntoViewIfNeeded();
       const svg = host.locator('svg').first();
       await expect(svg).toBeVisible();
-      const box = await svg.boundingBox();
-      expect(box!.width, `${name} fits ${width}`).toBeLessThanOrEqual(width);
+      // The model opens playing, so its drawing is redrawn under the test: measure whichever drawing is current.
+      await expect.poll(async () => (await svg.boundingBox())?.width ?? Infinity, { message: `${name} fits ${width}` }).toBeLessThanOrEqual(width);
       await expect(page.locator('main#main')).not.toContainText('NaN');
       await shot(page, `${name}-${width}`, index);
     }

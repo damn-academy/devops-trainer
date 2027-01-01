@@ -1,6 +1,6 @@
 // Generators of the mathcheck showcase: one per kind of answer that the
 // course needs most. Each computes its reference in TypeScript and carries a
-// SymPy check in Python (tests/mathcheck-sympy.test.ts runs it on 1000 seeds).
+// SymPy check in Python (tests/mathcheck-sympy.shared.ts runs it on 1000 seeds).
 
 import { term, texTerm, type MathGenerator } from '../../../engine/mathcheck/gen';
 

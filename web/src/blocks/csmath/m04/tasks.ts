@@ -41,10 +41,10 @@ export const PY_SUM_ASSERT: CsTask = {
 /** The reference search over the half-open range [lo, hi). */
 export const SEARCH_REF = 'def search(a, x):\n    lo, hi = 0, len(a)\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if a[mid] == x:\n            return mid\n        if a[mid] < x:\n            lo = mid + 1\n        else:\n            hi = mid\n    return -1\n';
 
-/** Wrong searches the learner's tests must catch. `lo = mid` is left out: it loops forever instead of answering wrongly. */
+/** Wrong searches the learner's tests must catch. `lo = mid` and `while lo <= hi` are left out: they loop forever on an absent x instead of answering wrongly, and every such test costs the full time limit. */
 export const SEARCH_MUTANTS = [
   SEARCH_REF.replace('hi = mid\n', 'hi = mid - 1\n'),
-  SEARCH_REF.replace('while lo < hi:', 'while lo <= hi:'),
+  SEARCH_REF.replace('lo = mid + 1', 'lo = mid + 2'),
   SEARCH_REF.replace('return -1', 'return lo'),
   SEARCH_REF.replace('lo, hi = 0, len(a)', 'lo, hi = 0, len(a) - 1'),
   SEARCH_REF.replace('if a[mid] < x:', 'if a[mid] > x:'),

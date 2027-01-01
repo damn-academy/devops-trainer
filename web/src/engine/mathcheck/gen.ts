@@ -3,7 +3,7 @@
 // computes the reference in code and says how hard the variant is. Every
 // generator also carries a Python function that recomputes the answer with
 // SymPy, independently of the TypeScript code; the test
-// tests/mathcheck-sympy.test.ts runs it in Pyodide through the shared code
+// tests/mathcheck-sympy.shared.ts runs it in Pyodide through the shared code
 // runner on 1000 seeds of every generator.
 
 import type { MathSpec } from './spec';

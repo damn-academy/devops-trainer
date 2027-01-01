@@ -1,0 +1,24 @@
+/* Module 9 models: the cubes of the staircase and its copy, the books on the
+   table, the tiles of the path, the curves of the race and the levels of the
+   recursion tree, with the swatches of their legends. */
+.dx-svg .m9-a { fill: color-mix(in oklch, var(--c-ok) 22%, var(--surface)); stroke: var(--ink-2); stroke-width: 0.8; }
+.dx-svg .m9-b { fill: color-mix(in oklch, var(--ink) 35%, var(--surface)); stroke: var(--ink-2); stroke-width: 0.8; }
+.dx-svg .m9-book { fill: color-mix(in oklch, var(--c-warn) 40%, var(--surface)); stroke: var(--ink); stroke-width: 1; }
+.dx-svg .m9-table { fill: color-mix(in oklch, var(--ink) 12%, var(--surface)); stroke: var(--ink-2); stroke-width: 1; }
+.dx-svg .m9-edge { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 4 3; fill: none; }
+.dx-svg .m9-fall { fill: color-mix(in oklch, var(--c-err) 35%, var(--surface)); stroke: var(--c-err); stroke-width: 1.4; }
+.dx-svg .m9-t1 { fill: color-mix(in oklch, var(--c-ok) 30%, var(--surface)); stroke: var(--ink-2); stroke-width: 1; }
+.dx-svg .m9-t2 { fill: color-mix(in oklch, var(--c-warn) 45%, var(--surface)); stroke: var(--ink-2); stroke-width: 1; }
+.dx-svg .m9-curve { fill: none; stroke-width: 2; }
+.dx-svg .m9-budget { stroke: var(--c-err); stroke-width: 1.4; stroke-dasharray: 6 4; fill: none; }
+.dx-svg .m9-axis { stroke: var(--ink-2); stroke-width: 1; fill: none; }
+.dx-svg .m9-node { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1; }
+.dx-svg .m9-heavy { fill: color-mix(in oklch, var(--c-warn) 50%, var(--surface)); stroke: var(--ink); stroke-width: 1; }
+.dx-sw.m9-a { background: color-mix(in oklch, var(--c-ok) 22%, var(--surface)); border-color: var(--ink-2); }
+.dx-sw.m9-b { background: color-mix(in oklch, var(--ink) 35%, var(--surface)); border-color: var(--ink-2); }
+.dx-sw.m9-book { background: color-mix(in oklch, var(--c-warn) 40%, var(--surface)); border-color: var(--ink); }
+.dx-sw.m9-fall { background: color-mix(in oklch, var(--c-err) 35%, var(--surface)); border-color: var(--c-err); }
+.dx-sw.m9-t1 { background: color-mix(in oklch, var(--c-ok) 30%, var(--surface)); border-color: var(--ink-2); }
+.dx-sw.m9-t2 { background: color-mix(in oklch, var(--c-warn) 45%, var(--surface)); border-color: var(--ink-2); }
+.dx-sw.m9-budget { background: var(--surface); border: 2px dashed var(--c-err); }
+.dx-sw.m9-heavy { background: color-mix(in oklch, var(--c-warn) 50%, var(--surface)); border-color: var(--ink); }

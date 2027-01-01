@@ -63,9 +63,22 @@ describe('course wiring', () => {
       const ids = m.lessons;
       const n = moduleOfLesson(ids[0]);
       expect(n, ids[0]).toBeGreaterThanOrEqual(0);
-      expect(ids, m.title.en).toEqual(LESSON_PLAN[n].map((s) => `csmath.${s}`));
       expect(m.title.ru.startsWith(`Модуль ${n}. `), m.title.ru).toBe(true);
       expect(m.title.en.startsWith(`Module ${n}. `), m.title.en).toBe(true);
+      // The one exception: module 16 is built in two waves (build/log-w2-b.md).
+      // Lessons 16.2, 16.3 and 16.6, the practice and the exam need modules 9,
+      // 10 and 12, so for now the module lists only its built lessons, in the
+      // planned order, and has no exam. Every other module is checked in full.
+      if (n === 16) {
+        const planned = LESSON_PLAN[16].map((s) => `csmath.${s}`);
+        const at = ids.map((id) => planned.indexOf(id));
+        expect(at.every((i) => i >= 0), m.title.en).toBe(true);
+        expect(at, m.title.en).toEqual([...at].sort((a, b) => a - b));
+        expect(new Set(ids).size, m.title.en).toBe(ids.length);
+        expect(m.exam, m.title.en).toBeUndefined();
+        continue;
+      }
+      expect(ids, m.title.en).toEqual(LESSON_PLAN[n].map((s) => `csmath.${s}`));
       expect(m.exam).toBe(`csmath.exam.m${String(n).padStart(2, '0')}`);
       expect(registry.exams.has(m.exam!), m.exam).toBe(true);
     }
@@ -292,35 +305,49 @@ describe('code tasks on real Python', () => {
     expect(new Set(TASKS.map((t) => t.id)).size).toBe(TASKS.length);
   });
 
-  it('every checked task has reference solutions that pass, wrong ones and a starter that fail', async () => {
-    const issues: string[] = [];
-    for (const t of TASKS) {
-      const task = taskOf(t);
-      if (!task) {
-        for (const st of starters(t)) {
-          const r = await R.run({ lang: 'python', src: st, stdin: t.stdin ?? [] });
-          if (!r.ok) issues.push(`${t.id}: the playground starter fails with ${r.error?.type}`);
+  // One test per module, each with its own time limit, so a slow lab shows
+  // up by name and no single test approaches the runner's limit. The cost of
+  // every task is printed to stderr to keep it visible.
+  const taskModules = Object.keys(parts)
+    .sort()
+    .flatMap((f) => {
+      const ts = Object.entries(parts[f]).flatMap(([n, v]) => (n.endsWith('_TASKS') && Array.isArray(v) ? (v as CsTask[]) : []));
+      return ts.length ? [[f.replace(/^.*\/(m\d\d|exams)\/index\.ts$/, '$1'), ts] as [string, CsTask[]]] : [];
+    });
+  for (const [mod, tasks] of taskModules) {
+    it(`every checked task of ${mod} has reference solutions that pass, wrong ones and a starter that fail`, async () => {
+      const issues: string[] = [];
+      for (const t of tasks) {
+        const t0 = Date.now();
+        const task = taskOf(t);
+        if (!task) {
+          for (const st of starters(t)) {
+            const r = await R.run({ lang: 'python', src: st, stdin: t.stdin ?? [] });
+            if (!r.ok) issues.push(`${t.id}: the playground starter fails with ${r.error?.type}`);
+          }
+          process.stderr.write(`code task ${t.id}: ${Date.now() - t0} ms\n`);
+          continue;
         }
-        continue;
+        if (!t.pass?.length) issues.push(`${t.id}: no reference solution`);
+        if (!t.fail?.length) issues.push(`${t.id}: no wrong solution`);
+        for (const [i, src] of (t.pass ?? []).entries()) {
+          const r = await R.check(task, src, 'csmath-seed');
+          if (!r.pass) issues.push(`${t.id}: reference ${i} fails: ${JSON.stringify(r.tests.filter((x) => !x.pass).map((x) => [x.id, x.error, x.cases.find((c) => !c.pass), x.rules?.filter((q) => q.holds !== q.must)]))}`);
+        }
+        for (const [i, src] of (t.fail ?? []).entries()) {
+          const r = await R.check(task, src, 'csmath-seed');
+          if (r.pass) issues.push(`${t.id}: wrong solution ${i} passes`);
+          if (r.tests.some((x) => x.error?.type === 'TaskError')) issues.push(`${t.id}: wrong solution ${i} breaks the task: ${JSON.stringify(r.tests.map((x) => x.error))}`);
+        }
+        for (const st of starters(t)) {
+          const r = await R.check(task, st, 'csmath-seed');
+          if (r.pass && !t.starterPasses) issues.push(`${t.id}: the starter passes`);
+          if (!r.pass && t.starterPasses) issues.push(`${t.id}: the starter is meant to pass but fails`);
+        }
+        process.stderr.write(`code task ${t.id}: ${Date.now() - t0} ms\n`);
       }
-      if (!t.pass?.length) issues.push(`${t.id}: no reference solution`);
-      if (!t.fail?.length) issues.push(`${t.id}: no wrong solution`);
-      for (const [i, src] of (t.pass ?? []).entries()) {
-        const r = await R.check(task, src, 'csmath-seed');
-        if (!r.pass) issues.push(`${t.id}: reference ${i} fails: ${JSON.stringify(r.tests.filter((x) => !x.pass).map((x) => [x.id, x.error, x.cases.find((c) => !c.pass), x.rules?.filter((q) => q.holds !== q.must)]))}`);
-      }
-      for (const [i, src] of (t.fail ?? []).entries()) {
-        const r = await R.check(task, src, 'csmath-seed');
-        if (r.pass) issues.push(`${t.id}: wrong solution ${i} passes`);
-        if (r.tests.some((x) => x.error?.type === 'TaskError')) issues.push(`${t.id}: wrong solution ${i} breaks the task: ${JSON.stringify(r.tests.map((x) => x.error))}`);
-      }
-      for (const st of starters(t)) {
-        const r = await R.check(task, st, 'csmath-seed');
-        if (r.pass && !t.starterPasses) issues.push(`${t.id}: the starter passes`);
-        if (!r.pass && t.starterPasses) issues.push(`${t.id}: the starter is meant to pass but fails`);
-      }
-    }
-    expect(issues.join('\n')).toBe('');
-  }, 600_000);
+      expect(issues.join('\n')).toBe('');
+    }, 120_000);
+  }
 });
 

@@ -172,8 +172,8 @@ export const LAB_LESSON: Lesson = {
     code('lab-x', LAB_SEARCH_EXPERIENCED, { levels: ['intermediate', 'experienced'] }),
     text(
       'after',
-      'Обратите внимание, какие неверные поиски поймать труднее всего. Поиск, который при отсутствии x возвращает lo вместо −1, проходит все тесты с элементами, которые в массиве есть. Поиск с `while lo <= hi` ломается, только когда x больше всех элементов. Тест, который проверяет лишь «удобные» случаи, пропускает обе ошибки, а инвариант ловит их сразу, потому что говорит о каждом шаге, а не только об ответе.',
-      'Notice which wrong searches are the hardest to catch. A search that returns lo instead of −1 when x is absent passes every test with elements that are in the array. A search with `while lo <= hi` breaks only when x is greater than every element. A test that checks only “convenient” cases lets both mistakes through, while an invariant catches them at once, because it speaks about every step rather than only about the answer.',
+      'Обратите внимание, какие неверные поиски поймать труднее всего. Поиск, который при отсутствии x возвращает lo вместо −1, проходит все тесты с элементами, которые в массиве есть. Поиск, который после сравнения сдвигает lo на mid + 2, перескакивает через часть элементов и ошибается, только когда x стоит как раз на пропущенном месте. Тест, который проверяет лишь «удобные» случаи, пропускает обе ошибки, а инвариант ловит их сразу, потому что говорит о каждом шаге, а не только об ответе.',
+      'Notice which wrong searches are the hardest to catch. A search that returns lo instead of −1 when x is absent passes every test with elements that are in the array. A search that moves lo to mid + 2 after a comparison jumps over some elements and goes wrong only when x sits exactly in a skipped place. A test that checks only “convenient” cases lets both mistakes through, while an invariant catches them at once, because it speaks about every step rather than only about the answer.',
       'review',
     ),
   ],

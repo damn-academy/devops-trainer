@@ -43,7 +43,7 @@ Algebrite does not decide equivalence. It treats `log(x^2) = 2*log(x)` as an ide
 
 ## Generators and the SymPy check
 
-A generator returns the task, the reference answer and its Python twin from a seed; the same seed always gives the same task. The tests `mathcheck-gen.test.ts` run 1000 seeds of every generator: the reference passes the engine's check, the known mistakes fail it, and the difficulty does not wander between seeds. The test `mathcheck-sympy.test.ts` runs the same 1000 seeds through SymPy in the shared code runner (`engine/code/node.ts`, Pyodide with the package `sympy`) and fails if SymPy disagrees with any reference answer. Generators live in `problems/*.ts` next to the block that uses them, and the tests find them there.
+A generator returns the task, the reference answer and its Python twin from a seed; the same seed always gives the same task. The tests `mathcheck-gen.test.ts` run 1000 seeds of every generator: the reference passes the engine's check, the known mistakes fail it, and the difficulty does not wander between seeds. The tests `mathcheck-sympy-part1…4.test.ts` run the same 1000 seeds through SymPy in the shared code runner (`engine/code/node.ts`, Pyodide with the package `sympy`) and fail if SymPy disagrees with any reference answer. Generators live in `problems/*.ts` next to the block that uses them, and the tests find them there.
 
 ## Size and lazy loading
 

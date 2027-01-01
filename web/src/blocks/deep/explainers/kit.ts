@@ -144,12 +144,6 @@ export interface Scene<S> {
   idleRate?: number;
   /** Knob values the current frame shows (a story that moves the quantity a knob controls). */
   knobsFor?(f: Frame<S>, p: Params): Params;
-  /**
-   * The scene opens playing: once about a third of it is on screen, the walkthrough runs by itself from step 1,
-   * unless the learner has already touched it, a step was restored after a reload or the system asks for less motion
-   * («Сначала показ, потом действие», 31.12.2026).
-   */
-  autoplay?: boolean;
   /** A tap on element `id` of the drawing: the control it stands for (as in `drop`), or null to open its card. */
   tap?(id: string, p: Params): string | null;
   /** A drag of `key` ended on `target`: the control it stands for, `act:<id>` or `knob:<id>=<value>`. */
@@ -182,6 +176,20 @@ export interface Scene<S> {
   controlsOpen?: boolean;
   /** On a phone: the drawing keeps its natural size and scrolls sideways (a drawn scene that does not fold). */
   scrollOnPhone?: boolean;
+  /**
+   * The model opens playing (project rule of 31.12.2026: show first, then act): once it comes into
+   * view, the run plays once to its last frame. It does not play in calm mode or with reduced motion,
+   * nor after a step was restored on reload, and it stops as soon as the learner touches any control.
+   */
+  autoplay?: boolean;
+  /**
+   * The first touch is guided: the control with this `data-dx-key` (`fwd`, `play`, `act-<id>`,
+   * `brk-<id>`, `knob-<id>`) gets a pulsing outline and a short label until it is first pressed.
+   * A function picks the control from the parameters a lesson mounts the scene with.
+   */
+  firstTouch?: string | ((p: Params) => string | undefined);
+  /** The label of the first-touch mark; «Нажмите сюда» by default. */
+  firstTouchLabel?: Bi;
 }
 
 export interface SceneApi {
@@ -225,6 +233,21 @@ export const L = {
   capLess: bi('Свернуть подпись', 'Fold the caption'),
   actions: bi('Действия', 'Actions'),
   controls: bi('Ручки и переключатели', 'Knobs and switches'),
+  touch: bi('Нажмите сюда', 'Press here'),
+};
+
+/** Visibility steps the autoplay observer reports at: a tall host never reaches half its own height in view. */
+const SEEN_STEPS = [0, 0.1, 0.2, 0.3, 0.4, 0.5];
+/**
+ * A model counts as seen when half of it is in view, or when it covers half the viewport: a host
+ * taller than twice the screen (a square drawing on a phone) never shows half of itself
+ * (review of track B, 31.12.2026).
+ */
+export const halfSeen = (e: Pick<IntersectionObserverEntry, 'isIntersecting' | 'intersectionRatio' | 'intersectionRect' | 'rootBounds'>): boolean => {
+  if (!e.isIntersecting) return false;
+  if (e.intersectionRatio >= 0.5) return true;
+  const view = e.rootBounds?.height ?? (typeof window !== 'undefined' ? window.innerHeight : 0);
+  return view > 0 && e.intersectionRect.height >= view / 2;
 };
 
 /** How long a caption stays on screen while playing: about 45 ms per character, 3–14 s. */
@@ -381,6 +404,12 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
   /** On a phone the sticky caption folds to a few lines; the learner opens it for the current step. */
   let capOpen = false;
   let capStep = -1;
+  /** The first-touch mark waits until its control is pressed once. */
+  const touchKey = typeof scene.firstTouch === 'function' ? scene.firstTouch({ ...p }) : scene.firstTouch;
+  let touchDone = !touchKey;
+  /** Autoplay runs at most once and gives way to any touch of the learner. */
+  let autoplayed = !scene.autoplay;
+  let autoplaying = false;
 
   const title = scene.titleFor?.(p) ?? scene.title;
   // The control a drag stands for: the same action or knob a keyboard user presses.
@@ -478,6 +507,13 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     const f = frames[next];
     if (next === index + 1) {
       const ask = scene.asks?.find((a) => !asked.has(a.id) && a.trigger({ kind: 'frame', id: f.id }, p, broken));
+      // Autoplay only shows: it stops before a step with a prediction, and the learner's own step asks it.
+      if (ask && autoplaying) {
+        autoplaying = false;
+        stopPlay();
+        render();
+        return;
+      }
       if (ask) {
         resume = playing !== null;
         stopPlay();
@@ -503,9 +539,10 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     if (index >= frames.length - 1) return render();
     playing = setTimeout(() => {
       go(index + 1, true, true);
-      if (index < frames.length - 1 && !pending) schedule();
+      if (index < frames.length - 1 && !pending && playing) schedule();
       else {
         playing = null;
+        autoplaying = false;
         render();
       }
     }, readMs(t(frames[index].caption)) + extra);
@@ -646,6 +683,12 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     return out;
   };
   const knobEl = (k: Knob): HTMLElement => {
+    const el = knobBody(k);
+    // Only the knob a first-touch mark points at gets a key: other scenes render as before.
+    if (touchKey === `knob-${k.id}`) el.setAttribute('data-dx-key', `knob-${k.id}`);
+    return el;
+  };
+  const knobBody = (k: Knob): HTMLElement => {
     const p = shownParams();
     const id = `${scene.id}-${k.id}`;
     if (k.kind === 'toggle') {
@@ -870,12 +913,51 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       if (index === frames.length - 1) wrapEl.append(h(`p.task-completion.${outcome.ok ? 'lab-ok' : 'lab-fail'}`, { role: 'status' }, ...inline(t(outcome.text))));
     }
 
+    if (!touchDone) markTouch();
     if (keep) (wrapEl.querySelector(`[data-dx-key="${keep}"]`) as HTMLElement | null)?.focus({ preventScroll: true });
     wrapEl.style.minHeight = '';
     if (Math.abs(window.scrollY - scrollY) > 1) window.scrollTo({ top: scrollY });
     markStuck();
     revealAsk();
   };
+
+  /**
+   * The first-touch mark: a pulsing outline on the control and a label in the flow right after it,
+   * so it never covers another control; the caption's live region announces it.
+   */
+  const markTouch = () => {
+    const el = wrapEl.querySelector<HTMLElement>(`[data-dx-key="${touchKey!.replace(/"/g, '')}"]`);
+    if (!el || pending) return;
+    el.classList.add('dx-touch');
+    const label = t(scene.firstTouchLabel ?? L.touch);
+    el.insertAdjacentElement('afterend', h('span.dx-touch-label', { 'aria-hidden': 'true' }, label));
+    wrapEl.querySelector('.dx-caption')?.append(h('span.sr-only', {}, ` ${label}: ${el.getAttribute('aria-label') || el.textContent?.trim() || ''}`));
+  };
+  const touched = (e: Event) => {
+    const target = e.target as Element | null;
+    if (!target?.closest?.('button, input, select, summary, label, [data-card]')) return;
+    // Any touch of a control stops the autoplay; the Play button keeps its own meaning (pause).
+    if (autoplaying && !target.closest('[data-dx-key="play"]')) { autoplaying = false; stopPlay(); }
+    if (target.closest('[data-dx-key="play"]')) autoplaying = false;
+    autoplayed = true;
+    if (!touchDone && target.closest(`[data-dx-key="${touchKey!.replace(/"/g, '')}"]`)) touchDone = true;
+  };
+  if (touchKey || scene.autoplay) {
+    wrapEl.addEventListener('pointerdown', touched, true);
+    wrapEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') touched(e); }, true);
+    // A range or a radio may change without a pointer (arrow keys).
+    wrapEl.addEventListener('change', touched, true);
+  }
+  /** Autoplay: once the model is half in view, the run plays once, unless motion is calmed. */
+  const startAutoplay = () => {
+    if (autoplayed || restored || calm() || pending || index !== 0 || frames.length < 2) { autoplayed = true; return; }
+    autoplayed = true;
+    autoplaying = true;
+    schedule();
+  };
+  const io = scene.autoplay && typeof IntersectionObserver !== 'undefined'
+    ? new IntersectionObserver((es) => { if (es.some(halfSeen)) { startAutoplay(); io?.disconnect(); } }, { threshold: SEEN_STEPS })
+    : null;
 
   /** A new prediction is brought into view: under the bar when the bar is stuck, inside the window when it is below. */
   let askShown: string | null = null;
@@ -920,26 +1002,15 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     })
     : null;
   ro?.observe(wrapEl);
+  io?.observe(wrapEl);
   narrow = wrapEl.clientWidth > 0 && wrapEl.clientWidth < 620;
   const off = onLangChange(() => render());
   ctx.record({ kind: 'explainer.step', explainer: scene.id, step: 0, total: frames.length });
   render();
-  // Autoplay: the first time the scene is half on screen and still untouched at step 1, its run starts by itself.
-  let touched = false;
-  wrapEl.addEventListener('pointerdown', () => { touched = true; }, { capture: true });
-  wrapEl.addEventListener('keydown', () => { touched = true; }, { capture: true });
-  const auto = scene.autoplay && !restored && !calm() && typeof IntersectionObserver !== 'undefined'
-    ? new IntersectionObserver((entries) => {
-      if (!entries.some((e) => e.isIntersecting)) return;
-      auto?.disconnect();
-      if (!touched && index === 0 && !pending && !playing && frames.length > 1) schedule();
-    }, { threshold: 0.3 })
-    : null;
-  auto?.observe(wrapEl);
   return {
     dispose() {
-      auto?.disconnect();
       stopPlay();
+      io?.disconnect();
       window.removeEventListener('scroll', onScroll);
       off();
       ro?.disconnect();
