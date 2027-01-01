@@ -11,6 +11,12 @@ import { bandsModel, crystalModel } from '../src/blocks/arch/m03/models/crystal'
 import { junctionModel, solution } from '../src/blocks/arch/m03/models/junction';
 import type { PlaneModel } from '../src/engine/plane/model';
 import type { Params } from '../src/blocks/deep/explainers/kit';
+import { boardFacts, runBoard, type BoardPart } from '../src/engine/semi/board';
+import type { BreadboardProps } from '../src/engine/semi/breadboard';
+import { evaluateCheck } from '../src/core/check';
+import { DIODE_BOARD, LAB_BOARD, LAB_POINTS, LED_BOARD } from '../src/blocks/arch/m03/boards';
+import { EXAM_BOARD, EXAM_M03 } from '../src/blocks/arch/m03/exam';
+import { M03_LESSONS, M03_MODULE, M03_QUIZ } from '../src/blocks/arch/m03';
 
 const SPEC = { Nd: 1e16, Na: 1e16 };
 const defaults = (m: PlaneModel<unknown>): Params => Object.fromEntries(m.knobs.map((k) => [k.id, k.default])) as Params;
@@ -167,5 +173,63 @@ describe('model «Переход»', () => {
     expect(v.maxI).toBeCloseTo(solution(0.65).I, 9);
     expect(passes(m, q)).toEqual({ forward: true, reverse: true, five: true });
     expect(passes(m, rec({ ...p, V: 0.6 })).forward).toBe(false);
+  });
+});
+
+const boardGoals = (b: BreadboardProps, parts: BoardPart[], goals = b.goals ?? []) => {
+  const run = runBoard(parts, b.layout, b.transient);
+  const f = boardFacts(b.machine ?? `semi-${b.id}`, b.id, run, b.layout);
+  return Object.fromEntries(goals.map((g) => [g.id, evaluateCheck(g.check, f).pass]));
+};
+const withPart = (parts: BoardPart[], id: string, patch: Partial<BoardPart>) => parts.map((p) => (p.id === id ? { ...p, ...patch } : p));
+
+describe('breadboards of module 3: goals read the solver current', () => {
+  it('the diode board opens reversed and passes when the diode is turned around, not when it is replaced by a wire', () => {
+    expect(boardGoals(DIODE_BOARD, DIODE_BOARD.start).forward).toBe(false);
+    expect(boardGoals(DIODE_BOARD, withPart(DIODE_BOARD.start, 'd1', { from: 'B4', to: 'C4' })).forward).toBe(true);
+    expect(boardGoals(DIODE_BOARD, withPart(DIODE_BOARD.start, 'd1', { kind: 'wire' })).forward).toBe(false);
+  });
+  it('the LED board opens dim at 330 Ω and passes at 150 Ω (10 mA from 3.3 V)', () => {
+    expect(boardGoals(LED_BOARD, LED_BOARD.start)['ten-ma']).toBe(false);
+    expect(boardGoals(LED_BOARD, withPart(LED_BOARD.start, 'r1', { value: 150 }))['ten-ma']).toBe(true);
+    expect(boardGoals(LED_BOARD, withPart(LED_BOARD.start, 'r1', { value: 100 }))['ten-ma']).toBe(false);
+  });
+  it('the lab passes with the resistors from Ohm’s law, R ≈ (5 V − Vd) / I, and its diode voltages run from 0.58 to 0.71 V', () => {
+    const rs: Record<string, number> = { r2: 88000, r3: 7300, r4: 2150, r5: 860, r6: 430 };
+    let parts = LAB_BOARD.start;
+    expect(Object.values(boardGoals(LAB_BOARD, parts)).some(Boolean)).toBe(false);
+    for (const [id, value] of Object.entries(rs)) parts = withPart(parts, id, { value });
+    expect(boardGoals(LAB_BOARD, parts)).toEqual(Object.fromEntries(LAB_POINTS.map((q) => [q.id, true])));
+    const run = runBoard(parts, LAB_BOARD.layout);
+    const vd = LAB_POINTS.map((q) => run.s.vd[q.id]);
+    expect(vd[0]).toBeCloseTo(0.58, 2);
+    expect(vd[4]).toBeCloseTo(0.71, 1);
+    for (let k = 1; k < vd.length; k++) expect(vd[k]).toBeGreaterThan(vd[k - 1]);
+  });
+  it('the exam board passes at about 190 Ω and not at the starting 1 kΩ', () => {
+    const task = EXAM_M03.tasks.find((t) => t.kind === 'real')!;
+    const goals = task.kind === 'real' ? task.real.goals! : [];
+    expect(Object.values(boardGoals(EXAM_BOARD, EXAM_BOARD.start, goals))).toEqual([false]);
+    expect(Object.values(boardGoals(EXAM_BOARD, withPart(EXAM_BOARD.start, 'r1', { value: 190 }), goals))).toEqual([true]);
+  });
+});
+
+describe('module 3 content', () => {
+  it('lists its lessons and exam, and the exam weights sum to 100 per draw with a critical task and 10 % beyond the course', () => {
+    expect(M03_MODULE.lessons).toEqual(M03_LESSONS.map((l) => l.id));
+    const pools = new Map<string, number>();
+    for (const t of EXAM_M03.tasks) pools.set(t.pool ?? t.id, t.weight);
+    expect([...pools.values()].reduce((a, b) => a + b, 0)).toBe(100);
+    expect(EXAM_M03.tasks.some((t) => t.critical)).toBe(true);
+    expect(EXAM_M03.tasks.filter((t) => t.beyond).every((t) => t.weight === 10)).toBe(true);
+    expect(EXAM_M03.pass).toBe(0.7);
+  });
+  it('keeps every lesson between 15 and 40 minutes and every quiz item in the bank', () => {
+    const bank = new Set(M03_QUIZ.map((q) => q.id));
+    for (const l of M03_LESSONS) {
+      expect(l.minutes, l.id).toBeGreaterThanOrEqual(15);
+      expect(l.minutes, l.id).toBeLessThanOrEqual(40);
+      for (const s of l.sections) if (s.kind === 'quiz') for (const it of s.items) expect(bank.has(typeof it === 'string' ? it : it.id), `${l.id}: ${String(it)}`).toBe(true);
+    }
   });
 });

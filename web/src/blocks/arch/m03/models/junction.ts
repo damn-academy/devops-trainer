@@ -161,7 +161,7 @@ function plots(st: JunctionState, narrow: boolean): Obj[] {
   };
   const ef: PlaneProps = {
     x: [-HALF, HALF], y: efY, grid: false, numbers: false, xLabel: t(bi('x, мкм', 'x, μm')), yLabel: t(bi('поле, кВ/см', 'field, kV/cm')),
-    items: [...tickLabels([-HALF, HALF], efY, [-1, -0.5, 0.5, 1], [], 1), ...tickLabels([-HALF, HALF], efY, [], [20, 40, 60]), ...edges(efY), { t: 'region', f: interp(sol, sol.E, 1e-3), a: -HALF, b: HALF, fam: 'error', sig: `ef${st.V}` }, { t: 'label', at: [0.15, Math.min(74, sol.Emax * 1e-3 + 6)], text: t(bi(`до ${num(sol.Emax * 1e-3, 0, 'ru')} кВ/см`, `up to ${num(sol.Emax * 1e-3, 0, 'en')} kV/cm`)), fam: 'error' }],
+    items: [...tickLabels([-HALF, HALF], efY, [-1, -0.5, 0.5], [], 1), ...tickLabels([-HALF, HALF], efY, [], [20, 40, 60]), ...edges(efY), { t: 'region', f: interp(sol, sol.E, 1e-3), a: -HALF, b: HALF, fam: 'error', sig: `ef${st.V}` }, { t: 'label', at: [0.15, Math.min(74, sol.Emax * 1e-3 + 6)], text: t(bi(`до ${num(sol.Emax * 1e-3, 0, 'ru')} кВ/см`, `up to ${num(sol.Emax * 1e-3, 0, 'en')} kV/cm`)), fam: 'error' }],
   };
   return [
     { key: 'pl-ec', kind: 'plane', ...Lo.ec, props: ec as Record<string, unknown> },
