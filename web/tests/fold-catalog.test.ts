@@ -166,9 +166,10 @@ describe('concepts, sources and the course entry', () => {
     expect(origamiSource('gilad-database')).toBe(ORIGAMI_SOURCES['gilad-db']);
   });
 
-  it('registers the hidden origami course in the arts category', () => {
+  it('registers the origami course in the arts category', () => {
     const p = PRODUCTS.find((x) => x.id === 'origami');
-    expect(p).toMatchObject({ kind: 'course', category: 'arts', hidden: true });
+    expect(p).toMatchObject({ kind: 'course', category: 'arts' });
+    expect(p!.hidden).toBeFalsy();
     expect(categoryById('arts')?.title.en).toBe('Arts and crafts');
   });
 });
