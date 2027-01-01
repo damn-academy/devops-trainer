@@ -1,0 +1,35 @@
+/* The living models of module 1 of the course arch (kinds.ts). Colours come
+   from tokens.css, so both themes work; a lit or closed part is green and
+   carries a glyph or a label, a fault is red (08 §6.3). */
+
+.sc-svg .sc-line-live { stroke: var(--c-ok); stroke-width: 3; }
+.sc-svg .sc-line-weak { stroke: var(--c-warn); stroke-width: 2.5; stroke-dasharray: 6 3; }
+.sc-svg .sc-line-wire { stroke: var(--line-2); stroke-width: 2; }
+
+.sc-svg .am-key { fill: var(--surface); stroke: var(--line-2); stroke-width: 1.2; }
+.sc-svg .am-key-on { fill: var(--c-ok-bg); stroke: var(--c-ok); stroke-width: 2.5; }
+.sc-svg .am-scan { fill: none; stroke: var(--c-flow); stroke-width: 2; stroke-dasharray: 5 3; }
+.sc-svg .am-frame { fill: var(--surface); stroke: var(--c-neutral); stroke-width: 1.5; }
+.sc-svg .am-glass { fill: color-mix(in oklch, var(--c-neutral) 6%, var(--surface)); stroke: var(--line-2); }
+.sc-svg .am-row { stroke: var(--line-2); stroke-width: 0.6; stroke-dasharray: 2 3; }
+.sc-svg .am-beam { stroke: var(--c-flow); stroke-width: 3; }
+.sc-svg .am-coil { fill: color-mix(in oklch, var(--c-node) 8%, var(--surface)); stroke: var(--c-node); stroke-width: 1.5; }
+.sc-svg .am-coil-on { fill: var(--c-ok-bg); stroke: var(--c-ok); stroke-width: 2; }
+.sc-svg .am-wind { fill: none; stroke: var(--c-node); stroke-width: 1.2; }
+.sc-svg .am-arm { stroke: var(--ink-2); stroke-width: 3; stroke-linecap: round; }
+.sc-svg .am-arm-on { stroke: var(--c-ok); }
+.sc-svg .am-dot { fill: var(--ink-2); }
+.sc-svg .am-plate { stroke: var(--ink); stroke-width: 3; }
+.sc-svg .am-plate-thin { stroke: var(--ink); stroke-width: 1.5; }
+.sc-svg .am-band-0 { fill: color-mix(in oklch, var(--c-l2) 18%, var(--surface)); stroke: var(--c-l2); stroke-width: 1; }
+.sc-svg .am-band-1 { fill: color-mix(in oklch, var(--c-l4) 16%, var(--surface)); stroke: var(--c-l4); stroke-width: 1; }
+.sc-svg .am-band-bad { fill: var(--c-err-bg); stroke: var(--c-err); stroke-width: 1; stroke-dasharray: 4 3; }
+.sc-svg .am-marker { stroke: var(--ink); stroke-width: 2.5; }
+.sc-svg .am-marker-bad { stroke: var(--c-err); }
+.sc-svg .am-f-op { fill: color-mix(in oklch, var(--c-cp) 14%, var(--surface)); stroke: var(--c-cp); }
+.sc-svg .am-f-rd { fill: color-mix(in oklch, var(--c-l4) 14%, var(--surface)); stroke: var(--c-l4); }
+.sc-svg .am-f-rs1 { fill: color-mix(in oklch, var(--c-l2) 16%, var(--surface)); stroke: var(--c-l2); }
+.sc-svg .am-f-rs2 { fill: color-mix(in oklch, var(--c-store) 16%, var(--surface)); stroke: var(--c-store); }
+.sc-svg .am-f-fn { fill: color-mix(in oklch, var(--c-neutral) 10%, var(--surface)); stroke: var(--c-neutral); }
+.sc-svg .am-fet { fill: none; stroke: var(--ink-2); stroke-width: 1.6; }
+.sc-svg .am-fet-on { stroke: var(--c-ok); stroke-width: 2.6; }
