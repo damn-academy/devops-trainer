@@ -14,7 +14,12 @@ import { ARCH_CONCEPTS, type ArchConcept } from '../src/blocks/arch/concepts';
 import { CHIPS } from '../src/blocks/arch/data/chips';
 import { MEDIA } from '../src/blocks/arch/media-registry';
 import { conceptOrderIssues, isStorySection, type OrderModule } from '../src/blocks/arch/order';
+import { archLabSpec } from '../src/blocks/arch/lab';
 import { MODULE_PLAN } from '../src/blocks/arch/plan';
+import { specProblems } from '../src/core/lab-spec';
+import { browserProfile, browserProvider } from '../src/engine/lab/browser';
+import { rv64Profile } from '../src/engine/rv64/profiles';
+import { PROFILES as V86_PROFILES } from '../src/engine/v86/profiles';
 import { story } from '../src/blocks/arch/shared';
 import { setLang } from '../src/core/i18n';
 import { PRODUCTS, visibleProducts } from '../src/core/products';
@@ -188,5 +193,20 @@ describe('media registry', () => {
       expect(`${m.license} ${m.licenseText}`, m.id).not.toMatch(/\bND\b|\bNC\b|NoDerivs|NonCommercial/);
       if (m.file) expect(m.file, m.id).toMatch(/^https:\/\/upload\.wikimedia\.org\//);
     }
+  });
+});
+
+describe('lab machines', () => {
+  it('describes lab-asm, lab-rv and lab-rv-2 in the lab contract, each to the environment that runs it', async () => {
+    for (const m of ['lab-asm', 'lab-rv', 'lab-rv-2'] as const) expect(specProblems(archLabSpec(m)), m).toEqual([]);
+    const asm = archLabSpec('lab-asm');
+    expect(browserProfile(asm.machines[0])).toBe('lab-asm');
+    expect(V86_PROFILES['lab-asm'].memoryMB).toBe(256);
+    expect(await browserProvider.supports(asm)).toBe(true);
+    const rv = archLabSpec('lab-rv');
+    expect(await browserProvider.supports(rv)).toMatch(/rv64 engine/);
+    expect(rv64Profile(rv.machines[0])).toMatchObject({ id: 'lab-rv', harts: 1, initrd: '/rv64/lab-rv.cpio.gz' });
+    expect(rv64Profile(archLabSpec('lab-rv-2').machines[0])).toMatchObject({ id: 'lab-rv-2', harts: 2 });
+    expect(() => rv64Profile(asm.machines[0])).toThrow();
   });
 });
