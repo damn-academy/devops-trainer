@@ -24,6 +24,8 @@ export interface MathInputOptions {
   label?: Bi;
   /** The line under the field about how to type the answer, when the type's default does not fit the task. */
   format?: Bi;
+  /** A binary number: the preview reads 0b101 as 101, as the check does. */
+  binary?: boolean;
 }
 
 const BINARY = bi('Двоичная запись: только цифры 0 и 1, например 101101; приставку 0b можно не писать.', 'Binary notation: only the digits 0 and 1, for example 101101; the 0b prefix may be left out.');
@@ -214,6 +216,7 @@ export function createMathInput(opts: MathInputOptions): MathInput {
     const seq = ++previewSeq;
     preview.replaceChildren();
     if (!value.trim()) return;
+    if (opts.binary) value = value.trim().replace(/^0b/i, '');
     if (structured) {
       // A structure is shown as typed; KaTeX renders each formula inside it.
       preview.append(h('span.mc-preview-raw', {}, value));

@@ -52,6 +52,7 @@ const T = {
   another: bi('Другой вариант', 'Another variant'),
   right: bi('Верно.', 'Correct.'),
   wrong: bi('Неверно.', 'Wrong.'),
+  unreadable: bi('Ответ пока не читается, и попыткой он не считается. Поправьте запись по подсказке ниже.', 'The answer cannot be read yet, and it does not count as an attempt. Fix the notation as the note below says.'),
   saved: bi('Ответ записан. Оценка появится в итогах проверки.', 'Answer saved. The grade appears in the final results.'),
   hint: bi('Подсказка {n}', 'Hint {n}'),
   taskError: bi('Задача собрана с ошибкой, и ваш ответ здесь ни при чём: сообщите о ней через «Обратную связь».', 'The task itself is broken, and your answer is not to blame: please report it through Feedback.'),
@@ -102,7 +103,7 @@ export function mountMathcheck(el: HTMLElement, props: MathcheckProps, ctx: Widg
     state.seed = seed;
     promptBox.replaceChildren(renderMd(fill(t(props.prompt), vars)));
     typesetIn(promptBox);
-    input = createMathInput({ id: uid, type: spec.type, vars: answerVars(spec), keyboard: props.keyboard, format: formatFor(spec) });
+    input = createMathInput({ id: uid, type: spec.type, vars: answerVars(spec), keyboard: props.keyboard, format: formatFor(spec), binary: spec.type === 'number' && !!spec.binary });
     input.onSubmit(() => void doCheck());
     input.onChange(() => { checkBtn.disabled = !input.value().trim(); });
     inputSlot.replaceChildren(input.el);
@@ -134,7 +135,9 @@ export function mountMathcheck(el: HTMLElement, props: MathcheckProps, ctx: Widg
       verdict.append(h('p.mc-result.err', {}, t(T.taskError)));
       return;
     }
-    verdict.append(h('p.mc-result', { class: r.pass ? 'ok' : 'err' }, h('span', { 'aria-hidden': 'true' }, r.pass ? '✓ ' : '⨯ '), t(r.pass ? T.right : T.wrong)));
+    // A typing error is not a wrong answer: it gets its own neutral line and does not count as an attempt.
+    if (r.syntax) verdict.append(h('p.mc-result.neutral', {}, t(T.unreadable)));
+    else verdict.append(h('p.mc-result', { class: r.pass ? 'ok' : 'err' }, h('span', { 'aria-hidden': 'true' }, r.pass ? '✓ ' : '⨯ '), t(r.pass ? T.right : T.wrong)));
     if (r.why) {
       const why = h('div.mc-why', {}, renderMd(t(r.why)));
       typesetIn(why);
@@ -157,6 +160,7 @@ export function mountMathcheck(el: HTMLElement, props: MathcheckProps, ctx: Widg
     checkBtn.disabled = true;
     const r = await checkAnswer(spec, answer, { seed: `${props.id}:${seed}` });
     checkBtn.disabled = false;
+    if (r.syntax && !exam) { show(r); return; }
     const first = state.attempts === 0;
     state.attempts++;
     state.pass = r.pass;

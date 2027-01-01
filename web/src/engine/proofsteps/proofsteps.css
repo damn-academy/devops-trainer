@@ -43,3 +43,6 @@
 /* Exam mode: only the verdict, no hints about which line is wrong. */
 .ps[data-exam] .ps-why, .ps[data-exam] .ps-explain, .ps[data-exam] .ps-score { display: none; }
 .ps[data-exam] .ps-block.bad, .ps[data-exam] .ps-step.bad, .ps[data-exam] .ps-fline.bad, .ps[data-exam] .ps-chain li.bad { border-color: inherit; background: none; }
+/* Each base field stands with its own label, apart from the next pair, so a label is never read as the tail of the previous field. */
+.ps-base { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 6px 0; }
+.ps-base label { display: inline-flex; align-items: center; gap: 6px; }

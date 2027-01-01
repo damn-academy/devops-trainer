@@ -138,6 +138,8 @@ const free = (p: Params, col: number, row: number) => !parseWorld(String(p.world
 const selFig = (p: Params) => parseWorld(String(p.world || DEFAULT_WORLD)).find((f) => f.id === p.sel)!;
 
 export const worldScene: Scene<WorldState> = {
+  // Show first, act later: the walk plays by itself when the model comes into view (UX round of 31.12.2026).
+  autoplay: true,
   id: 'csmath.m01.world',
   title: bi('Мир фигур', 'A world of figures'),
   summary: bi(

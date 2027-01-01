@@ -12,7 +12,8 @@ import { mountMathcheck } from '../src/engine/mathcheck/widget';
 import * as D from '../src/blocks/proofsteps-demo/tasks';
 import { readFormula } from '../src/blocks/csmath/m01/logic';
 import { TT2_BASIC, TT3_BASIC, ttColumn2Basic } from '../src/blocks/csmath/m01/problems/truth';
-import { toBinary } from '../src/blocks/csmath/m00/problems/gen';
+import { toBinary, generators as M00_GENERATORS } from '../src/blocks/csmath/m00/problems/gen';
+import { texNode } from '../src/engine/mathcheck/tex';
 import { M01_LESSONS } from '../src/blocks/csmath/m01/lessons';
 import { M02_LESSONS } from '../src/blocks/csmath/m02/lessons';
 import { NUMBERS } from '../src/blocks/csmath/m00/l1-numbers';
@@ -137,5 +138,62 @@ describe('#19 a lesson task keeps its variant and answer after a reload', () => 
     mountMathcheck(b, props, { ...ctx(), lessonId: 'csmath.numbers' });
     expect(b.querySelector('.mc-prompt')?.textContent).toBe(first);
     expect((b.querySelector('input.mc-text') as HTMLInputElement).value).toBe('101');
+  });
+});
+
+describe('persona rerun of 01.01.2027', () => {
+  it('after the walk the lamp drawing shows the positions the learner set', () => {
+    const frames = switchesRun({ circuit: 'and', a: true, b: false, c: false }, new Set());
+    const last = frames[frames.length - 1];
+    expect(last.id).toBe('verdict');
+    expect(last.state.pos).toEqual({ A: true, B: false, C: false });
+  });
+  it('every problem of the module 0 problem book has two hints', () => {
+    for (const g of M00_GENERATORS) {
+      const inst = generate(g, 7);
+      expect(inst.spec.hints?.length, g.id).toBe(2);
+    }
+  });
+  it('a Fitch proof can start a second subproof next to the first, and an empty last line is reused', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    mountProofsteps(host, { id: 'f', mode: 'fitch', problem: D.HS_FITCH }, ctx());
+    const lines = () => host.querySelectorAll('.ps-fline').length;
+    const before = lines();
+    (host.querySelector('[data-ps="fopen"]') as HTMLButtonElement).click();
+    expect(lines()).toBe(before);
+    const next = host.querySelector('[data-ps="fnext"]') as HTMLButtonElement;
+    expect(next).not.toBeNull();
+    next.click();
+    const bars = [...host.querySelectorAll('.ps-fline .ps-bars')].map((b) => b.textContent);
+    expect(bars.slice(-2)).toEqual(['┌', '┌']);
+  });
+  it('an inline formula does not wrap', () => {
+    expect(texNode('n = 2k + 1').style.whiteSpace).toBe('nowrap');
+    expect(texNode('x', true).style.whiteSpace).toBe('');
+  });
+  it('a Fitch draft survives a reload, and a programmer’s 2**x names the power in a written reason', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const c = { ...ctx(), lessonId: 'csmath.m01.proofs' as never };
+    mountProofsteps(host, { id: 'f2', mode: 'fitch', problem: D.HS_FITCH }, c);
+    (host.querySelector('[data-ps="fopen"]') as HTMLButtonElement).click();
+    const f = host.querySelectorAll<HTMLInputElement>('[data-ps="formula"]');
+    f[f.length - 1].value = 'P';
+    f[f.length - 1].dispatchEvent(new Event('input'));
+    host.replaceChildren();
+    mountProofsteps(host, { id: 'f2', mode: 'fitch', problem: D.HS_FITCH }, c);
+    const again = [...host.querySelectorAll<HTMLInputElement>('[data-ps="formula"]')].map((x) => x.value);
+    expect(again[again.length - 1]).toBe('P');
+    const { matchesKey } = await import('../src/engine/proofsteps/finderror');
+    expect(matchesKey('2**x это не 2*x', [['степен', 'умнож']])).toBe(true);
+  });
+  it('a base value may be typed as arithmetic', async () => {
+    const { arith } = await import('../src/engine/proofsteps/widget');
+    expect(arith('2^1 - 1')).toBe(1);
+    expect(arith('2**3')).toBe(8);
+    expect(arith('(1+1)*3')).toBe(6);
+    expect(arith('−4,5')).toBe(-4.5);
+    expect(arith('2x')).toBeNaN();
   });
 });

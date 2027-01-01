@@ -52,6 +52,8 @@ export async function renderTex(el: HTMLElement, tex: string, display = false): 
 export function texNode(tex: string, display = false): HTMLElement {
   const el = document.createElement(display ? 'div' : 'span');
   el.className = display ? 'mc-tex mc-tex-display' : 'mc-tex';
+  // An inline formula stays on one line: «n = 2k +» on one line and «1» on the next reads as two formulas.
+  if (!display) el.style.whiteSpace = 'nowrap';
   el.textContent = tex;
   void renderTex(el, tex, display);
   return el;
