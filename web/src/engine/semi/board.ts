@@ -38,7 +38,7 @@ export interface BoardPin {
 export interface BoardLayout {
   cols: number;
   rows: number;
-  /** The reference point, 0 V (usually the minus of the battery). */
+  /** The reference point, 0 V (usually the minus of the battery). */
   ground: string;
   pins?: Record<string, BoardPin>;
 }
@@ -98,7 +98,7 @@ export function num(x: number, lang: 'ru' | 'en', digits = 3): string {
   return lang === 'ru' ? s.replace('.', ',') : s;
 }
 
-/** A value with an SI prefix: 2200 Ω → «2,2 кОм» / "2.2 kΩ". */
+/** A value with an SI prefix: 2200 Ω → «2,2 кОм» / "2.2 kΩ". */
 export function si(x: number, unit: Bi, lang: 'ru' | 'en', digits = 3): string {
   if (!Number.isFinite(x)) return '—';
   const a = Math.abs(x);
@@ -113,7 +113,7 @@ const MULT: Record<string, number> = {
 };
 
 /**
- * A value the learner typed: «2,2к», "2.2k", «1,5 кОм», "470", «1 пФ», "10n", "2k2".
+ * A value the learner typed: «2,2к», "2.2k", «1,5 кОм», "470", «1 пФ», "10n", "2k2".
  * A comma or a point is the decimal mark; a lowercase m or м is milli and a capital M or М is mega.
  * Returns null when the text is not a number.
  */

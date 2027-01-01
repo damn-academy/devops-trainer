@@ -184,7 +184,7 @@ export interface SolveOptions {
 /** One solve: a DC operating point, or one backward Euler step when `dt` is given. */
 export function solve(c: Circuit, o: SolveOptions = {}): Solution {
   const pr = prepare(c);
-  const { index, sources, size } = pr;
+  const { index, size } = pr;
   const nv = pr.nodes.length - 1;
   const junctions = c.parts.filter((p) => (p.kind === 'diode' || p.kind === 'led') && conducting(p));
   const vj: Record<string, number> = {};
