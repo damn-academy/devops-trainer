@@ -53,12 +53,13 @@ export const NMAJ_START = start('m04-nmaj', ['a', 'b', 'c']);
 
 const P = (id: string, kind: 'pmos' | 'nmos', x: number, y: number) => part(id, kind, { x, y });
 
-export const INV_REF = circuit('m04-inv', chipDef('m04-inv', ['a'], ['y'], [...rails(), P('p', 'pmos', 360, 150), P('n', 'nmos', 360, 330)],
-  'a p.g; a n.g; vdd.y p.a; p.b y; y n.a; n.b gnd.y'));
+export const INV_REF = circuit('m04-inv', chipDef('m04-inv', ['a'], ['y'],
+  [part('vdd', 'power', { x: 90, y: 130, params: { fixed: true } }), part('gnd', 'ground', { x: 90, y: 360, params: { fixed: true } }), P('p', 'pmos', 250, 120), P('n', 'nmos', 250, 300)],
+  'a p.g; a n.g; vdd.y p.a; p.b y; y n.b; n.a gnd.y'));
 
 export const NAND2_REF = circuit('m04-nand2', chipDef('m04-nand2', ['a', 'b'], ['y'],
-  [...rails(), P('p1', 'pmos', 280, 150), P('p2', 'pmos', 440, 150), P('n1', 'nmos', 360, 290), P('n2', 'nmos', 360, 390)],
-  'a p1.g; b p2.g; a n1.g; b n2.g; vdd.y p1.a; vdd.y p2.a; p1.b y; p2.b y; y n1.a; n1.b n2.a; n2.b gnd.y'));
+  [part('vdd', 'power', { x: 80, y: 110, params: { fixed: true } }), part('gnd', 'ground', { x: 80, y: 420, params: { fixed: true } }), P('p1', 'pmos', 200, 100), P('p2', 'pmos', 360, 100), P('n1', 'nmos', 280, 250), P('n2', 'nmos', 280, 370)],
+  'a p1.g; b p2.g; a n1.g; b n2.g; vdd.y p1.a; vdd.y p2.a; p1.b y; p2.b y; y n1.b; n1.a n2.b; n2.a gnd.y'));
 
 export const NOR2_REF = circuit('m04-nor2', chipDef('m04-nor2', ['a', 'b'], ['y'],
   [...rails(), P('p1', 'pmos', 360, 110), P('p2', 'pmos', 360, 210), P('n1', 'nmos', 280, 350), P('n2', 'nmos', 440, 350)],

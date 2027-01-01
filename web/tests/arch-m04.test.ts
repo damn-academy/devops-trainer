@@ -191,7 +191,8 @@ describe('model «Затвор в трёх измерениях»', () => {
     expect(passes(m, { ...p, Lg: 14 }).tight).toBe(false);
     expect(passes(m, { ...p, Lg: 14, shape: 'finfet' }).tight).toBe(false);
     expect(passes(m, { ...p, Lg: 14, shape: 'gaa' }).tight).toBe(true);
-    expect(passes(m, { ...p, shape: 'cfet' }).cfet).toBe(true);
+    expect(passes(m, { ...p, shape: 'cfet' }).cfet).toBe(false);
+    expect(passes(m, { ...p, shape: 'cfet', yaw: 60 }).cfet).toBe(true);
   });
 });
 

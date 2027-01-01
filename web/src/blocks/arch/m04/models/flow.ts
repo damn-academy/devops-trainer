@@ -18,12 +18,14 @@ import { bi, lang, t, type Bi } from '../../../../core/i18n';
 import type { Frame, Params } from '../../../deep/explainers/kit';
 import type { PlaneModel } from '../../../../engine/plane/model';
 import type { Obj, PlaneItem } from '../../../../engine/scene';
-import { drainCurrent, type MosfetSolution } from '../../../../engine/semi/mosfet';
+import { drainCurrent, mosfetParams, surfacePotential, type MosfetSolution } from '../../../../engine/semi/mosfet';
 import { amps, num, sci } from '../../m03/models/fmt';
 import { tickLabels } from '../../m03/models/axes';
 import { mos, sectionObjs, specOf, surfaceDensity, type Box } from './section';
 
 const lgOf = () => lang() as 'ru' | 'en';
+const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sup = (n: number) => String(n).split('').map((d) => SUP[Number(d)]).join('');
 const V = (v: number, lg: 'ru' | 'en') => `${v < 0 ? '−' : ''}${num(Math.abs(v), 2, lg)} ${lg === 'ru' ? 'В' : 'V'}`;
 
 /** The threshold of the transistor of the models (nMOS form), V. */
@@ -65,7 +67,9 @@ const gateLayout = (narrow: boolean): { sec: Box; plot: Box; meter: Box; size: {
   ? { sec: { x: 20, y: 30, w: 320, h: 250 }, meter: { x: 12, y: 300, w: 336, h: 58 }, plot: { x: 0, y: 372, w: 360, h: 320 }, size: { w: 360, h: 700 } }
   : { sec: { x: 20, y: 34, w: 440, h: 270 }, meter: { x: 20, y: 330, w: 440, h: 58 }, plot: { x: 480, y: 30, w: 290, h: 370 }, size: { w: 780, h: 410 } });
 
-const lgN = (Vg: number) => Math.log10(Math.max(1, surfaceDensity(mos('n', Vg, GATE_VD))));
+const KN = mosfetParams(specOf('n'));
+/** lg of the surface electron concentration at the source end, straight from the surface potential (cheap enough for the plot). */
+const lgN = (Vg: number) => Math.log10(Math.max(1, ((KN.ni * KN.ni) / NA) * Math.exp(surfacePotential(specOf('n'), Vg, 0, KN) / KN.Vt)));
 
 export function gateRun(p: Params): Frame<GateState>[] {
   const Vg = Math.round(Number(p.Vg) * 100) / 100;
@@ -102,6 +106,7 @@ export const gateModel: PlaneModel<GateState> = {
     resolve: (f) => (surfaceDensity(f[f.length - 1].state.sol) < NA ? 'gone' : 'stay'),
     why: bi('Канал существует, только пока затвор держит напряжение выше порога. Электроны канала пришли из истока и стока; когда поле затвора ослабло, они ушли обратно, и у поверхности снова только обеднённая область.', 'The channel exists only while the gate holds a voltage above the threshold. The electrons of the channel came from the source and the drain; when the gate’s field weakened, they went back, and only the depletion region is left at the surface.'),
   }],
+  jump: (_c, frames) => frames.length - 1,
   autoplay: true,
   firstTouch: 'knob-Vg',
   firstTouchLabel: bi('Меняйте напряжение затвора', 'Change the gate voltage'),
@@ -110,12 +115,13 @@ export const gateModel: PlaneModel<GateState> = {
   plane: (f, _p, narrow) => {
     const Vg = f.state.Vg;
     const items: PlaneItem[] = [
-      ...tickLabels([0, 2], [4, 21], [0.5, 1, 1.5], [8, 12, 16, 20]),
+      ...[0.5, 1, 1.5].map((x) => ({ t: 'label' as const, at: [x - 0.06, 5] as [number, number], text: num(x, 1, lgOf()), fam: 'muted' as const })),
+      ...[8, 12, 16, 20].map((y) => ({ t: 'label' as const, at: [0.03, y] as [number, number], text: `10${sup(y)}`, fam: 'muted' as const })),
       { t: 'line', a: [0, Math.log10(NA)], b: [2, Math.log10(NA)], fam: 'muted', dash: true, label: t(bi('дырок в подложке', 'holes in the substrate')) },
-      { t: 'fn', f: (v) => lgN(Math.round(v * 20) / 20), a: 0, b: 2, fam: 'data', sig: 'lgn' },
+      { t: 'fn', f: lgN, a: 0, b: 2, fam: 'data', sig: 'lgn' },
       { t: 'point', at: [Vg, lgN(Vg)], fam: 'accent' },
     ];
-    return { props: { x: [0, 2], y: [4, 21], grid: false, numbers: false, xLabel: t(bi('Vзатв, В', 'Vgate, V')), yLabel: t(bi('lg n у поверхности, см⁻³', 'lg n at the surface, cm⁻³')), items }, box: gateLayout(narrow).plot };
+    return { props: { x: [0, 2], y: [4, 21.5], grid: false, numbers: false, xLabel: t(bi('Vзатв, В', 'Vgate, V')), yLabel: t(bi('электронов у поверхности, см⁻³', 'electrons at the surface, cm⁻³')), items }, box: gateLayout(narrow).plot };
   },
   extra: (f, v) => {
     const L = gateLayout(v.narrow);
@@ -123,9 +129,8 @@ export const gateModel: PlaneModel<GateState> = {
     const ns = surfaceDensity(st.sol);
     const objs: Obj[] = sectionObjs(st.sol, L.sec, { showDrain: true });
     objs.push({ key: 'meter', kind: 'box', ...L.meter, card: 'meter', props: { fam: ns >= NA ? 'node' : 'neutral' },
-      label: lg === 'ru' ? `У поверхности ${sci(ns, 'ru')} электронов в см³, в подложке ${sci(NA, 'ru')} дырок` : `At the surface ${sci(ns, 'en')} electrons per cm³, in the substrate ${sci(NA, 'en')} holes`,
-      sub: lg === 'ru' ? `ток стока при 0,1 В: ${amps(st.sol.Id, 'ru')}` : `drain current at 0.1 V: ${amps(st.sol.Id, 'en')}` });
-    objs.push({ key: 'tag-plot', kind: 'text', x: L.plot.x + 12, y: L.plot.y + 4, w: 200, h: 16, card: 'plot', label: t(bi('Где кривая пересекает пунктир — порог', 'Where the curve crosses the dashes is the threshold')), props: { size: 'small', wrap: 34 } });
+      label: lg === 'ru' ? `Электронов у поверхности ${sci(ns, 'ru')} в см³` : `Electrons at the surface: ${sci(ns, 'en')} per cm³`,
+      sub: lg === 'ru' ? `дырок в подложке ${sci(NA, 'ru')} в см³; ток стока ${amps(st.sol.Id, 'ru')}` : `holes in the substrate: ${sci(NA, 'en')} per cm³; drain current ${amps(st.sol.Id, 'en')}` });
     return objs;
   },
   values: (f) => {
@@ -175,7 +180,7 @@ export function drainRun(p: Params): Frame<DrainState>[] {
   const now = at(Vd);
   const carrier = type === 'n' ? bi('электроны', 'electrons') : bi('дырки', 'holes');
   return [
-    { id: 'd0', caption: bi(`Затвор держит канал, а сток почти под тем же напряжением, что исток: ${t(carrier)} стоят в канале, и ток едва течёт, ${amps(s0.Id, 'ru')}.`, `The gate holds the channel, and the drain is at nearly the same voltage as the source: the ${carrier.en} stand in the channel, and hardly any current flows, ${amps(s0.Id, 'en')}.`), state: at(0.05) },
+    { id: 'd0', caption: bi(`Затвор держит канал, а сток почти под тем же напряжением, что исток: ${t(carrier)} почти стоят в канале, и ток небольшой, ${amps(s0.Id, 'ru')}.`, `The gate holds the channel, and the drain is at nearly the same voltage as the source: the ${carrier.en} barely move in the channel, and the current is small, ${amps(s0.Id, 'en')}.`), state: at(0.05) },
     { id: 'd1', caption: bi(`Сток поднят до ${num(sat / 2, 2, 'ru')} В. Поле вдоль канала погнало носители от истока к стоку, и канал у стока стал тоньше: там электроны бегут быстрее. Ток вырос до ${amps(mos(type, sg * Vg, sg * sat / 2).Id, 'ru')}: это линейная область.`, `The drain is raised to ${num(sat / 2, 2, 'en')} V. The field along the channel drives the carriers from the source to the drain, and the channel has thinned at the drain, where they run faster. The current has grown to ${amps(mos(type, sg * Vg, sg * sat / 2).Id, 'en')}: this is the linear region.`), state: at(sat / 2), focus: 'flow' },
     { id: 'd2', caption: bi(`Сток на ${num(Math.min(2, sat * 1.6), 2, 'ru')} В, выше ${num(sat, 2, 'ru')} В. Канал у стока пережат: носители проскакивают узкое место в сильном поле, а ток почти перестал расти, ${amps(mos(type, sg * Vg, sg * Math.min(2, sat * 1.6)).Id, 'ru')}. Это насыщение.`, `The drain is at ${num(Math.min(2, sat * 1.6), 2, 'en')} V, above ${num(sat, 2, 'en')} V. The channel is pinched off at the drain: the carriers race through the narrow place in a strong field, and the current has almost stopped growing, ${amps(mos(type, sg * Vg, sg * Math.min(2, sat * 1.6)).Id, 'en')}. This is saturation.`), state: at(Math.min(2, sat * 1.6)), focus: 'flow' },
     { id: 'now', caption: bi(`Затвор ${V(sg * Vg, 'ru')}, сток ${V(sg * Vd, 'ru')}: ${t(regionName(now.sol.region))}, ток ${amps(Math.abs(now.sol.Id), 'ru')}.`, `Gate ${V(sg * Vg, 'en')}, drain ${V(sg * Vd, 'en')}: ${regionName(now.sol.region).en}, current ${amps(Math.abs(now.sol.Id), 'en')}.`), state: now },
@@ -219,6 +224,7 @@ export const drainModel: PlaneModel<DrainState> = {
     resolve: (f) => { const s = f[f.length - 1].state; const a = mos('n', s.Vg, Math.max(0, s.Vd - 0.5)).Id; return Math.abs(s.sol.Id / a - 1) < 0.05 ? 'flat' : s.sol.Id > a ? 'lin' : 'zero'; },
     why: bi('В насыщении канал у стока пережат, и почти всё добавочное напряжение ложится на узкое место у стока, а не на канал. Число электронов, которые исток отдаёт в канал за секунду, задаёт затвор, поэтому ток почти не растёт. В настоящем транзисторе он всё же немного растёт, потому что узкое место сдвигается к истоку, а модель этого не учитывает.', 'In saturation the channel is pinched off at the drain, and almost all the extra voltage falls across the narrow place at the drain, not along the channel. The number of electrons the source sends into the channel per second is set by the gate, so the current hardly grows. In a real transistor it still grows a little, because the narrow place moves towards the source, and the model leaves this out.'),
   }],
+  jump: (_c, frames) => frames.length - 1,
   autoplay: true,
   firstTouch: 'knob-Vd',
   firstTouchLabel: bi('Меняйте напряжение стока', 'Change the drain voltage'),
@@ -247,7 +253,6 @@ export const drainModel: PlaneModel<DrainState> = {
     objs.push({ key: 'meter', kind: 'box', ...L.meter, card: 'meter', props: { fam: st.sol.region === 'saturation' ? 'store' : st.sol.region === 'linear' ? 'node' : 'neutral' },
       label: `${t(regionName(st.sol.region))}: ${lg === 'ru' ? 'ток' : 'current'} ${amps(Math.abs(st.sol.Id), lg)}`,
       sub: lg === 'ru' ? `пережатие канала при |Vсток| = ${num(Math.abs(st.sol.Vdsat), 2, 'ru')} В` : `the channel pinches off at |Vdrain| = ${num(Math.abs(st.sol.Vdsat), 2, 'en')} V` });
-    objs.push({ key: 'tag-plot', kind: 'text', x: L.plot.x + 12, y: L.plot.y + 4, w: 200, h: 16, card: 'plot', label: t(bi('Ток стока; серые — оставленные кривые', 'Drain current; grey are kept curves')), props: { size: 'small', wrap: 34 } });
     return objs;
   },
   values: (f, p) => {

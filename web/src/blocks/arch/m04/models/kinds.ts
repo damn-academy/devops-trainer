@@ -33,7 +33,7 @@ export interface GridProps {
   /** Column and row edges in local pixels. */
   xs: number[];
   ys: number[];
-  /** Opacity of the channel carriers and of the substrate carriers per cell, row-major. */
+  /** Opacity of the channel carriers, and of the cover that pales the substrate where its carriers were driven away (depletion), per cell, row-major. */
   a: number[];
   b: number[];
   /** 'n': electrons blue over a pink substrate; 'p': holes pink over a blue substrate. */
@@ -51,7 +51,7 @@ defineKind('mos-grid', {
       for (let i = 0; i < nx; i++) {
         const a = pr.a[j * nx + i], b = pr.b[j * nx + i];
         const x = pr.xs[i], y = pr.ys[j], w = pr.xs[i + 1] - x + 0.4, hh = pr.ys[j + 1] - y + 0.4;
-        if (b > 0.02) out.push(s('rect', { x, y, width: w, height: hh, class: `mos-sub-c mos-c-${pr.type === 'n' ? 'h' : 'e'}`, style: `opacity:${b.toFixed(2)}` }));
+        if (b > 0.02) out.push(s('rect', { x, y, width: w, height: hh, class: 'mos-dep', style: `opacity:${b.toFixed(2)}` }));
         if (a > 0.02) out.push(s('rect', { x, y, width: w, height: hh, class: `mos-ch-c mos-c-${pr.type === 'n' ? 'e' : 'h'}`, style: `opacity:${a.toFixed(2)}` }));
       }
     return out;
@@ -67,7 +67,7 @@ defineKind('mos-edge', {
     const d = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
     return [
       s('path', { d, class: 'mos-edge' }),
-      o.label ? s('text', { x: pts[Math.floor(pts.length / 2)][0], y: pts[Math.floor(pts.length / 2)][1] + 14, class: 'sc-t sc-t-tiny mos-edge-t', 'text-anchor': 'middle' }, o.label) : null,
+      o.label ? s('text', { x: pts[Math.floor(pts.length / 2)][0], y: pts[Math.floor(pts.length / 2)][1] - 5, class: 'sc-t sc-t-tiny mos-edge-t', 'text-anchor': 'middle' }, o.label) : null,
     ];
   },
 });

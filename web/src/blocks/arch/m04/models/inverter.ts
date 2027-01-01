@@ -30,7 +30,7 @@ const Ip = (vin: number, vout: number) => drainCurrent(PSPEC, VDD - vin, VDD - v
 const cache = new Map<number, { vout: number; i: number }>();
 /** The output voltage and the current through the pair at a steady input, V and A. */
 export function operating(vin: number): { vout: number; i: number } {
-  const key = Math.round(vin * 1000);
+  const key = Math.round(vin * 4000);
   const hit = cache.get(key);
   if (hit) return hit;
   let lo = 0, hi = VDD;
@@ -128,6 +128,8 @@ export const inverterModel: PlaneModel<InvState> = {
     resolve: (f) => (f[f.length - 1].state.i > PEAK * 0.05 ? 'both' : 'one'),
     why: bi('Правило «открыт ровно один» верно только у краёв. В середине затвор каждого транзистора выше порога относительно его истока, оба проводят, и через них течёт сквозной ток. Поэтому вход вентиля должен проходить середину быстро.', 'The rule “exactly one is on” holds only near the ends. In the middle each transistor’s gate is above its threshold relative to its source, both conduct, and a short current flows through them. That is why a gate’s input must cross the middle quickly.'),
   }],
+  // A knob shows its effect at once; the fast input starts its sweep from the beginning.
+  jump: (c, frames) => (c.kind === 'param' && c.id === 'fast' && c.value === true ? 0 : frames.length - 1),
   autoplay: true,
   firstTouch: 'knob-vin',
   firstTouchLabel: bi('Меняйте напряжение на входе', 'Change the input voltage'),
@@ -136,9 +138,9 @@ export const inverterModel: PlaneModel<InvState> = {
   plane: (f, _p, narrow) => {
     const s = f.state;
     const items: PlaneItem[] = [
-      ...tickLabels([0, VDD], [0, VDD], [0.5, 1, 1.5], [0.5, 1, 1.5], 1),
+      ...tickLabels([0, VDD], [0, VDD], [0.5, 1], [0.5, 1], 1),
       { t: 'segment', a: [0, 0], b: [VDD, VDD], fam: 'muted', dash: true, label: t(bi('выход = вход', 'output = input')) },
-      { t: 'fn', f: (v) => operating(Math.round(v * 40) / 40).vout, a: 0, b: VDD, fam: 'data', sig: 'vtc' },
+      { t: 'fn', f: (v) => operating(Math.round(v * 400) / 400).vout, a: 0, b: VDD, fam: 'data', sig: 'vtc' },
       { t: 'point', at: [s.vin, s.vout], fam: 'accent' },
     ];
     return { props: { x: [0, VDD], y: [0, VDD], grid: false, numbers: false, xLabel: t(bi('Vвх, В', 'Vin, V')), yLabel: t(bi('Vвых, В', 'Vout, V')), items }, box: layout(narrow).plot };

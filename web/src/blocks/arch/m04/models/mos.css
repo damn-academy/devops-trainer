@@ -7,13 +7,13 @@
 .sc-svg .mos-oxide { fill: color-mix(in oklch, oklch(0.8 0.08 200) 45%, var(--surface)); stroke: oklch(0.6 0.08 200); }
 .sc-svg .mos-nplus { fill: color-mix(in oklch, var(--si-e) 22%, var(--surface)); }
 .sc-svg .mos-pplus { fill: color-mix(in oklch, var(--si-h) 20%, var(--surface)); }
-.sc-svg .mos-sub-p { fill: color-mix(in oklch, var(--si-h) 5%, var(--surface)); }
-.sc-svg .mos-sub-n { fill: color-mix(in oklch, var(--si-e) 5%, var(--surface)); }
+.sc-svg .mos-sub-p { fill: color-mix(in oklch, var(--si-h) 24%, var(--surface)); }
+.sc-svg .mos-sub-n { fill: color-mix(in oklch, var(--si-e) 22%, var(--surface)); }
 .sc-svg .mos-lab { fill: var(--ink-2); font-weight: 650; }
 .sc-svg .mos-sub { fill: var(--ink-3, var(--ink-2)); }
 .sc-svg .mos-c-e { fill: var(--si-e); }
 .sc-svg .mos-c-h { fill: var(--si-h); }
-.sc-svg .mos-sub-c { mix-blend-mode: multiply; }
+.sc-svg .mos-dep { fill: var(--surface); }
 .sc-svg .mos-edge { fill: none; stroke: oklch(0.62 0.13 80); stroke-width: 1.6; stroke-dasharray: 5 3; }
 .sc-svg .mos-edge-t { fill: oklch(0.5 0.12 80); }
 .sc-svg .inv-wire { fill: none; stroke: var(--ink-2); stroke-width: 2; }
@@ -34,11 +34,12 @@
 .sc-svg .f3 { stroke: color-mix(in oklch, var(--ink) 55%, transparent); stroke-width: 0.8; stroke-linejoin: round; }
 .sc-svg .f3-sub { fill: color-mix(in oklch, var(--ink) 10%, var(--surface)); }
 .sc-svg .f3-ox { fill: color-mix(in oklch, var(--ink) 18%, var(--surface)); }
-.sc-svg .f3-ch-n { fill: color-mix(in oklch, var(--si-e) 40%, var(--surface)); }
-.sc-svg .f3-ch-p { fill: color-mix(in oklch, var(--si-h) 40%, var(--surface)); }
+.sc-svg .f3-ch-n { fill: color-mix(in oklch, var(--si-e) 75%, var(--surface)); }
+.sc-svg .f3-ch-p { fill: color-mix(in oklch, var(--si-h) 75%, var(--surface)); }
 .sc-svg .f3-sd { fill: color-mix(in oklch, var(--si-e) 18%, var(--surface)); }
 .sc-svg .f3-sd-p { fill: color-mix(in oklch, var(--si-h) 18%, var(--surface)); }
-.sc-svg .f3-gate { fill: color-mix(in oklch, oklch(0.7 0.12 60) 70%, var(--surface)); opacity: 0.9; }
+.sc-svg .f3-gate { fill: oklch(0.78 0.13 75); opacity: 0.38; stroke: oklch(0.55 0.12 70); stroke-width: 1; }
+.sc-svg .f3 { stroke: color-mix(in oklch, var(--ink) 35%, transparent); stroke-width: 0.6; }
 .sc-svg .f3-shade { filter: brightness(0.85); }
 .sc-svg .f3-dark { filter: brightness(0.7); }
 @media (prefers-reduced-motion: reduce) { .sc-svg .inv-wire.flow { animation: none; } }

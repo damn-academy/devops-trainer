@@ -57,7 +57,7 @@ export function sectionObjs(sol: MosfetSolution, B: Box, o: { showDrain: boolean
   for (let j = 0; j < ny; j++)
     for (let i = 0; i < nx; i++) {
       a.push(clamp((Math.log10(Math.max(1, sol.n[j * nx + i])) - 15) / 5, 0, 1) * 0.92);
-      b.push(0.32 * clamp(sol.p[j * nx + i] / sol.spec.N, 0, 1));
+      b.push(0.85 * clamp(1 - sol.p[j * nx + i] / sol.spec.N, 0, 1));
     }
   const V = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${num(Math.abs(v), 2, lg)} ${lg === 'ru' ? 'В' : 'V'}`;
   const grid: GridProps = { xs, ys, a, b, type: sol.spec.type };
@@ -85,12 +85,12 @@ export function sectionObjs(sol: MosfetSolution, B: Box, o: { showDrain: boolean
       const col = Math.min(nx - 1, Math.floor(fx * nx));
       const d0 = depth * (0.08 + 0.3 * r) ** 2 * 1.3;
       const d = sol.depl[col] > 0 ? Math.max(d0, sol.depl[col] * (1.1 + 0.4 * r)) : d0;
-      const y = Math.min(top + subH - 22, py(d));
+      const y = Math.min(top + subH - 30, py(d));
       objs.push({ key: `sub-${i}-${r}`, kind: subKind, x: x - 6, y: y - 6, card: ck('subcar') });
     }
   // Carriers of the source and drain.
   for (const [side, x0] of [['s', B.x + 14], ['d', chX1 + 2]] as const)
-    for (let k = 0; k < 6; k++) objs.push({ key: `sd-${side}-${k}`, kind: n ? 'si-e' : 'si-h', x: x0 + (k % 3) * (sdL / 4), y: top + 18 + Math.floor(k / 3) * 14, card: ck('sdcar') });
+    for (let k = 0; k < 6; k++) objs.push({ key: `sd-${side}-${k}`, kind: n ? 'si-e' : 'si-h', x: x0 + (k % 3) * (sdL / 4), y: top + 34 + Math.floor(k / 3) * 15, card: ck('sdcar') });
   // The stream in the channel.
   const sheet = sheetDensity(sol);
   const count = clamp(Math.round((Math.log10(Math.max(1, sheet)) - 9.5) * 4), 0, 22);

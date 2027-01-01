@@ -101,6 +101,7 @@ export const scalingModel: PlaneModel<ScaleState> = {
     resolve: (f) => (f[f.length - 1].state.density > 1.05 ? 'red' : 'same'),
     why: bi('Мощность одного транзистора пропорциональна квадрату напряжения. Пока напряжение снижалось в κ раз, это съедало рост числа транзисторов и частоты. Когда напряжение застыло, число транзисторов на площади растёт в κ² раз, а ёмкость падает только в κ раз, и плотность мощности растёт с каждым шагом.', 'The power of one transistor is proportional to the square of the voltage. While the voltage shrank κ times, this ate up the growth in the number of transistors and in frequency. Once the voltage is held, the number of transistors per area grows κ² times while the capacitance falls only κ times, and the power density grows with every step.'),
   }],
+  jump: (_c, frames) => frames.length - 1,
   autoplay: true,
   firstTouch: 'knob-fixedV',
   firstTouchLabel: bi('Включите: напряжение больше не снижается', 'Switch on: the voltage no longer shrinks'),
@@ -109,24 +110,25 @@ export const scalingModel: PlaneModel<ScaleState> = {
   plane: (f, _p, narrow) => {
     const s = f.state;
     const items: PlaneItem[] = [
-      { t: 'label', at: [0.1, 5.5], text: t(bi('во сколько раз, log₂', 'times, log₂')), fam: 'muted' },
       ...[1, 2, 3, 4, 5, 6].map((g) => ({ t: 'label' as const, at: [g - 0.1, -0.7] as [number, number], text: String(g), fam: 'muted' as const })),
-      ...[0, 2, 4].map((y) => ({ t: 'label' as const, at: [-0.5, y] as [number, number], text: `×${2 ** y}`, fam: 'muted' as const })),
-      { t: 'fn', f: () => 0, a: 0, b: 6, fam: 'model', label: t(bi('по Деннарду', 'by Dennard')) },
-      { t: 'fn', f: (g) => Math.log2(K1 ** (2 * g)), a: 0, b: 6, fam: 'error', dash: true, label: t(bi('напряжение застыло', 'voltage held')) },
+      ...[0, 2, 4].map((y) => ({ t: 'label' as const, at: [-0.7, y] as [number, number], text: `×${2 ** y}`, fam: 'muted' as const })),
+      { t: 'fn', f: () => 0, a: 0, b: 6, fam: 'model' },
+      { t: 'fn', f: (g) => Math.log2(K1 ** (2 * g)), a: 0, b: 6, fam: 'error', dash: true },
+      { t: 'label', at: [3.6, 0.4], text: t(bi('по Деннарду', 'by Dennard')), fam: 'model' },
+      { t: 'label', at: [0.3, 3.2], text: t(bi('напряжение застыло', 'voltage held')), fam: 'error' },
       { t: 'point', at: [s.gen, Math.log2(Math.max(0.25, s.density))], fam: 'accent' },
     ];
-    return { props: { x: [-0.8, 6.3], y: [-1, 6], grid: false, numbers: false, xLabel: t(bi('шаг масштабирования', 'scaling step')), yLabel: t(bi('плотность мощности', 'power density')), items }, box: layout(narrow).plot };
+    return { props: { x: [-0.8, 6.3], y: [-1, 6], grid: false, numbers: false, xLabel: t(bi('шаг масштабирования', 'scaling step')), yLabel: t(bi('плотность мощности, во сколько раз', 'power density, times')), items }, box: layout(narrow).plot };
   },
   extra: (f, v) => {
     const L = layout(v.narrow), s = f.state, lg = lgOf();
     const x = (q: number) => `×${times(q, lg)}`;
     const row = lg === 'ru'
-      ? `размер ${x(s.L)} · напряжение ${x(s.V)} · частота ${x(s.f)} · транзисторов на мм² ${x(s.n)}`
-      : `size ${x(s.L)} · voltage ${x(s.V)} · frequency ${x(s.f)} · transistors per mm² ${x(s.n)}`;
+      ? `размер ${x(s.L)} · напряжение ${x(s.V)} · частота ${x(s.f)}`
+      : `size ${x(s.L)} · voltage ${x(s.V)} · frequency ${x(s.f)}`;
     const row2 = lg === 'ru'
-      ? `мощность транзистора ${x(s.per)} · включено ${Math.round(s.active * 100)} % · плотность мощности ${x(s.density)}`
-      : `power per transistor ${x(s.per)} · switched on ${Math.round(s.active * 100)}% · power density ${x(s.density)}`;
+      ? `транзисторов на мм² ${x(s.n)} · включено ${Math.round(s.active * 100)} % · плотность мощности ${x(s.density)}`
+      : `transistors per mm² ${x(s.n)} · switched on ${Math.round(s.active * 100)}% · power density ${x(s.density)}`;
     const objs: Obj[] = [
       { key: 'chip', kind: 'scale-chip', ...L.chip, props: { heat: s.density, off: 1 - s.active, cells: Math.min(12, Math.round(3 * Math.sqrt(s.n))) }, state: s.density > 1.05 ? 'err' : undefined, label: t(bi('кристалл той же площади', 'a chip of the same area')), sub: lg === 'ru' ? `${x(s.n)} транзисторов` : `${x(s.n)} transistors`, card: 'chip' },
       { key: 'leak', kind: 'scale-leak', ...L.leak, props: { drops: s.leak * 2 }, label: t(bi('утечка', 'leakage')), card: 'leak' },
@@ -149,7 +151,7 @@ export const scalingModel: PlaneModel<ScaleState> = {
     return bi(`Плотность мощности была ×${num(a.density, 2, 'ru')}, стала ×${num(b.density, 2, 'ru')}.`, `The power density was ×${num(a.density, 2, 'en')} and is now ×${num(b.density, 2, 'en')}.`);
   },
   tasks: [
-    { id: 'hot', label: bi('Включите «напряжение больше не снижается» и дойдите до трёх шагов или больше при наибольшей частоте: кристалл должен покраснеть.', 'Switch on The voltage no longer shrinks and go to three steps or more at the highest frequency: the chip must redden.'), check: { when: 'plane.values.hot = true' } },
+    { id: 'hot', label: bi('Включите «напряжение больше не снижается» и дойдите до трёх шагов или больше при наибольшей частоте: кристалл должен покраснеть.', 'Switch on “The voltage no longer shrinks” and go to three steps or more at the highest frequency: the chip must redden.'), check: { when: 'plane.values.hot = true' } },
     { id: 'restore', label: bi('Не выключая застывшего напряжения и не меньше чем через три шага, верните плотность мощности к исходной: снизьте частоту или выключите часть кристалла.', 'Keeping the voltage held and at three steps or more, bring the power density back to the start: lower the frequency or switch off part of the chip.'), check: { when: 'plane.values.restored = true' }, hint: bi('Плотность мощности — произведение частоты, числа транзисторов на площади, ёмкости и включённой доли. Посмотрите в таблице, какой множитель можно уменьшить.', 'The power density is the product of the frequency, the number of transistors per area, the capacitance and the share switched on. Look in the table for a factor you can lower.') },
   ],
   done: bi('Вы сделали выбор, который делают конструкторы процессоров с середины 2000-х: при застывшем напряжении каждый новый шаг даёт больше транзисторов, но не даёт поднять частоту, если не выключать часть кристалла.', 'You have made the choice processor designers have made since the mid-2000s: with the voltage held, each new step gives more transistors but does not let the frequency rise unless part of the chip is switched off.'),

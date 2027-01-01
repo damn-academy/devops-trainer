@@ -27,14 +27,14 @@ export function leakDrops(shape: Shape, Lg: number): number {
 type V3 = [number, number, number];
 interface Box3 { at: V3; size: V3; cls: string }
 
-function faces(b: Box3, yaw: number, pitch: number, S: number, cx: number, cy: number): Poly3[] {
+function faces(b: Box3, yaw: number, pitch: number, S: number, cx: number, cy: number): (Poly3 & { d: number })[] {
   const [x0, y0, z0] = b.at, [dx, dy, dz] = b.size;
   const cy_ = Math.cos(yaw), sy_ = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
   const P = (x: number, y: number, z: number): { p: [number, number]; d: number } => {
     const x1 = x * cy_ + z * sy_;
     const z1 = -x * sy_ + z * cy_;
     const y2 = y * cp + z1 * sp;
-    const d = -z1 * cp + y * sp;
+    const d = z1 * cp - y * sp; // distance from the camera, which looks down from the front
     return { p: [cx + S * x1, cy - S * y2], d };
   };
   const v = [
@@ -44,8 +44,7 @@ function faces(b: Box3, yaw: number, pitch: number, S: number, cx: number, cy: n
   const quads: [number[], string][] = [[[0, 1, 2, 3], ''], [[4, 5, 6, 7], ''], [[3, 2, 6, 7], ''], [[0, 1, 5, 4], ' f3-dark'], [[0, 3, 7, 4], ' f3-shade'], [[1, 2, 6, 5], ' f3-shade']];
   return quads
     .map(([q, sh]) => ({ pts: q.map((i) => v[i].p), cls: b.cls + sh, d: q.reduce((a, i) => a + v[i].d, 0) / 4 }))
-    .sort((a, b2) => b2.d - a.d)
-    .map(({ pts, cls }) => ({ pts, cls }));
+    .sort((a, b2) => b2.d - a.d);
 }
 
 /** The boxes of a shape, grouped into the parts that carry cards, in drawing order. */
@@ -122,22 +121,22 @@ const cards: PlaneModel<G3State>['cards'] = {
 };
 
 const layout = (narrow: boolean) => (narrow
-  ? { cx: 180, cy: 250, S: 2.7, leak: { x: 100, y: 430, w: 160, h: 40 }, size: { w: 360, h: 500 } }
-  : { cx: 330, cy: 230, S: 3.6, leak: { x: 560, y: 380, w: 180, h: 40 }, size: { w: 780, h: 440 } });
+  ? { cx: 180, cy: 270, S: 3.2, leak: { x: 40, y: 420, w: 160, h: 40 }, size: { w: 360, h: 490 } }
+  : { cx: 390, cy: 280, S: 4.4, leak: { x: 40, y: 390, w: 180, h: 40 }, size: { w: 780, h: 460 } });
 
 export const gate3dModel: PlaneModel<G3State> = {
   id: 'arch.m04.gate3d',
   block: 'arch',
   title: bi('Затвор в трёх измерениях', 'The gate in three dimensions'),
-  summary: bi('Транзистор в перспективе: серая подложка, по краям исток и сток, между ними канал (синий у nMOS, розовый у pMOS), поверх канала полупрозрачный жёлтый затвор. Перетаскивайте рисунок, чтобы повернуть его. Капли внизу — утечка закрытого транзистора.', 'A transistor in perspective: the grey substrate, the source and drain at the ends, the channel between them (blue for an nMOS, pink for a pMOS), and the translucent yellow gate over the channel. Drag the drawing to turn it. The drops at the bottom are the leakage of a closed transistor.'),
+  summary: bi('Транзистор в перспективе: серая подложка, по краям исток и сток, между ними канал (синий у nMOS, розовый у pMOS), поверх канала полупрозрачный жёлтый затвор. Чтобы повернуть транзистор, перетаскивайте свободное поле вокруг него или двигайте ручку «Поворот». Капли внизу — утечка закрытого транзистора.', 'A transistor in perspective: the grey substrate, the source and drain at the ends, the channel between them (blue for an nMOS, pink for a pMOS), and the translucent yellow gate over the channel. To turn the transistor, drag the empty space around it or move the Turn knob. The drops at the bottom are the leakage of a closed transistor.'),
   concepts: ['arch.short-channel', 'arch.finfet', 'arch.gaa', 'arch.cfet'],
   knobs: [
     { id: 'shape', label: bi('Форма транзистора', 'Transistor shape'), kind: 'choice', default: 'planar', options: [{ id: 'planar', label: bi('планарный', 'planar') }, { id: 'finfet', label: bi('FinFET', 'FinFET') }, { id: 'gaa', label: bi('GAA', 'GAA') }, { id: 'cfet', label: bi('CFET', 'CFET') }], group: bi('Транзистор', 'The transistor') },
     { id: 'Lg', label: bi('Длина затвора', 'Gate length'), kind: 'range', default: 30, min: 10, max: 40, step: 2, unit: bi('нм', 'nm'), group: bi('Транзистор', 'The transistor') },
-    { id: 'yaw', label: bi('Поворот', 'Turn'), kind: 'range', default: 35, min: -80, max: 80, step: 5, unit: bi('°', '°'), group: bi('Вид', 'View') },
-    { id: 'pitch', label: bi('Наклон', 'Tilt'), kind: 'range', default: 25, min: 0, max: 60, step: 5, unit: bi('°', '°'), group: bi('Вид', 'View') },
+    { id: 'yaw', label: bi('Поворот', 'Turn'), kind: 'range', default: 30, min: 0, max: 345, step: 15, unit: bi('°', '°'), group: bi('Вид', 'View') },
+    { id: 'pitch', label: bi('Наклон', 'Tilt'), kind: 'range', default: 25, min: -5, max: 85, step: 15, unit: bi('°', '°'), group: bi('Вид', 'View') },
   ],
-  rotate: { yaw: 'yaw', pitch: 'pitch' },
+  rotate: { yaw: 'yaw', pitch: 'pitch', step: 15 },
   cards,
   asks: [{
     id: 'short',
@@ -151,28 +150,35 @@ export const gate3dModel: PlaneModel<G3State> = {
     resolve: (f) => { const s = f[f.length - 1].state as G3State; return s.drops < leakDrops('planar', s.Lg) ? 'less' : s.drops > leakDrops('planar', s.Lg) ? 'more' : 'same'; },
     why: bi('Утечка короткого канала возникает потому, что сток своим полем открывает часть канала вместо затвора. Чем с большего числа сторон затвор охватывает канал, тем меньше у стока возможности вмешаться, поэтому FinFET держит короткий канал закрытым лучше планарного транзистора.', 'Short-channel leakage arises because the drain opens part of the channel with its field instead of the gate. The more sides of the channel the gate covers, the less chance the drain has to interfere, so a FinFET keeps a short channel closed better than a planar transistor.'),
   }],
+  jump: (_c, frames) => frames.length - 1,
   autoplay: true,
   firstTouch: 'knob-Lg',
   firstTouchLabel: bi('Укоротите затвор', 'Shorten the gate'),
   size: (n) => layout(n).size,
   run: (p) => g3Run(p),
-  plane: (_f, _p, narrow) => ({ props: { x: [0, 1], y: [0, 1], grid: false, numbers: false, items: [] }, box: { x: 0, y: narrow ? 0 : 0, w: 1, h: 1 } }),
+  // The plane draws nothing (no axes, no grid) and only spans the drawing, so that dragging anywhere turns the transistor.
+  plane: (_f, _p, narrow) => ({ props: { x: [0, 1], y: [0, 1], grid: false, axes: false, numbers: false, items: [] }, box: { x: 0, y: 60, w: layout(narrow).size.w, h: layout(narrow).size.h - 120 } }),
   extra: (f, v) => {
     const L = layout(v.narrow), s = f.state, lg = lang() as 'ru' | 'en';
     const yaw = (s.yaw * Math.PI) / 180, pitch = (s.pitch * Math.PI) / 180;
-    const objs: Obj[] = shapeParts(s.shape, s.Lg).map((part) => ({
+    // Each part is drawn whole, farthest part first, so the view stays right from any side.
+    const parts = shapeParts(s.shape, s.Lg).map((part, i) => {
+      const fs = part.boxes.flatMap((b) => faces(b, yaw, pitch, L.S, L.cx, L.cy));
+      return { part, fs, d: i === 0 ? Infinity : fs.reduce((a, q) => a + q.d, 0) / fs.length };
+    }).sort((a, b) => b.d - a.d);
+    const objs: Obj[] = parts.map(({ part, fs }) => ({
       key: `f3-${part.key}`, kind: 'fet3d', x: 0, y: 0, w: L.size.w, h: L.size.h, card: part.card,
-      props: { faces: part.boxes.flatMap((b) => faces(b, yaw, pitch, L.S, L.cx, L.cy)) },
+      props: { faces: fs.map(({ pts, cls }) => ({ pts, cls })) },
     }));
     objs.push({ key: 'name', kind: 'text', x: 14, y: 10, w: L.size.w - 28, h: 20, label: t(NAME[s.shape]), props: { size: 'large' }, card: 'gate' });
     objs.push({ key: 'sides', kind: 'text', x: 14, y: 34, w: L.size.w - 28, h: 18, label: t(SIDE_TXT[s.shape]), props: { size: 'small', wrap: v.narrow ? 50 : 90 }, card: 'gate' });
     objs.push({ key: 'leak', kind: 'scale-leak', ...L.leak, props: { drops: s.drops }, card: 'leak' });
-    objs.push({ key: 'leak-t', kind: 'text', x: L.leak.x - 20, y: L.leak.y + L.leak.h + 2, w: L.leak.w + 40, h: 16, label: lg === 'ru' ? `утечка закрытого транзистора: ${s.drops} из 10 капель` : `leakage of a closed transistor: ${s.drops} of 10 drops`, props: { size: 'small' }, card: 'leak' });
+    objs.push({ key: 'leak-t', kind: 'text', x: L.leak.x, y: L.leak.y + L.leak.h + 2, w: 320, h: 16, label: lg === 'ru' ? `утечка закрытого транзистора: ${s.drops} из 10 капель` : `leakage of a closed transistor: ${s.drops} of 10 drops`, props: { size: 'small' }, card: 'leak' });
     return objs;
   },
   values: (f) => {
     const s = f.state;
-    return { shape: s.shape, Lg: s.Lg, drops: s.drops, sides: SIDES[s.shape], shortTight: s.Lg <= 14 && s.drops <= 1, stacked: s.shape === 'cfet' };
+    return { shape: s.shape, Lg: s.Lg, drops: s.drops, sides: SIDES[s.shape], shortTight: s.Lg <= 14 && s.drops <= 1, stacked: s.shape === 'cfet' && s.yaw !== 30 };
   },
   describe: (f) => {
     const s = f.state;
@@ -185,7 +191,7 @@ export const gate3dModel: PlaneModel<G3State> = {
   },
   tasks: [
     { id: 'tight', label: bi('Укоротите затвор до 14 нм или меньше и подберите форму, при которой утечка не больше одной капли.', 'Shorten the gate to 14 nm or less and pick the shape at which the leakage is no more than one drop.'), check: { when: 'plane.values.shortTight = true' }, hint: bi('Пробуйте формы по очереди: чем с большего числа сторон затвор охватывает канал, тем меньше капель.', 'Try the shapes one by one: the more sides of the channel the gate covers, the fewer drops.') },
-    { id: 'cfet', label: bi('Откройте CFET и поверните его так, чтобы увидеть, что nMOS стоит над pMOS.', 'Open the CFET and turn it to see that the nMOS stands above the pMOS.'), check: { when: 'plane.values.stacked = true' } },
+    { id: 'cfet', label: bi('Откройте CFET и поверните его, перетаскивая свободное поле вокруг или двигая ручку «Поворот», чтобы увидеть, что синие нанолисты nMOS лежат над розовыми нанолистами pMOS.', 'Open the CFET and turn it, by dragging the empty space around it or moving the Turn knob, to see that the blue nMOS nanosheets lie above the pink pMOS nanosheets.'), check: { when: 'plane.values.stacked = true' } },
   ],
   done: bi('Чем короче затвор, тем с большего числа сторон ему нужно охватывать канал: сначала сверху, потом с трёх сторон ребра, теперь со всех сторон каждого нанолиста. Следующий шаг — поставить nMOS и pMOS друг на друга.', 'The shorter the gate, the more sides of the channel it has to cover: first from above, then from three sides of a fin, now from all sides of each nanosheet. The next step is to stack the nMOS and the pMOS on top of each other.'),
 };
