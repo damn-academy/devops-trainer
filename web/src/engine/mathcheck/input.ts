@@ -63,7 +63,7 @@ const FORMAT: Partial<Record<MathType, Bi>> = {
   number: bi('Число: целое, дробь 3/4, десятичная дробь с запятой или точкой; корень пишется как √2 или корень(2), число π как пи или pi, бесконечность как ∞.', 'A number: an integer, a fraction 3/4, a decimal with a point or comma; a root is written √2 or sqrt(2), the number π as pi, infinity as ∞ or inf.'),
   expr: bi('Выражение: умножение можно не писать (2x sin x), степень ^, корень sqrt( ), логарифм ln( ).', 'An expression: multiplication may be left out (2x sin x), power ^, root sqrt( ), logarithm ln( ).'),
   equation: bi('Уравнение или неравенство со знаком =, <, >, <= или >=.', 'An equation or inequality with =, <, >, <= or >=.'),
-  set: bi('Множество в фигурных скобках через запятую: {1, 2, 3}; с десятичными запятыми — через точку с запятой.', 'A set in braces, separated by commas: {1, 2, 3}.'),
+  set: bi('Множество в фигурных скобках через запятую: {1, 2, 3}.', 'A set in braces, separated by commas: {1, 2, 3}.'),
   tuple: bi('Набор в круглых скобках по порядку: (1, 2).', 'A tuple in round brackets, in order: (1, 2).'),
   vector: bi('Вектор в круглых скобках: (1, −2, 3).', 'A vector in round brackets: (1, −2, 3).'),
   matrix: bi('Матрица по строкам: [[1, 2], [3, 4]] или [1 2; 3 4].', 'A matrix by rows: [[1, 2], [3, 4]] or [1 2; 3 4].'),

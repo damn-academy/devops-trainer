@@ -183,7 +183,9 @@ function checkNumber(spec: NumberSpec, text: string): MathResult {
   if (Number.isNaN(yours)) return { pass: false, why: M.undefinedValue };
   if (spec.exact) {
     if (close(yours, ref, 1e-12)) return { pass: true };
-    return { pass: false, why: Math.abs(yours - ref) < 0.01 * Math.max(1, Math.abs(ref)) ? M.notExact : M.wrong };
+    // «An approximation» only for a decimal typed close to the value: a whole 125 next to 126 is a plain wrong answer.
+    const decimal = /\d[.,]\d/.test(text);
+    return { pass: false, why: decimal && Math.abs(yours - ref) < 0.01 * Math.max(1, Math.abs(ref)) ? M.notExact : M.wrong };
   }
   if (withinTol(yours, ref, spec.tol)) return { pass: true };
   return { pass: false, why: withinTol(yours, ref, { rel: 0.01 }) ? M.close : M.wrong };

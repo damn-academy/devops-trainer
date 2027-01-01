@@ -887,7 +887,8 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     const bar = wrapEl.querySelector<HTMLElement>('.dx-bar');
     const at = parseFloat(bar ? getComputedStyle(bar).top : '0') || 0;
     const stuck = bar && Math.abs(bar.getBoundingClientRect().top - at) < 2;
-    const top = stuck ? bar!.getBoundingClientRect().bottom + 8 : 8;
+    // The bar's sticky offset is the height of the site header, which also covers the page top.
+    const top = stuck ? bar!.getBoundingClientRect().bottom + 8 : at + 8;
     const r = box.getBoundingClientRect();
     if (r.top < top) window.scrollBy({ top: r.top - top });
     else if (r.bottom > window.innerHeight - 8) window.scrollBy({ top: Math.min(r.top - top, r.bottom - window.innerHeight + 8) });

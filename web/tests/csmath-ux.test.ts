@@ -196,4 +196,17 @@ describe('persona rerun of 01.01.2027', () => {
     expect(arith('−4,5')).toBe(-4.5);
     expect(arith('2x')).toBeNaN();
   });
+  it('a whole number next to the value is wrong, not an approximation; common slips get their reason', async () => {
+    const r = await checkAnswer({ type: 'number', value: '126', exact: true }, '125');
+    expect(r.pass).toBe(false);
+    expect(JSON.stringify(r.why)).not.toContain('приближение');
+    const { negPower, remainder } = await import('../src/blocks/csmath/m00/problems/gen');
+    for (let seed = 0; seed < 30; seed++) {
+      const g = generate(negPower, seed);
+      for (const m of (g.spec as { mistakes?: { answer: string }[] }).mistakes ?? []) expect(m.answer).not.toBe((g.spec as { value: string }).value);
+      const rm = generate(remainder, seed);
+      const ms = (rm.spec as { mistakes?: { id: string; answer: string }[] }).mistakes ?? [];
+      expect(ms.every((m) => m.answer !== (rm.spec as { value: string }).value)).toBe(true);
+    }
+  });
 });

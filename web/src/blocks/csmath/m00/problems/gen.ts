@@ -28,10 +28,14 @@ export const negPower: MathGenerator = {
       vars: { expr: `$${a}^{-${n}}$` },
       spec: {
         type: 'number',
-        hints: [bi('Отрицательный показатель означает дробь: a⁻ⁿ = 1/aⁿ. Знак минус уходит в знаменатель, а не в ответ.', 'A negative exponent means a fraction: a⁻ⁿ = 1/aⁿ. The minus sign moves into the denominator, not into the answer.'), bi('Посчитайте aⁿ, например 2³ = 8, и запишите ответ дробью 1/8.', 'Work out aⁿ, for example 2³ = 8, and write the answer as the fraction 1/8.')],
+        hints: [bi('Отрицательный показатель означает дробь: a⁻ⁿ = 1/aⁿ. Знак минус уходит в знаменатель, а не в ответ.', 'A negative exponent means a fraction: a⁻ⁿ = 1/aⁿ. The minus sign moves into the denominator, not into the answer.'), bi('Посчитайте aⁿ и запишите ответ дробью 1/aⁿ. Например, 10⁻² = 1/10² = 1/100.', 'Work out aⁿ and write the answer as the fraction 1/aⁿ. For example, 10⁻² = 1/10² = 1/100.')],
         value: `1/${v}`,
         exact: true,
-        mistakes: [{ id: 'negative', answer: `-${v}`, why: bi('Отрицательный показатель даёт дробь, а не отрицательное число.', 'A negative exponent gives a fraction, not a negative number.') }],
+        mistakes: [
+          { id: 'negative', answer: `-${v}`, why: bi('Отрицательный показатель даёт дробь, а не отрицательное число.', 'A negative exponent gives a fraction, not a negative number.') },
+          ...(a * n !== v ? [{ id: 'times', answer: `1/${a * n}`, why: bi(`В знаменателе должно стоять ${a}^${n}, то есть ${n} множителей ${a}, а не произведение ${a}·${n}: ${a}^${n} = ${v}.`, `The denominator must be ${a}^${n}, that is ${n} factors of ${a}, not the product ${a}·${n}: ${a}^${n} = ${v}.`) }] : []),
+          ...(n > 1 ? [{ id: 'one-less', answer: `1/${a ** (n - 1)}`, why: bi(`Похоже, одного множителя не хватило: ${a}^${n} — это ${n} множителей ${a}, и произведение равно ${v}.`, `It looks like one factor is missing: ${a}^${n} is ${n} factors of ${a}, and the product is ${v}.`) }] : []),
+        ],
       },
       sympy: { params: { a, n }, ref: `1/${v}` },
       difficulty: { steps: 2, magnitude: v },
@@ -260,10 +264,14 @@ export const sumPowers: MathGenerator = {
       vars: { sum: `$\\sum_{k=0}^{${n}} ${m === 1 ? '' : `${m} \\cdot `}${c}^k$` },
       spec: {
         type: 'number',
-        hints: [bi('Выпишите слагаемые: c⁰ = 1, c¹, c², … до cⁿ, и сложите их. Помните, что c⁰ = 1.', 'Write out the terms: c⁰ = 1, c¹, c², … up to cⁿ, and add them. Remember that c⁰ = 1.'), bi('Для такой суммы есть формула (cⁿ⁺¹ − 1)/(c − 1); при c = 2 это 2ⁿ⁺¹ − 1.', 'Such a sum has the formula (cⁿ⁺¹ − 1)/(c − 1); for c = 2 it is 2ⁿ⁺¹ − 1.')],
+        hints: m === 1
+          ? [bi(`Выпишите слагаемые: ${c}⁰ = 1, ${c}¹, ${c}², … до ${c}^${n}, и сложите их. Помните, что ${c}⁰ = 1.`, `Write out the terms: ${c}⁰ = 1, ${c}¹, ${c}², … up to ${c}^${n}, and add them. Remember that ${c}⁰ = 1.`), bi('Для такой суммы есть формула (cⁿ⁺¹ − 1)/(c − 1); при c = 2 это 2ⁿ⁺¹ − 1.', 'Such a sum has the formula (cⁿ⁺¹ − 1)/(c − 1); for c = 2 it is 2ⁿ⁺¹ − 1.')]
+          : [bi(`Выпишите слагаемые: ${m}·${c}⁰ = ${m}, ${m}·${c}¹ = ${m * c}, ${m}·${c}², … до ${m}·${c}^${n}, и сложите их. Первое слагаемое равно ${m}, потому что ${c}⁰ = 1.`, `Write out the terms: ${m}·${c}⁰ = ${m}, ${m}·${c}¹ = ${m * c}, ${m}·${c}², … up to ${m}·${c}^${n}, and add them. The first term is ${m}, because ${c}⁰ = 1.`), bi(`Множитель ${m} можно вынести за знак суммы: получится ${m} · (1 + ${c} + ${c}² + … + ${c}^${n}).`, `The factor ${m} can be taken out of the sum: ${m} · (1 + ${c} + ${c}² + … + ${c}^${n}).`)],
         value: String(s),
         exact: true,
-        mistakes: [{ id: 'no-zero', answer: String(s - m), why: bi(`Слагаемое при k = 0 тоже входит в сумму, и оно равно ${c}⁰ = 1.`, `The term at k = 0 is included too: ${c}⁰ = 1.`) }],
+        mistakes: [{ id: 'no-zero', answer: String(s - m), why: m === 1
+          ? bi(`Слагаемое при k = 0 тоже входит в сумму, и оно равно ${c}⁰ = 1.`, `The term at k = 0 is included too: ${c}⁰ = 1.`)
+          : bi(`Слагаемое при k = 0 тоже входит в сумму, и оно равно ${m}·${c}⁰ = ${m}.`, `The term at k = 0 is included too: ${m}·${c}⁰ = ${m}.`) }],
       },
       sympy: { params: { c, n, m }, ref: String(s) },
       difficulty: { steps: 2, magnitude: n + c },
@@ -358,6 +366,9 @@ def verify(p, ref):
   spread: 4,
 };
 
+/** A number with a typographic minus. */
+const neg = (x: number) => String(x).replace('-', '−');
+
 /** The remainder of a (possibly negative) number on division by b. */
 export const remainder: MathGenerator = {
   id: 'csmath.m00.remainder',
@@ -374,7 +385,11 @@ export const remainder: MathGenerator = {
           hints: [bi('Остаток r выбирают так, чтобы a = b·q + r и 0 ≤ r < b, даже когда a отрицательно.', 'The remainder r is chosen so that a = b·q + r and 0 ≤ r < b, even when a is negative.'), bi('Для отрицательного a возьмите q на единицу меньше, чем при обычном делении, например −17 = 5·(−4) + 3.', 'For a negative a take q one less than in ordinary division, for example −17 = 5·(−4) + 3.')],
           value: String(r),
           exact: true,
-          mistakes: [{ id: 'negative', answer: String(a % b), why: bi('Остаток не бывает отрицательным: он лежит в пределах от 0 до делителя минус единица.', 'A remainder is never negative: it lies from 0 to the divisor minus one.') }],
+          mistakes: [
+            { id: 'negative', answer: String(a % b), why: bi('Остаток не бывает отрицательным: он лежит в пределах от 0 до делителя минус единица.', 'A remainder is never negative: it lies from 0 to the divisor minus one.') },
+            // The usual slip: the remainder of the positive number, as if the minus were not there.
+            ...((-a) % b !== r ? [{ id: 'abs', answer: String((-a) % b), why: bi(`Это остаток от деления ${-a} на ${b}, а для −${-a} он не подходит: ${b}·(${neg(Math.trunc(a / b))}) + ${(-a) % b} = ${neg(b * Math.trunc(a / b) + ((-a) % b))}, а не −${-a}. Возьмите частное на единицу меньше, ${neg(Math.trunc(a / b) - 1)}, и остаток станет неотрицательным.`, `That is the remainder of ${-a} divided by ${b}, and it does not fit −${-a}: ${b}·(${neg(Math.trunc(a / b))}) + ${(-a) % b} = ${neg(b * Math.trunc(a / b) + ((-a) % b))}, not −${-a}. Take the quotient one less, ${neg(Math.trunc(a / b) - 1)}, and the remainder becomes non-negative.`) }] : []),
+          ],
         },
         sympy: { params: { a, b }, ref: String(r) },
         difficulty: { steps: 2, magnitude: -a },

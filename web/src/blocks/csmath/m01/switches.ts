@@ -186,6 +186,8 @@ export const switchesScene: Scene<SwState> = {
       const closed = on(s);
       const spring = st.circuit === 'not';
       const grp = el(s, switchesScene, st.jammed === s && f.id === 'verdict' ? 'box-err' : '');
+      // A wide invisible target: the lever is a thin line, and a tap next to it must still flip the switch.
+      grp.append(rect(x1 - 14, y - 44, x2 - x1 + 28, 76, 'cm-hit', 6));
       grp.append(s_circle(x1, y, 4, 'cm-contact'), s_circle(x2, y, 4, 'cm-contact'));
       const lifted: [number, number] = [x2 - 6, y - 22];
       // a spring button: pressed (A on) lifts the bridge and breaks the circuit

@@ -34,7 +34,7 @@ export const FIND_LOG: ProofCase = {
     ],
     wrong: 1,
     reasons: reasonsLog,
-    keys: { ru: [['сумм', 'логарифм']], en: [['sum', 'log']] },
+    keys: { ru: [['сумм', 'логарифм'], ['сумм', 'лог']], en: [['sum', 'log']] },
     explain: bi('Правило о сумме логарифмов относится к произведению: log(xy) = log x + log y. Для суммы такого правила нет: 1100 лежит между 10³ и 10⁴, поэтому log₁₀ 1100 ≈ 3,04, а значение 5 получилось бы у произведения 100·1000 = 10⁵.', 'The sum-of-logarithms rule applies to a product: log(xy) = log x + log y. There is no rule for a sum: 1100 lies between 10³ and 10⁴, so log₁₀ 1100 ≈ 3.04, while 5 would belong to 100·1000 = 10⁵.'),
   },
   right: [{ step: 1, reason: 'sum' }, { step: 1, text: 'логарифм суммы не равен сумме логарифмов' }],

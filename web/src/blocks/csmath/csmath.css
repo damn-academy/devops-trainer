@@ -8,3 +8,4 @@
 .dx-svg .cm-tap-me { fill: var(--c-warn); font-weight: 600; animation: cm-tap 1.6s ease-in-out infinite; }
 @keyframes cm-tap { 50% { opacity: 0.45; } }
 @media (prefers-reduced-motion: reduce) { .dx-svg .cm-tap-me { animation: none; } }
+.cm-hit { fill: transparent; stroke: none; cursor: pointer; }
