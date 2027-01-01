@@ -24,8 +24,8 @@ export const FARE_RUN: CsTask = {
   id: 'csintro-m06-fare-run',
   title: bi('Функция fare', 'The function fare'),
   prompt: bi(
-    'Запустите программу и сравните её вывод со своим предсказанием. Затем нажмите «По шагам» и пройдите выполнение: посмотрите, на какой строке Python оказывается после строки с вызовом `fare(5)` и что появляется на схеме «Кадры».',
-    'Run the program and compare its output with your prediction. Then press Step by step and walk through the run: see which line Python goes to after the line with the call `fare(5)` and what appears in the Frames picture.',
+    'Нажмите «По шагам» и пройдите выполнение кнопкой ▶. Посмотрите, на какую строку Python переходит после вызова `fare(5)` и какой кадр появляется на схеме «Кадры». Затем нажмите «Запустить» и посмотрите на вывод.',
+    'Press Step by step and walk through the run with the ▶ button. See which line Python goes to after the call `fare(5)` and which frame appears in the Frames picture. Then press Run and look at the output.',
   ),
   starter: `${FARE}\nprint(fare(5))\nprint(fare(40))\nprint(fare(70) + fare(30))\n`,
 };
@@ -60,8 +60,8 @@ export const MINUTES_BETWEEN: CsTask = {
   id: 'csintro-m06-minutes',
   title: bi('Сколько минут между двумя временами', 'How many minutes between two times'),
   prompt: bi(
-    'Напишите две функции. Функция `minutes(h, m)` возвращает, сколько минут прошло от полуночи до времени `h` часов `m` минут: для 7:05 это 425. Функция `between(h1, m1, h2, m2)` возвращает, сколько минут проходит от первого времени до второго, если второе наступает позже в тот же день, и для этого вызывает `minutes`, а не повторяет её вычисление. Обе функции должны возвращать число через `return`: напечатать его недостаточно.',
-    'Write two functions. The function `minutes(h, m)` returns how many minutes have passed from midnight to the time `h` hours `m` minutes: for 7:05 it is 425. The function `between(h1, m1, h2, m2)` returns how many minutes pass from the first time to the second when the second comes later on the same day, and to do so it calls `minutes` instead of repeating its calculation. Both functions must return the number with `return`: printing it is not enough.',
+    'Напишите две функции. Функция `minutes(h, m)` возвращает, сколько минут прошло от полуночи до времени `h` часов `m` минут: для 7:05 это 425. Функция `between(h1, m1, h2, m2)` возвращает, сколько минут проходит от первого времени до второго, если второе наступает позже в тот же день, и для этого вызывает `minutes`, а не повторяет её вычисление. Обе функции должны возвращать число через `return`: напечатать его недостаточно. Многоточие `...` в заготовке отмечает место, где должен стоять ваш код: замените его строкой с `return`.',
+    'Write two functions. The function `minutes(h, m)` returns how many minutes have passed from midnight to the time `h` hours `m` minutes: for 7:05 it is 425. The function `between(h1, m1, h2, m2)` returns how many minutes pass from the first time to the second when the second comes later on the same day, and to do so it calls `minutes` instead of repeating its calculation. Both functions must return the number with `return`: printing it is not enough. The ellipsis `...` in the starter marks the place for your code: replace it with a line with `return`.',
   ),
   starter: 'def minutes(h, m):\n    ...\n\n\ndef between(h1, m1, h2, m2):\n    ...\n\n\nprint(between(7, 50, 8, 15))\n',
   tests: [

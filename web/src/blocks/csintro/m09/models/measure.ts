@@ -38,7 +38,7 @@ const T = {
   n: bi('размер n', 'size n'),
   steps: bi('шагов', 'steps'),
   ratio: bi('во сколько раз больше, чем при n вдвое меньшем', 'how many times more than at half the n'),
-  caption: bi('Шаги — это повторения циклов и вызовы функций вашей программы; встроенная функция вроде `len` считается за один шаг.', 'Steps are loop repetitions and function calls of your program; a built-in such as `len` counts as one step.'),
+  caption: bi('Шаги — это повторения циклов и вызовы функций вашей программы; встроенная функция вроде len считается за один шаг.', 'Steps are loop repetitions and function calls of your program; a built-in such as len counts as one step.'),
   stopped: bi('На n = {n} замер остановлен: {why}. Шаги для больших размеров не посчитаны.', 'At n = {n} the measurement stopped: {why}. Steps for larger sizes were not counted.'),
   timeout: bi('функция не уложилась в пять секунд', 'the function did not finish within five seconds'),
   summary: bi('При каждом удвоении n число шагов росло примерно в {r} раза.', 'Each time n doubled, the step count grew about {r} times.'),

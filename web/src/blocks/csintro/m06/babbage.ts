@@ -10,7 +10,7 @@ import { bi } from '../../../core/i18n';
 import type { ExplainerReg, Lesson, QuizItem, SourceLink } from '../../../core/types';
 import { S, both } from '../sources';
 import type { CsTask } from '../shared';
-import { code, history, mcq, options, predict, quiz, scene, text } from '../shared';
+import { code, history, mcq, more, options, predict, quiz, scene, text } from '../shared';
 import { engineScene } from './engine';
 
 const src = (title: string, url: string): SourceLink => ({ title, url });
@@ -125,15 +125,15 @@ export const BABBAGE_LESSON: Lesson = {
       'The functions you wrote in this module are a way to give repeated work a name and not think every time about how it is done. The idea is almost a century and a half older than computers. In the 1820s the English mathematician Charles Babbage conceived a machine that computes and prints tables by itself, and twenty years later Ada Lovelace laid out the first detailed program for his next machine. Let us start with the machine you can touch.',
       'hook',
     ),
-    { id: 'engine', kind: 'explainer', step: 'look', explainer: 'csintro.difference-engine', howto: bi('Нажимайте «Повернуть ручку» и следите, какая колонка меняется в каждой половине поворота и что машина печатает в таблицу. Щелчок по колонке или по таблице открывает карточку с объяснением.', 'Press Turn the crank and watch which column changes in each half of the turn and what the machine prints into the table. A click on a column or the table opens a card that explains it.') },
+    { id: 'engine', kind: 'explainer', step: 'look', explainer: 'csintro.difference-engine' },
     text(
       'differences',
       'Посмотрите на столбец значений многочлена x² + x + 41: 41, 43, 47, 53, 61. Разности соседних значений равны 2, 4, 6, 8, а разности этих разностей всегда равны 2. Так устроен любой многочлен второй степени: его вторая разность постоянна. Поэтому машине не нужно умножение. Достаточно один раз выставить значение, первую разность и вторую разность, а дальше на каждом повороте прибавлять первую разность к значению и вторую разность к первой. Получается алгоритм из одних сложений, и его легко записать функцией.',
       'Look at the column of values of the polynomial x² + x + 41: 41, 43, 47, 53, 61. The differences between neighbouring values are 2, 4, 6, 8, and the differences of those differences are always 2. Every polynomial of degree two works like this: its second difference is constant. That is why the machine needs no multiplication. It is enough to set the value, the first difference and the second difference once, and then at every turn add the first difference to the value and the second difference to the first. This is an algorithm of additions alone, and it is easy to write as a function.',
     ),
     code('tabulate', TABULATE, { step: 'practice' }),
-    ...HISTORY,
-    ...LOVELACE,
+    ...more(HISTORY),
+    ...more(LOVELACE),
     text(
       'fractions',
       'Числа Бернулли представляют собой дроби, и при вычислении на компьютере их удобно хранить точно, а не приближённо. В Python для этого есть `Fraction` из стандартной библиотеки `fractions`: такое число помнит числитель и знаменатель, и сложение двух дробей даёт ровно ту дробь, которая получилась бы на бумаге. Ошибку вроде перевёрнутой дроби в строке 4 такая запись не исправит, но сделает её видимой: результат выйдет другой дробью, а не числом, которое отличается в десятом знаке.',

@@ -28,7 +28,7 @@ export interface MState {
 export function matryoshkaRun(n: number, noBase: boolean): Frame<MState>[] {
   const fr: Frame<MState>[] = [];
   const st = (o: Partial<MState>): MState => ({ n, opened: 0, pile: [1], phase: 'ask', ghosts: 0, ...o });
-  fr.push({ id: 'start', focus: 'd1', caption: bi('Вы спрашиваете самую большую матрёшку: «Сколько в тебе матрёшек, считая тебя?» Сама она этого не знает, поэтому открывается и передаёт тот же вопрос той, что лежит внутри. Её вопрос ложится в стопку вопросов, которые ждут ответа.', 'You ask the biggest doll: “How many dolls are in you, counting yourself?” It does not know, so it opens and passes the same question to the doll inside. Its question goes onto the pile of questions waiting for an answer.'), state: st({}) });
+  fr.push({ id: 'start', focus: 'd1', caption: bi('Вы спрашиваете самую большую матрёшку: «Сколько в тебе матрёшек, считая тебя?» Сама она этого не знает, и ваш вопрос ложится в стопку вопросов, которые ждут ответа. На следующем шаге матрёшка откроется и задаст тот же вопрос той, что лежит внутри.', 'You ask the biggest doll: “How many dolls are in you, counting yourself?” It does not know, and your question goes onto the pile of questions waiting for an answer. At the next step the doll opens and asks the doll inside the same question.'), state: st({}) });
   for (let k = 1; k < n; k++) {
     const pile = Array.from({ length: k + 1 }, (_, i) => i + 1);
     fr.push({
