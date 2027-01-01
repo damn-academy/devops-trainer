@@ -2,7 +2,7 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { code, howto, options, predict, quiz, text, type CsTask } from '../shared';
+import { code, options, predict, quiz, text, type CsTask } from '../shared';
 import { S, both, } from '../sources';
 import { hiddenCases, shownCases } from './gen';
 
@@ -90,19 +90,20 @@ export const L3: Lesson = {
     text('compare',
       'Выбор начинается со сравнения. Знаки `<`, `<=`, `>`, `>=`, `==` и `!=` сравнивают два значения и дают `True` или `False`: `70 < 65` даёт `False`, а `7 <= 7` даёт `True`. Обратите внимание, что «равно» пишется двумя знаками `==`, потому что одиночный `=` уже занят присваиванием, а «не равно» пишется `!=`. Выражение, которое даёт `True` или `False` и решает, выполнится ли часть программы, называют условием. Условия можно соединять словами `and` и `or` и переворачивать словом `not`, как логические операции из модуля 4.',
       'Choosing starts with a comparison. The signs `<`, `<=`, `>`, `>=`, `==` and `!=` compare two values and give `True` or `False`: `70 < 65` gives `False`, while `7 <= 7` gives `True`. Note that “equals” is written with two signs, `==`, because a single `=` is already taken by assignment, and “not equal” is written `!=`. An expression that gives `True` or `False` and decides whether a part of the program runs is called a condition. Conditions can be joined with the words `and` and `or` and turned over with `not`, like the logical operations of module 4.'),
+    { id: 'predict-compare', kind: 'quiz', step: 'try', items: ['csintro.m05.p-compare'] },
     text('if',
       'Инструкция `if` выполняет строки под собой, только если её условие истинно. Строки, которые к ней относятся, сдвинуты вправо на четыре пробела, и по этому отступу Python понимает, где они кончаются. За `if` могут идти части `elif`, что значит «а иначе, если», каждая со своим условием и своими строками, а в конце может стоять часть `else`, то есть «во всех остальных случаях». Python проверяет условия сверху вниз, выполняет строки первой части, условие которой истинно, а остальные пропускает. Если ни одно условие не истинно, выполняется часть `else`, а когда её нет, не выполняется ничего. Такой выбор одного пути из нескольких называется ветвлением, а каждая из частей называется веткой.',
       'The `if` statement runs the lines under it only if its condition is true. The lines that belong to it are shifted four spaces to the right, and this indentation tells Python where they end. The `if` can be followed by `elif` parts, meaning “or else, if”, each with its own condition and its own lines, and at the end an `else` part, “in all other cases”. Python checks the conditions from top to bottom, runs the lines of the first part whose condition is true and skips the rest. If no condition is true, the `else` part runs, and when there is none, nothing runs. Such a choice of one path out of several is called branching, and each of the parts is called a branch.'),
     { id: 'predict', kind: 'quiz', step: 'try', title: bi('Прогноз', 'Prediction'), items: ['csintro.m05.p-fare70'] },
-    howto('howto-grey',
-      'Нажмите «По шагам»: строки, до которых программа не дошла, станут серыми. Поменяйте число в поле ввода и посмотрите снова.',
-      'Press Step by step: the lines the program never reached turn grey. Change the number in the input field and look again.'),
     code('full-car', fullCar),
+    text('grey-note',
+      'Если нажать «По шагам», строки, до которых программа не дошла, станут серыми, а после смены числа в поле ввода серыми станут другие строки.',
+      'If you press Step by step, the lines the program never reached turn grey, and after you change the number in the input field other lines turn grey.'),
     code('fare', fare, { step: 'practice' }),
     text('leap',
       'Год, в котором 366 дней, называют високосным. Правило, по которому его узнают, сложнее, чем кажется. Год обращения Земли вокруг Солнца длится чуть меньше 365 дней и шести часов, поэтому лишний день добавляют в каждый год, номер которого делится на 4, но из годов, номер которых делится на 100, лишний день получают только те, номер которых делится и на 400. Поэтому 2024 и 2000 годы високосные, а 1900 и 2100 годы не високосные. Это правило записано и в стандартной библиотеке Python, в функции `calendar.isleap`. В правиле три условия, и важно, в каком порядке их проверять.',
       'A year with 366 days is called a leap year. The rule for telling one is more complex than it seems. The Earth goes round the Sun in a little under 365 days and six hours, so an extra day is added to every year whose number divides by 4, but of the years whose number divides by 100, only those whose number also divides by 400 get the extra day. So 2024 and 2000 are leap years, while 1900 and 2100 are not. The same rule is written in Python’s standard library, in the function `calendar.isleap`. There are three conditions here, and the order in which you check them matters.'),
     code('leap-task', leapTask, { step: 'practice' }),
-    quiz('exit', ['csintro.m05.p-order', 'csintro.m05.p-compare'], bi('Проверьте себя', 'Check yourself')),
+    quiz('exit', ['csintro.m05.p-order'], bi('Проверьте себя', 'Check yourself')),
   ],
 };

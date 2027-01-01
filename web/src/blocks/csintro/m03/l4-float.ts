@@ -53,6 +53,7 @@ export const L4: Lesson = {
     text('why',
       'Python напечатал `0.30000000000000004`, и сравнение с 0.3 дало `False`. Python тут ни при чём: так ведёт себя любая программа, которая хранит дроби в двоичной записи. Вспомните позиционную запись из модуля 2. Как 1/3 в десятичной записи превращается в бесконечное 0,333…, так 1/10 в двоичной записи превращается в бесконечное 0,000110011001100…. Компьютер хранит конечное число битов, поэтому бесконечную дробь приходится обрезать и записывать ближайшее число, которое помещается. Разница между числом и его ближайшей записью называется ошибкой округления. У 0,1 и 0,2 свои ошибки, при сложении они складываются, и результат оказывается чуть дальше от 0,3, чем ближайшая к 0,3 запись.',
       'Python printed `0.30000000000000004`, and the comparison with 0.3 gave `False`. Python is not to blame: any program that keeps fractions in binary behaves this way. Recall positional notation from module 2. Just as 1/3 in decimal turns into the endless 0.333…, 1/10 in binary turns into the endless 0.000110011001100…. A computer keeps a finite number of bits, so the endless fraction has to be cut off and the nearest number that fits is written instead. The difference between a number and its nearest form is called the rounding error. 0.1 and 0.2 have their own errors, they add up in the sum, and the result lands a little further from 0.3 than the form nearest to 0.3.'),
+    quiz('check-float', ['csintro.m03.p-float']),
     text('layout',
       'Дробные числа записывают так же, как физики записывают очень большие и очень маленькие величины, например 6,02 × 10²³ или 1,6 × 10⁻¹⁹, только основание степени здесь не 10, а 2. Число с плавающей точкой состоит из трёх частей: знака, порядка, который говорит, на сколько разрядов сдвинуть двоичную точку, и мантиссы — двоичных цифр самого числа. Точка «плавает», потому что порядок переносит её туда, где начинаются значащие цифры, и одинаково точно записываются и миллионы, и миллионные доли.',
       'Fractions are written the way physicists write very large and very small quantities, such as 6.02 × 10²³ or 1.6 × 10⁻¹⁹, except that the base here is 2, not 10. A floating-point number consists of three parts: the sign, the exponent, which says by how many places to move the binary point, and the significand, the binary digits of the number itself. The point “floats” because the exponent moves it to where the significant digits begin, and millions and millionths are written equally precisely.'),
@@ -61,13 +62,11 @@ export const L4: Lesson = {
       kind: 'explainer',
       explainer: 'csintro.float32',
       step: 'look',
-      howto: bi(
-        'Нажимайте ▶: модель разложит число на знак, порядок и мантиссу. Своё число можно вписать в поле под схемой.',
-        'Press ▶: the model splits the number into sign, exponent and significand. You can type your own number into the field under the diagram.'),
     },
     text('after-model',
       'В модели видно, что вместо 0,1 в 32 лампах хранится 0,100000001490116119384765625. Python хранит число точнее, в 64 битах, и у него вместо 0,1 записано 0,1000000000000000055511151231257827021181583404541015625, но точно 0,1 не записывается ни в каком двоичном формате. Двигая ручку порядка, заметьте вторую особенность: чем больше числа, тем реже стоят засечки. Около 16 777 216 в формате binary32 соседние числа отстоят друг от друга на 2, и прибавление единицы ничего не меняет.',
       'The model shows that instead of 0.1 the 32 lamps hold 0.100000001490116119384765625. Python keeps the number more precisely, in 64 bits, where 0.1 is written as 0.1000000000000000055511151231257827021181583404541015625, but no binary format writes 0.1 exactly. As you move the exponent knob, notice the second feature: the larger the numbers, the sparser the marks. Around 16,777,216 in binary32 neighbouring numbers are 2 apart, and adding one changes nothing.'),
+    quiz('check-gap', ['csintro.m03.q-gap']),
     ...history('ieee-story', bi('Стандарт IEEE 754', 'The IEEE 754 standard'),
       bi('Как устроены числа с плавающей точкой, задаёт стандарт IEEE 754, одобренный 21 марта 1985 года.', 'How floating-point numbers are built is set by the IEEE 754 standard, approved on 21 March 1985.'),
       bi(
@@ -80,6 +79,6 @@ export const L4: Lesson = {
     text('after-epsilon',
       'Правильный ответ: k = 52, потому что прибавка 2⁻⁵² к единице ещё различима, а 2⁻⁵³ при округлении уже исчезает. Это число, примерно 2,2 × 10⁻¹⁶, называют машинным эпсилоном, и в Python оно хранится в `sys.float_info.epsilon`. Машинный эпсилон и показывает точность формата binary64, которая составляет около 16 десятичных знаков.',
       'The right answer is k = 52, because the addition of 2⁻⁵² to one can still be told apart, and 2⁻⁵³ is lost in rounding. This number, about 2.2 × 10⁻¹⁶, is called the machine epsilon, and Python keeps it in `sys.float_info.epsilon`. It tells you the precision of the binary64 format: about 16 decimal digits.'),
-    quiz('exit', ['csintro.m03.p-float', 'csintro.m03.q-money', 'csintro.m03.q-gap'], bi('Проверьте себя', 'Check yourself')),
+    quiz('exit', ['csintro.m03.q-money'], bi('Проверьте себя', 'Check yourself')),
   ],
 };

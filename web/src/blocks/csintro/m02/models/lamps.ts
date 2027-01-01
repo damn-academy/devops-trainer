@@ -18,7 +18,7 @@ export interface LS {
   /** Distinct combinations seen with the current number of lamps. */
   found: number;
   total: number;
-  /** Rows of the doubling table the learner has earned: every number of lamps up to four whose combinations were all found, and any larger number of lamps once reached. */
+  /** Rows of the doubling table the learner has earned: every number of lamps up to four whose combinations were all found, and, once all four are earned, any larger number of lamps reached. */
   known: number[];
 }
 
@@ -44,10 +44,15 @@ export function lampsRun(p: Params): Frame<LS>[] {
   const seen = [...seenOf(p), `${n}:${bits}`];
   const found = Math.max(1, new Set(seen.filter((x) => x.startsWith(`${n}:`))).size);
   const total = combos(n);
-  const known = Array.from({ length: 16 }, (_, i) => i + 1).filter((k) => (k > 4 ? k <= n : new Set(seen.filter((x) => x.startsWith(`${k}:`))).size >= combos(k)));
+  const earned = (k: number) => new Set(seen.filter((x) => x.startsWith(`${k}:`))).size >= combos(k);
+  // Rows past four lamps open only once the first four were earned by hand: then the doubling rule is the learner's own.
+  const rule = [1, 2, 3, 4].every(earned);
+  const known = Array.from({ length: 16 }, (_, i) => i + 1).filter((k) => (k > 4 ? rule && k <= n : earned(k)));
   const code = bitsOf(bits, n).join('');
   const what = describe(bits, n);
-  const caption = n > 4
+  const caption = n > 4 && !rule
+    ? fb(bi('{what}: это комбинация {c}. У {n} ламп {t} {w}, а строки таблицы для пяти и больше ламп откроются, когда вы найдёте все комбинации для одной, двух, трёх и четырёх ламп: тогда станет видно правило, по которому растёт это число.', '{what}: this is the combination {c}. {n} lamps have {t} combinations, and the table rows for five and more lamps open once you have found all combinations for one, two, three and four lamps: then the rule by which this number grows becomes visible.'), { what, c: code, n, t: total, w: W(total) })
+    : n > 4
     ? fb(bi('{what}: это комбинация {c}. У {n} ламп {t} {w}: перебрать их щелчками долго, но таблица на схеме показывает, что с каждой новой лампой их число удваивается.', '{what}: this is the combination {c}. {n} lamps have {t} combinations: flipping through them all by hand would take long, but the table in the diagram shows that each new lamp doubles their number.'), { what, c: code, n, t: total, w: W(total) })
     : found >= total
       ? fb(bi('{what}: это комбинация {c}. Вы нашли все {t} {w} для {n} {ln}. Каждая новая лампа удваивает это число: любую прежнюю комбинацию можно повторить и с погашенной, и с горящей новой лампой.', '{what}: this is the combination {c}. You have found all {t} combinations for {n} {le}. Each new lamp doubles this number: any earlier combination can be repeated with the new lamp dark and with it lit.'), { what, c: code, t: total, w: W(total), n, ln: n === 1 ? 'лампы' : 'ламп', le: lampsEn(n) })
@@ -68,16 +73,15 @@ export const lampsScene: Scene<LS> = {
     'Ряд ламп с выключателями. Каждая лампа либо горит, либо нет, и ряд из нескольких ламп может показать разные комбинации. Модель считает, сколько разных комбинаций вы нашли, и показывает, как это число растёт с каждой новой лампой.',
     'A row of lamps with switches. Each lamp is either lit or dark, and a row of several lamps can show different combinations. The model counts how many different combinations you have found and shows how this number grows with each new lamp.',
   ),
-  legend: [
-    { cls: 'sw-lamp', text: bi('горящая лампа, цифра 1 под ней', 'a lit lamp, the digit 1 under it') },
-    { cls: 'sw-idle', text: bi('погашенная лампа, цифра 0 под ней', 'a dark lamp, the digit 0 under it') },
-  ],
   knobs: [
-    { id: 'n', label: bi('Число ламп в ряду', 'Number of lamps in the row'), kind: 'range', default: 1, min: 1, max: 16, step: 1 },
+    // The number of lamps changes one lamp at a time (the actions below): a slider let a tap on its track jump to nine lamps.
+    { id: 'n', label: bi('Число ламп в ряду', 'Number of lamps in the row'), kind: 'range', default: 1, min: 1, max: 16, step: 1, hidden: true },
     { id: 'bits', label: bi('Горящие лампы', 'Lit lamps'), kind: 'range', default: 0, hidden: true },
     { id: 'seen', label: bi('Найденные комбинации', 'Combinations found'), kind: 'choice', default: '', hidden: true },
   ],
   actions: [
+    { id: 'more', label: bi('Добавить лампу', 'Add a lamp'), when: (p) => Number(p.n ?? 1) < 16, apply: (p) => ({ ...p, n: Number(p.n ?? 1) + 1 }) },
+    { id: 'less', label: bi('Убрать лампу', 'Remove a lamp'), when: (p) => Number(p.n ?? 1) > 1, apply: (p) => { const n = Number(p.n ?? 1) - 1; return { ...p, n, bits: Number(p.bits ?? 0) & (combos(n) - 1) }; } },
     { id: 'all-off', label: bi('Погасить все лампы', 'Turn all lamps off'), apply: (p) => ({ ...p, bits: 0 }) },
   ],
   asks: [
@@ -90,7 +94,7 @@ export const lampsScene: Scene<LS> = {
         { id: '256', text: bi('256', '256') },
         { id: '255', text: bi('255', '255') },
       ],
-      trigger: (c) => c.kind === 'param' && c.id === 'n' && Number(c.value) === 8,
+      trigger: (c, p) => c.kind === 'action' && c.id === 'more' && Number(p.n) === 8,
       resolve: (f) => String((f[0].state as LS).total),
       why: bi('Каждая лампа удваивает число комбинаций: 2 · 2 · 2 · 2 · 2 · 2 · 2 · 2 = 2⁸ = 256. Числа удваиваются, а не складываются, поэтому 16 и 64 слишком малы.', 'Each lamp doubles the number of combinations: 2 · 2 · 2 · 2 · 2 · 2 · 2 · 2 = 2⁸ = 256. The numbers double rather than add up, so 16 and 64 are too small.'),
     },
@@ -117,8 +121,8 @@ export const lampsScene: Scene<LS> = {
     const done = st.found >= st.total;
     g.append(el('counter', lampsScene, '',
       rect(R.x0 - 20, cy, v.narrow ? 330 : 360, 54, done ? 'box-ok' : 'box', 8),
-      text(R.x0 - 8, cy + 20, t(bi('найдено комбинаций', 'combinations found')), 'dx-small dx-muted'),
-      text(R.x0 - 8, cy + 42, st.n > 4 ? `${st.total}` : `${st.found} / ${st.total}`, 'dx-big dx-mono')));
+      text(R.x0 - 8, cy + 20, t(bi('найдено комбинаций из возможных', 'combinations found of those possible')), 'dx-small dx-muted'),
+      text(R.x0 - 8, cy + 42, `${st.found} / ${st.total}`, 'dx-big dx-mono')));
     // The legend on the canvas: what a lit and a dark lamp mean.
     const ly = cy + 84;
     g.append(...lamp(R.x0, ly, true, 9), text(R.x0 + 18, ly + 5, t(bi('горит: цифра 1', 'lit: the digit 1')), 'dx-small'),
@@ -149,7 +153,7 @@ export const lampsScene: Scene<LS> = {
   },
   delta(prev, next, c) {
     const a = prev[0].state, b = next[0].state;
-    if (c.kind === 'param' && c.id === 'n') return b.total >= a.total
+    if (c.kind === 'action' && (c.id === 'more' || c.id === 'less')) return b.total >= a.total
       ? fb(bi('Ламп стало {n}, и комбинаций теперь {t}: в {r} раз больше, чем было.', 'There are now {n} lamps and {t} combinations: {r} times as many as before.'), { n: b.n, t: b.total, r: b.total / a.total })
       : fb(bi('Ламп стало {n}, и комбинаций теперь {t}: в {r} раз меньше, чем было.', 'There are now {n} lamps and {t} combinations: {r} times fewer than before.'), { n: b.n, t: b.total, r: a.total / b.total });
     if (c.kind === 'param' && c.id === 'bits' && b.found > a.found) return fb(bi('Такой комбинации ещё не было: вы нашли {f} из {t}.', 'This combination is new: you have found {f} of {t}.'), { f: b.found, t: b.total });

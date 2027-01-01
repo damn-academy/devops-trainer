@@ -145,9 +145,9 @@ export const encoderScene: Scene<ES> = {
     },
     {
       id: 'ascii',
-      prompt: bi('Машина пишет в ASCII, а текст русский. Что будет с русскими буквами?', 'The machine writes in ASCII, and the text is Russian. What happens to the Russian letters?'),
+      prompt: bi('Машина пишет по таблице ASCII, в которой есть только латинские буквы, цифры и знаки препинания. Что будет с русскими буквами?', 'The machine writes by the ASCII table, which holds only Latin letters, digits and punctuation. What happens to the Russian letters?'),
       options: [
-        { id: 'lost', text: bi('Буквы покраснеют: в ASCII для них нет места', 'The letters turn red: ASCII has no place for them') },
+        { id: 'lost', text: bi('Машина не сможет их записать: в ASCII у них нет номеров', 'The machine cannot write them: they have no numbers in ASCII') },
         { id: 'same', text: bi('Каждая буква займёт один байт, и текст дойдёт целым', 'Each letter takes one byte, and the text arrives whole') },
         { id: 'garbled', text: bi('Буквы запишутся, но прочитаются другими знаками', 'The letters are written but read back as other characters') },
       ],
@@ -238,7 +238,11 @@ export const encoderScene: Scene<ES> = {
       if (!lost && was === now) return bi('Все знаки этого текста стоят в новой таблице под теми же номерами, что и в прежней, поэтому байты не изменились.', 'Every character of this text has the same number in the new table as in the old one, so the bytes have not changed.');
       return lost
         ? fmt(bi('В новой кодировке не нашлось места для части знаков текста ({l}), и эти знаки покраснели.', 'The new encoding has no place for some of the characters ({l}), and they turned red.'), { l: lost })
-        : fmt(bi('Те же знаки с теми же номерами теперь записаны другими байтами, и всего их {a} {w}.', 'The same characters with the same numbers are now written with other bytes, {a} {we} in all.'), { a, w: pluralRu(a, ['байт', 'байта', 'байтов']), we: a === 1 ? 'byte' : 'bytes' });
+        : prev[prev.length - 1].state.rows.some((r) => !r.bytes)
+          ? fmt(bi('В новой таблице нашлись номера для всех знаков текста, и машина записала весь текст: получилось {a} {w}.', 'The new table has numbers for every character of the text, and the machine wrote the whole text: {a} {we} in all.'), { a, w: pluralRu(a, ['байт', 'байта', 'байтов']), we: a === 1 ? 'byte' : 'bytes' })
+          : ['utf8', 'utf16'].includes(String(c.value))
+            ? fmt(bi('Номера знаков в Unicode те же, но новая кодировка записывает их другими байтами, и всего их {a} {w}.', 'The Unicode numbers of the characters are the same, but the new encoding writes them with other bytes, {a} {we} in all.'), { a, w: pluralRu(a, ['байт', 'байта', 'байтов']), we: a === 1 ? 'byte' : 'bytes' })
+            : fmt(bi('Новая таблица даёт тем же знакам другие номера, поэтому текст записан другими байтами, и всего их {a} {w}.', 'The new table gives the same characters other numbers, so the text is written with other bytes, {a} {we} in all.'), { a, w: pluralRu(a, ['байт', 'байта', 'байтов']), we: a === 1 ? 'byte' : 'bytes' });
     }
     if (c.kind === 'param' && (c.id === 'readAs' || c.id === 'read8')) {
       const m = mojibake(next);

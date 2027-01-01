@@ -4,7 +4,7 @@
 import { bi } from '../../../core/i18n';
 import type { Lesson } from '../../../core/types';
 import type { DialogTest } from '../layer';
-import { code, howto, text, type CsTask } from '../shared';
+import { code, text, type CsTask } from '../shared';
 import { S, both } from '../sources';
 import { hiddenCases, shownCases } from './gen';
 
@@ -98,9 +98,6 @@ export const LAB_DEPOT: Lesson = {
       'Турникет у дверей трамвая сообщает о каждом пассажире: `+` значит «вошёл», `-` значит «вышел». Диспетчеру депо нужно в любой момент знать, сколько человек едет в вагоне, поэтому программа печатает новое число после каждого события, а не только в конце. Турникеты иногда ошибаются и сообщают о выходе из пустого вагона. Отрицательное число пассажиров диспетчера запутает, поэтому на таком событии программа печатает `ERROR` и считает, что в вагоне по-прежнему никого нет.',
       'The turnstile at the door of a tram reports every passenger: `+` means “got on”, `-` means “got off”. The depot dispatcher needs to know at any moment how many people are riding in the car, so the program prints a new number after every event, not only at the end. Turnstiles sometimes make mistakes and report someone getting off an empty car. A negative number of passengers would confuse the dispatcher, so on such an event the program prints `ERROR` and assumes the car is still empty.',
       'hook'),
-    howto('howto-goals',
-      'Проверка показывает две цели отдельно: подсчёт на правильных потоках событий и потоки, в которых кто-то выходит из пустого вагона.',
-      'The check shows two goals separately: counting on correct streams of events, and streams in which someone gets off an empty car.'),
     code('depot', depot, { step: 'practice' }),
   ],
 };
@@ -117,12 +114,9 @@ export const LAB_GUESS: Lesson = {
   sources: both(S.pythonControl, S.pythonBuiltins),
   sections: [
     text('situation',
-      'В комнате отдыха депо водители играют в старую игру: один задумывает число от 1 до 100, другой угадывает, а первый отвечает только «больше», «меньше» или «угадал». Опытный игрок никогда не тратит больше семи вопросов. Ваша программа должна играть так же хорошо: в любой игре угадывать число не больше чем за семь вопросов.\n\nПрограмма не знает заранее, что ответит игрок, поэтому строки для `input()` нельзя заготовить списком, как в прошлых задачах: каждый ответ зависит от догадки. Проверка играет с программой сама. Она подменяет `print` и `input`: запоминает последнее число, которое напечатала программа, и на каждый вызов `input()` отвечает знаком `>`, `<` или `=`.',
-      'In the rest room of the depot the drivers play an old game: one thinks of a number from 1 to 100, the other guesses, and the first answers only “greater”, “smaller” or “got it”. An experienced player never spends more than seven questions. Your program has to play just as well: in any game it must guess the number in at most seven questions.\n\nThe program does not know in advance what the player will answer, so the lines for `input()` cannot be prepared as a list, as in the earlier tasks: each answer depends on the guess. The check plays with the program itself. It replaces `print` and `input`: it remembers the last number the program printed and answers every call of `input()` with the sign `>`, `<` or `=`.',
+      'В комнате отдыха депо водители играют в старую игру: один задумывает число от 1 до 100, другой угадывает, а первый отвечает только «больше», «меньше» или «угадал». Опытный игрок никогда не тратит больше семи вопросов. Ваша программа должна играть так же хорошо: в любой игре угадывать число не больше чем за семь вопросов.\n\nПрограмма не знает заранее, что ответит игрок, поэтому строки для `input()` нельзя заготовить списком, как в прошлых задачах. Проверка играет с программой сама: запоминает последнее число, которое напечатала программа, и на каждый вызов `input()` отвечает знаком `>`, если задуманное число больше догадки, знаком `<`, если оно меньше, и знаком `=`, если программа угадала. Сыграть самому можно так же: нажмите «Запустить», задумайте число и отвечайте в поле ввода этими знаками.',
+      'In the rest room of the depot the drivers play an old game: one thinks of a number from 1 to 100, the other guesses, and the first answers only “greater”, “smaller” or “got it”. An experienced player never spends more than seven questions. Your program has to play just as well: in any game it must guess the number in at most seven questions.\n\nThe program does not know in advance what the player will answer, so the lines for `input()` cannot be prepared as a list, as in the earlier tasks. The check plays with the program itself: it remembers the last number the program printed and answers each call of `input()` with `>` if the hidden number is greater than the guess, `<` if it is smaller, and `=` if the program guessed it. You can play yourself in the same way: press Run, think of a number and answer in the input field with these signs.',
       'hook'),
-    howto('howto-play',
-      'Нажмите «Запустить», задумайте число и отвечайте в поле ввода знаками `>`, `<` и `=`.',
-      'Press Run, think of a number and answer in the input field with the signs `>`, `<` and `=`.'),
     { ...text('hint',
       'Эта подсказка пригодится, если решение не получается. Держите две границы: `lo` обозначает наименьшее число, которое ещё может быть задумано, а `hi` обозначает наибольшее. Каждый ответ игрока отрезает часть промежутка: после `>` числа до догадки включительно уже не подходят, после `<` не подходят числа от догадки и выше. Если каждый раз спрашивать середину промежутка и после ответа `>` или `<` отбрасывать и саму догадку, промежуток сокращается не меньше чем вдвое: из 100 чисел остаётся не больше 50, потом 25, 12, 6, 3 и 1. Поэтому седьмой вопрос задаётся уже про единственное оставшееся число. В модуле 9 этот приём получит своё имя, и вы посчитаете, сколько вопросов нужно для миллиона чисел.',
       'A hint, if you are stuck. Keep two bounds: `lo`, the smallest number that may still be the secret, and `hi`, the largest. Each answer of the player cuts away part of the range: after `>` the numbers up to and including the guess no longer fit, after `<` the numbers from the guess upward no longer fit. If you always ask the middle of the range and after the answer `>` or `<` also throw away the guess itself, the range shrinks at least by half: of 100 numbers no more than 50 remain, then 25, 12, 6, 3 and 1. So the seventh question is already asked about the only number left. In module 9 this technique will get its name, and you will work out how many questions a million numbers need.'), detail: true },
