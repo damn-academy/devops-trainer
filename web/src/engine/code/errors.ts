@@ -211,8 +211,8 @@ const PY_MESSAGE: [string, RegExp, Bi][] = [
     'В строке {line} дробное число, похоже, записано через запятую. В Python дробную часть отделяют точкой: `0.08`, а не `0,08`. Запятая в Python разделяет аргументы, поэтому `0,08` читается как два числа, 0 и 08, а число 08 с ведущим нулём Python не принимает.',
     'On line {line} a fraction seems to be written with a comma. In Python the fractional part is separated with a point: `0.08`, not `0,08`. A comma in Python separates arguments, so `0,08` reads as two numbers, 0 and 08, and Python does not accept 08 with a leading zero.')],
   ['TypeError', /takes (\d+) positional arguments? but (\d+) (?:were|was) given/, bi(
-    'В строке {line} функцию вызвали с другим числом аргументов, чем она принимает: она ждёт {a}, а получила {b}. Если в вызове есть дробные числа, проверьте, что они записаны через точку: `1.2`, а не `1,2`. Запятая в Python разделяет аргументы, поэтому `1,2` Python читает как два аргумента, 1 и 2.',
-    'On line {line} the function was called with a different number of arguments than it takes: it expects {a} and got {b}. If the call has fractions, make sure they are written with a point: `1.2`, not `1,2`. A comma in Python separates arguments, so `1,2` is two arguments, 1 and 2.')],
+    'В строке {line} функцию вызвали с другим числом аргументов, чем она принимает: она ждёт {a}, а получила {b}. Сравните вызов с заголовком `def`: сколько имён стоит в скобках заголовка, столько значений нужно передать при вызове. Если в вызове есть дробные числа, проверьте, что они записаны через точку: `1.2`, а не `1,2`. Запятая в Python разделяет аргументы, поэтому `1,2` Python читает как два аргумента, 1 и 2.',
+    'On line {line} the function was called with a different number of arguments than it takes: it expects {a} and got {b}. Compare the call with the `def` header: pass as many values as there are names in the brackets of the header. If the call has fractions, make sure they are written with a point: `1.2`, not `1,2`. A comma in Python separates arguments, so `1,2` is two arguments, 1 and 2.')],
   ['TypeError', /'ellipsis'/, bi(
     'В строке {line} программе встретилось многоточие `...` там, где нужно значение. Так заготовка отмечает места, которые нужно дописать. Замените каждое `...` выражением, о котором говорит комментарий рядом, и запустите программу снова.',
     'On line {line} the program met an ellipsis `...` where a value is needed. This is how the starter marks the places you need to fill in. Replace each `...` with the expression the comment next to it describes, and run the program again.')],
@@ -275,7 +275,8 @@ const PY_UNBOUND: [RegExp, Bi][] = [
 export function explain(e: ErrInfo, lang: LangId): Bi {
   const l = lang === 'typescript' ? 'javascript' : lang;
   const syntax = l === 'python' && e.type === 'SyntaxError' ? PY_SYNTAX.find(([re]) => re.test(e.message)) ?? PY_INDENT.find(([re]) => re.test(e.message))
-    : l === 'python' && e.type === 'TypeError' ? PY_TYPE.find(([re]) => re.test(e.message))
+    // A TypeError explained by its message names the expected and given counts and the decimal-comma cause, and keeps the `def` advice.
+    : l === 'python' && e.type === 'TypeError' && !PY_MESSAGE.some(([type, re]) => type === e.type && re.test(e.message)) ? PY_TYPE.find(([re]) => re.test(e.message))
     : l === 'python' && e.type === 'AttributeError' ? PY_ATTR.find(([re]) => re.test(e.message))
     : l === 'python' && e.type === 'IndentationError' ? PY_INDENT.find(([re]) => re.test(e.message))
     : l === 'python' && e.type === 'UnboundLocalError' ? PY_UNBOUND.find(([re]) => re.test(e.message)) : undefined;
