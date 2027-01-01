@@ -86,7 +86,7 @@ export function treeRun(n: number, remember: boolean): Frame<TState>[] {
     focus: 'counter',
     caption: remember
       ? fmt(bi('fib({n}) = {v}. Всего вызовов было {total}: {c} из них вычисляют ответ, по одному на каждое число от {n} до 0, а {m} берут готовый ответ из памяти.', 'fib({n}) = {v}. There were {total} calls: {c} of them compute an answer, one for each number from {n} down to 0, and {m} take a ready answer from memory.'), { n, v: nodes[0].value, total, c: computed, m: total - computed })
-      : fmt(bi('fib({n}) = {v}, и для этого понадобилось {total} вызовов. Большая часть из них повторяет уже сделанную работу: посмотрите, сколько раз встретились fib(2) и fib(1).', 'fib({n}) = {v}, and it took {total} calls. Most of them repeat work already done: see how many times fib(2) and fib(1) appear.'), { n, v: nodes[0].value, total }),
+      : fmt(bi('fib({n}) = {v}, и всего для этого понадобилось вызовов: {total}. Большая часть из них повторяет уже сделанную работу: посмотрите, сколько раз встретились fib(2) и fib(1).', 'fib({n}) = {v}, and it took {total} calls. Most of them repeat work already done: see how many times fib(2) and fib(1) appear.'), { n, v: nodes[0].value, total }),
     state: st(total),
   });
   return fr;

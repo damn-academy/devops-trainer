@@ -49,15 +49,16 @@ const T = {
 const ru = (x: number) => (Math.round(x * 10) / 10).toString().replace('.', ',');
 
 function chart(sizes: number[], ops: number[]): SVGElement {
-  const W = 320, H = 170, L = 52, B = 26, R = 12, TOP = 12;
+  const W = 320, H = 184, L = 52, B = 26, R = 12, TOP = 26;
   const xmax = sizes[sizes.length - 1] || 1;
   const ymax = Math.max(1, ...ops);
   const x = (n: number) => L + (n / xmax) * (W - L - R);
   const y = (v: number) => H - B - (v / ymax) * (H - B - TOP);
   const svg = s('svg.m9-chart', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `${t(T.chart)}: ${sizes.slice(0, ops.length).map((n, i) => `${n} → ${ops[i]}`).join(', ')}` });
   svg.append(s('line.m9-axis', { x1: L, y1: H - B, x2: W - R, y2: H - B }), s('line.m9-axis', { x1: L, y1: TOP, x2: L, y2: H - B }));
-  svg.append(s('text.m9-axis-t', { x: W - R, y: H - 6, 'text-anchor': 'end' }, `${t(T.n)} →`), s('text.m9-axis-t', { x: 4, y: TOP + 8 }, `${t(T.steps)} ↑`));
-  svg.append(s('text.m9-axis-t', { x: L - 4, y: TOP + 10, 'text-anchor': 'end' }, String(ymax)));
+  svg.append(s('text.m9-axis-t', { x: W - R, y: H - 6, 'text-anchor': 'end' }, `${t(T.n)} →`), s('text.m9-axis-t', { x: 4, y: 12 }, `${t(T.steps)} ↑`));
+  // The axis name sits above the plot and the largest value beside the top of the axis, so they never overlap.
+  svg.append(s('line.m9-axis', { x1: L - 3, y1: TOP, x2: L, y2: TOP }), s('text.m9-axis-t', { x: L - 6, y: TOP + 4, 'text-anchor': 'end' }, String(ymax)));
   if (ops.length > 1) svg.append(s('path.m9-line', { d: ops.map((v, i) => `${i ? 'L' : 'M'}${x(sizes[i]).toFixed(1)},${y(v).toFixed(1)}`).join(' ') }));
   ops.forEach((v, i) => svg.append(s('circle.m9-dot', { cx: x(sizes[i]), cy: y(v), r: 3.5 })));
   return svg;
@@ -67,12 +68,14 @@ function mountMeasure(host: HTMLElement, api: PanelApi, raw: unknown) {
   const p = raw as MeasureProps;
   let fn = p.fns[0].name;
   let cs = p.cases[0];
+  // One name per panel, so the radio buttons of this panel form one group and only one of them stays checked.
+  const group = `m9-case-${Math.random().toString(36).slice(2)}`;
   const status = h('p.m9-status', { role: 'status', 'aria-live': 'polite' }, t(fmt(T.idle, { sizes: p.sizes.join(', ') })));
   const result = h('div.m9-result');
   const pick = p.fns.length > 1 ? h('label.m9-pick', {}, t(T.fn), ' ', h('select', { onchange: (e: Event) => { fn = (e.target as HTMLSelectElement).value; } }, ...p.fns.map((f) => h('option', { value: f.name }, f.label ? `${f.name}: ${t(f.label)}` : f.name)))) : null;
   const cases = p.cases.length > 1
     ? h('fieldset.m9-cases', {}, h('legend', {}, t(p.caseLabel ?? bi('Где лежит искомое', 'Where the wanted item lies'))),
-        ...p.cases.map((c, i) => h('label', {}, h('input', { type: 'radio', name: `m9-case-${Math.random().toString(36).slice(2)}`, value: c.id, checked: i === 0, onchange: () => { cs = c; } }), ' ', t(c.label))))
+        ...p.cases.map((c, i) => h('label', {}, h('input', { type: 'radio', name: group, value: c.id, checked: i === 0, onchange: () => { cs = c; } }), ' ', t(c.label))))
     : null;
   const btn = h('button.btn', { type: 'button', onclick: () => void go() }, t(T.measure)) as HTMLButtonElement;
   host.append(h('div.m9-measure', {}, pick, cases, btn, status, result));

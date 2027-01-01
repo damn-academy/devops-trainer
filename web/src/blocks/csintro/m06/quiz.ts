@@ -57,12 +57,12 @@ export const PRINT_BUG: QuizItem = {
   id: L('print-bug'),
   kind: 'bugfind',
   lang: 'python',
-  prompt: bi('Программа должна напечатать, сколько стоят три поездки взрослого пассажира, но завершается ошибкой `TypeError`. В какой строке ошибка?', 'The program must print how much three rides of an adult passenger cost, but it ends with a `TypeError`. Which line has the mistake?'),
+  prompt: bi('Программа должна напечатать, сколько стоят три поездки взрослого пассажира, но завершается ошибкой `TypeError`. Python сообщает об ошибке в строке 6, где умножается результат вызова. В какой строке причина ошибки, то есть строка, которую нужно исправить?', 'The program must print how much three rides of an adult passenger cost, but it ends with a `TypeError`. Python reports the error in line 6, where the result of the call is multiplied. Which line holds the cause, that is, the line that has to be fixed?'),
   code: 'def fare(age):\n    if age < 7:\n        return 0\n    print(30)\n\ntotal = fare(40) * 3\nprint(total)',
   bug: [4],
   why: {
     4: bi('Для взрослого функция печатает 30, но не возвращает его, поэтому `fare(40)` даёт `None`, а умножить `None` на 3 нельзя. Нужно `return 30`.', 'For an adult the function prints 30 but does not return it, so `fare(40)` gives `None`, and `None` cannot be multiplied by 3. It must be `return 30`.'),
-    6: bi('Ошибку Python сообщает здесь, но причина выше: в этой строке умножается то, что вернула функция, а вернула она `None`.', 'Python reports the error here, but the cause is above: this line multiplies what the function returned, and it returned `None`.'),
+    6: bi('Об ошибке Python сообщает здесь, но исправлять нужно не эту строку, а причину выше: в этой строке умножается то, что вернула функция, а вернула она `None`.', 'Python reports the error here, but the cause is above: this line multiplies what the function returned, and it returned `None`.'),
     3: bi('Эта строка верна: детям до 7 лет функция возвращает 0.', 'This line is correct: for children under 7 the function returns 0.'),
   },
   concepts: ['csintro.return-value'],
@@ -291,7 +291,7 @@ export const FINAL_PRINT: QuizItem = {
   id: L('final-print'),
   kind: 'bugfind',
   lang: 'python',
-  prompt: bi('Программа должна напечатать время прибытия 612, но завершается ошибкой `TypeError`. В какой строке ошибка?', 'The program must print the arrival time 612, but it ends with a `TypeError`. Which line has the mistake?'),
+  prompt: bi('Программа должна напечатать время прибытия 612, но завершается ошибкой `TypeError`. Python сообщает об ошибке в строке 6, где умножается результат вызова. В какой строке причина ошибки, то есть строка, которую нужно исправить?', 'The program must print the arrival time 612, but it ends with a `TypeError`. Python reports the error in line 6, where the result of the call is multiplied. Which line holds the cause, that is, the line that has to be fixed?'),
   code: 'def travel(stops, per_stop):\n    print(stops * per_stop)\n\ndef arrival(dep, stops, per_stop):\n    return dep + travel(stops, per_stop)\n\nprint(arrival(600, 4, 3))',
   bug: [2],
   why: {
