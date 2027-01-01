@@ -7,10 +7,13 @@
 .m9-status { margin: 0; }
 .m9-chart { width: 100%; max-width: 420px; height: auto; display: block; }
 .m9-chart .m9-axis { stroke: var(--line-2); }
-.m9-chart .m9-axis-t { fill: var(--muted); font: 10px var(--font-ui); }
+.m9-chart .m9-axis-t { fill: var(--muted); font: 12px var(--font-ui); }
 .m9-chart .m9-line { fill: none; stroke: var(--link); stroke-width: 2; }
 .m9-chart .m9-dot { fill: var(--link); }
 .m9-table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .m9-table th, .m9-table td { border-bottom: 1px solid var(--line-2); padding: 3px 10px; text-align: right; }
 .m9-table th { font-weight: 600; color: var(--muted); font-size: 12px; }
 .m9-note { margin: 0; color: var(--muted); font-size: 13px; }
+.m9-cases label { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; }
+.m9-cases input[type="radio"] { width: 20px; height: 20px; margin: 0; }
+.m9-measure .btn { min-height: 44px; }

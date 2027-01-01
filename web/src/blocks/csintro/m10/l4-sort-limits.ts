@@ -7,7 +7,7 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
-import { code, howto, mcq, more, options, predict, quiz, text } from '../shared';
+import { code, mcq, more, options, predict, quiz, text } from '../shared';
 import { uses } from '../m09/uses';
 import { R } from './refs';
 import { COUNTING } from './tasks';
@@ -59,7 +59,7 @@ export const L4: Lesson = {
       'Any sort that only compares elements can be drawn as a decision tree. Each fork holds a question “a < b?”, the answer “yes” leads into one branch and “no” into the other, and each leaf holds the order the sort will give. A path from the root to a leaf is the comparisons the sort made on one input, and the longest path, the depth of the tree, is the number of comparisons in the worst case.\n\nThree different elements can be arranged in six ways, and each needs a leaf of its own: if two orders led to one leaf, the sort would give a wrong answer for one of them. A tree of depth 2 has at most four leaves, so three elements cannot be sorted with two comparisons. The model below shows this in practice.',
       'explain'),
     { id: 'decision', kind: 'explainer', step: 'look', explainer: 'csintro.decision',
-      howto: bi('Ручка «Каким на самом деле окажется порядок a, b, c» задаёт значения трёх элементов. Кнопка «Шаг вперёд» проходит одну развилку: жёлтым выделен путь на этом входе, зелёным — лист с верным порядком, а красным — лист с неверным порядком. Поломка «Обрезать дерево до двух сравнений на любом пути» убирает третьи сравнения; найдите порядок, на котором обрезанное дерево ошибается.', 'The knob “What the order of a, b, c turns out to be” sets the values of the three elements. The “Step forward” button passes one fork: yellow marks the path on this input, green a leaf with the right order, red one with a wrong order. The break “Cut the tree down to two comparisons on any path” removes the third comparisons; find the order on which the cut tree goes wrong.') },
+      howto: bi('Выберите, каким окажется порядок a, b, c, и нажимайте ▶, чтобы пройти развилки дерева по одной.', 'Choose what the order of a, b, c turns out to be and press ▶ to go through the forks of the tree one at a time.') },
     text('bound',
       'То же рассуждение работает для любого n. У n элементов n! = 1 · 2 · … · n перестановок, у дерева глубины d не больше 2ᵈ листьев, а листьев должно быть не меньше n!. Значит, 2ᵈ ≥ n!, то есть d ≥ log₂(n!). Это **нижняя граница сравнений**: любой сортировке, которая только сравнивает элементы, в худшем случае нужно не меньше log₂(n!) сравнений. При больших n величина log₂(n!) растёт как n log₂ n: для 4096 элементов это около 43 250, а n · log₂ n = 49 152. Сортировка слиянием из урока 10.2 делает на 4096 случайных элементах около 44 000 сравнений, так что её почти не обогнать. Поэтому хитрой сортировки сравнениями, которой хватало бы 3n сравнений, не существует.',
       'The same reasoning works for any n. There are n! = 1 · 2 · … · n orders of n elements, a tree of depth d has at most 2ᵈ leaves, and there must be at least n! leaves. So 2ᵈ ≥ n!, that is, d ≥ log₂(n!). This is the **comparison lower bound**: any sort that only compares needs at least log₂(n!) comparisons in the worst case. For large n the quantity log₂(n!) grows as n log₂ n: for 4096 elements it is about 43,250, while n · log₂ n = 49,152. Merge sort from lesson 10.2 makes about 44,000 comparisons on 4096 random elements, so it can hardly be beaten. So no clever comparison sort that needs only 3n comparisons exists.',
@@ -83,9 +83,10 @@ export const L4: Lesson = {
       'Write counting sort for exam marks. The check compares the answers with a reference and measures how the operations grow as the number of marks doubles; a sort that compares marks in pairs will not pass the limit.',
       'practice'),
     code('counting-task', COUNTING, { step: 'practice' }),
-    howto('counting-howto',
+    text('counting-check',
       'Проверка считает операции так же, как в модуле 9: каждое повторение цикла, каждый вызов функции и каждый элемент списка, который просматривают `in`, `count` и `index`. Список счётчиков из шести элементов не растёт с числом оценок, поэтому обращения к нему по номеру дёшевы.',
-      'Operations are counted as in module 9: every repetition of a loop, every function call and the elements that `in`, `count` and `index` look at in a list. The list of six counters does not grow with the number of marks, so access to it by position is cheap.'),
+      'Operations are counted as in module 9: every repetition of a loop, every function call and the elements that `in`, `count` and `index` look at in a list. The list of six counters does not grow with the number of marks, so access to it by position is cheap.',
+      'explain'),
     quiz('exit', L4_QUIZ.map((q) => q.id)),
   ],
 };

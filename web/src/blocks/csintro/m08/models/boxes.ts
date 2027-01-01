@@ -81,7 +81,7 @@ function scenario(kind: string, forget: boolean): { code: string[]; steps: Step[
 export function boxesRun(kind: string, forget: boolean): Frame<BState>[] {
   const { code, steps } = scenario(kind, forget);
   const s: BState = { names: [], boxes: [], line: -1, code, printed: [] };
-  const fr: Frame<BState>[] = [{ id: 'b-0', focus: 'code', caption: bi('Слева записана программа, справа показана память, в которой пока ничего нет. Нажимайте «Шаг вперёд», чтобы выполнять строки по одной.', 'On the left is the program, and on the right is the memory, which is still empty. Press Step forward to run the lines one by one.'), state: structuredClone(s) }];
+  const fr: Frame<BState>[] = [{ id: 'b-0', focus: 'code', caption: bi('Схема показывает программу и память, в которой пока ничего нет. Нажимайте ▶, чтобы выполнять строки программы по одной.', 'The diagram shows the program and the memory, which is still empty. Press ▶ to run the lines of the program one by one.'), state: structuredClone(s) }];
   steps.forEach((st, i) => {
     s.names.forEach((n) => delete n.fresh);
     s.boxes.forEach((b) => (b.born = false));
@@ -105,8 +105,8 @@ export const boxesScene: Scene<BState> = {
   id: 'csintro.boxes',
   title: bi('Имена и ящики', 'Names and boxes'),
   summary: bi(
-    'Слева записана программа, посередине стоят имена кадра, а справа нарисованы объекты-списки, каждый в виде ящика с ячейками. Стрелка ведёт от имени или от ячейки к ящику, на который они ссылаются. Новый ящик обведён зелёным, изменённый — жёлтым.',
-    'On the left is the program, in the middle are the names of the frame, and on the right are the list objects, each drawn as a box of cells. An arrow leads from a name or a cell to the box it refers to. A new box is outlined in green, a changed one in yellow.',
+    'На схеме записана программа, рядом с ней стоят имена кадра и нарисованы объекты-списки, каждый в виде ящика с ячейками. Стрелка ведёт от имени или от ячейки к ящику, на который они ссылаются. Новый ящик обведён зелёным, изменённый — жёлтым.',
+    'The diagram shows the program, and next to it the names of the frame and the list objects, each drawn as a box of cells. An arrow leads from a name or a cell to the box it refers to. A new box is outlined in green, a changed one in yellow.',
   ),
   legend: [
     { cls: 'cs-born', text: bi('ящик, который только что создан', 'a box just made') },

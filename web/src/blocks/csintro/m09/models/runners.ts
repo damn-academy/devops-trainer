@@ -204,7 +204,7 @@ export const runnersScene: Scene<RS> = {
       lanes.append(rect(px - 9, y + 5, 18, 18, done ? 'box-ok' : 'box-warn', 9));
       if (done) lanes.append(text(px, y + 18, String(order.indexOf(l) + 1), 'dx-small', 0, 'middle'));
       const steps = bigNum(log10Steps(l, st.n, st.c[l]));
-      const info = fmt(bi('{s} шагов, путь {d}', '{s} steps, a run of {d}'), { s: t(steps), d: t(duration(lt)) });
+      const info = fmt(bi('шагов: {s}, путь {d}', '{s} steps, a run of {d}'), { s: t(steps), d: t(duration(lt)) });
       const tx = narrow ? 20 : 580;
       const ty = narrow ? y + 44 : y + 10;
       lanes.append(text(tx, ty, t(info), 'dx-small', narrow ? 340 : 270));

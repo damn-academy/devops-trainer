@@ -59,9 +59,12 @@ export const FIRST_OVER: CsTask = {
   id: 'csintro-m09-first-over',
   title: bi('Первый дорогой товар', 'The first expensive item'),
   prompt: bi(
-    'Напишите функцию `first_over(prices, limit)`, которая возвращает номер первой цены в списке `prices`, строго большей `limit`, или -1, если таких цен нет. Проверка сравнит ответы с эталоном на случайных списках и замерит шаги в худшем случае, когда дорогих товаров нет вовсе: если список удлиняется вдвое, число шагов должно вырасти не больше чем примерно вдвое.',
-    'Write a function `first_over(prices, limit)` that returns the position of the first price in the list `prices` strictly greater than `limit`, or -1 if there is no such price. The check compares the answers with a reference on random lists and measures the steps in the worst case, when there are no expensive items at all: on a list twice as long there should be at most about twice as many steps.'),
-  starter: 'def first_over(prices, limit):\n    ...\n\n\nprint(first_over([30, 80, 120, 95], 100))\n',
+    'Допишите функцию `first_over(prices, limit)`, которая возвращает номер первой цены в списке `prices`, строго большей `limit`, или -1, если таких цен нет. Проверка сравнит ответы с эталоном на случайных списках и замерит шаги в худшем случае, когда дорогих товаров нет вовсе: если список удлиняется вдвое, число шагов должно вырасти не больше чем примерно вдвое.',
+    'Complete the function `first_over(prices, limit)` that returns the position of the first price in the list `prices` strictly greater than `limit`, or -1 if there is no such price. The check compares the answers with a reference on random lists and measures the steps in the worst case, when there are no expensive items at all: on a list twice as long there should be at most about twice as many steps.'),
+  starter: {
+    ru: 'def first_over(prices, limit):\n    # 1. Пройдите по номерам цен от первого до последнего, как функция find\n    for i in range(len(prices)):\n        # 2. Если цена с номером i больше limit, сразу верните i\n        ...\n    # 3. Если такой цены нет, верните -1\n    return ...\n\n\nprint(first_over([30, 80, 120, 95], 100))\n',
+    en: 'def first_over(prices, limit):\n    # 1. Go through the positions of the prices from the first to the last, as the function find does\n    for i in range(len(prices)):\n        # 2. If the price at position i is greater than limit, return i at once\n        ...\n    # 3. If there is no such price, return -1\n    return ...\n\n\nprint(first_over([30, 80, 120, 95], 100))\n',
+  },
   tests: [
     { kind: 'values', id: 'examples', fn: 'first_over', cases: [{ args: [[30, 80, 120, 95], 100], expect: 2 }, { args: [[30, 80], 100], expect: -1 }, { args: [[], 5], expect: -1 }, { args: [[100, 101], 100], expect: 1 }] },
     { kind: 'property', id: 'random', fn: 'first_over', ref: FIRST_OVER_REF, gen: PRICES_GEN, count: 60 },

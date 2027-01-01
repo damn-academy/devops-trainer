@@ -28,7 +28,7 @@ export interface MState {
 export function matryoshkaRun(n: number, noBase: boolean): Frame<MState>[] {
   const fr: Frame<MState>[] = [];
   const st = (o: Partial<MState>): MState => ({ n, opened: 0, pile: [1], phase: 'ask', ghosts: 0, ...o });
-  fr.push({ id: 'start', focus: 'd1', caption: bi('Вы спрашиваете самую большую матрёшку: «Сколько в тебе матрёшек, считая тебя?» Сама она этого не знает, поэтому открывается и передаёт тот же вопрос той, что лежит внутри. Её вопрос ложится в стопку справа и ждёт ответа.', 'You ask the biggest doll: “How many dolls are in you, counting yourself?” It does not know, so it opens and passes the same question to the doll inside. Its question goes onto the pile on the right and waits for an answer.'), state: st({}) });
+  fr.push({ id: 'start', focus: 'd1', caption: bi('Вы спрашиваете самую большую матрёшку: «Сколько в тебе матрёшек, считая тебя?» Сама она этого не знает, поэтому открывается и передаёт тот же вопрос той, что лежит внутри. Её вопрос ложится в стопку вопросов, которые ждут ответа.', 'You ask the biggest doll: “How many dolls are in you, counting yourself?” It does not know, so it opens and passes the same question to the doll inside. Its question goes onto the pile of questions waiting for an answer.'), state: st({}) });
   for (let k = 1; k < n; k++) {
     const pile = Array.from({ length: k + 1 }, (_, i) => i + 1);
     fr.push({
@@ -91,8 +91,8 @@ export const matryoshkaScene: Scene<MState> = {
   id: 'csintro.matryoshka',
   title: bi('Матрёшки', 'Nesting dolls'),
   summary: bi(
-    'Слева матрёшки: открытая матрёшка разделена на две половинки, а та, что лежала внутри, стоит рядом. Справа стопка вопросов, которые ждут ответа: нижний задали первым. Жёлтая карточка показывает ответ, который возвращается наружу.',
-    'On the left are the dolls: an open doll is split in two halves, and the one that lay inside stands next to it. On the right is the pile of questions waiting for an answer: the bottom one was asked first. The yellow card shows an answer travelling outwards.',
+    'На схеме стоят матрёшки: открытая матрёшка разделена на две половинки, а та, что лежала внутри, стоит рядом. Отдельно лежит стопка вопросов, которые ждут ответа: нижний задали первым. Жёлтая карточка показывает ответ, который возвращается наружу.',
+    'The diagram shows the dolls: an open doll is split in two halves, and the one that lay inside stands next to it. Apart from them lies the pile of questions waiting for an answer: the bottom one was asked first. The yellow card shows an answer travelling outwards.',
   ),
   legend: [
     { cls: 'cs-ans', text: bi('ответ, который возвращается наружу', 'an answer travelling outwards') },
@@ -118,7 +118,7 @@ export const matryoshkaScene: Scene<MState> = {
   ],
   cards: {
     ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((k) => [`d${k}`, dollCard(k)])),
-    pile: { title: bi('Стопка вопросов', 'The pile of questions'), what: bi('В стопке лежат вопросы, которые заданы, но ещё не получили ответа. Новый вопрос кладут сверху, а снимают верхний, когда на него ответили: так устроен стек вызовов из модуля 6.', 'The pile holds questions that have been asked but not yet answered. A new question goes on top, and the top one comes off when it is answered: this is the call stack of module 6.'), who: bi('Вопрос кладёт каждая матрёшка, которая открылась и спросила вложенную.', 'Each doll that opened and asked the one inside puts its question there.'), whoLabel: bi('Кто кладёт вопросы', 'Who puts questions on it') },
+    pile: { title: bi('Стопка вопросов', 'The pile of questions'), what: bi('В стопке лежат вопросы, которые заданы, но ещё не получили ответа. Новый вопрос кладут сверху, а снимают верхний, когда на него ответили: так же устроен стек вызовов, который вы видели в модуле 6.', 'The pile holds questions that have been asked but not yet answered. A new question goes on top, and the top one comes off when it is answered: the call stack you saw in module 6 works the same way.'), who: bi('Вопрос кладёт каждая матрёшка, которая открылась и спросила вложенную.', 'Each doll that opened and asked the one inside puts its question there.'), whoLabel: bi('Кто кладёт вопросы', 'Who puts questions on it') },
     answer: { title: bi('Ответ', 'The answer'), what: bi('Ответ — это число, которое матрёшка возвращает той, что её спрашивала. Первый ответ даёт самая маленькая матрёшка, а каждая следующая прибавляет к нему единицу.', 'The answer is the number a doll returns to the one that asked it. The first answer comes from the smallest doll, and every next doll adds one to it.'), who: bi('Отвечает матрёшка, которая сейчас подсвечена.', 'The doll highlighted now answers.'), whoLabel: bi('Кто отвечает', 'Who answers') },
   },
   size: (narrow) => (narrow ? { w: 380, h: 560 } : { w: 860, h: 360 }),
