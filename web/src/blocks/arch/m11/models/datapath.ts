@@ -168,7 +168,7 @@ export function datapathScene(eng: Engine11): Scene<DpState> {
     firstTouch: 'knob-n',
     firstTouchLabel: bi('Измените число повторений', 'Change the number of passes'),
     scrollOnPhone: true,
-    size: () => ({ w: 800, h: 560 }),
+    size: () => ({ w: 840, h: 560 }),
     run,
     objects(f) {
       const { s } = f.state;
@@ -186,20 +186,20 @@ export function datapathScene(eng: Engine11): Scene<DpState> {
       };
       const tr = (b: Bi) => t(b);
       blk('pc', 14, 200, 64, 56, 'PC', sh(s.pc), true, 'store');
-      blk('imem', 110, 180, 100, 96, tr(bi('память команд', 'instr. memory')), hex(s.insn), true, 'store');
+      blk('imem', 104, 180, 116, 96, tr(bi('память команд', 'instr. memory')), hex(s.insn), true, 'store');
       blk('ctrl', 290, 14, 150, 62, tr(bi('блок управления', 'control unit')), `wr=${s.sig.regwrite} mw=${s.sig.memwrite} res=${s.sig.result}`, true, 'node');
-      blk('rf', 290, 150, 120, 110, tr(bi('регистры', 'registers')), `x${s.rs1}, x${s.rs2}`, a.rf, 'store');
+      blk('rf', 290, 150, 120, 110, tr(bi('регистры', 'registers')), a.w.qbB || a.w.qbMem ? `x${s.rs1}, x${s.rs2}` : a.w.qaA ? `x${s.rs1}` : '', a.rf, 'store');
       blk('imm', 290, 290, 120, 52, tr(bi('константа', 'immediate')), a.imm ? String(s.imm | 0) : '', a.imm, 'obj');
       blk('alu', 480, 170, 90, 96, tr(bi('АЛУ', 'ALU')), a.alu ? sh(s.alu) : '', a.alu);
       blk('dmem', 600, 170, 96, 96, tr(bi('память данных', 'data memory')), a.dmem ? (s.memWrite !== null ? tr(bi('запись', 'write')) : tr(bi('чтение', 'read'))) : '', a.dmem, 'store');
-      blk('res', 716, 170, 70, 96, tr(bi('результат', 'result')), a.res ? ['ALU', 'MEM', 'PC+4'][s.sig.result] ?? '' : '', a.res, 'neutral');
+      blk('res', 716, 170, 96, 96, tr(bi('результат', 'result')), a.res ? ['ALU', 'MEM', 'PC+4'][s.sig.result] ?? '' : '', a.res, 'neutral');
       blk('add4', 110, 330, 100, 44, 'PC + 4', sh(s.pc + 4), true, 'neutral');
       blk('addt', 480, 330, 110, 44, tr(bi('PC + смещение', 'PC + offset')), a.addt ? sh(s.pc + s.imm) : '', a.addt, 'neutral');
       const w = a.w;
-      L('pcImem', [[78, 228], [110, 228]], w.pcImem, undefined, 0.5, 'pc');
-      L('imemCtrl', [[210, 200], [250, 200], [250, 45], [290, 45]], w.imemCtrl, undefined, 0.5, 'ctrl');
-      L('imemRf', [[210, 215], [290, 215]], w.imemRf);
-      L('imemImm', [[210, 260], [250, 260], [250, 316], [290, 316]], w.imemImm);
+      L('pcImem', [[78, 228], [104, 228]], w.pcImem, undefined, 0.5, 'pc');
+      L('imemCtrl', [[220, 200], [250, 200], [250, 45], [290, 45]], w.imemCtrl, undefined, 0.5, 'ctrl');
+      L('imemRf', [[220, 215], [290, 215]], w.imemRf);
+      L('imemImm', [[220, 260], [250, 260], [250, 316], [290, 316]], w.imemImm);
       L('qaA', [[410, 185], [480, 185]], w.qaA, String(s.rs1v | 0), 0.5, 'rf');
       L('qbB', [[410, 235], [445, 235], [445, 250], [480, 250]], w.qbB, String(s.rs2v | 0), 0.2, 'rf');
       L('immB', [[410, 316], [455, 316], [455, 255], [480, 255]], w.immB, String(s.imm | 0), 0.2, 'imm');
@@ -209,7 +209,7 @@ export function datapathScene(eng: Engine11): Scene<DpState> {
       L('aluRes', [[570, 190], [585, 190], [585, 150], [730, 150], [730, 170]], w.aluRes, sh(s.alu), 0.5, 'res');
       L('memRes', [[696, 220], [716, 220]], w.memRes, undefined, 0.5, 'res');
       L('pc4Res', [[210, 352], [230, 352], [230, 396], [750, 396], [750, 266]], w.pc4Res, sh(s.pc + 4), 0.5, 'res');
-      L('wb', [[786, 218], [796, 218], [796, 420], [350, 420], [350, 260]], w.wb, a.res ? `x${s.rd} ← ${s.wd | 0}` : undefined, 0.5, 'res');
+      L('wb', [[812, 218], [822, 218], [822, 420], [350, 420], [350, 260]], w.wb, a.res ? `x${s.rd} ← ${s.wd | 0}` : undefined, 0.5, 'res');
       L('immT', [[410, 330], [480, 350]], w.immT, undefined, 0.5, 'addt');
       L('tNext', [[590, 352], [610, 352], [610, 446], [30, 446], [30, 256]], w.tNext, sh(s.next), 0.6, 'addt');
       L('pc4Next', [[160, 374], [160, 440], [30, 440], [30, 256]], w.pc4Next, undefined, 0.5, 'add4');
@@ -222,7 +222,7 @@ export function datapathScene(eng: Engine11): Scene<DpState> {
       let x = 14, at = 0;
       out.push({ key: 'insn', kind: 'text', x: 14, y: 462, w: 770, label: `${sh(s.pc)}  ${s.text}`, props: { mono: true }, card: 'bits' });
       seg.forEach((n, i) => {
-        const wpx = n * 14;
+        const wpx = n * 18;
         out.push({ key: `f${i}`, kind: 'box', x, y: 486, w: wpx - 2, h: 44, label: b.slice(at, at + n), sub: names[i], props: { fam: names[i].startsWith('rs') || names[i] === 'rd' ? 'store' : names[i] === 'imm' ? 'obj' : 'node' }, card: 'bits' });
         x += wpx; at += n;
       });

@@ -46,7 +46,7 @@ export const FETCH_EDITOR: LogicEditorProps = {
   library: ['ALU32'],
   phoneTask: 'sequence',
   task: bi(
-    'Соберите узел выборки команд. Память команд с программой уже стоит на месте: это ПЗУ на 16 слов, и его адрес — номер слова. Добавьте регистр PC на 32 бита со сбросом, прибавьте к нему 4 своим АЛУ32 и подайте на адрес ПЗУ биты PC с 2-го по 5-й. На каждом фронте такта PC должен переходить к следующей команде, а при rst = 1 возвращаться к нулю.',
+    'Соберите узел выборки команд. Память команд с программой уже стоит на месте: это ПЗУ на 16 слов, и его адрес — номер слова. Добавьте регистр PC на 32 бита со сбросом, прибавьте к нему 4 своим ALU32 и подайте на адрес ПЗУ биты PC с 2-го по 5-й. На каждом фронте такта PC должен переходить к следующей команде, а при rst = 1 возвращаться к нулю.',
     'Build the instruction fetch unit. The instruction memory with the program is already in place: a ROM of 16 words whose address is the word number. Add a 32-bit PC register with reset, add 4 to it with your ALU32 and feed bits 2 to 5 of PC to the ROM address. On every clock edge PC must move to the next instruction, and at rst = 1 it must return to zero.',
   ),
 };
@@ -96,7 +96,7 @@ const cpuEditor = (id: string, spec: string, task: [string, string], more: Parti
 });
 
 export const CPU_ALU_EDITOR = cpuEditor('arch.m11.cpu-alu', 'arch.m11.cpu-alu', [
-  'Соберите первую версию процессора: счётчик команд с сумматором +4, регистровый файл REGFILE32, генератор констант IMMGEN, АЛУ32 и схему управления курса CTRL0. Мультиплексор перед входом A выбирает rs1, PC или ноль, мультиплексор перед входом B — rs2 или константу, а мультиплексор результата — выход АЛУ или PC + 4. Процессор показывает наружу адрес команды imem_addr и порт записи регистрового файла rf_we, rf_wa, rf_wd. Проверка запускает программы с командами АЛУ, lui и auipc рядом с эталоном.',
+  'Соберите первую версию процессора: счётчик команд с сумматором +4, регистровый файл REGFILE32, генератор констант IMMGEN, ALU32 и схему управления курса CTRL0. Мультиплексор перед входом A выбирает rs1, PC или ноль, мультиплексор перед входом B — rs2 или константу, а мультиплексор результата — выход АЛУ или PC + 4. Процессор показывает наружу адрес команды imem_addr и порт записи регистрового файла rf_we, rf_wa, rf_wd. Проверка запускает программы с командами АЛУ, lui и auipc рядом с эталоном.',
   'Build the first version of the processor: the program counter with the +4 adder, register file REGFILE32, immediate generator IMMGEN, ALU32 and the course’s control circuit CTRL0. The multiplexer before input A chooses rs1, PC or zero, the one before input B rs2 or the immediate, and the result multiplexer the ALU output or PC + 4. The processor shows the instruction address imem_addr and the write port of the register file rf_we, rf_wa, rf_wd to the outside. The check runs programs with ALU instructions, lui and auipc next to the reference.',
 ], {
   demo: 'arch.m11.cpu-demo',
@@ -113,7 +113,7 @@ export const CPU_MEM_EDITOR = cpuEditor('arch.m11.cpu-mem', 'arch.m11.cpu-mem', 
 });
 
 export const CPU_BRANCH_EDITOR = cpuEditor('arch.m11.cpu-branch', 'arch.m11.cpu-branch', [
-  'Научите процессор переходам. Отдельный АЛУ32 складывает PC и константу и даёт адрес перехода. Условные переходы сравнивают регистры в основном АЛУ: beq и bne смотрят на выход zero после вычитания, blt, bge, bltu и bgeu — на младший бит результата slt или sltu, а бит 0 funct3 переворачивает условие. jal переходит всегда, jalr переходит на выход АЛУ с обнулённым младшим битом, и обе команды записывают в rd адрес возврата PC + 4.',
+  'Научите процессор переходам. Отдельный ALU32 складывает PC и константу и даёт адрес перехода. Условные переходы сравнивают регистры в основном АЛУ: beq и bne смотрят на выход zero после вычитания, blt, bge, bltu и bgeu — на младший бит результата slt или sltu, а бит 0 funct3 переворачивает условие. jal переходит всегда, jalr переходит на выход АЛУ с обнулённым младшим битом, и обе команды записывают в rd адрес возврата PC + 4.',
   'Teach the processor to branch. A separate ALU32 adds PC and the immediate and gives the branch target. Conditional branches compare the registers in the main ALU: beq and bne look at output zero after a subtraction, blt, bge, bltu and bgeu at the lowest bit of the result of slt or sltu, and bit 0 of funct3 inverts the condition. jal always jumps, jalr jumps to the ALU output with its lowest bit cleared, and both write the return address PC + 4 to rd.',
 ], {
   phoneTask: 'trace',
@@ -196,7 +196,7 @@ const L1: Lesson = {
     ),
     text(
       'fetch-task',
-      'Соберите узел выборки в редакторе. Сначала посмотрите, как он работает: PC растёт на четыре, а из ПЗУ выходят слова программы. Потом нажмите «Собрать самому». Для сумматора возьмите свой АЛУ32 из модуля 7 с кодом операции 0000, то есть сложение.',
+      'Соберите узел выборки в редакторе. Сначала посмотрите, как он работает: PC растёт на четыре, а из ПЗУ выходят слова программы. Потом нажмите «Собрать самому». Для сумматора возьмите свой ALU32 из модуля 7 с кодом операции 0000, то есть сложение.',
       'Build the fetch unit in the editor. First watch it work: PC grows by four, and the words of the program come out of the ROM. Then press “Build it yourself”. For the adder take your ALU32 of module 7 with operation code 0000, that is addition.',
       'practice',
       bi('Узел выборки', 'The fetch unit'),

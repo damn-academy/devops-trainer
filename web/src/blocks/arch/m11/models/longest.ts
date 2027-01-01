@@ -40,6 +40,12 @@ const NAMES: Record<string, Bi> = {
   mux: bi('мультиплексор', 'multiplexer'), alu: bi('АЛУ', 'ALU'), adder: bi('сумматор адреса', 'address adder'), dmem: bi('память данных', 'data memory'), setup: bi('установка', 'setup'),
 };
 
+/** Short labels that fit inside a bar. */
+const SHORT: Record<string, Bi> = {
+  imem: bi('команда', 'fetch'), rf: bi('регистры', 'registers'), ctrl: bi('упр.', 'ctrl'), imm: bi('конст.', 'imm'), mux: bi('M', 'M'),
+  alu: bi('АЛУ', 'ALU'), adder: bi('адрес', 'target'), dmem: bi('данные', 'data'), setup: bi('уст.', 'setup'),
+};
+
 /** The circuit of one instruction's path: buffers with the delays, AND gates joining the parallel blocks. */
 export function pathCircuit(insn: Insn, d: Record<string, number>) {
   const parts = [] as ReturnType<typeof part>[];
@@ -141,7 +147,7 @@ export function longestScene(eng: Engine11): Scene<LpState> {
         r.stages.forEach((s, j) => {
           const w = (s.end - prev) * scale;
           const b = s.blocks.reduce((m, q) => (DELAYS_OF(f, q) > DELAYS_OF(f, m) ? q : m), s.blocks[0]);
-          out.push({ key: `b${i}-${j}`, kind: 'box', x, y, w: Math.max(4, w - 2), h: 34, label: w > 46 ? t(NAMES[b]).split(' ')[0] : '', props: { fam: b === 'dmem' || b === 'imem' ? 'store' : b === 'alu' || b === 'adder' ? 'cp' : 'neutral' }, state: i === sel ? undefined : 'off', card: 'bar' });
+          out.push({ key: `b${i}-${j}`, kind: 'box', x, y, w: Math.max(4, w - 2), h: 34, label: w > 46 ? t(SHORT[b]) : '', props: { fam: b === 'dmem' || b === 'imem' ? 'store' : b === 'alu' || b === 'adder' ? 'cp' : 'neutral' }, state: i === sel ? undefined : 'off', card: 'bar' });
           x += w; prev = s.end;
         });
         if (r.time < period) out.push({ key: `w${i}`, kind: 'box', x: X0 + r.time * scale, y: y + 6, w: (period - r.time) * scale, h: 22, label: '', props: { fam: 'neutral' }, state: 'off', card: 'waste' });
