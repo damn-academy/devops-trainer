@@ -62,6 +62,8 @@ export const ARCH_REGISTERED: Concept[] = ARCH_CONCEPTS.flatMap((c) => {
 });
 
 const sum = (k: 0 | 1 | 2) => MODULE_PLAN.reduce((s, m) => s + m.hours[k], 0) + FINAL_HOURS[k];
+/** The plan's hours by level (plan §4); the platform replaces block.hours with the sum of the built lessons' minutes. */
+export const PLAN_HOURS = { beginner: sum(0), intermediate: sum(1), experienced: sum(2) };
 
 export const ARCH_BLOCK: Block = {
   id: 'arch',
@@ -78,7 +80,7 @@ export const ARCH_BLOCK: Block = {
     intermediate: bi('Вы учились в техническом вузе, собирали электронику или пишете программы, но не спускались ниже языка высокого уровня', 'You studied engineering, built electronics or write programs, but have never gone below a high-level language'),
     experienced: bi('Вы читаете ассемблер, слышали о кэшах и конвейере и хотите понимать, как устроен процессор, по первоисточникам и измерениям', 'You read assembly, have heard of caches and pipelines and want to understand how a processor works from the original sources and measurements'),
   },
-  hours: { beginner: sum(0), intermediate: sum(1), experienced: sum(2) },
+  hours: { ...PLAN_HOURS },
   modules,
   lessons: modules.flatMap((m) => m.lessons),
   sources: ARCH_SOURCES,

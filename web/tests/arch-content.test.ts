@@ -9,7 +9,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { coursePage } from '../src/app/course-page';
-import { ARCH_BLOCK, ARCH_REGISTERED, BUILT_MODULES } from '../src/blocks/arch';
+import { ARCH_BLOCK, ARCH_REGISTERED, BUILT_MODULES, PLAN_HOURS } from '../src/blocks/arch';
 import { ARCH_CONCEPTS, type ArchConcept } from '../src/blocks/arch/concepts';
 import { CHIPS } from '../src/blocks/arch/data/chips';
 import { MEDIA } from '../src/blocks/arch/media-registry';
@@ -32,11 +32,11 @@ describe('course wiring', () => {
     expect(p?.hidden).toBe(true);
     expect(visibleProducts('course').map((x) => x.id)).not.toContain('arch');
     expect(registry.blocks.get('arch')?.hidden).toBe(true);
-    for (const lang of ['ru', 'en']) expect(existsSync(new URL(`../public/covers/course-arch.${lang}.jpg`, import.meta.url)), lang).toBe(true);
+    for (const lang of ['ru', 'en']) expect(existsSync(`public/covers/course-arch.${lang}.jpg`), lang).toBe(true);
   });
 
   it('has a page at /ru/course/arch and /en/course/arch, each with its own title, locale and cover', () => {
-    const shell = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    const shell = readFileSync('index.html', 'utf8');
     const e = shareEntries(registry).find((x) => x.route === '/course/arch');
     expect(e, '/course/arch').toBeTruthy();
     expect(e!.cover).toBe('course-arch');
@@ -64,7 +64,7 @@ describe('course wiring', () => {
   });
 
   it('counts the plan hours: 219, 163 and 121 with the final project and exam', () => {
-    expect(ARCH_BLOCK.hours).toEqual({ beginner: 219, intermediate: 163, experienced: 121 });
+    expect(PLAN_HOURS).toEqual({ beginner: 219, intermediate: 163, experienced: 121 });
   });
 
   it('titles a built module «Модуль N. …» and lists only lessons of the course', () => {
