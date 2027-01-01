@@ -6,8 +6,14 @@
 //              in the rv64 engine (scripts/lab-rv builds its image)
 //   lab-rv-2   the same machine with two harts, for the lessons on
 //              multiprocessors and memory ordering
-//   lab-asm    Alpine x86 with NASM, GCC, binutils, GDB and strace; runs in
-//              the v86 lab (profile lab-asm of scripts/build-lab-image.mjs)
+//   lab-asm    Alpine x86 with NASM, GCC, binutils, the musl headers, GDB and
+//              strace, for the v86 lab. Its image is not built yet: gdb needs
+//              python3 and gcc needs musl-dev, and the builds the locked
+//              v3.24 index names (python3 3.14.10-r2, musl-dev 1.2.6-r3) are
+//              gone from Alpine's mirrors, so the profile waits for a renewed
+//              lab-image lock (scripts/build-lab-image.mjs --update-lock),
+//              which changes every lab image. Until then the browser
+//              provider declines the spec with its reason.
 // The dimensions of lab-rv come from the measurement in web/STATUS.md.
 
 import { bi } from '../../core/i18n';

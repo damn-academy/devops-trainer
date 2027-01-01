@@ -43,7 +43,8 @@ export interface LabSpecMachine {
    * and kube-apiserver on the same machine; the v86 lab-kube image).
    * `toolchain`: the kit for building and inspecting machine code (an
    * assembler, a C compiler with binutils and the libc headers, gdb, strace,
-   * file and xxd; the v86 lab-asm image, or lab-rv on riscv64).
+   * file and xxd; lab-rv on riscv64; the v86 lab-asm image for x86 is not
+   * built yet, so the browser provider declines it).
    */
   needs?: { kernel?: boolean; disks?: { sizeMB: number }[]; nested?: boolean; containers?: boolean; kubelet?: boolean; controlPlane?: boolean; toolchain?: boolean };
   /**

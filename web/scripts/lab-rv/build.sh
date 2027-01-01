@@ -63,6 +63,7 @@ root="$out/rootfs"
 rm -rf "$root" && mkdir -p "$root"
 tar -xzf "$cache/$MINIROOT" -C "$root"
 printf '%s\n' "$MIRROR/v3.24/main" "$MIRROR/v3.24/community" >"$root/etc/apk/repositories"
+mkdir -p "$cache/apk"
 "$apk" --root "$root" --arch riscv64 --no-scripts --no-progress --cache-dir "$cache/apk" --update-cache add "${PACKAGES[@]}" >"$out/apk.log"
 # The index and package cache are not part of the machine.
 rm -rf "$root/var/cache/apk"/* "$root/etc/apk/cache"
