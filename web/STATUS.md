@@ -107,7 +107,7 @@ Runs: `npm run test:e2e:v86` (browser), `V86_LAB=1`, `V86_TF=1`, `V86_CLOUDLAB=1
 
 ## The machines of the course «Computer architecture»
 
-`lab-rv` is the riscv64 machine of the course: Alpine Linux 3.24.4 riscv64 (the minirootfs the rv64 engine is verified on) with clang 22.1.3, lld, binutils 2.45.1, gdb 16.3, strace 6.19, file and xxd, and the course examples in `/root/examples`. `web/scripts/lab-rv/build.sh` builds it from pinned files and a locked package set, and two builds give the same bytes. `lab-rv-2` is the same image with two harts. It boots on the kuberoot Linux 6.18.62 kernel (release v0.3.0) with `rdinit=/init`.
+`lab-rv` is the riscv64 machine of the course: Alpine Linux 3.24.4 riscv64 (the minirootfs the rv64 engine is verified on) with clang 22.1.3, lld, binutils 2.45.1, gdb 16.3, strace 6.19, file and xxd, and the course examples in `/root/examples`. `web/scripts/lab-rv/build.sh` builds it from pinned files and a locked package set, and the unpacked archive comes out byte for byte the same in the workshop pod and in CI (sha256 b95b27b2…fb51). `lab-rv-2` is the same image with two harts. It boots on the kuberoot Linux 6.18.62 kernel (release v0.3.0) with `rdinit=/init`.
 
 | What | Value |
 |---|---|
