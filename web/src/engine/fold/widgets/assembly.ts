@@ -68,9 +68,9 @@ function mount(el: HTMLElement, raw: unknown, ctx: WidgetCtx): Mounted {
 
   void (async () => {
     if (!props.model) throw new Error('fold.assembly: no model');
-    const { loadAllModels } = await import('../models');
+    const { loadModel } = await import('../models');
     const { getModel } = await import('../seq');
-    if (!getModel(props.model)) await loadAllModels();
+    await loadModel(props.model);
     const model = getModel(props.model) as (ModelDef & { units?: { assembly: AssemblySpec; colours?: string[]; count: number } }) | undefined;
     if (!model?.units) throw new Error(`fold.assembly: '${props.model}' is not a modular model`);
     if (disposed) return;

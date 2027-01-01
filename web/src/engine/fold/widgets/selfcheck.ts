@@ -8,9 +8,9 @@
 import { h } from '../../../core/dom';
 import { bi, t, type Bi } from '../../../core/i18n';
 import type { Mounted, WidgetCtx, WidgetReg } from '../../../core/types';
-import { loadAllModels } from '../models';
+import { loadModel } from '../models';
 import { fromBehind, renderState, renderStep, SHEET_CSS } from '../notation/render';
-import { getModel, mistakeState, timeline } from '../seq';
+import { mistakeState, timeline } from '../seq';
 import type { FlatState, Timeline } from '../types';
 
 // ── Shared helpers ─────────────────────────────────────────────────────────
@@ -60,8 +60,7 @@ export function figure(svg: string, caption?: Bi | string): HTMLElement {
 
 /** The model's timeline, loading the model files on first use. */
 export async function loadTimeline(id: string, alternative?: string): Promise<Timeline> {
-  if (!getModel(id)) await loadAllModels();
-  const m = getModel(id);
+  const m = await loadModel(id);
   if (!m) throw new Error(`fold: no model '${id}'`);
   return timeline(m, alternative);
 }

@@ -3,7 +3,7 @@
 // the index drops hidden, demo and exam models (R-P14-1), address names are
 // unique, filters, search in both languages, sorting, similar models, the
 // filters in the address, the concept and source lists, and the course entry.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ORIGAMI_TERMS, baseConcept, origamiTerm } from '../src/blocks/origami/concepts';
 import { ORIGAMI_SOURCES, origamiSource } from '../src/blocks/origami/sources';
 import { origamiCatalogPage, origamiModelPage, readQuery, writeQuery } from '../src/app/origami-catalog';
@@ -175,9 +175,10 @@ describe('concepts, sources and the course entry', () => {
 });
 
 describe('the catalogue and model pages', () => {
-  const settle = async () => {
-    await import('../src/engine/fold/catalog-data');
-    for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
+  // The pages read the card index and then load the model files they show; wait until the page is no longer busy.
+  const settle = async (page: { el: HTMLElement }) => {
+    await import('../src/engine/fold/catalog-index');
+    await vi.waitFor(() => expect(page.el.querySelector('[aria-busy=true]')).toBeNull(), { timeout: 10_000, interval: 5 });
   };
 
   it('renders the catalogue with search, filters and one card per listed model', async () => {
@@ -202,7 +203,7 @@ describe('the catalogue and model pages', () => {
     for (const l of ['ru', 'en'] as const) {
       setLang(l);
       const page = origamiCatalogPage();
-      await settle();
+      await settle(page);
       expect(page.el.querySelector('h1')?.textContent).toBe(l === 'ru' ? 'Каталог моделей оригами' : 'Origami model catalogue');
       expect(page.el.querySelector('input[type=search]')).not.toBeNull();
       expect(page.el.querySelector('[role=status]')?.textContent).toBeTruthy();
@@ -215,12 +216,12 @@ describe('the catalogue and model pages', () => {
   it('renders a model page, and a clear message for an unknown model', async () => {
     setLang('ru');
     const missing = origamiModelPage('no-such-model');
-    await settle();
+    await settle(missing);
     expect(missing.el.textContent).toContain('Такой модели нет в каталоге');
     const first = CATALOG[0];
     if (!first) return;
     const page = origamiModelPage(first.slug);
-    await settle();
+    await settle(page);
     expect(page.el.querySelector('h1')?.textContent).toBe(first.title.ru);
     expect(page.el.querySelector('.oc-facts')).not.toBeNull();
     expect(page.el.querySelector('.oc-diagram')).not.toBeNull();

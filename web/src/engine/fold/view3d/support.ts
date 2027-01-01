@@ -3,8 +3,7 @@
 // the self-check), and a plain SVG still of a state for places where the
 // notation renderer is not available.
 
-import { loadAllModels } from '../models';
-import { getModel } from '../seq';
+import { loadModel, loadModels, modelRefs } from '../models';
 import { interiorPaperOf, pieceAt } from '../state';
 import type { FlatState, Mark, ModelDef, Timeline, TimelineStep, Vec2 } from '../types';
 import { lang, t, type Bi } from '../../../core/i18n';
@@ -14,13 +13,15 @@ import type { Paint } from './scene';
 
 /** A model by id, or the inline definition a lesson or test passes as `def` or `modelDef`. */
 export async function findModel(props: { model?: string; def?: ModelDef; modelDef?: ModelDef }): Promise<ModelDef> {
-  if (props.def) return props.def;
-  if (props.modelDef) return props.modelDef;
+  const inline = props.def ?? props.modelDef;
+  if (inline) {
+    // An inline definition may build on a catalogue base through use().
+    const refs = modelRefs(inline);
+    if (refs.length) await loadModels(refs);
+    return inline;
+  }
   if (!props.model) throw new Error(t({ ru: 'Не указана модель.', en: 'No model given.' }));
-  const known = getModel(props.model);
-  if (known) return known;
-  await loadAllModels();
-  const m = getModel(props.model);
+  const m = await loadModel(props.model);
   if (!m) throw new Error(t({ ru: `Модель ${props.model} не найдена.`, en: `Model ${props.model} not found.` }));
   return m;
 }

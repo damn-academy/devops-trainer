@@ -4,7 +4,7 @@ The fold engine of the origami course folds a model from the flat sheet step by 
 
 ## How a model is written
 
-A model is one file under `web/src/blocks/origami/models/<category>/<slug>.ts` that exports one `ModelDef` constant named after the slug in camelCase. Bases live in `models/bases/`, units of modular models anywhere under `models/`. The catalogue, the model pages and the fold test find every such file by themselves, so a new model needs no registration.
+A model is one file under `web/src/blocks/origami/models/<category>/<slug>.ts` that exports one `ModelDef` constant named after the slug in camelCase. Bases live in `models/bases/`, units of modular models anywhere under `models/`. The catalogue, the model pages and the fold test find every such file by themselves, so a new model needs no registration. A page loads only the model files it shows; it finds them through the generated index `model-index.gen.ts` (the file of each model and the models it needs) and `catalog-index.gen.ts` (the catalogue cards). After adding or changing a model, regenerate both with `UPDATE_MODEL_INDEX=1 npx vitest run tests/origami-model-index.test.ts`; the same test fails while they are stale.
 
 The model describes the paper, the steps and the result it must reach:
 

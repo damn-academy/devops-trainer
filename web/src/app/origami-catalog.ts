@@ -3,8 +3,9 @@
 //   /<lang>/origami/model/<slug>  one model: facts, what it needs, the diagram
 //                                 and the 3D build, print and photo check,
 //                                 origin, alternatives, similar models
-// The models are one chunk (engine/fold/catalog-data.ts) downloaded when one
-// of these pages opens, so no other page carries them. The diagram, the 3D
+// The catalogue reads a small index of cards (engine/fold/catalog-index.ts);
+// a card's picture loads its model file when the card scrolls into view, and a
+// model page loads only its model and the models it needs. The diagram, the 3D
 // build, printing and the photo check are fold widgets registered by the
 // engine (engine/fold/module.ts); the page mounts them by id, so a widget
 // that is not there yet leaves a line of text instead of breaking the page.
@@ -29,9 +30,9 @@ import { origamiSource } from '../blocks/origami/sources';
 import { emptyState, levelFor, setDescription, setTitle, type Page } from './common';
 import { lessonStatus } from './status';
 
-type CatalogData = typeof import('../engine/fold/catalog-data');
+type CatalogData = typeof import('../engine/fold/catalog-index');
 let data: Promise<CatalogData> | null = null;
-const loadData = (): Promise<CatalogData> => (data ??= import('../engine/fold/catalog-data'));
+const loadData = (): Promise<CatalogData> => (data ??= import('../engine/fold/catalog-index'));
 
 const COURSE = 'origami';
 
@@ -109,18 +110,43 @@ function card(e: CatalogEntry, mounts: Mounted[], observer: IntersectionObserver
   );
 }
 
+const DWELL_MS = 150;
+
+/**
+ * Draws a card's picture once the card has stayed near the screen for a moment:
+ * a card that only flies past during a fast scroll loads no model file.
+ */
 function lazyObserver(): IntersectionObserver | null {
   if (typeof IntersectionObserver === 'undefined') return null;
+  const waiting = new Map<Element, ReturnType<typeof setTimeout>>();
   const io = new IntersectionObserver(
     (items) => {
       for (const it of items) {
-        if (!it.isIntersecting) continue;
-        io.unobserve(it.target);
-        (it.target as HTMLElement & { draw?: () => void }).draw?.();
+        const timer = waiting.get(it.target);
+        if (!it.isIntersecting) {
+          if (timer !== undefined) clearTimeout(timer);
+          waiting.delete(it.target);
+          continue;
+        }
+        if (timer !== undefined) continue;
+        waiting.set(
+          it.target,
+          setTimeout(() => {
+            waiting.delete(it.target);
+            io.unobserve(it.target);
+            (it.target as HTMLElement & { draw?: () => void }).draw?.();
+          }, DWELL_MS),
+        );
       }
     },
     { rootMargin: '200px' },
   );
+  const disconnect = io.disconnect.bind(io);
+  io.disconnect = () => {
+    waiting.forEach((t) => clearTimeout(t));
+    waiting.clear();
+    disconnect();
+  };
   return io;
 }
 
@@ -348,9 +374,9 @@ export function origamiModelPage(slug: string): Page {
   let playerMount: Mounted | undefined;
   let disposed = false;
 
-  void loadData().then(({ modelBySlug, CATALOG }) => {
+  void loadData().then(async ({ modelBySlug, CATALOG }) => {
+    const found = await modelBySlug(slug);
     if (disposed) return;
-    const found = modelBySlug(slug);
     clear(el);
     if (!found) {
       el.append(emptyState(bi('Такой модели нет в каталоге', 'There is no such model in the catalogue'), undefined, { label: bi('Открыть каталог', 'Open the catalogue'), href: href({ name: 'origami' }) }));
