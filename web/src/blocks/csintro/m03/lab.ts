@@ -5,7 +5,7 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson } from '../../../core/types';
-import { code, howto, text } from '../shared';
+import { code, text } from '../shared';
 import { S, both } from '../sources';
 import { SRC } from './sources';
 import { LAB_ENCODING, LAB_HAMMING, LAB_HUFFMAN } from './tasks';
@@ -24,15 +24,15 @@ export const LAB_ARCHIVE: Lesson = {
   sources: both(SRC.pyCodecs, SRC.huffman1952, SRC.hamming1950, S.pythonBuiltins),
   sections: [
     text('hook',
-      'Пора исправить всё, что случилось с архивом. Программа архивации уже написана, но в ней остались три пустых места. Первое место должно узнавать, какой кодировкой записан файл, чтобы письма больше не превращались в «кракозябры». Второе место сжимает тексты кодом Хаффмана, чтобы они поместились на диск. Третье место защищает каждый блок кодом Хэмминга, чтобы одиночный перевёрнутый бит больше не портил файл незаметно. Каждую часть проверяют скрытые тесты, поэтому решение, подогнанное под видимые примеры, не пройдёт.',
-      'It is time to put right everything that happened to the archive. The archiving program is already written, but three gaps are left in it. The first should recognise which encoding a file is in, so that the letters stop turning into gibberish. The second compresses the texts with a Huffman code so that they fit on the disk. The third protects every block with the Hamming code, so that a single flipped bit no longer spoils a file unnoticed. Each part is checked by hidden tests, so a solution fitted to the visible examples will not pass.',
+      'Пора исправить всё, что случилось с архивом. Программа архивации уже написана, но в ней остались три пустых места. Первое место должно узнавать, какой кодировкой записан файл, чтобы письма больше не превращались в «кракозябры». Второе место сжимает тексты кодом Хаффмана, чтобы они поместились на диск. Третье место защищает каждый блок кодом Хэмминга, чтобы одиночный перевёрнутый бит больше не портил файл незаметно.',
+      'It is time to put right everything that happened to the archive. The archiving program is already written, but three gaps are left in it. The first should recognise which encoding a file is in, so that the letters stop turning into gibberish. The second compresses the texts with a Huffman code so that they fit on the disk. The third protects every block with the Hamming code, so that a single flipped bit no longer spoils a file unnoticed.',
       'hook'),
-    howto('lab-howto',
-      'Части программы, которые начинаются со строки `def`, называются функциями и уже написаны: функция получает данные и возвращает ответ, а подробно функции разберёт модуль 6. Менять нужно только то, о чём сказано в задании.',
-      'The parts of the program that start with a `def` line are called functions and are already written: a function takes data and gives back an answer, and module 6 covers functions in detail. Change only what the task says.'),
+    text('functions-note',
+      'Части программы, которые начинаются со строки `def`, называются функциями и уже написаны: функция получает данные и возвращает ответ. Менять нужно только то, о чём сказано в задании.',
+      'The parts of the program that start with a `def` line are called functions and are already written: a function takes data and gives back an answer. Change only what the task says.'),
     text('part1',
-      'Начнём с кодировки. Вспомните, как выглядят байты в разных записях. В UTF-16 у латиницы и кириллицы каждый второй байт мал: 0 у латиницы и 4 у кириллицы. В UTF-8 русская буква записывается байтом 208 или 209, за которым идёт байт-продолжение от 128 до 191. В Windows-1251 почти все русские буквы записываются одиночными байтами от 192 до 255. Этих примет хватает, чтобы отличить три кодировки на файлах архива.',
-      'Let us start with the encoding. Recall how bytes look in different forms. In UTF-16 every second byte of Latin and Cyrillic letters is small: 0 for Latin and 4 for Cyrillic. In UTF-8 a Russian letter is written as a byte 208 or 209 followed by a continuation byte from 128 to 191. In Windows-1251 almost all Russian letters are single bytes from 192 to 255. These signs are enough to tell the three encodings apart on the archive’s files.'),
+      'Начнём с кодировки. В UTF-16 у латиницы и кириллицы каждый второй байт мал: 0 у латиницы и 4 у кириллицы. В UTF-8 русская буква записывается байтом 208 или 209, за которым идёт байт-продолжение от 128 до 191. В Windows-1251 почти все русские буквы записываются одиночными байтами от 192 до 255. Этих примет хватает, чтобы отличить три кодировки на файлах архива.',
+      'Let us start with the encoding. In UTF-16 every second byte of Latin and Cyrillic letters is small: 0 for Latin and 4 for Cyrillic. In UTF-8 a Russian letter is written as a byte 208 or 209 followed by a continuation byte from 128 to 191. In Windows-1251 almost all Russian letters are single bytes from 192 to 255. These signs are enough to tell the three encodings apart on the archive’s files.'),
     code('lab-encoding', LAB_ENCODING, { step: 'practice' }),
     text('part2',
       'Вторая часть сжимает тексты. Функция `build` раскладывает карточки с частотами букв и соединяет их по две, пока не останется одна, как в модели «Дерево Хаффмана». Программа работает, и тексты возвращаются без потерь, но они получаются длиннее, чем могли бы: в выборе пары карточек осталась та самая ошибка, которую в модели показывал переключатель «Сломай».',

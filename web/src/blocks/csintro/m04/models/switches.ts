@@ -209,9 +209,13 @@ export const switchesScene: Scene<SW> = {
     g.append(path(`M${gx},${gy} L${gx + 40},${gy}`, 'cs-flow'), text(gx + 50, gy + 5, t(bi('ток бежит по проводу', 'current runs along the wire')), 'dx-small'),
       rect(v.narrow ? gx : gx + 260, v.narrow ? gy + 12 : gy - 10, 40, 20, 'box-warn', 4), text(v.narrow ? gx + 50 : gx + 310, v.narrow ? gy + 27 : gy + 5, t(bi('строка таблицы для нынешнего положения', 'the table row for the present position')), 'dx-small'));
   },
-  delta(_prev, next, c) {
+  delta(prev, next, c) {
     const st = next[next.length - 1].state;
+    const was = prev[prev.length - 1]?.state;
     if (c.kind === 'param' && c.id === 'circ') return fmt(bi('Собрана другая цепь: {name}. Таблица для неё начинается заново.', 'Another circuit is built: {name}. Its table starts afresh.'), { name: t(NAME[st.circ]) });
+    if (c.kind === 'action' && was && was.circ === st.circ && was.lit === st.lit) return st.lit
+      ? bi('Выключатель переключён, а лампа по-прежнему горит: ток всё ещё находит замкнутый путь к ней.', 'The switch has flipped, and the lamp is still lit: the current still finds a closed path to it.')
+      : bi('Выключатель переключён, но лампа по-прежнему не горит: замкнутого пути к ней всё ещё нет.', 'The switch has flipped, but the lamp is still dark: there is still no closed path to it.');
     if (c.kind === 'action') return st.lit ? bi('Теперь путь к лампе замкнут, и лампа горит.', 'Now the path to the lamp is closed, and the lamp is lit.') : bi('Теперь пути к лампе нет, и лампа не горит.', 'Now there is no path to the lamp, and the lamp is dark.');
     return null;
   },

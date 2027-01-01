@@ -95,8 +95,8 @@ export const T41_NAND: CsTask = {
   trace: false,
   title: bi('Таблица для «не оба сразу»', 'A table for “not both at once”'),
   prompt: bi(
-    'В читальном зале два обогревателя на одной розетке: включать оба сразу нельзя, а включить один обогреватель или не включать ни одного можно. Напишите в третьей строке формулу, которая истинна, когда сочетание разрешено, и ложна, когда включены оба обогревателя. Подсказка: условие «оба сразу» записывается как `a and b`, а запретить его можно словом `not`.',
-    'The reading room has two heaters on one socket: both at once is forbidden, one or none is allowed. Write a formula in the third line that is true for an allowed combination and false when both are on. Hint: “both at once” is `a and b`, and `not` forbids it.'),
+    'В читальном зале два обогревателя на одной розетке: включать оба сразу нельзя, а включить один обогреватель или не включать ни одного можно. Напишите в третьей строке формулу, которая истинна, когда сочетание разрешено, и ложна, когда включены оба обогревателя. Подсказка: условие «оба сразу» записывается как `a and b`, а запретить его можно словом `not`. Слово `not` действует только на ближайшее значение справа, поэтому `not a and b` значит `(not a) and b`, а чтобы отрицание относилось к обоим обогревателям, условие нужно взять в скобки: `not (…)`.',
+    'The reading room has two heaters on one socket: both at once is forbidden, one or none is allowed. Write a formula in the third line that is true for an allowed combination and false when both are on. Hint: “both at once” is `a and b`, and `not` forbids it. `not` applies only to the nearest value on its right, so `not a and b` means `(not a) and b`; for the negation to cover both heaters, put the condition in brackets: `not (…)`.'),
   starter: `${TABLE_HEAD}        print(a, b, a and b)\n`,
   tests: [{ kind: 'io', id: 'table', cases: [{ stdin: [], expect: tableOut((a, b) => !(a && b)) }] }],
   pass: [`${TABLE_HEAD}        print(a, b, not (a and b))\n`, `${TABLE_HEAD}        print(a, b, not a or not b)\n`],

@@ -4,7 +4,7 @@
 
 import { bi } from '../../../core/i18n';
 import type { Lesson } from '../../../core/types';
-import { code, howto, text } from '../shared';
+import { code, text } from '../shared';
 import { gates } from './models/gates';
 import { R } from './refs';
 import { LAB_FORMULA } from './tasks';
@@ -24,9 +24,6 @@ export const LAB: Lesson = {
       'Электрик библиотеки Брегенца-на-Лете ждёт от вас две вещи. Во-первых, ему нужна формула, по которой он проверит, верно ли понимает правило: «Свет включается, если в зале кто-то есть и на улице темно, или если нажат ручной выключатель, но никогда во время ночной охраны». Во-вторых, ему нужна схема для щитка. Щиток маленький, и в него помещается не больше шести вентилей, поэтому схему придётся упростить до того, как её собирать.',
       'The electrician of the library of Bregenz-on-Lethe expects two things from you. The first is a formula by which he can check his understanding of the rule: “The light comes on if someone is in the room and it is dark outside, or if the manual switch is pressed, but never during the night guard.” The second is a circuit for the switchboard. The switchboard is small and holds at most six gates, so the circuit has to be simplified before it is built.',
       'hook'),
-    howto('howto-goals',
-      'Три цели отмечаются сами: формула проходит проверку, схема совпадает с правилом во всех 16 строках таблицы, и в схеме не больше шести вентилей.',
-      'The three goals are ticked by themselves: the formula passes the check, the circuit matches the rule in all 16 rows of the table, and the circuit has at most six gates.'),
     code('formula', LAB_FORMULA, { step: 'practice' }),
     text('circuit-intro',
       'Если формула прошла проверку, её можно перевести в схему напрямую: каждая операция `and`, `or` и `not` становится одним вентилем, а скобки показывают, какой вентиль получает сигнал от какого. Чем короче формула, тем меньше вентилей понадобится, поэтому длинную формулу сначала упростите по законам из урока 4.2.',

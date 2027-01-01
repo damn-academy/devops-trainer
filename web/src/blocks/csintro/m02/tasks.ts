@@ -21,8 +21,8 @@ export const POW: CsTask = {
   trace: false,
   title: bi('Сколько комбинаций', 'How many combinations'),
   prompt: bi(
-    'Программа должна печатать, сколько разных комбинаций может показать ряд из `lamps` ламп. Сейчас она перемножает три двойки и верна только для трёх ламп. Запишите вычисление через `lamps`, чтобы оно годилось для любого числа ламп: знак `**` возводит в степень, `2 ** 3` равно 8. Проверка подставит в первую строку другие числа.',
-    'The program should print how many different combinations a row of `lamps` lamps can show. Now it multiplies three twos and is right only for three lamps. Write the calculation with `lamps` so that it works for any number of lamps: the sign `**` raises to a power, and `2 ** 3` is 8. The check will put other numbers into the first line.',
+    'Первая строка `lamps = 3` даёт числу 3 имя `lamps`: дальше в программе можно писать `lamps`, и Python подставит вместо этого имени число 3. Программа должна печатать, сколько разных комбинаций может показать ряд из `lamps` ламп. Сейчас она перемножает три двойки и верна только для трёх ламп. Запишите вычисление через `lamps`, чтобы оно годилось для любого числа ламп: знак `**` возводит в степень, `2 ** 3` равно 8. Проверка подставит в первую строку другие числа.',
+    'The first line `lamps = 3` gives the number 3 the name `lamps`: further on the program can write `lamps`, and Python puts the number 3 in place of that name. The program should print how many different combinations a row of `lamps` lamps can show. Now it multiplies three twos and is right only for three lamps. Write the calculation with `lamps` so that it works for any number of lamps: the sign `**` raises to a power, and `2 ** 3` is 8. The check will put other numbers into the first line.',
   ),
   starter: 'lamps = 3\nprint(2 * 2 * 2)\n',
   tests: [inputs('pow', ['lamps'], [[3], [8], [1], [16], [10]], 'lamps = 3\nprint(2 ** lamps)\n')],
