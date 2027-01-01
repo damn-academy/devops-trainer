@@ -1,0 +1,30 @@
+/* Living models of arch module 2: electrons in a wire, filling a capacitance, the joule counter and the long wire. */
+.dx-svg .m2-wire { fill: oklch(0.93 0.03 60); stroke: oklch(0.6 0.08 60); stroke-width: 2; }
+.dx-svg .m2-wire-on { fill: oklch(0.92 0.07 150); stroke: var(--c-ok); }
+.dx-svg .m2-ion { fill: oklch(0.78 0.01 250); stroke: oklch(0.55 0.01 250); stroke-width: 1; }
+.dx-svg .m2-e { fill: oklch(0.55 0.17 255); }
+.dx-svg .m2-e-marked { fill: oklch(0.72 0.18 55); stroke: oklch(0.45 0.13 50); stroke-width: 1.5; }
+.dx-svg .m2-trail { stroke: oklch(0.72 0.18 55); stroke-width: 3; stroke-dasharray: 4 3; fill: none; }
+.dx-svg .m2-plate { fill: oklch(0.82 0.02 250); stroke: var(--ink-2); stroke-width: 1.5; }
+.dx-svg .m2-curve { fill: none; stroke: var(--link); stroke-width: 3; }
+.dx-svg .m2-curve-old { fill: none; stroke: var(--line-2); stroke-width: 2; stroke-dasharray: 5 4; }
+.dx-svg .m2-axis { stroke: var(--ink-2); stroke-width: 1.4; }
+.dx-svg .m2-thr { stroke: var(--c-err); stroke-width: 1.6; stroke-dasharray: 6 4; }
+.dx-svg .m2-tau { stroke: var(--muted); stroke-width: 1.4; stroke-dasharray: 3 4; }
+.dx-svg .m2-res { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
+.dx-svg .m2-line { stroke: var(--ink-2); stroke-width: 2.5; fill: none; }
+.dx-svg .m2-bucket { fill: oklch(0.6 0.15 255 / 0.85); stroke: oklch(0.45 0.13 255); stroke-width: 1.4; }
+.dx-svg .m2-heat { fill: oklch(0.7 0.18 35 / 0.85); stroke: oklch(0.5 0.15 35); stroke-width: 1.4; }
+.dx-svg .m2-thermo { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.6; }
+.dx-svg .m2-mercury { fill: oklch(0.62 0.2 28); }
+.dx-svg .m2-bar { fill: oklch(0.6 0.15 255); }
+.dx-svg .m2-bar-bg { fill: var(--bg-2); stroke: var(--line-2); stroke-width: 1; }
+.dx-svg .m2-rx-on { fill: var(--c-ok-bg); stroke: var(--c-ok); stroke-width: 2; }
+.dx-svg .m2-rx-off { fill: var(--surface); stroke: var(--line-2); stroke-width: 2; }
+.dx-sw.sw-m2e { background: oklch(0.55 0.17 255); border-radius: 50%; }
+.dx-sw.sw-m2mark { background: oklch(0.72 0.18 55); border-radius: 50%; }
+.dx-sw.sw-m2field { background: oklch(0.92 0.07 150); border-color: var(--c-ok); }
+.dx-sw.sw-m2thr { background: transparent; border: 2px dashed var(--c-err); }
+.dx-sw.sw-m2curve { background: var(--link); }
+.dx-sw.sw-m2bucket { background: oklch(0.6 0.15 255); }
+.dx-sw.sw-m2heat { background: oklch(0.7 0.18 35); }

@@ -1,0 +1,79 @@
+/* The breadboard widget «Цепь» (semi.breadboard). Colours from the tokens. */
+
+.sb { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; font-family: var(--font-ui); min-width: 0; }
+.sb-title { margin: 0; }
+.sb-stage { min-width: 0; }
+.sb-svg { display: block; width: 100%; max-width: 620px; height: auto; margin: 0 auto; touch-action: manipulation; }
+.sb-plate-bg { fill: var(--bg-2); stroke: var(--line-2); }
+.sb-hit { stroke: transparent; stroke-width: 30; fill: transparent; cursor: pointer; }
+.sb-wire { stroke: var(--ink-2); stroke-width: 3; stroke-linecap: round; }
+.sb-k-wire .sb-wire { stroke: var(--link); }
+.sb-flow { stroke: var(--c-warn); stroke-width: 3; stroke-dasharray: 3 13; stroke-linecap: round; pointer-events: none; }
+.sb-flow.sb-moving { animation: sb-run linear infinite; }
+@keyframes sb-run { to { stroke-dashoffset: -32; } }
+.sb-body { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
+.sb-gap { fill: var(--bg-2); stroke: none; }
+.sb-plate { stroke: var(--ink); stroke-width: 3; }
+.sb-thick { stroke-width: 6; }
+.sb-lever { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.sb-dot { fill: var(--ink); }
+.sb-sign, .sb-meter-letter { font: 700 13px var(--font-ui); fill: var(--ink); }
+.sb-meter { fill: var(--surface); }
+.sb-led.sb-red, .sb-glow.sb-red { fill: #e5484d; }
+.sb-led.sb-yellow, .sb-glow.sb-yellow { fill: #f5c400; }
+.sb-led.sb-green, .sb-glow.sb-green { fill: #30a46c; }
+.sb-led.sb-blue, .sb-glow.sb-blue { fill: #3e63dd; }
+.sb-led.sb-white, .sb-glow.sb-white { fill: #e8e8e8; }
+.sb-burnt { fill: #555 !important; }
+.sb-glow { pointer-events: none; }
+.sb-label { font: 12px var(--font-mono); fill: var(--ink); paint-order: stroke; stroke: var(--bg-2); stroke-width: 4px; pointer-events: none; }
+.sb-hole { fill: var(--surface); stroke: var(--ink-2); stroke-width: 2; }
+.sb-used .sb-hole { fill: var(--ink-2); }
+.sb-pt-name { font: 11px var(--font-mono); fill: var(--muted); pointer-events: none; }
+.sb-pin { font: 600 12px var(--font-ui); fill: var(--c-ok); pointer-events: none; }
+.sb-point, .sb-part { cursor: pointer; outline: none; }
+.sb-point:focus-visible .sb-hole, .sb-point.sb-sel .sb-hole { stroke: var(--focus); stroke-width: 4; }
+.sb-part:focus-visible .sb-wire, .sb-part.sb-sel .sb-wire { stroke: var(--focus); stroke-width: 5; }
+.sb-first .sb-hole { fill: var(--c-warn); }
+.sb-badge { fill: var(--surface); stroke: var(--focus); stroke-width: 2; }
+.sb-reading { font: 700 14px var(--font-mono); fill: var(--ink); paint-order: stroke; stroke: var(--bg-2); stroke-width: 4px; pointer-events: none; }
+.sb-arrow { stroke: var(--c-warn); stroke-width: 3; fill: none; stroke-linecap: round; pointer-events: none; }
+.sb-touch { fill: none; stroke: var(--focus); stroke-width: 3; animation: sb-pulse 1.4s ease-in-out infinite; pointer-events: none; }
+.sb-touch-label { font: 600 13px var(--font-ui); fill: var(--focus); paint-order: stroke; stroke: var(--bg-2); stroke-width: 4px; pointer-events: none; }
+@keyframes sb-pulse { 50% { stroke-opacity: 0.25; } }
+.sb-status { margin: 0; min-height: 1.4em; line-height: 1.45; }
+.sb-status:empty { display: none; }
+.sb-warn { margin: 0; padding: 8px 12px; border-left: 3px solid var(--c-err); background: var(--c-err-bg); border-radius: var(--r); }
+.sb-kcl, .sb-card { padding: 8px 12px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); }
+.sb-kcl p, .sb-card h5 { margin: 0 0 4px; }
+.sb-kcl-sum { font-weight: 600; }
+.sb-field { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+.sb-input { font: 16px/1.3 var(--font-mono); min-height: 44px; width: 9em; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--ink); padding: 0 8px; box-sizing: border-box; }
+.sb-select { min-height: 44px; font: inherit; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--ink); }
+.sb-row, .sb-palette, .sb-form-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sb .btn { min-height: 44px; touch-action: manipulation; }
+.sb-pal[aria-pressed='true'] { outline: 3px solid var(--focus); }
+.sb-tools { display: grid; gap: 8px; }
+.sb-tools-title { font-weight: 600; }
+.sb-form summary { cursor: pointer; min-height: 32px; }
+.sb-goals:empty, .sb-info:empty, .sb-chart:empty { display: none; }
+.sb-goals h4 { margin: 0 0 4px; }
+.sb-goals ul { list-style: none; padding: 0; margin: 0; }
+.sb-goals li { margin: 2px 0; }
+.sb-goals li.done { color: var(--c-ok); }
+.sb-done { margin: 6px 0 0; font-weight: 600; color: var(--c-ok); }
+.sb-chart h5 { margin: 0 0 4px; }
+.sb-chart-svg { display: block; width: 100%; max-width: 620px; height: auto; }
+.sb-axis { stroke: var(--ink-2); stroke-width: 1.5; }
+.sb-axis-text { font: 11px var(--font-mono); fill: var(--ink-2); }
+.sb-half { stroke: var(--c-err); stroke-dasharray: 6 4; }
+.sb-tau { stroke: var(--muted); stroke-dasharray: 3 4; }
+.sb-curve { fill: none; stroke: var(--link); stroke-width: 3; }
+.sb-curve-1 { stroke: var(--c-ok); }
+.sb-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: sb-drawn 1.6s ease-out forwards; }
+@keyframes sb-drawn { to { stroke-dashoffset: 0; } }
+.sb-charge { margin: 4px 0; }
+.sb-phone { margin: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .sb-flow.sb-moving, .sb-touch, .sb-draw { animation: none; stroke-dashoffset: 0; }
+}
