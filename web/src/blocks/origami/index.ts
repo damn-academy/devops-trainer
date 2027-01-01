@@ -69,6 +69,8 @@ const EXAMS = byId(exportsEnding<Exam>('_EXAMS'));
 const block: Block = {
   id: 'origami',
   order: 1100,
+  // The block stays out of the profession route map; the course is shown by its product card.
+  hidden: true,
   casual: true,
   title: bi('Оригами: от первого сгиба до собственных моделей', 'Origami: from the first fold to your own models'),
   summary:
