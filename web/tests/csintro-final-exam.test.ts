@@ -49,8 +49,10 @@ describe('final exam facts on real Python', () => {
   afterAll(async () => {
     await R.close();
   });
-  const py = async (src: string) => {
-    const r = await R.run({ lang: 'python', src, stdin: [] });
+  // The growth benchmark runs quadratic functions on 4000 items; the learner's 5 s limit is not what this
+  // test checks, and a busy CI runner needs more (it timed out in main on 01.01.2027).
+  const py = async (src: string, timeMs?: number) => {
+    const r = await R.run({ lang: 'python', src, stdin: [], ...(timeMs ? { limits: { timeMs } } : {}) });
     expect(r.ok, `${src}\n${JSON.stringify(r.error)}`).toBe(true);
     return r.stdout.trim();
   };
@@ -76,6 +78,6 @@ describe('final exam facts on real Python', () => {
 
   it('the benchmark counts of the growth items are measured', async () => {
     const harness = (code: string) => `import ast\nsrc = ${JSON.stringify(code)}\ntree = ast.parse(src)\nloops = (ast.For, ast.While)\nfor node in ast.walk(tree):\n    if isinstance(node, loops) and not any(isinstance(m, loops) for m in ast.walk(node) if m is not node):\n        node.body.insert(0, ast.parse("C[0] += 1").body[0])\nast.fix_missing_locations(tree)\nns = {"C": [0]}\nexec(compile(tree, "f", "exec"), ns)\nfn = [v for k, v in ns.items() if callable(v) and k != "C"][0]\nout = []\nfor n in (1000, 2000, 4000):\n    ns["C"][0] = 0\n    fn(list(range(n)))\n    out.append(ns["C"][0])\nprint(out)\n`;
-    for (const [name, g] of Object.entries(GROWTH_FNS)) expect(await py(harness(g.code)), name).toBe(JSON.stringify(g.counts).replace(/,/g, ', '));
-  }, 120_000);
+    for (const [name, g] of Object.entries(GROWTH_FNS)) expect(await py(harness(g.code), 60_000), name).toBe(JSON.stringify(g.counts).replace(/,/g, ', '));
+  }, 600_000);
 });
