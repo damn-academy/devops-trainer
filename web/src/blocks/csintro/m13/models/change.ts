@@ -84,6 +84,11 @@ function mountChange(el: HTMLElement, p: ChangeProps, ctx: WidgetCtx): Mounted {
     const sum = hand.reduce((a, b) => a + b, 0);
     const g = greedyChange(set.coins, amount) ?? [];
     const best = bestChange(set.coins, amount) ?? [];
+    if (sum === amount && greedyShown < g.length) {
+      // The hand is full but the greedy side is not: say so instead of leaving the last «N of M» line.
+      status.textContent = t(fmt(bi('Вы набрали сумму {a}, монет в руке: {n}. Теперь нажимайте «Шаг жадного алгоритма», чтобы сравнить свой набор с жадным.', 'You have made up the amount {a} with {n} coins in the hand. Now press «Greedy algorithm step» to compare your set with the greedy one.'), { a: amount, n: hand.length }));
+      return;
+    }
     if (sum !== amount || greedyShown < g.length) return;
     const yours = hand.length;
     let msg;

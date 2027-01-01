@@ -45,6 +45,8 @@ export const VALUE_AT: CsTask = {
     en: `def value_at(head, k):\n    node = head\n    for _ in range(k):\n        # move to the next node: take the reference from node["next"]\n        ...\n    return node["value"]\n${SHELF}`,
   },
   tests: [
+    // A bare `node["next"]` computes the next node and throws it away, so the loop never moves: say so before running.
+    { kind: 'structure', id: 'assigns', rules: [{ rule: { node: 'Expr' }, must: false, fn: 'value_at', say: bi('Внутри функции есть строка, которая что-то вычисляет, но никуда не записывает результат: например, `node["next"]` без присваивания оставляет `node` прежним. Чтобы перейти к следующему узлу, напишите `node = node["next"]`.', 'A line inside the function computes something but stores the result nowhere: for example, `node["next"]` without an assignment leaves `node` as it was. To move to the next node, write `node = node["next"]`.') }] },
     { kind: 'values', id: 'example', fn: 'value_at', cases: [{ args: [{ value: 10, next: { value: 20, next: { value: 30, next: null } } }, 0], expect: 10 }, { args: [{ value: 10, next: { value: 20, next: { value: 30, next: null } } }, 2], expect: 30 }] },
     { kind: 'property', id: 'random', fn: 'value_at', ref: VALUE_AT_REF, gen: VALUE_GEN, count: 40 },
   ],

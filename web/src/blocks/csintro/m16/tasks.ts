@@ -14,10 +14,17 @@ export const PY_LAMBDA: CsTask = {
   id: 'csintro-m16-lambda',
   title: bi('Функции без имени в Python', 'Functions without a name in Python'),
   prompt: bi(
-    'Запустите программу. Выражение `lambda x: x * 2` создаёт функцию, не давая ей имени: её можно сразу применить к аргументу, передать другой функции или вернуть из функции. Попробуйте изменить ключ сортировки так, чтобы станции шли по длине названия.',
-    'Run the program. The expression `lambda x: x * 2` makes a function without giving it a name: it can be applied to an argument at once, passed to another function or returned from a function. Try changing the sort key so that the stations go by the length of their names.',
+    'Запустите программу. Выражение `lambda x: x * 2` создаёт функцию, не давая ей имени: её можно сразу применить к аргументу, передать другой функции или вернуть из функции. Измените ключ сортировки так, чтобы станции шли по длине названия, и нажмите «Проверить».',
+    'Run the program. The expression `lambda x: x * 2` makes a function without giving it a name: it can be applied to an argument at once, passed to another function or returned from a function. Change the sort key so that the stations go by the length of their names and press «Check».',
   ),
-  starter: 'print((lambda x: x * 2)(21))\n\nstops = ["Hafen", "Seebühne",\n         "Bahnhof", "Ost"]\nprint(sorted(\n    stops, key=lambda s: s[-1]))\n\n\ndef twice(f):\n    return lambda x: f(f(x))\n\n\nadd3 = lambda x: x + 3\nprint(twice(add3)(10))\n',
+  starter: {
+    ru: 'print((lambda x: x * 2)(21))\n\nstops = ["Hafen", "Seebühne",\n         "Bahnhof", "Ost"]\n# ключ s[-1] — последняя буква названия:\n# станции идут по алфавиту последних букв\nprint(sorted(\n    stops, key=lambda s: s[-1]))\n\n\ndef twice(f):\n    return lambda x: f(f(x))\n\n\nadd3 = lambda x: x + 3\nprint(twice(add3)(10))\n',
+    en: 'print((lambda x: x * 2)(21))\n\nstops = ["Hafen", "Seebühne",\n         "Bahnhof", "Ost"]\n# the key s[-1] is the last letter of the name:\n# the stations go by their last letters\nprint(sorted(\n    stops, key=lambda s: s[-1]))\n\n\ndef twice(f):\n    return lambda x: f(f(x))\n\n\nadd3 = lambda x: x + 3\nprint(twice(add3)(10))\n',
+  },
+  // «Проверить» confirms the one edit the prompt asks for: sorting by the length of the name.
+  tests: [{ kind: 'io', id: 'by-length', cases: [{ stdin: [], expect: "42\n['Ost', 'Hafen', 'Bahnhof', 'Seebühne']\n16\n" }] }],
+  pass: ['print((lambda x: x * 2)(21))\n\nstops = ["Hafen", "Seebühne",\n         "Bahnhof", "Ost"]\nprint(sorted(\n    stops, key=lambda s: len(s)))\n\n\ndef twice(f):\n    return lambda x: f(f(x))\n\n\nadd3 = lambda x: x + 3\nprint(twice(add3)(10))\n'],
+  fail: ['print((lambda x: x * 2)(21))\n\nstops = ["Hafen", "Seebühne",\n         "Bahnhof", "Ost"]\n# ключ s[-1] — последняя буква названия:\n# станции идут по алфавиту последних букв\nprint(sorted(\n    stops, key=lambda s: s[-1]))\n\n\ndef twice(f):\n    return lambda x: f(f(x))\n\n\nadd3 = lambda x: x + 3\nprint(twice(add3)(10))\n'],
 };
 
 // ── 16.3 ──

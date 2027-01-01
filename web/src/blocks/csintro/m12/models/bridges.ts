@@ -95,7 +95,7 @@ function mountBridges(el: HTMLElement, ctx: WidgetCtx): Mounted {
     } else if (!left.length) {
       revealed = true;
       status.textContent = t(fmt(bi('Прогулка зашла в тупик. Вы стоите здесь: {l}, все мосты отсюда уже пройдены, а число непройденных мостов равно {r}. Каждый раз, проходя через часть города, вы тратите два её моста, на вход и на выход, поэтому у части с нечётным числом мостов прогулка может только начаться или закончиться.', 'The walk has reached a dead end. You stand at {l}, all bridges from here are already crossed, and the number of bridges left uncrossed is {r}. Each time you pass through a part of the city you use two of its bridges, one in and one out, so a part with an odd number of bridges can only be where the walk starts or ends.'), { l: t(NAME[at]), r: all().length - used.length }));
-      if (tries >= 2) { ctx.record({ kind: 'x.csintro.bridges.stuck', extra } as never); ctx.complete(); }
+      ctx.record({ kind: 'x.csintro.bridges.stuck', extra } as never); ctx.complete();
     } else {
       status.textContent = t(fmt(bi('Пройден мост {b}, теперь вы здесь: {l}.', 'Bridge {b} is crossed; now you are at {l}.'), { b: id, l: t(NAME[at]) }));
     }

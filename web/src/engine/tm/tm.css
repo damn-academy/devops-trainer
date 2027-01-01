@@ -95,4 +95,5 @@
 .tm-check input { width: 20px; height: 20px; }
 /* An automaton reads each symbol once, so on a phone «Run» and «To the halt» do the same and the speed is
    secondary: hide both there to bring the diagram closer to the Step button. */
-@media (max-width: 640px) { .tm[data-mode='dfa'] .tm-speedbox, .tm[data-mode='dfa'] .tm-halt { display: none; } }
+/* An automaton reads a string once: no speed, no "to the halt", no step back, no cell numbers. */
+.tm[data-mode='dfa'] .tm-speedbox, .tm[data-mode='dfa'] .tm-halt, .tm[data-mode='dfa'] .tm-back, .tm[data-mode='dfa'] .tm-idx { display: none; }

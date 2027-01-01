@@ -124,6 +124,17 @@ const T = {
   passed: bi('Проверка пройдена: {p} из {n} лент.', 'Check passed: {p} of {n} tapes.'),
   failed: bi('Проверка не пройдена: {p} из {n} лент.', 'Check failed: {p} of {n} tapes.'),
   caseIn: bi('Лента «{v}»: ', 'Tape “{v}”: '),
+  // An automaton has no head to move and no cells to count: its own words.
+  dfaInput: bi('Строка', 'String'),
+  dfaCaseIn: bi('Строка «{v}»: ', 'String “{v}”: '),
+  dfaPut: bi('Подать строку', 'Feed the string'),
+  dfaPassed: bi('Проверка пройдена: {p} из {n} строк.', 'Check passed: {p} of {n} strings.'),
+  dfaFailed: bi('Проверка не пройдена: {p} из {n} строк.', 'Check failed: {p} of {n} strings.'),
+  dfaReady: bi('Автомат в состоянии «{q}» и сейчас прочитает первый символ строки. Нажмите «Шаг».', 'The automaton is in the state “{q}” and is about to read the first symbol of the string. Press Step.'),
+  dfaRead: bi('Прочитано символов: {n}', 'Symbols read: {n}'),
+  dfaStuck: bi('Автомат остановился в состоянии «{q}» на символе «{s}»: для этой пары в таблице нет правила.', 'The automaton stopped in the state “{q}” on the symbol “{s}”: the table has no rule for this pair.'),
+  dfaEndAcc: bi('Строка дочитана в состоянии «{q}», а оно отмечено как принимающее.', 'The string was read to the end in the state “{q}”, which is marked as accepting.'),
+  dfaEndRej: bi('Строка дочитана в состоянии «{q}», а оно не отмечено как принимающее.', 'The string was read to the end in the state “{q}”, which is not marked as accepting.'),
   utmTop: bi('Моделируемая машина: лента, восстановленная из данных универсальной', 'The simulated machine: its tape, read back from the data of the universal one'),
   utmBottom: bi('Настоящая лента универсальной машины', 'The real tape of the universal machine'),
   utmStats: bi('Шагов универсальной машины: {u}. Шагов моделируемой: {s}. В среднем {avg} шагов универсальной на один шаг моделируемой, последний занял {last}.', 'Steps of the universal machine: {u}. Steps of the simulated one: {s}. On average {avg} steps of the universal machine per simulated step; the last took {last}.'),
@@ -190,6 +201,7 @@ export function mountTm(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mou
   const btn = (label: Bi, on: () => void, cls = '') => h(`button.btn${cls}`, { type: 'button', onclick: on }, t(label));
   const bStep = btn(T.step, () => doStep(), '.primary');
   const bBack = btn(T.back, () => doBack());
+  bBack.classList.add('tm-back');
   const bRun = btn(T.run, () => toggleRun());
   const bHalt = btn(T.toHalt, () => runToHalt());
   bHalt.classList.add('tm-halt');
@@ -209,9 +221,9 @@ export function mountTm(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mou
   speedLabel.textContent = fmt(T.speed, { ns: ns(speed) });
   const toolbar = h('div.tm-toolbar', {}, bStep, bSim, bBack, bRun, h('label.tm-speedbox', {}, speedIn, speedLabel), bHalt, bReset, bCheck);
 
-  const inputBox = h('input.tm-input', { type: 'text', 'aria-label': t(T.input), value: mode === 'utm' ? '' : spec.input, spellcheck: 'false' }) as HTMLInputElement;
+  const inputBox = h('input.tm-input', { type: 'text', 'aria-label': t(mode === 'dfa' ? T.dfaInput : T.input), value: mode === 'utm' ? '' : spec.input, spellcheck: 'false' }) as HTMLInputElement;
   const inputRow = mode === 'tm' || mode === 'dfa'
-    ? h('div.tm-inputrow', {}, h('label', {}, t(T.input), ' ', inputBox), btn(T.put, () => { inputBox.value = latinTwins(inputBox.value); reset(inputBox.value); }),
+    ? h('div.tm-inputrow', {}, h('label', {}, t(mode === 'dfa' ? T.dfaInput : T.input), ' ', inputBox), btn(mode === 'dfa' ? T.dfaPut : T.put, () => { inputBox.value = latinTwins(inputBox.value); reset(inputBox.value); }),
         ...(props.inputs ?? []).map((w) => h('button.btn.small', { type: 'button', onclick: () => { inputBox.value = w; reset(w); } }, w === '' ? `«${t(T.blank)}»` : w)))
     : null;
 
@@ -468,7 +480,7 @@ export function mountTm(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mou
     text = formatSpec(spec);
     textArea.value = text;
     m = new TM(spec, keepInput);
-    caption = fmt(T.ready, { q: lab(spec.start) });
+    caption = fmt(mode === 'dfa' ? T.dfaReady : T.ready, { q: lab(spec.start) });
     renderAll();
   }
 
@@ -618,7 +630,7 @@ export function mountTm(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mou
     renderTapes();
     const out = m.outcome;
     lamp.replaceChildren(h('span.tm-lamp-l', {}, t(T.state)), h('strong.tm-lamp-q', { class: out ?? '' }, lab(m.state)));
-    counters.textContent = `${fmt(T.steps, { n: nf(m.steps) })} · ${fmt(T.cells, { n: nf(m.cellsUsed()) })}`;
+    counters.textContent = mode === 'dfa' ? fmt(T.dfaRead, { n: nf(m.steps) }) : `${fmt(T.steps, { n: nf(m.steps) })} · ${fmt(T.cells, { n: nf(m.cellsUsed()) })}`;
     if (mode === 'utm') {
       const sim = utmCycles.length;
       const avg = sim ? Math.round(utmCycles.reduce((a, b) => a + b, 0) / sim) : 0;
@@ -782,7 +794,7 @@ export function mountTm(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mou
     bbStats = '';
     lastHeads = [];
     simShown = null;
-    caption = mode === 'utm' ? t(bi('Универсальная машина стоит в начале своей ленты; на ней записаны таблица другой машины и её вход. Нажмите «Шаг моделируемой машины», чтобы увидеть один шаг целиком.', 'The universal machine stands at the start of its tape, which holds the table of another machine and its input. Press “Step of the simulated machine” to see one whole step.')) : fmt(T.ready, { q: lab(spec.start) });
+    caption = mode === 'utm' ? t(bi('Универсальная машина стоит в начале своей ленты; на ней записаны таблица другой машины и её вход. Нажмите «Шаг моделируемой машины», чтобы увидеть один шаг целиком.', 'The universal machine stands at the start of its tape, which holds the table of another machine and its input. Press “Step of the simulated machine” to see one whole step.')) : fmt(mode === 'dfa' ? T.dfaReady : T.ready, { q: lab(spec.start) });
     renderAll();
   }
 
@@ -814,11 +826,18 @@ export function mountTm(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mou
     if (!props.task) return;
     report = checkMachine(props.task, mode === 'beaver' ? spec : textArea.value, nextSeed('tm', `${ctx.lessonId ?? 'free'}/${props.id}/${props.task.id}`));
     reportBox.replaceChildren(
-      h('p.tm-verdict', { class: report.pass ? 'ok' : 'fail' }, fmt(report.pass ? T.passed : T.failed, { p: report.passed, n: report.total })),
+      h('p.tm-verdict', { class: report.pass ? 'ok' : 'fail' }, fmt(mode === 'dfa' ? (report.pass ? T.dfaPassed : T.dfaFailed) : report.pass ? T.passed : T.failed, { p: report.passed, n: report.total })),
       ...report.errors.map((e) => h('p.tm-err', {}, fmt(T.parseErr, { line: e.line, msg: t(e.msg) }))),
-      ...report.cases.filter((x) => !x.pass).slice(0, ctx.exam ? 1 : 3).map((x) => h('p.tm-case', {}, fmt(T.caseIn, { v: x.input }), x.why ? t(x.why) : '')),
+      ...report.cases.filter((x) => !x.pass).slice(0, ctx.exam ? 1 : 3).map((x) => h('p.tm-case', {}, fmt(mode === 'dfa' ? T.dfaCaseIn : T.caseIn, { v: x.input }), x.why ? t(x.why) : '', x.dfa ? ` ${dfaWhere(x.dfa)}` : '')),
     );
     afterChange();
+  }
+
+  // Which state the automaton ended in, or which rule was missing, with the page's names of the states.
+  function dfaWhere(d: { state: string; stuck?: string }): string {
+    return d.stuck !== undefined
+      ? fmt(T.dfaStuck, { q: lab(d.state), s: d.stuck })
+      : fmt(spec.accept.includes(d.state) ? T.dfaEndAcc : T.dfaEndRej, { q: lab(d.state) });
   }
 
   function goals(): TmGoal[] {
