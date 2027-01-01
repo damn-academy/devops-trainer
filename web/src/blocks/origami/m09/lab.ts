@@ -33,7 +33,7 @@ export const m09Lab: Lesson = {
       `Квадрат 25–35${NB}см. Мордочку лисы вы уже складывали в уроке о мокром складывании; теперь сложите её мокрой до конца и выгните щёки вперёд, чтобы мордочка встала на стол.`,
       `A 25–35${NB}cm square. You already folded the fox face in the lesson on wet folding; now fold it wet to the end and curve the cheeks forward so that the face stands on the table.`),
     ...model('mouse', ['Мышь', 'The mouse'],
-      `Квадрат 15–25${NB}см. У мыши крупные уши со скруглёнными кончиками: подогните их назад влажными, и они станут круглыми без единой острой складки.`,
+      `Квадрат 15–25${NB}см. У мыши крупные уши со скруглёнными кончиками: подогните их назад влажными, и они станут круглыми без единого острого сгиба.`,
       `A 15–25${NB}cm square. The mouse has large ears with rounded tips: turn them back while damp, and they become round without a single sharp crease.`),
     ...model('lynx', ['Рысь', 'The lynx'],
       `Квадрат 15–25${NB}см. Уши рыси острые и стоят над широкими скулами. После последнего шага слегка раскройте уши влажными пальцами, а затем выгните скулы вперёд, чтобы морда стала широкой.`,

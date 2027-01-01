@@ -1,5 +1,5 @@
 // The final lesson of module 2 (plan §7, module 2, lesson 9): the module
-// quiz and the way to the exam.
+// quiz and what comes next in the course.
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
@@ -13,7 +13,7 @@ export const M02_FINAL_QUIZ: QuizItem[] = [
     bi('Расставьте этапы журавля по порядку.', 'Put the stages of the crane in order.'),
     [
       bi('Разметить квадрат следами диагоналей и средних линий.', 'Mark the square with the creases of the diagonals and middle lines.'),
-      bi('Собрать предварительную форму.', 'Collapse the preliminary base.'),
+      bi('Собрать предварительную базовую форму.', 'Collapse the preliminary base.'),
       bi('Сделать лепесток спереди и сзади: получится база «птица».', 'Make a petal fold in front and behind: this gives the bird base.'),
       bi('Сузить нижние клапаны, положив края на среднюю линию.', 'Narrow the lower flaps by laying their edges on the middle line.'),
       bi('Поднять шею и хвост внутренними обратными складками.', 'Raise the neck and the tail with inside reverse folds.'),
@@ -25,8 +25,8 @@ export const M02_FINAL_QUIZ: QuizItem[] = [
     'origami.q.m02-xray',
     bi('На шаге схемы часть контура клапана нарисована точками. Что это значит?', 'In a diagram step, part of a flap’s outline is drawn as dots. What does it mean?'),
     options(
-      [bi('Этот край скрыт за слоями бумаги, и схема показывает его, как будто бумага прозрачная.', 'This edge is hidden behind layers of paper, and the diagram shows it as if the paper were transparent.'), bi('Точками рисуют линию просвета: скрытый край или складку, которых не видно спереди.', 'Dots draw an x-ray line: a hidden edge or fold that cannot be seen from the front.')],
-      [bi('Здесь нужно сложить горой: пунктир с точками показывает складку, которая уходит от вас за слои бумаги.', 'A mountain fold is to be made here: a dot-dash line shows a fold that goes away from you behind the layers of paper.'), bi('Гору рисуют штрихами с точками между ними. Ряд одних точек — линия просвета.', 'A mountain is drawn as dashes with dots between them. A row of dots alone is an x-ray line.')],
+      [bi('Этот край скрыт за слоями бумаги, и схема показывает его, как будто бумага прозрачная.', 'This edge is hidden behind layers of paper, and the diagram shows it as if the paper were transparent.'), bi('Точками рисуют линию просвета: скрытый край или сгиб, которых не видно спереди.', 'Dots draw an x-ray line: a hidden edge or fold that cannot be seen from the front.')],
+      [bi('Здесь нужно сложить горой: пунктир с точками показывает сгиб, который уходит назад, за слои бумаги.', 'A mountain fold is to be made here: a dot-dash line shows a fold that goes behind the layers of paper.'), bi('Гору рисуют штрихами с точками между ними. Ряд одних точек — линия просвета.', 'A mountain is drawn as dashes with dots between them. A row of dots alone is an x-ray line.')],
       [bi('Здесь бумагу нужно разрезать.', 'The paper is to be cut here.'), bi('Разрез рисуют сплошной линией со знаком ножниц. Точки показывают скрытое.', 'A cut is drawn as a solid line with a scissors sign. Dots show what is hidden.')],
     ),
     ['origami.xray'],
@@ -37,7 +37,7 @@ export const M02_FINAL_QUIZ: QuizItem[] = [
     options(
       [bi('Подуть в отверстие, чтобы модель расправилась в объём.', 'Blow into the hole so that the model opens out in three dimensions.'), bi('Это знак «надуть»: так заканчиваются бомбочка, лягушка и традиционный журавль.', 'This is the inflate symbol: the waterbomb, the frog and the traditional crane end this way.')],
       [bi('Вставить в отверстие клапан.', 'Tuck a flap into the hole.'), bi('Заправку клапана рисуют стрелкой, которая идёт от клапана к карману, без облачка.', 'Tucking a flap is drawn as an arrow from the flap to the pocket, with no puff.')],
-      [bi('Раскрыть модель, разгладить все складки и сложить её заново, уже с объёмом.', 'Open the model, smooth out all the folds and fold it again, this time with volume.'), bi('Раскрытие рисуют стрелкой, которая тянет слои в стороны. Облачко означает воздух.', 'Opening is drawn as an arrow that pulls the layers apart. The puff stands for air.')],
+      [bi('Раскрыть модель, разгладить все сгибы и сложить её заново, уже с объёмом.', 'Open the model, smooth out all the folds and fold it again, this time with volume.'), bi('Раскрытие рисуют стрелкой, которая тянет слои в стороны. Облачко означает воздух.', 'Opening is drawn as an arrow that pulls the layers apart. The puff stands for air.')],
     ),
     ['origami.inflate'],
   ),
@@ -48,8 +48,8 @@ export const m02Final: Lesson = {
   block: BLOCK,
   title: bi('Итог модуля: базы и приёмы', 'Module review: bases and moves'),
   summary: bi(
-    'Квиз по модулю: какая модель из какой базы, этапы журавля по порядку, линия просвета и знак «надуть». После него — экзамен модуля.',
-    'A quiz on the module: which model comes from which base, the stages of the crane in order, the x-ray line and the inflate symbol. The module exam follows it.',
+    'Квиз по модулю повторяет, какая модель складывается из какой базовой формы, в каком порядке идут этапы журавля, что значат линия просвета и знак «надуть». В конце урока рассказано, чем займётся следующий модуль.',
+    'A quiz on the module goes over which model comes from which base, the order of the crane’s stages, and what the x-ray line and the inflate symbol mean. The end of the lesson tells you what the next module is about.',
   ),
   introduces: [],
   uses: ['origami.kite-base', 'origami.fish-base', 'origami.waterbomb-base', 'origami.bird-base', 'origami.frog-base', 'origami.xray', 'origami.inflate', 'origami.petal-fold'],
@@ -69,7 +69,7 @@ export const m02Final: Lesson = {
       options: [
         yes({ pic: after('origami.base.bird', 'last') }, bi('Журавль складывается из «птицы»: её нижние клапаны сужают и выворачивают в шею и хвост, а верхние становятся крыльями.', 'The crane is folded from the bird base: its lower flaps are narrowed and turned into the neck and the tail, and the upper ones become the wings.')),
         no({ pic: after('origami.base.frog', 'last') }, bi('Из «лягушки» складывают лягушку и лилию. У неё восемь клапанов, а журавлю хватает четырёх.', 'The frog base gives the frog and the lily. It has eight flaps, while the crane needs four.')),
-        no({ pic: after('origami.base.preliminary', 'last') }, bi('С предварительной формы журавль только начинается: длинных клапанов для шеи и хвоста у неё ещё нет.', 'The crane only starts from the preliminary base: it has no long flaps for the neck and the tail yet.')),
+        no({ pic: after('origami.base.preliminary', 'last') }, bi('С предварительной базовой формы журавль только начинается: длинных клапанов для шеи и хвоста у неё ещё нет.', 'The crane only starts from the preliminary base: it has no long flaps for the neck and the tail yet.')),
       ],
     }),
     pick('final-pick-whale-base', {
@@ -83,16 +83,15 @@ export const m02Final: Lesson = {
     }),
     quiz('final-quiz', 'origami.q.m02-crane-order', 'origami.q.m02-xray', 'origami.q.m02-inflate'),
     {
-      id: 'to-exam',
+      id: 'next',
       kind: 'callout',
       tone: 'note',
       step: 'exit',
-      title: bi('Экзамен модуля', 'The module exam'),
+      title: bi('Что дальше', 'What comes next'),
       body: bi(
-        'Экзамен состоит из шести заданий: узнать базу по разметке листа, собрать предварительную форму, выбрать обратную складку для заданного клапана, предсказать результат лепестка, расставить шаги журавля и найти шаг, на котором схема и модель расходятся. Чтобы сдать его, нужно набрать 70\u00a0% и решить задание о лепестке. Пересдать с другими вариантами можно через сутки.',
-        'The exam has six tasks: recognise a base from the creases on the sheet, collapse the preliminary base, choose the reverse fold for a given flap, predict the result of a petal fold, put the crane’s steps in order and find the step where diagram and model part ways. To pass you need 70\u00a0% and the petal fold task solved. You can retake it with other variants a day later.',
+        'Если вы ошиблись в вопросе о базовых формах, сложите обе формы из вариантов ответа и положите их рядом: разница в числе и длине клапанов сразу бросается в глаза. В третьем модуле вы сложите модуль Сонобе и соберёте из таких модулей кубы, звёзды и кусудаму, шар из многих одинаковых деталей.',
+        'If you got a question about bases wrong, fold both bases from the answer options and put them side by side: the difference in the number and length of the flaps is plain to see. In the third module you will fold the Sonobe unit and assemble cubes, stars and a kusudama, a ball of many identical pieces, from such units.',
       ),
-      action: { label: bi('Перейти к экзамену', 'Go to the exam'), href: '#/exam/origami.exam.m02' },
     },
   ],
 };

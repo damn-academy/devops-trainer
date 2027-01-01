@@ -10,11 +10,11 @@ import { callout, photo, player, src, text } from './shared';
 
 const LAB: { id: string; model: string; ru: string; en: string }[] = [
   { id: 'iris', model: 'origami.model.iris', ru: 'Ирис складывают из лягушки, а лепестки сужают так, чтобы они вышли одинаковыми: здесь пригодится всё, что вы узнали о точности.', en: 'The iris is folded from the frog base, and the petals are narrowed so that they come out equal: everything you learned about accuracy is useful here.' },
-  { id: 'lily', model: 'origami.model.lily', ru: 'У лилии из квадрата четыре лепестка, и все четыре должны выйти одинаковыми, поэтому ошибка первых складок лягушки здесь заметнее всего.', en: 'A lily from a square has four petals, and all four must come out equal, so an error in the first folds of the frog base shows most here.' },
+  { id: 'lily', model: 'origami.model.lily', ru: 'У лилии из квадрата четыре лепестка, и все четыре должны выйти одинаковыми, поэтому ошибка первых сгибов лягушки здесь заметнее всего.', en: 'A lily from a square has four petals, and all four must come out equal, so an error in the first folds of the frog base shows most here.' },
   { id: 'pinwheel', model: 'origami.model.pinwheel', ru: 'Вертушка складывается из мельницы, и её можно сразу проверить на ветру.', en: 'The pinwheel is folded from the windmill base, and you can test it in the wind right away.' },
-  { id: 'pyramid-box', model: 'origami.model.pyramid-box', ru: 'Коробка-пирамида складывается из квадрата с шестнадцатью предварительными складками и открывает следующий модуль о коробках: квадрат с готовыми складками становится пирамидкой, которой накрывают маленький подарок.', en: 'The pyramid box is folded from a square with sixteen precreases and opens the next module about boxes: a precreased square becomes a small pyramid that covers a little gift.' },
-  { id: 'star-box', model: 'origami.model.star-box', ru: 'Звёздная коробочка начинается с предварительной формы, четырёх расплющиваний и четырёх лепестков, а в конце раскрывается в коробку с четырьмя острыми лучами над краями: здесь сходятся приёмы второго модуля и этого.', en: 'The star box starts from the preliminary base, four squash folds and four petal folds, and at the end opens into a box with four sharp points above its rim: the moves of module 2 and of this module meet here.' },
-  { id: 'penguin', model: 'origami.model.penguin', ru: 'Пингвин придуман для курса и складывается простыми складками: после трудных моделей модуля он проверяет, насколько точно вы попадаете углами в центр листа.', en: 'The penguin was designed for the course and is folded with simple folds: after the module’s hard models it tests how exactly you bring corners to the centre of the sheet.' },
+  { id: 'pyramid-box', model: 'origami.model.pyramid-box', ru: 'Коробка-пирамида складывается из квадрата с шестнадцатью намеченными сгибами и открывает следующий модуль о коробках: квадрат с готовыми сгибами становится пирамидкой, которой накрывают маленький подарок.', en: 'The pyramid box is folded from a square with sixteen precreases and opens the next module about boxes: a precreased square becomes a small pyramid that covers a little gift.' },
+  { id: 'star-box', model: 'origami.model.star-box', ru: 'Звёздная коробочка начинается с предварительной базовой формы: четыре клапана раскрывают и расплющивают, а затем делают из них четыре лепестка, а в конце раскрывается в коробку с четырьмя острыми лучами над краями: здесь сходятся приёмы второго модуля и этого.', en: 'The star box starts from the preliminary base, four squash folds and four petal folds, and at the end opens into a box with four sharp points above its rim: the moves of module 2 and of this module meet here.' },
+  { id: 'penguin', model: 'origami.model.penguin', ru: 'Пингвин придуман для курса и складывается простыми сгибами: после трудных моделей модуля он проверяет, насколько точно вы попадаете углами в центр листа.', en: 'The penguin was designed for the course and is folded with simple folds: after the module’s hard models it tests how exactly you bring corners to the centre of the sheet.' },
 ];
 
 export const lab: Lesson = {
@@ -45,8 +45,8 @@ export const lab: Lesson = {
     callout(
       'done',
       'note',
-      'Урок засчитывается, когда вы прошли все шаги хотя бы одной модели с самопроверкой и подтвердили последний шаг. Остальные модели остаются в каталоге, и к ним можно вернуться в любой момент.',
-      'The lesson counts as done when you have gone through all the steps of at least one model with self-checks and confirmed the last step. The other models stay in the catalogue, and you can come back to them at any time.',
+      'Чтобы освоить приёмы модуля, достаточно сложить до конца одну модель и после каждого шага сверяться с эталоном. Остальные модели остаются в каталоге, и к ним можно вернуться в любой момент.',
+      'To get the moves of the module into your hands, it is enough to fold one model to the end and check it against the reference after every step. The other models stay in the catalogue, and you can come back to them at any time.',
       undefined,
       'review',
     ),

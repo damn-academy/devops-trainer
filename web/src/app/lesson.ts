@@ -186,9 +186,12 @@ export function lessonPage(id: string, focusSection?: string): Page {
   };
   const doneText = h('span');
   const doneBanner = h('div.lesson-done', {}, h('span.st-icon.ok', { 'aria-hidden': 'true' }, '✓'), doneText);
+  // A course taken for fun shows no progress at all (Block.casual).
+  const casual = !!block?.casual;
+  if (casual) bar.hidden = true;
   const updateBanner = () => {
     const st = lessonStatus(lesson);
-    doneBanner.hidden = st !== 'done' && st !== 'credited';
+    doneBanner.hidden = casual || (st !== 'done' && st !== 'credited');
     doneText.textContent = t(st === 'credited' && creditedByModuleCheck(lesson.id)
       ? bi('Урок засчитан проверкой модуля. Его можно пройти, чтобы повторить тему: когда все разделы будут пройдены, он будет отмечен как пройденный.', 'This lesson is credited by the module check. You can take it as a refresher: once every section is done, it is marked as done.')
       : st === 'credited'
@@ -212,7 +215,7 @@ export function lessonPage(id: string, focusSection?: string): Page {
   const updateLeft = () => {
     // A lesson credited by a module check but taken again still lists what is left, so the learner can finish it.
     const left = finished() || (lessonComplete(lesson) && !creditedByModuleCheck(lesson.id)) ? [] : sections.filter((s) => !doneSet.has(s.id));
-    leftNote.hidden = !left.length || doneSet.size === 0;
+    leftNote.hidden = casual || !left.length || doneSet.size === 0;
     clear(leftList);
     leftItems(left.map((s) => sectionName(s, sections.indexOf(s) + 1))).forEach(({ name, first }, i) => {
       const s = left[first];
@@ -272,7 +275,7 @@ export function lessonPage(id: string, focusSection?: string): Page {
   const donePractice = () => [...practice, ...spreadsheets].forEach((p) => markDone(p.id));
   const renderOne = (s: Section, into: HTMLElement) => {
     const widgetDone = s.kind === 'widget' && FIELD_WIDGETS.has(s.widget) ? (sid: string) => { markDone(sid); donePractice(); } : markDone;
-    const r = renderSection(s, { lesson, block: lesson.block, level, index, count: total, manualTextCompletion: standaloneCourse && s.kind === 'text' && s.step === 'practice', isDone: doneSet.has(s.id), sharedDocument, done: widgetDone });
+    const r = renderSection(s, { lesson, block: lesson.block, level, index, count: total, manualTextCompletion: standaloneCourse && s.kind === 'text' && s.step === 'practice', isDone: doneSet.has(s.id), casual, sharedDocument, done: widgetDone });
     if (doneSet.has(s.id)) r.el.classList.add('seen');
     const aside = presenter ? presenterAside(s.presenter, s.detail) : null;
     if (aside) r.el.prepend(aside);

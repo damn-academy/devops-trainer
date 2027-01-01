@@ -32,7 +32,7 @@ export const CIRCLES_QUIZ: QuizItem[] = [
     options(
       [bi('Складывание не увеличивает расстояний между точками бумаги, а в базе кончики этих клапанов, если их развести, разойдутся на сумму длин.', 'Folding never increases distances between points of the paper, and in the base the tips of these flaps, spread apart, are the sum of the lengths apart.'), bi('Расстояние на сложенной модели не больше расстояния на листе, поэтому на листе нужно не меньше.', 'The distance on the folded model is never larger than on the sheet, so the sheet needs at least as much.')],
       [bi('Так клапаны получатся одинаковой толщины.', 'So the flaps come out equally thick.'), bi('Толщина клапана зависит от того, сколько слоёв в него ушло; правило кругов про длину, а не про толщину.', 'A flap’s thickness depends on how many layers went into it; the circle rule is about length, not thickness.')],
-      [bi('Иначе бумага порвётся на складке.', 'Otherwise the paper tears at the crease.'), bi('Бумага не рвётся, но клапаны выйдут короче, чем вы задумали.', 'The paper does not tear: the flaps simply come out shorter than you planned.')],
+      [bi('Иначе бумага порвётся на сгибе.', 'Otherwise the paper tears at the crease.'), bi('Бумага не рвётся, но клапаны выйдут короче, чем вы задумали.', 'The paper does not tear: the flaps simply come out shorter than you planned.')],
     ),
     ['origami.circle-packing'],
   ),
@@ -60,7 +60,7 @@ export const circlesLesson: Lesson = {
     ),
     text(
       'distance',
-      'Всё следует из одного наблюдения, которое легко проверить руками. Отметьте на листе две точки и сложите лист как угодно, хоть десять раз. Расстояние между точками на сложенном листе может уменьшиться, если складка легла между ними, но увеличиться не может никогда: бумага не растягивается.\n\nТеперь представьте [[origami.flap|клапан]] длины L. Его кончик — это определённая точка листа, а основание клапана лежит на оси базы на расстоянии L от кончика. Вся бумага, из которой сделан клапан, на сложенной базе находится не дальше L от кончика, а значит, и на развёрнутом листе каждая точка, ушедшая в клапан, лежит не дальше L от точки-кончика. Проведите вокруг кончика круг радиуса L: всё, что нужно клапану, находится в этом круге.',
+      'Всё следует из одного наблюдения, которое легко проверить руками. Отметьте на листе две точки и сложите лист как угодно, хоть десять раз. Расстояние между точками на сложенном листе может уменьшиться, если сгиб лёг между ними, но увеличиться не может никогда: бумага не растягивается.\n\nТеперь представьте [[origami.flap|клапан]] длины L. Его кончик — это определённая точка листа, а основание клапана лежит на оси базы на расстоянии L от кончика. Вся бумага, из которой сделан клапан, на сложенной базе находится не дальше L от кончика, а значит, и на развёрнутом листе каждая точка, ушедшая в клапан, лежит не дальше L от точки-кончика. Проведите вокруг кончика круг радиуса L: всё, что нужно клапану, находится в этом круге.',
       'Everything follows from one observation that is easy to check by hand. Mark two points on a sheet and fold the sheet any way you like, even ten times. The distance between the points on the folded sheet may shrink if a crease fell between them, but it can never grow: paper does not stretch.\n\nNow picture a [[origami.flap|flap]] of length L. Its tip is a particular point of the sheet, and the root of the flap lies on the axis of the base at distance L from the tip. All the paper the flap is made of lies within L of the tip on the folded base, and so on the unfolded sheet too, every point that went into the flap lies within L of the tip point. Draw a circle of radius L around the tip: everything the flap needs is inside that circle.',
     ),
     text(
@@ -109,8 +109,8 @@ export const circlesLesson: Lesson = {
         'Now five equal flaps from one point, a starfish for example. The fifth circle will not fit in a corner, and you will have to find another place for it. Try to find an arrangement yourself before pressing “Fit”.',
       ),
       bi(
-        'Те же действия: перетаскивайте центры, следите за числом «Масштаб» и красными парами. Задание засчитывается, как только масштаб достигнет 0,35 и ни одна пара не перекрывается.',
-        'The same actions: drag the centres and watch the “Scale” number and the red pairs. The task counts as soon as the scale reaches 0.35 and no pair overlaps.',
+        'Те же действия: перетаскивайте центры, следите за числом «Масштаб» и красными парами. Задача решена, как только масштаб достигнет 0,35 и ни одна пара кругов не перекрывается.',
+        'The same actions: drag the centres and watch the “Scale” number and the red pairs. The task is solved as soon as the scale reaches 0.35 and no pair of circles overlaps.',
       ),
       'try',
     ),

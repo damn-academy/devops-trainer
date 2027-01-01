@@ -52,7 +52,7 @@ export const labModular: Lesson = {
       'photo',
       'fold.photo',
       { model: 'origami.model.sonobe-octahedron-12' },
-      bi('Сравните свою звезду с эталоном камерой телефона. Снимок никуда не отправляется, а оценка не влияет на прогресс.', 'Compare your star with the reference using your phone camera. The picture goes nowhere, and no grade affects your progress.'),
+      bi('Сравните свою звезду с эталоном камерой телефона. Снимок никуда не отправляется и остаётся только на вашем экране.', 'Compare your star with the reference using your phone camera. The picture goes nowhere and stays on your screen only.'),
       bi('Положите модель на однотонный фон, нажмите «Открыть камеру» и совместите белый контур эталона с моделью: контур можно перетащить, а ползунки «Размер контура» и «Поворот контура» подгоняют его.', 'Lay the model on a plain background, press “Open the camera” and match the white outline of the reference with the model: the outline can be dragged, and the “Outline size” and “Outline rotation” sliders adjust it.'),
       bi('Пирамиды звезды должны быть одинаковой высоты. Если одна пирамида ниже, клапан в ней вставлен не до конца.', 'The star’s pyramids should all be the same height. If one pyramid is lower, a tab in it is not pushed fully home.'),
     ),
@@ -75,8 +75,8 @@ export const labModular: Lesson = {
       { step: 'practice', detail: true },
     ),
     summary(
-      'Вы собрали куб из шести модулей и звезду из двенадцати, расставив цвета поясами, а при желании и шар из тридцати модулей и цветочную кусудаму. В итоговом уроке модуля короткая проверка, а за ней экзамен.',
-      'You assembled a cube of six units and a star of twelve with the colours placed belt by belt, and, if you wished, a ball of thirty units and a flower kusudama. The module’s final lesson has a short quiz, followed by the exam.',
+      'Вы собрали куб из шести модулей и звезду из двенадцати, расставив цвета поясами, а при желании и шар из тридцати модулей и цветочную кусудаму. В итоговом уроке модуля вас ждёт короткое повторение в пяти вопросах.',
+      'You assembled a cube of six units and a star of twelve with the colours placed belt by belt, and, if you wished, a ball of thirty units and a flower kusudama. The module’s final lesson holds a short review in five questions.',
     ),
   ],
 };

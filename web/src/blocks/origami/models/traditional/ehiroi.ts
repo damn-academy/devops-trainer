@@ -94,8 +94,8 @@ export const ehiroi: ModelDef = {
     st(turnOver(), ['Переверните лист белой стороной вверх.', 'Turn the sheet white side up.']),
     st(
       stage(1),
-      ['Сложите из каждого квадрата предварительную форму, как в начале журавля. Загнутый квадрат складывается вместе с большим и уходит внутрь его формы.', 'Collapse each square into the preliminary base, as at the start of the crane. The folded square goes with the big one and ends up inside its base.'],
-      ['Большая и маленькая предварительные формы соединены перемычкой у своих углов.', 'The big and the small preliminary bases are joined by the bridge at their corners.'],
+      ['Сложите из каждого квадрата предварительную базовую форму, как в начале журавля. Загнутый квадрат складывается вместе с большим и уходит внутрь его формы.', 'Collapse each square into the preliminary base, as at the start of the crane. The folded square goes with the big one and ends up inside its base.'],
+      ['Большая и маленькая предварительные базовые формы соединены перемычкой у своих углов.', 'The big and the small preliminary bases are joined by the bridge at their corners.'],
     ),
     st(
       stage(2),

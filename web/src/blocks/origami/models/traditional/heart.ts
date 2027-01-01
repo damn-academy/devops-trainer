@@ -20,7 +20,7 @@ import { st, traditional } from './_kit';
 export const heart: ModelDef = {
   id: 'origami.model.heart',
   title: bi('Сердце', 'Heart'),
-  blurb: bi('Плоское сердце для открытки: восемь складок, и на лицевой стороне не видно ни одного края.', 'A flat heart for a card: eight folds, with no edges showing on the front.'),
+  blurb: bi('Плоское сердце для открытки: восемь сгибов, и на лицевой стороне не видно ни одного края.', 'A flat heart for a card: eight folds, with no edges showing on the front.'),
   origin: traditional('Традиционная модель без известного автора.', 'A traditional model with no known author.', []),
   catalog: { category: 'traditional', tags: ['heart', 'love', 'card'], occasions: ['valentine', 'wedding', 'birthday'], sheets: 1, techniques: ['origami.valley', 'origami.turn-over'] },
   paper: { shape: 'square', sizeCm: [7.5, 15], front: 'paper.red', back: 'paper.white', kinds: ['kami'], start: 'colour-up' },
@@ -52,7 +52,7 @@ export const heart: ModelDef = {
     st(turnOver(), ['Переверните модель.', 'Turn the model over.']),
     st(
       valley({ line: L.now([0, 0.9303], [1, 0.9303]), moving: P.now(0.3232, 1.02), layers: 'all' }),
-      ['Загните обе верхние вершины вниз одной горизонтальной складкой.', 'Fold both top peaks down with one level fold.'],
+      ['Загните обе верхние вершины вниз одним горизонтальным сгибом.', 'Fold both top peaks down with one level fold.'],
       ['Вершины стали плоскими, и выемка между ними осталась.', 'The peaks are now flat, and the notch between them is still there.'],
     ),
     st(

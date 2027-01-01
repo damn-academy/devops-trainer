@@ -51,7 +51,7 @@ export const goldfish: ModelDef = {
     ),
     st(
       valley({ line: L.now([0.385, 0.385], [0.5, 0.385]), moving: P.now(0.47, 0.44), layers: { top: 2 } }),
-      ['Опустите левый маленький верхний клапан и заправьте его в кармашек боковой складки под ним.', 'Fold the small top left flap down and tuck it into the pocket of the side fold below it.'],
+      ['Опустите левый маленький верхний клапан и заправьте его в кармашек бокового сгиба под ним.', 'Fold the small top left flap down and tuck it into the pocket of the side fold below it.'],
       ['Левый верхний клапан спрятан в кармашке.', 'The top left flap is tucked into its pocket.'],
     ),
     st(

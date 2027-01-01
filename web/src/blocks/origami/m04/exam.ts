@@ -63,7 +63,7 @@ export const M04_EXAM: Exam = toExam({
         start: { sheet: 'square', ops: PENTAGON_START },
         goal: { ops: PENTAGON_WEDGE },
         prompt: bi('Квадрат сложен пополам, и у середины сгиба уже намечены четыре луча под 36°. Сверните лист по лучам в один клин, чтобы все слои легли друг на друга.', 'The square is folded in half, and four rays at 36° are already creased at the middle of the fold. Roll the sheet along the rays into one wedge so that all the layers lie on top of one another.'),
-        hints: [bi('Каждая складка идёт по одному из намеченных лучей и захватывает все слои сразу.', 'Each fold runs along one of the creased rays and takes all the layers at once.')],
+        hints: [bi('Каждый сгиб идёт по одному из намеченных лучей и захватывает все слои сразу.', 'Each fold runs along one of the creased rays and takes all the layers at once.')],
       },
       prompt: bi('Сверните половину квадрата в клин в 36° по намеченным лучам. Задание засчитано, когда лист лежит так же, как в образце.', 'Roll half the square into a 36° wedge along the creased rays. The task counts when the sheet lies as in the reference.'),
     }),
@@ -110,7 +110,7 @@ export const M04_EXAM: Exam = toExam({
         'origami.q.m04-exam-sixty',
         bi('Посетитель ярмарки складывает шестилучевую снежинку и делит развёрнутый угол у середины сгиба на три части на глаз. Какой способ получить угол в 60° точно вы ему покажете?', 'A visitor to the fair is folding a six-armed snowflake and divides the straight angle at the middle of the fold into three by eye. Which way of getting an exact 60° angle will you show them?'),
         options(
-          [bi('Положить угол квадрата на вертикальную среднюю линию так, чтобы складка прошла через соседний угол: получится равносторонний треугольник.', 'Lay a corner of the square on the vertical centre crease so that the fold passes through the neighbouring corner: this makes an equilateral triangle.'), bi('Точка на средней линии оказывается на расстоянии стороны квадрата от обоих нижних углов, поэтому все углы треугольника по 60°.', 'The point on the centre crease ends up a side of the square away from both lower corners, so all the angles of the triangle are 60°.')],
+          [bi('Положить угол квадрата на вертикальную среднюю линию так, чтобы сгиб прошёл через соседний угол: получится равносторонний треугольник.', 'Lay a corner of the square on the vertical centre crease so that the fold passes through the neighbouring corner: this makes an equilateral triangle.'), bi('Точка на средней линии оказывается на расстоянии стороны квадрата от обоих нижних углов, поэтому все углы треугольника по 60°.', 'The point on the centre crease ends up a side of the square away from both lower corners, so all the angles of the triangle are 60°.')],
           [bi('Сложить квадрат по диагонали и ещё раз пополам.', 'Fold the square along the diagonal and in half again.'), bi('Сгибы пополам от прямого угла дают 45° и 22,5°, но не 60°.', 'Halving from a right angle gives 45° and 22.5°, but not 60°.')],
           [bi('Сложить первую часть на глаз, а остальные две приложить к ней.', 'Fold the first part by eye and lay the other two against it.'), bi('Скопированные углы повторяют ошибку первого, и последний угол возьмёт на себя всю накопленную ошибку.', 'Copied angles repeat the error of the first, and the last angle takes all the accumulated error.')],
         ),

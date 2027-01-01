@@ -97,7 +97,7 @@ export const wreath: ModelDef = {
       mistakes: [
         {
           do: [mountain({ line: L.now([0, 0.2], [1, 0.2]), moving: P.paper(0.5, 0.17) })],
-          why: bi('Нижние иголки сложили назад, за венок, поэтому красного банта спереди не видно, а низ венка лишь стал прямым. Разверните иголки и сложите их вверх, к себе.', 'The lowest needles were folded behind the wreath, so no red bow shows on the front: the bottom has only become straight. Unfold them and fold them up towards you.'),
+          why: bi('Нижние иголки сложили назад, за венок, поэтому красного банта спереди не видно, а низ венка лишь стал прямым. Разверните иголки и сложите их вверх, поверх венка.', 'The lowest needles were folded behind the wreath, so no red bow shows on the front: the bottom has only become straight. Unfold them and fold them up over the front of the wreath.'),
         },
       ],
     },

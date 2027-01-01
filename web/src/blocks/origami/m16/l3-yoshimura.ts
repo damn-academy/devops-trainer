@@ -47,7 +47,7 @@ export const yoshimuraLesson: Lesson = {
     ),
     text(
       'idea',
-      '[[origami.yoshimura-pattern|Паттерн Ёсимуры]] состоит из одинаковых ромбов, расположенных рядами со сдвигом на половину ромба, и каждый ромб разделён горизонтальной складкой на два треугольника. Если сложить такой узор на полоске бумаги и свернуть её в трубку, получится многогранный цилиндр: каждое кольцо треугольников по очереди смотрит вершинами внутрь и наружу. Японский инженер Ёсимару Ёсимура описал эту форму математически, изучая, как сминаются тонкие цилиндрические оболочки; английский перевод его работы вышел в 1955 году в серии технических записок NACA, предшественницы NASA. Ёсимура показал, что стенка, смятая ромбами, почти не растягивается: её поверхность близка к развёртывающейся, то есть её можно получить изгибом листа без растяжения.',
+      '[[origami.yoshimura-pattern|Паттерн Ёсимуры]] состоит из одинаковых ромбов, расположенных рядами со сдвигом на половину ромба, и каждый ромб разделён горизонтальным сгибом на два треугольника. Если сложить такой узор на полоске бумаги и свернуть её в трубку, получится многогранный цилиндр: каждое кольцо треугольников по очереди смотрит вершинами внутрь и наружу. Японский инженер Ёсимару Ёсимура описал эту форму математически, изучая, как сминаются тонкие цилиндрические оболочки; английский перевод его работы вышел в 1955 году в серии технических записок NACA, предшественницы NASA. Ёсимура показал, что стенка, смятая ромбами, почти не растягивается: её поверхность близка к развёртывающейся, то есть её можно получить изгибом листа без растяжения.',
       'The [[origami.yoshimura-pattern|Yoshimura pattern]] consists of identical rhombi set in rows offset by half a rhombus, and each rhombus is divided by a horizontal crease into two triangles. If this pattern is folded on a strip of paper and the strip is rolled into a tube, the result is a polyhedral cylinder: each ring of triangles points its vertices inwards and outwards in turn. The Japanese engineer Yoshimaru Yoshimura described this shape mathematically while studying how thin cylindrical shells crumple; the English translation of his work came out in 1955 in the series of technical memoranda of NACA, the predecessor of NASA. Yoshimura showed that a wall crumpled in rhombi hardly stretches: its surface is close to developable, that is, it can be made by bending a sheet without stretching it.',
     ),
     text(
@@ -63,7 +63,7 @@ export const yoshimuraLesson: Lesson = {
         'The model shows a paper cylinder with the Yoshimura pattern. Start with the smooth cylinder and compress it with the slider, watching the colour of the faces: blue means a face is compressed, red that it is stretched, white that its size has not changed. Notice that at the start and at the end of the path all faces are white, while in the middle they take colour: this shows that there is no rigid path between the two states.',
       ),
       bi(
-        'Ползунок «Сжатие» ведёт цилиндр от гладкого состояния к полностью сложенному. Ползунок «Граней по кругу» меняет число ромбов в кольце. Переключатель «Показать узор» разворачивает цилиндр в плоский [[origami.crease-pattern|узор складок]] с горами и долинами; перетаскивание вращает модель.',
+        'Ползунок «Сжатие» ведёт цилиндр от гладкого состояния к полностью сложенному. Ползунок «Граней по кругу» меняет число ромбов в кольце. Переключатель «Показать узор» разворачивает цилиндр в плоскую [[origami.crease-pattern|схему сгибов]], или развёртку, с горами и долинами; перетаскивание вращает модель.',
         'The “Compression” slider takes the cylinder from the smooth state to the fully folded one. The “Faces round” slider changes the number of rhombi in a ring. The “Show the pattern” switch unrolls the cylinder into the flat [[origami.crease-pattern|crease pattern]] with mountains and valleys; dragging rotates the model.',
       ),
     ),
@@ -75,7 +75,7 @@ export const yoshimuraLesson: Lesson = {
     quiz('quiz-1', 'origami.q.m16-yoshimura-jump'),
     note(
       'summary',
-      'Паттерн Ёсимуры — ряды ромбов, каждый разделён складкой на два треугольника; в него сминается тонкий цилиндр при сжатии вдоль оси. Узор жёстко не складывается: между гладким цилиндром и сложенным многогранником треугольникам пришлось бы растягиваться, поэтому стенка копит напряжение и переходит в ромбы рывком, при потере устойчивости. Лист Миуры, наоборот, складывается плавно.',
+      'Паттерн Ёсимуры — ряды ромбов, каждый разделён сгибом на два треугольника; в него сминается тонкий цилиндр при сжатии вдоль оси. Узор жёстко не складывается: между гладким цилиндром и сложенным многогранником треугольникам пришлось бы растягиваться, поэтому стенка копит напряжение и переходит в ромбы рывком, при потере устойчивости. Лист Миуры, наоборот, складывается плавно.',
       'The Yoshimura pattern is rows of rhombi, each divided by a crease into two triangles; a thin cylinder crumples into it when compressed along its axis. The pattern does not fold rigidly: between the smooth cylinder and the folded polyhedron the triangles would have to stretch, so the wall stores stress and passes into rhombi with a jump, when it buckles. The Miura sheet, by contrast, folds smoothly.',
     ),
   ],

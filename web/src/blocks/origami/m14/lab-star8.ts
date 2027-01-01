@@ -46,8 +46,8 @@ export const labStar8: Lesson = {
         'Start with the obvious: four circles in the corners, four in the middles of the sides. See what scale you get, then try moving the side circles into the sheet.',
       ),
       bi(
-        'Перетаскивайте центры. Задание засчитывается при масштабе не меньше 0,25. Касающиеся пары соединены линией: по ним видно, какие клапаны мешают расти базе.',
-        'Drag the centres. The task counts at a scale of at least 0.25. Touching pairs are joined by a line: they show which flaps keep the base from growing.',
+        'Перетаскивайте центры. Задача решена, когда масштаб достигает 0,25. Касающиеся пары соединены линией: по ним видно, какие клапаны мешают расти базе.',
+        'Drag the centres. The task is solved when the scale reaches 0.25. Touching pairs are joined by a line: they show which flaps keep the base from growing.',
       ),
       'practice',
     ),

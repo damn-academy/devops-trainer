@@ -16,11 +16,11 @@ const c = (id: string, introducedIn: string, term: [string, string], short: [str
 
 export const M05_CONCEPTS: Concept[] = [
   c('origami.reference-point', 'origami.accuracy', ['опорная точка как система', 'reference point system'], [
-    'Каждая складка модели строится от точек и линий, которые уже есть на листе, поэтому точность одной складки переходит во все следующие.',
+    'Каждый сгиб модели строится от точек и линий, которые уже есть на листе, поэтому точность одного сгиба переходит во все следующие.',
     'Every fold of a model is built from points and lines already on the sheet, so the accuracy of one fold carries into all the folds that follow.',
   ]),
   c('origami.accuracy', 'origami.accuracy', ['точность складывания', 'folding accuracy'], [
-    'Насколько точно складка проходит через свои опорные точки; ошибка в начале схемы растёт с каждым шагом, который на неё опирается.',
+    'Насколько точно сгиб проходит через свои опорные точки; ошибка в начале схемы растёт с каждым шагом, который на неё опирается.',
     'How exactly a fold passes through its reference points; an error early in a diagram grows with every step that builds on it.',
   ]),
   c('origami.blintz-base', 'origami.blintz-windmill-cupboard', ['блинчик', 'blintz base'], [
@@ -48,7 +48,7 @@ export const M05_CONCEPTS: Concept[] = [
     'The tip is pushed inside without opening the layers: the paper turns inside out within a closed pocket, and such a step cannot be folded rigidly without bending the faces.',
   ]),
   c('origami.pleat', 'origami.pleat-crimp-swivel', ['ступенька', 'pleat'], [
-    'Две параллельные складки, долина и гора, рядом друг с другом: полоса бумаги ложится зигзагом, и лист становится короче на двойную ширину полосы.',
+    'Два параллельных сгиба, долина и гора, рядом друг с другом: полоса бумаги ложится зигзагом, и лист становится короче на двойную ширину полосы.',
     'Two parallel folds, a valley and a mountain, next to each other: a strip of paper lies in a zigzag, and the sheet becomes shorter by twice the width of the strip.',
   ]),
   c('origami.crimp', 'origami.pleat-crimp-swivel', ['излом', 'crimp'], [
@@ -56,15 +56,15 @@ export const M05_CONCEPTS: Concept[] = [
     'A pleat made on a flap of several layers that fold inside with two reverse folds; this is how models bend legs and necks.',
   ]),
   c('origami.swivel', 'origami.pleat-crimp-swivel', ['поворотная складка', 'swivel fold'], [
-    'Складка, при которой часть клапана поворачивается вокруг точки, а соседний участок бумаги ложится маленьким треугольником, чтобы лист остался плоским.',
+    'Сгиб, при котором часть клапана поворачивается вокруг точки, а соседний участок бумаги ложится маленьким треугольником, чтобы лист остался плоским.',
     'A fold in which part of a flap turns about a point while a neighbouring patch of paper lies down as a small triangle, so the sheet stays flat.',
   ]),
   c('origami.haga-thirds', 'origami.haga-thirds', ['деление на трети по Хаге', 'Haga thirds'], [
     'Способ найти треть стороны без линейки: угол квадрата кладут на середину противоположной стороны, и загнутый край отмечает на соседней стороне точку, которая отделяет от нижнего угла треть стороны.',
     'A way to find a third of a side without a ruler: a corner of the square goes to the midpoint of the opposite side, and the folded edge marks the point on the adjacent side that lies a third of the side from the bottom corner.',
   ]),
-  c('origami.collapse', 'origami.collapse', ['складывание по заготовленным складкам', 'collapse'], [
-    'Все складки делают заранее, а потом складывают лист по ним разом, так что многие грани приходят на место одновременно.',
+  c('origami.collapse', 'origami.collapse', ['складывание по заготовленным сгибам', 'collapse'], [
+    'Все сгибы делают заранее, а потом складывают лист по ним разом, так что многие грани приходят на место одновременно.',
     'All the creases are made in advance, and then the sheet is folded along them at once, so many faces move into place together.',
   ]),
 ];

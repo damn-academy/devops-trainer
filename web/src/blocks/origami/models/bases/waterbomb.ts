@@ -24,7 +24,7 @@ export const waterbomb: ModelDef = {
     {
       do: [foldUnfold({ line: L.diag('a'), moving: P.corner('br'), name: 'diag-a' }), foldUnfold({ line: L.diag('b'), moving: P.corner('bl'), name: 'diag-b' })],
       say: bi('Белой стороной вверх сложите лист по обеим диагоналям, каждый раз разворачивая его.', 'White side up, fold the sheet along both diagonals, unfolding it each time.'),
-      check: bi('Две диагональные складки пересекаются в центре листа.', 'Two diagonal creases cross at the centre of the sheet.'),
+      check: bi('Два диагональных сгиба пересекаются в центре листа.', 'Two diagonal creases cross at the centre of the sheet.'),
     },
     { do: [turnOver()], say: bi('Переверните лист цветной стороной вверх.', 'Turn the sheet over, coloured side up.') },
     {
@@ -33,12 +33,12 @@ export const waterbomb: ModelDef = {
         foldUnfold({ line: O2(P.corner('bl'), P.corner('tl')), moving: P.corner('tl'), name: 'mid-h' }),
       ],
       say: bi('Сложите лист пополам в обе стороны, каждый раз разворачивая его.', 'Fold the sheet in half both ways, unfolding it each time.'),
-      check: bi('На этой стороне складки пополам прогнуты впадиной, а диагонали выступают гребнями.', 'On this side the midline creases are troughs, and the diagonals stand up as ridges.'),
+      check: bi('На этой стороне сгибы пополам прогнуты впадиной, а диагонали выступают гребнями.', 'On this side the midline creases are troughs, and the diagonals stand up as ridges.'),
     },
     {
       do: [collapse({ creases: [{ line: L.crease('diag-a') }, { line: L.crease('diag-b') }, { line: L.crease('mid-h') }] })],
       say: bi(
-        'Сведите левую и правую стороны внутрь по готовым складкам и прижмите верх: лист сложится в треугольник.',
+        'Сведите левую и правую стороны внутрь по готовым сгибам и прижмите верх: лист сложится в треугольник.',
         'Push the left and right sides inward along the existing creases and press the top down: the sheet collapses into a triangle.',
       ),
       check: bi('Получился треугольник шириной в лист, по два клапана с каждой стороны.', 'The result is a triangle as wide as the sheet, with two flaps on each side.'),
@@ -55,7 +55,7 @@ export const waterbomb: ModelDef = {
         'The same base folded step by step: the sheet is folded in half twice into a square, and then both of its flaps are squashed into triangles.',
       ),
       note: bi(
-        'Предварительных складок здесь нет, зато дважды нужно расплющить клапан: этот приём понадобится в лягушке и лилии.',
+        'Намеченных сгибов здесь нет, зато дважды нужно расплющить клапан: этот приём понадобится в лягушке и лилии.',
         'There are no precreases here, but a flap has to be squashed twice: the frog and the lily need this move.',
       ),
       difficulty: 2,

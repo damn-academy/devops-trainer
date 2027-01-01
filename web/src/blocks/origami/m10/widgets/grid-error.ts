@@ -108,7 +108,7 @@ function stripSvg(run: GridRun, which: 'halving' | 'measured', n: Divisions): SV
     const len = Math.max(-36, Math.min(36, dev * scale));
     kids.push(s('line', { x1: x(run.ideal[k]!), y1: zero, x2: x(run.ideal[k]!), y2: zero - len, stroke: colour(Math.abs(dev)), 'stroke-width': n === 64 ? 2 : 4 }));
   }
-  return s('svg', { viewBox: `0 0 ${W} 122`, role: 'img', 'aria-label': t(which === 'halving' ? bi('Полоса, сложенная делением пополам', 'The strip folded by halving') : bi('Полоса, сложенная отмериванием от предыдущей складки', 'The strip folded by measuring from the previous crease')) }, ...kids);
+  return s('svg', { viewBox: `0 0 ${W} 122`, role: 'img', 'aria-label': t(which === 'halving' ? bi('Полоса, сложенная делением пополам', 'The strip folded by halving') : bi('Полоса, сложенная отмериванием от предыдущего сгиба', 'The strip folded by measuring from the previous crease')) }, ...kids);
 }
 
 export function mountGridError(el: HTMLElement, _props: unknown, ctx: WidgetCtx): Mounted {
@@ -139,7 +139,7 @@ export function mountGridError(el: HTMLElement, _props: unknown, ctx: WidgetCtx)
   });
   radios.forEach((r) => (r.input.name = radios[0]!.input.name));
   const errOut = h('output', {}, mm(err));
-  const errInput = h('input', { type: 'range', min: '0.1', max: '1.5', step: '0.1', value: String(err), 'aria-label': t(bi('Неточность одной складки, мм', 'Error of one fold, mm')) });
+  const errInput = h('input', { type: 'range', min: '0.1', max: '1.5', step: '0.1', value: String(err), 'aria-label': t(bi('Неточность одного сгиба, мм', 'Error of one fold, mm')) });
   errInput.addEventListener('input', () => {
     err = Number(errInput.value);
     errOut.textContent = mm(err);
@@ -158,7 +158,7 @@ export function mountGridError(el: HTMLElement, _props: unknown, ctx: WidgetCtx)
     'div.m10g-controls',
     {},
     h('fieldset', {}, h('legend', {}, t(bi('На сколько частей делить', 'How many parts'))), ...radios.map((r) => h('label', {}, r.input, String(r.v)))),
-    h('label.m10g-err', {}, t(bi('Неточность одной складки', 'Error of one fold')), errInput, errOut),
+    h('label.m10g-err', {}, t(bi('Неточность одного сгиба', 'Error of one fold')), errInput, errOut),
     again,
   );
   const rowHalving = h('div.m10g-row');
@@ -167,18 +167,18 @@ export function mountGridError(el: HTMLElement, _props: unknown, ctx: WidgetCtx)
   const legend = h(
     'div.m10g-legend',
     {},
-    h('span', {}, h('i', { style: 'background: var(--muted, #5a6577)' }), t(bi('риска сверху показывает, где должна быть складка', 'a tick on top shows where the crease should be'))),
+    h('span', {}, h('i', { style: 'background: var(--muted, #5a6577)' }), t(bi('риска сверху показывает, где должен быть сгиб', 'a tick on top shows where the crease should be'))),
     h('span', {}, h('i', { style: `background:${OK}` }), t(bi('не дальше 0,5 мм от риски', 'within 0.5 mm of the tick'))),
     h('span', {}, h('i', { style: `background:${WARN}` }), t(bi('от 0,5 до 1,5 мм', '0.5 to 1.5 mm'))),
     h('span', {}, h('i', { style: `background:${BAD}` }), t(bi('дальше 1,5 мм', 'more than 1.5 mm'))),
-    h('span', {}, t(bi('столбики под полосой показывают отклонение каждой складки, увеличенное в 5 раз', 'bars under the strip show the drift of each crease, magnified 5 times'))),
+    h('span', {}, t(bi('столбики под полосой показывают отклонение каждого сгиба, увеличенное в 5 раз', 'bars under the strip show the drift of each crease, magnified 5 times'))),
   );
   root.append(controls, rowHalving, rowMeasured, sum, legend);
 
   function update(): void {
     run = simulate(n, err, seed);
-    rowHalving.replaceChildren(h('h4', {}, t(bi('Пополам: каждая складка ложится посередине между двумя готовыми', 'Halving: each crease lands midway between two finished ones'))), stripSvg(run, 'halving', n));
-    rowMeasured.replaceChildren(h('h4', {}, t(bi('От предыдущей: каждая складка отмеряется от соседней', 'From the previous: each crease is measured from its neighbour'))), stripSvg(run, 'measured', n));
+    rowHalving.replaceChildren(h('h4', {}, t(bi('Пополам: каждый сгиб ложится посередине между двумя готовыми', 'Halving: each crease lands midway between two finished ones'))), stripSvg(run, 'halving', n));
+    rowMeasured.replaceChildren(h('h4', {}, t(bi('От предыдущей: каждый сгиб отмеряется от соседнего', 'From the previous: each crease is measured from its neighbour'))), stripSvg(run, 'measured', n));
     const lastStrip = STRIP_MM - run.measured[n - 1]!;
     sum.replaceChildren(
       h('div', {}, t(bi('Самая большая ошибка при делении пополам', 'Worst drift when halving')), h('b', {}, mm(run.worstHalving))),
@@ -202,7 +202,7 @@ export function mountGridError(el: HTMLElement, _props: unknown, ctx: WidgetCtx)
       t(
         fmt2(
           bi(
-            'Полоса длиной 250 мм разделена на {n} частей двумя способами при неточности одной складки {e}. При делении пополам самая большая ошибка составила {a}, при отмеривании каждой складки от предыдущей — {b}.',
+            'Полоса длиной 250 мм разделена на {n} частей двумя способами при неточности одного сгиба {e}. При делении пополам самая большая ошибка составила {a}, при отмеривании каждого сгиба от предыдущего она составила {b}.',
             'A 250 mm strip is divided into {n} parts in two ways with an error of {e} per fold. Halving gave a worst drift of {a}, measuring each crease from the previous one gave {b}.',
           ),
           { n, e: mm(err), a: mm(run.worstHalving), b: mm(run.worstMeasured) },

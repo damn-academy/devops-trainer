@@ -15,7 +15,7 @@ export const AIRBAG_QUIZ: QuizItem[] = [
     bi('Расставьте по порядку, как EASi готовит расчёт раскрытия подушки.', 'Put in order how EASi prepares the computation of an airbag opening.'),
     [
       ['shape', bi('Описать надутую подушку как многогранник с плоскими гранями.', 'Describe the inflated bag as a polyhedron with flat facets.')],
-      ['creases', bi('Найти складки, по которым многогранник ложится плоско.', 'Find the creases along which the polyhedron lies flat.')],
+      ['creases', bi('Найти сгибы, по которым многогранник ложится плоско.', 'Find the creases along which the polyhedron lies flat.')],
       ['pack', bi('Сложить плоскую подушку в пакет для модуля руля.', 'Fold the flat bag into a packet for the wheel module.')],
       ['sim', bi('Запустить расчёт, в котором газ наполняет пакет и подушка раскрывается.', 'Run the computation: gas fills the packet, and the bag opens.')],
     ],
@@ -45,14 +45,14 @@ export const airbagsLesson: Lesson = {
     ),
     text(
       'idea',
-      'Роберт Лэнг пишет, что задачу ему описал Райнер Хоффман, руководитель группы подушек безопасности немецкой компании EASi Engineering. Компания делала программу, в которой автопроизводители могли бы проверять конструкцию подушек без настоящих краш-тестов. Расчёт надутой подушки должен начинаться с расчёта сложенной, потому что раскрытие идёт из пакета. Настоящую подушку сделать плоской легко, достаточно выдавить из неё воздух. В расчёте же подушку приходится представлять жёстким многогранником, как будто она сделана из картона, и искать складки, по которым этот многогранник ляжет плоско.\n\nДля этого подошёл алгоритм «универсальной [[origami.molecule|молекулы]]», который Лэнг разработал в своей теории деревьев для проектирования оригами. Лэнг пишет, что алгоритм оказался прямо применим к задаче о подушке, и EASi встроила его в свою программу. В интервью журналу Cabinet он добавил, что компания обратилась к нему, потому что он публиковал статьи об алгоритмах плоского складывания.',
+      'Роберт Лэнг пишет, что задачу ему описал Райнер Хоффман, руководитель группы подушек безопасности немецкой компании EASi Engineering. Компания делала программу, в которой автопроизводители могли бы проверять конструкцию подушек без настоящих краш-тестов. Расчёт надутой подушки должен начинаться с расчёта сложенной, потому что раскрытие идёт из пакета. Настоящую подушку сделать плоской легко, достаточно выдавить из неё воздух. В расчёте же подушку приходится представлять жёстким многогранником, как будто она сделана из картона, и искать сгибы, по которым этот многогранник ляжет плоско.\n\nДля этого подошёл алгоритм «универсальной [[origami.molecule|молекулы]]», который Лэнг разработал в своей теории деревьев для проектирования оригами. Лэнг пишет, что алгоритм оказался прямо применим к задаче о подушке, и EASi встроила его в свою программу. В интервью журналу Cabinet он добавил, что компания обратилась к нему, потому что он публиковал статьи об алгоритмах плоского складывания.',
       'Robert Lang writes that the problem was described to him by Rainer Hoffmann, manager of the airbag team at the German company EASi Engineering. The company was building software in which carmakers could test airbag designs without real crash tests. A simulation of an inflated airbag needs to start with a simulation of a folded one, because the opening starts from the packet. Flattening a real airbag is easy: you squash the air out of it. In the computation, however, the bag has to be treated as a rigid polyhedron, as if it were made of cardboard, and one has to find the creases along which that polyhedron lies flat.\n\nThe tool for this was the [[origami.molecule|universal molecule]] algorithm that Lang developed in his tree theory for origami design. Lang writes that the algorithm was directly applicable to the airbag problem, and EASi built it into its software. In an interview with Cabinet magazine he added that the company approached him because he had published papers on algorithms for flat folding.',
     ),
     ...look(
       'airbag',
       'origami.x.eng-airbag',
       bi(
-        'На модели подушка, представленная как многогранник, так же, как её видит расчёт. Пройдите шаги: подушка уплощается по складкам, складывается в пакет и снова надувается в симуляции. Справа список трёх шагов подготовки, и галочки показывают, какие уже сделаны.',
+        'На модели подушка, представленная как многогранник, так же, как её видит расчёт. Пройдите шаги: подушка уплощается по сгибам, складывается в пакет и снова надувается в симуляции. Справа список трёх шагов подготовки, и галочки показывают, какие уже сделаны.',
         'The model shows the bag as a polyhedron, the way the computation sees it. Step through: the bag flattens along creases, folds into a packet and inflates again in the simulation. On the right is a list of the three preparation steps, and the ticks show which are done.',
       ),
       bi(
@@ -62,13 +62,13 @@ export const airbagsLesson: Lesson = {
     ),
     text(
       'after-model',
-      'Модель показывает, почему задача трудна только для объёмных подушек. Подушка из двух плоских панелей, сшитых по краю, уже лежит плоско, и её можно сразу складывать в пакет. Объёмная подушка, у которой есть боковые панели, плоско не ляжет, пока не найдены складки, при которых края сшитых панелей остаются совмещены. Складки на модели упрощены, как у бумажного пакета; настоящий алгоритм находит их для многогранника любой формы, и этим он похож на проектирование модели оригами по дереву.',
+      'Модель показывает, почему задача трудна только для объёмных подушек. Подушка из двух плоских панелей, сшитых по краю, уже лежит плоско, и её можно сразу складывать в пакет. Объёмная подушка, у которой есть боковые панели, плоско не ляжет, пока не найдены сгибы, при которых края сшитых панелей остаются совмещены. Сгибы на модели упрощены, как у бумажного пакета; настоящий алгоритм находит их для многогранника любой формы, и этим он похож на проектирование модели оригами по дереву.',
       'The model shows why the problem is hard only for 3D bags. A bag of two flat panels sewn at the rim already lies flat and can be folded into a packet at once. A 3D bag with side panels will not lie flat until creases are found that keep the edges of the sewn panels aligned. The creases on the model are simplified, like those of a paper bag; the real algorithm finds them for a polyhedron of any shape, and in this it is like designing an origami model from a tree.',
     ),
     quiz('quiz-1', 'origami.q.m17-airbag-order'),
     note(
       'summary',
-      'Расчёт раскрытия подушки безопасности начинается со сложенного пакета. Чтобы его получить, объёмную подушку представляют жёстким многогранником и ищут складки, по которым она ляжет плоско. EASi Engineering сделала это алгоритмом универсальной молекулы Роберта Лэнга из теории проектирования оригами.',
+      'Расчёт раскрытия подушки безопасности начинается со сложенного пакета. Чтобы его получить, объёмную подушку представляют жёстким многогранником и ищут сгибы, по которым она ляжет плоско. EASi Engineering сделала это алгоритмом универсальной молекулы Роберта Лэнга из теории проектирования оригами.',
       'The computation of an airbag opening starts from the folded packet. To get it, a 3D bag is treated as a rigid polyhedron, and creases are found along which it lies flat. EASi Engineering did this with Robert Lang’s universal molecule algorithm from origami design theory.',
     ),
   ],

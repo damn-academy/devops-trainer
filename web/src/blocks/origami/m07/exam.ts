@@ -84,11 +84,11 @@ const hinge: ExamTask = {
   id: 'hinge', weight: 15, kind: 'quiz',
   item: item(
     'origami.x.m07-hinge',
-    bi('Говорящая ворона после двадцати раскрытий перестала открывать клюв: складка между его половинами надорвалась. Что вы сделаете иначе со следующей вороной?', 'After twenty openings the talking crow stopped opening its beak: the fold between its halves has torn. What will you do differently with the next crow?'),
+    bi('Говорящая ворона после двадцати раскрытий перестала открывать клюв: сгиб между его половинами надорвался. Что вы сделаете иначе со следующей вороной?', 'After twenty openings the talking crow stopped opening its beak: the fold between its halves has torn. What will you do differently with the next crow?'),
     options(
-      [bi('Согну эту складку чётко, но не стану проглаживать её ногтем до конца.', 'Fold that crease cleanly but not press it flat with a fingernail.'), bi('Складка служит шарниром; проглаженный до залома шарнир становится жёстким и рвётся.', 'The fold works as a hinge; a hinge pressed into a kink turns stiff and tears.')],
-      [bi('Прогладить складку сильнее и несколько раз, чтобы она надёжно держала форму.', 'Press the fold harder, several times over, so that it holds its shape firmly.'), bi('Надорвался как раз жёсткий залом: шарниру нужна мягкая складка.', 'The stiff kink is what tore: a hinge needs a soft fold.')],
-      [bi('Заклеить складку скотчем.', 'Tape over the fold.'), bi('Скотч не даст шарниру поворачиваться, и клюв перестанет открываться.', 'Tape stops the hinge from turning, and the beak no longer opens.')],
+      [bi('Согну этот сгиб чётко, но не стану проглаживать его ногтем до конца.', 'Fold that crease cleanly but not press it flat with a fingernail.'), bi('Сгиб служит шарниром; проглаженный до залома шарнир становится жёстким и рвётся.', 'The fold works as a hinge; a hinge pressed into a kink turns stiff and tears.')],
+      [bi('Прогладить сгиб сильнее и несколько раз, чтобы он надёжно держал форму.', 'Press the fold harder, several times over, so that it holds its shape firmly.'), bi('Надорвался как раз жёсткий залом: шарниру нужен мягкий сгиб.', 'The stiff kink is what tore: a hinge needs a soft fold.')],
+      [bi('Заклеить сгиб скотчем.', 'Tape over the fold.'), bi('Скотч не даст шарниру поворачиваться, и клюв перестанет открываться.', 'Tape stops the hinge from turning, and the beak no longer opens.')],
     ),
     ['origami.mechanism-hinge'],
   ),

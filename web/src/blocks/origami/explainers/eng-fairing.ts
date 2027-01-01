@@ -66,24 +66,24 @@ export function runFairing(p: Params, broken: Set<string>): Frame<FState>[] {
   const st = (method: Method, theta: number, theta2: number, phase: string, extra: Partial<FState> = {}): FState => ({ method, theta, theta2, phase, ...extra });
   const fl = packed('flat', P), ac = packed('accordion', P), mp = packed('map', P), mi = packed('miura', P);
   fr.push({ id: 'flat', focus: 'panel', state: st('flat', 0, 0, 'flat'), caption: bi(
-    `Панель со стороной ${m1(P)} м нужно доставить на орбиту под обтекателем условной ракеты диаметром ${m1(D)} м. Без складок она ${fits(fl, D).ok ? 'помещается, но только потому, что меньше обтекателя' : 'не помещается, потому что обтекатель уже панели'}.`,
+    `Панель со стороной ${m1(P)} м нужно доставить на орбиту под обтекателем условной ракеты диаметром ${m1(D)} м. Без сгибов она ${fits(fl, D).ok ? 'помещается, но только потому, что меньше обтекателя' : 'не помещается, потому что обтекатель уже панели'}.`,
     `A panel ${e1(P)} m on a side has to reach orbit under the fairing of an imaginary rocket ${e1(D)} m across. Without folds it ${fits(fl, D).ok ? 'fits, but only because it is smaller than the fairing' : 'does not fit: the fairing is narrower than the panel'}.`) });
-  fr.push({ id: 'acc-fold', focus: 'panel', state: st('accordion', 50, 0, 'fold'), caption: bi('Первый способ — гармошка: складки идут в одном направлении, и панель сжимается только поперёк этих складок, а вдоль них сохраняет прежнюю длину.', 'The first way is an accordion: the creases run in one direction, and the panel shrinks only across them while keeping its full length along them.') });
+  fr.push({ id: 'acc-fold', focus: 'panel', state: st('accordion', 50, 0, 'fold'), caption: bi('Первый способ — гармошка: сгибы идут в одном направлении, и панель сжимается только поперёк этих сгибов, а вдоль них сохраняет прежнюю длину.', 'The first way is an accordion: the creases run in one direction, and the panel shrinks only across them while keeping its full length along them.') });
   const facc = fits(ac, D);
   fr.push({ id: 'acc-packed', focus: 'box', state: st('accordion', 85, 0, 'packed'), caption: bi(
     `Гармошка сложена в полосу длиной ${m1(ac.dims[0])} м. ${facc.ok ? 'Полоса встаёт вдоль оси ракеты, и её раскрывают одним движением.' : facc.why === 'long' ? `Полоса длиннее полезной высоты обтекателя (${FAIRING_H} м), и под ним она не помещается.` : 'Полоса шире обтекателя.'}`,
     `The accordion is folded into a strip ${e1(ac.dims[0])} m long. ${facc.ok ? 'The strip stands along the rocket’s axis and opens in one motion.' : facc.why === 'long' ? `The strip is longer than the usable height of the fairing (${FAIRING_H} m) and does not fit under it.` : 'The strip is wider than the fairing.'}`) });
-  fr.push({ id: 'map-fold', focus: 'panel', state: st('map', 85, 45, 'fold'), caption: bi('Второй способ — как дорожная карта: полосу из сложенных слоёв складывают ещё раз, поперёк первых складок. Новые складки проходят сразу через все слои.', 'The second way is like a road map: the strip of folded layers is folded once more, across the first creases. The new creases go through all the layers at once.') });
+  fr.push({ id: 'map-fold', focus: 'panel', state: st('map', 85, 45, 'fold'), caption: bi('Второй способ — как дорожная карта: полосу из сложенных слоёв складывают ещё раз, поперёк первых сгибов. Новые сгибы проходят сразу через все слои.', 'The second way is like a road map: the strip of folded layers is folded once more, across the first creases. The new creases go through all the layers at once.') });
   const fmap = fits(mp, D);
   fr.push({ id: 'map-packed', focus: 'motions', state: st('map', 85, 85, 'packed'), caption: bi(
-    `Карта сложена в блок ${m1(mp.dims[0])} × ${m1(mp.dims[1])} × ${m1(mp.dims[2])} м и ${fmap.ok ? 'помещается' : 'всё равно не помещается'}. Но раскрывать её придётся в два приёма и строго в обратном порядке: сначала вторые складки, потом первые, а значит, нужны два привода.`,
+    `Карта сложена в блок ${m1(mp.dims[0])} × ${m1(mp.dims[1])} × ${m1(mp.dims[2])} м и ${fmap.ok ? 'помещается' : 'всё равно не помещается'}. Но раскрывать её придётся в два приёма и строго в обратном порядке: сначала вторые сгибы, потом первые, а значит, нужны два привода.`,
     `The map is folded into a block ${e1(mp.dims[0])} × ${e1(mp.dims[1])} × ${e1(mp.dims[2])} m and ${fmap.ok ? 'fits' : 'still does not fit'}. But it has to open in two stages and strictly in reverse order, first the second creases and then the first, which takes two drives.`) });
   if (broken.has('order')) {
-    fr.push({ id: 'map-wrong', focus: 'motions', state: st('map', 85, 85, 'wrong', { wrongOrder: true }), caption: bi('Пробуем раскрыть карту в неправильном порядке и тянем сначала за первые складки. Они спрятаны внутри стопки, которую держат вторые складки, и повернуться не могут.', 'We try to open the map in the wrong order and pull the first creases first. They are hidden inside the stack that the second creases hold together, and they cannot turn.'),
+    fr.push({ id: 'map-wrong', focus: 'motions', state: st('map', 85, 85, 'wrong', { wrongOrder: true }), caption: bi('Пробуем раскрыть карту в неправильном порядке и тянем сначала за первые сгибы. Они спрятаны внутри стопки, которую держат вторые сгибы, и повернуться не могут.', 'We try to open the map in the wrong order and pull the first creases first. They are hidden inside the stack that the second creases hold together, and they cannot turn.'),
       stop: { tool: 'stage 1 locked: stage 2 still folded', note: bi('Сложенную в два приёма карту раскрывают только в обратном порядке. Для спутника это значит два привода и строгую последовательность команд, а сбой первой команды оставляет панель сложенной.', 'A map folded in two stages opens only in reverse order. For a satellite this means two drives and a strict order of commands, and a failure of the first command leaves the panel folded.') } });
     return fr;
   }
-  fr.push({ id: 'miura-fold', focus: 'panel', state: st('miura', 45, 0, 'fold'), caption: bi(`Третий способ — узор Миуры с параллелограммами под углом ${GAMMA}°. Все складки поворачиваются одновременно, и панель сжимается сразу в двух направлениях.`, `The third way is the Miura pattern with parallelograms at ${GAMMA}°. All creases turn at once, and the panel shrinks in two directions together.`) });
+  fr.push({ id: 'miura-fold', focus: 'panel', state: st('miura', 45, 0, 'fold'), caption: bi(`Третий способ — узор Миуры с параллелограммами под углом ${GAMMA}°. Все сгибы поворачиваются одновременно, и панель сжимается сразу в двух направлениях.`, `The third way is the Miura pattern with parallelograms at ${GAMMA}°. All creases turn at once, and the panel shrinks in two directions together.`) });
   const fmi = fits(mi, D);
   fr.push({ id: 'miura-packed', focus: 'motions', state: st('miura', 85, 0, 'packed'), caption: bi(
     `Панель с узором Миуры сложена в блок ${m1(mi.dims[0])} × ${m1(mi.dims[1])} × ${m1(mi.dims[2])} м и ${fmi.ok ? 'помещается под обтекателем' : 'пока не помещается, попробуйте панель поменьше или обтекатель пошире'}. Блок крупнее, чем у карты, зато раскрывается одним движением, если развести два противоположных угла.`,
@@ -102,11 +102,11 @@ const asks: Ask[] = [{
   options: [
     { id: 'one', text: bi('одно', 'one') },
     { id: 'two', text: bi('два, как у карты', 'two, as for the map') },
-    { id: 'many', text: bi('по одному на каждую складку', 'one for every crease') },
+    { id: 'many', text: bi('по одному на каждый сгиб', 'one for every crease') },
   ],
   trigger: (c) => c.kind === 'frame' && c.id === 'miura-packed',
   resolve: () => 'one',
-  why: bi('Грани узора Миуры жёсткие, а складки связаны так, что у всего листа одна степень свободы. Поэтому раскрытие двух противоположных углов поворачивает все складки сразу.', 'The facets of the Miura pattern are rigid, and the creases are linked so that the whole sheet has one degree of freedom. So pulling two opposite corners apart turns every crease at once.'),
+  why: bi('Грани узора Миуры жёсткие, а сгибы связаны так, что у всего листа одна степень свободы. Поэтому раскрытие двух противоположных углов поворачивает все сгибы сразу.', 'The facets of the Miura pattern are rigid, and the creases are linked so that the whole sheet has one degree of freedom. So pulling two opposite corners apart turns every crease at once.'),
 }];
 
 const cards: Scene<FState>['cards'] = {
@@ -128,7 +128,7 @@ function accordionFaces(n: number, len: number, width: number, theta: number, c0
 export const fairingScene: Scene<FState> = {
   id: 'origami.x.eng-fairing',
   title: bi('Сложить большое в маленькое: панель под обтекателем', 'Packing big into small: a panel under the fairing'),
-  summary: bi('Четыре способа уложить панель под обтекатель ракеты: без складок, гармошкой, как карту и узором Миуры, с размером и числом движений для каждого.', 'Four ways to pack a panel under a rocket fairing, with no folds, as an accordion, as a map and with the Miura pattern, each with its size and the number of motions.'),
+  summary: bi('Четыре способа уложить панель под обтекатель ракеты: без сгибов, гармошкой, как карту и узором Миуры, с размером и числом движений для каждого.', 'Four ways to pack a panel under a rocket fairing, with no folds, as an accordion, as a map and with the Miura pattern, each with its size and the number of motions.'),
   knobs,
   breaks: [{ id: 'order', label: bi('Раскрыть карту не в том порядке', 'Open the map in the wrong order') }],
   asks,
@@ -177,7 +177,7 @@ export const fairingScene: Scene<FState> = {
     const cx0 = v.narrow ? 16 : 20, cy0 = v.narrow ? 330 : 360;
     out.push({ key: 'c-motions', kind: 'counter', x: cx0, y: cy0, w: 150, h: 40, label: t(bi('движений для раскрытия', 'motions to open')), card: 'motions', props: { n: pk.motions } });
     out.push({ key: 'c-size', kind: 'text', x: cx0, y: cy0 + (v.narrow ? 56 : 50), w: v.narrow ? 200 : 300, h: 16, label: `${t(bi('блок', 'block'))} ${pk.dims.map((d) => d.toLocaleString(t(bi('ru-RU', 'en-US')), { maximumFractionDigits: 1 })).join(' × ')} ${t(bi('м', 'm'))}`, card: 'size', props: { mono: true } });
-    if (st.wrongOrder) out.push({ key: 'locked', kind: 'chip', x: v.narrow ? 16 : 120, y: v.narrow ? 280 : 60, w: 200, h: 26, label: t(bi('первые складки заперты', 'first creases locked')), state: 'err', card: 'motions', props: { fam: 'neutral' } });
+    if (st.wrongOrder) out.push({ key: 'locked', kind: 'chip', x: v.narrow ? 16 : 120, y: v.narrow ? 280 : 60, w: 200, h: 26, label: t(bi('первые сгибы заперты', 'first creases locked')), state: 'err', card: 'motions', props: { fam: 'neutral' } });
     return out;
   },
   done: bi('Просмотр завершён. Увеличьте панель до 20 м или сузьте обтекатель и посмотрите, какой способ ещё помещается.', 'Walkthrough complete. Grow the panel to 20 m or narrow the fairing and see which method still fits.'),

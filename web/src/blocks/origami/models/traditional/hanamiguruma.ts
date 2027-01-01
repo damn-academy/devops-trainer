@@ -91,7 +91,7 @@ export const hanamiguruma: ModelDef = {
       ['На каждом квадрате диагонали лежат впадинами, а средние линии гребнями.', 'On each square the diagonals are troughs and the middle lines are ridges.'],
     ),
     st(turnOver(), ['Переверните лист белой стороной вверх.', 'Turn the sheet white side up.']),
-    st(collapseStage(1, ALL, FIX, SLITS), ['Сложите из каждого квадрата предварительную форму.', 'Collapse each square into the preliminary base.'], ['Три предварительные формы, большая и две маленькие, соединены перемычками.', 'Three preliminary bases, a big one and two small ones, are joined by the bridges.']),
+    st(collapseStage(1, ALL, FIX, SLITS), ['Сложите из каждого квадрата предварительную базовую форму.', 'Collapse each square into the preliminary base.'], ['Три предварительные базовые формы, большая и две маленькие, соединены перемычками.', 'Three preliminary bases, a big one and two small ones, are joined by the bridges.']),
     st(collapseStage(2, ALL, FIX, SLITS), ['Сделайте из каждой формы базу «птица».', 'Turn each base into the bird base.'], ['Маленькие базы держатся за концы лепестков большой базы и лежат на её верхнем углу.', 'The small bases hang on the tips of the big base\'s petals and lie over its top corner.']),
     st(collapseStage(3, ALL, FIX, SLITS), ['Сузьте нижние ноги всех трёх баз.', 'Narrow the lower legs of all three bases.'], ['У каждой базы две узкие ноги.', 'Each base has two narrow legs.']),
     st(collapseStage(4, ALL, FIX, SLITS), ['Поднимите ноги внутренними обратными складками, чтобы получились шеи и хвосты.', 'Raise the legs with inside reverse folds to make the necks and tails.'], ['У всех трёх журавлей поднялись шея и хвост.', 'All three cranes have raised their necks and tails.']),

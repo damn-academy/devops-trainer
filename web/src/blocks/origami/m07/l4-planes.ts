@@ -88,13 +88,13 @@ export const planes: Lesson = {
     ),
     text(
       'try-dart-intro',
-      'Начнём со «стрелы», самого известного бумажного самолёта. Её нос получается из двух углов листа, которые загибают к средней складке. На виртуальном листе A4 средняя складка уже сделана; загните оба правых угла так, чтобы они легли на неё, а линии сгиба прошли через середину правого края.',
+      'Начнём со «стрелы», самого известного бумажного самолёта. Её нос получается из двух углов листа, которые загибают к среднему сгибу. На виртуальном листе A4 средний сгиб уже сделан; загните оба правых угла так, чтобы они легли на него, а линии сгиба прошли через середину правого края.',
       'We start with the dart, the best-known paper plane. Its nose is made from two corners of the sheet folded to the centre crease. On the virtual A4 sheet the centre crease is already made; fold both right corners so that they lie on it while the fold lines pass through the middle of the right edge.',
       'try',
     ),
     foldTask('task-dart', {
       id: 'origami.m07.task-dart',
-      prompt: bi('Загните правый верхний и правый нижний углы к средней складке так, чтобы линии сгиба прошли через середину правого края.', 'Fold the top right and bottom right corners to the centre crease so that the fold lines pass through the middle of the right edge.'),
+      prompt: bi('Загните правый верхний и правый нижний углы к среднему сгибу так, чтобы линии сгиба прошли через середину правого края.', 'Fold the top right and bottom right corners to the centre crease so that the fold lines pass through the middle of the right edge.'),
       paper: { shape: 'a4', front: 'paper.white', back: 'paper.white' },
       start: { ops: [foldUnfold({ line: O1(P.mid('left'), P.mid('right')), moving: P.corner('tl'), name: 'axis' })] },
       goal: {
@@ -104,8 +104,8 @@ export const planes: Lesson = {
         ],
       },
       hints: [
-        bi('Перетащите правый верхний угол на среднюю складку, удерживая линию сгиба на середине правого края.', 'Drag the top right corner onto the centre crease while keeping the fold line on the middle of the right edge.'),
-        bi('Угол должен лечь на складку на расстоянии половины ширины листа от правого края.', 'The corner should land on the crease half the sheet’s width away from the right edge.'),
+        bi('Перетащите правый верхний угол на средний сгиб, удерживая линию сгиба на середине правого края.', 'Drag the top right corner onto the centre crease while keeping the fold line on the middle of the right edge.'),
+        bi('Угол должен лечь на сгиб на расстоянии половины ширины листа от правого края.', 'The corner should land on the crease half the sheet’s width away from the right edge.'),
       ],
     }),
     player('dart', 'origami.model.plane-dart'),
@@ -128,9 +128,9 @@ export const planes: Lesson = {
     pick('exit-dart-nose', {
       prompt: bi('На какой картинке нос «стрелы» сложен так, как в задании выше?', 'In which picture is the nose of the dart folded as in the task above?'),
       options: [
-        yes({ pic: a4([noseTop, noseBottom]) }, bi('Оба правых угла лежат на средней складке, а линии сгиба сходятся в середине правого края: нос получился острым и симметричным.', 'Both right corners lie on the centre crease, and the fold lines meet at the middle of the right edge: the nose is sharp and symmetric.')),
+        yes({ pic: a4([noseTop, noseBottom]) }, bi('Оба правых угла лежат на среднем сгибе, а линии сгиба сходятся в середине правого края: нос получился острым и симметричным.', 'Both right corners lie on the centre crease, and the fold lines meet at the middle of the right edge: the nose is sharp and symmetric.')),
         no({ pic: a4([noseTop]) }, bi('Загнут только верхний угол. С одним загнутым углом самолёт несимметричен и в полёте заваливается набок.', 'Only the top corner is folded. With one corner folded the plane is not symmetric and rolls onto its side in flight.')),
-        no({ pic: a4([valley({ line: O1(P.mid('right'), P.frac('top', 3, 4)), moving: P.corner('tr') }), valley({ line: O1(P.mid('right'), P.frac('bottom', 3, 4)), moving: P.corner('br') })]) }, bi('Линии сгиба проходят через середину правого края, но углы не доходят до средней складки, и нос получился шире, чем нужно. Каждый угол нужно положить точно на складку.', 'The fold lines pass through the middle of the right edge, but the corners stop short of the centre crease, and the nose came out too wide. Each corner has to lie exactly on the crease.')),
+        no({ pic: a4([valley({ line: O1(P.mid('right'), P.frac('top', 3, 4)), moving: P.corner('tr') }), valley({ line: O1(P.mid('right'), P.frac('bottom', 3, 4)), moving: P.corner('br') })]) }, bi('Линии сгиба проходят через середину правого края, но углы не доходят до среднего сгиба, и нос получился шире, чем нужно. Каждый угол нужно положить точно на сгиб.', 'The fold lines pass through the middle of the right edge, but the corners stop short of the centre crease, and the nose came out too wide. Each corner has to lie exactly on the crease.')),
       ],
     }),
     {

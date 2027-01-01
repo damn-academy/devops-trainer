@@ -25,7 +25,7 @@ const sections = [
   T.text('hook', null, 'hook',
     T.p('Представьте, что вы дарите подарок в Японии. Его заворачивают в лист, сложенный по строгому правилу, а сверху прикрепляют маленький сложенный знак.', 'Imagine you are giving a present in Japan. It is wrapped in a sheet folded by a strict rule, and a small folded token is attached on top.'),
     T.f('Этот знак называется носи, и обычай складывать его старше любой книги о журавлях.', 'The token is called noshi, and the custom of folding it is older than any book of cranes.', 'ja-noshi', 'en-history'),
-    T.p('Этот урок начинает историю складывания с самого начала: с того, как бумага попала в Японию и почему первые японские складки служили обряду, а не игре. К концу урока вы сложите носи сами и будете знать, откуда он взялся.', 'This lesson starts the history of folding from the very beginning: how paper reached Japan and why the first Japanese folds served ceremony rather than play. By the end you will fold a noshi yourself and know where it came from.'),
+    T.p('Этот урок начинает историю складывания с самого начала: с того, как бумага попала в Японию и почему первые японские сгибы служили обряду, а не игре. К концу урока вы сложите носи сами и будете знать, откуда он взялся.', 'This lesson starts the history of folding from the very beginning: how paper reached Japan and why the first Japanese folds served ceremony rather than play. By the end you will fold a noshi yourself and know where it came from.'),
   ),
   T.text('paper', bi('Как бумага попала в Японию', 'How paper reached Japan'), 'explain',
     T.f('Бумага пришла в Японию из Китая через Корею, и случилось это не позже VII века.', 'Paper reached Japan from China through Korea, no later than the 7th century.', 'en-history'),

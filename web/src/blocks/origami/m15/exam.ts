@@ -93,9 +93,9 @@ const T225 = mcq(
   'origami.q.m15-exam-225',
   bi('Почему точку на стороне квадрата на расстоянии √2 − 1 ≈ 0,4142 от угла нельзя найти делением стороны на равные части, но можно получить в проекте 22,5°?', 'Why can a point on the side of a square at √2 − 1 ≈ 0.4142 from the corner not be found by dividing the side into equal parts, yet be obtained in a 22.5° design?'),
   options(
-    [bi('Это иррациональная доля стороны, а складка по биссектрисе угла 45° попадает в неё точно.', 'It is an irrational fraction of the side, and a fold along the bisector of a 45° angle hits it exactly.'), bi('Деление на равные части даёт только рациональные доли; биссектриса угла 45° при вершине квадрата пересекает противоположную сторону в точке tg 22,5° = √2 − 1.', 'Division into equal parts gives only rational fractions; the bisector of a 45° angle at a corner of the square crosses the opposite side at tan 22.5° = √2 − 1.')],
+    [bi('Это иррациональная доля стороны, а сгиб по биссектрисе угла 45° попадает в неё точно.', 'It is an irrational fraction of the side, and a fold along the bisector of a 45° angle hits it exactly.'), bi('Деление на равные части даёт только рациональные доли; биссектриса угла 45° при вершине квадрата пересекает противоположную сторону в точке tg 22,5° = √2 − 1.', 'Division into equal parts gives only rational fractions; the bisector of a 45° angle at a corner of the square crosses the opposite side at tan 22.5° = √2 − 1.')],
     [bi('Её можно найти делением стороны на 1000 равных частей: деление точное, просто складывать так долго и неудобно.', 'It can be found by dividing the side into 1000 equal parts: the division is exact, it is just slow and awkward to fold.'), bi('Никакое деление на равные части не даст иррационального числа точно.', 'No division into equal parts gives an irrational number exactly.')],
-    [bi('В проекте 22,5° её тоже нельзя построить, её ставят на глаз.', 'It cannot be built in a 22.5° design either; it is placed by eye.'), bi('Точка строится точно одной складкой по биссектрисе.', 'The point is built exactly with one fold along a bisector.')],
+    [bi('В проекте 22,5° её тоже нельзя построить, её ставят на глаз.', 'It cannot be built in a 22.5° design either; it is placed by eye.'), bi('Точка строится точно одним сгибом по биссектрисе.', 'The point is built exactly with one fold along a bisector.')],
   ),
   ['origami.22-5-grid'],
 );
@@ -108,7 +108,7 @@ const BEYOND = mcq(
   ),
   options(
     [bi('Узоры Камии и GOPS', 'Kamiya patterns and GOPS'), bi('Описание программы называет растягивающие вставки, узоры Камии и GOPS, способом повысить экономичность бумаги.', 'The program’s description names stretching gadgets, Kamiya patterns and GOPS, as a way to improve paper efficiency.')],
-    [bi('Молекулы Хузиты — Жюстина', 'Huzita–Justin molecules'), bi('Аксиомы Хузиты — Жюстина описывают построения складками, а не вставки для экономии бумаги.', 'The Huzita–Justin axioms describe constructions by folding, not gadgets that save paper.')],
+    [bi('Молекулы Хузиты — Жюстина', 'Huzita–Justin molecules'), bi('Аксиомы Хузиты — Жюстина описывают построения сгибами, а не вставки для экономии бумаги.', 'The Huzita–Justin axioms describe constructions by folding, not gadgets that save paper.')],
     [bi('Складка Миуры', 'The Miura fold'), bi('Складка Миуры — тесселяция для развёртываемых конструкций, к сеточным базам она не относится.', 'The Miura fold is a tessellation for deployable structures and has nothing to do with grid bases.')],
   ),
   ['origami.box-pleating'],

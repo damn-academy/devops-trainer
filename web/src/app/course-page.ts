@@ -72,7 +72,7 @@ export function coursePage(id: string): Page {
     h('h1', {}, t(product.title)),
     // A subtitle may name lessons as links (the routes of «Основы Cozystack», persona round 24.12.2026); plain text stays plain.
     h('p.lede', {}, ...lede(t(product.subtitle ?? product.summary))),
-    totalLine(groups),
+    totalLine(block.casual ? groups.map(({ exam: _exam, ...g }) => g) : groups),
     // The level changes only how lessons are told; it is chosen on the block page. A language course has its CEFR level
     // in its title and tells its lessons one way, so a second "level" there would only contradict it.
     block?.cefr ? null : h('p.small.course-level', {}, t(bi('Уровень подачи: ', 'Your level: ')), h('strong', {}, t(UI.levels[chosenLevel(id) ?? 'beginner'])), ' · ',
@@ -87,7 +87,8 @@ export function coursePage(id: string): Page {
       group.exam && (block.cefr || isQuizCheckId(group.exam)) ? h('p.small', {}, t(bi('Если тема модуля вам знакома, начните с ', 'If you already know the topic of this module, start with ')), h('a', { href: href({ name: 'exam', id: group.exam }) }, t(bi('проверки модуля', 'the module check'))), t(bi(': сданная проверка засчитает его уроки.', ': passing it counts its lessons as done.'))) : null,
       h('div.course-cards', {}, ...group.lessons.map(id => {
         const lesson = registry.lessons.get(id)!;
-        const st = lessonStatus(lesson);
+        // A course taken for fun (Block.casual) marks nothing as done or started.
+        const st = block.casual ? 'new' : lessonStatus(lesson);
         const done = st === 'done' || st === 'credited';
         // A lesson begun and left halfway says so, and how far it got, so the learner finds where to continue.
         const started = st === 'open' ? (store.state.lessons[id]?.sections?.length ?? 0) : 0;
@@ -97,7 +98,7 @@ export function coursePage(id: string): Page {
           h('p', {}, t(lesson.summary ?? lesson.title)),
           h('p.small.muted', {}, t(bi(`≈${lesson.minutes ?? 0} мин`, `≈${lesson.minutes ?? 0} min`)), done ? h('span.course-card-done', {}, ' · ✓ ', t(st === 'credited' ? (creditedByModuleCheck(id) ? bi('засчитан проверкой модуля', 'credited by the module check') : bi('зачтён проверкой уровня', 'credited by the level check')) : bi('пройден', 'done'))) : started ? h('span.course-card-started', {}, ' · ', t(fmt(bi('начат: пройдено разделов {n} из {total}, продолжить', 'started: {n} of {total} sections done, continue'), { n: Math.min(started, total), total }))) : null));
       }),
-      group.exam ? examCard(group.exam, group.exam === block.exam || (gi === groups.length - 1 && groups.filter((g) => g.exam).length === 1)) : null))),
-    certificateSection(id, [id]),
+      group.exam && !block.casual ? examCard(group.exam, group.exam === block.exam || (gi === groups.length - 1 && groups.filter((g) => g.exam).length === 1)) : null))),
+    block.casual ? null : certificateSection(id, [id]),
   ) };
 }

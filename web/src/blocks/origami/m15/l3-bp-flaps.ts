@@ -72,12 +72,12 @@ export const bpFlapsLesson: Lesson = {
         },
       },
       bi(
-        'Теперь задача: разложить на сетке 16 × 16 птицу с головой, хвостом, двумя крыльями и двумя лапами. Начните с крыльев, самых длинных клапанов, и поставьте их в углы. Затем найдите место для головы и хвоста на краях и проверьте, хватает ли ширины реке туловища. Задание засчитывается, когда на листе не остаётся ни одного красного наложения.',
-        'Now a goal: lay out on a 16 × 16 grid a bird with a head, a tail, two wings and two legs. Start with the wings, the longest flaps, and put them in the corners. Then find places for the head and the tail on the edges and check that the river of the body is wide enough. The goal counts when no red overlap is left on the sheet.',
+        'Теперь задача: разложить на сетке 16 × 16 птицу с головой, хвостом, двумя крыльями и двумя лапами. Начните с крыльев, самых длинных клапанов, и поставьте их в углы. Затем найдите место для головы и хвоста на краях и проверьте, хватает ли ширины реке туловища. Задача решена, когда на листе не остаётся ни одного красного наложения.',
+        'Now a goal: lay out on a 16 × 16 grid a bird with a head, a tail, two wings and two legs. Start with the wings, the longest flaps, and put them in the corners. Then find places for the head and the tail on the edges and check that the river of the body is wide enough. The goal is reached when no red overlap is left on the sheet.',
       ),
       bi(
-        'Перетаскивайте листовые узлы; квадраты клапанов и реки перерисовываются сразу. Красным выделены наложения, а строка под листом называет пару клапанов, которые мешают друг другу. «Подобрать» показывает одно из решений, но задание засчитывается только за вашу раскладку.',
-        'Drag the leaf nodes; the flap squares and the rivers are redrawn at once. Overlaps are red, and the line below the sheet names the pair of flaps that get in each other’s way. “Fit” shows one solution, but the goal counts only for your own layout.',
+        'Перетаскивайте листовые узлы; квадраты клапанов и реки перерисовываются сразу. Красным выделены наложения, а строка под листом называет пару клапанов, которые мешают друг другу. Кнопка «Подобрать» показывает одно из решений, но больше пользы принесёт раскладка, которую вы найдёте сами.',
+        'Drag the leaf nodes; the flap squares and the rivers are redrawn at once. Overlaps are red, and the line below the sheet names the pair of flaps that get in each other’s way. The “Fit” button shows one solution, but a layout you find yourself teaches you more.',
       ),
       'try',
     ),

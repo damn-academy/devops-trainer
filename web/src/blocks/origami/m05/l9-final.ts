@@ -1,5 +1,5 @@
 // The last lesson of module 5: the module quiz (4–6 items, two kinds or more,
-// an application item) and the way to the module exam origami.exam.m05.
+// an application item) and what comes next in the course.
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
@@ -22,9 +22,9 @@ export const FINAL_QUIZ: QuizItem[] = [
   {
     id: 'origami.q.m05-final-order',
     kind: 'order',
-    prompt: bi('Расставьте по порядку шаги открытого утапливания верхушки предварительной формы', 'Put in order the steps of an open sink of the tip of a preliminary base'),
+    prompt: bi('Расставьте по порядку шаги открытого утапливания верхушки предварительной базовой формы', 'Put in order the steps of an open sink of the tip of a preliminary base'),
     steps: [
-      { id: 'crease', text: bi('Загните верхушку вниз через все слои и разверните, чтобы получилась опорная складка.', 'Fold the tip down through all the layers and unfold it to make the reference crease.') },
+      { id: 'crease', text: bi('Загните верхушку вниз через все слои и разверните, чтобы получился опорный сгиб.', 'Fold the tip down through all the layers and unfold it to make the reference crease.') },
       { id: 'open', text: bi('Раскройте форму почти до плоского листа.', 'Open the form almost to a flat sheet.') },
       { id: 'mountain', text: bi('Переделайте квадратную рамку вокруг центра в гору.', 'Turn the square frame around the centre into a mountain.') },
       { id: 'push', text: bi('Надавите на центр и сложите форму обратно, чтобы центр ушёл внутрь.', 'Press on the centre and fold the form back so that the centre goes inside.') },
@@ -52,7 +52,7 @@ export const FINAL_QUIZ: QuizItem[] = [
       { id: 'a', text: bi('Форму при нём не раскрывают.', 'The form is not opened during it.'), correct: true },
       { id: 'b', text: bi('Вершина выворачивается внутри кармана.', 'The tip turns inside out within the pocket.'), correct: true },
       { id: 'c', text: bi('Его можно сложить, не изгибая ни одной грани.', 'It can be folded without bending any face.'), why: bi('Этим он и отличается от открытого: грани приходится на время изогнуть.', 'This is what sets it apart from the open sink: the faces have to bend for a while.') },
-      { id: 'd', text: bi('Для него нужна опорная складка, сделанная заранее.', 'It needs a reference crease made in advance.'), correct: true },
+      { id: 'd', text: bi('Для него нужен опорный сгиб, сделанный заранее.', 'It needs a reference crease made in advance.'), correct: true },
     ],
     concepts: ['origami.closed-sink'],
   },
@@ -61,10 +61,10 @@ export const FINAL_QUIZ: QuizItem[] = [
 export const final: Lesson = {
   id: 'origami.m05.final',
   block: 'origami',
-  title: bi('Итоги модуля 5: проверка и экзамен', 'Module 5 wrap-up: quiz and exam'),
+  title: bi('Итоги модуля 5: повторение и что дальше', 'Module 5 wrap-up: review and what comes next'),
   summary: bi(
-    'Проверка по модулю показывает, понимаете ли вы, какой приём решает какую задачу в модели, а экзамен — умеете ли вы применить приёмы и рассчитать ошибку.',
-    'The module quiz checks whether you know which move solves which problem in a model, and the exam whether you can apply the moves and reason about error.',
+    'Вопросы по всему модулю помогают вспомнить, какой приём решает какую задачу в модели и откуда в модели берётся ошибка. В конце урока рассказано, чем займётся следующий модуль.',
+    'Questions on the whole module help you recall which move solves which problem in a model and where the error in a model comes from. The end of the lesson tells you what the next module is about.',
   ),
   introduces: [],
   uses: ['origami.accuracy', 'origami.rabbit-ear', 'origami.open-sink', 'origami.closed-sink', 'origami.crimp', 'origami.haga-thirds', 'origami.windmill-base'],
@@ -74,8 +74,8 @@ export const final: Lesson = {
   sections: [
     text(
       'intro',
-      'Вопросы ниже перемешивают уроки модуля: важно не помнить определения, а узнавать, какой приём нужен в каждой модели и откуда в ней берётся ошибка. После проверки откройте экзамен модуля.',
-      'The questions below mix the module’s lessons: what matters is not remembering definitions but recognising which move a given model needs and where its error comes from. After the quiz, open the module exam.',
+      'Вопросы ниже перемешивают уроки модуля: важно не помнить определения, а узнавать, какой приём нужен в каждой модели и откуда в ней берётся ошибка.',
+      'The questions below mix the module’s lessons: what matters is not remembering definitions but recognising which move a given model needs and where its error comes from.',
       'hook',
     ),
     pick('module-pick-pinwheel', {
@@ -84,16 +84,16 @@ export const final: Lesson = {
       options: [
         yes({ pic: after('origami.base.windmill', 'last') }, bi('Вертушка складывается из «мельницы»: четыре её клапана отгибают в одну сторону по кругу, и получаются лопасти.', 'The pinwheel is folded from the windmill base: its four flaps are turned the same way round, and they become the blades.')),
         no({ pic: after('origami.base.blintz', 'last') }, bi('У «блинчика» нет клапанов, которые торчат наружу, а у вертушки четыре лопасти.', 'The blintz base has no flaps sticking out, while the pinwheel has four blades.')),
-        no({ pic: after('origami.base.preliminary', 'last') }, bi('Предварительная форма складывается по диагоналям и средним линиям, а вертушке нужны края, сложенные к средним линиям, как в шкафу.', 'The preliminary base folds along the diagonals and the middle lines, while the pinwheel needs edges folded to the middle lines, as in the cupboard.')),
+        no({ pic: after('origami.base.preliminary', 'last') }, bi('Предварительная базовая форма складывается по диагоналям и средним линиям, а вертушке нужны края, сложенные к средним линиям, как в шкафу.', 'The preliminary base folds along the diagonals and the middle lines, while the pinwheel needs edges folded to the middle lines, as in the cupboard.')),
       ],
     }),
     quiz('module-quiz', ...FINAL_QUIZ.map((q) => q.id)),
     callout(
-      'to-exam',
+      'next',
       'note',
-      'Экзамен модуля состоит из шести вопросов, варианты меняются при пересдаче через 24 часа. Он засчитан при 70\u00a0% баллов, если решён обязательный вопрос об открытом утапливании.',
-      'The module exam has six questions, and the variants change on a retake after 24 hours. It passes at 70\u00a0% of the points if the required question on the open sink is answered.',
-      undefined,
+      'Если вопрос об утапливании поставил вас в тупик, сложите открытое и закрытое утапливание ещё раз на большом листе: на нём хорошо видно, как вершина уходит внутрь модели. В шестом модуле те же приёмы работают на вещи, которыми пользуются: вы сложите коробки масу с крышкой, конверты и перегородки и научитесь рассчитывать лист для коробки нужного размера.',
+      'If the question on sinks left you stuck, fold the open and closed sinks once more on a large sheet: it shows clearly how the point goes inside the model. In the sixth module the same moves serve things you use: you will fold masu boxes with lids, envelopes and dividers and learn to work out the sheet for a box of the size you need.',
+      bi('Что дальше', 'What comes next'),
       'exit',
     ),
   ],

@@ -223,7 +223,7 @@ const HINT_PAIR = bi(
   'Look at the neighbouring corner of the same twist: its pleat line and yours must run parallel one cell apart and together make one pleat.',
 );
 const HINT_MV = bi(
-  'Из двух ступенек одного угла одна — долина, другая — гора. Горой становится та, что ближе к соседней стороне квадрата, то есть ограничивает самый узкий угол между складками.',
+  'Из двух ступенек одного угла одна — долина, другая — гора. Горой становится та, что ближе к соседней стороне квадрата, то есть ограничивает самый узкий угол между сгибами.',
   'Of the two pleat lines at one corner, one is a valley and the other a mountain. The mountain is the one that bounds the narrowest angle between creases, next to a side of the square.',
 );
 
@@ -233,12 +233,12 @@ export const TESS_SERIES: CpCompleteTask[] = [
     id: 'origami.cp.m10-single',
     title: bi('Последний угол одного поворота', 'The last corner of one twist'),
     prompt: bi(
-      'Перед вами узор квадратного поворота на сетке 8×8. У трёх углов центрального квадрата ступеньки уже есть, а у правого угла их нет. Проведите от правого угла две недостающие складки и назначьте каждой гору или долину так, чтобы угол складывался, как три остальных.',
+      'Перед вами узор квадратного поворота на сетке 8×8. У трёх углов центрального квадрата ступеньки уже есть, а у правого угла их нет. Проведите от правого угла два недостающих сгиба и назначьте каждому гору или долину так, чтобы угол складывался, как три остальных.',
       'Here is the pattern of a square twist on an 8×8 grid. Three corners of the centre square already have their pleat lines, the right corner has none. Draw the two missing creases from the right corner and make each a mountain or a valley so that the corner folds like the other three.',
     ),
     hints: [HINT_PLEATS, HINT_PAIR, HINT_MV],
     explain: bi(
-      'От правого угла одна ступенька идёт вправо долиной, другая вниз горой. Вместе со ступенькой верхнего угла правая складка образует пару: долина и гора на расстоянии одной клетки, то есть одну ступеньку. Так же устроены и три других стороны поворота, поэтому узор повторяет себя при повороте на четверть оборота.',
+      'От правого угла одна ступенька идёт вправо долиной, другая вниз горой. Вместе со ступенькой верхнего угла правый сгиб образует пару: долина и гора на расстоянии одной клетки, то есть одну ступеньку. Так же устроены и три других стороны поворота, поэтому узор повторяет себя при повороте на четверть оборота.',
       'From the right corner one pleat line runs right as a valley, the other runs down as a mountain. Together with the pleat line of the top corner, the rightward crease makes a pair: a valley and a mountain one cell apart, which is one pleat. The other three sides of the twist are built the same way, so the pattern repeats itself under a quarter turn.',
     ),
     level: 2,
@@ -249,12 +249,12 @@ export const TESS_SERIES: CpCompleteTask[] = [
     id: 'origami.cp.m10-mirror',
     title: bi('Второй поворот рядом с первым', 'A second twist beside the first'),
     prompt: bi(
-      'Слева на листе готовый квадратный поворот, справа второй поворот, связанный с первым двумя ступеньками. У правого угла второго поворота складок нет. Проведите от него две складки и назначьте им гору или долину. Учтите, что соседний поворот закручен в другую сторону.',
+      'Слева на листе готовый квадратный поворот, справа второй поворот, связанный с первым двумя ступеньками. У правого угла второго поворота сгибов нет. Проведите от него два сгиба и назначьте им гору или долину. Учтите, что соседний поворот закручен в другую сторону.',
       'On the left of the sheet is a finished square twist, on the right a second twist joined to the first by two pleats. The right corner of the second twist has no creases. Draw two creases from it and make them mountains or valleys. Keep in mind that the neighbouring twist turns the other way.',
     ),
     hints: [HINT_PLEATS, HINT_PAIR, HINT_MV],
     explain: bi(
-      'Второй поворот — зеркальное отражение первого, поэтому от его правого угла ступеньки идут вправо и вверх, а не вправо и вниз, как у первого поворота. Долиной остаётся складка, которая продолжает направление на угол, а горой — та, что отходит вбок. Иначе ступеньки, которые выходят из первого поворота, не совпали бы со ступеньками, которые входят во второй.',
+      'Второй поворот — зеркальное отражение первого, поэтому от его правого угла ступеньки идут вправо и вверх, а не вправо и вниз, как у первого поворота. Долиной остаётся сгиб, который продолжает направление на угол, а горой становится тот, что отходит вбок. Иначе ступеньки, которые выходят из первого поворота, не совпали бы со ступеньками, которые входят во второй.',
       'The second twist is the mirror image of the first, so the pleat lines from its right corner run right and up, not right and down as on the first twist. The valley is the crease that continues in the direction of the corner, the mountain the one that turns aside. Otherwise the pleats leaving the first twist would not meet the pleats entering the second.',
     ),
     level: 3,
@@ -265,7 +265,7 @@ export const TESS_SERIES: CpCompleteTask[] = [
     id: 'origami.cp.m10-fourth',
     title: bi('Четвёртый поворот сетки', 'The fourth twist of the grid'),
     prompt: bi(
-      'На листе четыре квадратных поворота, соединённых ступеньками в сетку 2×2. У верхнего угла правого верхнего поворота складок нет. Проведите две складки и назначьте им гору или долину так, чтобы этот поворот закручивался так же, как его сосед по диагонали.',
+      'На листе четыре квадратных поворота, соединённых ступеньками в сетку 2×2. У верхнего угла правого верхнего поворота сгибов нет. Проведите два сгиба и назначьте им гору или долину так, чтобы этот поворот закручивался так же, как его сосед по диагонали.',
       'The sheet carries four square twists joined by pleats into a 2×2 grid. The top corner of the upper right twist has no creases. Draw two creases and assign them so that this twist turns the same way as its diagonal neighbour.',
     ),
     hints: [HINT_PLEATS, HINT_PAIR, HINT_MV],
@@ -285,7 +285,7 @@ export const EXAM_COMPLETE: CpCompleteTask[] = [
     id: 'origami.cp.m10-exam-b',
     title: bi('Продолжить сетку поворотов', 'Continue the grid of twists'),
     prompt: bi(
-      'На листе сетка из четырёх квадратных поворотов, но у нижнего угла правого нижнего поворота нет складок. Проведите две недостающие складки и назначьте им гору или долину так, чтобы мозаика продолжалась без нарушений.',
+      'На листе сетка из четырёх квадратных поворотов, но у нижнего угла правого нижнего поворота нет сгибов. Проведите два недостающих сгиба и назначьте им гору или долину так, чтобы мозаика продолжалась без нарушений.',
       'The sheet carries a grid of four square twists, but the bottom corner of the lower right twist has no creases. Draw the two missing creases and assign them so that the tessellation continues without a break.',
     ),
     hints: [],
@@ -301,7 +301,7 @@ export const EXAM_COMPLETE: CpCompleteTask[] = [
     id: 'origami.cp.m10-exam-c',
     title: bi('Продолжить сетку поворотов', 'Continue the grid of twists'),
     prompt: bi(
-      'На листе сетка из четырёх квадратных поворотов, но у верхнего угла левого верхнего поворота нет складок. Проведите две недостающие складки и назначьте им гору или долину так, чтобы мозаика продолжалась без нарушений.',
+      'На листе сетка из четырёх квадратных поворотов, но у верхнего угла левого верхнего поворота нет сгибов. Проведите два недостающих сгиба и назначьте им гору или долину так, чтобы мозаика продолжалась без нарушений.',
       'The sheet carries a grid of four square twists, but the top corner of the upper left twist has no creases. Draw the two missing creases and assign them so that the tessellation continues without a break.',
     ),
     hints: [],
@@ -323,11 +323,11 @@ export const EXAM_ASSIGN: CpAssignTask = {
   kind: 'assign',
   title: bi('Горы и долины квадратного поворота', 'Mountains and valleys of a square twist'),
   prompt: bi(
-    'На листе начерчены все двенадцать складок квадратного поворота, но ни одной не назначено, гора она или долина. Назначьте каждой складке гору или долину так, чтобы поворот сложился плоско. Засчитывается любое назначение, при котором лист складывается.',
+    'На листе начерчены все двенадцать сгибов квадратного поворота, но ни одному не назначено, гора он или долина. Назначьте каждому сгибу гору или долину так, чтобы поворот сложился плоско. Засчитывается любое назначение, при котором лист складывается.',
     'The sheet carries all twelve creases of a square twist, but none of them is marked as a mountain or a valley. Make every crease a mountain or a valley so that the twist folds flat. Any assignment that folds is accepted.',
   ),
   explain: bi(
-    'Все четыре стороны центрального квадрата складываются одинаково, а у каждого угла из двух ступенек одна совпадает со сторонами квадрата, а другая противоположна им. Противоположной оказывается та складка, которая вместе со стороной квадрата ограничивает самый узкий угол у вершины. Почему это правило работает, объясняет модуль о плоской складываемости.',
+    'Все четыре стороны центрального квадрата складываются одинаково, а у каждого угла из двух ступенек одна совпадает со сторонами квадрата, а другая противоположна им. Противоположным оказывается тот сгиб, который вместе со стороной квадрата ограничивает самый узкий угол у вершины. Почему это правило работает, объясняет модуль о плоской складываемости.',
     'All four sides of the centre square fold the same way, and at every corner one of the two pleat lines matches the sides of the square while the other is opposite to them. The opposite one is the crease that, together with a side of the square, bounds the narrowest angle at the vertex. Why this rule works is explained in the module on flat foldability.',
   ),
   concepts: ['origami.square-twist', 'origami.twist-fold'],

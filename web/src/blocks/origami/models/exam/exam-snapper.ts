@@ -55,7 +55,7 @@ export const examSnapper: ModelDef = {
         },
         {
           do: [mountain({ line: CORNER_LINE, moving: P.corner('bl'), layers: 'top' })],
-          why: bi('Верхний угол согнут назад, между слоями, и губы не видно. Сложите угол к себе, долиной.', 'The top corner is folded behind, between the layers, so the lip is hidden. Valley-fold it towards you.'),
+          why: bi('Верхний угол согнут назад, между слоями, и губы не видно. Сложите угол долиной, сверху.', 'The top corner is folded behind, between the layers, so the lip is hidden. Valley-fold it over the top.'),
         },
       ],
     },

@@ -22,8 +22,8 @@ export const blintz: ModelDef = {
   steps: [
     {
       do: [foldUnfold({ line: L.diag('a'), moving: P.corner('br'), name: 'diag-a' }), foldUnfold({ line: L.diag('b'), moving: P.corner('bl'), name: 'diag-b' })],
-      say: bi('Белой стороной вверх сложите лист по обеим диагоналям и разверните: центр листа там, где складки пересекаются.', 'White side up, fold along both diagonals and unfold: the centre of the sheet is where the creases cross.'),
-      check: bi('Две диагональные складки пересекаются в центре листа.', 'Two diagonal creases cross at the centre of the sheet.'),
+      say: bi('Белой стороной вверх сложите лист по обеим диагоналям и разверните: центр листа там, где сгибы пересекаются.', 'White side up, fold along both diagonals and unfold: the centre of the sheet is where the creases cross.'),
+      check: bi('Два диагональных сгиба пересекаются в центре листа.', 'Two diagonal creases cross at the centre of the sheet.'),
     },
     {
       do: [valley({ line: O2(P.corner('bl'), P.center()), moving: P.corner('bl') }), valley({ line: O2(P.corner('tr'), P.center()), moving: P.corner('tr') })],

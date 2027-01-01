@@ -62,7 +62,7 @@ export function preliminaryBase(): StepDef[] {
     st(
       collapse({ creases: [{ line: MID_H }, { line: MID_V }, { line: L.diag('b') }], fixed: P.corner('bl') }),
       ['Сведите три угла к нижнему левому, и лист сложится в маленький квадрат.', 'Bring three corners together onto the bottom left one, and the sheet collapses into a small square.'],
-      ['Получилась предварительная форма: квадрат с двумя клапанами спереди и двумя сзади, все четыре угла листа в одной точке.', 'This is the preliminary base: a square with two flaps in front and two behind, all four corners of the sheet at one point.'],
+      ['Получилась предварительная базовая форма: квадрат с двумя клапанами спереди и двумя сзади, все четыре угла листа в одной точке.', 'This is the preliminary base: a square with two flaps in front and two behind, all four corners of the sheet at one point.'],
     ),
     st(rotate({ deg: -45 }), ['Поверните модель так, чтобы открытый конец, где сходятся углы, смотрел на вас.', 'Turn the model so that the open end, where the corners meet, points towards you.']),
   ];
@@ -81,21 +81,21 @@ export function birdBase(): StepDef[] {
     ...preliminaryBase(),
     st(
       [foldUnfold({ line: KITE_L, moving: P.paper(0.45, 0.03) }), foldUnfold({ line: KITE_R, moving: P.paper(0.03, 0.45) }), foldUnfold({ line: KITE_TOP, moving: P.paper(0.45, 0.45) })],
-      ['Сложите нижние стороны верхнего слоя к средней линии и разверните, затем сложите верхний треугольник вниз по линии, где кончаются эти складки, и тоже разверните.', 'Fold the lower edges of the top layer to the centre line and unfold, then fold the top triangle down along the line where those creases end and unfold it too.'],
-      ['На верхнем слое отмечен воздушный змей и горизонтальная складка над ним.', 'The top layer shows a kite and a horizontal crease above it.'],
+      ['Сложите нижние стороны верхнего слоя к средней линии и разверните, затем сложите верхний треугольник вниз по линии, где кончаются эти сгибы, и тоже разверните.', 'Fold the lower edges of the top layer to the centre line and unfold, then fold the top triangle down along the line where those creases end and unfold it too.'],
+      ['На верхнем слое отмечен воздушный змей и горизонтальный сгиб над ним.', 'The top layer shows a kite and a horizontal crease above it.'],
     ),
     st(turnOver(), ['Переверните модель.', 'Turn the model over.']),
     st(
       [foldUnfold({ line: KITE_L2, moving: P.paper(0.55, 0.97) }), foldUnfold({ line: KITE_R2, moving: P.paper(0.97, 0.55) }), foldUnfold({ line: KITE_TOP2, moving: P.paper(0.55, 0.55) })],
-      ['С этой стороны сделайте те же три складки и разверните их.', 'Make the same three creases on this side and unfold them.'],
+      ['С этой стороны сделайте те же три сгиба и разверните их.', 'Make the same three creases on this side and unfold them.'],
       ['Обе стороны модели размечены одинаково.', 'Both sides of the model are marked the same way.'],
     ),
     st(turnOver(), ['Переверните модель обратно.', 'Turn the model back over.']),
     st(
       petal({ moving: P.corner('bl'), line: KITE_TOP, sides: [KITE_L, KITE_R] }),
-      ['Приподнимите нижний угол верхнего слоя вверх по горизонтальной складке, и его стороны лягут к средней линии по складкам змея.', 'Lift the bottom corner of the top layer up along the horizontal crease, and its sides fold in to the centre line along the kite creases.'],
+      ['Приподнимите нижний угол верхнего слоя вверх по горизонтальному сгибу, и его стороны лягут к средней линии по сгибам змея.', 'Lift the bottom corner of the top layer up along the horizontal crease, and its sides fold in to the centre line along the kite creases.'],
       ['Получился длинный ромб спереди. Такое сложение называется складкой-лепестком.', 'There is a long diamond in front. This is called a petal fold.'],
-      [[[valley({ line: KITE_TOP, moving: P.corner('bl') })], 'Угол перегнут вверх без боковых складок. Стороны должны уйти внутрь к средней линии, иначе лепестка не получится.', 'The corner went up without the side folds. The sides must come in to the centre line, or there is no petal.']],
+      [[[valley({ line: KITE_TOP, moving: P.corner('bl') })], 'Угол перегнут вверх без боковых сгибов. Стороны должны уйти внутрь к средней линии, иначе лепестка не получится.', 'The corner went up without the side folds. The sides must come in to the centre line, or there is no petal.']],
     ),
     st(turnOver(), ['Переверните модель.', 'Turn the model over.']),
     st(

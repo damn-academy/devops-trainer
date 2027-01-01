@@ -18,7 +18,7 @@ const sections = [
   ),
   T.text('system', bi('Что такое система Ёсидзавы — Рэндлетта', 'What the Yoshizawa–Randlett system is'), 'explain',
     T.p('[[origami.yoshizawa-randlett|Системой Ёсидзавы — Рэндлетта]] называют набор значков, которым рисуют схемы оригами. Вы пользуетесь им с первого модуля курса, где он был введён как [[origami.notation|нотация]].', 'The [[origami.yoshizawa-randlett|Yoshizawa–Randlett system]] is the set of symbols in which origami diagrams are drawn. You have used it since the first module of the course, where it was introduced as the [[origami.notation|notation]].'),
-    T.f('Пунктирная линия показывает складку долиной, а линия из точек и чёрточек — складку горой. Стрелки показывают, как сгибается или двигается бумага, толстые линии обозначают края листа, а тонкие — уже сделанные складки.', 'A dashed line shows a valley fold, and a dot-and-dash line a mountain fold. Arrows show how the paper is bent or moved, thick lines mark the edges of the sheet, and thin lines the creases already made.', 'en-yr'),
+    T.f('Пунктирная линия показывает сгиб долиной, а линия из точек и чёрточек показывает сгиб горой. Стрелки показывают, как сгибается или двигается бумага, толстые линии обозначают края листа, а тонкие — уже сделанные сгибы.', 'A dashed line shows a valley fold, and a dot-and-dash line a mountain fold. Arrows show how the paper is bent or moved, thick lines mark the edges of the sheet, and thin lines the creases already made.', 'en-yr'),
     T.f('Ёсидзава ввёл эти значки в своей первой книге в 1954 году. По-английски систему впервые описал Сэмюэл Рэндлетт в книге «Искусство оригами» в 1961 году, а Рэндлетт и Роберт Харбин добавили несколько значков, таких как «повернуть» и «увеличить», и приняли систему как стандарт.', 'Yoshizawa introduced these symbols in his first book in 1954. In English the system was first described by Samuel Randlett in “The Art of Origami” in 1961, and Randlett and Robert Harbin added a few symbols such as “rotate” and “zoom in” and adopted the system as the standard.', 'en-yr', 'en-randlett'),
   ),
   T.text('harbin', bi('Фокусник, который собрал любителей складывания', 'The magician who gathered folders'), 'explain',
@@ -53,7 +53,7 @@ const sections = [
     prompt: bi('Подпись под этим шагом схемы японского шлема закрыта. Что просит сделать шаг?', 'The caption under this step of the Japanese helmet diagram is covered. What does the step ask you to do?'),
     figure: dia('origami.model.kabuto', 9),
     options: [
-      yes({ text: bi('Сложить оставшийся нижний угол назад, горой', 'Fold the remaining bottom corner back, as a mountain') }, bi('Линия сгиба нарисована точками и чёрточками: так значки Ёсидзавы обозначают складку горой, при которой бумага уходит за модель.', 'The fold line is drawn with dots and dashes: that is how Yoshizawa’s symbols mark a mountain fold, in which the paper goes behind the model.')),
+      yes({ text: bi('Сложить оставшийся нижний угол назад, горой', 'Fold the remaining bottom corner back, as a mountain') }, bi('Линия сгиба нарисована точками и чёрточками: так значки Ёсидзавы обозначают сгиб горой, при котором бумага уходит за модель.', 'The fold line is drawn with dots and dashes: that is how Yoshizawa’s symbols mark a mountain fold, in which the paper goes behind the model.')),
       no({ text: bi('Сложить нижний угол вперёд, долиной', 'Fold the bottom corner forward, as a valley') }, bi('Долину рисуют пунктиром из одних чёрточек, а здесь между чёрточками стоят точки.', 'A valley is drawn as a line of dashes only, while here there are dots between the dashes.')),
       no({ text: bi('Перевернуть модель', 'Turn the model over') }, bi('Переворот обозначают петлёй со стрелкой, и линии сгиба на таком шаге нет.', 'Turning over is marked by a looped arrow, and such a step has no fold line.')),
     ],
@@ -64,7 +64,7 @@ const sections = [
     options: [
       yes({ text: bi('Перевернуть лист на другую сторону', 'Turn the sheet over') }, bi('Петля со стрелкой под листом — значок переворота, а новой линии сгиба на шаге нет.', 'The looped arrow under the sheet is the turn-over symbol, and the step has no new fold line.')),
       no({ text: bi('Повернуть лист на четверть оборота, не переворачивая', 'Rotate the sheet a quarter turn without turning it over') }, bi('Поворот рисуют круговой стрелкой рядом с моделью, а петля, которая уходит под лист, означает переворот.', 'A rotation is drawn as a circular arrow beside the model, while a loop that goes under the sheet means turning over.')),
-      no({ text: bi('Сложить лист пополам по средней линии', 'Fold the sheet in half along the middle line') }, bi('Средние линии уже намечены на прошлом шаге, а у складки пополам была бы стрелка поверх листа с одного края на другой.', 'The middle lines were creased in the previous step, and a fold in half would have an arrow over the sheet from one edge to the other.')),
+      no({ text: bi('Сложить лист пополам по средней линии', 'Fold the sheet in half along the middle line') }, bi('Средние линии уже намечены на прошлом шаге, а у сгиба пополам была бы стрелка поверх листа с одного края на другой.', 'The middle lines were creased in the previous step, and a fold in half would have an arrow over the sheet from one edge to the other.')),
     ],
   }),
 ];

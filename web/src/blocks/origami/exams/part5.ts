@@ -105,7 +105,7 @@ export const PART5: OrigamiExamDef = {
       title: bi('Узор на сетке box pleating', 'A pattern on a box-pleating grid'),
       goal: bi('Выбран узор, который ложится на квадратную сетку', 'The pattern that fits the square grid is chosen'),
       concepts: ['origami.box-pleating', 'origami.grid'],
-      prompt: bi('Какой из этих узоров складок можно целиком разметить на квадратной сетке классического box pleating?', 'Which of these crease patterns can be laid out entirely on the square grid of classic box pleating?'),
+      prompt: bi('Какую из этих схем сгибов можно целиком разметить на квадратной сетке классического box pleating?', 'Which of these crease patterns can be laid out entirely on the square grid of classic box pleating?'),
       options: [
         yes({ pic: ops([
           foldUnfold({ line: L.through(P.mid('bottom'), P.mid('top')), moving: P.corner('br') }),
@@ -117,12 +117,12 @@ export const PART5: OrigamiExamDef = {
           foldUnfold({ line: L.through(P.mid('bottom'), P.mid('top')), moving: P.corner('br') }),
           foldUnfold({ line: L.diag('a'), moving: P.corner('br') }),
           foldUnfold({ line: L.through(P.corner('bl'), P.mid('top')), moving: P.corner('br') }),
-        ], 'state') }, bi('Складка из левого нижнего угла в середину верхнего края идёт под углом около 63° к нижнему краю. Угол не кратен 45°, и на квадратной сетке такой линии нет.', 'The crease from the bottom left corner to the middle of the top edge runs at about 63° to the bottom edge. That angle is not a multiple of 45°, and the square grid has no such line.')),
+        ], 'state') }, bi('Сгиб из левого нижнего угла в середину верхнего края идёт под углом около 63° к нижнему краю. Угол не кратен 45°, и на квадратной сетке такой линии нет.', 'The crease from the bottom left corner to the middle of the top edge runs at about 63° to the bottom edge. That angle is not a multiple of 45°, and the square grid has no such line.')),
         no({ pic: ops([
           foldUnfold({ line: L.diag('a'), moving: P.corner('br') }),
           foldUnfold({ line: L.diag('b'), moving: P.corner('tr') }),
           foldUnfold({ line: L.foldEdgeTo(L.edge('bottom'), L.diag('a')), moving: P.corner('br') }),
-        ], 'state') }, bi('Складка, которая кладёт нижний край на диагональ, идёт под 22,5°. Такие линии дают сетку 22,5°, а не классический box pleating.', 'The crease that lays the bottom edge on the diagonal runs at 22.5°. Such lines belong to the 22.5° grid, not to classic box pleating.')),
+        ], 'state') }, bi('Сгиб, который кладёт нижний край на диагональ, идёт под 22,5°. Такие линии дают сетку 22,5°, а не классический box pleating.', 'The crease that lays the bottom edge on the diagonal runs at 22.5°. Such lines belong to the 22.5° grid, not to classic box pleating.')),
       ],
     }),
     {
@@ -132,11 +132,11 @@ export const PART5: OrigamiExamDef = {
       item: mcq(
         'origami.exam.part5.foldcut-frame',
         bi('Для открытки нужна рамка: квадрат со стороной 8\u00a0см, из середины которого вырезан квадрат со стороной 4\u00a0см. Можно ли вырезать всю рамку, внешний и внутренний контур, одним прямым разрезом?', 'A card needs a frame: an 8\u00a0cm square with a 4\u00a0cm square cut out of its middle. Can the whole frame, the outer and the inner outline, be cut out with one straight cut?'),
-        [bi('Можно: лист складывают так, что все восемь сторон обоих квадратов ложатся на одну прямую, и один разрез отделяет рамку.', 'Yes: the sheet is folded so that all eight sides of both squares lie on one line, and one cut separates the frame.'), bi('Теорема об одном разрезе верна для любого набора отрезков, в том числе для фигуры с дырой: складки прямого скелета и перпендикуляров укладывают на линию разреза оба контура сразу.', 'The fold-and-cut theorem holds for any set of segments, a shape with a hole included: the creases of the straight skeleton and the perpendiculars lay both outlines on the cut line at once.')],
+        [bi('Можно: лист складывают так, что все восемь сторон обоих квадратов ложатся на одну прямую, и один разрез отделяет рамку.', 'Yes: the sheet is folded so that all eight sides of both squares lie on one line, and one cut separates the frame.'), bi('Теорема об одном разрезе верна для любого набора отрезков, в том числе для фигуры с дырой: сгибы прямого скелета и перпендикуляров укладывают на линию разреза оба контура сразу.', 'The fold-and-cut theorem holds for any set of segments, a shape with a hole included: the creases of the straight skeleton and the perpendiculars lay both outlines on the cut line at once.')],
         [
           [bi('Нельзя: одним разрезом вырезают только одну фигуру без дыр.', 'No: one cut gives only a single shape without holes.'), bi('Теорема не ограничивает число контуров: Демейны и Любив доказали её для любого рисунка из прямых отрезков.', 'The theorem does not limit the number of outlines: the Demaines and Lubiw proved it for any drawing of straight segments.')],
-          [bi('Нужно два разреза, по одному на каждый квадрат.', 'Two cuts are needed, one for each square.'), bi('Два разреза понадобились бы без складывания. Складки кладут оба контура на одну прямую, и хватает одного разреза.', 'Two cuts would be needed without folding. The creases lay both outlines on one line, and one cut is enough.')],
-          [bi('Можно, только если внутренний квадрат повернуть на 45°.', 'Only if the inner square is turned by 45°.'), bi('Поворот меняет узор складок, но не возможность разреза: рамка вырезается одним разрезом при любом положении внутреннего квадрата.', 'Turning changes the crease pattern but not whether the cut is possible: the frame is cut out with one cut whatever the position of the inner square.')],
+          [bi('Нужно два разреза, по одному на каждый квадрат.', 'Two cuts are needed, one for each square.'), bi('Два разреза понадобились бы без складывания. Сгибы кладут оба контура на одну прямую, и хватает одного разреза.', 'Two cuts would be needed without folding. The creases lay both outlines on one line, and one cut is enough.')],
+          [bi('Можно, только если внутренний квадрат повернуть на 45°.', 'Only if the inner square is turned by 45°.'), bi('Поворот меняет схему сгибов, но не возможность разреза: рамка вырезается одним разрезом при любом положении внутреннего квадрата.', 'Turning changes the crease pattern but not whether the cut is possible: the frame is cut out with one cut whatever the position of the inner square.')],
         ],
         ['origami.fold-and-cut-theorem', 'origami.straight-skeleton'],
       ),
@@ -148,7 +148,7 @@ export const PART5: OrigamiExamDef = {
       kind: 'quiz',
       item: mcq(
         'origami.exam.part5.beyond-formats',
-        bi('Свой узор складок вы хотите проверить в программе Flat-Folder Джейсона Ку. Найдите в её описании (https://github.com/origamimagiro/flat-folder), в каких форматах она принимает узор.', 'You want to check your crease pattern in Jason Ku’s Flat-Folder. Find in its description (https://github.com/origamimagiro/flat-folder) which formats it accepts for a pattern.'),
+        bi('Свою схему сгибов вы хотите проверить в программе Flat-Folder Джейсона Ку. Найдите в её описании (https://github.com/origamimagiro/flat-folder), в каких форматах она принимает узор.', 'You want to check your crease pattern in Jason Ku’s Flat-Folder. Find in its description (https://github.com/origamimagiro/flat-folder) which formats it accepts for a pattern.'),
         ['FOLD, SVG, OPX, CP', bi('Описание предлагает загрузить узор в форматах FOLD, SVG, OPX или CP.', 'The description asks you to upload a pattern in FOLD, SVG, OPX or CP format.')],
         [
           ['FOLD, STL, OBJ, PNG', bi('STL и OBJ — форматы трёхмерных моделей, в которые сохраняет сложенную форму Origami Simulator, а не форматы узоров для Flat-Folder.', 'STL and OBJ are 3D model formats that Origami Simulator exports the folded form to, not pattern formats of Flat-Folder.')],

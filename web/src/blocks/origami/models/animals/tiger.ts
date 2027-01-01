@@ -40,7 +40,7 @@ export const tiger: ModelDef = {
   difficulty: 3,
   minutes: 25,
   designNote: designNote2(
-    'Тигра узнают по чёрным полосам. Гармошка на одном слое бумаги не может показать изнанку полосой, поэтому полосы сделаны надрезами: квадрат сложен пополам, нижняя половина разрезана на полоски, и каждая вторая узкая полоска отогнута вверх на себя, так что её чёрная изнанка ложится на бок. Тот же приём дал ноги, хвост и ухо.',
+    'Тигра узнают по чёрным полосам. Гармошка на одном слое бумаги не может показать изнанку полосой, поэтому полосы сделаны надрезами: квадрат сложен пополам, нижняя половина разрезана на полоски, и каждая вторая узкая полоска отогнута вверх, поверх листа, так что её чёрная изнанка ложится на бок. Тот же приём дал ноги, хвост и ухо.',
     'A tiger is recognised by its black stripes. On a single layer of paper a pleat cannot show the back of the paper as a band, so the stripes are made with slits: the square is folded in half, the lower half is cut into strips, and every second narrow strip is folded up on itself, so its black back lies on the flank. The same move gives the legs, the tail and the ear.',
   ),
   steps: [

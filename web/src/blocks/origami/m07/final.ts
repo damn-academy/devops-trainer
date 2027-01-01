@@ -1,5 +1,5 @@
-// The last lesson of module 7: the module quiz and the way to the module exam
-// origami.exam.m07.
+// The last lesson of module 7: the module quiz and what comes next in the
+// course.
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
@@ -38,10 +38,10 @@ export const FINAL_QUIZ: QuizItem[] = [
 export const final: Lesson = {
   id: 'origami.m07.final',
   block: 'origami',
-  title: bi('Итоги модуля 7: проверка и экзамен', 'Module 7 wrap-up: quiz and exam'),
+  title: bi('Итоги модуля 7: повторение и что дальше', 'Module 7 wrap-up: review and what comes next'),
   summary: bi(
-    'Проверка по модулю показывает, находите ли вы в модели часть, которая заставляет её двигаться, а экзамен — умеете ли вы исправить полёт самолёта и собрать флексагон.',
-    'The module quiz checks whether you can find the part of a model that makes it move, and the exam whether you can fix a plane’s flight and assemble a flexagon.',
+    'Вопросы по всему модулю помогают вспомнить, какая часть модели заставляет её двигаться, как исправить полёт самолёта и как собрать флексагон. В конце урока рассказано, чем займётся следующий модуль.',
+    'Questions on the whole module help you recall which part of a model makes it move, how to fix a plane’s flight and how to assemble a flexagon. The end of the lesson tells you what the next module is about.',
   ),
   introduces: [],
   uses: ['origami.action-model', 'origami.mechanism-hinge', 'origami.paper-airplane-cg', 'origami.flexagon'],
@@ -51,8 +51,8 @@ export const final: Lesson = {
   sections: [
     text(
       'intro',
-      'Вопросы ниже перемешивают уроки модуля. Важно не помнить названия, а узнавать, какая часть модели работает шарниром, пружиной или рулём, и что изменить, когда модель ведёт себя не так. После проверки откройте экзамен модуля.',
-      'The questions below mix the module’s lessons. What matters is not remembering names but recognising which part of a model works as a hinge, a spring or a control surface, and what to change when a model misbehaves. After the quiz, open the module exam.',
+      'Вопросы ниже перемешивают уроки модуля. Важно не помнить названия, а узнавать, какая часть модели работает шарниром, пружиной или рулём, и что изменить, когда модель ведёт себя не так.',
+      'The questions below mix the module’s lessons. What matters is not remembering names but recognising which part of a model works as a hinge, a spring or a control surface, and what to change when a model misbehaves.',
       'hook',
     ),
     quiz('module-quiz', ...FINAL_QUIZ.map((q) => q.id)),
@@ -66,11 +66,11 @@ export const final: Lesson = {
       ],
     }),
     callout(
-      'to-exam',
+      'next',
       'note',
-      'Экзамен модуля состоит из шести вопросов, и при пересдаче через 24 часа часть из них придёт в другом варианте. Он засчитан при 70\u00a0% баллов, если решены два обязательных вопроса: как исправить пикирующий самолёт и как собрать флексагон.',
-      'The module exam has six questions, and on a retake after 24 hours some of them come in another variant. It passes at 70\u00a0% of the points if the two required questions are answered: how to fix a diving plane and how to assemble a flexagon.',
-      undefined,
+      'Если самолёт у вас пикирует, вернитесь к уроку о самолётах и слегка отогните вверх задние края крыльев: рули высоты поднимут нос, и полёт выровняется. В восьмом модуле вы снова будете собирать модели из одинаковых модулей, но теперь научитесь видеть за ними многогранник: число модулей вы рассчитаете по рёбрам и граням, а раскраску подберёте так, чтобы цвета не повторялись на одной грани.',
+      'If your plane dives, go back to the lesson on planes and bend the trailing edges of the wings up slightly: the elevators lift the nose, and the flight levels out. In the eighth module you will again assemble models from identical units, but now you will learn to see the polyhedron behind them: you will work out the number of units from the edges and faces and choose a colouring in which no colour repeats on one face.',
+      bi('Что дальше', 'What comes next'),
       'exit',
     ),
   ],

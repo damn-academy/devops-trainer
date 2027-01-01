@@ -12,7 +12,7 @@ export const FINISH_QUIZ: QuizItem[] = [
     'origami.q.finish-photo',
     bi('Белая сова на белом листе на фотографии превратилась в плоское пятно. Что поможет больше всего?', 'On the photo a white owl on a white sheet turned into a flat blot. What helps most?'),
     options(
-      [bi('Тёмный фон и свет сбоку, из окна.', 'A dark background and light from the side, from a window.'), bi('Тёмный фон отделяет модель, а боковой свет даёт тени на складках, и по теням глаз читает объём.', 'A dark background separates the model, and side light casts shadows on the folds, and the eye reads volume from the shadows.')],
+      [bi('Тёмный фон и свет сбоку, из окна.', 'A dark background and light from the side, from a window.'), bi('Тёмный фон отделяет модель, а боковой свет даёт тени на сгибах, и по теням глаз читает объём.', 'A dark background separates the model, and side light casts shadows on the folds, and the eye reads volume from the shadows.')],
       [bi('Вспышка прямо в лоб.', 'A flash straight on.'), bi('Свет спереди убирает тени, и модель становится ещё более плоской.', 'Light from the front removes the shadows, and the model looks even flatter.')],
       [bi('Снимать сверху, строго вниз, чтобы модель целиком попала в кадр.', 'Shoot from above, straight down, so that the whole model fits in the frame.'), bi('Сверху видно только плоскую проекцию. Объёмную модель снимают в три четверти, примерно с высоты её середины.', 'From above you see only a flat projection. A 3D model is shot in three-quarter view, from about the height of its middle.')],
     ),
@@ -39,7 +39,7 @@ export const finishLesson: Lesson = {
     titled('finish', bi('Отделка', 'Finishing'),
       `Модель, сложенную мокрой, сначала оставляют полностью высохнуть в нужной форме. Части, которые расходятся, придерживают скрепками или малярной лентой, а внутрь полых форм иногда вкладывают комочек бумаги, чтобы они не осели. Мастера, которые складывают мокрыми, после высыхания иногда покрывают модель раствором метилцеллюлозы: это та же проклейка, и она делает форму жёстче.
 
-Сухие модели из ками держатся на самих складках. Если какая-то часть раскрывается, её прижимают каплей клея изнутри, где клей не виден.`,
+Сухие модели из ками держатся на самих сгибах. Если какая-то часть раскрывается, её прижимают каплей клея изнутри, где клей не виден.`,
       `A wet folded model is first left to dry completely in the right shape. Parts that spread apart are held with clips or masking tape, and hollow forms are sometimes given a ball of paper inside so that they do not sag. Folders who work wet sometimes coat the dry model with a methylcellulose solution: it is the same kind of sizing, and it makes the form stiffer.
 
 Dry models from kami hold on their folds. If some part opens, it is pressed with a drop of glue inside, where the glue does not show.`),

@@ -20,7 +20,7 @@ export const M06_CONCEPTS: Concept[] = [
     'origami.masu',
     ['масу', 'masu'],
     [
-      'Масу — традиционная японская коробка без клея, которую складывают из одного квадрата: сначала «блинчик», затем складки к центру, а потом стенки поднимают и запирают загнутыми уголками. Название повторяет имя деревянной меры для риса, на которую коробка похожа.',
+      'Масу — традиционная японская коробка без клея, которую складывают из одного квадрата: сначала «блинчик», затем сгибы к центру, а потом стенки поднимают и запирают загнутыми уголками. Название повторяет имя деревянной меры для риса, на которую коробка похожа.',
       'A masu is a traditional Japanese box folded from one square without glue: first a blintz, then creases to the centre, then the walls are raised and locked with the folded-in corners. The name is that of the wooden rice measure the box resembles.',
     ],
     { ru: ['масу'], en: ['masu box'] },
@@ -30,7 +30,7 @@ export const M06_CONCEPTS: Concept[] = [
     'origami.masu',
     ['крышка из большего листа', 'lid from a larger sheet'],
     [
-      'Крышку коробки складывают точно так же, как саму коробку, но из листа чуть большего размера. Прибавка нужна потому, что стенки коробки состоят из нескольких слоёв бумаги: снаружи коробка шире, чем расстояние между её складками, а внутри крышка уже.',
+      'Крышку коробки складывают точно так же, как саму коробку, но из листа чуть большего размера. Прибавка нужна потому, что стенки коробки состоят из нескольких слоёв бумаги: снаружи коробка шире, чем расстояние между её сгибами, а внутри крышка уже.',
       'A box lid is folded exactly like the box itself, but from a slightly larger sheet. The extra size is needed because the walls are made of several layers of paper: on the outside the box is wider than the distance between its creases, and on the inside the lid is narrower.',
     ],
   ),

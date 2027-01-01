@@ -1,6 +1,6 @@
 // The final lesson of module 4, origami.m04.final: the module quiz (plan §10:
-// 4–6 items of at least two kinds, at least one application item) and the
-// link to the module exam (exam.ts).
+// 4–6 items of at least two kinds, at least one application item) and what
+// comes next in the course.
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
@@ -55,11 +55,11 @@ export const FINAL_QUIZ: QuizItem[] = [
   ),
   mcq(
     'origami.q.m04-final-pentagon',
-    bi('Почему в пятиугольнике из квадрата каждый луч в 36° строят от опорных точек листа, а не прикладывают к предыдущей складке?', 'Why, in the pentagon from a square, is each 36° ray built from the landmarks of the sheet rather than laid against the previous fold?'),
+    bi('Почему в пятиугольнике из квадрата каждый луч в 36° строят от опорных точек листа, а не прикладывают к предыдущему сгибу?', 'Why, in the pentagon from a square, is each 36° ray built from the landmarks of the sheet rather than laid against the previous fold?'),
     options(
-      [bi('Скопированный угол переносит ошибку предыдущего, и ошибки складываются: при четырёх углах по 37° пятый выйдет 32°.', 'A copied angle carries over the error of the previous one, and the errors add up: with four angles of 37° the fifth comes out 32°.'), bi('Опорные точки не зависят от предыдущих складок, поэтому ошибка одного луча не переходит на следующий.', 'Landmarks do not depend on earlier folds, so the error of one ray does not pass on to the next.')],
-      [bi('Так быстрее.', 'It is quicker.'), bi('Строить от опорных точек дольше, чем прикладывать к предыдущей складке. Так делают ради точности, а не ради скорости.', 'Building from landmarks takes longer than laying against the previous fold. It is done for accuracy, not speed.')],
-      [bi('Предыдущая складка мешает сложить следующую.', 'The previous fold gets in the way of the next.'), bi('Складка не мешает; беда в том, что угол, снятый с неё, повторяет её ошибку.', 'The fold does not get in the way; the trouble is that an angle taken from it repeats its error.')],
+      [bi('Скопированный угол переносит ошибку предыдущего, и ошибки складываются: при четырёх углах по 37° пятый выйдет 32°.', 'A copied angle carries over the error of the previous one, and the errors add up: with four angles of 37° the fifth comes out 32°.'), bi('Опорные точки не зависят от предыдущих сгибов, поэтому ошибка одного луча не переходит на следующий.', 'Landmarks do not depend on earlier folds, so the error of one ray does not pass on to the next.')],
+      [bi('Так быстрее.', 'It is quicker.'), bi('Строить от опорных точек дольше, чем прикладывать к предыдущему сгибу. Так делают ради точности, а не ради скорости.', 'Building from landmarks takes longer than laying against the previous fold. It is done for accuracy, not speed.')],
+      [bi('Предыдущий сгиб мешает сложить следующий.', 'The previous fold gets in the way of the next.'), bi('Сгиб не мешает; беда в том, что угол, снятый с неё, повторяет её ошибку.', 'The fold does not get in the way; the trouble is that an angle taken from it repeats its error.')],
     ),
     ['origami.pentagon-from-square'],
   ),
@@ -68,10 +68,10 @@ export const FINAL_QUIZ: QuizItem[] = [
 export const final: Lesson = {
   id: 'origami.m04.final',
   block: 'origami',
-  title: bi('Итоги модуля 4: проверка и экзамен', 'Module 4 wrap-up: quiz and exam'),
+  title: bi('Итоги модуля 4: повторение и что дальше', 'Module 4 wrap-up: review and what comes next'),
   summary: bi(
-    'Проверка из пяти вопросов занимает около десяти минут и повторяет главное в модуле: углы в 36° и 60° из квадрата, приёмы, из которых складываются звёзды, замок, клин для вырезанной снежинки и перегиб полоски. После проверки урок ведёт к экзамену модуля.',
-    'A five-question quiz of about ten minutes that goes over the main points of the module: the 36° and 60° angles from a square, the techniques the stars are folded with, the lock, the wedge of a cut snowflake and the bend of a strip. After the quiz the lesson leads to the module exam.',
+    'Проверка из пяти вопросов занимает около десяти минут и повторяет главное в модуле: углы в 36° и 60° из квадрата, приёмы, из которых складываются звёзды, замок, клин для вырезанной снежинки и перегиб полоски. В конце урока рассказано, чем займётся следующий модуль.',
+    'A five-question quiz of about ten minutes that goes over the main points of the module: the 36° and 60° angles from a square, the techniques the stars are folded with, the lock, the wedge of a cut snowflake and the bend of a strip. The end of the lesson tells you what the next module is about.',
   ),
   introduces: [],
   uses: ['origami.pentagon-from-square', 'origami.hexagon-from-square', 'origami.strip-folding', 'origami.lock', 'origami.fold-and-cut-practice', 'origami.garland'],
@@ -81,9 +81,9 @@ export const final: Lesson = {
   sections: [
     { id: 'quiz', kind: 'quiz', step: 'exit', items: FINAL_QUIZ.map((q) => q.id) },
     text(
-      'exam',
-      'Когда проверка пройдена, переходите к [экзамену модуля](#/exam/origami.exam.m04). Экзамен рассчитан на 30 минут и состоит из четырёх заданий: вы сложите виртуально клин для пятиугольника, предскажете снежинку по разрезу, прочитаете шаг схемы звезды и ответите на вопрос о построении угла. Предсказание снежинки обязательно, а весь экзамен засчитан, если оно верно и набрано не меньше 70 процентов. Пересдать экзамен можно через сутки, и вариант будет другим.',
-      'Once the quiz is passed, go on to the [module exam](#/exam/origami.exam.m04). The exam takes 30 minutes and has four tasks: you fold the wedge for a pentagon virtually, predict a snowflake from a cut, read a step of a star diagram and answer a question on building an angle. The snowflake prediction is mandatory, and the exam is passed when it is right and the total reaches 70 percent. The exam can be retaken after a day, with another variant.',
+      'next',
+      'Если вопрос о пятиугольнике вызвал сомнения, сложите клин для пятиугольника ещё раз и проверьте каждый луч по опорным точкам листа, а не по соседнему сгибу. В пятом модуле вы займётесь техникой: научитесь складывать точно, освоите утапливание и приёмы, без которых не обходятся сложные модели.',
+      'If the pentagon question left you unsure, fold the pentagon wedge again and check every ray against the landmarks of the sheet, not against the neighbouring fold. In the fifth module you turn to technique: you learn to fold accurately and master sink folds and the moves that complex models cannot do without.',
       'review',
     ),
   ],

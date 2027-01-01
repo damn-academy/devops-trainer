@@ -96,9 +96,9 @@ export const M06_EXAM: Exam = {
           'A lid folded from a sheet 5 mm larger than the box fitted snugly with thin paper. The same pair was folded from craft card, and the lid does not go on. Why?',
         ),
         options(
-          [bi('Стенки из толстого листа толще, и крышка изнутри стала уже коробки снаружи.', 'Walls from the thick sheet are thicker, and the lid has become narrower inside than the box is outside.'), bi('Расстояние между складками не изменилось, а слои стенок съели прибавку: для толстого листа она нужна больше.', 'The distance between the creases has not changed, but the wall layers have eaten the extra size: thick sheets need more.')],
+          [bi('Стенки из толстого листа толще, и крышка изнутри стала уже коробки снаружи.', 'Walls from the thick sheet are thicker, and the lid has become narrower inside than the box is outside.'), bi('Расстояние между сгибами не изменилось, а слои стенок съели прибавку: для толстого листа она нужна больше.', 'The distance between the creases has not changed, but the wall layers have eaten the extra size: thick sheets need more.')],
           [bi('Картон растягивается на сгибах, и коробка выросла.', 'Card stretches at the folds, and the box has grown.'), bi('Бумага и картон на сгибах не растягиваются; дело в толщине слоёв.', 'Paper and card do not stretch at the folds; the thickness of the layers is the cause.')],
-          [bi('Крышку сложили неаккуратно, прибавка тут ни при чём.', 'The lid was folded carelessly; the extra size has nothing to do with it.'), bi('Неаккуратность возможна, но та же прибавка на толстом листе не налезет даже при точных складках.', 'Carelessness is possible, but the same extra size on a thick sheet will not fit even with exact creases.')],
+          [bi('Крышку сложили неаккуратно, прибавка тут ни при чём.', 'The lid was folded carelessly; the extra size has nothing to do with it.'), bi('Неаккуратность возможна, но та же прибавка на толстом листе не налезет даже при точных сгибах.', 'Carelessness is possible, but the same extra size on a thick sheet will not fit even with exact creases.')],
         ),
         ['origami.box-lid-scaling'],
       ),
@@ -115,7 +115,7 @@ export const M06_EXAM: Exam = {
         ),
         options(
           [bi('Заправить кончик четвёртого угла под первый загнутый угол.', 'Tuck the tip of the fourth corner under the first folded corner.'), bi('Тогда замок замкнётся в кольцо, и верхнего клапана, который можно поднять, не останется.', 'Then the lock closes into a ring, and no top flap is left that could be lifted.')],
-          [bi('Прогладить все складки сильнее.', 'Crease all the folds harder.'), bi('Сильная складка без замка всё равно раскрывается.', 'A hard crease without a lock still springs open.')],
+          [bi('Прогладить все сгибы сильнее.', 'Crease all the folds harder.'), bi('Сильный сгиб без замка всё равно раскрывается.', 'A hard crease without a lock still springs open.')],
           [bi('Загнуть четвёртый угол горой назад, за обратную сторону конверта.', 'Mountain-fold the fourth corner backwards, behind the back of the envelope.'), bi('Тогда центр конверта останется открытым.', 'Then the centre of the envelope stays open.')],
         ),
         ['origami.tato', 'origami.lock'],

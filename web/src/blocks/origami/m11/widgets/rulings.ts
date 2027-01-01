@@ -4,7 +4,7 @@
 // the crease and the flat sheet beside it. The geometry is exact and lives in
 // ./rulings-geom.ts (the reflection construction of curved folding).
 //
-// Controls: the slider «Насколько согнута складка», the choice of the curve
+// Controls: the slider «Насколько согнут сгиб», the choice of the curve
 // drawn on the flat sheet (arc, parabola, sine wave), the switch of the
 // rulings, «Согнуть с нуля» (animated unless the learner asked for calm
 // motion), and rotation by drag or by the arrow keys on the focused stage
@@ -71,7 +71,7 @@ export function sayState(strip: FoldedStrip): Bi {
   const name = CURVE_NAMES[strip.curve];
   if (strip.bend === 0) {
     return bi(
-      `Лист лежит плоско, и кривая складка «${name.ru}» лишь намечена: пока бумага не изогнётся, сложить по кривой нельзя.`,
+      `Лист лежит плоско, и кривой сгиб «${name.ru}» лишь намечен: пока бумага не изогнётся, сложить по кривой нельзя.`,
       `The sheet lies flat, and the curved crease, a ${name.en}, is only marked so far: until the paper bends, it cannot fold along a curve.`,
     );
   }
@@ -82,20 +82,20 @@ export function sayState(strip: FoldedStrip): Bi {
   const sides =
     strip.curve === 'sine'
       ? bi(
-          'Вдоль синусоиды изгиб меняет направление, но у каждой линейчатой линии бумага по обе стороны складки изогнута в противоположные стороны.',
+          'Вдоль синусоиды изгиб меняет направление, но у каждой линейчатой линии бумага по обе стороны сгиба изогнута в противоположные стороны.',
           'Along the sine wave the bend changes direction, but at every ruling the paper on the two sides of the crease bends in opposite senses.',
         )
       : sign >= 0
         ? bi(
-            'Половина с синими линиями изогнулась лицевой стороной внутрь, а половина с зелёными — лицевой стороной наружу: по обе стороны кривой складки бумага гнётся в противоположные стороны.',
+            'Половина с синими линиями изогнулась лицевой стороной внутрь, а половина с зелёными — лицевой стороной наружу: по обе стороны кривого сгиба бумага гнётся в противоположные стороны.',
             'The half with the blue lines has bent with its front side inwards, and the half with the green lines with its front side outwards: on the two sides of a curved crease the paper bends in opposite senses.',
           )
         : bi(
-            'Половина с синими линиями изогнулась лицевой стороной наружу, а половина с зелёными — лицевой стороной внутрь: по обе стороны кривой складки бумага гнётся в противоположные стороны.',
+            'Половина с синими линиями изогнулась лицевой стороной наружу, а половина с зелёными — лицевой стороной внутрь: по обе стороны кривого сгиба бумага гнётся в противоположные стороны.',
             'The half with the blue lines has bent with its front side outwards, and the half with the green lines with its front side inwards: on the two sides of a curved crease the paper bends in opposite senses.',
           );
   return bi(
-    `Складка «${name.ru}» согнута на ${pct(strip.bend)}\u00a0%. ${sides.ru} Угол складки посередине равен ${mid}°, а вдоль всей складки меняется от ${lo}° до ${hi}°, потому что кривая изогнута в разных местах по-разному.`,
+    `Сгиб «${name.ru}» согнут на ${pct(strip.bend)}\u00a0%. ${sides.ru} Угол сгиба посередине равен ${mid}°, а вдоль всего сгиба меняется от ${lo}° до ${hi}°, потому что кривая изогнута в разных местах по-разному.`,
     `The ${name.en} crease is ${pct(strip.bend)}\u00a0% folded. ${sides.en} The fold angle is ${mid}° in the middle and changes from ${lo}° to ${hi}° along the crease, because the curve is bent differently in different places.`,
   );
 }
@@ -128,7 +128,7 @@ function mountRulings(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mount
     class: 'm11r-3d',
     tabindex: 0,
     role: 'img',
-    'aria-label': t(bi('Полоска бумаги с кривой складкой в объёме. Стрелки поворачивают вид, клавиша 0 возвращает исходный.', 'A paper strip with a curved crease in 3D. The arrow keys turn the view, the 0 key resets it.')),
+    'aria-label': t(bi('Полоска бумаги с кривым сгибом в объёме. Стрелки поворачивают вид, клавиша 0 возвращает исходный.', 'A paper strip with a curved crease in 3D. The arrow keys turn the view, the 0 key resets it.')),
   });
   const flat = h('canvas', { 'aria-hidden': 'true' });
   const flatBox = h('div.m11r-flat', {}, t(bi('Развёртка: тот же лист плоско', 'Unfolded: the same sheet flat')), flat);
@@ -136,7 +136,7 @@ function mountRulings(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mount
 
   const out = h('output', {}, `${pct(bend)}\u00a0%`);
   const range = h('input', { type: 'range', min: 0, max: 100, step: 1, value: pct(bend), id: `m11r-bend-${ctx.sectionId ?? 'x'}` });
-  const rangeLabel = h('label', { for: range.id }, t(bi('Насколько согнута складка', 'How far the crease is folded')));
+  const rangeLabel = h('label', { for: range.id }, t(bi('Насколько согнут сгиб', 'How far the crease is folded')));
   const slider = h('div.m11r-slider', {}, rangeLabel, range, out);
 
   const group = `m11r-curve-${ctx.sectionId ?? 'x'}`;
@@ -166,8 +166,8 @@ function mountRulings(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mount
   const legend = h(
     'ul.m11r-legend',
     {},
-    h('li', {}, h('i', { style: `border-color:${COLORS.crease}` }), t(bi('кривая складка (долина с лицевой стороны)', 'the curved crease (a valley seen from the front)'))),
-    h('li', {}, h('i', { style: `border-color:${COLORS.rulingA}` }), t(bi('линейчатые линии по одну сторону складки', 'rulings on one side of the crease'))),
+    h('li', {}, h('i', { style: `border-color:${COLORS.crease}` }), t(bi('кривой сгиб (долина с лицевой стороны)', 'the curved crease (a valley seen from the front)'))),
+    h('li', {}, h('i', { style: `border-color:${COLORS.rulingA}` }), t(bi('линейчатые линии по одну сторону сгиба', 'rulings on one side of the crease'))),
     h('li', {}, h('i', { style: `border-color:${COLORS.rulingB}` }), t(bi('линейчатые линии по другую сторону', 'rulings on the other side'))),
     h('li', {}, h('i.sw', { style: `background:rgb(${COLORS.front.join(',')})` }), t(bi('лицевая сторона', 'front side'))),
     h('li', {}, h('i.sw', { style: `background:rgb(${COLORS.back.join(',')})` }), t(bi('изнанка', 'back side'))),
@@ -351,7 +351,7 @@ function mountRulings(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mount
     const mid = strip.foldDeg[Math.floor(strip.foldDeg.length / 2)] ?? 0;
     readout.textContent = t(
       bi(
-        `Угол складки посередине: ${deg(mid)}°. Угол у краёв полоски: ${deg(strip.foldDeg[0] ?? 0)}° и ${deg(strip.foldDeg[strip.foldDeg.length - 1] ?? 0)}°.`,
+        `Угол сгиба посередине: ${deg(mid)}°. Угол у краёв полоски: ${deg(strip.foldDeg[0] ?? 0)}° и ${deg(strip.foldDeg[strip.foldDeg.length - 1] ?? 0)}°.`,
         `Fold angle in the middle: ${deg(mid)}°. Fold angle at the ends of the strip: ${deg(strip.foldDeg[0] ?? 0)}° and ${deg(strip.foldDeg[strip.foldDeg.length - 1] ?? 0)}°.`,
       ),
     );
@@ -435,7 +435,7 @@ function mountRulings(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mount
   update(false);
   say.textContent = t(
     bi(
-      'Перед вами полоска бумаги, сложенная по одной кривой складке. Подвигайте ползунок «Насколько согнута складка» и посмотрите, как вместе со складкой изгибается бумага по обе её стороны.',
+      'Перед вами полоска бумаги, сложенная по одному кривому сгибу. Подвигайте ползунок «Насколько согнут сгиб» и посмотрите, как вместе со сгибом изгибается бумага по обе его стороны.',
       'This is a paper strip folded along one curved crease. Move the slider «How far the crease is folded» and watch the paper on both sides bend together with the crease.',
     ),
   );
@@ -450,7 +450,7 @@ function mountRulings(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mount
     describe: () =>
       t(
         bi(
-          `Живая модель кривой складки. На листе проведена кривая «${CURVE_NAMES[curve].ru}». ${sayState(strip).ru} Линейчатые линии ${showRulings ? 'показаны' : 'скрыты'}: синие идут по одну сторону складки, зелёные по другую, и вдоль каждой из них бумага остаётся прямой. В углу показана развёртка того же листа, на которой все линейчатые линии параллельны.`,
+          `Живая модель кривого сгиба. На листе проведена кривая «${CURVE_NAMES[curve].ru}». ${sayState(strip).ru} Линейчатые линии ${showRulings ? 'показаны' : 'скрыты'}: синие идут по одну сторону сгиба, зелёные по другую, и вдоль каждой из них бумага остаётся прямой. В углу показана развёртка того же листа, на которой все линейчатые линии параллельны.`,
           `A living model of a curved crease. The curve on the sheet is a ${CURVE_NAMES[curve].en}. ${sayState(strip).en} The rulings are ${showRulings ? 'shown' : 'hidden'}: the blue ones run on one side of the crease and the green ones on the other, and along each of them the paper stays straight. The corner shows the same sheet unfolded, where all the rulings are parallel.`,
         ),
       ),

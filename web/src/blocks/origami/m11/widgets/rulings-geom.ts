@@ -80,7 +80,7 @@ export type Vec3 = [number, number, number];
 
 export interface FoldedStrip {
   curve: CurveKind;
-  /** 0..1, the slider «Насколько согнута складка». */
+  /** 0..1, the slider «Насколько согнут сгиб». */
   bend: number;
   /** The bending parameter s of the construction. */
   s: number;

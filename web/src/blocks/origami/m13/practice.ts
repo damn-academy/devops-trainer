@@ -25,20 +25,20 @@ export const m13Practice: Lesson = {
   sections: [
     txt(
       'hook',
-      'Мастер, который размечает лист для новой модели, не думает о номерах операций: он видит, что нужна треть стороны, угол в 15° или срез под восьмиугольник, и выбирает складку, которая это даст. В уроках модуля каждая задача стояла рядом с приёмом, которому она учила. Здесь подсказки урока нет, и задачи перемешаны так, как они встречаются на настоящем листе.',
+      'Мастер, который размечает лист для новой модели, не думает о номерах операций: он видит, что нужна треть стороны, угол в 15° или срез под восьмиугольник, и выбирает сгиб, который это даст. В уроках модуля каждая задача стояла рядом с приёмом, которому она учила. Здесь подсказки урока нет, и задачи перемешаны так, как они встречаются на настоящем листе.',
       'A folder marking a sheet for a new model does not think in operation numbers: they see that a third of a side, a 15° angle or an octagon’s corner cut is needed and choose the fold that gives it. In the lessons of the module each task stood next to the move it taught. Here the lesson gives no hint, and the tasks are mixed the way they come up on a real sheet.',
       'hook',
     ),
     howto(
       'howto',
-      'Задачи идут по одной, и следующая открывается, когда решена предыдущая. Цель показана бледным контуром, засчитывается любой путь к ней. После решения движок показывает, сколько складок потратили вы и сколько нужно эталонному решению: если у вас вышло больше, попробуйте найти короче, это хорошая тренировка перед экзаменом. Подсказки открываются по одной.',
-      'The tasks come one at a time, and the next opens when the previous one is solved. The goal is shown as a pale outline, and any route to it counts. After solving, the engine shows how many folds you used and how many the reference solution needs: if you used more, try to find a shorter route, which is good training for the exam. Hints open one at a time.',
+      'Задачи идут по одной, и следующая открывается, когда решена предыдущая. Цель показана бледным контуром, и к ней подходит любой путь. После решения движок показывает, сколько сгибов потратили вы и сколько нужно эталонному решению: если у вас вышло больше, попробуйте найти путь короче: так вы научитесь видеть, какая операция даёт сразу две нужные линии. Подсказки открываются по одной.',
+      'The tasks come one at a time, and the next opens when the previous one is solved. The goal is shown as a pale outline, and any route to it counts. After solving, the engine shows how many folds you used and how many the reference solution needs: if you used more, try to find a shorter route: this teaches you to see which operation gives two of the lines you need at once. Hints open one at a time.',
     ),
     construct('series', PRACTICE_TASKS),
     txt(
       'next',
-      'Если все шесть задач решены, переходите к итоговому уроку модуля: в нём короткая проверка по всем семи урокам и экзамен, где задачи нужно решить без подсказок и не длиннее эталона.',
-      'If all six tasks are solved, go on to the final lesson of the module: it has a short check on all seven lessons and an exam where the tasks have to be solved without hints and no longer than the reference.',
+      'Если все шесть задач решены, переходите к итоговому уроку модуля: в нём короткое повторение по всем семи урокам и рассказ о том, чем займётся следующий модуль.',
+      'If all six tasks are solved, go on to the final lesson of the module: it has a short review of all seven lessons and tells you what the next module is about.',
       'exit',
     ),
   ],

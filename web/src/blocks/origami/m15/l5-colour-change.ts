@@ -56,7 +56,7 @@ export const colourChangeLesson: Lesson = {
         'Below is the grid base of a deer folded from two-coloured paper. Each flap is coloured with the side of the paper it shows. Try to make the antlers and the tail white while everything else stays dark, and see which flaps lack paper for it.',
       ),
       bi(
-        'Щелчок по клапану выворачивает его, и клапан меняет цвет. Если выворот невозможен, клапан обводится красным, а строка под листом объясняет, где не хватает бумаги. Слева показан [[origami.crease-pattern|узор складок]], и в нём подсвечена область листа, которая уходит в выбранный клапан.',
+        'Щелчок по клапану выворачивает его, и клапан меняет цвет. Если выворот невозможен, клапан обводится красным, а строка под листом объясняет, где не хватает бумаги. Слева показана [[origami.crease-pattern|схема сгибов]], или развёртка, и в ней подсвечена область листа, которая уходит в выбранный клапан.',
         'Clicking a flap reverses it, and the flap changes colour. If a reversal is impossible, the flap is outlined in red, and the line below the sheet explains where paper is missing. The [[origami.crease-pattern|crease pattern]] is on the left, with the area of the sheet that goes into the chosen flap highlighted.',
       ),
     ),

@@ -1,6 +1,6 @@
 // The last lesson of module 14: the module quiz (4–6 items, at least two
-// kinds, an application item) mixing the lessons, and the way to the module
-// exam origami.exam.m14.
+// kinds, an application item) mixing the lessons, and what comes next in
+// the course.
 
 import type { Lesson, QuizItem } from '../../../core/types';
 import { bi, match, mcq, options, order, quiz, src, text } from './kit';
@@ -26,7 +26,7 @@ export const FINAL_QUIZ: QuizItem[] = [
       ['leaf', bi('лист дерева', 'a leaf of the tree'), bi('центр круга, кончик клапана', 'the centre of a circle, the tip of a flap')],
       ['leafstick', bi('концевая палочка длины L', 'a leaf stick of length L'), bi('радиус круга mL', 'the radius mL of the circle')],
       ['inner', bi('внутренняя палочка между развилками', 'an inner stick between branchings'), bi('река постоянной ширины', 'a river of constant width')],
-      ['tight', bi('пара листьев, условие для которых выполнено с равенством', 'a pair of leaves whose condition holds with equality'), bi('складка оси, активный путь', 'an axial crease, an active path')],
+      ['tight', bi('пара листьев, условие для которых выполнено с равенством', 'a pair of leaves whose condition holds with equality'), bi('сгиб оси, активный путь', 'an axial crease, an active path')],
     ],
     ['origami.circle-packing', 'origami.river', 'origami.active-path'],
   ),
@@ -61,10 +61,10 @@ export const FINAL_QUIZ: QuizItem[] = [
 export const final: Lesson = {
   id: 'origami.m14.final',
   block: 'origami',
-  title: bi('Итоги модуля 14: проверка и экзамен', 'Module 14 wrap-up: quiz and exam'),
+  title: bi('Итоги модуля 14: повторение и что дальше', 'Module 14 wrap-up: review and what comes next'),
   summary: bi(
-    'Проверка модуля спрашивает, как дерево, круги, реки, активные пути и молекулы складываются в одну базу, а экзамен проверяет, что вы умеете упаковать дерево, найти ошибку в упаковке и посчитать масштаб.',
-    'The module quiz asks how the tree, circles, rivers, active paths and molecules fit together into one base, and the exam checks that you can pack a tree, find a mistake in a packing and compute the scale.',
+    'Вопросы для повторения спрашивают, как дерево, круги, реки, активные пути и молекулы складываются в одну базу, а в конце урока рассказано, чем займётся следующий модуль.',
+    'The review questions ask how the tree, circles, rivers, active paths and molecules fit together into one base, and the end of the lesson tells you what the next module is about.',
   ),
   introduces: [],
   uses: ['origami.tree', 'origami.circle-packing', 'origami.river', 'origami.scale-of-base', 'origami.active-path', 'origami.molecule', 'origami.crease-pattern'],
@@ -74,22 +74,21 @@ export const final: Lesson = {
   sections: [
     text(
       'intro',
-      'За модуль вы прошли весь путь от палочной фигуры до узора складок: нарисовали дерево, упаковали круги и реки, нашли масштаб и активные пути, заполнили многоугольники молекулами и сложили спроектированную базу. Проверка ниже смешивает уроки модуля и спрашивает, как эти части связаны.',
-      'In this module you walked the whole path from a stick figure to a [[origami.crease-pattern|crease pattern]]: drew a tree, packed circles and rivers, found the scale and the active paths, filled the polygons with molecules and folded a designed base. The quiz below mixes the module’s lessons and asks how these parts connect.',
+      'За модуль вы прошли весь путь от палочной фигуры до схемы сгибов, или развёртки: нарисовали дерево, упаковали круги и реки, нашли масштаб и активные пути, заполнили многоугольники молекулами и сложили спроектированную базу. Вопросы ниже смешивают уроки модуля и спрашивают, как эти части связаны.',
+      'In this module you walked the whole path from a stick figure to a [[origami.crease-pattern|crease pattern]]: drew a tree, packed circles and rivers, found the scale and the active paths, filled the polygons with molecules and folded a designed base. The questions below mix the module’s lessons and ask how these parts connect.',
       'review',
     ),
     quiz('quiz', 'origami.q.m14-steps', 'origami.q.m14-terms', 'origami.q.m14-compute-scale', 'origami.q.m14-bug'),
     {
-      id: 'exam',
+      id: 'next',
       kind: 'callout',
       tone: 'note',
       step: 'review',
-      title: bi('Экзамен модуля', 'The module exam'),
+      title: bi('Что дальше', 'What comes next'),
       body: bi(
-        'На экзамене модуля вы упаковываете дерево, которое не встречалось в уроках, находите пару перекрытых кругов в чужой упаковке, считаете масштаб готовой расстановки и отвечаете на вопросы о методе. Упаковка дерева — обязательная задача: без неё экзамен не засчитывается. Экзамен засчитан, если набрано 70 баллов из 100; время записывается в протокол, но экзамен не прерывает. Если экзамен не сдан, через сутки откроется пересдача с другим вариантом задач.',
-        'In the module exam you pack a tree that did not appear in the lessons, find the pair of overlapping circles in someone else’s packing, compute the scale of a given arrangement and answer questions about the method. Packing the tree is a required task: without it the exam does not pass. The exam passes with 70 points of 100; the time goes into the record but does not cut the exam off. If you do not pass, a retake with another variant opens after a day.',
+        'Если масштаб в каком-то вопросе не сошёлся, вернитесь к урокам о кругах и реках и упакуйте то же дерево в виджете ещё раз: красные пары подскажут, где не хватает бумаги. В пятнадцатом модуле круги сменяются квадратами на сетке под 45°: этот способ проектирования называют box pleating, и с ним клапаны и реки ложатся по линиям клеток.',
+        'If the scale did not work out in a question, go back to the lessons on circles and rivers and pack the same tree in the widget again: the red pairs show where paper is missing. In module 15 the circles give way to squares on a 45° grid: this way of designing is called box pleating, and with it the flaps and rivers lie along the cell lines.',
       ),
-      action: { label: bi('Открыть экзамен', 'Open the exam'), href: '#/exam/origami.exam.m14' },
     },
   ],
 };

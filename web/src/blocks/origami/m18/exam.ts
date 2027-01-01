@@ -116,11 +116,11 @@ const TASKS: ExamTask[] = [
     weight: 15,
     kind: 'quiz',
     item: mcq('origami.q.m18-exam-rights',
-      bi('Вы разобрали готовую модель известного современного автора, восстановили по ней узор складок и хотите продавать его как свою схему. Можно ли так сделать по правилам, которые описывает Роберт Ланг?', 'You took apart a finished model by a well-known contemporary author, recovered its crease pattern and want to sell it as your own diagram. Is that allowed by the rules Robert Lang describes?'),
+      bi('Вы разобрали готовую модель известного современного автора, восстановили по ней схему сгибов и хотите продавать её как свою работу. Можно ли так сделать по правилам, которые описывает Роберт Ланг?', 'You took apart a finished model by a well-known contemporary author, recovered its crease pattern and want to sell it as your own diagram. Is that allowed by the rules Robert Lang describes?'),
       bi('Нельзя: восстановленная модель считается производным произведением, и права остаются у автора', 'No: a recovered model is a derivative work, and the rights stay with the author'),
       [
         [bi('Можно, ведь схему вы нарисовали сами', 'Yes, because you drew the diagram yourself'), bi('Ланг пишет, что воспроизведение творческой работы считается производным, каким бы способом его ни получили.', 'Lang writes that a reproduction of a creative work is a derivative work no matter how it was derived.')],
-        [bi('Можно, если поменять цвета на узоре складок', 'Yes, if you change the colours on the crease pattern'), bi('Ланг прямо называет запрещённым перекрашивание и переименование чужих узоров складок для продажи.', 'Lang explicitly prohibits recolouring and renaming other people’s crease patterns to sell them.')],
+        [bi('Можно, если поменять цвета на схеме сгибов', 'Yes, if you change the colours on the crease pattern'), bi('Ланг прямо называет запрещённым перекрашивание и переименование чужих схем сгибов для продажи.', 'Lang explicitly prohibits recolouring and renaming other people’s crease patterns to sell them.')],
       ],
       bi('Обратная разработка не создаёт новых прав: модель остаётся работой автора, и для публикации и продажи нужно его разрешение.', 'Reverse engineering creates no new rights: the model remains the author’s work, and publishing or selling it needs the author’s permission.'),
       ['origami.creative-origami']),

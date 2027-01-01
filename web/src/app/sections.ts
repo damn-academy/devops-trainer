@@ -27,6 +27,8 @@ export interface SectionCtx {
   manualTextCompletion?: boolean;
   /** The section was completed earlier: its completion note is shown again after a reload. */
   isDone?: boolean;
+  /** A course taken for fun (Block.casual): no completion note under any section. */
+  casual?: boolean;
   /** See WidgetCtx.sharedDocument. */
   sharedDocument?: boolean;
   done(sectionId: string): void;
@@ -62,7 +64,8 @@ function howtoPanel(body: Bi, title?: Bi): HTMLElement {
 export function renderSection(s: Section, c: SectionCtx): { el: HTMLElement; mounted?: Mounted } {
   const el = h('section.lsec', { 'data-kind': s.kind, id: `s-${s.id}`, 'data-step': s.step });
   const completion = h('p.task-completion.lab-ok', { role: 'status', hidden: !c.isDone }, t(bi('Раздел пройден. Браузер запомнил, что вы его прошли.', 'Section complete. Progress is saved in this browser.')));
-  const done = () => { c.done(s.id); completion.hidden = false; };
+  const done = () => { c.done(s.id); completion.hidden = !!c.casual; };
+  if (c.casual) completion.hidden = true;
   switch (s.kind) {
     case 'text': {
       if (s.role === 'howto') {

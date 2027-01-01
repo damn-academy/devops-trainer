@@ -48,7 +48,7 @@ export const examCardTray: ModelDef = {
       mistakes: [
         {
           do: [mountain({ line: O2(P.corner('tl'), P.mid('left')), moving: P.corner('tl') })],
-          why: bi('Верхний край согнут назад, горой, и вместо симметричной полосы получилась ступенька. Оба края нужно сгибать к себе, долиной.', 'The top edge is mountain-folded behind, so instead of a symmetric strip you get a step. Valley-fold both edges towards you.'),
+          why: bi('Верхний край согнут назад, горой, и вместо симметричной полосы получилась ступенька. Оба края нужно сгибать долиной, поверх листа.', 'The top edge is mountain-folded behind, so instead of a symmetric strip you get a step. Valley-fold both edges over the top.'),
         },
         {
           do: [valley({ line: O2(P.corner('tl'), P.paper(0, 0.25)), moving: P.corner('tl') })],
@@ -66,7 +66,7 @@ export const examCardTray: ModelDef = {
       mistakes: [
         {
           do: [mountain({ line: O2(P.mid('left'), P.center()), moving: P.mid('left'), layers: 'all' })],
-          why: bi('Клапан согнут назад, и края полосы оказались снаружи ширмы. Сложите клапан к себе, поверх краёв.', 'The flap is folded behind, so the edges of the strip ended up outside the screen. Fold it towards you, over the edges.'),
+          why: bi('Клапан согнут назад, и края полосы оказались снаружи ширмы. Сложите клапан сверху, поверх краёв.', 'The flap is folded behind, so the edges of the strip ended up outside the screen. Fold it over the top of the edges.'),
         },
         {
           do: [valley({ line: O2(P.mid('left'), P.mid('right')), moving: P.mid('left'), layers: 'all' })],
@@ -83,7 +83,7 @@ export const examCardTray: ModelDef = {
       mistakes: [
         {
           do: [mountain({ line: O2(P.mid('right'), P.center()), moving: P.mid('right'), layers: 'all' })],
-          why: bi('Правый клапан согнут назад. Сложите его к себе, как левый клапан, иначе створки окажутся с разных сторон.', 'The right flap is folded behind. Fold it towards you like the left one, or the panels end up on different sides.'),
+          why: bi('Правый клапан согнут назад. Сложите его поверх листа, как левый клапан, иначе створки окажутся с разных сторон.', 'The right flap is folded behind. Fold it over the top like the left one, or the panels end up on different sides.'),
         },
         {
           do: [valley({ line: O2(P.mid('right'), P.now(0.25, 0.5)), moving: P.mid('right'), layers: 'all' })],

@@ -32,7 +32,7 @@ export const engineering: MatchItem = {
   prompt: bi('Соедините каждое инженерное применение оригами с тем, как в нём работает складывание.', 'Match each engineering use of origami with how folding works in it.'),
   concepts: ['origami.deployable-structure', 'origami.stent', 'origami.dna-origami', 'origami.self-folding', 'origami.miura-ori'],
   pairs: [
-    { id: 'array', left: bi('солнечная батарея спутника Space Flyer Unit, 1996 год', 'the solar array of the Space Flyer Unit, 1996'), right: bi('панель, сложенная складкой Миуры, раскрывается целиком одним движением', 'a panel folded in a Miura fold opens as a whole in one motion'), why: bi('Складка Миуры сцепляет все складки, поэтому для раскрытия хватает одного движения.', 'The Miura fold links all the creases, so one motion is enough to open it.') },
+    { id: 'array', left: bi('солнечная батарея спутника Space Flyer Unit, 1996 год', 'the solar array of the Space Flyer Unit, 1996'), right: bi('панель, сложенная складкой Миуры, раскрывается целиком одним движением', 'a panel folded in a Miura fold opens as a whole in one motion'), why: bi('Складка Миуры сцепляет все сгибы, поэтому для раскрытия хватает одного движения.', 'The Miura fold links all the creases, so one motion is enough to open it.') },
     { id: 'stent', left: bi('стент-графт Курибаяси и соавторов, 2006 год', 'the stent graft of Kuribayashi and colleagues, 2006'), right: bi('трубка, сложенная по узору бомбочек, проходит по сосуду узкой и раскрывается на месте', 'a tube folded on a waterbomb pattern travels through the vessel narrow and opens in place'), why: bi('Узор бомбочек позволяет трубке менять диаметр, не меняя материала.', 'The waterbomb pattern lets the tube change its diameter without changing its material.') },
     { id: 'dna', left: bi('ДНК-оригами Ротемунда, 2006 год', 'Rothemund’s DNA origami, 2006'), right: bi('длинную нить ДНК складывают в заданную форму короткие нити-скрепки', 'short staple strands fold a long DNA strand into a chosen shape'), why: bi('Каждая скрепка соединяет два участка длинной нити, и нить ложится в задуманный рисунок.', 'Each staple joins two stretches of the long strand, and the strand lies in the planned figure.') },
     { id: 'robot', left: bi('самоскладывающийся робот Фелтона и соавторов, 2014 год', 'the self-folding robot of Felton and colleagues, 2014'), right: bi('плоский многослойный лист сам складывается по шарнирам, когда их нагревают', 'a flat layered sheet folds itself along its hinges when they are heated'), why: bi('Слой, который сжимается от нагрева, сгибает шарниры, и плоская заготовка встаёт и уходит своим ходом.', 'A layer that shrinks when heated bends the hinges, and the flat blank stands up and walks away.') },
@@ -55,10 +55,10 @@ export const chain: OrderItem = {
 
 export const explainEngineering: ExamExplain = {
   id: 'p6-explain-engineering',
-  prompt: bi('Объясните на складке Миуры, почему инженерам нужна складка, которая раскрывается одним движением, и что из этого вышло в космосе.', 'Using the Miura fold, explain why engineers need a fold that opens in one motion, and what came of it in space.'),
+  prompt: bi('Объясните на складке Миуры, почему инженерам нужен узор сгибов, который раскрывается одним движением, и что из этого вышло в космосе.', 'Using the Miura fold, explain why engineers need a fold that opens in one motion, and what came of it in space.'),
   keyPoints: [
     bi('В космосе некому раскладывать панель руками, и каждый лишний механизм — вес и риск отказа.', 'In space nobody can open a panel by hand, and every extra mechanism is weight and a risk of failure.'),
-    bi('Зигзаг складки Миуры сцепляет все складки, поэтому лист раскрывается целиком, если потянуть за два противоположных края.', 'The zig-zag of the Miura fold links all creases, so the sheet opens as a whole when two opposite edges are pulled.'),
+    bi('Зигзаг складки Миуры сцепляет все сгибы, поэтому лист раскрывается целиком, если потянуть за два противоположных края.', 'The zig-zag of the Miura fold links all creases, so the sheet opens as a whole when two opposite edges are pulled.'),
     bi('Сложенная панель компактна и помещается под обтекатель ракеты.', 'The folded panel is compact and fits under the rocket fairing.'),
     bi('Спутник Space Flyer Unit в 1996 году раскрыл солнечную батарею, сложенную складкой Миуры.', 'The Space Flyer Unit deployed a solar array folded in a Miura fold in 1996.'),
   ],
@@ -100,7 +100,7 @@ export const PART6: OrigamiExamDef = {
         bi('Инженер предлагает упростить расчёт подушки безопасности: пропустить укладку и сразу начать с надутой подушки. Почему так нельзя?', 'An engineer suggests simplifying the airbag simulation: skip the packing and start right away with the inflated bag. Why does that not work?'),
         [bi('Расчёт должен показать, как подушка раскрывается из пакета, а у надутой подушки раскрытие уже закончилось.', 'The simulation has to show how the bag opens from its packet, and in an inflated bag the opening is already over.'), bi('Поэтому EASi сначала укладывает многогранник подушки плоско и складывает пакет, и только потом газ наполняет его в расчёте.', 'That is why EASi first lays the bag’s polyhedron flat and folds the packet, and only then gas fills it in the simulation.')],
         [
-          [bi('Надутую подушку нельзя описать многогранником.', 'An inflated bag cannot be described as a polyhedron.'), bi('Её как раз описывают жёстким многогранником, а трудность в том, чтобы найти складки, по которым он ляжет плоско.', 'It is described exactly as a rigid polyhedron; the difficulty is to find the creases along which it lies flat.')],
+          [bi('Надутую подушку нельзя описать многогранником.', 'An inflated bag cannot be described as a polyhedron.'), bi('Её как раз описывают жёстким многогранником, а трудность в том, чтобы найти сгибы, по которым он ляжет плоско.', 'It is described exactly as a rigid polyhedron; the difficulty is to find the creases along which it lies flat.')],
           [bi('Расчёт с надутой подушки идёт слишком долго.', 'A simulation from the inflated bag takes too long.'), bi('Дело не во времени: начав с надутой подушки, расчёт не увидит самого раскрытия, ради которого его делают.', 'Time is not the point: starting from the inflated bag, the simulation never sees the opening it is run for.')],
           [bi('Так можно, если подушка сшита из двух плоских панелей.', 'It works if the bag is sewn from two flat panels.'), bi('Плоскую подушку не нужно уплощать, но её всё равно складывают в пакет, и раскрытие считают из пакета.', 'A flat bag needs no flattening, but it is still folded into a packet, and the opening is computed from the packet.')],
         ],
@@ -131,7 +131,7 @@ export const PART6: OrigamiExamDef = {
       prompt: bi('Подпись под этим шагом схемы японского шлема закрыта, остались только значки Ёсидзавы — Рэндлетта. Что просит сделать шаг?', 'The caption under this step of the Japanese helmet diagram is covered, and only the Yoshizawa–Randlett symbols remain. What does the step ask you to do?'),
       figure: dia('origami.model.kabuto', 9),
       options: [
-        yes({ text: bi('Сложить оставшийся нижний угол назад, горой', 'Fold the remaining bottom corner back, as a mountain') }, bi('Линия сгиба нарисована точками и чёрточками, а так значки Ёсидзавы обозначают складку горой: бумага уходит за модель.', 'The fold line is drawn with dots and dashes, and that is how Yoshizawa’s symbols mark a mountain fold: the paper goes behind the model.')),
+        yes({ text: bi('Сложить оставшийся нижний угол назад, горой', 'Fold the remaining bottom corner back, as a mountain') }, bi('Линия сгиба нарисована точками и чёрточками, а так значки Ёсидзавы обозначают сгиб горой: бумага уходит за модель.', 'The fold line is drawn with dots and dashes, and that is how Yoshizawa’s symbols mark a mountain fold: the paper goes behind the model.')),
         no({ text: bi('Сложить нижний угол вперёд, долиной', 'Fold the bottom corner forward, as a valley') }, bi('Долину рисуют пунктиром из одних чёрточек, а здесь между чёрточками стоят точки.', 'A valley is drawn as a dashed line of dashes only, while here there are dots between the dashes.')),
         no({ text: bi('Перевернуть модель', 'Turn the model over') }, bi('Переворот обозначают петлёй со стрелкой, и линии сгиба на таком шаге нет.', 'Turning over is marked by a looped arrow, and such a step has no fold line.')),
       ],
@@ -148,7 +148,7 @@ export const PART6: OrigamiExamDef = {
         [
           [bi('Грань f лежит под гранью g.', 'Face f lies below face g.'), bi('Это значение −1.', 'That is the value −1.')],
           [bi('Порядок граней f и g неизвестен.', 'The order of faces f and g is unknown.'), bi('Неизвестный порядок, например у граней, которые не перекрываются, обозначают нулём.', 'An unknown order, for faces that do not overlap for instance, is zero.')],
-          [bi('Грани f и g соседние и разделены складкой-долиной.', 'Faces f and g are neighbours separated by a valley.'), bi('Назначение складок хранит поле `edges_assignment`, а `faceOrders` говорит только о том, какая грань выше.', 'Crease assignments are in `edges_assignment`; `faceOrders` says only which face is above.')],
+          [bi('Грани f и g соседние и разделены сгибом-долиной.', 'Faces f and g are neighbours separated by a valley.'), bi('Назначение сгибов хранит поле `edges_assignment`, а `faceOrders` говорит только о том, какая грань выше.', 'Crease assignments are in `edges_assignment`; `faceOrders` says only which face is above.')],
         ],
         ['origami.layer-order'],
       ),

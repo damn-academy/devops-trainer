@@ -42,7 +42,7 @@ const L = {
   needPoint: (i: number, n: number) => bi(`Выберите точку (${i} из ${n}).`, `Choose a point (${i} of ${n}).`),
   needLine: (i: number, n: number) => bi(`Выберите линию (${i} из ${n}).`, `Choose a line (${i} of ${n}).`),
   none: bi('У этой операции с выбранными точками и линиями нет решения внутри листа.', 'With the chosen points and lines this operation has no solution inside the sheet.'),
-  choose: (n: number) => bi(`Решений несколько (${n}): выберите складку на листе или кнопкой.`, `There are ${n} solutions: choose a crease on the sheet or with a button.`),
+  choose: (n: number) => bi(`Решений несколько (${n}): выберите сгиб на листе или кнопкой.`, `There are ${n} solutions: choose a crease on the sheet or with a button.`),
   variant: (i: number) => bi(`Вариант ${i}`, `Option ${i}`),
   point: (name: string) => bi(`Точка ${name}`, `Point ${name}`),
   line: (name: string) => bi(`Линия ${name}`, `Line ${name}`),

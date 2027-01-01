@@ -44,7 +44,7 @@ export function photoRubric(tl: Timeline): string {
   const checks = tl.steps.map((s) => s.def.check?.[l]).filter(Boolean) as string[];
   const head =
     l === 'ru'
-      ? `Это фотография бумажной модели «${tl.model.title.ru}», сложенной учеником, и эталонный рисунок той же модели. Оцените по фотографии симметрию, чёткость складок и совпадение с эталоном. Проверьте совмещения, которые требуют шаги: `
+      ? `Это фотография бумажной модели «${tl.model.title.ru}», сложенной учеником, и эталонный рисунок той же модели. Оцените по фотографии симметрию, чёткость сгибов и совпадение с эталоном. Проверьте совмещения, которые требуют шаги: `
       : `This is a photo of the paper model “${tl.model.title.en}” folded by a learner, and a reference drawing of the same model. Judge from the photo its symmetry, how sharp the creases are and how well it matches the reference. Check the alignments the steps ask for: `;
   const tail = l === 'ru' ? ' Ответьте коротко и по-доброму: что получилось, что поправить и на каком шаге.' : ' Answer briefly and kindly: what worked, what to fix and at which step.';
   return head + checks.join(' ') + tail;

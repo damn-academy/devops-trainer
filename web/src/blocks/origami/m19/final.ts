@@ -1,5 +1,5 @@
 // The last lesson of module 19: the module quiz (4–6 items, at least two
-// types, an application item) and the way to the final exam of the course.
+// types, an application item) and the close of the course.
 
 import { bi } from '../../../core/i18n';
 import type { Lesson, OrderItem, QuizItem } from '../../../core/types';
@@ -15,7 +15,7 @@ const order: OrderItem = {
     { id: 'idea', text: bi('описать модель словами: части и их длины', 'describe the model in words: its parts and their lengths'), why: bi('Описание задаёт, что вообще нужно получить.', 'The description sets what is to be made at all.') },
     { id: 'tree', text: bi('построить дерево модели', 'build the model’s tree'), why: bi('Части становятся ветками, а места, где они соединяются, становятся узлами.', 'The parts become branches and the joints become nodes.') },
     { id: 'pack', text: bi('упаковать круги и реки на квадрате', 'pack circles and rivers on the square'), why: bi('Упаковка решает, где на листе лежит каждый клапан.', 'The packing decides where on the sheet each flap lies.') },
-    { id: 'cp', text: bi('построить узор складок и проверить складываемость', 'build the crease pattern and check foldability'), why: bi('Узор строится из упаковки, и только он доказывает, что модель складывается.', 'The pattern is built from the packing, and only it proves that the model folds.') },
+    { id: 'cp', text: bi('построить схему сгибов и проверить складываемость', 'build the crease pattern and check foldability'), why: bi('Узор строится из упаковки, и только он доказывает, что модель складывается.', 'The pattern is built from the packing, and only it proves that the model folds.') },
     { id: 'steps', text: bi('записать шаги и получить из них схему', 'write the steps and get the diagram from them'), why: bi('Шаги нужны, чтобы модель мог сложить человек, а не только программа.', 'The steps let a person fold the model, not only a program.') },
     { id: 'paper', text: bi('сложить модель из бумаги', 'fold the model from paper'), why: bi('Бумага проверяет схему так, как её проверит читатель.', 'Paper tests the diagram the way a reader will.') },
   ],
@@ -40,8 +40,8 @@ export const M19_QUIZ: QuizItem[] = [
     [bi('«Сложите левый угол к точке, где диагональ пересекает среднюю линию».', '«Fold the left corner to the point where the diagonal crosses the midline».'), bi('Шаг опирается на то, что читатель видит на бумаге: угол, диагональ и среднюю линию.', 'The step rests on what the reader sees on the paper: a corner, a diagonal and the midline.')],
     [
       [bi('«Сложите примерно на треть».', '«Fold about a third of the way».'), bi('«Примерно» каждый поймёт по-своему, и ошибка накопится в следующих шагах.', 'Everyone reads «about» differently, and the error builds up in later steps.')],
-      [bi('«Сложите, как вам удобно».', '«Fold as you like».'), bi('Такой шаг не задаёт складки вовсе.', 'Such a step sets no fold at all.')],
-      [bi('«Сложите так, чтобы вышло красиво».', '«Fold so that it looks nice».'), bi('Красота — цель модели, но не способ найти линию складки.', 'Beauty is the aim of a model, not a way to find a fold line.')],
+      [bi('«Сложите, как вам удобно».', '«Fold as you like».'), bi('Такой шаг не задаёт сгибы вовсе.', 'Such a step sets no fold at all.')],
+      [bi('«Сложите так, чтобы вышло красиво».', '«Fold so that it looks nice».'), bi('Красота — цель модели, но не способ найти линию сгиба.', 'Beauty is the aim of a model, not a way to find a fold line.')],
     ],
     ['origami.landmark', 'origami.reference-point', 'origami.diagram-step'],
   ),
@@ -61,8 +61,8 @@ export const M19_QUIZ: QuizItem[] = [
 export const m19Final: Lesson = {
   id: 'origami.m19.final',
   block: 'origami',
-  title: bi('Итог проекта и итоговый экзамен', 'Wrapping up the project and the final exam'),
-  summary: bi('Короткий тест по проекту и переход к итоговому экзамену курса.', 'A short quiz on the project and the way to the final exam of the course.'),
+  title: bi('Итог проекта и курса', 'Wrapping up the project and the course'),
+  summary: bi('Четыре вопроса о том, как связаны этапы проекта, и несколько слов о том, куда двигаться после курса.', 'Four questions on how the stages of the project fit together, and a few words on where to go after the course.'),
   introduces: [],
   uses: ['origami.tree', 'origami.circle-packing', 'origami.crease-pattern', 'origami.diagram-step', 'origami.landmark'],
   tier: 'core',
@@ -73,21 +73,21 @@ export const m19Final: Lesson = {
       kind: 'text',
       step: 'exit',
       body: bi(
-        'Проект прошёл весь путь, которому учит курс: от замысла через дерево, упаковку и узор складок к шагам, схеме и модели из бумаги. Четыре вопроса ниже проверяют, как этапы связаны между собой: что делать, когда упаковка не сходится, какая подпись к шагу понятна читателю и как поступить, если похожая модель уже есть у другого автора.',
-        'The project has gone the whole way the course teaches: from the idea through the tree, the packing and the crease pattern to the steps, the diagram and the paper model. The four questions below check how the stages fit together: what to do when the packing does not work out, which step caption a reader understands and what to do if another designer already has a similar model.',
+        'Проект прошёл весь путь, которому учит курс: от замысла через дерево, упаковку и схему сгибов к шагам, схеме и модели из бумаги. Четыре вопроса ниже помогают вспомнить, как этапы связаны между собой: что делать, когда упаковка не сходится, какая подпись к шагу понятна читателю и как поступить, если похожая модель уже есть у другого автора.',
+        'The project has gone the whole way the course teaches: from the idea through the tree, the packing and the crease pattern to the steps, the diagram and the paper model. The four questions below help you recall how the stages fit together: what to do when the packing does not work out, which step caption a reader understands and what to do if another designer already has a similar model.',
       ),
     },
     { id: 'quiz', kind: 'quiz', step: 'review', items: M19_QUIZ.map((q) => q.id) },
     {
-      id: 'exam',
+      id: 'next',
       kind: 'callout',
       tone: 'note',
       step: 'exit',
+      title: bi('Что дальше', 'What comes next'),
       body: bi(
-        'Итоговый экзамен проверяет весь курс на моделях, узорах и деревьях, которых в уроках не было. Он занимает около двух часов, и все его задания выполняются в браузере.',
-        'The final exam checks the whole course on models, patterns and trees the lessons have not shown. It takes about two hours, and every task is done in the browser.',
+        'Курс на этом закончен, а складывание на этом не заканчивается. Сложите свою модель ещё раз из бумаги побольше или потоньше, покажите схему другу и посмотрите, на каком шаге он остановится, а потом придумайте следующую модель. В каталоге больше трёхсот моделей, и любую из них можно открыть и сложить, когда захочется.',
+        'The course ends here, but folding does not. Fold your model again from a larger or thinner sheet, show the diagram to a friend and see at which step they stop, and then design the next model. The catalogue holds over three hundred models, and you can open and fold any of them whenever you like.',
       ),
-      action: { label: bi('Перейти к итоговому экзамену', 'Go to the final exam'), href: '#/exam/origami.exam.final' },
     },
   ],
   sources: src(S.ods, S.gilad, S.langCopyright),

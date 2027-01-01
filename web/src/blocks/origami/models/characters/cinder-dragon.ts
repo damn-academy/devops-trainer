@@ -93,7 +93,7 @@ const body = [
   {
     do: [mountain({ line: diag, moving: G(0.6, 0.5), layers: 'all' as const })],
     say: bi(
-      'Сложите ромб пополам вдоль диагонали сгибом горой, то есть от себя: отогните одну половину назад, за другую. Клапаны окажутся внутри.',
+      'Сложите ромб пополам вдоль диагонали сгибом горой: отогните одну половину назад, за другую. Клапаны окажутся внутри.',
       'Fold the diamond in half along the diagonal with a mountain fold, that is, fold one half back behind the other. The flaps end up inside.',
     ),
     check: bi(

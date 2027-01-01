@@ -1,4 +1,4 @@
-// Helpers for the lessons of module 11 «Криволинейные складки» of the origami
+// Helpers for the lessons of module 11 «Кривые сгибы» of the origami
 // course (package P8): prose sections, the how-to panel of a living model,
 // the engine widgets (fold.player, fold.sim, fold.selfcheck, fold.photo) and
 // quiz items. Kept inside m11 so the module does not depend on files of other

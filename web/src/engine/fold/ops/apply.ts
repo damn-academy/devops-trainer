@@ -247,16 +247,16 @@ function arrowMarks(from: Vec2, l: Line, symbol: Mark['symbol'], label: Bi): Mar
 }
 
 const LABELS = {
-  valleyLine: bi('Линия долины: здесь бумага сгибается к вам, а складка остаётся впадиной.', 'Valley line: the paper folds toward you here, and the crease forms a trough.'),
-  mountainLine: bi('Линия горы: здесь бумага сгибается от вас, а складка остаётся гребнем.', 'Mountain line: the paper folds away from you here, and the crease forms a ridge.'),
-  arrowValley: bi('Стрелка складки долиной: эта часть ложится поверх, к вам.', 'Valley fold arrow: this part folds over, toward you.'),
-  arrowMountain: bi('Стрелка складки горой: эта часть уходит назад, за бумагу.', 'Mountain fold arrow: this part folds behind, away from you.'),
-  foldUnfold: bi('Сложите и разверните: на бумаге останется линия складки.', 'Fold and unfold: the paper keeps a crease line.'),
+  valleyLine: bi('Линия долины: здесь часть листа кладут поверх листа, а сгиб остаётся впадиной.', 'Valley line: the paper folds toward you here, and the crease forms a trough.'),
+  mountainLine: bi('Линия горы: здесь часть листа убирают под лист, а сгиб остаётся гребнем.', 'Mountain line: the paper folds away from you here, and the crease forms a ridge.'),
+  arrowValley: bi('Стрелка сгиба долиной: эта часть ложится поверх листа.', 'Valley fold arrow: this part folds over, toward you.'),
+  arrowMountain: bi('Стрелка сгиба горой: эта часть уходит назад, под лист.', 'Mountain fold arrow: this part folds behind, away from you.'),
+  foldUnfold: bi('Сложите и разверните: на бумаге останется линия сгиба.', 'Fold and unfold: the paper keeps a crease line.'),
   turnOver: bi('Переверните модель на другую сторону.', 'Turn the model over.'),
   rotate: bi('Поверните модель в плоскости стола на указанный угол.', 'Rotate the model on the table by the angle shown.'),
   push: bi('Надавите здесь: слои уходят внутрь.', 'Push here: the layers go inside.'),
   open: bi('Раскройте слои в направлении стрелки.', 'Open the layers in the direction of the arrow.'),
-  landmark: bi('Опорная точка: сюда совмещается складка.', 'Landmark: the fold lines up with this point.'),
+  landmark: bi('Опорная точка: сюда совмещается сгиб.', 'Landmark: the fold lines up with this point.'),
 };
 
 // ── Generic fold by a line ────────────────────────────────────────────────
@@ -579,7 +579,7 @@ function reverseFold(s: FlatState, op: Extract<Op, { op: 'insideReverse' | 'outs
   const symbol = op.op === 'insideReverse' ? 'inside-reverse' : op.op === 'outsideReverse' ? 'outside-reverse' : op.mode === 'open' ? 'sink-open' : 'sink-closed';
   const marks: Mark[] = [];
   if (ext) marks.push({ symbol: 'mountain-line', a: ext[0], b: ext[1], label: LABELS.mountainLine });
-  if (ext) marks.push({ symbol: 'valley-line', a: ext[0], b: ext[1], label: bi('Складка проходит через все слои клапана.', 'The crease goes through every layer of the flap.') });
+  if (ext) marks.push({ symbol: 'valley-line', a: ext[0], b: ext[1], label: bi('Сгиб проходит через все слои клапана.', 'The crease goes through every layer of the flap.') });
   marks.push({ ...arrowMarks(from, lf.line, op.op === 'outsideReverse' ? 'arrow-mountain' : 'arrow-push', LABELS.push), symbol });
   const words =
     op.op === 'insideReverse'
@@ -1418,7 +1418,7 @@ function rabbitEarOp(s: FlatState, op: Extract<Op, { op: 'rabbitEar' }>, stepIdx
   }
   if (!next) throw err;
   const marks: Mark[] = lines.map((l, i) => ({ symbol: i === 2 ? 'mountain-line' : 'valley-line', a: l.seg![0], b: l.seg![1] }) as Mark);
-  marks.push({ symbol: 'rabbit-ear', a: q, b: lines[2].seg![1], label: bi('«Заячье ухо»: три складки сходятся в одной точке, клапан встаёт и ложится набок.', 'Rabbit ear: three creases meet at one point; the flap stands up and lies to one side.') });
+  marks.push({ symbol: 'rabbit-ear', a: q, b: lines[2].seg![1], label: bi('«Заячье ухо»: три сгиба сходятся в одной точке, клапан встаёт и ложится набок.', 'Rabbit ear: three creases meet at one point; the flap stands up and lies to one side.') });
   return { state: finish(s, next, stepIdx, anchor, s.tags), plan: { marks, anim: { kind: 'solver' }, words: bi('Сложите «заячье ухо»', 'Rabbit-ear fold') } };
 }
 
