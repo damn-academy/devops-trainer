@@ -25,6 +25,7 @@
 # kernel), OUT_DIR/lab-rv.json (files, sizes, SHA-256, packages),
 # OUT_DIR/rootfs (the unpacked root, for check.sh).
 set -euo pipefail
+umask 022
 
 here=$(cd "$(dirname "$0")" && pwd)
 out=${1:?usage: build.sh OUT_DIR}
@@ -151,9 +152,13 @@ with dest.open('wb') as f:
         emit(str(p.relative_to(root)), s.st_mode, data, ino, len(group) if group else 2 if stat.S_ISDIR(s.st_mode) else 1)
     emit('TRAILER!!!', 0, b'', 0)
 PY
+# The archive is byte for byte reproducible; the gzip stream may differ
+# between gzip builds, so the manifest records the archive's hash as well.
+archive_sha=$(sha256sum "$out/lab-rv.cpio" | cut -d' ' -f1)
+archive_bytes=$(stat -c %s "$out/lab-rv.cpio")
 gzip -n -9 -c "$out/lab-rv.cpio" >"$out/lab-rv.initrd" && rm "$out/lab-rv.cpio"
 
-python3 - "$out" "$ALPINE" "$here/lab-rv.lock" <<'PY'
+python3 - "$out" "$ALPINE" "$here/lab-rv.lock" "$archive_sha" "$archive_bytes" <<'PY'
 import hashlib, json, sys
 from pathlib import Path
 out, alpine, lock = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
@@ -163,8 +168,8 @@ def info(name):
 root = out / 'rootfs'
 unpacked = sum(p.lstat().st_size for p in root.rglob('*') if p.is_file() and not p.is_symlink())
 manifest = {'profile': 'lab-rv', 'engine': 'rv64', 'alpine': alpine, 'arch': 'riscv64', 'cmdline': 'earlycon=sbi console=hvc0 rdinit=/init nokaslr',
-            'kernel': info('vmlinuz.efi'), 'initrd': info('lab-rv.initrd'), 'rootBytes': unpacked,
+            'kernel': info('vmlinuz.efi'), 'initrd': info('lab-rv.initrd'), 'archive': {'bytes': int(sys.argv[5]), 'sha256': sys.argv[4]}, 'rootBytes': unpacked,
             'packages': lock.read_text().split()}
 (out / 'lab-rv.json').write_text(json.dumps(manifest, indent=1) + '\n')
-print(json.dumps({k: manifest[k] for k in ('kernel', 'initrd', 'rootBytes')}))
+print(json.dumps({k: manifest[k] for k in ('kernel', 'initrd', 'archive', 'rootBytes')}))
 PY
