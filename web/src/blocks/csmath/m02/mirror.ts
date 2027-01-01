@@ -73,6 +73,8 @@ export function mirrorRun(p: Params): Frame<MirrorState>[] {
 }
 
 export const mirrorScene: Scene<MirrorState> = {
+  // Show first, act later: the walk plays by itself when the model comes into view (UX round of 31.12.2026).
+  autoplay: true,
   id: 'csmath.m02.mirror',
   title: bi('Зеркало импликации', 'The mirror of an implication'),
   summary: bi(

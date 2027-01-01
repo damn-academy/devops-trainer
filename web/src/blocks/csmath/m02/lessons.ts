@@ -20,7 +20,7 @@ const L = (slug: string) => `csmath.${slug}`;
 
 const BLOCKS_HOWTO = howto(
   'blocks-howto',
-  'Строки доказательства перемешаны, и среди них есть лишние, которые выглядят правдоподобно, но неверны. Кнопка «Добавить в доказательство» переносит строку вниз, в собираемое доказательство, а стрелки ↑ и ↓ или Alt со стрелками меняют её место. «Проверить» показывает первую строку, которая стоит не на месте или не годится, и объясняет почему. Годится любой порядок, в котором каждая строка стоит после тех, на которые опирается.',
+  'Строки доказательства перемешаны, и среди них есть лишние, которые выглядят правдоподобно, но неверны. Кнопка «В доказательство» переносит строку вниз, в собираемое доказательство, а стрелки ↑ и ↓ или Alt со стрелками меняют её место. «Проверить» показывает первую строку, которая стоит не на месте или не годится, и объясняет почему. Годится любой порядок, в котором каждая строка стоит после тех, на которые опирается.',
   'The lines of the proof are shuffled, and among them are extra lines that look plausible but are wrong. The Add to the proof button moves a line down into the proof being built, and the arrows ↑ and ↓ or Alt with the arrow keys change its place. Check shows the first line that is out of place or does not fit and explains why. Any order in which every line stands after the lines it rests on is accepted.',
 );
 const STEPS_HOWTO = howto(
@@ -40,7 +40,7 @@ const L21: Lesson = {
   id: L('what-is-proof'),
   block: 'csmath',
   title: bi('Теорема и прямое доказательство', 'The theorem and the direct proof'),
-  summary: bi('Вы видите, почему проверка сорока случаев ничего не доказывает, узнаёте, чем гипотеза отличается от теоремы, разбираете прямое доказательство и собираете своё из блоков.', 'You see why checking forty cases proves nothing, learn how a conjecture differs from a theorem, study a direct proof and assemble your own from blocks.'),
+  summary: bi('Вы видите, почему даже длинная проверка случаев подряд ничего не доказывает, узнаёте, чем гипотеза отличается от теоремы, разбираете прямое доказательство и собираете своё из блоков.', 'You see why even a long run of checked cases proves nothing, learn how a conjecture differs from a theorem, study a direct proof and assemble your own from blocks.'),
   introduces: ['csmath.theorem', 'csmath.direct-proof'],
   uses: ['csmath.implication', 'csmath.quantifier', 'csmath.prime', 'csmath.divisibility'],
   tier: 'core',
@@ -49,23 +49,18 @@ const L21: Lesson = {
   sections: [
     text(
       'hook',
-      'Коллега Вера пишет генератор тестовых данных, и ей нужны большие простые числа. Она замечает, что выражение n² + n + 41 при n = 1 даёт 43, при n = 2 даёт 47, при n = 3 даёт 53, и все эти числа простые. Вера проверяет программой все n до 39, получает 39 простых чисел подряд и заключает, что выражение даёт простое число при любом натуральном n. Вы пока не знаете, права ли она. К концу модуля вы сможете не только ответить, но и объяснить, почему тридцать девять удачных проверок ещё не доказательство.',
-      'A colleague, Vera, is writing a test data generator and needs large primes. She notices that the expression n² + n + 41 gives 43 at n = 1, 47 at n = 2, 53 at n = 3, and all these numbers are prime. Vera checks every n up to 39 with a program, gets 39 primes in a row and concludes that the expression gives a prime for every natural n. You do not know yet whether she is right. By the end of the module you will be able not only to answer but to explain why thirty-nine successful checks are not yet a proof.',
+      'Коллега Вера пишет генератор тестовых данных, и ей нужны большие простые числа. Она замечает, что выражение n² + n + 41 при n = 1 даёт 43, при n = 2 даёт 47, при n = 3 даёт 53, и все эти числа простые. Вера проверяет программой все n до 39, получает 39 простых чисел подряд и заключает, что выражение даёт простое число при любом натуральном n. Модель ниже повторяет проверку Веры, и в ней видно, права ли она.',
+      'A colleague, Vera, is writing a test data generator and needs large primes. She notices that the expression n² + n + 41 gives 43 at n = 1, 47 at n = 2, 53 at n = 3, and all these numbers are prime. Vera checks every n up to 39 with a program, gets 39 primes in a row and concludes that the expression gives a prime for every natural n. The model below repeats Vera’s check, and it shows whether she is right.',
       'hook',
     ),
-    ...history(
-      'euler',
-      bi('Многочлен Эйлера', 'Euler’s polynomial'),
-      bi('Выражение Веры знал Леонард Эйлер: в письме, напечатанном в 1774 году, он отметил, что 41 − x + x² простое при всех x от 0 до 40.', 'Vera’s expression was known to Leonhard Euler: in a letter printed in 1774 he noted that 41 − x + x² is prime for every x from 0 to 40.'),
-      bi(
-        'Это выражение известно давно. Леонард Эйлер в письме Бернулли, напечатанном в 1774 году в «Новых записках» Берлинской академии за 1772 год, привёл формулу 41 − x + x² и заметил, что при x = 0, 1, 2, … , 40 она даёт только простые числа. Если подставить x = n + 1, формула Эйлера превращается в n² + n + 41, так что Вера заново открыла его наблюдение. Эйлер не утверждал, что формула работает всегда: он говорил о сорока одном значении, которые проверил.',
-        'This expression has been known for a long time. Leonhard Euler, in a letter to Bernoulli printed in 1774 in the Berlin Academy’s “Nouveaux Mémoires” for 1772, gave the formula 41 − x + x² and noted that for x = 0, 1, 2, …, 40 it yields only primes. Substituting x = n + 1 turns Euler’s expression into n² + n + 41, so Vera rediscovered his observation. Euler did not claim that the formula always works: he spoke of the forty-one values he had checked.',
-      ),
-    ),
+    model('vera', 'csmath.m02.hunter', bi(
+      'Каждая точка на доске означает одно проверенное значение n: тёмная точка говорит, что число n² + n + 41 при этом n простое, а красная говорит, что составное. Ручка «Проверить до N» задаёт, до какого n идёт проверка. Сейчас она стоит на 39, как у Веры. Сдвиньте её на одно деление вправо и посмотрите на сороковую точку. Список «Утверждение» выбирает другие утверждения, к ним курс вернётся через два урока.',
+      'Each dot on the board is one checked value of n: a dark dot says that n² + n + 41 is prime for this n, and a red dot says it is composite. The Check up to N knob sets how far the check goes. It now stands at 39, as Vera’s did. Move it one step to the right and look at the fortieth dot. The Claim list chooses other claims; the course returns to them two lessons later.',
+    ), undefined, { params: { claim: 'euler', N: 39 } }),
     text(
       'theorem',
-      'Утверждение Веры имеет вид «для каждого натурального n число n² + n + 41 простое». Это высказывание с квантором всеобщности из урока 1.3, и оно говорит о бесконечном количестве чисел. Проверка любого конечного числа случаев оставляет непроверенными бесконечно много остальных. Пока утверждение не доказано, его называют гипотезой. [[csmath.theorem|Теоремой]] утверждение становится тогда, когда для него есть доказательство: рассуждение, которое шаг за шагом выводит его из определений и уже доказанных фактов, причём каждый шаг можно проверить.',
-      'Vera’s claim has the form “for every natural n the number n² + n + 41 is prime”. This is a proposition with the universal quantifier of lesson 1.3, and it speaks about infinitely many numbers. Checking any finite number of cases leaves infinitely many others unchecked. Until the claim is proved, it is called a conjecture. A claim becomes a [[csmath.theorem|theorem]] when it has a proof: an argument that derives it step by step from definitions and facts already proved, with every step checkable.',
+      'При n = 40 число равно 40² + 40 + 41 = 41 · 41, и оно составное: тридцать девять удачных проверок подряд не уберегли Веру от ошибки. Утверждение Веры имеет вид «для каждого натурального n число n² + n + 41 простое». Это высказывание с квантором всеобщности из урока «Предикаты и кванторы», и оно говорит о бесконечном количестве чисел. Проверка любого конечного числа случаев оставляет непроверенными бесконечно много остальных. Пока утверждение не доказано, его называют гипотезой. [[csmath.theorem|Теоремой]] утверждение становится тогда, когда для него есть доказательство: рассуждение, которое шаг за шагом выводит его из определений и уже доказанных фактов, причём каждый шаг можно проверить.',
+      'At n = 40 the number is 40² + 40 + 41 = 41 · 41, and it is composite: thirty-nine successful checks in a row did not save Vera from the mistake. Vera’s claim has the form “for every natural n the number n² + n + 41 is prime”. This is a proposition with the universal quantifier of the lesson “Predicates and quantifiers”, and it speaks about infinitely many numbers. Checking any finite number of cases leaves infinitely many others unchecked. Until the claim is proved, it is called a conjecture. A claim becomes a [[csmath.theorem|theorem]] when it has a proof: an argument that derives it step by step from definitions and facts already proved, with every step checkable.',
     ),
     text(
       'direct',
@@ -81,6 +76,15 @@ const L21: Lesson = {
     ]),
     BLOCKS_HOWTO,
     proof('p-odd-sum', ODD_SUM.blocks, bi('Сумма двух нечётных чисел', 'The sum of two odd numbers'), bi('Соберите из блоков доказательство того, что сумма двух нечётных целых чисел чётна. Две строки лишние.', 'Assemble from blocks the proof that the sum of two odd integers is even. Two lines are extra.')),
+    ...history(
+      'euler',
+      bi('Многочлен Эйлера', 'Euler’s polynomial'),
+      bi('Выражение Веры знал Леонард Эйлер: в письме, напечатанном в 1774 году, он отметил, что 41 − x + x² простое при всех x от 0 до 40.', 'Vera’s expression was known to Leonhard Euler: in a letter printed in 1774 he noted that 41 − x + x² is prime for every x from 0 to 40.'),
+      bi(
+        'Это выражение известно давно. Леонард Эйлер в письме Бернулли, напечатанном в 1774 году в «Новых записках» Берлинской академии за 1772 год, привёл формулу 41 − x + x² и заметил, что при x = 0, 1, 2, … , 40 она даёт только простые числа. Если подставить x = n + 1, формула Эйлера превращается в n² + n + 41, так что Вера заново открыла его наблюдение. Эйлер не утверждал, что формула работает всегда: он говорил о сорока одном значении, которые проверил.',
+        'This expression has been known for a long time. Leonhard Euler, in a letter to Bernoulli printed in 1774 in the Berlin Academy’s “Nouveaux Mémoires” for 1772, gave the formula 41 − x + x² and noted that for x = 0, 1, 2, …, 40 it yields only primes. Substituting x = n + 1 turns Euler’s expression into n² + n + 41, so Vera rediscovered his observation. Euler did not claim that the formula always works: he spoke of the forty-one values he had checked.',
+      ),
+    ),
     quiz('exit', [
       mcq(id('q-conj'), bi('Программа проверила утверждение «для каждого n…» на первом миллиарде n и не нашла исключений. Как называть это утверждение?', 'A program checked a claim “for every n…” on the first billion values of n and found no exceptions. What should the claim be called?'), options(
         [bi('Гипотезой: доказательства всё ещё нет', 'A conjecture: there is still no proof'), bi('Да: миллиард проверок оставляет непроверенными бесконечно много случаев.', 'Yes: a billion checks leave infinitely many cases unchecked.')],
@@ -123,8 +127,8 @@ const L22: Lesson = {
     proof('p-even-square', EVEN_SQ.blocks, bi('Через контрапозицию', 'Through the contrapositive'), bi('Соберите доказательство того, что из чётности n² следует чётность n. Одна строка доказывает не то утверждение.', 'Assemble the proof that n² even implies n even. One line proves the wrong statement.')),
     text(
       'contradiction',
-      'Второй обходной путь — [[csmath.contradiction-proof|доказательство от противного]]. Чтобы доказать утверждение S, допускают, что верно ¬S, и выводят из этого противоречие, то есть получают какое-то утверждение вместе с его отрицанием. Раз из допущения следует ложь, допущение ложно, и верно S. Это правило ¬I из урока 1.5, только записанное словами.\n\nКлассический пример такого доказательства касается числа √2. Допустим, что √2 = p/q, где p и q целые и дробь несократима. Тогда p² = 2q², значит, p² чётно, и по только что доказанному p чётно: p = 2r. Подставим: 4r² = 2q², то есть q² = 2r², и q тоже чётно. Но тогда p и q оба делятся на 2, и дробь p/q можно сократить, а мы выбрали её несократимой. Противоречие показывает, что допущение ложно и √2 нельзя записать дробью.',
-      'The second detour is [[csmath.contradiction-proof|proof by contradiction]]. To prove a claim S, one assumes ¬S and derives a contradiction from it, that is, obtains some statement together with its negation. Since the assumption leads to a falsehood, the assumption is false, and S holds. This is the rule ¬I of lesson 1.5 written in words.\n\nThe classic example of such a proof concerns the number √2. Suppose √2 = p/q, where p and q are integers and the fraction is in lowest terms. Then p² = 2q², so p² is even, and by what we just proved p is even: p = 2r. Substitute: 4r² = 2q², that is, q² = 2r², and q is even too. But then p and q are both divisible by 2, and the fraction p/q can be reduced, while we chose it in lowest terms. The contradiction shows that the assumption is false and √2 cannot be written as a fraction.',
+      'Второй обходной путь — [[csmath.contradiction-proof|доказательство от противного]]. Чтобы доказать утверждение S, допускают, что верно ¬S, и выводят из этого противоречие, то есть получают какое-то утверждение вместе с его отрицанием. Раз из допущения следует ложь, допущение ложно, и верно S. Это правило ¬I из урока «Вывод по правилам», только записанное словами.\n\nКлассический пример такого доказательства касается числа √2. Допустим, что √2 = p/q, где p и q целые и дробь несократима. Тогда p² = 2q², значит, p² чётно, и по только что доказанному p чётно: p = 2r. Подставим: 4r² = 2q², то есть q² = 2r², и q тоже чётно. Но тогда p и q оба делятся на 2, и дробь p/q можно сократить, а мы выбрали её несократимой. Противоречие показывает, что допущение ложно и √2 нельзя записать дробью.',
+      'The second detour is [[csmath.contradiction-proof|proof by contradiction]]. To prove a claim S, one assumes ¬S and derives a contradiction from it, that is, obtains some statement together with its negation. Since the assumption leads to a falsehood, the assumption is false, and S holds. This is the rule ¬I of the lesson “Deduction by rules” written in words.\n\nThe classic example of such a proof concerns the number √2. Suppose √2 = p/q, where p and q are integers and the fraction is in lowest terms. Then p² = 2q², so p² is even, and by what we just proved p is even: p = 2r. Substitute: 4r² = 2q², that is, q² = 2r², and q is even too. But then p and q are both divisible by 2, and the fraction p/q can be reduced, while we chose it in lowest terms. The contradiction shows that the assumption is false and √2 cannot be written as a fraction.',
       'explain',
     ),
     text(
@@ -165,8 +169,8 @@ const L23: Lesson = {
   sections: [
     text(
       'hook',
-      'Вернёмся к Вере и её выражению n² + n + 41. Чтобы доказать её утверждение, нужно рассуждение для всех n сразу. Чтобы опровергнуть его, хватит одного n, на котором число окажется составным: по правилу отрицания кванторов из урока 1.3 отрицание «для каждого n» звучит как «существует n, для которого утверждение неверно». Модель ниже ищет такое n перебором.',
-      'Back to Vera and her expression n² + n + 41. To prove her claim one needs an argument for all n at once. To refute it, one n on which the number turns out composite is enough: by the rule of negating quantifiers of lesson 1.3, the negation of “for every n” is “there exists an n for which the claim fails”. The model below looks for such an n by brute force.',
+      'Вернёмся к Вере и её выражению n² + n + 41. В первом уроке модуля сороковая точка оказалась красной, и одного этого n хватило, чтобы опровергнуть утверждение Веры, хотя тридцать девять проверок подряд его подтверждали. Так устроено любое утверждение «для каждого»: по правилу отрицания кванторов из урока «Предикаты и кванторы» отрицание «для каждого n» звучит как «существует n, для которого утверждение неверно». Модель ниже ищет такие n перебором уже для трёх утверждений.',
+      'Back to Vera and her expression n² + n + 41. In the first lesson of the module the fortieth dot turned red, and that one n was enough to refute Vera’s claim, although thirty-nine checks in a row had confirmed it. Every “for every” claim works this way: by the rule of negating quantifiers of the lesson “Predicates and quantifiers”, the negation of “for every n” is “there exists an n for which the claim fails”. The model below looks for such n by brute force, now for three claims.',
       'hook',
     ),
     model('hunter', 'csmath.m02.hunter', bi(

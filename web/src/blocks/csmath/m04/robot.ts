@@ -69,6 +69,8 @@ const move = (d: Diag): Act => ({
 });
 
 export const robotScene: Scene<RobotState> = {
+  // Show first, act later: the walk plays by itself when the model comes into view (UX round of 31.12.2026).
+  autoplay: true,
   id: 'csmath.m04.robot',
   title: bi('Робот, который ходит по диагонали', 'The diagonally moving robot'),
   summary: bi(

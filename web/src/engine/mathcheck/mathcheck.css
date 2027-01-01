@@ -14,7 +14,7 @@ math-field.mc-field:focus-within { outline: 2px solid var(--accent, var(--c-warn
 .mc-textrow > span { color: var(--ink-2); }
 .mc-text { flex: 1 1 14em; min-width: 0; font: 16px/1.3 var(--font-mono); min-height: 44px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--ink); padding: 0 8px; box-sizing: border-box; }
 .mc-preview { min-height: 1.8em; padding: 4px 8px; border-left: 3px solid var(--line-2); background: var(--bg-2); border-radius: var(--r); overflow-x: auto; }
-.mc-preview:empty { display: none; }
+.mc-preview:empty { visibility: hidden; }
 .mc-preview-raw { font-family: var(--font-mono); }
 .mc-preview-err { color: var(--c-err); }
 .mc-format { margin: 0; }

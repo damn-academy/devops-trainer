@@ -61,6 +61,8 @@ export function slideRun(p: Params, broken: Set<string>): Frame<SlideState>[] {
 }
 
 export const slideRuleScene: Scene<SlideState> = {
+  // Show first, act later: the walk plays by itself when the model comes into view (UX round of 31.12.2026).
+  autoplay: true,
   id: 'csmath.m00.slide-rule',
   title: bi('Логарифмическая линейка', 'The slide rule'),
   summary: bi(

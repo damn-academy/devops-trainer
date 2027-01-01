@@ -109,6 +109,8 @@ const posL = (i: number, narrow: boolean): Pt => (narrow ? [80, 70 + i * 62] : [
 const posR = (j: number, m: number, narrow: boolean): Pt => (narrow ? [300, 70 + j * (m > 4 ? 48 : 62)] : [440, 60 + j * (m > 4 ? 66 : 82)]);
 
 export const arrowsScene: Scene<AS> = {
+  // Show first, act later: the walk plays by itself when the model comes into view (UX round of 31.12.2026).
+  autoplay: true,
   id: 'csmath.m03.arrows',
   title: bi('Стрелки из множества в множество', 'Arrows from one set to another'),
   summary: bi(

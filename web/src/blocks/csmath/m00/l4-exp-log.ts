@@ -143,7 +143,7 @@ export const EXP_LOG: Lesson = {
         'csmath.exp-log.exit-next',
         bi('Следующий урок спросит: что будет с вкладом под 100\u00a0% годовых, если проценты начислять не раз в год, а каждый день? Как вы думаете?', 'The next lesson asks: what happens to a deposit at 100\u00a0% a year if interest is added not once a year but every day? What do you think?'),
         options(
-          bi('Сумма вырастет, но не больше чем примерно в 2,72 раза', 'The sum will grow, but by no more than about 2.72 times'),
+          [bi('Сумма вырастет, но не больше чем примерно в 2,72 раза', 'The sum will grow, but by no more than about 2.72 times'), bi('Верно: за год вклад вырастет в (1 + 1/365)³⁶⁵ ≈ 2,71 раза, и сколько ни дроби начисления, рост останется меньше примерно 2,72 раза. Следующий урок разбирает, откуда берётся это число.', 'Right: in a year the deposit grows (1 + 1/365) to the 365th power, about 2.71 times, and however finely the additions are split, the growth stays below about 2.72 times. The next lesson shows where this number comes from.')],
           [bi('Сумма станет бесконечной', 'The sum will become infinite'), bi('Каждое начисление крошечное, и за год вклад вырастет в (1 + 1/365)³⁶⁵ ≈ 2,71 раза.', 'Each addition is tiny: (1 + 1/365) to the 365th power, which is about 2.71.')],
           [bi('Сумма удвоится, как и при начислении раз в год', 'The sum doubles, as with a yearly addition'), bi('Частые начисления дают проценты на проценты, поэтому сумма вырастет больше чем вдвое.', 'Frequent additions give interest on interest, so it comes out above two.')],
         ),
@@ -209,8 +209,8 @@ export const E_LN: Lesson = {
     }),
     text(
       'preview',
-      'Почему основанием выбрали e? Одна причина видна на машине из урока 0.3а. Ниже на ящике правило ln(1 + x), а рядом с его следом проведена прямая y = x. Бросьте шарики 0,1, −0,1 и 0,5 и сравните выход со входом.\n\n**Предварительная встреча.** То, что вы увидите, называется линейным приближением: при малых x выполняется ln(1 + x) ≈ x. Доказательство появится в модуле 17; здесь это только наблюдение по графику, и в задачах модуля 0 оно служит только для прикидки.',
-      'Why was e chosen as the base and not some other number? One reason is visible on the machine from lesson 0.3a. Below the box has the rule ln(1 + x), and the line y = x is drawn beside its trace. Drop the balls 0.1, −0.1 and 0.5 and compare the output with the input.\n\n**A preliminary meeting.** What you will see is called a linear approximation: for small x, ln(1 + x) ≈ x. The proof comes in module 17; here it is an observation on the graph, and in the tasks of module 0 it serves only for estimates.',
+      'Почему основанием выбрали e? Одна причина видна на машине из урока «Функция как машина и её график». Ниже на ящике правило ln(1 + x), а рядом с его следом проведена прямая y = x. Бросьте шарики 0,1, −0,1 и 0,5 и сравните выход со входом.\n\n**Предварительная встреча.** То, что вы увидите, называется линейным приближением: при малых x выполняется ln(1 + x) ≈ x. Доказательство появится в модуле 17; здесь это только наблюдение по графику, и в задачах модуля 0 оно служит только для прикидки.',
+      'Why was e chosen as the base and not some other number? One reason is visible on the machine from the lesson “The function as a machine and its graph”. Below the box has the rule ln(1 + x), and the line y = x is drawn beside its trace. Drop the balls 0.1, −0.1 and 0.5 and compare the output with the input.\n\n**A preliminary meeting.** What you will see is called a linear approximation: for small x, ln(1 + x) ≈ x. The proof comes in module 17; here it is an observation on the graph, and in the tasks of module 0 it serves only for estimates.',
     ),
     model(
       'ln-machine',

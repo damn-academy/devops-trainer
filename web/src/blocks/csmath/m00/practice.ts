@@ -34,7 +34,7 @@ export const FIND_LOG: ProofCase = {
     ],
     wrong: 1,
     reasons: reasonsLog,
-    keys: { ru: [['сумм', 'логарифм']], en: [['sum', 'log']] },
+    keys: { ru: [['сумм', 'логарифм'], ['сумм', 'лог']], en: [['sum', 'log']] },
     explain: bi('Правило о сумме логарифмов относится к произведению: log(xy) = log x + log y. Для суммы такого правила нет: 1100 лежит между 10³ и 10⁴, поэтому log₁₀ 1100 ≈ 3,04, а значение 5 получилось бы у произведения 100·1000 = 10⁵.', 'The sum-of-logarithms rule applies to a product: log(xy) = log x + log y. There is no rule for a sum: 1100 lies between 10³ and 10⁴, so log₁₀ 1100 ≈ 3.04, while 5 would belong to 100·1000 = 10⁵.'),
   },
   right: [{ step: 1, reason: 'sum' }, { step: 1, text: 'логарифм суммы не равен сумме логарифмов' }],
@@ -125,8 +125,8 @@ export const PROBLEMS_LESSON: Lesson = {
   sections: [
     text(
       'intro',
-      'Задачи идут не по урокам, а вперемешку: так тренируется главное умение — по виду задачи понять, какой приём нужен. Первые задачи решаются в один шаг, последние составные, а в конце три чужих решения, где нужно найти первый неверный шаг и назвать причину. Если задача не выходит, кнопка «Другой вариант» даст те же действия с другими числами, а подсказки появляются после неверной попытки.',
-      'The problems do not follow the lessons but are mixed together: this trains the main skill, seeing from the look of a problem which method it needs. The first problems take one step, the last ones are compound, and at the end there are three solutions by someone else in which you find the first wrong step and name the reason. If a problem does not work out, the Another variant button gives the same steps with other numbers, and hints appear after a wrong attempt.',
+      'Задачник собирает задачи всех уроков модуля, от степеней и логарифмов до двоичной записи и окружности, поэтому решать его стоит после уроков. Задачи идут не по урокам, а вперемешку: так тренируется главное умение — по виду задачи понять, какой приём нужен. Первые задачи решаются в один шаг, последние составные, а в конце три чужих решения, где нужно найти первый неверный шаг и назвать причину. Если задача не выходит, кнопка «Другой вариант» даст те же действия с другими числами, а после каждой неверной попытки под задачей появляется очередная подсказка, всего их две.',
+      'The problem book collects problems from all the lessons of the module, from powers and logarithms to binary notation and the circle, so it is best solved after the lessons. The problems do not follow the lessons but are mixed together: this trains the main skill, seeing from the look of a problem which method it needs. The first problems take one step, the last ones are compound, and at the end there are three solutions by someone else in which you find the first wrong step and name the reason. If a problem does not work out, the Another variant button gives the same steps with other numbers, and after each wrong attempt the next hint appears under the problem, two in all.',
       'try',
     ),
     ...PROBLEMS,
@@ -157,8 +157,8 @@ export const LAB_LESSON: Lesson = {
   sections: [
     text(
       'task',
-      'Сервис хранит фотографии, их объём каждый месяц умножается на 1 + rate, и сейчас занято used терабайт из total. В уроке 0.4а вы нашли ответ для used = 1,2, total = 10 и rate = 0,08: 28 месяцев. Теперь сделайте из этого функцию, которую можно вызвать для любого хранилища. Сначала напишите медленную, но очевидно верную версию с циклом, потом быструю версию одной формулой; проверка сравнит обе с эталоном.',
-      'A service stores photos, the volume is multiplied by 1 + rate every month, and used terabytes of total are taken now. In lesson 0.4a you found the answer for used = 1.2, total = 10 and rate = 0.08: 28 months. Now turn this into a function that can be called for any storage. First write a slow but obviously correct version with a loop, then a fast version with one formula; the check compares both with a reference.',
+      'Сервис хранит фотографии, их объём каждый месяц умножается на 1 + rate, и сейчас занято used терабайт из total. В уроке «Экспонента и логарифм» вы нашли ответ для used = 1,2, total = 10 и rate = 0,08: 28 месяцев. Теперь сделайте из этого функцию, которую можно вызвать для любого хранилища. Сначала напишите медленную, но очевидно верную версию с циклом, потом быструю версию одной формулой; проверка сравнит обе с эталоном.',
+      'A service stores photos, the volume is multiplied by 1 + rate every month, and used terabytes of total are taken now. In the lesson “Exponential and logarithm” you found the answer for used = 1.2, total = 10 and rate = 0.08: 28 months. Now turn this into a function that can be called for any storage. First write a slow but obviously correct version with a loop, then a fast version with one formula; the check compares both with a reference.',
       'try',
     ),
     howto(
@@ -222,7 +222,7 @@ export const FINAL_LESSON: Lesson = {
         'csmath.m00.final-float',
         bi('Программа проверяет `if total == 0.3:` после того, как сложила 0,1 и 0,2. Как исправить проверку?', 'A program checks `if total == 0.3:` after adding 0.1 and 0.2. How should the check be fixed?'),
         options(
-          bi('Сравнивать с допуском: `abs(total - 0.3) < 1e-9`', 'Compare with a tolerance: `abs(total - 0.3) < 1e-9`'),
+          [bi('Сравнивать с допуском: `abs(total - 0.3) < 1e-9`', 'Compare with a tolerance: `abs(total - 0.3) < 1e-9`'), bi('Верно: сумма хранится с крошечной ошибкой, и сравнение с допуском считает равными числа, которые отличаются меньше чем на одну миллиардную.', 'Right: the sum is stored with a tiny error, and a comparison with a tolerance treats numbers that differ by less than a billionth as equal.')],
           [bi('Писать `0.30000000000000004` вместо `0.3`', 'Write `0.30000000000000004` instead of `0.3`'), bi('Это сработает только для этой суммы: при другом порядке сложения или других слагаемых ошибка будет другой.', 'This works only for this sum: with another order of addition or other terms the error is different.')],
           [bi('Проверку исправлять не нужно, она верна', 'The check needs no fixing; it is correct'), bi('0,1 и 0,2 хранятся с ошибкой, и сумма не совпадает с сохранённым 0,3, поэтому сравнение даёт `False`.', '0.1 and 0.2 are stored with an error, and the sum does not match the stored 0.3, so the comparison gives `False`.')],
         ),
@@ -232,7 +232,7 @@ export const FINAL_LESSON: Lesson = {
         'csmath.m00.final-cos',
         bi('Точка окружности радиуса 1 повёрнута на угол 2π/3. Какой знак у её координат?', 'A point of the circle of radius 1 is turned by the angle 2π/3. What signs do its coordinates have?'),
         options(
-          bi('Косинус отрицателен, синус положителен', 'The cosine is negative and the sine positive'),
+          [bi('Косинус отрицателен, синус положителен', 'The cosine is negative and the sine positive'), bi('Верно: угол 2π/3 равен 120°, поэтому точка лежит левее вертикальной оси, где косинус отрицателен, и выше горизонтальной оси, где синус положителен.', 'Right: 2π/3 is 120°, so the point lies left of the vertical axis, where the cosine is negative, and above the horizontal axis, where the sine is positive.')],
           [bi('Оба положительны', 'Both are positive'), bi('Угол 2π/3 = 120° больше прямого, поэтому точка лежит левее вертикальной оси и косинус отрицателен.', '2π/3 = 120° is more than a right angle; the point is left of the vertical axis.')],
           [bi('Оба отрицательны', 'Both are negative'), bi('Оба отрицательны при углах от 180° до 270°, а точка на 120° лежит выше горизонтальной оси.', 'Both are negative for angles from 180° to 270°, while 120° is above the horizontal axis.')],
         ),

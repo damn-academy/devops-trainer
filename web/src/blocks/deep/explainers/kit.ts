@@ -144,6 +144,14 @@ export interface Scene<S> {
   idleRate?: number;
   /** Knob values the current frame shows (a story that moves the quantity a knob controls). */
   knobsFor?(f: Frame<S>, p: Params): Params;
+  /**
+   * The scene opens playing: once about a third of it is on screen, the walkthrough runs by itself from step 1,
+   * unless the learner has already touched it, a step was restored after a reload or the system asks for less motion
+   * («Сначала показ, потом действие», 31.12.2026).
+   */
+  autoplay?: boolean;
+  /** A tap on element `id` of the drawing: the control it stands for (as in `drop`), or null to open its card. */
+  tap?(id: string, p: Params): string | null;
   /** A drag of `key` ended on `target`: the control it stands for, `act:<id>` or `knob:<id>=<value>`. */
   drop?(key: string, target: string, p: Params): string | null;
   /** Extra HTML under the drawing: counters, tcpdump, command output. */
@@ -205,6 +213,7 @@ export const L = {
   stoppedAt: bi('Остановилось', 'Stopped'),
   legend: bi('Как читать схему', 'How to read the diagram'),
   hint: bi('Нажмите на любой элемент схемы, и появится карточка с его объяснением.', 'Tap or click any element of the diagram to open a card that explains it.'),
+  hintTap: bi('Нажмите на элемент схемы: переключатели на ней срабатывают от нажатия, а остальные элементы открывают карточку с объяснением.', 'Tap an element of the diagram: the switches on it work when tapped, and the other elements open a card that explains them.'),
   wide: bi('Схема шире экрана: листайте её вбок. Она открывается на том месте, где идёт текущий шаг.', 'The diagram is wider than the screen: swipe it sideways. It opens at the place of the current step.'),
   done: bi('Просмотр завершён. Можно продолжить сравнивать параметры.', 'Walkthrough complete. You can continue comparing parameters.'),
   /** The completion line of a run that stopped: the scene's own `done` may describe the run that went through. */
@@ -464,7 +473,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     playing = null;
   };
 
-  const go = (i: number, anim = false) => {
+  const go = (i: number, anim = false, byPlay = false) => {
     const next = Math.max(0, Math.min(frames.length - 1, i));
     const f = frames[next];
     if (next === index + 1) {
@@ -484,7 +493,8 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     index = next;
     markSeen();
     render();
-    revealDrawing();
+    // A step of «Проиграть» leaves the page where the learner scrolled it; a step they pressed brings the drawing back.
+    if (!byPlay) revealDrawing();
   };
 
   /** `extra`: more time on the current step, for the answer to a prediction under it. */
@@ -492,7 +502,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     stopPlay();
     if (index >= frames.length - 1) return render();
     playing = setTimeout(() => {
-      go(index + 1, true);
+      go(index + 1, true, true);
       if (index < frames.length - 1 && !pending) schedule();
       else {
         playing = null;
@@ -811,8 +821,9 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       if (id === f.focus) node.classList.add('dx-focus');
       if (id === card) node.classList.add('dx-picked');
       node.setAttribute('data-dx-key', `el-${id}`);
-      node.addEventListener('click', (e) => { e.stopPropagation(); openCard(id); });
-      node.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCard(id); } });
+      const press = () => { const alt = scene.tap?.(id, { ...p }); const c = alt ? control(alt) : null; if (c) c.run(); else openCard(id); };
+      node.addEventListener('click', (e) => { e.stopPropagation(); press(); });
+      node.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(); } });
     }
     // The drawing scrolls sideways only when shrinking it would make its text too small: on a 390 px
     // phone a 390-unit layout still reads, on a 320 px one it fell under 8 px (ДОС-5/1).
@@ -838,7 +849,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
         box.scrollLeft = Math.max(0, Math.min(bb.x + bb.width / 2 - box.clientWidth / 2, bb.x - 8));
       }
     }
-    wrapEl.append(h('p.dx-hint', {}, t(L.hint)));
+    wrapEl.append(h('p.dx-hint', {}, t(scene.tap ? L.hintTap : L.hint)));
     if (scene.cardUnderStage) cardEl();
 
     if (f.stop) wrapEl.append(h('div.dx-stop', { role: 'status' }, h('p.dx-ask-title', {}, t(scene.stopTitle ?? L.stoppedAt)), h('pre.dx-tool', {}, f.stop.tool), h('p', {}, ...inline(t(f.stop.note)))));
@@ -876,7 +887,8 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     const bar = wrapEl.querySelector<HTMLElement>('.dx-bar');
     const at = parseFloat(bar ? getComputedStyle(bar).top : '0') || 0;
     const stuck = bar && Math.abs(bar.getBoundingClientRect().top - at) < 2;
-    const top = stuck ? bar!.getBoundingClientRect().bottom + 8 : 8;
+    // The bar's sticky offset is the height of the site header, which also covers the page top.
+    const top = stuck ? bar!.getBoundingClientRect().bottom + 8 : at + 8;
     const r = box.getBoundingClientRect();
     if (r.top < top) window.scrollBy({ top: r.top - top });
     else if (r.bottom > window.innerHeight - 8) window.scrollBy({ top: Math.min(r.top - top, r.bottom - window.innerHeight + 8) });
@@ -912,8 +924,21 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
   const off = onLangChange(() => render());
   ctx.record({ kind: 'explainer.step', explainer: scene.id, step: 0, total: frames.length });
   render();
+  // Autoplay: the first time the scene is half on screen and still untouched at step 1, its run starts by itself.
+  let touched = false;
+  wrapEl.addEventListener('pointerdown', () => { touched = true; }, { capture: true });
+  wrapEl.addEventListener('keydown', () => { touched = true; }, { capture: true });
+  const auto = scene.autoplay && !restored && !calm() && typeof IntersectionObserver !== 'undefined'
+    ? new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      auto?.disconnect();
+      if (!touched && index === 0 && !pending && !playing && frames.length > 1) schedule();
+    }, { threshold: 0.3 })
+    : null;
+  auto?.observe(wrapEl);
   return {
     dispose() {
+      auto?.disconnect();
       stopPlay();
       window.removeEventListener('scroll', onScroll);
       off();

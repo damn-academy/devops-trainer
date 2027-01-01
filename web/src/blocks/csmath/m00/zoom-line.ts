@@ -6,7 +6,7 @@
 // N reaches 7, while for √2 the closest fraction keeps creeping up and never
 // arrives. The word «корень» is not used: lesson 0.2 introduces it.
 
-import { bi, pluralRu, type Bi } from '../../../core/i18n';
+import { bi, fmt, pluralRu, t, type Bi } from '../../../core/i18n';
 import type { Frame } from '../../deep/explainers/kit';
 import type { PlaneModel } from '../../../engine/plane/model';
 import type { PlaneItem } from '../../../engine/scene/plane';
@@ -44,7 +44,12 @@ export function zoomRun(p: Record<string, unknown>): Frame<ZoomState>[] {
   const hi = tg.v + half;
   const marks = fractionsIn(lo, hi, maxQ, 240);
   const best = bestFraction(tg.v, maxQ);
-  return [{ id: 'now', caption: bi('Модель в текущем состоянии.', 'The model in its current state.'), state: { target: tg.v, name: tg.name, zoom, maxQ, lo, hi, marks, best } }];
+  // The caption says what the drawing shows now: the closest fraction and its miss (not «the model in its current state»).
+  const e = errText(best.err);
+  const caption = best.err < 1e-12
+    ? bi(`Знаменатель не больше ${maxQ}: дробь ${best.p}/${best.q} попадает в ${tg.name} точно.`, `Denominator at most ${maxQ}: the fraction ${best.p}/${best.q} hits ${tg.name} exactly.`)
+    : bi(`Знаменатель не больше ${maxQ}: ближе всего к ${tg.name} дробь ${best.p}/${best.q}, и она промахивается на ${e.ru}.`, `Denominator at most ${maxQ}: the closest fraction to ${tg.name} is ${best.p}/${best.q}, and it misses by ${e.en}.`);
+  return [{ id: 'now', caption, state: { target: tg.v, name: tg.name, zoom, maxQ, lo, hi, marks, best } }];
 }
 
 export const zoomLineModel: PlaneModel<ZoomState> = {
@@ -114,7 +119,8 @@ export const zoomLineModel: PlaneModel<ZoomState> = {
       { t: 'segment', a: [s.lo, 0], b: [s.hi, 0], fam: 'muted' },
       ...s.marks.map((m): PlaneItem => ({ t: 'segment', a: [m.v, -tickH(m.q)], b: [m.v, tickH(m.q)], fam: 'muted' })),
       { t: 'segment', a: [s.best.p / s.best.q, -0.45], b: [s.best.p / s.best.q, 0.45], fam: 'error' },
-      { t: 'label', at: [s.best.p / s.best.q, 0.62], text: `${s.best.p}/${s.best.q}`, fam: 'error' },
+      // The label over the closest fraction says how far it misses, as the lesson text promises.
+      { t: 'label', at: [s.best.p / s.best.q, 0.62], text: `${s.best.p}/${s.best.q}, ${t(s.best.err < 1e-12 ? bi('попадает точно', 'hits exactly') : fmt(bi('промах {e}', 'misses by {e}'), { e: t(errText(s.best.err)) }))}`, fam: 'error' },
       { t: 'point', at: [s.target, 0], fam: 'accent' },
       { t: 'label', at: [s.target, -0.3], text: s.name, fam: 'accent' },
       ...labels,

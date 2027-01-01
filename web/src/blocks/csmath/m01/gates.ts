@@ -145,6 +145,8 @@ export function gatesRun(p: Params, broken: Set<string>): Frame<GState>[] {
 }
 
 export const gatesScene: Scene<GState> = {
+  // Show first, act later: the walk plays by itself when the model comes into view (UX round of 31.12.2026).
+  autoplay: true,
   id: 'csmath.m01.gates',
   title: bi('Схема из вентилей', 'A circuit of gates'),
   summary: bi(

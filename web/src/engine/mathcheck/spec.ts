@@ -87,6 +87,8 @@ export interface NumberSpec extends Common {
   unit?: 'percent';
   /** Only an exact value counts: a decimal that only approximates the reference fails (0.333 for 1/3). */
   exact?: boolean;
+  /** The answer is written in binary digits (the reference too): a programmer's 0b prefix is accepted. */
+  binary?: boolean;
 }
 
 /** An expression in declared variables, equal to the reference on the domain. */

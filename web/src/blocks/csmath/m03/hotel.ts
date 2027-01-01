@@ -77,6 +77,8 @@ export function hotelRun(p: Params): Frame<HS>[] {
 const cell = (i: number, narrow: boolean): [number, number] => (narrow ? [12 + (i % 10) * 36, 60 + Math.floor(i / 10) * 64] : [14 + i * 27.6, 120]);
 
 export const hotelScene: Scene<HS> = {
+  // Show first, act later: the walk plays by itself when the model comes into view (UX round of 31.12.2026).
+  autoplay: true,
   id: 'csmath.m03.hotel',
   title: bi('Гостиница Гильберта', 'Hilbert’s hotel'),
   summary: bi(

@@ -116,6 +116,8 @@ export function graphWindow(p: Params): { x: [number, number]; y: [number, numbe
 const ALL = (p: Params) => inputsOf(String(p.rule)).join(',');
 
 export const machineScene: Scene<MachineState> = {
+  // Show first, act later: the walk plays by itself when the model comes into view (UX round of 31.12.2026).
+  autoplay: true,
   id: 'csmath.m00.machine',
   title: bi('Машина-функция и её след', 'The function machine and its trace'),
   summary: bi(
