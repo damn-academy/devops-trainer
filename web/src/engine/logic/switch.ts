@@ -91,13 +91,14 @@ export class SwitchSim implements Simulator {
         case 'power': addSrc(c.nets[0], 1, c.path); break;
         case 'ground': addSrc(c.nets[0], 0, c.path); break;
         case 'pullup': this.pull[c.nets[0]] = 1; break;
+        case 'lamp': this.pull[c.nets[0]] = 2; break;
         case 'const': case 'switch': this.inputSrc.set(c.path, addSrc(c.nets[0], Number(c.part.params?.value ?? 0) & 1, c.path)); break;
         case 'button': this.inputSrc.set(c.path, addSrc(c.nets[0], 0, c.path)); break;
         case 'led': break;
         default:
           throw new LogicError({
             code: 'switch-part', parts: [c.path],
-            message: bi(`В ключевом режиме схема строится из транзисторов, питания, земли и подтягивающих резисторов, а ${c.path} — другой элемент.`, `In switch mode a circuit is built from transistors, power, ground and pull-up resistors, but ${c.path} is another kind of part.`),
+            message: bi(`В ключевом режиме схема строится из транзисторов, питания, земли, подтягивающих резисторов и ламп, а ${c.path} — другой элемент.`, `In switch mode a circuit is built from transistors, power, ground, pull-up resistors and lamps, but ${c.path} is another kind of part.`),
           });
       }
     }
@@ -202,7 +203,7 @@ export class SwitchSim implements Simulator {
     const best = [new Uint8Array(n), new Uint8Array(n), new Uint8Array(n)];
     for (let i = 0; i < n; i++) {
       if (isSrc(i)) { best[this.srcVal[this.src[i]]][i] = S_SOURCE; continue; }
-      if (this.pull[i]) best[1][i] = S_WEAK;
+      if (this.pull[i]) best[this.pull[i] === 2 ? 0 : 1][i] = S_WEAK;
       if (prevStrength[i] > 0 || prev[i] !== X) {
         const v = prev[i] === Z ? X : prev[i];
         if (best[v][i] < S_CHARGE) best[v][i] = S_CHARGE;
@@ -291,7 +292,7 @@ export class SwitchSim implements Simulator {
   type() {}
   activeConflicts() { return []; }
   devices() {
-    return this.nl.cells.filter((c) => c.type === 'led').map((c) => ({ part: c.path, type: 'led' as const, on: this.value[c.nets[0]] === 1 ? true : this.value[c.nets[0]] === 0 ? false : null }));
+    return this.nl.cells.filter((c) => c.type === 'led' || c.type === 'lamp').map((c) => ({ part: c.path, type: c.type as 'led' | 'lamp', on: this.value[c.nets[0]] === 1 ? true : this.value[c.nets[0]] === 0 ? false : null }));
   }
   framebuffer() { return undefined; }
   peek(): Val { return { v: 0, d: 0 }; }

@@ -7,7 +7,10 @@
 
 import { mapLibrary, type LibEntry } from './chip';
 import { CycleSim } from './cycle';
-import { EventSim } from './event';
+import { EventSim, type TraceEntry } from './event';
+import { countParts, countTransistors, criticalPath } from './analysis';
+import { Reference, vectors, type Inputs } from './spec';
+import { runVga, VgaMonitor } from './vga';
 import { flatten } from './flatten';
 import { behaviouralResolver, promote, refreshMarks } from './library';
 import { REFERENCE_SPECS } from './refs';
@@ -17,13 +20,27 @@ import { SwitchSim } from './switch';
 import { LogicError, type CircuitFile, type Mode, type Val } from './types';
 
 export type LogicRequest =
-  | { id: number; type: 'load'; file: CircuitFile; mode: Mode; gates?: boolean; delays?: Record<string, number>; clocks?: string[] }
+  | { id: number; type: 'load'; file: CircuitFile; mode: Mode; gates?: boolean; delays?: Record<string, number>; clocks?: string[]; trace?: boolean }
   | { id: number; type: 'set'; values: Record<string, number | string> }
   | { id: number; type: 'settle' }
   | { id: number; type: 'tick'; n?: number }
   | { id: number; type: 'run'; dt: number }
   | { id: number; type: 'read'; names: string[] }
-  | { id: number; type: 'check'; file: CircuitFile; chip: string; spec: string; seed?: string; promote?: boolean };
+  | { id: number; type: 'check'; file: CircuitFile; chip: string; spec: string; seed?: string; promote?: boolean }
+  /** Net changes recorded since entry `since` of an event simulation loaded with `trace` (the waveform view). */
+  | { id: number; type: 'trace'; since?: number }
+  /** Parts, transistors and the critical path of the loaded circuit. */
+  | { id: number; type: 'analyze' }
+  /** The truth table: every row of `rows` (or the vectors of `spec`), with the circuit's outputs and the spec's. */
+  | { id: number; type: 'table'; spec?: string; rows?: Inputs[]; outputs?: string[] }
+  /** `n` clock periods fed to the virtual monitor of part `part`. */
+  | { id: number; type: 'vga'; part: string; mode?: string; n: number; reset?: boolean }
+  /** Switch mode: which transistors conduct and how each watched node is held. */
+  | { id: number; type: 'switches'; nodes?: string[] };
+
+export interface TraceResult { nets: { name: string; width: number }[]; ports: { name: string; width: number; net: number; dir: 'in' | 'out' }[]; log: TraceEntry[]; next: number; now: number }
+export interface AnalyzeResult { parts: number; transistors: number; depth: number; delay: number; path: string[]; loop: boolean }
+export interface TableRow { inputs: Inputs; got: Record<string, Val>; want?: Record<string, number> }
 
 export type LogicResponse = { id: number; ok: true; result: unknown; file?: CircuitFile } | { id: number; ok: false; error: unknown };
 
@@ -38,9 +55,20 @@ export function registerSpecs(list: (ChipSpec & { builtin?: boolean })[]) {
   }
 }
 
-let sim: Simulator | null = null;
 
-export function handle(req: LogicRequest): LogicResponse {
+/** The specs the worker knows, for pages that run the engine in-process (tests, no Worker). */
+export const specById = (id: string): ChipSpec | undefined => specs.get(id);
+
+/** A request handler with its own simulation: one per worker, or one per editor when the engine runs in the page. */
+export function createHandler(): (req: LogicRequest) => LogicResponse {
+  let sim: Simulator | null = null;
+  let loaded: CircuitFile | null = null;
+  let monitors = new Map<string, VgaMonitor>();
+  const need = (): Simulator => {
+    if (!sim) throw new LogicError({ code: 'no-circuit', message: { ru: 'Схема ещё не загружена.', en: 'No circuit is loaded yet.' } });
+    return sim;
+  };
+  return (req) => {
   try {
     switch (req.type) {
       case 'load': {
@@ -48,7 +76,9 @@ export function handle(req: LogicRequest): LogicResponse {
         refreshMarks(file, library);
         const behavioural = behaviouralResolver(file, specs, library, undefined, req.gates);
         const nl = flatten(file, { library, behavioural, delays: req.delays });
-        sim = req.mode === 'switch' ? new SwitchSim(nl) : req.mode === 'cycle' ? new CycleSim(nl, { clocks: req.clocks }) : new EventSim(nl, { clocks: req.clocks });
+        sim = req.mode === 'switch' ? new SwitchSim(nl) : req.mode === 'cycle' ? new CycleSim(nl, { clocks: req.clocks }) : new EventSim(nl, { clocks: req.clocks, trace: req.trace });
+        loaded = file;
+        monitors = new Map();
         return { id: req.id, ok: true, result: summary(sim.settle()), file };
       }
       case 'set':
@@ -63,7 +93,8 @@ export function handle(req: LogicRequest): LogicResponse {
       case 'read': {
         const s = need();
         const values: Record<string, Val> = {};
-        for (const n of req.names) values[n] = s.get(n);
+        // A name the circuit does not have (a pin of a part that failed to elaborate) is skipped, not fatal.
+        for (const n of req.names) { try { values[n] = s.get(n); } catch { /* skipped */ } }
         return { id: req.id, ok: true, result: { values, devices: s.devices() } };
       }
       case 'check': {
@@ -73,16 +104,60 @@ export function handle(req: LogicRequest): LogicResponse {
         const r = req.promote ? promote(file, req.chip, spec, specs, { library, seed: req.seed }) : checkChip(file, req.chip, spec, { library, seed: req.seed, behavioural: behaviouralResolver(file, specs, library, req.chip) });
         return { id: req.id, ok: true, result: r, file };
       }
+      case 'trace': {
+        const s = need();
+        const log = s instanceof EventSim ? s.traceLog : [];
+        const since = Math.max(0, req.since ?? 0);
+        const r: TraceResult = { nets: s.nl.nets.map((x) => ({ name: x.name, width: x.width })), ports: [...s.nl.inputs.map((p) => ({ ...p, dir: 'in' as const })), ...s.nl.outputs.map((p) => ({ ...p, dir: 'out' as const }))], log: log.slice(since), next: log.length, now: s instanceof EventSim ? s.now : 0 };
+        return { id: req.id, ok: true, result: r };
+      }
+      case 'analyze': {
+        const s = need();
+        const def = loaded?.chips.find((c) => c.id === s.nl.chip);
+        const cp = s instanceof SwitchSim ? { depth: 0, delay: 0, path: [], loop: false } : criticalPath(s.nl);
+        const r: AnalyzeResult = { parts: def ? countParts(def) : s.nl.cells.length, transistors: countTransistors(s.nl), depth: cp.depth, delay: cp.delay, path: cp.path, loop: cp.loop };
+        return { id: req.id, ok: true, result: r };
+      }
+      case 'table': {
+        const s = need();
+        const spec = req.spec ? specs.get(req.spec) : undefined;
+        const rows = req.rows ?? (spec ? vectors(spec) : []);
+        const outs = req.outputs ?? (spec ? spec.outputs.map((p) => p.name) : s.nl.outputs.map((p) => p.name));
+        const saved = Object.fromEntries(s.nl.inputs.map((p) => [p.name, s.get(p.name)]));
+        const out: TableRow[] = rows.slice(0, 256).map((inputs) => {
+          for (const [k, v] of Object.entries(inputs)) s.set(k, v);
+          s.settle();
+          const got = Object.fromEntries(outs.map((o) => [o, s.get(o)]));
+          let want: Record<string, number> | undefined;
+          if (spec && !spec.clock && !spec.tick) { const ref = new Reference(spec); ref.set(inputs); want = ref.out(); }
+          return { inputs, got, ...(want ? { want } : {}) };
+        });
+        for (const [k, v] of Object.entries(saved)) s.set(k, v);
+        s.settle();
+        return { id: req.id, ok: true, result: out };
+      }
+      case 'vga': {
+        const s = need();
+        let mon = monitors.get(req.part);
+        if (!mon || req.reset || (req.mode && mon.mode.id !== req.mode)) { mon = new VgaMonitor(req.mode ?? 'course-32x24'); monitors.set(req.part, mon); }
+        runVga(s, req.part, mon, Math.max(0, Math.min(2_000_000, req.n)));
+        return { id: req.id, ok: true, result: mon.report() };
+      }
+      case 'switches': {
+        const s = need();
+        if (!(s instanceof SwitchSim)) return { id: req.id, ok: true, result: { switches: [], nodes: {} } };
+        const nodes = Object.fromEntries((req.nodes ?? []).map((n) => [n, s.held(n).strength]));
+        return { id: req.id, ok: true, result: { switches: s.switches(), nodes } };
+      }
     }
   } catch (e) {
     return { id: req.id, ok: false, error: e instanceof LogicError ? e.info : String(e) };
   }
+  };
 }
 
-const need = (): Simulator => {
-  if (!sim) throw new LogicError({ code: 'no-circuit', message: { ru: 'Схема ещё не загружена.', en: 'No circuit is loaded yet.' } });
-  return sim;
-};
+/** The handler of this worker. */
+export const handle = createHandler();
 
 const summary = (r: SettleResult) => r;
 
@@ -93,6 +168,16 @@ export interface Port {
 
 export function serveLogic(scope: Port) {
   scope.addEventListener('message', (e: MessageEvent) => scope.postMessage(handle(e.data as LogicRequest)));
+}
+
+/** A port that answers in the page itself, with a simulation of its own (tests, browsers without workers). */
+export function localPort(): Port {
+  const h = createHandler();
+  const ls: ((e: MessageEvent) => void)[] = [];
+  return {
+    postMessage(m: unknown) { queueMicrotask(() => { const r = h(m as LogicRequest); for (const f of ls) f({ data: r } as MessageEvent); }); },
+    addEventListener(_t: 'message', f: (e: MessageEvent) => void) { ls.push(f); },
+  };
 }
 
 /** A promise-based client for the page. */
