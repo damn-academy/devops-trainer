@@ -39,7 +39,11 @@ export type LogicRequest =
   /** Switch mode: which transistors conduct, how each watched node is held, and the short circuits of the last settle. */
   | { id: number; type: 'switches'; nodes?: string[] }
   /** Module 9: the circuit mapped onto FPGA tables of `k` inputs and placed on a grid. */
-  | { id: number; type: 'fpga'; file: CircuitFile; chip?: string; k?: number };
+  | { id: number; type: 'fpga'; file: CircuitFile; chip?: string; k?: number }
+  /** Module 11: the learner's processor and the rvlab reference side by side on one program of a co-simulation spec (cosim-run.ts). */
+  | { id: number; type: 'cosim-trace'; file: CircuitFile; chip: string; spec: string; program: string; n?: number }
+  /** Module 11: the reference alone on one program of a co-simulation spec: every instruction before ebreak. */
+  | { id: number; type: 'ref-trace'; spec: string; program: string };
 
 export interface TraceResult { nets: { name: string; width: number }[]; ports: { name: string; width: number; net: number; dir: 'in' | 'out' }[]; log: TraceEntry[]; next: number; now: number }
 export interface AnalyzeResult { parts: number; transistors: number; depth: number; delay: number; path: string[]; loop: boolean }
@@ -166,6 +170,9 @@ export function createHandler(): (req: LogicRequest) => LogicResponse {
         const nodes = Object.fromEntries((req.nodes ?? []).map((n) => { try { return [n, s.held(n).strength]; } catch { return [n, 'none']; } }));
         return { id: req.id, ok: true, result: { switches: s.switches(), nodes, shorts: s.shorts } };
       }
+      // The processor requests of module 11 load the rvlab engine: `handleAsync` answers them.
+      case 'cosim-trace': case 'ref-trace':
+        return { id: req.id, ok: false, error: 'this request is answered by handleAsync' };
     }
   } catch (e) {
     return { id: req.id, ok: false, error: e instanceof LogicError ? e.info : String(e) };
@@ -176,6 +183,46 @@ export function createHandler(): (req: LogicRequest) => LogicResponse {
 /** The handler of this worker. */
 export const handle = createHandler();
 
+/** Requests that need the rvlab engine: the worker loads it on the first such request, so the core does not carry it. */
+export const isAsyncRequest = (req: LogicRequest): boolean =>
+  req.type === 'cosim-trace' || req.type === 'ref-trace' || (req.type === 'check' && !!specs.get(req.spec)?.cosim);
+
+type CosimRun = typeof import('./cosim-run');
+let cosimLoader: (() => Promise<CosimRun>) | null = null;
+
+/**
+ * How the worker loads the processor check (cosim-run.ts with the rvlab engine). The worker entry of the
+ * editor sets it, so rvlab is fetched only inside the worker and only on the first processor request;
+ * the page and the editor's own chunks never carry it.
+ */
+export function setCosimLoader(load: () => Promise<CosimRun>) { cosimLoader = load; }
+
+/** Answers a request of `isAsyncRequest`: the processor check and the traces of module 11. */
+export async function handleAsync(req: LogicRequest): Promise<LogicResponse> {
+  try {
+    if (!cosimLoader) throw new LogicError({ code: 'no-cosim', message: { ru: 'Сверка процессора с эталоном работает в фоновом потоке браузера (Web Worker), а этот браузер его не запустил. Откройте урок в современном браузере.', en: 'The processor check against the reference runs in a background thread of the browser (a Web Worker), and this browser did not start one. Open the lesson in a modern browser.' } });
+    const run = await cosimLoader();
+    if (req.type === 'check' || req.type === 'cosim-trace') {
+      const spec = specs.get(req.spec);
+      if (!spec?.cosim) throw new LogicError({ code: 'no-spec', message: { ru: `Условие ${req.spec} не найдено.`, en: `Specification ${req.spec} was not found.` } });
+      const file = structuredClone(req.file);
+      refreshMarks(file, library);
+      const behavioural = behaviouralResolver(file, specs, library, req.chip);
+      if (req.type === 'check') return { id: req.id, ok: true, result: run.checkCosim(file, req.chip, spec, { library, behavioural }), file };
+      return { id: req.id, ok: true, result: run.cosimTrace(file, req.chip, spec, req.program, Math.max(1, Math.min(4000, req.n ?? 400)), { library, behavioural }) };
+    }
+    if (req.type === 'ref-trace') {
+      const spec = specs.get(req.spec);
+      const prog = spec?.cosim?.programs.find((p) => p.id === req.program) ?? spec?.cosim?.programs[0];
+      if (!spec?.cosim || !prog) throw new LogicError({ code: 'no-spec', message: { ru: `Условие ${req.spec} не найдено.`, en: `Specification ${req.spec} was not found.` } });
+      return { id: req.id, ok: true, result: run.referenceTrace(run.assembleProgram(prog.source, spec.cosim.dataBase).image, spec.cosim.maxInstructions ?? 2000) };
+    }
+    return handle(req);
+  } catch (e) {
+    return { id: req.id, ok: false, error: e instanceof LogicError ? e.info : String(e) };
+  }
+}
+
 const summary = (r: SettleResult) => r;
 
 export interface Port {
@@ -184,7 +231,11 @@ export interface Port {
 }
 
 export function serveLogic(scope: Port) {
-  scope.addEventListener('message', (e: MessageEvent) => scope.postMessage(handle(e.data as LogicRequest)));
+  scope.addEventListener('message', (e: MessageEvent) => {
+    const req = e.data as LogicRequest;
+    if (isAsyncRequest(req)) void handleAsync(req).then((r) => scope.postMessage(r));
+    else scope.postMessage(handle(req));
+  });
 }
 
 /** A port that answers in the page itself, with a simulation of its own (tests, browsers without workers). */
@@ -192,7 +243,12 @@ export function localPort(): Port {
   const h = createHandler();
   const ls: ((e: MessageEvent) => void)[] = [];
   return {
-    postMessage(m: unknown) { queueMicrotask(() => { const r = h(m as LogicRequest); for (const f of ls) f({ data: r } as MessageEvent); }); },
+    postMessage(m: unknown) {
+      const req = m as LogicRequest;
+      const send = (r: LogicResponse) => { for (const f of ls) f({ data: r } as MessageEvent); };
+      if (isAsyncRequest(req)) void handleAsync(req).then(send);
+      else queueMicrotask(() => send(h(req)));
+    },
     addEventListener(_t: 'message', f: (e: MessageEvent) => void) { ls.push(f); },
   };
 }

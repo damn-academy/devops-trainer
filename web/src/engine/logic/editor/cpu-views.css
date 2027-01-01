@@ -1,0 +1,25 @@
+/* The processor tab of the circuit editor (module 11): instruction fields, the side-by-side run, the phone tasks. */
+.le-fields { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.le-field-b { display: flex; flex-direction: column; align-items: center; padding: 2px 6px; border: 1px solid var(--line); border-radius: var(--r); font-size: 11px; }
+.le-field-b code { font-family: var(--font-mono); font-size: 12px; letter-spacing: 1px; }
+.le-field-b small { color: var(--muted); font-size: 10px; }
+.le-field-b.to-rf { border-color: var(--c-ok); }
+.le-field-b.to-imm, .le-field-b.to-imm-ctrl { border-color: var(--c-warn, #b7791f); border-style: dashed; }
+.le-field-b.to-ctrl { border-color: var(--accent, #3b6fd8); border-style: dotted; border-width: 2px; }
+.le-cpu-nav { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 4px; }
+.le-cpu-insn { margin: 4px 0; font-size: 14px; overflow-wrap: anywhere; }
+.le-cpu-table { width: 100%; margin: 6px 0; }
+.le-cpu-table td { word-break: break-all; }
+.le-cpu-scroll { max-height: 180px; overflow: auto; border: 1px solid var(--line); border-radius: var(--r); }
+.le-cpu-list { margin: 0; padding: 2px 4px 2px 34px; font-family: var(--font-mono); font-size: 12px; }
+.le-cpu-list li.cur { background: var(--c-ok-bg); }
+.le-cpu-list li.bad { color: var(--c-err); }
+.le-cpu-row { background: none; border: 0; padding: 1px 2px; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.le-sig-card { border: 1px solid var(--line); border-radius: var(--r); margin: 8px 0; padding: 6px 8px; }
+.le-sig { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin: 3px 0; font-size: 13px; }
+.le-sig.dc span { color: var(--muted); }
+.le-sig.bad select { outline: 2px solid var(--c-err); }
+.le-choice { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
+.le-choice .btn { text-align: left; white-space: normal; }
+.le-choice .btn.ok { outline: 2px solid var(--c-ok); }
+.le-choice .btn.bad { outline: 2px solid var(--c-err); }

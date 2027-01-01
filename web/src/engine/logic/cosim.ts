@@ -59,6 +59,8 @@ export interface CosimOptions {
   regfile?: { we: string; addr: string; data: string };
   /** Cycles to hold reset at the start (default 1). */
   resetCycles?: number;
+  /** Called for every completed instruction before the comparison: what the processor did and what the reference did (a side-by-side view). */
+  onRetire?: (got: Rv32Retire, want: Rv32Retire, cycle: number) => void;
 }
 
 export interface CosimDiff {
@@ -177,6 +179,7 @@ export function cosim(sim: Simulator, ref: Rv32Reference, image: Uint8Array, opt
     if (!done || !got) continue;
     const want = ref.step();
     if (got.rd === 0) got.value = 0;
+    opts.onRetire?.(got, want, cycles);
     const wantRd = want.rd === 0 ? 0 : want.rd;
     const wantVal = want.rd === 0 ? 0 : want.value >>> 0;
     const wm = want.memWrite;
