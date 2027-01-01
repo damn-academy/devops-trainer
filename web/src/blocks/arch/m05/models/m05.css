@@ -1,0 +1,71 @@
+/* Living models of arch module 5: the fab in cross-section, the scanner, the EUV source and the wafer. */
+.dx-svg .m5-si-p { fill: oklch(0.78 0.02 260); }
+.dx-svg .m5-si-n { fill: oklch(0.72 0.12 300); }
+.dx-svg .m5-gox { fill: oklch(0.9 0.08 95); }
+.dx-svg .m5-poly { fill: oklch(0.62 0.13 30); }
+.dx-svg .m5-ox { fill: oklch(0.93 0.04 200); }
+.dx-svg .m5-resist { fill: oklch(0.7 0.15 330); }
+.dx-svg .m5-resist2 { fill: oklch(0.6 0.15 280); }
+.dx-svg .m5-resistx { fill: oklch(0.88 0.08 330); stroke: oklch(0.7 0.15 330); stroke-width: 0.8; stroke-dasharray: 2 2; }
+.dx-svg .m5-metal { fill: oklch(0.72 0.12 70); }
+.dx-svg .m5-film { fill: oklch(0.62 0.13 30); }
+.dx-svg .m5-glass { fill: oklch(0.95 0.03 220); stroke: var(--line-2); stroke-width: 1; }
+.dx-svg .m5-chrome { fill: oklch(0.35 0.01 260); }
+.dx-svg .m5-light { fill: oklch(0.92 0.12 100 / 0.55); }
+.dx-svg .m5-ion { stroke: oklch(0.55 0.18 300); stroke-width: 1.4; stroke-dasharray: 3 5; }
+.dx-svg .m5-lab { fill: var(--ink); font-weight: 600; }
+.dx-svg .m5-ref-ok rect { stroke: var(--c-ok); }
+.dx-svg .m5-okt { fill: var(--c-ok); font-weight: 650; }
+.dx-svg .m5-badt { fill: var(--c-err); }
+.dx-svg .m5-lens { fill: oklch(0.9 0.05 220 / 0.7); stroke: oklch(0.55 0.08 220); stroke-width: 1.4; }
+.dx-svg .m5-curve { fill: none; stroke: var(--link); stroke-width: 2.5; }
+.dx-svg .m5-curve2 { fill: none; stroke: oklch(0.6 0.15 280); stroke-width: 2.5; stroke-dasharray: 6 3; }
+.dx-svg .m5-thr { stroke: var(--c-err); stroke-width: 1.6; stroke-dasharray: 6 4; }
+.dx-svg .m5-mush { fill: oklch(0.75 0.03 330); }
+.dx-svg .m5-vac { fill: oklch(0.97 0.01 260); stroke: var(--line-2); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.dx-svg .m5-tin { fill: oklch(0.7 0.02 250); stroke: oklch(0.45 0.02 250); stroke-width: 1; }
+.dx-svg .m5-stream { stroke: oklch(0.7 0.02 250); stroke-width: 1; stroke-dasharray: 2 4; }
+.dx-svg .m5-laser { stroke: oklch(0.6 0.22 25); stroke-width: 4; }
+.dx-svg .m5-laser-weak { stroke: oklch(0.7 0.15 25); stroke-width: 2; stroke-dasharray: 5 3; }
+.dx-svg .m5-plasma { fill: oklch(0.78 0.17 300 / 0.85); stroke: oklch(0.55 0.2 300); stroke-width: 2; }
+.dx-svg .m5-euv { fill: none; stroke: oklch(0.55 0.2 300); stroke-width: 3; }
+.dx-svg .m5-mirror { fill: none; stroke: oklch(0.5 0.05 250); stroke-width: 5; }
+.dx-svg .m5-mirror-b { fill: oklch(0.6 0.05 250); }
+.dx-svg .m5-maskm { fill: oklch(0.35 0.01 260); }
+.dx-svg .m5-bar { fill: oklch(0.6 0.2 300); }
+.dx-svg .m5-wafer { fill: oklch(0.9 0.01 260); stroke: var(--ink-2); stroke-width: 1.5; }
+.dx-svg .m5-die { fill: oklch(0.82 0.08 150); stroke: var(--surface); stroke-width: 0.4; }
+.dx-svg .m5-dead { fill: oklch(0.45 0.02 260); stroke: var(--surface); stroke-width: 0.4; }
+.dx-svg .m5-defect { fill: var(--c-err); }
+.dx-svg .m5-costc { fill: none; stroke: oklch(0.6 0.18 35); stroke-width: 2.5; }
+.dx-svg .m5-yieldc { fill: none; stroke: oklch(0.55 0.15 150); stroke-width: 2.5; stroke-dasharray: 6 3; }
+.dx-svg .m5-dot { fill: oklch(0.6 0.18 35); stroke: var(--surface); stroke-width: 2; }
+.dx-svg .m5-dot2 { fill: oklch(0.55 0.15 150); stroke: var(--surface); stroke-width: 2; }
+.dx-svg .m5-costt { fill: oklch(0.5 0.16 35); font-weight: 600; }
+.dx-svg .m5-yieldt { fill: oklch(0.45 0.13 150); font-weight: 600; }
+.dx-svg .m5-wall { stroke: var(--ink-2); stroke-width: 1.6; stroke-dasharray: 5 4; }
+.dx-sw.sw-m5-sip { background: oklch(0.78 0.02 260); }
+.dx-sw.sw-m5-sin { background: oklch(0.72 0.12 300); }
+.dx-sw.sw-m5-gox { background: oklch(0.9 0.08 95); }
+.dx-sw.sw-m5-poly { background: oklch(0.62 0.13 30); }
+.dx-sw.sw-m5-ox { background: oklch(0.93 0.04 200); }
+.dx-sw.sw-m5-resist { background: oklch(0.7 0.15 330); }
+.dx-sw.sw-m5-metal { background: oklch(0.72 0.12 70); }
+.dx-sw.sw-m5-chrome { background: oklch(0.35 0.01 260); }
+.dx-sw.sw-m5-curve { background: var(--link); }
+.dx-sw.sw-m5-thr { background: transparent; border: 2px dashed var(--c-err); }
+.dx-sw.sw-m5-tin { background: oklch(0.7 0.02 250); border-radius: 50%; }
+.dx-sw.sw-m5-laser { background: oklch(0.6 0.22 25); }
+.dx-sw.sw-m5-euv { background: oklch(0.55 0.2 300); }
+.dx-sw.sw-m5-die { background: oklch(0.82 0.08 150); }
+.dx-sw.sw-m5-dead { background: oklch(0.45 0.02 260); }
+.dx-sw.sw-m5-defect { background: var(--c-err); border-radius: 50%; }
+.dx-sw.sw-m5-cost { background: oklch(0.6 0.18 35); }
+.dx-sw.sw-m5-yield { background: oklch(0.55 0.15 150); }
+.m5-issue { margin: 0.5rem 0; padding: 0.5rem 0.75rem; border-left: 3px solid var(--c-err); background: var(--bg-2); }
+.m5-compare h4 { margin: 0.5rem 0 0.25rem; font-size: 0.95rem; }
+.m5-compare ul { list-style: none; padding: 0; margin: 0; }
+.m5-compare li { margin: 0.15rem 0; }
+.m5-compare li.ok { color: var(--c-ok); }
+.m5-compare li.bad .pl-hint { color: var(--muted); }
+.dx-svg .m5-budget { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 2 4; }
