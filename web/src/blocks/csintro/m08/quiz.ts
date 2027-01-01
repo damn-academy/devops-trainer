@@ -21,9 +21,21 @@ export const INDEX_PREDICT = predict(
       ['E 7 THE- LE', bi('Срез `s[2:5]` берёт символы с индексами 2, 3 и 4; символ с индексом 5 в него не входит.', 'The slice `s[2:5]` takes the characters with indices 2, 3 and 4; the character with index 5 is not included.')],
       ['E - THE LE', bi('`s[-1]` даёт последний символ строки, а это цифра 7.','`s[-1]` is the last character of the string, which is 7.')],
     ),
-    explain: bi('Индексы стоят между символами: `s[a:b]` берёт всё между метками a и b, а `s[-1]` даёт символ перед концом строки.', 'Indices stand between characters: `s[a:b]` takes everything between marks a and b, and `s[-1]` is the character before the end of the string.'),
+    explain: bi('Индекс написан над клеткой символа, а метки линейки стоят на границах между символами. Срез `s[a:b]` берёт символы между метками a и b, а `s[-1]` даёт последний символ строки.', 'An index is written above the cell of its character, and the marks of the ruler stand on the boundaries between characters. A slice `s[a:b]` takes the characters between marks a and b, and `s[-1]` is the last character of the string.'),
     concepts: ['csintro.index', 'csintro.slice'],
   },
+);
+
+export const SLICE_PICK = mcq(
+  L('slice-pick'),
+  bi('В коде товара `s = "BRG-0042-K"` номер — это четыре цифры `0042`. Какая запись достаёт номер из строки?', 'In the item code `s = "BRG-0042-K"` the number is the four digits `0042`. Which expression takes the number out of the string?'),
+  options(
+    '`s[4:8]`',
+    ['`s[4:7]`', bi('Символ с индексом 7 в срез не входит, поэтому `s[4:7]` даёт только три цифры: `"004"`.', 'The character with index 7 is not in the slice, so `s[4:7]` gives only three digits: `"004"`.')],
+    ['`s[5:9]`', bi('Нумерация начинается с нуля, поэтому первая цифра стоит в клетке с индексом 4. Срез `s[5:9]` даёт `"042-"`.', 'Numbering starts at zero, so the first digit is in the cell with index 4. The slice `s[5:9]` gives `"042-"`.')],
+    ['`s[4]`', bi('Индекс даёт один символ, `"0"`. Чтобы взять несколько символов подряд, нужен срез.', 'An index gives one character, `"0"`. To take several characters in a row you need a slice.')],
+  ),
+  { concepts: ['csintro.index', 'csintro.slice'], explain: bi('Цифры номера стоят в клетках с индексами 4, 5, 6 и 7. Срез `s[a:b]` берёт символы от индекса a до индекса b, не включая b, поэтому нужен срез `s[4:8]`.', 'The digits of the number are in the cells with indices 4, 5, 6 and 7. A slice `s[a:b]` takes the characters from index a up to index b, not including b, so the slice you need is `s[4:8]`.') },
 );
 
 export const SLICE_MCQ = mcq(
@@ -248,7 +260,7 @@ export const FINAL_NESTED_STR = predict(
   },
 );
 
-export const M08_QUIZ_ITEMS: QuizItem[] = [INDEX_PREDICT, SLICE_MCQ, LIST_PREDICT, MUT_MCQ, SHARE_PREDICT, EQ_IS, MEM_A, DICT_PREDICT, KEY_BUG, NESTED_PREDICT, FINAL_ALIAS, FINAL_DICT_MCQ, FINAL_NESTED_STR, MEM_B, MEM_C, { ...INDEX_PREDICT, id: L('pl-index') }, { ...DICT_PREDICT, id: L('pl-dict') }];
+export const M08_QUIZ_ITEMS: QuizItem[] = [INDEX_PREDICT, SLICE_PICK, SLICE_MCQ, LIST_PREDICT, MUT_MCQ, SHARE_PREDICT, EQ_IS, MEM_A, DICT_PREDICT, KEY_BUG, NESTED_PREDICT, FINAL_ALIAS, FINAL_DICT_MCQ, FINAL_NESTED_STR, MEM_B, MEM_C, { ...INDEX_PREDICT, id: L('pl-index') }, { ...DICT_PREDICT, id: L('pl-dict') }];
 
 export const M08_PLACEMENT: PlacementTask[] = [
   { id: 'csintro.m08.pl-memory-t', kind: 'quiz', level: 'intermediate', key: true, concepts: ['csintro.reference', 'csintro.aliasing'], item: MEM_C },

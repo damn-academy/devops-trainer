@@ -15,19 +15,21 @@ describe('models', () => {
   it('a mark past the end stops an index with IndexError but not a slice', () => {
     const idx = rulerRun({ mode: 'index', a: 0 }, new Set(['far']));
     expect(idx[idx.length - 1].stop?.tool).toContain('IndexError');
-    const sl = rulerRun({ mode: 'slice', a: 2, b: 3, step: '1' }, new Set(['far']));
+    const sl = rulerRun({ mode: 'slice', sa: 2, sb: 3 }, new Set(['far']));
     expect(sl.some((f) => f.stop)).toBe(false);
-    expect(sl[sl.length - 1].state.result).toBe("''");
+    expect(sl[sl.length - 1].state.result).toBe("'G-0042-K'");
   });
   it('every setting is one frame that already shows its result', () => {
-    const settings: Params[] = [{ mode: 'index', a: 0 }, { mode: 'index', a: -1 }, { mode: 'slice', a: 4, b: 8 }, { mode: 'step', step: '2' }];
+    const settings: Params[] = [{ mode: 'index', a: 0 }, { mode: 'index', a: -1 }, { mode: 'slice', sa: 4, sb: 8 }, { mode: 'step', step: '2' }];
     for (const p of settings) {
       const f = rulerRun(p, new Set());
       expect(f.length).toBe(1);
       expect(f[0].state.result).not.toBeNull();
     }
     expect(rulerRun({ mode: 'index', a: 0 }, new Set())[0].state.result).toBe("'B'");
-    expect(rulerRun({ mode: 'slice', a: 4, b: 8 }, new Set())[0].state.result).toBe("'0042'");
+    expect(rulerRun({ mode: 'slice', sa: 4, sb: 8 }, new Set())[0].state.result).toBe("'0042'");
+    // Switching to the slice mode opens on the item number, not on an empty slice.
+    expect(rulerRun({ mode: 'slice' }, new Set())[0].state.result).toBe("'0042'");
   });
   it('s[::-1] reverses the code', () => {
     const f = rulerRun({ mode: 'step', step: '-1' }, new Set());
@@ -46,7 +48,7 @@ describe('on real Python', () => {
   });
 
   it('the ruler takes the characters Python takes for every index and slice of its controls', async () => {
-    const bounds: (number | null)[] = [null, ...Array.from({ length: 17 }, (_, i) => i - 8), 10];
+    const bounds: (number | null)[] = [null, ...Array.from({ length: 21 }, (_, i) => i - 10), 12];
     const cases: string[] = [];
     const ours: string[] = [];
     for (const step of [1, 2, -1])

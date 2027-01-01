@@ -35,8 +35,8 @@ export const CODE_PARTS: CsTask = {
     'Each item code in the warehouse is a string of ten characters, such as `"BRG-0042-K"`: three letters of the category, a hyphen, four digits of the number, a hyphen and the letter of the shelf. Three functions are needed. The function `category(code)` returns the three letters of the category, and it is already written as an example. Complete the function `number(code)`, which returns the number as a whole number (42 for the example), and the function `shelf(code)`, which returns the letter of the shelf.',
   ),
   starter: {
-    ru: 'def category(code):\n    # Готовый пример: три буквы категории стоят между метками 0 и 3\n    return code[0:3]\n\n\ndef number(code):\n    # 1. Возьмите срезом четыре цифры номера: найдите их метки на линейке\n    # 2. Превратите строку цифр в число вызовом int(...) и верните его\n    return 0\n\n\ndef shelf(code):\n    # Буква полки стоит последней: подойдёт отрицательный индекс\n    return ""\n\n\nprint(category("BRG-0042-K"), number("BRG-0042-K"), shelf("BRG-0042-K"))\n',
-    en: 'def category(code):\n    # A ready example: the three letters of the category stand between marks 0 and 3\n    return code[0:3]\n\n\ndef number(code):\n    # 1. Take the four digits of the number with a slice: find their marks on the ruler\n    # 2. Turn the string of digits into a number with int(...) and return it\n    return 0\n\n\ndef shelf(code):\n    # The shelf letter stands last: a negative index will do\n    return ""\n\n\nprint(category("BRG-0042-K"), number("BRG-0042-K"), shelf("BRG-0042-K"))\n',
+    ru: 'def category(code):\n    # Пример: буквы категории\n    # между метками 0 и 3\n    return code[0:3]\n\n\ndef number(code):\n    # 1. Срез с четырьмя\n    #    цифрами номера\n    # 2. Верните int(...)\n    #    от этого среза\n    return 0\n\n\ndef shelf(code):\n    # Буква полки последняя:\n    # отрицательный индекс\n    return ""\n\n\nprint(category("BRG-0042-K"), number("BRG-0042-K"), shelf("BRG-0042-K"))\n',
+    en: 'def category(code):\n    # Example: the category\n    # is between marks 0 and 3\n    return code[0:3]\n\n\ndef number(code):\n    # 1. A slice with the four\n    #    digits of the number\n    # 2. Return int(...)\n    #    of that slice\n    return 0\n\n\ndef shelf(code):\n    # The shelf letter is last:\n    # a negative index\n    return ""\n\n\nprint(category("BRG-0042-K"), number("BRG-0042-K"), shelf("BRG-0042-K"))\n',
   },
   tests: [
     { kind: 'values', id: 'category', fn: 'category', cases: [{ args: ['BRG-0042-K'], expect: 'BRG' }, { args: ['TXL-1900-A'], expect: 'TXL', hidden: true }] },
@@ -63,8 +63,8 @@ export const MIRROR: CsTask = {
     'Write a function `is_mirror(s)` that returns `True` if the string reads the same left to right and right to left, like `"ABBA"` or `"7-0-7"`, and `False` otherwise. An empty string and a string of one character read the same both ways.',
   ),
   starter: {
-    ru: 'def is_mirror(s):\n    # 1. Получите строку s задом наперёд: срез с шагом −1\n    backwards = ...\n    # 2. Верните True, если s совпадает с backwards, и False иначе\n    return ...\n\n\nprint(is_mirror("ABBA"), is_mirror("BRG-0042"))\n',
-    en: 'def is_mirror(s):\n    # 1. Get the string s backwards: a slice with a step of −1\n    backwards = ...\n    # 2. Return True if s equals backwards, and False otherwise\n    return ...\n\n\nprint(is_mirror("ABBA"), is_mirror("BRG-0042"))\n',
+    ru: 'def is_mirror(s):\n    # 1. s задом наперёд:\n    #    срез с шагом −1\n    backwards = ...\n    # 2. Верните True, если\n    #    s == backwards\n    return ...\n\n\nprint(is_mirror("ABBA"), is_mirror("BRG-0042"))\n',
+    en: 'def is_mirror(s):\n    # 1. s backwards:\n    #    a slice with step −1\n    backwards = ...\n    # 2. Return True if\n    #    s == backwards\n    return ...\n\n\nprint(is_mirror("ABBA"), is_mirror("BRG-0042"))\n',
   },
   tests: [
     { kind: 'values', id: 'cases', fn: 'is_mirror', cases: [{ args: ['ABBA'], expect: true }, { args: ['BRG-0042'], expect: false }, { args: [''], expect: true }, { args: ['x'], expect: true }, { args: ['ab'], expect: false, hidden: true }] },
@@ -85,8 +85,8 @@ export const COUNT_DIGITS: CsTask = {
     'Write a function `count_digits(s)` that returns how many digits the string `s` has: `"BRG-0042-K"` has four. The loop `for ch in s:` goes through the characters of a string one by one, and the test `ch in "0123456789"` is true when the character is one of the digits.',
   ),
   starter: {
-    ru: 'def count_digits(s):\n    total = 0\n    for ch in s:\n        # если символ ch — цифра, прибавьте к total единицу\n        ...\n    return total\n\n\nprint(count_digits("BRG-0042-K"))\n',
-    en: 'def count_digits(s):\n    total = 0\n    for ch in s:\n        # if the character ch is a digit, add one to total\n        ...\n    return total\n\n\nprint(count_digits("BRG-0042-K"))\n',
+    ru: 'def count_digits(s):\n    total = 0\n    for ch in s:\n        # ch — цифра? Тогда\n        # прибавьте 1 к total\n        ...\n    return total\n\n\nprint(count_digits("BRG-0042-K"))\n',
+    en: 'def count_digits(s):\n    total = 0\n    for ch in s:\n        # If ch is a digit,\n        # add 1 to total\n        ...\n    return total\n\n\nprint(count_digits("BRG-0042-K"))\n',
   },
   tests: [
     { kind: 'values', id: 'cases', fn: 'count_digits', cases: [{ args: ['BRG-0042-K'], expect: 4 }, { args: [''], expect: 0 }, { args: ['no digits'], expect: 0 }, { args: ['2026-12-31'], expect: 8, hidden: true }] },

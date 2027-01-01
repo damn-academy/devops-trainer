@@ -6,7 +6,7 @@ import { bi } from '../../../core/i18n';
 import type { Lesson, Section } from '../../../core/types';
 import { S, both } from '../sources';
 import { code, editorProps, more, quiz, text } from '../shared';
-import { DICT_PREDICT, EQ_IS, FINAL_ALIAS, FINAL_DICT_MCQ, FINAL_NESTED_STR, INDEX_PREDICT, KEY_BUG, LIST_PREDICT, MEM_A, MUT_MCQ, NESTED_PREDICT, SHARE_PREDICT, SLICE_MCQ } from './quiz';
+import { DICT_PREDICT, EQ_IS, FINAL_ALIAS, FINAL_DICT_MCQ, FINAL_NESTED_STR, KEY_BUG, LIST_PREDICT, MEM_A, MUT_MCQ, NESTED_PREDICT, SHARE_PREDICT, SLICE_MCQ, SLICE_PICK } from './quiz';
 import { R } from './refs';
 import { CAP, CODE_PARTS, COUNT_DIGITS, DEEP_RUN, DICT_RUN, FILE_READ, FORECAST, LAB, LIST_RUN, LOW, MIRROR, PRICE, SET_RUN, SHARE_RUN, SHIP_FILE, STR_RUN, TOTAL_QTY, WORD_COUNTS } from './tasks';
 
@@ -30,29 +30,23 @@ const strings: Lesson = {
   sections: [
     text(
       'situation',
-      'Склад в Брегенце-на-Лете хранит остатки товаров в программе. Вчера стажёр скопировал список остатков, чтобы посчитать прогноз на завтра, и прогноз вышел верным. Но вместе с копией изменился и исходный список, и утром склад отгрузил клиенту товар, которого на полках уже не было. Чтобы понять, как такое случилось, нужно знать, где программа хранит данные и что на самом деле делает присваивание. Этому посвящён модуль 8.\n\nНачнём с простого: с кодов товаров. Каждый код — строка вида `"BRG-0042-K"`, в которой три буквы называют категорию, четыре цифры задают номер, а последняя буква указывает полку. Программе склада нужно уметь доставать каждую из этих частей.',
-      'The warehouse in Bregenz-on-Lethe keeps its stock in a program. Yesterday a trainee copied the list of stock to compute a forecast for tomorrow, and the forecast came out right. But the original list changed together with the copy, and in the morning the warehouse shipped a customer an item that was no longer on the shelves. To understand how this happened, you need to know where a program keeps data and what an assignment really does. Module 8 is about this.\n\nLet us start with something simple: item codes. Each code is a string like `"BRG-0042-K"`, in which three letters name the category, four digits the number, and the last letter the shelf. The warehouse program has to be able to take out each of these parts.',
+      'Склад в Брегенце-на-Лете помечает каждый товар кодом вида `"BRG-0042-K"`: три буквы называют категорию, четыре цифры задают номер, а последняя буква указывает полку. Программе склада нужно доставать из кода каждую часть, а для этого надо знать, как Python нумерует символы строки. На схеме ниже код лежит в клетках, и над каждой клеткой написан её номер. Сдвиньте ползунок «Число a» и посмотрите, какой символ берёт запись `s[a]`.',
+      'The warehouse in Bregenz-on-Lethe marks every item with a code like `"BRG-0042-K"`: three letters name the category, four digits the number, and the last letter the shelf. The warehouse program has to take each part out of the code, and for that you need to know how Python numbers the characters of a string. In the diagram below the code lies in cells, and the number of each cell is written above it. Move the slider “The number a” and see which character `s[a]` takes.',
       'hook',
     ),
+    { id: 'ruler', kind: 'explainer', step: 'look', explainer: 'csintro.ruler' },
     text(
       'string',
-      'С текстом в кавычках вы работаете с первого модуля. Такое значение называется **строкой**, а её тип в Python — `str`. Строка — это последовательность символов, и функция `len(s)` возвращает, сколько их: в `"BRG-0042-K"` десять символов, считая дефисы. Символы в строке пронумерованы, и номер символа называется **индексом**. Нумерация начинается с нуля, поэтому первый символ — `s[0]`, а последний — `s[9]`, то есть `s[len(s) - 1]`.\n\nУдобнее всего представлять индексы как метки на линейке, которые стоят не на символах, а между ними: метка 0 стоит перед первым символом, а метка 10 — после последнего. Тогда `s[a]` означает символ справа от метки a. Отрицательные метки отсчитываются от конца строки: `s[-1]` даёт последний символ, а `s[-2]` — предпоследний.',
-      'You have worked with text in quotes since the first module. Such a value is called a **string**, and its type in Python is `str`. A string is a sequence of characters, and the function `len(s)` returns how many there are: `"BRG-0042-K"` has ten characters, counting the hyphens. The characters in a string are numbered, and the number of a character is called its **index**. Numbering starts at zero, so the first character is `s[0]` and the last is `s[9]`, that is, `s[len(s) - 1]`.\n\nIt helps to picture indices as marks on a ruler that stand not on the characters but between them: mark 0 is before the first character, mark 10 after the last. Then `s[a]` is the character right of mark a. Negative marks count from the end: `s[-1]` is the last character, `s[-2]` the one before it.',
+      'Текст в кавычках называется **строкой**, а её тип в Python — `str`. Строка — это последовательность символов, и функция `len(s)` возвращает, сколько их: в `"BRG-0042-K"` десять символов, считая дефисы. Номер символа называется **индексом**. Нумерация начинается с нуля, поэтому первый символ — `s[0]`, а последний — `s[9]`, то есть `s[len(s) - 1]`. Отрицательные индексы отсчитываются от конца строки: `s[-1]` даёт последний символ, а `s[-2]` — предпоследний.\n\nПод клетками на схеме лежит линейка, метки которой стоят не на символах, а на границах между ними: метка 0 стоит перед первым символом, а метка 10 — после последнего. Эти метки понадобятся для срезов. Переключите схему в режим «срез s[a:b]»: он сразу показывает срез `s[4:8]`, то есть номер товара.',
+      'Text in quotes is called a **string**, and its type in Python is `str`. A string is a sequence of characters, and the function `len(s)` returns how many there are: `"BRG-0042-K"` has ten characters, counting the hyphens. The number of a character is called its **index**. Numbering starts at zero, so the first character is `s[0]` and the last is `s[9]`, that is, `s[len(s) - 1]`. Negative indices count from the end of the string: `s[-1]` is the last character, and `s[-2]` the one before it.\n\nUnder the cells in the diagram lies a ruler whose marks stand not on the characters but on the boundaries between them: mark 0 is before the first character, and mark 10 after the last. These marks are needed for slices. Switch the diagram to the mode “a slice s[a:b]”: it shows the slice `s[4:8]` at once, that is, the item number.',
     ),
-    text(
-      'ruler-intro',
-      'На схеме ниже код `"BRG-0042"` лежит в клетках: над каждой клеткой написан её индекс, а под клетками лежит линейка с метками границ. Подвигайте ползунок «Число a» и посмотрите, какой символ берёт `s[a]`, затем выберите срез и срез с шагом. В конце включите режим «Сломать»: он ставит границу за концом строки.',
-      'In the diagram below the code `"BRG-0042"` lies in cells: above each cell its index is written, and under the cells lies a ruler with boundary marks. Move the slider “The number a” and see which character `s[a]` takes, then choose a slice and a slice with a step. At the end turn on the Break mode: it puts a bound past the end of the string.',
-      'look',
-    ),
-    { id: 'ruler', kind: 'explainer', step: 'look', explainer: 'csintro.ruler' },
     text(
       'slice',
       'Запись `s[a:b]` называется **срезом**: она даёт новую строку из символов между метками a и b. Символ с индексом a в срез входит, а символ с индексом b уже нет, поэтому в срезе `b - a` символов: `s[4:8]` у кода `"BRG-0042-K"` — это `"0042"`. Пропущенная граница означает край строки: `s[:3]` даёт первые три символа, а `s[7:]` — всё от метки 7 до конца. Третье число задаёт шаг: `s[::2]` берёт каждый второй символ, а `s[::-1]` проходит строку справа налево и даёт её задом наперёд.\n\nИндекс и срез по-разному ведут себя у края. Индекс за пределами строки завершается ошибкой `IndexError`, потому что такого символа нет. Срез с той же границей ошибки не даёт: Python обрезает границы по строке и возвращает то, что есть, в крайнем случае пустую строку `""`.\n\nСтроку нельзя изменить на месте: присваивание `s[0] = "X"` завершается ошибкой. Индексы и срезы всегда создают новые строки, а исходная остаётся прежней.',
       'The notation `s[a:b]` is called a **slice**: it gives a new string of the characters between marks a and b. The character with index a is in the slice, and the character with index b is not, so the slice has `b - a` characters: `s[4:8]` of the code `"BRG-0042-K"` is `"0042"`. A missing bound means the edge of the string: `s[:3]` is the first three characters, `s[7:]` everything from mark 7 to the end. A third number sets the step: `s[::2]` takes every other character, and `s[::-1]` goes through the string right to left and gives it backwards.\n\nAn index and a slice behave differently at the edge. An index outside the string ends with an `IndexError`, because there is no such character. A slice with the same bound gives no error: Python cuts the bounds to the string and returns what is there, at worst the empty string `""`.\n\nA string cannot be changed in place: the assignment `s[0] = "X"` ends with an error. Indices and slices always make new strings, and the original stays as it was.',
     ),
     code('str-run', STR_RUN, { step: 'try' }),
-    inQuiz('index-check', [INDEX_PREDICT.id, SLICE_MCQ.id], 'try'),
+    inQuiz('index-check', [SLICE_PICK.id, SLICE_MCQ.id], 'try'),
     code('code-parts', CODE_PARTS, { step: 'practice' }),
     code('mirror', MIRROR, { step: 'practice' }),
     code('count-digits', COUNT_DIGITS, { step: 'practice' }),
@@ -77,8 +71,8 @@ const lists: Lesson = {
   sections: [
     text(
       'situation',
-      'Остатки склада удобно хранить одним значением, а не тремя переменными: товаров могут быть тысячи. Для этого служит список, который вы уже встречали в модулях 6 и 7. Теперь пора разобраться, как он устроен, потому что от этого зависит ошибка стажёра.',
-      'The warehouse stock is handier to keep as one value rather than three variables: there may be thousands of items. That is what a list is for, which you have already met in modules 6 and 7. Now it is time to see how it works, because the trainee’s bug depends on it.',
+      'Вчера стажёр склада скопировал список остатков, чтобы посчитать прогноз на завтра, и прогноз вышел верным. Но вместе с копией изменился и исходный список, и утром склад отгрузил клиенту товар, которого на полках уже не было. Чтобы понять, как такое случилось, нужно разобраться, как устроен список, который вы уже встречали в модулях 6 и 7.',
+      'Yesterday a warehouse trainee copied the list of stock to compute a forecast for tomorrow, and the forecast came out right. But the original list changed together with the copy, and in the morning the warehouse shipped a customer an item that was no longer on the shelves. To understand how this happened, you need to see how a list works, which you have already met in modules 6 and 7.',
       'hook',
     ),
     text(

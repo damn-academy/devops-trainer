@@ -53,7 +53,8 @@ describe('models', () => {
   it('the dolls answer n with a base case and stop at the limit without one', () => {
     const ok = matryoshkaRun(5, false);
     expect(ok[ok.length - 1].state.answer?.value).toBe(5);
-    expect(ok[ok.length - 1].state.pile.length).toBe(1);
+    // The biggest doll has answered you, so its question has left the pile as well.
+    expect(ok[ok.length - 1].state.pile.length).toBe(0);
     const broken = matryoshkaRun(5, true);
     expect(broken[broken.length - 1].stop).toBeDefined();
   });
