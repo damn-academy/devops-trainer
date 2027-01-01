@@ -37,7 +37,7 @@ jobs:
       # Ubuntu 26.04 ships the static qemu with its binfmt entries as qemu-user-binfmt.
       - run: sudo apt-get update && sudo apt-get install -y qemu-user-binfmt
       - run: cat /proc/sys/fs/binfmt_misc/qemu-riscv64
-      - run: scripts/lab-rv/build.sh "$RUNNER_TEMP/lab-rv"
+      - run: sudo scripts/lab-rv/build.sh "$RUNNER_TEMP/lab-rv"
       - run: sudo scripts/lab-rv/check.sh "$RUNNER_TEMP/lab-rv/rootfs"
       - name: summary
         if: always()

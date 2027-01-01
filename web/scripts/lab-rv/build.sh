@@ -7,7 +7,9 @@
 # newc initramfs that the engine boots with `rdinit=/init`.
 #
 # Runs on a Linux x86_64 build host (the workshop pod or CI), never on the
-# Mac. Needs curl, tar, gzip, python3 and sha256sum; no root and no
+# Mac. Needs curl, tar, gzip, python3 and sha256sum, and runs as root, so
+# that tar and apk keep the files' modes (setuid bits included) exactly as
+# packaged; a build as another user gets other modes and another archive. No
 # emulation: packages are unpacked by Alpine's static apk for x86_64 with
 # `--arch riscv64 --no-scripts`, and apk checks every index and package
 # against the Alpine keys of the minirootfs.
@@ -26,6 +28,7 @@
 # OUT_DIR/rootfs (the unpacked root, for check.sh).
 set -euo pipefail
 umask 022
+[ "$(id -u)" = 0 ] || { echo 'lab-rv: run build.sh as root (file modes are part of the image)' >&2; exit 1; }
 
 here=$(cd "$(dirname "$0")" && pwd)
 out=${1:?usage: build.sh OUT_DIR}
