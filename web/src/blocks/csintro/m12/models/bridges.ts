@@ -10,7 +10,7 @@
 // have an odd number of bridges, and a walk from one of them succeeds.
 
 import { h, s } from '../../../../core/dom';
-import { bi, fmt, t } from '../../../../core/i18n';
+import { bi, fmt, pluralRu, t } from '../../../../core/i18n';
 import type { Mounted, WidgetCtx, WidgetReg } from '../../../../core/types';
 import './m12.css';
 
@@ -18,10 +18,10 @@ type Land = 'A' | 'B' | 'C' | 'D';
 interface Bridge { id: string; a: Land; b: Land; path: string; lx: number; ly: number }
 
 export const BRIDGES: Bridge[] = [
-  { id: 'a', a: 'A', b: 'B', path: 'M150 95 L150 55', lx: 138, ly: 75 },
-  { id: 'b', a: 'A', b: 'B', path: 'M210 95 L210 55', lx: 222, ly: 75 },
-  { id: 'c', a: 'A', b: 'C', path: 'M150 145 L150 185', lx: 138, ly: 168 },
-  { id: 'd', a: 'A', b: 'C', path: 'M210 145 L210 185', lx: 222, ly: 168 },
+  { id: 'a', a: 'A', b: 'B', path: 'M150 88 L150 55', lx: 138, ly: 75 },
+  { id: 'b', a: 'A', b: 'B', path: 'M210 88 L210 55', lx: 222, ly: 75 },
+  { id: 'c', a: 'A', b: 'C', path: 'M150 152 L150 185', lx: 138, ly: 168 },
+  { id: 'd', a: 'A', b: 'C', path: 'M210 152 L210 185', lx: 222, ly: 168 },
   { id: 'e', a: 'A', b: 'D', path: 'M250 120 L320 120', lx: 285, ly: 112 },
   { id: 'f', a: 'B', b: 'D', path: 'M330 45 L355 90', lx: 355, ly: 62 },
   { id: 'g', a: 'C', b: 'D', path: 'M330 195 L355 150', lx: 355, ly: 182 },
@@ -47,6 +47,8 @@ function mountBridges(el: HTMLElement, ctx: WidgetCtx): Mounted {
   let at: Land | null = null;
   let used: string[] = [];
   let tries = 0;
+  // Whether a part's number of bridges is even or odd is Euler's whole secret: it is shown only after the first walk ends.
+  let revealed = false;
 
   const svg = s('svg', { class: 'm12-svg', viewBox: '0 0 420 240', role: 'img', 'aria-label': t(bi('Схема четырёх частей города и мостов между ними', 'A scheme of the four parts of the city and the bridges between them')) }) as SVGSVGElement;
   const status = h('p.m12-status', { role: 'status', 'aria-live': 'polite' });
@@ -55,8 +57,9 @@ function mountBridges(el: HTMLElement, ctx: WidgetCtx): Mounted {
   const bridgeBtns = h('div.m12-bridge-btns', { role: 'group', 'aria-label': t(bi('Мосты', 'Bridges')) });
   const extraBox = h('input', { type: 'checkbox', onchange: (e: Event) => { extra = (e.target as HTMLInputElement).checked; reset(); } }) as HTMLInputElement;
   el.append(h('div.m12-w', {},
-    h('label.m12-knob', { style: 'flex-direction:row;gap:6px;align-items:center' }, extraBox, t(bi('Построить восьмой мост, между берегами B и C', 'Build an eighth bridge, between the banks B and C'))),
-    h('div.m12-map', {}, svg), startBtns, bridgeBtns, route, status));
+    // The counter and the message stand right under the map, so a phone shows them together with the bridges.
+    h('div.m12-map', {}, svg), route, status, startBtns, bridgeBtns,
+    h('label.m12-extra', {}, extraBox, t(bi('Построить восьмой мост, между берегами B и C', 'Build an eighth bridge, between the banks B and C')))));
 
   const all = () => (extra ? [...BRIDGES, EXTRA] : BRIDGES);
   const degree = (l: Land) => all().filter((b) => b.a === l || b.b === l).length;
@@ -85,10 +88,12 @@ function mountBridges(el: HTMLElement, ctx: WidgetCtx): Mounted {
     at = b.a === at ? b.b : b.a;
     const left = all().filter((x) => !used.includes(x.id) && (x.a === at || x.b === at));
     if (used.length === all().length) {
-      status.textContent = t(fmt(bi('Все {n} мостов пройдены ровно по одному разу. Так получается, потому что нечётное число мостов только у двух частей города, и прогулка началась в одной из них.', 'All {n} bridges are crossed exactly once. This works because only two parts of the city have an odd number of bridges, and the walk began in one of them.'), { n: all().length }));
+      status.textContent = t(fmt(bi('Все {n} {w} пройдены ровно по одному разу. Так получается, потому что нечётное число мостов только у двух частей города, и прогулка началась в одной из них.', 'All {n} bridges are crossed exactly once. This works because only two parts of the city have an odd number of bridges, and the walk began in one of them.'), { n: all().length, w: pluralRu(all().length, ['мост', 'моста', 'мостов']) }));
+      revealed = true;
       ctx.record({ kind: 'x.csintro.bridges.walked', extra } as never);
       ctx.complete();
     } else if (!left.length) {
+      revealed = true;
       status.textContent = t(fmt(bi('Прогулка зашла в тупик. Вы стоите здесь: {l}, все мосты отсюда уже пройдены, а число непройденных мостов равно {r}. Каждый раз, проходя через часть города, вы тратите два её моста, на вход и на выход, поэтому у части с нечётным числом мостов прогулка может только начаться или закончиться.', 'The walk has reached a dead end. You stand at {l}, all bridges from here are already crossed, and the number of bridges left uncrossed is {r}. Each time you pass through a part of the city you use two of its bridges, one in and one out, so a part with an odd number of bridges can only be where the walk starts or ends.'), { l: t(NAME[at]), r: all().length - used.length }));
       if (tries >= 2) { ctx.record({ kind: 'x.csintro.bridges.stuck', extra } as never); ctx.complete(); }
     } else {
@@ -101,20 +106,33 @@ function mountBridges(el: HTMLElement, ctx: WidgetCtx): Mounted {
     const lands: [Land, string, number, number][] = [
       ['B', 'M20 10 H400 V45 H20 Z', 230, 32],
       ['C', 'M20 195 H400 V230 H20 Z', 230, 218],
-      ['A', 'M110 95 H250 V145 H110 Z', 180, 125],
+      ['A', 'M110 88 H250 V152 H110 Z', 180, 125],
       ['D', 'M320 80 H400 V160 H320 Z', 362, 125],
     ];
     const kids: SVGElement[] = [s('rect', { x: '0', y: '0', width: '420', height: '240', class: 'm12-water' })];
     for (const [l, d, x, y] of lands) {
       kids.push(s('path', { d, class: 'm12-bridges-land' }));
       const deg = degree(l);
-      kids.push(s('text', { x: String(x), y: String(y - 3), class: 'm12-t m12-bold', 'text-anchor': 'middle' }, `${l}${at === l ? ' ★' : ''}`));
-      kids.push(s('text', { x: String(x), y: String(y + 11), class: 'm12-t m12-small', 'text-anchor': 'middle' }, t(fmt(deg % 2 ? bi('мостов: {n}, нечётно', 'bridges: {n}, odd') : bi('мостов: {n}, чётно', 'bridges: {n}, even'), { n: deg }))));
+      const onIsland = l === 'A' || l === 'D';
+      const name = `${l}${at === l ? ' ★' : ''}`;
+      const count = t(fmt(bi('{n} {w}', '{n} {w}'), { n: deg, w: t(bi(pluralRu(deg, ['мост', 'моста', 'мостов']), deg === 1 ? 'bridge' : 'bridges')) }));
+      const parity = t(deg % 2 ? bi('нечётно', 'odd') : bi('чётно', 'even'));
+      const odd = revealed && deg % 2 ? ' m12-odd' : '';
+      if (onIsland) {
+        // The island and the eastern land are tall enough for three lines: the name, the count, and once revealed the parity.
+        kids.push(s('text', { x: String(x), y: String(y - 14), class: 'm12-t m12-bold', 'text-anchor': 'middle' }, name));
+        kids.push(s('text', { x: String(x), y: String(y + 3), class: 'm12-t m12-lab', 'text-anchor': 'middle' }, count));
+        if (revealed) kids.push(s('text', { x: String(x), y: String(y + 19), class: `m12-t m12-lab${odd}`, 'text-anchor': 'middle' }, parity));
+      } else {
+        // A bank is a narrow strip: everything goes on one line.
+        kids.push(s('text', { x: String(x), y: String(y + 5), class: `m12-t m12-lab${odd}`, 'text-anchor': 'middle' }, `${name}: ${revealed ? `${count}, ${parity}` : count}`));
+      }
     }
     for (const b of all()) {
       const p = s('path', { d: b.path, class: `m12-bridge${used.includes(b.id) ? ' is-used' : ''}` });
-      p.addEventListener('click', () => cross(b.id));
-      kids.push(p, s('text', { x: String(b.lx), y: String(b.ly), class: 'm12-t m12-bold', 'text-anchor': 'middle' }, b.id));
+      const hit = s('path', { d: b.path, class: 'm12-bridge-hit' });
+      for (const x of [p, hit]) x.addEventListener('click', () => cross(b.id));
+      kids.push(p, hit, s('text', { x: String(b.lx), y: String(b.ly), class: 'm12-t m12-bold', 'text-anchor': 'middle' }, b.id));
     }
     svg.replaceChildren(...kids);
     startBtns.replaceChildren(...(['A', 'B', 'C', 'D'] as Land[]).map((l) => h('button.btn.btn-ghost', { type: 'button', 'aria-pressed': at === l && !used.length ? 'true' : 'false', onclick: () => begin(l) }, t(fmt(bi('Начать: {l}', 'Start: {l}'), { l: t(NAME[l]) })))));

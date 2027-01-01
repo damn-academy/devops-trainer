@@ -62,7 +62,10 @@ export const ADJACENCY: CsTask = {
   prompt: bi(
     'Трамвайная служба хранит сеть как список перегонов: каждый перегон задан парой названий остановок, и по нему можно ехать в обе стороны. Напишите функцию `adjacency(edges)`, которая строит список смежности: словарь, где каждой остановке соответствует список её соседей в том порядке, в каком перегоны встречаются в `edges`. Остановка, у которой нет перегонов, в словарь не попадает.',
     'The tram service keeps the network as a list of stretches: each stretch is a pair of stop names, and it can be travelled both ways. Write a function `adjacency(edges)` that builds an adjacency list: a dictionary in which every stop maps to the list of its neighbours, in the order the stretches occur in `edges`. A stop with no stretches does not get into the dictionary.'),
-  starter: 'def adjacency(edges):\n    graph = {}\n    for a, b in edges:\n        ...\n    return graph\n\n\nprint(adjacency([["Station", "Market"], ["Market", "Park"], ["Station", "Post"]]))\n',
+  starter: {
+    ru: 'def adjacency(edges):\n    graph = {}\n    for a, b in edges:\n        # запишите b в соседи a; setdefault заводит пустой список, если a встретилась впервые\n        graph.setdefault(a, []).append(b)\n        # перегон ведёт в обе стороны: запишите и a в соседи b\n        ...\n    return graph\n\n\nprint(adjacency([["Station", "Market"], ["Market", "Park"], ["Station", "Post"]]))\n',
+    en: 'def adjacency(edges):\n    graph = {}\n    for a, b in edges:\n        # record b among the neighbours of a; setdefault makes an empty list if a is met for the first time\n        graph.setdefault(a, []).append(b)\n        # a stretch goes both ways: record a among the neighbours of b too\n        ...\n    return graph\n\n\nprint(adjacency([["Station", "Market"], ["Market", "Park"], ["Station", "Post"]]))\n',
+  },
   tests: [
     { kind: 'values', id: 'example', fn: 'adjacency', cases: [{ args: [[['Station', 'Market'], ['Market', 'Park'], ['Station', 'Post']]], expect: { Station: ['Market', 'Post'], Market: ['Station', 'Park'], Park: ['Market'], Post: ['Station'] } }, { args: [[]], expect: {} }] },
     { kind: 'property', id: 'random', fn: 'adjacency', ref: ADJ_REF, gen: 'def gen(rng, i):\n    names = "ABCDEFG"\n    out = []\n    for _ in range(rng.randint(0, 10)):\n        a, b = rng.sample(names, 2)\n        out.append([a, b])\n    return [out]\n', count: 80 },
@@ -76,13 +79,41 @@ export const ADJACENCY: CsTask = {
 
 const EULER_REF = 'def euler_walk_possible(edges):\n    degree = {}\n    for a, b in edges:\n        degree[a] = degree.get(a, 0) + 1\n        degree[b] = degree.get(b, 0) + 1\n    odd = 0\n    for v in degree:\n        if degree[v] % 2 == 1:\n            odd += 1\n    return odd == 0 or odd == 2\n';
 
+const DEGREES_REF = 'def degrees(edges):\n    degree = {}\n    for a, b in edges:\n        degree[a] = degree.get(a, 0) + 1\n        degree[b] = degree.get(b, 0) + 1\n    return degree\n';
+const KOENIGSBERG = '\n\nkoenigsberg = [["A", "B"], ["A", "B"], ["A", "C"], ["A", "C"], ["A", "D"], ["B", "D"], ["C", "D"]]\n';
+
+/** The step before Euler's rule: counting degrees, one line to add. */
+export const DEGREES: CsTask = {
+  id: 'csintro-m12-degrees',
+  title: bi('Сколько мостов у каждой части', 'How many bridges each part has'),
+  prompt: bi(
+    'Функция `degrees(edges)` получает список мостов, где каждый мост задан парой частей города, и возвращает словарь: сколько мостов касается каждой части. Мост касается обеих частей своей пары. Строка для первой части `a` уже написана: `degree.get(a, 0)` берёт уже насчитанное число или 0, если часть встретилась впервые. Допишите такую же строку для второй части `b`.',
+    'The function `degrees(edges)` gets a list of bridges, each given as a pair of parts of the city, and returns a dictionary: how many bridges touch each part. A bridge touches both parts of its pair. The line for the first part `a` is already written: `degree.get(a, 0)` takes the number counted so far, or 0 if the part is met for the first time. Add the same line for the second part `b`.'),
+  starter: {
+    ru: `def degrees(edges):\n    degree = {}\n    for a, b in edges:\n        degree[a] = degree.get(a, 0) + 1\n        # прибавьте этот мост и ко второй части пары, b\n        ...\n    return degree\n${KOENIGSBERG}print(degrees(koenigsberg))\n`,
+    en: `def degrees(edges):\n    degree = {}\n    for a, b in edges:\n        degree[a] = degree.get(a, 0) + 1\n        # add this bridge to the second part of the pair, b, as well\n        ...\n    return degree\n${KOENIGSBERG}print(degrees(koenigsberg))\n`,
+  },
+  tests: [
+    { kind: 'values', id: 'example', fn: 'degrees', cases: [{ args: [[['A', 'B'], ['A', 'B'], ['A', 'C'], ['A', 'C'], ['A', 'D'], ['B', 'D'], ['C', 'D']]], expect: { A: 5, B: 3, C: 3, D: 3 } }, { args: [[]], expect: {} }] },
+    { kind: 'property', id: 'random', fn: 'degrees', ref: DEGREES_REF, gen: 'def gen(rng, i):\n    out = []\n    for _ in range(rng.randint(0, 9)):\n        a, b = rng.sample("ABCDE", 2)\n        out.append([a, b])\n    return [out]\n', count: 40 },
+  ],
+  pass: [`${DEGREES_REF}${KOENIGSBERG}print(degrees(koenigsberg))\n`],
+  fail: [
+    'def degrees(edges):\n    degree = {}\n    for a, b in edges:\n        degree[a] = degree.get(a, 0) + 1\n    return degree\n',
+    'def degrees(edges):\n    degree = {}\n    for a, b in edges:\n        degree[a] = 1\n        degree[b] = 1\n    return degree\n',
+  ],
+};
+
 export const EULER: CsTask = {
   id: 'csintro-m12-euler',
   title: bi('Можно ли обойти все мосты', 'Can every bridge be crossed'),
   prompt: bi(
     'Функция `euler_walk_possible(edges)` получает список мостов связного города: каждый мост задан парой названий частей города, а между двумя частями может быть несколько мостов. Верните `True`, если можно пройти по всем мостам, побывав на каждом ровно один раз, и `False` в остальных случаях. Воспользуйтесь правилом Эйлера: посчитайте, сколько мостов касается каждой части города, и проверьте, у скольких частей это число нечётное.',
     'The function `euler_walk_possible(edges)` gets the list of bridges of a connected city: each bridge is a pair of names of parts of the city, and there may be several bridges between two parts. Return `True` if one can walk over all the bridges, crossing each exactly once, and `False` otherwise. Use Euler’s rule: count how many bridges touch each part of the city and check how many parts have an odd number.'),
-  starter: 'def euler_walk_possible(edges):\n    degree = {}\n    ...\n\n\nkoenigsberg = [["A", "B"], ["A", "B"], ["A", "C"], ["A", "C"], ["A", "D"], ["B", "D"], ["C", "D"]]\nprint(euler_walk_possible(koenigsberg))\n',
+  starter: {
+    ru: 'def euler_walk_possible(edges):\n    # 1. степени частей города, как в функции degrees\n    degree = {}\n    for a, b in edges:\n        degree[a] = degree.get(a, 0) + 1\n        degree[b] = degree.get(b, 0) + 1\n    # 2. посчитайте, у скольких частей степень нечётная\n    odd = 0\n    ...\n    # 3. верните True, если таких частей нет или их ровно две\n    return ...\n\n\nkoenigsberg = [["A", "B"], ["A", "B"], ["A", "C"], ["A", "C"], ["A", "D"], ["B", "D"], ["C", "D"]]\nprint(euler_walk_possible(koenigsberg))\n',
+    en: 'def euler_walk_possible(edges):\n    # 1. the degrees of the parts of the city, as in the function degrees\n    degree = {}\n    for a, b in edges:\n        degree[a] = degree.get(a, 0) + 1\n        degree[b] = degree.get(b, 0) + 1\n    # 2. count how many parts have an odd degree\n    odd = 0\n    ...\n    # 3. return True if there are no such parts or exactly two\n    return ...\n\n\nkoenigsberg = [["A", "B"], ["A", "B"], ["A", "C"], ["A", "C"], ["A", "D"], ["B", "D"], ["C", "D"]]\nprint(euler_walk_possible(koenigsberg))\n',
+  },
   tests: [
     { kind: 'values', id: 'example', fn: 'euler_walk_possible', cases: [{ args: [[['A', 'B'], ['A', 'B'], ['A', 'C'], ['A', 'C'], ['A', 'D'], ['B', 'D'], ['C', 'D']]], expect: false }, { args: [[['A', 'B'], ['B', 'C']]], expect: true }, { args: [[['A', 'B'], ['B', 'C'], ['C', 'A']]], expect: true }] },
     { kind: 'property', id: 'random', fn: 'euler_walk_possible', ref: EULER_REF, gen: 'def gen(rng, i):\n    names = "ABCDE"\n    out = []\n    path = [rng.choice(names)]\n    for _ in range(rng.randint(1, 9)):\n        nxt = rng.choice([x for x in names if x != path[-1]])\n        out.append([path[-1], nxt])\n        path.append(nxt)\n    for _ in range(rng.randint(0, 3)):\n        a, b = rng.sample(path, 2) if len(set(path)) > 1 else (path[0], path[0])\n        if a != b:\n            out.append([a, b])\n    return [out]\n', count: 100 },
@@ -102,7 +133,10 @@ export const BFS: CsTask = {
   prompt: bi(
     'Напишите функцию `bfs_path(graph, start, goal)`: она возвращает список остановок от `start` до `goal` с наименьшим числом перегонов или `None`, если до цели не доехать. Граф задан списком смежности. Идите волной из стартовой вершины с очередью `deque`, а для каждой новой вершины запоминайте, откуда в неё пришли: по этим записям путь восстанавливается от цели к старту. Если таких путей несколько, годится любой.',
     'Write a function `bfs_path(graph, start, goal)`: it returns the list of stops from `start` to `goal` with the fewest stretches, or `None` if the goal cannot be reached. The graph is an adjacency list. Go in a wave from the start vertex with a `deque` queue, and for every new vertex remember where you came to it from: these records give the path back from the goal to the start. If there are several such paths, any of them will do.'),
-  starter: 'from collections import deque\n\n\ndef bfs_path(graph, start, goal):\n    prev = {start: None}\n    q = deque([start])\n    while q:\n        v = q.popleft()\n        ...\n    return None\n' + STOPS + '\nprint(bfs_path(tram, "Station", "Museum"))\n',
+  starter: {
+    ru: 'from collections import deque\n\n\ndef bfs_path(graph, start, goal):\n    prev = {start: None}\n    q = deque([start])\n    while q:\n        v = q.popleft()\n        # 1. если v — цель, пройдите по prev от цели к старту, соберите путь и верните его перевёрнутым\n        # 2. иначе каждого соседа u, которого ещё нет в prev, запишите в prev[u] = v и поставьте в очередь\n        ...\n    return None\n' + STOPS + '\nprint(bfs_path(tram, "Station", "Museum"))\n',
+    en: 'from collections import deque\n\n\ndef bfs_path(graph, start, goal):\n    prev = {start: None}\n    q = deque([start])\n    while q:\n        v = q.popleft()\n        # 1. if v is the goal, walk prev from the goal back to the start, collect the path and return it reversed\n        # 2. otherwise record every neighbour u not yet in prev as prev[u] = v and put it into the queue\n        ...\n    return None\n' + STOPS + '\nprint(bfs_path(tram, "Station", "Museum"))\n',
+  },
   tests: [
     { kind: 'values', id: 'example', fn: 'bfs_path', compare: { checker: PATH_CHECK }, cases: [{ args: [{ A: ['B', 'C'], B: ['A', 'D'], C: ['A', 'D'], D: ['B', 'C', 'E'], E: ['D'] }, 'A', 'E'], expect: ['A', 'B', 'D', 'E'] }, { args: [{ A: ['B', 'E'], B: ['A', 'D'], C: ['E', 'D'], D: ['B', 'C'], E: ['A', 'C'] }, 'A', 'D'], expect: ['A', 'B', 'D'] }, { args: [{ A: ['B'], B: ['A'], C: [] }, 'A', 'C'], expect: null }, { args: [{ A: [] }, 'A', 'A'], expect: ['A'] }] },
     { kind: 'property', id: 'random', fn: 'bfs_path', ref: BFS_REF, gen: `${GEN_GRAPH}\ndef gen(rng, i):\n    g, names = _graph(rng)\n    return [g, names[0], rng.choice(names)]\n`, count: 80, compare: { checker: PATH_CHECK } },
@@ -125,7 +159,10 @@ export const REACH: CsTask = {
   prompt: bi(
     'Напишите функцию `reachable(graph, start)`, которая возвращает упорядоченный по алфавиту список всех остановок, до которых можно доехать от `start`, включая её саму. Обойдите граф поиском в глубину, взяв для стека обычный список или воспользовавшись рекурсией, как вам удобнее. Посещённые вершины храните во множестве, чтобы не ходить по кругу.',
     'Write a function `reachable(graph, start)` that returns the alphabetically sorted list of all stops that can be reached from `start`, including itself. Walk the graph with depth-first search: with a list as a stack or with recursion, whichever is handier. Keep the visited vertices in a set so as not to go round in circles.'),
-  starter: 'def reachable(graph, start):\n    seen = {start}\n    stack = [start]\n    while stack:\n        ...\n    return sorted(seen)\n' + STOPS + '\nprint(reachable(tram, "Park"))\n',
+  starter: {
+    ru: 'def reachable(graph, start):\n    seen = {start}\n    stack = [start]\n    while stack:\n        # снимите вершину со стека, а каждого её соседа, которого нет в seen, добавьте в seen и положите в стек\n        ...\n    return sorted(seen)\n' + STOPS + '\nprint(reachable(tram, "Park"))\n',
+    en: 'def reachable(graph, start):\n    seen = {start}\n    stack = [start]\n    while stack:\n        # pop a vertex off the stack, and add each of its neighbours that is not in seen to seen and push it onto the stack\n        ...\n    return sorted(seen)\n' + STOPS + '\nprint(reachable(tram, "Park"))\n',
+  },
   tests: [
     { kind: 'values', id: 'example', fn: 'reachable', cases: [{ args: [{ A: ['B'], B: ['A', 'C'], C: ['B'], D: ['E'], E: ['D'] }, 'A'], expect: ['A', 'B', 'C'] }, { args: [{ A: [] }, 'A'], expect: ['A'] }] },
     { kind: 'property', id: 'random', fn: 'reachable', ref: REACH_REF, gen: `${GEN_GRAPH}\ndef gen(rng, i):\n    g, names = _graph(rng, 2, 12, 0.18)\n    return [g, rng.choice(names)]\n`, count: 80 },
@@ -148,7 +185,10 @@ export const DIJKSTRA: CsTask = {
   prompt: bi(
     'Граф взвешенный, и каждой остановке в нём соответствует список пар `[сосед, минуты]`. Напишите функцию `dijkstra(graph, start)`, которая возвращает словарь кратчайших времён от `start` до каждой остановки, куда можно доехать. Храните фронт поиска в куче модуля `heapq` парами `(расстояние, вершина)`: `heappop` будет отдавать ближайшую вершину. Если вершину уже окончательно обработали, её старую запись в куче пропускайте.',
     'The graph is weighted: each stop maps to a list of pairs `[neighbour, minutes]`. Write a function `dijkstra(graph, start)` that returns a dictionary of the shortest times from `start` to every stop that can be reached. Keep the frontier in a heap of the module `heapq` as pairs `(distance, vertex)`: `heappop` will give out the nearest vertex. If a vertex has already been processed for good, skip its old entry in the heap.'),
-  starter: 'import heapq\n\n\ndef dijkstra(graph, start):\n    dist = {start: 0}\n    heap = [(0, start)]\n    done = set()\n    while heap:\n        d, v = heapq.heappop(heap)\n        ...\n    return dist\n' + WTRAM + '\nprint(dijkstra(tram, "Station"))\n',
+  starter: {
+    ru: 'import heapq\n\n\ndef dijkstra(graph, start):\n    dist = {start: 0}\n    heap = [(0, start)]\n    done = set()\n    while heap:\n        d, v = heapq.heappop(heap)\n        # 1. если v уже в done, пропустите её; иначе добавьте v в done\n        # 2. для каждой пары [u, w] из graph[v]: если d + w меньше dist[u] или u ещё нет в dist, обновите dist[u] и положите (d + w, u) в кучу\n        ...\n    return dist\n' + WTRAM + '\nprint(dijkstra(tram, "Station"))\n',
+    en: 'import heapq\n\n\ndef dijkstra(graph, start):\n    dist = {start: 0}\n    heap = [(0, start)]\n    done = set()\n    while heap:\n        d, v = heapq.heappop(heap)\n        # 1. if v is already in done, skip it; otherwise add v to done\n        # 2. for every pair [u, w] in graph[v]: if d + w is less than dist[u] or u is not in dist yet, update dist[u] and push (d + w, u) onto the heap\n        ...\n    return dist\n' + WTRAM + '\nprint(dijkstra(tram, "Station"))\n',
+  },
   tests: [
     { kind: 'values', id: 'example', fn: 'dijkstra', cases: [{ args: [{ A: [['B', 1], ['C', 4]], B: [['A', 1], ['C', 2]], C: [['A', 4], ['B', 2]] }, 'A'], expect: { A: 0, B: 1, C: 3 } }, { args: [{ A: [], B: [] }, 'A'], expect: { A: 0 } }] },
     { kind: 'property', id: 'random', fn: 'dijkstra', ref: DIJKSTRA_REF, gen: `${GEN_WGRAPH}\ndef gen(rng, i):\n    g, names = _wgraph(rng)\n    return [g, rng.choice(names)]\n`, count: 80 },
@@ -339,4 +379,4 @@ export const PLACE_BFS: CsTask = {
 
 export const EXAM_TASKS: CsTask[] = [EXAM_SP_A, EXAM_SP_B, EXAM_HEAP_A, EXAM_HEAP_B];
 
-export const M12_TASK_LIST: CsTask[] = [ADJACENCY, EULER, BFS, REACH, DIJKSTRA, ASTAR, LAB_BFS, LAB_DIJKSTRA, LAB_SPLIT, LAB_PICKER, ...EXAM_TASKS, PLACE_BFS];
+export const M12_TASK_LIST: CsTask[] = [ADJACENCY, DEGREES, EULER, BFS, REACH, DIJKSTRA, ASTAR, LAB_BFS, LAB_DIJKSTRA, LAB_SPLIT, LAB_PICKER, ...EXAM_TASKS, PLACE_BFS];

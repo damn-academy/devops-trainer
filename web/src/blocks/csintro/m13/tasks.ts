@@ -16,6 +16,30 @@ const COINS_GEN = 'def gen(rng, i):\n    coins = sorted(set([1] + [rng.randint(2
 
 // ── 13.1 ──
 
+const LARGEST_REF = 'def largest_fit(coins, rest):\n    best = 0\n    for c in coins:\n        if c <= rest and c > best:\n            best = c\n    return best\n';
+
+/** The step before greedy change: the largest coin that fits, one condition to add. */
+export const LARGEST_FIT: CsTask = {
+  id: 'csintro-m13-largest-fit',
+  title: bi('Самая крупная монета, которая помещается', 'The largest coin that fits'),
+  prompt: bi(
+    'Функция `largest_fit(coins, rest)` возвращает самую крупную монету из `coins`, которая не больше остатка `rest`, или 0, если ни одна не помещается. Цикл уже перебирает монеты и запоминает лучшую в `best`, но условие в строке с `if` не дописано. Монета подходит, если она помещается в остаток и крупнее той, что запомнена сейчас. Замените `...` этим условием.',
+    'The function `largest_fit(coins, rest)` returns the largest coin of `coins` that is not greater than the remainder `rest`, or 0 if none fits. The loop already goes through the coins and remembers the best one in `best`, but the condition in the line with `if` is not finished. A coin suits if it fits into the remainder and is larger than the one remembered now. Replace `...` with this condition.'),
+  starter: {
+    ru: 'def largest_fit(coins, rest):\n    best = 0\n    for c in coins:\n        # монета подходит, если c не больше rest и больше best\n        if ...:\n            best = c\n    return best\n\n\nprint(largest_fit([1, 2, 5, 10], 8))\nprint(largest_fit([4, 1, 3], 6))\n',
+    en: 'def largest_fit(coins, rest):\n    best = 0\n    for c in coins:\n        # a coin suits if c is not greater than rest and greater than best\n        if ...:\n            best = c\n    return best\n\n\nprint(largest_fit([1, 2, 5, 10], 8))\nprint(largest_fit([4, 1, 3], 6))\n',
+  },
+  tests: [
+    { kind: 'values', id: 'example', fn: 'largest_fit', cases: [{ args: [[1, 2, 5, 10], 8], expect: 5 }, { args: [[4, 1, 3], 6], expect: 4 }, { args: [[4, 1, 3], 2], expect: 1 }, { args: [[2, 5], 1], expect: 0 }] },
+    { kind: 'property', id: 'random', fn: 'largest_fit', ref: LARGEST_REF, gen: 'def gen(rng, i):\n    coins = [rng.randint(1, 25) for _ in range(rng.randint(1, 5))]\n    rng.shuffle(coins)\n    return [coins, rng.randint(0, 30)]\n', count: 40 },
+  ],
+  pass: [LARGEST_REF + '\n\nprint(largest_fit([1, 2, 5, 10], 8))\n', 'def largest_fit(coins, rest):\n    best = 0\n    for c in coins:\n        if c <= rest and c > best:\n            best = c\n    return best\n'],
+  fail: [
+    'def largest_fit(coins, rest):\n    best = 0\n    for c in coins:\n        if c > best:\n            best = c\n    return best\n',
+    'def largest_fit(coins, rest):\n    best = 0\n    for c in coins:\n        if c <= rest:\n            best = c\n    return best\n',
+  ],
+};
+
 const GREEDY_REF = 'def greedy_change(coins, amount):\n    taken = []\n    for c in sorted(coins, reverse=True):\n        while amount >= c:\n            taken.append(c)\n            amount -= c\n    return taken\n';
 
 export const GREEDY: CsTask = {
@@ -24,7 +48,10 @@ export const GREEDY: CsTask = {
   prompt: bi(
     'Напишите функцию `greedy_change(coins, amount)`, которая набирает сумму `amount` жадно: каждый раз берёт самую крупную монету из `coins`, которая ещё помещается в остаток. Верните список взятых монет в том порядке, в каком их брали. Монеты в `coins` могут идти в любом порядке, и среди них всегда есть 1.',
     'Write a function `greedy_change(coins, amount)` that makes up the amount `amount` greedily: each time it takes the largest coin of `coins` that still fits into the remainder. Return the list of coins taken in the order they were taken. The coins in `coins` may come in any order, and there is always a 1 among them.'),
-  starter: 'def greedy_change(coins, amount):\n    taken = []\n    ...\n    return taken\n\n\nprint(greedy_change([1, 2, 5, 10], 18))\nprint(greedy_change([1, 3, 4], 6))\n',
+  starter: {
+    ru: 'def greedy_change(coins, amount):\n    taken = []\n    # 1. монеты перебираются от самой крупной к самой мелкой\n    for c in sorted(coins, reverse=True):\n        # 2. пока монета c помещается в остаток amount, берите её: добавьте в taken и уменьшите amount\n        ...\n    return taken\n\n\nprint(greedy_change([1, 2, 5, 10], 18))\nprint(greedy_change([1, 3, 4], 6))\n',
+    en: 'def greedy_change(coins, amount):\n    taken = []\n    # 1. the coins are gone through from the largest to the smallest\n    for c in sorted(coins, reverse=True):\n        # 2. while the coin c fits into the remainder amount, take it: append it to taken and decrease amount\n        ...\n    return taken\n\n\nprint(greedy_change([1, 2, 5, 10], 18))\nprint(greedy_change([1, 3, 4], 6))\n',
+  },
   tests: [
     { kind: 'values', id: 'example', fn: 'greedy_change', cases: [{ args: [[1, 2, 5, 10], 18], expect: [10, 5, 2, 1] }, { args: [[4, 1, 3], 6], expect: [4, 1, 1] }, { args: [[1, 2], 0], expect: [] }] },
     { kind: 'property', id: 'random', fn: 'greedy_change', ref: GREEDY_REF, gen: COINS_GEN, count: 80 },
@@ -44,7 +71,10 @@ export const BRUTE_COINS: CsTask = {
   prompt: bi(
     'Жадный размен не всегда даёт наименьшее число монет. Напишите рекурсивную функцию `fewest_coins(coins, amount)`, которая возвращает наименьшее число монет для суммы `amount`, перебирая все варианты: для каждой монеты, которая помещается, она пробует взять её первой и набрать остаток наилучшим образом, а из всех попыток выбирает лучшую. Для суммы 0 ответ 0. Суммы в проверке небольшие, до 15, потому что время перебора растёт стремительно.',
     'Greedy change does not always give the fewest coins. Write a recursive function `fewest_coins(coins, amount)` that returns the fewest coins for the amount `amount` by trying every option: for each coin that fits, it tries taking that coin first and making up the remainder in the best way, and of all the attempts it picks the best. For the amount 0 the answer is 0. The amounts in the check are small, up to 15, because the time of brute force grows rapidly.'),
-  starter: 'def fewest_coins(coins, amount):\n    if amount == 0:\n        return 0\n    best = None\n    for c in coins:\n        ...\n    return best\n\n\nprint(fewest_coins([1, 3, 4], 6))\n',
+  starter: {
+    ru: 'def fewest_coins(coins, amount):\n    # сумму 0 набирают без монет\n    if amount == 0:\n        return 0\n    best = None\n    for c in coins:\n        # 1. пропустите монету, которая не помещается в amount\n        # 2. возьмите её первой: n = 1 + fewest_coins(coins, amount - c)\n        # 3. если best ещё None или n меньше best, запомните n в best\n        ...\n    return best\n\n\nprint(fewest_coins([1, 3, 4], 6))\n',
+    en: 'def fewest_coins(coins, amount):\n    # the amount 0 is made up with no coins\n    if amount == 0:\n        return 0\n    best = None\n    for c in coins:\n        # 1. skip a coin that does not fit into amount\n        # 2. take it first: n = 1 + fewest_coins(coins, amount - c)\n        # 3. if best is still None or n is smaller than best, remember n in best\n        ...\n    return best\n\n\nprint(fewest_coins([1, 3, 4], 6))\n',
+  },
   tests: [
     { kind: 'values', id: 'example', fn: 'fewest_coins', cases: [{ args: [[1, 3, 4], 6], expect: 2 }, { args: [[1, 2, 5, 10], 18], expect: 4 }, { args: [[1, 5], 0], expect: 0 }] },
     { kind: 'property', id: 'random', fn: 'fewest_coins', ref: BRUTE_REF, gen: 'def gen(rng, i):\n    coins = sorted(set([1] + [rng.randint(2, 9) for _ in range(rng.randint(1, 3))]))\n    return [coins, rng.randint(0, 15)]\n', count: 60 },
@@ -67,7 +97,10 @@ export const MIN_COINS: CsTask = {
   prompt: bi(
     'Перебор из урока 13.1 пересчитывает одни и те же остатки снова и снова. Напишите функцию `min_coins(coins, amount)`, которая заполняет список `best` для сумм от 0 до `amount`, где `best[s]` хранит наименьшее число монет для суммы `s`. Клетка `best[0]` равна нулю, а для каждой следующей суммы функция смотрит на все монеты `c` и берёт наименьшее значение `best[s - c] + 1`. Верните `best[amount]`. Проверка даёт суммы до 300, на которых перебор не успел бы закончить работу.',
     'The brute force of lesson 13.1 recomputes the same remainders again and again. Write a function `min_coins(coins, amount)` that fills a list `best` for the amounts from 0 to `amount`, where `best[s]` holds the fewest coins for the amount `s`. The cell `best[0]` is zero, and for each next amount the function looks at all coins `c` and takes the smallest value of `best[s - c] + 1`. Return `best[amount]`. The check gives amounts up to 300, on which brute force would not finish in time.'),
-  starter: 'def min_coins(coins, amount):\n    best = [0] + [None] * amount\n    for s in range(1, amount + 1):\n        ...\n    return best[amount]\n\n\nprint(min_coins([1, 3, 4], 6))\nprint(min_coins([1, 7, 10, 23], 280))\n',
+  starter: {
+    ru: 'def min_coins(coins, amount):\n    best = [0] + [None] * amount\n    for s in range(1, amount + 1):\n        # для каждой монеты c, которая не больше s и для которой best[s - c] не None,\n        # попробуйте best[s - c] + 1 и оставьте в best[s] наименьшее\n        ...\n    return best[amount]\n\n\nprint(min_coins([1, 3, 4], 6))\nprint(min_coins([1, 7, 10, 23], 280))\n',
+    en: 'def min_coins(coins, amount):\n    best = [0] + [None] * amount\n    for s in range(1, amount + 1):\n        # for every coin c not greater than s for which best[s - c] is not None,\n        # try best[s - c] + 1 and keep the smallest in best[s]\n        ...\n    return best[amount]\n\n\nprint(min_coins([1, 3, 4], 6))\nprint(min_coins([1, 7, 10, 23], 280))\n',
+  },
   tests: [
     { kind: 'values', id: 'example', fn: 'min_coins', cases: [{ args: [[1, 3, 4], 6], expect: 2 }, { args: [[1, 7, 10, 23], 280], expect: 14 }, { args: [[1], 0], expect: 0 }] },
     { kind: 'property', id: 'random', fn: 'min_coins', ref: DP_REF, gen: 'def gen(rng, i):\n    coins = sorted(set([1] + [rng.randint(2, 40) for _ in range(rng.randint(1, 4))]))\n    return [coins, rng.randint(0, 300)]\n', count: 60 },
@@ -92,7 +125,10 @@ export const KNAPSACK: CsTask = {
   prompt: bi(
     'Фургон увозит груз весом не больше `capacity`. Товары даны списком пар `[вес, ценность]`, и каждый товар можно взять только один раз. Напишите функцию `knapsack(items, capacity)`, которая возвращает наибольшую суммарную ценность груза. Постройте таблицу, как в модели: клетка `best[i][w]` хранит лучшую ценность из первых `i` товаров при грузоподъёмности `w`.',
     'The van carries a load weighing at most `capacity`. The goods are given as a list of pairs `[weight, value]`, and each good can be taken only once. Write a function `knapsack(items, capacity)` that returns the largest total value of the load. Build a table as in the model: the cell `best[i][w]` holds the best value from the first `i` goods with capacity `w`.'),
-  starter: 'def knapsack(items, capacity):\n    best = [[0] * (capacity + 1) for _ in range(len(items) + 1)]\n    for i in range(1, len(items) + 1):\n        weight, value = items[i - 1]\n        for w in range(capacity + 1):\n            ...\n    return best[len(items)][capacity]\n\n\nprint(knapsack([[2, 3], [3, 4], [4, 5], [5, 8]], 8))\n',
+  starter: {
+    ru: 'def knapsack(items, capacity):\n    best = [[0] * (capacity + 1) for _ in range(len(items) + 1)]\n    for i in range(1, len(items) + 1):\n        weight, value = items[i - 1]\n        for w in range(capacity + 1):\n            # без товара i: best[i - 1][w]\n            # с товаром i, если weight <= w: best[i - 1][w - weight] + value\n            # в best[i][w] запишите большее из двух\n            ...\n    return best[len(items)][capacity]\n\n\nprint(knapsack([[2, 3], [3, 4], [4, 5], [5, 8]], 8))\n',
+    en: 'def knapsack(items, capacity):\n    best = [[0] * (capacity + 1) for _ in range(len(items) + 1)]\n    for i in range(1, len(items) + 1):\n        weight, value = items[i - 1]\n        for w in range(capacity + 1):\n            # without the item i: best[i - 1][w]\n            # with the item i, if weight <= w: best[i - 1][w - weight] + value\n            # write the larger of the two into best[i][w]\n            ...\n    return best[len(items)][capacity]\n\n\nprint(knapsack([[2, 3], [3, 4], [4, 5], [5, 8]], 8))\n',
+  },
   tests: [
     { kind: 'values', id: 'example', fn: 'knapsack', cases: [{ args: [[[2, 3], [3, 4], [4, 5], [5, 8]], 8], expect: 12 }, { args: [[], 10], expect: 0 }, { args: [[[5, 10]], 4], expect: 0 }] },
     { kind: 'property', id: 'random', fn: 'knapsack', ref: KNAP_REF, gen: KNAP_GEN, count: 80 },
@@ -113,7 +149,10 @@ export const TOUR_LEN: CsTask = {
   prompt: bi(
     'Адреса курьера даны списком пар `[x, y]`, а маршрут задан списком номеров адресов в порядке объезда. После последнего адреса курьер возвращается к первому. Напишите функцию `tour_length(points, order)`, которая возвращает длину такого замкнутого маршрута; расстояние между двумя точками даёт `math.dist(a, b)`.',
     'The courier’s addresses are given as a list of pairs `[x, y]`, and a route is given as a list of address numbers in the order of the visits. After the last address the courier returns to the first. Write a function `tour_length(points, order)` that returns the length of such a closed route; the distance between two points is given by `math.dist(a, b)`.'),
-  starter: 'import math\n\n\ndef tour_length(points, order):\n    total = 0\n    ...\n    return total\n\n\nprint(tour_length([[0, 0], [3, 0], [3, 4]], [0, 1, 2]))\n',
+  starter: {
+    ru: 'import math\n\n\ndef tour_length(points, order):\n    total = 0\n    # сложите расстояния между соседними адресами маршрута math.dist(...)\n    # и не забудьте отрезок от последнего адреса обратно к первому\n    ...\n    return total\n\n\nprint(tour_length([[0, 0], [3, 0], [3, 4]], [0, 1, 2]))\n',
+    en: 'import math\n\n\ndef tour_length(points, order):\n    total = 0\n    # add up the distances between neighbouring addresses of the route with math.dist(...)\n    # and do not forget the segment from the last address back to the first\n    ...\n    return total\n\n\nprint(tour_length([[0, 0], [3, 0], [3, 4]], [0, 1, 2]))\n',
+  },
   tests: [
     { kind: 'values', id: 'example', fn: 'tour_length', compare: { checker: FLOAT_CHECK }, cases: [{ args: [[[0, 0], [3, 0], [3, 4]], [0, 1, 2]], expect: 12 }, { args: [[[0, 0], [0, 2], [2, 2], [2, 0]], [0, 2, 1, 3]], expect: 4 + 4 * Math.SQRT2 }] },
     { kind: 'property', id: 'random', fn: 'tour_length', ref: LEN_REF, gen: POINTS_GEN(2, 9) + '    order = list(range(n))\n    rng.shuffle(order)\n    return [pts, order]\n', count: 60, compare: { checker: FLOAT_CHECK } },
@@ -133,7 +172,10 @@ export const NN: CsTask = {
   prompt: bi(
     'Напишите функцию `nearest_neighbour(points)`, которая строит маршрут курьера эвристикой «ближайший сосед»: маршрут начинается на складе, в адресе 0, и каждый раз курьер едет к ближайшему ещё не посещённому адресу. Если два адреса одинаково близки, выбирается адрес с меньшим номером. Верните список номеров адресов в порядке объезда.',
     'Write a function `nearest_neighbour(points)` that builds the courier’s route with the nearest neighbour heuristic: the route starts at the depot, address 0, and each time the courier drives to the nearest address not yet visited. If two addresses are equally near, the one with the smaller number is chosen. Return the list of address numbers in the order of the visits.'),
-  starter: 'import math\n\n\ndef nearest_neighbour(points):\n    left = list(range(1, len(points)))\n    order = [0]\n    while left:\n        ...\n    return order\n\n\nprint(nearest_neighbour([[0, 0], [10, 0], [1, 1], [9, 1]]))\n',
+  starter: {
+    ru: 'import math\n\n\ndef nearest_neighbour(points):\n    left = list(range(1, len(points)))\n    order = [0]\n    while left:\n        # найдите в left адрес, ближайший к последнему адресу order,\n        # добавьте его в order и уберите из left\n        ...\n    return order\n\n\nprint(nearest_neighbour([[0, 0], [10, 0], [1, 1], [9, 1]]))\n',
+    en: 'import math\n\n\ndef nearest_neighbour(points):\n    left = list(range(1, len(points)))\n    order = [0]\n    while left:\n        # find the address in left nearest to the last address of order,\n        # append it to order and remove it from left\n        ...\n    return order\n\n\nprint(nearest_neighbour([[0, 0], [10, 0], [1, 1], [9, 1]]))\n',
+  },
   tests: [
     { kind: 'values', id: 'example', fn: 'nearest_neighbour', cases: [{ args: [[[0, 0], [10, 0], [1, 1], [9, 1]]], expect: [0, 2, 3, 1] }, { args: [[[0, 0], [2, 0], [0, 2]]], expect: [0, 1, 2] }, { args: [[[5, 5]]], expect: [0] }] },
     { kind: 'property', id: 'random', fn: 'nearest_neighbour', ref: NN_REF, gen: POINTS_GEN(1, 12) + '    return [pts]\n', count: 60 },
@@ -155,7 +197,10 @@ export const PROPER: CsTask = {
   prompt: bi(
     'Районы города пронумерованы с нуля. Границы даны списком пар `[a, b]`, где каждая пара означает, что районы `a` и `b` соседние. Раскраска задана списком `colours`, в котором `colours[v]` хранит номер цвета района `v`. Напишите функцию `is_proper(borders, colours, k)`, которая возвращает `True`, если каждый цвет задан числом от 0 до `k − 1`, а соседние районы раскрашены в разные цвета, и `False` в противном случае. Заметьте, сколько шагов делает ваша проверка.',
     'The districts of a city are numbered from zero. The borders are given as a list of pairs `[a, b]`, where each pair means that districts `a` and `b` are neighbours. A colouring is given as a list `colours`, where `colours[v]` holds the colour number of district `v`. Write a function `is_proper(borders, colours, k)` that returns `True` if every colour is a number from 0 to `k − 1` and neighbouring districts have different colours, and `False` otherwise. Notice how many steps your check takes.'),
-  starter: 'def is_proper(borders, colours, k):\n    ...\n\n\nborders = [[0, 1], [0, 2], [1, 2], [1, 3], [2, 3]]\nprint(is_proper(borders, [0, 1, 2, 0], 3))\nprint(is_proper(borders, [0, 1, 2, 1], 3))\n',
+  starter: {
+    ru: 'def is_proper(borders, colours, k):\n    # 1. каждый цвет в colours должен быть от 0 до k - 1\n    # 2. у каждой границы [a, b] цвета colours[a] и colours[b] должны различаться\n    ...\n\n\nborders = [[0, 1], [0, 2], [1, 2], [1, 3], [2, 3]]\nprint(is_proper(borders, [0, 1, 2, 0], 3))\nprint(is_proper(borders, [0, 1, 2, 1], 3))\n',
+    en: 'def is_proper(borders, colours, k):\n    # 1. every colour in colours must be from 0 to k - 1\n    # 2. for every border [a, b] the colours colours[a] and colours[b] must differ\n    ...\n\n\nborders = [[0, 1], [0, 2], [1, 2], [1, 3], [2, 3]]\nprint(is_proper(borders, [0, 1, 2, 0], 3))\nprint(is_proper(borders, [0, 1, 2, 1], 3))\n',
+  },
   tests: [
     { kind: 'values', id: 'example', fn: 'is_proper', cases: [{ args: [[[0, 1], [0, 2], [1, 2], [1, 3], [2, 3]], [0, 1, 2, 0], 3], expect: true }, { args: [[[0, 1], [0, 2], [1, 2], [1, 3], [2, 3]], [0, 1, 2, 1], 3], expect: false }, { args: [[[0, 1]], [0, 3], 3], expect: false }] },
     { kind: 'property', id: 'random', fn: 'is_proper', ref: PROPER_REF, gen: 'def gen(rng, i):\n    n = rng.randint(1, 9)\n    borders = [[a, b] for a in range(n) for b in range(a + 1, n) if rng.random() < 0.3]\n    k = rng.randint(2, 4)\n    colours = [rng.randint(0, k - 1) for _ in range(n)]\n    if rng.random() < 0.15:\n        colours[rng.randrange(n)] = k\n    return [borders, colours, k]\n', count: 80 },
@@ -318,4 +363,4 @@ export const PLACE_MIN_COINS: CsTask = {
 
 export const EXAM_TASKS: CsTask[] = [EXAM_DP_A, EXAM_DP_B, EXAM_PERM_A, EXAM_PERM_B];
 
-export const M13_TASK_LIST: CsTask[] = [GREEDY, BRUTE_COINS, MIN_COINS, KNAPSACK, TOUR_LEN, NN, PROPER, LAB_BRUTE, LAB_ROUTE, LAB_KNAP, ...EXAM_TASKS, PLACE_MIN_COINS];
+export const M13_TASK_LIST: CsTask[] = [LARGEST_FIT, GREEDY, BRUTE_COINS, MIN_COINS, KNAPSACK, TOUR_LEN, NN, PROPER, LAB_BRUTE, LAB_ROUTE, LAB_KNAP, ...EXAM_TASKS, PLACE_MIN_COINS];

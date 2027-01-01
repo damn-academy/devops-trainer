@@ -77,7 +77,7 @@ test('the panel under the BFS editor replays the learner’s own search', async 
   await w.getByRole('button', { name: 'My algorithm' }).click();
   await expect(w).toContainText('Your function', { timeout: 120_000 });
   await w.getByRole('button', { name: 'Play' }).first().click();
-  await expect(w).toContainText('Its answer', { timeout: 60_000 });
+  await expect(w).toContainText('The function returned', { timeout: 60_000 });
   // No error happened, so neither the error box nor the trace box takes room under the output.
   await expect(w.locator('.code-error')).toBeHidden();
   await expect(w.locator('.code-trace')).toBeHidden();

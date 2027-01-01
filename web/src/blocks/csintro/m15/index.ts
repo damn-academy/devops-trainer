@@ -18,6 +18,7 @@ import { L5, L5_QUIZ } from './l5-busy-beaver';
 import { LAB } from './lab';
 import { diagonalScene } from './models/diagonal';
 import { oracleScene } from './models/oracle';
+import { waiterScene } from './models/waiter';
 import { M15_TASK_LIST } from './tasks';
 
 export const M15_LESSONS: Lesson[] = [L1, L2, L3, L4, L5, LAB, FINAL];
@@ -37,6 +38,7 @@ export const M15_TASKS: CsTask[] = M15_TASK_LIST;
 export const M15_EXPLAINERS: ExplainerReg[] = [
   scene(oracleScene, ['csintro.halting-problem', 'csintro.self-reference']),
   scene(diagonalScene, ['csintro.diagonal-argument']),
+  scene(waiterScene, ['csintro.decision-problem', 'csintro.decidable']),
 ];
 
 export { M15_PLACEMENT };

@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { starters, taskOf } from '../src/blocks/csintro/shared';
 import { pickAnalyser } from '../src/blocks/csintro/m15/layer';
 import { LAB_FOOL, M15_TASK_LIST } from '../src/blocks/csintro/m15/tasks';
+import { haltSteps, waiterRun } from '../src/blocks/csintro/m15/models/waiter';
 import { createNodeRunner, type NodeRunner } from '../src/engine/code/node';
 
 let R: NodeRunner;
@@ -99,4 +100,19 @@ describe('module 15 code tasks', () => {
     }
     expect(issues.join('\n')).toBe('');
   }, 300_000);
+});
+
+describe('the waiting checker of lesson 15.1', () => {
+  it('counts the loop steps of its three programs', () => {
+    expect(haltSteps('countdown')).toBe(10);
+    expect(haltSteps('collatz')).toBe(111);
+    expect(haltSteps('forever', 10_000)).toBeNull();
+  });
+  it('is right on a halting program, gives up too early on 27 with 20 steps and waits long enough with 200', () => {
+    const last = (p: Record<string, string>) => waiterRun(p).at(-1)!.state;
+    expect(last({ prog: 'countdown', limit: '20' })).toMatchObject({ halted: true, verdict: 'halts' });
+    expect(last({ prog: 'collatz', limit: '20' })).toMatchObject({ halted: false, verdict: 'loops', truth: true });
+    expect(last({ prog: 'collatz', limit: '200' })).toMatchObject({ halted: true, verdict: 'halts', ran: 111 });
+    expect(last({ prog: 'forever', limit: '200' })).toMatchObject({ verdict: 'loops', truth: true });
+  });
 });

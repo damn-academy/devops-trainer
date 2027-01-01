@@ -51,6 +51,8 @@ export interface TmWidgetProps {
   task?: TmTask;
   goals?: TmGoal[];
   machineId?: string;
+  /** Display names of states on the page (the text of the machine keeps the ids): { locked: bi('закрыт', 'locked') }. */
+  labels?: Record<string, Bi>;
 }
 
 const T = {
@@ -78,6 +80,17 @@ const T = {
   colNext: bi('новое состояние', 'next state'),
   delRow: bi('Удалить правило', 'Delete the rule'),
   addRow: bi('Добавить правило', 'Add a rule'),
+  addRowH: bi('Новое правило', 'A new rule'),
+  addState: bi('Добавить состояние', 'Add a state'),
+  newState: bi('Имя нового состояния', 'Name of the new state'),
+  acceptH: bi('Принимающие состояния', 'Accepting states'),
+  added: bi('Правило добавлено: в состоянии «{q}» по символу {r} машина переходит в «{n}».', 'Rule added: in the state “{q}” on the symbol {r} the machine goes to “{n}”.'),
+  replaced: bi('Правило для состояния «{q}» и символа {r} заменено: теперь машина переходит в «{n}».', 'The rule for the state “{q}” and the symbol {r} is replaced: now the machine goes to “{n}”.'),
+  needSym: bi('Впишите символ, который читает машина.', 'Type the symbol the machine reads.'),
+  stateAdded: bi('Состояние «{q}» добавлено. Теперь добавьте правила, которые из него выходят.', 'The state “{q}” is added. Now add the rules that leave it.'),
+  stateExists: bi('Состояние «{q}» уже есть.', 'The state “{q}” already exists.'),
+  textHelp: bi('Это та же машина, записанная текстом: `start state` называет начальное состояние, `accept states` перечисляет принимающие, а после `table:` под каждым состоянием записаны символ и состояние, в которое ведёт переход по нему.', 'This is the same machine written as text: `start state` names the start state, `accept states` lists the accepting ones, and after `table:` each state lists a symbol and the state its transition leads to.'),
+  textNames: bi('В тексте состояния названы по-английски: {pairs}.', 'In the text the states have these names: {pairs}.'),
   blank: bi('пусто', 'blank'),
   left: bi('сдвигается влево', 'moves left'),
   right: bi('сдвигается вправо', 'moves right'),
@@ -146,6 +159,8 @@ export function mountTm(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mou
   const mode = props.mode ?? 'tm';
   const machineId = props.machineId ?? props.id;
   const editable = props.edit ?? (mode === 'tm' || mode === 'dfa');
+  /** The name of a state as the page shows it. */
+  const lab = (q: string): string => (props.labels?.[q] ? t(props.labels[q]) : q);
 
   const initialSpec = (): TMSpec => {
     if (props.source) return parseOrThrow(props.source);
@@ -177,6 +192,7 @@ export function mountTm(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mou
   const bBack = btn(T.back, () => doBack());
   const bRun = btn(T.run, () => toggleRun());
   const bHalt = btn(T.toHalt, () => runToHalt());
+  bHalt.classList.add('tm-halt');
   const bReset = btn(T.reset, () => reset(inputNow));
   const bSim = mode === 'utm' ? btn(T.simStep, () => utmCycle()) : null;
   const bCheck = props.task ? btn(T.check, () => doCheck()) : null;
@@ -195,7 +211,7 @@ export function mountTm(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mou
 
   const inputBox = h('input.tm-input', { type: 'text', 'aria-label': t(T.input), value: mode === 'utm' ? '' : spec.input, spellcheck: 'false' }) as HTMLInputElement;
   const inputRow = mode === 'tm' || mode === 'dfa'
-    ? h('div.tm-inputrow', {}, h('label', {}, t(T.input), ' ', inputBox), btn(T.put, () => reset(inputBox.value)),
+    ? h('div.tm-inputrow', {}, h('label', {}, t(T.input), ' ', inputBox), btn(T.put, () => { inputBox.value = latinTwins(inputBox.value); reset(inputBox.value); }),
         ...(props.inputs ?? []).map((w) => h('button.btn.small', { type: 'button', onclick: () => { inputBox.value = w; reset(w); } }, w === '' ? `«${t(T.blank)}»` : w)))
     : null;
 
@@ -218,19 +234,26 @@ export function mountTm(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mou
   const textMsg = h('div.tm-textmsg', { 'aria-live': 'polite' });
   const reportBox = h('div.tm-report', { 'aria-live': 'polite' });
   const goalsBox = h('div.tm-goals');
-  const textDetails = h('details.tm-textbox', { open: editable && mode !== 'utm' ? true : undefined }, h('summary', {}, t(T.text)), textArea, editable ? h('div.tm-toolbar', {}, btn(T.apply, () => applyText())) : null, textMsg);
+  const editSlot = h('div.tm-editslot');
+  const names = props.labels ? Object.entries(props.labels).filter(([id, l]) => t(l) !== id).map(([id, l]) => `${id} — «${t(l)}»`) : [];
+  const textHelp = editable && mode !== 'utm' && mode !== 'beaver'
+    ? h('div.tm-texthelp.muted', {}, renderMd(`${t(T.textHelp)}${names.length ? ` ${fmt(T.textNames, { pairs: names.join(', ') })}` : ''}`))
+    : null;
+  // The automaton is edited in its table; the text stays folded until the learner opens it.
+  const textDetails = h('details.tm-textbox', { open: editable && mode === 'tm' ? true : undefined }, h('summary', {}, t(T.text)), textHelp, textArea, editable ? h('div.tm-toolbar', {}, btn(T.apply, () => applyText())) : null, textMsg);
   if (!editable) textArea.readOnly = true;
   const tableSec = mode === 'utm'
     ? h('details.tm-sec', {}, h('summary', {}, t(T.utmTable)), tableBox)
-    : h('section.tm-sec', {}, h('h4', {}, t(T.table)), tableBox);
+    : h('section.tm-sec', {}, h('h4', {}, t(T.table)), tableBox, editSlot);
   el.append(
     h('div.tm', { 'data-mode': mode },
       props.title ? h('h3.tm-title', {}, t(props.title)) : null,
       props.prompt ? h('div.tm-prompt') : null,
-      simPick, bbPick, inputRow, toolbar, live, simTape, tapesBox,
+      // The check report stands right under the buttons, so the result appears next to «Check».
+      simPick, bbPick, inputRow, toolbar, reportBox, live, simTape, tapesBox,
       h('div.tm-statusrow', {}, lamp, counters), statsBox,
       h('div.tm-grid', {}, tableSec, mode === 'utm' ? null : h('section.tm-sec', {}, h('h4', {}, t(T.diagram)), diagramBox)),
-      textDetails, reportBox, goalsBox),
+      textDetails, goalsBox),
   );
   if (props.prompt) (el.querySelector('.tm-prompt') as HTMLElement).replaceChildren(renderMd(t(props.prompt)));
 
@@ -239,7 +262,7 @@ export function mountTm(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mou
   const symCell = (s: string) => (s === spec.blank ? '' : s);
 
   function stepSentence(info: StepInfo): string {
-    const q = info.state;
+    const q = lab(info.state);
     const r = info.read.map(symText).join(' | ');
     if (info.outcome) {
       if (spec.mode === 'dfa') {
@@ -250,15 +273,15 @@ export function mountTm(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mou
       if (info.outcome === 'reject') return fmt(T.sayReject, { q });
       if (info.outcome === 'halt') return fmt(T.sayHalt, { q, r });
       const finals = finalStates(spec);
-      const f = finals.length === 1 ? fmt(T.finalOne, { q: finals[0] }) : finals.length ? fmt(T.finalMany, { q: finals.map((x) => `«${x}»`).join(', ') }) : t(T.finalNone);
+      const f = finals.length === 1 ? fmt(T.finalOne, { q: lab(finals[0]) }) : finals.length ? fmt(T.finalMany, { q: finals.map((x) => `«${lab(x)}»`).join(', ') }) : t(T.finalNone);
       return fmt(T.sayStuck, { q, r, f });
     }
     const rule = info.rule!;
-    if (spec.mode === 'dfa') return fmt(T.sayDfa, { q, r, n: rule.next });
+    if (spec.mode === 'dfa') return fmt(T.sayDfa, { q, r, n: lab(rule.next) });
     const changed = rule.write.some((w, k) => w !== null && w !== info.read[k]);
     const w = changed ? fmt(T.writes, { s: rule.write.map((x, k) => symText(x ?? info.read[k])).join(' | ') }) : t(T.keeps);
     const mv = rule.move.map((d) => t(d < 0 ? T.left : d > 0 ? T.right : T.stay)).join(', ');
-    const n = rule.next === q ? fmt(T.remains, { q }) : fmt(T.goes, { q: rule.next });
+    const n = rule.next === info.state ? fmt(T.remains, { q }) : fmt(T.goes, { q: lab(rule.next) });
     return fmt(T.sayStep, { q, r, w, m: mv, n });
   }
 
@@ -308,21 +331,117 @@ export function mountTm(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mou
         const nowRule = !m.outcome && m.state === row.state && m.key() === row.key;
         const cell = (val: string, onSet?: (v: string) => void) => {
           if (!editable || !onSet || mode === 'utm') return h('td', {}, val);
-          const inp = h('input.tm-cellin', { type: 'text', value: val, 'aria-label': `${row.state} ${row.key}` }) as HTMLInputElement;
+          const inp = h('input.tm-cellin', { type: 'text', value: val, 'aria-label': `${lab(row.state)} ${row.key}` }) as HTMLInputElement;
           inp.addEventListener('change', () => onSet(inp.value));
           return h('td', {}, inp);
         };
+        // In an automaton the next state is picked from the states the machine has.
+        const nextCell = () => {
+          if (!editable || mode === 'utm') return h('td', {}, lab(row.rule.next));
+          const sel = stateSelect(row.rule.next, `${t(T.colNext)}: ${lab(row.state)}, ${row.key}`);
+          sel.addEventListener('change', () => setRule(row, { next: sel.value }));
+          return h('td', {}, sel);
+        };
         const tds = spec.mode === 'dfa'
-          ? [cell(row.state), cell(row.key.split('|').map(symCell).join('|') || '␣'), cell(row.rule.next, (v) => setRule(row, { next: v.trim() }))]
-          : [cell(row.state), cell(row.key.split('|').map((x) => (x === spec.blank ? '␣' : x)).join('|')),
+          ? [cell(lab(row.state)), cell(row.key.split('|').map(symCell).join('|') || '␣'), nextCell()]
+          : [cell(lab(row.state)), cell(row.key.split('|').map((x) => (x === spec.blank ? '␣' : x)).join('|')),
              cell(row.rule.write.map((w) => (w === null ? '' : w === spec.blank ? '␣' : w)).join('|'), (v) => setRule(row, { write: v })),
              cell(row.rule.move.map(mvText).join('|'), (v) => setRule(row, { move: v })),
              cell(row.rule.next, (v) => setRule(row, { next: v.trim() }))];
         return h('tr', { class: [used ? 'used' : '', nowRule ? 'now' : ''].join(' '), 'data-row': i }, ...tds,
-          editable && mode !== 'utm' ? h('td', {}, h('button.btn.small.tm-del', { type: 'button', 'aria-label': `${t(T.delRow)}: ${row.state}, ${row.key}`, onclick: () => deleteRule(row) }, '×')) : null);
+          editable && mode !== 'utm' ? h('td', {}, h('button.btn.small.tm-del', { type: 'button', 'aria-label': `${t(T.delRow)}: ${lab(row.state)}, ${row.key}`, onclick: () => deleteRule(row) }, '×')) : null);
       })),
     );
     tableBox.replaceChildren(tbl);
+    refreshEditBox();
+  }
+
+  function stateSelect(value: string, aria: string): HTMLSelectElement {
+    const sel = h('select.tm-sel', { 'aria-label': aria }, ...spec.states.map((q) => h('option', { value: q }, lab(q)))) as HTMLSelectElement;
+    sel.value = value;
+    return sel;
+  }
+
+  // ── adding rules and states without the text ──
+  const addMsg = h('p.tm-addmsg', { 'aria-live': 'polite' });
+  const selState = h('select.tm-sel', { 'aria-label': t(T.colState) }) as HTMLSelectElement;
+  const selNext = h('select.tm-sel', { 'aria-label': t(T.colNext) }) as HTMLSelectElement;
+  const inRead = h('input.tm-cellin', { type: 'text', 'aria-label': t(T.colRead), spellcheck: 'false', autocomplete: 'off' }) as HTMLInputElement;
+  const inWrite = h('input.tm-cellin', { type: 'text', 'aria-label': t(T.colWrite), spellcheck: 'false', autocomplete: 'off' }) as HTMLInputElement;
+  const selMove = h('select.tm-sel', { 'aria-label': t(T.colMove) }, ...([['R', bi('R, вправо', 'R, right')], ['L', bi('L, влево', 'L, left')], ['N', bi('N, на месте', 'N, stay')]] as [string, Bi][]).map(([v, l]) => h('option', { value: v }, t(l)))) as HTMLSelectElement;
+  const inNewState = h('input.tm-cellin.tm-newstate', { type: 'text', 'aria-label': t(T.newState), spellcheck: 'false', autocomplete: 'off' }) as HTMLInputElement;
+  const acceptBox = h('div.tm-accept');
+  const field = (label: Bi, control: HTMLElement) => h('label.tm-field', {}, h('span', {}, t(label)), control);
+  const editBox = editable && mode !== 'utm'
+    ? h('div.tm-edit', {},
+        h('h5', {}, t(T.addRowH)),
+        h('div.tm-addrow', {}, field(T.colState, selState), field(T.colRead, inRead),
+          ...(mode === 'tm' ? [field(T.colWrite, inWrite), field(T.colMove, selMove)] : []),
+          field(T.colNext, selNext), btn(T.addRow, () => addRule())),
+        h('div.tm-addrow', {}, field(T.newState, inNewState), btn(T.addState, () => addState())),
+        mode === 'dfa' ? acceptBox : null,
+        addMsg)
+    : null;
+  let editKey = '';
+  if (editBox) editSlot.append(editBox);
+
+  function refreshEditBox(): void {
+    if (!editBox) return;
+    const k = `${spec.states.join('\u0001')}|${spec.accept.join('\u0001')}`;
+    if (k === editKey) return;
+    editKey = k;
+    for (const sel of [selState, selNext]) {
+      const was = sel.value;
+      sel.replaceChildren(...spec.states.map((q) => h('option', { value: q }, lab(q))));
+      if (spec.states.includes(was)) sel.value = was;
+    }
+    if (mode === 'dfa')
+      acceptBox.replaceChildren(h('span.tm-accept-h', {}, t(T.acceptH)), ...spec.states.map((q) => {
+        const box = h('input', { type: 'checkbox', ...(spec.accept.includes(q) ? { checked: true } : {}) }) as HTMLInputElement;
+        box.addEventListener('change', () => {
+          const acc = box.checked ? [...spec.accept, q] : spec.accept.filter((x) => x !== q);
+          rebuildFromSpec({ ...spec, accept: spec.states.filter((x) => acc.includes(x)) });
+        });
+        return h('label.tm-check', {}, box, ' ', lab(q));
+      }));
+  }
+
+  function addRule(): void {
+    const q = selState.value;
+    const next = selNext.value;
+    const raw = inRead.value;
+    const syms = (spec.tapes === 2 ? raw.split('|') : [raw]).map((x) => (x === '' || x === '␣' ? (spec.mode === 'dfa' ? '' : spec.blank) : x));
+    if (!q || !next || syms.some((x) => [...x].length !== 1)) {
+      addMsg.textContent = t(T.needSym);
+      return;
+    }
+    const key = syms.join('|');
+    const rule: TMRule = spec.mode === 'dfa'
+      ? { write: [null], move: [1], next }
+      : {
+          write: (spec.tapes === 2 ? inWrite.value.split('|') : [inWrite.value]).map((x) => (x === '' ? null : x === '␣' ? spec.blank : x)).slice(0, spec.tapes),
+          move: Array.from({ length: spec.tapes }, () => (selMove.value === 'L' ? -1 : selMove.value === 'R' ? 1 : 0)) as Move[],
+          next,
+        };
+    const existed = !!spec.table[q]?.[key];
+    rebuildFromSpec({ ...spec, table: { ...spec.table, [q]: { ...spec.table[q], [key]: rule } } });
+    const msg = fmt(existed ? T.replaced : T.added, { q: lab(q), r: symText(key), n: lab(next) });
+    addMsg.textContent = msg;
+    inRead.value = '';
+    inWrite.value = '';
+  }
+
+  function addState(): void {
+    const q = inNewState.value.trim();
+    if (!q) return;
+    if (spec.states.includes(q)) {
+      addMsg.textContent = fmt(T.stateExists, { q: lab(q) });
+      return;
+    }
+    rebuildFromSpec({ ...spec, states: [...spec.states, q], table: { ...spec.table, [q]: {} } });
+    addMsg.textContent = fmt(T.stateAdded, { q });
+    inNewState.value = '';
+    selState.value = q;
   }
 
   function setRule(row: Row, change: { write?: string; move?: string; next?: string }): void {
@@ -349,7 +468,7 @@ export function mountTm(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mou
     text = formatSpec(spec);
     textArea.value = text;
     m = new TM(spec, keepInput);
-    caption = fmt(T.ready, { q: spec.start });
+    caption = fmt(T.ready, { q: lab(spec.start) });
     renderAll();
   }
 
@@ -361,10 +480,28 @@ export function mountTm(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mou
     const n = spec.states.length;
     spec.states.forEach((q, i) => {
       if (!positions.has(q)) {
-        const a = (2 * Math.PI * i) / Math.max(1, n) - Math.PI / 2;
-        positions.set(q, { x: W / 2 + (W / 2 - 70) * Math.cos(a), y: H / 2 + (H / 2 - 45) * Math.sin(a) });
+        // Two states stand side by side, so that the loops above them have room; more go round a circle.
+        if (n === 2) positions.set(q, { x: W / 2 + (i === 0 ? -115 : 115), y: H / 2 + 20 });
+        else {
+          const a = (2 * Math.PI * i) / Math.max(1, n) - Math.PI / 2;
+          positions.set(q, { x: W / 2 + (W / 2 - 70) * Math.cos(a), y: H / 2 + (H / 2 - 45) * Math.sin(a) });
+        }
       }
     });
+    // The drawing grows to hold everything: the viewBox is the box around the nodes, loops and labels.
+    const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    const hold = (x: number, y: number, rx = 0, ry = rx) => {
+      box.x0 = Math.min(box.x0, x - rx);
+      box.x1 = Math.max(box.x1, x + rx);
+      box.y0 = Math.min(box.y0, y - ry);
+      box.y1 = Math.max(box.y1, y + ry);
+    };
+    const shown = (q: string) => {
+      const l = lab(q);
+      return l.length > 10 ? `${l.slice(0, 9)}…` : l;
+    };
+    const radius = new Map(spec.states.map((q) => [q, Math.max(26, Math.ceil(shown(q).length * 4.7 + 10))]));
+    const textW = (s: string) => s.length * 7.8;
     const NS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -394,16 +531,23 @@ export function mountTm(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mou
     }
     const last = m.last;
     const usedKey = last && !last.outcome ? `${last.state}|${last.key}` : '';
-    const R = 26;
     for (const e of edges.values()) {
       const a = positions.get(e.from)!;
       const b = positions.get(e.to)!;
+      const Ra = radius.get(e.from)!;
+      const Rb = radius.get(e.to)!;
       const used = e.keys.includes(usedKey);
       const g = mk('g', { class: `tm-edge${used ? ' used' : ''}` });
       const label = e.labels.join('; ');
       if (e.from === e.to) {
-        g.append(mk('path', { d: `M${a.x - 12},${a.y - R + 2} C${a.x - 40},${a.y - R - 50} ${a.x + 40},${a.y - R - 50} ${a.x + 12},${a.y - R + 2}`, fill: 'none', 'marker-end': `url(#tm-arrow-${props.id})` }));
-        g.append(mk('text', { x: a.x, y: a.y - R - 34, 'text-anchor': 'middle' }, label));
+        // The loop leaves the top of the circle and comes back to it, clear of the label inside.
+        const sx = a.x - Ra * 0.5;
+        const ex = a.x + Ra * 0.5;
+        const sy = a.y - Ra * 0.87;
+        const top = a.y - Ra - 46;
+        g.append(mk('path', { d: `M${sx},${sy} C${a.x - Ra - 18},${top} ${a.x + Ra + 18},${top} ${ex},${sy}`, fill: 'none', 'marker-end': `url(#tm-arrow-${props.id})` }));
+        g.append(mk('text', { x: a.x, y: top + 2, 'text-anchor': 'middle' }, label));
+        hold(a.x, top - 12, Math.max(Ra + 10, textW(label) / 2), 0);
       } else {
         const dx = b.x - a.x;
         const dy = b.y - a.y;
@@ -412,65 +556,41 @@ export function mountTm(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mou
         const uy = dy / len;
         const back = edges.has(`${e.to}→${e.from}`);
         const off = back ? 10 : 0;
-        const sx = a.x + ux * R - uy * off;
-        const sy = a.y + uy * R + ux * off;
-        const ex = b.x - ux * R - uy * off;
-        const ey = b.y - uy * R + ux * off;
+        const sx = a.x + ux * Ra - uy * off;
+        const sy = a.y + uy * Ra + ux * off;
+        const ex = b.x - ux * Rb - uy * off;
+        const ey = b.y - uy * Rb + ux * off;
         const cx = (sx + ex) / 2 - uy * (back ? 24 : 0);
         const cy = (sy + ey) / 2 + ux * (back ? 24 : 0);
         g.append(mk('path', { d: `M${sx},${sy} Q${cx},${cy} ${ex},${ey}`, fill: 'none', 'marker-end': `url(#tm-arrow-${props.id})` }));
-        g.append(mk('text', { x: cx, y: cy - 6, 'text-anchor': 'middle' }, label));
+        // The label stands just outside the curve: beyond its apex for a pair of opposite edges, above a straight one.
+        const lx = back ? (sx + ex) / 2 - uy * 28 : cx;
+        const ly = back ? (sy + ey) / 2 + ux * 28 + 5 : cy - 6;
+        g.append(mk('text', { x: lx, y: ly, 'text-anchor': 'middle' }, label));
+        hold(lx, ly - 5, textW(label) / 2 + 2, 10);
       }
       svg.append(g);
     }
     const finals = new Set(finalStates(spec));
     for (const q of spec.states) {
       const p = positions.get(q)!;
+      const R = radius.get(q)!;
+      hold(p.x, p.y, R + (q === spec.start ? 28 : 4), R + 20);
       const isNow = m.state === q;
       const accept = spec.accept.includes(q) || (spec.mode === 'tm' && !spec.accept.length && finals.has(q));
-      const g = mk('g', { class: `tm-node${isNow ? ' now' : ''}${accept ? ' final' : ''}`, tabindex: 0, role: 'button', 'aria-label': `${t(T.state)} ${q}${isNow ? ` (${t(bi('текущее', 'current'))})` : ''}`, transform: `translate(${p.x},${p.y})` });
+      const g = mk('g', { class: `tm-node${isNow ? ' now' : ''}${accept ? ' final' : ''}`, role: 'img', 'aria-label': `${t(T.state)} ${lab(q)}${isNow ? ` (${t(bi('текущее', 'current'))})` : ''}`, transform: `translate(${p.x},${p.y})` });
       g.append(mk('circle', { r: R }));
       if (accept) g.append(mk('circle', { r: R - 5, class: 'inner' }));
-      g.append(mk('text', { 'text-anchor': 'middle', dy: 5 }, q.length > 8 ? q.slice(0, 7) + '…' : q));
+      g.append(mk('text', { 'text-anchor': 'middle', dy: 5 }, shown(q)));
       if (isNow) g.append(mk('circle', { r: 6, cy: R + 10, class: 'token' }));
       if (q === spec.start) g.append(mk('path', { d: `M${-R - 22},0 L${-R - 2},0`, 'marker-end': `url(#tm-arrow-${props.id})`, class: 'start' }));
-      // Drag with the pointer; the arrow keys move a focused node as well.
-      g.addEventListener('pointerdown', (ev) => {
-        const pe = ev as PointerEvent;
-        (g as SVGGElement).setPointerCapture(pe.pointerId);
-        const pt = svg.createSVGPoint ? svg.createSVGPoint() : null;
-        const move = (mv: Event) => {
-          const me = mv as PointerEvent;
-          if (!pt) return;
-          pt.x = me.clientX;
-          pt.y = me.clientY;
-          const ctm = svg.getScreenCTM();
-          if (!ctm) return;
-          const loc = pt.matrixTransform(ctm.inverse());
-          positions.set(q, { x: Math.max(R, Math.min(W - R, loc.x)), y: Math.max(R, Math.min(H - R, loc.y)) });
-          g.setAttribute('transform', `translate(${positions.get(q)!.x},${positions.get(q)!.y})`);
-        };
-        const up = () => {
-          g.removeEventListener('pointermove', move);
-          g.removeEventListener('pointerup', up);
-          renderDiagram();
-        };
-        g.addEventListener('pointermove', move);
-        g.addEventListener('pointerup', up);
-      });
-      g.addEventListener('keydown', (ev) => {
-        const k = (ev as KeyboardEvent).key;
-        const d: Record<string, [number, number]> = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] };
-        if (!d[k]) return;
-        ev.preventDefault();
-        const cur = positions.get(q)!;
-        positions.set(q, { x: Math.max(R, Math.min(W - R, cur.x + d[k][0])), y: Math.max(R, Math.min(H - R, cur.y + d[k][1])) });
-        renderDiagram();
-        (diagramBox.querySelector(`[aria-label^="${t(T.state)} ${q}"]`) as SVGElement | null)?.focus();
-      });
       svg.append(g);
     }
-    diagramBox.replaceChildren(svg, h('p.tm-hint.muted', {}, t(bi('Кружки можно перетаскивать мышью или стрелками на клавиатуре, выбрав кружок клавишей Tab.', 'Drag the circles with the mouse, or pick one with Tab and move it with the arrow keys.'))));
+    const pad = 10;
+    svg.setAttribute('viewBox', `${Math.floor(box.x0 - pad)} ${Math.floor(box.y0 - pad)} ${Math.ceil(box.x1 - box.x0 + 2 * pad)} ${Math.ceil(box.y1 - box.y0 + 2 * pad)}`);
+    // The nodes stay where the layout put them: moving one used to change the drawing's size and push
+    // the Step button off a phone screen.
+    diagramBox.replaceChildren(svg);
   }
 
   // ── render ──
@@ -497,7 +617,7 @@ export function mountTm(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mou
   function renderAll(): void {
     renderTapes();
     const out = m.outcome;
-    lamp.replaceChildren(h('span.tm-lamp-l', {}, t(T.state)), h('strong.tm-lamp-q', { class: out ?? '' }, m.state));
+    lamp.replaceChildren(h('span.tm-lamp-l', {}, t(T.state)), h('strong.tm-lamp-q', { class: out ?? '' }, lab(m.state)));
     counters.textContent = `${fmt(T.steps, { n: nf(m.steps) })} · ${fmt(T.cells, { n: nf(m.cellsUsed()) })}`;
     if (mode === 'utm') {
       const sim = utmCycles.length;
@@ -644,6 +764,13 @@ export function mountTm(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mou
     afterChange();
   }
 
+  // On a Russian keyboard the letters с, р, а, о, е, х look the same as the Latin c, p, a, o, e, x. When the
+  // machine has no rule for the Cyrillic letter but mentions its Latin twin, the input takes the Latin one.
+  function latinTwins(input: string): string {
+    const twins: Record<string, string> = { с: 'c', р: 'p', а: 'a', о: 'o', е: 'e', х: 'x', С: 'C', Р: 'P', А: 'A', О: 'O', Е: 'E', Х: 'X' };
+    return [...input].map((ch) => (twins[ch] && !text.includes(ch) && text.includes(twins[ch]) ? twins[ch] : ch)).join('');
+  }
+
   function reset(input: string): void {
     stopRun();
     worker?.terminate();
@@ -655,7 +782,7 @@ export function mountTm(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mou
     bbStats = '';
     lastHeads = [];
     simShown = null;
-    caption = mode === 'utm' ? t(bi('Универсальная машина стоит в начале своей ленты; на ней записаны таблица другой машины и её вход. Нажмите «Шаг моделируемой машины», чтобы увидеть один шаг целиком.', 'The universal machine stands at the start of its tape, which holds the table of another machine and its input. Press “Step of the simulated machine” to see one whole step.')) : fmt(T.ready, { q: spec.start });
+    caption = mode === 'utm' ? t(bi('Универсальная машина стоит в начале своей ленты; на ней записаны таблица другой машины и её вход. Нажмите «Шаг моделируемой машины», чтобы увидеть один шаг целиком.', 'The universal machine stands at the start of its tape, which holds the table of another machine and its input. Press “Step of the simulated machine” to see one whole step.')) : fmt(T.ready, { q: lab(spec.start) });
     renderAll();
   }
 
@@ -725,7 +852,7 @@ export function mountTm(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mou
       worker?.terminate();
     },
     describe() {
-      return `${caption} ${tapeLabel(0)}. ${t(T.state)}: ${m.state}.`;
+      return `${caption} ${tapeLabel(0)}. ${t(T.state)}: ${lab(m.state)}.`;
     },
   };
 }

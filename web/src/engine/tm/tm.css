@@ -51,12 +51,12 @@
 .tm-node .inner { fill: none; }
 .tm-node.now circle:first-child { fill: var(--highlight); stroke: var(--ink); stroke-width: 2.5; }
 .tm-node .token { fill: var(--ink); stroke: none; }
-.tm-node text { font: 600 13px var(--font-mono); fill: var(--ink); pointer-events: none; }
+.tm-node text { font: 600 15px var(--font-mono); fill: var(--ink); pointer-events: none; }
 .tm-node { cursor: grab; }
 .tm-node:focus-visible circle:first-child { stroke: var(--focus); stroke-width: 3; }
 .tm-node .start { stroke: var(--ink-2); stroke-width: 1.5; }
 .tm-edge path { stroke: var(--ink-2); stroke-width: 1.4; }
-.tm-edge text { font: 11px var(--font-mono); fill: var(--ink-2); }
+.tm-edge text { font: 14px var(--font-mono); fill: var(--ink-2); }
 .tm-edge.used path { stroke: var(--c-warn); stroke-width: 3; }
 .tm-edge.used text { fill: var(--ink); font-weight: 700; }
 .tm-arrowhead { fill: var(--ink-2); }
@@ -73,3 +73,26 @@
 .tm-goals h4 { margin: 0 0 4px; }
 .tm-goals ul { margin: 0; padding-left: 1.2em; list-style: none; }
 .tm-goals li.done { color: var(--c-ok); }
+
+/* An automaton shows its diagram first: on a phone it stays next to the Step button. */
+.tm[data-mode='dfa'] .tm-grid > .tm-sec:last-child { order: -1; }
+.tm-sel { font: inherit; min-height: 36px; max-width: 12em; border: 1px solid var(--line-2); border-radius: 4px; background: var(--surface); color: var(--ink); }
+.tm-edit { margin-top: 10px; padding: 8px 10px; border: 1px dashed var(--line-2); border-radius: var(--r); display: grid; gap: 8px; }
+.tm-edit h5 { margin: 0; font-size: 0.88rem; }
+.tm-addrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.tm-addrow .btn { min-height: 44px; touch-action: manipulation; }
+.tm-field { display: grid; gap: 2px; font-size: 0.8rem; color: var(--ink-2); }
+.tm-field .tm-cellin { width: 4em; min-height: 36px; }
+.tm-field .tm-newstate { width: 9em; }
+.tm-accept { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 0.9rem; }
+.tm-accept-h { font-size: 0.8rem; color: var(--ink-2); width: 100%; }
+.tm-check { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; }
+.tm-addmsg { margin: 0; font-size: 0.9rem; }
+.tm-addmsg:empty { display: none; }
+.tm-texthelp { font-size: 0.88rem; margin: 4px 0 6px; }
+.tm-texthelp p { margin: 0; }
+.tm-check { min-height: 44px; }
+.tm-check input { width: 20px; height: 20px; }
+/* An automaton reads each symbol once, so on a phone «Run» and «To the halt» do the same and the speed is
+   secondary: hide both there to bring the diagram closer to the Step button. */
+@media (max-width: 640px) { .tm[data-mode='dfa'] .tm-speedbox, .tm[data-mode='dfa'] .tm-halt { display: none; } }

@@ -11,7 +11,8 @@
 
 import { bi, fmt, pluralRu, t } from '../../../../core/i18n';
 import '../../../deep/explainers/explainers.css';
-import { el, line, path, rect, text, type Frame, type Params, type Scene } from '../../../deep/explainers/kit';
+import './m11.css';
+import { el, path, rect, text, type Frame, type Params, type Scene } from '../../../deep/explainers/kit';
 
 export interface StreetState {
   /** Houses of the array street by lot (index 0 is address 100); null is an empty lot. */
@@ -77,13 +78,19 @@ export function streetRun(p: Params): Frame<StreetState>[] {
   s.phase = 'list';
   s.arrHi = [];
   let at = s.head;
-  s.walked = 1;
-  s.listHi = [at];
-  for (let i = 1; i < k; i++) {
-    at = s.nodes.find((x) => x.lot === at)!.next!;
-    s.walked++;
+  // The walk is shown one house per frame, so the learner can follow the notes from A onwards.
+  for (let i = 0; i < k; i++) {
+    if (i > 0) at = s.nodes.find((x) => x.lot === at)!.next!;
+    s.walked = i + 1;
     s.listHi = [at];
+    if (i < k - 1) {
+      const nd = s.nodes.find((x) => x.lot === at)!;
+      frames.push({ id: `walk-${i}`, focus: 'list', state: copy(s),
+        caption: fmt(bi('Список стоит в доме {a} с товаром {v} и читает его записку: следующий дом стоит на участке {b}. Пройдено домов: {w}.', 'The list stands at house {a} with product {v} and reads its note: the next house stands on lot {b}. Houses visited: {w}.'), { a: LIST_BASE + at, v: nd.v, b: LIST_BASE + nd.next!, w: s.walked }) });
+      s = copy(s);
+    }
   }
+  if (k === 0) s.listHi = [];
   frames.push({ id: 'walk', focus: 'list', state: copy(s),
     caption: k === 0
       ? bi('Новый товар встанет первым, поэтому идти по запискам не нужно, а достаточно узнать адрес первого дома.', 'The new product goes first, so there is no need to follow the notes: only the address of the first house is needed.')
@@ -117,6 +124,8 @@ export function streetRun(p: Params): Frame<StreetState>[] {
   return frames;
 }
 
+const DONE = bi('Попробуйте вставить товар в начало и перед последним: массиву дороже всего обходится вставка в начало, а списку дороже вставка перед последним, потому что до этого места нужно дойти по запискам.', 'Try inserting the product at the start and before the last one: for the array an insertion at the start is the most expensive, and for the list the insertion before the last one, because that place has to be reached along the notes.');
+
 export const streetScene: Scene<StreetState> = {
   id: 'csintro.street',
   title: bi('Память как улица', 'Memory as a street'),
@@ -139,7 +148,7 @@ export const streetScene: Scene<StreetState> = {
     list: { title: bi('Связный список', 'The linked list'), what: bi('Каждый дом стоит где придётся и хранит записку с адресом следующего. Вставка меняет одну-две записки, но чтобы дойти до места k, нужно пройти k домов от начала.', 'Each house stands wherever there is room and keeps a note with the address of the next. An insertion changes one or two notes, but reaching place k means walking k houses from the start.'), who: bi('В уроке вы построите связный список из словарей со ссылкой `"next"`.', 'In the lesson you build one out of dictionaries with a `"next"` reference.'), whoLabel: bi('Где встречается', 'Where you meet it') },
     count: { title: bi('Счётчики', 'The counters'), what: bi('Счётчики показывают, сколько товаров переехало в массиве, сколько домов прошёл связный список и сколько записок он переписал.', 'The counters show how many products moved in the array, how many houses the linked list visited and how many notes it rewrote.'), who: bi('Значения счётчиков растут с каждым шагом вставки.', 'The values of the counters grow with each step of the insertion.'), whoLabel: bi('Как меняются', 'How they change') },
   },
-  size: (narrow) => (narrow ? { w: 380, h: 400 } : { w: 860, h: 300 }),
+  size: (narrow) => (narrow ? { w: 380, h: 420 } : { w: 860, h: 340 }),
   run: (p) => streetRun(p),
   draw(g, f, v) {
     const s = f.state;
@@ -147,7 +156,7 @@ export const streetScene: Scene<StreetState> = {
     const x0 = v.narrow ? 14 : 150;
     const arrY = 44;
     const arrG = el('array', streetScene, '');
-    arrG.append(text(v.narrow ? 14 : 14, v.narrow ? 22 : arrY + 26, t(bi('Массив', 'Array')), 'dx-big'));
+    arrG.append(text(14, v.narrow ? 22 : arrY + 26, t(bi('Массив', 'Array')), 'dx-big'));
     const ay = v.narrow ? 34 : arrY;
     s.arr.forEach((val, i) => {
       const x = x0 + i * cw;
@@ -155,36 +164,102 @@ export const streetScene: Scene<StreetState> = {
       const cls = val === 'X' ? 'box-ok' : s.arrHi.includes(i) ? 'box-warn' : val ? 'box' : 'box-zombie';
       arrG.append(rect(x + 2, ay + 14, cw - 4, 30, cls, 3));
       if (val) arrG.append(text(x + cw / 2, ay + 34, val, 'dx-mono dx-big', 0, 'middle'));
-      arrG.append(text(x + cw / 2, ay + 58, String(ARR_BASE + i), 'dx-mono dx-small dx-muted', 0, 'middle'));
+      arrG.append(text(x + cw / 2, ay + 60, String(ARR_BASE + i), 'dx-mono m11-addr', 0, 'middle'));
     });
     g.append(arrG);
-    const ly = v.narrow ? 150 : 150;
-    const lw = v.narrow ? 29 : 52;
+    // The list street: the address of each lot above it, the houses, and under them one arrow per note.
+    // Arrows run in lanes below the houses: shorter links take the lanes nearest to the houses, so the
+    // lines do not pile up, and every arrow ends with a head pointing up into the house it leads to.
+    if (v.narrow) { drawNarrowList(g, s); drawCounters(g, s, v.narrow); return; }
+    const ly = 140;
+    const lw = 52;
     const lx0 = v.narrow ? 16 : 150;
     const listG = el('list', streetScene, '');
-    listG.append(text(14, v.narrow ? ly - 22 : ly + 26, t(bi('Связный список', 'Linked list')), 'dx-big'));
+    listG.append(text(14, v.narrow ? ly - 34 : ly + 30, t(bi('Связный список', 'Linked list')), 'dx-big'));
     const lotX = (lot: number) => lx0 + lot * lw;
-    for (let lot = 0; lot < 12; lot++) listG.append(text(lotX(lot) + lw / 2, ly + 58, String(LIST_BASE + lot), 'dx-mono dx-small dx-muted', 0, 'middle'));
+    const top = ly + 10, bottom = ly + 46;
+    for (let lot = 0; lot < 12; lot++) listG.append(text(lotX(lot) + lw / 2, ly + 4, String(LIST_BASE + lot), 'dx-mono m11-addr dx-muted', 0, 'middle'));
     for (const nd of s.nodes) {
       const x = lotX(nd.lot);
       const cls = nd.v === 'X' ? 'box-ok' : s.listHi.includes(nd.lot) ? 'box-warn' : 'box';
-      listG.append(rect(x + 2, ly + 10, lw - 4, 36, cls, 3));
-      listG.append(text(x + lw / 2, ly + 26, nd.v, 'dx-mono dx-big', 0, 'middle'));
-      listG.append(text(x + lw / 2, ly + 41, nd.next === null ? '—' : String(LIST_BASE + nd.next), 'dx-mono dx-small', 0, 'middle'));
-      if (nd.next !== null) {
-        const a = x + lw / 2, b = lotX(nd.next) + lw / 2;
-        const up = Math.min(60, 14 + Math.abs(b - a) / 6);
-        listG.append(path(`M${a} ${ly + 66} Q${(a + b) / 2} ${ly + 66 + up} ${b} ${ly + 68}`, s.listHi.includes(nd.lot) && s.phase === 'list' ? 'beam' : 'wire-thin'));
-      }
+      listG.append(rect(x + 2, top, lw - 4, bottom - top, cls, 3));
+      listG.append(text(x + lw / 2, top + 16, nd.v, 'dx-mono dx-big', 0, 'middle'));
+      listG.append(text(x + lw / 2, top + 31, nd.next === null ? '—' : String(LIST_BASE + nd.next), 'dx-mono m11-addr', 0, 'middle'));
     }
-    listG.append(line([lotX(s.head) + lw / 2, ly - 6], [lotX(s.head) + lw / 2, ly + 8], 'wire'));
-    listG.append(text(lotX(s.head) + lw / 2, ly - 10, t(bi('начало', 'start')), 'dx-small', 0, 'middle'));
+    const links = s.nodes.filter((nd) => nd.next !== null).map((nd) => {
+      const a = lotX(nd.lot) + lw / 2 - lw * 0.18;
+      const b = lotX(nd.next!) + lw / 2 + lw * 0.18;
+      return { nd, a, b, lo: Math.min(a, b), hi: Math.max(a, b) };
+    }).sort((p, q) => (p.hi - p.lo) - (q.hi - q.lo));
+    const lanes: { lo: number; hi: number }[][] = [];
+    const gap = v.narrow ? 9 : 10;
+    for (const ln of links) {
+      let k = 0;
+      while (lanes[k]?.some((o) => ln.lo < o.hi + 4 && o.lo < ln.hi + 4)) k++;
+      (lanes[k] ??= []).push(ln);
+      const y = bottom + 10 + k * gap;
+      const cls = s.listHi.includes(ln.nd.lot) && s.phase === 'list' ? 'beam' : 'wire';
+      listG.append(path(`M${ln.a} ${bottom} V${y} H${ln.b} V${bottom + 6}`, cls));
+      listG.append(path(`M${ln.b - 4} ${bottom + 7} L${ln.b} ${bottom + 1} L${ln.b + 4} ${bottom + 7} Z`, 'm11-head'));
+    }
+    const hx = lotX(s.head) + lw / 2;
+    listG.append(text(hx, ly - 12, t(bi('начало ↓', 'start ↓')), 'm11-addr', 0, 'middle'));
     g.append(listG);
-    const cy = v.narrow ? 300 : 272;
-    const l1 = t(fmt(bi('массив: переездов {m}', 'array: moves {m}'), { m: s.moved }));
-    const l2 = t(fmt(bi('список: пройдено домов {w}, переписано записок {n}', 'list: houses visited {w}, notes rewritten {n}'), { w: s.walked, n: s.notes }));
-    g.append(el('count', streetScene, '', ...(v.narrow ? [text(14, cy, l1, 'dx-big'), text(14, cy + 22, l2, 'dx-small')] : [text(14, cy, `${l1}; ${l2}`, 'dx-big')])));
+    drawCounters(g, s, v.narrow);
   },
   delta: (_a, _b, c) => (c.kind === 'param' ? bi('Место вставки изменилось, и подсчёт начался заново.', 'The place of insertion changed, and the count started again.') : null),
-  done: bi('Попробуйте вставить товар в начало и перед последним: массиву дороже всего обходится вставка в начало, а списку дороже вставка перед последним, потому что до этого места нужно дойти по запискам.', 'Try inserting the product at the start and before the last one: for the array an insertion at the start is the most expensive, and for the list the insertion before the last one, because that place has to be reached along the notes.'),
+  done: DONE,
 };
+
+function drawCounters(g: SVGGElement, s: StreetState, narrow: boolean): void {
+    const cy = narrow ? 388 : 318;
+    const l1 = t(fmt(bi('массив: переездов {m}', 'array: moves {m}'), { m: s.moved }));
+    const l2 = t(fmt(bi('список: пройдено домов {w}, переписано записок {n}', 'list: houses visited {w}, notes rewritten {n}'), { w: s.walked, n: s.notes }));
+    g.append(el('count', streetScene, '', ...(narrow ? [text(14, cy - 6, l1, 'dx-big'), text(14, cy + 16, l2, 'm11-addr')] : [text(14, cy, `${l1}; ${l2}`, 'dx-big')])));
+}
+
+/**
+ * The list street on a phone: twelve lots in two rows of six, so every house is wide enough to read.
+ * Only the note being read now is drawn as an arrow; with all eight arrows at once the chain could not
+ * be followed at this width, and the note address written in each house carries the same information.
+ */
+function drawNarrowList(g: SVGGElement, s: StreetState): void {
+  const lw = 58, lx0 = 14, hh = 44;
+  const listG = el('list', streetScene, '');
+  listG.append(text(14, 128, t(bi('Связный список', 'Linked list')), 'dx-big'));
+  const pos = (lot: number) => ({ x: lx0 + (lot % 6) * lw, y: 166 + Math.floor(lot / 6) * 104 });
+  for (let lot = 0; lot < 12; lot++) { const p = pos(lot); listG.append(text(p.x + lw / 2, p.y - 6, String(LIST_BASE + lot), 'dx-mono m11-addr dx-muted', 0, 'middle')); }
+  for (const nd of s.nodes) {
+    const p = pos(nd.lot);
+    const cls = nd.v === 'X' ? 'box-ok' : s.listHi.includes(nd.lot) ? 'box-warn' : 'box';
+    listG.append(rect(p.x + 3, p.y, lw - 6, hh, cls, 3));
+    listG.append(text(p.x + lw / 2, p.y + 19, nd.v, 'dx-mono dx-big', 0, 'middle'));
+    listG.append(text(p.x + lw / 2, p.y + 36, nd.next === null ? '—' : String(LIST_BASE + nd.next), 'dx-mono m11-addr', 0, 'middle'));
+  }
+  for (const lot of s.listHi) {
+    const nd = s.nodes.find((x) => x.lot === lot);
+    if (!nd || nd.next === null) continue;
+    const a = pos(nd.lot), b = pos(nd.next);
+    const ax = a.x + lw / 2, bx = b.x + lw / 2;
+    let d: string, ex: number, ey: number, dx: number, dy: number;
+    if (a.y === b.y) {
+      // Same row: the arrow dips under the row and comes up into the next house.
+      const yb = a.y + hh, dip = yb + 26;
+      d = `M${ax} ${yb} C${ax} ${dip} ${bx} ${dip} ${bx} ${yb + 2}`;
+      ex = bx; ey = yb + 2; dx = 0; dy = -1;
+    } else {
+      const down = b.y > a.y;
+      const sy = down ? a.y + hh : a.y, ty = down ? b.y - 14 : b.y + hh;
+      d = `M${ax} ${sy} L${bx} ${ty}`;
+      const len = Math.hypot(bx - ax, ty - sy);
+      ex = bx; ey = ty; dx = (bx - ax) / len; dy = (ty - sy) / len;
+    }
+    listG.append(path(d, 'beam'));
+    const px = -dy, py = dx;
+    listG.append(path(`M${ex} ${ey} L${ex - dx * 9 + px * 5} ${ey - dy * 9 + py * 5} L${ex - dx * 9 - px * 5} ${ey - dy * 9 - py * 5} Z`, 'm11-head'));
+  }
+  const h = pos(s.head);
+  listG.append(text(h.x + lw / 2, h.y - 22, t(bi('начало ↓', 'start ↓')), 'm11-addr', 0, 'middle'));
+  g.append(listG);
+}
+

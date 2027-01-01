@@ -4,6 +4,7 @@
 .m13-knob { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--ink-2); min-width: 0; max-width: 100%; }
 .m13-knob[hidden] { display: none; }
 .m13-knob select, .m13-knob input { font: inherit; color: var(--ink); max-width: 100%; }
+.m13-knob select, .m13-knob input[type="number"] { min-height: 44px; font-size: 16px; padding: 0 8px; box-sizing: border-box; }
 .m13-knob input[type="number"] { width: 6em; }
 .m13-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .m13-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }

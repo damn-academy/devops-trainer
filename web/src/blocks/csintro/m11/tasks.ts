@@ -29,6 +29,32 @@ const INSERT_AT_REF = 'def insert_at(head, k, value):\n    if k == 0:\n        r
 const TO_LIST = 'def to_list(head):\n    out = []\n    node = head\n    while node is not None:\n        out.append(node["value"])\n        node = node["next"]\n    return out\n';
 const CHAIN_DEMO = '\n\nshelf = {"value": 10, "next": {"value": 20, "next": {"value": 30, "next": None}}}\nshelf = insert_at(shelf, 1, 15)\nprint(to_list(shelf))\n';
 
+const VALUE_AT_REF = 'def value_at(head, k):\n    node = head\n    for _ in range(k):\n        node = node["next"]\n    return node["value"]\n';
+const VALUE_GEN = 'def gen(rng, i):\n    n = rng.randint(1, 7)\n    head = None\n    for v in reversed([rng.randint(1, 99) for _ in range(n)]):\n        head = {"value": v, "next": head}\n    return [head, rng.randint(0, n - 1)]\n';
+const SHELF = '\n\nshelf = {"value": 10, "next": {"value": 20, "next": {"value": 30, "next": None}}}\nprint(value_at(shelf, 0), value_at(shelf, 2))\n';
+
+/** The step before the insertion: walking along the chain, one line to add. */
+export const VALUE_AT: CsTask = {
+  id: 'csintro-m11-value-at',
+  title: bi('Пройти по цепочке', 'Walking along the chain'),
+  prompt: bi(
+    'Узел связного списка хранится в словаре с двумя ключами: `"value"` хранит значение, а `"next"` хранит ссылку на следующий узел или `None`, если узел последний. Функция `value_at(head, k)` должна вернуть значение узла на месте `k`, считая с нуля. Цикл уже сделает `k` шагов, но внутри него не хватает строки, которая переходит от узла `node` к следующему узлу. Допишите её вместо `...`.',
+    'A node of a linked list is a dictionary with two keys: `"value"` holds the value, and `"next"` holds a reference to the next node, or `None` in the last one. The function `value_at(head, k)` must return the value of the node in place `k`, counting from zero. The loop already makes `k` steps, but inside it the line that moves from the node `node` to the next node is missing. Write it in place of `...`.'),
+  starter: {
+    ru: `def value_at(head, k):\n    node = head\n    for _ in range(k):\n        # перейдите к следующему узлу: возьмите ссылку из node["next"]\n        ...\n    return node["value"]\n${SHELF}`,
+    en: `def value_at(head, k):\n    node = head\n    for _ in range(k):\n        # move to the next node: take the reference from node["next"]\n        ...\n    return node["value"]\n${SHELF}`,
+  },
+  tests: [
+    { kind: 'values', id: 'example', fn: 'value_at', cases: [{ args: [{ value: 10, next: { value: 20, next: { value: 30, next: null } } }, 0], expect: 10 }, { args: [{ value: 10, next: { value: 20, next: { value: 30, next: null } } }, 2], expect: 30 }] },
+    { kind: 'property', id: 'random', fn: 'value_at', ref: VALUE_AT_REF, gen: VALUE_GEN, count: 40 },
+  ],
+  pass: [`${VALUE_AT_REF}${SHELF}`, 'def value_at(head, k):\n    node = head\n    i = 0\n    while i < k:\n        node = node["next"]\n        i += 1\n    return node["value"]\n'],
+  fail: [
+    'def value_at(head, k):\n    return head["value"]\n',
+    'def value_at(head, k):\n    node = head\n    for _ in range(k - 1):\n        node = node["next"]\n    return node["value"]\n',
+  ],
+};
+
 export const INSERT_AT: CsTask = {
   id: 'csintro-m11-insert-at',
   title: bi('Вставка в связный список', 'Inserting into a linked list'),
@@ -36,8 +62,8 @@ export const INSERT_AT: CsTask = {
     'Узел связного списка хранится в словаре с двумя ключами: `"value"` хранит значение, а `"next"` хранит ссылку на следующий узел или `None`, если узел последний. Допишите функцию `insert_at(head, k, value)`: она вставляет новый узел со значением `value` так, чтобы он оказался на месте `k` (места считаются с нуля), и возвращает начало списка. При `k == 0` новый узел становится началом. Функция `to_list` уже написана: она проходит по цепочке и собирает значения в обычный список Python, чтобы результат было удобно печатать.',
     'A node of a linked list is a dictionary with two keys: `"value"` holds the value, and `"next"` holds a reference to the next node, or `None` in the last one. Complete the function `insert_at(head, k, value)`: it inserts a new node with the value `value` so that it ends up in place `k` (places count from zero) and returns the start of the list. With `k == 0` the new node becomes the start. The function `to_list` is already written: it walks the chain and gathers the values into an ordinary Python list, so that the result is easy to print.'),
   starter: {
-    ru: `def insert_at(head, k, value):\n    if k == 0:\n        return {"value": value, "next": head}\n    node = head\n    # дойдите до узла на месте k - 1 и перепишите в нём ссылку "next"\n    ...\n    return head\n\n\n${TO_LIST}${CHAIN_DEMO}`,
-    en: `def insert_at(head, k, value):\n    if k == 0:\n        return {"value": value, "next": head}\n    node = head\n    # walk to the node in place k - 1 and rewrite its "next" reference\n    ...\n    return head\n\n\n${TO_LIST}${CHAIN_DEMO}`,
+    ru: `def insert_at(head, k, value):\n    # новый узел на месте 0 становится началом списка\n    if k == 0:\n        return {"value": value, "next": head}\n    # 1. дойдите до узла на месте k - 1, как в функции value_at\n    node = head\n    ...\n    # 2. создайте новый узел: его "next" — тот узел, что сейчас идёт после node\n    ...\n    # 3. перепишите ссылку node["next"], чтобы она вела к новому узлу\n    ...\n    return head\n\n\n${TO_LIST}${CHAIN_DEMO}`,
+    en: `def insert_at(head, k, value):\n    # a new node in place 0 becomes the start of the list\n    if k == 0:\n        return {"value": value, "next": head}\n    # 1. walk to the node in place k - 1, as in the function value_at\n    node = head\n    ...\n    # 2. make the new node: its "next" is the node that now comes after node\n    ...\n    # 3. rewrite the reference node["next"] so that it leads to the new node\n    ...\n    return head\n\n\n${TO_LIST}${CHAIN_DEMO}`,
   },
   tests: [
     { kind: 'values', id: 'example', fn: 'insert_at', cases: [{ args: [{ value: 10, next: { value: 20, next: null } }, 1, 15], expect: { value: 10, next: { value: 15, next: { value: 20, next: null } } } }, { args: [null, 0, 5], expect: { value: 5, next: null } }] },
@@ -62,7 +88,10 @@ export const BALANCED: CsTask = {
   prompt: bi(
     'В накладных склада формулы записывают со скобками трёх видов: `()`, `[]` и `{}`. Напишите функцию `balanced(s)`, которая возвращает `True`, если каждая скобка в строке `s` закрыта скобкой того же вида и в правильном порядке, и `False` в остальных случаях. Другие символы при проверке не учитываются. Идите по строке слева направо: открывающую скобку кладите в стек, а встретив закрывающую, снимайте со стека верхнюю и сравнивайте виды. В конце стек должен остаться пустым.',
     'The warehouse’s waybills write formulas with brackets of three kinds: `()`, `[]` and `{}`. Write a function `balanced(s)` that returns `True` if every bracket in the string `s` is closed by a bracket of the same kind and in the right order, and `False` otherwise; other characters do not matter. Go through the string from left to right: push an opening bracket onto the stack, and on meeting a closing one, pop the top bracket off the stack and compare the kinds. At the end the stack must be empty.'),
-  starter: 'def balanced(s):\n    stack = []\n    for ch in s:\n        ...\n    return ...\n\n\nprint(balanced("(a[b]{c})"), balanced("(]"), balanced("(("))\n',
+  starter: {
+    ru: 'def balanced(s):\n    stack = []\n    for ch in s:\n        # если ch открывающая скобка, положите её в стек\n        # если ch закрывающая: стек пуст или верхняя скобка другого вида — верните False\n        ...\n    return ...\n\n\nprint(balanced("(a[b]{c})"), balanced("(]"), balanced("(("))\n',
+    en: 'def balanced(s):\n    stack = []\n    for ch in s:\n        # if ch is an opening bracket, push it onto the stack\n        # if ch is a closing one: the stack is empty or the top bracket is of another kind — return False\n        ...\n    return ...\n\n\nprint(balanced("(a[b]{c})"), balanced("(]"), balanced("(("))\n',
+  },
   tests: [
     { kind: 'values', id: 'examples', fn: 'balanced', cases: [{ args: ['(a[b]{c})'], expect: true }, { args: ['(]'], expect: false }, { args: ['(('], expect: false }, { args: [''], expect: true }, { args: ['([)]'], expect: false }, { args: ['))(('], expect: false }] },
     { kind: 'property', id: 'random', fn: 'balanced', ref: BALANCED_REF, gen: BRACKET_GEN, count: 120 },
@@ -84,7 +113,10 @@ export const SERVE: CsTask = {
   prompt: bi(
     'Заказы склада обрабатывают в порядке поступления. Функция `serve(events)` получает список событий: строка с номером заказа значит, что заказ пришёл, а строка `"next"` значит, что освободился сборщик и берёт следующий заказ, если очередь не пуста. Верните список заказов в том порядке, в каком их взяли. Возьмите очередь `deque` из модуля `collections`: `append` ставит заказ в конец, а `popleft` забирает из начала.',
     'The warehouse processes orders in the order they arrive. The function `serve(events)` gets a list of events: a string with an order number means the order has arrived, and the string `"next"` means a picker is free and takes the next order, if the queue is not empty. Return the list of orders in the order they were taken. Use the queue `deque` from the module `collections`: `append` puts an order at the end, and `popleft` takes one from the front.'),
-  starter: 'from collections import deque\n\n\ndef serve(events):\n    line = deque()\n    served = []\n    for e in events:\n        ...\n    return served\n\n\nprint(serve(["order-1", "order-2", "next", "order-3", "next", "next", "next"]))\n',
+  starter: {
+    ru: 'from collections import deque\n\n\ndef serve(events):\n    line = deque()\n    served = []\n    for e in events:\n        # событие "next": если очередь не пуста, перенесите первый заказ из line в served\n        # любое другое событие — новый заказ: поставьте его в конец line\n        ...\n    return served\n\n\nprint(serve(["order-1", "order-2", "next", "order-3", "next", "next", "next"]))\n',
+    en: 'from collections import deque\n\n\ndef serve(events):\n    line = deque()\n    served = []\n    for e in events:\n        # the event "next": if the line is not empty, move the first order from line to served\n        # any other event is a new order: put it at the end of line\n        ...\n    return served\n\n\nprint(serve(["order-1", "order-2", "next", "order-3", "next", "next", "next"]))\n',
+  },
   tests: [
     { kind: 'values', id: 'example', fn: 'serve', cases: [{ args: [['order-1', 'order-2', 'next', 'order-3', 'next', 'next', 'next']], expect: ['order-1', 'order-2', 'order-3'] }, { args: [['next']], expect: [] }] },
     { kind: 'property', id: 'random', fn: 'serve', ref: SERVE_REF, gen: SERVE_GEN, count: 80 },
@@ -158,7 +190,10 @@ export const URGENT: CsTask = {
   prompt: bi(
     'У каждого заказа есть срочность — число от 1 до 9, и чем меньше число, тем срочнее заказ. Функция `urgent_first(events)` получает список событий: число значит, что пришёл заказ такой срочности, а строка `"serve"` значит, что сборщик берёт самый срочный из ждущих заказов, если они есть. Верните список срочностей в том порядке, в каком заказы взяли. Храните ждущие заказы в куче модуля `heapq`: `heapq.heappush(heap, x)` кладёт число, а `heapq.heappop(heap)` забирает наименьшее.',
     'Each order has an urgency, a number from 1 to 9, and the smaller the number, the more urgent the order. The function `urgent_first(events)` gets a list of events: a number means an order of that urgency has arrived, and the string `"serve"` means a picker takes the most urgent waiting order, if there is one. Return the list of urgencies in the order the orders were taken. Keep the waiting orders in a heap of the module `heapq`: `heapq.heappush(heap, x)` puts a number in, and `heapq.heappop(heap)` takes the smallest out.'),
-  starter: 'import heapq\n\n\ndef urgent_first(events):\n    heap = []\n    served = []\n    for e in events:\n        ...\n    return served\n\n\nprint(urgent_first([5, 2, 8, "serve", 1, "serve", "serve", "serve"]))\n',
+  starter: {
+    ru: 'import heapq\n\n\ndef urgent_first(events):\n    heap = []\n    served = []\n    for e in events:\n        # событие "serve": если куча не пуста, снимите с неё самый срочный заказ heapq.heappop и добавьте в served\n        # число — новый заказ: положите его в кучу heapq.heappush\n        ...\n    return served\n\n\nprint(urgent_first([5, 2, 8, "serve", 1, "serve", "serve", "serve"]))\n',
+    en: 'import heapq\n\n\ndef urgent_first(events):\n    heap = []\n    served = []\n    for e in events:\n        # the event "serve": if the heap is not empty, pop the most urgent order with heapq.heappop and append it to served\n        # a number is a new order: push it onto the heap with heapq.heappush\n        ...\n    return served\n\n\nprint(urgent_first([5, 2, 8, "serve", 1, "serve", "serve", "serve"]))\n',
+  },
   tests: [
     { kind: 'values', id: 'example', fn: 'urgent_first', cases: [{ args: [[5, 2, 8, 'serve', 1, 'serve', 'serve', 'serve']], expect: [2, 1, 5, 8] }, { args: [['serve']], expect: [] }] },
     { kind: 'property', id: 'random', fn: 'urgent_first', ref: URGENT_REF, gen: URGENT_GEN, count: 80 },
@@ -307,4 +342,4 @@ export const PLACE_BALANCED: CsTask = {
 
 export const EXAM_TASKS: CsTask[] = [EXAM_IMPL_A, EXAM_IMPL_B, EXAM_DICT_A, EXAM_DICT_B];
 
-export const M11_TASK_LIST: CsTask[] = [INSERT_AT, BALANCED, SERVE, HASH_TABLE, TREE_SORT_TASK, URGENT, LAB_DESK, LAB_TABLE, LAB_TREE, ...EXAM_TASKS, PLACE_BALANCED];
+export const M11_TASK_LIST: CsTask[] = [VALUE_AT, INSERT_AT, BALANCED, SERVE, HASH_TABLE, TREE_SORT_TASK, URGENT, LAB_DESK, LAB_TABLE, LAB_TREE, ...EXAM_TASKS, PLACE_BALANCED];
