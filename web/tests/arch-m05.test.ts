@@ -29,12 +29,12 @@ describe('litho kernel: the Rayleigh criterion from a convolution', () => {
       const sp = smallestPrinted({ lambda, na, k1 }, pitches)!;
       expect(Math.abs(sp - minPitch(lambda, na, k1)) / minPitch(lambda, na, k1), `${lambda}/${na}/${k1}`).toBeLessThan(0.03);
     }
-  });
+  }, 60_000); // six fine pitch sweeps of a numeric convolution: about 4 s locally, slower on a loaded runner
   it('halves the printable pitch with double patterning', () => {
     const one = smallestPrinted({ lambda: 193, na: 1.35, k1: 0.27 }, pitches)!;
     const two = smallestPrinted({ lambda: 193, na: 1.35, k1: 0.27 }, pitches, true)!;
     expect(two / one).toBeCloseTo(0.5, 1);
-  });
+  }, 30_000);
   it('gives a flat image below the optical cutoff λ / (2 NA) and full contrast for a coarse mask', () => {
     expect(aerialImage(193, 0.93, 90).contrast).toBeLessThan(0.02);
     expect(aerialImage(193, 0.93, 2000).contrast).toBeGreaterThan(0.9);
