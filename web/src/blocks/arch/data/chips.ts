@@ -289,4 +289,31 @@ export const CHIPS: ChipFact[] = [
     },
     checked: '2027-01-01',
   },
+  {
+    id: 'mpc79',
+    name: 'MPC79 multiproject chip set',
+    vendor: 'Xerox PARC',
+    year: 1979,
+    facts: { projects: 82, designers: 124, dieTypes: 12, maskSets: 2, turnaroundDays: 29, universities: 'about a dozen' },
+    source: {
+      title: 'Conway L. The MPC Adventures: Experiences with the Generation of VLSI Design and Implementation Methodologies. Xerox PARC, Technical Report VLSI-81-2 (transcript of a lecture of 19 January 1981)',
+      url: 'https://ftp.mirrorservice.org/sites/www.bitsavers.org/pdf/xerox/parc/techReports/VLSI-81-2_The_MPC_Adventures.pdf',
+      published: '1981-01-19',
+      quote: 'About a dozen universities joined to participate in MPC79. … For MPC79, the implementation system produced MEBES mask specifications containing 82 projects from 124 participating designers, merged into 12 die-types that were distributed over two mask sets. … Just 29 days after the design deadline time at the end of the courses, packaged custom wire-bonded chips were shipped back to all the MPC79 designers.',
+    },
+    checked: '2027-01-01',
+  },
+  {
+    id: 'lattice-ice40-lp-hx',
+    name: 'Lattice iCE40 LP/HX',
+    vendor: 'Lattice Semiconductor',
+    year: 2011,
+    facts: { lutInputs: 4, lutWords: 16, logicCellsPerPlb: 8, lutsMin: 384, lutsMax: 7680 },
+    source: {
+      title: 'Lattice Semiconductor: iCE40 LP/HX Family Data Sheet, FPGA-DS-02029-4.3 (February 2025; revision 1.0 of July 2011)',
+      url: 'https://www.latticesemi.com/view_document?document_id=49312',
+      quote: 'Five devices with 384 to 7,680 LUT4s … 8 Logic Cells = Programmable Logic Block … A four-input Look-Up Table (LUT) builds any combinational logic function, of any complexity, requiring up to four inputs. Similarly, the LUT4 element behaves as a 16 x 1 Read-Only Memory (ROM). Combine and cascade multiple LUT4s to create wider logic functions.',
+    },
+    checked: '2027-01-01',
+  },
 ];
