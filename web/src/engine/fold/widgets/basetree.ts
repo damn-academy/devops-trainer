@@ -9,7 +9,7 @@ import { calm, h } from '../../../core/dom';
 import { bi, lang, t } from '../../../core/i18n';
 import type { Mounted, WidgetCtx, WidgetReg } from '../../../core/types';
 import { restFrame } from '../anim';
-import { loadAllModels, slugOf } from '../models';
+import { CATALOG_INDEX } from '../catalog-index.gen';
 import { expandSteps, timeline } from '../seq';
 import { initialState } from '../state';
 import type { ModelDef, Timeline } from '../types';
@@ -96,11 +96,10 @@ export function mountBaseTree(el: HTMLElement, raw: unknown, ctx: WidgetCtx): Mo
         const list = h('ul', { class: 'fold-base-models' });
         detail.append(host, h('p', { class: 'small' }, t(T.models)), list);
         player = mountPlayer(host, { def: n.model, mode: 'build' }, ctx);
-        loadAllModels().then((all) => {
-          const on = all.filter((m) => !m.catalog.hidden && m.catalog.bases?.includes(n.model.id));
-          if (!on.length) list.replaceWith(h('p', { class: 'small muted' }, t(T.none)));
-          for (const m of on) list.append(h('li', {}, h('a', { class: 'btn small ghost', href: `/${lang()}/origami/model/${slugOf(m)}` }, t(m.title))));
-        });
+        // The catalogue cards say which listed models are built on the base; no model file is loaded for the list.
+        const on = CATALOG_INDEX.filter((e) => e.bases.includes(n.model.id));
+        if (!on.length) list.replaceWith(h('p', { class: 'small muted' }, t(T.none)));
+        for (const e of on) list.append(h('li', {}, h('a', { class: 'btn small ghost', href: `/${lang()}/origami/model/${e.slug}` }, t(e.title))));
       };
       if (!calm()) {
         const spin = () => {

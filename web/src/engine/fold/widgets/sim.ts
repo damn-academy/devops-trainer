@@ -243,9 +243,9 @@ function mount(el: HTMLElement, raw: unknown, ctx: WidgetCtx): Mounted {
     let back = 'paper.white';
     let startIsFront = false;
     if (props.model) {
-      const { loadAllModels } = await import('../models');
+      const { loadModel } = await import('../models');
       const { getModel, timeline } = await import('../seq');
-      if (!getModel(props.model)) await loadAllModels();
+      await loadModel(props.model);
       const m = getModel(props.model);
       if (!m) throw new Error(`fold.sim: no model '${props.model}'`);
       state = timeline(m, props.alternative).final;

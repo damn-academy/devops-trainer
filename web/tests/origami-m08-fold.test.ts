@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { loadAllModels } from '../src/engine/fold/models';
 import { getModel, mistakeState, registerModels, timeline } from '../src/engine/fold/seq';
 import type { ModelDef } from '../src/engine/fold/types';
-import { M08_MODELS, M08_UNITS } from '../src/blocks/origami/m08';
+import { M08_MODELS, M08_UNITS } from '../src/blocks/origami/m08/models';
 
 type V2 = [number, number];
 
