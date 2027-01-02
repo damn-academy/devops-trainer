@@ -42,6 +42,7 @@ import { autoLayout, describe, EditModel, epName, extent, nets, partBox, partNam
 import { mountSeqTable } from './seq';
 import { mountTable, mountVga, mountWave, type Panel } from './views';
 import { mountFpga, mountVerilog } from './hdl-views';
+import type { ChoiceTask, SignalsTask } from './cpu-views';
 import './editor.css';
 
 export type ViewId = 'table' | 'wave' | 'path' | 'counts' | 'text' | 'vga' | 'verilog' | 'fpga';
@@ -71,7 +72,18 @@ export interface LogicEditorProps {
    * On a narrow screen the task is to fill in the truth table of the spec (`table`), or, for a circuit
    * with memory, the outputs after each step of a clock sequence of the spec (`sequence`, tab «Такты»).
    */
-  phoneTask?: 'table' | 'sequence';
+  phoneTask?: 'table' | 'sequence' | 'signals' | 'trace' | 'choice';
+  /** phoneTask 'signals' (module 11): predict the control signals of a few instructions. */
+  phoneSignals?: SignalsTask;
+  /** phoneTask 'trace' (module 11): step the reference processor through a program of the spec and predict every jump. */
+  phoneTrace?: { program: string };
+  /** phoneTask 'choice' (module 11): one question with options, such as the source a multiplexer should take. */
+  phoneChoice?: ChoiceTask;
+  /**
+   * Several tasks build one circuit (the processor of module 11 grows over four lessons): they save it
+   * under this name instead of the lesson and the task id, so the next task starts where the last one stopped.
+   */
+  carry?: string;
   /** The steps of the clock steps tab and of the phone task (default: the first sequence of the spec). */
   phoneSteps?: SeqStep[];
   /** Default delays by primitive kind (event mode). */
@@ -137,6 +149,9 @@ const T = {
   stepsOk: bi('Все шаги заполнены верно.', 'Every step is filled in correctly.'),
   tabWave: bi('Осциллограмма', 'Waveform'),
   tabCounts: bi('Счётчики', 'Counters'),
+  tabCpu: bi('Процессор', 'Processor'),
+  narrowCpu: bi('На телефоне задание другое: откройте вкладку «Процессор» и выполните его там. Собрать процессор можно на экране шире 768 пикселей.', 'On a phone the task is different: open the tab “Processor” and do it there. The processor itself can be built on a screen wider than 768 pixels.'),
+  cpuPassed: bi('Процессор прошёл все {p} программ: {n} команд, и после каждой он сделал то же, что эталон. Тактов на команду (CPI): {cpi}.', 'The processor passed all {p} programs: {n} instructions, and after each one it did the same as the reference. Clock periods per instruction (CPI): {cpi}.'),
   tabText: bi('Текстом', 'As text'),
   tabVga: bi('Монитор', 'Monitor'),
   tabPart: bi('Элемент', 'Part'),
@@ -207,8 +222,10 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
   const views: ViewId[] = props.views ?? (mode === 'event' ? ['table', 'wave', 'counts', 'text'] : mode === 'switch' ? ['table', 'text'] : ['table', 'counts', 'text']);
   const narrowQ = typeof matchMedia === 'function' ? matchMedia('(max-width: 767px)') : undefined;
   let narrow = !!narrowQ?.matches;
-  const course = ctx.lessonId?.split('.')[0] ?? 'course';
-  const key = circuitKey(course, ctx.lessonId ?? 'free', props.id);
+  // an exam passes no lesson id, and the editor id starts with the course, so the exam sees the learner's library and carried circuit
+  const course = ctx.lessonId?.split('.')[0] ?? (props.id.includes('.') ? props.id.split('.')[0] : 'course');
+  const key = props.carry ? circuitKey(course, 'carry', props.carry) : circuitKey(course, ctx.lessonId ?? 'free', props.id);
+  const cpuPhone = props.phoneTask === 'signals' || props.phoneTask === 'trace' || props.phoneTask === 'choice';
   const engine: Engine = openEngine();
   let disposed = false;
 
@@ -417,6 +434,7 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
       model.file = withLibrary(model.file);
     }
     caption = props.task ?? bi('Соберите схему и нажмите «Проверить схему».', 'Build the circuit and press “Check the circuit”.');
+    if (narrow && cpuPhone && spec?.cosim) tab = 'cpu';
     await load();
     render();
     say(caption);
@@ -439,11 +457,11 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
     result = { ok: false, text: T.checking };
     render();
     try {
-      const r = await engine.call<CheckResult>({ type: 'check', file: model.file, chip: model.file.main, spec: spec.id, seed: `${ctx.lessonId ?? ''}/${props.id}` });
+      const r = await engine.call<CheckResult & { cosim?: { pass: boolean; retired: number; cycles: number; cpi: number; programs: number; instructions: number } }>({ type: 'check', file: model.file, chip: model.file.main, spec: spec.id, seed: `${ctx.lessonId ?? ''}/${props.id}` });
       errorParts = new Set([...(r.error?.parts ?? []), ...r.violations.flatMap((v) => v.parts ?? []), ...(r.oscillation?.ring ?? [])]);
       if (r.pass) {
         const ref = spec.transistors, mine = r.stats?.transistors;
-        const ok = fmt(T.passed, { n: r.total });
+        const ok = r.cosim ? fmt(T.cpuPassed, { p: r.cosim.programs, n: r.cosim.instructions, cpi: String(Math.round(r.cosim.cpi * 100) / 100) }) : fmt(T.passed, { n: r.total });
         const c = mode === 'switch' && ref && mine !== undefined ? fmt(mine === ref ? T.countSame : mine > ref ? T.countMore : T.countLess, { m: mine, r: ref }) : null;
         result = { ok: true, text: c ? bi(`${ok.ru} ${c.ru}`, `${ok.en} ${c.en}`) : ok };
         const fp = (r as CheckResult & { fpga?: { luts: number; maxLuts: number } }).fpga;
@@ -461,7 +479,7 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
         const why = r.error?.message ?? r.oscillation?.message ?? r.mismatch?.message ?? r.violations[0]?.message ?? bi('Схема не прошла проверку.', 'The circuit did not pass the check.');
         result = { ok: false, text: why };
       }
-      ctx.reportFacts?.({ [props.id]: logicFacts(props.id, { chip: model.file.main, mode, checks: [r] }, lang() === 'en' ? 'en' : 'ru') });
+      ctx.reportFacts?.({ [props.id]: logicFacts(props.id, { chip: model.file.main, mode, checks: [r], ...(r.cosim ? { cosim: { ...r.cosim, diff: undefined } } : {}) }, lang() === 'en' ? 'en' : 'ru') });
     } catch (e) {
       const info = (e as { info?: EngineInfo }).info;
       result = { ok: false, text: info?.message ?? bi('Схему не удалось проверить.', 'The circuit could not be checked.') };
@@ -796,6 +814,7 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
     const list: [string, Bi][] = [['task', T.tabTask]];
     if (views.includes('table')) list.push(['table', T.tabTable]);
     if (spec?.tests?.sequences?.length) list.push(['steps', T.tabSteps]);
+    if (spec?.cosim) list.push(['cpu', T.tabCpu]);
     if (views.includes('wave') && mode === 'event') list.push(['wave', T.tabWave]);
     if (views.includes('counts')) list.push(['counts', T.tabCounts]);
     if (views.includes('vga') || hasVga) list.push(['vga', T.tabVga]);
@@ -821,11 +840,22 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
     else if (tab === 'text') panel.append(h('pre.le-text', {}, describe(model.file, look, (ep) => { const v = values.get(ep); return v ? wireText(v, 1) : undefined; })), h('p.muted.small', {}, t(T.keys)));
     else if (tab === 'part') partPanel();
     else if (tab === 'verilog') { views$ = mountVerilog(panel, { file: () => model.file, selected: () => selected, select: (id) => { selected = id; selectedWire = null; render(); } }); void views$.update?.(); }
+    else if (tab === 'cpu' && spec) {
+      // The processor tab loads on first use (cpu-views.ts): the side-by-side run and the phone tasks of module 11.
+      let inner: Panel | null = null;
+      let gone = false;
+      const box = panel;
+      views$ = { id: 'cpu', dispose() { gone = true; inner?.dispose(); } };
+      void import('./cpu-views').then((m) => {
+        if (gone) return;
+        inner = m.mountCpu(box, { engine, spec, file: () => model.file, narrow, phoneTask: props.phoneTask, phoneSignals: props.phoneSignals, phoneTrace: props.phoneTrace, phoneChoice: props.phoneChoice, onFilled: (text) => { result = { ok: true, text }; complete(); } });
+      });
+    }
     else if (tab === 'fpga') { views$ = mountFpga(panel, { engine, file: () => model.file, k: spec?.fpga?.k }); void views$.update?.(); }
   }
 
   function taskPanel() {
-    if (narrow && phase === 'build') panel.append(h('p.le-note', {}, t(props.phoneTask === 'sequence' ? T.narrowSeq : T.narrow)));
+    if (narrow && phase === 'build') panel.append(h('p.le-note', {}, t(props.phoneTask === 'sequence' ? T.narrowSeq : cpuPhone ? T.narrowCpu : T.narrow)));
     if (props.task) panel.append(h('p.le-task', {}, t(props.task)));
     if (spec) panel.append(h('button.btn.primary.le-check', { type: 'button', onclick: () => void check() }, t(T.check)));
     if (result) panel.append(h(`p.le-result${result.ok ? '.ok' : '.bad'}`, { role: 'status' }, t(result.text)));
@@ -895,6 +925,16 @@ export function mountLogicEditor(root: HTMLElement, props: LogicEditorProps, ctx
     if (p.type === 'mux') num(T.selectN, p.inputs ?? 1, 1, 3, (n) => { model.setParam(p.id, { inputs: n }); void edited(); });
     if (p.type === 'decoder') num(T.selectN, p.inputs ?? 2, 1, 5, (n) => { model.setParam(p.id, { inputs: n }); void edited(); });
     if (p.type === 'const') num(T.valueN, Number(p.params?.value ?? 0), 0, 2 ** 31 - 1, (n) => { model.setParam(p.id, { params: { ...p.params, value: n } }); void edited(); });
+    if (p.type === 'dff') {
+      // Optional pins of a flip-flop: a synchronous reset to zero (the program counter of module 11) and a write enable.
+      const flag = (key: 'rst' | 'en', label: Bi) => {
+        const inp = h('input', { type: 'checkbox', checked: p.params?.[key] === true }) as HTMLInputElement;
+        inp.addEventListener('change', () => { model.setParam(p.id, { params: { ...p.params, [key]: inp.checked } }); void edited(); });
+        panel.append(h('label.le-field', {}, inp, ' ', t(label)));
+      };
+      flag('rst', bi('вход сброса rst: на фронте при rst = 1 триггер записывает ноль', 'reset input rst: on an edge with rst = 1 the flip-flop stores zero'));
+      flag('en', bi('вход разрешения en: при en = 0 триггер хранит значение', 'enable input en: at en = 0 the flip-flop keeps its value'));
+    }
     if (p.type === 'split' || p.type === 'merge') {
       // The widths of the pieces, low bits first («16, 16» cuts a 32-bit bus in halves).
       const inp = h('input', { type: 'text', inputmode: 'numeric', value: pieces(p).join(', '), size: 12 }) as HTMLInputElement;

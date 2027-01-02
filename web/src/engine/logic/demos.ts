@@ -6,7 +6,7 @@
 
 import type { Bi } from '../../core/i18n';
 import { chipDef, circuit, part } from './build';
-import { mapLibrary } from './chip';
+import { mapLibrary, type ChipModel } from './chip';
 import { CycleSim } from './cycle';
 import { EventSim } from './event';
 import { flatten } from './flatten';
@@ -33,6 +33,11 @@ export interface Demo {
   script: DemoStep[];
   /** Milliseconds a step stays on screen (the editor may use reading time instead). */
   pace?: number;
+  /**
+   * Behavioural models of chips the file declares by their ports only (a processor of module 11 made of the
+   * learner's ALU32 and register file): the demo runs them as models, and the editor draws them from the ports.
+   */
+  models?: Record<string, ChipModel>;
 }
 
 const n = (x: number | null) => (x === null ? '?' : String(x));
@@ -145,7 +150,8 @@ export class DemoPlayer {
   readonly sim: Simulator;
   private k = 0;
   constructor(readonly demo: Demo) {
-    const nl = flatten(demo.file, { library: mapLibrary([]) });
+    const models = demo.models;
+    const nl = flatten(demo.file, { library: mapLibrary([]), ...(models ? { behavioural: (id: string) => models[id] } : {}) });
     this.sim = demo.mode === 'switch' ? new SwitchSim(nl) : demo.mode === 'cycle' ? new CycleSim(nl) : new EventSim(nl);
   }
   step(): DemoFrame {

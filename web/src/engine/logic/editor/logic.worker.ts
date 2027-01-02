@@ -3,6 +3,8 @@
 // of the courses registered, so a lesson checks a circuit against its spec by id.
 
 import { COURSE_SPECS } from './course';
-import { registerSpecs } from '../worker';
+import { registerSpecs, setCosimLoader } from '../worker';
 
 registerSpecs(COURSE_SPECS);
+// The processor check of module 11 loads the rvlab engine inside the worker, on the first request that needs it.
+setCosimLoader(() => import('../cosim-run'));

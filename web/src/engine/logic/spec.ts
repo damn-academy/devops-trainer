@@ -99,6 +99,31 @@ export interface ChipSpec extends ChipModel {
    * pass the same tests, and it may take at most `maxLuts` tables.
    */
   fpga?: { k?: number; maxLuts: number };
+  /**
+   * Module 11: a processor with the ports of `cpu.rv32.v1` is checked by
+   * co-simulation instead of vectors (cosim-run.ts): every program is
+   * assembled by rvlab's assembler, run on the circuit and on the rvlab
+   * reference side by side, and compared after every completed instruction.
+   * The spec's own model is not used for such a check.
+   */
+  cosim?: CosimTask;
+}
+
+/** One test program of a processor check: RV32 assembly that stops with `ebreak`. */
+export interface CosimProgram {
+  id: string;
+  name: Bi;
+  source: string;
+}
+
+export interface CosimTask {
+  programs: CosimProgram[];
+  /** Instructions compared per program at most (default 2000). */
+  maxInstructions?: number;
+  /** A single-cycle processor without `retire`: its outputs that show the register file's write port. */
+  regfile?: { we: string; addr: string; data: string };
+  /** Where `.data` is placed (default 0x1000); `.text` starts at 0. */
+  dataBase?: number;
 }
 
 export interface Mismatch {
@@ -263,7 +288,7 @@ function driverHint(nl: Netlist, output: string): Bi {
 }
 
 /** Checks that the learner's chip has the ports of the spec. */
-function portProblems(file: CircuitFile, chip: string, spec: ChipModel, lib?: Library): EngineError | undefined {
+export function portProblems(file: CircuitFile, chip: string, spec: ChipModel, lib?: Library): EngineError | undefined {
   const def = findChip(file, chip, lib)?.def;
   if (!def) return { code: 'no-chip', message: bi(`Микросхемы ${chip} нет в файле.`, `Chip ${chip} is not in the file.`) };
   for (const [kind, want, have] of [['in', spec.inputs, def.inputs], ['out', spec.outputs, def.outputs]] as const) {
@@ -287,7 +312,7 @@ export function statsOf(file: CircuitFile, chip: string, opts: FlattenOptions): 
   return { parts: def ? countParts(def) : 0, transistors: countTransistors(gates), depth: cp.depth, delay: cp.delay };
 }
 
-function constraintProblems(file: CircuitFile, chip: string, c: Constraints, stats: CheckStats, opts: FlattenOptions): EngineError[] {
+export function constraintProblems(file: CircuitFile, chip: string, c: Constraints, stats: CheckStats, opts: FlattenOptions): EngineError[] {
   const out: EngineError[] = [];
   const def = findChip(file, chip, opts.library)?.def;
   if (c.palette && def) {
