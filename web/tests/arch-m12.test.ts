@@ -137,13 +137,13 @@ describe('the lessons', () => {
     expect(M12_LESSONS[0].sections[0].id).toBe('story');
   });
 
-  it('introduces the eight concepts of module 12 once each and uses no concept of modules 10 and 11', () => {
+  it('introduces the eight concepts of module 12 once each and builds on module 11', () => {
     const intro = M12_LESSONS.flatMap((l) => l.introduces);
     expect(new Set(intro).size).toBe(intro.length);
     expect([...intro].sort()).toEqual(M12_CONCEPTS.map((c) => c.id).sort());
     expect(intro).toHaveLength(8);
     const uses = M12_LESSONS.flatMap((l) => l.uses ?? []);
-    for (const id of ['arch.single-cycle-cpu', 'arch.control-signals', 'arch.cpi-idea', 'arch.iron-law']) expect(uses).not.toContain(id);
+    for (const id of ['arch.single-cycle-cpu', 'arch.control-signals', 'arch.cpi-idea', 'arch.iron-law']) expect(uses).toContain(id);
   });
 
   it('keeps lessons within 15–40 minutes, with sources and never more than two text sections in a row', () => {

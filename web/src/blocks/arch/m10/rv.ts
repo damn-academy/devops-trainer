@@ -27,6 +27,10 @@ export function lazyRvScene(meta: { id: string; title: Bi; summary: Bi; concepts
       let gone = false;
       void loadRv().then((rv) => {
         if (!gone) inner = mountScene(make(rv), el, ctx);
+      }, (e: Error) => {
+        // A failed chunk load is shown in place rather than left as an unhandled rejection (and is dropped once the page is gone).
+        loading = undefined;
+        if (!gone && typeof document !== 'undefined') el.append(Object.assign(document.createElement('p'), { className: 'err', textContent: e.message }));
       });
       return { dispose() { gone = true; inner?.dispose(); }, describe: () => inner?.describe?.() ?? '' };
     },

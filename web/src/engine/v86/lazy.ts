@@ -19,7 +19,8 @@ export function lazyWidget(id: string, load: () => Promise<(el: HTMLElement, pro
           el.replaceChildren();
           inner = mount(el, props, ctx);
         },
-        (e: Error) => el.replaceChildren(h('p.err', {}, e.message)),
+        // After the page is gone (a test environment torn down mid-load) there is nothing to show the error in.
+        (e: Error) => { if (!disposed && typeof document !== 'undefined') el.replaceChildren(h('p.err', {}, e.message)); },
       );
       return {
         dispose() {

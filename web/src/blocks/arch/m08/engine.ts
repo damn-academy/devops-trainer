@@ -3,6 +3,7 @@
 // pattern as m06/formula.ts, with the switch-level simulator added for the
 // SRAM cell).
 
+import { h } from '../../../core/dom';
 import type { Bi } from '../../../core/i18n';
 import type { ExplainerReg, Mounted } from '../../../core/types';
 import type { EventSim as EventSimT } from '../../../engine/logic/event';
@@ -29,6 +30,9 @@ export function engineScene(meta: { id: string; title: Bi; summary: Bi; concepts
       let gone = false;
       void Promise.all([import('../../../engine/logic/flatten'), import('../../../engine/logic/event'), import('../../../engine/logic/switch'), load()]).then(([fl, ev, sw, make]) => {
         if (!gone) inner = mountScene(make({ flatten: fl.flatten, EventSim: ev.EventSim, SwitchSim: sw.SwitchSim }), el, ctx);
+      }, (e: Error) => {
+        // A failed chunk load is shown in place rather than left as an unhandled rejection (and is dropped once the page is gone).
+        if (!gone && typeof document !== 'undefined') el.append(h('p.err', {}, e.message));
       });
       return { dispose() { gone = true; inner?.dispose(); }, describe: () => inner?.describe?.() ?? '' };
     },

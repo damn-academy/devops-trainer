@@ -23,8 +23,8 @@ export function engineScene(meta: { id: string; title: Bi; summary: Bi; concepts
       void Promise.all([import('../../../engine/logic/flatten'), import('../../../engine/logic/cycle'), load()]).then(([fl, cy, make]) => {
         if (!gone) inner = mountScene(make({ flatten: fl.flatten, CycleSim: cy.CycleSim }), el, ctx);
       }, (e: Error) => {
-        // A failed chunk load is shown in place rather than left as an unhandled rejection.
-        if (!gone) el.append(h('p.err', {}, e.message));
+        // A failed chunk load is shown in place rather than left as an unhandled rejection (and is dropped once the page is gone).
+        if (!gone && typeof document !== 'undefined') el.append(h('p.err', {}, e.message));
       });
       return { dispose() { gone = true; inner?.dispose(); }, describe: () => inner?.describe?.() ?? '' };
     },
