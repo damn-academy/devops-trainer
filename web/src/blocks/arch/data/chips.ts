@@ -368,4 +368,31 @@ export const CHIPS: ChipFact[] = [
     },
     checked: '2027-01-01',
   },
+  {
+    id: 'ibm-system-360',
+    name: 'IBM System/360',
+    vendor: 'IBM',
+    year: 1964,
+    facts: { models: 6, performanceRangeFactor: 50, model30DataFlowBits: 8, model70DataFlowBits: 64, model30ControlCycleUs: 1.0, readOnlyStoreModels: '30, 40, 50, 60, 62', model70Control: 'conventional circuits' },
+    source: {
+      title: 'Amdahl G. M., Blaauw G. A., Brooks F. P. Architecture of the IBM System/360. IBM Journal of Research and Development, vol. 8, no. 2, April 1964, pp. 87–101 (Figure 1, p. 90)',
+      url: 'https://www.ece.ucdavis.edu/~vojin/CLASSES/EEC272/S2005/Papers/IBM360-Amdahl_april64.pdf',
+      published: '1964-04-01',
+      quote: 'Strict upward and downward machine-language compatibility over a line of six models having a performance range factor of 50. … read-only storage for microprogram control … Figure 1 Machine structure and implementation. CONTROL MODEL TYPE CYCLE µs 30 READ ONLY STORE 1.0 40 READ ONLY STORE 0.625 50 READ ONLY STORE 0.5 60 READ ONLY STORE 0.25 62 READ ONLY STORE 0.25 70 CONVENTIONAL CIRCUITS … DATA FLOW MODEL WIDTH BITS EXCLUDING PARITY 30 8 40 8 50 32 60 64 62 64 70 64',
+    },
+    checked: '2027-01-01',
+  },
+  {
+    id: 'wilkes-1951-microprogram',
+    name: 'Wilkes microprogrammed control (design, 1951)',
+    vendor: 'University of Cambridge Mathematical Laboratory',
+    year: 1951,
+    facts: { microOrders: 40 },
+    source: {
+      title: 'Wilkes M. V. The Best Way to Design an Automatic Calculating Machine. Manchester University Computer Inaugural Conference, July 1951; reprinted in The Early British Computer Conferences (Charles Babbage Institute Reprint Series, vol. 14), pp. 182–184',
+      url: 'https://www.cs.princeton.edu/courses/archive/fall09/cos375/BestWay.pdf',
+      quote: 'Each true machine operation is thus made up of a sequence or \'micro-programme\' of micro-operations. … each row of rectifiers in matrix A corresponds to one of the micro-orders in the sequence required to perform a machine operation. … Only 40 micro-orders are required to perform all these operations.',
+    },
+    checked: '2027-01-01',
+  },
 ];
