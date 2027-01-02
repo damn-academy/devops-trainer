@@ -342,4 +342,30 @@ export const CHIPS: ChipFact[] = [
     },
     checked: '2027-01-01',
   },
+  {
+    id: 'manchester-baby',
+    name: 'Manchester Small-Scale Experimental Machine (the Baby)',
+    vendor: 'University of Manchester',
+    year: 1948,
+    facts: { firstProgram: '1948-06-21', firstProgramTask: 'highest factor of 2^18', runMinutes: 52, instructionsApprox: 2100000 },
+    source: {
+      title: 'The University of Manchester, School of Computer Science: Digital 60, The Baby',
+      url: 'https://curation.cs.manchester.ac.uk/digital60/www.digital60.org/birth/thebaby/index.html',
+      quote: 'The first program to run successfully, on June 21st 1948, was to determine the highest factor of a number. … within days they had built up to trying the program on 218 [2^18], and the correct answer was found in 52 minutes, involving about 2.1 million instructions',
+    },
+    checked: '2027-01-01',
+  },
+  {
+    id: 'riscv-rv32i',
+    name: 'RISC-V RV32I base integer instruction set',
+    vendor: 'UC Berkeley / RISC-V International',
+    year: 2010,
+    facts: { instructions: 40, registers: 32, registerBits: 32, started: 'May 2010' },
+    source: {
+      title: 'The RISC-V Instruction Set Manual, Volume I: Unprivileged ISA, version 20260120, chapter «RV32I Base Integer Instruction Set»; the start date from Asanović K., Patterson D., UCB/EECS-2014-146',
+      url: 'https://docs.riscv.org/reference/isa/v20260120/unpriv/rv32.html',
+      quote: 'RV32I contains 40 unique instructions … For RV32I, the 32 x registers are each 32 bits wide … Register x0 is hardwired with all bits equal to 0. (UCB/EECS-2014-146: In 2010, partly inspired by ARM\'s IP restrictions … we and our grad students Andrew Waterman and Yunsup Lee developed RISC-V)',
+    },
+    checked: '2027-01-01',
+  },
 ];

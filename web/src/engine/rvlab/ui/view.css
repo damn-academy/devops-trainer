@@ -1,0 +1,76 @@
+/* The learner's window onto rvlab (view.ts) and the program task (task.ts). */
+.rv-view { --rv-lh: 20px; container-type: inline-size; display: flex; flex-direction: column; gap: 8px; margin: 12px 0; font-family: var(--font-ui); max-width: 100%; }
+.rv-title { margin: 0; font-size: 1.05rem; }
+.rv-lead { margin: 0; padding: 8px 10px; background: var(--bg-2); border-radius: var(--r); min-height: 2.6em; }
+.rv-now { margin: 0; font-family: var(--font-mono); color: var(--ink-2); overflow-wrap: anywhere; }
+.rv-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; position: sticky; top: var(--top-h, 54px); z-index: 3; background: var(--surface); padding: 4px 0; }
+.rv-bar [data-touch] { box-shadow: 0 0 0 3px var(--focus); animation: rv-pulse 1.4s ease-in-out infinite; }
+.rv-touch { font-size: 0.85rem; font-weight: 600; color: var(--ink); }
+@keyframes rv-pulse { 50% { box-shadow: 0 0 0 7px transparent; } }
+@media (prefers-reduced-motion: reduce) { .rv-bar [data-touch] { animation: none; } }
+:root[data-calm] .rv-bar [data-touch] { animation: none; }
+
+.rv-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-areas: 'code regs' 'mem uart'; gap: 10px; }
+.rv-pane { min-width: 0; border: 1px solid var(--line); border-radius: var(--r); padding: 8px; background: var(--surface); }
+.rv-pane-code { grid-area: code; }
+.rv-pane-regs { grid-area: regs; container-type: inline-size; }
+.rv-pane-mem { grid-area: mem; }
+.rv-pane-uart { grid-area: uart; }
+@container (max-width: 700px) {
+  .rv-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'code' 'regs' 'mem' 'uart'; }
+}
+.rv-h { margin: 0 0 6px; font-size: 0.9rem; }
+
+.rv-code { display: flex; max-height: 26rem; overflow: auto; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); }
+.rv-gutter { display: flex; flex-direction: column; padding: 6px 0; background: var(--bg-2); border-right: 1px solid var(--line); flex: none; }
+.rv-ln { display: block; height: var(--rv-lh); min-width: 2.6em; padding: 0 6px 0 14px; border: 0; background: none; font: 12px/var(--rv-lh) var(--font-mono); color: var(--muted); text-align: right; cursor: pointer; position: relative; }
+.rv-ln-idle { cursor: default; opacity: 0.55; }
+.rv-ln:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.rv-bp { color: var(--c-err); font-weight: 700; }
+.rv-bp::before { content: ''; position: absolute; left: 3px; top: calc(var(--rv-lh) / 2 - 4px); width: 8px; height: 8px; border-radius: 50%; background: var(--c-err); }
+.rv-ln-err { background: var(--c-err-bg); }
+.rv-textwrap { position: relative; flex: 1; min-width: 0; }
+.rv-text { display: block; width: 100%; box-sizing: border-box; margin: 0; padding: 6px 8px; border: 0; background: transparent; color: var(--ink); font: 13px/var(--rv-lh) var(--font-mono); resize: none; overflow: hidden; white-space: pre; tab-size: 4; position: relative; z-index: 1; min-width: max-content; }
+.rv-text:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.rv-listing { min-height: calc(6 * var(--rv-lh)); }
+.rv-marks { position: absolute; inset: 0; pointer-events: none; }
+.rv-mark { position: absolute; left: 0; right: 0; height: var(--rv-lh); margin-top: -6px; }
+.rv-mark-pc { background: var(--c-warn-bg); border-left: 3px solid var(--c-warn); }
+.rv-mark-err { background: var(--c-err-bg); }
+.rv-errors ul { margin: 4px 0 0; padding-left: 1.2em; color: var(--c-err); font-size: 0.9rem; }
+.rv-errors p { margin: 6px 0 0; }
+
+.rv-regs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; font: 12px/1.6 var(--font-mono); }
+@container (max-width: 560px) { .rv-regs { grid-template-columns: minmax(0, 1fr); } }
+.rv-reg { display: grid; grid-template-columns: 3.2em 2.6em 6.4em minmax(0, 1fr); gap: 4px; padding: 0 4px; border-radius: 4px; white-space: nowrap; }
+.rv-rn { font-weight: 600; }
+.rv-rx { color: var(--muted); }
+.rv-rd { overflow: hidden; text-overflow: ellipsis; text-align: right; }
+.rv-chg { background: var(--c-ok-bg); outline: 1px solid var(--c-ok); }
+
+.rv-memctl { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; margin-bottom: 6px; font-size: 0.85rem; }
+.rv-memctl select, .rv-memctl input { font: inherit; max-width: 100%; }
+.rv-lab { color: var(--ink-2); }
+.rv-memrows { font: 12px/1.6 var(--font-mono); }
+.rv-mem { display: flex; gap: 10px; padding: 0 4px; border-radius: 4px; white-space: pre; overflow: hidden; }
+.rv-ma { color: var(--muted); flex: none; }
+.rv-mv { overflow: hidden; text-overflow: ellipsis; }
+.rv-here { background: var(--bg-2); }
+.rv-mm { color: var(--link); font-weight: 600; flex: none; }
+
+.rv-uart { margin: 0; min-height: 3em; max-height: 12em; overflow: auto; padding: 6px 8px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); font: 13px/1.4 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.rv-uartrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; font-size: 0.85rem; }
+.rv-uartrow input { font: inherit; flex: 1; min-width: 8em; }
+
+/* The program task. */
+.rv-task { margin: 12px 0; min-width: 0; max-width: 100%; }
+.rv-task-text { margin: 0 0 8px; }
+.rv-task-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+.rv-result { margin: 6px 0; padding: 8px 10px; border-radius: var(--r); }
+.rv-result.ok { background: var(--c-ok-bg); }
+.rv-result.bad { background: var(--c-err-bg); }
+.rv-order { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.rv-order-built, .rv-order-pool { display: flex; flex-direction: column; gap: 4px; padding: 6px; border: 1px dashed var(--line); border-radius: var(--r); min-height: 3em; min-width: 0; }
+.rv-order-pool button, .rv-order-built .rv-oline { font: 13px/1.4 var(--font-mono); text-align: left; white-space: pre; overflow-x: auto; max-width: 100%; min-width: 0; }
+.rv-oline { padding: 2px 6px; background: var(--bg-2); border-radius: 4px; }
+.rv-mode { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
