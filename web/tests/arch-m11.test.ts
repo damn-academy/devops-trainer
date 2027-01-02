@@ -19,7 +19,7 @@ import {
   ALU32_MODEL, COMPUTER_FILE, cpuAluSpec, cpuBranchSpec, cpuDemo, cpuFaultSpec, cpuLabSpec, cpuLhSpec, cpuMemSpec, cpuOwnSpec, ctrlSpec, CTRL0, DEMO_PROGRAM, DEMO_PROGRAM_SOURCE,
   fetchSpec, immgenSpec, LOGIC_DEMOS, faultyCpu, REGFILE8_MODEL, regfile32Spec, rf8x32Spec,
 } from '../src/blocks/arch/m11/logic-specs';
-import { ALL_PROGRAMS } from '../src/blocks/arch/m11/programs';
+import { ALL_PROGRAMS, P_M10 } from '../src/blocks/arch/m11/programs';
 import { DemoPlayer } from '../src/engine/logic/demos';
 import { EventSim } from '../src/engine/logic/event';
 import { handleAsync, isAsyncRequest, registerSpecs, setCosimLoader } from '../src/engine/logic/worker';
@@ -279,4 +279,12 @@ describe('module 11: the worker and the exam', () => {
     expect(r.pass).toBe(false);
     expect(r.violations[0].message.ru).toContain('`addi x1, x0, 5`');
   }, 60_000);
+});
+
+describe('module 10 functions in the check set', () => {
+  it('the reference computes max, popcount and fact as module 10 does', () => {
+    const last = new Map<number, number>();
+    for (const s of referenceTrace(assembleProgram(P_M10.source).image, 5000)) if (s.rd) last.set(s.rd, s.value);
+    expect([last.get(9), last.get(18), last.get(19), last.get(20)]).toEqual([9, 3, 16, 120]);
+  });
 });

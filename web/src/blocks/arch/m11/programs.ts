@@ -327,6 +327,87 @@ export const P_HALF_LHU = p('half-lhu', 'Полуслова без знака (l
 h: .word 0x7fff8000, 0xffff0001
 `);
 
+/** Three function tasks of module 10 with the course's own solutions (copied, not imported): the learner's processor runs a program from the previous module. */
+export const P_M10 = p('m10-tasks', 'Функции из модуля 10: max, popcount, fact', 'Functions from module 10: max, popcount, fact', `
+  li   sp, 0x1800
+  la   a0, arr
+  li   a1, 5
+  call max
+  mv   s1, a0
+  li   a0, 0xb
+  call popcount
+  mv   s2, a0
+  li   a0, 0xf0f0f0f0
+  call popcount
+  mv   s3, a0
+  li   a0, 5
+  call fact
+  mv   s4, a0
+  ebreak
+max:
+    lw   t0, 0(a0)
+    li   t1, 1
+max_loop:
+    bge  t1, a1, max_end
+    slli t2, t1, 2
+    add  t2, a0, t2
+    lw   t3, 0(t2)
+    ble  t3, t0, max_skip
+    mv   t0, t3
+max_skip:
+    addi t1, t1, 1
+    j    max_loop
+max_end:
+    mv   a0, t0
+    ret
+popcount:
+    li   t0, 0
+pop_loop:
+    beqz a0, pop_end
+    andi t1, a0, 1
+    add  t0, t0, t1
+    srli a0, a0, 1
+    j    pop_loop
+pop_end:
+    mv   a0, t0
+    ret
+fact:
+    addi sp, sp, -16
+    sw   ra, 12(sp)
+    sw   s0, 8(sp)
+    mv   s0, a0
+    li   t0, 2
+    blt  a0, t0, fact_one
+    addi a0, a0, -1
+    call fact
+    mv   a1, s0
+    call mul
+    j    fact_ret
+fact_one:
+    li   a0, 1
+fact_ret:
+    lw   s0, 8(sp)
+    lw   ra, 12(sp)
+    addi sp, sp, 16
+    ret
+mul:
+    li   t0, 0
+mul_loop:
+    beqz a1, mul_end
+    andi t1, a1, 1
+    beqz t1, mul_skip
+    add  t0, t0, a0
+mul_skip:
+    slli a0, a0, 1
+    srli a1, a1, 1
+    j    mul_loop
+mul_end:
+    mv   a0, t0
+    ret
+  .data
+arr: .word 3, 9, -2, 7, -5
+`);
+
 export const ALU_PROGRAMS = [P_ARITH, P_LOGIC, P_SHIFT, P_COMPARE, P_UPPER];
 export const MEM_PROGRAMS = [...ALU_PROGRAMS, P_MEMWORD, P_MEMBYTE];
-export const ALL_PROGRAMS = [...MEM_PROGRAMS, P_BRANCH, P_JUMP, P_SUM, P_FIB, P_SORT, P_CALL];
+export const ALL_PROGRAMS = [...MEM_PROGRAMS, P_BRANCH, P_JUMP, P_SUM, P_FIB, P_SORT, P_CALL, P_M10];
